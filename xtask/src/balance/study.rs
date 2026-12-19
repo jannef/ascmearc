@@ -24,20 +24,29 @@ pub(super) fn probes() -> Vec<Probe> {
 /// Whether the wizard learned the spell, `None` if they knew it already or the study never
 /// began.
 fn learned(content: &Arc<Content>, seed: u64) -> Option<bool> {
-    let spell = content.spell_id(SPELL).expect("the spell");
-    let mut w = rig::start(content, LIT, seed, "human,wizard");
-    if knows(&w, spell) {
+    read_grimoire(
+        content,
+        rig::start(content, LIT, seed, "human,wizard"),
+        SPELL,
+    )
+}
+
+/// Whether the player of `w` learned `spell` from its grimoire, wished for and read, `None` if
+/// they knew it already or the study never began.
+pub(super) fn read_grimoire(content: &Arc<Content>, mut w: World, spell: &str) -> Option<bool> {
+    let id = content.spell_id(spell).expect("the spell");
+    if knows(&w, id) {
         return None;
     }
-    rig::act(&mut w, &format!("wish:grimoire_of_{SPELL}"));
+    rig::act(&mut w, &format!("wish:grimoire_of_{spell}"));
     let book = content
-        .object_id(&format!("grimoire_of_{SPELL}"))
+        .object_id(&format!("grimoire_of_{spell}"))
         .expect("the grimoire");
     let me = rig::actor(&w, w.player_id())?;
     let item = me.inventory.iter().position(|s| s.object == book)?;
     let turn = w.turn();
     w.apply(&Action::Read { item, target: None });
-    (w.turn() > turn).then(|| knows(&w, spell))
+    (w.turn() > turn).then(|| knows(&w, id))
 }
 
 fn knows(w: &World, spell: ascmearc_core::content::SpellId) -> bool {

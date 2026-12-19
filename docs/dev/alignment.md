@@ -1,7 +1,7 @@
 # Alignment
 
 Developer notes for working on this part of Ascmearc (#254); the rules it implements are in
-spec/12-character.md ("Alignment"). Keep it current with the code, as CLAUDE.md says.
+spec/12-character.md ("Alignment").
 
 Alignment is good against evil, ADOM's law and chaos turned. Three modules:
 
@@ -19,8 +19,8 @@ Alignment is good against evil, ADOM's law and chaos turned. Three modules:
   `rise`/`fall` lines (`news(from, to)`), `[shift]` (`Shifts`, `ByAlignment` for the kills), and
   `[shops] favour` by band. Without the file the player has no score, everyone counts as Neutral,
   and nothing moves.
-- `world/character/alignment.rs`, the rules: `Deed` (what moved a score, defined in `piety.rs` and re-exported here; the hook the talents will read),
-  `World::shift_alignment(actor, amount, cause)` (**the one place a score changes**; an actor
+- `world/character/alignment.rs`, the rules: `Deed` (what moved a score, defined in `piety.rs` and re-exported here),
+  `World::shift_alignment(actor, amount)` (**the one place a score changes**; an actor
   without a score, every creature, is left alone; a band crossed queues its line in
   `World::notes`, said by `say_news` after the deed's own messages and the news, as notes that
   never stop a rest), `player_did(deed)` (deeds whose worth the rules fix: `Deed::worth`),

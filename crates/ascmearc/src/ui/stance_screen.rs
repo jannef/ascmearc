@@ -11,7 +11,6 @@ use super::paged_list::{PagedList, Row, draw_header};
 use super::screens::ScreenAction;
 use super::text::{label_in, stance_screen as T, ui, ui_msg_in, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
-use crate::input::Bindings;
 use crate::render::console::Console;
 use ascmearc_core::Action;
 use ascmearc_core::content::CombatStance;
@@ -79,7 +78,7 @@ impl StanceScreen {
     /// Applies a key press: a letter on the page shown, or Enter on the `>` row, takes that
     /// stance (a greyed one stays, the held one closes the menu); the list keys move the cursor
     /// and turn the page; Esc closes it.
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         if press.nav == Nav::Back || (self.entries.is_empty() && press.nav == Nav::Enter) {
             return ScreenAction::Close;
         }
@@ -181,9 +180,6 @@ mod tests {
             nav: Nav::Enter,
             ..Press::typed('\n')
         };
-        assert_eq!(
-            screen.handle(&enter, &Bindings::default()),
-            ScreenAction::Close
-        );
+        assert_eq!(screen.handle(&enter), ScreenAction::Close);
     }
 }

@@ -251,7 +251,6 @@ pub use turn::actor::{
     Actor, ActorId, ActorKey, ActorKind, AttackSkills, Derived, Edit, Inputs, Locked, Mind,
     Noticed, PLAYER_KEY, Patrol, RareInputs,
 };
-pub(crate) use turn::actor_key::by_text as noticed_by_text;
 pub use turn::actor_rare::{Rare, RareMut};
 pub use turn::actors::{Actors, KeyOf};
 pub(crate) use turn::hash::{FNV_OFFSET, fnv1a, fnv1a_fold};
@@ -325,16 +324,13 @@ impl Eq for Heavens {}
 pub struct WorldState {
     pub(crate) scenario: String,
     /// The campaign the run is of: its scenario's. Local areas are its overworld's,
-    /// and saves carry its content fingerprint ([`Content::fingerprint_for`]). A save without
-    /// one takes its scenario's ([`World::from_state`]).
-    #[serde(default)]
+    /// and saves carry its content fingerprint ([`Content::fingerprint_for`]).
     pub(crate) campaign: String,
     pub(crate) seed: u64,
     /// The moment's draws (`rng.rs`, "Keys"): how many times each label was drawn in the current
     /// second, so every rule's roll takes a key of its own; continued across saves. Map
     /// generation never draws by the moment: each generated level has its own streams derived
     /// from the seed and its id.
-    #[serde(default)]
     pub(crate) draws: Draws,
     pub(crate) turn: u64,
     /// The game clock.
@@ -352,19 +348,15 @@ pub struct WorldState {
     pub(crate) vision: String,
     /// Whether `vision` is the dev `vision:` override, which a unique item's Vision power never
     /// betters (`world/turn/eyes.rs`).
-    #[serde(default)]
     pub(crate) vision_dev: bool,
     /// The player's character: race and class, birth date, and birth sign; none when the
     /// scenario gives the player's eyes and stats itself.
-    #[serde(default)]
     pub(crate) character: Option<Character>,
     /// Whether the run started with the character's starting kit (a character the player chose);
     /// replays record it.
-    #[serde(default)]
     pub(crate) kit: bool,
     /// The step that brought the player onto their overworld cell, if they walked there: `>`
     /// then arrives on the side of the local area they came from. Cleared on any level change.
-    #[serde(default)]
     pub(crate) overworld_step: Option<Dir>,
     /// The surface's cell the player went up to the map from, while the surface stays loaded and
     /// frozen for them (`world/levels/walk_map.rs`): `>` straight back down comes down there;
@@ -384,53 +376,38 @@ pub struct WorldState {
     pub(crate) heavens: Heavens,
     /// The overworld encounters' random stream (the rate roll,
     /// the entry, the party's dice), made on the first roll (`world/levels/encounter.rs`).
-    #[serde(default)]
     pub(crate) encounters: Option<Rng>,
     /// The encounter the player must answer before anything else (`world/levels/encounter.rs`).
-    #[serde(default)]
     pub(crate) encounter: Option<levels::encounter::Pending>,
     /// The parting the player must answer before anything else (`world/people/quarrel.rs`).
-    #[serde(default)]
     pub(crate) parting: Option<people::quarrel::Parting>,
     /// The endless branches' floors made and depths reached (`world/levels/endless.rs`).
-    #[serde(default)]
     pub(crate) endless: levels::endless::EndlessFloors,
     /// The Pits' records by their integers (`world/levels/pit.rs`).
-    #[serde(default)]
     pub(crate) pits: BTreeMap<u32, levels::pit::Pit>,
     /// The parties encounters made, by their areas (`world/levels/encounter.rs`).
-    #[serde(default)]
     pub(crate) parties: Vec<levels::encounter::Party>,
     /// What traders offer, by trader, once asked (`world/people/wares.rs`): the item and its price.
-    #[serde(default)]
     pub(crate) wares: BTreeMap<ActorId, people::wares::Wares>,
     /// The unique items traders' offers have made in the run (`world/people/wares.rs`): each once.
-    #[serde(default)]
     pub(crate) uniques_offered: BTreeSet<String>,
     /// The drop pool's uniques the run has found, wherever they came (`magic/drop_pool.rs`):
     /// each once. Written only by [`WorldState::note_dropped`].
-    #[serde(default)]
     pub(crate) uniques_dropped: BTreeSet<String>,
     /// The player's steps in a row unseen by any hostile, while they wear an Approach power
     /// (`world/combat/approach.rs`).
-    #[serde(default)]
     pub(crate) unseen_steps: u8,
     /// Every profane gift the player has ever taken, by talent id, held or lost since: none is
     /// given twice (`world/character/profane.rs`, #1805).
-    #[serde(default)]
     pub(crate) gifts_received: BTreeSet<String>,
     /// What an aristocrat's family has put by for them, until their servant hands it over
     /// (`world/classes/stipend.rs`).
-    #[serde(default)]
     pub(crate) stipend: classes::stipend::Stipend,
     /// The player's stake with the business partner (`world/classes/invest.rs`).
-    #[serde(default)]
     pub(crate) fund: classes::invest::Fund,
     /// A craftsperson's commissions from their patron (`world/crafting/patron.rs`).
-    #[serde(default)]
     pub(crate) patron: crafting::patron::Patron,
     /// Sounds the player perceived lately: those like them are no news ([`noise::news`]).
-    #[serde(default)]
     pub(crate) recent_sounds: Vec<Recent>,
     /// The training random stream: the chances of training marks, apart from
     /// the gameplay stream so training never changes a fight's rolls.
@@ -438,67 +415,51 @@ pub struct WorldState {
     /// The levels random stream: what level-ups roll (skill rolls, stat
     /// checks), apart from the gameplay stream so a level moves no fight. Made on the first
     /// draw ([`Rng::levels`]).
-    #[serde(default)]
     pub(crate) levels_rng: Option<Rng>,
     /// The ruin random stream: which items lying in an area spell
     /// are lost. Made on the first draw ([`Rng::ruin`]).
-    #[serde(default)]
     pub(crate) ruin_rng: Option<Rng>,
     /// When the daily stat check comes next (06:00 game time;
     /// `world/character/stat_training.rs`). `None` while the content has no training rules.
-    #[serde(default)]
     pub(crate) next_stat_check: Option<GameTime>,
     /// The band of the player's blood (a talent's `temperature_speed`, Cold-blooded) as it was
     /// last told (`world/character/cold_blood.rs`); none without one.
-    #[serde(default)]
     pub(crate) blood_band: Option<u8>,
     /// The weapon skill or style, and its value, a target dummy last said it teaches nothing more
     /// of (`world/combat/dummy.rs`): said once until the skill or its value changes.
-    #[serde(default)]
     pub(crate) dummy_told: Option<(crate::content::WeaponSkillId, u8)>,
     /// Dev: the weather set by hand (`weather:rain`), until it runs out.
-    #[serde(default)]
     pub(crate) weather_override: Option<weather::Override>,
     /// How the run ended, once the player has died: nothing more happens.
-    #[serde(default)]
     pub(crate) death: Option<Death>,
     /// How the run ended, once the player has left by an ending (`levels/depart.rs`): nothing
     /// more happens.
-    #[serde(default)]
     pub(crate) ending: Option<Ending>,
     /// The player's experience total; their level follows from it.
-    #[serde(default)]
     pub(crate) experience: u32,
     /// What the player has discovered for experience.
-    #[serde(default)]
     pub(crate) progress: Progress,
     /// The player's quests and the kills they count.
-    #[serde(default)]
     pub(crate) quests: Quests,
     /// The hidden locations revealed so far, by id: applied to the
     /// overworld as it is made, if it was not yet when they were revealed.
-    #[serde(default)]
     pub(crate) revealed: BTreeSet<String>,
     /// The marks of the run struck so far, by id (`world/fixtures/seal.rs`): a shut seal gate of
     /// one opens as the player arrives on its level.
-    #[serde(default)]
     pub(crate) seals_struck: BTreeSet<String>,
     /// The scroll types the player has identified ([`crate::scroll_label`]):
     /// they show by their names, the rest by their labels.
-    #[serde(default)]
     pub(crate) known_scrolls: BTreeSet<ObjectId>,
     /// The dead and the departed of past runs, the most recent first, as the app gave them when
     /// the run began (`world/fixtures/graveyard.rs`): statues' names, graves, and the departed's
     /// statues, decoration out of the state hash.
-    #[serde(default, skip_serializing_if = "crate::unhashed::unhashed")]
+    #[serde(skip_serializing_if = "crate::unhashed::unhashed")]
     pub(crate) graveyard: Graveyard,
     /// What a quest still needs, come off a forgotten floor, waiting for the campaign's lost and
     /// found level to be made (`world/levels/forgotten.rs`), top first.
-    #[serde(default)]
     pub(crate) lost: Vec<Stack>,
     /// The creatures the player has marked (Survival's Mark, `world/skills/mark.rs`), the oldest
     /// first; each carries the mark's status while it lasts.
-    #[serde(default)]
     pub(crate) marks: Vec<ActorId>,
 }
 
@@ -1283,9 +1244,7 @@ impl World {
             return Err(WorldError::UnknownScenario(state.scenario.clone()));
         };
         let campaign = scenario.campaign.as_deref().unwrap_or_default();
-        if state.campaign.is_empty() {
-            state.campaign = campaign.to_string();
-        } else if state.campaign != campaign {
+        if state.campaign != campaign {
             return Err(WorldError::InconsistentState(format!(
                 "campaign `{}` is not scenario `{}`'s",
                 state.campaign, state.scenario

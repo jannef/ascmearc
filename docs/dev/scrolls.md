@@ -1,8 +1,7 @@
 # Scrolls
 
 Developer notes for working on this part of Ascmearc (#150); the rules it implements are in
-spec/11-magic.md ("Scrolls") and spec/05-interface.md. Keep it current with the code,
-as CLAUDE.md says.
+spec/11-magic.md ("Scrolls") and spec/05-interface.md.
 
 Scrolls are objects with a `read` table (`content/scroll.rs`: `ReadSpec` →
 `Reading::Cast(SpellScroll { spell, rungs, reach, on_item })`), one file each in
@@ -158,7 +157,7 @@ same stream, and learned by `World::use_charge` (docs/dev/spells.md "Wands"). Po
 potion", docs/dev/potions.md), learned by drinking.
 
 `Lore` (`World::lore()`, `PerceptionView::lore()`) is how everything the player is shown names
-a stack: `describe`, `title`, `names`, `fg`, `describe_object(object, count)`, `knows(stack)`
+a stack: `describe`, `title`, `names`, `fg`, `object_phrase(object)`, `knows(stack)`
 (type and magic both), `is_identified(object)` (the type; identified is not learned: no scroll
 teaches), `label(object)`. Use it, never
 `Stack::describe`, wherever a name reaches the player: messages (`object::phrase` and

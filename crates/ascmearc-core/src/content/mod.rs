@@ -194,8 +194,6 @@ mod rod;
 #[cfg(test)]
 mod room_burden_tests;
 mod room_cave;
-#[cfg(test)]
-mod room_collapse_tests;
 mod room_effect;
 mod room_haunt;
 #[cfg(test)]
@@ -231,6 +229,8 @@ mod seal_run_tests;
 #[cfg(test)]
 mod seal_tests;
 mod search;
+#[cfg(test)]
+mod seasons_tests;
 mod shape_light;
 #[cfg(test)]
 mod shield_bulk_tests;
@@ -511,8 +511,8 @@ pub use rig::{RigDef, RigId, RigRules, RigTakes};
 pub use rod::{Rod, RodDoes, RodEffect, RodShape};
 pub use room_cave::{Cave, Dwellers};
 pub use room_effect::{
-    Collapse, Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects,
-    SpecialRoom, Swarm, Themes, Treasure,
+    Dressing, Here, Hoard, Mirrors, Offer, RoomEffectDef, RoomEffectId, RoomEffects, SpecialRoom,
+    Swarm, Themes, Treasure,
 };
 pub use room_haunt::Haunt;
 pub use room_lore::RoomLoot;
@@ -577,8 +577,8 @@ pub use talent::{
 pub use temper::TemperRules;
 pub use template::{TREE as TEMPLATE_TREE, TemplateDef, TemplateTable};
 pub use terrain::{
-    Breakable, Burn, BurnSpec, Catch, Freeze, FreezeSpec, Noun, Seasons, ShadowShape, StairsDir,
-    TerrainDef, TerrainId,
+    Breakable, Burn, BurnSpec, Catch, Form, Freeze, FreezeSpec, Noun, Seasons, ShadowShape,
+    StairsDir, TerrainDef, TerrainId,
 };
 pub use theft::{Blinks, SMALL as SMALL_LOOT, Steals, Takes};
 pub use throw::Throw;

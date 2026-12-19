@@ -1,7 +1,7 @@
 # Time, action costs, and speed
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/08-architecture.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/08-architecture.md.
 
 Time lives in `ascmearc-core`: `time.rs` (`GameTime` = seconds since the
 calendar epoch with calendar fields, minute of day, and 16-bit day fraction; `Duration`; 12×30-day

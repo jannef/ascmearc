@@ -1,7 +1,7 @@
 # Content files and levels
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/06-content.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/06-content.md.
 
 Content (`assets/campaigns`, `assets/data`, `assets/vaults`; test fixtures may also insert
 `levels/` and `scenarios/` at the top) is TOML. `ascmearc-core` embeds none of it: it takes the
@@ -248,7 +248,7 @@ embedded copy:
   `player`; the statuses `staggered`, `bleeding`, `poisoned`, `webbed`; the effect
   `frost_burst`; the particle kind `missile_puff`, required while there are particle kinds; the terrain `stairs_down`, `rubble`, `makeshift_anvil`; the object `bones`;
   the slot `neck`) and resolved at load into `Content::ids()`. Each is required while its table
-  or the feature using it is loaded (`staggered` while a room effect collapses, the other
+  or the feature using it is loaded (`staggered` never, the other
   statuses while there is a prayer, the creature while there are creatures, the effect while
   there are effects, `bones` while a room is a teeming den, the Pit's terrain while a branch
   has a `portal`, the anvil while `data/rules/mend.toml` gives Field forge, the neck while companions

@@ -52,6 +52,23 @@ pub enum ShadowShape {
     Glyph,
 }
 
+/// What fills the whole cell of a terrain that is neither plain ground nor a feature on its
+/// `ground`, and so owns its background (docs/dev/rendering.md "Features and their ground").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Form {
+    /// A wall or a piece of one: rock, a niche, a closed door, a window, a parapet.
+    Wall,
+    /// A liquid's surface nobody stands on: deep water, a basin of it, lava.
+    Liquid,
+    /// Its own light: fire, a portal of light.
+    Glow,
+    /// Land seen from afar: an overworld cell that is no plain ground, the way out of the land.
+    Land,
+    /// Nothing: the open air.
+    Air,
+}
+
 /// A terrain type as written in content files.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,6 +109,9 @@ pub(super) struct TerrainSpec {
     /// neither its cell nor its level says (docs/dev/rendering.md "Features and their ground").
     #[serde(default)]
     pub ground: Option<String>,
+    /// What fills its cell, for a terrain that is neither plain ground nor a feature.
+    #[serde(default)]
+    pub form: Option<Form>,
     #[serde(default = "yes")]
     pub walkable: bool,
     #[serde(default = "yes")]
@@ -175,7 +195,7 @@ pub(super) struct TerrainSpec {
     /// Whether things grow on it (Bramble calls them up).
     #[serde(default)]
     pub plants: bool,
-    /// A deciduous plant in leaf: the terrain it shows in each phase of the leaves' year
+    /// A plant that follows the leaves' year: the terrain it shows in each phase of it
     /// ([`crate::leaves`]).
     pub seasons: Option<SeasonsSpec>,
     /// How it burns (`world/levels/fire.rs`); none: fire never takes it.
@@ -361,27 +381,47 @@ pub fn map_step(walk_percent: u16, map_percent: u16) -> Duration {
     Duration::seconds(walk * u64::from(walk_percent) * u64::from(map_percent) / 10_000)
 }
 
-/// `[terrain.seasons]`: the terrain a deciduous plant shows in each phase of the leaves' year,
-/// by the phase's id, and in `colours` the colours a phase moves through after its terrain's
-/// own (the ruska's yellow, orange, and red).
+/// `[terrain.seasons]`: the terrain a plant shows in each phase of the leaves' year, by the
+/// phase's id, and in `colours` the colours a phase moves through after its terrain's own (the
+/// ruska's yellow, orange, and red).
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SeasonsSpec {
-    pub bare: String,
-    pub buds: String,
-    pub mouse_ear: String,
-    pub fresh: String,
-    pub summer: String,
-    pub ruska: String,
-    pub thinning: String,
+    pub bare: PhaseSpec,
+    pub buds: PhaseSpec,
+    pub mouse_ear: PhaseSpec,
+    pub fresh: PhaseSpec,
+    pub summer: PhaseSpec,
+    pub ruska: PhaseSpec,
+    pub thinning: PhaseSpec,
     /// More colours a phase moves through, by the phase's id, after its terrain's `fg`.
     #[serde(default)]
     pub colours: std::collections::BTreeMap<String, Vec<Rgb>>,
 }
 
+/// A phase's terrain in `[terrain.seasons]`: a terrain's id, or a terrain of its own written as
+/// the fields it changes on the plant, its `id` among them (`bare = { id = "withered_grass",
+/// glyph = ",", ... }`); a field given replaces the plant's whole.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum PhaseSpec {
+    Named(String),
+    Changed(toml::Table),
+}
+
+impl PhaseSpec {
+    /// The id of its terrain; `None` for fields without one.
+    pub(super) fn id(&self) -> Option<&str> {
+        match self {
+            PhaseSpec::Named(id) => Some(id),
+            PhaseSpec::Changed(fields) => fields.get("id").and_then(|v| v.as_str()),
+        }
+    }
+}
+
 impl SeasonsSpec {
-    /// Its terrains in [`crate::leaves::Phase::ALL`] order.
-    pub(super) fn phases(&self) -> [&String; 7] {
+    /// Its phases in [`crate::leaves::Phase::ALL`] order.
+    pub(super) fn phases(&self) -> [&PhaseSpec; 7] {
         [
             &self.bare,
             &self.buds,
@@ -467,6 +507,9 @@ pub struct TerrainDef {
     /// on, with no background of its own. The ground it stands on where neither its cell
     /// (`LevelState::ground`) nor its level (`LevelState::floor`) says: plain ground itself.
     pub ground: Option<TerrainId>,
+    /// What fills its cell and owns its background: every terrain is plain ground
+    /// ([`TerrainDef::is_ground`]), a feature on its `ground`, or says its form.
+    pub form: Option<Form>,
     pub walkable: bool,
     /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
     /// (`LevelState::is_opaque`).
@@ -661,6 +704,15 @@ impl TerrainDef {
     /// background of its own, an open one is a feature).
     pub fn stands_on_ground(&self) -> bool {
         self.ground.is_some() || self.is_door()
+    }
+
+    /// Stands up on the ground of its cell: a feature nobody walks onto (a tree, a stone, a
+    /// fence, a table), or one with a height of its own (a bush, reeds). A feature flat on its
+    /// ground does not (an altar, a rune, an open door), nor one walked onto under a roof
+    /// (cellar stairs), whose height is the roof's. The one answer the snow's cap, the drop
+    /// shadows, and the light's objects in the open all ask.
+    pub fn stands_up(&self) -> bool {
+        self.ground.is_some() && (!self.walkable || (self.height > 0 && !self.roofed))
     }
 
     pub fn is_closed_door(&self) -> bool {

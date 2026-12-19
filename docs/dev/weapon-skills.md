@@ -1,7 +1,7 @@
 # Weapon skills and fighting styles
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/12-character.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/12-character.md.
 
 Weapon skills (M22, #134): data is `data/weapon_skills.toml`
 (`content/weapon_skill.rs`: `WeaponSkillTable` with `MarkRules` (the scale clamped at

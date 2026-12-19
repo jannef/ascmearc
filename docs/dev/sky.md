@@ -1,7 +1,7 @@
 # Sunlight, moonlight, and weather
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/04-perception.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/04-perception.md.
 
 **The sky's frame** (`data/sky.toml`, `content/sky.rs`, `SkyDef`, `Content::sky()`): the
 land's `latitude` (Helsinki's 60.17° N), the world's `tilt` (Earth's 23.44°), the day of
@@ -207,7 +207,8 @@ captures of the `winter` scenario (the courtyard in Frostmere) after `skip:` int
 
 **Leaves** (#3543; `leaves.rs` the model; `world/levels/leaves.rs` the rules; data `[leaves]` of
 `data/weather.toml`, `content/weather.rs` `LeavesDef`, and `[terrain.seasons]` on the plant in
-leaf, `content/terrain.rs` `Seasons`): every deciduous tree and bush shows the terrain of its
+leaf, `content/terrain.rs` `Seasons`): every deciduous tree and bush, and the grass and flowers
+under the open sky (#3599), shows the terrain of its
 prototype's phase (bare, buds, mouse-ear, fresh, summer, ruska, thinning; `leaves::Phase`), so
 sight, sun shadows (`height`), the glyph, snow on the boughs, and the name are plain terrain facts
 and the field of view reads `TerrainDef::transparent` as before. The phase comes from two
@@ -216,7 +217,10 @@ midwinter (`leaves::year_start`) under the run's climate (`WorldState::climate`,
 spans included): warmth above `warm_above`, and,
 from the first day after midsummer with less sun than `ruska_day` (`leaves::autumn_from`, by
 `Sun::next_rise`/`next_set`), cold below `cool_below`; kept in the ice curves' cache
-(`IceCurves::leaves_to`; not state). Every plant follows one of `PROTOTYPES` (10) delay classes
+(`IceCurves::leaves_to`; not state). A phase's terrain is a terrain of its own (the trees' `bare_tree` ...) or written as the
+fields it changes on the plant (`terrain::PhaseSpec::Changed`, the grass's and flowers'): the
+loader makes it from the plant's table with those fields over it, right after the plant
+(`load_world.rs` `phase_terrains`), so its id is its own and the rest follows the plant. Every plant follows one of `PROTOTYPES` (10) delay classes
 by a hash of its place and the run's salt (`leaves::prototype`, `leaves::salt`: a hash of the
 seed, so the snapshot carries it and not the seed), each with its thresholds stretched up to
 `spread` percent either way. Once a game hour (`World::leaves_now`, kept in `World::leaf_hour`,
@@ -229,7 +233,8 @@ carries the hour's prototypes on a level under the open sky (`leaves::Seen`,
 remembered, is its prototype's phase in that colour (`PerceptionView::leaf_colour`). A remembered
 plant of another phase keeps its terrain's colour. `World::update_leaves` (from `update_ice`, so
 every time step of a turn, a rest's included) shows the player's level anew
-(`LevelState::show_leaves`, sky-exposed records only) when a prototype's phase or the level
+(`LevelState::show_leaves`, sky-exposed records only; the plant a feature stands on, its cell's
+`ground`, else the level's floor, else its own default, likewise) when a prototype's phase or the level
 changed, dropping the level's light cache; `World::assemble`
 does it before the first perception; a chunk made or loaded is shown as the year has it
 (`leaves_as_the_year_has_them`, beside `ice_as_weather_left_it`) and a stored one lets its plants

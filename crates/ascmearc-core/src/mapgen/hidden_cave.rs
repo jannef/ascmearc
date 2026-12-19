@@ -42,8 +42,8 @@ use super::connect;
 use super::growth::{self, Branching};
 use super::{CARDINALS, Loot, Palette, Visit};
 use crate::content::{
-    Cave, Content, CreatureId, CreatureSpawn, HiddenCaves, LevelPlan, LevelTemplate, RoomEffectId,
-    SpecialRoom, TerrainId,
+    Cave, Content, CreatureId, HiddenCaves, LevelPlan, LevelTemplate, RoomEffectId, SpecialRoom,
+    TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -610,19 +610,9 @@ pub(super) fn fill_dead(
             };
             let cells = free(template, content, &floor);
             let Some(&pos) = rng.pick(&cells) else { break };
-            template.creatures.push(CreatureSpawn {
-                creature,
-                faction: None,
-                alignment: None,
-                npc: None,
-                pos,
-                route: Vec::new(),
-                carry: Vec::new(),
-                equipment: Default::default(),
-                rolls_gear: true,
-                asleep: false,
-                status: Vec::new(),
-            });
+            template
+                .creatures
+                .push(super::population::spawn_of(creature, pos, Vec::new()));
         }
     }
 }

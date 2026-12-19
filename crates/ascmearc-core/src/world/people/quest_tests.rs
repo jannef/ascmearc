@@ -18,6 +18,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -26,6 +27,7 @@ transparent = false
 
 [[terrain]]
 id = "stairs_down"
+ground = "floor"
 name = "staircase down"
 glyph = ">"
 fg = "#ffffff"
@@ -33,6 +35,7 @@ stairs = "down"
 
 [[terrain]]
 id = "stairs_up"
+ground = "floor"
 name = "staircase up"
 glyph = "<"
 fg = "#ffffff"
@@ -637,8 +640,7 @@ fn a_reach_quest_needs_its_prerequisite_and_counts_where_the_player_has_been() {
     assert!(!topics_of(&w, "elder").contains(&"quest-cellar".to_string()));
     // The pups are done (as if killed and handed in).
     w.state.quests =
-        serde_json::from_str(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#)
-            .expect("quests");
+        crate::test_support::quests(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
     take(&mut w, Dir::W, "cellar");
     assert_eq!(
@@ -665,8 +667,7 @@ fn a_reach_quest_needs_its_prerequisite_and_counts_where_the_player_has_been() {
     run(&mut w, "move:SE move:E*3 descend ascend");
     put_player(&mut w, Pos::new(2, 1));
     w.state.quests =
-        serde_json::from_str(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#)
-            .expect("quests");
+        crate::test_support::quests(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
     take(&mut w, Dir::W, "cellar");
     assert_eq!(
@@ -689,7 +690,7 @@ fn a_quest_requiring_a_list_waits_for_all_of_them() {
             .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
             .collect();
         let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
-        w.state.quests = serde_json::from_str(&json).expect("quests");
+        w.state.quests = crate::test_support::quests(&json);
         w.state.quests.rebuild(&w.content);
     };
     let listed = |w: &World| topics_of(w, "elder").contains(&"quest-parcel".to_string());
@@ -712,8 +713,7 @@ fn a_quest_with_a_min_level_is_listed_but_refused_until_the_player_reaches_it() 
     let content = Content::load(&files_with(YARD, &quests)).expect("valid");
     let mut w = World::new(Arc::new(content), "yard", None).expect("world");
     w.state.quests =
-        serde_json::from_str(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#)
-            .expect("quests");
+        crate::test_support::quests(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
     assert!(w.player_level() < 3);
     assert!(topics_of(&w, "elder").contains(&"quest-cellar".to_string()));
@@ -832,10 +832,9 @@ fn a_pack_of_any_size_takes_a_delivery_and_a_reward() {
     assert_eq!(carried(&w, "letter"), 1);
     assert_eq!(w.state.player().inventory.len(), 27);
     // The pups' reward: gold, into the pack.
-    w.state.quests = serde_json::from_str(
+    w.state.quests = crate::test_support::quests(
         r#"{"records": {"pups": {"stage": "active"}}, "kills": {"yard": {"pup": 2}}}"#,
-    )
-    .expect("quests");
+    );
     w.state.quests.rebuild(&w.content);
     ask(&mut w, Dir::W, "quest-pups");
     assert_eq!(carried(&w, "gold_coin"), 5);
@@ -938,8 +937,7 @@ fn quests_survive_a_save() {
 fn a_save_naming_a_quest_the_content_lacks_is_refused() {
     let w = questing();
     let mut state = w.state().clone();
-    state.quests =
-        serde_json::from_str(r#"{"records": {"gone": {"stage": "active"}}}"#).expect("quests");
+    state.quests = crate::test_support::quests(r#"{"records": {"gone": {"stage": "active"}}}"#);
     assert!(matches!(
         World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))

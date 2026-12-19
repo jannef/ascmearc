@@ -20,7 +20,6 @@ use super::menu::{Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
 use super::text::{UiText, describe_screen as T, ui, ui_msg, ui_with};
 use super::{MAGIC, TEXT, TEXT_DIM, rarity_color};
-use crate::input::Bindings;
 use crate::render::console::Console;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::{AffixKind, Rarity};
@@ -79,7 +78,7 @@ impl DescribeScreen {
     }
 
     /// Applies a key press: Esc, Back, or Enter closes it.
-    pub fn handle(&mut self, press: &Press, _bindings: &Bindings) -> ScreenAction {
+    pub fn handle(&mut self, press: &Press) -> ScreenAction {
         match press.nav {
             Nav::Back | Nav::Enter => ScreenAction::Close,
             _ => ScreenAction::Stay,
@@ -123,7 +122,7 @@ impl DescribeScreen {
         rows
     }
 
-    pub fn draw(&self, console: &mut Console, _bindings: &Bindings) {
+    pub fn draw(&self, console: &mut Console) {
         let width = WIDTH.min(console.cols() as i32) - 4;
         let rows = self.rows(width);
         // Rows: margin, the name, a gap, the description, a gap, the footer, the frame.
@@ -218,7 +217,7 @@ mod tests {
     fn text(screen: &DescribeScreen) -> Vec<String> {
         let mut console = Console::default();
         console.resize(80, 40);
-        screen.draw(&mut console, &Bindings::default());
+        screen.draw(&mut console);
         (0..console.rows() as i32)
             .map(|y| {
                 (0..console.cols() as i32)
@@ -310,12 +309,8 @@ mod tests {
         let view = world.perception();
         let mut screen = DescribeScreen::new(Some(&view), Some(2));
         assert!(has(&text(&screen), "Dread Visage (being worn)"));
-        let b = Bindings::default();
-        assert_eq!(screen.handle(&Press::typed('a'), &b), ScreenAction::Stay);
-        assert_eq!(
-            screen.handle(&Press::nav(Nav::Back), &b),
-            ScreenAction::Close
-        );
+        assert_eq!(screen.handle(&Press::typed('a')), ScreenAction::Stay);
+        assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }
 
     #[test]
@@ -328,7 +323,7 @@ mod tests {
         for (cols, rows) in [(30, 8), (12, 4), (0, 0)] {
             let mut console = Console::default();
             console.resize(cols, rows);
-            screen.draw(&mut console, &Bindings::default());
+            screen.draw(&mut console);
         }
     }
 }

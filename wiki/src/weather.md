@@ -126,7 +126,8 @@ fresh leaf, and summer's dark green. In autumn the leaves turn yellow, orange, a
 thin, and fall. The run begins in Darkening, so the leafy woods start bare.
 
 A bare, budding, leafing, or half-bare tree lets your [sight](sight.md#line-of-sight) through and
-casts no [shadow](sun.md). A tree in full leaf, green or turned, blocks sight again. You still
+keeps no sunlight off the ground: the thin [shadow](sun.md#shadows) its branches throw is only
+drawn. A tree in full leaf, green or turned, blocks sight again. You still
 cannot walk through either. Bushes never block sight.
 
 The weather drives it, not the date. The spring's warmth brings the leaves out, so a cold spring
@@ -136,6 +137,12 @@ yellow, orange, red, and brown before it is bare. Each tree is a little early or
 woods turn in a wave of colours:
 
 {{#include generated/leaves.md}}
+
+Grass and flowers keep the same year. Grass and tall grass are green from the first leaves until
+autumn, yellow through the ruska, and lie withered from the leaves' fall until the buds come out
+in spring. Wildflowers, buttercups, and bluebells bloom from the first leaves, fade in the ruska,
+and stand as withered stalks through the winter. Each patch is a little early or late, as the
+trees are.
 
 ## Messages and resting
 
@@ -179,10 +186,12 @@ While it snows, faint flakes drift slowly down instead, under the sky only. The 
 turns them off too. Snow on the ground lies white, bluish in shade. A thin layer lies in
 patches with the ground between; from about 4 cm it covers the ground. The ground's own marks
 fade as it deepens: grass first, at 3 cm, furrows at 6 or 7, tall grass and crops later, roads
-last. A faint trace of each stays, so you can still tell a field from a road. Fences, hedges,
-and trees stand out of it with a little snow on top, and in winter so do the mountains on the
-[overworld](overworld.md#travel). Doors, gates, [stairs](terrain.md#stairs), items,
-[locations](overworld.md#locations) on the map, and other things you use are never buried. If
+last. A faint trace of each stays, so you can still tell a field from a road. Whatever stands
+under the open sky and is not walked onto rises out of it with a little snow on top: fences,
+trees, stones, chests, anvils, barrels, tables, and the like. Bushes and reeds do too, and in
+winter so do the mountains on the [overworld](overworld.md#travel). Doors, gates,
+[stairs](terrain.md#stairs), items, [locations](overworld.md#locations) on the map, and what you
+walk onto are never buried. If
 one of them, or anything standing in the snow, is too pale to see on the white, it turns dark in
 its own colour. A creature standing in snow has a dark outline, so you
 can see it on the white. [Look mode](controls-prompts.md#look-mode) names the snow

@@ -734,7 +734,7 @@ host").
     held at its target it is exactly that each frame (`EXPOSURE_SNAP`), 1 or a steady dip, so
     neither counts. The host sends `InputEvent::ExposureEasing` when that changes, and `false`
     at once on a frame without bloom; the host with no window sends nothing.
-  - *Applied* in the screen pass to what does not glow (`exposure::scene_factor`): a scene
+  - *Applied* in the screen pass to what does not glow (`bloom.wgsl`'s `composite`): a scene
     pixel up to white is multiplied by the exposure, one over white by less and less of it up
     to `EXPOSURE_KNEE` (0.25) over, past that not at all; the halos are added after, undimmed.
     So the bolt and the fireball's white-hot core keep their full brightness against the
@@ -1761,10 +1761,7 @@ record; this file describes what is there now.
   whole reach up to a tall cell, the tight halo tighter than the wide one and the two faint;
   the exposure's measure reduced to a few texels. `crates/ascmearc-render/src/exposure.rs`: the target is 1 for
   little overbright (a brazier's), the bolt's and the fireball's peaks at about the floor, and
-  never under `EXPOSURE_MIN`; what glows keeps its brightness (`scene_factor`); the curve at 60
-  and at 20 frames a second (nine tenths of the dip in 50 ms, two thirds of the way back in
-  200 ms and fast at first, most of it by 600 ms, exactly 1 by 1.25 s); no time is the target
-  at once, and a stall one step. `crates/ascmearc-render/src/shaders.rs` holds its constants against
+  never under `EXPOSURE_MIN`; no time is the target at once, and a stall one step. `crates/ascmearc-render/src/shaders.rs` holds its constants against
   `bloom.wgsl`'s.
 - `crates/ascmearc-render/src/reference_tests.rs`, with no GPU: the particle reference. The hash is
   the one written down (fixed values) and its draws are uniform; a continuous emitter is a pure

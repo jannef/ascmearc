@@ -1,10 +1,10 @@
 # Command-line reference
 
-Developer notes for the development interface (moved from CLAUDE.md, #1505): every flag of the
+Developer notes for the development interface: every flag of the
 game (`ascmearc`), the terminal client (`ascmearc-tui`), the headless dev tool (`ascmearc-cli`), the `cargo xtask` commands in detail,
 the replay format, the dump layers, and the action text syntax. What the interface must do is
 `spec/13-development.md`; CLAUDE.md keeps the one-line command table and
-points here. Keep it current with the code, as CLAUDE.md says: a new flag, `--screen` name,
+points here. A new flag, `--screen` name,
 scenario, dump layer, or action is added here in the same PR, by its group, never at the end
 (an action's rules belong in its own topic file; here its syntax and a short gloss).
 
@@ -249,8 +249,8 @@ metadata`'s `target_directory`) for the build output it reads and the files it w
 - **Repository hygiene**, `cargo xtask hygiene` (`xtask/src/hygiene.rs`, #2274): fails on a
   merge-conflict marker in a tracked text file (a line starting `<<<<<<<` or `>>>>>>>`, and the
   `=======`/`|||||||` lines of a file that has one; a lone `=======` is a heading rule) and on a
-  tracked backup file (`*.orig`, `*.rej`, `*.bak`, `*~`, macOS `sed -i -e`'s `*.rs-e`). CI runs
-  it.
+  tracked backup file (`*.orig`, `*.rej`, `*.bak`, `*~`, macOS `sed -i -e`'s `*.rs-e`), and on
+  a `docs/dev/` file over 400 lines. CI runs it.
 - **The libraries' Rust versions**, `cargo xtask msrv [--install]` (`xtask/src/msrv.rs`, #2446):
   checks each `MIT OR Apache-2.0` crate on the Rust its `rust-version` names, as a path
   dependency of a throwaway package under `target/xtask/msrv/` with the workspace's
@@ -951,7 +951,7 @@ messages, heard sounds, the music heard played (`heard_music`: each `{piece, at,
   (ground truth; `docs/dev/piety.md`).
 - `death`: `{turn, time, place, by, of, cause, trap}` or null; `of` the status that killed,
   `cause` when neither a creature nor a status effect killed them ("Starved to death", choking,
-  "Killed by a fireball trap", "Fell through a collapsed floor", and the like), `trap` the id of
+  "Killed by a fireball trap", "Burned to death", and the like), `trap` the id of
   the trap that killed, else null.
 - `spells`: the spells known: `id`, `difficulty`, `value` (10 to 255), `marks`, `cost`, `roll` (the menu's text,
   `4d6 fire`, or null), `damage_type` (`healed` for a heal, `called` for a summon's count, or

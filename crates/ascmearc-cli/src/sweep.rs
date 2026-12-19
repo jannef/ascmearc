@@ -156,7 +156,7 @@ struct Row {
 
 /// The `--time` report, a Markdown table (the weekly run pastes it into its summary): per
 /// generator kind and size, how many levels were made, the median and the worst time of the
-/// whole `generate_with` call (every attempt, the loot and the population), and the attempts
+/// whole `generate_measured` call (every attempt, the loot and the population), and the attempts
 /// used, the mean and the most; then each level that could not be made.
 fn time_table(content: &Content, args: &SweepArgs) -> Result<String, String> {
     let finder = crate::finder(content, args.talents.as_deref())?;

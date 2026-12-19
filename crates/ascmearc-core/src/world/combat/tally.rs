@@ -33,10 +33,8 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Tallies {
     /// The hit points a Tally is owed (Wergild's blood-price), at most its cap.
-    #[serde(default)]
     pub owed: u32,
     /// The grudges a Grudge holds (the Wrecend's), by the creature that earned them.
-    #[serde(default)]
     pub grudges: BTreeMap<ActorId, Grudge>,
 }
 

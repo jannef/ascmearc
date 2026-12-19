@@ -94,7 +94,8 @@ pub fn logical_key(key: &WinitKey) -> Key {
 
 /// Every key of the seam's list as winit names it, with what [`key_code`] makes of it: for
 /// the test below, which holds every name to the winit key of the same name.
-pub fn key_code_table() -> Vec<(WinitKeyCode, KeyCode)> {
+#[cfg(test)]
+fn key_code_table() -> Vec<(WinitKeyCode, KeyCode)> {
     macro_rules! table {
         ($($name:ident),* $(,)?) => {
             vec![$((WinitKeyCode::$name, key_code(PhysicalKey::Code(WinitKeyCode::$name)))),*]

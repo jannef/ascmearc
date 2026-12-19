@@ -35,8 +35,8 @@ Per-tribe notes:
 
 ## Overview
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/09-creatures.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/09-creatures.md.
 
 Stair followers (#985) live in `world/levels/stair_followers.rs`, whose
 module docs are the rules: `take_stairs` asks `stair_followers` before `travel` (awareness reads
@@ -437,7 +437,7 @@ floor is `mapgen/population.rs` (`populate`, one call in `mapgen::generate_for` 
 count by walkable cells, the draw by `danger::draw`, a cell from the free plain-floor cells in
 row order (`swap_remove` of a drawn index), a route by `out_and_back`. Whom a level is made for
 is `mapgen::Visit` (the finder, its items' and its purses' fields, the player's level for a scaled danger, the uniques met;
-`travel::level_template` builds it; `generate_with` is `generate_for` with only those two).
+`travel::level_template` builds it for `mapgen::contents`).
 A vault's monster pools (#958, `content/monster_pool.rs`): `populate` draws them first, group by
 group, from `Rng::vault_monsters` with the same `content.candidates` and `danger::draw`
 (`MonsterPool::Level`: the floor's population and generic list; `MonsterPool::Tags`: the tag's
@@ -573,8 +573,9 @@ them (the empty block when there is none); `rare_mut()` writes them, making the 
 write and dropping it when a write leaves every field empty, so no actor holds an empty block (a
 debug assertion after every action checks it); `rare_held_mut()` changes a field already set in
 place. A hot write that may write an empty value checks first, so it makes no block (a step's
-gathering, Plant's count, a spent shield). Saves are unchanged: `world/turn/actor_save.rs` writes
-every field in the order the fields had inline, so a save and a state hash hold the same bytes.
+gathering, Plant's count, a spent shield). An actor saves as it is held (a derived `Serialize`): its
+block is `None` or the block, its inputs inline, its derived numbers skipped; a saved block that
+holds nothing reads back as none (`actor_rare.rs::read`).
 Reading is `get` and the walks; `insert`, `remove`, `retain`, `set_level` (the one way
 an actor's level changes: `travel`, `cross_to`), `set_pos` (the one way an actor moves: every
 step, swap, teleport, and arrival), `set_ally`, and `set_npc` keep the index; `get_mut` and
@@ -624,7 +625,7 @@ plain one, the burden guard against `burden::limit` of the
 type's stats and size). Who rolls is `CreatureSpawn::rolls_gear` (true for a legend or vault
 entry without `carry`/`wield`/`wear`, `Canvas::add_patrol`, the local areas' deer; false for a
 keeper): a generated level clears it in `gear::arm` (stream `gear/<level id>`, after
-`place_loot`, in both `mapgen::generate_with` and `mapgen::local::generate`), and
+`place_loot`, in `mapgen::contents`), and
 `world/levels/travel.rs::placed_gear` rolls the rest as `instantiate_level` places them (stream
 `gear/<actor id>`). The danger levels' paths set `rolls_gear`: the initial population of a
 generated floor (rolled by `gear::arm` after it) and a spawn in play (rolled by

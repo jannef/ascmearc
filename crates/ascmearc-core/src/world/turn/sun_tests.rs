@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "void"
+form = "wall"
 name = "rock"
 glyph = " "
 fg = "#000000"
@@ -27,6 +28,7 @@ fg = "#80a060"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -35,6 +37,7 @@ transparent = false
 
 [[terrain]]
 id = "tree"
+ground = "grass"
 name = "tree"
 glyph = "T"
 fg = "#40a040"
@@ -45,6 +48,7 @@ height = 2
 # Transparent casters, so a viewer sees the shadows on every side of them.
 [[terrain]]
 id = "bush"
+ground = "grass"
 name = "bush"
 glyph = "b"
 fg = "#40a040"
@@ -53,6 +57,7 @@ height = 2
 
 [[terrain]]
 id = "stump"
+ground = "grass"
 name = "stump"
 glyph = "s"
 fg = "#806040"
@@ -68,6 +73,7 @@ roofed = true
 
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
@@ -77,6 +83,7 @@ opens_to = "door_open"
 
 [[terrain]]
 id = "door_open"
+ground = "grass"
 name = "open door"
 glyph = "'"
 fg = "#a06030"

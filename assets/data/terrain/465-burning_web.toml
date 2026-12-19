@@ -3,6 +3,7 @@
 # generator.
 [[terrain]]
 id = "burning_web"
+form = "glow"
 name = "burning web"
 # Fire melts the snow.
 snow = 0

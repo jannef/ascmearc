@@ -844,6 +844,7 @@ impl Renderer {
             glyphs: &self.map.glyphs,
             taken: &self.compose.taken,
             light: &self.compose.light,
+            flags: &self.compose.flags,
         };
         (self.sky_shadows).run(gpu, &self.pipelines, &mut encoder, frame, &sources);
         {

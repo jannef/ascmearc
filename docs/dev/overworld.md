@@ -1,7 +1,7 @@
 # The overworld and local areas
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/07-generation.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/07-generation.md.
 
 A campaign's overworld (the showcase's is
 `assets/campaigns/showcase/levels/overworld.toml`) is its one level of kind `overworld`
@@ -631,8 +631,8 @@ world-sized level's rules that would flood or scan the whole level take their bo
 **anchor** (`LevelState::anchor`, the chunk focus is around, below). A dense level has none, and
 every bound is the whole level, so the rules there walk what they walked before. **The margin** (`LevelState::margin`):
 the anchor's square widened by H = 20 (`focus::MARGIN`). A teleport's flood and its cells, a
-fall's landing, a blink, and an arrival's free cell (`world/fixtures/landing.rs`,
-`world/fixtures/collapse.rs`, `world/magic/spell_rule.rs::blink_cells`,
+blink, and an arrival's free cell (`world/fixtures/landing.rs`,
+`world/magic/spell_rule.rs::blink_cells`,
 `world/levels/travel.rs::free_cell_within`) keep to it, so a move that is not a
 step never moves the anchor; on a world the teleport floods from the victim's cell, a world's
 way in being anywhere. **Focus** (`LevelState::focus`, the anchor and its eight neighbours):

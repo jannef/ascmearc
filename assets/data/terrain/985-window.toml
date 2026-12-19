@@ -3,6 +3,7 @@
 # air to the land below (docs/dev/towers.md).
 [[terrain]]
 id = "window"
+form = "wall"
 name = "window"
 description = "An unglazed opening in the wall, wide enough to lean out of."
 glyph = "="

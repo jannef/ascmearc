@@ -32,11 +32,7 @@ const LUNGE_OUT: f32 = 0.35;
 /// When a lunge reaches furthest out, in seconds after it began: the moment its blow lands.
 pub const LUNGE_CONTACT: f32 = LUNGE_SECONDS * LUNGE_OUT;
 
-/// Ease-out cubic over `[0, 1]`: a fast start and a gentle stop.
-pub fn ease_out(x: f32) -> f32 {
-    let x = x.clamp(0.0, 1.0);
-    1.0 - (1.0 - x).powi(3)
-}
+pub use crate::render::spells::ease_out;
 
 /// A timed camera move between two positions (in level cells).
 #[derive(Clone, Copy, Debug, PartialEq)]

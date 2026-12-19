@@ -26,7 +26,6 @@ pub struct Pool {
     /// Progress toward its next point gained or lost over time, in hundredths of a second at
     /// the normal pace: each second adds its rate in percent, and every `every` × 100 of it is
     /// a point.
-    #[serde(default)]
     pub progress: u32,
 }
 

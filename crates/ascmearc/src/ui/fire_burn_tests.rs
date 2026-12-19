@@ -38,8 +38,13 @@ fn alight() -> (Tracked<Game>, Fire, f32) {
     (game, fire, 20.0)
 }
 
-fn grass(game: &Game) -> TerrainId {
-    game.world.content().terrain_id("grass").expect("grass")
+/// The grass at [`LIT`] as the courtyard shows it before the fire: in its season's phase
+/// (`crate::leaves` in core, #3599), withered in the courtyard's winter.
+fn grass() -> TerrainId {
+    match courtyard().world.perception().cell(LIT) {
+        ascmearc_core::perception::CellView::Visible(t) => t,
+        other => panic!("the grass is in sight: {other:?}"),
+    }
 }
 
 #[test]
@@ -94,7 +99,7 @@ fn a_blaze_in_sight_is_drawn_as_it_was_until_it_holds() {
         "clear weather"
     );
     // The turn has only begun to play: the cell is the grass it was.
-    assert_eq!(fire.shown(), [(LIT, grass(&game))]);
+    assert_eq!(fire.shown(), [(LIT, grass())]);
     // Played (half a second on) it has caught, but not yet all over.
     assert!(fire.d < e.hold());
 }

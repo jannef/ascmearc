@@ -1,7 +1,7 @@
 # Screens, input, and key commands
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/05-interface.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/05-interface.md.
 
 A screen's words are in `assets/lang/en/ui/<module>.toml`, never literals in its code: it asks
 `ui::text::ui(text::abilities_screen::TITLE)` (or `ui_with`, with slots) as it draws, so the

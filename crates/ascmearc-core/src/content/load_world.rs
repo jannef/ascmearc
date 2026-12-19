@@ -26,6 +26,7 @@ impl Content {
         let path = "data/terrain/";
         let err = |m: String| ContentError::new(path, m);
         let specs = load_table(files, "terrain", |f: TerrainFile| f.terrain)?;
+        let specs = phase_terrains(files, specs)?;
         if specs.is_empty() {
             return Err(err("no terrain types: the table is missing".into()));
         }
@@ -138,6 +139,7 @@ impl Content {
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
                 ground: resolve(file, &spec.ground)?,
+                form: spec.form,
                 walkable: spec.walkable,
                 transparent: spec.transparent,
                 move_cost: spec.move_cost,
@@ -227,12 +229,12 @@ impl Content {
                 flames: spec.flames.clone(),
             });
         }
+        check_chests(&defs).map_err(err)?;
+        check_door_ground(&defs).map_err(err)?;
         ground_features(&specs, &mut defs)?;
         seasons(&specs, &mut defs, &self.terrain_ids)?;
-        check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
         mark_remains(&mut defs);
-        check_door_ground(&defs).map_err(err)?;
         super::burial::check_terrain(&defs).map_err(err)?;
         if let Some(def) = (defs.iter()).find(|d| {
             d.works_as
@@ -760,6 +762,13 @@ struct TerrainFile {
     terrain: Vec<terrain::TerrainSpec>,
 }
 
+/// A terrain file's tables as written (`phase_terrains`).
+#[derive(Deserialize)]
+struct RawTerrainFile {
+    #[serde(default)]
+    terrain: Vec<toml::Table>,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LightFile {
@@ -843,7 +852,61 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// Each deciduous plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
+/// The terrains of the plants' phases written as fields (`[terrain.seasons]`,
+/// [`terrain::PhaseSpec::Changed`]), each made from its plant's table with those fields over it
+/// and set right after its plant, so a plant's year is one table and not a terrain per phase.
+fn phase_terrains<'a>(
+    files: &'a ContentFiles,
+    specs: Vec<(&'a str, terrain::TerrainSpec)>,
+) -> Result<Vec<(&'a str, terrain::TerrainSpec)>, ContentError> {
+    let changed = |spec: &terrain::TerrainSpec| {
+        (spec.seasons.as_ref()).is_some_and(|s| {
+            (s.phases().iter()).any(|p| matches!(p, terrain::PhaseSpec::Changed(_)))
+        })
+    };
+    if !specs.iter().any(|(_, spec)| changed(spec)) {
+        return Ok(specs);
+    }
+    // The tables as written, in the same order, to lay a phase's fields over.
+    let tables = load_table(files, "terrain", |f: RawTerrainFile| f.terrain)?;
+    let mut all = Vec::with_capacity(specs.len());
+    for ((file, spec), (_, table)) in specs.into_iter().zip(tables) {
+        let mut made = Vec::new();
+        for (phase, look) in crate::leaves::Phase::ALL
+            .iter()
+            .zip((spec.seasons.iter()).flat_map(|s| s.phases()))
+        {
+            let terrain::PhaseSpec::Changed(fields) = look else {
+                continue;
+            };
+            let err = |m: &str| {
+                ContentError::new(
+                    file,
+                    format!("terrain `{}`: seasons: `{}`: {m}", spec.id, phase.id()),
+                )
+            };
+            if look.id().is_none() {
+                return Err(err("its fields need the `id` of the terrain they make"));
+            }
+            if fields.contains_key("seasons") {
+                return Err(err("a phase's terrain has no `seasons` of its own"));
+            }
+            let mut table = table.clone();
+            table.remove("seasons");
+            table.extend(fields.clone());
+            made.push(
+                toml::Value::Table(table)
+                    .try_into()
+                    .map_err(|e: toml::de::Error| err(&e.to_string()))?,
+            );
+        }
+        all.push((file, spec));
+        all.extend(made.into_iter().map(|m| (file, m)));
+    }
+    Ok(all)
+}
+
+/// Each plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
 /// the plant itself is summer's terrain, `colours` names only phases, and no terrain is in two
 /// plants' years.
 fn seasons(
@@ -860,7 +923,8 @@ fn seasons(
             |m: String| ContentError::new(file, format!("terrain `{}`: seasons: {m}", spec.id));
         let own = TerrainId(i as u16);
         let mut phases = [own; 7];
-        for (look, name) in phases.iter_mut().zip(seasons.phases()) {
+        for (look, phase) in phases.iter_mut().zip(seasons.phases()) {
+            let name = phase.id().expect("given (`phase_terrains`)");
             *look = *ids
                 .get(name)
                 .ok_or_else(|| err(format!("unknown terrain `{name}`")))?;
@@ -944,6 +1008,9 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
                 .into(),
         );
     }
+    if spec.ice.is_some() && spec.variants.chars().any(char::is_whitespace) {
+        return Err("ice shows a mark on every cell: no blank among its `variants`".into());
+    }
     Ok(())
 }
 
@@ -1012,17 +1079,36 @@ fn check_chests(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// Features (`ground`): each names plain ground, has no `bg` of its own, and takes its default
-/// ground's as the colour it has where nothing draws it over its cell's ground.
+/// What a cell of each terrain is drawn as (#3626): plain ground, a feature on its `ground`, or
+/// a declared `form` that fills the cell, and only one of them. A feature names plain ground, has
+/// no `bg` of its own, and takes its default ground's as the colour it has where nothing draws
+/// it over its cell's ground. So nothing that stands on a cell can own a background: what is
+/// solid, opaque, tall, lit, a door, or stairs is no plain ground, and must say which it is.
 fn ground_features(
     specs: &[(&str, terrain::TerrainSpec)],
     defs: &mut [TerrainDef],
 ) -> Result<(), ContentError> {
     for (i, (file, spec)) in specs.iter().enumerate() {
-        let Some(ground) = defs[i].ground else {
-            continue;
-        };
         let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
+        let def = &defs[i];
+        let Some(ground) = def.ground else {
+            return Err(err(match (def.is_ground(), def.form) {
+                (true, Some(_)) => "plain ground has no `form`",
+                (true, None) if def.height > 0 && !def.roofed => {
+                    "plain ground has no `height`: what stands on a cell names its `ground`"
+                }
+                (false, None) => {
+                    "it is no plain ground (walkable, transparent, no door, stairs, or light): \
+                     name the `ground` it stands on, or the `form` that fills its cell"
+                }
+                _ => continue,
+            }));
+        };
+        if spec.form.is_some() {
+            return Err(err(
+                "a feature (`ground`) has no `form`: it stands on its ground",
+            ));
+        }
         if spec.bg.is_some() {
             return Err(err(
                 "a feature (`ground`) is drawn over its ground: it has no `bg`",

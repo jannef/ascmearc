@@ -529,8 +529,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
-    // wall, not as a box of the torch's light (#2508). A wall with snow on it (a mountain, an opaque tree) is lit
-    // as the snowy ground about it. A thing that stands on its cell and casts its glyph's shadow
+    // wall, not as a box of the torch's light (#2508). A wall with snow on it (the overworld's
+    // mountains) is lit as the snowy ground about it. A thing that stands on its cell and casts its glyph's shadow
     // (a standing stone, `Solid::casts`) is no wall block: its ink keeps the cell's light, not
     // the faces' with the dim body between them (#3600).
     let snow = textureLoad(snow_cells, cell, 0).rg;

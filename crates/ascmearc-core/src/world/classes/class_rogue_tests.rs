@@ -546,7 +546,7 @@ fn master_of_none_raises_every_trained_skills_benefits() {
     assert!(more > 0);
     let me = b.state.player();
     let bonus: Vec<_> = me.skills.iter().map(|(s, _)| (s, more)).collect();
-    let raised = me.skills.effect_with(&content, effect, &bonus);
+    let raised = me.skills.effect_above(&content, effect, &bonus, 0);
     assert_eq!(me.skill_effect(&content, effect), raised);
     assert_eq!(me.talent_mods(&content).growth.trained_skills, more);
 }

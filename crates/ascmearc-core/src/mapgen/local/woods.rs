@@ -33,7 +33,7 @@
 use super::super::connect::{cheapest_path, distances};
 use super::cover::{field_open, scatter};
 use super::fields::Fields;
-use super::land::{Claim, Land};
+use super::land::Land;
 use super::ports::{Port, PortKind};
 use crate::content::{TerrainId, Woods};
 use crate::geom::{Dir, Pos};
@@ -116,7 +116,7 @@ pub(super) fn grow(land: &mut Land, fields: &Fields, woods: &Woods, ports: &[Por
     cover(land, fields, woods);
     plant(land, fields, woods, rng);
     let n = rng.range(1, 3);
-    scatter(land, rng, n, 10, land.kit.boulder);
+    scatter(land, rng, n, land.kit.boulder);
     let attractors = attractors(land, fields, woods, ports);
     trails(land, fields, &attractors, woods.loops);
 }
@@ -316,7 +316,7 @@ fn wear(land: &mut Land, path: &[Pos], on: &mut Grid<bool>, costs: &mut Grid<Opt
         if !land.is_laid(p) && !land.is_dry_footing(p) {
             land.set(p, land.ground);
         }
-        land.claim_at_least(p, Claim::Clear);
+        land.keep_clear(p);
         on[p] = true;
         costs[p] = Some(1);
     }

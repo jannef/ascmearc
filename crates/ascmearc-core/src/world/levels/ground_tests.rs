@@ -54,8 +54,12 @@ fn a_level_names_the_ground_its_features_stand_on() {
         Some(id(&w, "brazier"))
     );
     assert_eq!(ground(&w, BRAZIER).as_deref(), Some("flagstones"));
-    // Plain ground is its own.
-    assert_eq!(ground(&w, GRASS).as_deref(), Some("grass"));
+    // Plain ground is its own: the grass, in its season's phase (withered in the winter).
+    let grass = w.state.current().terrain_at(GRASS).expect("on the level");
+    assert_eq!(
+        ground(&w, GRASS),
+        Some(w.content().terrain(grass).id.clone())
+    );
 }
 
 #[test]
@@ -81,11 +85,16 @@ fn a_terrain_change_keeps_the_ground() {
 #[test]
 fn a_feature_laid_on_plain_ground_stands_on_it() {
     let mut w = world("ceaptun");
-    // A web spun on the grass, though the level's floor is planks; burning, it is still there.
+    // A web spun on the grass (in its season's phase), though the level's floor is planks;
+    // burning, it is still there.
+    let grass = w.state.current().terrain_at(GRASS).expect("on the level");
     becomes(&mut w, GRASS, "web");
-    assert_eq!(ground(&w, GRASS).as_deref(), Some("grass"));
+    assert_eq!(
+        ground(&w, GRASS),
+        Some(w.content().terrain(grass).id.clone())
+    );
     becomes(&mut w, GRASS, "burning_web");
-    assert_eq!(w.state.current().ground.get(&GRASS), Some(&id(&w, "grass")));
+    assert_eq!(w.state.current().ground.get(&GRASS), Some(&grass));
     // Burnt out to bare floor, and another spun there: on that floor now.
     becomes(&mut w, GRASS, "floor");
     assert_eq!(ground(&w, GRASS).as_deref(), Some("floor"));
@@ -382,8 +391,10 @@ fn a_standing_stone_is_drawn_over_the_grass_it_stands_on() {
     run(&mut w, "goto:37,23");
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
-    let grass = builtin().terrain(id(&w, "grass")).bg;
-    assert_eq!(view.bg(stone, id(&w, "standing_stone")), grass);
+    assert_eq!(
+        view.bg(stone, id(&w, "standing_stone")),
+        grass_beside(&view)
+    );
 }
 
 #[test]
@@ -395,8 +406,20 @@ fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
     run(&mut w, "goto:37,23");
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
-    let grass = builtin().terrain(id(&w, "grass")).bg;
-    assert_eq!(view.bg(stone, id(&w, "standing_stone")), grass);
+    assert_eq!(
+        view.bg(stone, id(&w, "standing_stone")),
+        grass_beside(&view)
+    );
+}
+
+/// The background of the grass east of Cēaptūn's standing stone as the player sees it: the
+/// grass in its season's phase (#3599), withered in the winter.
+fn grass_beside(view: &crate::perception::PerceptionView<'_>) -> crate::color::Rgb {
+    let east = Pos::new(36, 23);
+    match view.cell(east) {
+        crate::perception::CellView::Visible(t) => view.bg(east, t),
+        other => panic!("the grass is in sight: {other:?}"),
+    }
 }
 
 /// The plain ground on the cells around `p` (the eight beside it) of `template`.
@@ -460,4 +483,157 @@ fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The content with an open grass field `f` of `map` rows (`g` grass, `#` wall, `@` the player
+/// on grass) and `legend` entries, under the floor `header` names.
+fn field(header: &str, map: &str, legend: &str) -> World {
+    let mut files = ContentFiles::builtin();
+    let text = format!(
+        "name = \"F\"\nkind = \"outdoor\"\nambient = [255, 255, 255, 0]\n{header}\n\
+         map = '''\n{map}\n'''\n[legend]\n\"#\" = \"wall\"\n\"g\" = \"grass\"\n\
+         \"@\" = {{ terrain = \"grass\", spawn = \"player\" }}\n{legend}\n"
+    );
+    files.insert("levels/f.toml", &text);
+    files.insert("scenarios/f.toml", "name = \"F\"\nstart_level = \"f\"\n");
+    let content = Content::load(&files)
+        .map(Arc::new)
+        .expect("the level loads");
+    World::new(content, "f", None).expect("the field")
+}
+
+#[test]
+fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
+    // Whatever names a `ground`, laid in the open: the view draws it over the grass its cell
+    // keeps, never over a colour of its own (#3626).
+    let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######", "");
+    let p = Pos::new(3, 2);
+    let grass = w
+        .perception()
+        .bg(p, w.state.current().terrain_at(p).expect("grass"));
+    for def in builtin()
+        .terrain_defs()
+        .iter()
+        .filter(|d| d.ground.is_some())
+    {
+        let mut w = w.clone();
+        becomes(&mut w, p, &def.id);
+        let view = w.perception();
+        assert!(view.is_visible(p), "{} in sight", def.id);
+        assert_eq!(view.bg(p, id(&w, &def.id)), grass, "{}", def.id);
+    }
+}
+
+#[test]
+fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
+    // Its eight neighbours are trees: the nearest plain ground is the grass beyond them, not
+    // the planks the level names for its houses (#3626).
+    let w = field(
+        "ground = \"plank_floor\"",
+        "#######\n#g@ggg#\n#gTTTg#\n#gTTTg#\n#gTTTg#\n#ggggg#\n#######",
+        "\"T\" = \"tree\"",
+    );
+    let level = w.state.current();
+    assert_eq!(
+        level.ground_at(w.content(), Pos::new(3, 3)),
+        level.terrain_at(Pos::new(1, 1))
+    );
+}
+
+#[test]
+fn the_loader_refuses_a_terrain_that_is_neither_ground_nor_feature_nor_a_declared_form() {
+    // A new tree written as the old ones were, a box of its own (#3626), and a shrub that
+    // would pass for plain ground: each names the `ground` it stands on, or the loader stops.
+    // What does fill its cell says so, and nothing says two things.
+    let yew = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
+    for (fields, want) in [
+        (yew.to_string(), Some("name the `ground` it stands on")),
+        (
+            "bg = \"#102010\"\nheight = 1".to_string(),
+            Some("plain ground has no `height`"),
+        ),
+        (format!("{yew}\nform = \"wall\""), None),
+        (
+            "ground = \"grass\"\nwalkable = false\nheight = 2".to_string(),
+            None,
+        ),
+        (
+            "ground = \"grass\"\nform = \"wall\"".to_string(),
+            Some("a feature (`ground`) has no `form`"),
+        ),
+        (
+            "bg = \"#102010\"\nform = \"land\"".to_string(),
+            Some("plain ground has no `form`"),
+        ),
+    ] {
+        let mut files = ContentFiles::builtin();
+        let text = format!(
+            "[[terrain]]\nid = \"yew\"\nname = \"yew\"\nglyph = \"Y\"\nfg = \"#305030\"\n\
+             {fields}\n"
+        );
+        files.insert("data/terrain/999-yew.toml", &text);
+        let loaded = Content::load(&files).map(|_| ()).map_err(|e| e.to_string());
+        match want {
+            None => assert_eq!(loaded, Ok(()), "{fields}"),
+            Some(want) => {
+                let err = loaded.expect_err(&fields);
+                assert!(err.contains(want), "{fields}: {err}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
+    // A tree with a road to its west and grass on its other sides stands on the grass, its own
+    // ground, though the level names planks for its houses (#3626: one of Cēaptūn's trees stood
+    // in a road-coloured box).
+    let w = field(
+        "ground = \"plank_floor\"",
+        "#####\n#g@g#\n#rTg#\n#ggg#\n#####",
+        "\"T\" = \"tree\"\n\"r\" = \"road\"",
+    );
+    let level = w.state.current();
+    assert_eq!(
+        level.ground_at(w.content(), Pos::new(2, 2)),
+        level.terrain_at(Pos::new(3, 2))
+    );
+}
+
+#[test]
+fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
+    // The one answer the snow's cap, the drop shadows, and the light's objects ask (#3626): a
+    // post and a shrub stand up; a slab flat on its ground does not, nor steps under a roof
+    // (their height is the roof's), nor a wall, which is no thing on a cell.
+    let mut files = ContentFiles::builtin();
+    let terrain = |id: &str, fields: &str| {
+        format!(
+            "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
+        )
+    };
+    let text = [
+        terrain("post", "ground = \"grass\"\nwalkable = false"),
+        terrain("shrub", "ground = \"grass\"\nheight = 1"),
+        terrain("slab", "ground = \"grass\""),
+        terrain(
+            "steps",
+            "ground = \"plank_floor\"\nheight = 2\nroofed = true",
+        ),
+        terrain(
+            "rock",
+            "form = \"wall\"\nwalkable = false\ntransparent = false",
+        ),
+    ]
+    .concat();
+    files.insert("data/terrain/999-stands.toml", &text);
+    let content = Content::load(&files).expect("the terrain loads");
+    let stands = |id: &str| {
+        content
+            .terrain(content.terrain_id(id).expect(id))
+            .stands_up()
+    };
+    assert_eq!(
+        ["post", "shrub", "slab", "steps", "rock"].map(stands),
+        [true, true, false, false, false]
+    );
 }

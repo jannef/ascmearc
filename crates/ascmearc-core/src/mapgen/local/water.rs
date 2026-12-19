@@ -290,7 +290,7 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) -> Grid<bool> {
             }
             land.set_claim(p, Claim::Fixed);
         } else if depth > -3 {
-            land.claim_at_least(p, Claim::Clear);
+            land.keep_clear(p);
         }
     }
     // Shallows the deep water closes off in this square (the banks wander along the side and
@@ -419,8 +419,10 @@ pub(super) fn course(rng: &mut Rng, from: Pos, to: Pos, bends: i32, sway: i32) -
     points
 }
 
-/// A point on side `side` (N, E, S, or W) of the map, `margin` cells from its corners.
-pub(super) fn point_on(land: &Land, rng: &mut Rng, side: Dir, margin: i32) -> Pos {
+/// A point on side `side` (N, E, S, or W) of the map, 10 cells from its corners (5 on the west
+/// and east sides).
+pub(super) fn point_on(land: &Land, rng: &mut Rng, side: Dir) -> Pos {
+    let margin = 10;
     let (w, h) = (land.width(), land.height());
     match side {
         Dir::N => Pos::new(rng.range(margin, w - 1 - margin), 0),

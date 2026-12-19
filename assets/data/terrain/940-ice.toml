@@ -1,5 +1,5 @@
-# Ice that holds a person (with a heavy pack, maybe not): a smooth grey-blue sheet, a glint of
-# frost here and there.
+# Ice that holds a person (with a heavy pack, maybe not): a smooth grey-blue sheet, a fleck of
+# frost on every cell (ice has no blank variant: a lone frozen cell must read as ice).
 [[terrain]]
 id = "ice"
 name = "ice"
@@ -7,7 +7,6 @@ glyph = "·"
 snow_hides = 1
 shine = 0.8
 facets = 3
-variants = "·  ·   "
 fg = "#aec4da"
 bg = "#2a3e53"
 ice = 50

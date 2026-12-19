@@ -2,8 +2,7 @@
 
 Developer notes for the wizards' towers (#1761; the design is `docs/design/wizard-tower.md`, built
 slice by slice: this file grows with each). The rules are in spec/04-perception.md ("Floors above
-the ground"; the towers themselves come to spec/02-worlds.md with C1). Keep it current with the
-code, as CLAUDE.md says.
+the ground"; the towers themselves come to spec/02-worlds.md with C1).
 
 Built so far: **F1** (#1781), the foundation: the terrain, the level fields `below` and `storey`,
 the below view in perception and memory, look mode, the `view` and `below` dump layers, the map

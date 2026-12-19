@@ -325,19 +325,17 @@ impl World {
     /// `by` training marks for the player's spell `spell`, if they know it (#3359): counted as
     /// [`World::mark_skill`] counts a skill's, by the race's `skill_marks_percent`, with no
     /// talent's percent (Arcane training's `school_marks` is the school skill's alone), and
-    /// stopping at 255. A class's spell never trained gains its entry, at value 10. Returns
-    /// whether the spell is known.
-    pub(in crate::world) fn mark_spell(&mut self, spell: SpellId, by: u32) -> bool {
+    /// stopping at 255. A class's spell never trained gains its entry, at value 10.
+    pub(in crate::world) fn mark_spell(&mut self, spell: SpellId, by: u32) {
         let content = self.content.clone();
         let Some(mut known) = self.state.player().spell_value(&content, spell) else {
-            return false;
+            return;
         };
         if by == 0 {
-            return true;
+            return;
         }
         known.add_marks(self.race_counted_marks(0, by));
         self.player_mut().set_spell(spell, known);
-        true
     }
 
     /// `by` marks as the player's race counts them (`skill_marks_percent`, humans' 125), with

@@ -1,6 +1,7 @@
 # A churchyard by a road (#1258, Līctūn): a cross pale on the grass, a way into its walls.
 [[terrain]]
 id = "graveyard"
+form = "land"
 name = "graveyard"
 glyph = "†"
 fg = "#d8d4c8"

@@ -2,6 +2,7 @@
 # (the abilities menu's Here group) is offered beside it. It never runs dry.
 [[terrain]]
 id = "spring"
+form = "liquid"
 name = "spring"
 description = "An old stone basin, worn smooth, where clear water wells up from below and spills away through a crack in its lip."
 stone = true

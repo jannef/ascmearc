@@ -52,8 +52,9 @@ impl Actor {
     }
 
     /// Its hindrance after each piece's own Mage-wrought ease, before its armour skill's, in
-    /// whole percent.
-    pub fn worn_spell_cost(&self, content: &Content) -> u32 {
+    /// whole percent (for the tests).
+    #[cfg(test)]
+    pub(crate) fn worn_spell_cost(&self, content: &Content) -> u32 {
         let tenths: u64 = self.hindering_shares(content).iter().map(|s| s.1).sum();
         u32::try_from(tenths / 10).unwrap_or(u32::MAX)
     }
