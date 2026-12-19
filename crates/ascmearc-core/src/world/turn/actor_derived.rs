@@ -322,9 +322,7 @@ impl Actor {
         for effect in self.effects.iter() {
             traits.add(content.status(effect.status).grants);
         }
-        for unique in self.worn_uniques(content) {
-            traits.add(unique.grants);
-        }
+        traits.add(self.inventory.worn().grants);
         if !self.rare().talents.is_empty() {
             traits.add(self.talent_mods(content).movement.traits);
         }

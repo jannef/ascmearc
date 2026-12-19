@@ -82,6 +82,8 @@ pub struct Mods {
     /// How far its wielder's hexes spread from the one it hits, from a unique weapon's Spread
     /// power (local; `world/combat/spread.rs`).
     spreads: Option<u8>,
+    /// The traits the unique items among them grant their wearer.
+    pub grants: crate::content::TraitSet,
 }
 
 impl Default for Mods {
@@ -112,6 +114,7 @@ impl Mods {
         silent: None,
         devour: false,
         spreads: None,
+        grants: crate::content::TraitSet::NONE,
     };
 }
 
@@ -400,6 +403,9 @@ impl Mods {
                 let unique = (magic.unique.as_deref()).and_then(|id| content.unique(id));
                 if let Some(&Power::Light(id)) = unique.and_then(|u| u.power.as_ref()) {
                     mods.add_light(id, content);
+                }
+                if let Some(unique) = unique {
+                    mods.grants.add(unique.grants);
                 }
             }
         }
