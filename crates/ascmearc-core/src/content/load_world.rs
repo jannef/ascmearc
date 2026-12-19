@@ -26,6 +26,7 @@ impl Content {
         let path = "data/terrain/";
         let err = |m: String| ContentError::new(path, m);
         let specs = load_table(files, "terrain", |f: TerrainFile| f.terrain)?;
+        let specs = phase_terrains(files, specs)?;
         if specs.is_empty() {
             return Err(err("no terrain types: the table is missing".into()));
         }
@@ -761,6 +762,13 @@ struct TerrainFile {
     terrain: Vec<terrain::TerrainSpec>,
 }
 
+/// A terrain file's tables as written (`phase_terrains`).
+#[derive(Deserialize)]
+struct RawTerrainFile {
+    #[serde(default)]
+    terrain: Vec<toml::Table>,
+}
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LightFile {
@@ -844,7 +852,61 @@ fn check_burning(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// Each deciduous plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
+/// The terrains of the plants' phases written as fields (`[terrain.seasons]`,
+/// [`terrain::PhaseSpec::Changed`]), each made from its plant's table with those fields over it
+/// and set right after its plant, so a plant's year is one table and not a terrain per phase.
+fn phase_terrains<'a>(
+    files: &'a ContentFiles,
+    specs: Vec<(&'a str, terrain::TerrainSpec)>,
+) -> Result<Vec<(&'a str, terrain::TerrainSpec)>, ContentError> {
+    let changed = |spec: &terrain::TerrainSpec| {
+        (spec.seasons.as_ref()).is_some_and(|s| {
+            (s.phases().iter()).any(|p| matches!(p, terrain::PhaseSpec::Changed(_)))
+        })
+    };
+    if !specs.iter().any(|(_, spec)| changed(spec)) {
+        return Ok(specs);
+    }
+    // The tables as written, in the same order, to lay a phase's fields over.
+    let tables = load_table(files, "terrain", |f: RawTerrainFile| f.terrain)?;
+    let mut all = Vec::with_capacity(specs.len());
+    for ((file, spec), (_, table)) in specs.into_iter().zip(tables) {
+        let mut made = Vec::new();
+        for (phase, look) in crate::leaves::Phase::ALL
+            .iter()
+            .zip((spec.seasons.iter()).flat_map(|s| s.phases()))
+        {
+            let terrain::PhaseSpec::Changed(fields) = look else {
+                continue;
+            };
+            let err = |m: &str| {
+                ContentError::new(
+                    file,
+                    format!("terrain `{}`: seasons: `{}`: {m}", spec.id, phase.id()),
+                )
+            };
+            if look.id().is_none() {
+                return Err(err("its fields need the `id` of the terrain they make"));
+            }
+            if fields.contains_key("seasons") {
+                return Err(err("a phase's terrain has no `seasons` of its own"));
+            }
+            let mut table = table.clone();
+            table.remove("seasons");
+            table.extend(fields.clone());
+            made.push(
+                toml::Value::Table(table)
+                    .try_into()
+                    .map_err(|e: toml::de::Error| err(&e.to_string()))?,
+            );
+        }
+        all.push((file, spec));
+        all.extend(made.into_iter().map(|m| (file, m)));
+    }
+    Ok(all)
+}
+
+/// Each plant's year (`[terrain.seasons]`), resolved and given to every terrain of it:
 /// the plant itself is summer's terrain, `colours` names only phases, and no terrain is in two
 /// plants' years.
 fn seasons(
@@ -861,7 +923,8 @@ fn seasons(
             |m: String| ContentError::new(file, format!("terrain `{}`: seasons: {m}", spec.id));
         let own = TerrainId(i as u16);
         let mut phases = [own; 7];
-        for (look, name) in phases.iter_mut().zip(seasons.phases()) {
+        for (look, phase) in phases.iter_mut().zip(seasons.phases()) {
+            let name = phase.id().expect("given (`phase_terrains`)");
             *look = *ids
                 .get(name)
                 .ok_or_else(|| err(format!("unknown terrain `{name}`")))?;

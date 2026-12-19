@@ -46,17 +46,18 @@ fn field(ink: &[u8]) -> Vec<u8> {
         .collect()
 }
 
-/// An atlas of two slots side by side, the blank one and `glyph`.
-fn bitmap(glyph: &[u8]) -> Bitmap {
+/// An atlas of three slots side by side: the blank one, `glyph`, and `other` (the glyph
+/// [`receiver_at`] puts down).
+fn bitmap(glyph: &[u8], other: &[u8]) -> Bitmap {
     let blank = vec![0; glyph.len()];
     let pixels = (0..CELL as usize)
         .flat_map(|y| {
             let row = y * CELL as usize..(y + 1) * CELL as usize;
-            [&blank[row.clone()], &glyph[row]].concat()
+            [&blank[row.clone()], &glyph[row.clone()], &other[row]].concat()
         })
         .collect();
     Bitmap {
-        size: [2 * CELL, CELL],
+        size: [3 * CELL, CELL],
         pixels,
     }
 }
@@ -77,10 +78,10 @@ fn drawn_with(
 ) -> Option<Vec<u8>> {
     let gpu = shared()?;
     let mut frame = frame();
-    let atlas = bitmap(ink);
+    let atlas = bitmap(ink, &its_box());
     frame.atlas = Some(Atlas {
         crisp: atlas.clone(),
-        sdf: bitmap(&field(ink)),
+        sdf: bitmap(&field(ink), &field(&its_box())),
         smooth: atlas,
         chars: Vec::new(),
     });
@@ -89,7 +90,7 @@ fn drawn_with(
     frame.map.params.cell_size = [CELL as f32; 2];
     frame.map.params.grid_size = [COLS, ROWS];
     frame.map.params.clip_max = [(COLS * CELL) as f32, (ROWS * CELL) as f32];
-    frame.map.params.atlas_columns = 2;
+    frame.map.params.atlas_columns = 3;
     frame.map.params.sdf_cell = [CELL as f32; 2];
     frame.map.params.drop = 0.5;
     frame.map.cells = Some(Cells {
@@ -312,4 +313,88 @@ fn a_glyphs_full_shadow_is_the_games_under_a_cloud_and_by_a_torch() {
             "torch {torch}: a shadow"
         );
     }
+}
+
+/// A box (the atlas's third slot) on cell `receiver`, `casts` tall (`Solid::casts`), beside the
+/// caster.
+fn receiver_at(frame: &mut Frame, receiver: [u32; 2], casts: u8) {
+    let cells = frame.map.cells.as_mut().expect("cells");
+    cells.glyphs[(4 * (receiver[1] * COLS + receiver[0])) as usize] = 2;
+    let solid = frame.solid.as_mut().expect("solid");
+    let m = SOLID_MARGIN;
+    solid.casts[((receiver[1] + m) * solid.size[0] + receiver[0] + m) as usize] = casts;
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thing_in_a_taller_things_shadow_is_shaded_whole_or_not_at_all() {
+    // The sun in the south, a cell of shadow a cell of height: a box 3.5 cells tall casts north
+    // over a box 2 tall two rows up, where the shadow's top falls from about 2.3 cells high at
+    // the near edge of its ink to 1.6 at the far one. The shorter box's ink is one surface,
+    // shaded alike all over, never cut in two where the shadow's top crosses its height
+    // (#3628: a crag split into a dark and a lit half).
+    let more = |frame: &mut Frame| receiver_at(frame, [1, 1], 8);
+    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 14), [0.0, -1.0], more) else {
+        return;
+    };
+    // Its ink's far and near rows.
+    let (far, near) = (red(&picture, 15, 11), red(&picture, 15, 17));
+    assert!(far.abs_diff(near) <= 4, "far {far}, near {near}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_shadows_edge_crossing_a_standing_thing_leaves_its_ink_whole() {
+    // The sun in the south: a bar down the left of its cell, 3 cells tall, casts north over a
+    // box a cell tall in the row above, its shadow's edge across the box's ink. The box is one
+    // surface, shaded alike all over, never split at the shadow's edge (#3628).
+    let more = |frame: &mut Frame| receiver_at(frame, [1, ROWS - 2], 4);
+    let Some(picture) = drawn_with(&bar(), (BOTTOM, 12), [0.0, -1.0], more) else {
+        return;
+    };
+    // The box's ink on the left, in the bar's shadow's lane, and on the right, out of it.
+    let (left, right) = (red(&picture, 12, 24), red(&picture, 17, 24));
+    assert!(left.abs_diff(right) <= 4, "left {left}, right {right}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_shadows_top_is_measured_from_the_casters_ink_not_its_middle() {
+    // The sun in the south, 0.8 of a cell of shadow a cell of height: a box 3 cells tall casts
+    // north over a box 2 tall in the row above. Measured from the caster's ink's end (its cell's
+    // north edge), the shadow's top over the lower box's middle is 3 - 0.5 / 0.8 = 2.4 cells
+    // high, above the box: its ink is in the shadow, as the ground about it is. (From the
+    // caster's middle it would be 3 - 1 / 0.8 = 1.75, under the box's top, which then stayed
+    // lit; #3631's review.)
+    let more = |frame: &mut Frame| receiver_at(frame, [1, ROWS - 2], 8);
+    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 12), [0.0, -0.8], more) else {
+        return;
+    };
+    // The box's ink, and the ground lit beside it.
+    let (ink, lit) = (red(&picture, 15, 24), red(&picture, 5, 24));
+    assert!(
+        u16::from(ink) + 40 < u16::from(lit),
+        "the ink {ink}, lit {lit}"
+    );
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_thin_shadow_over_part_of_a_standing_thing_shades_it_by_its_share() {
+    // The sun in the south: a bar down the left of its cell, 3 cells tall, casts north over a
+    // box a cell tall in the row above, across a third of its width. The box's ink takes that
+    // share of the shadow, all of it alike: not none because the bar's lane misses its middle,
+    // which would turn it whole from lit to dark as the sun turned (#3631's review).
+    let more = |frame: &mut Frame| receiver_at(frame, [1, ROWS - 2], 4);
+    let Some(picture) = drawn_with(&bar(), (BOTTOM, 12), [0.0, -1.0], more) else {
+        return;
+    };
+    // The box's ink out of the bar's lane, the ground lit beside it, and the ground in the full
+    // shadow in the row above.
+    let [ink, lit, full] =
+        [(17, 24), (5, 24), (12, 15)].map(|(x, y)| u16::from(red(&picture, x, y)));
+    assert!(
+        full + 15 < ink && ink + 15 < lit,
+        "the ink {ink}, lit {lit}, in full shadow {full}"
+    );
 }

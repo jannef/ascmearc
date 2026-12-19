@@ -817,7 +817,7 @@ mod tests {
             &w.ground_truth().0.graves()[&stone],
             "bare",
         );
-        // November's snow lies on it as on the grass it stands on (#3626).
+        // November's snow lies on it as on the grass it stands on (#3599, #3626).
         assert_eq!(
             describe(&w.perception(), stone, true),
             format!("A snow-covered gravestone. {cut}")

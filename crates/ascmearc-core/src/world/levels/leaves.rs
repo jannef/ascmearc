@@ -1,7 +1,9 @@
-//! The leaves on the levels (the model is [`crate::leaves`]; #3543): every deciduous plant
-//! under the open sky shows the terrain of its prototype's phase ([`crate::content::Seasons`]),
-//! so sight, shadows, the glyph, and the name follow the year as any terrain's do; its colour is
-//! its prototype's, which the snapshot carries ([`crate::leaves::Seen`]).
+//! The leaves on the levels (the model is [`crate::leaves`]; #3543): every plant with a year
+//! under the open sky (the leafy trees and bushes, the grass and flowers) shows the terrain of
+//! its prototype's phase ([`crate::content::Seasons`]), so sight, shadows, the glyph, and the
+//! name follow the year as any terrain's do, and a feature standing on such a plant (its
+//! `ground`) stands on it in that phase; its colour is its prototype's, which the snapshot
+//! carries ([`crate::leaves::Seen`]).
 //!
 //! **Once a game hour** ([`World::update_leaves`], with the ice): the sums are brought to the
 //! hour (`ice_curve.rs`) and the ten prototypes' leaves worked out ([`World::leaves_now`], kept
@@ -22,42 +24,60 @@ use crate::time::HOUR;
 use crate::world::{LevelState, World, WorldState};
 
 impl LevelState {
-    /// Shows each deciduous plant under the open sky in chunk `c` (every loaded cell for `None`)
-    /// in its prototype's phase of `seen`, or as the plant in leaf for `None` (module docs);
-    /// whether any cell changed.
+    /// Shows each plant under the open sky in chunk `c` (every loaded cell for `None`) in its
+    /// prototype's phase of `seen`, or as the plant in leaf for `None` (module docs), and the
+    /// plant a feature there stands on likewise (its `ground`); whether any cell changed.
     pub(in crate::world) fn show_leaves(
         &mut self,
         content: &Content,
         seen: Option<&Seen>,
         c: Option<Chunk>,
     ) -> bool {
-        let shown = |p: Pos, t: TerrainId| {
+        let look = |p: Pos, t: TerrainId| {
             let year = content.terrain(t).leaves.as_ref()?;
             let look = match seen {
                 Some(s) => year.look(s.at(p).phase),
                 None => year.own,
             };
-            (look != t && self.record_at(p).kind.is_sky_exposed()).then_some((p, look))
+            (look != t && self.record_at(p).kind.is_sky_exposed()).then_some(look)
         };
-        let changes: Vec<(Pos, TerrainId)> = match c {
+        let cells: Vec<(Pos, TerrainId)> = match c {
             Some(c) => {
                 let o = c.origin();
                 let cells = self.terrain.chunk(c).unwrap_or_default();
                 (cells.iter().enumerate())
-                    .filter_map(|(i, &t)| {
+                    .map(|(i, &t)| {
                         let i = i as i32;
-                        shown(Pos::new(o.x + i % CHUNK, o.y + i / CHUNK), t)
+                        (Pos::new(o.x + i % CHUNK, o.y + i / CHUNK), t)
                     })
                     .collect()
             }
-            None => (self.terrain.iter())
-                .filter_map(|(p, &t)| shown(p, t))
-                .collect(),
+            None => self.terrain.iter().map(|(p, &t)| (p, t)).collect(),
         };
+        let changes: Vec<(Pos, TerrainId)> = (cells.iter())
+            .filter_map(|&(p, t)| Some((p, look(p, t)?)))
+            .collect();
+        // The plant a feature stands on: named on its cell, else the level's floor, else its
+        // own default (`crate::ground::under`), with what it stands on without an entry.
+        let grounds: Vec<(Pos, TerrainId, TerrainId)> = (cells.iter())
+            .filter_map(|&(p, t)| {
+                let own = content.terrain(t).ground?;
+                let base = self.record.floor.unwrap_or(own);
+                let g = self.ground.get(&p).copied().unwrap_or(base);
+                Some((p, look(p, g)?, base))
+            })
+            .collect();
         for &(p, t) in &changes {
             self.put_terrain(content, p, t);
         }
-        !changes.is_empty()
+        for &(p, g, base) in &grounds {
+            match g == base {
+                // Back to what it stands on without one: no entry of its own.
+                true => self.ground.remove(&p),
+                false => self.ground.insert(p, g),
+            };
+        }
+        !(changes.is_empty() && grounds.is_empty())
     }
 }
 

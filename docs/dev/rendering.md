@@ -953,10 +953,16 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   steady light), and the shadow takes its share of the cell's composed light, between the open
   cells' centres. So a full shadow is as deep and as blue as the terrain's, under a cloud too;
   the console and the free glyphs scale the grid's light by it before dynamic light's point
-  sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none,
-  and the ink of a thing standing on a cell (`Solid::casts`' height) none of a shadow lower than
-  it there (its distance field, `ink_level`): a caster's own ink none of its own shadow, a
-  column's top none of a boulder's beside it.
+  sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none.
+  The ink of a thing standing on a cell (`Solid::casts`' height; its distance field,
+  `ink_level`) is one surface (#3628): it reads the shadow once, at its cell's middle averaged
+  over its cell's width across (`INK_WIDE`), and takes that share all over its ink, so neither a
+  shadow's edge nor its top cuts the glyph in a lit and a dark part, and a shadow sweeping over
+  it as the sun turns darkens it gradually; and none of a shadow lower than it there, the
+  shadow's height at its middle measured from each strip's ink's end, as the coverage is, its
+  top leaving it over `TOP_SOFT` (a quarter cell of height): a caster's own ink none of its own
+  shadow, a column's top none of a boulder's beside it. Ahead of the caster and across, its quad
+  reaches over the whole of a thing whose ink the shadow reaches; behind it, the penumbra only.
 - **The shadow buffer** (`Rgba8Unorm`, the target's size, cleared to 1, a min blend): the share
   of the light each pixel keeps of the sky's shadows, each channel's (red, green, blue), and what
   the ground keeps under the drop shadows (alpha).
@@ -979,6 +985,9 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   caster and a few reads of the profiles a shadow's pixel, and one read of the buffer a console
   pixel. Measured (Mac, release, 2560 × 1440, Cēaptūn at 17:00 in June, `bench-frames`' method,
   best of three): main 1.06, this 1.17 ms a frame at scale 1; main 1.23, this 1.34 ms at scale 2.
+  Reading a standing thing's shadow once over its cell's width (#3628) costs, the same way in
+  three alternated rounds: 1.17 to 1.19 ms before, 1.22 to 1.23 after at scale 1; 1.42 to 1.44
+  before, 1.52 to 1.54 after at scale 2.
   The console's fragment stage binds 15 sampled textures (the default limit of WebGPU and
   WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with

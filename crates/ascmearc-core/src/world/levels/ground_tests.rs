@@ -54,8 +54,12 @@ fn a_level_names_the_ground_its_features_stand_on() {
         Some(id(&w, "brazier"))
     );
     assert_eq!(ground(&w, BRAZIER).as_deref(), Some("flagstones"));
-    // Plain ground is its own.
-    assert_eq!(ground(&w, GRASS).as_deref(), Some("grass"));
+    // Plain ground is its own: the grass, in its season's phase (withered in the winter).
+    let grass = w.state.current().terrain_at(GRASS).expect("on the level");
+    assert_eq!(
+        ground(&w, GRASS),
+        Some(w.content().terrain(grass).id.clone())
+    );
 }
 
 #[test]
@@ -81,11 +85,16 @@ fn a_terrain_change_keeps_the_ground() {
 #[test]
 fn a_feature_laid_on_plain_ground_stands_on_it() {
     let mut w = world("ceaptun");
-    // A web spun on the grass, though the level's floor is planks; burning, it is still there.
+    // A web spun on the grass (in its season's phase), though the level's floor is planks;
+    // burning, it is still there.
+    let grass = w.state.current().terrain_at(GRASS).expect("on the level");
     becomes(&mut w, GRASS, "web");
-    assert_eq!(ground(&w, GRASS).as_deref(), Some("grass"));
+    assert_eq!(
+        ground(&w, GRASS),
+        Some(w.content().terrain(grass).id.clone())
+    );
     becomes(&mut w, GRASS, "burning_web");
-    assert_eq!(w.state.current().ground.get(&GRASS), Some(&id(&w, "grass")));
+    assert_eq!(w.state.current().ground.get(&GRASS), Some(&grass));
     // Burnt out to bare floor, and another spun there: on that floor now.
     becomes(&mut w, GRASS, "floor");
     assert_eq!(ground(&w, GRASS).as_deref(), Some("floor"));
@@ -382,8 +391,10 @@ fn a_standing_stone_is_drawn_over_the_grass_it_stands_on() {
     run(&mut w, "goto:37,23");
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
-    let grass = builtin().terrain(id(&w, "grass")).bg;
-    assert_eq!(view.bg(stone, id(&w, "standing_stone")), grass);
+    assert_eq!(
+        view.bg(stone, id(&w, "standing_stone")),
+        grass_beside(&view)
+    );
 }
 
 #[test]
@@ -395,8 +406,20 @@ fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
     run(&mut w, "goto:37,23");
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
-    let grass = builtin().terrain(id(&w, "grass")).bg;
-    assert_eq!(view.bg(stone, id(&w, "standing_stone")), grass);
+    assert_eq!(
+        view.bg(stone, id(&w, "standing_stone")),
+        grass_beside(&view)
+    );
+}
+
+/// The background of the grass east of Cēaptūn's standing stone as the player sees it: the
+/// grass in its season's phase (#3599), withered in the winter.
+fn grass_beside(view: &crate::perception::PerceptionView<'_>) -> crate::color::Rgb {
+    let east = Pos::new(36, 23);
+    match view.cell(east) {
+        crate::perception::CellView::Visible(t) => view.bg(east, t),
+        other => panic!("the grass is in sight: {other:?}"),
+    }
 }
 
 /// The plain ground on the cells around `p` (the eight beside it) of `template`.

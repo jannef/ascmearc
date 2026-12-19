@@ -137,6 +137,12 @@ woods turn in a wave of colours:
 
 {{#include generated/leaves.md}}
 
+Grass and flowers keep the same year. Grass and tall grass are green from the first leaves until
+autumn, yellow through the ruska, and lie withered from the leaves' fall until the buds come out
+in spring. Wildflowers, buttercups, and bluebells bloom from the first leaves, fade in the ruska,
+and stand as withered stalks through the winter. Each patch is a little early or late, as the
+trees are.
+
 ## Messages and resting
 
 When the weather changes while you are under the sky, the [message line](the-screen.md#messages) says so:
