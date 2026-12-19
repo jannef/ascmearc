@@ -135,27 +135,19 @@ struct Out<'a> {
     scars: &'a Option<Box<Scars>>,
 }
 
-/// A stack as it reads: what a stack with every field inline read, the same defaults.
+/// A stack as it reads: every field, in the order `Out` writes them.
 #[derive(Deserialize)]
 #[serde(rename = "Stack")]
 struct In {
     object: ObjectId,
     count: u32,
-    #[serde(default)]
     magic: Option<Box<Magic>>,
-    #[serde(default)]
     parts: Option<Box<[ItemPart]>>,
-    #[serde(default)]
     died: Option<GameTime>,
-    #[serde(default)]
     charges: Option<Charges>,
-    #[serde(default)]
     wand_rung: Option<u8>,
-    #[serde(default)]
     light: LightMode,
-    #[serde(default)]
     worked: Option<Box<Worked>>,
-    #[serde(default)]
     scars: Option<Box<Scars>>,
 }
 

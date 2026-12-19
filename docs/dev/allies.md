@@ -7,7 +7,7 @@ core), A2 (#837, "Summons" below: the spell kind, `Ally::until` set from the spe
 Allies group's rows, Set on's aim, the friendly mark, look mode's "(your wolf)"), D1 (#839, "The druid's
 calls" below), and the ranger's companion (#916, `docs/dev/companion.md`) on
 `AllySource::Companion(CompanionData)`, and the witch's familiar (#929, `docs/dev/familiar.md`) on
-`AllySource::Familiar(CompanionData)`, both **kept** beasts (`AllySource::kept`). Keep it current with the code, as CLAUDE.md says.
+`AllySource::Familiar(CompanionData)`, both **kept** beasts (`AllySource::kept`).
 
 ## What an ally is
 

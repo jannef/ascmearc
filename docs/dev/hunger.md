@@ -1,7 +1,7 @@
 # Hunger
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/12-character.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/12-character.md.
 
 Hunger (M23, #137): the rules are `ascmearc-core/src/hunger.rs` (`Hunger`, the
 seven states from `Starving` up to `Bloated`, ordered so `<` is hungrier; `news(from, to)`,

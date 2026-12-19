@@ -1,7 +1,7 @@
 # Rendering, visual lighting, and effects
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/03-rendering.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/03-rendering.md.
 
 Stairs and locations (terrain with `stairs`) under a pile: `ui/mod.rs::draw_map` draws the
 terrain's glyph in the top object's colour (remembered cells dimmed as any), and the dump's

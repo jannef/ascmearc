@@ -40,10 +40,9 @@ fn arena() -> World {
     files.insert("data/quests/tag_test.toml", QUESTS);
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "arena", None).expect("run");
-    w.state.quests = serde_json::from_str(
+    w.state.quests = crate::test_support::quests(
         r#"{"records": {"cull": {"stage": "active"}, "arena_cull": {"stage": "active"}}}"#,
-    )
-    .expect("records");
+    );
     w.state.quests.rebuild(&w.content);
     w
 }
@@ -188,8 +187,7 @@ fn what_renames_the_noun() {
     files.insert("data/quests/tag_test.toml", &quests);
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let mut w = World::new(content, "arena", None).expect("run");
-    w.state.quests =
-        serde_json::from_str(r#"{"records": {"cull": {"stage": "active"}}}"#).expect("records");
+    w.state.quests = crate::test_support::quests(r#"{"records": {"cull": {"stage": "active"}}}"#);
     w.state.quests.rebuild(&w.content);
     let quests = crate::test_support::quest_log(&w);
     let quest = quests.iter().find(|q| q.id == "cull").expect("logged");

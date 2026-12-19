@@ -3,7 +3,7 @@
 Developer notes for the layers a body carries whatever its species (docs/design/polymorph.md §3):
 the profane gifts, the permanent changes to the body that eating a layer boss's corpse draws
 (#1471), and the templates ("Templates", below). The design is `docs/design/profane-gifts.md` (approved; its §13 lays
-out the phases). Keep this file current with the code, as CLAUDE.md says.
+out the phases).
 
 What is in so far: the everlasting corpses (P1, `docs/dev/hunger.md`), the gift machinery
 (P2, #1625): the data, the tree, bestowing and rescinding, the dumps, the Talents page; and

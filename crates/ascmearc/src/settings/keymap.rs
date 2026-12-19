@@ -25,7 +25,7 @@
 //! `--export-keys` / `--import-keys`, `main.rs`), and on the web a download and a file picker.
 
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
-use crate::settings::keys::{REBINDABLE, RETIRED, RETIRED_CONTEXTS};
+use crate::settings::keys::REBINDABLE;
 use crate::ui::text::{settings as T, ui, ui_with};
 use ascmearc_core::lang::Arg;
 use std::path::PathBuf;
@@ -121,7 +121,7 @@ pub fn import(bindings: &mut Bindings, text: &str) -> Result<Report, String> {
         let version = ("version", Arg::Number(version));
         warnings.push(ui_with(T::IMPORT_NEWER, &[version]));
     }
-    let listed = listed(&crate::settings::keys::fold_merged(&table), &mut warnings);
+    let listed = listed(&table, &mut warnings);
     let before = bindings.clone();
     apply(bindings, listed, &mut warnings);
     let changed = (REBINDABLE.iter().copied())
@@ -139,7 +139,7 @@ fn listed(table: &toml::Table, warnings: &mut Vec<String>) -> Vec<(KeyCommand, V
         let holds_commands =
             name == "bindings" || Context::ALL.iter().any(|c| c.id() == name.as_str());
         match value {
-            _ if name == "version" || RETIRED_CONTEXTS.contains(&name.as_str()) => {}
+            _ if name == "version" => {}
             toml::Value::Table(inner) if holds_commands => {
                 let place = |id: &String| format!("[{name}] {id}");
                 entries.extend(inner.iter().map(|(id, v)| (place(id), id.as_str(), v)));
@@ -155,9 +155,6 @@ fn listed(table: &toml::Table, warnings: &mut Vec<String>) -> Vec<(KeyCommand, V
     for (place, id, value) in entries {
         let at = ("place", Arg::text(place.as_str()));
         let Some(command) = KeyCommand::from_id(id) else {
-            if RETIRED.contains(&id) {
-                continue;
-            }
             warnings.push(ui_with(T::IMPORT_UNKNOWN_COMMAND, &[at]));
             continue;
         };
@@ -531,13 +528,6 @@ mod tests {
             kick = "K"
             [menu]
             back = ["Escape"]
-            menu_up = []
-            [dialog]
-            yes = ["j"]
-            [prompt]
-            rest_hour = ["F1"]
-            [dev]
-            dev_reveal_map = ["F2"]
         "#;
         let report = import(&mut b, text).unwrap();
         assert_eq!(report.changed, [KeyCommand::Open]);
@@ -554,16 +544,6 @@ mod tests {
             assert!(
                 report.warnings.iter().any(|w| w.contains(needle)),
                 "{needle}: {:?}",
-                report.warnings
-            );
-        }
-        // The commands that became fixed keys, and their tables, go without a word (#1533,
-        // #1710).
-        let quiet = ["menu_up", "yes", "rest_hour", "dialog", "prompt", "dev"];
-        for quiet in quiet {
-            assert!(
-                !report.warnings.iter().any(|w| w.contains(quiet)),
-                "{quiet}: {:?}",
                 report.warnings
             );
         }

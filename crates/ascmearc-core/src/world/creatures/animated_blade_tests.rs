@@ -67,10 +67,9 @@ fn content() -> Arc<Content> {
 
 fn hall() -> World {
     let mut w = World::new(content(), "hall", None).expect("run");
-    w.state.quests = serde_json::from_str(
+    w.state.quests = crate::test_support::quests(
         r#"{"records": {"blades": {"stage": "active"}, "things": {"stage": "active"}}}"#,
-    )
-    .expect("records");
+    );
     w.state.quests.rebuild(&w.content);
     w
 }

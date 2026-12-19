@@ -67,23 +67,17 @@ pub enum Stage {
 pub struct QuestRecord {
     pub stage: Stage,
     /// How many times the player has completed it.
-    #[serde(default)]
     pub completed: u32,
     /// A picked or repeated kill quest: the kills already counted when it was given.
-    #[serde(default)]
     pub counted: u32,
     /// A reach quest: the player has been there.
-    #[serde(default)]
     pub reached: bool,
     /// A rolled quest: what was drawn as it was given (never drawn again until it is done).
-    #[serde(default)]
     pub roll: Option<Roll>,
     /// A quarrel (`quarrel.rs`): where each of its wizards stands with the player, by npc id;
     /// one absent has not been met (the giver: the ally).
-    #[serde(default)]
     pub sides: BTreeMap<String, super::quarrel::Side>,
     /// A quarrel's parting has been answered (`quarrel.rs`): it is never asked again.
-    #[serde(default)]
     pub parted: bool,
 }
 
@@ -107,18 +101,14 @@ impl QuestRecord {
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Quests {
     /// The quests the player has heard of, by id.
-    #[serde(default)]
     records: BTreeMap<String, QuestRecord>,
     /// The player's kills of every creature type: by level id, then by creature type id.
-    #[serde(default)]
     kills: BTreeMap<String, BTreeMap<String, u32>>,
     /// The unique creature types (named monsters) that have died, at any hand (design §8.4):
     /// a kill quest after one is met by its death.
-    #[serde(default)]
     slain: BTreeSet<String>,
     /// The `on_accept.once` keys already paid (#1991): a quest carrying one of them pays
     /// nothing as it is given.
-    #[serde(default)]
     once: BTreeSet<String>,
     /// The objects protected for the quests' sake (`item_damage::quest_objects`), derived from `records`:
     /// recomputed by the methods that change a record, rebuilt as a world is assembled

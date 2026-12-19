@@ -36,16 +36,12 @@ pub struct Due {
     /// The level that brought the choices.
     pub level: u8,
     /// Talent picks left.
-    #[serde(default)]
     pub talents: u8,
     /// Skill rolls left (`world/character/skill_roll.rs`).
-    #[serde(default)]
     pub rolls: u8,
     /// Bonus talent picks left, from the class's trees.
-    #[serde(default)]
     pub bonus: u8,
     /// Free picks left, of the talents a `free_pick` names for the level (a dwarf's Sworn foe).
-    #[serde(default)]
     pub free: u8,
 }
 

@@ -54,7 +54,6 @@ pub struct Pit {
     /// The level its mouth is on: where its first floor's `<` leads.
     pub(crate) from: String,
     /// Its warden is dead (#1298).
-    #[serde(default)]
     pub(crate) sealed: bool,
 }
 

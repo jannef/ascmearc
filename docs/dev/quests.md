@@ -1,7 +1,7 @@
 # Quests
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/09-creatures.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/09-creatures.md.
 
 Quests (#148): `content/quest.rs` loads the `quests` table (`data/quests.toml`, the field reference, and each
 campaign's `data/quests/`; the showcase's four in `campaigns/showcase/data/quests/showcase.toml`) after levels and

@@ -48,10 +48,8 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Stipend {
     /// Gold coins.
-    #[serde(default)]
     pub gold: u32,
     /// The finds kept, in the order they came.
-    #[serde(default)]
     pub items: Vec<Stack>,
 }
 

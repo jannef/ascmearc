@@ -133,10 +133,8 @@ pub struct Satiation {
     /// Nutrition points: below 0 the player is starving.
     pub nutrition: i32,
     /// Burn banked toward the next point: seconds of game time times the race's hunger percent.
-    #[serde(default)]
     pub banked: u64,
     /// Seconds of starving toward the next hit point lost.
-    #[serde(default)]
     pub starving: u32,
 }
 

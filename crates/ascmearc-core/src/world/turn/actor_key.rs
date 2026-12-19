@@ -236,24 +236,9 @@ impl<'de> Deserialize<'de> for ActorKey {
     }
 }
 
-/// The actors an actor has noticed, by key, each with the turn it last saw it (`Actor::noticed`).
-/// Kept in the keys' own order; saved in their texts' order, the bytes a map by `String` keys
-/// writes.
+/// The actors an actor has noticed, by key, each with the turn it last saw it (`Actor::noticed`),
+/// in the keys' own order.
 pub type Noticed = BTreeMap<ActorKey, u64>;
-
-/// Saves `noticed` in its keys' texts' order (`Actor::noticed`).
-pub(crate) fn save_noticed<S: Serializer>(noticed: &Noticed, s: S) -> Result<S::Ok, S::Error> {
-    s.collect_map(by_text(noticed))
-}
-
-/// The entries of `noticed` in their keys' texts' order: as a map by `String` keys walks.
-pub(crate) fn by_text(noticed: &Noticed) -> Vec<(String, u64)> {
-    let mut entries: Vec<(String, u64)> = (noticed.iter())
-        .map(|(key, &turn)| (key.to_string(), turn))
-        .collect();
-    entries.sort_unstable();
-    entries
-}
 
 #[cfg(test)]
 mod tests {
@@ -303,30 +288,6 @@ mod tests {
             assert_eq!(key.to_string(), text);
             assert_eq!((ActorKey::parse(&text), key), (key, ActorKey::other(&text)));
         }
-    }
-
-    /// A noticed set saves in its keys' texts' order, as a map by `String` keys did.
-    #[test]
-    fn noticed_saves_in_text_order() {
-        let keys = [
-            "w:0/10,1@5#0",
-            "w:0/9,1@5#0",
-            PLAYER_KEY,
-            "w:0/-1,1@5#0",
-            "odd",
-        ];
-        let strings: BTreeMap<String, u64> = (keys.iter().enumerate())
-            .map(|(i, k)| (k.to_string(), i as u64))
-            .collect();
-        let noticed: Noticed = (keys.iter().enumerate())
-            .map(|(i, k)| (ActorKey::parse(k), i as u64))
-            .collect();
-        let mut json = Vec::new();
-        save_noticed(&noticed, &mut serde_json::Serializer::new(&mut json)).expect("saves");
-        let json = String::from_utf8(json).expect("text");
-        assert_eq!(json, serde_json::to_string(&strings).expect("serializes"));
-        let back: Noticed = serde_json::from_str(&json).expect("loads");
-        assert_eq!(back, noticed);
     }
 
     /// An actor keeps its level, key, npc id, and home as ids, with no text of its own

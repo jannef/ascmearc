@@ -21,22 +21,18 @@ use crate::content::{CreatureId, Law, data_line};
 use crate::world::{Deed, World};
 use serde::{Deserialize, Serialize};
 
-/// How often the player has broken each law. Left out of the saved state while both are 0.
+/// How often the player has broken each law.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Broken {
     /// Corpses of thinking creatures eaten.
-    #[serde(default)]
     pub(crate) eaten: u32,
     /// Fiends summoned.
-    #[serde(default)]
     pub(crate) summoned: u32,
     /// The ratfolk craving's profane draws made, a gift given or not (`craving.rs`): none is
     /// made twice.
-    #[serde(default)]
     pub(crate) craving_gifts: u16,
     /// The count of `eaten` at Surrender to hunger's pick, for one who took it (`craving.rs`):
     /// their craving counts the corpses eaten since.
-    #[serde(default)]
     pub(crate) craving_from: Option<u32>,
 }
 

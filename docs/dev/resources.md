@@ -1,7 +1,7 @@
 # Resources
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/11-magic.md ("Resources"). Keep it current with the code, as CLAUDE.md says.
+spec/11-magic.md ("Resources").
 
 Alternative resources (#225) are integer pools beside hit points and mana that a character holds
 once something grants them, several at once. Mana is separate: nothing converts between mana and

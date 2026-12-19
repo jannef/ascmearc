@@ -465,13 +465,12 @@ fn a_named_monster_dead_before_the_quest_is_given_counts_at_once() {
 #[test]
 fn wulfruns_drake_dead_first_meets_the_quest_as_it_is_given() {
     let mut w = town(1);
-    w.state.quests = serde_json::from_str(
+    w.state.quests = crate::test_support::quests(
         r#"{"records": {"barrow_rats": {"stage": "done", "completed": 1},
             "barrow_heart": {"stage": "done", "completed": 1},
             "lost_shaft": {"stage": "done", "completed": 1}},
             "slain": ["fire_drake"]}"#,
-    )
-    .expect("records");
+    );
     w.state.quests.rebuild(&w.content);
     let id = w.state.player;
     w.state.actors.get_mut(&id).expect("player").pos = Pos::new(71, 26);
