@@ -623,7 +623,7 @@ fn a_spell_is_paid_through_the_talents_mana_cost() {
         .insert(sp("remove_disease"), crate::skills::Trained::at(10));
     w.player_takes("frugal_caster", None);
     let cleanse = content
-        .class_spell(sp("remove_disease"))
+        .spell_of(sp("remove_disease"))
         .expect("remove disease");
     assert_eq!(
         w.state.player().spell_cost(&content, cleanse),

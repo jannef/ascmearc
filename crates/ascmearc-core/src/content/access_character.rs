@@ -10,7 +10,7 @@ use super::{
 use crate::skills::Ladder;
 use crate::skills::RollRules;
 use crate::skills::SkillId;
-use crate::talent::{AllyEffect, MagicEffect, MartialEffect};
+use crate::talent::{AllyEffect, MartialEffect};
 
 impl Content {
     /// The combat stances of `data/stances.toml` (all plain without the file).
@@ -102,31 +102,10 @@ impl Content {
         })
     }
 
-    /// The caster's spell `spell`: the spell of its id in
-    /// `data/spells/`, when a class ability gives it (its `spell` effect names it); `None`
-    /// otherwise.
-    pub fn class_spell(&self, spell: SpellId) -> Option<&SpellData> {
-        self.spell_of(spell).filter(|_| self.class_gives(spell))
-    }
-
     /// The spell `spell` names in `data/spells/`, whoever has it (a class ability, or study);
     /// `None` without its file.
     pub fn spell_of(&self, spell: SpellId) -> Option<&SpellData> {
         self.spells.get(usize::from(spell.0))
-    }
-
-    /// Whether a class ability gives `spell` (its `spell` effect names it): a talent of a class
-    /// tree, never a race's (the gnomes' Glamour stays a scroll's spell for everyone else).
-    pub(super) fn class_gives(&self, spell: SpellId) -> bool {
-        let Some(name) = self.spell_of(spell).map(|s| s.id.as_str()) else {
-            return false;
-        };
-        (self.talents.iter()).any(|(_, def)| {
-            self.talents.tree(def.tree).class
-                && (def.effects.iter()).any(
-                |e| matches!(e, TalentEffect::Magic(MagicEffect::Spell { spell: s }) if s == name),
-            )
-        })
     }
 
     /// The alignment rules of `data/alignment.toml`; `None` without the

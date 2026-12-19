@@ -221,17 +221,6 @@ impl<'a> Reader<'a> {
     }
 }
 
-/// The campaign of a saved state with `campaign` and `scenario`: its own, or for a state without
-/// one its scenario's.
-fn campaign_of(campaign: &str, scenario: &str, content: &Content) -> String {
-    match campaign {
-        "" => (content.scenario(scenario))
-            .and_then(|s| s.campaign.clone())
-            .unwrap_or_default(),
-        campaign => campaign.to_string(),
-    }
-}
-
 /// The header's checks after its version, in order.
 fn check(rest: &Rest, content: &Content) -> Result<(), SaveError> {
     if rest.mods != content.content_mods() {
@@ -240,8 +229,7 @@ fn check(rest: &Rest, content: &Content) -> Result<(), SaveError> {
             active: describe_mods(content.content_mods()),
         });
     }
-    let campaign = campaign_of(&rest.campaign, &rest.scenario, content);
-    if rest.content_fingerprint != content.fingerprint_for(&campaign) {
+    if rest.content_fingerprint != content.fingerprint_for(&rest.campaign) {
         return Err(SaveError::ContentMismatch);
     }
     if rest.mapgen_version != crate::mapgen::MAPGEN_VERSION {

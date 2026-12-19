@@ -46,11 +46,6 @@ impl Damage {
     pub const fn new(amount: i32, kind: Option<DamageTypeId>) -> Self {
         Self { amount, kind }
     }
-
-    /// Untyped harm: starving, a disease, a wound's bleeding.
-    pub const fn untyped(amount: i32) -> Self {
-        Self { amount, kind: None }
-    }
 }
 
 /// The resistance that counts of a `total` added up from every source: at most

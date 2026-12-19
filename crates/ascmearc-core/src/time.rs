@@ -25,10 +25,6 @@ pub const DAYS_PER_MONTH: u64 = 30;
 pub const MONTHS_PER_YEAR: u64 = 12;
 pub const MONTH: u64 = DAYS_PER_MONTH * DAY;
 pub const YEAR: u64 = MONTHS_PER_YEAR * MONTH;
-/// Minutes in a day: the length of per-minute-of-day tables.
-pub const MINUTES_PER_DAY: u32 = 24 * 60;
-/// [`GameTime::day_fraction`] of a whole day (16-bit fixed point).
-pub const DAY_FRACTION_ONE: u32 = 1 << 16;
 /// The day's turn as seconds of the day (06:00): when the daily checks come (the stats, the
 /// worship of the day, a birthday). The sun's own rising is [`crate::light::Sun::next_rise`].
 pub const DAWN: u64 = 6 * HOUR;
@@ -213,17 +209,6 @@ impl GameTime {
     /// Seconds since midnight, 0 to 86 399.
     pub const fn second_of_day(self) -> u32 {
         (self.seconds() % DAY) as u32
-    }
-
-    /// Minutes since midnight, 0 to 1439: the index into per-minute tables such as the sun's path.
-    pub const fn minute_of_day(self) -> u32 {
-        (self.seconds() % DAY / MINUTE) as u32
-    }
-
-    /// How far through the day it is, in 1/65 536ths ([`DAY_FRACTION_ONE`] is a whole day):
-    /// 0 at midnight, 16 384 at 06:00, 32 768 at noon.
-    pub const fn day_fraction(self) -> u32 {
-        (self.seconds() % DAY * DAY_FRACTION_ONE as u64 / DAY) as u32
     }
 
     /// The first moment strictly after this one at `second_of_day` (e.g. [`DAWN`]): later today,
@@ -422,18 +407,6 @@ mod tests {
     }
 
     #[test]
-    fn day_fraction_and_minute_of_day() {
-        let at = |h, m| GameTime::from_calendar(3, 7, 9, h, m).expect("valid");
-        assert_eq!(at(0, 0).day_fraction(), 0);
-        assert_eq!(at(6, 0).day_fraction(), DAY_FRACTION_ONE / 4);
-        assert_eq!(at(12, 0).day_fraction(), DAY_FRACTION_ONE / 2);
-        assert!(at(23, 59).day_fraction() < DAY_FRACTION_ONE);
-        assert_eq!(at(0, 0).minute_of_day(), 0);
-        assert_eq!(at(14, 32).minute_of_day(), 14 * 60 + 32);
-        assert_eq!(at(23, 59).minute_of_day(), MINUTES_PER_DAY - 1);
-    }
-
-    #[test]
     fn next_at_is_strictly_later_and_within_a_day() {
         let day = |d, h, m| GameTime::from_calendar(1, 1, d, h, m).expect("valid");
         assert_eq!(day(1, 18, 0).next_at(DAWN), day(2, 6, 0));
@@ -507,7 +480,6 @@ mod tests {
                 u64::from(t.second_of_day()),
                 u64::from(t.hour()) * HOUR + u64::from(t.minute()) * MINUTE + u64::from(t.second())
             );
-            prop_assert!(t.day_fraction() < DAY_FRACTION_ONE);
         }
 
         #[test]

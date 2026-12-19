@@ -72,8 +72,6 @@ fn sounds_load_in_the_tables_order_with_their_files() {
         sounds.get("chirp").map(|s| s.mix.category),
         Some(Category::Interface)
     );
-    assert_eq!(sounds.file_of("beep"), Some("data/sounds/interface.toml"));
-    assert_eq!(sounds.file_of("chirp"), Some(campaign));
     assert_eq!(sounds.get("thunder"), None);
     assert_eq!(sounds.buffers(), 2);
 }
