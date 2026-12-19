@@ -142,10 +142,8 @@ struct SneakTable {
     missile_reach: i32,
 }
 
-#[derive(Deserialize)]
-
 impl SurpriseRules {
-    /// Parses `data/surprise.toml`: each tag of the tag form.
+    /// Parses `data/surprise.toml`.
     pub(super) fn parse(file: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: SurpriseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;

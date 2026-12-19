@@ -10,7 +10,6 @@
 //! Implications are closed once here: a trait's `closure`, a type's set, a source's grants are
 //! finished sets, and nothing walks an implication in play.
 
-use crate::content::Trait;
 use super::creature::CreatureId;
 use super::{Content, ContentError, ContentFiles, duplicate_id, load_table};
 use serde::Deserialize;

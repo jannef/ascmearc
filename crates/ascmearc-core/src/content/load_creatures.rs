@@ -1,6 +1,5 @@
 //! Loading creature types and what hangs on them: factions, gear, throws, summons, and drops.
 
-use crate::content::Trait;
 use super::aura::touch_key;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,

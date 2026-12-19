@@ -2,7 +2,7 @@
 //! Fǣgerfōt's Gather (a count on the wearer, `world/combat/gather.rs`), and the Friþwebbe's Parley
 //! (`world/creatures/parley.rs`). The `power` table's other fields are `unique.rs`'s.
 
-use super::{ObjectDef, Power};
+use super::{Content, ObjectDef, Power};
 use crate::stats::Stat;
 
 /// A [`Power::Parley`]: what a creature's Willpower is checked against as it first becomes aware
