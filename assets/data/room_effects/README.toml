@@ -71,7 +71,7 @@
 #            reflect. A blow or a step into one meets only glass; a missile aimed at one flies on;
 #            creatures outside shooting at the player inside may aim at one. Never the whole level
 #   warp     percent chance, every step onto a cell inside (the player's or a creature's), that
-#            the stepper is moved to a free cell of the level as a teleport trap moves its victim;
+#            the stepper is teleported to a random cell of the level (world/magic/teleport.rs);
 #            default 0
 #   hoard    a tempting hoard (never a whole level): generators lay `items`
 #            items on its floor, `loot_level` item levels above the floor's. The first

@@ -1,5 +1,5 @@
-# Teleport other: a bolt that sends the first creature it meets elsewhere on the level, as a
-# teleport trap does. An attack on it, as a blow is.
+# Teleport other: a bolt that teleports the first creature it meets elsewhere on the level
+# (world/magic/teleport.rs). An attack on it, as a blow is.
 [[rod_effect]]
 id = "teleport_other"
 name = "Teleport other"
