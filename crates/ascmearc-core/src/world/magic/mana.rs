@@ -73,7 +73,8 @@ impl World {
     }
 
     /// Actor `id` spends what costs `base` mana: the one way mana is spent.
-    /// A new system that spends mana spends it here, and its issue says how it meets mana.
+    /// A new system that spends mana spends it here (an exact sum: [`World::pay_mana`]), and its
+    /// issue says how it meets mana.
     /// The cost is what its talents make of `base` ([`Actor::mana_cost`]: Frugal caster's fifth
     /// less). Refused, spending nothing, when it has less than that (or `base` is below 0);
     /// returns whether it was spent, and while a status of theirs blocks casting (a raging

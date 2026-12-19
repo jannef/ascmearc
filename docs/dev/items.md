@@ -179,14 +179,15 @@ Data in `data/uniques/` and each campaign's, one file each. `Magic::unique` is t
 **a unique's affixes are written with their values, never a tier**, so a regrade of the ladders
 never moves one.
 
-- **A unique follows no affix rule** (the owner, #2152): its table is taken as written; the
-  one check left is that each affix exists. Any value, any dice, any number of a kind or
-  category, on any base, and never trimmed to its capacity, so no make, material, or gem is
-  added for room: a unique carries one only where its story has it.
-- **What only a unique sets is never rollable** (the owner, #2091): a penalty, dice no tier
-  rolls, an affix off its bases. `Magic::check` refuses them on every other item, every random
-  affix comes from `loot::pick`, and a unique's own fields and powers enter no pool. Never widen
-  a rollable affix's `bases` for a unique.
+- **A unique follows no affix rule** (the owner, 2026-11-26, #2152: "absolutely none"): its
+  table is taken as written, as its design wrote it; the one check left is that each affix
+  exists. Any value, any dice, any number of a kind or category, on any base, and never trimmed
+  to its capacity, so no make, material, or gem is added for room and no affix swapped to fit a
+  rule: a unique carries one only where its story has it.
+- **What only a unique sets is never rollable** (the owner, 2026-11-25, #2091; again in
+  #2152): a penalty, dice no tier rolls, an affix off its bases. `Magic::check` refuses them on
+  every other item, every random affix comes from `loot::pick`, and a unique's own fields and
+  powers enter no pool. Never widen a rollable affix's `bases` for a unique.
 - **Never harmed** (`magic::worked::protected`, chests, a missile never breaks) and **never
   crafted**: Temper, Whittle, Set, Salvage, and Enchanting refuse one first with no time, their
   lists leave it out, and no recipe spends one.
@@ -385,10 +386,7 @@ names no town or quest.
 
 - **Numbers shown** (the owner, 2026-10-27): "player just needs to know how much +hit and
   damage, dv and pv equipment has": `magic::Numbers`, the one exception to hidden numbers.
-- **Uniques follow no rules** (the owner, 2026-11-26, #2152: "absolutely none"): write a
-  design's affixes exactly; never add a gem, swap an affix, or change a value to fit a rule.
-- **Unique-only affixes are never rollable** (the owner, 2026-11-25, #2091). **No unique
-  ammunition** (the owner, 2026-11-26): arrows and bolts stay a consumable.
+- **No unique ammunition** (the owner, 2026-11-26): arrows and bolts stay a consumable.
 - The owner's ±DV on a unique is Dodge: it counts against every attack and always adds up.
 - **Weapons roll banes** (the owner: "weapons definitely should be able to roll banes").
 - Focus and its affix, of Steadiness, are cut (#3131, the owner's choice).

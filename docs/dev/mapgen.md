@@ -87,7 +87,8 @@ seal-stone are never taken.
   `flatten`, so an unknown field is still refused.
 - The checks are on the resolved plan, not on which table gave a field. Plans are derived at
   load: saves are unaffected.
-- Danger, never depth, drives every draw a floor makes; depth is only for the world's layout.
+- What a floor gives in play (loot, creatures, locks, hidden things, arrival experience) reads
+  its danger, never its depth; depth only lays out the world (#2094).
 - Ways up: a branch's `below` makes its deepest `>` lead to another branch's level, which gets
   one more `<` per such branch, placed with no draw. A bottom: a branch's `bottom` names a
   hand-made level that carries its own `<`.

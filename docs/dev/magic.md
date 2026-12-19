@@ -58,9 +58,10 @@ and surprise are `combat.md`.
 
 ### The cast
 
-- **Anything spell-like is a spell in a school**: data in `assets/data/spells/`, learned and
-  cast through the one path, never a class active of its own (Knock and the rite are
-  spells; `spec/12-character.md`: casters' actives are spells). A
+- **What behaves like a spell is a spell in a school** (cast, costs mana, has a school; the
+  owner, 2026-12-06): data in `assets/data/spells/`, learned and cast through the one path,
+  never a talent pick (Knock and the rite are spells). A class ability that only pours mana into
+  a blow or a heal (Smite, Lay on hands: `World::pay_mana`) is not a spell. A
   school is only a category: a tag, a glow colour, and the regular skill whose points go on
   the spell's learn and cast checks (#1263). No weapon skill row is a school's.
 - A spell is a `SpellId`, an index in path order in the content fingerprint, and saves name

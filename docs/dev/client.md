@@ -300,6 +300,12 @@ builds the workspace installs them.
   the last.
 - **The set-up thread opens nothing until the first mixer numbers come**; at each wake it empties
   the rings and asks the system for its default output. A different default reopens.
+- **Why both the error hook and the wake look** (cpal 0.18's documentation and changelog;
+  CoreAudio also by a run, 2026-12-02): a lost device is `DeviceNotAvailable` on every backend
+  (on CoreAudio a rate change is `StreamInvalidated`). A changed system default is `DeviceChanged`
+  on CoreAudio, not reported on WASAPI (cpal 0.18.2), and on ALSA moved by the sound server under
+  `default`: the wake catches the last two by the device's name. macOS's built-in speakers open
+  at 48 000 Hz, two channels with no positions.
 - **A panic ends the sound for the run, and the game goes on** (#3242): the callback is caught
   and silent, the set-up thread ends with `News::Stopped`, the client tells the player once.
   Nothing restarts: a panic that came once would come again.
@@ -344,6 +350,10 @@ wasm. No sample is made, mixed, or read on the page's thread.
   (the owner, 2026-12-02).
 - **Autoplay**: the context starts suspended and is resumed inside a key or pointer gesture's
   own handler; a hidden page suspends it (the web's "mute when unfocused").
+- **Chromium** (Chrome for Testing 148, headless, macOS, 2026-12-02): a `WebAssembly.Module`
+  passes to the worklet in `processorOptions` and a `MessagePort` to its scope, so neither
+  fallback of `crates/ascmearc-worklet/js/audio.js` is taken; a key resumes the context, but
+  Escape's keydown does not; the worklet answers messages before an offline context renders.
 - **No reopening**: a context keeps its rate for its life. **No worklet, no sound**: one
   `no sound: ...` line and the game is silent.
 - `cargo xtask web-smoke` plays the music fixture through the worker and the worklet against

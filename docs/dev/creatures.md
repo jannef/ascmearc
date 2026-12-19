@@ -323,8 +323,9 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
 
 ## Decisions
 
-- Tribe rosters: agents decide, the integrator approves; the owner is not asked, but for the
-  animated objects (the owner, 2026-10-26).
+- Tribe features (rosters, their details and balance): the owner answers no questions; agents
+  decide, and the integrator approves on the owner's behalf. The animated objects are the
+  exception: the owner is asked there (the owner, 2026-10-26).
 - #1205: numbers and shapes of content are the data author's; loaders check only what resolves
   and what the code needs.
 - Allies (`docs/design/druid-and-summons.md` §14): send away is no order (Q2); a timed ally's
