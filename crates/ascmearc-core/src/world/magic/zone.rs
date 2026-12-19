@@ -76,13 +76,10 @@ pub struct Zone {
     /// Whose kill it is, never who it spares.
     pub(crate) by: ActorId,
     /// A fire's harm, rolled as it was laid.
-    #[serde(default)]
     pub(crate) harm: i32,
     /// A fire's light on each cell.
-    #[serde(default)]
     pub(crate) light: Option<LightId>,
     /// The spell that laid it: its words, and a death of its caster by it.
-    #[serde(default)]
     pub(crate) spell: Option<SpellId>,
 }
 

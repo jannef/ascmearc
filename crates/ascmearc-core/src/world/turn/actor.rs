@@ -54,23 +54,18 @@ pub enum ActorKind {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Mind {
     /// Where it last saw a hostile it has since lost sight of: it goes there.
-    #[serde(default)]
     pub last_seen: Option<Pos>,
     /// Where it heard a noise whose source it could not see: it goes to look.
-    #[serde(default)]
     pub noise: Option<Pos>,
     /// Where it left its routine (its patrol route, or the cell it waited on) to fight or look:
     /// it walks back there once nothing is about, then carries on.
-    #[serde(default)]
     pub post: Option<Pos>,
     /// The turn a blow of the player's found it while it was unseen (`world/creatures/unseen.rs`): the
     /// player sees it for that turn. Not part of its routine: [`Mind::is_calm`] ignores it.
-    #[serde(default)]
     pub glimpsed: Option<u64>,
     /// It quailed at a roaring weapon's kill (`world/combat/roar.rs`): it is not checked again
     /// until it goes back to its routine, the fight over for it. Not part of its routine:
     /// [`Mind::is_calm`] ignores it.
-    #[serde(default)]
     pub heard_roar: bool,
 }
 
@@ -107,8 +102,7 @@ impl AttackSkills {
     }
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
-#[serde(from = "super::actor_save::In")]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Actor {
     pub id: ActorId,
     /// The actor's key for keyed draws (`rng.rs`, "Actor keys"): [`PLAYER_KEY`] for the player,
@@ -176,12 +170,14 @@ pub struct Actor {
     /// may have come there after the chunk froze. `None` while it runs. Inline, not rare: nearly
     /// every creature of a stored square holds one (#3271 measured).
     pub frozen_at: Option<crate::time::GameTime>,
+    #[serde(deserialize_with = "super::actor_rare::read")]
     pub(crate) rare: Option<Box<super::actor_rare::Rare>>,
     /// What its derived numbers are made from, held inline (`world/turn/actor_derived.rs`): read
     /// as its own fields (an actor derefs to them), changed only through [`Actor::edit`].
     pub inputs: Locked<Inputs>,
     /// What is derived from its inputs (its speed, effective stats, maximum hit points and mana),
     /// made as they change: never saved, hashed, or compared.
+    #[serde(skip)]
     pub derived: Derived,
 }
 

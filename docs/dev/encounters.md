@@ -4,7 +4,7 @@ Developer notes for working on this part of Ascmearc; the
 slices #803 (E0, the edge rule, gone with the walk, #3427), #804 (E1, the
 rules, this file), #805 (E2, the dialog), #806 (E3, the Ascmearc's tables, `draw`, `npc`, and
 `quest_variant`, the pedlar, the wiki page, the spec section), #807 (E4, resting and foraging roll too: "Camping and foraging" below), #808 (E5, the
-pedlar's offer: "The pedlar's offer" below). Keep it current with the code, as CLAUDE.md says.
+pedlar's offer: "The pedlar's offer" below).
 
 ## Modules and data
 

@@ -1,10 +1,9 @@
 # Experience
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/10-combat.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/10-combat.md.
 
-Experience (M21; to 60 in M30, #226
-§3; to 100 for the prestige classes in #877 and back to 60 when the owner removed them, #2174:
+Experience (M21; to 60 in M30, #226; to 100 for the prestige classes in #877 and back to 60 when the owner removed them, #2174:
 `max_level` 60 is every class's last level, and `Experience::level_for(xp, factor)` stops there;
 `MAX_LEVEL` 100 stays the highest a creature's level may be): `content/experience.rs` holds the rules from `data/experience.toml`: the level curve in
 kills (`[kills]`: `plateau`, `ramp`, `slope_per_100`, and the creature XP `guideline`), turned

@@ -1,7 +1,7 @@
 # Alignment
 
 Developer notes for working on this part of Ascmearc (#254); the rules it implements are in
-spec/12-character.md ("Alignment"). Keep it current with the code, as CLAUDE.md says.
+spec/12-character.md ("Alignment").
 
 Alignment is good against evil, ADOM's law and chaos turned. Three modules:
 

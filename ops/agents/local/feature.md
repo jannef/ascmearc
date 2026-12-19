@@ -6,4 +6,4 @@ You work on Ascmearc, a GPU-rendered ASCII roguelike in Rust on its own wgpu eng
 `ops/agents/slot.sh acquire <SLUG> <BRANCH>`, then work in its WORKTREE ("Build slots").
 
 ## Report
-The PR link, the tests written first and how they failed, decisions you made that the issues left open, and anything you were unsure of. Then stop.
+The PR link, the tests written first and how they failed, the `## Size` numbers, decisions you made that the issues left open, and anything you were unsure of. Then stop.

@@ -2,8 +2,7 @@
 
 Developer notes for the familiar, a small beast of the old craft called by a familiar spell (the
 design is `docs/design/class-witch.md`). It stands on the
-ally core (`docs/dev/allies.md`) and the companion (`docs/dev/companion.md`). Keep it current with
-the code, as CLAUDE.md says.
+ally core (`docs/dev/allies.md`) and the companion (`docs/dev/companion.md`).
 
 ## What a familiar is
 

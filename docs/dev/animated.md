@@ -1,8 +1,7 @@
 # Animated objects
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/09-creatures.md ("What creatures are made of"). Keep it current with
-the code, as CLAUDE.md says.
+spec/09-creatures.md ("What creatures are made of").
 
 A1 (#483) is the household tier: brooms, stools, candlesticks, teapots, the rug of smothering;
 A2 (#484) breaks what does not fall whole into its parts; A3 (#485) adds families and the first

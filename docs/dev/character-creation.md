@@ -1,7 +1,7 @@
 # Character creation
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/12-character.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/12-character.md.
 
 Character creation (M15) lives in `ascmearc-core/src/character.rs`:
 `CharacterSpec` (race id and class id, no gender, #3546; `FromStr`/`Display` as

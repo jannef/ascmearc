@@ -1,8 +1,7 @@
 # Campaigns
 
-Developer notes for campaigns, the seam between worlds (#325
-§3). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
-spec/06-content.md (scenarios, saves). Keep this current with the code, as CLAUDE.md says.
+Developer notes for campaigns, the seam between worlds (#325). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
+spec/06-content.md (scenarios, saves).
 
 ## What is a campaign's
 

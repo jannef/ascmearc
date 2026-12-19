@@ -1,8 +1,7 @@
 # Progression: talents and level-up choices
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/12-character.md ("Talents").
-Keep it current with the code, as CLAUDE.md says. Experience itself (the curve, kill XP, the
+spec/12-character.md ("Talents"). Experience itself (the curve, kill XP, the
 hit points a level gives) is `docs/dev/experience.md`.
 
 ## Modules

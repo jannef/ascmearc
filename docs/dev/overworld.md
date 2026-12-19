@@ -1,7 +1,7 @@
 # The overworld and local areas
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/07-generation.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/07-generation.md.
 
 A campaign's overworld (the showcase's is
 `assets/campaigns/showcase/levels/overworld.toml`) is its one level of kind `overworld`

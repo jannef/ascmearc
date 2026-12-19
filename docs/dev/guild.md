@@ -1,8 +1,7 @@
 # Guilds
 
-Developer notes for guilds and their ranks (#425
-§4, §7.6, §10); the rules are in spec/09-creatures.md ("Quests"). Keep it current with
-the code, as CLAUDE.md says.
+Developer notes for guilds and their ranks (#425); the rules are in spec/09-creatures.md
+("Quests").
 
 ## Data
 

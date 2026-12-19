@@ -1,7 +1,7 @@
 # Combat
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/10-combat.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/10-combat.md.
 
 Combat (M16, #116): the pure rules are `ascmearc-core/src/combat.rs` (2d12
 `roll_natural`, `hits`, `hit_ways`, `ways`; `FUMBLE` (2) always misses and every natural from

@@ -8,10 +8,10 @@ What is built is described by the design document (`specification.md`, `spec/`) 
 documents record what was decided and why. The process is in `docs/dev/merging.md`, "Design
 documents".
 
-**A built design is deleted**; git keeps it (`git log --all -- docs/design/<name>.md`). A
-design a comment or a doc names that is not in this folder is one of those: the game is the
-truth, described by `spec/` and `docs/dev/`. How far a design's slices have come is tracked in
-its issues, not here.
+**A built design is deleted** by the PR that finishes building it (`docs/dev/merging.md`
+"Design documents"); git keeps it (`git log --all -- docs/design/<name>.md`). A design a comment
+or a doc names that is not in this folder is one of those: the game is described by `spec/` and
+`docs/dev/`. How far a design's slices have come is tracked in its issues, not here.
 
 ## Approved, being built
 

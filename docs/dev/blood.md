@@ -1,7 +1,7 @@
 # Blood
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/11-magic.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/11-magic.md.
 
 Blood (M17): the pure pattern is `ascmearc-core/src/blood.rs` (`Wound`:
 `volume` by kill or big hit (a `big_share`th of the maximum, or a critical), size `blood` percent,

@@ -1,8 +1,8 @@
 # Procedural generation and special rooms
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
+Developer notes for working on this part of Ascmearc; the
 rules it implements are in spec/07-generation.md; special
-rooms are in `docs/dev/special-rooms.md`. Keep it current with the code, as CLAUDE.md says.
+rooms are in `docs/dev/special-rooms.md`.
 The generators at work, step by step, as animated GIFs: [mapgen-gifs/](mapgen-gifs/README.md).
 
 Procedural generation lives in `ascmearc-core`: `rng.rs` (ChaCha8 streams derived

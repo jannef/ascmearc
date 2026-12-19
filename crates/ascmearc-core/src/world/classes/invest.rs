@@ -56,10 +56,8 @@ const WHOLE: i128 = 10_000;
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Fund {
     /// What it is worth, in hundredths of a gold coin.
-    #[serde(default)]
     pub cents: u64,
     /// The last week (since the epoch) whose return it took.
-    #[serde(default)]
     pub week: u64,
 }
 

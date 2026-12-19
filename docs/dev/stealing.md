@@ -1,7 +1,7 @@
 # Stealing
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/12-character.md ("Stealing"). Keep it current with the code, as CLAUDE.md says.
+spec/12-character.md ("Stealing").
 
 Stealing (#234; the progression design's B7)
 is the Steal skill's use: `Action::Steal(Dir)` (replay text `steal:DIR`, cost `steal` in

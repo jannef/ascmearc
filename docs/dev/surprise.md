@@ -4,7 +4,6 @@ Developer notes for working on this part of Ascmearc; the rules it implements ar
 spec/10-combat.md ("Sneak attacks", "Surprise"), the design
 `docs/design/thief.md` (the multiplier, #2653; the initiative check and Surprised retired,
 #2650).
-Keep it current with the code, as CLAUDE.md says.
 
 ## Modules and data
 

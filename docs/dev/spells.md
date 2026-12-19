@@ -2,7 +2,6 @@
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
 spec/11-magic.md ("Spells").
-Keep it current with the code, as CLAUDE.md says.
 
 The spell system is built in waves (design §13). This file covers what is built: the **data
 foundation** (#394: the cost table, the spell files, the tags; spell levels,

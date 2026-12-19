@@ -1,7 +1,7 @@
 # Magic items
 
-Developer notes for working on this part of Ascmearc (moved from CLAUDE.md, #185); the
-rules it implements are in spec/11-magic.md. Keep it current with the code, as CLAUDE.md says.
+Developer notes for working on this part of Ascmearc; the
+rules it implements are in spec/11-magic.md.
 
 What magic adds to an item's shop price (`Stack::worth`, `data/rules/magic_worth.toml`, #1709)
 is in `docs/dev/shops.md`.

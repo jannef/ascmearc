@@ -1,5 +1,5 @@
-//! Allies (`assets/data/allies.toml`; 
-//! §7.1, §14): the constants of the ally core. An ally is a creature on the player's side; the
+//! Allies (`assets/data/allies.toml`): the constants of the ally core. An ally is a creature on the
+//! player's side; the
 //! rules live in `world/allies/ally.rs`. The file is optional: without it no ally can be made, and
 //! nothing here is read.
 

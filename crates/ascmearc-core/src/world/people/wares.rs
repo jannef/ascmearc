@@ -39,7 +39,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Wares {
     /// The item; `None` once it is sold.
-    #[serde(default)]
     pub item: Option<Stack>,
     /// What it costs, in the shops' currency.
     pub price: u32,

@@ -3,7 +3,7 @@
 Developer notes for working on this part of Ascmearc (#561, slice W2, and #564, slice W3 (the
 actives), of the combat progression design);
 the rules it implements are in
-spec/12-character.md "Weapon abilities". Keep it current with the code, as CLAUDE.md says.
+spec/12-character.md "Weapon abilities".
 Values, marks, and benefits are `docs/dev/weapon-skills.md`; free blows `docs/dev/combat.md`.
 
 ## Data

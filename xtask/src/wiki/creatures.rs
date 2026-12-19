@@ -13,16 +13,16 @@ use ascmearc_core::action::AttackKind;
 use ascmearc_core::burden::{self, Burden};
 use ascmearc_core::combat::Category;
 use ascmearc_core::content::{
-    ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, Content, CorrodesWhat,
-    CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Invisible, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, Species, Stance, Takes, harms_an_area, price, spoken,
+    ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, CombatStance, Content,
+    CorrodesWhat, CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Invisible, Leaving,
+    NORMAL_COST, NaturalAttack, OnHit, Species, Stance, Takes, harms_an_area, price, spoken,
 };
 use ascmearc_core::geom::Pos;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::{AVERAGE, Stat};
 use ascmearc_core::text::article;
-use ascmearc_core::world::{Actor, ActorId, ActorKind};
+use ascmearc_core::world::{Actor, ActorId, ActorKind, Mind};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -432,29 +432,45 @@ fn strikes_nothing(c: &CreatureDef) -> bool {
 /// tables read its numbers through the rules' own [`Actor`] methods, so they cannot drift from
 /// what a fight uses.
 ///
-/// It is read from the actor's saved form with only the fields a save requires, so every other
-/// field takes its default, as it does for a fresh creature (a field an actor gains later
-/// needs nothing here); then its type's skills.
+/// It is read from the actor's saved form (the rare fields' block left out, as a fresh
+/// creature's is), with its type's numbers, skills, and weapon skills.
 pub(super) fn bare(content: &Content, id: CreatureId) -> Actor {
     let def = content.creature(id);
     let saved = serde_json::json!({
         "id": ActorId(0),
         "key": "wiki",
         "kind": ActorKind::Creature,
-        "creature": id,
         "level": "",
         "pos": Pos::new(0, 0),
         "patrol": null,
         "energy": 0,
-        "stats": def.stats,
+        "heard": [],
+        "mind": Mind::default(),
+        "noticed": {},
+        "waited": false,
         "hp": 0,
-        "hp_base": def.base_hp,
+        "regen": 0,
+        "mana": 0,
+        "mana_regen": 0,
+        "weapon_skills": def.weapon_skills,
+        "stance": CombatStance::Neutral,
+        "spells": {},
+        "frozen_at": null,
+        "rare": null,
+        "inputs": {
+            "creature": id,
+            "inventory": { "stacks": [], "equipment": {} },
+            "stats": def.stats,
+            "hp_base": def.base_hp,
+            "mana_base": 0,
+            "skills": def.skills,
+            "effects": [],
+            "grade": 0,
+        },
     });
     let mut actor: Actor = serde_json::from_value(saved)
         .unwrap_or_else(|e| panic!("a bare {} does not load: {e}", def.id));
     actor.rebuild(content);
-    actor.edit(content).skills = def.skills.clone();
-    actor.weapon_skills = def.weapon_skills.clone();
     actor.hp = actor.max_hp();
     actor
 }

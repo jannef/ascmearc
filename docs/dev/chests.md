@@ -1,7 +1,7 @@
 # Chests
 
 Developer notes for chests (#613, #614, #615, #619); the rules are in spec/10-combat.md "Chests".
-Keep it current with the code, as CLAUDE.md says. Treasure rooms (C5, #617) and greater
+Treasure rooms (C5, #617) and greater
 treasure rooms (C6, #618) lay their chests with `mapgen/chest.rs::lay` from their own stream
 (`docs/dev/special-rooms.md` "Treasure rooms"). Mimics (C4, #616) have their own topic,
 `docs/dev/creatures/mimics.md`: a generated chest may be a mimic instead

@@ -103,8 +103,7 @@ fn rats_killed_before_the_giving_still_count() {
     // The variants are authored: every kill counts, as before the alternative (a pick counts
     // from the giving only).
     let mut w = town("warrior");
-    w.state.quests =
-        serde_json::from_str(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#).expect("quests");
+    w.state.quests = crate::test_support::quests(r#"{"kills": {"cealdhlaw:1": {"rat": 5}}}"#);
     w.state.quests.rebuild(&w.content);
     act(&mut w, "ask:E:quest-barrow_rats ask:E:quest-barrow_rats");
     assert_eq!(

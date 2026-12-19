@@ -36,7 +36,6 @@ pub struct Chest {
     /// Its level: its band and its numbers follow from it.
     pub level: u8,
     /// What it holds, top first, while it is shut; empty once open (it lies in the pile).
-    #[serde(default)]
     pub holds: Vec<Stack>,
 }
 

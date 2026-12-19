@@ -365,7 +365,7 @@ fn wanted(w: &mut World, variant: &str) {
         r#"{{"records": {{"guild_wanted": {{"stage": "active", "completed": 0,
             "roll": {{"target": "{variant}", "variant": "{variant}", "count": 1}}}}}}}}"#
     );
-    w.state.quests = serde_json::from_str(&json).expect("quests");
+    w.state.quests = crate::test_support::quests(&json);
     w.state.quests.rebuild(&w.content);
 }
 
@@ -398,7 +398,7 @@ fn on_the_fen(errand: bool) -> World {
     } else {
         r#"{"records": {}}"#
     };
-    w.state.quests = serde_json::from_str(json).expect("quests");
+    w.state.quests = crate::test_support::quests(json);
     w.state.quests.rebuild(&w.content);
     w
 }

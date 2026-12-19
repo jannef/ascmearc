@@ -1,7 +1,6 @@
 # Mods
 
 Developer notes on desktop modding (#1731; the player's guide is the wiki's `wiki/src/mods.md`).
-Keep it current with the code, as CLAUDE.md says.
 
 **A mod is a folder of whole files** laid over the content: `mod.toml` (`name`, a one-line
 `description`, its own `version`, the `game_version` it was made for) and content files at the

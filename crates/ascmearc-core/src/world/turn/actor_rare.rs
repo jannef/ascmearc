@@ -7,8 +7,7 @@
 //! [`Actor::rare`] (the empty block while there is none: no allocation, no pointer followed);
 //! writes go through [`Actor::rare_mut`], which makes the block on the first write and drops it
 //! again once the write leaves every field empty. So no actor ever holds an empty block: equality
-//! and memory see only the fields. Saves are unchanged: an actor saves every field, inline or
-//! rare, in the order it always did (`world/turn/actor_save.rs`).
+//! and memory see only the fields. An actor saves its block as it holds it: `None`, or the block.
 
 use super::actor::Actor;
 use super::actor_derived::{Locked, RareInputs};
@@ -23,11 +22,12 @@ use crate::time::GameTime;
 use crate::world::combat::tally::Tallies;
 use crate::world::creatures::split::Split;
 use crate::world::{ActorId, FreeBlows, Gathered, Planted, Shield, Streak, Talk, Truce};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::ops::{Deref, DerefMut};
 
 /// The rare fields of an [`Actor`] (module docs), each its empty value while the actor holds no
 /// block.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Rare {
     /// The alternative resources it holds ([`crate::resource`]): pools
     /// beside hit points and mana that something granted it (Rage, Inspiration), in resource order.
@@ -170,6 +170,11 @@ impl Rare {
     }
 }
 
+/// Reads an actor's saved block, dropping one that holds nothing, so no actor holds an empty one.
+pub(super) fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Box<Rare>>, D::Error> {
+    Ok(Option::<Rare>::deserialize(d)?.and_then(Rare::boxed))
+}
+
 /// Write access to an actor's rare fields ([`Actor::rare_mut`]): it drops the block when it goes
 /// out of scope, if the writes left every field empty.
 #[derive(Debug)]
@@ -277,6 +282,17 @@ mod tests {
         assert!(actor.has_rare());
         assert_eq!(actor.rare().risen, Some(at));
         actor.rare_mut().risen = None;
+        assert!(!actor.has_rare());
+    }
+
+    /// A saved actor whose block holds nothing reads back without one.
+    #[test]
+    fn an_empty_saved_block_reads_as_none() {
+        let w = test_support::world("showcase");
+        let id = creature(&w);
+        let mut saved = serde_json::to_value(&w.state.actors[&id]).expect("an actor writes");
+        saved["rare"] = serde_json::to_value(super::Rare::default()).expect("a block writes");
+        let actor: crate::world::Actor = serde_json::from_value(saved).expect("an actor reads");
         assert!(!actor.has_rare());
     }
 
