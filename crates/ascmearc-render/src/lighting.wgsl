@@ -24,7 +24,6 @@ const MARGIN: i32 = 1;
 const TERRAIN_FLOOR: f32 = 0.12;
 const OVERBRIGHT: f32 = 0.6;
 const GLOW: f32 = 0.03;
-const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
 // `CellLight` in lighting.rs.
 struct CellLight {

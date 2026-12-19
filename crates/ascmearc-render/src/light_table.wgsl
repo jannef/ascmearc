@@ -89,6 +89,8 @@ const BRIGHT: u32 = 2u;
 // The most cells a light's way crosses (`MAX_STEPS` in light_sources.rs): more than any light's
 // reach.
 const MAX_STEPS: i32 = 64;
+// A colour's luminance weights (Rec. 709).
+const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
 fn flags_at(t: vec2<i32>) -> vec2<u32> {
     let size = vec2<i32>(textureDimensions(light_flags));

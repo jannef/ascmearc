@@ -55,7 +55,6 @@ const EASE: u32 = 8u;
 const CLOUDS: u32 = 16u;
 const CLOUDS_MOVE: u32 = 32u;
 
-const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 const TAU: f32 = 6.2831853;
 // Salts that give the hue, the dips, and the second octave their own streams per light.
 const HUE: u32 = 0x4f6cdd1du;
