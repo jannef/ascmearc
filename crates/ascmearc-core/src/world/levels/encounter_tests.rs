@@ -5,7 +5,7 @@
 //! and the hermit (peaceful).
 
 use crate::action::{Action, parse_actions};
-use crate::content::{ContentFiles, LevelKind, local_area_id, Trait};
+use crate::content::{ContentFiles, LevelKind, Trait, local_area_id};
 use crate::messages::{english_arg, english_msg};
 use crate::replay::Replay;
 use crate::test_support::draws;

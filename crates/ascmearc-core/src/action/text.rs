@@ -2154,7 +2154,11 @@ mod tests {
                 (id(), id(), any::<bool>())
                     .prop_map(|(quest, target, tag)| Action::QuestRoll {
                         quest,
-                        target: if tag { format!("trait:{target}") } else { target },
+                        target: if tag {
+                            format!("trait:{target}")
+                        } else {
+                            target
+                        },
                     })
                     .boxed(),
                 (1..=u32::MAX).prop_map(Action::GrantXp).boxed(),

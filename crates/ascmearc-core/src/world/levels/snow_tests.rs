@@ -567,14 +567,16 @@ fn a_walking_creature_leaves_a_footprint() {
 
 #[test]
 fn a_flying_creature_leaves_no_footprint() {
-    assert!(!marks_the_snow(|d| d.traits.has(Trait::Airborne)
-        && !d.traits.has(Trait::Incorporeal)));
+    assert!(!marks_the_snow(
+        |d| d.traits.has(Trait::Airborne) && !d.traits.has(Trait::Incorporeal)
+    ));
 }
 
 #[test]
 fn an_incorporeal_creature_leaves_no_footprint() {
-    assert!(!marks_the_snow(|d| !d.traits.has(Trait::Airborne)
-        && d.traits.has(Trait::Incorporeal)));
+    assert!(!marks_the_snow(
+        |d| !d.traits.has(Trait::Airborne) && d.traits.has(Trait::Incorporeal)
+    ));
 }
 
 #[test]

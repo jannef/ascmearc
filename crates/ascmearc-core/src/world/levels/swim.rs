@@ -111,8 +111,8 @@ impl World {
     /// or is afloat is asked once, not once per cell.
     pub(in crate::world) fn opens_to(&self, id: ActorId) -> impl Fn(&TerrainDef) -> bool + '_ {
         let me = self.state.actors.get(&id);
-        let swims = me.is_some_and(|a| a.is(Trait::Aquatic) || a.is(Trait::Airborne))
-            || self.afloat_in(id);
+        let swims =
+            me.is_some_and(|a| a.is(Trait::Aquatic) || a.is(Trait::Airborne)) || self.afloat_in(id);
         move |def: &TerrainDef| def.walkable || (def.swim && swims) || self.walks_on(id, def)
     }
 

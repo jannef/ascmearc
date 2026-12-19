@@ -22,9 +22,9 @@
 //! - **Training**: each roll of the player's, made or not, may mark Bluff ([`Use::Feint`]: one in
 //!   ten, `skills/bluff.toml`).
 
-use crate::content::Trait;
 use crate::action::Event;
 use crate::check;
+use crate::content::Trait;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;

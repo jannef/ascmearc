@@ -144,7 +144,10 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Fright {
         let key = self.state.actors.key(target);
-        if fear.mindless && self.has_trait(target, Trait::Mindless) && !self.immune_to_fear(target, fear.status) {
+        if fear.mindless
+            && self.has_trait(target, Trait::Mindless)
+            && !self.immune_to_fear(target, fear.status)
+        {
             // Taken with no check (Rebuke's hold on the mindless): `afflict` keeps a ward out,
             // and tells of it.
             let degrees = match fear.degrees {

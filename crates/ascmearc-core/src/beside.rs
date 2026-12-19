@@ -10,7 +10,7 @@
 
 use crate::ability::Ability;
 use crate::action::Action;
-use crate::content::{ActiveAim, ClassActive, Content, LevelKind, Stance, WeaponDoes, Trait};
+use crate::content::{ActiveAim, ClassActive, Content, LevelKind, Stance, Trait, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::perception::{CellView, PerceptionView, SeenActor};
 use crate::world::ActorKind;

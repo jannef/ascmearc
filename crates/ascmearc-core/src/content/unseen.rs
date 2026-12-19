@@ -8,8 +8,8 @@
 //! [`SPENT`], given `ceil(cooldown / eases)` degrees, as a breath's (`breath.rs`). What it
 //! gives is [`STATUS`], the Invisible status, which grants `invisible`.
 
-use super::{Content, Trait};
 use super::status::StatusId;
+use super::{Content, Trait};
 use serde::Deserialize;
 
 /// The status a fading gives (`data/status/`): Invisible.

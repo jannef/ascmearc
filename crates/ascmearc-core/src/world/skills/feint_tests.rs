@@ -3,9 +3,9 @@
 //! action, never with a shot; the roll, exactly, with no sure ends; Staggered and its line, or
 //! nothing; Practised feint; Bluff's two curves and its mark; replays.
 
-use crate::content::Trait;
 use super::intimidate_tests::foe_at;
 use crate::action::{AttackKind, parse_actions};
+use crate::content::Trait;
 use crate::skills::{Effect, Trained};
 use crate::stats::Stat;
 use crate::test_support::{builtin, draws, plain_marks};

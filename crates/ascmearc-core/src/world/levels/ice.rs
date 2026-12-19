@@ -534,7 +534,9 @@ impl World {
             _ => {}
         }
         // The water quenches what it touches: never a flyer (`flight.rs`).
-        if self.state.current().is_open_water(&self.content, at) && !self.has_trait(id, Trait::Airborne) {
+        if self.state.current().is_open_water(&self.content, at)
+            && !self.has_trait(id, Trait::Airborne)
+        {
             self.quench(id, events);
         }
         // A footprint in the snow there (`snow.rs`).

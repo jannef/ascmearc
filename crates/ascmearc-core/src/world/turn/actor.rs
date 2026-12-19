@@ -10,8 +10,8 @@ use crate::combat::{self, Attack, Category, Defence, Health, Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::{
     ActionKind, Benefit, CombatStance, Content, CreatureId, DamageTypeId, FactionId, Grip, Hide,
-    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SpellId, StatusId, TwoWeapons, VisionProfile,
-    WeaponSkillId, Trait,
+    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SpellId, StatusId, Trait, TwoWeapons,
+    VisionProfile, WeaponSkillId,
 };
 use crate::damage::{Protection, Resistances};
 use crate::door::{Key, Lock};

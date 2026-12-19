@@ -22,7 +22,9 @@ impl World {
     /// wait; anything else stands.
     pub(in crate::world) fn rooted_plan(&self, id: ActorId, plan: Plan) -> Plan {
         match plan {
-            Plan::Step(_) | Plan::Patrol | Plan::Blink(_) if self.has_trait(id, Trait::Rooted) => Plan::Wait,
+            Plan::Step(_) | Plan::Patrol | Plan::Blink(_) if self.has_trait(id, Trait::Rooted) => {
+                Plan::Wait
+            }
             Plan::Attack {
                 kind: AttackKind::Melee,
                 ..

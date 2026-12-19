@@ -4,8 +4,8 @@
 //! history; what was in its water is on that ice, and what stood on ice that is gone when it
 //! loads swims out of the water (#3406).
 
-use crate::content::Trait;
 use crate::chunk::Chunk;
+use crate::content::Trait;
 use crate::geom::Pos;
 use crate::replay::Replay;
 use crate::test_support::{run, stand_at, world};

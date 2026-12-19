@@ -76,7 +76,7 @@ use crate::combat::{self, Attack, Category, Profile, Strike};
 use crate::content::data_line;
 use crate::content::{
     Bolt, Burst, Content, Flask, Miscast, Resolution, Shape, SpellData, SpellPurpose, StatusId,
-    merge_rider, Trait,
+    Trait, merge_rider,
 };
 use crate::content::{ObjectId, SpellId};
 use crate::damage::{Damage, Kinds};

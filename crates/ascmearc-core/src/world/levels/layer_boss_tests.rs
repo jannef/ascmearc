@@ -370,7 +370,8 @@ fn everlasting_is_a_uniques_with_a_corpse_and_every_keeper_has_it() {
     let err = rat_king_with(&[
         ("\"everlasting\"", "\"everlasting\", \"no-corpse\""),
         ("on_eat = {", "#on_eat = {"),
-    ]).expect_err("refused");
+    ])
+    .expect_err("refused");
     assert!(err.contains(refused), "{err}");
     // An endless branch's keeper without it, or without a corpse.
     let keeper = "layer boss `gnaegan` must leave an everlasting corpse";

@@ -4,7 +4,7 @@
 use super::order;
 use super::util::capital;
 use ascmearc_core::content::{
-    Affliction, Content, DialogueId, ItemKind, Power, UniqueDef, ZoneKind, Trait,
+    Affliction, Content, DialogueId, ItemKind, Power, Trait, UniqueDef, ZoneKind,
 };
 use ascmearc_core::magic::describe;
 use std::fmt::Write as _;

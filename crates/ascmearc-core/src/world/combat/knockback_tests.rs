@@ -256,9 +256,17 @@ fn a_knockback_carries_a_flyer_over_ice() {
 /// Nothing of a ghost presses down, but it is on foot: the water's brink stops it.
 #[test]
 fn a_knockback_carries_a_ghost_over_a_trap_and_ice_but_not_deep_water() {
-    assert_eq!(driven_to("########\n#@r.^..#\n########\n", 'o'), 5, "a trap");
+    assert_eq!(
+        driven_to("########\n#@r.^..#\n########\n", 'o'),
+        5,
+        "a trap"
+    );
     assert_eq!(driven_to("########\n#@r.t..#\n########\n", 'o'), 5, "ice");
-    assert_eq!(driven_to("########\n#@r.~..#\n########\n", 'o'), 3, "the brink");
+    assert_eq!(
+        driven_to("########\n#@r.~..#\n########\n", 'o'),
+        3,
+        "the brink"
+    );
 }
 
 #[test]

@@ -48,8 +48,8 @@
 
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::content::{
-    ActionKind, Bolt, Burst, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance,
-    harms_an_area, Trait,
+    ActionKind, Bolt, Burst, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait,
+    harms_an_area,
 };
 use crate::fov::radius2;
 use crate::geom::Pos;

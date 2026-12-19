@@ -22,7 +22,7 @@
 
 use crate::action::{Event, SpellShape};
 use crate::check::check;
-use crate::content::{LevelKind, TerrainId, WebRules, Trait};
+use crate::content::{LevelKind, TerrainId, Trait, WebRules};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;

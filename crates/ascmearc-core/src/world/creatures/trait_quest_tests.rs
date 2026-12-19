@@ -234,13 +234,10 @@ fn tag_targets_are_checked_at_load() {
     assert_eq!(with_quest("trait:goblin", 999), Ok(()));
     assert_eq!(with_quest("trait:marsh-thing", 5), Ok(()));
     let error = with_quest("trait:elf", 5).expect_err("refused");
-    assert!(
-        error.contains("trait `elf`: no creature has it"),
-        "{error}"
-    );
+    assert!(error.contains("trait `elf`: no creature has it"), "{error}");
     let error = with_quest("trait:Goblin", 5).expect_err("refused");
     assert!(
-        error.contains("tag `Goblin`: no creature carries it"),
+        error.contains("trait `Goblin`: no creature has it"),
         "{error}"
     );
     // A tag only another campaign's creatures carry: the hermit is the showcase's, so an

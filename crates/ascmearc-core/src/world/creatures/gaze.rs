@@ -38,7 +38,9 @@ impl World {
         let Some(gaze) = self.content.creature(me.creature).gaze.as_ref() else {
             return false;
         };
-        me.pos.chebyshev(at) <= gaze.range && !me.effects.has(gaze.status) && !self.has_trait(target, Trait::Eyeless)
+        me.pos.chebyshev(at) <= gaze.range
+            && !me.effects.has(gaze.status)
+            && !self.has_trait(target, Trait::Eyeless)
     }
 
     /// Creature `id` gazes at `target` (its AI saw to it that it can). Returns the price: a

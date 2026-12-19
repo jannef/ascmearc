@@ -1,5 +1,5 @@
-use crate::content::Trait;
 use super::*;
+use crate::content::Trait;
 use crate::test_support::builtin;
 
 /// The built-in content with `edit` made to its files.
@@ -11,18 +11,38 @@ fn with(edit: impl FnOnce(&mut ContentFiles)) -> Result<Content, String> {
 
 #[test]
 fn a_bad_registry_is_refused() {
-    let file = |text: &'static str| move |f: &mut ContentFiles| f.insert("data/traits/zz.toml", text);
-    let many: String = (0..MOST).map(|i| format!("[[trait]]\nid = \"zz{i}\"\n")).collect();
+    let file =
+        |text: &'static str| move |f: &mut ContentFiles| f.insert("data/traits/zz.toml", text);
+    let many: String = (0..MOST)
+        .map(|i| format!("[[trait]]\nid = \"zz{i}\"\n"))
+        .collect();
     for (error, needle) in [
-        (with(file("[[trait]]\nid = \"goblin\"\n")), "duplicate trait id `goblin`"),
-        (with(file("[[trait]]\nid = \"gob lin\"\n")), "a word without"),
-        (with(file("[[trait]]\nid = \"zz\"\nimplies = [\"nope\"]\n")), "no trait `nope`"),
         (
-            with(file("[[trait]]\nid = \"zz\"\nimplies = [\"zy\"]\n[[trait]]\nid = \"zy\"\nimplies = [\"zz\"]\n")),
+            with(file("[[trait]]\nid = \"goblin\"\n")),
+            "duplicate trait id `goblin`",
+        ),
+        (
+            with(file("[[trait]]\nid = \"gob lin\"\n")),
+            "a word without",
+        ),
+        (
+            with(file("[[trait]]\nid = \"zz\"\nimplies = [\"nope\"]\n")),
+            "no trait `nope`",
+        ),
+        (
+            with(file(
+                "[[trait]]\nid = \"zz\"\nimplies = [\"zy\"]\n[[trait]]\nid = \"zy\"\nimplies = [\"zz\"]\n",
+            )),
             "come back to it",
         ),
-        (with(|f| f.insert("data/traits/zz.toml", &many)), "a set holds 256"),
-        (with(|f| f.remove("data/traits/airborne.toml")), "`airborne` has no file"),
+        (
+            with(|f| f.insert("data/traits/zz.toml", &many)),
+            "a set holds 256",
+        ),
+        (
+            with(|f| f.remove("data/traits/airborne.toml")),
+            "`airborne` has no file",
+        ),
     ] {
         let error = error.map(|_| ()).expect_err(needle);
         assert!(error.contains(needle), "{error}");
@@ -35,9 +55,18 @@ fn a_creatures_words_are_checked_against_the_registry() {
         with(move |f| f.replace_in_table("creatures", from, to)).map(|_| ())
     };
     for (error, needle) in [
-        (ghost("\"spirit\", \"incorporeal\"", "\"spirit\", \"incorporal\""), "no trait `incorporal`"),
-        (ghost("lacks = [\"mindless\"]", "lacks = [\"airborne\"]"), "`airborne` is not implied"),
-        (ghost("\"spirit\", \"incorporeal\"", "\"spirit\""), "`wall_defence` is an `incorporeal` type's"),
+        (
+            ghost("\"spirit\", \"incorporeal\"", "\"spirit\", \"incorporal\""),
+            "no trait `incorporal`",
+        ),
+        (
+            ghost("lacks = [\"mindless\"]", "lacks = [\"airborne\"]"),
+            "`airborne` is not implied",
+        ),
+        (
+            ghost("\"spirit\", \"incorporeal\"", "\"spirit\""),
+            "`wall_defence` is an `incorporeal` type's",
+        ),
     ] {
         let error = error.expect_err(needle);
         assert!(error.contains(needle), "{error}");
@@ -62,11 +91,20 @@ fn a_types_set_is_closed_over_implications_less_what_it_lacks() {
 fn every_built_in_trait_is_borne_granted_or_implied() {
     let content = builtin();
     let mut used = TraitSet::NONE;
-    content.creature_defs().iter().for_each(|c| used.add(c.traits));
-    content.status_defs().iter().for_each(|s| used.add(s.grants));
+    content
+        .creature_defs()
+        .iter()
+        .for_each(|c| used.add(c.traits));
+    content
+        .status_defs()
+        .iter()
+        .for_each(|s| used.add(s.grants));
     content.uniques().for_each(|u| used.add(u.grants));
     for (_, talent) in content.talents().iter() {
-        let all = talent.effects.iter().chain(talent.effects_while.iter().map(|(_, e)| e));
+        let all = talent
+            .effects
+            .iter()
+            .chain(talent.effects_while.iter().map(|(_, e)| e));
         let mut mods = crate::talent::MovementMods::default();
         for effect in all {
             if let crate::content::TalentEffect::Movement(m) = effect {
@@ -102,7 +140,15 @@ fn every_living_thing_that_breathes_is_breathing() {
 fn every_creature_of_the_undead_faction_is_undead() {
     let content = builtin();
     let undead = content.factions().id("undead").expect("undead faction");
-    for def in content.creature_defs().iter().filter(|d| d.faction == Some(undead)) {
-        assert!(def.traits.has(Trait::Undead), "`{}`: give it the trait `undead`", def.id);
+    for def in content
+        .creature_defs()
+        .iter()
+        .filter(|d| d.faction == Some(undead))
+    {
+        assert!(
+            def.traits.has(Trait::Undead),
+            "`{}`: give it the trait `undead`",
+            def.id
+        );
     }
 }

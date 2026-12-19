@@ -23,7 +23,7 @@
 
 use crate::action::Event;
 use crate::combat::{self, Blow, Strike};
-use crate::content::{ActionKind, DamageTypeId, LightId, ZoneKind, Trait};
+use crate::content::{ActionKind, DamageTypeId, LightId, Trait, ZoneKind};
 use crate::geom::{Dir, Pos};
 use crate::ice::Shock;
 use crate::rng::draw;
@@ -133,7 +133,10 @@ impl World {
     /// nothing drives it on.
     pub(in crate::world) fn held_fast(&self, id: ActorId) -> bool {
         (self.state.actors.get(&id)).is_some_and(|a| {
-            a.is(Trait::Rooted) || a.effects.blocking(&self.content, ActionKind::Step).is_some()
+            a.is(Trait::Rooted)
+                || a.effects
+                    .blocking(&self.content, ActionKind::Step)
+                    .is_some()
         })
     }
 

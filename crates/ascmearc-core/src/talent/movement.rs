@@ -217,7 +217,9 @@ impl MovementMods {
             MovementEffect::BurdenEase { value } => self.burden_ease += value,
             MovementEffect::SpeedPercent { value } => self.speed_percent += value,
             MovementEffect::Trait { id } => {
-                let closure = content.trait_id(&id).map(|t| content.traits()[t.place()].closure);
+                let closure = content
+                    .trait_id(&id)
+                    .map(|t| content.traits()[t.place()].closure);
                 self.traits.add(closure.unwrap_or_default());
             }
             MovementEffect::StepPercent {

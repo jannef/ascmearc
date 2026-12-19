@@ -1,11 +1,11 @@
 //! Loading materials, objects, gems, kits, and hunger.
 
-use crate::content::Trait;
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
     MaterialId, ObjectDef, ObjectId, SignPart, duplicate_id, gem, grimoire, hunger, item_class,
     kit, load_table, object, part, slot, validate::check_effects,
 };
+use crate::content::Trait;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

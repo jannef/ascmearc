@@ -28,7 +28,8 @@
 use crate::action::Event;
 use crate::content::Effect as ItemEffect;
 use crate::content::{
-    ActionKind, BASE_TURN, Benefit, COSTS, Grip, LevelKind, Role, TerrainDef, percent_of, price, Trait,
+    ActionKind, BASE_TURN, Benefit, COSTS, Grip, LevelKind, Role, TerrainDef, Trait, percent_of,
+    price,
 };
 use crate::geom::Pos;
 use crate::magic::Mods;

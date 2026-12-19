@@ -2,8 +2,8 @@
 //! foe, on War cry's check; its degrees by the ladder of `data/rules/intimidate.toml`; its
 //! refusals, with no time and no draw; a turn and a voice; each threat a mark of Intimidate.
 
-use crate::content::Trait;
 use crate::ability::Ability;
+use crate::content::Trait;
 use crate::noise::SoundKind;
 use crate::skills::{Effect, Trained};
 use crate::stats::{PerStat, Stat, Stats};

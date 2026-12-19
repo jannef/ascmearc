@@ -25,8 +25,6 @@ pub mod animated;
 mod animated_tests;
 mod aura;
 #[cfg(test)]
-mod agreement_tests;
-#[cfg(test)]
 mod aura_roster_tests;
 mod background;
 mod blood;
@@ -352,8 +350,8 @@ pub use craving::{
 };
 pub use creature::{
     BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
-    DEFAULT_SIGHT, Disarms, Hide, NORMAL_SPEED, NaturalAttack, OnEat, SkillGift,
-    is_proper, possessive, the, the_start,
+    DEFAULT_SIGHT, Disarms, Hide, NORMAL_SPEED, NaturalAttack, OnEat, SkillGift, is_proper,
+    possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
@@ -593,8 +591,8 @@ pub use unique::{
     Uniques, WeaponGrowth,
 };
 pub use unique_parley::Parley;
-pub(crate) use unseen::fading;
 pub use unseen::Fading;
+pub(crate) use unseen::fading;
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
 pub use vision::VisionProfile;

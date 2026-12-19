@@ -49,7 +49,9 @@ fn every_everlasting_corpse_keeps_and_lasts_for_ever() {
     let w = world();
     let content = w.content();
     let mut any = false;
-    for def in (content.creature_defs().iter()).filter(|d| d.traits.has(Trait::Everlasting) && !d.traits.has(Trait::NoCorpse)) {
+    for def in (content.creature_defs().iter())
+        .filter(|d| d.traits.has(Trait::Everlasting) && !d.traits.has(Trait::NoCorpse))
+    {
         any = true;
         let id = def.id.as_str();
         let food = (content.object(corpse_of(&w, id)).food).expect("food");

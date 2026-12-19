@@ -55,7 +55,9 @@ pub(super) fn parley(
     let difficulty = difficulty.ok_or("power: `parley` needs a `difficulty`")?;
     let tag = tag.ok_or("power: `parley` needs a `tag` (the creatures that check)")?;
     for t in std::iter::once(tag).chain(unless.iter().map(String::as_str)) {
-        content.declared("parley", t).map_err(|m| format!("power: {m}"))?;
+        content
+            .declared("parley", t)
+            .map_err(|m| format!("power: {m}"))?;
     }
     if def.slot.is_none() || def.attack.is_some() {
         return Err("power: `parley` needs a base that is worn".into());

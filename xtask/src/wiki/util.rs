@@ -73,7 +73,8 @@ pub(super) fn glyph(c: char) -> String {
 
 /// The trait the tables spell as `id`: a word no file of `data/traits/` declares is a bug here.
 pub(super) fn the_trait(content: &Content, id: &str) -> TraitId {
-    (content.trait_id(id)).unwrap_or_else(|| panic!("the wiki names a trait `{id}` no file declares"))
+    (content.trait_id(id))
+        .unwrap_or_else(|| panic!("the wiki names a trait `{id}` no file declares"))
 }
 
 pub(super) fn yes(b: bool) -> &'static str {

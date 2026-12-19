@@ -1,7 +1,7 @@
 //! Terrain: the local and overworld terrain tables and how loud footsteps are on each.
 
 use super::util::{Term, anchored, at_normal_pace, capital, glyph, yes};
-use ascmearc_core::content::{ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, price, Trait};
+use ascmearc_core::content::{ActionKind, BASE_TURN, Content, LevelKind, TerrainDef, Trait, price};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 

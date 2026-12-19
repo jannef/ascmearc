@@ -1,7 +1,7 @@
 //! Weather: the chances by month, what each weather does, snow, and the leaves' year.
 
 use super::util::word;
-use ascmearc_core::content::{AirDef, CampaignKind, Content, YearDef, Trait};
+use ascmearc_core::content::{AirDef, CampaignKind, Content, Trait, YearDef};
 use ascmearc_core::light::{Sky, Sun};
 use ascmearc_core::time::GameTime;
 use ascmearc_core::weather::{Clouds, Conditions, Weather};

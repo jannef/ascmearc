@@ -14,15 +14,15 @@ use ascmearc_core::burden::{self, Burden};
 use ascmearc_core::combat::Category;
 use ascmearc_core::content::{
     ActionKind, Affliction, BASE_TURN, Benefit, BurstWhen, Combat, Content, CorrodesWhat,
-    CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST,
-    NaturalAttack, OnHit, Species, Stance, TalentEffect, Takes, Trait, TraitDef, TraitId,
-    harms_an_area, price, spoken,
+    CreatureDef, CreatureId, DEFAULT_AREA_COOLDOWN, FactionId, Leaving, NORMAL_COST, NaturalAttack,
+    OnHit, Species, Stance, Takes, TalentEffect, Trait, TraitDef, TraitId, harms_an_area, price,
+    spoken,
 };
-use ascmearc_core::talent::MovementEffect;
 use ascmearc_core::geom::Pos;
 use ascmearc_core::object::format_weight;
 use ascmearc_core::skills::Effect;
 use ascmearc_core::stats::{AVERAGE, Stat};
+use ascmearc_core::talent::MovementEffect;
 use ascmearc_core::text::article;
 use ascmearc_core::world::{Actor, ActorId, ActorKind};
 use std::fmt::Write as _;
@@ -335,9 +335,8 @@ pub(super) fn creature_kinds(content: &Content) -> String {
 /// Every quality of a creature (a trait with a `means`), by its word: what it means, the
 /// traits it brings with it, and the creature types born with it, by name.
 pub(super) fn creature_traits(content: &Content) -> String {
-    let mut out = String::from(
-        "| Trait | What it means | Also makes it | Creatures |\n|---|---|---|---|\n",
-    );
+    let mut out =
+        String::from("| Trait | What it means | Also makes it | Creatures |\n|---|---|---|---|\n");
     for (t, def) in traits(content) {
         let Some(means) = &def.means else { continue };
         let also: Vec<String> = (def.closure.iter())
@@ -371,10 +370,15 @@ pub(super) fn granted_traits(content: &Content) -> String {
             .map(|u| u.name.clone());
         let talents = (book.iter())
             .filter(|(_, d)| {
-                let mut all = d.effects.iter().chain(d.effects_while.iter().map(|(_, e)| e));
+                let mut all = d
+                    .effects
+                    .iter()
+                    .chain(d.effects_while.iter().map(|(_, e)| e));
                 all.any(|e| match e {
                     TalentEffect::Movement(MovementEffect::Trait { id }) => {
-                        let given = content.trait_id(id).map(|g| content.traits()[g.place()].closure);
+                        let given = content
+                            .trait_id(id)
+                            .map(|g| content.traits()[g.place()].closure);
                         given.is_some_and(|set| set.has(t))
                     }
                     _ => false,
@@ -456,9 +460,7 @@ pub(super) const FAMILIES: &[(&str, &str, &[&str])] = &[
 /// The family (an index into [`FAMILIES`]) creature type `id` is in.
 fn family(content: &Content, id: CreatureId) -> usize {
     (FAMILIES.iter())
-        .position(|(_, _, tags)| {
-            (tags.iter()).any(|t| content.kind_has(id, the_trait(content, t)))
-        })
+        .position(|(_, _, tags)| (tags.iter()).any(|t| content.kind_has(id, the_trait(content, t))))
         .unwrap_or(FAMILIES.len() - 1)
 }
 
@@ -1503,7 +1505,8 @@ pub(super) fn creature_minds(content: &Content) -> String {
         .collect();
     let eyes = match (animated.iter())
         .filter(|&&id| !content.kind_has(id, Trait::Eyeless))
-        .count() {
+        .count()
+    {
         0 => "none",
         n if n == animated.len() => "yes",
         _ => "some",

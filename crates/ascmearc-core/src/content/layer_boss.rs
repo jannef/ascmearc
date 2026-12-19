@@ -4,8 +4,8 @@
 //! pinned), and marks the hidden stairs, `>`, exactly where the floor leads down (a Pit's last
 //! floor leads nowhere, and its lair has none); no other vault has a `>`.
 
-use crate::content::Trait;
 use super::{Content, CreatureId, DungeonDef};
+use crate::content::Trait;
 
 impl Content {
     /// Checks branch `def`'s layer bosses and pins their lairs.

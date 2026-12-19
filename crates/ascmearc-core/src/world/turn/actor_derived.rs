@@ -143,8 +143,19 @@ impl Eq for Derived {}
 impl Derived {
     #[cfg(any(debug_assertions, test))]
     fn same(&self, other: &Self) -> bool {
-        (self.speed, self.stats, self.max_hp, self.max_mana, self.traits)
-            == (other.speed, other.stats, other.max_hp, other.max_mana, other.traits)
+        (
+            self.speed,
+            self.stats,
+            self.max_hp,
+            self.max_mana,
+            self.traits,
+        ) == (
+            other.speed,
+            other.stats,
+            other.max_hp,
+            other.max_mana,
+            other.traits,
+        )
     }
 }
 

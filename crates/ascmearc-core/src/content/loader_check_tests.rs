@@ -64,8 +64,5 @@ fn gear_condition_keys_must_name_content() {
         "{err}"
     );
     let err = edited("tag = \"undead\"", "tag = \"undeed\"");
-    assert!(
-        err.contains("`tribe`: no trait `undeed`"),
-        "{err}"
-    );
+    assert!(err.contains("`tribe`: no trait `undeed`"), "{err}");
 }

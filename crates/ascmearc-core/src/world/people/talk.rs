@@ -28,7 +28,9 @@
 
 use crate::action::Event;
 use crate::content::StatUse;
-use crate::content::{ActionKind, Budge, Dialogue, DialogueId, DialogueLine, Service, Stance, Trait};
+use crate::content::{
+    ActionKind, Budge, Dialogue, DialogueId, DialogueLine, Service, Stance, Trait,
+};
 use crate::geom::{Dir, Pos};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;

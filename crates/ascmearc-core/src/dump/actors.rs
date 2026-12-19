@@ -1,7 +1,7 @@
 //! The `actors` layer (dev-only): every actor on the level as it truly is.
 
-use crate::content::Trait;
 use super::*;
+use crate::content::Trait;
 
 /// An actor's weapon skills (ground truth): `daggers 20 (marks 13), thrown 10 (marks 0)`, the
 /// marks of 255 (#3358), the held ones only; `None` without any.

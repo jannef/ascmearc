@@ -20,7 +20,9 @@ fn spoken_traits(content: &Content) -> BTreeSet<String> {
             out.insert(t.clone());
         }
         let drawn = quest.candidates(content, &|_| true);
-        let drawn = drawn.iter().filter_map(|c| c.target.strip_prefix(TRAIT_TARGET));
+        let drawn = drawn
+            .iter()
+            .filter_map(|c| c.target.strip_prefix(TRAIT_TARGET));
         out.extend(drawn.map(str::to_string));
     }
     if let Some(laws) = content.laws() {

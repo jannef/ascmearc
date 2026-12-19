@@ -13,7 +13,11 @@ fn undead_kobold(text: &str, (id, new): (&str, &str), tags: &str) -> String {
     let name = |s: &str| format!("name = \"{}\"", s.replace('_', " "));
     (text.replacen(&format!("id = \"{id}\""), &format!("id = \"{new}\""), 1))
         .replacen(&name(id), &name(new), 1)
-        .replacen(tags, "traits = [\"kobold\", \"undead\", \"opens-doors\"]", 1)
+        .replacen(
+            tags,
+            "traits = [\"kobold\", \"undead\", \"opens-doors\"]",
+            1,
+        )
 }
 
 /// The spell types' lit hall, the player (a wizard) at (2, 3) knowing the healing spells, with

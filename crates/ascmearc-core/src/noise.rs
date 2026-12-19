@@ -477,9 +477,11 @@ pub fn plain_noise(
             };
             // The weightless sound the same over every terrain.
             let weightless = actor.is(Trait::Weightless);
-            let percent = (level.terrain.get(to)).filter(|_| !weightless).map_or(100, |t| {
-                u32::from(content.terrain(sounds_as(*t)).step_noise)
-            });
+            let percent = (level.terrain.get(to))
+                .filter(|_| !weightless)
+                .map_or(100, |t| {
+                    u32::from(content.terrain(sounds_as(*t)).step_noise)
+                });
             let load = burden.footsteps();
             (
                 SoundKind::Footsteps,

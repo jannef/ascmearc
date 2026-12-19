@@ -541,21 +541,19 @@ fn the_roster_rows() {
         assert!(
             matches!(
                 def(id).fades,
-                Some(crate::content::Fading {
-                    cooldown: 300,
-                    ..
-                })
+                Some(crate::content::Fading { cooldown: 300, .. })
             ),
             "{id} fades on a five-minute cooldown"
         );
     }
-    assert!(
-        def("duergar_skeleton").fades.is_none(),
-        "the dead do not"
-    );
+    assert!(def("duergar_skeleton").fades.is_none(), "the dead do not");
     let stalker = def("invisible_stalker");
     assert!(stalker.traits.has(Trait::Invisible));
-    assert!(stalker.traits.has(Trait::ScentHunter) && !stalker.traits.has(Trait::Lurker) && stalker.dread);
+    assert!(
+        stalker.traits.has(Trait::ScentHunter)
+            && !stalker.traits.has(Trait::Lurker)
+            && stalker.dread
+    );
     assert_eq!((stalker.level, stalker.speed), (22, 1500));
     assert!(stalker.traits.has(Trait::NoCorpse) && stalker.blood.is_none() && stalker.stray);
     let attack = stalker.attack.as_ref().expect("its wind");

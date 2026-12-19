@@ -110,7 +110,8 @@ pub(in crate::world) fn kept_share(hp: i32, before: i32, after: i32) -> i32 {
 /// form the `[temporary] blocks` (`World::refuse_in_body`; the abilities menu greys what it
 /// refuses, [`crate::ability::Unavailable::InBody`]).
 pub(crate) fn body_refuses(content: &Content, actor: &Actor, kind: ActionKind) -> bool {
-    let beast = !content.kind_has(actor.creature, Trait::Sapient) && content.beast_blocks().contains(&kind);
+    let beast =
+        !content.kind_has(actor.creature, Trait::Sapient) && content.beast_blocks().contains(&kind);
     beast || (actor.rare().underneath.is_some() && content.temporary_blocks().contains(&kind))
 }
 

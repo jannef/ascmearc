@@ -44,7 +44,7 @@ use super::spell::{Caster, burst_cells};
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::check;
 use crate::combat::Strike;
-use crate::content::{BurstIce, Content, LightId, Shape, SpellId, ZoneKind, Trait};
+use crate::content::{BurstIce, Content, LightId, Shape, SpellId, Trait, ZoneKind};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};

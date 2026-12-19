@@ -44,7 +44,7 @@ use crate::action::{Event, MissileEnd};
 use crate::check::check;
 use crate::combat::{self, Blow, Profile, Strike};
 use crate::content::StatUse;
-use crate::content::{ActionKind, Bolt, Effect, ObjectId, TrapEffect, TrapId, Trait};
+use crate::content::{ActionKind, Bolt, Effect, ObjectId, Trait, TrapEffect, TrapId};
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;

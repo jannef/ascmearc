@@ -53,7 +53,7 @@ fn files() -> ContentFiles {
     files.insert(
         "data/creatures/zz_kite.toml",
         "[[creature]]\nid = \"zz_kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
-         weight = 500\nbase_hp = 500\nfaction = \"peaceful\"\ntraits = [\"flies\"]\n",
+         weight = 500\nbase_hp = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
     );
     files.insert(
         "data/spells/zz_zap.toml",

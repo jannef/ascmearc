@@ -4,10 +4,9 @@ use super::{
     AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
     FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
     HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MarkingRules, MendRules,
-    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules,
-    RequiredIds, RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules,
-    StatTraining, StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops,
-    TemperRules, Tuning, WebRules,
+    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds,
+    RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules, StatTraining,
+    StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
 };
 
 impl Content {

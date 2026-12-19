@@ -76,7 +76,10 @@ pub(super) fn text(content: &Content, effect: &MovementEffect) -> String {
                 .to_string()
         }
         MovementEffect::Trait { id } => {
-            format!("the trait [{}](creature-traits.md#trait-{id})", ascmearc_core::content::spoken(&id))
+            format!(
+                "the trait [{}](creature-traits.md#trait-{id})",
+                ascmearc_core::content::spoken(&id)
+            )
         }
         MovementEffect::BurdenDex { value } => {
             format!("the burden's cap on Dexterity in Defence {}", signed(value))

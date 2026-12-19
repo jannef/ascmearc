@@ -24,7 +24,7 @@
 //! Nothing here draws from any stream.
 
 use super::ally::{Ally, AllySource, Order};
-use crate::content::{SpellCharm, data_line, Trait};
+use crate::content::{SpellCharm, Trait, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;

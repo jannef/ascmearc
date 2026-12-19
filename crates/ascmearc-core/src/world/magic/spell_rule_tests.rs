@@ -6,7 +6,7 @@
 use super::caster_tests::{kobold_at, sp};
 use super::spell_type_tests::{cell, start, status};
 use crate::action::{Action, Event};
-use crate::content::{ZoneKind, Trait};
+use crate::content::{Trait, ZoneKind};
 use crate::noise::SoundKind;
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{run, said};

@@ -3,8 +3,8 @@
 //! their fiends through `loosed`, met only through a miscast, each opened by the one miscast row
 //! of its id.
 
-use crate::content::Trait;
 use super::{FactionId, MishapEffect, PLAYER_FACTION, Stance};
+use crate::content::Trait;
 use crate::test_support::builtin;
 
 #[test]
@@ -23,7 +23,10 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
             def.attack.is_none() && def.more_attacks.is_empty(),
             "{id}: no attack"
         );
-        assert!(!def.stray && !def.unique && def.traits.has(Trait::NoCorpse), "{id}");
+        assert!(
+            !def.stray && !def.unique && def.traits.has(Trait::NoCorpse),
+            "{id}"
+        );
         let summon = def.summon.as_ref().expect("a summoning");
         assert_eq!(summon.mana, 0, "{id}: it costs nothing");
         assert_eq!(
@@ -34,11 +37,7 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
         // Every one it lets through a fiend.
         for &f in &summon.pool {
             let fiend = content.creature(f);
-            assert!(
-                fiend.traits.has(Trait::Fiend),
-                "{id}: {}",
-                fiend.id
-            );
+            assert!(fiend.traits.has(Trait::Fiend), "{id}: {}", fiend.id);
         }
     }
 }

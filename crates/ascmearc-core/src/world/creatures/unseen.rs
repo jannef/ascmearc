@@ -103,19 +103,14 @@ pub(crate) struct Concealed {
 /// Whether the player's eyes miss actor `a` (the module docs): `Some(false)` for its being
 /// invisible, `Some(true)` for its being shadowy on a cell `dim` to them and not beside them;
 /// `None` when they would see it, and always for the player who is Seeing.
-pub(crate) fn eyes_miss(
-    player: &Actor,
-    a: &Actor,
-    dim: &dyn Fn(Pos) -> bool,
-) -> Option<bool> {
+pub(crate) fn eyes_miss(player: &Actor, a: &Actor, dim: &dyn Fn(Pos) -> bool) -> Option<bool> {
     if player.is(Trait::SeesInvisible) {
         return None;
     }
     if a.is(Trait::Invisible) {
         return Some(false);
     }
-    (a.is(Trait::Shadowy) && a.pos.chebyshev(player.pos) > 1 && dim(a.pos))
-        .then_some(true)
+    (a.is(Trait::Shadowy) && a.pos.chebyshev(player.pos) > 1 && dim(a.pos)).then_some(true)
 }
 
 /// The actors on the player's level they do not see for being shadowy on a cell `dim` to their
@@ -211,7 +206,11 @@ impl World {
     /// Statuses `ended` on actor `id`: one that left it unseen, where the player sees its cell
     /// and nothing else hides it, is told ("You can see the duergar again.").
     pub(in crate::world) fn unveiled(&mut self, id: ActorId, ended: &[Effect]) {
-        if id == self.state.player || !ended.iter().any(|e| self.content.status(e.status).grants.has(Trait::Invisible)) {
+        if id == self.state.player
+            || !ended
+                .iter()
+                .any(|e| self.content.status(e.status).grants.has(Trait::Invisible))
+        {
             return;
         }
         let Some(me) = self.state.actors.get(&id) else {

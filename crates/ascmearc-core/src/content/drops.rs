@@ -7,8 +7,8 @@
 //! that leaves a corpse unless its file is `bodiless`; each chance scaled by its size's `drops`
 //! (`sizes.toml`: a small one rolls at half). The roll is `world/items/material_drops.rs`.
 
-use crate::content::Trait;
 use super::{Content, ContentError, CreatureId, MaterialId, ObjectId, PER_MILLE};
+use crate::content::Trait;
 use crate::dice::Dice;
 use serde::Deserialize;
 

@@ -28,7 +28,7 @@
 use crate::check;
 use crate::content::{
     ActionKind, BASE_TURN, Content, CreatureId, EncounterEntry, EncounterTable, EncounterWhen,
-    EntryStance, Landscape, LevelKind, SURFACE, local_area_id, Trait,
+    EntryStance, Landscape, LevelKind, SURFACE, Trait, local_area_id,
 };
 use crate::daylight::{self, DayPhase};
 use crate::geom::{Dir, Pos};

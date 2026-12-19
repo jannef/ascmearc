@@ -408,10 +408,7 @@ fn the_loader_refuses_what_would_drop_nothing_or_the_wrong_thing() {
     let both = format!("{bone}\nobject = \"henbane\"");
     assert!(refused(at, &row(&both, "1", 50)).contains("one of them"));
     let typo = refused("data/drops/beasts.toml", &row(bone, "1", 50));
-    assert!(
-        typo.contains("no trait `beasts`"),
-        "{typo}"
-    );
+    assert!(typo.contains("no trait `beasts`"), "{typo}");
     let own = BONES.replace("\"bone\"\ncount = \"2\"", "\"ruby\"\ncount = \"2\"");
     assert!(refused("data/creatures/zz_bones.toml", &own).contains("zz_bones"));
 }

@@ -17,7 +17,7 @@
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Trigger, WeaponSkillId, Trait};
+use crate::content::{Trait, Trigger, WeaponSkillId};
 use crate::skills::Use;
 use crate::world::{ActorId, AttackSkills, World};
 
@@ -148,8 +148,7 @@ impl World {
     /// Whether a sure critical of `crit` (Vital strike) at `target` comes to ×1, the
     /// target having no vitals to find (asked before the blow): a ×2 weapon's, one less.
     pub(in crate::world) fn no_vital_spot_for(&self, target: ActorId, crit: u8) -> bool {
-        let less =
-            (self.content).vitals_less(self.has_trait(target, Trait::NoVitals));
+        let less = (self.content).vitals_less(self.has_trait(target, Trait::NoVitals));
         less > 0 && u32::from(crit).saturating_sub(less) <= 1
     }
 

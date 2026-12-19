@@ -29,8 +29,8 @@ use crate::combat::{Blow, Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::Trap;
 use crate::content::{
-    ActionKind, ActiveAim, Categories, Content, STAMINA, StatusId, WeaponAbilityId, WeaponDoes,
-    percent_of, Trait,
+    ActionKind, ActiveAim, Categories, Content, STAMINA, StatusId, Trait, WeaponAbilityId,
+    WeaponDoes, percent_of,
 };
 use crate::dice::{Dice, Roll};
 use crate::geom::{Dir, Pos};

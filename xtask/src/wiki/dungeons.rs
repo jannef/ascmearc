@@ -401,7 +401,9 @@ pub(super) fn towers(content: &Content) -> String {
         // The top: a home, with no danger, no traps, and its wizard.
         let top = content.level(&t.top).expect("a tower's top");
         let wizards: Vec<String> = (top.creatures.iter())
-            .filter(|c| content.kind_has(c.creature, super::util::the_trait(content, "tower_wizard")))
+            .filter(|c| {
+                content.kind_has(c.creature, super::util::the_trait(content, "tower_wizard"))
+            })
             .map(|c| {
                 let def = content.creature(c.creature);
                 format!("{} (level {})", def.name, def.level)

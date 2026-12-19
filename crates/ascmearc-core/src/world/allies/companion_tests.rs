@@ -279,7 +279,8 @@ fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameabl
             .expect("every shipped race has a list");
         assert!((1..=3).contains(&list.len()), "{}", race.id);
         assert!(
-            list.iter().all(|&b| content.creature(b).traits.has(Trait::Tameable)),
+            list.iter()
+                .all(|&b| content.creature(b).traits.has(Trait::Tameable)),
             "{}",
             race.id
         );

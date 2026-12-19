@@ -272,10 +272,7 @@ impl Traits {
     /// `grants`): a word no file declares is the error.
     pub(super) fn ids(&self, what: &str, names: &[String]) -> Result<Vec<TraitId>, String> {
         (names.iter())
-            .map(|t| {
-                (self.id(t))
-                    .ok_or_else(|| format!("{what}: no trait `{t}` in data/traits/"))
-            })
+            .map(|t| (self.id(t)).ok_or_else(|| format!("{what}: no trait `{t}` in data/traits/")))
             .collect()
     }
 
@@ -323,7 +320,8 @@ impl Content {
 
     /// [`Content::kind_has`] for a trait by its id; false for a word no file declares.
     pub fn kind_is(&self, creature: CreatureId, id: &str) -> bool {
-        self.trait_id(id).is_some_and(|t| self.kind_has(creature, t))
+        self.trait_id(id)
+            .is_some_and(|t| self.kind_has(creature, t))
     }
 
     /// The creature types with trait `t`, in table order.

@@ -10,8 +10,8 @@
 use super::{AffixKind, Effect, Rolled};
 use crate::combat::HIGHEST;
 use crate::content::{
-    ActionKind, Content, Draught, ItemKind, ObjectDef, Rarity, WeaponTier, data_line,
-    weapon_noun_phrase, Trait,
+    ActionKind, Content, Draught, ItemKind, ObjectDef, Rarity, Trait, WeaponTier, data_line,
+    weapon_noun_phrase,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::msg;

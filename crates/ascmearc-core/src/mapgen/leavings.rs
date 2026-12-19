@@ -12,7 +12,9 @@
 //! cloth lies on its cell.
 
 use super::Palette;
-use crate::content::{Content, CreatureId, CreatureSpawn, Laid, Leaving, LevelTemplate, Spawning, Trait};
+use crate::content::{
+    Content, CreatureId, CreatureSpawn, Laid, Leaving, LevelTemplate, Spawning, Trait,
+};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::{Stack, add_to_pile};
