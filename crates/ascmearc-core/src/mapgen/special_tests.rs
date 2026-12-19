@@ -7,6 +7,7 @@ use super::special::{self, draw, pick};
 use super::*;
 use crate::content::{ContentFiles, RoomEffectDef, SpecialRoom};
 use crate::test_support::{CONTENT, rig_level, rigged_stream};
+use proptest::prelude::{ProptestConfig, TestCaseError, prop_assert, prop_assert_eq, proptest};
 
 /// The built-in content with one more feature, `extra` (an `[[effect]]` body after its id, name,
 /// mark, and enter line), at the end of `room_effects.toml`, and the shared `chance` at `chance`.
@@ -292,4 +293,77 @@ fn no_room_is_tried_special_once_the_level_has_its_per_level() {
     let per_level = usize::from(RoomOdds::shared(CONTENT.room_effects()).per_level);
     assert!(rolled(per_level - 1, 0));
     assert!(!rolled(per_level, 0));
+}
+
+/// The built-in content with the shared odds' `chance` at `chance` and `edit` applied to the
+/// dungeons.
+fn at_chance(chance: u8, edit: impl Fn(&str) -> String) -> Content {
+    let mut files = ContentFiles::builtin();
+    files.flatten_table("room_effects");
+    files.edit_table("room_effects", |text| {
+        let at = text.find("\nchance = ").expect("the shared chance") + 1;
+        let end = at + text[at..].find('\n').expect("its line");
+        format!("{}chance = {chance}{}", &text[..at], &text[end..])
+    });
+    files.edit_table("dungeons", edit);
+    Content::load(&files).expect("fixture content")
+}
+
+/// Every generated floor of every branch holds at most its `per_level` special rooms (a hidden
+/// cave is its own step's, not drawn), a castle's roles counted; a floor whose chance is sure
+/// holds exactly that many.
+fn every_floor_holds_its_share(content: &Content, seed: u64) -> Result<(), TestCaseError> {
+    for dungeon in content.dungeons() {
+        let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
+        let depth = dungeon.endless.map_or(dungeon.depth, |_| 2);
+        for floor in 1..=depth {
+            let id = match dungeon.portal {
+                Some(_) => dungeon.pit_level_id(1, floor),
+                None => dungeon.level_id(floor),
+            };
+            let (Some(odds), Ok(level)) = (
+                dungeon.room_odds(floor),
+                generate(content, (campaign, seed), &id, None),
+            ) else {
+                continue;
+            };
+            let effects = content.room_effects();
+            let drawn = (level.rooms.iter())
+                .filter(|r| effects.get(r.effect).cave.is_none())
+                .count();
+            let most = usize::from(odds.per_level);
+            prop_assert!(drawn <= most, "{id} seed {seed}: {drawn} rooms");
+            if odds.chance >= 100 {
+                prop_assert_eq!(drawn, most, "{} seed {}", id, seed);
+            }
+        }
+    }
+    Ok(())
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(3))]
+
+    #[test]
+    fn every_floor_holds_its_share_of_special_rooms(seed: u64) {
+        every_floor_holds_its_share(&CONTENT, seed)?;
+        every_floor_holds_its_share(&at_chance(100, str::to_string), seed)?;
+    }
+}
+
+#[test]
+fn a_drawn_kind_is_tried_in_every_room_until_one_fits() {
+    // Treasure rooms fit about one room in three: drawn first, every rooms floor gets one.
+    let content = at_chance(100, |text| {
+        text.replace(
+            "danger = 1\n# Only its patrols",
+            "danger = 1\nroom_effects = { favoured = { treasury = 100 } }\n# Only its patrols",
+        )
+    });
+    let treasury = content.room_effects().id("treasury").expect("treasury");
+    for seed in 1..=8 {
+        let level = generate(&content, ("showcase", seed), "depths:1", None).expect("generates");
+        let effects: Vec<_> = level.rooms.iter().map(|r| r.effect).collect();
+        assert_eq!(effects, [treasury], "seed {seed}");
+    }
 }

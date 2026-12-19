@@ -94,3 +94,10 @@ fn through_the_breach_dug_the_player_enters_the_cave() {
             .any(|r| r.breach == Some(breach) && r.entered)
     );
 }
+
+#[test]
+fn a_floor_with_a_hidden_cave_tells_of_it_on_arrival() {
+    let (w, _, _) = at_the_breach();
+    let line = "A cold draught from the rock tells of a sealed cave somewhere on this level.";
+    assert!(crate::test_support::said_text(&w, line));
+}

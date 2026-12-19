@@ -211,32 +211,29 @@ fn temper_can_be_made_only_beside_an_anvil() {
     assert_eq!(w.state.time, before, "refused, no time");
 }
 
-/// #1387: Temper is Metalcraft's. Untrained, there is no row, `temper:` is refused with no
-/// time, and walking into the anvil says what it needs; trained, it is a plain bump.
+/// #3663: the untrained temper too, against the check made harder by the rules' `untrained`;
+/// walking into the anvil is a plain bump either way.
 #[test]
-fn the_untrained_cannot_temper_and_are_told_so_at_the_anvil() {
+fn the_untrained_temper_at_a_harder_check() {
     let mut w = world(false);
     let metal = w.content.skill_id("metalcraft").expect("metalcraft");
-    // Trained (the craftsperson): walking into the anvil is a plain bump, with no time.
-    let before = w.state.time;
-    w.apply(&Action::Move(Dir::NE));
-    assert!(said(&w, "The anvil blocks your way."));
-    assert_eq!(w.state.time, before);
+    give(&mut w, "long_sword");
+    let (_, trained) = w.temper_check(Craft::Temper, first(&w));
     let mut edit = w.edit_player();
     let skills = &mut edit.skills;
     *skills = skills.iter().filter(|(s, _)| *s != metal).collect();
     drop(edit);
-    assert!(w.perception().recipes(metal).is_empty());
-    assert!(!Ability::Profession(metal).had_by(w.state.player(), &w.content));
-    give(&mut w, "long_sword");
-    w.apply(&Action::Temper { item: 0 });
-    assert!(said(&w, "You are not trained in Metalcraft."));
-    assert_eq!(w.state.time, before, "refused, no time");
-    assert_eq!(worked_after(&w), None, "untouched");
+    let (_, against) = w.temper_check(Craft::Temper, first(&w));
+    let harder = w.content.temper().untrained;
+    assert!(harder > 0);
+    assert_eq!(against, trained + harder);
+    let before = w.state.time;
     w.apply(&Action::Move(Dir::NE));
-    assert!(said(&w, "You need Metalcraft to work at the anvil."));
+    assert!(said(&w, "The anvil blocks your way."));
     assert_eq!(w.state.time, before, "a bump, no time");
-    assert_eq!(w.player_pos(), Pos::new(4, 3));
+    attempt(&mut w, Came::Made);
+    assert_eq!(w.state.time.since(before).as_seconds(), 600);
+    assert_eq!(worked_after(&w).map(|w| w.attempts), Some(1));
 }
 
 #[test]
