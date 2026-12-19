@@ -64,7 +64,7 @@ On top of CLAUDE.md's hard rules:
 - **Never open a game window on the owner's desktop**: it steals their focus. The game runs only
   with `--capture` (`clip` and `golden` capture the same way); CI's `window-smoke` covers a real
   window's basics, and any other check that needs one goes in the PR as "owner to verify". Only
-  the owner's permission for that occasion, or a performance measurement, lifts this.
+  the owner's explicit permission for that occasion, or a performance measurement, lifts this.
 - **Visual effects are computed on the GPU**, per pixel, in shaders (the owner, 2026-12-15). The
   CPU uploads only raw perceived facts per cell (solid or not, shine, air density), never a
   computed look: no baking an effect into cell colours, no extra glyphs to fake one. An input the
@@ -161,7 +161,7 @@ bug.
    body the rule or decision they record and why a doc comment cannot hold it. Never written in
    `docs/dev/`: signatures, field lists, call chains, file inventories, test names, numbers from
    data, issue numbers as provenance ("(M16, #115)", "came with #253"), slices, waves, "so far",
-   "Next", "History", or a per-file preamble. A fix that changes no rule touches no doc.
+   "Next", "History", or a per-file preamble.
    **Then cut**: before pushing, read your own diff once only to shrink it (inline one-use
    helpers, merge near-duplicates, drop comments that restate code, fold example tests into one
    property).
@@ -396,8 +396,9 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
   anything is uncommitted or unpushed (push first, or `--discard` work meant to be thrown away),
   resets the worktree (never the target), deletes the branch, and frees the slot.
 - **The integrator**, daily and whenever the Mac has under about 60 GB free: `slot.sh status`
-  and `trim` on each machine, a free slot's target deleted when still too large, a gone agent's
-  lock cleared with `slot.sh release <its SLUG>`. `slot.sh init N` creates a machine's slots.
+  and `trim` on each machine, a free slot's target deleted when still too large (checking
+  `status` right before), a gone agent's lock cleared with `slot.sh release <its SLUG>`.
+  `slot.sh init N` creates a machine's slots.
 
 ## The Linux build box (caccy; local agents)
 
