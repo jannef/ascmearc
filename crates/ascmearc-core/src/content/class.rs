@@ -13,6 +13,7 @@
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
 //! the order (adventurers first, then everyday folk) and a new class picks its place.
 
+use super::table::Table;
 use super::kit::{Kit, KitLineSpec, RandomScrolls, RandomScrollsSpec};
 use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
@@ -224,6 +225,8 @@ pub struct ClassDef {
     pub(super) file: String,
 }
 
+super::table::record!(ClassDef = "class");
+
 impl ClassDef {
     /// Parses the class table (`data/classes/*.toml`, or a single `data/classes.toml`), given
     /// as its files in path order: the classes in that order, naming the skills and weapon skills
@@ -231,19 +234,15 @@ impl ClassDef {
     pub(super) fn parse<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
         content: &Content,
-    ) -> Result<Vec<Self>, ContentError> {
-        let mut list: Vec<ClassDef> = Vec::new();
-        let mut seen: BTreeMap<String, &str> = BTreeMap::new();
+    ) -> Result<Table<Self>, ContentError> {
+        let mut list: Table<ClassDef> = Table::default();
         let mut last = "data/classes/";
         for (file, text) in files {
             last = file;
             let err = |m: String| ContentError::new(file, m);
             let parsed: ClassFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
             for spec in parsed.class {
-                if let Some(first) = seen.insert(spec.id.clone(), file) {
-                    return Err(duplicate_id("class", &spec.id, file, first));
-                }
-                list.push(Self::resolve(file, spec, content)?);
+                list.push(file, Self::resolve(file, spec, content)?)?;
             }
         }
         if list.is_empty() {

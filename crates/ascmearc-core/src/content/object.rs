@@ -475,6 +475,8 @@ pub struct ObjectDef {
     pub flask: Option<Flask>,
 }
 
+super::table::record!(ObjectDef: ObjectId = "object");
+
 /// Damage of another kind an attack with the object adds, as data writes it: `added = { type =
 /// "fire", damage = "1d4" }`.
 #[derive(Clone, Debug, Deserialize)]

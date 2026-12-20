@@ -3,7 +3,7 @@
 //! the thing's material, and Field forge (`world/crafting/field_forge.rs`), anyone's trained in
 //! the file's `skill` (Metalcraft).
 
-use super::{Content, ContentError, SkillId};
+use super::SkillId;
 use serde::Deserialize;
 
 /// The numbers of a mend in the field and of a field forge.
@@ -21,7 +21,7 @@ pub struct MendRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MendFile {
+pub(super) struct MendFile {
     mend: Mend,
     field_forge: Forge,
 }
@@ -40,17 +40,18 @@ struct Forge {
     skill: String,
 }
 
-impl MendRules {
-    fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: MendFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for MendRules {
+    const PATH: &'static str = "data/rules/mend.toml";
+    type File = MendFile;
+
+    fn resolve(parsed: MendFile, content: &super::Content) -> Result<Self, String> {
         // No time would pass.
         if parsed.mend.seconds == 0 || parsed.field_forge.seconds == 0 {
-            return Err(err("`seconds` must be at least 1".into()));
+            return Err("`seconds` must be at least 1".into());
         }
         let skill = &parsed.field_forge.skill;
         let forge_skill =
-            (content.skill_id(skill)).ok_or_else(|| err(format!("no skill `{skill}`")))?;
+            (content.skill_id(skill)).ok_or_else(|| format!("no skill `{skill}`"))?;
         Ok(Self {
             seconds: parsed.mend.seconds,
             difficulty: parsed.mend.difficulty,
@@ -60,22 +61,15 @@ impl MendRules {
     }
 }
 
-impl super::RulesFile for MendRules {
-    const PATH: &'static str = "data/rules/mend.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
     fn faults_are_refused() {
         let content = crate::test_support::builtin();
-        let bad = |text: &str| MendRules::parse("m.toml", text, &content).is_err();
+        let bad = |text: &str| MendRules::read(text, &content).is_err();
         let forge = "[field_forge]\nseconds = 3600\nskill = \"metalcraft\"\n";
         assert!(!bad(&format!(
             "[mend]\nseconds = 600\ndifficulty = 10\n{forge}"

@@ -16,6 +16,7 @@
 //! creature hit is moved, as by a teleport trap), `status` (a status on everyone in a burst, as a
 //! hex's).
 
+use super::table::Table;
 use super::spell_ladder::{Ladder, Unit};
 use super::{Content, ContentError, StatusId, TrapNoise, duplicate_id};
 use crate::noise::MAX_LOUDNESS;
@@ -97,6 +98,8 @@ pub struct RodEffect {
     pub does: RodDoes,
 }
 
+super::table::record!(RodEffect = "rod effect");
+
 impl RodEffect {
     /// How far it reaches for a user of effective `stats`: the rung of its ladder their score
     /// in the ladder's stat reaches, its `range` below the first.
@@ -177,21 +180,16 @@ struct GrowsSpec {
 pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<RodEffect>, ContentError> {
-    let mut all: Vec<RodEffect> = Vec::new();
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
+) -> Result<Table<RodEffect>, ContentError> {
+    let mut all: Table<RodEffect> = Table::default();
     for (path, text) in files {
         let file: RodEffectFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in file.rod_effect {
-            if let Some(first) = seen.get(&spec.id) {
-                return Err(duplicate_id("rod effect", &spec.id, path, first));
-            }
-            seen.insert(spec.id.clone(), path.to_string());
             let id = spec.id.clone();
             let effect = resolve(spec, content)
                 .map_err(|m| ContentError::new(path, format!("rod effect `{id}`: {m}")))?;
-            all.push(effect);
+            all.push(path, effect)?;
         }
     }
     Ok(all)

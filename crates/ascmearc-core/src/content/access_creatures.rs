@@ -2,7 +2,7 @@
 //! dialogue, corpses, and what actions cost them.
 
 use super::{
-    ActionCosts, ActionKind, Animated, Body, Content, CreatureDef, CreatureId, CreatureRarity,
+    ActionKind, Animated, Body, Content, CreatureId, CreatureRarity,
     Dialogue, DialogueId, FactionId, Factions, ObjectId, SizeDef, Speaker, Stance, danger, faction,
     required,
 };
@@ -19,18 +19,6 @@ impl Content {
             && !def.unique
             && def.animated.is_none()
             && player.is_some_and(|p| p != c && self.stance(c, p) == faction::Stance::Hostile)
-    }
-
-    pub fn creature(&self, id: CreatureId) -> &CreatureDef {
-        &self.creatures[usize::from(id.0)]
-    }
-
-    pub fn creature_id(&self, name: &str) -> Option<CreatureId> {
-        self.creature_ids.get(name).copied()
-    }
-
-    pub fn creature_defs(&self) -> &[CreatureDef] {
-        &self.creatures
     }
 
     /// Animated objects: the tiers, the drop rule, and the bodies
@@ -171,11 +159,6 @@ impl Content {
     pub fn dialogue_of_npc(&self, npc: &str) -> Option<DialogueId> {
         let speaker = Speaker::Npc(npc.to_string());
         (self.dialogues.iter().position(|d| d.speaker == speaker)).map(|i| DialogueId(i as u16))
-    }
-
-    /// What every action costs (`data/actions.toml`).
-    pub fn action_costs(&self) -> &ActionCosts {
-        &self.actions
     }
 
     /// What action `kind` costs a creature of type `creature`: its type's own attack cost for an

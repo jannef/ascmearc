@@ -36,10 +36,8 @@ impl Content {
         let mimics = self.mimics.specs(self)?;
         let generated = generated.chain(mimics.into_iter().map(|spec| (mimic::RULES, spec)));
         specs.splice(at..at, generated);
-        let mut seen: BTreeMap<String, &str> = BTreeMap::new();
-        for (i, (path, mut spec)) in specs.into_iter().enumerate() {
+        for (path, mut spec) in specs {
             let err = |m: String| ContentError::new(path, m);
-            let id = CreatureId(u16::try_from(i).map_err(|_| err("too many creatures".into()))?);
             let traits = (self.traits.of_kind(&spec.traits, &spec.lacks))
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             if spec.wall_defence != 0 && !traits.has(Trait::Incorporeal) {
@@ -53,10 +51,7 @@ impl Content {
             if spec.plural.is_none() {
                 spec.plural = Some(self.plural(&spec.name));
             }
-            if let Some(first) = seen.insert(spec.id.clone(), path) {
-                return Err(duplicate_id("creature", &spec.id, path, first));
-            }
-            self.creature_ids.insert(spec.id.clone(), id);
+            let id = self.creatures.name(path, &spec.id)?;
             // A creature of speed 0 never gains the energy to act, and the scheduler would wait
             // on it for ever.
             if spec.speed == 0 {
@@ -309,9 +304,9 @@ impl Content {
             }
             let mut def = spec.resolve(resolved);
             def.campaign = campaign::of_path(path).map(str::to_string);
-            self.creatures.push(def);
+            self.creatures.fill([def]);
         }
-        if !self.creature_ids.contains_key("player") {
+        if self.creature_id("player").is_none() {
             return Err(ContentError::new(
                 first_file,
                 "a creature with id `player` is required",
@@ -436,15 +431,7 @@ impl Content {
             return Ok(());
         }
         let specs = load_table(files, "factions", |f: faction::FactionFile| f.faction)?;
-        let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
-        for (path, spec) in &specs {
-            if let Some(first) = seen.insert(&spec.id, path) {
-                return Err(duplicate_id("faction", &spec.id, path, first));
-            }
-        }
-        let specs = specs.into_iter().map(|(_, spec)| spec).collect();
-        self.factions =
-            Factions::resolve(specs).map_err(|m| ContentError::new("data/factions/", m))?;
+        self.factions = Factions::resolve(specs)?;
         Ok(())
     }
 

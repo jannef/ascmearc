@@ -7,7 +7,6 @@
 //! locked, trapped, or a mimic, a mimic's hold, and the loot table. A load checks only that
 //! the ids are unique and the `from`s rise.
 
-use super::ContentError;
 use crate::color::Rgb;
 use crate::dice::Dice;
 use crate::wealth::Purse;
@@ -67,7 +66,7 @@ pub struct ChestRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ChestFile {
+pub(super) struct ChestFile {
     band: Vec<ChestBand>,
     smash: SmashSpec,
 }
@@ -79,19 +78,6 @@ struct SmashSpec {
 }
 
 impl ChestRules {
-    /// Parses and checks `data/chests.toml`.
-    pub(super) fn parse(path: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: ChestFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        for (i, band) in file.band.iter().enumerate() {
-            band.check(i, &file.band)
-                .map_err(|m| err(format!("band `{}`: {m}", band.id)))?;
-        }
-        Ok(Self {
-            bands: file.band,
-            destroyed: file.smash.destroyed,
-        })
-    }
 
     /// The band of a chest of `level`: the last whose `from` it reaches (the first below
     /// them all). `None` without bands.
@@ -118,11 +104,19 @@ impl ChestRules {
     }
 }
 
-impl super::RulesFile for ChestRules {
+impl super::table::Rules for ChestRules {
     const PATH: &'static str = "data/chests.toml";
+    type File = ChestFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(file: ChestFile, _: &super::Content) -> Result<Self, String> {
+        for (i, band) in file.band.iter().enumerate() {
+            band.check(i, &file.band)
+                .map_err(|m| format!("band `{}`: {m}", band.id))?;
+        }
+        Ok(Self {
+            bands: file.band,
+            destroyed: file.smash.destroyed,
+        })
     }
 }
 
@@ -146,6 +140,7 @@ impl ChestBand {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     fn band(id: &str, from: u8) -> String {
@@ -157,8 +152,8 @@ mod tests {
         )
     }
 
-    fn parse(text: &str) -> Result<ChestRules, ContentError> {
-        ChestRules::parse("data/chests.toml", text)
+    fn parse(text: &str) -> Result<ChestRules, String> {
+        ChestRules::read(text, &Default::default())
     }
 
     #[test]

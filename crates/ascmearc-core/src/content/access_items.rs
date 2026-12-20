@@ -2,29 +2,15 @@
 //! stock, recipes, uniques, parts, labels, and affixes.
 
 use super::{
-    Affixes, ChestRules, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
-    MaterialDef, MaterialId, ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
-    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, Stock, TrapAvoid, TrapDef,
-    TrapDisarm, TrapHarm, TrapId, UniqueDef, part,
+    Affixes, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
+    ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
+    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid, TrapDisarm, TrapHarm, UniqueDef, part,
 };
 
 use crate::object::Stack;
 use std::collections::BTreeSet;
 
 impl Content {
-    pub fn object(&self, id: ObjectId) -> &ObjectDef {
-        &self.objects[usize::from(id.0)]
-    }
-
-    pub fn object_id(&self, name: &str) -> Option<ObjectId> {
-        self.object_ids.get(name).copied()
-    }
-
-    /// Every object type, in file order (by [`ObjectId`]).
-    pub fn object_defs(&self) -> &[ObjectDef] {
-        &self.objects
-    }
-
     /// The item classes, in the order item lists group by (by [`ItemClassId`]).
     pub fn item_classes(&self) -> &[ItemClassDef] {
         &self.item_classes
@@ -128,24 +114,6 @@ impl Content {
             .min_by(|a, b| a.id.cmp(&b.id))
     }
 
-    pub fn trap(&self, id: TrapId) -> &TrapDef {
-        &self.traps[usize::from(id.0)]
-    }
-
-    /// The chest bands (`data/chests.toml`).
-    pub fn chests(&self) -> &ChestRules {
-        &self.chests
-    }
-
-    pub fn trap_id(&self, name: &str) -> Option<TrapId> {
-        self.trap_ids.get(name).copied()
-    }
-
-    /// Every trap type, in file order (by [`TrapId`]; `data/traps.toml`).
-    pub fn trap_defs(&self) -> &[TrapDef] {
-        &self.traps
-    }
-
     /// The chance of stepping onto a known trap without setting it off (`[avoid]` in
     /// `data/traps.toml`, else [`TrapAvoid::default`]).
     pub fn trap_avoid(&self) -> &TrapAvoid {
@@ -170,28 +138,9 @@ impl Content {
         self.object(object).skill == Some(self.fletch().knives)
     }
 
-    pub fn material(&self, id: MaterialId) -> &MaterialDef {
-        &self.materials[usize::from(id.0)]
-    }
-
-    pub fn material_id(&self, name: &str) -> Option<MaterialId> {
-        self.material_ids.get(name).copied()
-    }
-
-    /// Every material, in file order (by [`MaterialId`]).
-    pub fn materials(&self) -> &[MaterialDef] {
-        &self.materials
-    }
-
     /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
     pub fn gems(&self) -> &Gems {
         &self.gems
-    }
-
-    /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
-    /// "Stock").
-    pub fn stock(&self) -> &Stock {
-        &self.stock
     }
 
     /// The professions' recipes (`data/recipes/<skill>/`; docs/dev/items.md), in path order.

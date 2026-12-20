@@ -3,7 +3,7 @@
 //! total of oath kills, a granted talent of the `oath` tree, and a message. The rule itself
 //! lives in `world/character/oath.rs`.
 
-use super::{Choice, Content, ContentError, TalentId};
+use super::{Choice, Content, TalentId};
 use crate::talent::Talents;
 use serde::Deserialize;
 
@@ -51,7 +51,7 @@ impl OathRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct OathFile {
+pub(super) struct OathFile {
     talent: String,
     #[serde(default)]
     band: Vec<BandSpec>,
@@ -65,12 +65,11 @@ struct BandSpec {
     message: String,
 }
 
-impl super::RulesFile for OathRules {
+impl super::table::Rules for OathRules {
     const PATH: &'static str = "data/rules/oaths.toml";
+    type File = OathFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let parsed: OathFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(parsed: OathFile, content: &super::Content) -> Result<Self, String> {
         let book = content.talents();
         // Content without the Oath tree (a fixture's own talents) counts nothing.
         if book.tree_id(TREE).is_none() {
@@ -80,35 +79,35 @@ impl super::RulesFile for OathRules {
             });
         }
         let talent = (book.id(&parsed.talent))
-            .ok_or_else(|| err(format!("no talent `{}`", parsed.talent)))?;
+            .ok_or_else(|| format!("no talent `{}`", parsed.talent))?;
         if book.get(talent).choice != Some(Choice::Tag) {
-            return Err(err(format!(
+            return Err(format!(
                 "`{}` is no talent taken for a kind of creature (`choice = \"tag\"`)",
                 parsed.talent
-            )));
+            ));
         }
         let rows = parsed.band;
         let mut bands = Vec::new();
         let mut below = 0;
         for spec in rows {
             if spec.kills <= below {
-                return Err(err(format!(
+                return Err(format!(
                     "band {}: the totals rise strictly, from 1",
                     spec.kills
-                )));
+                ));
             }
             below = spec.kills;
             let id = (book.id(&spec.talent))
-                .ok_or_else(|| err(format!("band {}: no talent `{}`", spec.kills, spec.talent)))?;
+                .ok_or_else(|| format!("band {}: no talent `{}`", spec.kills, spec.talent))?;
             let def = book.get(id);
             if !def.granted || book.tree(def.tree).id != TREE {
-                return Err(err(format!(
+                return Err(format!(
                     "band {}: `{}` is no granted talent of the `{TREE}` tree",
                     spec.kills, spec.talent
-                )));
+                ));
             }
             if spec.message.is_empty() {
-                return Err(err(format!("band {}: a `message`", spec.kills)));
+                return Err(format!("band {}: a `message`", spec.kills));
             }
             bands.push(OathBand {
                 kills: spec.kills,

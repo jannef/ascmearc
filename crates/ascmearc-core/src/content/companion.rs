@@ -4,7 +4,6 @@
 //! live in `world/allies/companion.rs`; the ally core's constants are `allies.toml`.
 
 use super::race_beasts::{self, RaceBeasts, StartSpec};
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The chapter of the background story told to a character with a starting beast.
@@ -68,7 +67,7 @@ impl Growth {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     start: StartSpec,
     tame: Tame,
     growth: GrowthSpec,
@@ -96,14 +95,12 @@ struct GrowthSpec {
     stat_every: i32,
 }
 
-impl CompanionRules {
-    /// Parses `data/companions.toml` once the creatures and the races are known: its `[start]`
-    /// as [`RaceBeasts::parse`] checks it, the names not empty (the draw indexes them), and the
-    /// growth's divisors 1 or more.
-    pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let start = RaceBeasts::parse(path, file.start, content)?;
+impl super::table::Rules for CompanionRules {
+    const PATH: &'static str = "data/companions.toml";
+    type File = File;
+
+    fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
+        let start = RaceBeasts::parse(file.start, content)?;
         let g = file.growth;
         // Divisors of the growth.
         for (name, every) in [
@@ -114,7 +111,7 @@ impl CompanionRules {
             ("stat_every", g.stat_every),
         ] {
             if every < 1 {
-                return Err(err(format!("`growth.{name}` is at least 1, not {every}")));
+                return Err(format!("`growth.{name}` is at least 1, not {every}"));
             }
         }
         let rules = CompanionRules {
@@ -134,17 +131,9 @@ impl CompanionRules {
                 defence_every: g.defence_every,
                 stat_every: g.stat_every,
             },
-            names: race_beasts::names(path, file.names)?,
+            names: race_beasts::names(file.names)?,
         };
         Ok(rules)
-    }
-}
-
-impl super::RulesFile for CompanionRules {
-    const PATH: &'static str = "data/companions.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

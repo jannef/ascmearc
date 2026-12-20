@@ -710,14 +710,14 @@ impl Content {
             .chain(self.mimics.first())
             .collect();
         for (family, first) in named {
-            if self.creature_ids.contains_key(&family) {
+            if self.creature_id(&family).is_some() {
                 return Err(ContentError::new(
                     RULES,
                     format!("family `{family}`: a creature has that id"),
                 ));
             }
-            if let Some(&id) = self.creature_ids.get(&first) {
-                self.creature_ids.insert(family, id);
+            if let Some(id) = self.creature_id(&first) {
+                self.creatures.alias(&family, id);
             }
         }
         Ok(())

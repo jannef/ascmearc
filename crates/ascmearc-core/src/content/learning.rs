@@ -43,6 +43,7 @@
 //! `radius`, `turns`), `value_loss` (`points`), `forget` (`spells` or `all = true`), and
 //! `backfire`'s `full`; `learn` is the study's only.
 
+use super::table::Table;
 use super::{
     Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, ZoneKind,
     duplicate_id,
@@ -94,7 +95,7 @@ pub struct ScribeRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StudyFile {
+pub(super) struct StudyFile {
     per_rank: i32,
     marks: u8,
     turns: DifficultyCurve,
@@ -107,34 +108,6 @@ struct StudyFile {
 }
 
 impl StudyRules {
-    pub(super) fn parse(path: &str, text: &str) -> Result<Self, ContentError> {
-        let f: StudyFile =
-            toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-        // A miss is at least 1.
-        if f.bad_from < 1 || f.terrible_from < 1 {
-            let why = "`bad_from` and `terrible_from` are misses, at least 1";
-            return Err(ContentError::new(path, why.to_string()));
-        }
-        if f.crumble > 100 {
-            let why = "`crumble` is a percent, at most 100";
-            return Err(ContentError::new(path, why.to_string()));
-        }
-        if f.scribe.mana_times == 0 || f.scribe.spoil_by < 1 {
-            let why = "`[scribe]`: `mana_times` and `spoil_by` are at least 1";
-            return Err(ContentError::new(path, why.to_string()));
-        }
-        Ok(Self {
-            per_rank: f.per_rank,
-            marks: f.marks,
-            turns: f.turns,
-            bad_from: f.bad_from,
-            terrible_from: f.terrible_from,
-            crumble: f.crumble,
-            easy: f.easy,
-            struggle: f.struggle,
-            scribe: f.scribe,
-        })
-    }
 
     /// A deepening of a spell known at `value` (#3359): how many times the learning time it
     /// takes, and what it adds to the difficulty: for each 10 points of the value, one more
@@ -171,11 +144,35 @@ impl StudyRules {
     }
 }
 
-impl super::RulesFile for StudyRules {
+impl super::table::Rules for StudyRules {
     const PATH: &'static str = "data/study.toml";
+    type File = StudyFile;
 
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(f: StudyFile, _: &super::Content) -> Result<Self, String> {
+        // A miss is at least 1.
+        if f.bad_from < 1 || f.terrible_from < 1 {
+            let why = "`bad_from` and `terrible_from` are misses, at least 1";
+            return Err(why.to_string());
+        }
+        if f.crumble > 100 {
+            let why = "`crumble` is a percent, at most 100";
+            return Err(why.to_string());
+        }
+        if f.scribe.mana_times == 0 || f.scribe.spoil_by < 1 {
+            let why = "`[scribe]`: `mana_times` and `spoil_by` are at least 1";
+            return Err(why.to_string());
+        }
+        Ok(Self {
+            per_rank: f.per_rank,
+            marks: f.marks,
+            turns: f.turns,
+            bad_from: f.bad_from,
+            terrible_from: f.terrible_from,
+            crumble: f.crumble,
+            easy: f.easy,
+            struggle: f.struggle,
+            scribe: f.scribe,
+        })
     }
 }
 
@@ -327,6 +324,8 @@ pub struct Mishap {
     pub effect: MishapEffect,
 }
 
+super::table::record!(Mishap = "mishap");
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MishapFile {
@@ -373,21 +372,16 @@ pub(super) struct EffectSpec {
 pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<Mishap>, ContentError> {
-    let mut all: Vec<Mishap> = Vec::new();
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
+) -> Result<Table<Mishap>, ContentError> {
+    let mut all: Table<Mishap> = Table::default();
     for (path, text) in files {
         let file: MishapFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in file.mishap {
-            if let Some(first) = seen.get(&spec.id) {
-                return Err(duplicate_id("mishap", &spec.id, path, first));
-            }
-            seen.insert(spec.id.clone(), path.to_string());
             let id = spec.id.clone();
             let mishap = resolve(spec, content)
                 .map_err(|m| ContentError::new(path, format!("mishap `{id}`: {m}")))?;
-            all.push(mishap);
+            all.push(path, mishap)?;
         }
     }
     Ok(all)
@@ -620,6 +614,7 @@ pub fn drawn_among(mishaps: &[Mishap], band: Band) -> impl Iterator<Item = &Mish
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const RULES: &str = "per_rank = 2\nmarks = 128\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
@@ -628,7 +623,7 @@ mod tests {
 
     #[test]
     fn the_rules_parse_and_say_the_deepening_band_and_words() {
-        let r = StudyRules::parse("study.toml", RULES).expect("valid");
+        let r = StudyRules::read(RULES, &Default::default()).expect("valid");
         assert_eq!(
             r.deepening(10),
             (2, 2),
@@ -662,7 +657,7 @@ mod tests {
             RULES.replace("spoil_by = 6", "spoil_by = 0"),
             RULES.replace("mana_times = 3", "mana_times = 0"),
         ] {
-            assert!(StudyRules::parse("study.toml", &bad).is_err(), "{bad}");
+            assert!(StudyRules::read(&bad, &Default::default()).is_err(), "{bad}");
         }
     }
 

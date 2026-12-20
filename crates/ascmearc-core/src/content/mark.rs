@@ -6,7 +6,7 @@
 //! and to damage, to the marker and, from the `allies` skill's rung, to their allies), what it
 //! takes (the `cost` rung of energy), and how many are held (the `count` rung).
 
-use super::{Content, ContentError, StatusId};
+use super::StatusId;
 use crate::skills::SkillId;
 use serde::Deserialize;
 
@@ -34,7 +34,7 @@ pub struct MarkingRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MarkFile {
+pub(super) struct MarkFile {
     skill: String,
     from: u16,
     status: String,
@@ -60,43 +60,6 @@ fn rung(rungs: &Rungs, value: u16) -> Option<i32> {
 }
 
 impl MarkingRules {
-    /// Parses `data/rules/mark.toml`: the skills and the status must be known, and each ladder
-    /// starts at `from` and rises in value.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: MarkFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let skill_of =
-            |id: &str| (content.skill_id(id)).ok_or_else(|| err(format!("unknown skill `{id}`")));
-        let skill = skill_of(&parsed.skill)?;
-        let allies = (skill_of(&parsed.allies.skill)?, parsed.allies.from);
-        let status = (content.status_id(&parsed.status))
-            .ok_or_else(|| err(format!("unknown status `{}`", parsed.status)))?;
-        for (name, rungs) in [
-            ("bonus", &parsed.bonus),
-            ("cost", &parsed.cost),
-            ("count", &parsed.count),
-        ] {
-            if rungs.first().map(|r| r.0) != Some(parsed.from)
-                || !rungs.windows(2).all(|w| w[0].0 < w[1].0)
-            {
-                return Err(err(format!(
-                    "`{name}`: [value, amount] rungs, the first at `from`, the values rising"
-                )));
-            }
-        }
-        if parsed.cost.iter().any(|r| r.1 < 0) || parsed.count.iter().any(|r| r.1 < 1) {
-            return Err(err("a `cost` is 0 or more, a `count` 1 or more".into()));
-        }
-        Ok(Self {
-            skill,
-            from: parsed.from,
-            status,
-            bonus: parsed.bonus,
-            cost: parsed.cost,
-            count: parsed.count,
-            allies,
-        })
-    }
 
     /// To hit and to damage against a mark made by someone of skill `value`: the first rung
     /// below `from` (a mark a bow made).
@@ -115,11 +78,42 @@ impl MarkingRules {
     }
 }
 
-impl super::RulesFile for MarkingRules {
+impl super::table::Rules for MarkingRules {
     const PATH: &'static str = "data/rules/mark.toml";
+    type File = MarkFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
+    fn resolve(parsed: MarkFile, content: &super::Content) -> Result<Self, String> {
+        let skill_of =
+            |id: &str| (content.skill_id(id)).ok_or_else(|| format!("unknown skill `{id}`"));
+        let skill = skill_of(&parsed.skill)?;
+        let allies = (skill_of(&parsed.allies.skill)?, parsed.allies.from);
+        let status = (content.status_id(&parsed.status))
+            .ok_or_else(|| format!("unknown status `{}`", parsed.status))?;
+        for (name, rungs) in [
+            ("bonus", &parsed.bonus),
+            ("cost", &parsed.cost),
+            ("count", &parsed.count),
+        ] {
+            if rungs.first().map(|r| r.0) != Some(parsed.from)
+                || !rungs.windows(2).all(|w| w[0].0 < w[1].0)
+            {
+                return Err(format!(
+                    "`{name}`: [value, amount] rungs, the first at `from`, the values rising"
+                ));
+            }
+        }
+        if parsed.cost.iter().any(|r| r.1 < 0) || parsed.count.iter().any(|r| r.1 < 1) {
+            return Err("a `cost` is 0 or more, a `count` 1 or more".into());
+        }
+        Ok(Self {
+            skill,
+            from: parsed.from,
+            status,
+            bonus: parsed.bonus,
+            cost: parsed.cost,
+            count: parsed.count,
+            allies,
+        })
     }
 }
 

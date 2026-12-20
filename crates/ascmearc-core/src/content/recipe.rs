@@ -16,6 +16,7 @@
 //! professions share: each one's line in the abilities menu, and the bands ([`RecipeSettings`]).
 //! Recipes are known by skill value (`from`), never learned: there is no state.
 
+use super::table::Table;
 use super::{Content, ContentError, Landscape, MaterialId, ObjectId, TerrainId, duplicate_id};
 use crate::dice::Dice;
 use crate::skills::SkillId;
@@ -305,6 +306,8 @@ pub struct RecipeDef {
     pub finer: Vec<(usize, MaterialId, u8)>,
 }
 
+super::table::record!(RecipeDef: RecipeId = "recipe");
+
 impl RecipeDef {
     /// What `parts` (a made item's, `(part index, material)`) add to its graded margin
     /// ([`Self::finer`]).
@@ -381,7 +384,7 @@ impl RecipeSettings {
 /// Every recipe in path order, the professions' texts, and the shared settings.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Recipes {
-    pub list: Vec<RecipeDef>,
+    pub list: Table<RecipeDef>,
     pub professions: Vec<ProfessionText>,
     /// `data/recipes.toml`'s settings: `None` only while the load reads them.
     settings: Option<RecipeSettings>,
@@ -415,8 +418,7 @@ impl Recipes {
 
     /// The recipe with id `name`.
     pub fn id(&self, name: &str) -> Option<RecipeId> {
-        let i = self.list.iter().position(|r| r.id == name)?;
-        Some(RecipeId(u16::try_from(i).ok()?))
+        self.list.id(name)
     }
 
     /// The abilities-menu line of profession `skill`, if `data/recipes.toml` gives one.
@@ -611,7 +613,6 @@ pub(super) fn parse<'a>(
         });
     }
     recipes.settings = Some(settings_of(file).map_err(err)?);
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
     for (path, text) in files {
         if path == SETTINGS {
             continue;
@@ -633,10 +634,6 @@ pub(super) fn parse<'a>(
                 spec.id
             )));
         }
-        if let Some(first) = seen.get(&spec.id) {
-            return Err(duplicate_id("recipe", &spec.id, path, first));
-        }
-        seen.insert(spec.id.clone(), path.to_string());
         let skill = (content.skill_id(dir))
             .ok_or_else(|| err(format!("recipe `{stem}`: no skill `{dir}` (its directory)")))?;
         let recipe =
@@ -646,7 +643,7 @@ pub(super) fn parse<'a>(
         {
             return Err(err(format!("recipe `{stem}`: a second `{}`", kind.id())));
         }
-        recipes.list.push(recipe);
+        recipes.list.push(path, recipe)?;
     }
     check_data(&recipes, content)?;
     Ok(recipes)

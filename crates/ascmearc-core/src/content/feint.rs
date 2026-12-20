@@ -7,51 +7,23 @@
 //! `difficulty` + the target's Willpower), and the status a made roll leaves. Talking past reads
 //! `talk_past_difficulty` (`world/levels/talk_past.rs`).
 
-use super::{Content, ContentError, StatusId};
+use super::{Ref, StatusDef};
 use serde::Deserialize;
 
 /// The rules of feinting that live in data.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FeintRules {
     /// The base the attacker's roll must reach, before the target's Willpower is added.
     pub difficulty: i32,
     /// What a foe that falls for it suffers, one degree (Staggered).
-    pub status: StatusId,
+    pub status: Ref<StatusDef>,
     /// The base difficulty of the party lead's Willpower check when the player talks past a
     /// party, before their Presence and Bluff's `talk_past` points are added.
     pub talk_past_difficulty: i32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FeintFile {
-    difficulty: i32,
-    status: String,
-    talk_past_difficulty: i32,
-}
-
-impl FeintRules {
-    /// Parses `data/rules/feint.toml`: the status must be known.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: FeintFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let status = (content.status_id(&parsed.status))
-            .ok_or_else(|| err(format!("unknown status `{}`", parsed.status)))?;
-        Ok(Self {
-            difficulty: parsed.difficulty,
-            status,
-            talk_past_difficulty: parsed.talk_past_difficulty,
-        })
-    }
-}
-
-impl super::RulesFile for FeintRules {
-    const PATH: &'static str = "data/rules/feint.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
-    }
-}
+super::table::rules!(FeintRules, "data/rules/feint.toml");
 
 #[cfg(test)]
 mod tests {

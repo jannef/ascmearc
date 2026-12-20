@@ -380,12 +380,6 @@ fn add_vein_terrain(
 ) -> Result<TerrainId, String> {
     let metal_def = content.material(metal);
     let (id, name) = (format!("vein_{}", metal_def.id), metal_def.name.clone());
-    let terrain = (u16::try_from(content.terrain.len()))
-        .map(TerrainId)
-        .map_err(|_| "too many terrain types".to_string())?;
-    if content.terrain_ids.insert(id.clone(), terrain).is_some() {
-        return Err(format!("terrain `{id}` already exists"));
-    }
     let def = super::TerrainDef {
         id,
         name: format!("vein of {name} ore"),
@@ -393,6 +387,5 @@ fn add_vein_terrain(
         fg,
         ..content.terrain(wall).clone()
     };
-    content.terrain.push(def);
-    Ok(terrain)
+    (content.terrain.push("data/mining.toml", def)).map_err(|e| e.message)
 }

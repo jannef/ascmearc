@@ -7,7 +7,7 @@
 //! `difficulty` + their Strength modifier + their Intimidate), and the status a failed check
 //! leaves, at the degrees the ladder gives for what their Intimidate adds.
 
-use super::{Content, ContentError, StatusId};
+use super::StatusId;
 use serde::Deserialize;
 
 /// The rules of intimidating that live in data.
@@ -26,7 +26,7 @@ pub struct IntimidateRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct IntimidateFile {
+pub(super) struct IntimidateFile {
     range: i32,
     difficulty: i32,
     status: String,
@@ -34,25 +34,6 @@ struct IntimidateFile {
 }
 
 impl IntimidateRules {
-    /// Parses `data/rules/intimidate.toml`: the status must be known, and the ladder's points rise
-    /// ([`Self::degrees_at`] reads the rungs in order).
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: IntimidateFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let status = (content.status_id(&parsed.status))
-            .ok_or_else(|| err(format!("unknown status `{}`", parsed.status)))?;
-        if !parsed.degrees.windows(2).all(|w| w[0].0 < w[1].0) {
-            return Err(err(
-                "`degrees`: [points, degrees] rungs, the points rising".into()
-            ));
-        }
-        Ok(Self {
-            range: parsed.range,
-            difficulty: parsed.difficulty,
-            status,
-            degrees: parsed.degrees,
-        })
-    }
 
     /// The degrees a foe that fails suffers from an intimidator whose Intimidate adds `points`:
     /// the highest rung reached.
@@ -64,11 +45,22 @@ impl IntimidateRules {
     }
 }
 
-impl super::RulesFile for IntimidateRules {
+impl super::table::Rules for IntimidateRules {
     const PATH: &'static str = "data/rules/intimidate.toml";
+    type File = IntimidateFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
+    fn resolve(parsed: IntimidateFile, content: &super::Content) -> Result<Self, String> {
+        let status = (content.status_id(&parsed.status))
+            .ok_or_else(|| format!("unknown status `{}`", parsed.status))?;
+        if !parsed.degrees.windows(2).all(|w| w[0].0 < w[1].0) {
+            return Err("`degrees`: [points, degrees] rungs, the points rising".into());
+        }
+        Ok(Self {
+            range: parsed.range,
+            difficulty: parsed.difficulty,
+            status,
+            degrees: parsed.degrees,
+        })
     }
 }
 

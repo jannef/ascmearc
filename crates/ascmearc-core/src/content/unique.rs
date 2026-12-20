@@ -13,6 +13,7 @@
 //! The item is [`Magic`] of rarity unique with its name, plus [`Magic::unique`] (its id, saved),
 //! by which its power and lore are found again ([`Content::unique`]).
 
+use super::table::Table;
 use super::level::{ItemPartSpec, hand_made, item_part, magic_of};
 use super::object::AddedSpec;
 use super::status::{OnHit, OnHitSpec};
@@ -472,6 +473,8 @@ pub struct UniqueDef {
     lights: Vec<(String, LightId)>,
 }
 
+super::table::record!(UniqueDef = "unique item");
+
 impl UniqueDef {
     /// What it is made with, as it truly is (its data: the wiki, tests): rare, its name, its
     /// affixes, its item level, and its id.
@@ -500,8 +503,7 @@ impl UniqueDef {
 /// The unique items, in table order.
 #[derive(Debug, Default)]
 pub struct Uniques {
-    defs: Vec<UniqueDef>,
-    ids: BTreeMap<String, usize>,
+    defs: Table<UniqueDef>,
 }
 
 impl Uniques {
@@ -510,13 +512,13 @@ impl Uniques {
     }
 
     pub fn get(&self, id: &str) -> Option<&UniqueDef> {
-        self.ids.get(id).map(|&i| &self.defs[i])
+        self.defs.id(id).map(|i| self.defs.get(i))
     }
 
     /// The unique item `id` as a placement makes it; an error for an unknown id.
     pub(super) fn place(&self, id: &str) -> Result<Stack, String> {
-        let &i = (self.ids.get(id)).ok_or_else(|| format!("unknown unique item `{id}`"))?;
-        Ok(self.defs[i].stack.clone())
+        let unique = self.get(id).ok_or_else(|| format!("unknown unique item `{id}`"))?;
+        Ok(unique.stack.clone())
     }
 }
 
@@ -789,20 +791,15 @@ pub(super) fn parse<'a>(
     content: &Content,
 ) -> Result<Uniques, ContentError> {
     let mut uniques = Uniques::default();
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     for (path, text) in table {
         let parsed: UniqueFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in parsed.unique {
-            if let Some(first) = seen.insert(spec.id.clone(), path) {
-                return Err(super::duplicate_id("unique item", &spec.id, path, first));
-            }
             let id = spec.id.clone();
             let mut def = resolve(spec, content)
                 .map_err(|m| ContentError::new(path, format!("unique `{id}`: {m}")))?;
             def.campaign = super::campaign::of_path(path).map(str::to_string);
-            uniques.ids.insert(def.id.clone(), uniques.defs.len());
-            uniques.defs.push(def);
+            uniques.defs.push(path, def)?;
         }
     }
     Ok(uniques)

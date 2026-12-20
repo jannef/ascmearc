@@ -636,6 +636,8 @@ pub struct TerrainDef {
     pub flames: Option<String>,
 }
 
+super::table::record!(TerrainDef: TerrainId = "terrain");
+
 /// How a wall breaks: dug through with a tool, or blasted open by an
 /// explosion whose blast is greater than its hardness.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

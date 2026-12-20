@@ -4,7 +4,7 @@
 //! at the player's level (classic World of Warcraft scaling), and the small rewards for discovery
 //! (the first kill of a creature type, the first arrival on a level).
 
-use super::{Content, ContentError, DifficultyCurve, RaceDef};
+use super::{Content, DifficultyCurve, RaceDef};
 use crate::character::CharacterSpec;
 use serde::Deserialize;
 use std::ops::RangeInclusive;
@@ -23,7 +23,7 @@ const MAX_SCALE: u64 = (*FACTORS.end() as u64).div_ceil(100);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ExperienceFile {
+pub(super) struct ExperienceFile {
     max_level: u8,
     hp_level: u8,
     #[serde(default)]
@@ -281,73 +281,6 @@ fn level_xp(kills: &Kills, early: &[u8], n: u8) -> u128 {
 }
 
 impl Experience {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let p: ExperienceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        // Every character is at least level 1, on the curve.
-        if p.max_level == 0 {
-            return Err(err("max_level must be at least 1".into()));
-        }
-        // Keeps the guideline's and the rewards' `u32` arithmetic from overflowing.
-        let k = &p.kills;
-        let params = [
-            k.plateau,
-            k.ramp,
-            k.slope_per_100,
-            k.guideline.per_level,
-            k.guideline.base,
-            k.scale.times,
-            k.scale.over,
-            p.discovery.first_kill,
-            p.discovery.arrival,
-            p.score.danger,
-            p.score.danger_cap,
-            p.score.unique,
-            p.score.first_kill,
-            p.score.quest,
-        ];
-        if params.iter().any(|&v| v > MAX_PARAM) {
-            return Err(err(format!(
-                "every number in [kills], [discovery], and [score] must be at most {MAX_PARAM}"
-            )));
-        }
-        if k.scale.times == 0 || k.scale.over == 0 {
-            return Err(err(
-                "[kills] scale's times and over must be at least 1".into()
-            ));
-        }
-        // `Experience::zero_difference` reads the bands from the last.
-        if (p.zero_difference.windows(2)).any(|pair| pair[1].from <= pair[0].from) {
-            return Err(err("zero_difference `from` levels must ascend".into()));
-        }
-        let early = p.early.percent;
-        let mut thresholds = vec![0u32];
-        let mut total: u128 = 0;
-        for n in 2..=p.max_level {
-            total += level_xp(&p.kills, &early, n);
-            if total * u128::from(MAX_SCALE) > u128::from(u32::MAX) {
-                return Err(err(format!(
-                    "[kills] makes the XP for level {n} too large to count"
-                )));
-            }
-            thresholds.push(u32::try_from(total).unwrap_or(u32::MAX));
-        }
-        Ok(Self {
-            max_level: p.max_level,
-            hp_level: p.hp_level,
-            mana_level: p.mana_level,
-            bonus_percent: p.bonus_percent,
-            bonus_levels: p.bonus_levels,
-            kills: p.kills,
-            early,
-            discovery: p.discovery,
-            levels: p.levels,
-            spell: p.spell,
-            score: p.score,
-            zero_difference: p.zero_difference.iter().map(|b| (b.from, b.zd)).collect(),
-            thresholds,
-        })
-    }
 
     /// The highest level there is.
     pub fn max_level(&self) -> u8 {
@@ -491,22 +424,84 @@ impl Experience {
     }
 }
 
-impl super::RulesFile for Experience {
+impl super::table::Rules for Experience {
     const PATH: &'static str = "data/experience.toml";
+    type File = ExperienceFile;
 
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(p: ExperienceFile, _: &super::Content) -> Result<Self, String> {
+        // Every character is at least level 1, on the curve.
+        if p.max_level == 0 {
+            return Err("max_level must be at least 1".into());
+        }
+        // Keeps the guideline's and the rewards' `u32` arithmetic from overflowing.
+        let k = &p.kills;
+        let params = [
+            k.plateau,
+            k.ramp,
+            k.slope_per_100,
+            k.guideline.per_level,
+            k.guideline.base,
+            k.scale.times,
+            k.scale.over,
+            p.discovery.first_kill,
+            p.discovery.arrival,
+            p.score.danger,
+            p.score.danger_cap,
+            p.score.unique,
+            p.score.first_kill,
+            p.score.quest,
+        ];
+        if params.iter().any(|&v| v > MAX_PARAM) {
+            return Err(format!(
+                "every number in [kills], [discovery], and [score] must be at most {MAX_PARAM}"
+            ));
+        }
+        if k.scale.times == 0 || k.scale.over == 0 {
+            return Err("[kills] scale's times and over must be at least 1".into());
+        }
+        // `Experience::zero_difference` reads the bands from the last.
+        if (p.zero_difference.windows(2)).any(|pair| pair[1].from <= pair[0].from) {
+            return Err("zero_difference `from` levels must ascend".into());
+        }
+        let early = p.early.percent;
+        let mut thresholds = vec![0u32];
+        let mut total: u128 = 0;
+        for n in 2..=p.max_level {
+            total += level_xp(&p.kills, &early, n);
+            if total * u128::from(MAX_SCALE) > u128::from(u32::MAX) {
+                return Err(format!(
+                    "[kills] makes the XP for level {n} too large to count"
+                ));
+            }
+            thresholds.push(u32::try_from(total).unwrap_or(u32::MAX));
+        }
+        Ok(Self {
+            max_level: p.max_level,
+            hp_level: p.hp_level,
+            mana_level: p.mana_level,
+            bonus_percent: p.bonus_percent,
+            bonus_levels: p.bonus_levels,
+            kills: p.kills,
+            early,
+            discovery: p.discovery,
+            levels: p.levels,
+            spell: p.spell,
+            score: p.score,
+            zero_difference: p.zero_difference.iter().map(|b| (b.from, b.zd)).collect(),
+            thresholds,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const SHIPPED: &str = include_str!("../../../../assets/data/experience.toml");
 
     fn builtin() -> Experience {
-        Experience::parse("experience.toml", SHIPPED).expect("parses")
+        Experience::read(SHIPPED, &Default::default()).expect("parses")
     }
 
     fn factor(race: u16) -> Factor {
@@ -558,13 +553,10 @@ mod tests {
         let got: Vec<u32> = (2..=12).map(|l| x.threshold(l)).collect();
         assert_eq!(got, expected);
         // From level 12 on a level costs what it would without the discount.
-        let plain = Experience::parse(
-            "x",
-            &SHIPPED.replace(
+        let plain = Experience::read(&SHIPPED.replace(
                 "percent = [25, 30, 35, 40, 50, 60, 70, 80, 90, 95]",
                 "percent = []",
-            ),
-        )
+            ), &Default::default())
         .expect("parses");
         assert_eq!((plain.threshold(2), plain.threshold(10)), (511, 30_034));
         for l in 12..=60 {
@@ -652,12 +644,12 @@ mod tests {
             (x.spell_xp(8), x.spell_xp(19), x.spell_xp(78)),
             (5, 55, 350)
         );
-        let none = Experience::parse("x", &SHIPPED.replace("[discovery]", "[nothing]"));
+        let none = Experience::read(&SHIPPED.replace("[discovery]", "[nothing]"), &Default::default());
         assert!(none.is_err(), "unknown tables are refused");
         let start = SHIPPED.find("\n[discovery]").expect("discovery");
         let end = SHIPPED.find("# ZD from").expect("bands");
         let without = format!("{}{}", &SHIPPED[..start], &SHIPPED[end..]);
-        let x = Experience::parse("x", &without).expect("discovery is optional");
+        let x = Experience::read(&without, &Default::default()).expect("discovery is optional");
         assert_eq!((x.first_kill_xp(15), x.arrival_xp(4)), (0, 0));
     }
 
@@ -754,7 +746,7 @@ mod tests {
         ] {
             let text = SHIPPED.replace(from, to);
             assert_ne!(text, SHIPPED, "{from} is in the file");
-            assert!(Experience::parse("x", &text).is_err(), "{to}");
+            assert!(Experience::read(&text, &Default::default()).is_err(), "{to}");
         }
         // A curve too steep to count at the top is refused, not wrapped (scaled by 2, not 2/3:
         // at 2/3 it fits the half of the counter a race's 200 % leaves since #2807).
@@ -765,11 +757,11 @@ mod tests {
                 "scale = { times = 2, over = 3 }",
                 "scale = { times = 2, over = 1 }",
             );
-        assert!(Experience::parse("x", &steep).is_err());
+        assert!(Experience::read(&steep, &Default::default()).is_err());
         // Without a scale the curve is unscaled: level 2 at the discount, 38.35 × 20 × 25 %.
         let unscaled = SHIPPED.replace("scale = { times = 2, over = 3 }\n", "");
         assert_ne!(unscaled, SHIPPED, "the scale is in the file");
-        let unscaled = Experience::parse("x", &unscaled).expect("valid");
+        let unscaled = Experience::read(&unscaled, &Default::default()).expect("valid");
         assert_eq!(
             (unscaled.threshold(2), unscaled.threshold(60)),
             (192, 2_845_856)
@@ -786,7 +778,7 @@ mod tests {
             "scale = { times = 500, over = 1 }",
         );
         assert_ne!(text, SHIPPED, "the scale is in the file");
-        let steep = Experience::parse("x", &text).expect("fits the steepest factor");
+        let steep = Experience::read(&text, &Default::default()).expect("fits the steepest factor");
         let top = steep.threshold(60);
         assert!(top > u32::MAX / 4 && top <= u32::MAX / 2, "{top}");
         let steepest = factor(*FACTORS.end());
@@ -802,12 +794,12 @@ mod tests {
         let none = SHIPPED.replace("mana_level = 60\n", "");
         assert_ne!(none, SHIPPED, "mana_level is in the file");
         assert_eq!(
-            Experience::parse("x", &none).expect("valid").mana_level(),
+            Experience::read(&none, &Default::default()).expect("valid").mana_level(),
             0
         );
         let some = format!("mana_level = 3\n{none}");
         assert_eq!(
-            Experience::parse("x", &some).expect("valid").mana_level(),
+            Experience::read(&some, &Default::default()).expect("valid").mana_level(),
             3
         );
     }

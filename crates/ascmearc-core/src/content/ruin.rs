@@ -6,7 +6,7 @@
 //! The rule itself lives in `world/magic/ruin.rs`: which casts ruin, what is spared, the draws, and
 //! what the player is told.
 
-use super::{Content, ContentError, DamageTypeId, ItemClassId, MaterialId};
+use super::{Content, DamageTypeId, ItemClassId, MaterialId};
 use crate::object::Stack;
 use serde::Deserialize;
 
@@ -42,7 +42,7 @@ pub struct RuinRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RuinFile {
+pub(super) struct RuinFile {
     ruin: Vec<RowSpec>,
 }
 
@@ -59,14 +59,31 @@ struct RowSpec {
 }
 
 impl RuinRules {
-    /// Parses `data/ruin.toml`: every row names a known damage type and exactly one known class,
-    /// material, or material group (a group no material has matches nothing).
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: RuinFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+
+    /// The row that decides what a spell of `kind` does to `stack`: the first of the type that
+    /// matches it. None: it is never touched.
+    pub fn row(&self, content: &Content, kind: DamageTypeId, stack: &Stack) -> Option<&RuinRow> {
+        let class = content.object(stack.object).class;
+        let material = stack.parts(content).first().map(|p| p.material);
+        let group = material.and_then(|m| content.material(m).group.as_deref());
+        (self.rows.iter())
+            .filter(|r| r.kind == kind)
+            .find(|r| match &r.of {
+                RuinOf::Class(c) => *c == class,
+                RuinOf::Material(m) => Some(*m) == material,
+                RuinOf::Group(g) => Some(g.as_str()) == group,
+            })
+    }
+}
+
+impl super::table::Rules for RuinRules {
+    const PATH: &'static str = "data/ruin.toml";
+    type File = RuinFile;
+
+    fn resolve(parsed: RuinFile, content: &super::Content) -> Result<Self, String> {
         let mut rows = Vec::new();
         for (i, row) in parsed.ruin.into_iter().enumerate() {
-            let at = |m: String| err(format!("ruin {}: {m}", i + 1));
+            let at = |m: String| format!("ruin {}: {m}", i + 1);
             let kind = (content.damage_type_id(&row.kind))
                 .ok_or_else(|| at(format!("unknown damage type `{}`", row.kind)))?;
             let of = match (row.class, row.material, row.group) {
@@ -91,29 +108,6 @@ impl RuinRules {
             });
         }
         Ok(Self { rows })
-    }
-
-    /// The row that decides what a spell of `kind` does to `stack`: the first of the type that
-    /// matches it. None: it is never touched.
-    pub fn row(&self, content: &Content, kind: DamageTypeId, stack: &Stack) -> Option<&RuinRow> {
-        let class = content.object(stack.object).class;
-        let material = stack.parts(content).first().map(|p| p.material);
-        let group = material.and_then(|m| content.material(m).group.as_deref());
-        (self.rows.iter())
-            .filter(|r| r.kind == kind)
-            .find(|r| match &r.of {
-                RuinOf::Class(c) => *c == class,
-                RuinOf::Material(m) => Some(*m) == material,
-                RuinOf::Group(g) => Some(g.as_str()) == group,
-            })
-    }
-}
-
-impl super::RulesFile for RuinRules {
-    const PATH: &'static str = "data/ruin.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

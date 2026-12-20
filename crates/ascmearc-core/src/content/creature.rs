@@ -1159,6 +1159,8 @@ pub struct CreatureDef {
     pub campaign: Option<String>,
 }
 
+super::table::record!(CreatureDef: CreatureId = "creature");
+
 #[cfg(test)]
 mod immunity_tests {
     use super::*;

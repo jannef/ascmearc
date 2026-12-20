@@ -4,7 +4,6 @@
 //! The rule itself lives in `world/combat/shoot.rs` (`World::fly`) and is worked out as each creature on
 //! the line is attacked, so it saves nothing.
 
-use super::ContentError;
 use crate::fov::radius2;
 use crate::geom::Pos;
 use serde::Deserialize;
@@ -30,16 +29,6 @@ pub struct RangedRules {
 }
 
 impl RangedRules {
-    /// Parses `data/ranged.toml`: the bands rise in `beyond` ([`Self::to_hit_at`] reads them in
-    /// order).
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let parsed: Self =
-            toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        if !parsed.bands.windows(2).all(|w| w[0].beyond < w[1].beyond) {
-            return Err(ContentError::new(file, "the bands rise in `beyond`"));
-        }
-        Ok(parsed)
-    }
 
     /// The to-hit of a shot from `from` at a creature on `at`, with a weapon of `range` cells:
     /// the adjacent penalty for an adjacent target, else the farthest band it lies beyond.
@@ -58,16 +47,21 @@ impl RangedRules {
     }
 }
 
-impl super::RulesFile for RangedRules {
+impl super::table::Rules for RangedRules {
     const PATH: &'static str = "data/ranged.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
+        if !parsed.bands.windows(2).all(|w| w[0].beyond < w[1].beyond) {
+            return Err("the bands rise in `beyond`".to_string());
+        }
+        Ok(parsed)
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const RULES: &str = "adjacent = -2\n\
@@ -75,7 +69,7 @@ mod tests {
         [[band]]\nbeyond = 75\nto_hit = -2\n";
 
     fn rules() -> RangedRules {
-        RangedRules::parse("data/ranged.toml", RULES).expect("valid")
+        RangedRules::read(RULES, &Default::default()).expect("valid")
     }
 
     /// The to-hit of a shot straight along a row at `cells` from the shooter.
@@ -132,7 +126,7 @@ mod tests {
             "adjacent = 0\n[[band]]\nbeyond = 75\nto_hit = -1\n[[band]]\nbeyond = 50\nto_hit = -2\n",
         ] {
             assert!(
-                RangedRules::parse("data/ranged.toml", bad).is_err(),
+                RangedRules::read(bad, &Default::default()).is_err(),
                 "{bad}"
             );
         }

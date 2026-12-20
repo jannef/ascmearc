@@ -7,7 +7,7 @@
 //! `world/faith/sacrifice.rs`).
 
 use super::offering::{self, OffenceRow, Offences, OfferingRow, Offerings};
-use super::{Content, ContentError, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
+use super::{Content, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
 use crate::alignment::Alignment;
 use crate::content::Standing;
 use crate::piety::{Deed, LIMIT, Piety};
@@ -131,7 +131,7 @@ pub struct PietyBand {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PietyFile {
+pub(super) struct PietyFile {
     least: i32,
     most: i32,
     heresy: i32,
@@ -330,8 +330,8 @@ fn check_table(
     content: &Content,
     table: &DeedTable,
     side: Option<Alignment>,
-    err: &dyn Fn(String) -> ContentError,
-) -> Result<(), ContentError> {
+    err: &dyn Fn(String) -> String,
+) -> Result<(), String> {
     let worths = (table.deeds.values())
         .chain(table.kills.tags.values())
         .chain(table.kills.while_status.values());
@@ -415,34 +415,33 @@ fn merge(content: &Content, rules: &PietyRules, def: &FaithDef) -> Option<FaithT
     })
 }
 
-impl super::RulesFile for PietyRules {
+impl super::table::Rules for PietyRules {
     const PATH: &'static str = "data/piety.toml";
+    type File = PietyFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let p: PietyFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(p: PietyFile, content: &super::Content) -> Result<Self, String> {
         let ids: Vec<&str> = p.band.iter().map(|b| b.id.as_str()).collect();
         if ids != ORDER.map(Standing::id) {
-            return Err(err(format!(
+            return Err(format!(
                 "the bands are {}, in that order",
                 ORDER.map(Standing::id).join(", ")
-            )));
+            ));
         }
         if !(-LIMIT..=-1).contains(&p.least) || !(1..=LIMIT).contains(&p.most) {
-            return Err(err(format!(
+            return Err(format!(
                 "`least` is -{LIMIT} to -1 and `most` 1 to {LIMIT}"
-            )));
+            ));
         }
         if !(0..=p.most).contains(&p.heresy) {
-            return Err(err("`heresy` is 0 to `most`".into()));
+            return Err("`heresy` is 0 to `most`".into());
         }
         let mut above = i32::MAX;
         for spec in &p.band {
             if spec.from >= above {
-                return Err(err(format!(
+                return Err(format!(
                     "band `{}`: `from` must be below the band before's",
                     spec.id
-                )));
+                ));
             }
             above = spec.from;
         }
@@ -451,42 +450,36 @@ impl super::RulesFile for PietyRules {
             .position(|&s| s == Standing::Heard)
             .unwrap_or(0);
         if p.band[heard - 1].from <= 0 || p.band[heard].from > 0 {
-            return Err(err(
-                "`favoured` starts above 0 and `heard` at or below it (a score of 0 is heard)"
-                    .into(),
-            ));
+            return Err("`favoured` starts above 0 and `heard` at or below it (a score of 0 is heard)"
+                    .into());
         }
         let (first, last) = (&p.band[0], &p.band[ORDER.len() - 1]);
         if (p.band[..ORDER.len() - 1].iter()).any(|b| !(p.least..=p.most).contains(&b.from)) {
-            return Err(err(format!(
+            return Err(format!(
                 "every band but the last starts within the play range, {} to {}",
                 p.least, p.most
-            )));
+            ));
         }
         if last.from != -LIMIT {
-            return Err(err(format!("the last band is `from = -{LIMIT}`")));
+            return Err(format!("the last band is `from = -{LIMIT}`"));
         }
         if first.fall.is_some() || last.rise.is_some() {
-            return Err(err(
-                "nothing rises into the worst band (`rise`) or falls into the best (`fall`)".into(),
-            ));
+            return Err("nothing rises into the worst band (`rise`) or falls into the best (`fall`)".into());
         }
         if let Some(w) = p.worship
             && (!(1..=p.most).contains(&w.piety) || !(0..=p.most).contains(&w.cap) || w.daily == 0)
         {
-            return Err(err(
-                "[worship]: `piety` is 1 to `most`, `cap` 0 to `most`, `daily` at least 1".into(),
-            ));
+            return Err("[worship]: `piety` is 1 to `most`, `cap` 0 to `most`, `daily` at least 1".into());
         }
         let sacrifice = (p.sacrifice)
             .map(|s| sacrifice_rules(content, s, p.most))
             .transpose()
-            .map_err(err)?;
+            ?;
         check_table(content, &p.side.good, Some(Alignment::Good), &|m| {
-            err(format!("[side.good]: {m}"))
+            format!("[side.good]: {m}")
         })?;
         check_table(content, &p.side.evil, Some(Alignment::Evil), &|m| {
-            err(format!("[side.evil]: {m}"))
+            format!("[side.evil]: {m}")
         })?;
         let bands = (p.band.into_iter().zip(ORDER))
             .map(|(b, standing)| PietyBand {
@@ -511,8 +504,7 @@ impl super::RulesFile for PietyRules {
         };
         for (_, def) in content.faiths().list() {
             if let Some(own) = &def.piety {
-                let file = format!("data/faiths/ ({})", def.id);
-                let err = |m: String| ContentError::new(&file, format!("[faith.piety]: {m}"));
+                let err = |m: String| format!("faith `{}`'s [faith.piety]: {m}", def.id);
                 let table = DeedTable {
                     deeds: own.deeds.clone(),
                     kills: own.kills.clone(),
@@ -538,16 +530,16 @@ impl Content {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
-    use crate::content::RulesFile as _;
     use crate::test_support::builtin as content;
 
     fn rules() -> PietyRules {
         content().piety().clone()
     }
 
-    fn parse(text: &str) -> Result<PietyRules, ContentError> {
-        PietyRules::parse("data/piety.toml", text, &content())
+    fn parse(text: &str) -> Result<PietyRules, String> {
+        PietyRules::read(text, &content())
     }
 
     /// The shipped file with `from` replaced by `to`.

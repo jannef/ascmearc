@@ -2,15 +2,16 @@
 //! burning cell shares. How long each terrain burns and how fast it spreads are its own, in its
 //! `burn` table ([`super::Burn`]); the rule itself lives in `world/levels/fire.rs`.
 
-use super::{Content, ContentError, DamageTypeId};
+use super::{DamageTypeDef, Ref};
 use crate::dice::Dice;
 use serde::Deserialize;
 
 /// The rules of burning terrain that live in data.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FireRules {
     /// The damage type that sets terrain alight, and that a burning cell does (fire).
-    pub damage_type: DamageTypeId,
+    pub damage_type: Ref<DamageTypeDef>,
     /// The harm a burning cell does whoever starts a turn in it or steps into it.
     pub harm: Dice,
     /// What a burning cell adds to a creature's path through it, in steps' worth: it goes
@@ -23,47 +24,20 @@ pub struct FireRules {
     pub burnt: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FireFile {
-    damage_type: String,
-    harm: Dice,
-    avoid: u32,
-    soot: u32,
-    burnt: u32,
-}
+impl super::table::Rules for FireRules {
+    const PATH: &'static str = "data/rules/fire.toml";
+    type File = Self;
 
-impl FireRules {
-    /// Parses `data/rules/fire.toml`: the damage type must exist, the harm never rolls below 0,
-    /// and `soot` and `burnt` lie from 1 to a stain's cap.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let f: FireFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(f: Self, _: &super::Content) -> Result<Self, String> {
         if f.harm.min() < 0 {
-            return Err(err("`harm` must never roll below 0".into()));
+            return Err("`harm` must never roll below 0".into());
         }
         let cap = u32::from(crate::blood::CAP);
         for (key, value) in [("soot", f.soot), ("burnt", f.burnt)] {
             if !(1..=cap).contains(&value) {
-                return Err(err(format!("`{key}` must be from 1 to {cap}, not {value}")));
+                return Err(format!("`{key}` must be from 1 to {cap}, not {value}"));
             }
         }
-        let damage_type = (content.damage_type_id(&f.damage_type))
-            .ok_or_else(|| err(format!("unknown damage type `{}`", f.damage_type)))?;
-        Ok(Self {
-            damage_type,
-            harm: f.harm,
-            avoid: f.avoid,
-            soot: f.soot,
-            burnt: f.burnt,
-        })
-    }
-}
-
-impl super::RulesFile for FireRules {
-    const PATH: &'static str = "data/rules/fire.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
+        Ok(f)
     }
 }

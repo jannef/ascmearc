@@ -6,7 +6,7 @@
 //! often loot is set with a gem. The rule itself is
 //! `crate::world::items::gear_condition`.
 
-use super::{Content, ContentError, ItemHarm};
+use super::{Content, ItemHarm};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -155,7 +155,7 @@ impl GearConditions {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     default: Odds,
     #[serde(default)]
     tribe: Vec<TribeSpec>,
@@ -173,39 +173,42 @@ struct TribeSpec {
     odds: Odds,
 }
 
-impl GearConditions {
+impl super::table::Rules for GearConditions {
+    const PATH: &'static str = "data/gear_condition.toml";
+    type File = File;
+
     /// Parses `data/gear_condition.toml` against `content` (its materials and creatures loaded):
     /// [`GearConditions::parse_text`]'s checks, then every `[kinds]` key a material's `group`
     /// and every tribe's tag one a creature carries (#1556), so a misspelt `mettal` is an error,
     /// not a table that never matches.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let rules = Self::parse_text(file, text)?;
+    fn resolve(file: File, content: &Content) -> Result<Self, String> {
+        let rules = Self::checked(file)?;
         for (group, _) in &rules.kinds {
             let known = (content.materials.iter()).any(|m| m.group.as_deref() == Some(group));
             if !known {
-                return Err(ContentError::new(
-                    file,
-                    format!("`[kinds]`: no material is of the group `{group}`"),
+                return Err(format!(
+                    "`[kinds]`: no material is of the group `{group}`"
                 ));
             }
         }
         for tribe in &rules.tribes {
-            (content.declared("tribe", &tribe.tag)).map_err(|m| ContentError::new(file, m))?;
+            content.declared("tribe", &tribe.tag)?;
         }
         Ok(rules)
     }
+}
+
+impl GearConditions {
 
     /// Parses the file alone: odds that add up to at most [`PER_MILLE`] (a roll out of it falls
     /// in one band), each tribe's tag once; `[[item_level]]` rows by rising level, each one's
     /// improvements with any table's within [`PER_MILLE`], its `ornament` at most 100.
-    fn parse_text(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn checked(parsed: File) -> Result<Self, String> {
         let check = |name: &str, odds: &Odds| {
             (odds.total() <= PER_MILLE).then_some(()).ok_or_else(|| {
-                err(format!(
+                format!(
                     "`{name}`'s chances add up to more than {PER_MILLE}"
-                ))
+                )
             })
         };
         check("default", &parsed.default)?;
@@ -213,7 +216,7 @@ impl GearConditions {
         for spec in parsed.tribe {
             check(&spec.tag, &spec.odds)?;
             if tribes.iter().any(|t| t.tag == spec.tag) {
-                return Err(err(format!("tribe `{}` is listed twice", spec.tag)));
+                return Err(format!("tribe `{}` is listed twice", spec.tag));
             }
             tribes.push(TribeOdds {
                 tag: spec.tag,
@@ -224,9 +227,9 @@ impl GearConditions {
         for row in &parsed.item_level {
             let level = row.level;
             if level <= last {
-                return Err(err(format!(
+                return Err(format!(
                     "`[[item_level]]` level {level} does not rise above the row before"
-                )));
+                ));
             }
             last = level;
             let most = (tribes.iter().map(|t| t.odds.improved()))
@@ -234,15 +237,15 @@ impl GearConditions {
                 .max()
                 .unwrap_or(0);
             if most + row.odds().improved() > PER_MILLE {
-                return Err(err(format!(
+                return Err(format!(
                     "`[[item_level]]` level {level}'s improvements with a table's add up to more \
                      than {PER_MILLE}"
-                )));
+                ));
             }
             if row.ornament > 100 {
-                return Err(err(format!(
+                return Err(format!(
                     "`[[item_level]]` level {level}'s `ornament` is over 100"
-                )));
+                ));
             }
         }
         Ok(Self {
@@ -254,16 +257,9 @@ impl GearConditions {
     }
 }
 
-impl super::RulesFile for GearConditions {
-    const PATH: &'static str = "data/gear_condition.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
-    }
-}
-
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
@@ -291,7 +287,7 @@ mod tests {
         let text = "[default]\ndamaged = 900\nfine = 40\nmarvellous = 0\nmasterwork = 0\n\
                     [[item_level]]\nlevel = 4\nfine = 60\nornament = 2\n\
                     [[item_level]]\nlevel = 8\nfine = 100\nmarvellous = 50\n";
-        let rules = GearConditions::parse_text("t", text).expect("parses");
+        let rules = GearConditions::read(text, &Default::default()).expect("parses");
         assert_eq!(rules.at_item_level(3), ItemLevelRow::default());
         assert_eq!(
             (rules.at_item_level(4).fine, rules.at_item_level(7).ornament),
@@ -305,8 +301,8 @@ mod tests {
             (810, 140, 50)
         );
         let falling = text.replace("level = 8", "level = 4");
-        assert!(GearConditions::parse_text("t", &falling).is_err());
+        assert!(GearConditions::read(&falling, &Default::default()).is_err());
         let over = text.replace("marvellous = 50", "marvellous = 950");
-        assert!(GearConditions::parse_text("t", &over).is_err());
+        assert!(GearConditions::read(&over, &Default::default()).is_err());
     }
 }

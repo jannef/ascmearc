@@ -35,6 +35,7 @@
 //! kind but a pit ([`TrapEffect::fits_fixture`]): opening or kicking the door sets it off; so may a
 //! shut chest, from the same list.
 
+use super::table::Table;
 use super::danger::MAX_DANGER;
 use super::de::OneOrMany;
 use super::effect::EffectShape;
@@ -48,7 +49,6 @@ use crate::dice::{Dice, Roll};
 use crate::geom::Dir;
 use crate::noise::{MAX_LOUDNESS, SoundKind};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 /// Index of a trap definition in [`super::Content::trap_defs`]. Ids are assigned in file order,
 /// so the content fingerprint covers them.
@@ -406,6 +406,8 @@ pub struct TrapDef {
     pub grows: Option<TrapGrows>,
 }
 
+super::table::record!(TrapDef: TrapId = "trap");
+
 impl TrapDef {
     /// Its damage on a level of `danger` ([`TrapGrows`]), if it does any.
     pub fn damage_at(&self, danger: u8) -> Option<Roll> {
@@ -574,8 +576,7 @@ impl TrapSpec {
 /// What `data/traps.toml` holds: the trap types by id, and the rules of avoiding a known one,
 /// disarming one, and cutting its damage.
 pub(super) type ParsedTraps = (
-    Vec<TrapDef>,
-    BTreeMap<String, TrapId>,
+    Table<TrapDef>,
     (TrapAvoid, TrapDisarm, TrapHarm),
 );
 
@@ -593,16 +594,11 @@ pub(super) fn parse(
     if !(0..=100).contains(&parsed.harm.most_cut) {
         return Err(err("[harm]: most_cut must be 0 to 100".into()));
     }
-    let mut defs = Vec::with_capacity(parsed.trap.len());
-    let mut ids = BTreeMap::new();
-    for (i, spec) in parsed.trap.into_iter().enumerate() {
-        let id = TrapId(u16::try_from(i).map_err(|_| err("too many traps".into()))?);
-        if ids.insert(spec.id.clone(), id).is_some() {
-            return Err(err(format!("duplicate trap id `{}`", spec.id)));
-        }
-        defs.push(spec.resolve(content).map_err(err)?);
+    let mut defs = Table::default();
+    for spec in parsed.trap {
+        defs.push(path, spec.resolve(content).map_err(err)?)?;
     }
-    Ok((defs, ids, (parsed.avoid, parsed.disarm, parsed.harm)))
+    Ok((defs, (parsed.avoid, parsed.disarm, parsed.harm)))
 }
 
 /// A trap lying on a level's cell: ground truth, kept in the level state.

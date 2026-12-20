@@ -2,9 +2,9 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    AirGlow, Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
-    FramePace, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
-    SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
+    AirGlow, Content, DamageTypeId, EffectDef, FireLook,
+    FramePace, Miscast, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
+    SpellRules, SpellType, StatusId, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -19,34 +19,9 @@ impl Content {
         self.spell_rules.types.get(&kind?)
     }
 
-    /// The study check and its time (`data/study.toml`).
-    pub fn study_rules(&self) -> &StudyRules {
-        &self.study
-    }
-
-    /// The check of reading a scroll (`data/rules/decipher.toml`).
-    pub fn decipher(&self) -> &DecipherRules {
-        &self.decipher
-    }
-
-    /// The magic crystals' colours (`data/crystals.toml`).
-    pub fn crystals(&self) -> &Crystals {
-        &self.crystals
-    }
-
-    /// Enchanting's numbers (`data/rules/enchanting.toml`).
-    pub fn enchanting(&self) -> &EnchantingRules {
-        &self.enchanting
-    }
-
     /// What a failed study may bring (`data/mishaps/`), in path order.
     pub fn mishaps(&self) -> &[Mishap] {
         &self.mishaps
-    }
-
-    /// The Spellcraft check every cast makes (`data/miscast.toml`).
-    pub fn miscast_rules(&self) -> &MiscastRules {
-        &self.miscast
     }
 
     /// The miscast table (`data/miscasts/`), ordered by its totals.

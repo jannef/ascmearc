@@ -8,7 +8,6 @@
 //! bonus (its `[town.restock]`, `content/town.rs`), of which the player's stake with the
 //! business partner gives `invest.step` for each `invest.per` gold, at most `invest.most`.
 
-use super::ContentError;
 use super::affix::MAX_ITEM_LEVEL;
 use serde::Deserialize;
 
@@ -38,7 +37,7 @@ pub struct InvestScale {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RestockFile {
+pub(super) struct RestockFile {
     gone: [u8; 2],
     come: [u8; 2],
     per_level: u32,
@@ -47,25 +46,6 @@ struct RestockFile {
 }
 
 impl RestockRules {
-    /// Parses `data/rules/restock.toml`: each range least first, and `invest.per` above 0.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: &str| ContentError::new(file, m.to_string());
-        let parsed: RestockFile = toml::from_str(text).map_err(|e| err(&e.to_string()))?;
-        let [gone, come] = [parsed.gone, parsed.come];
-        if gone[0] > gone[1] || come[0] > come[1] {
-            return Err(err("`gone` and `come` are [least, most]"));
-        }
-        if parsed.invest.per == 0 {
-            return Err(err("`invest.per` must be above 0"));
-        }
-        Ok(Self {
-            gone: (gone[0], gone[1]),
-            come: (come[0], come[1]),
-            per_level: parsed.per_level,
-            danger: parsed.danger,
-            invest: parsed.invest,
-        })
-    }
 
     /// The bonus a stake of `gold` gives, in hundredths of an item level.
     pub fn invest_bonus(&self, gold: u32) -> u32 {
@@ -86,16 +66,31 @@ impl RestockRules {
     }
 }
 
-impl super::RulesFile for RestockRules {
+impl super::table::Rules for RestockRules {
     const PATH: &'static str = "data/rules/restock.toml";
+    type File = RestockFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: RestockFile, _: &super::Content) -> Result<Self, String> {
+        let [gone, come] = [parsed.gone, parsed.come];
+        if gone[0] > gone[1] || come[0] > come[1] {
+            return Err("`gone` and `come` are [least, most]".to_string());
+        }
+        if parsed.invest.per == 0 {
+            return Err("`invest.per` must be above 0".to_string());
+        }
+        Ok(Self {
+            gone: (gone[0], gone[1]),
+            come: (come[0], come[1]),
+            per_level: parsed.per_level,
+            danger: parsed.danger,
+            invest: parsed.invest,
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::RestockRules;
 
     const PATH: &str = "data/rules/restock.toml";
@@ -134,9 +129,9 @@ mod tests {
     fn bad_ranges_are_refused() {
         let text = "gone = [3, 1]\ncome = [1, 3]\nper_level = 40\ndanger = 50\n\
                     invest = { per = 1000, step = 50, most = 300 }\n";
-        assert!(RestockRules::parse(PATH, text).is_err());
+        assert!(RestockRules::read(text, &Default::default()).is_err());
         let text = "gone = [1, 3]\ncome = [1, 3]\nper_level = 40\ndanger = 50\n\
                     invest = { per = 0, step = 50, most = 300 }\n";
-        assert!(RestockRules::parse(PATH, text).is_err());
+        assert!(RestockRules::read(text, &Default::default()).is_err());
     }
 }
