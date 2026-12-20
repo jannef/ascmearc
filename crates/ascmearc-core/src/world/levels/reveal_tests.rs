@@ -377,7 +377,7 @@ fn content_checks_hidden_locations_and_reveals() {
          \"stairs_down\", to = \"hub\", name = \"The Pit\" } }\n",
             1,
         );
-    let arena = arena.replacen("map = '''\n#", "map = '''\n9", 1);
+    let arena = arena.replacen("\n###########.", "\n###########9", 1);
     files.insert("campaigns/showcase/levels/arena.toml", &arena);
     Content::load(&files).expect("a hidden location on a hand-made level");
     // A quest reveals a location the overworld hides.
