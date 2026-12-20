@@ -2,8 +2,7 @@
 //! structs (a test in `shaders.rs` holds each field's offset and each size against the
 //! shader's own), and the free glyphs' instances and the glow's vertices field after field, as
 //! their vertex buffer layouts name them (`pipelines.rs`; a test here holds the free glyphs'
-//! against theirs). Written by hand: the seam's types are plain `std`, and the crate
-//! has no `unsafe` but the Dock icon's one AppKit call (`host/dock.rs`), so nothing is cast.
+//! against theirs). Written by hand: the seam's types are plain `std`, and nothing is cast.
 
 use ascmearc_engine::{
     BURN_LOOKS, BurnLook, BurnMode, BurnParams, ConsoleParams, EmitterRow, Falloff,
@@ -138,8 +137,7 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .end(16)
 }
 
-/// `ProfileParams` in `sky_shadow.wgsl`: the shadow's way on the ground, the supersampled
-/// atlas's slot and the distance field's in their texels, the atlas's columns and slots.
+/// `ProfileParams` in `sky_shadow.wgsl`.
 pub(super) fn sky_profile(way: [f32; 2], slot_size: [f32; 2], columns: u32, slots: u32) -> Packed {
     Block::default()
         .vec2("way", way)
@@ -149,10 +147,7 @@ pub(super) fn sky_profile(way: [f32; 2], slot_size: [f32; 2], columns: u32, slot
         .end(8)
 }
 
-/// `ShadowParams` in `sky_shadow.wgsl`: the map console's origin and cell in pixels, the way the
-/// profiles were baked for, a cell-tall caster's shadow along it in cells (0 for none), the
-/// drop shadows' depth, the distance field's slot in its texels, the atlas's columns, and the
-/// share of the sun's direct light the clouds let through.
+/// `ShadowParams` in `sky_shadow.wgsl`.
 pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32, direct: f32) -> Packed {
     Block::default()
         .vec2("origin", map.origin)
@@ -267,8 +262,8 @@ pub(super) fn light_table(params: &LightParams) -> Vec<u8> {
 /// the light (`compose.rs`), so that a frame that makes none writes nothing.
 pub(super) const COMPOSE_TIME: usize = 28;
 
-/// `ComposeParams` in `compose_light.wgsl` at time 0, with which of the light's layers there are (`sky`,
-/// `ease`).
+/// `ComposeParams` in `compose_light.wgsl` at time 0, with which of the light's layers there are
+/// (`sky`, `ease`).
 pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
     let clouds = params.clouds.filter(|_| sky);
     let ease = params.ease.filter(|_| ease);
@@ -398,8 +393,7 @@ pub(super) fn tint(t: &Tint) -> Packed {
 }
 
 /// `BloomParams` in `bloom.wgsl`: `gain` is the tight halo's and the wide one's; `rates` the
-/// exposure's step (`exposure::rates`). No warp: only the screen pass reads one
-/// ([`composite`]).
+/// exposure's step (`exposure::rates`). No warp: only the screen pass reads one ([`composite`]).
 pub(super) fn bloom(
     texel: [f32; 2],
     step: [f32; 2],
@@ -587,9 +581,7 @@ fn floats(bytes: &mut Vec<u8>, values: &[f32]) {
         .for_each(|v| bytes.extend_from_slice(&v.to_ne_bytes()));
 }
 
-/// The free glyphs, one instance each: the corners, the turn, the colour, the glyph, the three
-/// bands, the morph, the shape light's tilt, the shine, and the facets, the curve, the light's point and
-/// home, and the floor and gain (`pipelines.rs::GLYPH_ATTRIBUTES`).
+/// The free glyphs, one instance each (`pipelines.rs::GLYPH_ATTRIBUTES`).
 pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(glyphs.len() * GLYPH_INSTANCE);
     for g in glyphs {
@@ -598,7 +590,7 @@ pub(super) fn glyph_instances(glyphs: &[GlyphInstance]) -> Vec<u8> {
     bytes
 }
 
-/// One free glyph's bytes, gathered as words and written in one go (a title has some 15,000).
+/// One free glyph's bytes, gathered as words and written in one go (a title has thousands).
 fn glyph_instance(g: &GlyphInstance) -> [u8; GLYPH_INSTANCE] {
     let f = f32::to_bits;
     let [band1, band2, band3] = g.bands;

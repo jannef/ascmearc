@@ -1,4 +1,4 @@
-// The sky's shadows of the glyphs (#3600, `sky_shadows.rs`). A glyph's ink is its footprint on
+// The sky's shadows of the glyphs (`sky_shadows.rs`). A glyph's ink is its footprint on
 // the ground, stood straight up as tall as the thing is; its shadow is that footprint swept
 // along the ground away from the sun or the moon, `height` times the cot of the body's elevation
 // long: as long as a box that tall casts.
@@ -295,7 +295,7 @@ fn penumbra(a: f32) -> f32 {
 // side where the cell beside it casts too (`joined`), the strip there with ink (`outer`) runs on
 // over the font's margin to its cell's side and past it for the penumbra: two things side by
 // side cast one shadow, with no pale seam between their inks and no two half penumbras meeting
-// at their cells' edge (#3630). A thing alone keeps its ink's width.
+// at their cells' edge. A thing alone keeps its ink's width.
 fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer: vec2<i32>, joined: vec2<u32>) -> f32 {
     let across = square_span(side_of(shadow_params.way));
     let width = (across.y - across.x) / f32(STRIPS);
@@ -320,10 +320,9 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
         discard;
     }
     var shade = shade_at(in.local, in.slot, in.long, penumbra(in.local.x), 0.0, in.outer, in.joined);
-    // The ink of a thing standing there is one surface (#3628: read per pixel, a shadow's edge
-    // or its top cut a crag in a lit and a dark half): the shadow is read once for the whole of
-    // it, at its cell's middle over its cell's width, so it takes the share of its width the
-    // shadow covers, all of its ink alike, and the shadow's top is under it in the sun.
+    // The ink of a thing standing there is one surface: the shadow is read once for the whole of
+    // it, at its cell's middle over its cell's width, so it takes the share of its width the shadow
+    // covers, all of its ink alike, and the shadow's top is under it in the sun.
     let tall = f32((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) / 4.0;
     if tall > 0.0 && all(cell < vec2<i32>(textureDimensions(glyphs))) && all(cell >= vec2(0)) {
         let g = textureLoad(glyphs, cell, 0);
@@ -343,7 +342,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     return vec4(1.0 - shade * sky_share(in.grid), 1.0);
 }
 
-// A drop shadow (#3519): how far below the thing it lies, and its edge's softness, in cell
+// A drop shadow: how far below the thing it lies, and its edge's softness, in cell
 // widths.
 const DROP_SHIFT: f32 = 0.06;
 const DROP_SPREAD: f32 = 0.12;

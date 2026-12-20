@@ -54,7 +54,7 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 // what the glyphs' shadows from the sky leave, `sky_shadow.wgsl`): the ambient and the sky, and
 // in basic light, where the grid holds them too, the point lights; dynamic light's point
 // sources are added as much as shows over what is kept of the grid's light (`adapted`), so in a
-// glyph's shadow as in a shadow the game shades whole (#3600).
+// glyph's shadow as in a shadow the game shades whole.
 fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
         let t = cell + vec2(MARGIN);
@@ -83,7 +83,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
 // on walls, which take their light flat from the grid (the compose pass). Each light is kept
 // `e^(−fade · d)` of at `d` cells from it: none lost with `fade` 0 (the ground's light); the
 // air's glow passes its density times `air_dim`, so the light through the fog fades with the
-// distance to it, as through a fog's thickness (#3562).
+// distance to it, as through a fog's thickness.
 fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     let count = min(light_table.count, arrayLength(&light_table.lights));
     if count == 0u || (flags_at(t).r & OPAQUE) != 0u {
@@ -140,7 +140,7 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
 // counts as the cell itself), halved, over the cell's light, over `full` (the share at which a
 // side lights its half fully), at most 1. The brightness leaves out the sun's light a shadow
 // would take (`lean_luma`): it comes from the sky, never from a neighbour, so a sunlit cell
-// beside a thing in a shadow lights neither of its sides (#3633). Zero on a cell that is not
+// beside a thing in a shadow lights neither of its sides. Zero on a cell that is not
 // lit, or where the light is even. With `open_only` (a wall's in dynamic light, `is_wall`; basic
 // light lights walls with `wall_light` instead), a side whose neighbour is solid (`BLOCKS`: a
 // wall the player knows) counts as the cell itself too: a wall is lit only on its faces to open
@@ -201,7 +201,7 @@ fn in_wall(cell: vec2<i32>) -> bool {
     return is_wall(cell) && (flags_at(cell + vec2(MARGIN)).r & IN_WALL) != 0u;
 }
 
-// Basic light's walls (#2293): the light at a point of wall cell `cell` (`is_wall`), `frac` its
+// Basic light's walls: the light at a point of wall cell `cell` (`is_wall`), `frac` its
 // place in the cell (0 to 1 on each axis). A wall is lit by the open cells beside it, each on its
 // own face: a face toward a lit open neighbour (`is_open`) takes that neighbour's light, colour
 // and all, as the neighbour has it at the shared edge right there (`grid_light_at`: read between

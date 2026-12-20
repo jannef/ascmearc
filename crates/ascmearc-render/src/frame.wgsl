@@ -1,5 +1,5 @@
-// Group 0, the same for every pipeline: what a whole frame shares. Joined before every shader
-// that uses it.
+// Group 0, the same for every pipeline: what a whole frame shares. Joined before every shader that
+// uses it.
 
 struct FrameParams {
     // The target's size in framebuffer pixels.

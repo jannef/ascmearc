@@ -1,4 +1,4 @@
-//! Streams rendered ahead of the audio clock (#2451; docs/dev/client.md "Rendered ahead"): the
+//! Streams rendered ahead of the audio clock (docs/dev/client.md "Rendered ahead"): the
 //! set-up thread wraps each stream a maker gives it in a [`Reader`], and a thread of its own,
 //! `audio-ahead`, renders the stream into a lock-free ring (`rtrb`, as the other rings) some
 //! `lead` seconds ahead of what is heard. **The audio thread only reads the ring**: it never
@@ -9,13 +9,13 @@
 //!   the ring, so they are heard at once. A `Play` is a new stream with a ring of its own; the
 //!   one it replaces fades out of what it rendered, and its ring goes with it when the garbage
 //!   ring brings it back (nothing of a stream is ever re-rendered or skipped).
-//! - **A stream with rears** ([`Stream::rears`]: music's hall, #2452) is carried as it renders,
+//! - **A stream with rears** ([`Stream::rears`]: music's hall) is carried as it renders,
 //!   four samples a frame, its ring twice a stereo one's: the hall is the stream's (rendered
 //!   with its notes, here, ahead), and the mixer places its plane as it would a stream's on the
 //!   audio thread.
 //! - **A control** ([`Stream::set`]: music's mono) goes into a small ring to the render thread,
 //!   and is taken there before the next batch: it is heard the lead later.
-//! - **The ring is filled `lead` deep**, a batch (5 ms) at a time, the stream least ahead
+//! - **The ring is filled `lead` deep**, a batch at a time, the stream least ahead
 //!   first. A stream is primed before it is handed over: [`Ahead::wrap`] waits (at most
 //!   [`PRIME_WAIT`]) until its ring holds the lead.
 //! - **A ring that runs dry** (the render thread starved of a core) is a block of silence for
@@ -26,9 +26,9 @@
 //! - **Its mark** is where the audio has got to, not the render: the mark of the batch the
 //!   last frame heard was in (each batch's is kept while it is in the ring), so a resume after
 //!   a device change begins at most a batch earlier than it was heard.
-//! - **Its priority**: the thread, and the music's helpers ([`StreamMaker::threads`](ascmearc_engine::StreamMaker::threads)'s
-//!   `start`), are raised to macOS's user-interactive class at their start (`priority.rs`), so
-//!   that a busy machine or a window in the background does not starve them (#2468).
+//! - **Its priority**: the thread, and the music's helpers (`StreamMaker::threads`'s `start`),
+//!   are raised to macOS's user-interactive class at their start (`priority.rs`), so that a
+//!   busy machine or a window in the background does not starve them.
 //! - **Leaving**: a reader is dropped where every stream is, on the set-up thread; its ring's
 //!   end with it. The render thread drops a stream whose ring has no reader left, so a stream
 //!   is freed there or here, never on the audio thread. [`Ahead`]'s drop ends the thread and
@@ -199,8 +199,8 @@ impl Ahead {
     }
 
     /// `stream`, at `rate` Hz, rendered `lead` seconds ahead (held within the mixer's largest
-    /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its ring is primed (or
-    /// [`PRIME_WAIT`] has passed). A render thread that is gone gives `stream` back as it is.
+    /// piece and a batch, and [`LEAD_MAX`]): the reader the mixer takes in its place, once its
+    /// ring is primed (or [`PRIME_WAIT`] has passed). A render thread gone gives `stream` back.
     pub fn wrap(&mut self, stream: Streamed, rate: u32, lead: f32) -> Streamed {
         self.try_wrap(stream, rate, lead)
             .unwrap_or_else(|stream| stream)

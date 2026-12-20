@@ -1,8 +1,8 @@
-//! The screen: a texture of the output's size in [`HDR_FORMAT`] that a frame is put together
-//! in when something reads it back (bloom, a frost; #2299), and the `present` pass that copies
-//! it to the output. Bloom's screen pass draws into it, or with bloom off the scene's pass
-//! resolves into it; the frosts and the UI console are drawn over it. A frame with neither
-//! bloom nor a frost does without it and draws straight into the output.
+//! The screen: a texture of the output's size in [`HDR_FORMAT`] that a frame is put together in
+//! when something reads it back (bloom, a frost), and the `present` pass that copies it to the
+//! output. Bloom's screen pass draws into it, or with bloom off the scene's pass resolves into it;
+//! the frosts and the UI console are drawn over it. A frame with neither bloom nor a frost does
+//! without it and draws straight into the output.
 
 use super::bloom::{Pass, texture, view};
 use super::gpu::Gpu;

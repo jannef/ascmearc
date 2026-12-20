@@ -428,7 +428,7 @@ fn the_focus_fade_goes_out_and_comes_back_without_a_jump() {
     assert!(largest_step(&out) <= 0.5 / 960.0 * 1.01);
 }
 
-/// #2468: the focus lost and got back within a fade, again and again, a command at the start
+/// The focus lost and got back within a fade, again and again, a command at the start
 /// of any block (a window clicked away from and back to): the fade turns where it is and the
 /// mix never jumps by more than a frame of the fade.
 #[test]
@@ -875,8 +875,8 @@ fn let_go_hands_back_everything_it_holds() {
     assert_eq!(mixer.sounding(), 1);
 }
 
-/// docs/design/audio.md §10, PR 6b: a play that comes before its buffer is ready is dropped, not
-/// kept: the buffer that arrives after it sounds at the next play, and never late.
+/// docs/design/audio.md §10: a play that comes before its buffer is ready is dropped, not kept:
+/// the buffer that arrives after it sounds at the next play, and never late.
 #[test]
 fn a_play_before_its_buffer_is_ready_is_dropped() {
     let mut mixer = mixer(RATE);

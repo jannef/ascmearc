@@ -461,7 +461,7 @@ fn thirty_seven_voices_export_over_ports() {
 }
 
 /// A score made in code, with no ABC and no report (as a MIDI importer or a generator would
-/// make one): four quarter notes at 120 a minute (#2429).
+/// make one): four quarter notes at 120 a minute.
 fn made_in_code() -> crate::score::Score {
     use crate::score::{Channel, Note, Score};
     use crate::time::{Segment, TempoMap};

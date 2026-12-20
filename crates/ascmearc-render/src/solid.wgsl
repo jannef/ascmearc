@@ -1,18 +1,16 @@
-// The solid field (#3418; `solid.rs`): how much of the solid lies about each point of the map,
-// made on the GPU from the map's solid cells as the client sends them (`Solid` in
-// `frontend/layers.rs`: a byte a cell, with a margin), and only when they or the cell's shape
-// changed. A texel is the share of a round neighbourhood of the point that is solid: the solid
-// cells under a Gaussian of `SPREAD` cell widths, each cell's share the product of two error
-// functions (the Gaussian over a box is exact, not sampled), so the field is smooth everywhere,
-// a half beside a straight wall, three quarters in a room's corner, and fades out within a third
-// of a cell.
-// Its green is the air's density there (#3420): the cells' air under a wider Gaussian of
-// `AIR_SPREAD` cell widths, over the open cells only and divided by their share, so the air is
-// soft across cells, keeps its density up to a wall's face, and never passes into the solid;
-// nor through it: a cell two away counts only when the cell between is open, and a step
-// between two walls that meet at a corner counts as shut. Its Gaussian is centred a little off
-// the point, by a value noise over the level (`air_shift`), so a cloud's edge wavers and never
-// shows its cells' outline, while the air inside keeps its density.
+// The solid field (`solid.rs`): how much of the solid lies about each point of the map, made on the
+// GPU from the map's solid cells as the client sends them (`Solid` in `frontend/layers.rs`: a byte
+// a cell, with a margin), and only when they or the cell's shape changed. A texel is the share of a
+// round neighbourhood of the point that is solid: the solid cells under a Gaussian of `SPREAD` cell
+// widths, each cell's share the product of two error functions (the Gaussian over a box is exact,
+// not sampled), so the field is smooth everywhere, a half beside a straight wall, three quarters in
+// a room's corner, and fades out within a third of a cell. Its green is the air's density there:
+// the cells' air under a wider Gaussian of `AIR_SPREAD` cell widths, over the open cells only and
+// divided by their share, so the air is soft across cells, keeps its density up to a wall's face,
+// and never passes into the solid; nor through it: a cell two away counts only when the cell
+// between is open, and a step between two walls that meet at a corner counts as shut. Its Gaussian
+// is centred a little off the point, by a value noise over the level (`air_shift`), so a cloud's
+// edge wavers and never shows its cells' outline, while the air inside keeps its density.
 // `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
 // `occlusion_at`).
 

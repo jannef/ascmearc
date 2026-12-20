@@ -1,4 +1,4 @@
-//! The band (#2451): a stream whose voices threads render is a single thread's stream to the
+//! The band: a stream whose voices threads render is a single thread's stream to the
 //! bit, at 1, 2, and many threads, from its start and from a mark, at every tier, over a
 //! loop's turn, at the rates the goldens are held at and one that is held.
 
@@ -159,7 +159,7 @@ fn a_build_counts_the_budgets_its_piece_costs() {
     }
 }
 
-/// #2468: each helper calls the band's `start` once, first (the host raises its priority).
+/// Each helper calls the band's `start` once, first (the host raises its priority).
 #[test]
 fn each_helper_calls_start_first() {
     use core::sync::atomic::{AtomicUsize, Ordering};

@@ -63,7 +63,6 @@ fn the_percussion_reads_and_is_accepted() {
         decay: Some(6.0),
     };
     assert_eq!(bloom, wanted);
-    // The bass drum is the vocabulary as it was.
     assert!(
         named("bass_drum")
             .layers

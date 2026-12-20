@@ -202,7 +202,6 @@ pub fn fit(
     tails_us: &[u32],
     limit: u32,
 ) -> Result<Voices, Refusal> {
-    // Each channel's entry.
     let mut entries = Vec::with_capacity(score.channels.len());
     for (c, channel) in score.channels.iter().enumerate() {
         let Some(k) = playback.find(&channel.id) else {

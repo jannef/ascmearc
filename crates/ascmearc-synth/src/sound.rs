@@ -7,15 +7,14 @@
 //! With the crate's `serde` feature a [`Sound`] reads from the files' form (`form.rs`) and
 //! writes to it, its defaults left out.
 //!
-//! **How the vocabulary grows.** Each stage a sound gained (an echo, a room, a breath, a
-//! bank of partials, a pluck) arrived as a new optional field of [`Sound`] or [`Layer`], off
-//! when it is `None`. So those two are `#[non_exhaustive]`: a caller makes one with
-//! [`Sound::new`] or [`Layer::new`], which leave every stage off, and sets the fields it wants
-//! (`let mut layer = Layer::new(Wave::Sine); layer.decay = 0.3;`); a new stage is then no
-//! breaking change. The stages' own structs ([`Echo`], [`Move`], [`Breath`], ...) are plain
-//! numbers, every one of them needed, built by their fields: a stage that needs another number
-//! is a new version of the crate. The enumerations ([`Wave`], [`Curve`]) are
-//! `#[non_exhaustive]` too: a match on one needs an arm for the waves still to come.
+//! **How the vocabulary grows.** Each stage (an echo, a room, a breath, a bank of partials, a
+//! pluck) is an optional field of [`Sound`] or [`Layer`], off when it is `None`. So those two are
+//! `#[non_exhaustive]`: a caller makes one with [`Sound::new`] or [`Layer::new`], which leave every
+//! stage off, and sets the fields it wants (`let mut layer = Layer::new(Wave::Sine); layer.decay =
+//! 0.3;`); a new stage is then no breaking change. The stages' own structs ([`Echo`], [`Move`],
+//! [`Breath`], ...) are plain numbers, every one of them needed, built by their fields: a stage
+//! that needs another number is a new version of the crate. The enumerations ([`Wave`], [`Curve`])
+//! are `#[non_exhaustive]` too: a match on one needs an arm for the waves still to come.
 
 use alloc::borrow::ToOwned;
 use alloc::string::String;
@@ -114,8 +113,7 @@ pub struct Echo {
 }
 
 /// A small room: its answer is 60 dB down after `decay` seconds, loses what is above `damp` Hz
-/// faster, and carries the share `mix` of a click's energy. `size` scales the room's delays (1:
-/// combs of 25 to 37 ms).
+/// faster, and carries the share `mix` of a click's energy. `size` scales the room's delays.
 #[derive(Clone, Copy, Debug, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize, serde::Serialize))]
 #[cfg_attr(feature = "serde", serde(deny_unknown_fields))]
@@ -163,7 +161,7 @@ impl Sound {
     }
 
     /// Whether the sound renders two channels: a layer is panned, the echo is spread, or the room
-    /// is wide. Every other sound renders one, bit for bit as before stereo.
+    /// is wide.
     pub fn stereo(&self) -> bool {
         self.layers.iter().any(|layer| {
             layer.pan != 0.0 || layer.unison.is_some_and(|unison| unison.spread != 0.0)
@@ -214,7 +212,7 @@ pub struct Layer {
     pub freq: Option<Move>,
     /// `Pulse` only: the share of each cycle spent high. `None` is one half, a square.
     pub duty: Option<Move>,
-    /// The pitch is a PC speaker's. The old IBM PC's speaker was driven by an Intel 8253 timer (the
+    /// The pitch is a PC speaker's. The IBM PC's speaker was driven by an Intel 8253 timer (the
     /// PIT) counting down from 1 193 182 Hz, so it could only sound that clock over a whole
     /// divisor: high notes come out audibly out of tune. With `pit` the pitch, after every move,
     /// jump, and vibrato, is rounded to the nearest such frequency.
@@ -270,8 +268,8 @@ pub struct Layer {
     pub formants: [Option<Formant>; MAX_FORMANTS],
     /// A pitched wave's bank of partials: when not empty, the oscillator is these, each the layer's
     /// `wave` at its own `ratio` of the pitch, with its own level and fall, in place of the one
-    /// wave. The struck metals: bells, cymbals, gongs, anvils. Empty: the one wave, as before. At
-    /// most [`MAX_PARTIALS`].
+    /// wave. The struck metals: bells, cymbals, gongs, anvils. Empty: the one wave. At most
+    /// [`MAX_PARTIALS`].
     pub partials: Vec<Partial>,
     /// A pitched wave's oscillator as several copies a little apart in pitch: a section, not a
     /// player. `None`: one.
@@ -530,8 +528,8 @@ impl Layer {
     }
 }
 
-/// A waveform. Every one but a thin `Pulse` has the loudness of a full-scale sine (the same
-/// RMS; a `Pluck` at its start), so changing a layer's wave does not change its weight in the sound.
+/// A waveform. Every one but a thin `Pulse` has the loudness of a full-scale sine (the same RMS; a
+/// `Pluck` at its start), so changing a layer's wave does not change its weight in the sound.
 ///
 /// The files' `"square"` is not here: it is a `Pulse` at half duty, and the loader makes it one
 /// before anything else sees it.

@@ -2,9 +2,8 @@
 //! `libm` functions the synthesiser may call. Clippy refuses the platform's own float maths
 //! (`clippy.toml`); this refuses a `libm` function nobody has looked at, and `libm` reached in
 //! a way this test cannot read. It also holds the functions a processor may supply in `libm`'s
-//! place to their exact values. That the crate's notes on which those are name the `libm` the
-//! workspace pins is the workspace's test (`xtask/src/library_tests.rs`): this one reads only
-//! the crate (#2444).
+//! place to their exact values. The workspace's test (`xtask/src/library_tests.rs`) checks the
+//! pinned `libm` against the crate's notes: this one reads only the crate.
 //!
 //! To add a function: add it here and to the table in `src/lib.rs`, in the same change.
 

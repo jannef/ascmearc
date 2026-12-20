@@ -80,12 +80,11 @@ fn the_plain_waves_are_as_loud_and_as_bright_at_every_rate() {
 #[test]
 fn a_clocked_noise_is_the_same_wave_at_every_faster_rate() {
     // A clocked noise draws one value a tick, at the same moments at every rate, so it is one
-    // stepped wave; its steps are smoothed over the same time (`osc.rs`), so a faster device
-    // draws the same wave more finely. Under a high-pass, where its steps are most of what is
-    // left, it was 9 % brighter at 96 kHz than at 48 kHz when the smoothing spanned a sample.
-    // What is left is what a device folds back: a smoothed step is still 8 dB down at 24 kHz,
-    // which a 48 kHz device folds into the band and a faster one carries and cuts. The busy
-    // shift register at 3 kHz shows it most: 2.4 % brighter on every faster device.
+    // stepped wave; its steps are smoothed over the same time (`osc.rs`), so a faster device draws
+    // the same wave more finely. Under a high-pass its steps are most of what is left; what still
+    // differs is what a device folds back: a smoothed step is still 8 dB down at 24 kHz, which
+    // a 48 kHz device folds into the band and a faster one carries and cuts. The busy shift
+    // register at 3 kHz shows it most: 2.4 % brighter on every faster device.
     for (wave, clock) in [(Wave::White, 220.0), (Wave::Lfsr, 3000.0)] {
         let layer = Layer {
             highpass: Some(Move::fixed(2500.0)),
@@ -112,7 +111,7 @@ fn a_clocked_noise_is_the_same_wave_at_every_faster_rate() {
 }
 
 // White's level at every rate is its formula's (`noise_tests.rs`); a rendering of it heard
-// below 20 kHz is the balance probe `noise_white_heard_every_rate` (#2931).
+// below 20 kHz is the balance probe `noise_white_heard_every_rate`.
 
 /// How many times the samples cross zero upwards.
 fn cycles(samples: &[f32]) -> usize {
@@ -218,10 +217,8 @@ fn crushed(layer: Layer) -> Layer {
 fn a_crushed_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
     // A full-band noise is larger on a faster device, by what it has above the band. A hold
     // takes whatever value is there, so its output's power is its input's, the part nobody
-    // hears included: a crushed white noise was 2.5 dB louder at 88.2 kHz than at 48 kHz,
-    // 2.9 dB at 96 kHz, and 5.9 dB at 192 kHz (and 0.3 dB quieter at 44.1 kHz). With the band's
-    // top taken off before the hold, it is the same noise everywhere. Held to 0.3 dB: each
-    // rate is another draw.
+    // hears included. With the band's top taken off before the hold, it is the same noise
+    // everywhere. Held to 0.3 dB: each rate is another draw.
     let noises = [
         ("white", steady(Wave::White, None, 2.0)),
         ("pink", steady(Wave::Pink, None, 2.0)),
@@ -268,9 +265,7 @@ fn a_crushed_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
 
 #[test]
 fn a_crushed_and_driven_full_band_noise_is_as_loud_at_every_rate_that_carries_the_band() {
-    // The drive after a hold is given the hold's steps, whose size was the surplus's too: the
-    // two together read 0.7 dB louder at 96 kHz than at 48 kHz and 1.1 dB at 192 kHz (less
-    // than the hold alone: a curve flattens what is pushed into it).
+    // The drive after a hold is given the hold's steps, whose size follows the surplus too.
     let layer = Layer {
         drive: Some(6.0),
         ..crushed(steady(Wave::White, None, 2.0))
@@ -289,15 +284,12 @@ fn a_crushed_and_driven_full_band_noise_is_as_loud_at_every_rate_that_carries_th
 
 #[test]
 fn a_driven_full_band_noise_is_given_the_same_noise_at_every_rate() {
-    // A curve gives way by how large its input is, so the surplus of a faster device was
-    // pushed into the knee with the rest: a white noise driven by 12 dB lost 2.8 dB under
-    // 2 kHz at 96 kHz against 48 kHz, and 5.6 dB at 192 kHz. With the band's top taken off
-    // first, the curve is given the same noise at every rate.
+    // A curve gives way by how large its input is, so the surplus of a faster device would be
+    // pushed into the knee with the rest. With the band's top taken off first, the curve is given
+    // the same noise at every rate.
     //
     // And the stage itself is the same at every rate: its mean spans 1/48 000 s, not a sample
-    // (the notes of `rough.rs`). When it spanned a sample, a faster device kept 1 to 2 dB more
-    // between 8 and 16 kHz and read up to 1.2 dB louder for it, and a slower one 0.1 to 1.1 dB
-    // more under 2 kHz. Now each is within 0.3 dB of 48 kHz (a noise is another draw at
+    // (the notes of `rough.rs`), so each is within 0.3 dB of 48 kHz (a noise is another draw at
     // another rate: what is left is mostly the draw's).
     let (low, top) = ((100.0, 2000.0), (8000.0, 16000.0));
     for (wave, drive) in [(Wave::White, 6.0), (Wave::White, 12.0), (Wave::Pink, 12.0)] {
@@ -360,7 +352,6 @@ fn energy(layer: &Layer, rate: u32, seed: u64) -> f64 {
 fn the_designs_hit_keeps_its_balance_at_every_rate_that_carries_the_band() {
     // The fault as a sound has it: the crack against the thock. The crack is 45 ms of noise,
     // another draw at each rate and each seed, so its energy is the mean over many seeds.
-    // It was 3.0 dB louder against the thock at 96 kHz than at 48 kHz, and 6.1 dB at 192 kHz.
     const SEEDS: u64 = 128;
     let [crack, thock] = hit();
     let balance = |rate: u32| {

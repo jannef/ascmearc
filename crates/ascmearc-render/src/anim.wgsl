@@ -1,8 +1,8 @@
 // The animation curves the console (in-cell `wave`, `shimmer`, `cycle`) and the free glyphs (a
-// glyph's curve, `wave` and `pulse`, and its look: `shimmer`, `cycle`, the unaware mark's
-// breath) share, joined before both. Each mirrors its function of the same name in
-// the client's `render/anim.rs`, whose constants are the curves' numbers; its
-// `shader_constants_match` test holds these against them.
+// glyph's curve, `wave` and `pulse`, and its look: `shimmer`, `cycle`, the unaware mark's breath)
+// share, joined before both. Each mirrors its function of the same name in the client's
+// `render/anim.rs`, whose constants are the curves' numbers; its `shader_constants_match` test
+// holds these against them.
 
 const PI: f32 = 3.14159265;
 const TAU: f32 = 6.2831853;

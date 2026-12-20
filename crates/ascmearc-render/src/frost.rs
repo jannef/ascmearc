@@ -1,6 +1,6 @@
-//! Frosted glass ([`Post::frosts`](ascmearc_engine::Post); #2299): a rectangle of the screen
-//! shows what is under it blurred, with a tint over the blur, and the UI console is drawn over
-//! it crisp. A menu panel over the title scene is the use.
+//! Frosted glass ([`Post::frosts`](ascmearc_engine::Post)): a rectangle of the screen shows what is
+//! under it blurred, with a tint over the blur, and the UI console is drawn over it crisp. A menu
+//! panel over the title scene is the use.
 //!
 //! For each frost, over the [`Screen`](super::screen::Screen) as it stands (the scene, the
 //! tints, and the frosts before it; no UI): the screen taken to half its size, each texel the

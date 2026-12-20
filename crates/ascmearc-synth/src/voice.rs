@@ -2,9 +2,9 @@
 //! rendering and brings it to the mix's loudness.
 //!
 //! Sample `n` is the moment `t = n / rate`. A voice is made once and then fills blocks; filling
-//! a block never allocates, and making one allocates only a sound's echo and room and its
-//! plucks' lines, whose delay lines are sized from its numbers (`tests/no_alloc.rs`), so the same voice can later run
-//! where the audio is made. [`render`] is a loop over it.
+//! a block never allocates, and making one allocates only a sound's echo, room, and plucks'
+//! delay lines, sized from its numbers (`tests/no_alloc.rs`), so a voice can run where the
+//! audio is made. [`render`] is a loop over it.
 //!
 //! **A layer** is its oscillator, shaped by its envelope, through its low-pass and its
 //! high-pass, then made rough if asked (`crush_rate`, `crush_bits`, `drive`, in that order),
@@ -17,20 +17,15 @@
 //! **Stereo**. A layer's `pan`, an echo's `spread`, or a room's `width` that is not 0 makes the
 //! sound two channels: each layer is added into each ear at its pan's two gains, in the layers'
 //! order; the space is fed the ears' mean; each ear has its own band's top and DC blocker. Every
-//! other sound is one channel, bit for bit as before stereo. An `lfe` adds a plane of its own to
-//! either kind: the ears' mean after the DC blocker, through the crossover's low-pass, faded with
-//! them.
+//! other sound is one channel. An `lfe` adds a plane of its own to either kind: the ears' mean
+//! after the DC blocker, through the crossover's low-pass, faded with them.
 //!
 //! **A full-band noise on its way into `crush_rate` or `drive`** goes through the band's top
 //! on its own first. It is the one wave whose size follows the device's rate: the same power
-//! in every hertz is twice the power at 96 kHz, all of the surplus above what is heard. The
-//! sum's low-pass takes that off a layer that is only filtered. A hold or a curve would be
-//! given it first and make something heard of it: the same crushed noise was 2.9 dB louder at
-//! 96 kHz than at 48 kHz, and 5.9 dB at 192 kHz. Taken off before them, they are given the
-//! same noise at every rate that carries the band (`rate_tests.rs`). What of it passes them
-//! unchanged then meets the sum's low-pass as well: 6 dB down at 20 kHz, at most 0.2 dB at
-//! 16 kHz. `crush_bits` needs no band limit first: its error is the same size whatever it
-//! rounds.
+//! in every hertz is twice the power at 96 kHz, all of the surplus above what is heard. A hold
+//! or a curve would make something heard of it; taken off before them, they are given the same
+//! noise at every rate that carries the band (`rate_tests.rs`). `crush_bits` needs no band
+//! limit first: its error is the same size whatever it rounds.
 //!
 //! **A muffled voice** ([`Voice::muffled`]) has one more filter on each channel, after the band's
 //! top and before the DC blocker: the layers' own state-variable low-pass, two poles at the
@@ -979,10 +974,10 @@ impl Rendering {
             .collect()
     }
 
-    /// Cuts the silent end of a rendering: 5 ms after the last sample, in any plane, that is louder
-    /// than `trim` dB under the rendering's peak, with those 5 ms faded by the raised cosine of the
-    /// tail, so the last sample of each plane is still exactly zero. A rendering with no such end
-    /// to cut is left as it is.
+    /// Cuts the silent end of a rendering: [`TAIL`] after the last sample, in any plane, that is
+    /// louder than `trim` dB under the rendering's peak, faded by the raised cosine of the tail, so
+    /// the last sample of each plane is still exactly zero. A rendering with no such end to cut is
+    /// left as it is.
     fn trim(&mut self, rate: u32, trim: f64) {
         let frames = self.frames();
         let peak = self
@@ -1018,8 +1013,8 @@ pub(crate) fn trim_floor(peak: f64, trim: f64) -> f64 {
     peak * libm::pow(10.0, trim / 20.0)
 }
 
-/// How many frames of `frames` the trim keeps when the last loud one is `last_loud`: 5 ms
-/// more. `None` when that is all of them, and nothing is cut.
+/// How many frames of `frames` the trim keeps when the last loud one is `last_loud`:
+/// [`TAIL`] more. `None` when that is all of them, and nothing is cut.
 pub(crate) fn trim_kept(last_loud: usize, frames: usize, rate: u32) -> Option<usize> {
     let kept = (last_loud + 1 + count(0.0, rate)).min(frames);
     (kept < frames).then_some(kept)
@@ -1039,9 +1034,7 @@ pub(crate) fn trim_fade(sample: f32, frame: usize, last_loud: usize, kept: usize
 }
 
 /// Renders the whole of `sound`'s slot `slot` at `rate` Hz and brings it to the loudness `mix` asks
-/// for: a pure function of the sound, the rate, the slot, and the mix's numbers. A sound with no
-/// stereo field, no `lfe`, no echo, and no room renders exactly as it did before any of them
-/// existed.
+/// for: a pure function of the sound, the rate, the slot, and the mix's numbers.
 pub fn render(sound: &Sound, rate: u32, slot: u32, mix: &Loudness) -> Result<Rendering, Error> {
     render_voice(voice_for(sound, rate, slot, mix, None)?, sound, rate, mix)
 }
@@ -1065,11 +1058,9 @@ pub fn render_muffled(
 
 /// Renders the whole of `sound`'s slot `slot` at `rate` Hz **without making it equal**: the
 /// samples as its layers made them, multiplied by the sound's `gain` (decibels) and nothing
-/// else. No loudness is measured (the rendering's `loudness` is [`Measured::Unmeasured`] and
-/// its `scale` is the gain's factor), no peak is held under a ceiling, a spaced sound's silent end is not cut, and
-/// there is no LFE feed (its corner is the mix's: a [`Voice`] made [`Voice::fed`] gives one).
-/// For a caller that brings its sounds to a level of its own; [`render`] is the one the
-/// synthesiser's loudness guarantees are made for.
+/// else: no loudness measured ([`Measured::Unmeasured`]), no peak ceiling, no trim of a spaced
+/// sound's end, and no LFE feed (its corner is the mix's: [`Voice::fed`] gives one). For a
+/// caller that levels its sounds itself.
 pub fn render_unlevelled(sound: &Sound, rate: u32, slot: u32) -> Result<Rendering, Error> {
     let mut voice = Voice::slot(sound, rate, slot)?;
     let mut samples = vec![0.0; planar_len(&voice)];

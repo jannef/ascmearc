@@ -1,4 +1,4 @@
-//! The compose pass (`compose_light.wgsl`, #2544) on a real device: the map's light as the GPU
+//! The compose pass (`compose_light.wgsl`) on a real device: the map's light as the GPU
 //! makes it from the game's light and the frame's parameters, read back from its target, a row
 //! of cells a test.
 
@@ -148,7 +148,7 @@ fn one(light: PointLight) -> LightParams {
 
 /// A cell's light is its base light and the table's lights its reach names, each its colour
 /// times its falloff at the cell's centre and the headroom its base leaves to full light,
-/// squared (#3643: none over full light); a cell out of sight has none; the gain is 1.
+/// squared (none over full light); a cell out of sight has none; the gain is 1.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_cell_is_its_base_light_and_the_lights_its_reach_names() {
@@ -375,10 +375,10 @@ fn the_sky_is_dimmed_under_the_clouds_and_along_a_creatures_shadow_line() {
     assert_near(&reds(&gpu, &row, &params, 3.0), &vec![0.5; n]);
 }
 
-/// The terrain's shadows on the sky's light (#3563): a shadow takes sin h / (sin h + 0.1) of
-/// the light at its foot (more under a high sun than a low one), keeping it as grey; its tip
-/// blurs by the sun's disc, the more the longer the shadow, and a shadow that ends on a wall
-/// keeps its depth to the end.
+/// The terrain's shadows on the sky's light: a shadow takes sin h / (sin h + `DIFFUSE`) of the
+/// light at its foot (more under a high sun than a low one), keeping it as grey; its tip blurs by
+/// the sun's disc, the more the longer the shadow, and a shadow that ends on a wall keeps its depth
+/// to the end.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {

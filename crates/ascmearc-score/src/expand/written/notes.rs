@@ -298,7 +298,6 @@ impl Walker {
                 *l = l.checked_mul(b.factor).ok_or_else(|| overflow(span))?;
             }
         }
-        // Pitches.
         let mut notes = Vec::new();
         for ((n, _, marks), length) in written.into_iter().zip(lengths) {
             let letter = key::letter_index(n.letter);

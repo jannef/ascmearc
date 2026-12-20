@@ -15,10 +15,9 @@
 //! **The correction spans a fixed time, not a sample**: one sample of a 48 kHz device,
 //! [`SMOOTHING_RATE`], either side of a step, on every device that fast or faster, so a step is
 //! smoothed by the same triangle at every such rate and a stepped wave is the same wave, sampled
-//! more or less finely. (Spanning a sample, a faster device smoothed each step less: a stepped wave
-//! was brighter on it, a clocked noise under a high-pass 9 % so at 96 kHz.) A slower device keeps
-//! one sample, the least the correction band-limits with; and no correction reaches past half a
-//! cycle, so a high pitch on a fast device is smoothed as at that limit.
+//! more or less finely. A slower device keeps one sample, the least the correction band-limits
+//! with; and no correction reaches past half a cycle, so a high pitch on a fast device is smoothed
+//! as at that limit.
 
 use core::f64::consts::FRAC_1_SQRT_2;
 
@@ -135,7 +134,7 @@ pub(crate) fn pulse(phase: f64, width: f64, duty: f64) -> f64 {
 }
 
 /// A triangle with a sine's RMS: up to its peak a quarter of a cycle in, down to its trough at
-/// three quarters. The slope turns by 8 a cycle at each, which is `8 width` over the correction's width.
+/// three quarters. The slope turns by 8 a cycle at each: `8 width` over the correction's width.
 pub(crate) fn triangle(phase: f64, width: f64) -> f64 {
     let naive = if phase < 0.25 {
         4.0 * phase

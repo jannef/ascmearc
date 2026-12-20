@@ -27,8 +27,8 @@ pub(crate) fn sound(layers: impl IntoIterator<Item = Layer>) -> Sound {
     Sound::new("test", layers.into_iter().collect())
 }
 
-/// The layers of `sound` alone, added: before the band's top, the DC blocker, the tail's fade, and the
-/// loudness stage. What an oscillator's definition is held to.
+/// The layers of `sound` alone, added: before the band's top, the DC blocker, the tail's fade, and
+/// the loudness stage. What an oscillator's definition is held to.
 pub(crate) fn dry(sound: &Sound, rate: u32, seed: u64) -> Result<Vec<f32>, Error> {
     let mut voice = Voice::new(sound, rate, seed)?;
     let mut out = vec![0.0; voice.samples()];

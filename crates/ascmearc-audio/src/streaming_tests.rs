@@ -206,7 +206,7 @@ fn a_play_waits_for_its_build_and_what_follows_for_its_slot_waits_behind_it() {
 
 #[test]
 fn a_play_with_a_mark_starts_its_stream_there() {
-    // A performance joined in the middle (#2457): the maker is asked for the piece at the
+    // A performance joined in the middle: the maker is asked for the piece at the
     // `Play`'s mark.
     let (mut streaming, asked) = streaming(1);
     streaming.opened(48000, true);
