@@ -767,10 +767,10 @@ fn place_creature_shadows(
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let corner = grid.level_origin - glam::IVec2::splat(margin);
         let [w, h] = solid.size.map(|side| side as i32);
-        for &(p, t) in view.hidden_casters() {
-            let [x, y] = (glam::IVec2::new(p.x, p.y) - corner).to_array();
+        for c in view.hidden_casters() {
+            let [x, y] = (glam::IVec2::new(c.pos.x, c.pos.y) - corner).to_array();
             if (0..w).contains(&x) && (0..h).contains(&y) {
-                glyphs[(y * w + x) as usize] = atlas.glyph(view.content().terrain(t).glyph);
+                glyphs[(y * w + x) as usize] = atlas.glyph(c.glyph);
             }
         }
         for actor in view.actors() {

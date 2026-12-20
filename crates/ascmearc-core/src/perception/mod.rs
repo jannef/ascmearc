@@ -122,6 +122,7 @@ mod truth;
 mod view;
 
 pub use below::{BelowActor, BelowCell, BelowView};
+pub use casters::HiddenCaster;
 pub use own::OwnGathered;
 pub use own::{
     Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, OwnWeaponSkill,
@@ -188,9 +189,9 @@ pub(crate) struct Perception {
     /// (`near_solid`): seen floor shades by walls the player has not seen (spec/04-perception.md
     /// "The perception snapshot"), never drawn themselves.
     near_solid: Vec<Pos>,
-    /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, with
-    /// their terrain, in position order ([`casters::hidden`]).
-    hidden_casters: Vec<(Pos, TerrainId)>,
+    /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, in
+    /// position order ([`casters::hidden`]).
+    hidden_casters: Vec<HiddenCaster>,
     /// Perceived light; meaningful on visible cells only.
     light: Window<Light>,
     sources: Vec<SeenLight>,

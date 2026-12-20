@@ -337,8 +337,8 @@ fn a_caster_out_of_sight_whose_shadow_falls_in_sight_is_in_the_snapshot() {
         shaded(&view).contains(&Pos::new(1, 0)),
         "its shadow in sight"
     );
-    let bush = w.content().terrain_id("bush").expect("a bush");
-    assert_eq!(view.hidden_casters(), [(behind, bush)]);
+    let casters: Vec<Pos> = view.hidden_casters().iter().map(|c| c.pos).collect();
+    assert_eq!(casters, [behind]);
 }
 
 #[test]

@@ -2,7 +2,7 @@
 //! GPU shapes the drop shadows and the sky's shadows from (`sky_shadow.wgsl`;
 //! `docs/dev/rendering.md` "Sun and moon shadows").
 //!
-//! A cell's glyph casts by its terrain's `shadow` ([`ShadowShape`]): a wall's (`box`) shadow is
+//! A cell's glyph casts by its terrain's `shadow` (`ShadowShape`): a wall's (`box`) shadow is
 //! the game's, whole cells the GPU softens (`compose_light.wgsl`); a tree's, a post's, or a
 //! stone's (`glyph`) is its glyph's ink cast away from the sun by its height, a fixture's at
 //! least a cell. What stands on an open cell seen (an item, a chest, a fixture) casts a drop
@@ -11,46 +11,66 @@
 
 use crate::frontend::CAST_DROP;
 use ascmearc_core::Pos;
-use ascmearc_core::content::{ShadowShape, TerrainDef, TerrainId};
 use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::perception::{CellView, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
 /// shadows in quarter cells, and whether it casts a drop shadow.
 pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
-    let Some((t, seen)) = caster(view, p) else {
+    let Some(c) = caster(view, p) else {
         return 0;
     };
-    let def = view.content().terrain(t);
-    let lying = !view.objects(p).is_empty() || view.chest_at(p).is_some();
-    let drop = seen && (def.stands_up() || lying);
-    let quarters = if casts_glyph(view, p, def) {
-        def.glyph_shadow_height()
-            .saturating_mul(4)
-            .min(CAST_DROP - 1)
-    } else {
+    let lying = !bare(view, p);
+    let drop = c.seen && (c.stands_up || lying);
+    let quarters = if lying {
         0
+    } else {
+        c.glyph_height.saturating_mul(4).min(CAST_DROP - 1)
     };
     quarters | if drop { CAST_DROP } else { 0 }
 }
 
-/// The terrain at `p` that casts, and whether it is seen: the one seen, else a hidden caster
-/// (`PerceptionView::hidden_casters`), else the one remembered.
-fn caster(view: &PerceptionView<'_>, p: Pos) -> Option<(TerrainId, bool)> {
+/// What casts at `p` as the player knows it.
+struct Caster {
+    /// The game's height, which shades whole cells.
+    height: u8,
+    /// How far its glyph's shadow reaches (`TerrainDef::glyph_shadow_height`): 0 for a box.
+    glyph_height: u8,
+    /// Whether it stands up, which casts a drop shadow where seen.
+    stands_up: bool,
+    seen: bool,
+}
+
+/// The caster at `p`: the terrain seen, else a hidden caster (`PerceptionView::hidden_casters`),
+/// else the terrain remembered.
+fn caster(view: &PerceptionView<'_>, p: Pos) -> Option<Caster> {
+    let of = |t, seen| {
+        let def = view.content().terrain(t);
+        Some(Caster {
+            height: def.height,
+            glyph_height: def.glyph_shadow_height(),
+            stands_up: def.stands_up(),
+            seen,
+        })
+    };
     let hidden = view.hidden_casters();
-    let hidden = (hidden.binary_search_by_key(&p, |&(q, _)| q).ok()).map(|i| (hidden[i].1, false));
+    let hidden = (hidden.binary_search_by_key(&p, |c| c.pos).ok()).map(|i| Caster {
+        height: hidden[i].height,
+        glyph_height: hidden[i].glyph_height,
+        stands_up: false,
+        seen: false,
+    });
     match view.cell(p) {
-        CellView::Visible(t) => Some((t, true)),
-        CellView::Remembered(t) => hidden.or(Some((t, false))),
+        CellView::Visible(t) => of(t, true),
+        CellView::Remembered(t) => hidden.or_else(|| of(t, false)),
         CellView::Unknown => hidden,
     }
 }
 
-/// Whether the glyph drawn at `p`, of terrain `def`, casts its shape from the sky: a `glyph`
-/// terrain's with no item or chest on it (the glyph drawn over them is theirs, which casts a
-/// drop shadow alone).
-fn casts_glyph(view: &PerceptionView<'_>, p: Pos, def: &TerrainDef) -> bool {
-    def.shadow != ShadowShape::Box && view.objects(p).is_empty() && view.chest_at(p).is_none()
+/// Whether no item or chest lies at `p`: the glyph drawn over them is theirs, which casts a drop
+/// shadow alone, never its terrain's from the sky.
+fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
+    view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
 /// Whether the game's shadow on `p` from the sky (whose shadow per unit of height is `shadow`)
@@ -64,18 +84,16 @@ pub fn shaded_whole(
     shadow: [i16; 2],
     drawn: impl Fn(Pos) -> bool,
 ) -> bool {
-    let content = view.content();
-    let height = |q: Pos| caster(view, q).map(|(t, _)| content.terrain(t));
-    let own = height(p).map_or(0, |def| def.height);
-    let steps = ShadowSteps::new(shadow, content.tallest_terrain());
+    let own = caster(view, p).map_or(0, |c| c.height);
+    let steps = ShadowSteps::new(shadow, view.content().tallest_terrain());
     let mut shaped = false;
     for (k, (dx, dy)) in steps.enumerate() {
         let q = Pos::new(p.x - dx, p.y - dy);
-        let Some(def) = height(q) else {
+        let Some(c) = caster(view, q) else {
             continue;
         };
-        if def.height > own && k < ShadowSteps::new(shadow, def.height - own).len() {
-            if !casts_glyph(view, q, def) || !drawn(q) {
+        if c.height > own && k < ShadowSteps::new(shadow, c.height - own).len() {
+            if c.glyph_height == 0 || !bare(view, q) || !drawn(q) {
                 return true;
             }
             shaped = true;

@@ -79,9 +79,9 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The cells the player does not see whose shadow from the sky, drawn by their glyph, falls
-    /// on open ground they see, each with its terrain, in position order: the shadow is drawn,
-    /// never the cell (spec/04-perception.md "The perception snapshot").
-    pub fn hidden_casters(&self) -> &'a [(Pos, crate::content::TerrainId)] {
+    /// on open ground they see, in position order: the shadow is drawn, never the cell
+    /// (spec/04-perception.md "The perception snapshot").
+    pub fn hidden_casters(&self) -> &'a [super::HiddenCaster] {
         &self.snapshot.hidden_casters
     }
 
