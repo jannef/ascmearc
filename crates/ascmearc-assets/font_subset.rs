@@ -1,5 +1,5 @@
-//! The web build's cut-down font (#1719), made by the build script with the `font-subset`
-//! feature only (without it, neither this module nor the subsetting crates are built).
+//! The web build's cut-down font, made by the build script with the `font-subset` feature only
+//! (without it, neither this module nor the subsetting crates are built).
 //!
 //! JuliaMono holds about 11 000 glyphs; the game draws a few hundred. The subset keeps every
 //! character written in the text files under `crates/` and `assets/` (the UI text, messages,

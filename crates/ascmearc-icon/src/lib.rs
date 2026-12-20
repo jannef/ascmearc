@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! Ascmearc's app icon, "the ember" (#2294): Fyrbeorg's crater up close, drawn as a dense
+//! Ascmearc's app icon, "the ember": Fyrbeorg's crater up close, drawn as a dense
 //! mosaic of the game's own glyphs. This crate is the one generator of it, and everything that
 //! shows the icon calls [`Generator::render`]: no PNG, `.ico`, or `.icns` of it is committed.
 //!
@@ -99,7 +99,7 @@ pub struct Generator<'font> {
 impl Generator<'static> {
     /// The icon `spec` (an `icon.toml`'s text) describes, in `font` (JuliaMono's bytes).
     pub fn new(spec: &str, font: &[u8]) -> Result<Self, String> {
-        // Without the substitution table's glyphs (GSUB): the icon draws by character (#3330).
+        // Without the substitution table's glyphs (GSUB): the icon draws by character.
         let settings = fontdue::FontSettings {
             load_substitutions: false,
             ..fontdue::FontSettings::default()

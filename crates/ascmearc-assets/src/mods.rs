@@ -1,11 +1,11 @@
-//! Mods on the desktop (#1731; docs/dev/mods.md): a mod is a folder holding a `mod.toml` and
+//! Mods on the desktop (docs/dev/mods.md): a mod is a folder holding a `mod.toml` and
 //! content files at the paths they have under `assets/` (`campaigns/ascmearc/data/creatures/
 //! reeve.toml`). Laid over the built-in files in order, the last one laid wins: a file at a
 //! path the game has replaces it whole, one at a new path is added. The game reads them from
 //! `<config dir>/mods/` and `--mod DIR`, the CLI from `--mod DIR`; the core takes the merged
 //! files ([`ContentFiles::overlay`]) and never reads a folder. A language file merges with the
 //! one under it by id instead, and a mod whose files all lie under `lang/` is a text mod, which
-//! saves and replays never record (#1892). Not in the web build.
+//! saves and replays never record. Not in the web build.
 
 use ascmearc_core::content::{
     Content, ContentFiles, ModStamp, is_content_file, is_text_path, merges_by_id,
@@ -48,8 +48,7 @@ struct Manifest {
 impl Mod {
     /// Reads the mod in `dir`: its `mod.toml`, and every other `.toml` file under it, and every
     /// score in its `music/`, as content at its path (other files, a README or a picture, are
-    /// left alone). The error is a
-    /// message for the player.
+    /// left alone). The error is a message for the player.
     pub fn read(dir: &Path) -> Result<Self, String> {
         let id = (dir.file_name())
             .map(|n| n.to_string_lossy().into_owned())
@@ -74,7 +73,7 @@ impl Mod {
     }
 
     /// Whether it is a text mod: every file under `lang/` (none at all counts), so it changes
-    /// how the game reads, never what a save means (#1892). By path, as the core decides it.
+    /// how the game reads, never what a save means. By path, as the core decides it.
     pub fn is_text(&self) -> bool {
         self.files.iter().all(|(path, _)| is_text_path(path))
     }
@@ -196,7 +195,7 @@ mod tests {
         assert_eq!(content.content_mods(), [m.stamp()]);
     }
 
-    /// The example text mod (#1892) reads as one, loads, and leaves the save's mods empty.
+    /// The example text mod reads as one, loads, and leaves the save's mods empty.
     #[test]
     fn the_example_text_mod_reads_and_loads() {
         let m = Mod::read(&test_mods().join("creaky_doors")).expect("reads");

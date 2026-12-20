@@ -122,7 +122,7 @@ pub fn main() -> ExitCode {
     if let Some(result) = ascmearc::file_command(&args) {
         return result.map_or(ExitCode::FAILURE, |()| ExitCode::SUCCESS);
     }
-    // The log comes before `prepare`, so that what it logs reaches the file (#2333).
+    // The log comes before `prepare`, so that what it logs reaches the file.
     ascmearc::locate(&args);
     if let Err(err) = host::log::install(ascmearc::create_log_file()) {
         eprintln!("ascmearc: no log: {err}");

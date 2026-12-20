@@ -50,7 +50,7 @@
 //! # Form names
 //!
 //! A template names a form in a placeholder, `{what:ill}`; [`Fi::forms`](Morphology::forms)
-//! lists all 247.
+//! lists them all.
 //!
 //! - **The cases** ([`CASES`]): `nom gen par ine ela ill ade abl all ess tra abe com ins`, the
 //!   singular. With `pl_` the plural (`pl_gen`); `com` and `ins` are plural only and take no
