@@ -82,10 +82,9 @@ impl World {
             let hidden = (self.state.current().traps.get(&at))
                 .is_some_and(|t| victim != self.state.player || !t.known);
             let known = !hidden && self.state.current().traps.contains_key(&at);
-            let sprung = self.counts.sprung;
             let climb = self.spring_trap(at, victim, events);
             // The player walked onto a trap they knew of: it costs Intelligence marks.
-            if known && self.counts.sprung != sprung {
+            if known {
                 self.stat_deed(crate::content::StatDeed::KnewBetter);
             }
             climb
@@ -177,7 +176,7 @@ impl World {
                 level.traps.remove(&at);
             }
         }
-        self.counts.sprung += 1;
+        self.counts.perceivable += 1;
         self.train_from_sprung(hidden, at, victim);
         events.push(Event::TrapSprung {
             trap: kind,

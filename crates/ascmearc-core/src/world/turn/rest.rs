@@ -2,7 +2,8 @@
 //! loop of a long action ([`World::keep_at`]) that resting, eating, and digging share.
 //! `world/mod.rs` has only the dispatch line.
 
-use crate::action::{DiseaseNews, Event, MAX_REST, Rest};
+use crate::world::turn::scratch::Long;
+use crate::action::{Event, MAX_REST, Rest};
 use crate::content::{ActionKind, LevelKind, StatUse};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -12,7 +13,6 @@ use crate::perception::VIEW_RADIUS;
 use crate::sight::{self, LineOfSight};
 use crate::time::GameTime;
 use crate::world::levels::encounter::Watch;
-use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Spent, World};
 
 /// The player's line of sight as a long action keeps it: for the terrain changes made so far
@@ -135,12 +135,10 @@ impl World {
     /// ([`World::stirs`]), in which the player sees a spell's flash within [`World::stop_within`]
     /// (it lasts only until their next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
     /// attack on the player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
-    /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which the
-    /// player heard nothing, in which nothing happened that perception would stop the action for
-    /// ([`World::may_stop`]: a hostile in view farther off may shoot or cast meanwhile), in which
-    /// the weather the player sees did not change, in
-    /// which none of the player's diseases showed or went badly (news that stops a rest), in
-    /// which no spell flashed (`world/magic/flash.rs`), and in which no trap went off (a teleport moves a creature farther than its steps) pass
+    /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which
+    /// nothing the player could perceive changed ([`World::stamp`]), nothing happened that
+    /// perception would stop the action for ([`World::may_stop`]: a hostile in view farther off
+    /// may shoot or cast meanwhile), and the weather the player sees did not turn, pass
     /// without perception, which cannot change the outcome; only the last turn's events are
     /// kept, and the player's status effects beginning and ending in the others, their
     /// resources ending, and their diseases' news (so they are said).
@@ -184,6 +182,13 @@ impl World {
             && self.state.death.is_none()
     }
 
+    /// Moves whenever something the player could perceive changed: a raise of `perceivable`
+    /// where the change happens, or a creature made anywhere (`make_creature` is the one place
+    /// that numbers them).
+    pub(in crate::world) fn stamp(&self) -> u64 {
+        self.counts.perceivable + u64::from(self.state.next_actor_id)
+    }
+
     /// One stretch of a long action ([`World::keep_at`]): turns of `act` until one that must be
     /// perceived, then the perception, and what it saw that stops the action.
     pub(in crate::world) fn keep_stretch(
@@ -200,8 +205,7 @@ impl World {
         events.clear();
         keep.last_stretch = self.state.turn + 1;
         let unseen_until = self.state.time + self.out_of_view_for();
-        let (sprung, spawned) = (self.counts.sprung, self.counts.spawned);
-        let mut stood = self.player_pos();
+        let stamp = self.stamp();
         loop {
             events.retain(|e| {
                 matches!(
@@ -220,32 +224,13 @@ impl World {
             }
             self.run_turn(price, events);
             keep.turns += 1;
-            let done = !more(self) || self.counts.said != said || !alive(self);
-            // Something heard may be news (or someone muttering): perception says. So does a
-            // disease showing or going badly (news that stops a rest), and a trap going off
-            // (a teleport moves someone farther than its steps).
-            let heard = !self.state.player().heard.is_empty();
-            let ill = events.iter().any(
-                |e| matches!(e, Event::Disease { news, .. } if *news != DiseaseNews::Recovered),
-            );
-            let trapped = self.counts.sprung != sprung;
-            // A step taken (a run's, `run.rs`) changes what is seen and what is near.
-            let moved = self.player_pos() != std::mem::replace(&mut stood, self.player_pos());
-            // A creature that came may walk into view sooner than the others could.
-            let newcomer = self.counts.spawned != spawned;
-            // A flash lasts only until the next turn: perception sees it now (`flash.rs`).
-            let flashed = !self.state.current().flashes.is_empty();
             // Within the stretch, a hostile in view but not yet close may shoot or cast, or a
             // fight be seen near: what perception would stop the action for is looked at.
-            let happened = events.iter().any(|e| self.may_stop(e));
-            if done
-                || heard
-                || ill
-                || trapped
-                || moved
-                || newcomer
-                || happened
-                || flashed
+            if !more(self)
+                || self.counts.said != said
+                || !alive(self)
+                || self.stamp() != stamp
+                || events.iter().any(|e| self.may_stop(e))
                 || self.weather_turned()
             {
                 break;

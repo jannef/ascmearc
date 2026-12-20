@@ -49,7 +49,7 @@
 //! from the branch's first minster floor to its last.
 
 use super::connect::{cheapest_path, farthest, flood, walks};
-use super::place::{self, Ways};
+use super::place::{self, Placing};
 use super::{Canvas, Needs, ruin, special, vault};
 use crate::content::{Flow, MinsterParams, ObjectId, StairsDir, TerrainId, Vault};
 use crate::door::{Key, Lock};
@@ -960,24 +960,24 @@ fn lay_altar(canvas: &mut Canvas, rng: &mut Rng, at: Pos) {
 /// The canvas before its stairs, its ways counted from the central room (`place.rs`).
 struct FromCentre<'a, 'c>(&'a Canvas<'c>, Pos);
 
-impl Ways for FromCentre<'_, '_> {
+impl Placing for FromCentre<'_, '_> {
     fn size(&self) -> (i32, i32) {
-        Ways::size(self.0)
+        Placing::size(self.0)
     }
     fn arrival(&self) -> Option<Pos> {
         Some(self.1)
     }
     fn passable(&self, p: Pos) -> bool {
-        Ways::passable(self.0, p)
+        Placing::passable(self.0, p)
     }
     fn has_locks(&self) -> bool {
-        Ways::has_locks(self.0)
+        Placing::has_locks(self.0)
     }
     fn unlocked(&self, p: Pos) -> bool {
-        Ways::unlocked(self.0, p)
+        Placing::unlocked(self.0, p)
     }
     fn kept(&self, p: Pos) -> bool {
-        Ways::kept(self.0, p)
+        Placing::kept(self.0, p)
     }
 }
 

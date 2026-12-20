@@ -248,8 +248,6 @@ impl World {
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.rare_mut().risen = Some(ends);
         }
-        // A newcomer: a rest looks up at once.
-        self.counts.spawned += 1;
         id
     }
 

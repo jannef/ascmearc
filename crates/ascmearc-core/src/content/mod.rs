@@ -125,6 +125,8 @@ mod layer_boss;
 mod learning;
 pub mod leaving;
 mod level;
+#[cfg(test)]
+mod level_reach_tests;
 mod lexicon;
 mod light;
 mod load_creatures;

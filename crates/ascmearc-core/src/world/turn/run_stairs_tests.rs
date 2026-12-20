@@ -9,7 +9,7 @@ use crate::test_support::last_text as last;
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
-/// (transparent, not walkable) at `F`, an alarm trap the player knows of at `^` and a hidden one
+/// (transparent, not walkable) at `F`, a secret door at `S`, an alarm trap the player knows of at `^` and a hidden one
 /// at `_`, stairs at `<` and `>` (to a level of their own).
 fn world(map: &str) -> World {
     let mut files = ContentFiles::builtin();
@@ -17,6 +17,7 @@ fn world(map: &str) -> World {
                   \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
                   \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n\
                   \"F\" = \"fence\"\n\
+                  \"S\" = { terrain = \"door_closed\", secret = true }\n\
                   \"^\" = { terrain = \"floor\", trap = \"alarm\", known = true }\n\
                   \"_\" = { terrain = \"floor\", trap = \"alarm\" }\n\
                   \">\" = { terrain = \"stairs_down\", to = \"test_below\" }\n\
@@ -112,7 +113,7 @@ fn stairs_seen_but_with_no_known_way_there_are_refused() {
     let map = "\
 ##########
 #@...F>..#
-#....F...#
+#....S...#
 ##########
 ";
     let mut w = world(map);
@@ -163,6 +164,11 @@ fn up(w: &mut World) -> Outcome {
     w.apply(&Action::RunToStairs(StairsDir::Up))
 }
 
+/// Whether a trap went off in what `outcome` perceived.
+fn sprang(outcome: &Outcome) -> bool {
+    (outcome.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }))
+}
+
 #[test]
 fn the_run_opens_a_closed_door_in_the_way_and_goes_on() {
     // The stairs up seen through the fence; the only way there is the door.
@@ -197,9 +203,9 @@ fn a_longer_walk_round_a_known_trap_is_taken_over_one_across_it() {
 ############
 ",
     );
-    up(&mut w);
+    let outcome = up(&mut w);
     assert_eq!(w.player_pos(), Pos::new(10, 1), "on the stairs");
-    assert_eq!(w.counts.sprung, 0, "the trap left alone");
+    assert!(!sprang(&outcome), "the trap left alone");
 }
 
 #[test]
@@ -215,7 +221,7 @@ fn a_known_trap_on_the_only_walk_stops_the_run_beside_it() {
     assert!(outcome.took_turn);
     assert_eq!(w.player_pos(), Pos::new(3, 1), "beside the trap");
     assert_eq!(last(&w), "A trap lies in the way.");
-    assert_eq!(w.counts.sprung, 0);
+    assert!(!sprang(&outcome));
     // Pressed again beside it: said again, and no time passes.
     let turn = w.state.turn;
     up(&mut w);
@@ -239,9 +245,8 @@ fn a_trap_the_player_does_not_know_of_is_no_reason_to_walk_round() {
 ############
 ",
     );
-    up(&mut w);
     assert!(
-        w.counts.sprung > 0,
+        sprang(&up(&mut w)),
         "the straight walk, over the hidden trap"
     );
 }

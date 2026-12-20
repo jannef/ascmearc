@@ -1,13 +1,89 @@
 //! Connectivity: flood fill, cheapest-path digging for corridors and tunnels, and the validation
 //! every generated level must pass.
 
-use super::CARDINALS;
-use crate::content::{Content, LevelTemplate, breach_fault, validate_route};
+use super::{CARDINALS, Canvas};
+use crate::content::{
+    Content, LevelTemplate, Seals, Secret, TerrainId, breach_fault, validate_route,
+};
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use std::cmp::Reverse;
-use std::collections::BinaryHeap;
+use std::collections::{BTreeMap, BinaryHeap};
+
+/// A level's ways, the one definition every check and placement asks of what the player reaches
+/// (#3637): walkable ground, every closed door (a locked one too), a secret door, and a seal gate
+/// (the order gates open in is `seals.rs`'s). Two reaches, as a generator is held stricter than
+/// the player's 8-way walk ([`Ways::reached`], 4-connected) while a hand-made level's drawn
+/// diagonal causeways are walked as drawn ([`Ways::walked`], 8-connected).
+#[derive(Clone, Copy)]
+pub(crate) struct Ways<'a> {
+    content: &'a Content,
+    terrain: &'a Grid<TerrainId>,
+    secrets: &'a BTreeMap<Pos, Secret>,
+    seals: &'a Seals,
+    locks: &'a BTreeMap<Pos, Lock>,
+}
+
+impl Ways<'_> {
+    pub(crate) fn passable(&self, p: Pos) -> bool {
+        self.secrets.contains_key(&p)
+            || self.seals.gates.contains_key(&p)
+            || (self.terrain.get(p)).is_some_and(|t| self.content.terrain(*t).is_way())
+    }
+
+    /// A way taken without a key or a search: no lock and no secret door.
+    pub(crate) fn unlocked(&self, p: Pos) -> bool {
+        self.passable(p) && !self.locks.contains_key(&p) && !self.secrets.contains_key(&p)
+    }
+
+    /// Whether the level has a lock or a secret door, so [`Ways::unlocked`] is narrower than
+    /// [`Ways::passable`].
+    pub(crate) fn has_locks(&self) -> bool {
+        !self.locks.is_empty() || !self.secrets.is_empty()
+    }
+
+    /// The cells reached from `from`, 4-connected ([`flood`]), as a generator must reach them.
+    pub(crate) fn reached(&self, from: Pos) -> Grid<bool> {
+        let (w, h) = (self.terrain.width(), self.terrain.height());
+        flood(w, h, from, |p| self.passable(p))
+    }
+
+    /// The cells walked to from `from`, 8-connected ([`reach`]): a hand-made level's diagonal
+    /// causeway is a way.
+    pub(crate) fn walked(&self, from: Pos) -> Grid<bool> {
+        let (w, h) = (self.terrain.width(), self.terrain.height());
+        reach(w, h, from, |p| self.passable(p))
+    }
+}
+
+impl LevelTemplate {
+    pub(crate) fn ways<'a>(&'a self, content: &'a Content) -> Ways<'a> {
+        let (terrain, secrets, seals, locks) =
+            (&self.terrain, &self.secrets, &self.seals, &self.locks);
+        Ways {
+            content,
+            terrain,
+            secrets,
+            seals,
+            locks,
+        }
+    }
+}
+
+impl Canvas<'_> {
+    pub(crate) fn ways(&self) -> Ways<'_> {
+        let (terrain, secrets, seals, locks) =
+            (&self.terrain, &self.secrets, &self.seals, &self.locks);
+        Ways {
+            content: self.content,
+            terrain,
+            secrets,
+            seals,
+            locks,
+        }
+    }
+}
 
 /// Cells 4-connected to `from` through cells where `passable` holds (`from` included if
 /// passable). Movement is 8-way, so this is stricter than what the player needs: right for
@@ -247,32 +323,24 @@ pub(super) enum Invalid {
 
 /// Checks a generated level: it has a staircase at its player start (the arrival point: an up
 /// staircase, or a climbing castle's way back down, `>`), and
-/// every stair, door (secret ones too), and walkable cell is reachable from it; locks lie only on
+/// every stair and every cell of its [`Ways`] is reachable from it; locks lie only on
 /// closed doors and shut chests, and the stairs and a key to every door's lock (lying, or carried by a creature) are
 /// reachable without unlocking any door or finding any secret door, so no level needs a key it does
 /// not give or a door the player may never find; every patrol stays on walkable terrain and loops;
 /// and at least one cell emits light. The one exception to reaching every cell: a sealed room (a
 /// greater treasure room, `sealed = "dig"`), whose cells are reached by breaking its breach,
 /// provided the breach opens it ([`breach_fault`]); nothing the level needs (stairs, a key, a
-/// creature) is ever inside one; a mimic in a chest's place may be, and a hidden cave's dead. A
-/// seal gate counts as a way here; on a level with seals, `seals::validate` checks that they open
-/// in order and that every cell has a way out.
+/// creature) is ever inside one; a mimic in a chest's place may be, and a hidden cave's dead. On
+/// a level with seals, `seals::validate` checks that they open in order and that every cell has
+/// a way out.
 pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Invalid> {
     let terrain = &level.terrain;
     let up = level
         .player_start
         .filter(|p| level.stairs.iter().any(|s| s.pos == *p))
         .ok_or(Invalid::NoUpStairs)?;
-    // A seal gate is a way: the order it opens in is `seals.rs`'s to check.
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || level.seals.gates.contains_key(&p)
-            || terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    let reached = flood(terrain.width(), terrain.height(), up, passable);
+    let ways = level.ways(content);
+    let reached = ways.reached(up);
     let mut sealed = Vec::new();
     for room in &level.rooms {
         if content.room_effect(room.effect).sealed.is_none() {
@@ -287,16 +355,16 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
     }
     let walled = |p: Pos| sealed.iter().any(|r| r.contains(p));
     if let Some((p, _)) =
-        (terrain.iter()).find(|(p, _)| passable(*p) && !reached[*p] && !walled(*p))
+        (terrain.iter()).find(|(p, _)| ways.passable(*p) && !reached[*p] && !walled(*p))
     {
         return Err(Invalid::Unreachable(p));
     }
     // A lair's hidden way down is as good as stairs (`world/levels/layer_boss.rs`).
-    let ways = (level.stairs.iter().map(|s| s.pos)).chain(level.hidden.keys().copied());
-    if let Some(p) = ways.clone().find(|p| !reached[*p]) {
+    let outs = (level.stairs.iter().map(|s| s.pos)).chain(level.hidden.keys().copied());
+    if let Some(p) = outs.clone().find(|p| !reached[*p]) {
         return Err(Invalid::Unreachable(p));
     }
-    if !level.locks.is_empty() || !level.secrets.is_empty() {
+    if ways.has_locks() {
         let chest = |p: Pos| (terrain.get(p)).is_some_and(|t| content.terrain(*t).is_shut_chest());
         let closed = |p: Pos| {
             terrain
@@ -306,11 +374,8 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), I
         if let Some(p) = level.locks.keys().find(|p| !closed(**p) && !chest(**p)) {
             return Err(Invalid::BadLock(*p));
         }
-        let unlocked = |p: Pos| {
-            passable(p) && !level.locks.contains_key(&p) && !level.secrets.contains_key(&p)
-        };
-        let open = flood(terrain.width(), terrain.height(), up, unlocked);
-        if let Some(p) = ways.clone().find(|p| !open[*p]) {
+        let open = flood(terrain.width(), terrain.height(), up, |p| ways.unlocked(p));
+        if let Some(p) = outs.clone().find(|p| !open[*p]) {
             return Err(Invalid::LockedAway(p));
         }
         let keyless = |lock: &Lock| !level.has_key_for(content, lock, |p| open[p]);

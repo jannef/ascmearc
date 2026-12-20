@@ -256,7 +256,6 @@ impl World {
             status: Vec::new(),
         };
         let actor = travel::make_creature(&mut self.state, &self.content, &id, &spawn);
-        self.counts.spawned += 1;
         Some(actor)
     }
 

@@ -116,12 +116,9 @@ pub(in crate::world) struct Counts {
     /// Times an actor froze (`World::freeze_chunk`, `World::stepped_in`): a turn asks whether a
     /// scheduled creature froze only once this has moved since the turn began (`schedule.rs`).
     pub freezes: u64,
-    /// Traps sprung: a rest perceives every turn in which one went off (a teleport moves someone
-    /// farther than a step).
-    pub sprung: u64,
-    /// Creatures that came to the player's level: a rest perceives every turn in which one came
-    /// (`spawn.rs`).
-    pub spawned: u64,
+    /// Changes the player could perceive: a trap going off, a sound they hear, their own move, a
+    /// flash, a disease's news; a creature made counts by its id (`World::stamp`).
+    pub perceivable: u64,
     /// Terrain changes on any level (`World::set_terrain`): a rest keeps the player's line of
     /// sight while it is unchanged.
     pub reshaped: u64,

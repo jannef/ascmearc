@@ -232,14 +232,14 @@ impl Steps {
         let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
         // A closed door in the way (a run to the stairs goes through one): the step opens it as
         // a bump does, and the run goes on through it; its line passes by as the steps do,
-        // unless more was said (a trap on it went off).
+        // unless more was said or happened (a trap on it went off).
         let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
-        let (said, sprung) = (w.counts.said, w.counts.sprung);
+        let (said, stamp) = (w.counts.said, w.stamp());
         self.from.set(w.player_pos());
         self.heading.set(dir);
         match w.player_moves(dir, events) {
             Spent::Turn(price) if door => {
-                if w.counts.sprung == sprung && w.counts.said == said + 1 {
+                if w.stamp() == stamp && w.counts.said == said + 1 {
                     w.counts.said = said;
                 }
                 price

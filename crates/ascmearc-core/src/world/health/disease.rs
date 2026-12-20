@@ -192,6 +192,7 @@ impl World {
             infection.shown = true;
             if id == player {
                 let news = DiseaseNews::Onset;
+                self.counts.perceivable += 1;
                 events.push(Event::Disease {
                     actor: id,
                     disease,
@@ -231,6 +232,7 @@ impl World {
         let lost = def.hp.map_or(0, |hp| hp.roll(&mut rng));
         if id == player {
             let news = DiseaseNews::Worse(n);
+            self.counts.perceivable += 1;
             events.push(Event::Disease {
                 actor: id,
                 disease,

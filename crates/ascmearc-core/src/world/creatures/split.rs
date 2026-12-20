@@ -99,7 +99,6 @@ impl World {
         if let Some(me) = self.state.actors.get_mut(&id) {
             me.hp = hp - half;
         }
-        self.counts.spawned += 1;
         if !self.perception.sees_actors_at(pos) && !self.perception.sees_actors_at(at) {
             return;
         }
@@ -160,7 +159,6 @@ impl World {
             if let Some(actor) = self.state.actors.get_mut(&made) {
                 actor.rare_mut().split_from = Some(Split::Corpse);
             }
-            self.counts.spawned += 1;
             if self.perception.sees_actors_at(at) {
                 match seen.iter_mut().find(|(c, _)| *c == creature) {
                     Some((_, n)) => *n += 1,

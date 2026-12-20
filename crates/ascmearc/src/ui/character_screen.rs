@@ -406,6 +406,7 @@ impl CharacterScreen {
             super::menu::wrap(&f.description, width - 4 - NAME_W)
         });
         let status_rows = self.resources.len() as i32
+            + i32::from(self.shield.is_some())
             + i32::from(self.alignment.is_some())
             + i32::from(self.faith.is_some())
             + i32::from(self.standing.is_some())
@@ -425,8 +426,7 @@ impl CharacterScreen {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
-        // Rows from the footer's down would draw over it, or the frame, of a panel cut short.
-        let fits = |y: i32| y < panel.y + panel.h - 2;
+        let fits = |y: i32| panel.fits(y);
         let mut y = panel.y + 2;
         if fits(y) {
             console.print(x, y, &self.name, ACCENT);
