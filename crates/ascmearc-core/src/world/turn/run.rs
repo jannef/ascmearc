@@ -233,12 +233,12 @@ impl Steps {
         // a bump does, and the run goes on through it; its line passes by as the steps do,
         // unless more was said or happened (a trap on it went off).
         let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
-        let (said, perceivable) = (w.said, w.perceivable);
+        let (said, stamp) = (w.said, w.stamp());
         self.from.set(w.player_pos());
         self.heading.set(dir);
         match w.player_moves(dir, events) {
             Spent::Turn(price) if door => {
-                if w.perceivable == perceivable && w.said == said + 1 {
+                if w.stamp() == stamp && w.said == said + 1 {
                     w.said = said;
                 }
                 price

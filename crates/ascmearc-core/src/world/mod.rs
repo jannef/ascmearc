@@ -707,9 +707,8 @@ pub struct World {
     /// its blows are theirs.
     rigger: Option<ActorId>,
     /// Changes the player could perceive since this world was created or loaded (not saved): a
-    /// trap going off, a creature arriving on their level, a sound they hear, their own step, a
-    /// flash, a disease's news. A long action perceives every turn in which this moved
-    /// ([`World::keep_at`]).
+    /// trap going off, a sound they hear, their own move, a flash, a disease's news; a creature
+    /// made counts by its id ([`World::stamp`]).
     perceivable: u64,
     /// Terrain changes made on any level since this world was created or loaded (not saved;
     /// [`World::set_terrain`]): a rest keeps the player's line of sight while it is unchanged.

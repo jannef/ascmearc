@@ -135,7 +135,7 @@ impl World {
     /// (it lasts only until their next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
     /// attack on the player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
     /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which
-    /// nothing the player could perceive changed (`World::perceivable`), nothing happened that
+    /// nothing the player could perceive changed ([`World::stamp`]), nothing happened that
     /// perception would stop the action for ([`World::may_stop`]: a hostile in view farther off
     /// may shoot or cast meanwhile), and the weather the player sees did not turn, pass
     /// without perception, which cannot change the outcome; only the last turn's events are
@@ -181,6 +181,13 @@ impl World {
             && self.state.death.is_none()
     }
 
+    /// Moves whenever something the player could perceive changed: a raise of `perceivable`
+    /// where the change happens, or a creature made anywhere (`make_creature` is the one place
+    /// that numbers them).
+    pub(in crate::world) fn stamp(&self) -> u64 {
+        self.perceivable + u64::from(self.state.next_actor_id)
+    }
+
     /// One stretch of a long action ([`World::keep_at`]): turns of `act` until one that must be
     /// perceived, then the perception, and what it saw that stops the action.
     pub(in crate::world) fn keep_stretch(
@@ -197,7 +204,7 @@ impl World {
         events.clear();
         keep.last_stretch = self.state.turn + 1;
         let unseen_until = self.state.time + self.out_of_view_for();
-        let perceivable = self.perceivable;
+        let stamp = self.stamp();
         loop {
             events.retain(|e| {
                 matches!(
@@ -221,7 +228,7 @@ impl World {
             if !more(self)
                 || self.said != said
                 || !alive(self)
-                || self.perceivable != perceivable
+                || self.stamp() != stamp
                 || events.iter().any(|e| self.may_stop(e))
                 || self.weather_turned()
             {

@@ -181,7 +181,6 @@ impl World {
             if let Some(actor) = self.state.actors.get_mut(&made) {
                 actor.rare_mut().summoner = Some(id);
             }
-            self.perceivable += 1;
             came.push((creature, at));
         }
         self.say_summoning(id, pos, &came);
