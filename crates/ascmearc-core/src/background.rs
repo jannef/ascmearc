@@ -181,12 +181,8 @@ pub struct Story {
 }
 
 /// The story of the character `witness` describes in a run with `seed` (see the module docs).
-/// Empty for content without background stories.
 pub fn tell(content: &Content, seed: u64, witness: &Witness) -> Story {
-    let Some(background) = content.background() else {
-        return Story::default();
-    };
-    let chapters = background.chapters_for(witness.campaign);
+    let chapters = content.background().chapters_for(witness.campaign);
     let stream = |chapter: &str| Rng::background(seed, &witness.character.spec, chapter);
     draw(content, chapters, stream, witness, BTreeSet::new())
 }
@@ -195,20 +191,17 @@ pub fn tell(content: &Content, seed: u64, witness: &Witness) -> Story {
 /// `seed`, whose opening story was `opening`: the epilogue's chapters drawn as [`tell`] draws, each
 /// from [`Rng::epilogue`], with the tags the opening story's lines set holding from the start.
 /// Its lines give nothing (the loader refuses effects), so only the ids come back. Empty for
-/// content without background stories or epilogue chapters.
+/// content without epilogue chapters.
 pub fn tell_epilogue(
     content: &Content,
     seed: u64,
     witness: &Witness,
     opening: &[Told],
 ) -> Vec<Told> {
-    let Some(background) = content.background() else {
-        return Vec::new();
-    };
     let tags = told_tags(content, witness.campaign, opening)
         .map(str::to_string)
         .collect();
-    let chapters = background.epilogue_for(witness.campaign);
+    let chapters = content.background().epilogue_for(witness.campaign);
     let stream = |chapter: &str| Rng::epilogue(seed, &witness.character.spec, chapter);
     draw(content, chapters, stream, witness, tags).told
 }
@@ -221,7 +214,7 @@ fn told_tags<'c>(
 ) -> impl Iterator<Item = &'c str> {
     let background = content.background();
     (told.iter())
-        .filter_map(move |t| background?.chapter(campaign, &t.chapter)?.line(&t.line))
+        .filter_map(move |t| background.chapter(campaign, &t.chapter)?.line(&t.line))
         .flat_map(|l| l.tags.iter().map(String::as_str))
 }
 
@@ -235,9 +228,7 @@ fn draw<'c>(
     mut tags: BTreeSet<String>,
 ) -> Story {
     let mut story = Story::default();
-    let Some(background) = content.background() else {
-        return story;
-    };
+    let background = content.background();
     // The talents and flaws earlier lines gave: a line never gives one again.
     let mut given: Vec<(String, Option<String>)> = Vec::new();
     // The scores as the lines told so far left them.
@@ -366,8 +357,8 @@ fn roll(content: &Content, rng: &mut Rng, effect: &StoryEffect, witness: &Witnes
 /// [`crate::light::almanac::at_birth`]).
 pub fn retold(content: &Content, campaign: &str, character: &Character) -> Vec<Msg> {
     let mut lines = lines(content, campaign, character);
-    let sky_chapter = (content.background())
-        .and_then(|b| b.chapters_for(campaign).find(|c| c.sky))
+    let sky_chapter = (content.background().chapters_for(campaign))
+        .find(|c| c.sky)
         .map(|c| c.id.as_str());
     let at = sky_chapter.and_then(|id| lines.iter().position(|(t, _, _)| t.chapter == id));
     if let (Some(at), Some(sky)) = (
@@ -435,11 +426,8 @@ pub fn lines<'c>(
     campaign: &str,
     character: &'c Character,
 ) -> Vec<(&'c Told, u8, Msg)> {
-    let Some(background) = content.background() else {
-        return Vec::new();
-    };
     let mut words = Words::default();
-    let chapters = background.chapters_for(campaign);
+    let chapters = content.background().chapters_for(campaign);
     words.say(chapters, &character.story, character)
 }
 
@@ -452,9 +440,7 @@ pub fn epilogue_lines<'t>(
     character: &Character,
     told: &'t [Told],
 ) -> Vec<(&'t Told, u8, Msg)> {
-    let Some(background) = content.background() else {
-        return Vec::new();
-    };
+    let background = content.background();
     let mut words = Words::default();
     words.say(
         background.chapters_for(campaign),
@@ -529,9 +515,7 @@ pub fn gave(
     id: &str,
     choice: Option<&str>,
 ) -> bool {
-    let Some(background) = content.background() else {
-        return false;
-    };
+    let background = content.background();
     (character.story.iter())
         .filter_map(|t| background.chapter(campaign, &t.chapter)?.line(&t.line))
         .any(|line| gifts_of(line).any(|(i, c)| i == id && c == choice))
@@ -542,8 +526,7 @@ pub fn gave(
 /// them).
 pub fn unknown_line(content: &Content, campaign: &str, character: &Character) -> Option<String> {
     let known = |t: &Told| {
-        (content.background())
-            .and_then(|b| b.chapter(campaign, &t.chapter))
+        (content.background().chapter(campaign, &t.chapter))
             .is_some_and(|c| c.line(&t.line).is_some())
     };
     (character.story.iter()).find(|t| !known(t)).map(Told::id)
@@ -553,8 +536,7 @@ pub fn unknown_line(content: &Content, campaign: &str, character: &Character) ->
 /// its id, if any: as [`unknown_line`].
 pub fn unknown_epilogue_line(content: &Content, campaign: &str, told: &[Told]) -> Option<String> {
     let known = |t: &Told| {
-        (content.background())
-            .and_then(|b| b.epilogue_chapter(campaign, &t.chapter))
+        (content.background().epilogue_chapter(campaign, &t.chapter))
             .is_some_and(|c| c.line(&t.line).is_some())
     };
     told.iter().find(|t| !known(t)).map(Told::id)

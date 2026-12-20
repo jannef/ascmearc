@@ -163,7 +163,7 @@ fn a_failed_recipe_gives_back_all_its_stock_and_the_gem() {
     let ingots = crate::piece::make(&w.content, steel, 7).expect("ingots");
     w.edit_player().inventory.push(ingots, &content);
     let content = w.content.clone();
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let mut cutting = gems.plain();
     cutting.cut = gems.cut_id("fair").expect("fair");
     let ruby = content.material_id("ruby").expect("ruby");

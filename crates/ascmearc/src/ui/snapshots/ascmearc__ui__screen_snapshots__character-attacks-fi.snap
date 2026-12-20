@@ -6,6 +6,7 @@ expression: shown
  Brūn, koirasi, astelee kintereilläsi.
 
 
+
 ┌─ Hahmo ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Hal                                                                                             │
@@ -23,15 +24,13 @@ expression: shown
 │ Ta  Tahto         14                                                                            │
 │ Ka  Karisma        8                                                                            │
 │                                                                                                 │
-│ Ts  Taso          1                                                                             │
+│ Ts  Taso          1           Kyvyt      9        Kestää        happo                           │
 │ KP  Kokemus       0 / 128                                                                       │
-│     Kyvyt         9                                                                             │
 │ OP  Osumapisteet  18/18   MP  Mana       6/6                                                    │
 │ Tj  Torjunta      12      Sj  Suojaus     1                                                     │
 │     Asento        Tasapainoinen                                                                 │
 │     Puhti         11/11                                                                         │
 │     Mielenlaatu   Neutraali                                                                     │
-│     Kestää        happo                                                                         │
 │                                                                                                 │
 │ Kannat 9.2 kg                                                                                   │
 │ Kuormittunut yli 17.5 kg, raskaasti kuormittunut yli 35 kg, ylikuormittunut yli 52.5 kg         │

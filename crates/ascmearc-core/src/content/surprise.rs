@@ -3,8 +3,7 @@
 //!
 //! The rule itself lives in `world/combat/surprise.rs`: who is unaware of whom, and the target
 //! made aware of its attacker; the sneak attack's multiplier (`[sneak]`) in
-//! `world/combat/ambush.rs`. The file is optional: without it the player is never unaware and
-//! nothing is a sneak attack (fixtures).
+//! `world/combat/ambush.rs`.
 
 use super::{Content, ContentError};
 use serde::Deserialize;
@@ -165,12 +164,11 @@ impl super::RulesFile for SurpriseRules {
 
 impl Content {
     /// How much less the sneak and critical multipliers are against a target: the rules'
-    /// `no_vitals_less` when it is `no_vitals` (the trait `no-vitals`), else 0, and 0 without the
-    /// surprise rules (fixtures).
+    /// `no_vitals_less` when it is `no_vitals` (the trait `no-vitals`), else 0.
     pub fn vitals_less(&self, no_vitals: bool) -> u32 {
-        match self.surprise() {
-            Some(rules) if no_vitals => rules.no_vitals_less,
-            _ => 0,
+        match no_vitals {
+            true => self.surprise().no_vitals_less,
+            false => 0,
         }
     }
 }
@@ -256,10 +254,6 @@ mod tests {
         let mut files = ContentFiles::builtin();
         files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
         let content = Content::load(&files).expect("noticing switched off");
-        assert_eq!(content.surprise().expect("rules").notice, None);
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("surprise is optional");
-        assert!(content.surprise().is_none());
+        assert_eq!(content.surprise().notice, None);
     }
 }

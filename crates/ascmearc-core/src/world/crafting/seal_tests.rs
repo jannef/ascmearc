@@ -135,7 +135,7 @@ fn plain_sword(w: &mut World) {
 
 /// The index of family `category` in `[[family]]` (a seal's pick).
 fn family(w: &World, category: &str) -> usize {
-    let table = w.content.crystals().expect("crystals");
+    let table = w.content.crystals();
     (table.families.iter())
         .position(|(c, _)| c == category)
         .expect(category)
@@ -307,7 +307,7 @@ fn the_seal_steps_follow_the_crystal_and_the_item() {
 }
 
 fn word(content: &Content, category: &str) -> String {
-    let table = content.crystals().expect("crystals");
+    let table = content.crystals();
     table.family_word(category).expect(category).to_string()
 }
 

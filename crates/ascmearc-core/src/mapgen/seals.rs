@@ -72,7 +72,7 @@ pub(super) fn plan(
     graph: &mut Plan,
     ask: Ask,
 ) -> Option<Vec<Pos>> {
-    let rules = canvas.content.seals()?;
+    let rules = canvas.content.seals();
     let (gate, stone) = (rules.gate, rules.stone);
     let marks: Vec<String> = (rules.marks.iter())
         .filter(|m| m.scope == SealScope::Level)
@@ -273,8 +273,7 @@ fn stone_rooms(
 /// Why a level's seals are not sound (module docs, the validator's checks).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Fault {
-    /// Seals on a level of content without `data/seals.toml`, or a gate or stone of a mark it
-    /// does not have.
+    /// A gate or stone of a mark `data/seals.toml` does not have.
     Unknown(Pos),
     /// A `level` gate that never opens (check 1).
     Shut(Pos),
@@ -293,15 +292,7 @@ pub(super) enum Fault {
 /// Checks the seals of a finished level (module docs: checks 1 to 4).
 pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), Fault> {
     let terrain = &level.terrain;
-    let Some(rules) = content.seals() else {
-        let first = level
-            .seals
-            .gates
-            .keys()
-            .chain(level.seals.stones.keys())
-            .next();
-        return Err(Fault::Unknown(first.copied().unwrap_or_default()));
-    };
+    let rules = content.seals();
     let scope = |mark: &str| rules.mark(mark).map(|m| m.scope);
     let marked = (level.seals.gates.iter().map(|(p, g)| (p, &g.mark)))
         .chain(level.seals.stones.iter().map(|(p, s)| (p, &s.mark)));

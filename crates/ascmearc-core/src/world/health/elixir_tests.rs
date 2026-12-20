@@ -191,7 +191,7 @@ fn an_elixir_at_the_top_of_the_scores_says_no_different() {
 #[test]
 fn no_general_store_or_provisioner_stocks_an_elixir_and_an_alchemist_may() {
     let w = world("[]");
-    let shops = w.content.shops().expect("shops");
+    let shops = w.content.shops();
     for &(id, _) in ELIXIRS {
         let elixir = w.content.object_id(id).expect("elixir");
         for kind in ["general_store", "provisioner"] {

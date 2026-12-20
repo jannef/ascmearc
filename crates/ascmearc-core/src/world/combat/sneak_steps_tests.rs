@@ -64,7 +64,7 @@ fn harm(w: &mut World, (attacker, target): (ActorId, ActorId), profile: Profile)
 
 #[test]
 fn daggers_step_at_three_and_eight_short_blades_at_six() {
-    let mut w = world(true);
+    let mut w = world();
     let player = w.state.player;
     let daggers = rank(&mut w, "daggers", 20);
     assert_eq!(w.sneak_multiplier(player, Some(daggers)), 2, "daggers 2");
@@ -93,7 +93,7 @@ fn daggers_step_at_three_and_eight_short_blades_at_six() {
 
 #[test]
 fn the_step_is_the_attacks_skill_a_thrown_dagger_none() {
-    let mut w = world(true);
+    let mut w = world();
     let player = w.state.player;
     rank(&mut w, "daggers", 80);
     wield(&mut w, "dagger");
@@ -118,7 +118,7 @@ fn the_step_is_the_attacks_skill_a_thrown_dagger_none() {
 fn a_dagger_blow_on_a_sleeper_rolls_three_times_from_rank_three() {
     // Daggers 3, a dagger in hand: the sleeping goblin takes the 20 three times, the awake one
     // once (Protection once each, the same draws): 40 more.
-    let mut base = world(true);
+    let mut base = world();
     let goblin = one(&base, "goblin");
     base.state.actors.get_mut(&goblin).expect("goblin").pos = Pos::new(2, 1);
     rank(&mut base, "daggers", 30);
@@ -140,7 +140,7 @@ fn a_dagger_blow_on_a_sleeper_rolls_three_times_from_rank_three() {
 #[test]
 fn the_drow_assassin_strikes_at_four() {
     // A drow assassin beside the Stunned player: ×4, the 20 four times against once.
-    let mut base = world(true);
+    let mut base = world();
     let content = base.content.clone();
     let goblin = one(&base, "goblin");
     let assassin = (base.content.creature_id("drow_assassin")).expect("drow assassin");

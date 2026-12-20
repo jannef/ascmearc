@@ -119,25 +119,22 @@ fn hall(map: &str, kobold: &str, deer: &str) -> Scene {
         .file("levels/al_below.toml", BELOW)
 }
 
-/// The hall on `map` with the fixtures above, under `allies.toml` `allies` (none without); the
+/// The hall on `map` with the fixtures above, under `allies.toml` `allies`; the
 /// player strong and sure, with a hundred hit points.
-fn world_of(map: &str, allies: Option<&str>) -> World {
-    let hall = (hall(map, "al_kobold", "al_deer").without_hunger())
+fn world_of(map: &str, allies: &str) -> World {
+    (hall(map, "al_kobold", "al_deer").without_hunger())
         .without_noticing()
         .without_hearing_checks()
         .start("hp = 100")
         .start("stats = { strength = 30, dexterity = 30 }")
         .file("data/factions/zz_al.toml", FACTIONS)
-        .file("data/creatures/zz_al.toml", CREATURES);
-    match allies {
-        Some(allies) => hall.file("data/allies.toml", allies),
-        None => hall.without("data/allies.toml"),
-    }
-    .world()
+        .file("data/creatures/zz_al.toml", CREATURES)
+        .file("data/allies.toml", allies)
+        .world()
 }
 
 fn world() -> World {
-    world_of(HALL, Some(ALLIES))
+    world_of(HALL, ALLIES)
 }
 
 fn allies(w: &World) -> Vec<&Actor> {
@@ -203,10 +200,6 @@ fn the_dev_action_makes_followers_on_the_players_side() {
 
 #[test]
 fn the_dev_action_is_refused_where_it_cannot_make_one() {
-    let mut w = world_of(HALL, None);
-    run(&mut w, "ally:al_wolf");
-    assert!(allies(&w).is_empty());
-    assert_eq!(last_said(&w), "This world knows no allies.");
     let mut w = world();
     run(&mut w, "ally:dragon");
     assert_eq!(last_said(&w), "There is no creature `dragon`.");
@@ -237,7 +230,7 @@ fn an_ally_follows_within_heel_of_its_master() {
 
 /// The hall with the kobold and the deer, a wolf of the player's put between the two.
 fn wolf_between() -> (World, ActorId, ActorId, ActorId) {
-    let mut w = world_of(FOES, Some(ALLIES));
+    let mut w = world_of(FOES, ALLIES);
     run(&mut w, "ally:al_wolf");
     let (kobold, deer) = (
         first_of(&w, "al_kobold").expect("a kobold").id,
@@ -267,7 +260,7 @@ fn an_ally_spares_what_its_master_is_not_hostile_to() {
 /// The experience and the quest log's kobold tally after the hall's kobold dies by the
 /// player's own hand (`by_ally` false) or a wolf's of theirs, under `allies.toml` `allies`.
 fn paid_for_the_kobold(allies: &str, by_ally: bool) -> (i64, u32) {
-    let mut w = world_of(FOES, Some(allies));
+    let mut w = world_of(FOES, allies);
     run(&mut w, "ally:al_wolf");
     let kobold = first_of(&w, "al_kobold").expect("a kobold").id;
     let by = if by_ally {
@@ -376,7 +369,7 @@ fn a_commoner_is_paid_half_a_wolfs_kill_and_tallies_it_in_full() {
 
 #[test]
 fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
-    let mut w = world_of(LISTENER, Some(ALLIES));
+    let mut w = world_of(LISTENER, ALLIES);
     run(&mut w, "order:follow");
     assert_eq!(last_said(&w), "You have no one to call.");
     let kobold = first_of(&w, "al_kobold").expect("a kobold").id;
@@ -464,7 +457,7 @@ fn a_set_on_ally_comes_back_to_heel() {
 
 #[test]
 fn a_set_on_ally_is_told_on_whom() {
-    let mut w = world_of(FOES, Some(ALLIES));
+    let mut w = world_of(FOES, ALLIES);
     let kobold = first_of(&w, "al_kobold").expect("a kobold").pos;
     run(&mut w, "ally:al_wolf");
     w.apply(&Action::Order(Command::SetOn(kobold)));
@@ -474,7 +467,7 @@ fn a_set_on_ally_is_told_on_whom() {
 #[test]
 fn a_set_on_ally_fights_what_is_near_the_cell_it_was_sent_to() {
     // The going there is the subject; the fight is its first blow, landed or not.
-    let mut w = world_of(FOES, Some(ALLIES));
+    let mut w = world_of(FOES, ALLIES);
     let kobold = first_of(&w, "al_kobold").expect("a kobold");
     let (id, at) = (kobold.id, kobold.pos);
     run(&mut w, "ally:al_wolf");
@@ -861,7 +854,7 @@ fn with_no_ally_at_all_the_orders_are_absent() {
 
 #[test]
 fn a_run_with_allies_replays_without_divergence() {
-    let mut w = world_of(FOES, Some(ALLIES));
+    let mut w = world_of(FOES, ALLIES);
     let mut replay = Replay::new(&w);
     let actions = "ally:al_wolf:2:5m order:stay wait*3 order:hunt:7,1 wait*8 order:follow \
                    move:E*17 move:S*3 descend wait*3 ascend wait*40";

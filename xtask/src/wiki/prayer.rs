@@ -28,9 +28,7 @@ const IN_A_ROW: usize = 7;
 
 /// The price of a prayer: what it takes of your god's regard, where, and when it is answered.
 pub(super) fn prayer_price(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
+    let rules = content.prayer();
     let price = rules.price;
     let own = rules.place.own;
     let mut out = String::from("| | |\n|---|---|\n");
@@ -39,20 +37,19 @@ pub(super) fn prayer_price(content: &Content) -> String {
         "| The price of an answered prayer | {} [piety](piety.md#your-standing), or {} % of your piety as the prayer finds it, whichever is more (rounded down) |",
         price.least, price.percent
     );
-    if let Some((least, most)) = content.piety().map(|p| (p.least, p.most)) {
-        // The highest piety the least price still covers, then the price at the top.
-        let flat = (0..=most)
-            .rev()
-            .find(|&v| price.at(v) == price.at(0))
-            .unwrap_or(0);
-        let _ = writeln!(
-            out,
-            "| Within the usual range (\u{2212}{} to {most}) | {} at any piety from 0 to {flat}; {} at {most} |",
-            least.unsigned_abs(),
-            price.at(0),
-            price.at(most)
-        );
-    }
+    let (least, most) = (content.piety().least, content.piety().most);
+    // The highest piety the least price still covers, then the price at the top.
+    let flat = (0..=most)
+        .rev()
+        .find(|&v| price.at(v) == price.at(0))
+        .unwrap_or(0);
+    let _ = writeln!(
+        out,
+        "| Within the usual range (\u{2212}{} to {most}) | {} at any piety from 0 to {flat}; {} at {most} |",
+        least.unsigned_abs(),
+        price.at(0),
+        price.at(most)
+    );
     let _ = writeln!(
         out,
         "| At a living [altar](altars-forges-springs.md#praying-at-an-altar) of your own faith | {own} % of the price, rounded up: {} |",
@@ -68,9 +65,7 @@ pub(super) fn prayer_price(content: &Content) -> String {
 
 /// The strain's numbers: what a prayer adds, how fast it passes, and the god's patience.
 pub(super) fn prayer_strain(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
+    let rules = content.prayer();
     let mut out = String::from("| | |\n|---|---|\n");
     let _ = writeln!(
         out,
@@ -95,9 +90,7 @@ pub(super) fn prayer_strain(content: &Content) -> String {
 /// What praying again and again with no time between brings: the strain each prayer finds, and
 /// the wrath (its tier by the strain after the prayer) once it is above the patience.
 pub(super) fn prayer_wrath(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
+    let rules = content.prayer();
     let mut out = String::from(
         "| Prayer | Strain it finds | Strain after | Wrath |\n|---|:---:|:---:|---|\n",
     );
@@ -128,9 +121,7 @@ pub(super) fn prayer_wrath(content: &Content) -> String {
 /// altar's alien face as the holy one does, with no twist, #2887), and the standing from which a
 /// prayer can mend it.
 pub(super) fn prayer_uses(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
+    let rules = content.prayer();
     let mut out = String::from(
         "| Order | Use | What ails you | The holy powers | The dark powers | At a crude altar | From |\n\
          |:---:|---|---|---|---|---|---|\n",
@@ -245,18 +236,16 @@ fn class_talents<'c>(
 /// The bands of favour: what a prayer can mend at each standing it finds you at, the piety of
 /// the standing, how many things one prayer answers, and its name for each face.
 pub(super) fn prayer_favour(content: &Content) -> String {
-    let Some(rules) = content.prayer() else {
-        return "There is no prayer.\n".into();
-    };
+    let rules = content.prayer();
     let mut out = String::from(
         "| Standing | Piety | A prayer can mend | Answers a prayer | Its name (holy / dark) |\n\
          |---|:---:|---|:---:|---|\n",
     );
     let piety = content.piety();
-    let mut top = piety.map_or(0, |p| p.most);
+    let mut top = piety.most;
     let mut rows = Vec::new();
     for band in rules.favour.iter().rev() {
-        let from = piety.map_or(0, |p| p.band(band.standing).from);
+        let from = piety.band(band.standing).from;
         rows.push((band, format!("{from} to {top}")));
         top = from - 1;
     }

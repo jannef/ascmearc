@@ -551,11 +551,9 @@ impl SummaryScreen {
                 Some(_) => label(content.vision_phrase(&s.vision)),
                 None => s.vision.clone(),
             });
-        let alignment = (start.as_ref().ok())
-            .zip(content.alignment())
-            .map_or(String::new(), |(s, rules)| {
-                word(rules.band(s.alignment).name(), "Bare")
-            });
+        let alignment = start.as_ref().map_or(String::new(), |s| {
+            word(content.alignment().band(s.alignment).name(), "Bare")
+        });
         let skills = start.as_ref().map_or(Vec::new(), |s| {
             (s.skills.iter())
                 .map(|(id, t)| (label(content.skill_phrase(id)), u16::from(t.value)))
@@ -576,11 +574,7 @@ impl SummaryScreen {
             eyes,
             alignment,
             talents,
-            fate: if content.background().is_some() {
-                ui(T::FATE)
-            } else {
-                String::new()
-            },
+            fate: ui(T::FATE),
             selected: 0,
         }
     }

@@ -227,7 +227,7 @@ fn a_study_missed_by_terrible_from_or_more_draws_a_terrible_or_a_lucky_mishap() 
     let mut w = identified(seeded(HALL, 10, Some(1)));
     let at = given(&mut w, "grimoire_of_sunfire");
     let (bonus, difficulty) = w.player_study_odds(sp("sunfire")).expect("odds").check;
-    let rules = w.content.study_rules().expect("the study rules");
+    let rules = w.content.study_rules();
     let best = crate::combat::HIGHEST;
     assert!(
         difficulty - bonus - best >= rules.terrible_from,
@@ -651,13 +651,13 @@ fn knowing_other_spells_does_not_raise_the_difficulty_of_frost() {
 #[test]
 fn a_study_missed_by_terrible_from_draws_a_terrible_mishap() {
     let w = world();
-    let rules = w.content.study_rules().expect("the study rules");
+    let rules = w.content.study_rules();
     assert_eq!(rules.band(-rules.terrible_from), Band::Terrible);
 }
 
 #[test]
 fn a_study_missed_by_one_less_than_terrible_from_draws_a_bad_mishap() {
     let w = world();
-    let rules = w.content.study_rules().expect("the study rules");
+    let rules = w.content.study_rules();
     assert_eq!(rules.band(1 - rules.terrible_from), Band::Bad);
 }

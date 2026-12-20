@@ -61,10 +61,7 @@ pub fn dig_refusal(digger: &crate::world::Actor, content: &Content) -> Option<Me
     if digger.dig_tool(content).is_none() {
         return Some(msg::crafting::NO_DIGGING_TOOL);
     }
-    let skill = content.mining().map(|rules| rules.skill);
-    skill
-        .is_some_and(|skill| digger.skills.get(skill).is_none())
-        .then_some(UNTRAINED)
+    (digger.skills.get(content.mining().skill).is_none()).then_some(UNTRAINED)
 }
 
 /// How many turns of digging a wall of `hardness` takes with a tool of `power` at Strength

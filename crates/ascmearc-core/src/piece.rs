@@ -323,9 +323,7 @@ fn falls(stack: &Stack, content: &Content) -> Vec<Fall> {
     for (i, made) in parts.iter().enumerate() {
         let material = content.material(made.material);
         if material.gem.is_some() {
-            let Some(gems) = content.gems() else {
-                continue;
-            };
+            let gems = content.gems();
             let cutting = made.gem.unwrap_or(gems.plain());
             let part = ItemPart::gem(content, None, made.material, cutting);
             let gem = Stack::new(gems.object, stack.count).with_parts(vec![part]);
@@ -500,24 +498,6 @@ mod tests {
             pieces(&content, "glass", 2).describe(&content),
             "2 pieces of glass"
         );
-        // Without the file at all, every piece is a piece (and no recipe or rig takes stock, or
-        // reads its stat from it: only Enchanting's are left).
-        files.remove("data/stock.toml");
-        files.remove("data/rigs.toml");
-        let made: Vec<String> = (files.table("recipes"))
-            .filter(|(path, text)| {
-                *path != "data/recipes.toml" && !text.contains("use = \"enchant\"")
-            })
-            .map(|(path, _)| path.to_string())
-            .collect();
-        for path in made {
-            files.remove(&path);
-        }
-        let content = Content::load(&files).expect("content");
-        assert_eq!(
-            pieces(&content, "steel", 1).describe(&content),
-            "a piece of steel"
-        );
     }
 
     #[test]
@@ -620,7 +600,7 @@ mod tests {
     #[test]
     fn a_tin_dagger_with_a_ruby_pommel_breaks_into_tin_and_its_ruby() {
         let content = content();
-        let gems = content.gems().expect("gems");
+        let gems = content.gems();
         let cutting = Cutting {
             size: gems.size_id("large").expect("large"),
             cut: gems.cut_id("fine").expect("fine"),

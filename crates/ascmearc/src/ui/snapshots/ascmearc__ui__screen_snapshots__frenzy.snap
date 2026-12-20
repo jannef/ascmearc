@@ -5,6 +5,10 @@ expression: shown
  You fight in a frenzy.
  Your rage holds you in the frenzy.
 
+
+
+
+
           ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
           │                                                                                                 │
           │ Hal                                                                                             │
@@ -21,27 +25,23 @@ expression: shown
           │ Wi  Willpower     15                                                                            │
           │ Pr  Presence       8                                                                            │
           │                                                                                                 │
-          │ Lv  Level         1                                                                             │
-          │ XP  Experience    0 / 128                                                                       │
-          │     Talents       10                                                                            │
-          │ HP  Hit points    18/20   MP  Mana       5/5                                                    │
-          │ Dv  Defence        4      Pv  Protection  1                                                     │
-          │     Stance        Frenzy                                                                        │
-          │     Rage          11/20                                                                         │
-          │     Stamina       11/12                                                                         │
-          │     Alignment     Neutral                                                                       │
-          │     Faith         the Howl                                                                      │
-          │                   The orcs' Wrath, the fury that fills a body and spends it: strength,          │
-          │                   fearlessness, and a quick death unregretted.                                  │
-          │     Standing      Heard                                                                         │
-          │     Status        Raging                                                                        │
-          │     Resistant to  cold                                                                          │
+          │ Lv  Level         1           Talents    10       Faith         the Howl                        │
+          │ XP  Experience    0 / 128                                       The orcs' Wrath, the fury that  │
+          │ HP  Hit points    18/20   MP  Mana       5/5                    fills a body and spends it:     │
+          │ Dv  Defence        4      Pv  Protection  1                     strength, fearlessness, and a   │
+          │     Stance        Frenzy                                        quick death unregretted.        │
+          │     Rage          11/20                           Standing      Heard                           │
+          │     Stamina       11/12                           Status        Raging                          │
+          │     Alignment     Neutral                         Resistant to  cold                            │
           │                                                                                                 │
           │ Carrying 10 kg                                                                                  │
           │ Burdened over 21.5 kg, strained over 43 kg, overloaded over 64.5 kg                             │
           │                                                                                                 │
           │ @ or Esc close   A skills                                                                       │
           └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
+
+
+
 
 
 

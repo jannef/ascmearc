@@ -1,8 +1,6 @@
 //! Fire on the ground (`assets/data/rules/fire.toml`; docs/dev/world.md): the numbers every
 //! burning cell shares. How long each terrain burns and how fast it spreads are its own, in its
 //! `burn` table ([`super::Burn`]); the rule itself lives in `world/levels/fire.rs`.
-//!
-//! The file is optional: without it nothing catches fire.
 
 use super::{Content, ContentError, DamageTypeId};
 use crate::dice::Dice;

@@ -26,7 +26,7 @@ fn depths_with(lines: &str) -> Result<Content, String> {
 #[test]
 fn the_marks_and_the_three_terrains_load() {
     let content = Content::builtin().expect("content");
-    let seals = content.seals().expect("data/seals.toml");
+    let seals = content.seals();
     let gate = content.terrain(seals.gate);
     assert!(!gate.walkable && gate.transparent, "a grille, seen through");
     for t in [seals.gate, seals.gate_open, seals.stone] {
@@ -47,7 +47,7 @@ fn a_run_mark_loads_and_a_broken_file_is_refused() {
     let file = "data/seals.toml";
     let hand = "id = \"hand\"\nname = \"hand\"\nfg = \"#d8b070\"\nscope = \"level\"";
     let content = load_with(file, hand, &hand.replace("\"level\"", "\"run\"")).expect("loads");
-    let seals = content.seals().expect("seals");
+    let seals = content.seals();
     assert_eq!(seals.mark("hand").expect("hand").scope, SealScope::Run);
     let err = load_with(file, "id = \"eye\"", "id = \"hand\"").expect_err("twice");
     assert!(err.contains("mark `hand` is given twice"), "{err}");

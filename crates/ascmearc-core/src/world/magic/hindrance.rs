@@ -28,7 +28,7 @@ impl Actor {
     /// `(before, after)` its own Mage-wrought ease, and the `hinder` percent of the armour skill
     /// it names.
     fn hindering_shares(&self, content: &Content) -> Vec<(u64, u64, u64)> {
-        let Some(rules) = content.spell_rules().and_then(|r| r.somatic.as_ref()) else {
+        let Some(rules) = content.spell_rules().somatic.as_ref() else {
             return Vec::new();
         };
         (self.equipment().items())
@@ -80,7 +80,7 @@ impl Actor {
 
     /// Whether it casts in the armoured grip: its hindrance before any ease reaches `grip_at`.
     pub fn in_armoured_grip(&self, content: &Content) -> bool {
-        let Some(rules) = content.spell_rules().and_then(|r| r.somatic.as_ref()) else {
+        let Some(rules) = content.spell_rules().somatic.as_ref() else {
             return false;
         };
         let worn = self.worn_hindrance(content);

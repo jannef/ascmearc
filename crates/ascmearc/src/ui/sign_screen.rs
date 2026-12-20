@@ -90,9 +90,7 @@ impl SignScreen {
         let c = start.character;
         let sky = (ascmearc_core::light::almanac::at_birth(content, &c.born))
             .map_or(String::new(), |m| crate::ui::text::ui_msg_in(content, m));
-        let parts = (content.horoscope())
-            .zip(c.sign.as_ref())
-            .and_then(|(h, s)| h.parts(s));
+        let parts = (c.sign.as_ref()).and_then(|s| content.horoscope().parts(s));
         let date = ("date", c.born.arg());
         let age = ("age", Arg::Number(c.age_on(draft.start()).into()));
         let Some((animal, element)) = parts else {

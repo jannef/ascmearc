@@ -1,8 +1,7 @@
 //! The animal companion's data (`assets/data/companions.toml`; "The animal
 //! companion"; `docs/dev/creatures.md`): the starting
 //! beasts by race and the rares, the taming numbers, the growth table, and the names. The rules
-//! live in `world/allies/companion.rs`; the ally core's constants are `allies.toml`. The file is
-//! optional: without it no companion can be made, and nothing here is read.
+//! live in `world/allies/companion.rs`; the ally core's constants are `allies.toml`.
 
 use super::race_beasts::{self, RaceBeasts, StartSpec};
 use super::{Content, ContentError};
@@ -168,7 +167,7 @@ mod tests {
     #[test]
     fn the_shipped_file_loads_and_every_race_has_a_list() {
         let content = crate::test_support::builtin();
-        let rules = content.companions().expect("companions.toml");
+        let rules = content.companions();
         for race in &content.races().list {
             let list = rules
                 .start
@@ -205,10 +204,5 @@ mod tests {
             ))
             .contains("to_hit_every")
         );
-        // Without the file, no companion at all, and nothing else minds.
-        let mut files = ContentFiles::builtin();
-        files.remove("data/companions.toml");
-        let content = Content::load(&files).expect("loads without");
-        assert!(content.companions().is_none());
     }
 }

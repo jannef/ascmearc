@@ -45,7 +45,7 @@ fn harm(w: &mut World, (attacker, target): (ActorId, ActorId), profile: Profile)
 /// A goblin beside the player in the vitals hall, awake in the light (aware of them), and the
 /// world with it.
 fn beside() -> (World, ActorId) {
-    let mut w = world(true);
+    let mut w = world();
     let goblin = one(&w, "goblin");
     w.state.actors.get_mut(&goblin).expect("goblin").pos = Pos::new(2, 1);
     (w, goblin)
@@ -128,13 +128,6 @@ fn the_multiplier_is_the_rules_and_the_talents_steps() {
         1
     );
     assert_eq!(w.sneak_profile(player, (None, true), profile).sneak, 3);
-    // Without the surprise rules nothing is a sneak attack.
-    let mut bare = world(false);
-    let player = bare.state.player;
-    let goblin = one(&bare, "goblin");
-    lull(&mut bare, goblin);
-    assert_eq!(bare.sneak_multiplier(player, None), 1);
-    assert!(!bare.sneaking(player, goblin, false));
 }
 
 #[test]
@@ -142,7 +135,7 @@ fn a_thing_without_vitals_takes_each_multiplier_one_less() {
     // The skeleton asleep: a ×2 sneak attack and a ×2 critical are both ×1 there (a plain
     // hit's harm); a ×3 critical on it is ×2 (a plain hit of twice the damage). Each blow on a
     // fresh copy, so each draws alike.
-    let mut base = world(true);
+    let mut base = world();
     let skeleton = one(&base, "skeleton");
     base.state.actors.get_mut(&skeleton).expect("skeleton").pos = Pos::new(2, 1);
     let player = base.state.player;
@@ -322,7 +315,7 @@ fn both_hands_strike_a_sleeper_as_sneak_attacks() {
 
 #[test]
 fn a_blow_counts_at_any_reach_a_missile_within_six_and_long_reach_three_more() {
-    let mut w = world(true);
+    let mut w = world();
     let player = w.state.player;
     let goblin = one(&w, "goblin");
     lull(&mut w, goblin);
@@ -340,7 +333,7 @@ fn a_blow_counts_at_any_reach_a_missile_within_six_and_long_reach_three_more() {
 
 #[test]
 fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
-    let mut w = world(true);
+    let mut w = world();
     let content = w.content.clone();
     let player = w.state.player;
     let goblin = one(&w, "goblin");
@@ -361,7 +354,7 @@ fn a_stunned_foe_is_sneak_attacked_though_it_sees_you() {
 
 #[test]
 fn a_sneak_attack_that_hits_marks_dexterity_and_draws_nothing() {
-    let mut w = world(true);
+    let mut w = world();
     let player = w.state.player;
     assert!(w.trains(Use::SneakAttack), "Dexterity trains on it");
     let hit = Some(Blow {

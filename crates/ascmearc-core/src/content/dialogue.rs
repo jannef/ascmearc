@@ -493,11 +493,6 @@ fn parse_file<'a>(
             if taken {
                 return Err(bad("its id is a topic's or another service's".into()));
             }
-            if content.shops().is_none() {
-                return Err(bad(
-                    "it is paid in the shops' currency: data/shops.toml is needed".into(),
-                ));
-            }
             match (service.does, &service.train) {
                 // Without a skills table no skill is known, and the teaching is never offered.
                 (ServiceKind::TrainSkill, Some(t))

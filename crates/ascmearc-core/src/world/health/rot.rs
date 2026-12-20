@@ -24,7 +24,7 @@ use crate::world::{ActorId, World};
 use std::collections::BTreeSet;
 
 impl World {
-    /// How `stack` is by its age now: `None` for anything that is no food (or without hunger).
+    /// How `stack` is by its age now: `None` for anything that is no food.
     pub(crate) fn stage(&self, stack: &Stack) -> Option<Stage> {
         rot::stage(&self.content, stack, self.state.time)
     }
@@ -71,9 +71,6 @@ impl World {
     pub(in crate::world) fn rot_away(&mut self) {
         let content = self.content.clone();
         let now = self.state.time;
-        if content.hunger().is_none() {
-            return;
-        }
         let state = &mut *self.state;
         let kept = state.quests.protected();
         let gone = |s: &Stack| {

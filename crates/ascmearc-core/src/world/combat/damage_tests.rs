@@ -186,23 +186,6 @@ fn the_built_in_content_types_every_source_of_damage() {
             assert_eq!(freeze.kind, c.damage_type_id("cold"), "{}", terrain.id);
         }
     }
-    // The damage types join the content fingerprint.
-    let mut without = files();
-    without.remove("data/damage_types.toml");
-    without.edit_table("objects", |text| {
-        text.lines()
-            .filter(|l| !l.starts_with("damage_type") && !l.starts_with("added"))
-            .map(|l| {
-                l.split_once(", damage_type")
-                    .map_or(l.to_string(), |(a, _)| format!("{a} }}"))
-            })
-            .collect::<Vec<_>>()
-            .join("\n")
-    });
-    assert!(
-        Content::load(&without).is_err(),
-        "the rest of the data still names kinds"
-    );
 }
 
 /// The player's blow at `target`, rigged to hit (they have noticed the player: no surprise,

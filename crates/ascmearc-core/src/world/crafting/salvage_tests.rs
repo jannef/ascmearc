@@ -108,7 +108,7 @@ fn object(w: &World, id: &str) -> ObjectId {
 }
 
 fn cutting(w: &World, size: &str, cut: &str) -> Cutting {
-    let gems = w.content.gems().expect("gems");
+    let gems = w.content.gems();
     Cutting {
         size: gems.size_id(size).expect(size),
         cut: gems.cut_id(cut).expect(cut),
@@ -149,7 +149,7 @@ fn pack(w: &World) -> Vec<String> {
 /// margin)`, one a material a profession works, in the order they are drawn (part order).
 fn rig_salvage<const N: usize>(w: &mut World, checks: [(&str, i32); N]) {
     let c = w.content.clone();
-    let rules = c.salvage().expect("salvage");
+    let rules = c.salvage();
     let naturals = checks.map(|(id, margin)| {
         let m = c.material_id(id).expect(id);
         let (skill, stat) = w.profession_of(m).expect("a profession works it");
@@ -162,7 +162,7 @@ fn rig_salvage<const N: usize>(w: &mut World, checks: [(&str, i32); N]) {
 
 /// How far below the difficulty a gem's salvage check shatters it.
 fn shatters_by(w: &World) -> i32 {
-    w.content.salvage().expect("salvage").shatters_by
+    w.content.salvage().shatters_by
 }
 
 /// The owner's staff salvaged by an untrained hand, the hardwood's check and the ruby's rigged
@@ -238,7 +238,7 @@ fn both_failed_and_the_ruby_shattered_leave_nothing() {
 #[test]
 fn a_failed_gem_drops_a_cut_then_a_size_then_is_lost() {
     let w = world(false, 0);
-    let gems = w.content.gems().expect("gems");
+    let gems = w.content.gems();
     let c = |size, cut| cutting(&w, size, cut);
     assert_eq!(
         chipped(gems, c("medium", "fine")),
@@ -294,7 +294,7 @@ fn every_refusal_takes_no_time() {
     assert_eq!(w.state.time, before);
     // Coins are never melted down.
     let mut w = world(false, 3);
-    let coin = w.content.shops().expect("shops").currency;
+    let coin = w.content.shops().currency;
     give(&mut w, |_| Stack::new(coin, 40));
     w.apply(&Action::Salvage { item: 0 });
     assert!(said(&w, "There is nothing in it worth saving."));
@@ -680,7 +680,7 @@ fn stock_is_never_salvaged_but_scrap_is() {
     let w = world(false, 4);
     let c = &w.content;
     let m = |id: &str| c.material_id(id).expect(id);
-    let gems = c.gems().expect("gems");
+    let gems = c.gems();
     let ruby = ItemPart::gem(c, None, m("ruby"), cutting(&w, "medium", "fine"));
     for stock in [
         crate::piece::make(c, m("steel"), 3).expect("ingots"),

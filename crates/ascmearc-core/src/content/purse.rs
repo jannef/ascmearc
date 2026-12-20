@@ -38,20 +38,11 @@ pub enum RowCoins {
 }
 
 impl PurseRow {
-    /// The row of content without the file: the caller's data where it gives one, else none.
+    /// A row the file leaves out: the caller's data where it gives one, else none.
     const PLAIN: PurseRow = PurseRow {
         purse: None,
         finder: false,
     };
-}
-
-impl Default for Purses {
-    /// Content without the file: every purse the caller's data, or none.
-    fn default() -> Self {
-        Self {
-            rows: [PurseRow::PLAIN; Source::ALL.len()],
-        }
-    }
 }
 
 impl Purses {

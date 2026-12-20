@@ -95,7 +95,7 @@ impl World {
     /// The player sets out to consume `meal`: a potion is drunk at once ([`World::drink_potion`]),
     /// a magic crystal consumed at once ([`World::consume_crystal`]), food is a meal. Refused,
     /// taking no time, when there is no such stack, or it is none of those, or it is food and
-    /// nobody hungers.
+    /// the player does not hunger.
     pub(in crate::world) fn eat(&mut self, meal: Meal, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let stack = match meal {
@@ -113,7 +113,7 @@ impl World {
             return Spent::Nothing;
         };
         // A magic crystal is consumed at once (`world/crafting/crystal.rs`).
-        if (content.crystals()).is_some_and(|c| c.colour_of_object(stack.object).is_some()) {
+        if (content.crystals().colour_of_object(stack.object)).is_some() {
             return self.consume_crystal(meal, &stack);
         }
         let def = content.object(stack.object);
@@ -125,7 +125,7 @@ impl World {
             self.say(Msg::new(msg::health::CANNOT_CONSUME).role("what", what));
             return Spent::Nothing;
         };
-        if content.hunger().is_none() || self.state.player().rare().satiation.is_none() {
+        if self.state.player().rare().satiation.is_none() {
             self.say(msg::health::NO_NEED_TO_EAT);
             return Spent::Nothing;
         }
@@ -355,10 +355,7 @@ impl World {
     /// its `up_to` ("rise" news), nothing (and nothing said) once there. No draw.
     fn corpse_skills(&mut self, on_eat: &crate::content::OnEat) {
         let content = self.content.clone();
-        let Some(news) = (content.hunger())
-            .and_then(|h| h.corpses.as_ref())
-            .map(|c| &c.skills)
-        else {
+        let Some(news) = (content.hunger().corpses.as_ref()).map(|c| &c.skills) else {
             return;
         };
         for (name, gift) in &on_eat.skills {
@@ -385,9 +382,7 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        let Some(rotten) = content.hunger().map(|h| &h.rotten) else {
-            return;
-        };
+        let rotten = &content.hunger().rotten;
         let race = self.state.species_of(&content, self.state.player());
         // Deep roots (a Wood-born's pick) eats it as such a race does.
         let rooted = self.state.player().talent_mods(&content).hunger.eats_rotten;
@@ -498,7 +493,7 @@ impl World {
     /// is said at once ("You feel sick."), in order with the meal's other messages.
     fn sicken(&mut self, degrees: i32, events: &mut Vec<Event>) {
         let sickness =
-            (self.content.hunger()).and_then(|h| self.content.status_id(h.sickness.as_deref()?));
+            (self.content.hunger().sickness.as_deref()).and_then(|s| self.content.status_id(s));
         let (Some(status), Ok(degrees @ 1..)) = (sickness, u16::try_from(degrees)) else {
             return;
         };
@@ -529,9 +524,7 @@ impl World {
     /// (`keep_down`), a meal past the most is no overeating: what does not fit is lost.
     fn feed(&mut self, points: i32, what: ObjectId, keep_down: bool) {
         let content = self.content.clone();
-        let Some(def) = content.hunger() else {
-            return;
-        };
+        let def = content.hunger();
         let Some(nutrition) = self.state.player().rare().satiation.map(|s| s.nutrition) else {
             return;
         };
@@ -578,11 +571,9 @@ impl World {
 
     /// The player gains `points` of nutrition at once, not from a meal (a potion of sustenance):
     /// the eat path's add, never into Bloated (no overeating, no choking), never lowering it.
-    /// Returns whether they are fuller; nothing without hunger.
+    /// Returns whether they are fuller.
     pub(super) fn satiate(&mut self, points: i32) -> bool {
-        let Some(bloated) = self.content.hunger().map(|h| h.states.bloated) else {
-            return false;
-        };
+        let bloated = self.content.hunger().states.bloated;
         let mut edit = self.edit_player();
         let Some(fed) = edit.satiation() else {
             return false;
@@ -595,9 +586,7 @@ impl World {
     /// The player vomits: what they ate does not feed them, and they are left with at most
     /// `vomit_leaves` nutrition.
     fn vomit(&mut self) {
-        let Some(leaves) = self.content.hunger().map(|h| h.vomit_leaves) else {
-            return;
-        };
+        let leaves = self.content.hunger().vomit_leaves;
         self.say(msg::health::VOMIT);
         if let Some(fed) = self.edit_player().satiation() {
             fed.nutrition = fed.nutrition.min(leaves);

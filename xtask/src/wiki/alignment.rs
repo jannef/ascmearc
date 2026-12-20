@@ -5,7 +5,7 @@
 use super::util::word;
 use super::util::{capital, signed, signed_or_zero};
 use ascmearc_core::alignment::{Alignment, Band, Score};
-use ascmearc_core::content::{AlignmentRules, Content};
+use ascmearc_core::content::Content;
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -32,15 +32,9 @@ fn worth(amount: i32) -> String {
     format!("{how} {way}")
 }
 
-fn rules(content: &Content) -> Option<&AlignmentRules> {
-    content.alignment()
-}
-
 /// The seven bands, best first, with what each means.
 pub(super) fn alignment_bands(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "There is no alignment.\n".into();
-    };
+    let rules = content.alignment();
     let mut out = String::from("| Band | Scores | What it means |\n|---|:---:|---|\n");
     let mut top = ascmearc_core::alignment::MAX;
     for def in rules.bands() {
@@ -58,9 +52,7 @@ pub(super) fn alignment_bands(content: &Content) -> String {
 
 /// What each deed does to the score, in words, before it diminishes.
 pub(super) fn alignment_deeds(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "There is no alignment.\n".into();
-    };
+    let rules = content.alignment();
     let s = &rules.shift;
     let rows = [
         (
@@ -203,9 +195,7 @@ pub(super) fn alignment_gifts(content: &Content) -> String {
 
 /// How a good shopkeeper's prices follow the band, in words, for the bands that change them.
 pub(super) fn alignment_shops(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "There is no alignment.\n".into();
-    };
+    let rules = content.alignment();
     let mut out =
         String::from("| Band | A good shopkeeper's prices | In your favour |\n|---|---|:---:|\n");
     for band in Band::ALL {
@@ -232,9 +222,7 @@ pub(super) fn alignment_shops(content: &Content) -> String {
 /// The score and band a new character starts with, by class (rows) and race (columns), both by
 /// name: the race's `alignment` plus the class's.
 pub(super) fn alignment_start(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "There is no alignment.\n".into();
-    };
+    let rules = content.alignment();
     let mut races: Vec<_> = content.races().list.iter().collect();
     races.sort_by(|a, b| a.name.cmp(&b.name));
     let mut classes: Vec<_> = content.classes().iter().collect();

@@ -14,11 +14,12 @@ use std::sync::LazyLock;
 
 static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(quiet()));
 
-/// The built-in files without `data/miscast.toml`: no Spellcraft check after a cast, so the tests
-/// of a cast's own draws and effects read the cast alone (miscasts are `miscast_tests.rs`').
+/// The built-in files without the miscast table (`data/miscasts/`): a failed Spellcraft check
+/// befalls nothing, so the tests of a cast's own draws and effects read the cast alone (miscasts
+/// are `miscast_tests.rs`').
 pub(in crate::world) fn files() -> crate::content::ContentFiles {
     let mut files = crate::content::ContentFiles::builtin();
-    files.remove("data/miscast.toml");
+    files.remove("data/miscasts/");
     files
 }
 
@@ -199,7 +200,7 @@ fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
 #[test]
 fn the_first_fan_does_not_outclass_magic_missile() {
     let content = BUILTIN.clone();
-    let rules = content.spell_rules().expect("the cost table");
+    let rules = content.spell_rules();
     let def = |id: &str| content.spell(content.spell_id(id).expect("a spell"));
     let missile = def("magic_missile");
     for fan in ["burning_hands", "grave_breath"] {
@@ -725,7 +726,7 @@ fn a_cast_is_written_and_read_as_action_text() {
 /// is still below their bound.
 pub(in crate::world) fn every_spell_at(files: &mut crate::content::ContentFiles, difficulty: u8) {
     let builtin = crate::test_support::builtin();
-    let rules = builtin.spell_rules().expect("the cost table");
+    let rules = builtin.spell_rules();
     files.edit_table("classes", |text| {
         text.replace("below_difficulty = 18", "below_difficulty = 79")
     });

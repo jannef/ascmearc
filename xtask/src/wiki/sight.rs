@@ -21,7 +21,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// (`data/lights.toml` `beacon`, `data/surprise.toml` `[notice] beacon` for the rest), the least
 /// first.
 pub(super) fn light_beacons(content: &Content) -> String {
-    let Some(rules) = content.surprise().and_then(|r| r.notice) else {
+    let Some(rules) = content.surprise().notice else {
         return "Nobody hides from anyone, light or no light.\n".into();
     };
     // Named as the player knows them (`vision.rs`): by what gives the light.

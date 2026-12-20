@@ -39,7 +39,6 @@ impl World {
     /// attack spell, is a sneak attack, with whether `target` is `unaware` of it already asked:
     /// the target is unaware or flat-footed (Stunned: [`World::off_guard`]), and a
     /// missile flies no farther than the rules' `missile_reach` plus the attacker's Long reach.
-    /// Never without the surprise rules.
     pub(in crate::world) fn sneaks(
         &self,
         attacker: ActorId,
@@ -50,13 +49,13 @@ impl World {
         if !(unaware || self.off_guard(target)) {
             return false;
         }
-        let (Some(a), Some(t), Some(rules)) = (
+        let (Some(a), Some(t)) = (
             self.state.actors.get(&attacker),
             self.state.actors.get(&target),
-            self.content.surprise(),
         ) else {
             return false;
         };
+        let rules = self.content.surprise();
         let reach = rules.missile_reach + a.talent_mods(&self.content).stealth.sneak_reach;
         !missile || a.pos.chebyshev(t.pos) <= reach
     }
@@ -108,16 +107,16 @@ impl World {
 
     /// Actor `id`'s sneak multiplier for an attack made with weapon skill `skill` (the attack's
     /// own: a thrown dagger's is Thrown): the rules' `multiplier`, its talents' `sneak_step`s,
-    /// its creature type's `sneak`, and the skill's `sneak` at its rank, added, uncapped; 1
-    /// (none) without the surprise rules.
+    /// its creature type's `sneak`, and the skill's `sneak` at its rank, added, uncapped.
     pub(in crate::world) fn sneak_multiplier(
         &self,
         id: ActorId,
         skill: Option<WeaponSkillId>,
     ) -> u32 {
-        let (Some(a), Some(rules)) = (self.state.actors.get(&id), self.content.surprise()) else {
+        let Some(a) = self.state.actors.get(&id) else {
             return 1;
         };
+        let rules = self.content.surprise();
         let talents = a.talent_mods(&self.content).stealth.sneak_step;
         let own = self.content.creature(a.creature).sneak;
         let weapon = u32::from(a.benefit(&self.content, skill).sneak);

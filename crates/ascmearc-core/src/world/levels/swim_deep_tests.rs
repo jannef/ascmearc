@@ -213,7 +213,7 @@ fn hardy(w: &mut World) {
 fn the_difficulty_grows_untrained_burdened_and_by_the_weight_worn() {
     let mut w = in_water(1);
     let content = w.content().clone();
-    let rules = content.swim().expect("rules").clone();
+    let rules = content.swim().clone();
     let worn = |w: &World| {
         let me = w.state.player();
         let grams: u64 = (me.equipment().items())
@@ -450,7 +450,7 @@ fn swim_odds(w: &World) -> (i32, i32) {
     let me = w.state.player();
     let modifier = me.check_modifier(&content, crate::stats::Stat::Toughness)
         + me.skill_effect(&content, crate::skills::Effect::Swim);
-    let rules = content.swim().expect("rules");
+    let rules = content.swim();
     let burden = w.actor_load(w.state.player).expect("load").burden();
     (
         modifier,
@@ -461,7 +461,7 @@ fn swim_odds(w: &World) -> (i32, i32) {
 /// The hit points a check failed by `by` takes (`[harm]` of `data/rules/swim.toml`): its percent
 /// of the maximum, rounded up.
 fn harm_of(w: &World, by: i32) -> i32 {
-    let percent = w.content().swim().expect("rules").harm.percent(by) as i32;
+    let percent = w.content().swim().harm.percent(by) as i32;
     let max = w.state.player().max_hp();
     (max * percent + 99) / 100
 }

@@ -22,7 +22,6 @@ cannot_go = "You cannot go there ({error:bare})."
 cannot_go_dev = "You cannot go there: {error:bare}."
 cannot_go_that_way = "You can't go that way."
 cannot_leave = "You cannot leave this way ({error:bare})."
-cannot_swim = "You cannot swim."
 climb_out_onto_ice = "You climb out onto the ice."
 # `place`: the level's name.
 climb_out_to = "You climb out to {place:the}."

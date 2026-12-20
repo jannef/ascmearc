@@ -54,10 +54,6 @@ pub(super) fn deed_words(deed: Deed) -> &'static str {
     }
 }
 
-fn rules(content: &Content) -> Option<&PietyRules> {
-    content.piety()
-}
-
 /// A standing's name at the start of a cell.
 pub(super) fn standing_name(standing: Standing) -> &'static str {
     match standing {
@@ -83,9 +79,7 @@ fn tag_words(content: &Content, tag: &str) -> String {
 
 /// The seven standings with their scores within the play range and what each means.
 pub(super) fn piety_bands(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "No god keeps an opinion.\n".into();
-    };
+    let rules = content.piety();
     let mut out = String::from("| Standing | Scores | What your god does |\n|---|:---:|---|\n");
     let mut top = rules.most;
     for band in rules.bands() {
@@ -114,9 +108,7 @@ fn deed_table(deeds: impl Iterator<Item = (Deed, i32)>) -> String {
 }
 
 fn base_table(content: &Content, pick: fn(&PietyRules) -> &DeedTable) -> String {
-    let Some(rules) = rules(content) else {
-        return "No god keeps an opinion.\n".into();
-    };
+    let rules = content.piety();
     deed_table(pick(rules).deeds.iter().map(|(&d, &w)| (d, w)))
 }
 
@@ -133,9 +125,7 @@ pub(super) fn piety_deeds_wicked(content: &Content) -> String {
 /// Each faith's own deeds, a heading and a small table each: a worth that replaces its side's
 /// says so.
 pub(super) fn piety_deeds_faiths(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "No god keeps an opinion.\n".into();
-    };
+    let rules = content.piety();
     let mut out = String::new();
     for (id, def) in content.faiths().list() {
         let base = rules.base(def.side);
@@ -169,9 +159,7 @@ pub(super) fn piety_deeds_faiths(content: &Content) -> String {
 /// What a kill adds by the victim's kind of creature, or the state you made it in, by side and
 /// by faith.
 pub(super) fn piety_kills(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "No god keeps an opinion.\n".into();
-    };
+    let rules = content.piety();
     let mut out = String::from("| Who counts it | The kill | Worth |\n|---|---|:---:|\n");
     let mut rows = |who: &str, table: &DeedTable| {
         for (tag, &worth) in &table.kills.tags {
@@ -212,9 +200,7 @@ pub(super) fn piety_kills(content: &Content) -> String {
 /// Where a score starts (0 for every god and class, #2810), and the play range every deed
 /// stops at.
 pub(super) fn piety_start(content: &Content) -> String {
-    let Some(rules) = rules(content) else {
-        return "No god keeps an opinion.\n".into();
-    };
+    let rules = content.piety();
     let (most, least) = (rules.most, rules.least.unsigned_abs());
     format!(
         "Every god's opinion of you starts at 0, whatever your class, your own god's too when you \
@@ -252,7 +238,7 @@ pub(super) fn piety_gifts(content: &Content) -> String {
 
 /// Worship's numbers: what one adds, the score it stops at, how many count a day.
 pub(super) fn piety_worship(content: &Content) -> String {
-    let Some(worship) = rules(content).and_then(|r| r.worship) else {
+    let Some(worship) = content.piety().worship else {
         return "Worship gives nothing.\n".into();
     };
     let mut out = String::from("| Worship | Amount |\n|---|:---:|\n");

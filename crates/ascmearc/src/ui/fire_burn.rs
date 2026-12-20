@@ -25,7 +25,7 @@
 //!   flames are not painted: they are glyph dabs over the paint (`fire_dabs.rs`, #2604), read
 //!   from the same field and clock ([`Fire::flaming`], [`Fire::texel`], [`Fire::now`]).
 //!
-//! Display only, from the perception only. With `motion` off, or without the file, there is no
+//! Display only, from the perception only. With `motion` off there is no
 //! field: cells change whole at the turn's end, as the game has them. With `glow` off nothing
 //! glows (the front's heat, the embers); the colours stay.
 
@@ -175,10 +175,11 @@ impl Fire {
     /// clock read at visual time, and what the console draws by it.
     pub(super) fn update(&mut self, game: &Tracked<Game>, visual: &VisualTime, effects: &Effects) {
         let view = game.world.perception();
-        let Some(look) = view.content().fire_look().filter(|_| effects.motion) else {
+        if !effects.motion {
             self.stop();
             return;
-        };
+        }
+        let look = view.content().fire_look();
         let now = visual.seconds;
         let g = view.time().seconds() as f64;
         let key = (view.level_id().to_string(), game.applied);
@@ -518,11 +519,11 @@ impl Fire {
         palette: Palette,
         effects: &Effects,
     ) {
-        let look = content.fire_look().filter(|_| effects.motion);
-        let Some(look) = look.filter(|_| !self.cells.is_empty()) else {
+        if !effects.motion || self.cells.is_empty() {
             self.params.on = false;
             return;
-        };
+        }
+        let look = content.fire_look();
         let size = UVec2::new(grid.console.cols(), grid.console.rows());
         let key = (self.generation, grid.level_origin, size);
         if self.texture != Some(key) {
@@ -592,7 +593,7 @@ impl Fire {
             let c = linear(palette.apply(c, role));
             [c.red, c.green, c.blue]
         };
-        let char = (content.fire()).and_then(|f| content.damage_type(f.damage_type).char.as_ref());
+        let char = (content.damage_type(content.fire().damage_type).char).as_ref();
         let (light, heavy) = char.map_or(([0.1; 3], [0.0; 3]), |c| {
             (rgb(c.light, Role::Fg), rgb(c.heavy, Role::Fg))
         });

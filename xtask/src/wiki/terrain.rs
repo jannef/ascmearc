@@ -89,9 +89,7 @@ pub(super) fn local_terrain(content: &Content) -> String {
         if t.ice.is_some() {
             notes.push("ice on water: holds by its thickness".into());
         }
-        if let Some(rules) = content.webs()
-            && content.terrain_id(&t.id) == Some(rules.web)
-        {
+        if content.terrain_id(&t.id) == Some(content.webs().web) {
             notes.push("may catch who walks in ([Webs](#webs))".into());
         }
         if t.burn.is_some() {
@@ -134,9 +132,7 @@ pub(super) fn local_terrain(content: &Content) -> String {
 /// The webs' numbers (`data/rules/webs.toml`): the catch. Their fire is on the fire page's
 /// table (`fire.rs`).
 pub(super) fn webs(content: &Content) -> String {
-    let Some(rules) = content.webs() else {
-        return "Webs do nothing in this content.\n".into();
-    };
+    let rules = content.webs();
     let status = content.status(rules.status);
     let mut sizes: Vec<String> = (content.sizes().iter().enumerate())
         .filter(|&(i, _)| rules.size_bonus(i) != 0)

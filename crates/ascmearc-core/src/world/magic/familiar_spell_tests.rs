@@ -31,7 +31,7 @@ fn casting_call_familiar_brings_a_familiar() {
     let actor = &w.state.actors[&id];
     assert_eq!(actor.master(), Some(w.state.player));
     assert!(w.state.player().mana < mana, "paid in mana");
-    let rules = w.content().familiars().expect("familiars.toml");
+    let rules = w.content().familiars();
     let list = rules.tier(1).and_then(|t| t.list_of("human"));
     assert!(list.expect("a human's list").contains(&actor.creature));
 }
@@ -58,7 +58,7 @@ fn a_greater_familiar_replaces_a_lesser() {
     run(&mut w, "use:call_greater_familiar");
     let greater = w.familiar().expect("a greater familiar");
     assert!(!w.state.actors.contains_key(&lesser), "the lesser departs");
-    let rules = w.content().familiars().expect("familiars.toml");
+    let rules = w.content().familiars();
     let list = rules.tier(2).and_then(|t| t.list_of("human"));
     let creature = w.state.actors[&greater].creature;
     assert!(list.expect("tier 2's list").contains(&creature));

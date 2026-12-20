@@ -1145,7 +1145,7 @@ impl WeaponSkillTable {
         Ok(())
     }
 
-    /// Whether there are no skills (content without the file).
+    /// Whether there are no skills.
     pub fn is_empty(&self) -> bool {
         self.skills.is_empty()
     }

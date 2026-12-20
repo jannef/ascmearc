@@ -42,10 +42,10 @@ impl Content {
                 })
                 .collect::<Result<Vec<_>, _>>()
         };
-        let horoscope = match &self.horoscope {
-            Some(h) => Some((signs(&h.animals)?, signs(&h.elements)?)),
-            None => None,
-        };
+        let (animals, elements) = (
+            signs(&self.horoscope.animals)?,
+            signs(&self.horoscope.elements)?,
+        );
         let scrolls = (self.classes.iter())
             .map(|c| {
                 (c.random_scrolls_spec.as_ref())
@@ -64,13 +64,11 @@ impl Content {
             race.kit = kit;
             race.bare = bare;
         }
-        if let (Some(h), Some((animals, elements))) = (&mut self.horoscope, horoscope) {
-            for (part, kit) in (h.animals.iter_mut()).zip(animals) {
-                part.kit = kit;
-            }
-            for (part, kit) in (h.elements.iter_mut()).zip(elements) {
-                part.kit = kit;
-            }
+        for (part, kit) in (self.horoscope.animals.iter_mut()).zip(animals) {
+            part.kit = kit;
+        }
+        for (part, kit) in (self.horoscope.elements.iter_mut()).zip(elements) {
+            part.kit = kit;
         }
         Ok(())
     }
@@ -79,9 +77,7 @@ impl Content {
     /// names are known.
     pub(super) fn load_gems(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/gems.toml";
-        let Some(text) = files.get_optional(path) else {
-            return Ok(());
-        };
+        let text = files.get(path)?;
         let object_id = |id: &str| self.object_ids.get(id).copied();
         let known = gem::Known {
             object_id: &object_id,
@@ -89,8 +85,7 @@ impl Content {
             classes: &self.item_classes,
             parts: &self.parts,
         };
-        let gems = Gems::parse(path, text, &known)?;
-        self.gems = Some(gems);
+        self.gems = Gems::parse(path, text, &known)?.into();
         Ok(())
     }
 
@@ -116,23 +111,15 @@ impl Content {
             self.materials.push(def);
         }
         let path = "data/parts.toml";
-        if let Some(text) = files.get_optional(path) {
-            self.parts = part::parse(path, text)?;
-        }
+        self.parts = part::parse(path, files.get(path)?)?;
         let path = "data/slots.toml";
-        if let Some(text) = files.get_optional(path) {
-            self.slots = slot::parse(path, text)?;
-        }
+        self.slots = slot::parse(path, files.get(path)?)?;
         let path = "data/item_classes.toml";
-        if let Some(text) = files.get_optional(path) {
-            self.item_classes = item_class::parse(path, text)?;
-        }
+        self.item_classes = item_class::parse(path, files.get(path)?)?;
         let mut specs = load_table(files, "objects", |f: ObjectFile| f.object)?;
         // A grimoire for every spell scroll, after every object file (`grimoire.rs`).
-        let grimoires = grimoire::specs(files, &specs)?;
-        if let Some(generated) = &grimoires {
-            specs.extend(generated.specs.iter().cloned());
-        }
+        let generated = grimoire::specs(files, &specs)?;
+        specs.extend(generated.specs.iter().cloned());
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         // Each object's file, for the errors found once every object is known.
         let mut paths = Vec::with_capacity(specs.len());
@@ -240,18 +227,16 @@ impl Content {
             };
             self.objects[i].lit = Some(target);
         }
-        if let Some(generated) = grimoires {
-            let mut of = BTreeMap::new();
-            for (grimoire, scroll) in &generated.pairs {
-                let (g, s) = (self.object_ids[grimoire], self.object_ids[scroll]);
-                let spell = (self.objects[usize::from(s.0)].read.as_ref())
-                    .and_then(|r| r.scroll())
-                    .map(|scroll| scroll.spell);
-                self.objects[usize::from(g.0)].grimoire = spell;
-                of.insert(s, g);
-            }
-            self.grimoires = grimoire::Grimoires::new(generated.chance, of);
+        let mut of = BTreeMap::new();
+        for (grimoire, scroll) in &generated.pairs {
+            let (g, s) = (self.object_ids[grimoire], self.object_ids[scroll]);
+            let spell = (self.objects[usize::from(s.0)].read.as_ref())
+                .and_then(|r| r.scroll())
+                .map(|scroll| scroll.spell);
+            self.objects[usize::from(g.0)].grimoire = spell;
+            of.insert(s, g);
         }
+        self.grimoires = grimoire::Grimoires::new(generated.chance, of);
         // Potions of one colour show in one colour (the colour is the hint).
         for (o, path) in self.objects.iter().zip(&paths) {
             let Some(drink) = &o.drink else { continue };
@@ -275,9 +260,7 @@ impl Content {
     pub(super) fn load_hunger(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         self.corpses = vec![None; self.creatures.len()];
         let path = "data/hunger.toml";
-        let Some(text) = files.get_optional(path) else {
-            return Ok(());
-        };
+        let text = files.get(path)?;
         let err = |m: String| ContentError::new(path, m);
         let def = HungerDef::parse(path, text, self)?;
         if let Some(corpses) = &def.corpses {
@@ -342,7 +325,7 @@ impl Content {
             }
             _ => {}
         }
-        self.hunger = Some(def);
+        self.hunger = def.into();
         Ok(())
     }
 
@@ -404,7 +387,7 @@ impl Content {
     /// armour skill (`armour_skill`), and nothing else names one (the spell components design
     /// §7.1, #2821). Content without the armour classes or without an armour skill asks nothing.
     pub(super) fn check_armour_skills(&self) -> Result<(), ContentError> {
-        let Some(somatic) = self.spell_rules().and_then(|r| r.somatic.as_ref()) else {
+        let Some(somatic) = self.spell_rules().somatic.as_ref() else {
             return Ok(());
         };
         if !self.weapon_skills.skills().iter().any(|s| s.is_armour()) {

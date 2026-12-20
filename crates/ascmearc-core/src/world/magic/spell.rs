@@ -489,7 +489,7 @@ impl World {
             self.spell_hurts(caster, id, (here, false), damage, events);
         }
         self.ruin_items(caster, kind, &cells);
-        let share = self.content.scorch().map_or(0, |r| r.area);
+        let share = self.content.scorch().area;
         self.sear_area(kind, here, (&cells, share));
         roll
     }

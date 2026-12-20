@@ -17,9 +17,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// Each colour in its order: its nature, the [creature tags](creatures.md) whose nature it is (in the
 /// order they are matched), and its families in words, by name.
 pub(super) fn crystal_colours(content: &Content) -> String {
-    let Some(crystals) = content.crystals() else {
-        return "There are no magic crystals.\n".to_string();
-    };
+    let crystals = content.crystals();
     let mut out =
         String::from("| Crystal | Nature | Creatures tagged | Families |\n|---|---|---|---|\n");
     for c in &crystals.colours {
@@ -44,9 +42,7 @@ pub(super) fn crystal_colours(content: &Content) -> String {
 /// The numbers: what a crystal consumed gives, salvage's affix check, and the rare materials'
 /// chance in salvage.
 pub(super) fn crystal_rules(content: &Content) -> String {
-    let (Some(crystals), Some(rules)) = (content.crystals(), content.enchanting()) else {
-        return "There are no magic crystals.\n".to_string();
-    };
+    let (crystals, rules) = (content.crystals(), content.enchanting());
     let (stat, skill) = (stat_name(rules.stat), &content.skill(rules.skill).name);
     let rare: Vec<String> = (crystals.rare.materials.iter())
         .map(|&m| content.object(m).describe(1))
@@ -60,10 +56,7 @@ pub(super) fn crystal_rules(content: &Content) -> String {
         crystals.consume_mana,
         crystals.consume_marks,
         content.stat_training().base_price(10),
-        content
-            .alignment()
-            .map_or(0, |a| a.shift.consume_crystal)
-            .abs(),
+        content.alignment().shift.consume_crystal.abs(),
     );
     // The highest tier any affix has: what the most a salvage check's tier adds is read at.
     let top = (content.affixes().all().iter())

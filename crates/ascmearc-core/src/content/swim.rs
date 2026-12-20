@@ -1,7 +1,5 @@
 //! Swimming (`assets/data/rules/swim.toml`: Swim; #1019, #1752, #1753): the numbers of a turn
 //! in deep water. The rule itself lives in `world/levels/swim.rs`.
-//!
-//! The file is optional: without it nobody swims, and deep water refuses everyone.
 
 use super::{Content, ContentError};
 use serde::Deserialize;

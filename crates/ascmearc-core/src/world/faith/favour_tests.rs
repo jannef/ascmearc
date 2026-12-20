@@ -207,7 +207,7 @@ fn the_curse_and_identify_uses_come_last() {
     run(&mut w, "pray");
     assert!(full_hp(&w));
     assert_eq!(w.cursed_worn(), 2);
-    let order: Vec<_> = (w.content().prayer().expect("rules").uses.iter())
+    let order: Vec<_> = (w.content().prayer().uses.iter())
         .map(|u| u.id.id())
         .collect();
     assert_eq!(order[order.len() - 2..], ["curse", "identify"]);

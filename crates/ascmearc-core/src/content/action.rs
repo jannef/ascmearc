@@ -8,8 +8,7 @@
 //! normal action at speed 1111 about 5.4 seconds. The scheduler (`world/turn/schedule.rs`) turns a
 //! cost into an energy [`price`].
 //!
-//! The file maps action ids to costs (`wait = 1000`); an action it leaves out costs 1000, and so
-//! does every action without the file. Creature types may give their attacks a cost of their own
+//! The file maps action ids to costs (`wait = 1000`); an action it leaves out costs 1000. Creature types may give their attacks a cost of their own
 //! (`attack_cost` in `data/creatures.toml`).
 
 use super::{ContentError, MAX_SPEED};
@@ -499,7 +498,7 @@ impl Default for AttackSpeed {
 }
 
 impl Default for ActionCosts {
-    /// Without the file every action costs [`NORMAL_COST`], and no weapon has a tier's band.
+    /// What the file starts from: an action it leaves out costs [`NORMAL_COST`].
     fn default() -> Self {
         Self {
             costs: [NORMAL_COST; ActionKind::ALL.len()],

@@ -391,7 +391,7 @@ fn hand_built(rows: &[&str]) -> LevelTemplate {
     let stair = level.terrain[up];
     let floor = CONTENT.terrain_id("floor").expect("floor");
     let wall = CONTENT.terrain_id("adamant").expect("adamant");
-    let gate = CONTENT.seals().expect("seals").gate;
+    let gate = CONTENT.seals().gate;
     let (w, h) = (rows[0].len() as i32, rows.len() as i32);
     level.terrain = Grid::new(w, h, wall);
     level.stairs.retain(|s| s.dir == StairsDir::Up);

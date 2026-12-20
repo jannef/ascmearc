@@ -54,7 +54,7 @@ fn set_nutrition(w: &mut World, n: i32) {
 
 /// The player's faint chance a turn while Fainting (`data/hunger.toml`).
 fn faint_chance(w: &World) -> u32 {
-    u32::from(w.content().hunger().expect("hunger rules").faint.chance)
+    u32::from(w.content().hunger().faint.chance)
 }
 
 /// Fainting, the next faint's draw rigged to come (or not), and the training stream's next

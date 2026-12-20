@@ -304,7 +304,7 @@ fn every_vein_lies_on_a_lode() {
     assert_ne!(no_caves, fyrdelf);
     files.insert(path, &no_caves);
     let content = Content::load(&files).expect("content");
-    let rules = content.mining().expect("mining rules");
+    let rules = content.mining();
     for depth in [1, 4, 6, 9, 12] {
         let id = format!("fyrdelf:{depth}");
         let (seed, floor) = rig_level(&content, ("ascmearc", &id), Some("ascmearc"), |_, l| {

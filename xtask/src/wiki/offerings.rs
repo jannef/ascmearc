@@ -18,9 +18,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 /// What each god takes, its side's rows and its own merged, a row per share of the worth: the
 /// things named by their class (or object), lower-case.
 pub(super) fn offerings(content: &Content) -> String {
-    let Some(rules) = content.piety().filter(|p| p.sacrifice.is_some()) else {
-        return "No god takes an offering.\n".into();
-    };
+    let rules = content.piety();
     let mut out = String::from("| God | Takes | Counts for |\n|---|---|:---:|\n");
     for (id, def) in content.faiths().list() {
         let Some(table) = rules.table(id) else {
@@ -74,9 +72,7 @@ fn living(tag: &str) -> String {
 /// What offends each god, its side's rows and its own merged: a row per offence, with the strain
 /// it adds and the least wrath it brings.
 pub(super) fn offences(content: &Content) -> String {
-    let Some(rules) = content.piety().filter(|p| p.sacrifice.is_some()) else {
-        return "No god takes an offering.\n".into();
-    };
+    let rules = content.piety();
     let mut out =
         String::from("| God | Offended by | Strain | Wrath at least |\n|---|---|:---:|:---:|\n");
     for (id, def) in content.faiths().list() {
@@ -100,7 +96,7 @@ pub(super) fn offences(content: &Content) -> String {
 /// What an offering buys: the gold to a point of piety, each other coin's rate, the strain it
 /// eases, and from where it is taken gladly.
 pub(super) fn offerings_rates(content: &Content) -> String {
-    let Some(rules) = content.piety().and_then(|p| p.sacrifice.as_ref()) else {
+    let Some(rules) = content.piety().sacrifice.as_ref() else {
         return "No god takes an offering.\n".into();
     };
     let mut out = String::from("| An offering | Amount |\n|---|:---:|\n");

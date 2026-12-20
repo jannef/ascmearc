@@ -2,8 +2,7 @@
 //! penalties of a shot at long range and at an adjacent target.
 //!
 //! The rule itself lives in `world/combat/shoot.rs` (`World::fly`) and is worked out as each creature on
-//! the line is attacked, so it saves nothing. The file is optional: without it a shot is as
-//! accurate at any distance.
+//! the line is attacked, so it saves nothing.
 
 use super::ContentError;
 use crate::fov::radius2;

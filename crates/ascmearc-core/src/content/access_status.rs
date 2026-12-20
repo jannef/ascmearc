@@ -7,8 +7,7 @@ use super::{
 use std::collections::BTreeMap;
 
 impl Content {
-    /// The damage types, in file order (by [`DamageTypeId`]); empty
-    /// without `data/damage_types.toml`, and then nothing is typed.
+    /// The damage types, in file order (by [`DamageTypeId`]).
     pub fn damage_types(&self) -> &[DamageTypeDef] {
         &self.damage_types
     }
@@ -22,8 +21,7 @@ impl Content {
         u8::try_from(i).ok().map(DamageTypeId)
     }
 
-    /// The alternative resources, in file order (by [`ResourceId`]);
-    /// empty without `data/resources.toml`.
+    /// The alternative resources, in file order (by [`ResourceId`]).
     pub fn resources(&self) -> &[ResourceDef] {
         &self.resources
     }
@@ -98,7 +96,7 @@ impl Content {
         Ok(out)
     }
 
-    /// Status effects (`data/status/`), most important first; empty without the file.
+    /// Status effects (`data/status/`), most important first.
     pub fn status_defs(&self) -> &[StatusDef] {
         &self.statuses
     }
@@ -133,7 +131,7 @@ impl Content {
         &self.healing
     }
 
-    /// Diseases (`data/diseases.toml`), in file order; empty without the file.
+    /// Diseases (`data/diseases.toml`), in file order.
     pub fn disease_defs(&self) -> &[DiseaseDef] {
         &self.diseases
     }

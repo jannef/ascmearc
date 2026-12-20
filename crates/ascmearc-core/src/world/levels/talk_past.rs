@@ -35,7 +35,6 @@ pub(crate) fn offered(
     let mut choices = pending.outcome.choices().to_vec();
     let talks = entry.talk_past
         && pending.outcome == Outcome::Met
-        && content.feint().is_some()
         && player.skills.trains_effect(content, Effect::TalkPast);
     if talks {
         let at = (choices.iter())
@@ -51,7 +50,7 @@ impl World {
     pub(super) fn talk_past(&mut self, entry: &EncounterEntry, pending: Pending) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
-        let difficulty = content.feint().map_or(0, |f| f.talk_past_difficulty);
+        let difficulty = content.feint().talk_past_difficulty;
         let me = self.state.player();
         let difficulty = difficulty
             + me.check_modifier(&content, Stat::Presence)

@@ -48,7 +48,7 @@ fn kind(content: &Content, object: ObjectId) -> (&'static str, &ScrollLabelDef) 
     } else {
         ("scroll", content.scroll_labels())
     };
-    (kind, labels.expect("a labelled type's labels"))
+    (kind, labels)
 }
 
 /// One label drawn as `def` makes them; after 100 draws a number tells it apart, as in the run.

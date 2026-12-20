@@ -5,6 +5,8 @@ expression: shown
  Tervetuloa Showcaseen! Paina ? nähdäksesi ohjaimet.
  Olet nyt Mynsterin (dev).
 
+
+
 ┌─ Hahmo ─────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Tamsin                                                                                          │
@@ -21,18 +23,13 @@ expression: shown
 │ Ta  Tahto         12                                                                            │
 │ Ka  Karisma        9                                                                            │
 │                                                                                                 │
-│ Ts  Taso          1                                                                             │
-│ KP  Kokemus       0 / 128                                                                       │
-│     Kyvyt         6                                                                             │
-│ OP  Osumapisteet  15/15   MP  Mana       5/5                                                    │
-│ Tj  Torjunta      12      Sj  Suojaus     0                                                     │
-│     Asento        Tasapainoinen                                                                 │
+│ Ts  Taso          1           Kyvyt      6        Usko          Mynsteri                        │
+│ KP  Kokemus       0 / 128                                       Ihmisten Valon kirkko: armo,    │
+│ OP  Osumapisteet  15/15   MP  Mana       5/5                    hautaaminen ja sairaat, ja      │
+│ Tj  Torjunta      12      Sj  Suojaus     0                     katumus ennen parannusta.       │
+│     Asento        Tasapainoinen                   Suosio        Kuultu                          │
 │     Puhti         10/10                                                                         │
 │     Mielenlaatu   Kovasydäminen                                                                 │
-│     Usko          Mynsteri                                                                      │
-│                   Ihmisten Valon kirkko: armo, hautaaminen ja sairaat, ja katumus ennen         │
-│                   parannusta.                                                                   │
-│     Suosio        Kuultu                                                                        │
 │                                                                                                 │
 │ Kannat 400 g                                                                                    │
 │ Kuormittunut yli 15 kg, raskaasti kuormittunut yli 30 kg, ylikuormittunut yli 45 kg             │

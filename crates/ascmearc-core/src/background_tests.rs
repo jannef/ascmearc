@@ -46,7 +46,7 @@ impl Seen {
             lineage: &c.spec.race,
             age: c.age_on(date),
             lucky: c.lucky(content).is_some(),
-            band: content.alignment().map(|r| r.band(self.start.alignment)),
+            band: Some(content.alignment().band(self.start.alignment)),
             skills: &self.start.skills,
             talents: &self.talents,
             trained: &self.trained,
@@ -83,7 +83,7 @@ fn ids(story: &Story) -> Vec<String> {
 fn a_tier_is_the_band_its_roll_falls_in_by_the_tiers_odds() {
     // A chapter's tier is its own stream's first draw of a thousand, read by `[tiers]`: each
     // tier on the first and the last roll of its band, the rarest lowest.
-    let b = CONTENT.background().expect("stories");
+    let b = CONTENT.background();
     let mut from = 0;
     for tier in [
         StoryTier::Fateful,
@@ -624,7 +624,7 @@ fn the_samples_read_as_written() {
 #[test]
 #[ignore = "a helper: prints stories to pick the samples' seeds from"]
 fn find_samples() {
-    let b = CONTENT.background().expect("stories");
+    let b = CONTENT.background();
     for (character, name, _) in SAMPLES {
         for seed in 0..300 {
             let (_, told) = sample(character, name, seed);

@@ -1,7 +1,6 @@
 //! The title scene (`assets/data/title.toml`, whose header has every field): the painting behind
 //! the main menu, a night skyline seen from the side and painted in small glyphs by the client
-//! (`crates/ascmearc/src/render/title/`, docs/dev/rendering.md "The title scene"). Without the
-//! file there is no scene: the menu stands on black. Presentation only: no rule reads it, so it
+//! (`crates/ascmearc/src/render/title/`, docs/dev/rendering.md "The title scene"). Presentation only: no rule reads it, so it
 //! is not in the content fingerprint.
 //!
 //! Measures: a place across is a share of the window's width; a height is measured up from the
@@ -676,20 +675,13 @@ mod tests {
     #[test]
     fn the_shipped_scene_loads_with_its_sky_its_land_and_its_particles() {
         let content = Content::builtin().unwrap();
-        let scene = content.title().expect("the scene");
+        let scene = content.title();
         assert!(!scene.clouds.is_empty() && !scene.ridges.is_empty());
         assert!(!scene.features.is_empty() && !scene.lights.is_empty());
         assert!(scene.fields.len() + scene.emitters.len() > 0);
         // Its glyphs are in the content's, so the atlas has them.
         assert!(scene.glyphs().is_subset(&content.glyphs()));
         assert!(scene.frost.is_some());
-    }
-
-    #[test]
-    fn without_the_file_there_is_no_scene() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        assert!(Content::load(&files).unwrap().title().is_none());
     }
 
     #[test]
@@ -770,7 +762,7 @@ mod tests {
         let shipped = shipped();
         let cut = &shipped[..shipped.find("\n[death]").expect("a [death] table")];
         let content = load_with(cut).unwrap();
-        assert!(content.title().unwrap().death.is_none());
+        assert!(content.title().death.is_none());
     }
 
     #[test]

@@ -203,14 +203,13 @@ pub(super) fn purses(content: &Content) -> String {
             Source::Feature,
         );
     }
-    if let Some(rules) = content.stipend() {
-        row(
-            "The [aristocrat's stipend](class-aristocrat.md#stipend), each level",
-            coins_text(rules.purse.coins),
-            gems_text(rules.purse.gems),
-            Source::Stipend,
-        );
-    }
+    let rules = content.stipend();
+    row(
+        "The [aristocrat's stipend](class-aristocrat.md#stipend), each level",
+        coins_text(rules.purse.coins),
+        gems_text(rules.purse.gems),
+        Source::Stipend,
+    );
     let mut quarrels: Vec<_> = (content.quests().iter())
         .filter(|q| q.campaign.as_deref() != Some("showcase"))
         .filter_map(|q| Some((&q.id, q.quarrel.hoard.as_ref()?)))

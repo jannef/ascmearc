@@ -180,7 +180,7 @@ fn a_caught_thief_is_turned_on_and_cannot_steal_from_them_again() {
         &w,
         "The kobold catches you stealing and turns on you!"
     ));
-    let caught = w.content().steal().expect("stealing").caught;
+    let caught = w.content().steal().caught;
     assert_eq!(
         w.state.actors[&kobold].rare().faction_override,
         Some(caught)
@@ -207,7 +207,7 @@ fn alignment(w: &World) -> i32 {
 
 #[test]
 fn only_a_theft_that_took_something_is_a_deed_for_alignment() {
-    let theft = content().alignment().expect("alignment").shift.theft;
+    let theft = content().alignment().shift.theft;
     assert!(theft < 0, "stealing is evil");
     // Unnoticed, with something to take: the theft deed's worth, once.
     let mut w = den();
@@ -310,7 +310,7 @@ fn in_shop() -> World {
 }
 
 fn gold(w: &World, id: ActorId) -> u32 {
-    let currency = w.content().shops().expect("shops").currency;
+    let currency = w.content().shops().currency;
     count_of(&w.state.actors[&id].inventory, currency)
 }
 

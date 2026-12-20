@@ -19,7 +19,7 @@ fn planned(seed: u64, depth: u32) -> Option<(Vec<Room>, Vec<Room>)> {
     let pal = Palette::resolve(&CONTENT).expect("palette");
     let danger = (CONTENT.spawning(&id)).map_or(0, |(rule, at, _)| rule.at(at, 0));
     let vaults = spaced_vaults(&CONTENT, seed, (def, depth), danger);
-    let odds = (&floor.room_odds, floor.shop_odds.as_ref());
+    let odds = (&floor.room_odds, Some(&floor.shop_odds));
     let size = (floor.width, floor.height);
     let mut canvas = Canvas::new(&CONTENT, pal, odds, vaults, size);
     let needs = Needs {

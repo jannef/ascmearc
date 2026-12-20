@@ -46,9 +46,7 @@ impl World {
     /// Whether a prayer to `hearer` may be worship: the place takes it, the player's god keeps
     /// an opinion, and the rules have `[worship]`.
     pub(super) fn takes_worship(&self, hearer: &Hearer) -> bool {
-        let Some(rules) = self.content.piety() else {
-            return false;
-        };
+        let rules = self.content.piety();
         hearer.worships
             && rules.worship.is_some()
             && (hearer.asks).is_some_and(|f| rules.table(f).is_some())
@@ -57,8 +55,7 @@ impl World {
     /// The player worships `hearer`'s god (module docs).
     pub(super) fn worship(&mut self, hearer: Hearer) -> Spent {
         let content = self.content.clone();
-        let (Some(rules), Some(faith)) = (content.piety().and_then(|p| p.worship), hearer.asks)
-        else {
+        let (Some(rules), Some(faith)) = (content.piety().worship, hearer.asks) else {
             return Spent::Nothing;
         };
         let spent = Spent::Turn(self.price_of(self.state.player, ActionKind::Cast));

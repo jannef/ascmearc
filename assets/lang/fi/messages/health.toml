@@ -8,7 +8,6 @@ break_free_of = { text = "Riuhtaiset itsesi irti {who:gen} otteesta.", of = "fef
 breaks_free = { text = "{who:Nom} riuhtaisee itsensä irti.", of = "a3d813" }
 cannot_consume = { text = "Et voi nauttia {what:counted_par}.", of = "107243" }
 cannot_in_body = { text = "Et voi {doing:bare} {body:ess}.", of = "50c433" }
-cannot_smoke = { text = "Et voi polttaa sitä.", of = "93b70b" }
 cannot_while = { text = "Et voi {doing:bare}, kun olet {status:nom}.", of = "e75fdd" }
 carry_disease_already = { text = "Kannat jo tautia {name:bare} (dev).", of = "65377e" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista.", of = "b79167" }

@@ -6,8 +6,7 @@
 //! (`object.rs`), so a pack never splits by age.
 //!
 //! Nothing here is ever shown to the player: food does not show its stage (the rules and dev
-//! dumps read it). Without `data/hunger.toml` nothing can be eaten and food does not rot.
-//! Applying it is `world/health/rot.rs`.
+//! dumps read it). Applying it is `world/health/rot.rs`.
 //!
 //! [`Food::keeps`]: crate::content::Food::keeps
 //! [`Food::lasts`]: crate::content::Food::lasts
@@ -59,10 +58,8 @@ impl Stage {
     }
 }
 
-/// How `stack` is at `now`: `None` for what is no food, food that does not know its age, or
-/// without `data/hunger.toml` (food does not rot then).
+/// How `stack` is at `now`: `None` for what is no food, or food that does not know its age.
 pub(crate) fn stage(content: &Content, stack: &Stack, now: GameTime) -> Option<Stage> {
-    content.hunger()?;
     let made = stack.died()?;
     let food = content.object(stack.object).food?;
     Some(food.stage(now.since(made)))
@@ -70,7 +67,6 @@ pub(crate) fn stage(content: &Content, stack: &Stack, now: GameTime) -> Option<S
 
 /// When `stack` has rotted away (`None` as for [`stage`], and for food that lasts for ever).
 pub(crate) fn gone_at(content: &Content, stack: &Stack) -> Option<GameTime> {
-    content.hunger()?;
     let made = stack.died()?;
     Some(made + content.object(stack.object).food?.lasts?)
 }

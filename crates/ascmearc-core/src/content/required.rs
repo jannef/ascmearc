@@ -73,11 +73,8 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
         Ok(found)
     }
     let creatures = !content.creature_defs().is_empty();
-    let prayer = content.prayer.is_some();
     let dens = (content.room_effects.defs().iter()).any(|r| r.swarm.is_some());
     let portal = content.dungeons().any(|d| d.portal.is_some());
-    let forge = content.mend.is_some();
-    let beasts = content.companions.is_some() || content.familiars.is_some();
     let status = |id, wanted| need(content.status_id(id), wanted, "data/status/", "status", id);
     let terrain = |id, wanted| {
         need(
@@ -119,12 +116,12 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
             PLAYER,
         )?,
         staggered: status(STAGGERED, false)?,
-        bleeding: status(BLEEDING, prayer)?,
-        poisoned: status(POISONED, prayer)?,
-        webbed: status(WEBBED, prayer)?,
+        bleeding: status(BLEEDING, true)?,
+        poisoned: status(POISONED, true)?,
+        webbed: status(WEBBED, true)?,
         stairs_down: terrain(STAIRS_DOWN, portal)?,
         rubble: terrain(RUBBLE, portal)?,
-        makeshift_anvil: terrain(MAKESHIFT_ANVIL, forge)?,
+        makeshift_anvil: terrain(MAKESHIFT_ANVIL, true)?,
         bones: need(
             content.object_id(BONES),
             dens,
@@ -133,12 +130,6 @@ pub(super) fn resolve(content: &Content) -> Result<RequiredIds, ContentError> {
             BONES,
         )?,
         missile_puff,
-        neck: need(
-            content.slot_id(NECK),
-            beasts,
-            "data/slots.toml",
-            "slot",
-            NECK,
-        )?,
+        neck: need(content.slot_id(NECK), true, "data/slots.toml", "slot", NECK)?,
     })
 }

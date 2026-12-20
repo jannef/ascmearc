@@ -6,6 +6,7 @@ expression: shown
  You are bleeding.
 
 
+
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Tamsin                                                                                          │
@@ -22,15 +23,13 @@ expression: shown
 │ Wi  Willpower     12                                                                            │
 │ Pr  Presence       9                                                                            │
 │                                                                                                 │
-│ Lv  Level         1                                                                             │
+│ Lv  Level         1           Talents    6        Status        Bleeding, Poisoned              │
 │ XP  Experience    0 / 128                                                                       │
-│     Talents       6                                                                             │
 │ HP  Hit points    15/15   MP  Mana       5/5                                                    │
 │ Dv  Defence       12      Pv  Protection  0                                                     │
 │     Stance        Neutral                                                                       │
 │     Stamina       10/10                                                                         │
 │     Alignment     Callous                                                                       │
-│     Status        Bleeding, Poisoned                                                            │
 │                                                                                                 │
 │ Carrying 400 g                                                                                  │
 │ Burdened over 14 kg, strained over 28 kg, overloaded over 42 kg                                 │

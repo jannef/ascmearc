@@ -68,8 +68,7 @@ fn a_racial_spell_is_cast_and_paid_as_any_and_known_at_value_ten() {
     let drow = kitted("drow,wizard");
     let fume = drow.content().spell(sp("fume"));
     let cost = drow.state.player().spell_cost(drow.content(), fume);
-    let price = (drow.content().spell_rules()).map(|r| r.mana(fume, 0));
-    assert_eq!(Some(cost), price);
+    assert_eq!(cost, drow.content().spell_rules().mana(fume, 0));
     w.player_mut().mana = 100;
     run(&mut w, "use:glamour");
     let glamoured = w.content().status_id("glamoured").expect("status");

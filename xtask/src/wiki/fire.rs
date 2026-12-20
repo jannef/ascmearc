@@ -86,9 +86,7 @@ fn leaves(content: &Content, t: Option<TerrainId>) -> String {
 
 /// The harm of a burning cell and how creatures treat fire.
 pub(super) fn harm(content: &Content) -> String {
-    let Some(rules) = content.fire() else {
-        return "Fire does nothing in this content.\n".into();
-    };
+    let rules = content.fire();
     let rows = [
         (
             "Harm",
@@ -115,9 +113,7 @@ pub(super) fn harm(content: &Content) -> String {
 
 /// The char a burnt-out cell leaves around it and on its own cell (`scorch.rs::burn_out`).
 pub(super) fn soot(content: &Content) -> String {
-    let Some(rules) = content.fire() else {
-        return "Fire leaves no soot in this content.\n".into();
-    };
+    let rules = content.fire();
     let rows = [
         ("Each floor cell beside it", rules.soot.to_string()),
         (
@@ -126,10 +122,7 @@ pub(super) fn soot(content: &Content) -> String {
         ),
         (
             "The side of a wall beside it",
-            content.scorch().map_or_else(
-                || "none".into(),
-                |c| format!("{} % of the floor's share", c.wall),
-            ),
+            format!("{} % of the floor's share", content.scorch().wall),
         ),
         (
             "The floor a web, furniture, or a door burns away to",

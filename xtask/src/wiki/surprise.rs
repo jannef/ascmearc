@@ -52,9 +52,7 @@ fn talents_with(content: &Content, pick: impl Fn(&TalentEffect) -> Option<i32>) 
 /// sneak-attacks, and how long the player stays aware of a creature and a creature keeps them
 /// noticed.
 pub(super) fn surprise_rules(content: &Content) -> String {
-    let Some(rules) = content.surprise() else {
-        return "Nothing is a sneak attack.\n".into();
-    };
+    let rules = content.surprise();
     let reach = talents_with(content, |e| match e {
         TalentEffect::Stealth(StealthEffect::SneakReach { value }) => Some(*value),
         _ => None,
@@ -97,7 +95,7 @@ pub(super) fn surprise_rules(content: &Content) -> String {
 /// look there). The watcher rolls 2d12 + its Willpower modifier + its Notice, its eyes' threshold
 /// taken as normal eyes' 40, from the dice exactly (`check::ways`).
 pub(super) fn lurk_ambush(content: &Content) -> String {
-    let Some(n) = content.surprise().and_then(|r| r.notice) else {
+    let Some(n) = content.surprise().notice else {
         return "Nobody hides from anyone.\n".into();
     };
     let lurk: i32 = (content
@@ -180,9 +178,7 @@ pub(super) fn lurk_ambush(content: &Content) -> String {
 /// from each value it steps at (one row a step), each talent's (and profane gift's)
 /// `sneak_step` by name, and each creature's own `sneak` by name.
 pub(super) fn sneak_sources(content: &Content) -> String {
-    let Some(rules) = content.surprise() else {
-        return "Nothing is a sneak attack.\n".into();
-    };
+    let rules = content.surprise();
     let mut out = String::from("| Source | Multiplier |\n|---|---:|\n");
     let _ = writeln!(out, "| Everyone | ×{} |", rules.multiplier);
     let skills = content.weapon_skills();

@@ -738,7 +738,7 @@ fn spell_text(content: &Content, def: &SpellData) -> String {
         1 => "a cast".to_string(),
         n => format!("{n} casts"),
     };
-    let mana = content.spell_rules().map_or(0, |r| r.mana(def, 0));
+    let mana = content.spell_rules().mana(def, 0);
     format!(
         "the spell {} (difficulty {}, {casts}, {mana} mana): {}",
         link(Term::Spell, &def.id, &def.name),

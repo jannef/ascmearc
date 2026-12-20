@@ -54,7 +54,8 @@ impl Candidate {
 
 /// Maybe makes one of `candidates` a shop (see the module docs).
 pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, candidates: &[Candidate]) {
-    let (Some(shops), Some(odds)) = (canvas.content.shops(), canvas.shop_odds) else {
+    let shops = canvas.content.shops();
+    let Some(odds) = canvas.shop_odds else {
         return;
     };
     if !odds.generated() || !rng.chance(u32::from(odds.chance)) {
@@ -79,7 +80,7 @@ pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, candidates: &[Candidate]
     };
     light(canvas, room, front, post);
     let content = canvas.content;
-    let made_at = (content.restock()).map_or(1, |r| r.item_level(1, canvas.item_level, 0));
+    let made_at = content.restock().item_level(1, canvas.item_level, 0);
     let goods = shops.goods(content, kind, made_at);
     let mut cells: Vec<Pos> = (room.cells())
         .filter(|&p| p != front && p != post && canvas.is_free_floor(p))

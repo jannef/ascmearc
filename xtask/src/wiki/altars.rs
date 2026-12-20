@@ -139,9 +139,7 @@ fn tier(tier: OutcomeTier) -> &'static str {
 /// each when they are prayed one after another (the strain rising by `heresy_strain` each time,
 /// from none).
 pub(super) fn heresy_road(content: &Content) -> String {
-    let (Some(piety), Some(prayer)) = (content.piety(), content.prayer()) else {
-        return String::new();
-    };
+    let (piety, prayer) = (content.piety(), content.prayer());
     let (hit, most) = (piety.heresy.max(1), piety.most);
     let mut out = String::from(
         "| Your score with your god | Heretic prayers to be taken in | The wrath of each, prayed in a row |\n|---|:---:|---|\n",

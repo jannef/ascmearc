@@ -1,8 +1,6 @@
 //! Alignment (`assets/data/alignment.toml`, #254): the edges of the seven
 //! bands and what crossing into each says, how far each kind of deed moves the score, and how a
-//! good shopkeeper's prices follow the band. Optional: without it nobody has a score, everyone
-//! counts as Neutral, and nothing moves (`crate::alignment` holds the score, the bands, and the
-//! diminishing).
+//! good shopkeeper's prices follow the band.
 
 use super::ContentError;
 use crate::alignment::{Alignment, Band, MAX, Score};

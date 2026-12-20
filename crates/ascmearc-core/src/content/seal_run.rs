@@ -47,14 +47,13 @@ pub(super) fn legend_mark(
     mark: Option<&str>,
 ) -> Result<Option<String>, String> {
     let rules = content.seals();
-    let sealed = rules.is_some_and(|r| terrain == r.gate || terrain == r.stone);
+    let sealed = terrain == rules.gate || terrain == rules.stone;
     let Some(mark) = mark else {
         return match sealed {
             true => Err("a seal gate or seal-stone needs its `mark`, one of the run".into()),
             false => Ok(None),
         };
     };
-    let rules = rules.ok_or("`mark` needs data/seals.toml")?;
     if !sealed {
         return Err(format!(
             "`mark` is a seal gate's or a seal-stone's (`{}`, `{}`)",
@@ -80,9 +79,7 @@ pub(super) fn place(
     vault: bool,
     marked: &[(Pos, String)],
 ) -> Result<Seals, String> {
-    let Some(rules) = content.seals() else {
-        return Ok(Seals::default());
-    };
+    let rules = content.seals();
     let mut seals = Seals::default();
     for (p, mark) in marked {
         let mark = mark.clone();
@@ -172,7 +169,7 @@ fn opens(template: &LevelTemplate, content: &Content, p: Pos) -> bool {
         return false;
     };
     let def = content.terrain(*t);
-    let gate = content.seals().is_some_and(|r| *t == r.gate);
+    let gate = *t == content.seals().gate;
     gate || template.secrets.contains_key(&p)
         || def.walkable
         || def.is_door()

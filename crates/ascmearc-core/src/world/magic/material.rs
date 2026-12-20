@@ -80,9 +80,7 @@ fn gems<'a>(actor: &'a Actor, content: &'a Content) -> impl Iterator<Item = (usi
 fn herbs<'a>(actor: &'a Actor, content: &'a Content) -> impl Iterator<Item = (usize, u32)> + 'a {
     let rules = content.herbs();
     (actor.inventory.iter().enumerate())
-        .filter(move |(_, stack)| {
-            rules.is_some_and(|r| r.herbs.iter().any(|h| h.object == stack.object))
-        })
+        .filter(move |(_, stack)| rules.herbs.iter().any(|h| h.object == stack.object))
         .map(|(at, stack)| (at, stack.count))
 }
 

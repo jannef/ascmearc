@@ -224,7 +224,7 @@ fn a_band_is_crossed_once_and_gives_its_talent() {
         w.state.player().stats.score(crate::stats::Stat::Toughness),
         toughness + 2
     );
-    assert_eq!(w.oath_bands_crossed(), Some(1));
+    assert_eq!(w.oath_bands_crossed(), 1);
     // The total reached again (it never falls, but a band held gives nothing twice).
     w.state.progress.oath_kills = 9;
     w.oath_kill(kobold);

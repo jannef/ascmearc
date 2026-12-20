@@ -7,8 +7,7 @@
 //!   player's ally, [`AllySource::Escort`]`{ quest, faction }` (its `faction_override` put to the
 //!   player's, the old one kept to give back), following, in the **coward** stance. From then on
 //!   it is an ally by every rule of `ally.rs`: it follows across levels and in the retinue, takes
-//!   Come to heel and Hold here, and its kills pay as an ally's. Without `data/allies.toml` no
-//!   one joins (the chat is an ordinary chat).
+//!   Come to heel and Hold here, and its kills pay as an ally's.
 //! - **No fighter**: its mind (`ally.rs::ally_plan`) strikes only at a hostile beside it, and
 //!   Set on passes it by with a line ([`World::escorts_refuse`]).
 //! - **Gifts** ([`World::give_escort`], the Give ability, `collar.rs`): anything that fits one
@@ -83,7 +82,7 @@ impl World {
         dialogue: DialogueId,
         events: &mut Vec<Event>,
     ) -> bool {
-        if self.content.allies().is_none() || self.state.actors[&id].rare().ally.is_some() {
+        if self.state.actors[&id].rare().ally.is_some() {
             return false;
         }
         let Some(q) = self.escort_quest(dialogue) else {

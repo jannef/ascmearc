@@ -59,7 +59,7 @@ fn backfire(w: &mut World, spell: &str, id: &str) -> Vec<String> {
 #[test]
 fn the_fallback_harm_grows_with_the_spell_difficulty() {
     // The design's examples: Cure wounds 11, Haste 19, Benison 20.
-    let rules = *builtin().miscast_rules().expect("rules");
+    let rules = *builtin().miscast_rules();
     let fallback_dice = |d, full| rules.backfire_dice(d, full);
     assert_eq!((fallback_dice(11, false), fallback_dice(11, true)), (2, 2));
     assert_eq!((fallback_dice(19, false), fallback_dice(19, true)), (4, 6));

@@ -4,7 +4,7 @@
 //! (`[[item_level]]`, #1436), the better make every source's arms and armour take at a higher
 //! item level, and the more
 //! often loot is set with a gem. The rule itself is
-//! `crate::world::items::gear_condition`. Without the file every piece spawns as made.
+//! `crate::world::items::gear_condition`.
 
 use super::{Content, ContentError, ItemHarm};
 use serde::Deserialize;

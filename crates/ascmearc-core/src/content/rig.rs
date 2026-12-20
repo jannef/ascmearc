@@ -2,8 +2,7 @@
 //! §7.6): the traps one trained in the file's skill (Disable device) rigs on a cell beside them,
 //! what each takes, how long it takes, and how often the trap it places goes off.
 //!
-//! The rule itself lives in `world/crafting/rig.rs`. The file is optional: without it nobody
-//! rigs.
+//! The rule itself lives in `world/crafting/rig.rs`.
 
 use super::{Content, ContentError, TrapId};
 use crate::skills::{Effect, SkillId, Use};
@@ -295,13 +294,5 @@ mod tests {
             "trap = \"rigged_pit\"\nseconds = 0\ndig_tool = true\ncharges = 1\n",
             "`seconds`",
         );
-    }
-
-    #[test]
-    fn without_the_file_there_are_no_rigs() {
-        let mut files = ContentFiles::builtin();
-        files.remove("data/rigs.toml");
-        let content = Content::load(&files).expect("content");
-        assert!(content.rigs().is_none());
     }
 }

@@ -203,7 +203,7 @@ fn grow(content: &Arc<Content>, arch: &Archetype, seed: u64) -> Option<Run> {
     let player = super::rig::actor(&world, world.player_id())?;
     let table = content.weapon_skills();
     let marks = table.marks()?;
-    let cast_marks = content.spell_rules().map_or(0, |r| r.cast_marks);
+    let cast_marks = content.spell_rules().cast_marks;
     let held = arch.skills.map(|s| match content.skill_id(s.id) {
         Some(id) => Some(Held::Skill(id)),
         None => (table.id(s.id).map(Held::Weapon)).or(content.spell_id(s.id).map(Held::Spell)),

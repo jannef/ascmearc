@@ -66,8 +66,7 @@ use super::work::{Job, Task};
 use crate::action::Event;
 use crate::combat;
 use crate::content::{
-    AffixKind, Content, EnchantKind, EnchantingRules, ItemHarm, ObjectDef, Rarity, RecipeDef,
-    RecipeId, RecipeUse,
+    AffixKind, Content, EnchantKind, ItemHarm, ObjectDef, Rarity, RecipeDef, RecipeId, RecipeUse,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
 use crate::magic::loot::{pick_weighted, rare_name, rare_split, roll_affix_within, rolls_within};
@@ -194,9 +193,7 @@ pub(super) fn refusal(
 
 /// Whether `stack` is a crystal (the colours' objects; the rare materials are none).
 fn is_crystal(content: &Content, stack: &Stack) -> bool {
-    content
-        .crystals()
-        .is_some_and(|c| c.colour_of_object(stack.object).is_some())
+    content.crystals().colour_of_object(stack.object).is_some()
 }
 
 /// The first reason `player` cannot work `recipe` now, past the skill: no item it may work, none
@@ -396,8 +393,7 @@ fn resolve(
     for (n, &at) in crystals.iter().enumerate() {
         let stone =
             (player.inventory.get(at)).ok_or(Msg::from(msg::crafting::CARRY_NO_SUCH_THING))?;
-        let colour = (content.crystals())
-            .and_then(|c| c.colour_of_object(stone.object))
+        let colour = (content.crystals().colour_of_object(stone.object))
             .ok_or(Msg::from(msg::crafting::NO_CRYSTAL))?;
         let picked = crystals[..=n].iter().filter(|&&c| c == at).count();
         if picked > stone.count as usize {
@@ -409,10 +405,10 @@ fn resolve(
     let def = content.object(stack.object);
     let rolled: &[Affix] = stack.magic().map_or(&[], |m| &m.affixes);
     let rare = stack.magic().is_some_and(|m| m.rarity == Rarity::Rare);
-    let rares = content.crystals().map(|c| (c.rare.heart, c.rare.fetter));
+    let rares = &content.crystals().rare;
     let heart = match (kind, rare) {
         (EnchantKind::Quicken, true) => Some(
-            (rares.and_then(|(heart, _)| seal::carried(player, heart)))
+            seal::carried(player, rares.heart)
                 .ok_or(Msg::from(msg::crafting::HEART_CRYSTAL_NEEDED))?,
         ),
         _ => None,
@@ -423,8 +419,7 @@ fn resolve(
     }
     let fetter = match kept {
         Some(_) => Some(
-            (rares.and_then(|(_, fetter)| seal::carried(player, fetter)))
-                .ok_or(Msg::from(msg::crafting::NO_SOUL_FETTER))?,
+            seal::carried(player, rares.fetter).ok_or(Msg::from(msg::crafting::NO_SOUL_FETTER))?,
         ),
         None => None,
     };
@@ -503,7 +498,7 @@ fn resolve(
 /// How long work of recipe `def` with `seals` takes before Quick hands: its own time and each
 /// seal's (`data/rules/enchanting.toml` `seal_seconds`).
 fn work_seconds(content: &Content, def: &RecipeDef, seals: usize) -> u32 {
-    let each = content.enchanting().map_or(0, |r| r.seal_seconds);
+    let each = content.enchanting().seal_seconds;
     def.seconds + each * seals as u32
 }
 
@@ -554,10 +549,7 @@ fn place(content: &Content, affixes: &mut Vec<Affix>, affix: Affix, kind: AffixK
 
 /// `player`'s reach: the item level their Enchanting rolls at, 1 to 40.
 fn reach(content: &Content, player: &Actor) -> u8 {
-    let skill = content.enchanting().map(|r| r.skill);
-    let value = skill.map_or(1, |s| {
-        player.skill_effect_of(content, s, Effect::EnchantLevel)
-    });
+    let value = player.skill_effect_of(content, content.enchanting().skill, Effect::EnchantLevel);
     u8::try_from(value.clamp(1, MAX_ENCHANT_LEVEL)).unwrap_or(1)
 }
 
@@ -650,12 +642,6 @@ pub(super) fn plan(
     })
 }
 
-/// Enchanting's rules (`data/rules/enchanting.toml`), which the loader requires with any
-/// enchanting recipe.
-fn rules(content: &Content) -> &EnchantingRules {
-    (content.enchanting()).expect("the loader requires data/rules/enchanting.toml to enchant")
-}
-
 /// An enchanting under way: the recipe and the picks (in step order).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) struct Enchanting {
@@ -677,7 +663,7 @@ impl Job for Enchanting {
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {
-        w.content.enchanting().map(|r| r.stat)
+        Some(w.content.enchanting().stat)
     }
 
     fn done(&self, w: &mut World, _: &mut Vec<Event>) {
@@ -762,10 +748,10 @@ impl World {
         let before = self.state.player().inventory[resolved.item].clone();
         let made = self.worked(&content, kind, before.clone(), &resolved);
         let tier_level = rolled_level(&content, kind, &before, &made, resolved.kept);
-        let modifier = self.craft_check(rules(&content).stat, def.skill);
+        let modifier = self.craft_check(content.enchanting().stat, def.skill);
         let against = enchant_difficulty(&content, def, tier_level);
         let natural = combat::roll_natural(&mut draw!(self, "enchant/check/player"));
-        let warps_by = rules(&content).warps_by;
+        let warps_by = content.enchanting().warps_by;
         let band = enchant_band(crate::check::margin(natural, modifier, against), warps_by);
         self.enchant_out(def, &resolved, band, made);
         if self.trains(Use::Craft) {
@@ -1058,7 +1044,7 @@ fn imbued(
 /// `tier_level` at the highest (the module docs): its `difficulty` + `tier_level` ÷
 /// `data/rules/enchanting.toml`'s `level_step`.
 pub fn enchant_difficulty(content: &Content, def: &RecipeDef, tier_level: u8) -> i32 {
-    def.difficulty + i32::from(tier_level / rules(content).level_step)
+    def.difficulty + i32::from(tier_level / content.enchanting().level_step)
 }
 
 /// The item level of the highest tier work of `kind` rolled, turning `before` into `after`
@@ -1137,9 +1123,5 @@ pub(super) fn rolled_level_for_test(w: &mut World, recipe: &str, picks: &[Option
 /// The object a crystal of colour `id` is (tests).
 #[cfg(test)]
 pub(super) fn crystal_object(content: &Content, id: &str) -> crate::content::ObjectId {
-    content
-        .crystals()
-        .and_then(|c| c.colour(id))
-        .expect("colour")
-        .object
+    content.crystals().colour(id).expect("colour").object
 }

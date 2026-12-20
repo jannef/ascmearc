@@ -90,7 +90,7 @@ fn jewelcraft(w: &World) -> SkillId {
 }
 
 fn gems(w: &World) -> &Gems {
-    w.content.gems().expect("gems")
+    w.content.gems()
 }
 
 fn cutting(w: &World, size: &str, cut: &str) -> Cutting {

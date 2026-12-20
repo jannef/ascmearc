@@ -73,14 +73,14 @@ fn pedlar_of(w: &World) -> Option<ActorId> {
 }
 
 fn gold(w: &World, id: ActorId) -> u32 {
-    let currency = w.content.shops().expect("shops").currency;
+    let currency = w.content.shops().currency;
     super::shop::count_of(&w.state.actors[&id].inventory, currency)
 }
 
 /// The player's purse set to `amount` gold.
 fn set_gold(w: &mut World, amount: u32) {
     let content = w.content.clone();
-    let currency = content.shops().expect("shops").currency;
+    let currency = content.shops().currency;
     let player = w.state.player;
     let mut edit = w.edit_actor(player).expect("player");
     let pack = &mut edit.inventory;

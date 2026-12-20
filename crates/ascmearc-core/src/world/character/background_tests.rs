@@ -392,9 +392,8 @@ fn an_edited_sentence_reaches_the_saved_character() {
     let bytes = crate::save::encode(&world);
     let character = world.state().character.clone().expect("a character");
     let first = character.story[0].clone();
-    let chapter = BUILTIN
-        .background()
-        .and_then(|b| b.chapter("ascmearc", &first.chapter))
+    let chapter = (BUILTIN.background())
+        .chapter("ascmearc", &first.chapter)
         .expect("chapter");
     let text = chapter.line(&first.line).expect("line").text.clone();
     let mut files = ContentFiles::builtin();

@@ -10,9 +10,6 @@
 //! Presentation reads two more: whether its harm draws `blood` (default yes;
 //! fire sears), and the `char` it leaves where it burns, a light and a heavy colour (none: it
 //! leaves none).
-//!
-//! Without the file nothing is typed: weapons and attacks name no type, nobody resists
-//! anything, and every blow is soaked and wounds as before.
 
 use super::ContentError;
 use crate::color::Rgb;

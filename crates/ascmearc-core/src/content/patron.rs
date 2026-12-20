@@ -1,8 +1,6 @@
 //! The craftsperson's patron (`assets/data/rules/patron.toml`: Patron;
 //! #1421, the craftsperson design §7.4): what a patron pays for a commission delivered
 //! (`world/crafting/patron.rs`).
-//!
-//! The file is optional: without it no one commissions work.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -64,9 +62,5 @@ mod tests {
             let err = Content::load(&files).expect_err(text);
             assert!(err.message.contains(says), "{}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the patron is optional");
-        assert!(content.patron().is_none());
     }
 }

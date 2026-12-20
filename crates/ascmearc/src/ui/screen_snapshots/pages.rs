@@ -54,11 +54,15 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // Immune and vulnerable on a sheet taller than the console (#3738): cut short, it keeps
-    // the gap above the hint.
+    // The tallest sheet a character reaches, on the default console (#3742): a paladin's faith,
+    // standing, and shield, conditions on three lines, and immune, resistant, and vulnerable
+    // (Demonsoul, Earthed, Poison-proof); every row shows.
     character_screen_resistances: Case {
         name: "character-screen-resistances",
-        actions: "wish:unique:demonsoul equip:off_hand:b",
+        character: Some("human,paladin"),
+        actions: "wish:unique:demonsoul equip:off_hand:l profess:mynster piety:750 \
+                  use:lay_on_hands afflict:earthed afflict:poison_proof afflict:bleeding \
+                  afflict:poisoned afflict:weakened afflict:stiffening",
         screen: Some("character"),
         ..BASE
     },

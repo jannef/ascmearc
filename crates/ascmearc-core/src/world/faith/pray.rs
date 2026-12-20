@@ -15,7 +15,7 @@
 //!   (`dark_face.rs`: a plague and a poison passed on, a hex turned back, a meal to the brim).
 //! - **Refused** (no time, nothing taken): without a faith, with a faith whose god answers
 //!   nothing here (the Frogs Beyond; the Big Ones away from their altar), while a status blocks
-//!   casting, without the file, or with nothing among the uses held to answer (the `nothing`
+//!   casting, or with nothing among the uses held to answer (the `nothing`
 //!   line; below `heard` the uses judged are the lowest band's). A disease still brewing is no
 //!   problem of its own, so a prayer tells the player nothing of one.
 //! - **Unheard**: below the standing `heard` (a piety under 0, `standing.rs`): the `unheard`
@@ -96,13 +96,13 @@ pub(crate) fn held_prayer(
     piety: &BTreeMap<FaithId, Piety>,
 ) -> Option<Prayer> {
     let standing = super::piety::standing_of(content, piety, actor.rare().faith?);
-    content.prayer()?.held(standing)
+    content.prayer().held(standing)
 }
 
 /// The face of `actor`'s prayer and the band of favour of its standing (the scores `piety`):
 /// the abilities menu names Pray by the band's title as the face gives it ("Bede", "Orison",
 /// "Whisper"; `prayer_title:<standing>.<face>`, [`Content::prayer_title_phrase`]) and shows the
-/// band's description. `None` without a faith whose god hears it anywhere, or without the rules.
+/// band's description. `None` without a faith whose god hears it anywhere.
 pub(crate) fn prayer_title<'c>(
     content: &'c Content,
     actor: &Actor,
@@ -114,7 +114,7 @@ pub(crate) fn prayer_title<'c>(
     }
     let face = actor.prayer_face(content)?;
     let standing = super::piety::standing_of(content, piety, faith);
-    let band = content.prayer()?.band(standing)?;
+    let band = content.prayer().band(standing)?;
     Some((face, band))
 }
 
@@ -163,7 +163,7 @@ impl World {
     /// The player's prayer (dev; `None` without a faith whose god hears them anywhere, or the
     /// rules).
     pub fn prayer_state(&self) -> Option<PrayerState> {
-        let rules = self.content.prayer()?;
+        let rules = self.content.prayer();
         let me = self.state.player();
         if !self.content.faith(me.rare().faith?).hears_anywhere() {
             return None;
@@ -235,9 +235,9 @@ impl World {
     }
 
     /// What ails the player among the uses of the prayer they hold, in priority order; `None`
-    /// without the rules or a faith (`prayer.toml`, [`held_prayer`]).
+    /// without a faith (`prayer.toml`, [`held_prayer`]).
     pub(super) fn prayer_problems(&self) -> Option<Vec<PrayerUse>> {
-        let rules = self.content.prayer()?;
+        let rules = self.content.prayer();
         let prayer = self.held_prayer()?;
         Some(
             (rules.uses.iter())
@@ -254,7 +254,8 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let Hearer { words, face, .. } = hearer;
-        let (Some(rules), Some(prayer)) = (content.prayer(), self.held_prayer()) else {
+        let rules = content.prayer();
+        let Some(prayer) = self.held_prayer() else {
             self.say(msg::classes::NOTHING_TO_PRAY_FOR);
             return Spent::Nothing;
         };
@@ -337,13 +338,12 @@ impl World {
         i32::try_from((share + 9_999) / 10_000).unwrap_or(i32::MAX)
     }
 
-    /// The strain of the player's prayers now (0 without the rules or a prayer yet).
+    /// The strain of the player's prayers now (0 without a prayer yet).
     pub(in crate::world) fn strain_now(&self) -> u16 {
-        let (Some(rules), Some(strain)) = (self.content.prayer(), self.state.progress.prayer)
-        else {
+        let Some(strain) = self.state.progress.prayer else {
             return 0;
         };
-        strain.now(rules, self.state.time)
+        strain.now(self.content.prayer(), self.state.time)
     }
 
     /// Whether `id` ails the player now: the problem its use answers.
@@ -416,9 +416,7 @@ impl World {
                 me.mana = me.mana.max(max);
             }
             PrayerUse::Hunger => {
-                let Some(hunger) = content.hunger() else {
-                    return;
-                };
+                let hunger = content.hunger();
                 // The dark feeds to the brim: one short of Bloated.
                 let to = if dark {
                     hunger.states.bloated - 1
@@ -489,8 +487,8 @@ impl World {
     /// off), the strain is written down as it stands now, to pass at the new pace from here.
     /// Nothing changes while the pace holds, so a run without such a unique saves as before.
     pub(in crate::world) fn keep_strain_pace(&mut self) {
-        let (Some(rules), Some(strain)) = (self.content.prayer(), self.state.progress.prayer)
-        else {
+        let rules = self.content.prayer();
+        let Some(strain) = self.state.progress.prayer else {
             return;
         };
         let pace = self.strain_pace();
@@ -509,8 +507,8 @@ impl World {
     /// blow of Scrift's (#2111, `world/combat/shrive.rs`). Nothing without strain (one who has
     /// never prayed).
     pub(in crate::world) fn ease_strain(&mut self, amount: Option<u16>) {
-        let (Some(rules), Some(strain)) = (self.content.prayer(), self.state.progress.prayer)
-        else {
+        let rules = self.content.prayer();
+        let Some(strain) = self.state.progress.prayer else {
             return;
         };
         let time = self.state.time;
@@ -527,11 +525,8 @@ impl World {
     }
 
     /// Adds `amount` to the player's prayer strain (a rite's, `world/classes/rite.rs`), passing
-    /// from now at the pace of what they wear. Nothing without the prayer's rules.
+    /// from now at the pace of what they wear.
     pub(in crate::world) fn raise_strain(&mut self, amount: u16) {
-        if self.content.prayer().is_none() {
-            return;
-        }
         self.state.progress.prayer = Some(Strain {
             value: self.strain_now().saturating_add(amount),
             at: self.state.time,

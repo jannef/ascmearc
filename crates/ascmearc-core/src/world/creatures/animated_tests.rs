@@ -295,7 +295,7 @@ fn a_broken_body_falls_as_the_parts_it_is_made_of() {
 fn a_gem_falls_loose_and_paper_falls_as_nothing() {
     let mut w = hall(0);
     let content = w.content().clone();
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let ruby = content.material_id("ruby").expect("ruby");
     let silver = crate::item_parts::ItemPart::material(
         &content,
