@@ -124,7 +124,11 @@ impl World {
     pub(in crate::world) fn move_actor(&mut self, id: ActorId, to: Pos) {
         // Only a step over a chunk's line on a chunked level asks more (one step in 120 there,
         // none on a dense level).
-        if let Some((_, true)) = self.state.actors.step(id, to) {
+        let Some((from, crossed)) = self.state.actors.step(id, to) else {
+            return;
+        };
+        self.perceivable += u64::from(id == self.state.player && from != to);
+        if crossed {
             self.stepped_in(id, to);
         }
     }

@@ -28,7 +28,9 @@ Chokepoints:
   rigging, a run). It stops on a hostile coming within `World::stop_within` in view (neutral,
   peaceful, and allied creatures never stop it), on a perceived attack, shot, or spell near the
   player, on a message (`say`; a `note` never stops it), or on death. **A stop always says why**
-  (#3605): a stop with nothing said says what stirred.
+  (#3605): a stop with nothing said says what stirred. Its turns go unperceived until one in
+  which `World::stamp` moved: a new thing the player could perceive raises `perceivable` where
+  it happens (a creature made counts by its id).
 - `World::end_seen`: an end that changes the world after the last turn's perception (an altar
   spent, a spring's outcome) is perceived once more, so the snapshot shows it at once.
 

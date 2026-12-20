@@ -703,15 +703,13 @@ pub struct World {
     /// `fight.rs::resolve`).
     #[cfg(test)]
     pub(crate) sneak_log: Vec<(ActorId, ActorId, bool)>,
-    /// Traps sprung since this world was created or loaded (not saved): a rest perceives every
-    /// turn in which one went off (a teleport moves someone farther than a step).
-    sprung: u64,
     /// Who rigged the trap going off now, if the player did (not saved; `trap.rs`, `rig.rs`):
     /// its blows are theirs.
     rigger: Option<ActorId>,
-    /// Creatures that came to the player's level since this world was created or loaded (not
-    /// saved): a rest perceives every turn in which one came (`spawn.rs`).
-    spawned: u64,
+    /// Changes the player could perceive since this world was created or loaded (not saved): a
+    /// trap going off, a sound they hear, their own move, a flash, a disease's news; a creature
+    /// made counts by its id ([`World::stamp`]).
+    perceivable: u64,
     /// Terrain changes made on any level since this world was created or loaded (not saved;
     /// [`World::set_terrain`]): a rest keeps the player's line of sight while it is unchanged.
     reshaped: u64,
@@ -1417,9 +1415,8 @@ impl World {
             sequence: None,
             #[cfg(test)]
             sneak_log: Vec::new(),
-            sprung: 0,
             rigger: None,
-            spawned: 0,
+            perceivable: 0,
             reshaped: 0,
             found: 0,
             mutters: Vec::new(),

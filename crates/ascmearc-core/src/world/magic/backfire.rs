@@ -196,7 +196,6 @@ impl World {
                 status: Vec::new(),
             };
             crate::world::levels::travel::make_creature(&mut self.state, &content, &level, &spawn);
-            self.spawned += 1;
             match came.iter_mut().find(|(c, _)| *c == creature) {
                 Some((_, n)) => *n += 1,
                 None => came.push((creature, 1)),
