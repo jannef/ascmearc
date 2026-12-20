@@ -53,8 +53,8 @@ fn take_with(world: &mut World, dir: StairsDir, before: impl FnOnce(&mut World))
     (world.state.actors).retain(|id, a| *id == player || a.level != here || a.pos != at);
     // Deep floors kill a first-level character, and first arrivals bring levels with their
     // choices: these tests are about the stairs.
-    run(world, "levelup:auto");
     world.state.death = None;
+    run(world, "levelup:auto");
     let content = world.content.clone();
     let me = world.state.actors.get_mut(&player).expect("player");
     me.pos = at;
