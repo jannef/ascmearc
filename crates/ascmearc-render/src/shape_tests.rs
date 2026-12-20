@@ -261,6 +261,7 @@ fn a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half() {
         length: 1.0,
         elevation: 45.0,
         disc: 0.5,
+        direct: 1.0,
     };
     let [near, far] = bar_red(&drawn(&gpu, &frame));
     assert!(near.abs_diff(far) <= 1, "near {near}, far {far}");
@@ -322,6 +323,25 @@ fn a_highlight_faces_the_light_where_it_stands() {
         right > plain_right && right > left,
         "from the right: {left} {right}"
     );
+}
+
+/// At noon a lamp's light no longer shows over the day's (`adapted`), and no highlight faces it
+/// (#3692): a shiny bar in full light beside a bright light is drawn as a matte one.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_highlight_never_faces_a_light_that_no_longer_shows() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let noon = |shine: u8| {
+        let mut frame = shiny_map(0.5, shine, 1);
+        let cells = frame.light.as_mut().and_then(|l| l.cells.as_mut());
+        for texel in cells.expect("cells").base.chunks_mut(16) {
+            texel[..12].copy_from_slice(&[1.0f32; 3].map(f32::to_ne_bytes).concat());
+        }
+        drawn(&gpu, &frame)
+    };
+    assert_eq!(noon(255), noon(0));
 }
 
 /// A thing's facets are its highlight points: down the four pixels of the bar's lit side a

@@ -657,6 +657,9 @@ pub struct SkyShadow {
     pub length: f32,
     pub elevation: f32,
     pub disc: f32,
+    /// The share of its direct light the clouds let through (1 under a clear sky): the less,
+    /// the more of the light comes from the wide sky, so the penumbras widen by its inverse.
+    pub direct: f32,
 }
 
 /// A point light of [`LightParams::lights`]. The default is a steady light of no colour, drawn

@@ -20,7 +20,8 @@ override FLAT_LIGHT: bool = false;
 
 @group(1) @binding(9) var light_values: texture_2d<f32>;
 // What of each cell's light a shadow from the sky takes (`compose_sky`): the sun's, which comes
-// from above, never from a neighbouring cell (`light_sides`).
+// from above, never from a neighbouring cell (`light_sides`); in alpha, the share of the lights
+// that shows there.
 @group(1) @binding(21) var light_taken: texture_2d<f32>;
 
 const MARGIN: i32 = 1;
@@ -276,6 +277,12 @@ fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
         return none;
     }
     return dot(textureLoad(light_values, t, 0).rgb - textureLoad(light_taken, t, 0).rgb, LUMA);
+}
+
+// The share of the table's lights that shows over light grid cell `t`'s steady light
+// (`compose_sky`'s alpha).
+fn lights_shown(t: vec2<i32>) -> f32 {
+    return textureLoad(light_taken, t, 0).a;
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
