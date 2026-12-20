@@ -21,7 +21,10 @@ fn a_loaded_chunk_of_the_world_reads_and_writes_its_cells() {
     let wall = builtin().terrain_id("wall").expect("wall");
     let p = at(CHUNK - 1, 7);
     assert_eq!(level.terrain_at(p), builtin().terrain_id("grass"));
-    assert!(level.put_terrain(&builtin(), p, wall));
+    level.set_terrain(
+        (&builtin(), &mut crate::light::LightCache::default()),
+        [(p, wall)],
+    );
     assert_eq!(level.terrain_at(p), Some(wall));
     assert_eq!(level.terrain.remembered(p), None, "nothing remembered yet");
 }
@@ -94,7 +97,10 @@ fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order
         Pos::new(EAST.origin().x + 10, EAST.origin().y + 20),
     );
     for p in [low, high] {
-        level.put_terrain(&builtin(), p, web);
+        level.set_terrain(
+            (&builtin(), &mut crate::light::LightCache::default()),
+            [(p, web)],
+        );
         level.terrain.remember(p, web);
     }
     let w = crate::test_support::on_chunked_world(level, at(60, 60));

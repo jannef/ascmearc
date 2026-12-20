@@ -1,6 +1,6 @@
-//! Grimoires in the read list (#1260): listed with the scrolls, a
+//! Grimoires in the read list: listed with the scrolls, a
 //! grimoire whose spell could be learned tells the chance in words, and choosing it asks in the
-//! one dialog; one of a spell known below the top value says it would deepen it (#3359) and the
+//! one dialog; one of a spell known below the top value says it would deepen it and the
 //! dialog asks about the deepening; one that cannot teach (no Decipher script)
 //! is read at once, which says why.
 

@@ -4,7 +4,7 @@
 //! shows the character ([`SummaryScreen`]): the name, age, birthday,
 //! and birth sign, the final scores (the dice already rolled), the starting trained skills with
 //! their values, the starting kit in words, the alignment band they start in, and a way back to
-//! any step. No step chooses a faith and none is shown: everyone starts faithless (#2810).
+//! any step. No step chooses a faith and none is shown: everyone starts faithless.
 //!
 //! The steps are screens on the stack, in order (New run, race, the sign, class, talents, name,
 //! summary), so
@@ -14,7 +14,7 @@
 //! own character, else the first option (the name: an empty field). Each choice step has a
 //! Random row, rolled from the run seed and how often Random was pressed there, so it is
 //! reproducible; the name's Random draws the race's names from the seed. No text says so: to the
-//! player it is chance. No step asks for a gender, and nothing says one (#3546).
+//! player it is chance. No step asks for a gender, and nothing says one.
 //!
 //! Like every screen these are plain state machines, testable without a window.
 
@@ -763,7 +763,7 @@ impl SummaryScreen {
             }
             y += 1;
         }
-        // The seed only in developer builds (#256).
+        // The seed only in developer builds.
         let scenario = self.scenario.as_ref().map_or(String::new(), |s| {
             if s.shows_seed {
                 let args = [
@@ -881,7 +881,7 @@ mod tests {
         assert_eq!(race.chosen(), None, "on Random");
         press(&mut race, Nav::Down);
         assert_eq!(race.chosen(), Some(first));
-        // No faith step (#2566): the class goes on to the talents.
+        // No faith step: the class goes on to the talents.
         let mut class = ChoiceScreen::new(Step::Class, &CONTENT, &draft(1));
         assert_eq!(
             press(&mut class, Nav::Enter),
@@ -920,7 +920,7 @@ mod tests {
         let mut class = ChoiceScreen::new(Step::Class, &CONTENT, &d);
         let listed = ids(&class);
         assert!(!listed.iter().any(|id| id == "paladin"), "{listed:?}");
-        // Any drow may be a priest (#3546).
+        // Any drow may be a priest.
         assert!(listed.iter().any(|id| id == "priest"), "{listed:?}");
         assert!(listed.iter().any(|id| id == "witch"));
         assert!(
@@ -949,7 +949,7 @@ mod tests {
 
     #[test]
     fn goblins_and_lizardfolk_are_offered_the_priest() {
-        // No class decides faith (#2927): their people's faceless gods close no class, so the
+        // No class decides faith: their people's faceless gods close no class, so the
         // priest is offered; the paladin's `races_not` still names them.
         let ids =
             |s: &ChoiceScreen| -> Vec<String> { s.choices.iter().map(|c| c.id.clone()).collect() };
@@ -964,7 +964,7 @@ mod tests {
 
     #[test]
     fn the_summary_names_no_faith() {
-        // A human priest's summary names no faith: everyone starts faithless (#2810).
+        // A human priest's summary names no faith: everyone starts faithless.
         let text = drawn(&summary("human,priest", 3));
         assert!(!text.contains("Faith"), "{text}");
     }
@@ -1005,7 +1005,7 @@ mod tests {
     #[test]
     fn the_race_step_says_how_fast_levels_come_and_the_class_step_not() {
         // In words only, and only where the experience factor is far from 100 %; a class has
-        // none (#2807).
+        // none.
         let words = |step: Step, id: &str| {
             let mut draft = draft(1);
             draft.remembered.set(step, id);
@@ -1149,7 +1149,7 @@ mod tests {
         let paladin = drawn(&summary("human,paladin", 3));
         assert!(paladin.contains("Alignment Good"), "{paladin}");
         assert!(!paladin.contains("550"), "{paladin}");
-        // Born in a Basilisk year the stars nudge them down (#272), still Good (#317).
+        // Born in a Basilisk year the stars nudge them down, still Good.
         let basilisk = drawn(&summary("human,paladin", 1));
         assert!(basilisk.contains("Basilisk"), "{basilisk}");
         assert!(basilisk.contains("Alignment Good"), "{basilisk}");
@@ -1196,7 +1196,7 @@ mod tests {
             "{narrow}"
         );
         assert!(narrow.contains("year of the Earth Kraken"), "{narrow}");
-        // No row names a gender (#3546).
+        // No row names a gender.
         assert!(!text.contains("Gender"), "{text}");
     }
 

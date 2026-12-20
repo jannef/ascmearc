@@ -271,7 +271,7 @@ impl World {
             return;
         };
         for (p, ice) in level.ice_in(c) {
-            level.set_ice(&content, p, ice.water, 0);
+            level.set_ice((&content, &mut self.lights), p, ice.water, 0);
         }
     }
 
@@ -342,7 +342,7 @@ impl World {
             return;
         };
         for (p, w, um, formed) in iced {
-            level.set_ice(&content, p, w, um);
+            level.set_ice((&content, &mut self.lights), p, w, um);
             if let Some(k) = formed {
                 level.ice_formed(p, k);
             }

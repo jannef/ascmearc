@@ -589,6 +589,7 @@ impl World {
         if self.state.death.is_none() {
             self.blood_turn();
         }
+        self.stamp_kept(events);
     }
 
     /// Whether the creature at `i` in the turn's schedule stands frozen, put into a frozen chunk

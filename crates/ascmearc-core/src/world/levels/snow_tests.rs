@@ -382,7 +382,7 @@ fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
     let content = w.content.clone();
     let pond = Pos::new(6, 1);
     let water = content.terrain_id("water").expect("water");
-    assert!(w.state.current_mut().put_terrain(&content, pond, water));
+    w.set_terrain(pond, water);
     run(&mut w, "skip:1h");
     assert!(w.state.current().ice_at(pond).is_some(), "the pond froze");
     // At most two hours of heavy snow (12 mm as it falls) on it, the field beside it all of it.
@@ -400,7 +400,7 @@ fn ice_formed_out_of_the_sky_leaves_no_mark() {
     let content = cellar.content.clone();
     let p = Pos::new(1, 1);
     let water = content.terrain_id("water").expect("water");
-    assert!(cellar.state.current_mut().put_terrain(&content, p, water));
+    cellar.set_terrain(p, water);
     assert_eq!(cellar.frost(p, 0, 1000), 1);
     assert!(cellar.state.current().snow_marks.is_empty());
 }

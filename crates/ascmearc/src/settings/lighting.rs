@@ -1,4 +1,4 @@
-//! The lighting setting (#2243): how the map's light is drawn. Presentation only: the game's
+//! The lighting setting: how the map's light is drawn. Presentation only: the game's
 //! light (sight, stealth) is the same either way.
 
 use crate::ui::text::{UiText, settings_screen as T};

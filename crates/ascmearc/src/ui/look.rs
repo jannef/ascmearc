@@ -39,7 +39,7 @@ pub const CURSOR_BG: Rgb = Rgb::new(0xe0, 0xc0, 0x70);
 pub fn describe(view: &PerceptionView<'_>, p: Pos, blood: bool) -> String {
     let mut lines = vec![describe_cell(view, p, blood)];
     // A seal's sign next, before any long description: the line is clipped at the console's
-    // edge, and the sign is what the player looks for (#2692).
+    // edge, and the sign is what the player looks for.
     lines.extend(view.seal_sign(p));
     if let Some(below) = view.below(p) {
         lines.push(clause(T::FAR_BELOW, [("below", far_below(view, below))]));
@@ -464,7 +464,7 @@ fn pile(view: &PerceptionView<'_>, p: Pos) -> Option<Arg> {
     let item = |stack: &Stack| {
         let what = Arg::from(view.lore().phrase(stack));
         let numbers = Numbers::of(stack, content).words(content);
-        // A trained eye (Appraise, Survival; #1031) tells food's freshness of what it sees.
+        // A trained eye (Appraise, Survival) tells food's freshness of what it sees.
         let fresh = (seen.then(|| view.judge(stack)).flatten())
             .map(|stage| clause(T::LOOKS, [("fresh", stage.word().into())]));
         let price = (view.price_tag(p, stack))
@@ -729,7 +729,7 @@ mod tests {
         let spec = "human,ranger".parse().expect("a character");
         let mut w = World::start_run(content, "showcase", None, Some(&spec), None, true)
             .expect("a ranger's run");
-        // A bone amulet, the darkness chamber's (#2931: wished for, not fetched), with the hound
+        // A bone amulet, the darkness chamber's (wished for, not fetched), with the hound
         // beside from the start, in the light of the lantern.
         run(&mut w, "wish:bone_amulet use_tool");
         // The amulet picked up, wherever the kit left room for it (a ranger's random scrolls).
@@ -809,7 +809,7 @@ mod tests {
             &w.ground_truth().0.graves()[&stone],
             "bare",
         );
-        // November's snow lies on it as on the grass it stands on (#3599, #3626).
+        // November's snow lies on it as on the grass it stands on.
         assert_eq!(
             describe(&w.perception(), stone, true),
             format!("A snow-covered gravestone. {cut}")
@@ -836,7 +836,7 @@ mod tests {
         let view = w.perception();
         let at = |x| describe(&view, Pos::new(x, 1), false);
         assert!(at(2).starts_with("Webs."), "{}", at(2));
-        // A mass noun takes no article (as open air, #1781).
+        // A mass noun takes no article (as open air).
         assert!(at(3).starts_with("Acid-pitted floor."), "{}", at(3));
         assert!(at(4).contains("scrap of torn cloth"), "{}", at(4));
     }
@@ -869,7 +869,7 @@ mod tests {
         for _ in 0..8 {
             w.apply(&Action::Pray);
         }
-        // Spent, it sheds no light: the lantern shows it (#2213).
+        // Spent, it sheds no light: the lantern shows it.
         w.apply(&Action::UseTool);
         assert_eq!(
             describe(&w.perception(), altar, true),
@@ -995,7 +995,7 @@ mod tests {
     fn people_are_named_with_the_services_they_sell() {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "ceaptun", None).expect("Cēaptūn");
-        // Inside the Mynster, beside Sister Hild (put there, #2931).
+        // Inside the Mynster, beside Sister Hild (put there).
         run(&mut w, "goto:26,24");
         assert_eq!(
             describe(&w.perception(), Pos::new(27, 25), true),
@@ -1027,7 +1027,7 @@ mod tests {
         assert_eq!(describe(&w.perception(), me, true), "You, on stone floor.");
     }
 
-    /// In another body (a form, #3022) the player is still "you".
+    /// In another body (a form) the player is still "you".
     #[test]
     fn look_at_self_in_form_says_you() {
         let mut files = ascmearc_assets::files();
@@ -1067,7 +1067,7 @@ mod tests {
         );
     }
 
-    /// Out of the start room, behind its closed door (put there, #2931): its floor is remembered,
+    /// Out of the start room, behind its closed door (put there): its floor is remembered,
     /// not seen.
     #[test]
     fn a_cell_out_of_sight_is_remembered() {
@@ -1078,7 +1078,7 @@ mod tests {
         assert!(text.starts_with("You remember"), "{text}");
     }
 
-    /// In the stairs nook (put there, #2931), which is a sanctuary: the player knows it once in
+    /// In the stairs nook (put there), which is a sanctuary: the player knows it once in
     /// it.
     fn in_the_nook() -> World {
         let mut w = world();
@@ -1128,7 +1128,7 @@ mod tests {
         assert_eq!(text, "You remember a stone floor here, in a sanctuary.");
     }
 
-    /// At the stairs nook's door, opened (put there, #2931): the nook is seen, but not entered.
+    /// At the stairs nook's door, opened (put there): the nook is seen, but not entered.
     fn at_the_nook_door() -> World {
         let mut w = world();
         run(&mut w, "goto:74,10 open:S");
@@ -1160,7 +1160,7 @@ mod tests {
     #[test]
     fn heard_sounds_are_described_where_they_were_heard() {
         let mut w = world();
-        // At the patrol gallery's closed door (put there, #2931): the kobold on its round is
+        // At the patrol gallery's closed door (put there): the kobold on its round is
         // heard behind it; waiting for its round to come by is the subject.
         run(&mut w, "goto:43,10");
         while w.perception().sounds().is_empty() && w.turn() < 200 {
@@ -1276,7 +1276,7 @@ mod tests {
     }
 
     /// The arena's fixed draws give one of the creatures in view a grade: that one is named
-    /// with its word (#2931: one creature, not "some of those in view").
+    /// with its word (one creature, not "some of those in view").
     #[test]
     fn a_greater_or_lesser_creature_is_named_with_its_grade() {
         let (w, seen) = arena_creatures();
@@ -1297,7 +1297,7 @@ mod tests {
         assert!(text.contains(&format!(" {name} (")), "{text}");
     }
 
-    /// A kobold placed with `status` beside the player, in a lit cell of its own (#2931: placed
+    /// A kobold placed with `status` beside the player, in a lit cell of its own (placed
     /// so, no brawl waited out).
     fn kobold_with(status: &str) -> World {
         let cell = r##"
@@ -1382,7 +1382,7 @@ map = '''
     }
 
     /// The arena with blood put on a cell of its torchlit floor in the player's view, at `30,12`
-    /// (#2931: no brawl waited out for a blow to spill it).
+    /// (no brawl waited out for a blow to spill it).
     fn blood_beside() -> (World, Pos) {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut w = World::new(content, "arena", None).expect("arena");
@@ -1482,7 +1482,7 @@ map = '''
         );
     }
 
-    /// Below the proving row's arrow trap (put there, #2931).
+    /// Below the proving row's arrow trap (put there).
     #[test]
     fn a_known_trap_is_named_on_its_ground() {
         let mut w = trap_hall();
@@ -1493,7 +1493,7 @@ map = '''
         );
     }
 
-    /// On the trap with the player (put there, #2931): part of the ground they stand on.
+    /// On the trap with the player (put there): part of the ground they stand on.
     #[test]
     fn a_known_trap_underfoot_is_part_of_the_ground() {
         let mut w = trap_hall();
@@ -1575,7 +1575,7 @@ map = '''
     }
 
     /// A hall beside a greater treasure room's breach, at `3,1`, the player a step from it.
-    /// Finding a breach is made certain (#2931: its difficulty, the secret doors', at 0, which
+    /// Finding a breach is made certain (its difficulty, the secret doors', at 0, which
     /// every check makes), so one turn of searching finds it.
     fn beside_a_breach() -> World {
         let hall = r##"

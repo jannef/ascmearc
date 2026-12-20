@@ -66,7 +66,7 @@ fn water(w: &mut World, cells: &[Pos]) {
     let content = w.content.clone();
     let water = content.terrain_id("water").expect("water");
     for &p in cells {
-        assert!(w.state.current_mut().put_terrain(&content, p, water));
+        w.set_terrain(p, water);
     }
 }
 
@@ -364,7 +364,7 @@ fn a_creature_on_lake_ice_stored_in_winter_and_loaded_in_summer_can_swim_out() {
         .flat_map(|x| (28..=32).map(move |y| cell(home, x, y)))
         .collect();
     for &p in &lake {
-        assert!(w.state.current_mut().put_terrain(&content, p, deep));
+        w.set_terrain(p, deep);
     }
     let middle = cell(home, 30, 30);
     run(&mut w, WINTER);

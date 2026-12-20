@@ -122,7 +122,7 @@ mod truth;
 mod view;
 
 pub use below::{BelowActor, BelowCell, BelowView};
-pub use casters::HiddenCaster;
+pub use casters::{HiddenCaster, UnseenCaster};
 pub use own::OwnGathered;
 pub use own::{
     Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, OwnWeaponSkill,
@@ -192,6 +192,9 @@ pub(crate) struct Perception {
     /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, in
     /// position order ([`casters::hidden`]).
     hidden_casters: Vec<HiddenCaster>,
+    /// The creatures not shown whose shadows may fall on a cell seen, in position order
+    /// ([`UnseenCaster`]).
+    unseen_casters: Vec<UnseenCaster>,
     /// Perceived light; meaningful on visible cells only.
     light: Window<Light>,
     sources: Vec<SeenLight>,
@@ -548,6 +551,7 @@ impl Perception {
             visible_cells,
             near_solid,
             hidden_casters,
+            unseen_casters: Vec::new(),
             light,
             sources,
             actors: Vec::new(),
@@ -611,6 +615,7 @@ impl Perception {
         self.averted = seen.averted;
         self.disguises = seen.disguises;
         self.concealed = seen.concealed;
+        self.unseen_casters = seen.casters;
         self.reached = seen.reached;
         self.draught = seen.draught;
         self.sounds = sounds;

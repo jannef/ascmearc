@@ -8,7 +8,7 @@
 //! moves or grows (`wave`, `pulse`) carries its [`Curve`], which the free-glyph shader evaluates
 //! from the frame's visual time, so the glyph's instance stays the same while it only animates;
 //! what changes its colour or its glyph (`shimmer`, `cycle`) is its look
-//! (`render/free_glyph.rs`, #2587), which the shader evaluates too. The curves both shaders
+//! (`render/free_glyph.rs`), which the shader evaluates too. The curves both shaders
 //! share are the engine's `anim.wgsl`; `shader_constants_match` holds its numbers against these.
 //!
 //! Water (still water is a `wave`, running water a `flow`, either may glint) is in

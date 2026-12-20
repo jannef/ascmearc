@@ -3,7 +3,7 @@
 
 use super::*;
 
-/// The showcase's storeroom's arms and armour picked up where they lie (#2931: put on each pile,
+/// The showcase's storeroom's arms and armour picked up where they lie (put on each pile,
 /// no walk): a small shield and a quarterstaff, a short bow and 24 arrows (into the quiver by
 /// themselves), a chain mail shirt and an iron helm, a wool cloak, gloves, and boots.
 macro_rules! storeroom {
@@ -41,7 +41,7 @@ cases! {
         screen: Some("equipment"),
         ..BASE
     },
-    // An aristocrat's three extra ring slots (#1404), after the hands' rings.
+    // An aristocrat's three extra ring slots, after the hands' rings.
     aristocrat_equipment: Case {
         name: "aristocrat-equipment",
         scenario: "world",
@@ -50,7 +50,7 @@ cases! {
         screen: Some("equipment"),
         ..BASE
     },
-    // Profane gifts' slots (#1628): Horned bars the head (its helm fell as it took), and
+    // Profane gifts' slots: Horned bars the head (its helm fell as it took), and
     // Many-fingered opens the first extra ring slot to a warrior.
     equipment_horned: Case {
         name: "equipment-horned",
@@ -61,7 +61,7 @@ cases! {
         screen: Some("equipment"),
         ..BASE
     },
-    // The grown limbs (#1808): Three-armed's third hand holding a shield beside a staff,
+    // The grown limbs: Three-armed's third hand holding a shield beside a staff,
     // and Prehensile-tailed's tail, empty.
     equipment_extra_arm: Case {
         name: "equipment-extra-arm",
@@ -81,7 +81,7 @@ cases! {
         screen: Some("equipment"),
         ..BASE
     },
-    // A druid in Bear shape (#3034): their kit melded into the form, so nothing is worn or
+    // A druid in Bear shape: their kit melded into the form, so nothing is worn or
     // wielded, and a bear's body has no slots for any of it.
     equipment_bear_shaped: Case {
         name: "equipment-bear-shaped",
@@ -113,7 +113,7 @@ cases! {
         size: (80, 24),
         ..BASE
     },
-    // The inventory's drop mode (#1196): `D` there, marks kept across pages; and as `d` in
+    // The inventory's drop mode: `D` there, marks kept across pages; and as `d` in
     // play opens it.
     inventory_drop_mode: Case {
         name: "inventory-drop-mode",
@@ -169,7 +169,7 @@ cases! {
         screen: Some("eat"),
         ..BASE
     },
-    // A merchant is trained in Appraise (#1031, #2806): the eat list says how fresh the food
+    // A merchant is trained in Appraise: the eat list says how fresh the food
     // looks.
     eat_screen_judged: Case {
         name: "eat-screen-judged",
@@ -207,7 +207,7 @@ cases! {
         screen: Some("describe"),
         ..BASE
     },
-    // Flasks (#1223): the throw choice lists potions beside
+    // Flasks: the throw choice lists potions beside
     // throwing weapons, and a known flask says what its throw does.
     throw_list_flasks: Case {
         name: "throw-list-flasks",
@@ -255,7 +255,7 @@ cases! {
         screen: Some("describe"),
         ..BASE
     },
-    // The system affixes (#635), in words: the trap hall's staff (spells and mana), mail coat
+    // The system affixes, in words: the trap hall's staff (spells and mana), mail coat
     // (stamina, rage, eased casting), and amulet (hunger, disease, potions).
     item_description_spell_affix: Case {
         name: "item-description-spell-affix",
@@ -280,7 +280,7 @@ cases! {
     },
 }
 
-/// A cell holding a cursed iron ring of Hunger (#1754), unidentified.
+/// A cell holding a cursed iron ring of Hunger, unidentified.
 const CURSED_CELL: &str = r##"
 name = "Cursed cell"
 ambient = [255, 255, 255, 0]
@@ -300,7 +300,7 @@ object = "iron_ring"
 affixes = ["of_hunger"]
 "##;
 
-/// #1754: a cursed ring put on shows its curse but not its affix, in its name and description;
+/// A cursed ring put on shows its curse but not its affix, in its name and description;
 /// identified, it names the affix and says what it hinders.
 #[test]
 fn a_cursed_ring_as_text() {

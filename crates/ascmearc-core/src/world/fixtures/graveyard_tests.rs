@@ -5,6 +5,7 @@
 //! down, out of the state hash, and kept by a save.
 
 use crate::content::ContentFiles;
+use crate::world::levels::travel::instantiate_level;
 use crate::world::*;
 use std::collections::BTreeMap;
 
@@ -122,7 +123,7 @@ fn a_level_made_later_is_named_and_a_save_keeps_the_names() {
     )
     .expect("the floor")
     .into_owned();
-    crate::world::levels::travel::instantiate_level(&mut w.state, &content, &template);
+    instantiate_level(&mut w.state, &content, &mut w.lights, &template);
     assert_eq!(names(&w).iter().flatten().count(), 1);
     // A save keeps the list and the names.
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
@@ -317,7 +318,7 @@ departed_epitaphs = ["Below: {name}."]
     assert_eq!(terrain_at(&w, "mausoleum", way), "floor");
     // The crypt made as the run reaches it: the next of them on its first plinth, in its words.
     let template = content.level("mausoleum_crypt").expect("crypt").clone();
-    crate::world::levels::travel::instantiate_level(&mut w.state, &content, &template);
+    instantiate_level(&mut w.state, &content, &mut w.lights, &template);
     let words = cut(&w, "mausoleum_crypt");
     let next = format!("Below: D{} the human warrior.", above.plinths.len());
     assert_eq!(words[&crypt.plinths[0]], next);

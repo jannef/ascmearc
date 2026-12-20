@@ -135,9 +135,9 @@ damage, or effect on items.
 
 ## Doors and seals
 
-- `World::set_terrain` is the one way terrain changes: it drops a lock, a secret, a trap on a
-  door, a wedge, and a hollow whenever the cell changes, and calls `World::statue_gone`. Keep it
-  the one way.
+- `LevelState::set_terrain` is the one way terrain changes on a level made, any level: it
+  keeps the ground, the walkable count, the locks, secrets, traps, wedges, hollows, a statue's
+  hold, and the light cache. Rules call it through `World::set_terrain_on`. Keep it the one way.
 - A door is any terrain with `opens_to` (closed) or `closes_to` (open). Locks are per-cell state,
   never terrain, ground truth only: perception shows a locked door as any closed door. A lock
   lies only on a closed door; nothing locks a door again. A secret door is never locked nor
@@ -363,7 +363,7 @@ the higher the tower.
 ## Terrain memory
 
 A level's terrain and its memory are one type, `Terrain`: every change goes through
-`LevelState::put_terrain`, and a seen cell keeps what it was remembered as until seen again.
+`LevelState::set_terrain`, and a seen cell keeps what it was remembered as until seen again.
 
 ## The sky
 

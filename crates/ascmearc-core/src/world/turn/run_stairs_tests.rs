@@ -277,7 +277,10 @@ fn row_of_chunks(east: i32, stairs: (i32, i32)) -> World {
     let p = Pos::new(o.x + stairs.0, o.y + stairs.1);
     let down = content.terrain_id("stairs_down");
     let down = down.expect("stairs down");
-    level.put_terrain(&content, p, down);
+    level.set_terrain(
+        (&content, &mut crate::light::LightCache::default()),
+        [(p, down)],
+    );
     level.terrain.remember(p, down);
     let middle = anchor.origin();
     on_chunked_world(level, Pos::new(middle.x + CHUNK / 2, middle.y + CHUNK / 2))

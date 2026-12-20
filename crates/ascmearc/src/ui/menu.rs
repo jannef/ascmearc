@@ -64,7 +64,7 @@ const NUMPAD: [KeyCode; 11] = [
 ];
 
 /// The numpad's fixed menu meaning, for a key nothing else claims: 8, 2, 4, and 6 are the
-/// arrows (#1197; NumEnter is a fixed Enter, `settings::fixed::menu`).
+/// arrows (NumEnter is a fixed Enter, `settings::fixed::menu`).
 fn numpad_nav(code: KeyCode) -> Nav {
     match code {
         KeyCode::Numpad8 => Nav::Up,
@@ -150,7 +150,7 @@ impl Press {
         }
     }
 
-    /// Whether the press came from the numpad. Its digits are navigation on screens (#1197), so
+    /// Whether the press came from the numpad. Its digits are navigation on screens, so
     /// a screen that reads a typed digit as a choice (a dialogue's topic) leaves these alone;
     /// text fields still type them.
     pub fn is_numpad(&self) -> bool {
@@ -358,9 +358,9 @@ impl MainMenu {
         self.items_for(cfg!(target_arch = "wasm32"))
     }
 
-    /// The rows, on the web when `web`. The web has no mods (#1731), and a web page cannot
+    /// The rows, on the web when `web`. The web has no mods, and a web page cannot
     /// quit: closing the tab is the browser's job, and Save and quit to menu already leaves the
-    /// run (#2590).
+    /// run.
     fn items_for(&self, web: bool) -> Vec<MainItem> {
         if self.pause {
             let mut items = vec![
@@ -430,7 +430,7 @@ impl MainMenu {
         let notice_lines = notice.map_or(Vec::new(), |n| wrap(n, 44));
         // The pause menu is wider, for its line on the world.
         let w = if self.pause { 58 } else { 52 };
-        // Under the line on the world, the sky as the almanac tells it, after a blank row (#3381).
+        // Under the line on the world, the sky as the almanac tells it, after a blank row.
         let heavens = (self.almanac.as_ref()).map_or(Vec::new(), |a| a.heavens(w - 4));
         let below = if heavens.is_empty() {
             0

@@ -18,6 +18,7 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Window;
 use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
+use crate::light::LightCache;
 use crate::mapgen::Shape;
 use crate::msg;
 use crate::object::Stack;
@@ -38,56 +39,29 @@ impl World {
         movable
     }
 
-    /// Changes terrain on the current level and invalidates light masks it may affect. A lock
-    /// stays only on a closed door or a shut chest, a door's trap goes with the door (kicked in), and a secret
-    /// door is gone with the wall it looked like.
+    /// Changes the terrain at `p` on the current level ([`World::set_terrain_on`]). A frozen
+    /// chunk of a world is not changed (`docs/design/continuous-world.md` §5.4,
+    /// `world/turn/freeze.rs`): a burst, a blast, a douse, a web, or a creature at the line
+    /// leaves the frozen side as it was.
     pub(in crate::world) fn set_terrain(&mut self, p: Pos, terrain: TerrainId) {
-        // A frozen chunk of a world is not changed (`docs/design/continuous-world.md` §5.4,
-        // `world/turn/freeze.rs`): a burst, a blast, a douse, a web, or a creature at the line
-        // leaves the frozen side as it was.
-        if !self.state.current().in_focus(p) {
-            return;
+        if self.state.current().in_focus(p) {
+            let id = self.state.current_level.clone();
+            self.set_terrain_on(&id, [(p, terrain)]);
         }
-        let def = self.content.terrain(terrain);
-        // A lock stays on a closed door or a shut chest.
-        let (closed_door, door) = (def.is_closed_door() || def.is_shut_chest(), def.is_door());
-        let closed_only = def.is_closed_door();
-        let was_door = self.state.current().is_door(&self.content, p);
-        let was_chest = self.state.current().is_shut_chest(&self.content, p);
-        self.counts.reshaped += 1;
-        let level = self.state.current_mut();
-        // The ground under a feature or a door stays through every change (`crate::ground`).
-        if let Some(&old) = level.terrain.get(p) {
-            let ground = (&mut level.ground, level.record.floor);
-            crate::ground::keep(&self.content, ground, p, (old, terrain));
+    }
+
+    /// Changes the terrain of `cells` on level `id`, whichever it is, with all its upkeep
+    /// ([`LevelState::set_terrain`]).
+    pub(in crate::world) fn set_terrain_on(
+        &mut self,
+        id: &str,
+        cells: impl IntoIterator<Item = (Pos, TerrainId)>,
+    ) {
+        if let Some(level) = self.state.levels.get_mut(id)
+            && level.set_terrain((&self.content, &mut self.lights), cells)
+        {
+            self.counts.reshaped += 1;
         }
-        level.put_terrain(&self.content, p, terrain);
-        if !closed_door {
-            level.locks.remove(&p);
-        }
-        // A wedge holds only a closed door.
-        if !closed_only {
-            level.wedged.remove(&p);
-        }
-        // A trap on a door is part of it: it opens and shuts with the
-        // door, and is gone when the door is.
-        if was_door && !door {
-            level.traps.remove(&p);
-        }
-        // A chest's trap goes with its lid, opened or broken, and is forgotten with it.
-        if was_chest && !def.is_shut_chest() {
-            level.traps.remove(&p);
-            level.trap_memory.remove(&p);
-        }
-        // A secret door is the wall it looks like until it is found: whatever becomes of that
-        // wall (dug through, blasted, found), the secret is gone.
-        level.secrets.remove(&p);
-        // So is a hollow wall the player found (a sealed room's breach) once it is broken.
-        level.hollows.remove(&p);
-        // A statue that is no more spills what it held (`statue.rs`).
-        self.statue_gone(p);
-        let level = self.state.current_mut();
-        self.lights.terrain_changed(level, &self.content, p);
     }
 
     /// The player strikes at `target`, which they `seen` or not, in melee, moving against it.
@@ -694,6 +668,7 @@ pub(in crate::world) fn unmade_level<'a>(
 pub(in crate::world) fn instantiate_level(
     state: &mut WorldState,
     content: &Content,
+    lights: &mut LightCache,
     template: &LevelTemplate,
 ) {
     let id = template.id.as_str();
@@ -703,9 +678,9 @@ pub(in crate::world) fn instantiate_level(
     crate::world::fixtures::graveyard::name_statues(state, content, id);
     crate::world::fixtures::graves::bury(state, content, id);
     // The hidden locations revealed before the level was made.
-    super::reveal::apply_revealed(state, content, id);
+    super::reveal::apply_revealed(state, content, lights, id);
     // Under the open sky its water has frozen and thawed with the weather of the last weeks.
-    state.pre_roll_ice(content, id);
+    state.pre_roll_ice(content, lights, id);
     make_creatures(state, content, (id, template), Pos::new(0, 0));
     // An escort a quest has waiting here (`escort_waits.rs`).
     crate::world::people::escort_waits::place_waiting(state, content, id);

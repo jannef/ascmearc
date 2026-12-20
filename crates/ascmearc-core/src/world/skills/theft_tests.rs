@@ -38,13 +38,12 @@ fn arena() -> World {
         w.content().terrain_id("wall").expect("wall"),
     );
     let me = w.player_pos();
-    let content = w.content().clone();
     for dy in -6i32..=6 {
         for dx in -1..=21 {
             let edge = dy.abs() == 6 || dx == -1 || dx == 21;
             let p = Pos::new(me.x + dx, me.y + dy);
+            w.set_terrain(p, if edge { wall } else { floor });
             let level = w.state.current_mut();
-            level.put_terrain(&content, p, if edge { wall } else { floor });
             level.traps.remove(&p);
         }
     }
@@ -479,7 +478,7 @@ fn an_open_way_is_walked_and_a_blink_needs_range_and_sight() {
     let wall = content.terrain_id("wall").expect("wall");
     for dy in -5..=5 {
         let p = Pos::new(me.x + 2, me.y + dy);
-        w.state.current_mut().put_terrain(&content, p, wall);
+        w.set_terrain(p, wall);
     }
     let shut = put(&mut w, "blink_dog", Pos::new(me.x + 4, me.y));
     assert!(w.blink_landings(shut, me).is_empty());
@@ -506,7 +505,7 @@ fn an_unseen_blink_says_nothing_and_the_blink_is_deterministic() {
     let wall = content.terrain_id("wall").expect("wall");
     for dy in -5..=5 {
         let p = Pos::new(me.x + 2, me.y + dy);
-        w.state.current_mut().put_terrain(&content, p, wall);
+        w.set_terrain(p, wall);
     }
     let dog = put(&mut w, "blink_dog", Pos::new(me.x + 8, me.y));
     let prey = Pos::new(me.x + 12, me.y);

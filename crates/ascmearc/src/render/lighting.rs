@@ -1,7 +1,7 @@
 //! Visual lighting: the game's light as the map is drawn with it. The client packs the
 //! perceived light when the snapshot changes, about once a turn ([`VisualLight::pack`]), and the
 //! GPU makes the picture's light from it every frame something in it moves (the engine's compose
-//! pass, `compose_light.wgsl`; #2544): flicker, cloud shadows, creature shadows, light easing in,
+//! pass, `compose_light.wgsl`): flicker, cloud shadows, creature shadows, light easing in,
 //! the spells' flashes and darkening, slow eyes, and the client's own moving lights. Nothing here
 //! runs per frame but [`VisualLight::params`], a few numbers. Gameplay never reads any of it.
 //!
@@ -14,7 +14,7 @@
 //!   darkvision's glow, the lights past the slots);
 //! - the flags: [`LIT`] on visible cells, [`OPAQUE`] on walls ([`IN_WALL`] on a wall torch in
 //!   one), [`OCCUPIED`] on cells with a glyph of their own (the glow layer's shader reads it
-//!   too), [`CASTER`] on the cells of the creatures the player has noticed, and [`MARKED`] on
+//!   too), [`CASTER`] on the creatures' cells, those not shown too, and [`MARKED`] on
 //!   cells out of sight a running effect was seen over (the LOS mask's, [`VisualLight::mark`]);
 //!   the colour saturation (green, [`saturation_byte`]); and the field light (blue and alpha,
 //!   [`frontend::field_light_bytes`]): the level a particle field's light range is tested
@@ -86,14 +86,14 @@ pub const BLOCKS: u8 = 8;
 /// Cell flag: a solid feature set in a wall the player sees or remembers (a wall torch,
 /// [`PerceptionView::wall_of`]): in basic light its background is lit as that wall's is, on its
 /// open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so the cell
-/// is no brighter box in its wall line (#2508).
+/// is no brighter box in its wall line.
 pub const IN_WALL: u8 = 16;
 
 /// Cell flag: a cell out of sight that a running spell effect or a burning missile was seen
 /// over this frame, in the dark ([`VisualLight::mark`]): the LOS mask (the engine's
 /// `sight.wgsl`) lets bloom's halos and the glow over it as over a [`LIT`] cell.
 pub const MARKED: u8 = 32;
-/// Cell flag: a creature the player has noticed stands there, and shades the light behind it
+/// Cell flag: a creature stands there, shown or not (`PerceptionView::unseen_casters`), and shades the light behind it
 /// (`light_table.wgsl`'s `CASTER`). Never set with reduced effects.
 pub const CASTER: u8 = 64;
 
@@ -110,7 +110,7 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     if !terrain.transparent {
         let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
         // Only a wall, or what is set in one, is lit as a wall: anything else that stops light
-        // (a standing stone, a tree, a mountain) is lit as the ground about it (#3623).
+        // (a standing stone, a tree, a mountain) is lit as the ground about it.
         if terrain.form != Some(Form::Wall) && in_wall == 0 {
             return LIT | OCCUPIED | BLOCKS;
         }
@@ -358,8 +358,9 @@ impl VisualLight {
             }
         }
         if setup.shadows {
-            for actor in view.actors() {
-                if let Some(i) = index(actor.pos) {
+            let unseen = view.unseen_casters().iter().map(|c| c.pos);
+            for p in view.actors().iter().map(|a| a.pos).chain(unseen) {
+                if let Some(i) = index(p) {
                     flags[i] |= CASTER;
                 }
             }
@@ -604,7 +605,7 @@ impl VisualLight {
                 ..PointLight::default()
             }));
             // The slots cap the table alone: these need no reach bit, so they take the
-            // renderer's room past it (#3389).
+            // renderer's room past it.
             lights.truncate(frontend::MAX_LIGHTS);
         }
         LightParams {
@@ -1069,7 +1070,7 @@ mod tests {
         sum
     }
 
-    /// The agreement with the game (#2243, #2544): at every lit cell's centre, the base light
+    /// The agreement with the game: at every lit cell's centre, the base light
     /// and the table's lights by the cell's reach and share add up to the perceived light, so
     /// the GPU's steady sum is the game's light; and the steady light kept for the death sheet
     /// is the perceived light itself.
@@ -1202,7 +1203,7 @@ mod tests {
         }
     }
 
-    /// With the glyphs' shadows on (#3600), a cell only trees shade from the sun is left to the
+    /// With the glyphs' shadows on, a cell only trees shade from the sun is left to the
     /// GPU, lit, to shade by their glyphs, unless they stand off the grid it draws; one a wall
     /// shades stays marked, whole.
     #[test]
@@ -1261,7 +1262,7 @@ mod tests {
         }
     }
 
-    /// The GPU draws the terrain's shadows from the sun (#3563): each open cell in sight the
+    /// The GPU draws the terrain's shadows from the sun: each open cell in sight the
     /// game shades from it is marked (alpha 1) with the light that would reach it, every other
     /// cell keeps the game's light unmarked, and the frame carries the sun's direction, height,
     /// disc, and the share the perceived clouds let through; flat light marks nothing, drawing
@@ -1325,13 +1326,14 @@ mod tests {
         assert!((0..n).all(|i| words(sky, i)[3] == 0));
     }
 
-    /// Only the creatures the player has noticed cast shadows: the snapshot's actors' cells are
-    /// flagged, and no other; with creature shadows off (reduced effects) none is, and the
-    /// frame's parameters carry none.
+    /// The creatures cast shadows, those seen and those not shown alike (the snapshot's actors'
+    /// and unseen casters' cells are flagged, and no other); with creature shadows off (reduced
+    /// effects) none is, and the frame's parameters carry none.
     #[test]
-    fn only_noticed_creatures_cast_shadows_and_none_when_they_are_off() {
-        let rat = ascmearc_core::action::parse_actions("goto:13,13 summon:rat@7,16").expect("ok");
-        let world = showcase(&rat);
+    fn creatures_seen_or_not_cast_shadows_and_none_when_they_are_off() {
+        // A rat in the room, and one out of sight behind its door.
+        let rats = "goto:13,13 summon:rat@7,16 summon:rat@7,10";
+        let world = showcase(&ascmearc_core::action::parse_actions(rats).expect("ok"));
         let view = world.perception();
         let setup = Setup {
             shadows: true,
@@ -1342,11 +1344,16 @@ mod tests {
             .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
             .filter(|p| light.flags_of(IVec2::new(p.x, p.y)) & CASTER != 0)
             .collect();
-        let mut noticed: Vec<Pos> = view.actors().iter().map(|a| a.pos).collect();
+        let unseen = view.unseen_casters().iter().map(|c| c.pos);
+        let mut creatures: Vec<Pos> = view.actors().iter().map(|a| a.pos).chain(unseen).collect();
         casters.sort();
-        noticed.sort();
-        assert_eq!(casters, noticed);
-        assert!(noticed.contains(&Pos::new(7, 16)), "the rat: {noticed:?}");
+        creatures.sort();
+        assert_eq!(casters, creatures);
+        assert!(
+            creatures.contains(&Pos::new(7, 16)),
+            "the rat: {creatures:?}"
+        );
+        assert!(creatures.contains(&Pos::new(7, 10)), "the rat not shown");
         let moment = Moment {
             transients: &Transients::default(),
             spells: &SpellLights::default(),
@@ -1470,7 +1477,7 @@ mod tests {
 
     /// The light slots cap only the table: when the snapshot's lights fill every slot, a
     /// burning missile's light and a spell effect's still follow them, up to the renderer's
-    /// [`frontend::MAX_LIGHTS`] (#3389).
+    /// [`frontend::MAX_LIGHTS`].
     #[test]
     fn a_full_table_leaves_room_for_the_frames_own_lights() {
         let world = showcase(&[]);
@@ -1640,7 +1647,7 @@ mod tests {
         assert_eq!(light.take(true), Some(first));
     }
 
-    // The per-cell mask the glow layer's shader reads (#786): visible, opaque, occupied.
+    // The per-cell mask the glow layer's shader reads: visible, opaque, occupied.
     #[test]
     fn cells_are_flagged_visible_opaque_and_occupied() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
@@ -1668,8 +1675,8 @@ mod tests {
         }
     }
 
-    // A wall torch set in its wall is a wall to the shader (#2492): its shadows stop at it and
-    // shape light finds no open side across it; it is lit as its wall is (`IN_WALL`, #2508).
+    // A wall torch set in its wall is a wall to the shader: its shadows stop at it and
+    // shape light finds no open side across it; it is lit as its wall is (`IN_WALL`).
     #[test]
     fn a_wall_torch_set_in_its_wall_is_flagged_a_wall() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
@@ -1684,7 +1691,7 @@ mod tests {
         }
     }
 
-    // What stops light but is no wall (a standing stone, #3623; a mountain) is lit as the ground
+    // What stops light but is no wall (a standing stone; a mountain) is lit as the ground
     // about it, not flat as a wall's face, whatever lies on it.
     #[test]
     fn only_a_wall_is_a_wall_to_the_light() {

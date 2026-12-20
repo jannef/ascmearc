@@ -15,7 +15,7 @@
 //!   terrain's sturdiness (well above a door's), one draw of
 //!   the gameplay stream; every kick earns the marks a door's does (`Use::Kick`: Athletics and a
 //!   Strength mark). Broken, however, it falls to rubble ([`World::break_wall`]), and what it held
-//!   spills onto the rubble ([`World::statue_gone`], from `set_terrain`, whatever changes the
+//!   spills onto the rubble ([`crate::world::LevelState::set_terrain`], whatever changes the
 //!   terrain).
 //! - **Seen**: look mode names it by what it was ("a statue of a dwarf, mouth open",
 //!   `PerceptionView::statue_at`), never what it holds; `truth` lists them.
@@ -83,23 +83,6 @@ impl World {
             && !level.locks.contains_key(&p)
             && !level.fires.contains_key(&p)
             && !level.statues.contains_key(&p)
-    }
-
-    /// The terrain at `p` on the current level changed (`set_terrain`): a statue there that it
-    /// no longer is is gone, and what it held spills onto the cell, under what lies there.
-    pub(in crate::world) fn statue_gone(&mut self, p: Pos) {
-        let content = self.content.clone();
-        let level = self.state.current_mut();
-        let still = (level.terrain.get(p)).is_some_and(|t| content.terrain(*t).statue.is_some());
-        if still {
-            return;
-        }
-        let Some(statue) = level.statues.remove(&p) else {
-            return;
-        };
-        let mut pile = statue.holds;
-        object::add_to_pile(&mut pile, level.objects_at(p), &content);
-        level.set_pile(p, pile);
     }
 
     /// The player kicks the statue at `p` (module docs): a banging noise and the marks a door's

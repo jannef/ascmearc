@@ -23,7 +23,7 @@ use std::sync::Arc;
 pub struct Failed;
 
 /// Tells why through the host's log, after the warnings held, so that the reason reaches the
-/// log file and the page's console too (#2339); on stderr if no log could be installed, or if
+/// log file and the page's console too; on stderr if no log could be installed, or if
 /// its filter (`RUST_LOG`) would drop the error.
 fn failed(err: impl std::fmt::Display) -> Failed {
     if tracing::enabled!(tracing::Level::ERROR) {
@@ -114,7 +114,7 @@ pub fn locate(args: &Args) {
 }
 
 /// Loads the settings, the content, and the run the command line asks for. Call it after
-/// [`locate`] and after the host installs its log: what it logs (a resumed run's turn, #2333)
+/// [`locate`] and after the host installs its log: what it logs (a resumed run's turn)
 /// goes there.
 pub fn prepare(args: &Args) -> Result<Prepared, Failed> {
     logging::maybe_crash_test();

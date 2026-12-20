@@ -42,7 +42,7 @@ fn death(content: &Content) -> u32 {
     index as u32
 }
 
-/// The tavern's set's number: the organist's cue (#2457), loaded after the places' pieces.
+/// The tavern's set's number: the organist's cue, loaded after the places' pieces.
 fn tavern(content: &Content) -> u32 {
     let performer = &content.music().performers()[0];
     assert_eq!(performer.piece, "tavern_set");
@@ -355,7 +355,7 @@ fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
         }
     }
     assert!(steps > 1, "built in steps");
-    // Built: the same bits as the offline rendering, from bar 1, the hall's rears too (#2452).
+    // Built: the same bits as the offline rendering, from bar 1, the hall's rears too.
     let mut stream = maker.play(piece, None).expect("a stream");
     assert!(stream.rears(), "the Vorspiel has a hall");
     let mut out = vec![0.0f32; 4 * 4800];

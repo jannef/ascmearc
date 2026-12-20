@@ -23,7 +23,7 @@ use glam::{Vec2, Vec4};
 
 /// How strong an altar's halo is, against a spell glow's 1: a quiet sign, not a beacon. At 0.7
 /// an old altar's grey, a pale colour about a thin gold `_` in a dark room, read as a hard grey
-/// slab (#3476); a faith's colour still shows at this.
+/// slab; a faith's colour still shows at this.
 pub(super) const ALTAR_HALO: f32 = 0.4;
 
 /// The altars in sight with a glow, where they are, their glyph, and their halo's colour.
@@ -67,7 +67,7 @@ pub(super) fn emit(
 
 /// The altars whose halo is drawn: [`PerceptionView::altar_glows`] whose glyph shows, none with
 /// another glyph on its cell (a creature, something lying on it: the lighting's
-/// [`OCCUPIED`]), where the halo of a `_` nobody sees would be a smear about that glyph (#3476).
+/// [`OCCUPIED`]), where the halo of a `_` nobody sees would be a smear about that glyph.
 fn shown(view: &PerceptionView<'_>) -> Vec<(Pos, LightId)> {
     (view.altar_glows().into_iter())
         .filter(|&(p, _)| cell_flags(view, p) & OCCUPIED == 0)
@@ -118,7 +118,7 @@ mod tests {
             .collect()
     }
 
-    // #3476: a halo is about the altar's own glyph, so none where another glyph hides it (a
+    // A halo is about the altar's own glyph, so none where another glyph hides it (a
     // creature on it, or something lying on it): the halo of a `_` nobody sees is a smear.
     #[test]
     fn an_altar_hidden_under_another_glyph_has_no_halo() {

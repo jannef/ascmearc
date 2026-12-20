@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// Next to the hub's hermit, put there (#2931: no walk).
+/// Next to the hub's hermit, put there (no walk).
 macro_rules! hermit {
     () => {
         "goto:77,17"
@@ -17,7 +17,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // A rival's offer on the first arrival at her top (#1785): the dialogue screen opens on it,
+    // A rival's offer on the first arrival at her top: the dialogue screen opens on it,
     // with the two topics.
     quarrel_offer: Case {
         name: "quarrel-offer",
@@ -26,7 +26,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // Cēaptūn's Sister Hild: a proper name, topics, and two services with their prices (#336).
+    // Cēaptūn's Sister Hild: a proper name, topics, and two services with their prices.
     dialogue_services: Case {
         name: "dialogue-services",
         scenario: "ceaptun",
@@ -34,7 +34,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // The same temple to a drow of the Weaver (prayer S6, #2179): at a Neutral band Sister Hild
+    // The same temple to a drow of the Weaver (prayer S6): at a Neutral band Sister Hild
     // greets a faith the dark powers answer coldly, and serves them all the same.
     dialogue_temple_dark: Case {
         name: "dialogue-temple-dark",
@@ -53,7 +53,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // Cēaptūn's Factor Wulfrun: an appraisal, priced per thing (#432).
+    // Cēaptūn's Factor Wulfrun: an appraisal, priced per thing.
     dialogue_appraisal: Case {
         name: "dialogue-appraisal",
         scenario: "ceaptun",
@@ -61,7 +61,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // Cēaptūn's Wat One-Eye (#425): the guild's chain, one quest topic at a time, before his
+    // Cēaptūn's Wat One-Eye: the guild's chain, one quest topic at a time, before his
     // own two.
     dialogue_guild: Case {
         name: "dialogue-guild",
@@ -70,7 +70,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // The same in Finnish (#2085): a quest's topic is named by its key, as the others are.
+    // The same in Finnish: a quest's topic is named by its key, as the others are.
     dialogue_guild_fi: Case {
         name: "dialogue-guild-fi",
         scenario: "ceaptun",
@@ -79,7 +79,7 @@ cases! {
         lang: Some("fi"),
         ..BASE
     },
-    // Cēaptūn's smith, Eadric, the smithy's keeper (#1394): his topics, then Metalcraft taught
+    // Cēaptūn's smith, Eadric, the smithy's keeper: his topics, then Metalcraft taught
     // for 2000 gold.
     dialogue_smith: Case {
         name: "dialogue-smith",
@@ -88,7 +88,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // An aristocrat's butler at the Gæsthūs (#1405, #3546): the stipend of a few levels handed
+    // An aristocrat's butler at the Gæsthūs: the stipend of a few levels handed
     // over, then a flattering one-liner, in the message history.
     servant_stipend: Case {
         name: "servant-stipend",
@@ -98,7 +98,7 @@ cases! {
         screen: Some("messages"),
         ..BASE
     },
-    // Investing with Factor Wulfrun (#1407, #3041): 100 gold put in, a month gone, and the
+    // Investing with Factor Wulfrun: 100 gold put in, a month gone, and the
     // dialogue screen on what the stake is worth and the deals beside her own topics.
     partner_invest: Case {
         name: "partner-invest",
@@ -108,7 +108,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // A craftsperson's patron at the Gæsthūs (#1421): a commission given with its stock, then
+    // A craftsperson's patron at the Gæsthūs: a commission given with its stock, then
     // the reminder while it waits, in the message history.
     patron_commission: Case {
         name: "patron-commission",
@@ -125,7 +125,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // A rolled quest (#422): the courtyard's gardener, whose offer names what was drawn as it
+    // A rolled quest: the courtyard's gardener, whose offer names what was drawn as it
     // was given.
     quest_offer_rolled: Case {
         name: "quest-offer-rolled",
@@ -134,7 +134,7 @@ cases! {
         screen: Some("dialogue"),
         ..BASE
     },
-    // The hermit's quest, below the showcase's errand (#2714), chosen.
+    // The hermit's quest, below the showcase's errand, chosen.
     quest_log: Case {
         name: "quest-log",
         actions: concat!(hermit!(), " ask:SE:quest-rats"),
@@ -151,7 +151,7 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // The errand (#2714): first in the log, no giver's words, borne once Stonebiter is picked up.
+    // The errand: first in the log, no giver's words, borne once Stonebiter is picked up.
     quest_log_errand: Case {
         name: "quest-log-errand",
         scenario: "quarry",
@@ -159,7 +159,7 @@ cases! {
         screen: Some("quests"),
         ..BASE
     },
-    // The Ascmearc's errand in the words of why the character came (#3500): a priest sent by
+    // The Ascmearc's errand in the words of why the character came: a priest sent by
     // her elders (seed 1), a thief in debt (seed 1).
     quest_log_motive_charged: Case {
         name: "quest-log-motive-charged",
@@ -215,8 +215,8 @@ fn quest_refused_as_too_early() {
     check_with(&case, content);
 }
 
-/// The test quarrel (#1785) with its goal met as it is given: its two kills lifted to none, so
-/// the scholar takes it in at once, with no climb and no fight (#2931). What the parting does is
+/// The test quarrel with its goal met as it is given: its two kills lifted to none, so
+/// the scholar takes it in at once, with no climb and no fight. What the parting does is
 /// the same whoever fell.
 fn quarrel_met() -> Arc<Content> {
     let mut files = ascmearc_assets::files();
@@ -228,7 +228,7 @@ fn quarrel_met() -> Arc<Content> {
     Arc::new(Content::load(&files).expect("content"))
 }
 
-/// The test quarrel's parting (#1785): the quest handed in to the scholar, and the one dialog
+/// The test quarrel's parting: the quest handed in to the scholar, and the one dialog
 /// asks Leave or Betray; Esc does not close it.
 #[test]
 fn quarrel_parting() {

@@ -61,16 +61,11 @@ fn walled(level: &mut LevelState) {
     let content = builtin();
     let wall = content.terrain_id("wall").expect("wall");
     let door = content.terrain_id("door_closed").expect("door");
-    for y in 0..CHUNK {
-        for x in 0..CHUNK + MARGIN + 1 {
-            level.put_terrain(&content, at(x, y), wall);
-        }
-    }
     let grass = content.terrain_id("grass").expect("grass");
-    level.put_terrain(&content, cell(), grass);
-    for x in 61..=CHUNK + MARGIN {
-        level.put_terrain(&content, at(x, 60), door);
-    }
+    let walls = (0..CHUNK).flat_map(|y| (0..=CHUNK + MARGIN).map(move |x| (at(x, y), wall)));
+    let doors = (61..=CHUNK + MARGIN).map(|x| (at(x, 60), door));
+    let cells = walls.chain([(cell(), grass)]).chain(doors);
+    level.set_terrain((&content, &mut crate::light::LightCache::default()), cells);
     level.start = Some(cell());
 }
 

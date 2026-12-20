@@ -17,7 +17,7 @@
 //!   over `mute_fade`. A place entered again plays its piece again from bar 1, after
 //!   `start_delay`; so does the Music row raised from 0, or the sound switched on again.
 //! - **Mono**: a `Set` whenever the Speakers go to or from Mono while a piece plays.
-//! - **A piece placed in the world** (#2457, docs/dev/music.md "A piece placed in the world"):
+//! - **A piece placed in the world** (docs/dev/music.md "A piece placed in the world"):
 //!   a performer's, in slot 1 on the music bus, while the player hears it ([`Placed`], from the
 //!   shown turn's perception: `PerceptionView::played`), in a run and not on the death screen.
 //!   It is started where the performance has got to on its own clock, the seconds since the

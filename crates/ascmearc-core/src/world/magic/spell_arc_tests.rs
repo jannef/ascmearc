@@ -117,9 +117,7 @@ fn shallow_row(w: &mut World) {
     let content = w.content().clone();
     let shallow = content.terrain_id("shallow_water").expect("shallow water");
     for x in 1..=21 {
-        w.state
-            .current_mut()
-            .put_terrain(&content, cell(x, 5), shallow);
+        w.set_terrain(cell(x, 5), shallow);
     }
 }
 
@@ -506,9 +504,7 @@ fn deep_water_carries_it_at_its_own_dearer_cost() {
     let content = w.content().clone();
     let deep = content.terrain_id("deep_water").expect("deep water");
     for y in 2..=4 {
-        w.state
-            .current_mut()
-            .put_terrain(&content, cell(9, y), deep);
+        w.set_terrain(cell(9, y), deep);
     }
     let target = kobold(&mut w, 8, 2);
     let swimmer = kobold(&mut w, 9, 4);
@@ -543,9 +539,7 @@ fn a_wader_takes_a_line_by_its_cheapest_way_to_any_it_harmed() {
     let content = w.content().clone();
     let shallow = content.terrain_id("shallow_water").expect("shallow water");
     for x in 5..=9 {
-        w.state
-            .current_mut()
-            .put_terrain(&content, cell(x, 1), shallow);
+        w.set_terrain(cell(x, 1), shallow);
     }
     let first = kobold(&mut w, 5, 1);
     let second = kobold(&mut w, 9, 1);
@@ -594,9 +588,7 @@ fn the_walk_on_a_lake_stops_at_the_reach() {
     let shallow = content.terrain_id("shallow_water").expect("shallow water");
     for y in 1..=5 {
         for x in 1..=21 {
-            w.state
-                .current_mut()
-                .put_terrain(&content, cell(x, y), shallow);
+            w.set_terrain(cell(x, y), shallow);
         }
     }
     let from = cell(11, 3);

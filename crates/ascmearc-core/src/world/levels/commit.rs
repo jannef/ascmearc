@@ -44,7 +44,7 @@ impl World {
                 Cow::Owned(made)
             }
         };
-        instantiate_level(&mut self.state, &content, &template);
+        instantiate_level(&mut self.state, &content, &mut self.lights, &template);
         self.restock_shops();
     }
 

@@ -257,12 +257,7 @@ impl World {
             return;
         };
         if self.state.current_level != from {
-            if let Some(level) = self.state.levels.get_mut(&from) {
-                level.put_terrain(&content, at, rubble);
-                // The cache keeps every level visited.
-                self.lights.terrain_changed(level, &content, at);
-            }
-            return;
+            return self.set_terrain_on(&from, [(at, rubble)]);
         }
         self.set_terrain(at, rubble);
         self.say(msg::levels::STAIR_CRUMBLES);

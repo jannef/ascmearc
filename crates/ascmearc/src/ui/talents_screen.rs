@@ -1,4 +1,4 @@
-//! The Talents page (#236): page 7 of the info pages, also
+//! The Talents page: page 7 of the info pages, also
 //! reached by its own rebindable command (`KeyCommand::Talents`, `G` by default). First the
 //! player's talents, grouped by tree, each with where it came from when they did not pick it
 //! (their class, their birth sign); then, dimmer, every other talent they could still pick, by
@@ -95,7 +95,7 @@ impl TalentsScreen {
                 () if talent.craving => Some(T::FROM_CRAVING),
                 // A band of the dwarves' oath table (docs/dev/character.md).
                 () if talent.oath => Some(T::FROM_OATH),
-                // A template (the half-elf's, #3022).
+                // A template (the half-elf's).
                 () if talent.template => Some(T::FROM_TEMPLATE),
                 () if talent.story && talent.flaw => Some(T::FROM_STORY_FLAW),
                 () if talent.story => Some(T::FROM_STORY),

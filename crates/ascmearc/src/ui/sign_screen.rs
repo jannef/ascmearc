@@ -1,6 +1,6 @@
 //! Character creation's reveal: right after the race, *Born under the
 //! stars* says when the character was born, how the moons stood that day and what the sky did
-//! (#3381, `ascmearc_core::light::almanac::at_birth`), under which sign, what the animal and the element
+//! (`ascmearc_core::light::almanac::at_birth`), under which sign, what the animal and the element
 //! are like, a lucky day's legend if the day is one, the sign's gifts and flaw in words, and the
 //! sign's stat adjustments as written in data. Nothing is chosen on it: the stars decide, from
 //! the race alone (the birth does not depend on the class), so going back and choosing the same
@@ -298,7 +298,7 @@ mod tests {
         start.character.lucky(&CONTENT).is_some()
     }
 
-    /// A seed whose human is born on no lucky day (#2931: the seed set, its premise checked,
+    /// A seed whose human is born on no lucky day (the seed set, its premise checked,
     /// not hunted for).
     const PLAIN_HUMAN: u64 = 1;
     /// A seed whose half-orc is born on a lucky day (half-orcs reach three lucky signs at the

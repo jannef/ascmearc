@@ -191,7 +191,7 @@ impl Sound {
     }
 
     /// Whether the player is to be told now that the sound has stopped: `true` once, the first
-    /// time it is asked after the host said so (#3242).
+    /// time it is asked after the host said so.
     pub fn tell_stopped(&mut self) -> bool {
         std::mem::take(&mut self.untold)
     }

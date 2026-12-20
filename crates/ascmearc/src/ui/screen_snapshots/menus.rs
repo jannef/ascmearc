@@ -105,7 +105,7 @@ cases! {
         save_dir: Some("tests/golden/saved-characters"),
         ..BASE
     },
-    // The count of the dead under the list (the graveyard, #1137).
+    // The count of the dead under the list (the graveyard).
     characters_screen_graveyard: Case {
         name: "characters-screen-graveyard",
         screen: Some("characters"),
@@ -114,7 +114,7 @@ cases! {
         ..BASE
     },
     // The main menu offers the Graveyard once anyone has died, and it lists the fallen, the
-    // highest score first, those without one after (#3238).
+    // highest score first, those without one after.
     main_menu_graveyard: Case {
         name: "main-menu-graveyard",
         screen: Some("main"),
@@ -128,7 +128,7 @@ cases! {
         ..BASE
     },
     // Who left by an ending with a loss is listed among the fallen, with the ending's record;
-    // a victory is not listed (#2678).
+    // a victory is not listed.
     graveyard_screen_departed: Case {
         name: "graveyard-screen-departed",
         screen: Some("graveyard"),
@@ -136,7 +136,7 @@ cases! {
         ..BASE
     },
     // 31 rows leave the list 26: nine two-row entries and the eight gaps between them exactly
-    // fill the first page, with no gap after its last (#2475).
+    // fill the first page, with no gap after its last.
     graveyard_screen_paged: Case {
         name: "graveyard-screen-paged",
         screen: Some("graveyard"),
@@ -149,7 +149,7 @@ cases! {
         screen: Some("graveyard"),
         ..BASE
     },
-    // The license and the notices (#2414): the top, then three pages on.
+    // The license and the notices: the top, then three pages on.
     credits_screen: Case {
         name: "credits-screen",
         screen: Some("credits"),
@@ -161,7 +161,7 @@ cases! {
         keys: Some("> > >"),
         ..BASE
     },
-    // The mods in the repository's `mods/` folder, all off (#1731).
+    // The mods in the repository's `mods/` folder, all off.
     mods_screen: Case {
         name: "mods-screen",
         screen: Some("mods"),
@@ -197,7 +197,7 @@ cases! {
         screen: Some("pause"),
         ..BASE
     },
-    // Under the open sky the pause menu's line on the world tells the weather too (#1679).
+    // Under the open sky the pause menu's line on the world tells the weather too.
     pause_menu_outdoors: Case {
         name: "pause-menu-outdoors",
         scenario: "courtyard",
@@ -205,7 +205,7 @@ cases! {
         screen: Some("pause"),
         ..BASE
     },
-    // The sky's lines during an event (#3381): 110 hours on, Wrecca lies wholly in the world's
+    // The sky's lines during an event: 110 hours on, Wrecca lies wholly in the world's
     // shadow.
     pause_menu_eclipse: Case {
         name: "pause-menu-eclipse",
@@ -228,7 +228,7 @@ cases! {
         size: (120, 44),
         ..BASE
     },
-    // The list of pages (#2474): the first, Controls, selected, its help below.
+    // The list of pages: the first, Controls, selected, its help below.
     settings_screen: Case {
         name: "settings-screen",
         actions: "wait",
@@ -267,7 +267,7 @@ cases! {
         keys: Some("2 Down Left"),
         ..BASE
     },
-    // The multisampling row (#3296), turned from 4× down to 2× (every count offered: no host
+    // The multisampling row, turned from 4× down to 2× (every count offered: no host
     // has named its adapter): its help line below.
     settings_screen_multisampling: Case {
         name: "settings-screen-multisampling",
@@ -284,7 +284,7 @@ cases! {
         keys: Some("Down Down Enter"),
         ..BASE
     },
-    // Reduce motion sickness (#2258), after Weather, turned on: its help below.
+    // Reduce motion sickness, after Weather, turned on: its help below.
     settings_screen_motion_sickness: Case {
         name: "settings-screen-motion-sickness",
         actions: "wait",
@@ -292,7 +292,7 @@ cases! {
         keys: Some("3 Down Down Down Down Down Down Down Down Down Down Down Enter"),
         ..BASE
     },
-    // Reduced effects turned on (#2565): the rows under it are locked, so the next Down lands on
+    // Reduced effects turned on: the rows under it are locked, so the next Down lands on
     // Reduce motion sickness, and they show their preset values without arrows (greyed, which
     // the text leaves out; `settings_screen.rs` tests the color). Off, it is
     // `settings-screen-effects`.
@@ -312,7 +312,7 @@ cases! {
         keys: Some("4 Down Down Left"),
         ..BASE
     },
-    // Sound turned off (#2589): the rows under it are locked, so the next Down lands on Back,
+    // Sound turned off: the rows under it are locked, so the next Down lands on Back,
     // and they keep their values without arrows (greyed, which the text leaves out;
     // `settings_screen.rs` tests the color). On, it is `settings-screen-sound-fi`.
     settings_screen_sound_off: Case {
@@ -340,7 +340,7 @@ cases! {
         lang: Some("fi"),
         ..BASE
     },
-    // The Music quality row (#2451): stepped from Auto to Medium, its help below.
+    // The Music quality row: stepped from Auto to Medium, its help below.
     settings_screen_music_quality: Case {
         name: "settings-screen-music-quality",
         actions: "wait",
@@ -357,7 +357,7 @@ cases! {
         ..BASE
     },
     // 24 rows (960x540 at the default font size): the longest page, Effects, still fits, Up
-    // wrapping to its last row, Back (the rows scroll when they do not, #2243).
+    // wrapping to its last row, Back (the rows scroll when they do not).
     settings_screen_short: Case {
         name: "settings-screen-short",
         actions: "wait",
@@ -373,7 +373,7 @@ cases! {
         size: (120, 44),
         ..BASE
     },
-    // Up wraps to the last row: the abilities' own keys at the very bottom (#644).
+    // Up wraps to the last row: the abilities' own keys at the very bottom.
     controls_screen_bottom: Case {
         name: "controls-screen-bottom",
         actions: "wait",
@@ -382,8 +382,8 @@ cases! {
         size: (120, 44),
         ..BASE
     },
-    // A play key rebound with Ctrl held (#1323): Move north's first key becomes Ctrl+k, and the
-    // message says so (the Run and Search for a while defaults hold Alt, #1385).
+    // A play key rebound with Ctrl held: Move north's first key becomes Ctrl+k, and the
+    // message says so (the Run and Search for a while defaults hold Alt).
     controls_screen_ctrl_key: Case {
         name: "controls-screen-ctrl-key",
         actions: "wait",
@@ -392,7 +392,7 @@ cases! {
         size: (120, 44),
         ..BASE
     },
-    // A command's keys open under it (#1324): Wait/search's `s` added to Move north moves, and
+    // A command's keys open under it: Wait/search's `s` added to Move north moves, and
     // the message says from where; "Add a key" waits below the new key.
     controls_screen_keys: Case {
         name: "controls-screen-keys",

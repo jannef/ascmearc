@@ -4,9 +4,9 @@
 //! statuses that show on them.
 
 use super::seeing::Found;
-use super::{Disguise, SeenActor, SeenGear, Shape, Sight, Viewing};
+use super::{Disguise, SeenActor, SeenGear, Shape, Sight, UnseenCaster, Viewing};
 use crate::color::Rgb;
-use crate::content::{Content, Stance, StatusId};
+use crate::content::{Content, Stance, StatusId, Trait};
 use crate::geom::Pos;
 use crate::grid::Window;
 use crate::light::{Light, LightCache};
@@ -24,6 +24,8 @@ pub(super) struct Seen {
     pub(super) draught: bool,
     /// The actors the player's own eyes reach, noticed or not: whom their look is at.
     pub(super) reached: Vec<ActorId>,
+    /// The creatures not shown whose shadows may fall on a cell seen.
+    pub(super) casters: Vec<UnseenCaster>,
 }
 
 /// Who the player sees on the cells `sight` shows, by `light` (the shadowy hide in the dim), and
@@ -92,6 +94,26 @@ pub(super) fn seen(
                 && creature_unaware(state, content, lights, seen.id, state.player);
         }
     }
+    // Shown or not, a creature shades the light (spec/04-perception.md "The perception
+    // snapshot"): those not shown cast where it may reach a cell seen, but the invisible.
+    let r = super::casters::UNSEEN_CAST_REACH;
+    let near_sight = |p: Pos| {
+        (-r..=r).any(|dy| {
+            (-r..=r).any(|dx| {
+                (sight.get(Pos::new(p.x + dx, p.y + dy))).is_some_and(|s| *s != Sight::Hidden)
+            })
+        })
+    };
+    let mut casters: Vec<UnseenCaster> = (state.actors.of(&here))
+        .filter(|a| !a.in_retinue() && !hidden(a) && !a.is(Trait::Invisible))
+        .filter(|a| !seen.iter().any(|s| s.id == a.id))
+        .filter(|a| near_sight(a.pos))
+        .map(|a| UnseenCaster {
+            pos: a.pos,
+            glyph: shape(a, content).map_or(content.creature(a.creature).glyph, |s| s.glyph),
+        })
+        .collect();
+    casters.sort_by_key(|c| c.pos);
     let gear = gear(&seen);
     let effects = effects(content, &seen);
     actors.sort_by_key(|a| a.id);
@@ -104,6 +126,7 @@ pub(super) fn seen(
         concealed,
         draught,
         reached,
+        casters,
     }
 }
 

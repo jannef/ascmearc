@@ -1,4 +1,4 @@
-//! Whether a run's frame moves (#2574): a step of [`Client::wait`](super::Client), which then
+//! Whether a run's frame moves: a step of [`Client::wait`](super::Client), which then
 //! lets the host draw a run at the frame pace's `frames` while anything moves and at its
 //! `still` while nothing does (`data/pace.toml`; docs/dev/client.md, `wait`).
 //!
@@ -39,7 +39,7 @@ pub(super) struct Motion {
     /// The last frame's layer parameters, with their clocks stopped.
     params: Option<Params>,
     /// The host's GPU eases the exposure (eye adaptation; `InputEvent::ExposureEasing`): after
-    /// a flash it comes back to 1 over a second or so, which no frame shows (#2617).
+    /// a flash it comes back to 1 over a second or so, which no frame shows.
     pub(super) exposure: bool,
 }
 
@@ -187,7 +187,7 @@ fn glints(v: &GlowVertex) -> bool {
     v.cell[3] == 0.0
 }
 
-/// Whether the host moves a free glyph with the time: on a curve, or by its look (#2587).
+/// Whether the host moves a free glyph with the time: on a curve, or by its look.
 fn on_curve(g: &GlyphInstance) -> bool {
     g.curve[0] != CURVE_STILL || g.glyph[1] & GLYPH_LOOKS != 0
 }

@@ -1,6 +1,6 @@
-//! The pause menu's line on the world (#1679): the date, the weather, and the temperature as one
+//! The pause menu's line on the world: the date, the weather, and the temperature as one
 //! short sentence ending ", the world waits." in place of the status bar's old segments, and
-//! under it the sky as the almanac tells it (#3381): each moon's phase and whether it is up, and
+//! under it the sky as the almanac tells it: each moon's phase and whether it is up, and
 //! any event of the sky under way (`ascmearc_core::light::almanac`). Drawn from what the player
 //! perceives only: the weather only under the open sky, where they know it; the sky from the
 //! clock, as an almanac knows it. The words are `assets/lang/en/ui/almanac.toml`'s and
@@ -136,7 +136,7 @@ mod tests {
         let fahrenheit = Almanac::of(&hub.perception()).lines(TemperatureUnit::Fahrenheit, 200);
         assert!(fahrenheit[0].contains("the air at 50 °F"), "{fahrenheit:?}");
         // Outdoors, the weather with the temperature: the courtyard's Darkening dawn is cold
-        // enough that its heavy rain falls as heavy snow (#3377).
+        // enough that its heavy rain falls as heavy snow.
         let mut yard = World::new(content, "courtyard", None).expect("starts");
         yard.apply(&Action::SetWeather(Weather::HeavyRain));
         let line = Almanac::of(&yard.perception()).lines(TemperatureUnit::Celsius, 200);

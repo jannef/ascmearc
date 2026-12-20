@@ -85,6 +85,13 @@ impl<'a> PerceptionView<'a> {
         &self.snapshot.hidden_casters
     }
 
+    /// The creatures the player does not see whose shadows may fall on a cell they see, in
+    /// position order: the shadow is drawn, never the creature (spec/04-perception.md "The
+    /// perception snapshot").
+    pub fn unseen_casters(&self) -> &'a [super::UnseenCaster] {
+        &self.snapshot.unseen_casters
+    }
+
     /// Whether `stack` is a magic crystal, one the Consume list (`e`) offers beside food and
     /// potions (`data/crystals.toml`; the rare materials are not; `world/crafting/crystal.rs`).
     pub fn is_crystal(&self, stack: &crate::object::Stack) -> bool {

@@ -1,4 +1,4 @@
-//! The labels unknown types show in a case, pinned (#3177): the run's own draw
+//! The labels unknown types show in a case, pinned: the run's own draw
 //! (`ascmearc_core::scroll_label`) takes every labelled type from one stream in object id order,
 //! so a scroll, wand, rod, or potion added anywhere renamed the unknown items of cases that never
 //! show it. Here each type draws its label from a stream of its own, named by its object id, from

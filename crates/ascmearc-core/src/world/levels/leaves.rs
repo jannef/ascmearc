@@ -8,8 +8,8 @@
 //! **Once a game hour** ([`World::update_leaves`], with the ice): the sums are brought to the
 //! hour (`ice_curve.rs`) and the ten prototypes' leaves worked out ([`World::leaves_now`], kept
 //! for the hour); when a prototype's phase has changed, or the player is on another level, every
-//! plant of the player's level is shown anew, and the light cached there is dropped (sight
-//! passes a bare tree, not one in leaf). **A square of the world** made or loaded shows its
+//! plant of the player's level is shown anew, as any terrain changes (sight passes a bare
+//! tree, not one in leaf). **A square of the world** made or loaded shows its
 //! plants as the year has them then ([`World::leaves_as_the_year_has_them`]); one stored lets
 //! them go back to the plant in leaf, as the generator made it ([`World::let_leaves_go`]), so a
 //! stored square keeps no change of theirs. A cave, a dungeon, or a roofed hall keeps its plants
@@ -20,16 +20,17 @@ use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, TerrainId};
 use crate::geom::Pos;
 use crate::leaves::{self, PROTOTYPES, Phase, Seen};
+use crate::light::LightCache;
 use crate::time::HOUR;
 use crate::world::{LevelState, World, WorldState};
 
 impl LevelState {
     /// Shows each plant under the open sky in chunk `c` (every loaded cell for `None`) in its
     /// prototype's phase of `seen`, or as the plant in leaf for `None` (module docs), and the
-    /// plant a feature there stands on likewise (its `ground`); whether any cell changed.
+    /// plant a feature there stands on likewise (its `ground`); whether sight changed.
     pub(in crate::world) fn show_leaves(
         &mut self,
-        content: &Content,
+        (content, lights): (&Content, &mut LightCache),
         seen: Option<&Seen>,
         c: Option<Chunk>,
     ) -> bool {
@@ -67,17 +68,15 @@ impl LevelState {
                 Some((p, look(p, g)?, base))
             })
             .collect();
-        for &(p, t) in &changes {
-            self.put_terrain(content, p, t);
-        }
-        for &(p, g, base) in &grounds {
+        let sight = self.set_terrain((content, lights), changes);
+        for (p, g, base) in grounds {
             match g == base {
                 // Back to what it stands on without one: no entry of its own.
                 true => self.ground.remove(&p),
                 false => self.ground.insert(p, g),
             };
         }
-        !(changes.is_empty() && grounds.is_empty())
+        sight
     }
 }
 
@@ -107,13 +106,15 @@ pub(in crate::world) type Kept = (Option<(u64, Seen)>, Option<(String, [Phase; P
 pub(in crate::world) fn bring(
     curves: &mut super::ice_curve::IceCurves,
     state: &mut WorldState,
-    content: &Content,
+    (content, lights): (&Content, &mut LightCache),
 ) -> Kept {
     let h = state.time.seconds() / HOUR;
     let Some(seen) = leaves_at(curves, state, content, h) else {
         return (None, None);
     };
-    state.current_mut().show_leaves(content, Some(&seen), None);
+    state
+        .current_mut()
+        .show_leaves((content, lights), Some(&seen), None);
     let shown = (state.current_level.clone(), leaves::phases(&seen.leafing));
     (Some((h, seen)), Some(shown))
 }
@@ -149,16 +150,9 @@ impl World {
         if (self.leaves_shown.as_ref()).is_some_and(|(id, p)| *p == phases && id == level) {
             return;
         }
-        let content = self.content.clone();
-        if self
-            .state
-            .current_mut()
-            .show_leaves(&content, Some(&now), None)
-        {
-            self.lights.forget(&self.state.current_level);
-            self.counts.reshaped += 1;
-        }
-        self.leaves_shown = Some((self.state.current_level.clone(), phases));
+        let id = self.state.current_level.clone();
+        self.show_leaves_on(&id, Some(&now), None);
+        self.leaves_shown = Some((id, phases));
     }
 
     /// Shows the plants of chunk `c` of level `id`, made or loaded, as the year has them now.
@@ -166,18 +160,22 @@ impl World {
         let Some(now) = self.leaves_now() else {
             return;
         };
-        let content = self.content.clone();
-        if let Some(level) = self.state.levels.get_mut(id) {
-            level.show_leaves(&content, Some(&now), Some(c));
-        }
+        self.show_leaves_on(id, Some(&now), Some(c));
     }
 
     /// Lets the plants of chunk `c` of level `id` go back to the plant in leaf as the chunk is
     /// stored (module docs).
     pub(in crate::world) fn let_leaves_go(&mut self, id: &str, c: Chunk) {
-        let content = self.content.clone();
-        if let Some(level) = self.state.levels.get_mut(id) {
-            level.show_leaves(&content, None, Some(c));
+        self.show_leaves_on(id, None, Some(c));
+    }
+
+    /// [`LevelState::show_leaves`] on level `id`, keeping the line of sight a rest keeps.
+    fn show_leaves_on(&mut self, id: &str, seen: Option<&Seen>, c: Option<Chunk>) {
+        let Some(level) = self.state.levels.get_mut(id) else {
+            return;
+        };
+        if level.show_leaves((&self.content, &mut self.lights), seen, c) {
+            self.counts.reshaped += 1;
         }
     }
 }

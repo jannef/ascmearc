@@ -135,8 +135,7 @@ fn a_shut_door_muffles_it() {
         .content()
         .terrain_id("door_open")
         .expect("an open door");
-    let content = world.content().clone();
-    world.state.current_mut().put_terrain(&content, DOOR, open);
+    world.set_terrain(DOOR, open);
     world.perceive(&mut Vec::new());
     let opened = played(&world);
     assert_eq!((shut.len(), opened.len()), (1, 1), "{shut:?} {opened:?}");

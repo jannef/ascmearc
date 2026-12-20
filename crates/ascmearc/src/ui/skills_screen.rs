@@ -1,6 +1,6 @@
 //! The Skills screen (`A`, or `S` on the character screen; `W` opens it at its Weapons section):
-//! every skill the player has, in one list of sections (the skill scale design §11, #2841): the
-//! regular skills in skill order, then the weapon skills, the armour skills (#2821), then the
+//! every skill the player has, in one list of sections (the skill scale design §11): the
+//! regular skills in skill order, then the weapon skills, the armour skills, then the
 //! fighting styles, the caster styles among them. Each row is a value and, dimmer, a short
 //! meter of how practised it is (its training marks' step on the one skill ladder, in quarters:
 //! `━━──`): how big its next level-up roll is. The
@@ -444,7 +444,7 @@ mod tests {
             .unwrap_or_else(|| panic!("{needle} in {text:#?}"))
     }
 
-    /// One Skills screen (#2841): the skills, then the weapon skills, then the fighting styles,
+    /// One Skills screen: the skills, then the weapon skills, then the fighting styles,
     /// each section headed, each row a value and a meter.
     #[test]
     fn lists_skills_then_weapons_then_fighting_styles() {

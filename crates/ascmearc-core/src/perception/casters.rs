@@ -25,6 +25,19 @@ pub struct HiddenCaster {
     pub joins: bool,
 }
 
+/// A creature the player does not see whose shadow may fall on a cell they see, from a light or
+/// at its feet ([`UNSEEN_CAST_REACH`]): where it stands and the glyph that shapes the shadow,
+/// never what it is. The invisible cast none.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct UnseenCaster {
+    pub pos: Pos,
+    pub glyph: char,
+}
+
+/// The farthest a creature's shadow falls from it, in cells (the client's
+/// `light_sources::REACH`, rounded down: the cells within it by Chebyshev distance).
+pub(super) const UNSEEN_CAST_REACH: i32 = 3;
+
 /// The cells not seen whose sky shadow, drawn by their glyph, falls on an open cell seen under
 /// the sky, in position order: from the sun and each moon that shines, each cell not seen within
 /// the tallest glyph's shadow of the cells seen walks its own shadow. None on the overworld,

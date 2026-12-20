@@ -1,4 +1,4 @@
-//! The sheet's dabs (#2399, #2408): free glyphs smaller than a cell, set on the title scene's
+//! The sheet's dabs: free glyphs smaller than a cell, set on the title scene's
 //! loose lattice ([`Easel`]) as the night is painted, each with its own moment on the fire's
 //! front. Before the fire they are the paper's grain (fibres, foxing, the creases of its folds),
 //! with the ink bled into the paper about the map's glyphs; on the fire they are the charring
@@ -50,7 +50,7 @@ pub(super) struct Dab {
     pub(super) catches: f32,
     pub(super) grain: Option<Grain>,
     /// Shown only as a flame: one of the more flames' dabs past one to a lattice point
-    /// (`flame_dabs`, #2606).
+    /// (`flame_dabs`).
     pub(super) flame_only: bool,
 }
 

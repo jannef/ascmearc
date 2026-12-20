@@ -1,4 +1,4 @@
-//! A death that morphs (design `fx-eye-candy` 4.9; the owner on #2271): a creature seen dying
+//! A death that morphs (design `fx-eye-candy` 4.9): a creature seen dying
 //! does not vanish between two frames. From when the killing blow lands its glyph becomes the
 //! corpse that appears on its cell: the shape between the two (the free glyphs' morph,
 //! `render/free_glyph.rs::Morph`), slumping along a short curve away from the blow and back into
