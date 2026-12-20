@@ -2138,20 +2138,22 @@ mod tests {
     /// With corner shadows on, what stands on the floor in sight goes to the shader's drop
     /// shadows (#3519), and a fixture that blocks the way to the sky's too (#3600, by its height):
     /// an item and the fixture as the things standing, a fixture lying flat (a rune, an open
-    /// door) and the bare floor not; each creature noticed in the creatures' bytes where its
-    /// glyph is drawn (still: its cell's middle). Off, none.
+    /// door) and the bare floor not; a plant's shadow joining its neighbours', but for a bush a
+    /// creature stands in, whose glyph is the creature's; each creature noticed in the creatures'
+    /// bytes where its glyph is drawn (still: its cell's middle). Off, none.
     #[test]
     fn drop_shadows_send_what_stands_on_the_floor_in_sight() {
         let mut files = ascmearc_assets::files();
         files.insert(
             "levels/room.toml",
-            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#########\n#@.Ru'k.#\n#########\n'''\n\
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#########\n#@.Ru'kb#\n#########\n'''\n\
              [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
              \".\" = { terrain = \"floor\" }\n\
              \"R\" = { terrain = \"statue\" }\n\
              \"u\" = { terrain = \"uv_rune\" }\n\
              \"'\" = { terrain = \"door_open\" }\n\
-             \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n\
+             \"k\" = { terrain = \"bush\", creature = \"kobold\" }\n\
+             \"b\" = { terrain = \"bush\" }\n\
              [[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n",
         );
         files.insert(
@@ -2175,12 +2177,13 @@ mod tests {
         let solid = sent(true).expect("the cells");
         let margin = crate::frontend::SOLID_MARGIN;
         let at = |v: &[u8], x: u32| v[((1 + margin) * solid.size[0] + x + margin) as usize];
-        // The player, the dagger, the statue, the rune, the open door, the kobold, the floor.
+        // The player, the dagger, the statue, the rune, the open door, the kobold in a bush, a
+        // bush.
         let casts: Vec<u8> = (1..8).map(|x| at(&solid.casts, x)).collect();
-        let drop = crate::frontend::CAST_DROP;
+        let (drop, join) = (crate::frontend::CAST_DROP, crate::frontend::CAST_JOIN);
         assert_eq!(
             casts,
-            [0, drop, 4 | drop, 0, 0, 0, 0],
+            [0, drop, 4 | drop, 0, 0, 4 | drop, 4 | drop | join],
             "the things standing"
         );
         let creatures: Vec<u8> = (1..8).map(|x| at(&solid.creatures, x)).collect();

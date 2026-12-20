@@ -6,6 +6,7 @@ fg = "#a08e6c"
 ground = "grass"
 walkable = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 60

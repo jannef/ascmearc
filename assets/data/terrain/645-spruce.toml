@@ -9,6 +9,7 @@ ground = "grass"
 walkable = false
 transparent = false
 height = 3
+shadow = "canopy"
 
 [terrain.burn]
 burns = 100

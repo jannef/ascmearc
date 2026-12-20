@@ -4,8 +4,8 @@
 use super::test_gpu::shared;
 use super::tests::{LightGrid, TestLight, frame, fresh};
 use ascmearc_engine::{
-    Atlas, Bitmap, CAST_DROP, Cells, CloudShadows, CreatureShadows, Frame, LightCells, LightMode,
-    PointLight, SOLID_MARGIN, SkyShadow, Solid,
+    Atlas, Bitmap, CAST_DROP, CAST_JOIN, Cells, CloudShadows, CreatureShadows, Frame, LightCells,
+    LightMode, PointLight, SOLID_MARGIN, SkyShadow, Solid,
 };
 use std::f32::consts::FRAC_1_SQRT_2;
 
@@ -419,12 +419,12 @@ fn a_thin_shadow_over_part_of_a_standing_thing_shades_it_by_its_share() {
     );
 }
 
-/// Two boxes, each with the font's margin beside its ink, side by side on the bottom row, `casts`
-/// tall, the sun in the south: the red of row `y` on their cells' shared edge and in the middle
-/// of the left one's shadow.
-fn side_by_side(casts: u8, y: u32) -> Option<(u8, u8)> {
-    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 1], casts);
-    let picture = drawn_with(&its_box(), (BOTTOM, casts), [0.0, -1.0], more)?;
+/// Two boxes, each with the font's margin beside its ink, side by side on the bottom row, casting
+/// `casts` (the left one's, the right one's), the sun in the south: the red of row `y` on their
+/// cells' shared edge and in the middle of the left one's shadow.
+fn side_by_side(casts: [u8; 2], y: u32) -> Option<(u8, u8)> {
+    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 1], casts[0]);
+    let picture = drawn_with(&its_box(), (BOTTOM, casts[1]), [0.0, -1.0], more)?;
     let edge = red(&picture, 9, y).max(red(&picture, 10, y));
     Some((edge, red(&picture, 5, y)))
 }
@@ -432,10 +432,10 @@ fn side_by_side(casts: u8, y: u32) -> Option<(u8, u8)> {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
-    // Two boxes 2 cells tall, their inks a tenth of a cell short of their cells' sides (the
-    // font's margin): the cell north of them is shaded across their shared edge as in the
+    // Two plants (boxes) 2 cells tall, their inks a tenth of a cell short of their cells' sides
+    // (the font's margin): the cell north of them is shaded across their shared edge as in the
     // middle, not lit in a pale seam down the edge.
-    let Some((edge, middle)) = side_by_side(8, 25) else {
+    let Some((edge, middle)) = side_by_side([8 | CAST_JOIN; 2], 25) else {
         return;
     };
     assert!(
@@ -446,10 +446,26 @@ fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
 
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
+fn things_side_by_side_keep_their_own_shadows_unless_both_join() {
+    // A statue beside a bush, and two fence posts: each shadow keeps its ink's width, the cell
+    // north of them lit in a seam down their shared edge.
+    for casts in [[8 | CAST_JOIN, 8], [8, 8]] {
+        let Some((edge, middle)) = side_by_side(casts, 25) else {
+            return;
+        };
+        assert!(
+            middle + 30 < edge,
+            "{casts:?}: the edge {edge}, the middle {middle}"
+        );
+    }
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
-    // Two boxes 4 cells tall: three cells north of them the penumbra is wide, and their shadows
-    // still join across the shared edge, not meet there in two half penumbras.
-    let Some((edge, middle)) = side_by_side(16, 5) else {
+    // Two plants (boxes) 4 cells tall: three cells north of them the penumbra is wide, and their
+    // shadows still join across the shared edge, not meet there in two half penumbras.
+    let Some((edge, middle)) = side_by_side([16 | CAST_JOIN; 2], 5) else {
         return;
     };
     assert!(
@@ -458,13 +474,13 @@ fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
     );
 }
 
-/// A club, a crown two tenths of a cell short of each side over a thin trunk, on the bottom row,
-/// the sun in the south-south-west, `more` done to the frame: the red of row 22 (2.25 cells down)
-/// where the left margin's shadow would be (1.38 cells across, the crown's shadow's left edge at
-/// 1.58), in the crown's shadow, and lit far from it.
+/// A plant, a club: a crown two tenths of a cell short of each side over a thin trunk, on the
+/// bottom row, the sun in the south-south-west, `more` done to the frame: the red of row 22 (2.25
+/// cells down) where the left margin's shadow would be (1.38 cells across, the crown's shadow's
+/// left edge at 1.58), in the crown's shadow, and lit far from it.
 fn beside_a_club(more: impl FnOnce(&mut Frame)) -> Option<[u8; 3]> {
     let club = slot(|x, y| (y < 4 && (2..8).contains(&x)) || (y < 8 && (4..6).contains(&x)));
-    let picture = drawn_with(&club, (BOTTOM, 4), [1.0, -2.0], more)?;
+    let picture = drawn_with(&club, (BOTTOM, 4 | CAST_JOIN), [1.0, -2.0], more)?;
     Some([14, 20, 5].map(|x| red(&picture, x, 22)))
 }
 
@@ -487,9 +503,11 @@ fn a_thing_alone_casts_its_inks_width_with_the_sun_off_noon() {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thing_joins_only_the_side_a_neighbour_casts_on() {
-    // A box beside the club on its right: the club's shadow runs on to its cell's side there, and
+    // A plant beside the club on its right: the club's shadow runs on to its cell's side there, and
     // keeps its ink's width on its left, where nothing casts.
-    let Some([margin, _, lit]) = beside_a_club(|frame| receiver_at(frame, [2, ROWS - 1], 4)) else {
+    let Some([margin, _, lit]) =
+        beside_a_club(|frame| receiver_at(frame, [2, ROWS - 1], 4 | CAST_JOIN))
+    else {
         return;
     };
     assert!(
@@ -501,10 +519,11 @@ fn a_thing_joins_only_the_side_a_neighbour_casts_on() {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn staggered_things_side_by_side_cast_one_shadow() {
-    // Two boxes 2 cells tall, the second a row up and a column left, the sun in the south: their
-    // shadows run north side by side and join across the cells' shared edge, as abreast ones do.
-    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 2], 8);
-    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 8), [0.0, -1.0], more) else {
+    // Two plants (boxes) 2 cells tall, the second a row up and a column left, the sun in the south:
+    // their shadows run north side by side and join across the cells' shared edge, as abreast ones
+    // do.
+    let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 2], 8 | CAST_JOIN);
+    let Some(picture) = drawn_with(&its_box(), (BOTTOM, 8 | CAST_JOIN), [0.0, -1.0], more) else {
         return;
     };
     let edge = red(&picture, 9, 15).max(red(&picture, 10, 15));
