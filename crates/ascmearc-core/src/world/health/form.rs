@@ -1,4 +1,4 @@
-//! Forms (docs/design/polymorph.md §1, docs/dev/status-effects.md "Forms"): a status with a
+//! Forms (docs/design/polymorph.md §1, docs/dev/character.md "Statuses, healing, and diseases"): a status with a
 //! `form` gives its bearer that creature type's body while it lasts.
 //!
 //! - **The body** is [`Actor::creature`]: the form's type, so everything that reads the body

@@ -1,4 +1,4 @@
-# Brewed by an alchemist (docs/dev/crafting.md
+# Brewed by an alchemist (docs/dev/items.md
 # "Brewing"): herbs only, no station, the flask free. A failed brew leaves a murky draught, a
 # failure by `fumble_by` a brewer's blunder; the herbs are spent either way.
 [[recipe]]

@@ -1,6 +1,6 @@
-//! Webs (`assets/data/rules/webs.toml`; docs/dev/webs.md): the numbers of the web terrain's catch.
+//! Webs (`assets/data/rules/webs.toml`; docs/dev/world.md): the numbers of the web terrain's catch.
 //! The rule itself lives in `world/levels/web.rs`; a web burns as any burnable terrain does, by
-//! its own `burn` table (docs/dev/fire.md).
+//! its own `burn` table (docs/dev/world.md).
 //!
 //! The file is optional: without it no web catches.
 

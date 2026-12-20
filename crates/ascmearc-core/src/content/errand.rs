@@ -1,5 +1,5 @@
 //! A campaign's errand (`data/endings/errand.toml`'s `[errand]` table, beside the ending rows;
-//! docs/dev/quests.md "The errand"): why the player came, as the quest log's first entry. It is
+//! docs/dev/creatures.md "Quests"): why the player came, as the quest log's first entry. It is
 //! no quest: no giver, no turn-in, no record, so nothing that tallies quests sees it
 //! (`QuestKind::Errand`, `PerceptionView::errand`).
 //!

@@ -1,4 +1,4 @@
-//! Armoursmithing and the metal tools (docs/dev/crafting.md "Armour and tools"; #1354): the
+//! Armoursmithing and the metal tools (docs/dev/items.md "Routes"; #1354): the
 //! stock each takes by the base's weight (mail by weight: chain 22 ingots, plate 44), the anvil,
 //! the stone pick by Woodcraft with a knife and no anvil, plate beyond skill below 60, a graded
 //! suit against a plain lantern, and salvage giving half back.

@@ -5,11 +5,11 @@
 # the hidden traps beside its wearer found as they pass, and no trap springs under them. Always:
 # +12 hit points, +40 Listen (of the Fox, off its bases), +40 Stealth (of Shadows, past its
 # ladder and off its bases), and 25% less hunger (of Sustenance). Every value set by hand
-# (docs/dev/magic-items.md "Unique items").
+# (docs/dev/items.md "Unique items").
 [[unique]]
 id = "hushfoot"
 name = "Hushfoot"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "waistcoat"
 kind = "body"

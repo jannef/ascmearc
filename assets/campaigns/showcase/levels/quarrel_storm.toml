@@ -1,4 +1,4 @@
-# The storm-caller's top (#1785; docs/dev/towers.md "The quarrel"; `--scenario quarrel`): the test
+# The storm-caller's top (#1785; docs/dev/world.md "The quarrel"; `--scenario quarrel`): the test
 # quarrel's first rival, two steps north of the stair down to the quarrel hall. Climbing here the
 # first time while the quarrel is active, she offers her side.
 name = "The Storm-caller's Top"

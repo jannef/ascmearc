@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The headman of Gimmwīc (#1434; docs/dev/creatures/deep-gnomes.md): Headman Peran (his npc
+# The headman of Gimmwīc (#1434; docs/dev/creatures.md): Headman Peran (his npc
 # dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who speaks for the deep gnomes from
 # the moot hall. Only the town's legend places him. Peaceful, and old.
 [[creature]]

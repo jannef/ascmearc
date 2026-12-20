@@ -1,4 +1,4 @@
-//! The words a translation lacks (`docs/dev/localization.md` "The checker (L7)"): every lexicon
+//! The words a translation lacks (`docs/dev/localization.md` "The checker"): every lexicon
 //! id the content names that can be listed (its creatures, objects, statuses, terrain, abilities,
 //! and the rest below), asked of each language but English in every kind it has a
 //! `lexicon/<kind>.toml` for, as a line of data is asked in every kind it has a file for. A word

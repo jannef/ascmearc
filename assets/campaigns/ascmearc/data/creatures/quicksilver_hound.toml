@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Steorratorr's servants (#1787; docs/dev/towers.md "A tower's household"): a hound of living
+# Steorratorr's servants (#1787; docs/dev/world.md "A tower's household"): a hound of living
 # quicksilver, the first of Master Sigeric's transmutations he was ever pleased with. It runs
 # like a spilled bead, low and fast, and its bite leaves the metal's sickness in the wound. Met
 # only on the tower's trap floors (data/dungeons/steorratorr_tower.toml): never a stray.

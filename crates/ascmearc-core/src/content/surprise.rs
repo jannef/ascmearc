@@ -30,7 +30,7 @@ pub struct SurpriseRules {
     pub heard: Option<HeardRules>,
 }
 
-/// The numbers of the noticing check (`[notice]`; `docs/dev/surprise.md` "Noticing"): the
+/// The numbers of the noticing check (`[notice]`; `docs/dev/combat.md` "Noticing"): the
 /// watcher rolls 2d12 + its Willpower modifier + its Notice and notices the hider on `base` + the
 /// hider's passive or more.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -67,7 +67,7 @@ pub struct NoticeRules {
     pub memory_turns: u64,
 }
 
-/// The numbers only the hearing check has (`[heard]`; `docs/dev/hearing.md` "The hearing
+/// The numbers only the hearing check has (`[heard]`; `docs/dev/world.md` "The hearing
 /// check"): the listener rolls 2d12 + its Willpower modifier + its Listen against `[notice]
 /// base` + the noise's passive, and the margin it makes it by is the stage it hears at.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]

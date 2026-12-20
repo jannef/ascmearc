@@ -1,4 +1,4 @@
-//! People: talk, quests, shops, guilds (docs/dev/npcs.md, quests.md, shops.md, guild.md).
+//! People: talk, quests, shops, guilds (docs/dev/creatures.md, items.md, character.md).
 
 mod errand;
 pub(in crate::world) mod escort;

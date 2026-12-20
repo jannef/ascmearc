@@ -4,14 +4,14 @@
 # (a spell's fire still burns, less for the Salamander); their every kick burns (2d6 fire), a
 # door kicked catches fire, and every cell they step off is left a weak fire (2 harm, 2 turns;
 # its Firewalk power, `world/levels/firewalk.rs`). The boots are clothing, so they name the kind
-# their affixes work as (`kind = "boots"`, docs/dev/magic-items.md "A unique on clothing").
+# their affixes work as (`kind = "boots"`, docs/dev/items.md "Unique items").
 # Hardened 3, Hobnailed 4 (door kicks), of the Salamander 60 (fire), of the Ox 4, and 30%
 # heavier (Featherweight −30: the issue's "Leaden" is a curse that binds, which the design
-# never asks for). Every value set by hand (docs/dev/magic-items.md "Unique items").
+# never asks for). Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "sindertread"
 name = "Sindertread"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "hobnailed_boots"
 kind = "boots"

@@ -1,4 +1,4 @@
-//! Material stock in the world (docs/dev/objects.md "Stock"):
+//! Material stock in the world (docs/dev/items.md "Stock"):
 //! the profession that works a material, as `data/stock.toml` names it. Salvage and recipes read
 //! it; nothing in code names a group or a skill.
 

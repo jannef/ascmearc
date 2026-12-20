@@ -1,7 +1,7 @@
 # Steorratorr's people (#1787; docs/design/wizard-tower.md §10): Master Sigeric, the wizard who
 # keeps the top floor of the tower on the shore of Grægsæ, placed by its legend
 # (levels/steorratorr_top.toml) with `npc = "sigeric"`. He speaks posh, as the better-off do
-# (docs/dev/npcs.md "Speech by race and station"): the maker of wonders of the three, his
+# (docs/dev/creatures.md "Speech by race and station"): the maker of wonders of the three, his
 # sentences ornate, courteous, and very pleased with themselves. His side of the wizards' quarrel
 # is in data/quests/wynflaed_ordgar.toml.
 

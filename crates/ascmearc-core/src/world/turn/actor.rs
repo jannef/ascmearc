@@ -381,7 +381,7 @@ impl Actor {
 
     /// What it adds to a crafting check of `stat` made with the profession `skill` (#1670):
     /// [`Actor::check_modifier`] and that skill's own [`Effect::Craft`]
-    /// ([`Actor::skill_effect_of`]). Every crafting check reads this (docs/dev/crafting.md).
+    /// ([`Actor::skill_effect_of`]). Every crafting check reads this (docs/dev/items.md).
     pub fn craft_modifier(&self, content: &Content, stat: Stat, skill: SkillId) -> i32 {
         self.check_modifier(content, stat) + self.skill_effect_of(content, skill, Effect::Craft)
     }

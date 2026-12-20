@@ -8,7 +8,7 @@
 #
 # Finds of a higher item level are better made (#1436): from an item level on, an item-level row
 # adds its chances of Fine, Marvellous, and Masterwork to every source's arms and armour, so the
-# affix-capacity trim (docs/dev/enchanting.md) leaves them more of their affixes. Loot (floor loot, chests,
+# affix-capacity trim (docs/dev/items.md) leaves them more of their affixes. Loot (floor loot, chests,
 # hoards, dens, room loot) is otherwise always as made, never damaged; creature gear adds the row
 # of its level's item level to its tribe's odds, damaged giving way. The same row adds its
 # `ornament` percent to loot's chance of a set gem (gems.toml `[[ornament]]`).

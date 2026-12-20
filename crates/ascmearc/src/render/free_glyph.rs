@@ -12,7 +12,7 @@
 //! `free_glyph.wgsl`), so one glyph's strokes flow into the other's.
 //!
 //! A glyph may be **lit by its shape** ([`FreeGlyph::shape_tilt`], [`FreeGlyph::shaped`];
-//! #2293, docs/dev/rendering.md "Shape light"): the host tilts its light as the console tilts a
+//! #2293, docs/dev/rendering.md "Light"): the host tilts its light as the console tilts a
 //! map glyph's, reading the way the light falls across it from the map's light at its centre
 //! (`free_glyph.wgsl`), so a creature on the move is lit as it is standing in its cell. The
 //! instance carries the tilt alone, so it stays the same while the light under it changes.

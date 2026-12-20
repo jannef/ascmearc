@@ -1,5 +1,4 @@
-//! Statuses, healing, hunger, and potions (docs/dev/status-effects.md, hunger.md, potions.md,
-//! burden.md).
+//! Statuses, healing, hunger, and potions (docs/dev/character.md, items.md).
 
 use crate::content::{Content, ObjectId};
 use crate::lang::Phrase;

@@ -1,6 +1,6 @@
 [package]
 name = "ascmearc-icon"
-description = "Ascmearc's app icon (docs/dev/icon.md, #2294): the one generator of it, a glyph mosaic drawn from assets/icon.toml with the game's font, at any size and in each platform's shape, and its PNG, ICO, and ICNS files. Plain Rust; nothing of the game."
+description = "Ascmearc's app icon: the one generator of it, a glyph mosaic drawn from assets/icon.toml with the game's font, at any size and in each platform's shape, and its PNG, ICO, and ICNS files. Plain Rust; nothing of the game."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

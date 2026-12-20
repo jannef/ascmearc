@@ -1,4 +1,4 @@
-# The world sways (docs/dev/rendering.md "The world sways"): while the player reels or is in deep
+# The world sways (docs/dev/rendering.md "The effects, one line each"): while the player reels or is in deep
 # water, the whole map view wavers slowly by a pixel or two, coming in and going out with the
 # state; the interface stays still. Presentation only: no rule reads it, so it is not in the
 # content fingerprint. Off with the `distortion` switch, with "Reduce motion sickness", and with

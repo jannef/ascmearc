@@ -1,5 +1,5 @@
 # Sling stones, chipped round from a block of stone with another stone, by one trained in Woodcraft: no knife
-# (docs/dev/crafting.md "Counted recipes"). Ten a batch,
+# (docs/dev/items.md "Counted recipes"). Ten a batch,
 # the margin scaling them.
 [[recipe]]
 id = "sling_stones"

@@ -96,7 +96,7 @@
 #              (`[{ location = "wedertorr" }, { location = "steorratorr" }]`), each at its `when`
 #   where      where the goal lies, in words, after the objective in the quest log (optional)
 #
-# A quarrel (world/people/quarrel.rs; docs/dev/towers.md "The quarrel"): a kill quest may name who
+# A quarrel (world/people/quarrel.rs; docs/dev/world.md "The quarrel"): a kill quest may name who
 # may complete it and the rivals who offer the player their side. Everyone named is the npc id
 # of a unique character with a dialogue.
 #   [[quest.taker]]  who may complete it, while they are the player's ally: `npc`, `done` (what

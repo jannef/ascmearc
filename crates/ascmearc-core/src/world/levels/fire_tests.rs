@@ -339,7 +339,7 @@ fn a_fire_burns_on_through_a_rest() {
 }
 
 /// The player sees a burning cell's blaze, what it was and exactly when it caught, for
-/// presentation to play the front by (docs/dev/fire.md "What the player sees"); a fire out of
+/// presentation to play the front by (docs/dev/world.md "What the player sees"); a fire out of
 /// sight shows nothing, and a remembered one only its burning terrain.
 #[test]
 fn the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it() {

@@ -334,7 +334,7 @@ fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     assert!(err.contains("is not `unique`"), "{err}");
 }
 
-/// The Rat King's profane corpse (`docs/dev/profane-gifts.md`), left out where a test takes away
+/// The Rat King's profane corpse (`docs/dev/character.md`), left out where a test takes away
 /// what it needs (`everlasting`), with its signature gift.
 const PROFANE: &str =
     ", gives = \"rat_kings_court\", profane = { rolls = 1, tiers = { lesser = 100 } }";

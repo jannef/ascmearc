@@ -185,6 +185,7 @@ impl Cause {
 
 /// What hurt an actor, and so what a death by it is put down to ([`World::hurt`], the one way
 /// hit points go down).
+/// A new source of damage is a variant here, never a direct `hp -=`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Harm {
     /// Another actor's blow, shot, or kick: it killed, and a kill by the player earns them its
@@ -450,7 +451,7 @@ pub(in crate::world) enum End {
     You(Phrase),
     /// A creature the player sees, by its type: "the kobold".
     Seen(Phrase),
-    /// One of the player's own allies they see: "your wolf" (`docs/dev/allies.md`).
+    /// One of the player's own allies they see: "your wolf" (`docs/dev/creatures.md`).
     Yours(Phrase),
     /// The player's companion, seen, by its name: "Snel" (`companion.rs`).
     Named(Phrase),
@@ -700,6 +701,7 @@ impl World {
     ///
     /// Only the second blow may draw while deciding, and only the flurry spends (its stamina);
     /// the other free blows do neither.
+    /// A new kind of extra blow is a [`Cue`] here and a `Free` kind, never a second mechanism.
     pub(in crate::world) fn second_blow(
         &mut self,
         striker: ActorId,

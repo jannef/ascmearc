@@ -1,4 +1,4 @@
-# Mimics (docs/dev/creatures/mimics.md): a thing that sits shaped as a chest until something
+# Mimics (docs/dev/creatures.md): a thing that sits shaped as a chest until something
 # touches it. One creature type a level, `mimic_<L>` for L in `levels`, generated when content
 # loads; a generated chest (data/chests.toml `mimic`, its band's chance) is a mimic of the floor's
 # item level instead, and carries what the chest would have held. A level's legend places one with

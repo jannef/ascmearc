@@ -1,4 +1,4 @@
-//! The below view (docs/dev/towers.md): on a floor above the ground, a level with a `below`, a
+//! The below view (docs/dev/world.md): on a floor above the ground, a level with a `below`, a
 //! seen cell of open air shows the cell of the level below at the same coordinates: its terrain,
 //! the top of its pile, and the creature standing there as it stood (other levels do not tick).
 //! It is a step of [`Perception::compute`](super::Perception::compute) after the cells seen, a

@@ -7,11 +7,11 @@
 # berserker's own or as the lent rage's one. Thick fur besides: 45% cold resistance (of Warmth), +20
 # hit points (of Vitality, a weapon's affix set by hand on a cloak), +2 Protection (Hardened),
 # and hit points back twice as fast (of Mending 100, past its ladder's top). Every value set by
-# hand (docs/dev/magic-items.md "Unique items").
+# hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "beornhama"
 name = "Beornhama"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "fur_cloak"
 affixes = ["of_warmth=45", "of_vitality=20", "hardened=2", "of_mending=100"]

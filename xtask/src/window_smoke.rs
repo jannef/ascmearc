@@ -1,5 +1,5 @@
 //! `cargo xtask window-smoke` (Linux): the game in a real window, on an X server of its own
-//! (Xvfb), driven from outside as a player would (docs/dev/cli.md "Window smoke test"). It is
+//! (Xvfb), driven from outside as a player would (docs/dev/cli.md "`cargo xtask` commands in detail"). It is
 //! the one check of the engine's window host (`run_window`: winit, the wgpu surface, its
 //! resizes, the keyboard, the close button, Ctrl+C and SIGTERM) that the offscreen captures and
 //! the web smoke test cannot make.

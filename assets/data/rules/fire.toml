@@ -1,4 +1,4 @@
-# Fire on the ground (`world/levels/fire.rs`; docs/dev/fire.md): what every burning cell shares.
+# Fire on the ground (`world/levels/fire.rs`; docs/dev/world.md): what every burning cell shares.
 # How long each terrain burns, how soon it spreads, and what it leaves are its own: the `burn`
 # table of its terrain file (terrain/README.toml).
 #

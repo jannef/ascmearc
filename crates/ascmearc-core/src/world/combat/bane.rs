@@ -1,4 +1,4 @@
-//! Banes (docs/dev/magic-items.md "Banes"): a bane affix on a weapon, a missile weapon, or
+//! Banes (docs/dev/items.md "Affix rules"): a bane affix on a weapon, a missile weapon, or
 //! ammunition (`of orc-bane`) adds its value to hit and to damage against a creature whose type
 //! carries its tag, and nothing against anyone else. The attack carries its banes
 //! (`Profile::banes`, summed by tag in `Mods::sharpen`); they count here, where the attack meets

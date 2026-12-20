@@ -1,4 +1,4 @@
-//! Animated objects (docs/dev/animated.md): `data/animated.toml` (the
+//! Animated objects (docs/dev/creatures.md): `data/animated.toml` (the
 //! tiers, the drop rule, what every animated type is) and `data/animated/` (the household bodies,
 //! one file each). Each body becomes an ordinary creature type when content loads,
 //! `animated_<body>`, at the body's level, and each tier without bodies one type per level of

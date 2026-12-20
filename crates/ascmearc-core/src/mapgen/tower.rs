@@ -15,7 +15,7 @@
 //!
 //! The rest is any branch floor's (`mapgen::generate_for`): the branch's traps hidden, its
 //! population at the floor's danger, its loot and chests; no vaults, shops, special rooms, or
-//! patrols. The terrain is `content/tower.rs`'s four ids (docs/dev/towers.md "Terrain"), and
+//! patrols. The terrain is `content/tower.rs`'s four ids (docs/dev/world.md "Towers"), and
 //! every floor gets `below = clearing` and `storey = depth` (`generate_for`).
 
 use super::{Canvas, Palette};

@@ -1,5 +1,5 @@
-//! Charmed allies (the spell types design §7 entry 34; `docs/dev/allies.md`
-//! "Charmed"): a hex with `[spell.effect] charm` (Beguile) makes the creature it falls on the
+//! Charmed allies (the spell types design §7 entry 34; `docs/dev/creatures.md`
+//! "Allies"): a hex with `[spell.effect] charm` (Beguile) makes the creature it falls on the
 //! player's ally for a while, against its own band, and then it is itself again where it stands.
 //!
 //! - **The cast** ([`World::cast_charm`], the `charm` arm of `cast.rs::cast_hex`): the target is

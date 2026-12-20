@@ -1,5 +1,5 @@
 //! Making a generic recipe (professions;
-//! docs/dev/crafting.md "Making a recipe"): the forge's
+//! docs/dev/items.md "Making a recipe"): the forge's
 //! weapons and the hand-made ones, the arrowheads, the arrows and bolts, the sling stones, the
 //! flaming arrows, and the brews.
 //!
@@ -59,7 +59,7 @@
 //!   come back at the `yield`, the `per_made` ones untouched.
 //! - Either way the skill may earn a mark ([`Use::Craft`]).
 //!
-//! **Brewing** (docs/dev/crafting.md "Brewing"): a recipe with no part, no ornament, and no
+//! **Brewing** (docs/dev/items.md "Brewing"): a recipe with no part, no ornament, and no
 //! count above 1 chooses nothing ([`chooses_nothing`], Alchemy's): it has no steps, its object inputs are taken from
 //! the pack (the first stacks of each), and the dialog only confirms them. Its check's stat and
 //! the dialog's verb are its profession row's (`data/recipes.toml`: Intelligence, "Brew"). A

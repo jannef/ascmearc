@@ -9,7 +9,7 @@ kind = "action"
 # on a magic item's affixes (rules/enchanting.toml), and every enchanting recipe worked to its end
 # (data/recipes/enchanting/), whatever came of either.
 mark = [{ on = "craft", chance = 100 }, { on = "salvage", chance = 100 }]
-# Its craft (docs/dev/enchanting.md; the enchanter's recipes): added to the Willpower check of an
+# Its craft (docs/dev/items.md; the enchanter's recipes): added to the Willpower check of an
 # enchanting recipe and of salvage's affix checks, +8 at 100, +12 at 200, read for this skill
 # alone. Its reach, `enchant_level`: the item level an enchanting recipe rolls its affixes at
 # (the greater of it and the item's own), 1 untrained or at 0, 24 at 110, 40 at 200.

@@ -1,4 +1,4 @@
-//! Blood (`assets/data/rules/blood.toml`; docs/dev/blood.md): how much a big hit and a kill
+//! Blood (`assets/data/rules/blood.toml`; docs/dev/combat.md): how much a big hit and a kill
 //! spill. The pattern itself (overkill, a critical, a missile, where it lands) lives in
 //! `crate::blood`; the victim's size scales it (`blood` in `data/sizes.toml`).
 //!

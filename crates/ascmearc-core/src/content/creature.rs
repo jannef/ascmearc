@@ -329,7 +329,7 @@ pub(super) struct CreatureSpec {
     /// The verb of its death line ("The animated chair splinters."); none: "dies".
     pub dies: Option<String>,
     /// The words of its departure, an ally whose time has run out ("The wolf slips back into
-    /// the dark."; `docs/dev/allies.md`); none: "fades away".
+    /// the dark."; `docs/dev/creatures.md`); none: "fades away".
     pub depart: Option<String>,
     /// What it teaches as a target dummy, which
     /// makes it one: it never acts, never dies, and earns no one anything (`world/combat/dummy.rs`).
@@ -504,7 +504,7 @@ pub struct OnEat {
     #[serde(default)]
     pub skills: BTreeMap<String, SkillGift>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
-    /// this creature (`docs/dev/profane-gifts.md`).
+    /// this creature (`docs/dev/character.md`).
     pub gives: Option<String>,
     /// A profane corpse's draws on the gift table (§7.1).
     pub profane: Option<super::ProfaneRolls>,
@@ -1122,7 +1122,7 @@ pub struct CreatureDef {
     /// "big"): its file's, else an undead's, else "small" and "big".
     pub grade_words: [String; 2],
     /// Gameplay: its nose, in cells: a companion of this type smells a hostile of its master's
-    /// within so many cells (Chebyshev), however dark and through a closed door (`docs/dev/companion.md`);
+    /// within so many cells (Chebyshev), however dark and through a closed door (`docs/dev/creatures.md`);
     /// `None`: it hunts by eye alone. Rules only (the wiki states it).
     pub nose: Option<i32>,
     /// Presentation-only: the words of its departure as an ally whose time ran out ("slips back

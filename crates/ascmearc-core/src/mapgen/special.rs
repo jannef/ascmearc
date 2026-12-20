@@ -1,4 +1,4 @@
-//! Special rooms in generated levels (`docs/dev/special-rooms.md`).
+//! Special rooms in generated levels (`docs/dev/world.md`).
 //!
 //! A floor makes a special room with the branch's `chance` (its `room_effects` table, else the
 //! shared one: `Canvas::room_odds`), and again for each further one up to `per_level`

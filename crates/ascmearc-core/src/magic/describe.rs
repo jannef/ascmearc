@@ -103,7 +103,7 @@ fn joined(items: Vec<Arg>, join: MessageId) -> Option<Arg> {
 pub struct Appraisal {
     /// What each gem in it is worth.
     pub gems: bool,
-    /// How many enchantments it can bear (docs/dev/enchanting.md): for a character trained in
+    /// How many enchantments it can bear (docs/dev/items.md): for a character trained in
     /// Appraise.
     pub capacity: bool,
 }
@@ -158,7 +158,7 @@ pub(crate) fn appraised_for(
     out
 }
 
-/// How many enchantments `stack` can bear, in words (docs/dev/enchanting.md), for a base item
+/// How many enchantments `stack` can bear, in words (docs/dev/items.md), for a base item
 /// (one with a `kind`): what it can bear while it is plain or its magic unidentified (`It can
 /// bear two enchantments.`), else what it bears against that (`It bears one enchantment and
 /// could bear one more.`, `It bears all it can.`, `It bears more than its make should hold.`).

@@ -1,4 +1,4 @@
-//! Magic crystals in play (docs/dev/enchanting.md; the
+//! Magic crystals in play (docs/dev/items.md; the
 //! colours are `data/crystals.toml`, `content/crystal.rs`).
 //!
 //! - **Consuming** ([`World::consume_crystal`]): a crystal is consumed as food is eaten and a

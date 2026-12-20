@@ -1,5 +1,5 @@
 # A pair of shoes of hide (clothing: plain at any margin): Woodcraft's, with a knife carried and no
-# station (the hand route; docs/dev/crafting.md "Hide gear").
+# station (the hand route; docs/dev/items.md "Routes").
 # The stock is priced by the weight.
 [[recipe]]
 id = "shoes"

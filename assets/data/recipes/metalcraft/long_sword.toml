@@ -1,5 +1,5 @@
 # A long sword, forged at an anvil from the smith's metal stock, its leather grip free
-# (the metal route; docs/dev/crafting.md). The stock
+# (the metal route; docs/dev/items.md). The stock
 # is priced by the blade's share of the weight.
 [[recipe]]
 id = "long_sword"

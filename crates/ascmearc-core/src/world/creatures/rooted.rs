@@ -1,4 +1,4 @@
-//! Rooted creatures (docs/dev/creatures.md "Rooted", #1294): a creature with the trait `rooted`
+//! Rooted creatures (docs/dev/creatures.md "Gimmicks", #1294): a creature with the trait `rooted`
 //! ([`Trait::Rooted`]) stands where it was made for as long
 //! as it lives, as a miscast's gate does. It still strikes,
 //! shoots, breathes, gazes, casts, and summons from there. One check a place that moves an actor:

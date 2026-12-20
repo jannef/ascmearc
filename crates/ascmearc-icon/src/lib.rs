@@ -1,18 +1,31 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! Ascmearc's app icon, "the ember" (`docs/dev/icon.md`, #2294): Fyrbeorg's crater up close,
-//! drawn as a dense mosaic of the game's own glyphs. This crate is the one generator of it:
-//! the window's icon and the Dock's at run time, the Windows resource at build time, and
-//! `cargo xtask icon`'s files all call [`Generator::render`]. No picture of the icon is
-//! committed anywhere.
+//! Ascmearc's app icon, "the ember" (#2294): Fyrbeorg's crater up close, drawn as a dense
+//! mosaic of the game's own glyphs. This crate is the one generator of it, and everything that
+//! shows the icon calls [`Generator::render`]: no PNG, `.ico`, or `.icns` of it is committed.
 //!
-//! - [`spec`]: the icon's numbers, read from `assets/icon.toml` ([`SPEC`]);
+//! - [`spec`]: the icon's numbers, read from `assets/icon.toml` ([`SPEC`]). The file is not
+//!   game content: it sits outside `assets/data/`, this crate embeds it, and no mod reaches it;
 //! - `paint`: the painting, a function of a place in the square;
-//! - `mosaic`: the painting as a glyph grid chosen for the output size;
+//! - `mosaic`: the painting as a glyph grid chosen for the output size; what changes as the
+//!   icon shrinks changes by rule (`[view]`), never by hand;
 //! - `finish`: scaled to the size, the glow added, cut to the platform's [`Shape`];
 //! - `files`: the pictures as PNG, [`ico`], and [`icns`];
 //! - [`linux`]: a Linux desktop's entry and icon files.
+//!
+//! Where each platform gets it:
+//! - at run time the window's (`ascmearc_host::Window::icons`: X11's, Windows' title bar and
+//!   taskbar), and on macOS the Dock's (`ascmearc-host`'s `dock.rs`; an app bundle's own
+//!   `.icns` wins);
+//! - Wayland shows the desktop entry's icon for [`APP_ID`]: `ascmearc --install-desktop-entry`
+//!   writes it, and the release tarball ships the same tree;
+//! - Windows' `.exe` resource, drawn by `ascmearc-app`'s build script on a Windows host only;
+//! - the macOS bundle by `cargo xtask mac-app`, the web's favicons by `cargo xtask web`.
+//!
+//! `cargo xtask icon` writes every file into `target/icon/`, with `sheet.png`, every size on one
+//! picture. After changing `assets/icon.toml` or this crate, read `sheet.png`: the small sizes
+//! are where a change goes wrong first.
 //!
 //! It knows nothing of the game: the font arrives as bytes or as a parsed `fontdue::Font` (the
 //! game's own, so that it is not parsed twice), the numbers as text.
@@ -49,7 +62,7 @@ pub const ICNS_SIZES: [u32; 7] = [16, 32, 64, 128, 256, 512, 1024];
 /// The sizes of a Linux icon theme's `hicolor/<size>x<size>/apps`.
 pub const HICOLOR_SIZES: [u32; 8] = [16, 24, 32, 48, 64, 128, 256, 512];
 
-/// The shape a platform wants (`docs/dev/icon.md`, "The shape, by platform").
+/// The shape a platform wants.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Shape {
     /// A rounded square to the picture's edges, transparent corners: Windows, Linux, a

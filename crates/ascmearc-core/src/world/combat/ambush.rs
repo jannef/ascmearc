@@ -1,4 +1,4 @@
-//! Sneak attacks (`docs/dev/surprise.md`): an attack that rolls to hit on a target that has not
+//! Sneak attacks (`docs/dev/combat.md`): an attack that rolls to hit on a target that has not
 //! seen its attacker ([`World::unaware`], `surprise.rs`), or is flat-footed (Stunned:
 //! [`World::off_guard`]), is a sneak attack, by anyone with anything: a blow at any reach; a shot,
 //! a throw, or an attack spell within the rules' `missile_reach` cells (Long reach's farther). Its

@@ -1,4 +1,4 @@
-# Which piece plays where (docs/design/music.md §12.1; docs/dev/music.md "Cues"). Presentation
+# Which piece plays where (docs/design/music.md §12.1; docs/dev/music.md "The loader"). Presentation
 # only: a place is a moment the client tells from what the player sees, never from the world.
 # Each place has at most one cue, and a cue's piece must be one of this folder's. A place with no
 # cue is silent. Unknown fields are errors. A mod replaces the file whole.

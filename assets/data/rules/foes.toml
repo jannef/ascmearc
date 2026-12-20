@@ -1,4 +1,4 @@
-# The kinds of creature (`content/foes.rs`; docs/dev/quests.md "Kinds of creature"): the
+# The kinds of creature (`content/foes.rs`; docs/dev/creatures.md "Adding a creature type or a tribe"): the
 # creature traits that name a kind of creature one can be sworn against or forge a bane for. The
 # one list for every place that offers a kind of creature: the choice of a talent taken for a
 # kind (`choice = "tag"`: Sworn foe, Slayer's Oath, the dwarves' free Sworn foe), and the bane

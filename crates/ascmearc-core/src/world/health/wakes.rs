@@ -1,4 +1,4 @@
-//! The Wakes power of a unique (Beornhama, #2110; docs/dev/magic-items.md "Unique items"): the
+//! The Wakes power of a unique (Beornhama, #2110; docs/dev/items.md "Unique items"): the
 //! bear in the cloak wakes when its wearer is near death and rages for them.
 //!
 //! - **When**: a harm leaves its wearer alive below the power's percent of their hit points
