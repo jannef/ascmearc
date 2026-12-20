@@ -1,5 +1,4 @@
-//! The spells that each need one small rule (the spell types design
-//! `docs/design/spell-types-and-new-spells.md` §7), each from its one hook on the cast path:
+//! The spells that each need one small rule, each from its one hook on the cast path:
 //!
 //! - **Leech** ([`World::leech`], from `spell_attack`): a share of the harm done comes back.
 //! - **Benison** ([`World::cast_heal_about`], from `cast_heal`): one roll, for the caster and

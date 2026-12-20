@@ -552,8 +552,8 @@ pub(super) fn creature_levels(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// A creature's rarity for a table cell, and whether it is dread (docs/design/monster-dread.md
-/// §8): `Rare, [dread](dungeons.md#dread)`.
+/// A creature's rarity for a table cell, and whether it is dread:
+/// `Rare, [dread](dungeons.md#dread)`.
 fn rarity_cell(content: &Content, c: &CreatureDef) -> String {
     let rarity = &content.creature_rarity(c.rarity).name;
     match c.dread {
@@ -921,8 +921,8 @@ pub(super) fn creature_summons(content: &Content) -> String {
     out
 }
 
-/// What cuts each creature in two, and what crawls out of it when it dies
-/// (docs/design/monster-dread.md §5.5): the kinds of damage that split it and the fewest hit
+/// What cuts each creature in two, and what crawls out of it when it dies:
+/// the kinds of damage that split it and the fewest hit
 /// points a half keeps, then what its corpse lets out, how many, and how far from it.
 pub(super) fn creature_splits(content: &Content) -> String {
     let mut out = String::from(
@@ -1028,7 +1028,7 @@ pub(super) fn creature_gazes(content: &Content) -> String {
     out
 }
 
-/// Each thief's theft (docs/design/monster-dread.md §5.6): what it takes, its side of the Steal
+/// Each thief's theft: what it takes, its side of the Steal
 /// contest (its Dexterity modifier, its skills' Steal benefit, and its `hand`, #2582), and how long before it
 /// steals again.
 pub(super) fn creature_thieves(content: &Content) -> String {
@@ -1103,7 +1103,7 @@ pub(super) fn creature_bursts(content: &Content) -> String {
     out
 }
 
-/// Each blinker's blink (docs/design/monster-dread.md §5.6): how far, and how long before it
+/// Each blinker's blink: how far, and how long before it
 /// blinks again.
 pub(super) fn creature_blinks(content: &Content) -> String {
     let mut out = String::from("| Creature | Reach | Again after |\n|---|---:|---:|\n");
@@ -1164,7 +1164,7 @@ pub(super) fn creature_disarmers(content: &Content) -> String {
     out
 }
 
-/// Warning signs (docs/design/monster-dread.md §9): every creature that leaves something about
+/// Warning signs: every creature that leaves something about
 /// it where the generator places it, or has a line said the first time it is seen.
 pub(super) fn creature_signs(content: &Content) -> String {
     let mut out = String::from(

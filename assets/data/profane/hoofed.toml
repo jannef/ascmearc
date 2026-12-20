@@ -12,6 +12,6 @@ effects = [
     { kind = "footsteps_percent", value = 50 },
     { kind = "kick_die", sides = 8, bonus = 2 },
 ]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load.
 excludes = ["soft_footed"]

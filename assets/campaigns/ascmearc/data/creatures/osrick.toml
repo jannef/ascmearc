@@ -1,7 +1,7 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (docs/design/adventurers-guild.md §8.2, #424): Brother Osrick, the Resurrection
+# The wanted (#424): Brother Osrick, the Resurrection
 # Man, a brother of the Mynster cast out for robbing graves and selling the dead to anatomists,
 # then for raising them. Once a run (`unique`), in no population: only his lair's pinned vault
 # on Bānfeld's fourth floor places him. He wears the Unhalwed Bedes, through which he sees in the

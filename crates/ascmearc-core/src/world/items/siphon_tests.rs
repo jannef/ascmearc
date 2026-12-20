@@ -1,5 +1,5 @@
-//! The on-kill affixes in the world (the affixes design, `docs/design/affixes-systems.md` §4,
-//! §5, §8, decision 7; #632): of Siphoning's mana and of the Hunt's point of a pool on a kill by
+//! The on-kill affixes in the world (#632): of Siphoning's mana and of the Hunt's point of a pool
+//! on a kill by
 //! the wearer's own blow, shot, or spell, the slain within three cells (`siphon.rs`), never on
 //! a status tick's death or a trap's kill. No shipped file has these affixes yet, so the tests
 //! bring their own.

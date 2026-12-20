@@ -327,7 +327,7 @@ callgrind's instruction count).
 
 ### The GPU visual light, a slice at a time (#2544; built whole instead), 2026-12-12
 
-- **Context:** `docs/design/gpu-visual-light.md` moved the visual light to the GPU in eight
+- **Context:** #2544 moved the visual light to the GPU in eight
   slices, each a PR measured alone. The first slices (free glyphs lit on the GPU; #2587's glyph
   looks in the shader, PR #3279) each measured "no CPU saving": while any other piece still made
   the light on the CPU every frame, the frame was composited and sent anyway, and each slice

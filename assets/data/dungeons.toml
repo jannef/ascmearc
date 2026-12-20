@@ -206,7 +206,7 @@ above_danger = 5
 # ... then this percent, again and again, one higher still, with no cap.
 deeper = 5
 # One draw in this many is made among the dread types alone, every other among the rest
-# (docs/design/monster-dread.md §8; the owner: "let's increase the default to 1-in-100").
+# (the owner: "let's increase the default to 1-in-100").
 dread_one_in = 100
 # Neutral animals keep this percent of their weight in a dungeon's draws (#1195; the owner: "it's
 # a game about killing stuff, not Dwarf Fortress").

@@ -1,4 +1,4 @@
-//! Setting a gem and making jewellery (docs/design/recipes.md §5, §6; `world/crafting/set.rs`): a cut gem
+//! Setting a gem and making jewellery (`world/crafting/set.rs`): a cut gem
 //! set and the name following, the wizard's steps (no uncut gem, no item set already), a failure
 //! chipping the gem and leaving the item, a failure by `set_shatters_by` shattering it, the refusals with no time,
 //! the twenty minutes and the mark, each ring and amulet made of its own material and never

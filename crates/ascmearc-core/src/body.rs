@@ -1,4 +1,4 @@
-//! The player's body (docs/design/body-mass.md): a height rolled once from their race's dice
+//! The player's body: a height rolled once from their race's dice
 //! ([`crate::character::Character::height`]), a mass from that height by the race's shape and
 //! their own Strength and Toughness ([`mass`]), and the pace at which it burns food ([`pace`]).
 //! Mass is derived, never saved. The player sees words, never numbers ([`Looks`]).
@@ -44,7 +44,7 @@ pub fn of(content: &Content, character: &Character, stats: &Stats) -> u64 {
     }
 }
 
-/// The average body of `race` (the wiki's, docs/design/body-mass.md §2): its mass in grams at
+/// The average body of `race` (the wiki's): its mass in grams at
 /// the middle of its height dice and at its typical Strength + Toughness, the average score
 /// ([`crate::stats::AVERAGE`]) twice plus the race's adjustments, dice at their average (before
 /// class and sign); `None` for a race without a body.

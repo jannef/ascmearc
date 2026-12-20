@@ -94,8 +94,8 @@ Its rest is cut short at once (the panoplies see the player), so the row times t
 
 Spell circles (#779, 2026-11-01, same machine): `bench-frames` has two more rows, `circle`, a
 hall of 48 peaceful kobolds each buffed, hexed, or both and the player with a buffs' and a
-hexes' circle, fifty circles in view (then `xtask/src/bench_circles.rs`, the design's stress case,
-docs/design/buff-circles.md §10.3), and `c-off`, the same hall with the Spell circles switch off;
+hexes' circle, fifty circles in view (then `xtask/src/bench_circles.rs`, the design's stress case),
+and `c-off`, the same hall with the Spell circles switch off;
 their difference is the circles' own cost, printed after the table and not judged (it is the
 difference of two best-of-five runs, whose noise is of the budget's size).
 

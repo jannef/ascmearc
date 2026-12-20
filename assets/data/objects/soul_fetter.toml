@@ -1,4 +1,4 @@
-# The soul-fetter (docs/design/enchanting.md §9): a rare material, the Enchanting input that
+# The soul-fetter: a rare material, the Enchanting input that
 # keeps one affix through a reroll (Recast). Very rarely caught by salvaging a rare item of item level 10 or more
 # (crystals.toml `[rare]`). Not a crystal: it cannot be consumed. Never floor loot, never
 # stocked. Made of stone, as the crystals are.

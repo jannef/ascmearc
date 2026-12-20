@@ -214,7 +214,7 @@ kind = "heavy_snow_flake"
 on = "field"
 where = ["sky"]
 
-# Snow (docs/design/snow.md). Rain and heavy rain fall as snow while the open air is at or below
+# Snow. Rain and heavy rain fall as snow while the open air is at or below
 # `snow_below` (°C). The snow cover is one pack for the whole open sky, reckoned every ten minutes
 # from bare ground in the middle of the warmest month:
 #   light, heavy  water falling as snow in rain and heavy rain, in µm of water an hour

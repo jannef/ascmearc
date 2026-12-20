@@ -1,5 +1,4 @@
-# A weapon skill's only, never a style's: Stylist is that
-# (docs/design/talent-ranks.md).
+# A weapon skill's only, never a style's: Stylist is that.
 [[talent]]
 id = "weapon_specialization"
 name = "Weapon specialization"

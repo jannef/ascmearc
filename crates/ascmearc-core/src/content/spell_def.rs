@@ -1,5 +1,4 @@
-//! Spells as data (the magic design `docs/design/magic.md` §3, §5, §6, the
-//! spell scaling design `docs/design/spell-scaling.md` §4 to §6): the cost table
+//! Spells as data: the cost table
 //! (`data/spells.toml`, [`SpellRules`]) and the spells (`data/spells/`, one `[[spell]]` file
 //! each, [`SpellData`]), cast by the one cast path (`world/magic/cast.rs`). Not the bursts and bolts
 //! traps cast (`content/spell.rs`), whose code the cast path shares.
@@ -729,7 +728,7 @@ pub struct SpellEffect {
     /// The percent of the harm it does that comes back to its caster (Leech, 1 to 100).
     pub leech: Option<u8>,
     /// Whether a creature it kills leaves crystals of its colour in place of its corpse and its
-    /// body's crafting stock (Soulglass, docs/design/enchanting.md §6; `world/crafting/crystal.rs`): a
+    /// body's crafting stock (Soulglass, `world/crafting/crystal.rs`): a
     /// single-target `damage` spell's.
     pub crystal: bool,
     /// A burst's targets: only creatures with one of these tags, friend or foe (Rebuke); empty:

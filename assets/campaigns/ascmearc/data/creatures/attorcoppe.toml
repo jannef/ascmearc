@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The second layer boss of Grundlēas (#1118): Āttorcoppe (Old
@@ -35,7 +35,7 @@ skills = { spot = 40 }
 natural = { defence = 3, protection = 3, name = "chitin", body = "bony" }
 immune = ["poison"]
 everlasting = true
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and one draw.
+# A profane corpse: its signature, sure, and one draw.
 on_eat = { message = "Bitter beyond bearing, and your mouth goes numb.", gives = "spinners_blood", profane = { rolls = 1, tiers = { lesser = 80, greater = 20 } } }
 blood = "#4a6a2a"
 [creature.attack]

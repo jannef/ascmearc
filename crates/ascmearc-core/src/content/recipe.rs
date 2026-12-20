@@ -1,5 +1,5 @@
-//! Recipes (`assets/data/recipes/<skill>/<id>.toml`, `data/recipes.toml`; the design:
-//! docs/design/professions.md §6, docs/design/recipes.md §10, docs/dev/crafting.md): what a
+//! Recipes (`assets/data/recipes/<skill>/<id>.toml`, `data/recipes.toml`; docs/dev/crafting.md):
+//! what a
 //! profession makes, as data.
 //!
 //! A **profession** is a skill with a directory of recipes (`recipes/metalcraft/`): the abilities
@@ -35,16 +35,16 @@ pub enum RecipeUse {
     Temper,
     /// Whittle a wooden weapon with a knife (`world/crafting/temper.rs`).
     Whittle,
-    /// Cut or re-cut a loose gem (Jewelcraft's, docs/design/recipes.md §5; `world/crafting/cut.rs`).
+    /// Cut or re-cut a loose gem (Jewelcraft's, `world/crafting/cut.rs`).
     Cut,
     /// Set a cut gem in an item (Jewelcraft's, §5; `world/crafting/set.rs`).
     Set,
     /// One of Enchanting's works (`use = "enchant"` with its `enchant` kind;
-    /// docs/design/enchanting.md §8; `world/crafting/enchant.rs`).
+    /// `world/crafting/enchant.rs`).
     Enchant(EnchantKind),
 }
 
-/// What an Enchanting recipe does to the item it works (docs/design/enchanting.md §8).
+/// What an Enchanting recipe does to the item it works.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum EnchantKind {
     /// A plain item made magic with one affix of its crystal's families.
@@ -112,7 +112,7 @@ impl EnchantKind {
 /// Enchanting's `use` id.
 const ENCHANT: &str = "enchant";
 
-/// The most crystals an Enchanting recipe takes (docs/design/enchanting.md §8: Imbue's three).
+/// The most crystals an Enchanting recipe takes (Imbue's three).
 pub const MOST_CRYSTALS: u8 = 3;
 
 impl RecipeUse {
@@ -253,8 +253,7 @@ pub struct RecipeResult {
     pub count: RecipeCount,
 }
 
-/// One recipe (the module docs; the fields as docs/design/professions.md §6 and
-/// docs/design/recipes.md §10 name them).
+/// One recipe (the module docs; docs/dev/crafting.md has the fields).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecipeDef {
     /// The file name: what `craft:ID` names.
@@ -338,7 +337,7 @@ pub struct ProfessionText {
     pub fumbled: Option<String>,
 }
 
-/// The settings of `data/recipes.toml` the recipes share (docs/design/recipes.md §4, §5, §10).
+/// The settings of `data/recipes.toml` the recipes share.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecipeSettings {
     /// The check's margin from which a made item is Fine.
@@ -435,7 +434,7 @@ impl Recipes {
     }
 }
 
-/// `data/recipes.toml`: the settings the recipes share (docs/design/recipes.md §10).
+/// `data/recipes.toml`: the settings the recipes share.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct RecipesFile {
@@ -575,8 +574,8 @@ struct InputSpec {
 pub(super) const SETTINGS: &str = "data/recipes.toml";
 
 /// Parses the settings file `settings` and every recipe file of `files` (path order; the settings
-/// file among them is skipped), checking each as docs/design/professions.md §6 and
-/// docs/design/recipes.md §10 list (docs/dev/crafting.md has the table): a file in a skill's
+/// file among them is skipped), checking each as
+/// docs/dev/crafting.md's table lists: a file in a skill's
 /// directory, one recipe a file, its id its file name and unique, then [`resolve`]'s checks. The
 /// settings file: known skills, each once, non-empty descriptions, each band above the last.
 pub(super) fn parse<'a>(

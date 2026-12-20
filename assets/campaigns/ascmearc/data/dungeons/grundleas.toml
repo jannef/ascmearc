@@ -45,7 +45,7 @@ seals = [2, 3]
 [dungeon.endless]
 caves = 15
 caves_level = { generator = { kind = "caves" }, size = [100, 40] }
-# The dread come oftener the deeper it goes (docs/design/monster-dread.md §8; the owner: "Below
+# The dread come oftener the deeper it goes (the owner: "Below
 # 70, keep drastically increasing dread monster chance deeper you go"), keyed on the floor's
 # danger, which here is its floor number: one draw in 100 below danger 30 (the default), 80 from
 # 30, 60 from 50, 40 from 70, the roster's top; past it, halved every ten danger (30 at 75, 20 at

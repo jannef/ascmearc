@@ -10,6 +10,6 @@ effects = [
     { kind = "opens_slot", slot = "extra_ring_1" },
     { kind = "stat", stat = "dexterity", value = -1 },
 ]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load.
 excludes = ["clawed"]

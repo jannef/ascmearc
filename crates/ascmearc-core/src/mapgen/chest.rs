@@ -1,5 +1,5 @@
-//! A generated floor's chests (docs/design/chests-and-treasure.md §3.3,
-//! `docs/dev/chests.md`): with the branch's `chests.chance` percent a floor gets between
+//! A generated floor's chests (`docs/dev/chests.md`): with the branch's `chests.chance` percent a
+//! floor gets between
 //! `count`'s least and most, each on a cell of open floor, of the floor's item level, locked and
 //! trapped by its band's chances, holding what its band's loot table rolls
 //! ([`crate::chest::roll_contents`]).
@@ -137,7 +137,7 @@ pub(super) fn lay(
         }
     }
     let holds = roll_contents(content, rng, level, &visit.finder, taken);
-    // The mimic draw (docs/design/chests-and-treasure.md §5.3): a mimic of the floor's level
+    // The mimic draw: a mimic of the floor's level
     // stands in for the chest, carrying what it would have held.
     let mimic = rng.chance(u32::from(band.mimic));
     // Never in a room creatures shun (a sanctuary): the chest stays a chest there.

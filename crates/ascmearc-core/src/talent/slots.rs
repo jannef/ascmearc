@@ -1,4 +1,4 @@
-//! The slot talents (docs/design/profane-gifts.md §6.4; #1628): what a talent does to the
+//! The slot talents (#1628): what a talent does to the
 //! equipment slots the holder's body has: a slot it bars (Horned's head) and one it opens (Many-
 //! fingered's extra ring). [`SlotEffect`] is the data (a talent's `[[effect]]` of one of
 //! [`SlotEffect::KINDS`]), [`SlotMods`] the sum every rule reads (`TalentMods::slots`). A new

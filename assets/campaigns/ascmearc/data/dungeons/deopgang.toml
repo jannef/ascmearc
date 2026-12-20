@@ -49,8 +49,8 @@ population = [
     "greater_earth_elemental", "drow_priestess", "stone_giant", "wight_lord",
     "duergar_spider_rider", "stone_troll",
 ]
-# As deep and as dangerous as Fyrdelf's lowest floors and below: the dread come oftener
-# (docs/design/monster-dread.md §8), one draw in 50 (the default is one in 100).
+# As deep and as dangerous as Fyrdelf's lowest floors and below: the dread come oftener,
+# one draw in 50 (the default is one in 100).
 dread_one_in = 50
 
 # The deep-gnome traders: on the gallery floors, about one in two with a fitting

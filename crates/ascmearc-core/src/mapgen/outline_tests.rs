@@ -1,4 +1,4 @@
-//! Level outlines (`outline.rs`, #3237; docs/design/generator-recipes.md §4): a round's floor
+//! Level outlines (`outline.rs`, #3237): a round's floor
 //! stays inside its shape, a box's floor is today's, the named vaults find room on every shape,
 //! the masks, the loader's checks, the draw, and the campaign's caves floors all made. Every whole-floor fixture sets `hidden_caves.chance = 0`: hidden caves are dug later and
 //! never ask the outline.

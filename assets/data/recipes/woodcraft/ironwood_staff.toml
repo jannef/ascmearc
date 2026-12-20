@@ -1,5 +1,5 @@
 # An ironwood staff, of ironwood only (its work adds 3), with a tip: Woodcraft's, with a knife
-# carried and no station (docs/design/recipes.md §6 "Melee weapons", the hand route;
+# carried and no station (the hand route;
 # docs/dev/crafting.md). The stock is priced by the weight.
 [[recipe]]
 id = "ironwood_staff"

@@ -1,4 +1,4 @@
-//! A creature type's presence (design `docs/design/monster-dread.md` §5.4 G4, §9; #1128): its
+//! A creature type's presence (#1128): its
 //! aura (`[creature.aura]`), the statuses it is made with (`innate`), and its cry (`cry`). The
 //! rules are `world/creatures/aura.rs`.
 //!

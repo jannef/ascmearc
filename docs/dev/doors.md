@@ -71,7 +71,7 @@ at). Generated levels: `Needs::key` (the level plan's `key` in `dungeons.toml`) 
 must hold their own keys (`content/vault.rs`, `check_keys`). The app binds `k` (`KeyCommand::Kick`,
 a direction prompt like open/close, bash, and dig) and bursts the door terrain's `toggle` particles on
 `Event::DoorKicked`, its `break` particles on `DoorBroken`.
-**Wedging** (#1027, design `docs/design/skill-uses.md` §6.5 W2) is `world/skills/wedge.rs`: `Action::Wedge(dir)`
+**Wedging** (#1027) is `world/skills/wedge.rs`: `Action::Wedge(dir)`
 (replay text `wedge:DIR`, priced as a wait, `ActionKind::Wait` as Listen is), `Ability::Wedge` (had by
 whoever is trained in a skill with `Effect::Wedge`: Woodcraft's second benefit in `skills/`, curve
 `[[0, 0], [100, 8], [200, 12]]`, mark `wedge` 100 %; tests `world/skills/wedge_tests.rs`). A wedged door is

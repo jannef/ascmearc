@@ -1,4 +1,4 @@
-# Sic 'em (#921; docs/design/ranger-companion.md §11.3): anyone's with a companion and the Handle
+# Sic 'em (#921): anyone's with a companion and the Handle
 # animal for it (#2793); the ranger is given it at level 40 without asking. The companion set on a
 # creature, paid in stamina (`world/allies/sic.rs`).
 [[talent]]

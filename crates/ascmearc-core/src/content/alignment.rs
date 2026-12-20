@@ -77,14 +77,13 @@ pub struct Shifts {
     pub pay_debt: i32,
     /// Eating the corpse of one of your own race, or of a peaceful creature who talks.
     pub eat_kin: i32,
-    /// Eating a profane corpse (a layer boss's, docs/design/profane-gifts.md §9).
+    /// Eating a profane corpse (a layer boss's).
     #[serde(default)]
     pub eat_profane: i32,
-    /// A row of the ratfolk craving crossed, its talent given (docs/design/ratfolk-craving.md
-    /// §8.1).
+    /// A row of the ratfolk craving crossed, its talent given.
     #[serde(default)]
     pub craving_threshold: i32,
-    /// A profane gift the ratfolk craving gives (docs/design/ratfolk-craving.md §8.1).
+    /// A profane gift the ratfolk craving gives.
     #[serde(default)]
     pub craving_gift: i32,
     /// Every use of Consecrate (an unholy place lifted, an altar made old).
@@ -93,7 +92,7 @@ pub struct Shifts {
     /// Every use of Defile (ground cursed, an altar made old).
     #[serde(default)]
     pub desecrate: i32,
-    /// Consuming a magic crystal (docs/design/enchanting.md §5), a crystal.
+    /// Consuming a magic crystal, a crystal.
     #[serde(default)]
     pub consume_crystal: i32,
     /// Peace made: a thinking creature holding its hand under the player's Parley (the

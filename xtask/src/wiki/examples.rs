@@ -877,7 +877,7 @@ fn enchanting_kindling_a_long_sword() {
     );
 }
 
-/// Hunger: a tall, heavy-set human's body (docs/design/body-mass.md §2, §3).
+/// Hunger: a tall, heavy-set human's body.
 #[test]
 fn hunger_a_tall_heavy_set_human() {
     use ascmearc_core::body;
@@ -910,7 +910,7 @@ fn hunger_a_tall_heavy_set_human() {
     );
 }
 
-/// Hunger: a day's mixed work, the reference mix (docs/design/body-mass.md §5).
+/// Hunger: a day's mixed work, the reference mix.
 #[test]
 fn hunger_a_days_mixed_work() {
     use ascmearc_core::content::{Activity, IDLE};

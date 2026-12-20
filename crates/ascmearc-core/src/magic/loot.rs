@@ -1,5 +1,4 @@
-//! Loot: finding and making an item at an item level (docs/dev/magic-items.md "Loot"; the
-//! design's history is docs/design/loot-pipeline.md).
+//! Loot: finding and making an item at an item level (docs/dev/magic-items.md "Loot").
 //!
 //! Every item a source yields comes from one pure function of a stated parameter set: the
 //! content, a [`Spec`] (the source's [`Origin`], the item level, the least grade, the classes it
@@ -838,7 +837,7 @@ pub(crate) fn rolls_within(
 }
 
 /// [`roll_affix`] with the candidates narrowed to the affix categories `families` holds (a
-/// crystal's colour, docs/design/enchanting.md §8; `None`: every category): the affix by weight,
+/// crystal's colour, `None`: every category): the affix by weight,
 /// then its tier among those `level` reaches, then its value in the tier (three draws). Never a
 /// curse: enchanting makes none (#1754).
 pub(crate) fn roll_affix_within(

@@ -1,4 +1,4 @@
-# Leavings (docs/design/monster-dread.md §9, `content/leaving.rs`): what a creature leaves about
+# Leavings (`content/leaving.rs`): what a creature leaves about
 # it, laid by the generator near where one is placed. Webs, which catch whoever walks into them
 # and burn away in fire (data/rules/webs.toml, `world/levels/web.rs`); the Web spell lays the
 # same web. And floor eaten into pits by acid.

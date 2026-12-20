@@ -33,9 +33,21 @@ const RIVER_HALF: (i32, i32) = (9, 14);
 /// How far a river winds off its course, at most: columns across, rows down (the world fields
 /// `river_wx`, `river_wy`, octaves a square tall).
 const WIND: (i32, i32) = (30, 15);
+/// How wide a brook's band is from its course to either bank, in columns: never more than
+/// [`DEEP`], so it is wadeable all the way, and wide enough that its water is unbroken however its
+/// course runs and winds.
+const BROOK_HALF: i32 = 3;
+/// How far a brook winds off its course, at most: columns across, rows down.
+const BROOK_WIND: (i32, i32) = (12, 6);
+/// How far from a held end of a course's piece (a placed level's watercourse, `course.rs`) the
+/// piece's band is calm, in tenths of a column: it winds in step with the distance, not at all at the end and in
+/// full from here on, so it meets the level's water exactly. Within [`REACH`] of the square, so
+/// every square that reads a cell near the end reads the end too.
+const CALM: i32 = 400;
 /// How near a course must come to a square for its band to reach it, in cells: the winding and
 /// the widest band, with the margin.
 pub(super) const REACH: i32 = WIND.0 + RIVER_HALF.1 + RIVER_BEND + MARGIN + 1;
+const _: () = assert!(CALM / 10 + MARGIN < REACH && BROOK_HALF <= DEEP);
 
 /// The step closest to the way `v` points on screen.
 fn nearest(v: (i32, i32)) -> Dir {
@@ -160,27 +172,52 @@ impl Bands {
     }
 
     /// How deep in a river's band `p` lies, in tenths of a column (positive: in it), and the way
-    /// it runs there: the band's half width less the distance from the course of `p` wound off it
-    /// by the winding fields; none with no course near.
+    /// it runs there: the deepest of the course's pieces, each its band's half width less the
+    /// distance from it of `p` wound off it by the winding fields; none with no course near. A
+    /// brook's band is narrow, of one width, and winds less; a piece's winding calms to none at its
+    /// own held ends.
     fn river(&self, p: Pos) -> Option<(i32, Dir)> {
         if self.course.is_empty() {
             return None;
         }
-        let wound = |field: &Grid<i32>, most: i32| {
-            (Self::at(field, p) - noise::MAX / 2) * 2 * most / noise::MAX
-        };
-        let cell = (
-            self.origin.x + p.x + wound(&self.wind_x, WIND.0),
-            self.origin.y + p.y + wound(&self.wind_y, WIND.1),
-        );
-        let (distance, segment) = (self.course.iter())
-            .map(|s| (s.distance(cell), s))
-            .min_by_key(|(d, _)| *d)?;
+        let at = (self.origin.x + p.x, self.origin.y + p.y);
+        let off = |field: &Grid<i32>| i64::from(Self::at(field, p) - noise::MAX / 2) * 2;
+        let (off_x, off_y) = (off(&self.wind_x), off(&self.wind_y));
+        let width = Self::at(&self.river_width, p);
+        let meander = Self::at(&self.meander, p) - noise::MAX / 2;
         let (lo, hi) = RIVER_HALF;
-        let half = (lo + Self::at(&self.river_width, p) * (hi - lo + 1) / (noise::MAX + 1)).min(hi);
-        let bend = ((Self::at(&self.meander, p) - noise::MAX / 2) * RIVER_BEND * 4 / noise::MAX)
-            .clamp(-RIVER_BEND, RIVER_BEND);
-        Some((10 * (half + bend) - distance, nearest(segment.way())))
+        let river = (lo + width * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
+            + (meander * RIVER_BEND * 4 / noise::MAX).clamp(-RIVER_BEND, RIVER_BEND);
+        let mut best: Option<(i32, Dir)> = None;
+        for s in &self.course {
+            let ((most_x, most_y), half) = if s.brook {
+                (BROOK_WIND, BROOK_HALF)
+            } else {
+                (WIND, river)
+            };
+            // Calm near the piece's own held ends.
+            let calm = [(s.held.0, s.from), (s.held.1, s.to)]
+                .into_iter()
+                .filter(|(held, _)| *held)
+                .map(|(_, end)| {
+                    Segment {
+                        from: end,
+                        to: end,
+                        ..*s
+                    }
+                    .distance(at)
+                })
+                .fold(CALM, i32::min);
+            let wound = |off: i64, most: i32| {
+                (off * i64::from(most) * i64::from(calm) / i64::from(noise::MAX * CALM)) as i32
+            };
+            let cell = (at.0 + wound(off_x, most_x), at.1 + wound(off_y, most_y));
+            let depth = 10 * half - s.distance(cell);
+            if best.is_none_or(|(d, _)| depth > d) {
+                best = Some((depth, nearest(s.way())));
+            }
+        }
+        best
     }
 
     /// How deep into the water of a band `p` lies (positive: in it), and its flow if a river's;

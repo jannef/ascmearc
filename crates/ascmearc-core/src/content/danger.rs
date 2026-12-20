@@ -310,8 +310,8 @@ fn deeper(rng: &mut crate::rng::Rng, danger: u8, odds: &Odds) -> u8 {
 /// instead. A draw that finds nothing that deep is made at the danger itself, and a stray that
 /// finds nothing there comes from the own folk.
 ///
-/// First of all, one draw in `odds.dread_one_in` is a dread draw (docs/design/monster-dread.md
-/// §8): it is made among the dread types alone (`dread = true`), each at its own weight, and
+/// First of all, one draw in `odds.dread_one_in` is a dread draw: it is made among the dread types
+/// alone (`dread = true`), each at its own weight, and
 /// any other draw among the other types alone. Where the side rolled finds nothing (no dread type
 /// weighs anything here, or only dread types do), the same draw is made among the other side.
 /// `dread_one_in` 0 rolls nothing and draws among every type.

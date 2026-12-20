@@ -12,6 +12,6 @@ effects = [
     { kind = "stat", stat = "presence", value = -2 },
     { kind = "distrusted" },
 ]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load. A skin full of eyes is not filmed over.
 excludes = ["dim_eyed"]

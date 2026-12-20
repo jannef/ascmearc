@@ -1,4 +1,4 @@
-//! The animated objects' part of the dread design (`docs/design/monster-dread.md` §13, #1136):
+//! The animated objects' part of the dread design (#1136):
 //! the rug of smothering engulfs at its own gentler harm, the bellows' gust staggers, the lantern
 //! bursts in burning oil as it dies, and the blades come notched or keen.
 
