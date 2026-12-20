@@ -283,6 +283,8 @@ pub struct VisualLight {
     slots: Vec<Slot>,
     /// The packed sky light's emitter: its shadow line and height.
     sky_shadow: SkyShadow,
+    /// The packed light's viewer, a level position.
+    viewer: Pos,
     /// The running ease of the packed light.
     ease: Option<LightEase>,
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
@@ -546,6 +548,7 @@ impl VisualLight {
         }))
         .unwrap_or_default();
         (self.lights, self.slots, self.shown) = (lights, slots, false);
+        self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
         self.made = Some((
             origin,
@@ -624,6 +627,7 @@ impl VisualLight {
             sky: self.sky_shadow,
             sheen: content.shape_light().highlights.numbers(),
             origin: self.origin.to_array(),
+            viewer: [self.viewer.x, self.viewer.y],
         }
     }
 

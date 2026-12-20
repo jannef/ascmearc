@@ -36,15 +36,26 @@ impl MapLight {
     /// remembered cell, or past the light). The base light and the sky's, and each table light
     /// the cell's reach names at the cell's centre, by its share; times what the spells'
     /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes the light of
-    /// the brightest open cell lit beside it, as the compose pass has it (`compose_light.wgsl`).
+    /// the brightest open cell lit beside a face it shows the viewer, as the compose pass has it
+    /// (`compose_light.wgsl::faces`).
     pub fn at(&self, params: &LightParams, cell: [i32; 2]) -> Option<CellLight> {
         let (i, flags) = self.lit(cell)?;
         if flags[0] & BLOCKS == 0 {
             return Some(self.open(params, cell, i, flags));
         }
-        let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| [cell[0] + x, cell[1] + y]));
-        let open = near.filter_map(|q| {
-            let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
+        let open_at = |q: [i32; 2]| self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0);
+        let toward =
+            [0, 1].map(|a| (params.viewer[a] - params.origin[a] - MARGIN - cell[a]).signum());
+        let faces = |[dx, dy]: [i32; 2]| {
+            let x = dx != 0 && open_at([cell[0] + dx, cell[1]]).is_some();
+            let y = dy != 0 && open_at([cell[0], cell[1] + dy]).is_some();
+            let corner = dx != 0 && dy != 0 && !x && !y && toward == [dx, dy];
+            (x && toward[0] == dx) || (y && toward[1] == dy) || corner
+        };
+        let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| [x, y]));
+        let open = near.filter(|&d| faces(d)).filter_map(|[dx, dy]| {
+            let q = [cell[0] + dx, cell[1] + dy];
+            let (i, flags) = open_at(q)?;
             Some(self.open(params, q, i, flags))
         });
         let luma = |l: &CellLight| l.rgb.dot(LUMA);
@@ -202,6 +213,23 @@ mod tests {
         });
         let lit = light.at(&LightParams::default(), [1, 0]).expect("lit");
         assert_eq!(lit.rgb, Vec3::splat(0.1));
+        // The bright floor seen too, through a door: the viewer, on the dim side, still sees
+        // only the dim face; from the bright side, the bright one.
+        let mut flags = light.flags.clone();
+        flags[8 * 4] = LIT;
+        light.flags = flags;
+        let from = |x: i32| LightParams {
+            viewer: [x, 1],
+            ..LightParams::default()
+        };
+        assert_eq!(
+            light.at(&from(0), [1, 0]).expect("lit").rgb,
+            Vec3::splat(0.1)
+        );
+        assert_eq!(
+            light.at(&from(4), [1, 0]).expect("lit").rgb,
+            Vec3::splat(0.9)
+        );
     }
 
     #[test]

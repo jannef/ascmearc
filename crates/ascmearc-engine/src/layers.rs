@@ -574,6 +574,8 @@ pub struct LightParams {
     pub sheen: [f32; SHEEN_LOOK],
     /// The level position of the light grid's first cell (the clouds are the level's).
     pub origin: [i32; 2],
+    /// The level position the player sees from: a wall shows the light of its faces toward it.
+    pub viewer: [i32; 2],
 }
 
 impl Default for LightParams {
@@ -591,6 +593,7 @@ impl Default for LightParams {
             sky: <SkyShadow as Default>::default(),
             sheen: [0.0; SHEEN_LOOK],
             origin: [0; 2],
+            viewer: [0; 2],
         }
     }
 }

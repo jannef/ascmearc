@@ -559,7 +559,7 @@ fn a_free_light_lights_what_it_has_a_way_to() {
 
 /// In dynamic light the table's lights are left to the pixels on open cells
 /// (`lighting.wgsl::sources_at`); a wall takes its open neighbour's light with them, flat. Its
-/// own light is not the game's: lit only from beyond, it stays dark.
+/// own light is not the game's: lit only beyond it, away from the viewer, it stays dark.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
@@ -584,6 +584,15 @@ fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
     far.base = vec![0.0, 0.5, 0.9];
     (far.flags[1], far.flags[2]) = (WALL, 0);
     assert_near(&reds(&gpu, &far, &params, 0.0)[1..2], &[0.0]);
+    // The bright cell seen too (through a door): the wall stays dark from the dark side, and is
+    // bright from the bright one.
+    far.flags[2] = LIT;
+    assert_near(&reds(&gpu, &far, &params, 0.0)[1..2], &[0.0]);
+    let beyond = LightParams {
+        viewer: [2, 0],
+        ..params
+    };
+    assert_near(&reds(&gpu, &far, &beyond, 0.0)[1..2], &[0.9]);
 }
 
 /// The light is made again only when something in it changed: the light or the parameters
