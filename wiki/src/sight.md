@@ -30,9 +30,9 @@ noticing (see [Objects and your pack](objects.md)).
 A creature that is not your foe you notice at once. A foe you must notice: every turn you look at
 each foe on a cell you see, and make the same check a creature makes for you. Most creatures are
 noticed at once; a sneaky one in a dim room may get close first. Until you notice it, it is not
-shown at all. Nothing marks it, and what it does is told as "something" ("Something hits you.").
-When it strikes you, or you strike at it, you notice it. Once noticed, it stays noticed while you
-see it, and for some turns after.
+shown at all, though its torch or lantern still shines where you can see. Nothing marks it, and
+what it does is told as "something" ("Something hits you."). When it strikes you, or you strike
+at it, you notice it. Once noticed, it stays noticed while you see it, and for some turns after.
 
 Creatures see by these same rules, each with its own eyes. Standing in the dark hides you from a
 creature that cannot see in the dark. A lit [lantern](lantern.md) shows you to any creature that

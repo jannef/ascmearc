@@ -51,12 +51,6 @@
 //! light, nor a status's (Lit, Burning, a fire cloak). It comes back as the invisibility ends. The
 //! invisible player sees by what other light there is and their darkvision.
 //!
-//! **No light the player perceives** (spec/04-perception.md): a hostile the player has not noticed
-//! ([`unnoticed_by_player`]) lights nothing in their snapshot, and none of its lights is among
-//! the sources they see (`perception/lighting.rs`). For the rules its light shines as ever: others
-//! see by it, and the player's look reaches it by it (`perception/seeing.rs`), so a torch in the
-//! dark is still looked at, and once noticed it and its light show at once (`World::look_round`).
-//!
 //! **Hunting** ([`World::hunted`]): a `scent-hunter` (the invisible stalker), seeing no
 //! hostile, goes to where the player is on its level, as to a noise: it never idles.
 
@@ -126,6 +120,8 @@ pub(crate) fn unseen_by_player(
 ) -> Vec<Concealed> {
     let player = state.player();
     let turn = state.turn;
+    // Seeing shows the unnoticed too: a sense beyond sight shows what it shows.
+    let seeing = player.is(Trait::SeesInvisible);
     // Every actor perception may show (the loaded chunks', `perception/actors.rs`): one left
     // out here would be shown however hidden it is.
     let shown = state.loaded(&player.level);
@@ -135,7 +131,8 @@ pub(crate) fn unseen_by_player(
         .filter(|a| !a.mind.glimpsed.is_some_and(|t| t + 1 >= turn))
         .filter_map(|a| {
             let missed = eyes_miss(player, a, dim);
-            let unnoticed = !known.contains(&a.id) && unnoticed_by_player(state, content, a);
+            let unnoticed =
+                !seeing && !known.contains(&a.id) && !notice::knows(state, content, player, a);
             (missed.is_some() || unnoticed).then_some(Concealed {
                 id: a.id,
                 pos: a.pos,
@@ -158,18 +155,6 @@ pub(crate) fn unseen_by_player(
         hidden.retain(|h| !smelt.iter().any(|(id, _)| *id == h.id));
     }
     hidden
-}
-
-/// Whether `a` is a hostile the player has not noticed (`world/combat/notice.rs`), and nothing
-/// beyond sight shows it them: they are not Seeing (a sense beyond sight shows what it shows), and
-/// no blow found it this turn or the last. What Blood scent and the bond's beast show besides is
-/// [`unseen_by_player`]'s.
-pub(crate) fn unnoticed_by_player(state: &WorldState, content: &Content, a: &Actor) -> bool {
-    let player = state.player();
-    a.id != player.id
-        && !a.mind.glimpsed.is_some_and(|t| t + 1 >= state.turn)
-        && !player.is(Trait::SeesInvisible)
-        && !notice::knows(state, content, player, a)
 }
 
 impl World {

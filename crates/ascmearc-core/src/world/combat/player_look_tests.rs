@@ -578,9 +578,9 @@ fn perceived(w: &World) -> (Vec<Option<PerceivedLight>>, Vec<SeenLight>) {
 }
 
 #[test]
-fn an_unnoticed_light_carrier_lights_nothing_the_player_perceives() {
-    // In the dark, the kobold's torch: unnoticed, the player perceives what they would without it
-    // (spec/04-perception.md: the stealth-hidden take no part in rendering).
+fn an_unnoticed_light_carriers_light_lands_on_seen_cells() {
+    // In the dark, the kobold's torch: unnoticed, the kobold is not shown, but its light falls on
+    // the cells the player sees as any light does (spec/04-perception.md).
     let (mut lit, mut dark) = (world_in(0, HALL, true), world_in(0, HALL, false));
     for w in [&mut lit, &mut dark] {
         let k = kobold(w);
@@ -588,24 +588,14 @@ fn an_unnoticed_light_carrier_lights_nothing_the_player_perceives() {
         w.player_mut().noticed.clear();
         w.look_again();
     }
-    assert_eq!(perceived(&lit), perceived(&dark));
-}
-
-#[test]
-fn a_noticed_light_carrier_lights_what_the_player_perceives() {
-    let mut w = world_in(0, HALL, true);
-    let k = kobold(&w);
-    put(&mut w, k, 7);
-    crate::test_support::known(&mut w, k);
-    w.look_again();
-    assert!(w.perception.in_sight(Pos::new(7, 1)));
-    assert!(!w.perception().light_sources().is_empty());
+    assert_ne!(perceived(&lit).0, perceived(&dark).0);
+    assert!(!lit.perception().light_sources().is_empty());
+    assert!(!shown(&lit, kobold(&lit)));
 }
 
 #[test]
 fn an_unnoticed_light_carrier_is_looked_at_by_its_own_light() {
-    // Its torch still lights it for the rules: the player's look reaches it in the dark, though
-    // they missed it and perceive none of its light.
+    // Its torch lights it: the player's look reaches it in the dark, though they missed it.
     let mut w = world_in(0, HALL, true);
     let k = kobold(&w);
     put(&mut w, k, 7);
@@ -613,7 +603,7 @@ fn an_unnoticed_light_carrier_is_looked_at_by_its_own_light() {
     unnoticed(&mut w, k, false);
     w.look_round();
     assert!(w.perception.reached().contains(&k));
-    assert!(!shown(&w, k) && w.perception().light_sources().is_empty());
+    assert!(!shown(&w, k));
 }
 
 #[test]
@@ -649,12 +639,12 @@ fn forgotten_light_carrier() -> (World, ActorId) {
 }
 
 #[test]
-fn a_forgotten_light_carriers_light_goes_the_turn_it_is_forgotten() {
+fn a_forgotten_light_carrier_goes_from_sight_the_turn_it_is_forgotten() {
     let (mut w, k) = forgotten_light_carrier();
     w.look_round();
     let key = w.state.actors[&k].key;
     assert!(!w.state.player().noticed.contains_key(&key));
-    assert!(w.perception().light_sources().is_empty());
+    assert!(!shown(&w, k));
 }
 
 #[test]

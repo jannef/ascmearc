@@ -40,10 +40,8 @@ fn room(creature: &str) -> World {
     let mut w = World::new(content, "dark_room", Some(7)).expect("world");
     crate::test_support::ungrade(&mut w);
     let id = creature_id(&w);
-    // It neither moves nor acts: light alone is under test. The player has noticed it: an
-    // unnoticed one sheds no light they perceive (`perception/lighting.rs`).
+    // It neither moves nor acts: light alone is under test.
     w.state.actors.get_mut(&id).expect("the creature").energy = i64::MIN / 2;
-    crate::test_support::known(&mut w, id);
     w
 }
 

@@ -196,7 +196,7 @@ pub(crate) use creatures::spawn::Spawner;
 pub use creatures::statue::Statue;
 pub use creatures::summon_dev::MAX_DEV_SUMMONS;
 pub(crate) use creatures::unseen::{
-    Concealed, eyes_miss, fade_refused, invisible_to, unnoticed_by_player, unseen_by_player,
+    Concealed, eyes_miss, fade_refused, invisible_to, unseen_by_player,
 };
 pub(crate) use faith::altar::living_refusal;
 pub(crate) use faith::convert::takes_in;
@@ -1133,8 +1133,7 @@ impl World {
         world.hold_everyones_pool();
         world.settle_in();
         // The player's first look (`notice.rs`): who is in view when they arrive, and what its
-        // snapshot shows remembered (one it noticed lights more, `perception/lighting.rs`), as a
-        // load of this state remembers it.
+        // snapshot shows remembered, as a load of this state remembers it.
         world.look_round();
         world
             .perception
