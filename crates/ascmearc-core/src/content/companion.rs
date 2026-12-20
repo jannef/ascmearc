@@ -107,20 +107,6 @@ impl super::table::Rules for CompanionRules {
 
 #[cfg(test)]
 mod tests {
-    use super::super::{Content, ContentFiles};
-
-    const COMPANIONS: &str = include_str!("../../../../assets/data/companions.toml");
-
-    fn with(path: &str, text: &str) -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        files.insert(path, text);
-        Content::load(&files).map_err(|e| e.message)
-    }
-
-    fn companions(edit: impl Fn(&str) -> String) -> Result<Content, String> {
-        with("data/companions.toml", &edit(COMPANIONS))
-    }
-
     #[test]
     fn the_shipped_file_loads_and_every_race_has_a_list() {
         let content = crate::test_support::builtin();
@@ -140,26 +126,16 @@ mod tests {
 
     #[test]
     fn the_file_is_checked() {
-        let err = |r: Result<Content, String>| r.expect_err("refused");
-        assert!(
-            err(companions(|t| t.replace("\"wolf\", ", "\"wolfe\", ")))
-                .contains("unknown creature `wolfe`"),
-        );
-        assert!(
-            err(companions(
-                |t| t.replace("human = [\"hound\", \"boar\"]", "human = []")
-            ))
-            .contains("lists at least one"),
-        );
-        assert!(
-            err(companions(|t| t.replace("ratfolk = ", "elvish = ")))
-                .contains("unknown race `elvish`"),
-        );
-        assert!(
-            err(companions(
-                |t| t.replace("to_hit_every = 4", "to_hit_every = 0")
-            ))
-            .contains("to_hit_every")
-        );
+        let rows = [
+            ("\"wolf\", ", "\"wolfe\", ", "unknown creature `wolfe`"),
+            (
+                "human = [\"hound\", \"boar\"]",
+                "human = []",
+                "lists at least one",
+            ),
+            ("ratfolk = ", "elvish = ", "unknown race `elvish`"),
+            ("to_hit_every = 4", "to_hit_every = 0", "to_hit_every"),
+        ];
+        crate::test_support::refused(&rows.map(|(from, to, said)| ("companions", from, to, said)));
     }
 }

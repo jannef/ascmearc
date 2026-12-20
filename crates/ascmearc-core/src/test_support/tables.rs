@@ -18,6 +18,15 @@ pub(crate) fn refused(rows: &[(&str, &str, &str, &str)]) {
     }
 }
 
+/// Each row `(path, text, message)`: the built-in content with the file at `path` set to `text`
+/// is refused, and the loader says `message`.
+pub(crate) fn refused_files(rows: &[(&str, &str, &str)]) {
+    for (path, text, message) in rows {
+        let said = scene("").file(path, text).refusal();
+        assert!(said.contains(message), "{path}: {text:?}: {said}");
+    }
+}
+
 /// `actions` applied to `world`, a run just begun: it replays to the same state, and played
 /// with a save and load after every action it reaches the same state at every step
 /// ([`Replay::save_divergence`]). Returns the run and its save loaded.
