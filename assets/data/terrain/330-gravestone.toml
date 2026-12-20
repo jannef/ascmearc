@@ -12,4 +12,4 @@ glyph = "∩"
 shine = 0.2
 variants = "∩∩∩∩∩†∩∩∩∩∩∩†∩"
 fg = "#aaa69c"
-ground = "grass"
+form = { stands = "grass" }

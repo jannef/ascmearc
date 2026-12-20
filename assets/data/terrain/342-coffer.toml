@@ -9,4 +9,4 @@ height = 1
 glyph = "▣"
 shine = 0.4
 fg = "#8a7a60"
-ground = "plank_floor"
+form = { stands = "plank_floor" }

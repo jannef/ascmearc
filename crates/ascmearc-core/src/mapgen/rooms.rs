@@ -1,6 +1,5 @@
 //! Rooms and corridors (ADOM-like): walled rectangular rooms joined by corridors dug through rock,
-//! with doors where corridors enter rooms. The order of steps
-//! (#2640):
+//! with doors where corridors enter rooms. The order of steps:
 //!
 //! 1. Stamp the vaults the branch level names (each for certain, else the attempt fails), then
 //!    maybe one other (one in five levels); a vault joins the level like a room whose only doors
@@ -16,7 +15,7 @@
 //!    cells of rock) with a door in each room wall it crosses, where it saves a long walk,
 //!    counted in those rooms' doors.
 //! 5. The down staircase in another room among the farthest third of the walk from the `<`
-//!    (`connect::farthest`, #2640 §2.4), on the looped floor.
+//!    (`connect::farthest`), on the looped floor.
 //! 6. On a floor that asks for seals, gates on the way from the `<` to the `>` and their stones
 //!    behind (`seals.rs`, on the room graph of `graph.rs`, loops included: a loop door in a
 //!    gate's cut is walled up with the rest of it).
@@ -44,7 +43,7 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use std::collections::BTreeMap;
 
-// The tunables are [`RoomsParams`] (`content/generator.rs`, `data/generators.toml`, #1834).
+// The tunables are [`RoomsParams`] (`content/generator.rs`, `data/generators.toml`).
 
 #[derive(Clone, Debug)]
 struct Room {
@@ -162,7 +161,7 @@ pub(super) fn build(
     Some(())
 }
 
-/// Step 6 of #2640: the room graph (`graph.rs`), kept on the
+/// Step 6: the room graph (`graph.rs`), kept on the
 /// canvas for `ascmearc-cli gen`, and on a floor that asks for seals the planner on it
 /// (`seals.rs`). The doors it walls up are no doors of their rooms any longer. `None` when the
 /// floor cannot take the seals asked.
@@ -240,7 +239,7 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) ->
 }
 
 /// Joins each vault entrance the spanning tree left facing rock to the nearest corridor by the
-/// cheapest passage through the rock (#2772), so no entrance opens onto rock; `None` if one
+/// cheapest passage through the rock, so no entrance opens onto rock; `None` if one
 /// cannot be.
 fn join_entrances(canvas: &mut Canvas, rooms: &[Room]) -> Option<()> {
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
@@ -337,10 +336,10 @@ struct Locked {
 
 /// Takes the key and its locks away again (the doors stay closed) when the special rooms and
 /// shops, made after [`lock_rooms`], left the key nearer a locked door than a third of the
-/// floor's longest walk: their fittings can lengthen that walk (#3180: an armoury's made it 79
+/// floor's longest walk: their fittings can lengthen that walk (an armoury's made it 79
 /// steps against the 78 the key was placed for). The floor then locks nothing, as when no spot
 /// was that far. The blocking things the floor's contents stand later keep the rule themselves
-/// (`place.rs`, #3333).
+/// (`place.rs`).
 fn keep_key_far(canvas: &mut Canvas, Locked { key, at, doors }: Locked) {
     let Some(up) = canvas.up else {
         return;
@@ -360,7 +359,7 @@ fn keep_key_far(canvas: &mut Canvas, Locked { key, at, doors }: Locked) {
     }
 }
 
-/// The rule a locked room's key keeps (#2640): walking over
+/// The rule a locked room's key keeps: walking over
 /// `passable` from the `<` at `up`, the key at `at` lies at least a third of the floor's longest
 /// walk from each of `doors`.
 pub(super) fn key_far(

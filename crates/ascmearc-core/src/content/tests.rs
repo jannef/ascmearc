@@ -443,13 +443,13 @@ fn the_generic_list_is_every_hostile_type_without_uniques_or_people() {
         let c = content.creature_id(id).expect("id");
         let hostile = content.stance(c, player) == Stance::Hostile;
         // The mimics come only through chests (`stray = false`), the gates only through a
-        // miscast (#1295), and what another type dies into only out of its corpse (the
+        // miscast, and what another type dies into only out of its corpse (the
         // hydra's heads).
         let offspring = (content.creature_defs().iter())
             .any(|d| d.dies_into.as_ref().is_some_and(|i| i.pool.contains(&c)));
-        // A Pit's warden only through its hall (#1298).
+        // A Pit's warden only through its hall.
         let gate = (content.kind_is(c, "gate") || content.is_layer_boss(c)) && !def.stray;
-        // A wizard's tower's own household only on its floors (#1786, #1823; docs/dev/world.md
+        // A wizard's tower's own household only on its floors (docs/dev/world.md
         // "A tower's household").
         let household = !def.stray
             && (content.dungeons()).any(|d| {
@@ -539,7 +539,7 @@ fn a_lair_draws_its_strays_from_the_populations_only() {
     assert_eq!(spawning("cealdhlaw").pool, danger::StrayPool::All);
 }
 
-/// With the exploding out-of-depth draw (#1711), uncapped, anything the campaign's generic list
+/// With the exploding out-of-depth draw, uncapped, anything the campaign's generic list
 /// holds may come to a level-1 floor: the barrow's draw at danger 1, out of depth and rolled
 /// deeper to the deepest type's level, picks that type on its band there. Rigged on the draws
 /// (the stray roll, the out-of-depth roll, each deeper roll, the pick), with every draw out of
@@ -914,7 +914,7 @@ fn water_animations_are_checked() {
         let mut files = ContentFiles::builtin();
         files.insert(
             "data/terrain/zz_ct.toml",
-            &format!("[[terrain]]\nid = \"ct_pool\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
+            &format!("[[terrain]]\nid = \"ct_pool\"\nform = \"ground\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
         );
         Content::load(&files).unwrap_err()
     };
@@ -1341,7 +1341,7 @@ fn misplaced_objects_are_reported() {
     }
 }
 
-/// `advance:` names a spell by its id beside the skills and weapon skills (#3359): a spell may
+/// `advance:` names a spell by its id beside the skills and weapon skills: a spell may
 /// not take a skill's id.
 #[test]
 fn a_spell_with_a_skills_id_is_refused() {

@@ -1,5 +1,6 @@
 [[terrain]]
 id = "farmland"
+form = "ground"
 name = "farmland"
 glyph = "≡"
 snow_hides = 7

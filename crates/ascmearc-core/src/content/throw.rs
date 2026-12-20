@@ -4,7 +4,7 @@
 //! object is a flask (a bomber's, the potions wave 2 design §5) has no `damage`: the flask's
 //! splash is the attack (`world/combat/hurl.rs`).
 //!
-//! Two limits, each optional (#1794, #1795): a `cooldown` (seconds), a status as every ability
+//! Two limits, each optional: a `cooldown` (seconds), a status as every ability
 //! limit's (`ability.rs`): [`STATUS`], given `ceil(cooldown / eases)` degrees, as a spinning's
 //! (`spin.rs`); and a `supply` (dice), the throw's object a creature of the type is made carrying
 //! (`gear.rs`), one spent by each throw, none left none thrown.

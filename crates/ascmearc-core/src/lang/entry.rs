@@ -16,7 +16,7 @@ pub struct Entry {
     /// Repeats in a row, 1 for a line said once (and then not written).
     #[serde(default = "crate::content::de::n_u32::<1>")]
     pub count: u32,
-    /// Noted while a long action went on and did not stop it (#1789): the message line passes
+    /// Noted while a long action went on and did not stop it: the message line passes
     /// over it. Presentation only: not saved, not hashed.
     #[serde(skip)]
     pub passing: bool,

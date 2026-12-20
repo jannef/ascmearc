@@ -10,6 +10,6 @@ stone = true
 glyph = "◉"
 shine = 0.3
 fg = "#c8c0b0"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1

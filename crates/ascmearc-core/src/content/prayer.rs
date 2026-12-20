@@ -1,5 +1,5 @@
-//! The prayer (`assets/data/prayer.toml`; `docs/dev/magic.md`, the design
-//! #2204): the price an answered prayer takes of the
+//! The prayer (`assets/data/prayer.toml`; `docs/dev/magic.md`, the design):
+//! the price an answered prayer takes of the
 //! player's piety and the place's share of it, the strain a prayer adds, how fast it passes, and
 //! the patience a god has before its wrath falls, the wrath's tiers by the strain, the statuses
 //! the release use ends, the bands of favour (what a prayer can mend at each standing, its
@@ -82,7 +82,7 @@ impl PrayerUse {
 }
 
 /// Who answers a prayer: the holy powers, the dark ones, or the alien thing that hums at a crude
-/// altar (#2887), by the faith's `face` (or the altar kind's, `data/altars.toml`).
+/// altar, by the faith's `face` (or the altar kind's, `data/altars.toml`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Face {
     Holy,

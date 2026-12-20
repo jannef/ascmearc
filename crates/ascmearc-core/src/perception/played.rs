@@ -1,4 +1,4 @@
-//! The music the player hears played in the world (#2457; docs/dev/music.md "A piece placed in
+//! The music the player hears played in the world (docs/dev/music.md "A piece placed in
 //! the world"): a performer (a creature type a cue of `music/cues.toml` names) plays its piece
 //! while it stands beside its instrument going about its routine, and the player hears it as
 //! they hear any noise ([`crate::noise`]): the cue's `loudness` at the instrument, carried by
@@ -10,7 +10,7 @@
 //! Presentation only: no rule reads it, it makes no noise anyone else hears, it wakes no one,
 //! and it is no news (no message, no rest stopped). A performer who is gone (killed, or on
 //! another level), who has left his routine (fighting, fleeing, looking for a noise), who cannot
-//! act (asleep, flat-footed, held where he stands: [`crate::status::Effects::helpless`], #2489),
+//! act (asleep, flat-footed, held where he stands: [`crate::status::Effects::helpless`]),
 //! or who no longer stands beside an instrument plays nothing.
 //!
 //! The piece's place in time is not here: the performance runs on its own clock, the client's

@@ -1,4 +1,4 @@
-//! The beasts by race (#1567): the companion's `[start]` table (`data/companions.toml`), the
+//! The beasts by race: the companion's `[start]` table (`data/companions.toml`), the
 //! lists by race and the rares, the lists by race it shares with the familiar spells' first tier
 //! (`data/familiars.toml`), and the names check both files make. The rules that draw from them
 //! are `world/allies/companion.rs` and `world/allies/familiar.rs`.

@@ -6,7 +6,7 @@ glyph = "♦"
 shine = 0.9
 facets = 6
 fg = "#f4f0ff"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 glow = 0.35

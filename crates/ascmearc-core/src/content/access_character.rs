@@ -63,7 +63,7 @@ impl Content {
 
     /// The class ability that is active `active`: the talent of the class tree with its effect
     /// (shared by the classes that have it; its name and description are the menu's). Where
-    /// several talents carry it (Rage and the Howl's stages of it, #3214), the one of its id.
+    /// several talents carry it (Rage and the Howl's stages of it), the one of its id.
     pub fn class_active(&self, active: ClassActive) -> Option<&TalentDef> {
         let carries = |def: &&TalentDef| def.effects.iter().any(|e| e.active() == Some(active));
         let mut carriers = (self.talents.iter()).map(|(_, def)| def).filter(carries);

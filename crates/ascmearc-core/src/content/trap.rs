@@ -81,7 +81,7 @@ pub(super) struct TrapFile {
 
 /// Stepping onto a known trap without setting it off (`[avoid]` in `data/traps.toml`): a check
 /// ([`crate::check`]) of the stepper's dodge (the Dexterity and Dodge parts of their Defence)
-/// plus `bonus` against the trap's `difficulty`, as Sure step's is (#2582: one check, no chance
+/// plus `bonus` against the trap's `difficulty`, as Sure step's is (one check, no chance
 /// of its own).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

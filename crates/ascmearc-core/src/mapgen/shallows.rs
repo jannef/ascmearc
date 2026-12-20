@@ -1,4 +1,4 @@
-//! Shallow water in three depths (#3148). The generators lay `shallow_water`; last, [`grade`]
+//! Shallow water in three depths. The generators lay `shallow_water`; last, [`grade`]
 //! makes each cell of it as deep as what lies around it says: beside deep water the deepest
 //! shallows (`thigh_deep_water`), else beside anything but water the lightest (`shallow_water`),
 //! and between the two `knee_deep_water`. The three differ only in colour and name: every rule

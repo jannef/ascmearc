@@ -62,10 +62,7 @@ fn no_tally_counts_the_errand() {
         0,
         "no record, so no `completed` nor goodwill"
     );
-    assert!(
-        w.quests().guild_ranks(w.content()).is_empty(),
-        "no guild rank"
-    );
+    assert!(w.quests().guild_ranks(w.view()).is_empty(), "no guild rank");
     assert_eq!(w.perception().own_experience(), before, "no experience");
 }
 

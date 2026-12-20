@@ -93,7 +93,7 @@ impl Content {
 
     /// The candidates of a floor's population or a timed spawn ([`Content::candidates`]), each
     /// type not hostile to the player by default (the neutral animals; their stance in the data,
-    /// whatever empathy a player has) weighed at `odds.neutral` % of its rarity's factor (#1195:
+    /// whatever empathy a player has) weighed at `odds.neutral` % of its rarity's factor:
     /// a dungeon is for fighting).
     pub fn draw_candidates(
         &self,

@@ -1,4 +1,4 @@
-//! A creature type's theft and blink (#1130): `steals =
+//! A creature type's theft and blink: `steals =
 //! { what, hand, cooldown }`, a hit that may snatch a stack from the player's pack, and `blinks
 //! = { range, cooldown }`, a step through nothing to the player's side when its path is blocked.
 //! Enemy-only. The rules are `world/creatures/snatch.rs` and `world/creatures/blink.rs`.
@@ -29,7 +29,7 @@ pub enum Takes {
 }
 
 /// A theft as written: `steals = { what, hand, cooldown }` (`data/creatures/README.toml`).
-/// Whether a hit takes something is the Steal contest (`world/creatures/snatch.rs`, #2582): the
+/// Whether a hit takes something is the Steal contest (`world/creatures/snatch.rs`): the
 /// thief's Dexterity, its `skills`' Steal, and `hand` against the victim's Willpower, no chance
 /// of its own.
 #[derive(Clone, Debug, Deserialize)]

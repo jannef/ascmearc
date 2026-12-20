@@ -27,7 +27,7 @@ id = "dt_door_open"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
-ground = "floor"
+form = { lies = "floor" }
 closes_to = "dt_door_closed"
 toggle_noise = 70
 

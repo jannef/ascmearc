@@ -200,7 +200,7 @@ const ROW: &str = "\
 ";
 
 /// A terrain whose name is a plural.
-const BELLS: &str = "[[terrain]]\nid = \"test_bells\"\nname = \"bluebells\"\nannounce = true\n\
+const BELLS: &str = "[[terrain]]\nid = \"test_bells\"\nform = \"ground\"\nname = \"bluebells\"\nannounce = true\n\
                      noun = \"plural\"\nglyph = 'b'\nfg = \"#6060ff\"\n";
 
 fn row_world() -> World {

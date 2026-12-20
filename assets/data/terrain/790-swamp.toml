@@ -1,5 +1,6 @@
 [[terrain]]
 id = "swamp"
+form = "ground"
 name = "swamp"
 # Snow falls into the wet: none lies on it.
 snow = 0

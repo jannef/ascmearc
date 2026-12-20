@@ -1,4 +1,4 @@
-//! Scrap (#1777): what salvage gives of a material too little to make one piece of stock
+//! Scrap: what salvage gives of a material too little to make one piece of stock
 //! ([`crate::piece`]): the one generic object [`ID`] (`data/objects/scrap.toml`), made of any
 //! grouped material as a piece is, a gram each whatever the material ("an iron scrap", "450 steel
 //! scraps"; [`names`]), worth nothing, stacking by material. Gathered, it is salvaged again into

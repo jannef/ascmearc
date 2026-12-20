@@ -1,4 +1,4 @@
-//! Fyrdelf, the Ascmearc's second hidden dungeon (#339): the branch's
+//! Fyrdelf, the Ascmearc's second hidden dungeon: the branch's
 //! floors, heat, and danger, its population and duergar traders, its first level (a snapshot),
 //! the hidden way in on Ascdūn, and the vaults its levels name: the foreman's cabin on every
 //! gallery floor, the drake's hoard at the bottom, each stamped there for certain and nowhere
@@ -57,7 +57,7 @@ fn first_level_snapshot() {
     insta::assert_snapshot!("fyrdelf_seed_1_depth_1", describe(&level(1, 1)));
 }
 
-/// Alberich, the dwarven miser who teaches Mining (#1391), waits in his delving on the fifth
+/// Alberich, the dwarven miser who teaches Mining, waits in his delving on the fifth
 /// floor of every run, peaceful and with no route, and nowhere else.
 #[test]
 fn alberich_keeps_his_delving_on_the_fifth_floor() {
@@ -87,7 +87,7 @@ fn alberich_keeps_his_delving_on_the_fifth_floor() {
     }
 }
 
-/// The squish (#534): every floor of the Ascmearc's three dungeons, the shallowest above all, has
+/// The squish: every floor of the Ascmearc's three dungeons, the shallowest above all, has
 /// several of its own folk that weigh at its danger, so no floor is left to out-of-depth draws
 /// and strays.
 #[test]

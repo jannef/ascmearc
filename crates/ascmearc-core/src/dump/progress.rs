@@ -27,7 +27,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
             format!("due level {}: {}", due.level, parts.join(", "))
         })
         .collect();
-    // What the level-up screen shows of skill rolls (#543): where a level's come from, and
+    // What the level-up screen shows of skill rolls: where a level's come from, and
     // the dice a roll on each trained skill adds (`/2`: halved from 100, the `gain`'s divisor).
     let count = view.roll_count();
     if count.total() > 0 {

@@ -10,4 +10,4 @@ height = 2
 glyph = "○"
 shine = 0.2
 fg = "#c4bcac"
-ground = "floor"
+form = { stands = "floor" }

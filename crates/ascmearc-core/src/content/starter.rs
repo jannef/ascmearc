@@ -1,4 +1,4 @@
-//! The starter monsters (#1200): the first five levels are cut, level 1 hardest. A generated
+//! The starter monsters: the first five levels are cut, level 1 hardest. A generated
 //! family's member of level 1 to 5 (`animated.rs`) has [`hp_percent`] of the roster formulas'
 //! hit points (Toughness and `base_hp` alike); the hand-written types carry the cut in their
 //! files.

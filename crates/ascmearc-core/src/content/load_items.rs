@@ -341,7 +341,7 @@ struct ObjectFile {
 impl Content {
     /// Every object of an armour class (`[somatic] classes` of `data/spells.toml`) names an
     /// armour skill (`armour_skill`), and nothing else names one (the spell components design
-    /// §7.1, #2821). Content without the armour classes or without an armour skill asks nothing.
+    /// §7.1). Content without the armour classes or without an armour skill asks nothing.
     pub(super) fn check_armour_skills(&self) -> Result<(), ContentError> {
         let Some(somatic) = self.spell_rules().somatic.as_ref() else {
             return Ok(());

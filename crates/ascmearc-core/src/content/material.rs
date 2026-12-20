@@ -4,7 +4,7 @@
 //! steel 100), which weighs it against the others in what an object of other parts is worth;
 //! a gem has a `gem` table besides ([`GemDef`]).
 //!
-//! Its properties (#193, #194) are on one scale, steel's: `weight` (percent of steel's for an
+//! Its properties are on one scale, steel's: `weight` (percent of steel's for an
 //! item of it), weapon modifiers `to_hit` and `damage` (steel 0 and 0; neither: it cannot be a
 //! weapon's working part), `protection` (percent of an armour's Protection kept, steel 100;
 //! none: it cannot be armour), and `color`, what an item made of it instead of its base item's
@@ -86,7 +86,7 @@ pub struct MaterialDef {
     #[serde(default)]
     pub gear: Option<Found>,
     /// How well it suits an item of each use, for how often an item of another material is
-    /// made of it (#1191, [`Fits`]): `fit = { weapon = "odd", armour = "poor" }`; every use
+    /// made of it ([`Fits`]): `fit = { weapon = "odd", armour = "poor" }`; every use
     /// `good` by default.
     #[serde(default)]
     pub fit: Fits,
@@ -110,7 +110,7 @@ pub struct MaterialDef {
     pub proof: bool,
     /// Presentation-only: how shiny it is, 0 (matte: cloth, fur, earth, the default) to 1
     /// (polished metal, gems): the painted highlights on the glyph of an item of it
-    /// (docs/dev/rendering.md "Painted highlights"; #3419).
+    /// (docs/dev/rendering.md "Painted highlights").
     #[serde(default)]
     pub shine: f32,
     /// Presentation-only: how many separate surfaces of it catch the light, each a highlight of
@@ -190,7 +190,7 @@ impl Resists {
     }
 }
 
-/// How well a material suits an item of some use (#1191): a `good` one is found by its own
+/// How well a material suits an item of some use: a `good` one is found by its own
 /// weight, a `poor` one at a tenth of it ([`POOR`]), an `odd` one (a wool ring, a tin long
 /// sword) at a hundredth ([`ODD`]), never below 1 where it weighs anything, so nothing found is
 /// ruled out.
@@ -231,7 +231,7 @@ impl Fit {
     }
 }
 
-/// How well a material suits an item by its use (#1191): what strikes or is shot (`weapon`),
+/// How well a material suits an item by its use: what strikes or is shot (`weapon`),
 /// armour and shields (`armour`), rings and amulets (`jewellery`), and everything else
 /// (`other`). Read with [`crate::variant::fit`].
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]

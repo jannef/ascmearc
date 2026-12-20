@@ -2,6 +2,7 @@
 # into anywhere. Beorggeat, where the Ascmearc begins (campaign design §5.1).
 [[terrain]]
 id = "mountain_pass"
+form = "ground"
 name = "mountain pass"
 glyph = ")"
 fg = "#c6c2cc"

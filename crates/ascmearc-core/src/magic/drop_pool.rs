@@ -1,4 +1,4 @@
-//! The drop pool (#2103): a rare find may be, by a very low chance, a unique of the pool instead.
+//! The drop pool: a rare find may be, by a very low chance, a unique of the pool instead.
 //!
 //! - **Who is in it**: the uniques whose data says `pool = true` ([`UniqueDef::pool`]); the
 //!   placed ones (the outlaws' four, Sigeric's Star, the pedlar's three) never are.

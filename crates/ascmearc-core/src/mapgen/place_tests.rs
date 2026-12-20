@@ -1,4 +1,4 @@
-//! The placement step for blocking things (`place.rs`, #2685): a placement that would cut a way
+//! The placement step for blocking things (`place.rs`): a placement that would cut a way
 //! is nudged to the nearest cell that cuts none, or dropped; and every generated floor, with
 //! everything its steps stood on it, still reaches all it needs from its `<`.
 

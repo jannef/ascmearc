@@ -1,4 +1,4 @@
-//! The drop pool (#2103), step 3b of a find (#2161): who is in it, its gate by item level, its
+//! The drop pool, step 3b of a find: who is in it, its gate by item level, its
 //! odds and the finder's `unique`, its draws (none for what is not rare, nothing more after a
 //! hit), and each unique at most once, in a find's run and on a generated level.
 
@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 /// The built-in content with its every rare find a unique of the pool (`rare.unique` 10,000).
 pub(crate) fn sure() -> Content {
-    // Without the exploding item level (#2784): a find stays at the level a test names, and
+    // Without the exploding item level: a find stays at the level a test names, and
     // draws as the step list says from step 1.
     let mut files = crate::test_support::unexploded_files();
     let path = concat!(

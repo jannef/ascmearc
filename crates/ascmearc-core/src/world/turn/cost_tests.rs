@@ -11,6 +11,7 @@ use crate::world::*;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "cost_packed_earth"
+form = "ground"
 name = "packed earth"
 glyph = ","
 fg = "#806040"
@@ -18,6 +19,7 @@ move_cost = 90
 
 [[terrain]]
 id = "cost_plains"
+form = "ground"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
@@ -25,6 +27,7 @@ walk_percent = 300
 
 [[terrain]]
 id = "cost_road"
+form = "ground"
 name = "road"
 glyph = "="
 fg = "#a08060"

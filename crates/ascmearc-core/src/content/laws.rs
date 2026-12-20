@@ -1,6 +1,7 @@
-//! The two laws (`assets/data/rules/laws.toml`; #1764, `docs/dev/character.md` "Alignment and the two laws"):
-//! what the player's summoning of a fiend (the First Law) and eating of a thinking creature (the Second) are counted by, and
-//! what is said the first time. The rule itself lives in `world/character/laws.rs`.
+//! The two laws (`assets/data/rules/laws.toml`, `docs/dev/character.md` "Alignment and the two
+//! laws"): what the player's summoning of a fiend (the First Law) and eating of a thinking creature
+//! (the Second) are counted by, and what is said the first time. The rule itself lives in
+//! `world/character/laws.rs`.
 
 use serde::Deserialize;
 

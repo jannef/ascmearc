@@ -1,7 +1,7 @@
-//! Helpers shared by the core's tests (#1509): the built-in content, loaded once per test binary,
+//! Helpers shared by the core's tests: the built-in content, loaded once per test binary,
 //! action text applied, and the message log read back; a test's own place and content
 //! ([`scene`]), the actors' pokes and readers (`world/test_actors.rs`), and the checks every
-//! module repeats ([`refused`], [`replays_and_saves`], [`at_the_edge`]) (#3669).
+//! module repeats ([`refused`], [`replays_and_saves`], [`at_the_edge`]).
 //!
 //! The message readers render the log in English (`World::messages`) and come in two forms that
 //! differ when a line repeats: [`said`] and [`last`] read a message with its counted repeats
@@ -24,7 +24,7 @@ pub(crate) use crate::world::test_actors::{
     actor_at, born_under, carried, held, object, put_player, status, take, train, wear,
 };
 pub(crate) use scene::{Scene, scene};
-pub(crate) use tables::{at_the_edge, refused, replays_and_saves};
+pub(crate) use tables::{at_the_edge, refused, refused_files, replays_and_saves};
 
 /// The built-in content (`assets/`), loaded once for every test that shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
@@ -50,7 +50,7 @@ pub(crate) fn builtin() -> Arc<Content> {
 }
 
 /// The built-in content without the exploding item level (`[item] explode = 0` in
-/// `data/loot_sources.toml`, #2784), loaded once: for a test of what a find is made of at a
+/// `data/loot_sources.toml`), loaded once: for a test of what a find is made of at a
 /// stated item level (`magic/loot.rs`'s steps 1 to 10), which the roll would otherwise raise
 /// one find in four. With the chance 0 nothing is drawn: the streams are as they were before
 /// the roll. The roll itself is
@@ -66,7 +66,7 @@ pub(crate) fn unexploded_files() -> crate::content::ContentFiles {
 }
 
 /// `text`, a `data/weapon_skills.toml`, with every weapon skill's marks worth whole: each
-/// `[worth]` curve 100 at every value (#3358), so a use's marks are its earned marks
+/// `[worth]` curve 100 at every value, so a use's marks are its earned marks
 /// (`MarkRules::earned`), each drawn as a certain chance. Panics without a `[worth]` curve.
 pub(crate) fn whole_worth_text(text: &str) -> String {
     let whole = format!("[{}]", ["100"; 11].join(", "));
@@ -101,7 +101,7 @@ pub(crate) static WHOLE_WORTH: LazyLock<Arc<Content>> =
     LazyLock::new(|| Arc::new(Content::load(&whole_worth_files()).expect("content")));
 
 /// `world` on [`WHOLE_WORTH`], its state as it was: for a test that counts a weapon use's earned
-/// marks one by one, which the shipped `worth` counts at a percent, with a chance (#3358).
+/// marks one by one, which the shipped `worth` counts at a percent, with a chance.
 pub(crate) fn whole_worth(world: &mut World) {
     *world = World::from_state(WHOLE_WORTH.clone(), world.state().clone()).expect("restores");
 }
@@ -122,7 +122,7 @@ pub(crate) fn plain_marks(world: &mut World) {
 }
 
 /// The player professes faith `id`, as if taken up at its altar: every character starts
-/// faithless (#2810), and a test of prayer or of a god's gifts, not of taking up a faith, starts
+/// faithless, and a test of prayer or of a god's gifts, not of taking up a faith, starts
 /// from one held.
 pub(crate) fn profess(world: &mut World, id: &str) {
     let faith = world.content().faiths().id(id).expect("a faith");
@@ -341,7 +341,7 @@ pub(crate) fn rig_each(world: &mut World, wanted: &[Wanted<'_>]) {
 /// The natural roll a check (`check::check`: two draws, its natural roll) with `modifier`
 /// against `difficulty` is made on at its edge (`made`) or failed by one on (`check::margin` 0
 /// or -1): rigged there, a rig flipped flips what comes of it and a modifier left out of the
-/// rule shows (#2931). Panics when no roll of two dice does.
+/// rule shows. Panics when no roll of two dice does.
 pub(crate) fn edge(made: bool, modifier: i32, difficulty: i32) -> i32 {
     let natural = difficulty - modifier - i32::from(!made);
     assert!(
@@ -628,7 +628,7 @@ pub(crate) fn made(
     loot::make(content, &spec, object, count, &Finder::NONE, rng)
 }
 
-/// `docs/dev/cli.md`, the command-line reference (#1667).
+/// `docs/dev/cli.md`, the command-line reference.
 const CLI_DOC: &str = include_str!("../../../docs/dev/cli.md");
 
 /// The names among `names` that `docs/dev/cli.md` never writes as code: a backtick, the name,
@@ -707,7 +707,7 @@ pub(crate) fn chunked_world_made(
     level
 }
 
-/// A run on [`chunked_world`]'s level (#3072): the showcase's run with `world:0` (its chunks
+/// A run on [`chunked_world`]'s level: the showcase's run with `world:0` (its chunks
 /// `loaded`) as the current level, the player on it at `at`, its actors indexed by chunk. Nothing
 /// is perceived there: a test of a rule on a chunked level calls the rule, since a whole turn
 /// there still walks the whole level (until S1c and S4b–S4c bound it).

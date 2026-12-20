@@ -10,7 +10,7 @@
 //! what a miscast lets through). A faction with `friendly_to_all` is neutral to
 //! every faction but those its own `hostile` names, whatever theirs says: the other two flags
 //! pass it by (the gates a miscast opens, at peace with every monster and hostile to the player
-//! and the player's side alone; #1316).
+//! and the player's side alone).
 //!
 //! The file is optional: without it there are no factions and everyone is neutral to everyone.
 
@@ -65,7 +65,7 @@ pub(super) struct FactionSpec {
     /// `hostile_to_others` one too.
     #[serde(default)]
     pub friendly_to_all: bool,
-    /// The materials its creatures favour for their gear (#1191): a material's percent of the
+    /// The materials its creatures favour for their gear: a material's percent of the
     /// draws for an item that may be made of it, `gear = { bone = 40, iron = 25 }`
     /// ([`FactionDef::gear`]).
     #[serde(default)]
@@ -95,7 +95,7 @@ pub struct FactionDef {
     pub hostile_to_others: bool,
     /// Neutral to every faction but those it lists hostile, whatever theirs says.
     pub friendly_to_all: bool,
-    /// The materials its creatures favour for their gear and drops (#1191), by material id,
+    /// The materials its creatures favour for their gear and drops, by material id,
     /// each with its percent of the draws for an item whose main part may be made of it
     /// ([`crate::variant::weights`]); together at most 100. Resolved once the materials are
     /// loaded ([`Factions::resolve_gear`]).

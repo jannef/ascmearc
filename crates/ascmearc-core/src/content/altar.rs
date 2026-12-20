@@ -1,5 +1,5 @@
-//! Altars (`data/altars.toml`; `docs/dev/character.md` "Faiths, altars, and the rite",
-//! #2808): every living altar but an old one belongs to one faith. Its kind, seen by its
+//! Altars (`data/altars.toml`; `docs/dev/character.md` "Faiths, altars, and the rite"):
+//! every living altar but an old one belongs to one faith. Its kind, seen by its
 //! glow and named by its words, follows the faith's side: a **hallowed** altar (a goodly
 //! faith's), an **unhallowed** one (a wicked faith's), or a **crude** one (a faith of no side:
 //! the Big Ones, the Frogs Beyond); an **old** altar (unaligned) is no living faith's, the dead
@@ -96,8 +96,7 @@ impl AltarKindId {
     }
 }
 
-/// What a prayer at an altar is, by the praying faith and the altar's (#2808; the design
-/// #2204).
+/// What a prayer at an altar is, by the praying faith and the altar's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
     /// An altar of their own faith (their church's home altar too): the prayer at the place's
@@ -112,7 +111,7 @@ pub enum Relation {
     /// An old altar: the dead gods' gamble, open to everyone.
     Gamble,
     /// A living altar, to the faithless: taking up its faith, if their race may hold
-    /// it (`world/faith/convert.rs`, #2810).
+    /// it (`world/faith/convert.rs`).
     Convert,
 }
 
@@ -322,7 +321,7 @@ impl Content {
         }
     }
 
-    /// Every altar a generated altar may be by `weights`, each with its weight (#2808): the kind
+    /// Every altar a generated altar may be by `weights`, each with its weight: the kind
     /// is drawn by `weights`, then the faith among the kind's faiths by their `altar_weight`
     /// (`fixed`, a dungeon level's `altar_faith`, alone where it is of the kind); an old altar
     /// is no faith's. One table, so one roll draws both: each entry weighs its kind's weight
@@ -374,10 +373,10 @@ impl Content {
             .collect()
     }
 
-    /// What a prayer of a faithful of `faith` (`None`: the faithless) is at `altar` (#2808,
-    /// `world/faith/altar.rs`): an old altar is the gamble; an altar of their own faith is their
+    /// What a prayer of a faithful of `faith` (`None`: the faithless) is at `altar`
+    /// (`world/faith/altar.rs`): an old altar is the gamble; an altar of their own faith is their
     /// own; a living one of the other side (good and evil) is heresy; any other is not theirs.
-    /// To the faithless every living altar is one to take up a faith at (#2810).
+    /// To the faithless every living altar is one to take up a faith at.
     pub fn altar_relation(&self, faith: Option<FaithId>, altar: &Altar) -> Relation {
         if altar.kind() == AltarKindId::Old {
             return Relation::Gamble;

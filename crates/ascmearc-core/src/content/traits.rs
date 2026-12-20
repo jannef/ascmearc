@@ -1,4 +1,4 @@
-//! Creature traits (#3651; docs/dev/creatures.md "Chokepoints"): one declared yes-or-no fact about
+//! Creature traits (docs/dev/creatures.md "Chokepoints"): one declared yes-or-no fact about
 //! what a creature is (`airborne`, `undead`, `goblin`), each a file of `data/traits/` with the
 //! traits it implies. A creature type lists its `traits` (and `lacks`, to refuse an implied
 //! one); statuses, worn uniques, and talents grant more (`grants`). A rule asks one question,

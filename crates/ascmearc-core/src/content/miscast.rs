@@ -1,4 +1,4 @@
-//! Miscasts as data (#1271): the Spellcraft check every cast with
+//! Miscasts as data: the Spellcraft check every cast with
 //! one's own mana makes as it is paid (`data/miscast.toml`, [`MiscastRules`]) and the one ordered table a
 //! failed check rolls on (`data/miscasts/`, one `[[miscast]]` file each, [`Miscast`]). The rules
 //! are `world/magic/miscast.rs`.
@@ -39,7 +39,7 @@
 //! `value_loss` is allowed, as it never takes a spell below value 10. A stat loss there is
 //! `stat_damage`, which mends.
 //!
-//! **Fizzles** (#2819, the spell components design §6): an entry with `fizzle = true` stops the
+//! **Fizzles** (the spell components design §6): an entry with `fizzle = true` stops the
 //! spell before it goes off, its effect following in the spell's place
 //! (`world/magic/miscast.rs`). Fizzles are low-severity by rule: the loader refuses `fizzle` on
 //! an entry that is not protected.

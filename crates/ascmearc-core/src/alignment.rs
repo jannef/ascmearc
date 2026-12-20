@@ -1,4 +1,4 @@
-//! Alignment (#254): good against evil, ADOM's law and chaos turned. The
+//! Alignment: good against evil, ADOM's law and chaos turned. The
 //! player has a hidden [`Score`] from −[`MAX`] (as evil as can be) to +[`MAX`] (as good); what
 //! they do moves it ([`Score::shifted`]: the further along a direction they already are, the less
 //! each deed that way moves them), and they know it only as one of seven [`Band`]s, by edges in

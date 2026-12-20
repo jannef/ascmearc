@@ -1,7 +1,7 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
 use super::table::Table;
-use super::terrain::{Pieces, PiecesSpec, ShadowShape};
+use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
@@ -121,6 +121,12 @@ impl Content {
                 &spec.particles,
                 &self.particles,
             )?;
+            let (form, ground) = match &spec.form {
+                FormSpec::Lies(g) => (Form::Lies, Some(g)),
+                FormSpec::Stands(g) => (Form::Stands, Some(g)),
+                FormSpec::InWall(g) => (Form::InWall, Some(g)),
+                FormSpec::Fills(form) => (*form, None),
+            };
             defs.push(TerrainDef {
                 id: spec.id.clone(),
                 name: spec.name.clone(),
@@ -134,8 +140,8 @@ impl Content {
                 facets: spec.facets,
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
-                ground: resolve(file, &spec.ground)?,
-                form: spec.form,
+                ground: resolve(file, &ground.cloned())?,
+                form,
                 walkable: spec.walkable,
                 transparent: spec.transparent,
                 move_cost: spec.move_cost,
@@ -160,7 +166,7 @@ impl Content {
                 stairs: spec.stairs,
                 light,
                 height,
-                shadow: (spec.shadow).unwrap_or(if spec.ground.is_some() {
+                shadow: (spec.shadow).unwrap_or(if ground.is_some() {
                     ShadowShape::Glyph
                 } else {
                     ShadowShape::Box
@@ -1038,11 +1044,10 @@ fn check_chests(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// What a cell of each terrain is drawn as (#3626): plain ground, a feature on its `ground`, or
-/// a declared `form` that fills the cell, and only one of them. A feature names plain ground, has
-/// no `bg` of its own, and takes its default ground's as the colour it has where nothing draws
-/// it over its cell's ground. So nothing that stands on a cell can own a background: what is
-/// solid, opaque, tall, lit, a door, or stairs is no plain ground, and must say which it is.
+/// What each terrain declares it is (its `form`) holds: plain ground is walkable and open, and
+/// no door, stairs, or light, nor tall but for its roof; a feature has no `bg` of its own, names
+/// plain ground, and takes that ground's as the colour it has where nothing draws it over its
+/// cell's ground.
 fn ground_features(
     specs: &[(&str, terrain::TerrainSpec)],
     defs: &mut [TerrainDef],
@@ -1051,33 +1056,29 @@ fn ground_features(
         let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
         let def = &defs[i];
         let Some(ground) = def.ground else {
-            return Err(err(match (def.is_ground(), def.form) {
-                (true, Some(_)) => "plain ground has no `form`",
-                (true, None) if def.height > 0 && !def.roofed => {
-                    "plain ground has no `height`: what stands on a cell names its `ground`"
+            let plain = def.walkable
+                && def.transparent
+                && !def.is_door()
+                && def.stairs.is_none()
+                && def.light.is_none();
+            return Err(err(match def.form {
+                Form::Ground if !plain => {
+                    "plain ground is walkable, transparent, and no door, stairs, or light: \
+                     say its `form`"
                 }
-                (false, None) => {
-                    "it is no plain ground (walkable, transparent, no door, stairs, or light): \
-                     name the `ground` it stands on, or the `form` that fills its cell"
+                Form::Ground if def.height > 0 && !def.roofed => {
+                    "plain ground has no `height`: what stands on a cell names its ground"
                 }
                 _ => continue,
             }));
         };
-        if spec.form.is_some() {
-            return Err(err(
-                "a feature (`ground`) has no `form`: it stands on its ground",
-            ));
-        }
         if spec.bg.is_some() {
-            return Err(err(
-                "a feature (`ground`) is drawn over its ground: it has no `bg`",
-            ));
+            return Err(err("a feature is drawn over its ground: it has no `bg`"));
         }
         let under = &defs[usize::from(ground.0)];
         if !under.is_ground() {
             return Err(err(
-                "`ground` names plain ground: walkable, transparent, and no feature, door, \
-                 stairs, or light",
+                "a feature's ground is plain ground (`form = \"ground\"`)",
             ));
         }
         defs[i].bg = under.bg;

@@ -1,4 +1,4 @@
-//! Checks every module repeats, as one call (#3669): a load refusal by its message, a run that
+//! Checks every module repeats, as one call: a load refusal by its message, a run that
 //! replays and survives a save, and both sides of a rigged chance.
 
 use super::{rig, scene};
@@ -15,6 +15,15 @@ pub(crate) fn refused(rows: &[(&str, &str, &str, &str)]) {
             said.contains(message),
             "{table}: {from:?} to {to:?}: {said}"
         );
+    }
+}
+
+/// Each row `(path, text, message)`: the built-in content with the file at `path` set to `text`
+/// is refused, and the loader says `message`.
+pub(crate) fn refused_files(rows: &[(&str, &str, &str)]) {
+    for (path, text, message) in rows {
+        let said = scene("").file(path, text).refusal();
+        assert!(said.contains(message), "{path}: {text:?}: {said}");
     }
 }
 

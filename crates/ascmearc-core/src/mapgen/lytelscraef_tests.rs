@@ -1,4 +1,4 @@
-//! Lytelscræf, the Ascmearc's starter cave (#792): three short cave floors at danger 1 to 3, a
+//! Lytelscræf, the Ascmearc's starter cave: three short cave floors at danger 1 to 3, a
 //! thin population of the campaign's weakest folk and nothing else, the kobolds' cache with its
 //! chest on the bottom floor for certain, and the way in two cells from Beorggeat.
 

@@ -1,4 +1,4 @@
-//! A river's **course** on the world (#3433): the line its band runs along through the river's
+//! A river's **course** on the world: the line its band runs along through the river's
 //! squares (`water::Bands`), drawn from the map alone, so every square reads the same line.
 //!
 //! The maps draw a river two squares wide, its squares' arrows the way it flows (a bridge's or a
@@ -19,7 +19,7 @@
 //!
 //! A **brook** is a river the map lets one wade across (its river squares' terrain walkable; a
 //! crossing has no say): its band is narrow and shallow (`water.rs`). A hand-made level placed on
-//! the surface with a **watercourse** (`content::Watercourse`, #3602: running water off two edges
+//! the surface with a **watercourse** (`content::Watercourse`: running water off two edges
 //! of its map) is the course of the river that runs into its square: the square is a
 //! cross-section of its own, its flow the way the watercourse leaves, a brook's or a river's as
 //! what runs into it, and the course runs straight along the watercourse from `[rivers]`' `lead`

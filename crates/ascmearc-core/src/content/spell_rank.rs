@@ -1,4 +1,4 @@
-//! A spell's table (#1264, #3359): what a known spell gains as its caster's value in it grows,
+//! A spell's table: what a known spell gains as its caster's value in it grows,
 //! written in the spell's own file as `[spell.ranks]`, one entry a point with what reaching that
 //! point **adds** (the `spells/README.toml`). Entry `"N"` is the point at value **10·N** (2 to
 //! 10: values 20 to 100); value 10, a spell as learned, has nothing. The entries are cumulative,

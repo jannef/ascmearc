@@ -1,4 +1,4 @@
-//! The room graph (#2640): a floor as rooms and the links between
+//! The room graph: a floor as rooms and the links between
 //! them, for the passes that reason about the way through it rather than its cells (the seal
 //! planner, `seals.rs`).
 //!

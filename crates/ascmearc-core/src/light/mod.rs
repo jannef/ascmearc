@@ -13,7 +13,7 @@
 //!
 //! Masks are cached per source ([`LightCache`]); the perception phase combines them with the
 //! player's line of sight and applies the wall-face rule (see [`crate::perception`]). Light does
-//! not bounce in any rule (#3373). On levels under the open sky the sun and the sky add their light by
+//! not bounce in any rule. On levels under the open sky the sun and the sky add their light by
 //! day ([`Sun`]), and the moons by night ([`Moon`]), where [`astro`] puts them; [`Sky`] puts them
 //! together. Their light comes into roofed rooms a few steps through open doors, windows, and
 //! gaps in a roof, less at each step ([`SkyView`]). A special room
@@ -172,8 +172,8 @@ pub(crate) fn lit_in_sight(
 /// cells of [`lit_in_sight`] the viewer sees). So light never leaks through a wall to a viewer on
 /// its dark side, and a wall is never brighter than the floor at the same distance.
 ///
-/// `faces` are the opaque cells that can be faces (those in view, found once for every source,
-/// #3396); the source's are kept in their order.
+/// `faces` are the opaque cells that can be faces (those in view, found once for every source);
+/// the source's are kept in their order.
 pub(crate) fn wall_faces(
     faces: impl IntoIterator<Item = Pos>,
     lights: impl Fn(Pos) -> bool,
@@ -241,7 +241,8 @@ mod tests {
         }
 
         /// The faces found once for every source give each source what stepping round its own
-        /// lit cells gave (the rule as it was before #3396): the same walls, light, and order.
+        /// lit cells gave (the rule as it was before the faces were shared): the same walls, light,
+        /// and order.
         #[test]
         fn wall_faces_from_the_faces_in_view_match_the_walk_round_the_lit_cells(
             opaque in proptest::collection::vec(any::<bool>(), 64),

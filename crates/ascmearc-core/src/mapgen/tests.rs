@@ -31,7 +31,7 @@ fn level(seed: u64, depth: u32) -> LevelTemplate {
     .expect("generates")
 }
 
-/// Header (name, stairs, special rooms, shops, places) plus the terrain, for snapshots (#1526):
+/// Header (name, stairs, special rooms, shops, places) plus the terrain, for snapshots:
 /// what the generator lays out, never what is put on it. Creatures, their gear, objects, traps,
 /// and lights churn with every loot or roster change, so they are left out of the text and
 /// checked instead ([`nothing_on_a_wall_in`]: on walkable ground, one creature to a cell).
@@ -580,7 +580,7 @@ fn a_shops_kind_is_the_one_of_the_odds_its_draw_names() {
     }
 }
 
-/// Every kind generated levels draw is in the shared odds; a town's own never is (#1248).
+/// Every kind generated levels draw is in the shared odds; a town's own never is.
 #[test]
 fn the_shared_shop_odds_draw_every_generated_kind_and_no_other() {
     let shops = CONTENT.shops();
@@ -1044,7 +1044,7 @@ fn every_chest_a_mimic() -> Content {
 }
 
 /// A floor chest in a sanctuary stays a chest: its mimic draw never puts a creature in a room
-/// creatures shun (#661: a proptest seed had a mimic standing in one). Every chest a mimic, one
+/// creatures shun (a proptest seed had a mimic standing in one). Every chest a mimic, one
 /// laid inside a sanctuary.
 #[test]
 fn a_mimic_never_stands_in_a_sanctuary() {
@@ -1068,7 +1068,7 @@ fn a_mimic_never_stands_in_a_sanctuary() {
     assert!(a.creatures.iter().all(|c| c.pos != at), "no mimic");
 }
 
-/// What generation lays or stands somewhere, against the terrain it ends on (#661): objects lie
+/// What generation lays or stands somewhere, against the terrain it ends on: objects lie
 /// and creatures stand on walkable terrain (one creature to a cell, never in a room creatures
 /// shun), every chest is shut chest terrain with nothing lying or standing on it, and traps and
 /// locks are on walkable ground, a door, or a chest.
@@ -1189,8 +1189,8 @@ fn shares_nothing(level: &LevelTemplate, stamped: &Grid<bool>) -> Result<(), Tes
     Ok(())
 }
 
-/// A branch offers a random vault on one floor in four, so none repeats within four floors
-/// (#960), and the deal is the same every time it is asked.
+/// A branch offers a random vault on one floor in four, so none repeats within four floors, and the
+/// deal is the same every time it is asked.
 #[test]
 fn random_vaults_are_spaced_by_phase() {
     let def = CONTENT.dungeon("depths").expect("the depths");

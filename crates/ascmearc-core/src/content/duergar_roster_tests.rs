@@ -1,4 +1,4 @@
-//! The duergar (#518): their stance toward the others, and their weapons and ammunition.
+//! The duergar: their stance toward the others, and their weapons and ammunition.
 
 use super::gear_roll_tests::{holds_what_takes_a_slot, rolls_no_weapon, wields_its_racial_weapon};
 use crate::test_support::builtin;

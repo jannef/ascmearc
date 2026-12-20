@@ -1,4 +1,4 @@
-//! The bearers of auras and innate statuses (#1128):
+//! The bearers of auras and innate statuses:
 //! what every aura and innate status holds to, whoever bears it.
 
 use crate::test_support::builtin;

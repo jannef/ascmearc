@@ -166,7 +166,7 @@ fn capacity_line(stack: &Stack, content: &Content) -> Option<Line> {
     let room = usize::from(super::capacity(stack, content));
     let said = match stack.known_magic().map(|m| m.affixes.len()) {
         None => Msg::new(msg::describe::CAPACITY_CAN).role("room", enchantments(room)),
-        // A unique holds what its table sets, past its make's capacity too (#2115).
+        // A unique holds what its table sets, past its make's capacity too.
         Some(n) if n > room && !stack.is_unique() => msg::describe::CAPACITY_OVER.into(),
         Some(n) if n > room => msg::describe::CAPACITY_ALL.into(),
         Some(n) if n == room => msg::describe::CAPACITY_ALL.into(),
@@ -468,7 +468,7 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
         };
         out.push(line(LineKind::Base, said));
     }
-    // Its own stats as it is made: another material's damage and Protection (#193), the dice an
+    // Its own stats as it is made: another material's damage and Protection, the dice an
     // anvil's work left it.
     let (_, damage) = crate::variant::weapon(def, &parts, content);
     let protection = stack.base_protection(content);
@@ -495,7 +495,7 @@ fn lines_named(stack: &Stack, content: &Content, name: Phrase, maker: Option<&st
     if stack.rarity() == Rarity::Normal {
         return out;
     }
-    // A curse the player knows of (#1754), identified or shown by wearing or throwing it.
+    // A curse the player knows of, identified or shown by wearing or throwing it.
     if stack.known_cursed(content) {
         out.push(line(LineKind::Note, msg::describe::CURSED));
     }
@@ -588,18 +588,18 @@ pub fn phrase(rolled: &Rolled<'_>, kind: ItemKind, content: &Content) -> Msg {
         Effect::Durability => by(msg::describe::DOES_DURABILITY),
         Effect::Bane => by(msg::describe::DOES_BANE).role("bane", bane_of(rolled)),
         Effect::Parry => by(msg::describe::DOES_PARRY),
-        // A unique's penalty (#2115: Hǣrsceorp's −1).
+        // A unique's penalty (Hǣrsceorp's −1).
         Effect::Armour if v < 0 => Msg::new(msg::describe::DOES_ARMOUR_LESS).role("v", num(-v)),
         Effect::Armour => by(msg::describe::DOES_ARMOUR),
         Effect::Protection => by(msg::describe::DOES_PROTECTION),
         Effect::Shield => by(msg::describe::DOES_SHIELD),
         Effect::MaxDex => by(msg::describe::DOES_MAX_DEX),
-        // A unique's penalty (#2127: the Kettle Hat's, a heavy pot; #2132: the Eorðfæst's −30,
+        // A unique's penalty (the Kettle Hat's, a heavy pot: the Eorðfæst's −30,
         // heavier and no curse).
         Effect::Weight if v < 0 => Msg::new(msg::describe::DOES_HEAVIER).role("v", num(-v)),
         Effect::Weight => by(msg::describe::DOES_LIGHTER),
         Effect::Proof => msg::describe::DOES_PROOF.into(),
-        // A unique's penalty (#2091: the Grandmother's −2).
+        // A unique's penalty (the Grandmother's −2).
         Effect::Dodge if v < 0 => Msg::new(msg::describe::DOES_DODGE_LESS).role("v", num(-v)),
         Effect::Dodge => by(msg::describe::DOES_DODGE),
         Effect::Deflection => by(msg::describe::DOES_DEFLECTION),
@@ -659,7 +659,7 @@ pub fn phrase(rolled: &Rolled<'_>, kind: ItemKind, content: &Content) -> Msg {
     }
 }
 
-/// What a curse's effect `effect` of value `v` does (#1754): the effect the other way.
+/// What a curse's effect `effect` of value `v` does: the effect the other way.
 fn hindrance(effect: Effect, v: i32) -> Msg {
     match effect {
         Effect::Weight => Msg::new(msg::describe::DOES_HEAVIER).role("v", num(v)),
@@ -723,12 +723,12 @@ pub fn base_stats(def: &ObjectDef, content: &Content) -> Vec<Msg> {
 }
 
 /// The swing ([`crate::variant::swing`]) at or below which a weapon of another material is said
-/// to be light in the hand, and at or above which heavy (#2834).
+/// to be light in the hand, and at or above which heavy.
 const LIGHT_IN_HAND: u32 = 90;
 const HEAVY_IN_HAND: u32 = 110;
 
 /// The slowness ([`crate::object::Stack::shield_slow`]) from which a shield is said to slow the
-/// blows beside it (#2834).
+/// blows beside it.
 const SLOWS_BLOWS: u32 = 20;
 
 /// [`base_stats`] of one made of another material: `damage` more to its damage dice (its dice
@@ -776,7 +776,7 @@ fn stats(
         if let Some(strength) = attack.strength {
             out.push(n(msg::describe::NEEDS_STRENGTH, i32::from(strength)));
         }
-        // Its tier in words (#2834): the quick and the light weapons are quick, the great ones
+        // Its tier in words: the quick and the light weapons are quick, the great ones
         // slow, the standard ones go unsaid.
         match def.tier {
             Some(WeaponTier::Quick | WeaponTier::Light) => out.push(msg::describe::QUICK.into()),
@@ -919,7 +919,7 @@ fn how_held(def: &ObjectDef, content: &Content) -> Option<Msg> {
 }
 
 /// What one trained in the profession of `stack`'s main material reads of its make (the
-/// craftsperson design §7.2, given to the professions by #3127), in words and never a number, as `lore` names things: what salvage
+/// craftsperson design §7.2), in words and never a number, as `lore` names things: what salvage
 /// would give of one (or of as many as salvage takes at once, "enough of them") if every check
 /// went well, at `percent` of each material's grams, a gem whole
 /// ("Taken apart, it would give 2 steel ingots and a small ruby."; "Nothing in it is worth
@@ -936,7 +936,7 @@ pub fn make_lines(stack: &Stack, lore: Lore<'_>, percent: u8, protected: bool) -
         (s.parts(content).first())
             .is_some_and(|p| content.stock().profession_of(content, p.material).is_some())
     };
-    // Salvage takes as many as make a piece (#1777): "enough of them", never the number.
+    // Salvage takes as many as make a piece: "enough of them", never the number.
     let batch = (crate::world::salvageable(content, stack))
         .then(|| crate::piece::salvage_batch(stack, content, percent))
         .flatten()

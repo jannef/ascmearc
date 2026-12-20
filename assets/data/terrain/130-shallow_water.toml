@@ -2,6 +2,7 @@
 # than a pool, its swell fainter. Slower than dry floor but quicker than wading a pool, and loud.
 [[terrain]]
 id = "shallow_water"
+form = "ground"
 name = "shallow water"
 # Snow falls into the water: none lies on it.
 snow = 0

@@ -1,4 +1,4 @@
-//! The steading (#2640): a lone farm, a location whose square the
+//! The steading: a lone farm, a location whose square the
 //! local pipeline makes, so it keeps the edge contract like any square. Its land is made as a
 //! road cell's (`mod.rs`, the land of most of its neighbours); the farm is laid after the streams,
 //! before anything grows, from the steading's own stream (`steading/<id>`), the same in every
@@ -22,7 +22,7 @@
 //!    port.
 //! 5. **Grazed land**: after the land has grown, bushes and tall grass within [`GRAZED`] cells of
 //!    the farm are grass ([`graze`]).
-//! 6. **The folk** (#3391): the household the overworld's legend gives the steading
+//! 6. **The folk**: the household the overworld's legend gives the steading
 //!    (`content/folk.rs`), placed last, when the land is made ([`settle`]), each on a free cell of
 //!    the part of the farm it keeps to, spread along that part's cells in row order; no draw.
 //!
@@ -186,7 +186,7 @@ fn plan(land: &Land, rng: &mut Rng, tier: Tier) -> Layout {
     let compact = tier == Tier::House;
     let content = land.content;
     let of = |part: SteadingPart| {
-        let mut v: Vec<&Vault> = (content.vaults().iter())
+        let mut v: Vec<&Vault> = (content.view(land.campaign).vaults())
             .filter(|v| v.is_outdoor() && v.steading == Some(part))
             .collect();
         v.sort_by(|a, b| a.id().cmp(b.id()));

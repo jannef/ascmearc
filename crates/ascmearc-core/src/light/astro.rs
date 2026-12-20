@@ -12,7 +12,7 @@
 //!
 //! **A moon** stands on the ecliptic its phase ahead of the sun (its elongation: a new moon with
 //! the sun, a full moon opposite), lifted off it by its inclination, `sin β = sin i sin(λ − Ω)`,
-//! where `Ω` is its ascending node, sliding westward once every `node_period_days` (#3381: so
+//! where `Ω` is its ascending node, sliding westward once every `node_period_days` (so
 //! its eclipses wander through the year, as Earth's Moon's do). Its right ascension and
 //! declination follow from the tilt, and its hour angle is the sun's plus the difference of their
 //! right ascensions. That is its place seen from the world's centre; [`topocentric`] shifts it

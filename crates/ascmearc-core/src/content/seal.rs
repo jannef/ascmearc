@@ -1,10 +1,10 @@
-//! Seals (`assets/data/seals.toml`; #2640): lock-and-key where
+//! Seals (`assets/data/seals.toml`): lock-and-key where
 //! walls cannot be broken. A **seal gate** (`seal_gate`, shut; `seal_gate_open`) is a grille the
 //! player sees through and no one kicks, picks, knocks open, or digs; a **seal-stone**
 //! (`seal_stone`) is struck by walking into it, for good, and opens every gate of its **mark** on
 //! the level. The marks are this file's rows: an id, the sign's name (a lexicon word,
 //! `seal_mark:<id>`) and colour, and a scope (`level`, placed by the planner; `run`, placed by
-//! content and kept for the run: `seal_run.rs`, #2693).
+//! content and kept for the run: `seal_run.rs`).
 //!
 //! The rules are `world/fixtures/seal.rs`; a level keeps its gates and stones as [`Seals`]
 //! (`LevelTemplate::seals`, `LevelState::seals`). The three terrains must exist: the gates solid
@@ -29,7 +29,7 @@ pub const STONE: &str = "seal_stone";
 pub enum SealScope {
     /// On one level: the strike is kept in the level's [`Seals`].
     Level,
-    /// Anywhere in the world (#2693): placed by content (`seal_run.rs`), the strike kept in
+    /// Anywhere in the world: placed by content (`seal_run.rs`), the strike kept in
     /// `WorldState::seals_struck`.
     Run,
 }
@@ -117,8 +117,8 @@ impl super::table::Rules for SealRules {
     }
 }
 
-/// A level's seals: its gates and its stones, by cell. The planner (#2692) places those of the
-/// level, vault files and hand-made levels those of the run (`seal_run.rs`, #2693). Saved, left
+/// A level's seals: its gates and its stones, by cell. The planner places those of the
+/// level, vault files and hand-made levels those of the run (`seal_run.rs`). Saved, left
 /// out when empty.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Seals {

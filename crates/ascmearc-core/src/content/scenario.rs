@@ -191,7 +191,7 @@ impl ScenarioDef {
 mod tests {
     use super::*;
 
-    /// `docs/dev/cli.md` lists every scenario of the built-in content by hand (#1667).
+    /// `docs/dev/cli.md` lists every scenario of the built-in content by hand.
     #[test]
     fn every_scenario_is_in_the_cli_doc() {
         let content = crate::test_support::builtin();
@@ -305,7 +305,7 @@ mod tests {
                 err.message
             );
         }
-        // No gender is chosen (#3546): a scenario that names one is refused.
+        // No gender is chosen: a scenario that names one is refused.
         let err = parse("character = { race = \"dwarf\", gender = \"male\", class = \"ascetic\" }")
             .unwrap_err();
         assert!(

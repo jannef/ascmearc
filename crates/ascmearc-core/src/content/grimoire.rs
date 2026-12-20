@@ -1,4 +1,4 @@
-//! Grimoires (#1260): the books spells are learned from. A
+//! Grimoires: the books spells are learned from. A
 //! grimoire is generated for every scroll of a spell (an object whose `read` is of kind
 //! `spell`) when content loads, from `data/grimoires.toml`: `grimoire_of_X` beside
 //! `scroll_of_X`, named "grimoire of X" (the scroll's name with "grimoire" for "scroll"), worth

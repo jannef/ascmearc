@@ -135,12 +135,14 @@ drawn of them:
 
 ## Features and their ground
 
-A terrain is exactly one of plain ground, a feature on its `ground`, or a declared `form`, and
-only plain ground and a form own a background (#3626; the loader refuses the rest). So a new
-tree, bush, or outcrop is drawn over the ground its cell keeps (`crate::ground`) and cannot be
-given a box of its own. **Whether a feature stands up** is asked of `TerrainDef::stands_up`
-and nothing else: the snow's cap, the drop and glyph shadows, and the light's objects in the
-open. Every terrain change goes through `ground::keep`. A wall torch is drawn over the
+Every terrain declares its `form`: plain ground, a feature that lies, stands, or is set in a
+wall on the ground it names, or what fills its cell (a wall, a liquid, a glow, land, air). Only
+plain ground and what fills its cell own a background, and the loader checks the fields against
+the form. So a new tree, bush, or outcrop is drawn over the ground its cell keeps
+(`crate::ground`) and cannot be given a box of its own. **What a terrain is** is asked of its
+`form` and nothing else: the snow's cap, the drop and glyph shadows, and the light's objects in
+the open. Every terrain change goes through `ground::keep`; whatever is put on a cell (an
+anvil, a trap, a web, a statue, a pit) asks `ground::bare`. A wall torch is drawn over the
 background of its wall (`ground::wall_beside`).
 
 Stairs and locations under a pile are drawn as the stairs' glyph in the top object's colour; a

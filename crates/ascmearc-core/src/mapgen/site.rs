@@ -1,4 +1,4 @@
-//! The site (#2689; #2640): what every floor of one branch shares,
+//! The site: what every floor of one branch shares,
 //! so the branch is one place. A site is a small plain struct per kind, made at the top of a
 //! floor's generation and never saved: a pure function of the run's seed and the branch (its data
 //! included), so floors are still made in any order. Nothing in it comes from a finished floor.

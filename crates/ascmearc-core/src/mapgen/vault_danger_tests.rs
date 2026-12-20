@@ -1,4 +1,4 @@
-//! A vault file's `danger = { from, to }` (#1073): what loads, what is refused, and that a vault
+//! A vault file's `danger = { from, to }`: what loads, what is refused, and that a vault
 //! drawn at random is offered only on the floors of its range (`spaced_vaults`, which a floor's
 //! random vaults come from).
 
@@ -144,7 +144,7 @@ fn what_the_field_refuses_is_refused_with_a_message() {
         "danger = 3\npopulation = [\"kobold\"]",
         "no danger rule of its own",
     );
-    // A typo or a number past a danger is no range: refused, not read as every danger (#1588).
+    // A typo or a number past a danger is no range: refused, not read as every danger.
     for (head, says) in [
         ("danger = { form = 8 }", "`danger`: unknown field `form`"),
         (

@@ -629,7 +629,7 @@ mod tests {
         );
     }
 
-    /// The whole table (P6, #1629; the limbs, #1808; #1828; Kinbane, #3000): 51 drawn gifts,
+    /// The whole table (P6; the limbs; Kinbane): 51 drawn gifts,
     /// 18 lesser, 15 greater, 18 dire, every tier holding each kind, the excludes symmetric between
     /// gifts, and the signatures never drawn.
     #[test]
@@ -682,7 +682,7 @@ mod tests {
         );
     }
 
-    /// The body's effects (#1628): a bar never on a grip, an opening only of a class's slot,
+    /// The body's effects: a bar never on a grip, an opening only of a class's slot,
     /// slots, tags, and profiles that exist, a chance of 1 to 100.
     #[test]
     fn the_loader_refuses_a_bad_body_effect() {
@@ -722,7 +722,7 @@ mod tests {
             "{ kind = \"unarmed_on_hit\", status = \"bleeding\", chance = 0, severity = 1 }",
             "not 1 to 100",
         );
-        // One breath per damage type (#1828): a type with no breath is refused.
+        // One breath per damage type: a type with no breath is refused.
         refused(
             "{ kind = \"fire_breath\", range = 8, length = 4, damage = \"2d6\", \
              damage_type = \"poison\", spell = \"fire_breath\", cooldown = \"drained\", \

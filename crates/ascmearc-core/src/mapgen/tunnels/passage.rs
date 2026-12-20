@@ -1,4 +1,4 @@
-//! Passage: the linear mode of the tunnels generator (#1839), for the shortcuts: one long winding
+//! Passage: the linear mode of the tunnels generator, for the shortcuts: one long winding
 //! way from the up stairs at one end of the map to the down stairs at the other, and no second
 //! route.
 //!
@@ -18,7 +18,7 @@
 //!    own: a pocket that ends at the vault's door. Only vaults with one entrance are drawn (one
 //!    with two would open a second route); a vault the branch names should have one too. Room
 //!    made for a named vault may fill a box of the way with rock, keeping its larger side: an
-//!    attempt that has lost an end hall fails (#1961).
+//!    attempt that has lost an end hall fails.
 //! 7. A way that rings round more rock than a pillar (a hall come too near another leg, a vault's
 //!    cut grazing the way) fails the attempt: there would be a second route. A vault's own cells
 //!    count as outside, so the pillars and rooms inside one are no ring.
@@ -27,7 +27,7 @@
 //!    again last, with every cell not walkable as rock: a chamber's feature (a spring's basin)
 //!    beside a pillar makes it more than one, and fails the attempt.
 //!
-//! The tunables are [`PassageParams`] (`content/generator.rs`, `data/generators.toml`, #1834).
+//! The tunables are [`PassageParams`] (`content/generator.rs`, `data/generators.toml`).
 
 use super::bore;
 use crate::content::PassageParams;
@@ -95,7 +95,7 @@ pub(in crate::mapgen) fn build(
         }
     }
     // Room made for a named vault fills a box with rock, and where the box crosses the way only
-    // its larger side is kept (#1961): the way would no longer run from end to end, and the
+    // its larger side is kept: the way would no longer run from end to end, and the
     // stairs would stand near each other. Both end halls must be left.
     if !canvas.is_walkable(points[0]) || !canvas.is_walkable(points[last]) {
         return None;

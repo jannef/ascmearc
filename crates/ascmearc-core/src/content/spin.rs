@@ -1,4 +1,4 @@
-//! A creature type's spinning (#1746): `spins = { chance, cooldown, most }`, a web it spins now
+//! A creature type's spinning: `spins = { chance, cooldown, most }`, a web it spins now
 //! and then on a cell beside it (the web terrain of `data/rules/webs.toml`). The rules are
 //! `world/creatures/spin.rs`; the web's are `world/levels/web.rs` (docs/dev/world.md).
 //!

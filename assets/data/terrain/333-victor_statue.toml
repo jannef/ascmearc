@@ -13,4 +13,4 @@ height = 1
 glyph = "♙"
 shine = 0.3
 fg = "#c8964a"
-ground = "flagstones"
+form = { stands = "flagstones" }

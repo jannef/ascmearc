@@ -17,8 +17,8 @@
 //!   (`WorldState::known_scrolls`). A type is identified (`World::learn_scroll`) when a scroll of
 //!   it is read, when the scroll of identify is read on it (`World::identify`), when it is in
 //!   the character's starting kit, or by the dev `identify`. Identified is not learned: a
-//!   spell scroll's type known here may still be studied by one who has not learned its spell
-//!   (#396); only a labelled one may not.
+//!   spell scroll's type known here may still be studied by one who has not learned its spell;
+//!   only a labelled one may not.
 //! - **Names** ([`Lore`]): everything the player is shown names a stack through
 //!   [`Lore::describe`] (inventory, piles, shops, look, messages, player-facing dumps), which
 //!   gives a labelled scroll its label and anything else its usual name ([`Stack::describe`]).
@@ -146,7 +146,7 @@ impl<'a> Lore<'a> {
     }
 
     /// Whether the player knows what type `object` is: an identified scroll type, or anything
-    /// that has no label (what the future study list asks, #396).
+    /// that has no label (what the future study list asks).
     pub fn is_identified(&self, object: ObjectId) -> bool {
         self.label(object).is_none()
     }

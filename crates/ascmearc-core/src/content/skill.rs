@@ -94,7 +94,7 @@ super::table::record!(SkillDef: SkillId = "skill");
 
 impl SkillDef {
     /// Whether it has an active use: it is used as an action (`kind = "action"`), so the
-    /// abilities menu (#156) lists it. Passive skills and those rules read have none.
+    /// abilities menu lists it. Passive skills and those rules read have none.
     pub fn is_active(&self) -> bool {
         self.kind == SkillKind::Action
     }
@@ -217,7 +217,7 @@ mod tests {
         assert_eq!(stealth.benefits[0].at(50), 8);
         assert_eq!(book.id("stealth"), Some(SkillId(0)));
         assert_eq!(book.id("listen"), None);
-        // Speed (Athletics, #548): a percent, up to the cap on speed.
+        // Speed (Athletics): a percent, up to the cap on speed.
         let speed =
             format!("{ONE}benefit = [{{ effect = \"speed\", curve = [[0, 0], [100, 50]] }}]\n");
         let speed = parse(&speed).expect("valid");

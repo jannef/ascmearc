@@ -1,4 +1,4 @@
-//! Animated types generated at load (#483): their ids and order,
+//! Animated types generated at load: their ids and order,
 //! their numbers by the tier's formulas, what every one of them is, the same on every load, and
 //! the files refused.
 
@@ -59,7 +59,7 @@ fn the_numbers_follow_the_tiers_formulas() {
     let def = |id: &str| content.creature(content.creature_id(id).expect(id));
     let scores = |id: &str| Stat::ALL.map(|s| def(id).stats.score(s));
     // St Dx To In Wi Pr: the base, then small's −4 St, +4 Dx, −4 To; a level-1 starter's
-    // Toughness cut to 40 % (#1200).
+    // Toughness cut to 40 %.
     assert_eq!(scores("animated_broom"), [7, 14, 3, 2, 16, 2]);
     assert_eq!(scores("animated_coat_stand"), [10, 16, 11, 2, 18, 2]);
     let broom = def("animated_broom");

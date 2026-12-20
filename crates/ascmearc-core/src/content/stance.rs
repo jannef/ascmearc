@@ -7,7 +7,7 @@
 //! out is plain (no effect at all). The frenzy is never chosen:
 //! only one's own rage (the Rage ability) puts them in it, and its end puts them in the aggressive
 //! stance (`world/combat/frenzy.rs`). Every other row is a **martial stance**
-//! ([`CombatStance::Martial`], #3012), its id and name the row's: a talent's `stance` effect makes
+//! ([`CombatStance::Martial`]), its id and name the row's: a talent's `stance` effect makes
 //! it known (`world/combat/martial_stance.rs`).
 
 use super::ContentError;
@@ -311,7 +311,7 @@ impl super::table::Rules for Stances {
     }
 }
 
-/// Refuses a stance style (`data/weapon_skills.toml`, #3014) whose `stance` names no martial
+/// Refuses a stance style (`data/weapon_skills.toml`) whose `stance` names no martial
 /// stance of `stances`: the stance a style is fought in is one a talent teaches.
 pub(super) fn check_styles(
     stances: &Stances,

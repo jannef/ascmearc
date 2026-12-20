@@ -1,4 +1,4 @@
-//! Seals of the level (#2640): the planner that sets a
+//! Seals of the level: the planner that sets a
 //! floor's seal gates and seal-stones on its room graph (`graph.rs`), and the validator that
 //! checks the finished grid without trusting it. The rules of a gate and a stone are
 //! `world/fixtures/seal.rs`.
@@ -31,7 +31,7 @@
 //! **The validator** ([`validate`], called by `connect::validate` on a level with seals) reads
 //! the grid, doors, locks, and secret doors as `connect::validate` does:
 //!
-//! 1. Flood from the `<`, eight ways as the player walks (a diagonal between two walls too, #2914),
+//! 1. Flood from the `<`, eight ways as the player walks (a diagonal between two walls too),
 //!    with every shut gate a wall; open each `level` gate whose stone the flood
 //!    reaches (a walkable cell beside it); repeat until nothing opens. Every `level` gate must
 //!    open, and every stair and creature be reached. The same must hold with locked and secret

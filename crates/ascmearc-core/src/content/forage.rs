@@ -1,4 +1,4 @@
-//! Foraging (`assets/data/forage.toml`; #547): how long a forage takes,
+//! Foraging (`assets/data/forage.toml`): how long a forage takes,
 //! and for each landscape of the wild its chance of finding food, what it finds, and how much.
 //!
 //! The rule itself lives in `world/skills/forage.rs`: who forages (anyone trained in a skill with the
@@ -28,7 +28,7 @@ pub struct ForageGround {
     pub count: Dice,
     /// What may be found, each with its weight, in file order.
     pub finds: Vec<(ObjectId, u32)>,
-    /// What a herbalist may find besides, each with its weight, in file order (#1343; none
+    /// What a herbalist may find besides, each with its weight, in file order (none
     /// without a list).
     pub herbs: Vec<(ObjectId, u32)>,
 }
@@ -138,7 +138,7 @@ mod tests {
         for landscape in [Landscape::Road, Landscape::River, Landscape::Lake] {
             assert!(rules.ground(landscape).is_none());
         }
-        // A herbalist's extra find (#1343): glowcap and mandrake are the dungeon's.
+        // A herbalist's extra find: glowcap and mandrake are the dungeon's.
         let id = |name| content.object_id(name).expect(name);
         for ground in &rules.grounds {
             for (herb, _) in &ground.herbs {

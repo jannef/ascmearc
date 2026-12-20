@@ -1,5 +1,6 @@
 [[terrain]]
 id = "bluebells"
+form = "ground"
 plants = true
 name = "bluebells"
 glyph = "*"

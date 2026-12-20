@@ -4,6 +4,7 @@
 
 [[terrain]]
 id = "grass"
+form = "ground"
 plants = true
 name = "grass"
 glyph = "⋅"

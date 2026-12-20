@@ -1,4 +1,4 @@
-//! A creature type's splitting and what it dies into (#1129): `splits` and `dies_into`. The rules
+//! A creature type's splitting and what it dies into: `splits` and `dies_into`. The rules
 //! are `world/creatures/split.rs`.
 //!
 //! - `splits = { on = ["slashing", "piercing"], least = 8 }`: a blow of a listed damage type

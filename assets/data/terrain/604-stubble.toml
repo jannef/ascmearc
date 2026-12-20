@@ -1,5 +1,6 @@
 [[terrain]]
 id = "stubble"
+form = "ground"
 plants = true
 name = "stubble"
 description = "Cut stalks a hand high, the field gleaned bare."

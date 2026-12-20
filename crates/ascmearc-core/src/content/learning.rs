@@ -10,7 +10,7 @@
 //! turns = [[8, 100], [78, 1500]] # turns of the `study` action by the spell's difficulty
 //! bad_from = 6          # the miss a failure's mishap is bad from (slight below)
 //! terrible_from = 12    # and terrible from
-//! crumble = 25          # percent: the chance a failed read uses the grimoire up (#1742)
+//! crumble = 25          # percent: the chance a failed read uses the grimoire up
 //! easy = 96             # ways of 144 at least this many: "easy"
 //! struggle = 36         # at least this many: "a struggle"; fewer: "far beyond you"
 //!
@@ -59,7 +59,7 @@ const DEEPEST: u8 = 9;
 pub struct StudyRules {
     /// Harder for each 10 points of value held, for a deepening ([`StudyRules::deepening`]).
     pub per_rank: i32,
-    /// The marks a deepening made gives the spell (#3359), before its free roll.
+    /// The marks a deepening made gives the spell, before its free roll.
     pub marks: u8,
     /// Turns of the `study` action by the spell's difficulty.
     pub turns: DifficultyCurve,
@@ -67,7 +67,7 @@ pub struct StudyRules {
     /// from (each at least 1).
     pub bad_from: i32,
     pub terrible_from: i32,
-    /// The chance in percent that a failed read uses its grimoire up (#1742; a read that
+    /// The chance in percent that a failed read uses its grimoire up (a read that
     /// teaches always does).
     pub crumble: u8,
     /// The ways of 144 a study is "easy" from, and "a struggle" from.
@@ -91,7 +91,7 @@ pub struct ScribeRules {
 }
 
 impl StudyRules {
-    /// A deepening of a spell known at `value` (#3359): how many times the learning time it
+    /// A deepening of a spell known at `value`: how many times the learning time it
     /// takes, and what it adds to the difficulty: for each 10 points of the value, one more
     /// reading of the book and `per_rank` harder, level from value 90 ([`DEEPEST`]).
     pub fn deepening(&self, value: u8) -> (u32, i32) {

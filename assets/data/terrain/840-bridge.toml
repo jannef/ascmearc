@@ -1,5 +1,6 @@
 [[terrain]]
 id = "bridge"
+form = "ground"
 name = "bridge"
 glyph = "="
 fg = "#e8c48c"

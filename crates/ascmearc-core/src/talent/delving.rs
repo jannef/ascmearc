@@ -1,4 +1,4 @@
-//! The delving talents (#1495): what a talent does to the holder in the dungeon: searching, traps,
+//! The delving talents: what a talent does to the holder in the dungeon: searching, traps,
 //! spawns, chests and mimics, special rooms, doors, and digging. [`DelvingEffect`] is the data (a
 //! talent's `[[effect]]` of one of [`DelvingEffect::KINDS`]), [`DelvingMods`] the sum every rule
 //! reads (`TalentMods::delving`). A new effect of the area is a variant here, its field and its arm
@@ -55,7 +55,7 @@ pub enum DelvingEffect {
     PitProof,
     /// It can disarm traps (the Disarm ability) without Disable device.
     Disarm,
-    /// Hidden traps are this much easier for it to find (none carries it since #684).
+    /// Hidden traps are this much easier for it to find (no talent carries it).
     TrapEase { value: i32 },
 }
 
@@ -128,7 +128,7 @@ pub struct DelvingMods {
     pub pit_proof: bool,
     /// It can disarm traps without Disable device.
     pub disarm: bool,
-    /// How much easier hidden traps are for it to find (no talent carries it since #684).
+    /// How much easier hidden traps are for it to find (no talent carries it).
     pub trap_ease: i32,
 }
 

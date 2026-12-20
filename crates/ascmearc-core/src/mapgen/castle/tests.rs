@@ -1,4 +1,4 @@
-//! The castle generator (#2694; `mod.rs`, `site.rs`, `roles.rs`) on the showcase's test castle
+//! The castle generator (`mod.rs`, `site.rs`, `roles.rs`) on the showcase's test castle
 //! (`campaigns/showcase/data/dungeons/castle.toml`, four floors of 120×48, the castle
 //! strong-room named on the last): snapshots of floors 1, 2, and 4; one hall, one ward, a cycle,
 //! and every room reached; each floor's way on under the next floor's way in, floors made in

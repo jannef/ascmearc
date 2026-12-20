@@ -49,7 +49,7 @@ pub struct SkyDef {
     pub indoors: IndoorLight,
 }
 
-/// Daylight and moonlight indoors (#3483; `[indoors]` in `data/sky.toml`): a roofed cell that
+/// Daylight and moonlight indoors (`[indoors]` in `data/sky.toml`): a roofed cell that
 /// lets light through gets the light of open ground, less a share for each step from the open
 /// sky (through cells that let light through), up to `reach` steps ([`crate::light::SkyView`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]

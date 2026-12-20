@@ -4,6 +4,6 @@ name = "boulder"
 stone = true
 glyph = "●"
 fg = "#958c7e"
-ground = "grass"
+form = { stands = "grass" }
 walkable = false
 transparent = false

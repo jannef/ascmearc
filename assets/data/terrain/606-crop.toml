@@ -1,5 +1,6 @@
 [[terrain]]
 id = "crop"
+form = "ground"
 plants = true
 name = "barley"
 description = "Barley standing waist high, whispering as the wind goes over it."

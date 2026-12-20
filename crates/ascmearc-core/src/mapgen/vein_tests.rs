@@ -1,4 +1,4 @@
-//! Ore veins (#1390, `vein.rs`): only of a branch's own ores and at their dangers, mithril and
+//! Ore veins (`vein.rs`): only of a branch's own ores and at their dangers, mithril and
 //! adamantium only very deep; a floor's veins change nothing but walls and the rock behind them.
 
 use super::*;

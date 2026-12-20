@@ -50,7 +50,7 @@
 //! The splash is meant for a hex or a damage spell a cell can hold: a burst (of any range: one
 //! about its caster is centred where the flask breaks), or a hex that is a ray or a bolt (it
 //! falls on whoever stands where the flask breaks). The loader checks only that the spell exists
-//! (the owner, #1205: the data author is trusted); `world/health/flask.rs` casts whatever it names as a
+//! (the owner: the data author is trusted); `world/health/flask.rs` casts whatever it names as a
 //! burst's damage or a hex's status or zone on the cells it reaches. A flask is meant to be a
 //! potion too, with a `drink` table.
 
@@ -165,7 +165,7 @@ impl Draught {
     }
 
     /// Every means it cures by: its [`Draught::cures`], and a healing potion's
-    /// [`crate::status::MAGICAL_HEALING`] (it heals by magic, #1741).
+    /// [`crate::status::MAGICAL_HEALING`] (it heals by magic).
     pub fn cure_means(&self) -> Vec<&str> {
         let healing =
             matches!(self, Draught::Heal { .. }).then_some(crate::status::MAGICAL_HEALING);
@@ -212,7 +212,7 @@ pub struct DrinkSpec {
 impl DrinkSpec {
     /// Resolves it against the statuses (loaded before objects): only its kind's fields (another
     /// kind's would never be read), the ones its kind needs, and marks of known stats. The rest
-    /// is the data author's (#1205): `Effects::add` clamps a severity to its status's max.
+    /// is the data author's: `Effects::add` clamps a severity to its status's max.
     pub(super) fn resolve(self, content: &Content) -> Result<Drink, String> {
         let only = |fields: &[(&str, bool)]| match fields.iter().find(|(_, set)| *set) {
             Some((field, _)) => Err(format!("`drink`: a {} has no `{field}`", self.kind)),
@@ -489,7 +489,7 @@ pub struct ThrowSpec {
 
 impl ThrowSpec {
     /// Resolves it against the spells (loaded before objects): the spell id must name one. The
-    /// rest is the data author's (the owner, #1205): a rung past a ladder's end casts at its
+    /// rest is the data author's (the owner): a rung past a ladder's end casts at its
     /// last, and a splash of any spell goes off as `world/health/flask.rs` says.
     pub(super) fn resolve(self, content: &Content) -> Result<Flask, String> {
         let spell = self.spell.id();

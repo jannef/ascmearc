@@ -1,4 +1,4 @@
-//! A creature type's summoning (#520): `[creature.summon]`, the enemy-only
+//! A creature type's summoning: `[creature.summon]`, the enemy-only
 //! ability to call forth creatures of its side. The rules are `world/creatures/summon.rs`.
 //!
 //! The pool is a list of creature ids (`creatures`), each as likely, or every type carrying a
@@ -60,7 +60,7 @@ pub struct Summon {
     pub most: u8,
     /// What it does, in the message: "calls forth".
     pub verb: String,
-    /// The faction the summoned come in (a gate's fiends `loosed`, #1316) while the summoner is
+    /// The faction the summoned come in (a gate's fiends `loosed`) while the summoner is
     /// of its type's faction; `None`, or a summoner set on another side: the summoner's.
     pub faction: Option<FactionId>,
 }

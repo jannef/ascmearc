@@ -1,4 +1,4 @@
-//! The sign talents (#1495): what a birth sign's gifts do: the sign actives
+//! The sign talents: what a birth sign's gifts do: the sign actives
 //! and what makes them stronger. [`SignEffect`] is the data (a talent's `[[effect]]` of one of
 //! [`SignEffect::KINDS`]), [`SignMods`] the sum every rule reads (`TalentMods::sign`). A new effect
 //! of the area is a variant here, its field and its arm in [`SignMods::add`] here, its wiki text in
@@ -34,7 +34,7 @@ pub enum SignEffect {
     /// line toward it, `length` cells from the player, through everyone on it; shown as effect
     /// `spell` (a bolt); then `degrees` of the `cooldown` status. Its damage type picks the
     /// breath it is ([`crate::content::SignActive::breath_of`]: fire is Fire breath, cold Frost
-    /// breath, ...), one breath per type (#1828); `name` names a breath that is no talent's own
+    /// breath, ...), one breath per type; `name` names a breath that is no talent's own
     /// (a profane gift's: "Frost breath"), else its talent's name is the menu's.
     FireBreath {
         #[serde(default)]

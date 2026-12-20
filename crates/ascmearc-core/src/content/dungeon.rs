@@ -39,7 +39,7 @@
 //!
 //! A branch of `kind = "tower"` goes up from a hand-made clearing instead of down
 //! (`super::tower`: `floors`, `clearing`, `top`, the `tower` generator, and what it refuses).
-//! A castle branch with `climbs = true` goes up too, from its gate (#2695): the first floor's
+//! A castle branch with `climbs = true` goes up too, from its gate: the first floor's
 //! way in stays the gate's `<` out, each floor's way on is a `<` up, the next floor's way back a
 //! `>` down on the same cell, and the top floor is the roof, under the open sky
 //! (`mapgen/castle/roof.rs`), with `roof_weather` (`"heavy_rain"`, ...) the weather always there.
@@ -660,7 +660,7 @@ impl ChestOddsSpec {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PortalSpec {
-    /// Each Pit's boss and its lair (#1298): a layer boss's row, but its
+    /// Each Pit's boss and its lair: a layer boss's row, but its
     /// type need not be unique, and its death seals only its own Pit (`world/levels/pit.rs`).
     boss: Option<BossSpec>,
 }
@@ -792,7 +792,7 @@ pub struct DungeonDef {
     pub campaign: Option<String>,
 }
 
-/// Refuses a plan's `seals` without what makes the puzzle hold (#2640):
+/// Refuses a plan's `seals` without what makes the puzzle hold:
 /// a `rooms` floor (the one kind with the planner), `walls` nothing breaks,
 /// `no_teleport`, and enough marks of scope `level` (`marks`) for its most gates.
 fn check_seals(plan: &LevelPlan, marks: usize) -> Result<(), String> {
@@ -869,7 +869,7 @@ impl DungeonDef {
         self.endless.is_some() && self.row(depth).is_some_and(|r| r > 0)
     }
 
-    /// Checks every plan's `walls` (#2640): a solid, opaque
+    /// Checks every plan's `walls`: a solid, opaque
     /// terrain nothing breaks (`breaks`, the burn), on a floor with no veins and no sealed rooms.
     /// `ores` beside it, or a favoured sealed room, is refused; the sealed rooms are banned from
     /// its draws, and its veins are never laid (`mapgen/vein.rs`).
@@ -2037,7 +2037,7 @@ mod tests {
 
     #[test]
     fn every_floor_needs_a_danger_its_item_level() {
-        // No danger anywhere: refused at the first depth (#2067), never its depth instead.
+        // No danger anywhere: refused at the first depth, never its depth instead.
         let bare = "[[dungeon]]\nid = \"d\"\ndepth = 2\n[dungeon.level]\n\
                     generator = { kind = \"rooms\" }\nsize = [80, 21]\ncreatures = [\"rat\"]\n";
         let err = resolve(bare).unwrap_err().message;

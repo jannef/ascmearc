@@ -1,4 +1,4 @@
-//! A turned vault is what a file drawn that way would load as (#959).
+//! A turned vault is what a file drawn that way would load as.
 
 use super::*;
 use crate::content::level::validate_route;

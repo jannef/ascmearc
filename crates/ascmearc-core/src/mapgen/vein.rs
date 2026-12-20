@@ -1,4 +1,4 @@
-//! Ore veins (#1390; `docs/dev/mapgen.md`, `docs/dev/world.md`): now and then a branch's floor
+//! Ore veins (`docs/dev/mapgen.md`, `docs/dev/world.md`): now and then a branch's floor
 //! has a few wall sections of an ore, drawn in its colour, which always give it to a miner
 //! (`world/crafting/mine.rs`). `data/mining.toml`'s `[veins]` table says how often (`chance`, percent of
 //! floors) and how many (`count`); an ore row's `vein` its colour and size. Which ore is drawn by
@@ -15,7 +15,7 @@
 //! edge, a secret door (which looks like the wall it was hidden in, and was a door before: so the
 //! veins are the same with the secret doors or without them), or the ring round a special room
 //! (a sealed room's breach is one of its walls), but a hidden cave's: round it only its breach is
-//! kept off (#2640), so a vein may run in its walls, and
+//! kept off, so a vein may run in its walls, and
 //! mining one is one more way in.
 //!
 //! **Hidden caves** (`hidden_cave.rs`) lead a miner to them, after the floor's own veins, from the
@@ -26,7 +26,7 @@
 //! whoever follows the ore ends at the hollow wall; then the cave's own veins (`cave.veins`), each
 //! of an ore drawn `cave.richer` dangers deeper, started in one of its walls and grown as any.
 //!
-//! A mines floor (`mines.rs`, #2689) lays its own veins along its lodes, where they are left in
+//! A mines floor (`mines.rs`) lays its own veins along its lodes, where they are left in
 //! the rock: a vein starts on a wall of a lode and grows only through the lode's cells, so the ore
 //! lies at the ends and the sides of the stopes, where a miner would look. The draws are the same;
 //! a hidden cave's veins are laid as on any floor.
@@ -51,7 +51,7 @@ pub(super) fn lay(
     (plan, danger): (&LevelPlan, u32),
     (stamped, lodes, hollows): (&Grid<bool>, &[Pos], Option<&Hollows>),
 ) {
-    // A floor of walls nothing breaks has none (`walls`, #2640).
+    // A floor of walls nothing breaks has none (`walls`).
     if plan.walls.is_some() {
         return;
     }

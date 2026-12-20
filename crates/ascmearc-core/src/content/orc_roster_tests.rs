@@ -1,4 +1,4 @@
-//! The orc tribe (#455): their stance toward the tribes they raid, and their weapons.
+//! The orc tribe: their stance toward the tribes they raid, and their weapons.
 
 use super::gear_roll_tests::{holds_what_takes_a_slot, rolls_no_weapon, wields_its_racial_weapon};
 use crate::test_support::builtin;

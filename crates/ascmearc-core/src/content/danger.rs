@@ -141,7 +141,7 @@ pub struct Odds {
     /// perhaps more.
     pub above_danger: u8,
     /// Percent, again and again, that an out-of-depth draw goes one danger deeper still, with
-    /// no cap (#1711).
+    /// no cap.
     pub deeper: u8,
     /// One draw in this many is made among the dread types ([`draw`]); the rest among the
     /// others. 0 (never in data, which gives 1 or more): no roll, the flag ignored (a vault's
@@ -149,7 +149,7 @@ pub struct Odds {
     #[serde(default = "dread_one_in")]
     pub dread_one_in: u16,
     /// The weight, in percent of its own, of a type not hostile to the player by default (the
-    /// neutral animals, #1195) in a draw of a floor's population or of a timed spawn
+    /// neutral animals) in a draw of a floor's population or of a timed spawn
     /// ([`super::Content::draw_candidates`]); 100 (the default without the field) leaves them
     /// as they are, 0 draws none.
     #[serde(default = "super::de::n_u8::<100>")]
@@ -293,7 +293,7 @@ fn pick(
 }
 
 /// The danger an out-of-depth draw at `danger` is made at: one deeper, then with `deeper` %
-/// one deeper still, again and again until the chance misses, with no cap (#1711). Dangers end
+/// one deeper still, again and again until the chance misses, with no cap. Dangers end
 /// at `u8::MAX`, where the steps stop: at most 254 rolls, however sure each one.
 fn deeper(rng: &mut crate::rng::Rng, danger: u8, odds: &Odds) -> u8 {
     let mut at = danger.saturating_add(1);
@@ -827,7 +827,7 @@ mod tests {
         assert_eq!(at(&[(100, under), (100, under), (100, under + 1)]), 13);
     }
 
-    /// No cap (#1711), and still bounded: a sure explosion stops at the last danger.
+    /// No cap, and still bounded: a sure explosion stops at the last danger.
     #[test]
     fn a_sure_explosion_stops_at_the_last_danger() {
         let sure = Odds {

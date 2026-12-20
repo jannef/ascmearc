@@ -33,7 +33,7 @@ const MOST_GIVE: i32 = 120;
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
-/// (`cover.rs`, and a module per kind built since #2640: `open.rs`,
+/// (`cover.rs`, and a module per kind: `open.rs`,
 /// `woods.rs`, `terraces.rs`, `fen.rs`, `farm.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -135,11 +135,11 @@ pub struct Open {
     pub trees: i32,
     /// Percent of the other open cells in the copses that are bushes.
     pub undergrowth: i32,
-    /// Percent of the copses' trees that are leafy; the rest are conifers (#3543).
+    /// Percent of the copses' trees that are leafy; the rest are conifers.
     pub leafy: i32,
 }
 
-/// The numbers of the `woods` kind (#2640).
+/// The numbers of the `woods` kind.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Woods {
@@ -148,8 +148,8 @@ pub struct Woods {
     /// The most trails added beyond the spanning tree, each between two places far apart along
     /// the trails and near through the wood.
     pub loops: u32,
-    /// Percent of the trees inside the woods' edge that are leafy in an old or middle stand
-    /// (#3543); the rest are conifers. The woods' edge grows leafy trees.
+    /// Percent of the trees inside the woods' edge that are leafy in an old or middle stand; the
+    /// rest are conifers. The woods' edge grows leafy trees.
     pub leafy: u32,
     /// The same in a young stand, where birch springs up first.
     pub young: u32,
@@ -175,7 +175,7 @@ pub struct Terraces {
     pub trees: i32,
     /// Percent of the other open cells in the hills' woods that are bushes.
     pub undergrowth: i32,
-    /// Percent of the hills' woods' trees that are leafy; the rest are conifers (#3543).
+    /// Percent of the hills' woods' trees that are leafy; the rest are conifers.
     pub leafy: i32,
 }
 
@@ -189,7 +189,7 @@ pub struct Beast {
     pub count: (i32, i32),
 }
 
-/// A land's level of each world field (`mapgen/local/noise.rs`, #2640),
+/// A land's level of each world field (`mapgen/local/noise.rs`),
 /// from 0 to 1000: where the field rises above it, the class it stands for (1000: never).
 /// Near a side the levels blend halfway towards the neighbor's, so the classes run on across.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]

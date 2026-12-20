@@ -1,4 +1,4 @@
-//! Gathering herbs (`assets/data/herbs.toml`: Herbalism; #1340): what the
+//! Gathering herbs (`assets/data/herbs.toml`: Herbalism): what the
 //! glowing fungus gives, how long a gather takes, and how many herbs it finds.
 //!
 //! The rule itself lives in `world/skills/gather.rs`.
@@ -22,7 +22,7 @@ pub struct HerbRules {
     pub count: Dice,
     /// Herbalism's value that gives one more.
     pub value_per_count: u16,
-    /// The skill a gatherer must be trained in, whose value gives more (Herbalism; #1400).
+    /// The skill a gatherer must be trained in, whose value gives more (Herbalism).
     pub skill: SkillId,
     /// The herbs, in file order.
     pub herbs: Vec<Herb>,

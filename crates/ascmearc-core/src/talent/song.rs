@@ -1,4 +1,4 @@
-//! The song talents (#1495, #2792): what a talent does to the songs, the Music skill's uses
+//! The song talents: what a talent does to the songs, the Music skill's uses
 //! (`content/song.rs`, sung in `world/skills/song.rs`). A talent never gives a song; it makes one
 //! better (the bard's Rousing song and Virtuoso). [`SongEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`SongEffect::KINDS`]), [`SongMods`] the sum every rule reads

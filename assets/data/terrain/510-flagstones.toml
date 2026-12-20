@@ -1,5 +1,6 @@
 [[terrain]]
 id = "flagstones"
+form = "ground"
 name = "flagstone path"
 stone = true
 glyph = "⋅"

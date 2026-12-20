@@ -8,9 +8,9 @@
 //! (`fits`, default the id): a ring fits either ring slot. The two `hand` slots are the hands: a
 //! two-handed object takes both. A slot that `takes_weapons` also holds any weapon or
 //! throwable (the missile weapon slot). A slot with a `class` belongs to the characters of that
-//! class alone (the aristocrat's three extra ring slots, #1404): nobody else has it, so it is not
+//! class alone (the aristocrat's three extra ring slots): nobody else has it, so it is not
 //! shown, filled, or offered for them ([`super::Content::slots_for`]). A `grown` slot is
-//! nobody's until a talent opens it (a profane gift's limb, #1808: Three-armed's third hand,
+//! nobody's until a talent opens it (a profane gift's limb: Three-armed's third hand,
 //! Prehensile-tailed's tail); a `light_only` one holds a light weapon and nothing else. A
 //! `signs` hand makes a spell's gestures (the spell components design §8): the free-hand rule
 //! reads it (`world/magic/free_hand.rs`).
@@ -90,7 +90,7 @@ pub struct SlotDef {
     /// Only a character of this class has it (the aristocrat's extra ring slots); `None`:
     /// everyone does, creatures too.
     pub class: Option<String>,
-    /// Nobody has it until a talent opens it: a grown limb (the third hand, the tail, #1808).
+    /// Nobody has it until a talent opens it: a grown limb (the third hand, the tail).
     /// A grown hand is no hand of the pair ([`super::Content::hand_slots`]): what it holds is
     /// extra to the grip.
     pub grown: bool,

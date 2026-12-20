@@ -1,4 +1,4 @@
-//! The minster (#1837, #2690; `docs/dev/mapgen.md` "The minster"): the cellars and crypts of a
+//! The minster (`docs/dev/mapgen.md` "The minster"): the cellars and crypts of a
 //! house built round one room, falling to ruin and drowning deeper down.
 //!
 //! 1. **The central room** near the middle (a drawn half-height, its half-width twice that and

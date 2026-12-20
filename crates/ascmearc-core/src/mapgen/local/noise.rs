@@ -6,7 +6,7 @@
 //! field's name, and the lattice point's world coordinates ([`crate::rng::lattice`]), never from
 //! a square's stream: a cell `(x, y)` of the square of overworld cell `(cx, cy)` samples at `(cx ×
 //! 120 + x, cy × 120 + y)` (`SIZE`), so two squares side by side read one unbroken field (a tree line or a
-//! crag line runs across their edge by itself; #2640).
+//! crag line runs across their edge by itself).
 
 use crate::geom::Pos;
 use crate::grid::Grid;

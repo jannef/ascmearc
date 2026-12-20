@@ -1,4 +1,4 @@
-//! The drow (#519): their stance toward the others, and how they fight: venomed bolts and
+//! The drow: their stance toward the others, and how they fight: venomed bolts and
 //! blades, priestesses calling demons, gear worn and none wielded.
 
 use super::Content;

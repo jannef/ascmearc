@@ -1,4 +1,4 @@
-//! The defence talents (#1495): what a talent does to the holder's defences: Defence, Protection,
+//! The defence talents: what a talent does to the holder's defences: Defence, Protection,
 //! natural armour, combat stances, pain, and resistances. [`DefenceEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`DefenceEffect::KINDS`]), [`DefenceMods`] the sum every rule reads
 //! (`TalentMods::defence`). A new effect of the area is a variant here, its field and its arm in

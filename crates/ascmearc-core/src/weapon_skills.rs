@@ -1,11 +1,11 @@
 //! Weapon skills in play: an actor's value and marks in every skill of
 //! `data/weapon_skills.toml` ([`crate::content::WeaponSkillTable`]), and how they grow.
 //!
-//! - **Values** run 0 to [`MAX_VALUE`], the regular skills' scale (#2828): 100 is a master. A
+//! - **Values** run 0 to [`MAX_VALUE`], the regular skills' scale: 100 is a master. A
 //!   value's benefits are its curves' ([`WeaponSkillTable::benefit`]).
-//! - **Held or not** (#2840): a skill at value 0 is not held; it does not exist for its owner
+//! - **Held or not**: a skill at value 0 is not held; it does not exist for its owner
 //!   (not listed, gives nothing). Its first mark adds it at value 1 ([`WeaponSkills::add_marks`]).
-//! - **Marks** gather as the regular skills' do, on their scale (0 to 255, #3358): each use of
+//! - **Marks** gather as the regular skills' do, on their scale (0 to 255): each use of
 //!   a skill earns some ([`crate::content::MarkRules`], times the skill's `worth` at its value,
 //!   [`WeaponSkillTable::worth`]), and a level-up roll spent on it ([`WeaponSkills::roll`],
 //!   `World::roll_skill`) grows its value and spends half of them. Nothing rolls by itself. A skill's value comes only from its own rolls, starting values,
@@ -61,7 +61,7 @@ impl WeaponSkills {
     }
 
     /// Whether skill `id` is held (a value of 1 or more): listed, rolled on, and giving its
-    /// benefits; one not held does not exist for its owner (#2840).
+    /// benefits; one not held does not exist for its owner.
     pub fn holds(&self, id: WeaponSkillId) -> bool {
         self.value(id) > 0
     }
@@ -111,7 +111,7 @@ impl WeaponSkills {
     }
 
     /// `marks` more in skill `id`, kept within 255 ([`Trained::add_marks`]); one not held is
-    /// added at value 1 with them (#2840). They gather until a level-up roll spends them.
+    /// added at value 1 with them. They gather until a level-up roll spends them.
     pub fn add_marks(&mut self, id: WeaponSkillId, marks: u32) {
         let entry = self.entry(id);
         entry.value = entry.value.max(1);
@@ -168,9 +168,9 @@ mod tests {
         table.id(name).expect(name)
     }
 
-    /// Skill scale (#2838): a weapon skill holds a value 0 to 255 (#3358).
-    /// Its benefits are curves over value (#2839): long blades' to-hit rises by at most 1 from
-    /// 30 to 40, so 37 reads what 30 does (its speed, a straight line since #2834, does not).
+    /// Skill scale: a weapon skill holds a value 0 to 255.
+    /// Its benefits are curves over value: long blades' to-hit rises by at most 1 from
+    /// 30 to 40, so 37 reads what 30 does (its speed, a straight line, does not).
     #[test]
     fn long_blades_at_value_37_gives_rank_3s_to_hit() {
         let t = table();
@@ -181,7 +181,7 @@ mod tests {
         assert_eq!(at.to_hit, t.benefit(long, 30).to_hit, "30's to-hit");
     }
 
-    /// Skill scale slice 3 (#2840): a roll's result is divided by `gain`'s divisor at the value,
+    /// A roll's result is divided by `gain`'s divisor at the value,
     /// rounded up: weapon skills from 70 to 89 add a quarter.
     #[test]
     fn a_roll_at_value_75_adds_a_quarter() {
@@ -248,7 +248,7 @@ mod tests {
         let (long, short) = (id(&t, "long_blades"), id(&t, "short_blades"));
         let skills = WeaponSkills::from_values([(short, 30), (long, 40)]);
         assert_eq!((skills.value(long), skills.value(short)), (40, 30));
-        // Capped at the scale's top, 255 (#2828, #3358).
+        // Capped at the scale's top, 255.
         let skills = WeaponSkills::from_values([(short, 10), (long, 1200), (short, 0)]);
         assert_eq!((skills.value(long), skills.value(short)), (255, 10));
         assert!(skills.is_valid_for(&t));

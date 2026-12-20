@@ -1,4 +1,4 @@
-//! Leavings (#1133): what a creature type leaves about
+//! Leavings: what a creature type leaves about
 //! it, `leavings = ["statue", "web"]` on the type, a cell dressing the generator lays within a
 //! few cells of where a population draw or a vault places one (`mapgen/leavings.rs`). Each kind
 //! is a terrain or an object of a fixed id (the statue is the one `statue` terrain):

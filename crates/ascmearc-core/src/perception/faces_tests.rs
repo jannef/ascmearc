@@ -1,4 +1,4 @@
-//! The wall faces found once for every source (#3396) against the rule as it was: each source
+//! The wall faces found once for every source against the rule as it was: each source
 //! stepping round its own lit cells, on whole levels of the built-in content.
 
 use super::*;
@@ -8,8 +8,8 @@ use crate::perception::{Sight, Viewing};
 use crate::test_support;
 use crate::world::World;
 
-/// Each source's wall faces as the rule found them before #3396: the walls round every cell it
-/// lights that the player sees, sorted, deduped, each lit at its own distance.
+/// Each source's wall faces as the rule found them before the faces were shared: the walls round
+/// every cell it lights that the player sees, sorted, deduped, each lit at its own distance.
 fn walked(v: &Viewing, los: &Los, seeing: &Seeing, lighting: &Lighting) -> Vec<Vec<(Pos, Light)>> {
     let sight = &seeing.sight;
     let is_seen = |q: Pos| sight.get(q) == Some(&Sight::Seen);

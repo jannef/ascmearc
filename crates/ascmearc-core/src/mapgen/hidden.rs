@@ -1,4 +1,4 @@
-//! A generated level's hidden location (#1760): a `[[dungeon.levels]]` row's `hidden`
+//! A generated level's hidden location: a `[[dungeon.levels]]` row's `hidden`
 //! (`DungeonDef::hidden_location`), the far end of a hand-made level's hidden way (Lytelscræf 2's
 //! end of Gimmwīc's long stair). Every time the level is made, whether its way has been revealed
 //! or not, the generator picks a cell of plain floor for it and keeps it in the template's

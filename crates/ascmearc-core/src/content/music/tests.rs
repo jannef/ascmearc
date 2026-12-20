@@ -87,7 +87,7 @@ fn the_shipped_pieces_load_and_pack() {
     assert_eq!(music.get("rheingold_vorspiel").expect("loaded").peak, 63);
     // The death music: bar 22's chord under the tails of bar 21's last eighths.
     assert_eq!(music.get("wagner_death").expect("loaded").peak, 94);
-    // The tavern's set (#2457): the estampie's chords in both hands under their tails.
+    // The tavern's set: the estampie's chords in both hands under their tails.
     assert_eq!(music.get("tavern_set").expect("loaded").peak, 6);
     assert!(music.warnings().is_empty(), "{:?}", music.warnings());
     let mut total = 0;
@@ -97,8 +97,8 @@ fn the_shipped_pieces_load_and_pack() {
         assert_eq!(read.peak, piece.peak, "{}", piece.id);
         assert_eq!(read.limits.voices, music.limits().voices, "{}", piece.id);
         // `PlaybackLimits::DEFAULT` is what `cargo xtask music` and the music crate's tests pack with: the
-        // shipped numbers, so a piece the game loads renders there too (#2419's seam audit); but
-        // for the hall, which the orchestral pieces ask for (#2452).
+        // shipped numbers, so a piece the game loads renders there too; but
+        // for the hall, which the orchestral pieces ask for.
         let music_numbers = ascmearc_music::PlaybackLimits {
             hall: None,
             ..read.limits
@@ -309,7 +309,7 @@ fn a_performers_cue_names_a_creature_an_instrument_and_a_loudness() {
     }
 }
 
-/// Each quality tier of the shipped pieces (#2451, docs/dev/music.md "Section players"): its
+/// Each quality tier of the shipped pieces (docs/dev/music.md "Section players"): its
 /// peak cost, in thousandths of a planning voice, and the tier Auto plays at each rate. Low is
 /// the unison form, the cost the pieces had before their sections had players.
 #[test]
@@ -352,7 +352,7 @@ fn the_mix_numbers_are_packed_with_the_piece() {
     assert_eq!(read.limits.reference, -23.0);
 }
 
-/// #2452: a piece whose `[play]` asks for the hall is packed with the mix's `[music.hall]`;
+/// A piece whose `[play]` asks for the hall is packed with the mix's `[music.hall]`;
 /// one that does not, or says `false`, has none; one that asks when the mix has none is refused
 /// at its `hall`; and a hall number out of its range is refused in the mix.
 #[test]

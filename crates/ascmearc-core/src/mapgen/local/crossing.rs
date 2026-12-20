@@ -2,7 +2,7 @@
 //! the design's O15), made by this generator as a road's square is (the land of most of its
 //! neighbours, its roads coming in from the ports both squares of each edge compute alike), with
 //! the river running through it as it runs through a river's square: its band along the course
-//! (`course.rs`, `water::Bands`, #3433). The road crosses the band laid as the map terrain's
+//! (`course.rs`, `water::Bands`). The road crosses the band laid as the map terrain's
 //! `crossing`: a bridge, or a ford's shallows (`road.rs`'s bridge, [`super::Kit::bridge`]), and
 //! runs on the dry banks either side.
 

@@ -870,7 +870,7 @@ fn terrain_counting(
             name: def.level_name(depth),
             arrival: None,
             ambient: plan.ambient,
-            // A tower's floors stand under the sky (#1761), and so does a
+            // A tower's floors stand under the sky, and so does a
             // climbing castle's roof.
             kind: match def.tower.is_some() || def.is_roof(depth) {
                 true => LevelKind::Outdoor,
@@ -1055,7 +1055,7 @@ fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: 
 
 /// The cells creatures walk on their patrols, where they start included, and the cells a vault's
 /// monster pool walks the route its map writes from any cell it marks (its draws come after the
-/// traps, and a written route is not walked round them, #2070).
+/// traps, and a written route is not walked round them).
 fn patrolled(template: &LevelTemplate) -> std::collections::BTreeSet<Pos> {
     let mut patrolled = std::collections::BTreeSet::new();
     let spawns = (template.creatures.iter()).map(|s| (s.pos, &s.route));

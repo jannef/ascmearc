@@ -1,4 +1,4 @@
-//! What an item's description reads of its make (#3127; the class-craftsperson design §3): the
+//! What an item's description reads of its make (the class-craftsperson design §3): the
 //! make lines show to one trained in the profession of the item's main material
 //! (`PerceptionView::describe_item`, `magic::describe::make_lines`).
 

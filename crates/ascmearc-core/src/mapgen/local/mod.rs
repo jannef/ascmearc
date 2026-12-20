@@ -85,7 +85,7 @@ use crate::chunk::Chunk;
 use crate::content::{
     Content, CreatureId, CreatureSpawn, FieldLevels, Fill, Folk, HiddenLocation, LandDef, LandKind,
     Landscape, LevelKind, LevelTemplate, LocalArea, Placed, Rivers, StairsDir, StairsLink,
-    TerrainId,
+    TerrainId, View,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -114,7 +114,7 @@ pub(super) struct Setting {
     /// The pieces of a river's course that come near enough for its band to reach the square
     /// (`course.rs`): the band is a world function of them (`water.rs`).
     pub course: Vec<course::Segment>,
-    /// The square is a river's: land with the river through it (#3433), no road of its own.
+    /// The square is a river's: land with the river through it, no road of its own.
     pub river: bool,
     /// The numbers of the rivers' bands (`lands.toml`).
     pub rivers: Rivers,
@@ -151,7 +151,7 @@ fn road_to(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool
 /// Whether the road between the diagonal cells `p` and `q` turns through one of the two cells
 /// beside both (a road, a bridge, or a location there), so it cuts no corner: two arms of a
 /// crossroads, or a road and a location beside it, are joined through that cell, never by a
-/// diagonal of their own round it (#3489).
+/// diagonal of their own round it.
 fn turned(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool {
     let on = |at: Pos| {
         (overworld.terrain.get(at)).is_some_and(|t| {
@@ -263,7 +263,7 @@ impl Setting {
                         setting.neighbors.push((dir, l));
                     }
                 }
-                // A river's square is land made as a road's is, the river through it (#3433).
+                // A river's square is land made as a road's is, the river through it.
                 Some(Landscape::River) => {
                     if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
                         && let Some(l) = levels(land)
@@ -452,8 +452,14 @@ fn make_in(
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
         let laid = ((plan.as_mut(), folk), stamp, outskirts.as_ref());
-        let Some((land, start, banks)) = build(content, kit, land, course, (draws, last), laid)
-        else {
+        let Some((land, start, banks)) = build(
+            content.view(campaign),
+            kit,
+            land,
+            course,
+            (draws, last),
+            laid,
+        ) else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -576,14 +582,14 @@ type Outskirts<'c> = ((i32, i32), Vec<&'c crate::content::Vault>);
 /// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
 /// placed last. A town's outskirts (`outskirts`) have their vaults sited once the courses are laid.
 fn build<'c>(
-    content: &'c Content,
+    view: View<'c, 'c>,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
     ((farm_plan, folk), stamp, outskirts): (Steading<'_>, Option<Stamp>, Option<&Outskirts<'_>>),
 ) -> Option<(Land<'c>, Pos, Vec<Pos>)> {
-    let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
+    let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
     let divide = water::sides(&mut land, setting);
     // A placed level is laid first, as a block the courses keep round (`placed.rs`).
     let level = match stamp {
@@ -697,10 +703,10 @@ fn glade(land: &mut Land, rng: &mut Rng, kind: LandKind, size: (i32, i32)) {
 
 /// The outdoor vaults a square of `landscape` stamps as ruins: those naming it in their `lands`
 /// if any does (farmland's barns and byres), else those naming no land.
-fn ruins_of(content: &Content, landscape: Landscape) -> Vec<&crate::content::Vault> {
+fn ruins_of<'c>(view: View<'c, '_>, landscape: Landscape) -> Vec<&'c crate::content::Vault> {
     // A steading's intact farmhouse (`ruin = false`) is no ruin, nor a town's house its outskirts
     // name (`pinned`).
-    let outdoor = || (content.vaults().iter()).filter(|v| v.is_outdoor() && v.ruin && !v.pinned);
+    let outdoor = || (view.vaults()).filter(|v| v.is_outdoor() && v.ruin && !v.pinned);
     let named: Vec<_> = outdoor().filter(|v| v.lands.contains(&landscape)).collect();
     match named.is_empty() {
         true => outdoor().filter(|v| v.lands.is_empty()).collect(),
@@ -712,7 +718,7 @@ fn ruins_of(content: &Content, landscape: Landscape) -> Vec<&crate::content::Vau
 /// the middle, with a ring of open ground around it, if one fits.
 fn ruins(land: &mut Land, rng: &mut Rng, landscape: Landscape) {
     let content = land.content;
-    let mut vaults = ruins_of(content, landscape);
+    let mut vaults = ruins_of(content.view(land.campaign), landscape);
     rng.shuffle(&mut vaults);
     let (w, h) = (land.width(), land.height());
     let c = land.center();

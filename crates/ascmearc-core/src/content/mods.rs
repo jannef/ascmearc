@@ -1,8 +1,8 @@
-//! Mods laid over the content (#1731; docs/dev/mods.md): whole files, by path, the last mod
+//! Mods laid over the content (docs/dev/mods.md): whole files, by path, the last mod
 //! laid wins; a language file merges by id instead. The core reads no mod folder (the binaries
 //! do, `ascmearc-assets`' `mods`): it takes the merged [`ContentFiles`] with the list of mods
 //! laid over them, which a [`Content`] keeps for the saves and replays it makes, and folds into
-//! its fingerprint. A **text mod** (#1892), one whose files all lie under `lang/`, changes how
+//! its fingerprint. A **text mod**, one whose files all lie under `lang/`, changes how
 //! the game reads, never what a save means: saves, replays, and the fingerprint leave it out.
 
 use super::{Content, ContentError, ContentFiles};
@@ -33,7 +33,7 @@ pub fn describe(mods: &[ModStamp]) -> String {
     }
 }
 
-/// Where the languages are: a file under it is text, never content (#1892).
+/// Where the languages are: a file under it is text, never content.
 const LANG: &str = "lang/";
 
 /// Whether a mod's file at `path` is text (a language's file, under `lang/`): a mod whose files
@@ -50,9 +50,9 @@ pub fn merges_by_id(path: &str) -> bool {
 }
 
 impl ContentFiles {
-    /// Lays the mod `stamp`'s files over these (#1731): a file at a path already here replaces
+    /// Lays the mod `stamp`'s files over these: a file at a path already here replaces
     /// it whole, a file at a new path is added. A language file (under `lang/`, but its
-    /// `lang.toml`) merges by id instead (#1892): the loaders read every layer in turn, so the
+    /// `lang.toml`) merges by id instead: the loaders read every layer in turn, so the
     /// mod's entries replace the same ids and the rest stay. Mods laid later win. A mod whose
     /// files all lie under `lang/` (or that has none) is a text mod.
     pub fn overlay<'a>(
@@ -135,7 +135,7 @@ impl Content {
         &self.mods
     }
 
-    /// The content mods it was loaded with, in order: every mod but the text mods (#1892). What
+    /// The content mods it was loaded with, in order: every mod but the text mods. What
     /// a save and a replay record and require, and what the fingerprint adds.
     pub fn content_mods(&self) -> &[ModStamp] {
         &self.content_mods
