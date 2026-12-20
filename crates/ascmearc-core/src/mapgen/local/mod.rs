@@ -78,12 +78,14 @@ pub use placed::embed;
 pub use ports::{Port, PortKind};
 pub use reach::arrival;
 pub(crate) use steading::MARGIN as OUTSKIRTS_MARGIN;
+pub(crate) use water::DEEP;
 
 use super::{GenError, out_and_back};
 use crate::chunk::Chunk;
 use crate::content::{
     Content, CreatureId, CreatureSpawn, FieldLevels, Fill, Folk, HiddenLocation, LandDef, LandKind,
-    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, StairsDir, StairsLink, TerrainId,
+    Landscape, LevelKind, LevelTemplate, LocalArea, Placed, Rivers, StairsDir, StairsLink,
+    TerrainId,
 };
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
@@ -114,6 +116,8 @@ pub(super) struct Setting {
     pub course: Vec<course::Segment>,
     /// The square is a river's: land with the river through it (#3433), no road of its own.
     pub river: bool,
+    /// The numbers of the rivers' bands (`lands.toml`).
+    pub rivers: Rivers,
     /// The neighbours (sides and corners) that are a lake's square, deep water in every cell.
     pub lakes: Vec<Dir>,
     /// What the square and the eight around it are made as, for the borders between lands
@@ -213,6 +217,7 @@ impl Setting {
             roads: Vec::new(),
             course: Vec::new(),
             river: matches!(content.fill_at(area.overworld, area.pos), Some(Fill::River)),
+            rivers: *content.lands().rivers(),
             lakes: Vec::new(),
             around: borders::Around::of(content, area.overworld, area.pos),
             neighbors: Vec::new(),
@@ -284,7 +289,7 @@ impl Setting {
         let diagonal = |d: &Dir| d.delta().0 != 0 && d.delta().1 != 0;
         (setting.roads).retain(|d| !diagonal(d) || !turned(content, map, pos, pos.step(*d)));
         let course = course::Course::of(content, area.overworld, size);
-        setting.course = course.near(setting.world.origin, size, water::REACH);
+        setting.course = course.near(setting.world.origin, size, water::reach(&setting.rivers));
         setting
     }
 }

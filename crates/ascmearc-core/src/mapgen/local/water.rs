@@ -10,44 +10,27 @@ use super::course::Segment;
 use super::land::{Claim, Land};
 use super::noise::{self, World};
 use super::ports::{Port, PortKind};
-use crate::content::Flow;
+use crate::content::{Flow, RiverBand, Rivers};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 
-/// Flow speed of rivers, in percent.
-const RIVER_SPEED: u16 = 100;
 /// Water deeper than this many columns in is deep water where water lies all around it, the
 /// shore three columns wide staying wadeable.
-const DEEP: i32 = 3;
+pub(crate) const DEEP: i32 = 3;
 /// How many cells around the square the bands are read over: the rim's neighbours in the squares
 /// beside it, and theirs, which the deep rule looks at.
 const MARGIN: i32 = 2;
 /// A lake's banks wander up to this many columns in or out.
 const BEND: i32 = 8;
-/// A river's banks wander up to this many columns in or out, on its own width.
-const RIVER_BEND: i32 = 3;
-/// How wide a river's band is from its course to either bank, in columns: the least and the
-/// most, by the world field `river_width`.
-const RIVER_HALF: (i32, i32) = (9, 14);
-/// How far a river winds off its course, at most: columns across, rows down (the world fields
-/// `river_wx`, `river_wy`, octaves a square tall).
-const WIND: (i32, i32) = (30, 15);
-/// How wide a brook's band is from its course to either bank, in columns: never more than
-/// [`DEEP`], so it is wadeable all the way, and wide enough that its water is unbroken however its
-/// course runs and winds.
-const BROOK_HALF: i32 = 3;
-/// How far a brook winds off its course, at most: columns across, rows down.
-const BROOK_WIND: (i32, i32) = (12, 6);
-/// How far from a held end of a course's piece (a placed level's watercourse, `course.rs`) the
-/// piece's band is calm, in tenths of a column: it winds in step with the distance, not at all at the end and in
-/// full from here on, so it meets the level's water exactly. Within [`REACH`] of the square, so
-/// every square that reads a cell near the end reads the end too.
-const CALM: i32 = 400;
+
 /// How near a course must come to a square for its band to reach it, in cells: the winding and
-/// the widest band, with the margin.
-pub(super) const REACH: i32 = WIND.0 + RIVER_HALF.1 + RIVER_BEND + MARGIN + 1;
-const _: () = assert!(CALM / 10 + MARGIN < REACH && BROOK_HALF <= DEEP);
+/// the widest band, or the calm about a held end (so every square that reads a cell near the end
+/// reads the end too), with the margin.
+pub(super) fn reach(rivers: &Rivers) -> i32 {
+    let band = |b: &RiverBand| i32::from(b.wind.0) + i32::from(b.half.1) + i32::from(b.bend);
+    (band(&rivers.river).max(band(&rivers.brook))).max(i32::from(rivers.calm)) + MARGIN + 1
+}
 
 /// The step closest to the way `v` points on screen.
 fn nearest(v: (i32, i32)) -> Dir {
@@ -75,7 +58,7 @@ fn nearest(v: (i32, i32)) -> Dir {
 /// squares give one answer for one cell: the water runs on across a chunk line as one body. A
 /// lake square farther than a square away lies more than a band's width off, so the three by
 /// three squares around a square are all that can reach it; a course is read where it comes
-/// within [`REACH`] of the square.
+/// within [`reach`] of the square.
 pub(super) struct Bands {
     size: (i32, i32),
     /// The square's top-left world cell.
@@ -85,6 +68,7 @@ pub(super) struct Bands {
     lakes: Vec<Dir>,
     /// The pieces of a river's course near enough to reach the square.
     course: Vec<Segment>,
+    rivers: Rivers,
     /// How far the banks wander in or out, per cell: the world field `bank`. The fields are
     /// made only where a lake square lies around or a course comes near (empty otherwise:
     /// nothing reads them).
@@ -111,6 +95,7 @@ impl Bands {
             origin,
             lakes,
             course: setting.course.clone(),
+            rivers: setting.rivers,
             meander: none(),
             lake_width: none(),
             river_width: none(),
@@ -185,15 +170,20 @@ impl Bands {
         let (off_x, off_y) = (off(&self.wind_x), off(&self.wind_y));
         let width = Self::at(&self.river_width, p);
         let meander = Self::at(&self.meander, p) - noise::MAX / 2;
-        let (lo, hi) = RIVER_HALF;
-        let river = (lo + width * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
-            + (meander * RIVER_BEND * 4 / noise::MAX).clamp(-RIVER_BEND, RIVER_BEND);
+        let half = |b: &RiverBand| {
+            let (lo, hi, bend) = (i32::from(b.half.0), i32::from(b.half.1), i32::from(b.bend));
+            (lo + width * (hi - lo + 1) / (noise::MAX + 1)).min(hi)
+                + (meander * bend * 4 / noise::MAX).clamp(-bend, bend)
+        };
+        let (river, brook) = (half(&self.rivers.river), half(&self.rivers.brook));
+        // Calm 0 winds in full up to the end.
+        let most = (10 * i32::from(self.rivers.calm)).max(1);
         let mut best: Option<(i32, Dir)> = None;
         for s in &self.course {
-            let ((most_x, most_y), half) = if s.brook {
-                (BROOK_WIND, BROOK_HALF)
+            let (band, half) = if s.brook {
+                (&self.rivers.brook, brook)
             } else {
-                (WIND, river)
+                (&self.rivers.river, river)
             };
             // Calm near the piece's own held ends.
             let calm = [(s.held.0, s.from), (s.held.1, s.to)]
@@ -207,11 +197,14 @@ impl Bands {
                     }
                     .distance(at)
                 })
-                .fold(CALM, i32::min);
-            let wound = |off: i64, most: i32| {
-                (off * i64::from(most) * i64::from(calm) / i64::from(noise::MAX * CALM)) as i32
+                .fold(most, i32::min);
+            let wound = |off: i64, wind: u8| {
+                (off * i64::from(wind) * i64::from(calm) / i64::from(noise::MAX * most)) as i32
             };
-            let cell = (at.0 + wound(off_x, most_x), at.1 + wound(off_y, most_y));
+            let cell = (
+                at.0 + wound(off_x, band.wind.0),
+                at.1 + wound(off_y, band.wind.1),
+            );
             let depth = 10 * half - s.distance(cell);
             if best.is_none_or(|(d, _)| depth > d) {
                 best = Some((depth, nearest(s.way())));
@@ -322,7 +315,7 @@ pub(super) fn sides(land: &mut Land, setting: &Setting) -> Grid<bool> {
                     land.set(p, land.kit.deep_water);
                     divide[p] = way.is_some();
                 }
-                Some(dir) => land.set_running(p, Flow::new(dir, RIVER_SPEED)),
+                Some(dir) => land.set_running(p, Flow::new(dir, setting.rivers.speed)),
                 None => land.set(p, land.kit.water),
             }
             land.set_claim(p, Claim::Fixed);

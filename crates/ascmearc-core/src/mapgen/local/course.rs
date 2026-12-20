@@ -18,12 +18,12 @@
 //! river's toward the brook.
 //!
 //! A **brook** is a river the map lets one wade across (its river squares' terrain walkable; a
-//! crossing has no say): its band is narrow and shallow (`water.rs`). A hand-made level placed on the surface with a **watercourse**
-//! (`content::Watercourse`, #3602: running water off two edges of its map) is the course of the
-//! river that runs into its square: the square is a cross-section of its own, its flow the way the
-//! watercourse leaves, a brook's or a river's as what runs into it, and the course runs straight
-//! along the watercourse from [`LEAD`] cells out of its end in, through the level, to as far out
-//! of its end out, and on from there, those ends **held** where the level's map puts them (the
+//! crossing has no say): its band is narrow and shallow (`water.rs`). A hand-made level placed on
+//! the surface with a **watercourse** (`content::Watercourse`, #3602: running water off two edges
+//! of its map) is the course of the river that runs into its square: the square is a
+//! cross-section of its own, its flow the way the watercourse leaves, a brook's or a river's as
+//! what runs into it, and the course runs straight along the watercourse from `[rivers]`' `lead`
+//! cells (`lands.toml`) out of its end in, through the level, to as far out of its end out, and on from there, those ends **held** where the level's map puts them (the
 //! band does not wind there, `water.rs`), so the river runs on through the level as its own
 //! water (Cēaptūn's mill race). It is all a pure function of the content and the map, made again
 //! for every square (the fall is made once per run, `fall.rs`; a course is cheap, a few hundred
@@ -289,11 +289,8 @@ impl Course {
     }
 }
 
-/// How far a watercourse's course runs straight on beyond the level's edge, in cells.
-const LEAD: i32 = 8;
-
 /// A placed level's watercourse on the world: the world cells of its end in and its end out, the
-/// way it leaves, and the cells [`LEAD`] beyond each end, out from the level's edge.
+/// way it leaves, and the cells `[rivers]`' `lead` beyond each end, out from the level's edge.
 #[derive(Clone, Copy, Debug)]
 struct Race {
     into: (i32, i32),
@@ -306,6 +303,7 @@ struct Race {
 /// overworld of, each by its square, where they lie when the level is stamped in a `size` square
 /// (none for a level it does not fit, which is not stamped).
 fn races(content: &Content, map: &LevelTemplate, size: (i32, i32)) -> BTreeMap<Pos, Race> {
+    let run = i32::from(content.lands().rivers().lead);
     let world = content
         .level_campaign(&map.id)
         .and_then(|c| content.world_of(c));
@@ -317,7 +315,7 @@ fn races(content: &Content, map: &LevelTemplate, size: (i32, i32)) -> BTreeMap<P
             let cell = |e: Pos| (c.x * size.0 + at.x + e.x, c.y * size.1 + at.y + e.y);
             let lead = |(side, e): (Dir, Pos)| {
                 let (dx, dy) = side.delta();
-                cell(Pos::new(e.x + LEAD * dx, e.y + LEAD * dy))
+                cell(Pos::new(e.x + run * dx, e.y + run * dy))
             };
             let race = Race {
                 into: cell(watercourse.into.1),

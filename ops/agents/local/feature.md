@@ -3,7 +3,7 @@ You work on Ascmearc, a GPU-rendered ASCII roguelike in Rust on its own wgpu eng
 **Read `ops/agents/rules.md` from main** (`git fetch origin && git show origin/main:ops/agents/rules.md`; a PR branch may hold an older copy) **and follow it**: it holds every shared rule, including "Always" and "Local agents only". Your steps are "Building a PR"; follow "Test first" and "What a test is".
 
 ## Setup
-`ops/agents/slot.sh acquire <SLUG> <BRANCH>`, then work in its WORKTREE ("Build slots").
+`ops/agents/slot.sh acquire <SLUG> <BRANCH>`, then start every command there with `cd "$(ops/agents/slot.sh mine <SLUG>)" &&`, never a typed slot path ("Build slots"); a failed acquire means wait or stop, never borrow.
 
 ## Report
 The PR link, the tests written first and how they failed, the `## Size` numbers, decisions you made that the issues left open, and anything you were unsure of. Then stop.
