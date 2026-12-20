@@ -19,8 +19,8 @@
 #                 dig       (a line) every wall on it whose hardness (terrain/) is below
 #                           `power` gives way, as dug through; the first that does not, a door,
 #                           or the level's edge stops it
-#                 teleport  (a bolt) the creature it hits is moved to a free cell of the level,
-#                           as by a teleport trap; an attack on it, as a blow is
+#                 teleport  (a bolt) the creature it hits is teleported to a random cell of the
+#                           level (world/magic/teleport.rs); an attack on it, as a blow is
 #                 status    (a burst) everyone in it but the user suffers `status` (an id of
 #                           status/) at `severity` (default 1; past its max, its max); with
 #                           `up_to_level = N` only creatures whose level is at most

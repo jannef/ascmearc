@@ -39,13 +39,13 @@ step, as animated GIFs: [mapgen-gifs/](mapgen-gifs/README.md).
 - A valid level then hides its branch's traps (`mapgen::hide_traps`) and a few doors
   (`mapgen::hide_secrets`: never a locked door, a patrol's, a shop's, or a vault's, and only
   where `connect::validate` still passes, which treats a secret door as a door for reaching
-  every cell and as a wall for reaching the stairs and the keys). A plan with `no_teleport`
-  draws no teleport trap.
+  every cell and as a wall for reaching the stairs and the keys).
 - *Far* means far to walk (`walks`, eight ways), never a straight line.
 - Each step after the first lays things only where nothing earlier lies, stands, or is trapped,
   and never turns a cell with something on it into terrain that cannot hold it.
 - A hand-made level has no check at load, so a test checks every shipped one: from its arrival,
-  the teleport's flood reaches each of its stairs and hidden locations.
+  the flood an arrival's free cell is found in (`travel.rs::walk_from`) reaches each of its
+  stairs and hidden locations.
 - The insta snapshots (`src/mapgen/snapshots/`, `src/mapgen/local/snapshots/`) hold terrain and
   stairs only, not what is put on them. A changed layout: review the maps in the diff, then
   accept deliberately.

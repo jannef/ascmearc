@@ -34,6 +34,8 @@ and surprise are `combat.md`.
 - `World::standing`: the one place prayer asks a god's opinion.
 - `World::divine_wrath`: the one source of divine punishment.
 - `World::got_away_with`: the one place a theft has consequences beyond the goods.
+- `World::teleport` (`world/magic/teleport.rs`): every magical move (a teleport, a blink, a
+  miscast's swap). It alone asks the anchor, ends the holds, and shunts a landing on someone.
 
 ## Rules
 

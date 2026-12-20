@@ -187,7 +187,7 @@ fn does(content: &Content, effect: &OutcomeEffect) -> String {
         );
     }
     if effect.teleport {
-        out.push("moved to a random free spot of the level".into());
+        out.push("teleported to a random cell of the level".into());
     }
     if let Some(x) = &effect.explode {
         out.push(format!(

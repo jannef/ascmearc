@@ -62,10 +62,15 @@ fn only_the_weakest_folk_live_there_and_none_stray_in() {
             let floor = level(seed, depth);
             // A shared vault's crowd (the Catacomb's dead ...) is drawn at the floor's danger
             // from its own pool, outside the cap: of the cave's weakest, but not its folk.
-            // A chest's mimic stands in for the chest: neither folk nor crowd.
+            // A chest's mimic stands in for the chest: neither folk nor crowd. A hidden cave's
+            // dead (its effect's `dwellers`) are the cave's, like a vault's crowd.
+            let dead = |p: Pos| {
+                (floor.rooms.iter())
+                    .any(|r| r.contains(p) && CONTENT.room_effect(r.effect).dwellers.is_some())
+            };
             let (crowd, folk): (Vec<_>, Vec<_>) = (floor.creatures.iter())
                 .filter(|c| !CONTENT.is_mimic(c.creature))
-                .partition(|c| floor.outside_cap.contains(&c.pos));
+                .partition(|c| floor.outside_cap.contains(&c.pos) || dead(c.pos));
             let count = folk.len();
             // The population's 8 to 16, and the cache's two keepers on the bottom floor.
             let most = if depth == 3 { 18 } else { 16 };

@@ -929,7 +929,7 @@ mod tests {
             "{avoid}"
         );
         assert!(
-            avoid.contains("| Teleport trap | 18 | 31.2% | 45.8% | 61.8% |"),
+            avoid.contains("| Polymorph trap | 20 | 19.4% | 31.2% | 45.8% |"),
             "{avoid}"
         );
         // Disarming: an arrow trap (14) at Dexterity 10 is 66 of 144 rolls, set off by 36 (a

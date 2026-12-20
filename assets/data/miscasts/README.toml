@@ -29,7 +29,7 @@
 #                        force on the caster ((level / 2 + 1)d6 with `full`); at the spell's base
 #                        roll, or with `full = true` at the roll it was cast with
 #             mana       `percent` of the caster's mana left is lost
-#             teleport   the caster, to a free cell of the level, as a teleport trap does
+#             teleport   the caster, to a random cell of the level (world/magic/teleport.rs)
 #             lose_mark  one stat training mark of the caster's is lost
 #             drain      `stat` (or "random") loses `points` for good unless the caster makes a
 #                        Willpower check against `difficulty`

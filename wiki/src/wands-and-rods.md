@@ -75,7 +75,8 @@ the same Willpower, it costs the same and reaches as far.
 
 - **Digging** breaks every [wall](terrain.md#walls) on a straight line toward where you aim, as if
   dug through. It stops at a wall too hard for it (granite), a [door](doors.md), or the level's edge.
-- **Teleport other** sends the first creature its bolt meets to a random free cell of the level. It
+- **Teleport other** [teleports](magic.md#teleports) the first creature its bolt meets to a random
+  cell of the level. It
   counts as an attack: a [shopkeeper](shops.md) will not forgive it.
 - **Sleep** puts the creatures in its burst into a true sleep (not the drowsiness of the
   [Drowse](magic.md#spell-sleep) spell). They take no turns until a noise, a blow, or a cry wakes them.

@@ -84,7 +84,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Traps
 
 - Traps are hidden until the player sets one off, sees one go off, or finds it.
-- Trap kinds: shot, strike, burst, bolt, pit, alarm, teleport. Bursts and bolts use the spells' code.
+- Trap kinds: shot, strike, burst, bolt, pit, alarm, polymorph. Bursts and bolts use the spells' code.
 - Trap damage grows with the level's danger. At low danger a trap never kills a full-health first-level character in one go. The owner: "we can't make them too dead right away".
 - A plain trap's kill is no one's: it pays no experience and counts for no quest.
 - The player may try to sidestep a known trap they step onto deliberately: a check of their dodge, plus what the Dodging skill adds to it (#2829), against the trap's difficulty (#2582). A hidden trap gives no such chance. Dodging also takes a little off a fall into a pit, never below 1.
