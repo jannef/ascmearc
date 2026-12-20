@@ -1,4 +1,4 @@
-//! What the growth talents do, in the wiki's words (`ascmearc_core::talent::GrowthEffect`, #1495):
+//! What the growth talents do, in the wiki's words (`ascmearc_core::talent::GrowthEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/growth.rs`.
 
 use crate::wiki::util::signed;

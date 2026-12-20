@@ -154,7 +154,7 @@ pub(crate) struct Entry {
     pub max_diff_ratio: Option<f64>,
     /// Rectangles `[x, y, width, height]` (capture pixels) left out of the comparison: what
     /// changes on its own and a text snapshot already checks, e.g. the main menu's version line,
-    /// so a release fails no golden (#2274).
+    /// so a release fails no golden.
     #[serde(default)]
     pub mask: Vec<[u32; 4]>,
 }
@@ -462,8 +462,8 @@ fn capture(
 }
 
 /// The share of an entry's pixel budget (`max_diff_ratio`) over which a passing comparison is
-/// reported as drifting: its reference is stale (an old version line, a stale `MP 2/2`, #2264)
-/// and will fail on the next small change, so it is refreshed deliberately before then (#2274).
+/// reported as drifting: its reference is stale (an old version line, a stale `MP 2/2`)
+/// and will fail on the next small change, so it is refreshed deliberately before then.
 const DRIFT_SHARE: f64 = 0.5;
 
 /// Compares an entry's capture with its reference. `Ok(None)` when they match, `Ok(Some(..))`

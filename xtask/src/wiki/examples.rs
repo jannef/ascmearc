@@ -1,10 +1,10 @@
 //! The worked examples on the wiki's pages (`> **Example: ...**` boxes on Combat, Stats, Burden,
-//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills, Rage, Saving (the score), and Spell types; #1578, #1669, #1825) are hand-written. These tests rebuild
-//! each example's character through `ascmearc-core`, as `ascmearc-cli dump --character ...
-//! --layers stats,attacks` does, or its hypothetical one through the same rules, and check that every
-//! number the box states is the number the game computes: each check is a phrase the box must
-//! contain with the computed number in it. Editing an example, or the rules or data under it,
-//! without the other fails here.
+//! Skills, Mana, Enchanting, Food, Piety, Fire, Spellcasting, Gems, Sneak attacks, Weapon skills,
+//! Rage, Saving (the score), and Spell types) are hand-written. These tests rebuild each example's
+//! character through `ascmearc-core`, as `ascmearc-cli dump --character ... --layers stats,attacks`
+//! does, or its hypothetical one through the same rules, and check that every number the box states
+//! is the number the game computes: each check is a phrase the box must contain with the computed
+//! number in it. Editing an example, or the rules or data under it, without the other fails here.
 
 use super::util::stat_name;
 use std::sync::Arc;
@@ -81,7 +81,7 @@ fn skill_gives(content: &Content, skill: &str, effect: Effect, value: u16) -> i3
         .sum()
 }
 
-/// The race's hit points and mana: a class adds none (#2807).
+/// The race's hit points and mana: a class adds none.
 fn race_hp_mana(content: &Content, world: &World) -> (i32, i32) {
     let spec = &world.character().expect("a character").spec;
     let race = content.race(&spec.race).expect("race");
@@ -956,7 +956,7 @@ fn hunger_a_days_mixed_work() {
     says(&block, &format!("after about {}", tens(to_hungry)));
 }
 
-/// Food: a ratfolk at 100 sapients eaten who is Weak (the craving's hunger harm, #1825).
+/// Food: a ratfolk at 100 sapients eaten who is Weak (the craving's hunger harm).
 #[test]
 fn food_a_ratfolk_at_100_who_is_weak() {
     use ascmearc_core::talent::TalentMods;
@@ -994,7 +994,7 @@ fn piety_a_priest_of_the_mynster() {
     let content = content();
     let block = example("piety.md", "a priest of the Mynster");
     let rules = content.piety();
-    // Every score starts at 0 (#2810: no class starts with a vow).
+    // Every score starts at 0 (no class starts with a vow).
     let start = 0;
     let favoured = rules.band(Standing::Favoured).from;
     let mynster = content.faiths().id("mynster").expect("the Mynster");
@@ -1143,7 +1143,7 @@ fn prayer_a_new_converts_first_prayers() {
     let block = example("prayer.md", "a new convert's first prayers");
     let rules = content.prayer();
     let piety = content.piety();
-    // A convert's score starts at 0 (#2810: no class starts with a vow).
+    // A convert's score starts at 0 (no class starts with a vow).
     let start = 0;
     let price = rules.price.at(start);
     let after = start - price;

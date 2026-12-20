@@ -281,7 +281,7 @@ fn stat_cells(by: &PerStat<Dice>) -> String {
 /// The races in the order New run offers them: their stat adjustments, vision, and starting
 /// age, then what they are (their potentials are [`potentials`]).
 pub(super) fn races(content: &Content) -> String {
-    // Two tables, the stats and the rest, so neither is too wide to read (#1586).
+    // Two tables, the stats and the rest, so neither is too wide to read.
     let (names, align) = stat_columns();
     let mut out = format!("{}| Race |{names}\n|---|{align}\n", super::util::stat_key());
     // A lineage (the half-elf) is its race with a template: a line of its own below.
@@ -394,7 +394,7 @@ pub(super) fn race_traits(content: &Content) -> String {
     out
 }
 
-/// The races a raced level-table row is given to (#3113), by name in race order ("Half-elf,
+/// The races a raced level-table row is given to, by name in race order ("Half-elf,
 /// Duergar"); empty for a row every race gets.
 pub(super) fn race_names(content: &Content, races: Option<&[String]>) -> String {
     let Some(races) = races else {
@@ -407,15 +407,15 @@ pub(super) fn race_names(content: &Content, races: Option<&[String]>) -> String 
         .join(", ")
 }
 
-/// The page of class `id`, its level table and its rules (#1540): `class-berserker.md`.
+/// The page of class `id`, its level table and its rules: `class-berserker.md`.
 pub(super) fn class_page(id: &str) -> String {
     format!("class-{}.md", id.replace('_', "-"))
 }
 
-/// The classes in the wiki's order (fighters, casters, skulkers, everyday folk: #1536): their
+/// The classes in the wiki's order (fighters, casters, skulkers, everyday folk): their
 /// stat adjustments, then what they are, each linking to its page.
 pub(super) fn classes(content: &Content) -> String {
-    // Two tables, the stats and the rest, so neither is too wide to read (#1586).
+    // Two tables, the stats and the rest, so neither is too wide to read.
     let (names, align) = stat_columns();
     let mut out = format!(
         "{}| Class |{names}\n|---|{align}\n",
@@ -448,7 +448,7 @@ pub(super) fn classes(content: &Content) -> String {
     out
 }
 
-/// Which classes each race may take (#1279): per race, by name, the
+/// Which classes each race may take: per race, by name, the
 /// classes closed to it (`races_not`); then the
 /// classes New run never offers (`hidden`).
 pub(super) fn class_limits(content: &Content) -> String {

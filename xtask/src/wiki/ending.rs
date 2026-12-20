@@ -49,7 +49,7 @@ fn needs(content: &Content, e: &EndingDef) -> String {
         parts.push(format!("carrying {name}"));
     }
     // Each creature in words, with what is said of it slain or alive: an undead one is laid to
-    // rest, never slain, and is never alive (the owner, #3514; the one such today is the last
+    // rest, never slain, and is never alive (the owner; the one such today is the last
     // duke, bound to his hall).
     let words = |ids: &[String], slain: bool| -> String {
         (ids.iter())

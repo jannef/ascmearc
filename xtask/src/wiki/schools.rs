@@ -30,7 +30,7 @@ pub fn schools(content: &Content) -> String {
     out
 }
 
-/// The caster styles (how a spell is cast; #1251), in file order: each by name with the spells
+/// The caster styles (how a spell is cast), in file order: each by name with the spells
 /// cast in it and the curve it trains along, and what each
 /// value gives, a table per style.
 pub fn caster_style_benefits(content: &Content) -> String {

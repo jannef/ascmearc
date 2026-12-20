@@ -197,7 +197,7 @@ pub(super) fn piety_kills(content: &Content) -> String {
     out
 }
 
-/// Where a score starts (0 for every god and class, #2810), and the play range every deed
+/// Where a score starts (0 for every god and class), and the play range every deed
 /// stops at.
 pub(super) fn piety_start(content: &Content) -> String {
     let rules = content.piety();

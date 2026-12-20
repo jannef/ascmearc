@@ -11,7 +11,7 @@ pub(super) fn months(content: &Content) -> String {
     let mut out = String::from("| Month | Name | Season of |\n|---:|---|---|\n");
     for month in 1..=12 {
         let time = GameTime::from_calendar(1, month, 1, 0, 0).expect("a valid date");
-        // The elements whose season holds the month (`[flavour] seasons`, #1732).
+        // The elements whose season holds the month (`[flavour] seasons`).
         let elements: Vec<&str> = (content.horoscope().elements.iter())
             .filter(|e| {
                 (content.flavour())

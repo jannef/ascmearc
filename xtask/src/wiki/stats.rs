@@ -202,7 +202,7 @@ pub(super) fn drained_stat(stat: Option<Stat>) -> String {
 
 /// Every creature attack that drains: the stat and the points it
 /// takes, the chance a hit tries, and the check that resists it; then, by difficulty, how often
-/// that check is held by score (a grid, #1668); then the floor no drain goes below.
+/// that check is held by score (a grid); then the floor no drain goes below.
 pub(super) fn drain_attacks(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Attack | Drains | Chance a hit tries | Resisted with |\n\

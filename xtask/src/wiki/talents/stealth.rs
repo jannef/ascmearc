@@ -1,4 +1,4 @@
-//! What the stealth talents do, in the wiki's words (`ascmearc_core::talent::StealthEffect`, #1495):
+//! What the stealth talents do, in the wiki's words (`ascmearc_core::talent::StealthEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/stealth.rs`.
 
 use crate::wiki::util::signed;

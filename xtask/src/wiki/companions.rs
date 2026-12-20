@@ -1,6 +1,6 @@
 //! The animal companion (`data/companions.toml`): the starting beasts by race
 //! and the rares with their odds, the growth table at the cadence levels for every tameable
-//! beast, through the game's own code, the talents a keeper picks by Handle animal (#2854), and
+//! beast, through the game's own code, the talents a keeper picks by Handle animal, and
 //! the rules in words.
 
 use super::character::class_page;
@@ -81,7 +81,7 @@ pub(super) fn starts_table(
 /// The skill whose value the companion's talents need.
 const HANDLE_ANIMAL: &str = "handle_animal";
 
-/// The companion's talents (#2854): every pickable talent that needs Handle animal and that a
+/// The companion's talents: every pickable talent that needs Handle animal and that a
 /// class's table also gives, in the first such class's level order, with its Handle animal, its
 /// level, and the classes given it for free at their table's level.
 pub(super) fn talents(content: &Content) -> String {
@@ -351,7 +351,7 @@ pub(super) fn taming(content: &Content) -> String {
 mod tests {
     use super::*;
 
-    /// The companion's talents are generated from their data (#2854): each row's Handle animal
+    /// The companion's talents are generated from their data: each row's Handle animal
     /// and level are the talent's needs, so a retune moves the table with it.
     #[test]
     fn talents_table_reads_the_needs() {

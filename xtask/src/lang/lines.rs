@@ -1,4 +1,4 @@
-//! A language file's lines as `--stamp` edits them (#2221): each line with its own ending, so a
+//! A language file's lines as `--stamp` edits them: each line with its own ending, so a
 //! line the stamper leaves alone is written back byte for byte (a `\r\n` file stays one), and
 //! with whether it starts inside a multi-line string, so no stamper reads a line of a string's
 //! text as a key or a header.

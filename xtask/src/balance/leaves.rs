@@ -1,10 +1,10 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The leaves' probes (#3543): the day of the year each phase of the leaves begins for a tree of
-//! middling lateness (the two middle prototypes'), in the second year of the run's weather (seeds 1 to N), reckoned as the
-//! game reckons it ([`ascmearc_core::leaves::year`]). Day 0 is Frostmere 1; the table in
-//! `ranges.toml` says each range's date.
+//! The leaves' probes: the day of the year each phase of the leaves begins for a tree of middling
+//! lateness (the two middle prototypes'), in the second year of the run's weather (seeds 1 to N),
+//! reckoned as the game reckons it ([`ascmearc_core::leaves::year`]). Day 0 is Frostmere 1; the
+//! table in `ranges.toml` says each range's date.
 
 use super::{Probe, Unit};
 use ascmearc_core::content::Content;

@@ -1,18 +1,18 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The item probes (#2931 moved them here from core's `world/items` tests): what loot, purses,
+//! The item probes: what loot, purses,
 //! and creature gear make, over many draws of each seed's own streams. Each sample is one seed's
 //! share (of its finds, purses, or arms), so the table's mean is the share over all of them.
 //!
 //! - `loot_magic_cursed`: magic and rare floor finds at item levels 1, 4, 8, and 12 that are
 //!   cursed (`docs/dev/items.md`: rare, never none);
 //! - `loot_own_material_l1`, `_l5`: floor finds that may be made of another material (gems
-//!   aside) made of their own (#1191: the base material dominates);
-//! - `purse_drop_gem_l1`, `_l8`: a creature's drop purse holding a gem (#191);
-//! - `loot_set_ring_l5`, `loot_set_weapon_l5`: rings and weapons found set with a gem (#193);
+//!   aside) made of their own (the base material dominates);
+//! - `purse_drop_gem_l1`, `_l8`: a creature's drop purse holding a gem;
+//! - `loot_set_ring_l5`, `loot_set_weapon_l5`: rings and weapons found set with a gem;
 //! - `gear_skeleton_bronze_arms`: a skeleton warrior's rolled arms made of bronze, its tribe's
-//!   favoured material (#1191).
+//!   favoured material.
 
 use super::{Probe, Unit};
 use ascmearc_core::content::{Content, CreatureId};

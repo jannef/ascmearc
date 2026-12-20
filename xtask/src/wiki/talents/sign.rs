@@ -1,4 +1,4 @@
-//! What the sign talents do, in the wiki's words (`ascmearc_core::talent::SignEffect`, #1495): one
+//! What the sign talents do, in the wiki's words (`ascmearc_core::talent::SignEffect`): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/sign.rs`.
 
 use super::{cooldown_for, sign_cooldown};

@@ -1,8 +1,8 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The sounds' noise probe (docs/design/audio.md §8.2; #2931 moved it here from core's
-//! `content/sound/render_tests.rs`, which checks the steady sounds exactly): a sound with a noise
+//! The sounds' noise probe (docs/design/audio.md §8.2; core's `content/sound/render_tests.rs`
+//! checks the steady sounds exactly): a sound with a noise
 //! drawn every sample is another draw at another rate, so it is held to itself only over many
 //! draws. Each seed draws every such sound's noise anew (`<seed name>#<seed>`) and renders it at
 //! 44.1 and 96 kHz besides 48; the sample is the share of those renderings within 1 dB of the

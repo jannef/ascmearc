@@ -183,7 +183,7 @@ fn affix_table(content: &Content, kind: AffixKind) -> String {
 }
 
 /// What affix `a` does, in words, without its value: its effect's words, the skill it adds to,
-/// or the resource it changes; a curse's hindrance (#1754).
+/// or the resource it changes; a curse's hindrance.
 fn effect_text(content: &Content, a: &AffixDef) -> String {
     if a.cursed {
         let words = match a.effect {

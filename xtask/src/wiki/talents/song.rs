@@ -1,5 +1,6 @@
-//! What the song talents do (they enhance Music's songs), in the wiki's words (`ascmearc_core::talent::SongEffect`, #1495): one
-//! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/song.rs`.
+//! What the song talents do (they enhance Music's songs), in the wiki's words
+//! (`ascmearc_core::talent::SongEffect`): one arm a variant, beside the area's enum and sum in
+//! `ascmearc-core/src/talent/song.rs`.
 
 use super::buff;
 use ascmearc_core::content::Content;

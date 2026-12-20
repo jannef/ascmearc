@@ -7,9 +7,9 @@
 #
 # The stealth probes: arriving beside the watcher unnoticed, % (#2552, a thief
 # without Skulk as its figures are).
-# TODO(#2957): that PR restates #2552 §8's targets for moderate Dexterity growth (Dexterity +1, +2, +8
-# at the three columns); when it merges, give the thief that Dexterity in `stealth.rs` and move
-# these ranges to the restated targets.
+# TODO: #2957 restated #2552 §8's targets for moderate Dexterity growth (Dexterity +1, +2, +8 at
+# the three columns); give the thief that Dexterity in `stealth.rs` and move these ranges to the
+# restated targets.
 
 [stealth_dark_goblin_l1]
 range = [25, 55]
@@ -157,11 +157,10 @@ from = "measured 8.6 turns (2026-12-06, 200 seeds), about ± a third"
 range = [4.5, 9.5]
 from = "measured 7.1 turns (2026-12-06, 200 seeds), about ± a third"
 
-# Recovered from tests areas 1 to 10 of #2931 had dropped before these probes existed: each
-# `from` names the old test and the PR that dropped it.
+# A `from` that begins "was" names the core test the range replaced.
 #
 # The invisible chase: the creature striking at the invisible player at least once, %; ending lost
-# (hunting nothing, 3 or more cells away), % (`chase.rs`, #2552).
+# (hunting nothing, 3 or more cells away), % (`chase.rs`).
 
 [chase_invisible_thief1_goblin_lost]
 range = [95, 100]
@@ -248,7 +247,7 @@ from = "the old altar's exhaust, 50 % a prayer (outcomes dead_altar); measured 4
 range = [65, 92]
 from = "measured 80.0 (2026-12-05, 200 seeds) ± 12, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
 
-# The synthesiser's noises, in dB (#2931 moved them here from ascmearc-synth's tests): a
+# The synthesiser's noises, in dB: a
 # rendering through the voice at 48 kHz (its DC blocker and band top included, which the tests'
 # bare layers had not), each seed's noise its own. Measured 2026-12-05 over 200 seeds; each
 # range is that value with the test's own tolerance about it.
@@ -309,14 +308,14 @@ range = [82, 99]
 from = "was the test a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often: 1 in 20 to 1 in 10 miscast (made 90-95) ± a few, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
 
 # The tower-folk probe: all four of Drȳtorr's own folk among its two trap floors' creatures, %
-# (docs/dev/world.md "A tower's household"; #2931 moved it here from a test of 12 seeds).
+# (docs/dev/world.md "A tower's household").
 
 [drytorr_folk_all_met]
 range = [30, 62]
 from = "measured: 46 % over 200 seeds (#2931); a band for the scatter, a halved or doubled share outside it"
 
-# Loot and tables (#2931, area 13: moved here from core's tests, which check each rule on
-# rigged draws): a share of 50 finds or 100 draws a seed, %.
+# Loot and tables (core's tests check each rule on rigged draws): a share of 50 finds or 100 draws a
+# seed, %.
 
 [loot_unique_of_rare_il40]
 range = [1, 3.5]
@@ -466,8 +465,7 @@ from = "measured 3.5 (2026-12-05, 200 seeds); a band for the scatter, a halved o
 range = [38, 66]
 from = "measured 52.1 (2026-12-05, 200 seeds); a share of renderings within 1 dB and a tenth of their brightness, not the old means' 0.2 dB"
 
-# The item probes: shares of what loot, purses, and creature gear make, % (`items.rs`; #2931 moved
-# them here from core's `world/items` tests).
+# The item probes: shares of what loot, purses, and creature gear make, % (`items.rs`).
 
 [loot_magic_cursed]
 range = [0.1, 1.2]
@@ -501,13 +499,13 @@ from = "the old test's band, 3-9 %, a little wider for the seeds; measured 8.0 (
 range = [30, 60]
 from = "the old test's floor, more than 30 %; measured 42.6 (2026-12-05, 200 seeds)"
 
-# The skill probes, % (`skills.rs`; #2931 moved them here from core's `world/skills` tests).
+# The skill probes, % (`skills.rs`).
 
 [forage_forest_ranger1]
 range = [28, 58]
 from = "measured 42.9 (2026-12-05, 198 seeds) ± 15; no design target"
 
-# The everyday classes (`classes.rs`; #2931 moved them here from core's `world/classes` tests):
+# The everyday classes (`classes.rs`):
 # a merchant's stake with Factor Wulfrun over a year, its growth and the years that lose, %, plain
 # and with every quest done; an aristocrat's level-ups that put a find by, %, plain and with Landed noble.
 
@@ -535,7 +533,7 @@ from = "the owner's 30 to 50 % of level-ups (rules/stipend.toml); measured 35.8 
 range = [33, 58]
 from = "measured 43.8 (2026-12-05, 200 seeds), above the plain stipend's; no design target"
 
-# The growth probes (#3358): skill values by level, and the first skill's mean ladder step (0 to
+# The growth probes: skill values by level, and the first skill's mean ladder step (0 to
 # 8), on growth.rs's model of play; today's measured value (200 seeds) with a band for the
 # seeds' scatter and small tuning (a tenth of a value, at least 5; 0.7 of a step), the top value
 # 255 held to it.
@@ -673,7 +671,7 @@ range = [7.2, 8]
 from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 
 # The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
-# Helsinki's climate, #3394) ± a band for the seeds' scatter.
+# Helsinki's climate) ± a band for the seeds' scatter.
 
 [snow_depth_darkening_15]
 range = [0, 3]
@@ -751,8 +749,9 @@ from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on th
 range = [7.2, 8]
 from = "measured, #3359 (spells as skills: a mark a cast, one roll a level on the spell)"
 
-# The conifers' (pines' and spruces') share of the trees a land grows, percent (#3543): the woods are mostly conifers, as
-# Finland's are (about 80 %), leafy trees in young stands, at the edges, and here and there.
+# The conifers' (pines' and spruces') share of the trees a land grows, percent: the woods are mostly
+# conifers, as Finland's are (about 80 %), leafy trees in young stands, at the edges, and here and
+# there.
 
 [woods_conifer_share_plains]
 range = [0, 100]
@@ -779,7 +778,7 @@ range = [0, 100]
 from = "reported, not tuned (birch on the hummocks); measured, #3543, 6 seeds, spruces and pines: 15.9"
 
 # The day of the year (0: Frostmere 1, 30 a month) each phase of the leaves begins for a tree of
-# middling lateness, in the second year (#3543): Helsinki's calendar, the buds late in Rainmoon,
+# middling lateness, in the second year: Helsinki's calendar, the buds late in Rainmoon,
 # mouse-ear early in Greenleaf, full leaf by its end, the ruska from the middle of Leaffall, the
 # woods bare by the end of Mistmoon.
 

@@ -168,7 +168,7 @@ fn wanted_stamps(
 }
 
 /// Writes the `of`s of [`stamp_data`] by editing `text`'s lines; every other line is written
-/// back byte for byte (#2221).
+/// back byte for byte.
 fn stamp_data_text(
     kind: &str,
     text: &str,

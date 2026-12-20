@@ -192,8 +192,8 @@ pub(super) fn damage_text(dice: Roll, bonus: i32) -> String {
     }
 }
 
-/// How long an action of energy price `price` takes at normal speed (the player's, 1000):
-/// `6 seconds`, `5.4 seconds`, `45 minutes`.
+/// How long an action of energy price `price` takes at normal speed (the player's,
+/// [`NORMAL_SPEED`]): `6 seconds`, `5.4 seconds`, `45 minutes`.
 pub(super) fn at_normal_pace(price: i64) -> String {
     at_speed(price, NORMAL_SPEED)
 }
@@ -337,7 +337,7 @@ pub(super) fn stat_link(stat: Stat) -> String {
     link(Term::Stat, &stat_name(stat), &stat_name(stat))
 }
 
-/// The line above a table whose columns are the stats' abbreviations (#1574), so a reader meets
+/// The line above a table whose columns are the stats' abbreviations, so a reader meets
 /// "To" and "Pr" spelled out: "**St** Strength, **Dx** Dexterity, …", and a blank line.
 pub(super) fn stat_key() -> String {
     let names: Vec<String> = (Stat::ALL.iter())

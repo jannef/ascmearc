@@ -1,4 +1,4 @@
-//! The condition creature gear spawns in (#1193): the odds by tribe from
+//! The condition creature gear spawns in: the odds by tribe from
 //! `data/gear_condition.toml`, exactly, and what damaged gear of each material is called.
 
 use super::util::per_mille;
@@ -61,7 +61,7 @@ pub(super) fn gear_condition(content: &Content) -> String {
     out
 }
 
-/// The make and gems of finds by item level (#1436), from `[[item_level]]`: each row's chances of
+/// The make and gems of finds by item level, from `[[item_level]]`: each row's chances of
 /// Fine, Marvellous, and Masterwork, and the percent more of a set gem, for the item levels it
 /// covers.
 pub(super) fn gear_item_level(content: &Content) -> String {

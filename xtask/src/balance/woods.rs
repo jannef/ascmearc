@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The woods' probes (#3543): the share of the trees a land's squares grow that are conifers
+//! The woods' probes: the share of the trees a land's squares grow that are conifers
 //! (pines and spruces, against the leafy trees), over the first squares of each land of the Ascmearc's
 //! overworld in row order, each generated whole on its own (`local::generate_sized`).
 

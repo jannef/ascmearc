@@ -1,4 +1,4 @@
-//! What the hunger talents do, in the wiki's words (`ascmearc_core::talent::HungerEffect`, #1495):
+//! What the hunger talents do, in the wiki's words (`ascmearc_core::talent::HungerEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/hunger.rs`.
 
 use crate::wiki::util::signed;

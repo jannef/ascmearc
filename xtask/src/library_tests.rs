@@ -1,7 +1,7 @@
 //! What the library crates (the `MIT OR Apache-2.0` ones, `msrv.rs`) promise about their
 //! own directory, checked from the workspace, which their own tests cannot see.
 //!
-//! - **Each stands alone** (#2444): copied out of the repository, its `cargo test` passes, so
+//! - **Each stands alone**: copied out of the repository, its `cargo test` passes, so
 //!   no source, test, example, or benchmark of it reads a path outside its directory (the
 //!   game's `assets/` least of all). The game's content is held by the game's tests instead
 //!   (`ascmearc-core`'s content tests, this crate's). A string literal with `../` in a `.rs`

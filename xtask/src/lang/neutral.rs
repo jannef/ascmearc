@@ -1,6 +1,6 @@
-//! The guard against English in code (#2035; `docs/dev/localization.md` "Language-neutral
-//! text"): text a translation cannot reach, said as it is written, may only be language-neutral,
-//! and every place that says it says why.
+//! The guard against English in code (`docs/dev/localization.md` "Language-neutral text"): text a
+//! translation cannot reach, said as it is written, may only be language-neutral, and every place
+//! that says it says why.
 //!
 //! In `ascmearc-core` and `ascmearc-cli` (outside tests), every `Arg::text(`, `Arg::Text(`,
 //! `lang::literal(`, and `word:` id formatted from a runtime value (`"word:{`) carries a

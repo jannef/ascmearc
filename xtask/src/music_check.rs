@@ -14,10 +14,10 @@
 //! - the golden hashes (§15.6): each looped piece rendered (`ascmearc_music::render`, the
 //!   stream's samples) at its lowest quality tier (the unison form) for its lead, one pass, and
 //!   five seconds into the next, at 44.1, 48, and 96 kHz; and at each tier above it (its
-//!   sections' players, #2451) for [`TIER_SECONDS`] from the middle of its first pass (a stream
+//!   sections' players) for [`TIER_SECONDS`] from the middle of its first pass (a stream
 //!   resumed there, as after a device change), at 48 kHz; against
 //!   `tests/music/hashes.txt`, with its loudness and peak beside each hash so a changed hash
-//!   comes with a readable reason; a piece with a hall (#2452) adds a `hall` line of its rears
+//!   comes with a readable reason; a piece with a hall adds a `hall` line of its rears
 //!   beside each lowest-tier one (its front's lines are what they are without a hall).
 //!   `--bless` writes the file instead: a change to it is made deliberately, and its PR says
 //!   why and posts the WAV. `--threads N` renders every golden
@@ -199,7 +199,7 @@ fn difference(kept: &str, now: &str) -> String {
 
 /// One golden line of a piece at `rate` and tier `tier`: its lead, a pass, and [`INTO_NEXT`]
 /// seconds; with `threads`, rendered by a band of them. The front's line, and the hall's of its
-/// rears if it has a hall (#2452).
+/// rears if it has a hall.
 fn golden(
     packed: &[u8],
     (rate, tier): (u32, u8),

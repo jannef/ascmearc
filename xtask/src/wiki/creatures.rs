@@ -135,7 +135,7 @@ fn creature_table(content: &Content, campaign: Option<&str>) -> String {
 }
 
 /// What each creature does with doors and light, how often it drops a magic item, the colour of
-/// crystal its nature is, and the gear it may spawn with (#1668: apart from [`creatures`]). By
+/// crystal its nature is, and the gear it may spawn with (apart from [`creatures`]). By
 /// name: the shared types, then each campaign's own under its name.
 pub(super) fn creature_carries(content: &Content) -> String {
     let mut out = carries_table(content, None);
@@ -400,7 +400,7 @@ fn listed(content: &Content) -> Vec<(CreatureId, &CreatureDef)> {
         .collect()
 }
 
-/// The families the numbers' tables are split by, a page each (#1550): its title, its anchor
+/// The families the numbers' tables are split by, a page each: its title, its anchor
 /// (the page is `creature-numbers-ANCHOR.md`), and its tags. A creature is in the first family
 /// whose tags it carries, else in the last.
 pub(super) const FAMILIES: &[(&str, &str, &[&str])] = &[
@@ -574,7 +574,7 @@ fn score(score: u8) -> String {
 }
 
 /// Each creature's six scores with their modifiers, and the potential where it is above the
-/// score (`13 (+1), potential 15`): a grid along the stats (#1668); its level and skills are
+/// score (`13 (+1), potential 15`): a grid along the stats; its level and skills are
 /// [`creature_levels`].
 pub(super) fn creature_stats(content: &Content) -> String {
     let stats: String = Stat::ALL
@@ -690,7 +690,7 @@ pub(super) fn creature_defences(content: &Content) -> String {
             Some(hide) if hide.protection > 0 => format!("{} ({})", hide.protection, hide.name),
             _ => "-".into(),
         };
-        // Immunities first (#1620): no resistance, nothing of the kind hurts it.
+        // Immunities first: no resistance, nothing of the kind hurts it.
         let immune = (c.immune_kinds.iter())
             .map(|&kind| format!("immune to {}", damage_link(content, kind)));
         let mut resists: Vec<String> = immune
@@ -1111,9 +1111,8 @@ pub(super) fn creature_gazes(content: &Content) -> String {
     out
 }
 
-/// Each thief's theft: what it takes, its side of the Steal
-/// contest (its Dexterity modifier, its skills' Steal benefit, and its `hand`, #2582), and how long before it
-/// steals again.
+/// Each thief's theft: what it takes, its side of the Steal contest (its Dexterity modifier, its
+/// skills' Steal benefit, and its `hand`), and how long before it steals again.
 pub(super) fn creature_thieves(content: &Content) -> String {
     let mut out =
         String::from("| Creature | Takes | Its hand | Again after |\n|---|---|:---:|---:|\n");
@@ -1205,7 +1204,7 @@ pub(super) fn creature_blinks(content: &Content) -> String {
     out
 }
 
-/// Each spinner's spinning (#1746): its chance on an idle turn, how long before it spins again,
+/// Each spinner's spinning: its chance on an idle turn, how long before it spins again,
 /// and how many webs around it stop it.
 pub(super) fn creature_spinners(content: &Content) -> String {
     let mut out = String::from(
@@ -1227,7 +1226,7 @@ pub(super) fn creature_spinners(content: &Content) -> String {
     out
 }
 
-/// Each duellist's disarming blow (#1166): its chance on a hit, and the difficulty of the
+/// Each duellist's disarming blow: its chance on a hit, and the difficulty of the
 /// Dexterity check that keeps the weapon in hand.
 pub(super) fn creature_disarmers(content: &Content) -> String {
     let mut out =
@@ -1464,7 +1463,7 @@ pub(super) fn creature_grade_words(content: &Content) -> String {
 
 /// Each creature's speed and how long a normal action takes it, how far and with which eyes it
 /// sees, its Listen (its ears and its listen skill), and how loud its steps are; its
-/// body is [`creature_size`] (#1668).
+/// body is [`creature_size`].
 pub(super) fn creature_senses(content: &Content) -> String {
     let mut out = String::from(
         "| Creature | Speed | Sight | Listen | Footsteps |\n|---|---:|---|:---:|:---:|\n",
@@ -1562,7 +1561,7 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// Each creature's species table (#3022): its six stat adjustments, its hit
+/// Each creature's species table: its six stat adjustments, its hit
 /// points (and mana, where it has any), and its kin talents; a type of a race shows the race's
 /// and names it.
 pub(super) fn creature_species(content: &Content) -> String {
@@ -1722,7 +1721,7 @@ fn times(percent: u16) -> String {
 mod tests {
     use super::*;
 
-    /// Every family of the numbers' pages has creatures, and every creature is in one (#1550).
+    /// Every family of the numbers' pages has creatures, and every creature is in one.
     #[test]
     fn every_family_has_its_creatures() {
         let content = ascmearc_assets::content().expect("content");
