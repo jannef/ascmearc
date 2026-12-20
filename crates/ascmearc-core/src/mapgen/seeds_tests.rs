@@ -4,7 +4,7 @@
 //! hundred: no rock was left big enough to hold the vault on any of the 16 attempts.
 
 use super::*;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 
 /// The levels of every branch (`bottom`: only each branch's last), each with the campaign whose
 /// run reaches it.
@@ -55,7 +55,21 @@ fn floors_that_failed_every_attempt_generate() {
     assert!(level.creatures.iter().any(|c| c.creature == drake));
     let at = ("ascmearc", 1437);
     let (level, effort) = generate_measured(&CONTENT, at, "fyrdelf:4", Default::default());
-    assert!(level.is_ok() && effort.attempts <= MAX_ATTEMPTS, "{}", effort.attempts);
+    assert!(level.is_ok());
+    assert!(effort.attempts <= MAX_ATTEMPTS, "{} attempts", effort.attempts);
+}
+
+/// A floor its own generator can never make is made by the last attempt (#3647): a mines station
+/// wider than the floor leaves no site to draw.
+#[test]
+fn a_floor_no_attempt_can_make_is_made_by_the_last() {
+    let content = scene("")
+        .edit("generators", "station = [7, 5]", "station = [999, 5]")
+        .content();
+    let (level, effort) =
+        generate_measured(&content, ("ascmearc", 1), "fyrdelf:4", Default::default());
+    assert!(level.is_ok());
+    assert_eq!(effort.attempts, MAX_ATTEMPTS + 1);
 }
 
 // The default run sweeps a few dozen seeds; the long sweeps below are `#[ignore]`d and run weekly
