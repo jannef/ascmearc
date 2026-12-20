@@ -33,7 +33,7 @@ use std::collections::BTreeMap;
 /// The rules file.
 pub(super) const RULES: &str = "data/grimoires.toml";
 
-/// Grimoires as content defines them; none without [`RULES`].
+/// Grimoires as content defines them ([`RULES`]).
 #[derive(Clone, Debug, Default)]
 pub struct Grimoires {
     /// The chance in percent that a spell scroll made at random is its grimoire instead.

@@ -12,8 +12,6 @@
 //! emerald") and what a placed gem is unless it says otherwise. A rough cut (`rough = true`:
 //! uncut) is named before the size ("an uncut tiny garnet"), drawn duller, and never set in an
 //! item.
-//!
-//! Without `data/gems.toml` there are no gems to find or set, whatever the materials say.
 
 use super::ContentError;
 use super::item_class::{ItemClassDef, ItemClassId};

@@ -1125,8 +1125,8 @@ impl<'a> PerceptionView<'a> {
             .filter(|&spell| self.content.scroll_of(spell).is_some())
             .filter_map(|spell| {
                 let def = self.content.spell_of(spell)?;
-                let mana = self.player.scribe_cost(self.content, def)?;
-                let turns = crate::world::scribe_turns(self.content, def)?;
+                let mana = self.player.scribe_cost(self.content, def);
+                let turns = crate::world::scribe_turns(self.content, def);
                 let seconds = u64::try_from(turn).unwrap_or(0) * u64::from(turns) / 1000;
                 Some(OwnScribe {
                     spell,

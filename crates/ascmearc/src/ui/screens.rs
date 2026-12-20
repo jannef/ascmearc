@@ -3515,24 +3515,11 @@ mod tests {
     }
 
     #[test]
-    fn a_resumed_run_or_one_without_a_story_opens_nothing() {
+    fn a_resumed_run_opens_nothing() {
         let resumed = Game::from_world(kitted(), "dagny-1".into());
         let mut app = story_app(resumed);
         frame(&mut app, &[]);
         assert!(names(&app).is_empty(), "never on Continue or Resume");
-        let args = Args::parse_from(["ascmearc", "--capture", "unused.png"]);
-        let store = SaveStore::from_args(&args);
-        // Content that tells no stories: a chosen character with the kit, and still none.
-        let mut files = ascmearc_assets::files();
-        files.remove("data/background.toml");
-        let untold = Arc::new(Content::load(&files).expect("content without stories"));
-        let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-        let storyless = Game::new_run(untold, &store, "showcase", None, Some(&spec), None);
-        let storyless = storyless.expect("starts");
-        assert!(storyless.world.perception().story().is_empty());
-        let mut app = story_app(storyless);
-        frame(&mut app, &[]);
-        assert!(names(&app).is_empty(), "nothing to tell");
     }
 
     /// The arena app's console width: narrow, so that a turn of the fight says more than its

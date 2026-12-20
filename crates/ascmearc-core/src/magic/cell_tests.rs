@@ -123,7 +123,7 @@ fn a_cell_s_affixes_are_of_tiers_its_item_level_rolls() {
 fn a_cell_of_coins_holds_the_currency() {
     let c = content();
     let money = cell(&c, &["coins"], LootGrade::Any);
-    let currency = crate::wealth::currency(&c).expect("a currency");
+    let currency = crate::wealth::currency(&c);
     assert!(
         roll_many(&c, &money, 1, 50)
             .iter()

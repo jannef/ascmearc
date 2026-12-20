@@ -375,7 +375,7 @@ fn an_interrupted_attempt_does_nothing_to_the_item_and_counts_for_nothing() {
 
 #[test]
 fn the_check_is_harder_for_every_attempt_and_the_extremes_stand() {
-    let rules = crate::test_support::builtin().temper().clone();
+    let rules = *crate::test_support::builtin().temper();
     assert_eq!(rules.against(0), 13);
     assert_eq!(rules.against(5), 23);
     let made = crate::check::makes;

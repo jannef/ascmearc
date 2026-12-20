@@ -711,35 +711,8 @@ impl<T> std::ops::DerefMut for Loaded<T> {
 
 /// All loaded and cross-validated content.
 ///
-/// `data/lights.toml`, `data/vision.toml`, `data/factions/`, `data/dungeons.toml`,
-/// `data/calendar.toml`, `data/sky.toml`, `data/materials/`, `data/parts.toml`, `data/objects/`,
-/// `data/gems.toml`, `data/weather.toml`, `data/actions.toml`, `data/slots.toml`, `data/sizes.toml`,
-/// `data/creature_rarities.toml`,
-/// `data/races.toml`, `data/names.toml`, `data/classes/`, `data/skills/`,
-/// `data/horoscope.toml`,
-/// `data/effects.toml`, `data/room_effects/`, `data/weapon_skills.toml`, `data/stances.toml`,
-/// `data/status/`, `data/resources.toml`, `data/diseases.toml`, `data/dialogue.toml`,
-/// `data/plurals.toml`, `data/quests.toml`,
-/// `data/traps.toml`, and `data/shops.toml` are optional (without effects, spell effects are not
-/// drawn; without traps or shops there are none). Without vision
-/// profiles, a single `normal` profile that needs no light is used, so content without lighting
-/// stays fully visible; without sizes, everything is medium; without creature rarities, every
-/// type is common; without factions, everyone is neutral; without a calendar, months are numbered;
-/// without a sky file there are no moons; without part names every object is of one unnamed part
-/// (`materials = ["steel"]`); without `data/gems.toml` there are no gems to find or set; without
-/// an objects file there are no objects, and
-/// without `data/item_classes.toml` there may be none (each names its class); without a
-/// weather file the sky is always clear; without an actions file every action costs 1000;
-/// without a slots file nothing can be worn or wielded; without races or classes there is no
-/// character to choose, and scenarios give the player's eyes and stats themselves; without
-/// names a character told none is nameless (`character::NAMELESS`); without
-/// skills nobody is trained in anything; without a horoscope, characters are born under no sign;
-/// without room effects there are no special rooms; without weapon skills nobody has any, and
-/// weapons name no category; without statuses nothing ails anyone, and resting heals twice as
-/// fast; without diseases nobody falls ill; without dialogue, nobody talks; without plurals, every plural is the word and an "s";
-/// without quests,
-/// nobody asks anything of the player; without `data/hunger.toml` nobody hungers, nothing is
-/// eaten, food does not rot, and creatures leave no corpses.
+/// Every single file the loader reads is required: a missing one is refused by its name
+/// (`ContentFiles::get`). A table (`data/<name>/`) may hold no file.
 #[derive(Debug, Default)]
 pub struct Content {
     terrain: Vec<TerrainDef>,
@@ -1092,13 +1065,10 @@ impl Content {
 
     fn load_files(files: &ContentFiles) -> Result<Self, ContentError> {
         files.read.borrow_mut().clear();
-        // Without their files, everything is medium and every type common.
         let mut content = Content {
-            sizes: vec![SizeDef::medium()],
-            creature_rarities: vec![CreatureRarity::common()],
+            campaigns: campaign::parse(files)?,
             ..Content::default()
         };
-        content.campaigns = campaign::parse(files)?;
         content.traits = Traits::load(files)?;
         content.load_plurals(files)?;
         content.load_english(files)?;

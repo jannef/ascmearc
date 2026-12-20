@@ -54,38 +54,36 @@ pub(in crate::world) struct Writing {
 }
 
 /// How many turns of the `scribe` action writing a scroll of `spell` takes: a study's
-/// (`data/study.toml`), without Quick study's cut; `None` without the study rules.
-pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
-    let rules = content.study_rules();
-    Some(crate::world::study_turns(rules, spell.difficulty, 0))
+/// (`data/study.toml`), without Quick study's cut.
+pub fn scribe_turns(content: &Content, spell: &SpellData) -> u32 {
+    crate::world::study_turns(content.study_rules(), spell.difficulty, 0)
 }
 
 /// The check at the end of `actor`'s writing a scroll of `spell` (module docs): the study's bonus
 /// as a first learning's ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
-/// `offset`; `None` without the study rules.
-pub fn scribe_odds(actor: &Actor, content: &Content, spell: &SpellData) -> Option<(i32, i32)> {
+/// `offset`.
+pub fn scribe_odds(actor: &Actor, content: &Content, spell: &SpellData) -> (i32, i32) {
     let rules = content.study_rules();
     let bonus = crate::world::study_bonus(actor, content, spell.school);
-    Some((bonus, i32::from(spell.difficulty) + rules.scribe.offset))
+    (bonus, i32::from(spell.difficulty) + rules.scribe.offset)
 }
 
 impl Actor {
     /// What writing a scroll of `spell` asks of it before Frugal caster: the spell's mana
-    /// ([`Actor::spell_base`]) times the study rules' `[scribe] mana_times`; `None` without the
-    /// study rules.
-    pub fn scribe_base(&self, content: &Content, spell: &SpellData) -> Option<ManaPrice> {
+    /// ([`Actor::spell_base`]) times the study rules' `[scribe] mana_times`.
+    pub fn scribe_base(&self, content: &Content, spell: &SpellData) -> ManaPrice {
         let times = i32::from(content.study_rules().scribe.mana_times);
         let ManaPrice { full, asked } = self.spell_base(content, spell);
-        Some(ManaPrice {
+        ManaPrice {
             full: full.saturating_mul(times),
             asked: asked.saturating_mul(times),
-        })
+        }
     }
 
     /// What writing a scroll of `spell` costs it in mana: [`Actor::scribe_base`] through
     /// [`Actor::mana_cost`], what the end of the writing spends.
-    pub fn scribe_cost(&self, content: &Content, spell: &SpellData) -> Option<i32> {
-        Some(self.mana_cost(content, self.scribe_base(content, spell)?))
+    pub fn scribe_cost(&self, content: &Content, spell: &SpellData) -> i32 {
+        self.mana_cost(content, self.scribe_base(content, spell))
     }
 }
 
@@ -119,12 +117,7 @@ impl World {
             self.say(msg::magic::NOTHING_TO_WRITE_ON);
             return Spent::Nothing;
         }
-        let (Some(cost), Some(turns)) =
-            (me.scribe_cost(&content, def), scribe_turns(&content, def))
-        else {
-            self.say(msg::magic::CANNOT_WRITE_IT);
-            return Spent::Nothing;
-        };
+        let (cost, turns) = (me.scribe_cost(&content, def), scribe_turns(&content, def));
         if me.mana < cost {
             self.say(msg::magic::LACK_MANA_TO_WRITE);
             return Spent::Nothing;
@@ -173,14 +166,12 @@ impl World {
         };
         let def = content.spell(writing.spell);
         let base = me.scribe_base(&content, def);
-        if !base.is_some_and(|base| self.spend_mana(player, base)) {
+        if !self.spend_mana(player, base) {
             self.say(msg::magic::LACK_MANA_TO_WRITE);
             return;
         }
-        let odds = scribe_odds(self.state.player(), &content, def);
-        let checked = odds.map_or(Checked::Made, |(bonus, difficulty)| {
-            check::roll(&mut draw!(self, "scribe/check/player"), bonus, difficulty)
-        });
+        let (bonus, difficulty) = scribe_odds(self.state.player(), &content, def);
+        let checked = check::roll(&mut draw!(self, "scribe/check/player"), bonus, difficulty);
         self.mark_uses(Use::Study, None);
         self.train_stat(StatUse::Scribe);
         let spoil_by = content.study_rules().scribe.spoil_by;

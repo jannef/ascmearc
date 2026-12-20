@@ -220,7 +220,7 @@ fn kinds<'a>(stacks: impl IntoIterator<Item = &'a Stack>) -> Kinds {
     let mut out: Kinds = Default::default();
     for stack in stacks {
         let kind = match stack.object {
-            o if Some(o) == coin => 1,
+            o if o == coin => 1,
             o if o == gem => 2,
             _ => 0,
         };

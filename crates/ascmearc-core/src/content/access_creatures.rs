@@ -34,7 +34,7 @@ impl Content {
     }
 
     /// Animated objects: the tiers, the drop rule, and the bodies
-    /// their household types are generated from; empty without `data/animated.toml`.
+    /// their household types are generated from (`data/animated.toml`).
     pub fn animated(&self) -> &Animated {
         &self.animated
     }

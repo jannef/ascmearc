@@ -103,7 +103,7 @@ pub(crate) fn of_level(
     let currency = wealth::currency(content);
     let mut gold = 0u64;
     for stack in wealth::purse(content, &spec, &finder, fork) {
-        match Some(stack.object) == currency {
+        match stack.object == currency {
             true => gold = gold.saturating_add(u64::from(stack.count)),
             false => kept.push(stack),
         }
@@ -244,8 +244,8 @@ impl World {
         let content = self.content.clone();
         let stipend = std::mem::take(&mut self.state.stipend);
         let mut all = Vec::new();
-        if let Some(coin) = wealth::currency(&content).filter(|_| stipend.gold > 0) {
-            all.push(Stack::new(coin, stipend.gold));
+        if stipend.gold > 0 {
+            all.push(Stack::new(wealth::currency(&content), stipend.gold));
         }
         all.extend(stipend.items);
         self.receive(all);

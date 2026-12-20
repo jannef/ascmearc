@@ -251,7 +251,7 @@ pub fn purse_placed<T>(
                 let rolled = u64::try_from(coins.dice.roll(rng).max(0)).unwrap_or(0);
                 let count = scaled.nearest(rolled.saturating_mul(u64::from(coins.each)));
                 let count = u32::try_from(count).unwrap_or(u32::MAX);
-                if let (1.., Some(currency)) = (count, currency) {
+                if count > 0 {
                     out.push((at, Stack::new(currency, count)));
                 }
             }

@@ -28,7 +28,7 @@ enum Kind {
 
 fn kind_of(content: &Content, class: ItemClassId) -> Kind {
     let of = |object: ObjectId| content.object(object).class == class;
-    if wealth::currency(content).is_some_and(of) {
+    if of(wealth::currency(content)) {
         Kind::Coins
     } else if of(content.gems().object) {
         Kind::Gem

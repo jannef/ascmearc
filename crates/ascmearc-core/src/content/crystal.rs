@@ -14,9 +14,6 @@
 //! A family that is no affix's category, and a tag no creature carries, are not refused: tests
 //! load content with affixes or campaigns left out. `crystal_tests.rs` holds the built-in table
 //! to both.
-//!
-//! Both files are optional: without `crystals.toml` no crystal is caught or consumed; without
-//! `rules/enchanting.toml` salvage makes no affix checks.
 
 use super::creature::CreatureId;
 use super::{Content, ContentError, ObjectId};

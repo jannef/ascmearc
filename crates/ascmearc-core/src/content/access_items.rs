@@ -47,7 +47,7 @@ impl Content {
             .collect()
     }
 
-    /// The equipment slots, in display order (by [`SlotId`]; empty without `data/slots.toml`).
+    /// The equipment slots, in display order (by [`SlotId`]).
     pub fn slots(&self) -> &[SlotDef] {
         &self.slots
     }
@@ -132,7 +132,7 @@ impl Content {
         &self.traps[usize::from(id.0)]
     }
 
-    /// The chest bands (empty without `data/chests.toml`).
+    /// The chest bands (`data/chests.toml`).
     pub fn chests(&self) -> &ChestRules {
         &self.chests
     }

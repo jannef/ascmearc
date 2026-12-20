@@ -20,7 +20,7 @@ pub(super) const RULES: &str = "data/mimics.toml";
 /// The prefix of a member's id (`mimic_7`).
 pub const ID_PREFIX: &str = "mimic_";
 
-/// The mimics as content defines them; empty (no levels) without `data/mimics.toml`.
+/// The mimics as content defines them (`data/mimics.toml`).
 #[derive(Clone, Debug, Default)]
 pub struct Mimics {
     /// The family's id (`mimic`): what quests and first kills know every member by.

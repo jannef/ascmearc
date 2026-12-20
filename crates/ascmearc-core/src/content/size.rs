@@ -36,19 +36,6 @@ pub struct SizeDef {
     pub drops: u16,
 }
 
-impl SizeDef {
-    /// The one size there is without `data/sizes.toml`: medium, carrying as much as anyone.
-    pub fn medium() -> Self {
-        Self {
-            id: MEDIUM.into(),
-            name: "Medium".into(),
-            carry: 100,
-            blood: 100,
-            drops: 100,
-        }
-    }
-}
-
 /// Parses `data/sizes.toml`.
 pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SizeDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
@@ -83,7 +70,8 @@ mod tests {
             (small.id.as_str(), small.carry, small.blood),
             ("small", 75, 60)
         );
-        assert_eq!(sizes[1], SizeDef::medium());
+        let medium = &sizes[1];
+        assert_eq!((medium.carry, medium.blood, medium.drops), (100, 100, 100));
     }
 
     #[test]

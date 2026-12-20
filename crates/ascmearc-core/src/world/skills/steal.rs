@@ -130,7 +130,7 @@ impl World {
             .collect();
         let coins = crate::wealth::currency(&self.content);
         let purse: Vec<usize> = (loose.iter().copied())
-            .filter(|&i| Some(actor.inventory[i].object) == coins)
+            .filter(|&i| actor.inventory[i].object == coins)
             .take(1)
             .collect();
         if purse.is_empty() { loose } else { purse }

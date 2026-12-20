@@ -209,9 +209,8 @@ impl World {
 
     /// The gold coins the player carries.
     fn gold_carried(&self) -> u32 {
-        crate::wealth::currency(&self.content).map_or(0, |c| {
-            crate::world::people::shop::count_of(&self.state.player().inventory, c)
-        })
+        let coin = crate::wealth::currency(&self.content);
+        crate::world::people::shop::count_of(&self.state.player().inventory, coin)
     }
 
     /// Chats with creature `id`, who speaks `dialogue`, if it is a business partner: a
@@ -296,9 +295,7 @@ impl World {
     /// `gold` coins from the pack into the stake, `fee` of them kept by the partner. A stake
     /// started afresh takes its first return when the next week begins.
     fn put_in(&mut self, gold: u32, fee: u32) {
-        let Some(coin) = crate::wealth::currency(&self.content) else {
-            return;
-        };
+        let coin = crate::wealth::currency(&self.content);
         let content = self.content.clone();
         let player = self.player_mut();
         crate::world::people::shop::take(
@@ -320,7 +317,8 @@ impl World {
         let fund = &mut self.state.fund;
         fund.cents = fund.cents.saturating_sub(u64::from(gold) * CENTS);
         let paid = gold - fee;
-        if let Some(coin) = crate::wealth::currency(&self.content).filter(|_| paid > 0) {
+        if paid > 0 {
+            let coin = crate::wealth::currency(&self.content);
             self.receive(vec![Stack::new(coin, paid)]);
         }
     }

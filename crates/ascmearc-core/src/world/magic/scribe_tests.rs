@@ -57,7 +57,7 @@ fn count(w: &World, object: &str) -> u32 {
 
 fn cost(w: &World, spell: &str) -> i32 {
     let def = w.content.spell(sp(spell));
-    (w.state.player().scribe_cost(&w.content, def)).expect("the study rules")
+    w.state.player().scribe_cost(&w.content, def)
 }
 
 /// Runs `scribe:SPELL` in `w` with the check at the writing's end rigged to come out as `wanted`
@@ -68,7 +68,7 @@ fn scribe_rigged(w: &mut World, spell: &str, wanted: impl Fn(Checked) -> bool) {
     run(&mut probe, &action);
     let at = probe.state.time.seconds();
     let def = w.content.spell(sp(spell)).clone();
-    let (bonus, difficulty) = scribe_odds(w.state.player(), &w.content, &def).expect("rules");
+    let (bonus, difficulty) = scribe_odds(w.state.player(), &w.content, &def);
     rig_all_at(w, at, ["scribe/check/player"], |[mut r]| {
         wanted(check::roll(&mut r, bonus, difficulty))
     });

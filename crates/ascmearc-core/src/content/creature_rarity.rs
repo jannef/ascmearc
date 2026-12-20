@@ -28,17 +28,6 @@ pub struct CreatureRarity {
     pub factor: u16,
 }
 
-impl CreatureRarity {
-    /// The one tier there is without `data/creature_rarities.toml`: common, at full weight.
-    pub fn common() -> Self {
-        Self {
-            id: COMMON.into(),
-            name: "Common".into(),
-            factor: 100,
-        }
-    }
-}
-
 /// Parses `data/creature_rarities.toml`.
 pub(super) fn parse(file: &str, text: &str) -> Result<Vec<CreatureRarity>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
@@ -71,7 +60,7 @@ mod tests {
         let text = "[[rarity]]\nid = \"common\"\nname = \"Common\"\nfactor = 100\n\
                     [[rarity]]\nid = \"rare\"\nname = \"Rare\"\nfactor = 25\n";
         let tiers = parse("creature_rarities.toml", text).expect("valid");
-        assert_eq!(tiers[0], CreatureRarity::common());
+        assert_eq!((tiers[0].id.as_str(), tiers[0].factor), ("common", 100));
         assert_eq!((tiers[1].id.as_str(), tiers[1].factor), ("rare", 25));
     }
 

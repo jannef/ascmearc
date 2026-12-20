@@ -264,7 +264,8 @@ impl World {
                             .with("gold", i64::from(gold));
                         self.answer(id, line, None, events);
                         self.state.patron.open = None;
-                        if let Some(coin) = crate::wealth::currency(&content).filter(|_| gold > 0) {
+                        if gold > 0 {
+                            let coin = crate::wealth::currency(&content);
                             self.receive(vec![Stack::new(coin, gold)]);
                         }
                         self.train(Use::Deal);

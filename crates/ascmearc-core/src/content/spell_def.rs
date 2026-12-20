@@ -1058,7 +1058,7 @@ impl SpellData {
 }
 
 /// Reads `data/spells.toml` and the spells of `data/spells/` (`files`, in path order, the cost
-/// table's own file left out): none without the cost table, and a spell without it is an error.
+/// table's own file left out).
 pub(super) fn parse<'a>(
     (path, text): (&str, &str),
     files: impl IntoIterator<Item = (&'a str, &'a str)>,

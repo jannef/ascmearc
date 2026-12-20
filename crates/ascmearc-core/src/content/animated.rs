@@ -46,7 +46,7 @@ const LADDER: &[(&str, u32)] = &[
     ("5d12", 325),
 ];
 
-/// Animated objects as content defines them; empty without `data/animated.toml`.
+/// Animated objects as content defines them (`data/animated.toml`).
 #[derive(Clone, Debug, Default)]
 pub struct Animated {
     pub drops: Drops,

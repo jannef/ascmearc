@@ -30,17 +30,17 @@ reads it from `Content`. The wiki's tables read the same value, so they cannot d
 
 What stays in Rust is structural: units and scales, array sizes and id ranges, hash constants,
 search bounds of an algorithm, the AI's path costs, the coarse-turn stride, sentinels, caps that
-are invariants of a format or a rule, and the dev actions' own numbers. A rules file's `Default`
-(for bare test content) repeats the numbers the file held when it was made; the file is what the
-game plays by. Comments name keys, never values.
+are invariants of a format or a rule, and the dev actions' own numbers. No Rust `Default` repeats a
+rules file's numbers: the file is required (#3674). Comments name keys, never values.
 
 ## Adding one
 
 - **A small rules file** of one system goes in `assets/data/rules/`, one file per system, named
   by it (the owner, #1541): one folder, while two PRs adding a system touch different files. It
   is a type implementing `RulesFile` (its `PATH` and `parse`), a `Content` field, an accessor,
-  and one line in `Content::load` (`load_optional` or `load_or_default`). A rules file that is a
-  table, that several systems read, or that lists entities others name stays where it is.
+  and one line in `Content::load` (`load_rules`: the file is required, and a set without it is
+  refused by its name). A rules file that is a table, that several systems read, or that lists
+  entities others name stays where it is.
 - **A new entity in a table that grows** (`assets/data/creatures/`, `objects/`, `materials/`,
   `affixes/`, `talents/`, `classes/`, `uniques/`, `skills/`, `status/`, `terrain/`, `factions/`,
   `room_effects/`, ...) is **one file per entity, named by its id**, so two PRs adding entities
