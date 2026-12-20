@@ -615,7 +615,7 @@ const TRAPS_PER_LEVEL: [u32; 2] = [2, 4];
 
 /// How often a branch's floors get chests (`mapgen/chest.rs`): with `chance`
 /// percent a floor has some, between `count`'s least and most. One floor in five has one unless
-/// the branch says otherwise (docs/design/chests-and-treasure.md decision 12).
+/// the branch says otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChestOdds {
     pub chance: u8,
@@ -883,8 +883,6 @@ impl DungeonDef {
                 .collect()
         };
         let sealed = effects(&|e| e.sealed.is_some());
-        // A room that warps would only say each time that it cannot.
-        let warps = effects(&|e| e.warp > 0);
         let marks = (content.seals()).map_or(0, |s| {
             s.marks
                 .iter()
@@ -893,9 +891,6 @@ impl DungeonDef {
         });
         for plan in self.plans_mut() {
             check_seals(plan, marks)?;
-            if plan.no_teleport {
-                ban(plan, &warps, rooms, "`no_teleport` has no room that warps")?;
-            }
             let Some(id) = &plan.walls else {
                 continue;
             };
@@ -954,8 +949,7 @@ impl DungeonDef {
 
     /// Level `depth`'s `dread_one_in` (1-based): an endless branch's curve at the floor's
     /// danger (its rising one, [`DangerRule::rising`], as `Content::floor_danger` gives it), else
-    /// its plan's (its row's over the template's over `[defaults]`'); `None` without a danger
-    /// (docs/design/monster-dread.md §8).
+    /// its plan's (its row's over the template's over `[defaults]`'); `None` without a danger.
     pub fn dread_one_in(&self, depth: u32) -> Option<u16> {
         let plan = self.plan(depth)?;
         let curve = (self.dread.as_ref()).zip(plan.danger);
@@ -1690,10 +1684,10 @@ mod tests {
         let own = resolve(&branch(
             "a",
             4,
-            "room_effects = { chance = 25, per_level = 2, favoured = { echoing = 40 }, \
-             banned = [\"hushed\"] }\n\
-             [[dungeon.levels]]\nfrom = 3\nto = 4\nroom_effects = { favoured = { shadowed = 30, \
-             hushed = 20 }, banned = [] }\n",
+            "room_effects = { chance = 25, per_level = 2, favoured = { spring = 40 }, \
+             banned = [\"forge\"] }\n\
+             [[dungeon.levels]]\nfrom = 3\nto = 4\nroom_effects = { favoured = { altar = 30, \
+             forge = 20 }, banned = [] }\n",
         ))
         .unwrap();
         let odds = |depth| own[0].room_odds(depth).cloned().unwrap();
@@ -1702,8 +1696,8 @@ mod tests {
             RoomOdds {
                 chance: 25,
                 per_level: 2,
-                favoured: vec![(effect("echoing"), 40)],
-                banned: vec![effect("hushed")],
+                favoured: vec![(effect("spring"), 40)],
+                banned: vec![effect("forge")],
             }
         );
         // A depth's table overrides the template's field by field; favoured in effect order.
@@ -1713,15 +1707,15 @@ mod tests {
                 chance: 25,
                 per_level: 2,
                 favoured: {
-                    let mut both = vec![(effect("hushed"), 20), (effect("shadowed"), 30)];
+                    let mut both = vec![(effect("forge"), 20), (effect("altar"), 30)];
                     both.sort();
                     both
                 },
                 banned: vec![],
             }
         );
-        assert_eq!(odds(3).share(effect("shadowed")), Some(30));
-        assert!(odds(1).bans(effect("hushed")) && !odds(1).bans(effect("echoing")));
+        assert_eq!(odds(3).share(effect("altar")), Some(30));
+        assert!(odds(1).bans(effect("forge")) && !odds(1).bans(effect("spring")));
         let only_chance = resolve(&branch("a", 4, "room_effects = { chance = 40 }\n")).unwrap();
         let odds = only_chance[0].room_odds(2).unwrap();
         assert_eq!((odds.chance, odds.per_level), (40, 1));
@@ -1733,7 +1727,7 @@ mod tests {
             ),
             ("room_effects = { banned = [\"lava\"] }\n", "unknown effect"),
             (
-                "room_effects = { effects = [\"hushed\"] }\n",
+                "room_effects = { effects = [\"forge\"] }\n",
                 "unknown field",
             ),
             ("room_effects = { odds = 3 }\n", "unknown field"),

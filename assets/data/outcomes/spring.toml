@@ -1,10 +1,11 @@
 # A healing spring's drink (content/outcome.rs has the fields): ten
 # seconds of drinking from the basin, then one draw of the kinds and one by weight among that
-# kind's outcomes. A spring has no side, so nothing leans, and it never runs dry (`exhaust = 0`):
-# drink as often as you like; the foul water is the price. Messages stay vague: never a number.
+# kind's outcomes. A spring has no side, so nothing leans; after each drink it runs dry with
+# `exhaust` percent, a few drinks on average. Messages stay vague: never a number.
 seconds = 10
 kinds = { boon = 60, nothing = 25, bane = 15 }
-exhaust = 0
+exhaust = 35
+spent = "dry_spring"
 
 [[outcome]]
 kind = "nothing"
@@ -37,3 +38,12 @@ id = "fouled"
 weight = 15
 effect = { catch = "marsh_ague" }
 message = "The water tastes foul."
+
+# The rare great boon: the water raises a random stat for good.
+[[outcome]]
+kind = "boon"
+tier = "great"
+id = "welling"
+weight = 2
+effect = { gift = "1" }
+message = "Cold light runs through you with the water."

@@ -14,7 +14,7 @@ walk, `None` with no draw when nothing weighs anything or the sum overflows a `u
 loaders of drawn tables refuse with `rng::weight_sum`; `magic::loot::pick_weighted` is it over
 `(item, weight)` pairs), `content/dungeon.rs` (branches in the `dungeons` table, each campaign's `data/dungeons/`: the Depths in
 `campaigns/showcase/data/dungeons/showcase.toml`; level ids
-`depths:N`), `content/vault.rs` (vault rules; authors write to `assets/vaults/README.toml`, which the loader skips, and docs/design/generic-vaults.md §7), and `mapgen/` (`rooms.rs`, `caves.rs`, `tunnels/` (below), `mines.rs`, `minster.rs`, `vault.rs`
+`depths:N`), `content/vault.rs` (vault rules; authors write to `assets/vaults/README.toml`, which the loader skips), and `mapgen/` (`rooms.rs`, `caves.rs`, `tunnels/` (below), `mines.rs`, `minster.rs`, `vault.rs`
 stamping, `connect.rs` flood fill / corridor digging / validation, `place.rs` the one placement
 step for blocking things, and the walks placement
 measures: `distances` (4-connected steps), `walks` (steps on foot, eight ways, a diagonal one
@@ -289,8 +289,7 @@ its seals by `vault::stamp`; `docs/dev/doors.md` "Seal gates").
 `connect::validate` treats a gate as a way and calls it on a level with seals, so `hide_secrets`
 keeps it too. On a plan with `walls`, every opaque terrain that breaks (a vault's other walls) is
 swapped for the floor's wall with the plain wall: a dug wall would bare the rock behind, which
-shows as the plain wall, so nothing on such a floor is dug. A plan with `no_teleport` bans every
-room effect that warps (`unstable`), as `walls` bans the sealed rooms (`check_walls`).
+shows as the plain wall, so nothing on such a floor is dug. A plan with `walls` bans the sealed rooms (`check_walls`).
 `content/seal_tests.rs` checks the loader's refusals (`dungeon.rs::check_seals`: a `rooms` floor,
 `walls`, `no_teleport`, `[fewest, most]` from 1, no more than the marks of the level).
 
@@ -376,7 +375,7 @@ tunnels pass `is_open_area`). The grid is the growth's own, so the hidden caves'
 with it on a small grid round their start. Shown on the showcase's Depths 5; no branch of the
 game uses it yet.
 
-**Level outlines** (#3237, docs/design/generator-recipes.md §3; `mapgen/outline.rs`, tests
+**Level outlines** (#3237, `mapgen/outline.rs`, tests
 `mapgen/outline_tests.rs`): a `caves` floor grows inside a shape drawn once per level, before the
 first attempt, from `Rng::stream(seed, "outline/<level id>")` by the caves' `outline = { box,
 round }` weights (`content::Outline`; the loader refuses weights summing to 0). `box` is the
@@ -735,10 +734,11 @@ to a joined neighbour (the first such wall in row order), or the attempt fails. 
 room, the passage a corridor) and each room's depth, links from the `<` (`Plan::depths`); the
 roles (`castle/roles.rs`): in the table's order each takes `count` drawn rooms of the ranges
 among those in its band (percent of the deepest range room), of `least` cells, with a door to its
-`beside` (the kitchen's: the hall), each made its room effect where one fits (a box room, the
-effect not banned, `special::suits`, a treasury where `treasury::fits_room`; `special::place`),
-else stood with its furniture (`dress.rs`). The roles in data: guardroom (0–30 %, weapon racks),
-kitchen (beside the hall, hearth, else tables), stores (0–40 %, barrels), chapel (35–70 %, shrine),
+`beside` (the kitchen's: the hall), each made its room effect where one fits and the floor's
+special-room budget is not spent (`roles::dress`: a box room, the effect not banned,
+`special::allowed`, a treasury where `treasury::fits_room`; `special::place`), else stood with its
+furniture (`dress.rs`). The roles in data: guardroom (0–30 %, weapon racks),
+kitchen (beside the hall, hearth, else tables), stores (0–40 %, barrels), chapel (35–70 %, altar),
 armoury (35–75 %), smithy (30–70 %, forge), library (40–85 %, scriptorium, else shelves), lord's
 chambers (70–100 %, beds), strongroom (80–100 %, treasure room, else shelves). Past the first floor
 the ward is pillared (every `pillar_every` (3) cells, through `place::blocking`, dropped where it
@@ -789,8 +789,8 @@ clusters lit red, amber, and green round an uncut amethyst) is pinned on floors 
 names. Tests: `world/campaigns/crystal_guardian_tests.rs` (the portal, the floors, the hollow).
 
 Special rooms have their own topic file, `docs/dev/special-rooms.md`:
-the effects' data, the draw (`mapgen/special.rs`, last, from the level's map stream), the whole-level
-version, and what the rules ask of them.
+the effects' data, the draw (`mapgen/special.rs`, last, from the level's map stream), and what
+the rules ask of them.
 
 A level may set its own special-room and shop odds (`room_effects`, `shops` in a `[dungeon.level]`
 template or a `[[dungeon.levels]]` row; campaign design §7.3). `content/dungeon.rs` resolves
@@ -801,7 +801,7 @@ order). `mapgen::terrain` hands the depth's odds to the `Canvas` (`room_odds`, `
 `special.rs` and `shop::place` read them instead of the content's (the room odds:
 `docs/dev/special-rooms.md`). A branch's `keeper` replaces only the keeper's creature type; the
 kit is the shared `[keeper]`'s. Fixture branches in `mapgen/tests.rs` (`FIXTURE`) check that a
-branch favouring only flooded rooms makes only flooded rooms and `shops = { chance = 0 }` no
+branch favouring only springs makes only springs and `shops = { chance = 0 }` no
 shop.
 
 A vault's named places (a legend's `name` and `note`) are stamped with it (`vault::stamp` into
@@ -916,7 +916,7 @@ secret, `connect::validate`). Grundlēas gets its draws by `stray = 100` over th
 list and names only the rat as a `population`, which every other branch's strays already hold, so
 none of their lists move.
 
-**The Pits** (#1296; docs/design/miscasts-review.md §7): a branch with
+**The Pits** (#1296): a branch with
 `[dungeon.portal]` (`DungeonDef::portal`, `Portal`; exclusive with `endless` and `below`, its id,
 like every branch's, without `@`) exists only as instances. Hellegeat
 (`data/dungeons/hellegeat.toml`) is the one, shared: `campaign` `None`, so it is in every

@@ -1,6 +1,6 @@
 # Prayer
 
-One Pray for everyone with a faith (#2179, slice S2 of `docs/design/prayer.md` §11.1; paid in
+One Pray for everyone with a faith (#2179; paid in
 piety and tired by the strain since slice T2 of `docs/design/prayer-streamlined.md`, #2204):
 the Faith group's ability answers what ails the player most among the uses they hold. What they
 hold is the **band of favour** of their standing with their god (slice T3, the design §2.3),
@@ -152,7 +152,7 @@ stance changes, no alignment moves (a kill is judged as any kill of the player's
 
 ## Worship (`world/faith/worship.rs`)
 
-K1 of `docs/design/sacrifice.md` (§2.1 step 3, §2.5; #2207). `Hearer::worships` is set at an
+Worship (#2207). `Hearer::worships` is set at an
 `Own` living altar (`altar.rs`: the player's own faith's) and away from one for a player `communing_here()`;
 `takes_worship` also asks `piety.toml`'s `[worship]` and a table for the faith asked. Such a
 prayer with no problem among the uses held, or to a standing below `Heard` whatever ails the
@@ -173,7 +173,7 @@ there, since the curse use reads what the player may not know.
 
 ## Sacrifice (`world/faith/sacrifice.rs`)
 
-K2 and K3 of `docs/design/sacrifice.md` (§2.1 step 1, §2.2 to §2.4; #2207). `pray_at_altar`
+Sacrifice (#2207). `pray_at_altar`
 builds the `Hearer` of an `Own` living altar (after `living_refusal`), then asks
 `World::sacrifice(at, hearer, events)` before `pray_to`: so the design's step 1 comes before the prayer
 and the worship as built, at any standing and whatever ails the player. The prayer away

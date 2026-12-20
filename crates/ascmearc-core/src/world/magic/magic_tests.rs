@@ -655,8 +655,8 @@ fn every_kobold_drop_is_unidentified_magic_or_a_gem_at_the_floors_level_or_highe
     }
 }
 
-/// A drop's item level is the dropping creature's, at least the floor's
-/// (docs/design/affixes-systems.md §3): a kobold (level 1) drops at the level's 3, a
+/// A drop's item level is the dropping creature's, at least the floor's:
+/// a kobold (level 1) drops at the level's 3, a
 /// higher-level creature on the same floor at its own level.
 #[test]
 fn a_drop_rolls_at_the_creatures_level_at_least_the_floors() {

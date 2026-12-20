@@ -16,8 +16,8 @@ transition is decided), held within a campaign span's `air` (`Climate::air_at`; 
 climate, docs/dev/sky.md "Weather overrides"). `WorldState::temperature_of(record, ..)` is the one place a place's
 temperature is decided (a level's record, or on a chunked level a chunk's,
 `docs/dev/overworld.md` "Chunks"), and `WorldState::temperature_at(level, .., pos)` a cell's (its
-place's, `LevelState::record_at`, plus a hot or a cold special room's, `docs/dev/special-rooms.md`, or a wizard's hearth, placed by
-hand, `docs/dev/towers.md` "Polish"); `World::temperature()` (ground
+place's, `LevelState::record_at`, plus a wizard's hearth-warmed room's, placed by hand, `docs/dev/special-rooms.md` "Room warmth",
+`docs/dev/towers.md` "Polish"); `World::temperature()` (ground
 truth, at the player's cell), `World::temperature_at`, and `PerceptionView::temperature()` (the
 player feels it where they stand) read it. The pause menu's line on the world tells it (`ui/almanac.rs`, after the weather: `rain at
 4 °C`, out of the weather `the air at 10 °C`), in the settings' unit.
@@ -65,7 +65,7 @@ room's warmth at the cell; `ice_until` the last tick done) group cells by (water
 warmth), so it is exact however time passed (rests,
 skips, journeys) and a year away is cheap. It runs on the current level as the clock moves
 (`run_turn`) and as perception begins, and for a new sky-exposed level over `ice::PRE_ROLL` (30
-days) on instantiation (and for a new level with a hot or a cold room). **A square of the world
+days) on instantiation (and for a new level with a warm room). **A square of the world
 keeps no ice while it is stored** (#3269; `world/levels/ice_curve.rs`): as a square is stored
 (`World::let_ice_go`, from `evict.rs`) its ice is dropped and its cells show their water again,
 so what the player or a spell did to it is gone; as it is made or loaded

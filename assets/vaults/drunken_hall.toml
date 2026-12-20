@@ -4,7 +4,7 @@
 # The drowsy are awake but slow, and sober as the turns go by; the sleepers wake to noise. The
 # hall is a route by design, a door at each end; the buttery opens only off the hall. The embers
 # of the fire are its one light. Eight in all: four finds, one magic, one rare.
-# Borrows: the Mead-hall (docs/design/generic-vaults.md C1), the night after.
+# Borrows: the Mead-hall, the night after.
 name = "The Drunken Hall"
 danger = { from = 2 }
 map = '''

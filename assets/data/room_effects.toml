@@ -1,18 +1,17 @@
-# Special rooms, ADOM-like: a room of a generated level, or an area a
-# hand-made level marks with `[[room]]`, can carry an effect that changes the rules while one is
-# inside it. The first time the player enters one they are told (`enter`), and from then on look
-# mode names the room ("in an echoing hall"). Numbers never reach the player.
+# Special rooms: a room of a generated level, or an area a hand-made level marks with `[[room]]`,
+# that asks the player for a choice or holds a rare reward. The first time the player enters one
+# they are told (`enter`), and from then on look mode names the room ("in a sanctuary"). Numbers
+# never reach the player.
 #
-# Generation: every room of a rooms level but the arrival room (and vaults), and each of eight
-# chambers a cave level tries, is special with `chance` percent; at most `per_level` special
-# rooms a level. The effect is drawn by the effects' `weight`s among those the room is eligible
-# for (a dungeon may give some a fixed share, `favoured`, and ban others, `banned`: its
-# `room_effects`). With 12 % and one a level, about three levels in five have one. A cave's
-# special room is a blob of its floor, away from the arrival. Rarely the effect drawn covers the
-# whole level instead (`level_chance`); a level file may name one (`effect = "..."`).
+# Generation: a floor makes a special room with `chance` percent, and again for each further one
+# up to `per_level`. Each is drawn first by the effects' `weight`s among those the floor allows (a
+# dungeon may give some a fixed share, `favoured`, and ban others, `banned`: its
+# `room_effects`), then tried in the floor's rooms in a drawn order until one fits; a kind that
+# fits none is set aside and another drawn. A castle's roles count toward `per_level`. A level
+# file may cover a whole level with an effect (`effect = "..."`).
 #
 # The effects themselves are one file each under room_effects/ (fields:
 # room_effects/README.toml).
 
-chance = 12
+chance = 33
 per_level = 1

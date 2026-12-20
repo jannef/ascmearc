@@ -240,8 +240,7 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
     rows
 }
 
-/// `profane 3 held; pool lesser 9/14, greater 12/12, dire 14/14` (`progress`, dev-only;
-/// docs/design/profane-gifts.md §11).
+/// `profane 3 held; pool lesser 9/14, greater 12/12, dire 14/14` (`progress`, dev-only).
 fn profane_row(world: &World) -> String {
     let content = world.content();
     let player = world.state().player();

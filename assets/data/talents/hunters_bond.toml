@@ -1,4 +1,4 @@
-# Hunter's bond (#920; docs/design/ranger-companion.md §11.2): anyone's with a companion and the
+# Hunter's bond (#920): anyone's with a companion and the
 # Handle animal for it (#2793); the ranger is given it at level 25 without asking. Its companion's
 # sight and nose are the holder's too (`shared_sight`), and a buff that lands on either lands on
 # the other (`shared_buffs`; never a hex).

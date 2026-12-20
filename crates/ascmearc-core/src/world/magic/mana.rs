@@ -34,7 +34,8 @@ use crate::msg;
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::talent::ManaPrice;
-use crate::world::{Actor, ActorId, Spent, World};
+use crate::world::combat::fight::Harm;
+use crate::world::{Actor, ActorId, Event, Spent, World};
 
 impl World {
     /// How fast actor `id` gets mana back, in percent of the normal pace: the slowest
@@ -63,7 +64,7 @@ impl World {
         let room = (self.state.levels.get(actor.level.as_str())).map_or(100, |level| {
             level.effects_at(&self.content, actor.pos).mana_regen()
         });
-        let rate = rate * self.room_pace(actor, room) / 100;
+        let rate = rate * room / 100;
         let faster = actor.mods().get(ItemEffect::ManaRegeneration).max(0);
         // Talents (Tidal) add their percent to the affixes'.
         let faster = faster + actor.talent_mods(&self.content).magic.mana_regen_percent;
@@ -147,7 +148,7 @@ impl World {
     /// What a level adds to the player's mana: half the mana of their race (the scenario's
     /// `mana` without a character; a class adds none, #2807)
     /// plus the best of the mental stats' modifiers, at least 0 (the progression
-    /// design, `docs/design/progression.md` §3.7). The stats as what the player wears raises
+    /// design). The stats as what the player wears raises
     /// them, not as a status lowers them: the penalty passes, this mana stays.
     pub(in crate::world) fn level_mana(&self, content: &Content) -> i32 {
         let race_mana = match &self.state.character {
@@ -178,9 +179,9 @@ impl World {
     /// Blood magic (the Scholar tree's active): the player gives the
     /// talent's hit points for its mana, for the time of a wait. Refused, taking no time,
     /// without the talent, when it would cost their last hit point, and while their mana is
-    /// full. Nothing is drawn; it is not a blow (no Protection, no pain, no training of
-    /// Toughness), and never a death.
-    pub(in crate::world) fn blood_magic(&mut self) -> Spent {
+    /// full. Nothing is drawn; the hit points go through [`World::hurt`] as its
+    /// [`Harm::Price`]: not a blow (no Protection, pain, shield, or training of Toughness).
+    pub(in crate::world) fn blood_magic(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;
         let me = self.state.player();
@@ -198,9 +199,10 @@ impl World {
             return Spent::Nothing;
         }
         let me = self.player_mut();
-        me.hp -= blood.hp;
         me.mana = (me.mana + blood.mana).min(max);
         self.say(msg::magic::GIVE_BLOOD);
+        // Said first, so a rage the price wakes (`wakes.rs`) is said after it.
+        self.hurt(player, blood.hp, Harm::Price, events);
         Spent::Turn(self.price_of(player, ActionKind::Wait))
     }
 }

@@ -1,4 +1,4 @@
-//! Cēaptūn's quests (#340; docs/design/campaign.md §6.2): the three chains of Reeve Leofric,
+//! Cēaptūn's quests (#340): the three chains of Reeve Leofric,
 //! Sister Hild, and Factor Wulfrun, each offered one at a time; the two reveals (Fennmynster as
 //! the fen minster is accepted, Fyrdelf as the lost shaft is, which waits for the barrow's
 //! heart); the chalice handed in; the branches' arrival lines; and a replay.

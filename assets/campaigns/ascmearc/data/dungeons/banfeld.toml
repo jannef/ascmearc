@@ -1,4 +1,4 @@
-# Bānfeld, "the bone field" (docs/design/adventurers-guild.md §8; the fields: data/dungeons.toml):
+# Bānfeld, "the bone field" (the fields: data/dungeons.toml):
 # a barrow field on Hlāwdūn and the grave passages under it, where Brother Osrick, the
 # Resurrection Man the Mynster cast out, keeps what he dug up and what he raised. Its way in on
 # the overworld is hidden until Wat One-Eye's "Wanted" names him (the quest's variant reveals
@@ -31,11 +31,8 @@ population = [
     "grave_worm", "barrow_spider", "skeleton", "zombie", "barrow_ghoul", "drowned", "ghost",
 ]
 # Its strays come only from what lives in the campaign's populations: its folk are the guild
-# design's table (docs/design/adventurers-guild.md §8.2).
+# design's table.
 stray_pool = "populations"
-# The dark holds here: a room is special one time in four, at most two
-# a level, shadowed or hushed most of the time.
-room_effects = { chance = 25, per_level = 2, favoured = { shadowed = 35, hushed = 35 } }
 # Nobody trades with the dead.
 shops = { chance = 0 }
 

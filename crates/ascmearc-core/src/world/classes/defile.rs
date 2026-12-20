@@ -1,5 +1,5 @@
-//! Defile (#2197; the designs `docs/design/defile.md` and
-//! `docs/design/faithless-priest-paladin.md` §1; a spell since #3120, `data/spells/defile.toml`,
+//! Defile (#2197; the design `docs/design/defile.md`; a spell since #3120,
+//! `data/spells/defile.toml`,
 //! cast by `rite.rs`), `use:defile`, Consecrate's mirror. On or beside an altar that is not
 //! already old (`rite.rs`), the caster works a dark rite for the spell's casts; done, the altar is old,
 //! faithless. With no such altar, it curses the ground (`defile_ground.rs`: a cursed room about

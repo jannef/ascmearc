@@ -1,38 +1,20 @@
-//! Special rooms (`assets/data/room_effects/`), ADOM-like: a room of
-//! a generated level, or an area a hand-made level marks, can carry an effect that changes the
-//! rules while one is inside it.
+//! Special rooms (`assets/data/room_effects/`): a room of a generated level, or an area a
+//! hand-made level marks, that asks the player for a choice or holds a rare reward.
 //!
-//! An effect ([`RoomEffectDef`]) may keep only part of the light ([`RoomEffectDef::light`]: a
-//! shadowed room), add a glow ([`RoomEffectDef::glow`]: a sanctuary's), make the noises made
-//! inside louder or quieter ([`RoomEffectDef::noise`]: an echoing hall, a hushed chamber), speed
+//! An effect ([`RoomEffectDef`]) may add a glow ([`RoomEffectDef::glow`]: a sanctuary's), speed
 //! up regeneration ([`RoomEffectDef::regen`]) and mana's ([`RoomEffectDef::mana_regen`]), keep
-//! creatures hostile to the player out ([`RoomEffectDef::shunned`]), and have generators lay a
-//! floor of its own ([`RoomEffectDef::floor`]: a flooded room's shallow water). Rarely an effect
-//! covers a whole level instead of one room ([`RoomEffectDef::level_chance`], a level file's
-//! `effect`). The rules ask one question, [`crate::World::effects_at`] (inside the core, the level
-//! state's `effects_at`), and fold what it returns, a [`Here`]: the room's effect and the level's.
+//! creatures hostile to the player out ([`RoomEffectDef::shunned`]), fill itself with sleepers
+//! ([`RoomEffectDef::swarm`]), hold a tempting hoard ([`RoomEffectDef::hoard`]), raise the dead
+//! killed inside ([`RoomEffectDef::rise`]; Consecrate lifts an [`RoomEffectDef::unholy`] one),
+//! offer something beside its feature ([`RoomEffectDef::offers`]), lay items on its floor
+//! ([`RoomEffectDef::loot`]), or hide treasure ([`RoomEffectDef::treasure`]). A level file (or
+//! Defile) may cover a whole level with one. The rules ask one question,
+//! [`crate::World::effects_at`] (inside the core, the level state's `effects_at`), and fold what
+//! it returns, a [`Here`]: the room's effect and the level's.
 //!
-//! Which effect a generated room gets is drawn by the effects' own `weight`s (a dungeon may
-//! favour some with fixed shares and ban others: `content/dungeon.rs`), among those the room is
-//! eligible for ([`RoomEffectDef::eligible`]).
-//!
-//! An effect may scale everyone's carrying limit inside ([`RoomEffectDef::burden`]: a heavy hall
-//! halves it; `WorldState::load`, the one burden hook).
-//!
-//! An effect may move whoever steps inside elsewhere on the level now and then
-//! ([`RoomEffectDef::warp`]: an unstable room; `World::warp_step`, the teleport trap's move).
-//!
-//! An effect may hold a tempting hoard ([`RoomEffectDef::hoard`]: its items, which
-//! seal it with locked doors and guardians once lifted; `World::lift_in_hoard`).
-//!
-//! An effect may raise the dead killed inside ([`RoomEffectDef::rise`]: a cursed room;
-//! `world/fixtures/curse.rs`), and Consecrate may lift an unholy one for good ([`RoomEffectDef::unholy`]).
-//!
-//! An effect may lay items of one class on its floor ([`RoomEffectDef::loot`]: a scriptorium's
-//! scrolls) and train some skills faster inside ([`RoomEffectDef::train`]; `content/room_lore.rs`).
-//!
-//! An effect may give everyone inside a status while they stay ([`RoomEffectDef::status`]: a
-//! draining room's Ebbing; `World::dwell`), which eases by its own pace once they leave.
+//! Which effect a generated floor gets is drawn by the effects' own `weight`s (a dungeon may
+//! favour some with fixed shares and ban others: `content/dungeon.rs`), then tried in its rooms
+//! until one is eligible ([`RoomEffectDef::eligible`]; `mapgen/special.rs`).
 //!
 //! Where a special room lies is a [`SpecialRoom`]: a rectangle (a room of the rooms generator, an
 //! area of a level file) or a blob of cells (a cave's), kept in the level's state with whether
@@ -41,14 +23,12 @@
 //! Without the file there are no special rooms.
 
 use super::room_cave::{Cave, Dwellers, DwellersSpec};
-use super::room_lore::{LootSpec, LoreNames, RoomLoot};
-use super::room_shrine::{Shrine, ShrineSpec};
+use super::room_lore::{LootSpec, RoomLoot};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
-use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, StatusId, TerrainId};
+use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::light::Light;
-use crate::skills::SkillId;
 use crate::temperature::Temperature;
 use crate::time::Duration;
 use crate::wealth::Purse;
@@ -84,51 +64,30 @@ struct RoomEffectSpec {
     #[serde(default = "super::de::n_u8::<10>")]
     weight: u8,
     near: Option<String>,
-    #[serde(default)]
-    level_chance: u8,
     pervade: Option<String>,
     #[serde(default)]
     min_cells: u16,
     max_cells: Option<u16>,
-    #[serde(default = "super::de::n_u16::<100>")]
-    light: u16,
     #[serde(default)]
     glow: Light,
-    #[serde(default = "super::de::n_u16::<100>")]
-    noise: u16,
     #[serde(default = "super::de::n_u16::<100>")]
     regen: u16,
     #[serde(default = "super::de::n_u16::<100>")]
     mana_regen: u16,
     #[serde(default)]
     shunned: bool,
-    floor: Option<String>,
-    status: Option<String>,
     swarm: Option<Swarm>,
     #[serde(default)]
     temperature: i8,
-    #[serde(default = "super::de::n_u16::<100>")]
-    burden: u16,
-    #[serde(default)]
-    glint: u8,
-    #[serde(default)]
-    haze: u8,
-    mirrors: Option<MirrorsSpec>,
-    #[serde(default)]
-    warp: u8,
     hoard: Option<Treasure>,
     rise: Option<RiseSpec>,
-    haunt: Option<super::room_haunt::HauntSpec>,
     #[serde(default)]
     unholy: bool,
     feature: Option<String>,
     sides: Option<BTreeMap<Alignment, String>>,
     offers: Option<OffersSpec>,
     dressing: Option<DressingSpec>,
-    shrine: Option<ShrineSpec>,
     loot: Option<LootSpec>,
-    #[serde(default)]
-    train: BTreeMap<String, u16>,
     secret_doors: Option<SecretDoors>,
     sealed: Option<Sealed>,
     treasure: Option<Treasury>,
@@ -146,8 +105,7 @@ struct DressingSpec {
     most: u8,
 }
 
-/// A room's dressing (an armoury's weapon racks, a workshop's
-/// benches): pieces of terrain generators stand along its walls (`mapgen/dress.rs`), one per
+/// A room's dressing (an armoury's weapon racks): pieces of terrain generators stand along its walls (`mapgen/dress.rs`), one per
 /// `per_cells` floor cells, at least one and at most `most`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Dressing {
@@ -214,20 +172,6 @@ pub struct Rise {
     pub after: Duration,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MirrorsSpec {
-    images: u8,
-}
-
-/// A hall of mirrors' reflections (`world/fixtures/mirrors.rs`): every actor
-/// inside is shown to the player with this many images of it on free floor of the room.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Mirrors {
-    /// Reflections of each actor inside.
-    pub images: u8,
-}
-
 /// A tempting hoard's numbers (`hoard = { items = 3, ... }`): the
 /// generator lays `items` items on the room's floor (`mapgen/hoard.rs`); the first lifted seals the
 /// room, locking its doors and bringing guardians (`world/fixtures/hoard.rs`).
@@ -284,14 +228,6 @@ pub struct Swarm {
     /// Percent chances that a den is themed: all of one creature type, or all of one faction.
     #[serde(default)]
     pub themes: Themes,
-    /// The factions (ids in `data/factions/`) its sleepers are of, whether hostile or not (a
-    /// beast den's `wildlife`, `vermin`, and `marsh`); empty: any type hostile to the player.
-    /// Checked against the factions once they load ([`RoomEffects::check_factions`]).
-    #[serde(default)]
-    pub factions: Vec<String>,
-    /// What its hoard is: items (`items`, the default) or bones and fresh corpses (`corpses`).
-    #[serde(default)]
-    pub hoard: Hoard,
     /// Its hoard holds one thing for this many sleepers, at least one.
     pub per_sleepers: u16,
     /// Its hoard's coins and loose gems, rolled after its items (the purse table's `den` row,
@@ -311,17 +247,6 @@ pub struct Swarm {
     /// [`MAX_DEN_DANGER`]).
     #[serde(default)]
     pub danger: u8,
-}
-
-/// What a den's hoard holds (`swarm.hoard`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum Hoard {
-    /// Loot at the floor's item level + `loot_level` (a teeming den's).
-    #[default]
-    Items,
-    /// Fresh corpses of the branch's creatures, each with a pile of bones (a beast den's).
-    Corpses,
 }
 
 /// A den's themes (`themes = { kind = 10, faction = 20 }`): percents, at most 100 together.
@@ -356,9 +281,6 @@ impl Swarm {
                 crate::noise::MAX_LOUDNESS
             ));
         }
-        if !self.population.is_empty() && !self.factions.is_empty() {
-            return Err("swarm: a `population` and `factions` do not go together".into());
-        }
         if let Some(Err(m)) = self.purse.map(|p| p.check()) {
             return Err(format!("swarm.purse: {m}"));
         }
@@ -385,7 +307,7 @@ impl Swarm {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RoomEffectDef {
     pub id: String,
-    /// What it is called, without an article: "echoing hall" (look mode: "in an echoing hall").
+    /// What it is called, without an article: "teeming den" (look mode: "in a teeming den").
     pub name: String,
     /// Marks its cells in the `rooms` dev dump layer.
     pub mark: char,
@@ -396,50 +318,25 @@ pub struct RoomEffectDef {
     pub weight: u8,
     /// Said the first time a cell of such a room comes into the player's view from outside it.
     pub near: Option<String>,
-    /// Percent of the levels that draw it for a room that it covers whole instead (0: never).
-    pub level_chance: u8,
     /// Said each time the player arrives on a level it covers whole.
     pub pervade: Option<String>,
     /// Drawn only for a room of at least this many floor cells.
     pub min_cells: u16,
     /// Drawn only for a room of at most this many floor cells.
     pub max_cells: Option<u16>,
-    /// Percent of all light kept inside: 100 leaves it as it is.
-    pub light: u16,
     /// Light added over the room, like ambient light (a sanctuary's warm glow).
     pub glow: Light,
-    /// Percent of the loudness of every noise made inside.
-    pub noise: u16,
     /// Percent of the usual pace at which hit points come back inside.
     pub regen: u16,
     /// Percent of the usual pace at which mana comes back inside.
     pub mana_regen: u16,
     /// Creatures hostile to the player do not step into it.
     pub shunned: bool,
-    /// The floor generators lay over the room's floor (a flooded room's shallow water).
-    pub floor: Option<TerrainId>,
-    /// The status everyone inside holds, at least at one degree, while they stay (a draining
-    /// room's Ebbing; `World::dwell`); it eases by its own `eases` once they leave.
-    pub status: Option<StatusId>,
     /// A teeming den's numbers: generators fill such a room with sleepers and their hoard.
     pub swarm: Option<Swarm>,
-    /// Degrees Celsius added to the level's temperature inside (a hot room's +25, a cold room's
-    /// -25); `WorldState::temperature_at` is the one place it is read.
+    /// Degrees Celsius added to the level's temperature inside (a hearth-warmed room's +12);
+    /// `WorldState::temperature_at` is the one place it is read.
     pub temperature: i8,
-    /// Percent of everyone's carrying limit inside (a heavy hall's 50 halves it);
-    /// `WorldState::load` is the one place it is read.
-    pub burden: u16,
-    /// Presentation only: how strongly its bare floor glints now and then in the light on it,
-    /// in percent (a cold hall's frost; 0: never). No rule reads it.
-    pub glint: u8,
-    /// Presentation only: how strongly its air wavers, in percent of the full heat haze (a hot
-    /// room's; 0: still). No rule reads it.
-    pub haze: u8,
-    /// The reflections a hall of mirrors shows of everyone inside (`World::images`).
-    pub mirrors: Option<Mirrors>,
-    /// Percent chance, every step onto a cell inside, that the stepper is moved to a free cell
-    /// of the level as a teleport trap moves its victim (an unstable room's 10; `World::warp_step`).
-    pub warp: u8,
     /// A tempting hoard's numbers: generators lay its items, and lifting them seals the room.
     pub hoard: Option<Treasure>,
     /// The one cell of terrain generators place in such a room (an old altar), at the free
@@ -457,23 +354,15 @@ pub struct RoomEffectDef {
     side_lights: BTreeMap<Alignment, String>,
     /// The dead killed inside rise (a cursed room's).
     pub rise: Option<Rise>,
-    /// A rest inside is haunted (a haunted room's; `world/fixtures/haunt.rs`).
-    pub haunt: Option<super::room_haunt::Haunt>,
     /// Terrain generators stand along its walls (an armoury's racks).
     pub dressing: Option<Dressing>,
-    /// Consecrate lifts it for good (a cursed and a draining room).
+    /// Consecrate lifts it for good (a cursed room).
     pub unholy: bool,
-    /// A shrine of a side: how it treats those inside by their side (`world/fixtures/shrine.rs`); its
-    /// side is drawn good or evil, one to one.
-    pub shrine: Option<Shrine>,
     /// The items generators lay on its floor (a scriptorium's scrolls; `mapgen/room_loot.rs`).
-    /// Resolved after the objects ([`RoomEffects::resolve_lore`]).
+    /// Resolved after the objects ([`RoomEffects::resolve_loot`]).
     pub loot: Option<RoomLoot>,
-    /// Skills whose training marks come more often inside: percent of each mark's chance (a
-    /// scriptorium's 200 for Decipher script; `World::train`). Resolved with `loot`.
-    pub train: Vec<(SkillId, u16)>,
-    /// `loot` and `train` as data names them, until resolved.
-    lore: LoreNames,
+    /// `loot` as data names it, until resolved.
+    loot_spec: Option<LootSpec>,
     /// How its doors are hidden (a treasure room's: all of them secret; `mapgen/treasury.rs`).
     pub secret_doors: Option<SecretDoors>,
     /// Whether it has no door at all (a greater treasure room's `sealed = "dig"`: a box in the
@@ -492,14 +381,9 @@ pub struct RoomEffectDef {
 }
 
 impl RoomEffectDef {
-    /// Its name with an article: "an echoing hall", "a sanctuary".
+    /// Its name with an article: "an armoury", "a sanctuary".
     pub fn with_article(&self) -> String {
         format!("{} {}", crate::text::article(&self.name), self.name)
-    }
-
-    /// `light` as this room leaves it: all of it but in a room that keeps only part of it.
-    pub fn shade(&self, light: Light) -> Light {
-        light.percent(self.light)
     }
 
     /// Whether a room of `cells` floor cells may get it. Every generated floor has a danger
@@ -509,18 +393,16 @@ impl RoomEffectDef {
             && self.max_cells.is_none_or(|most| cells <= usize::from(most))
     }
 
-    /// Whether it may cover a whole level: neither creatures shun it (a level hostiles shun is
-    /// broken) nor does it lay a floor of its own, and it has its `pervade` line.
+    /// Whether it may cover a whole level (a level file's `effect`, Defile's): it has its
+    /// `pervade` line, creatures do not shun it (a level hostiles shun is broken), and nothing of
+    /// it is laid in one room.
     pub fn can_pervade(&self) -> bool {
         !self.shunned
-            && self.floor.is_none()
             && self.swarm.is_none()
-            && self.mirrors.is_none()
             && self.hoard.is_none()
             && self.feature.is_none()
-            && self.haunt.is_none()
             && self.dressing.is_none()
-            && self.lore.loot.is_none()
+            && self.loot_spec.is_none()
             && self.secret_doors.is_none()
             && self.sealed.is_none()
             && self.treasure.is_none()
@@ -564,28 +446,10 @@ impl<'c> Here<'c> {
         self.each().fold(100, |p, e| p * u32::from(of(e)) / 100)
     }
 
-    /// Percent of all light kept here (100 leaves it as it is).
-    pub fn light(&self) -> u16 {
-        u16::try_from(self.percent(|e| e.light)).unwrap_or(100)
-    }
-
-    /// `light` as the effects here leave it.
-    pub fn shade(&self, light: Light) -> Light {
-        match self.light() {
-            100 => light,
-            kept => light.percent(kept),
-        }
-    }
-
     /// The light the effects add here, like ambient light.
     pub fn glow(&self) -> Light {
         self.each()
             .fold(Light::DARK, |sum, e| sum.saturating_add(e.glow))
-    }
-
-    /// Percent of the loudness of a noise made here.
-    pub fn noise(&self) -> u32 {
-        self.percent(|e| e.noise)
     }
 
     /// Percent of the usual pace at which hit points come back here.
@@ -613,42 +477,9 @@ impl<'c> Here<'c> {
         Temperature::degrees(self.each().map(|e| i32::from(e.temperature)).sum())
     }
 
-    /// Percent of the carrying limit left here (100: as it is).
-    pub fn burden(&self) -> u32 {
-        self.percent(|e| e.burden)
-    }
-
-    /// Percent chance a step here moves the stepper elsewhere: either effect may (0: never).
-    pub fn warp(&self) -> u8 {
-        let stays = self
-            .each()
-            .fold(100, |p, e| p * (100 - u32::from(e.warp.min(100))) / 100);
-        u8::try_from(100 - stays).unwrap_or(100)
-    }
-
     /// The risings here, if the dead rise here: the room's, else the level's.
     pub fn rise(&self) -> Option<&'c Rise> {
         self.each().find_map(|e| e.rise.as_ref())
-    }
-
-    /// A haunted room's hauntings here, if one is here (the room's, never a whole level's).
-    pub fn haunt(&self) -> Option<&'c super::room_haunt::Haunt> {
-        self.room.and_then(|e| e.haunt.as_ref())
-    }
-
-    /// Percent of the chance of a training mark of `skill` here: the effects' `train`
-    /// percents, multiplied (100: as it is).
-    pub fn train(&self, skill: SkillId) -> u32 {
-        self.percent(|e| {
-            (e.train.iter())
-                .find(|(id, _)| *id == skill)
-                .map_or(100, |&(_, p)| p)
-        })
-    }
-
-    /// The statuses held here, the room's first: both apply.
-    pub fn statuses(self) -> impl Iterator<Item = StatusId> + 'c {
-        (self.room.into_iter().chain(self.level)).filter_map(|e| e.status)
     }
 }
 
@@ -708,19 +539,16 @@ impl RoomEffects {
         Ok(())
     }
 
-    /// Resolves the effects' `loot` and `train` names (`room_lore.rs`): `class` an item class,
-    /// `skill` a skill (`skills` false: there are no skills, and `train` is dropped).
-    pub(super) fn resolve_lore(
+    /// Resolves the effects' `loot` (`room_lore.rs`): `class` gives an item class by name.
+    pub(super) fn resolve_loot(
         &mut self,
         class: impl Fn(&str) -> Option<ItemClassId>,
-        (skill, skills): (impl Fn(&str) -> Option<SkillId>, bool),
     ) -> Result<(), ContentError> {
         for def in &mut self.defs {
-            let (loot, train) = (def.lore.resolve(&class, (&skill, skills))).map_err(|m| {
+            let Some(spec) = &def.loot_spec else { continue };
+            def.loot = Some(spec.resolve(&class).map_err(|m| {
                 ContentError::new("data/room_effects/", format!("effect `{}`: {m}", def.id))
-            })?;
-            def.loot = loot;
-            def.train = train;
+            })?);
         }
         Ok(())
     }
@@ -730,21 +558,9 @@ impl RoomEffects {
         self.chance > 0 && self.per_level > 0 && !self.defs.is_empty()
     }
 
-    /// Checks the dens' `swarm.factions` against the factions loaded (`factions`): each must be
-    /// one.
+    /// Checks the cursed rooms' `rise` factions against the factions loaded: each must be one.
     pub(super) fn check_factions(&self, factions: &super::Factions) -> Result<(), ContentError> {
         for def in &self.defs {
-            if let Some(haunt) = &def.haunt
-                && factions.id(&haunt.faction).is_none()
-            {
-                return Err(ContentError::new(
-                    "data/room_effects/",
-                    format!(
-                        "effect `{}`: haunt faction `{}` is unknown",
-                        def.id, haunt.faction
-                    ),
-                ));
-            }
             if let Some(rise) = &def.rise
                 && factions.id(&rise.faction).is_none()
             {
@@ -754,13 +570,6 @@ impl RoomEffects {
                         "effect `{}`: rise faction `{}` is unknown",
                         def.id, rise.faction
                     ),
-                ));
-            }
-            let Some(swarm) = &def.swarm else { continue };
-            if let Some(name) = swarm.factions.iter().find(|n| factions.id(n).is_none()) {
-                return Err(ContentError::new(
-                    "data/room_effects/",
-                    format!("effect `{}`: swarm faction `{name}` is unknown", def.id),
                 ));
             }
         }
@@ -813,19 +622,12 @@ impl RoomEffects {
 
     /// Parses the room effect table (`data/room_effects.toml`, `chance` and `per_level`, then a
     /// file per effect in `data/room_effects/`; `ContentFiles::table`), the effects in the
-    /// table's order, naming the terrain and statuses of `content`.
+    /// table's order, naming the terrain of `content`.
     pub(super) fn parse_table<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
         content: &Content,
     ) -> Result<Self, ContentError> {
-        let terrain = |name: &str| {
-            let id = content.terrain_id(name)?;
-            Some((id, content.terrain(id)))
-        };
-        let status = |name: &str| {
-            let id = content.status_id(name)?;
-            Some((id, content.status(id)))
-        };
+        let terrain = |name: &str| content.terrain_id(name);
         let mut chance: Option<(&str, u8)> = None;
         let mut per_level: Option<(&str, u8)> = None;
         let mut specs: Vec<(&str, RoomEffectSpec)> = Vec::new();
@@ -886,27 +688,6 @@ impl RoomEffects {
                         .into(),
                 ));
             }
-            let floor = match &spec.floor {
-                Some(name) => {
-                    let (id, _) =
-                        terrain(name).ok_or_else(|| bad(format!("unknown terrain `{name}`")))?;
-                    Some(id)
-                }
-                None => None,
-            };
-            let shrine = (spec.shrine.as_ref())
-                .map(|s| Shrine::parse(s, spec.sides.is_some(), status))
-                .transpose()
-                .map_err(bad)?;
-            let status = match &spec.status {
-                Some(name) => {
-                    let (id, _) =
-                        status(name).ok_or_else(|| bad(format!("unknown status `{name}`")))?;
-                    Some(id)
-                }
-                None => None,
-            };
-            let mirrors = spec.mirrors.as_ref().map(|m| Mirrors { images: m.images });
             let rise = match &spec.rise {
                 Some(r) => {
                     let after: Duration = r.after.parse().map_err(|e: String| bad(e))?;
@@ -917,13 +698,9 @@ impl RoomEffects {
                 }
                 None => None,
             };
-            let haunt = (spec.haunt.as_ref())
-                .map(|h| h.resolve())
-                .transpose()
-                .map_err(bad)?;
             let feature = match &spec.feature {
                 Some(name) => {
-                    let (id, _) =
+                    let id =
                         terrain(name).ok_or_else(|| bad(format!("unknown terrain `{name}`")))?;
                     Some(id)
                 }
@@ -931,7 +708,7 @@ impl RoomEffects {
             };
             let dressing = match &spec.dressing {
                 Some(d) => {
-                    let (id, _) = terrain(&d.terrain)
+                    let id = terrain(&d.terrain)
                         .ok_or_else(|| bad(format!("unknown terrain `{}`", d.terrain)))?;
                     // `Dressing::pieces` divides by `per_cells` and clamps from 1 to `most`.
                     if d.per_cells == 0 || d.most == 0 {
@@ -972,9 +749,8 @@ impl RoomEffects {
             if let Some(swarm) = &spec.swarm {
                 swarm.check().map_err(bad)?;
             }
-            let lore = LoreNames::check(spec.loot, spec.train).map_err(bad)?;
-            if spec.glint > 100 || spec.haze > 100 {
-                return Err(bad("`glint` and `haze` are percents, at most 100".into()));
+            if let Some(loot) = &spec.loot {
+                loot.check().map_err(bad)?;
             }
             if let Some(hoard) = &spec.hoard {
                 hoard.check().map_err(bad)?;
@@ -986,38 +762,25 @@ impl RoomEffects {
                 enter: spec.enter,
                 weight: spec.weight,
                 near: spec.near,
-                level_chance: spec.level_chance,
                 pervade: spec.pervade,
                 min_cells: spec.min_cells,
                 max_cells: spec.max_cells,
-                light: spec.light,
                 glow: spec.glow,
-                noise: spec.noise,
                 regen: spec.regen,
                 mana_regen: spec.mana_regen,
                 shunned: spec.shunned,
-                floor,
-                status,
                 swarm: spec.swarm,
                 temperature: spec.temperature,
-                burden: spec.burden,
-                glint: spec.glint,
-                haze: spec.haze,
-                mirrors,
-                warp: spec.warp,
                 hoard: spec.hoard,
                 feature,
                 sides: spec.sides.as_ref().map(|_| [None; 3]),
                 offers,
                 side_lights: spec.sides.unwrap_or_default(),
                 rise,
-                haunt,
                 unholy: spec.unholy,
                 dressing,
-                shrine,
                 loot: None,
-                train: Vec::new(),
-                lore,
+                loot_spec: spec.loot,
                 secret_doors: spec.secret_doors,
                 sealed: spec.sealed,
                 treasure: spec.treasure,
@@ -1025,14 +788,6 @@ impl RoomEffects {
                 cave: spec.cave,
                 dwellers,
             };
-            if def.level_chance > 0 && !def.can_pervade() {
-                return Err(err(format!(
-                    "effect `{}`: a `level_chance` needs a `pervade` line, and no effect that \
-                     creatures shun, that lays a floor, that holds mirrors, a hoard, treasure, or loot, that hides its doors or \
-                     calls on arrival, or that has a feature or dressing covers a whole level",
-                    def.id
-                )));
-            }
             defs.push(def);
             paths.push(file);
         }
@@ -1062,9 +817,6 @@ pub struct SpecialRoom {
     /// Whether the player has seen a cell of it (its `near` line was said, if it has one).
     #[serde(default)]
     pub glimpsed: bool,
-    /// How many stacks the player has lifted inside it (a tempting hoard's count toward sealing).
-    #[serde(default)]
-    pub lifted: u8,
     /// Whether a tempting hoard has sealed it: its doors locked, its guardians come.
     #[serde(default)]
     pub sealed: bool,
@@ -1089,7 +841,6 @@ impl SpecialRoom {
             cells: Vec::new(),
             entered: false,
             glimpsed: false,
-            lifted: 0,
             sealed: false,
             side: None,
             breach: None,
@@ -1126,7 +877,6 @@ impl SpecialRoom {
             cells,
             entered: false,
             glimpsed: false,
-            lifted: 0,
             sealed: false,
             side: None,
             breach: None,
@@ -1178,57 +928,45 @@ impl SpecialRoom {
 mod tests {
     use super::*;
 
-    const SHADOWED: &str = "[[effect]]\nid = \"shadowed\"\nname = \"shadowed room\"\nmark = \"s\"\n\
-                            enter = \"Dark.\"\nlight = 30\n";
+    const WELL: &str = "[[effect]]\nid = \"well\"\nname = \"healing well\"\nmark = \"w\"\n\
+                        enter = \"Calm.\"\nregen = 300\n";
 
     #[test]
     fn effects_parse_with_their_defaults() {
-        let text = format!("chance = 7\n{SHADOWED}");
+        let text = format!("chance = 7\n{WELL}");
         let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         assert_eq!((effects.chance, effects.per_level), (7, 1));
         let e = effects.get(RoomEffectId(0));
-        assert_eq!((e.light, e.noise, e.regen), (30, 100, 100));
-        assert_eq!((e.glow, e.shunned, e.floor), (Light::DARK, false, None));
-        assert_eq!((e.glint, e.haze), (0, 0), "still unless it says otherwise");
-        assert_eq!(effects.id("shadowed"), Some(RoomEffectId(0)));
-        assert_eq!(e.with_article(), "a shadowed room");
         assert_eq!(
-            e.shade(Light::new(100, 200, 10, 50)),
-            Light::new(30, 60, 3, 15)
+            (e.regen, e.mana_regen, e.weight, e.min_cells),
+            (300, 100, 10, 0)
         );
+        assert_eq!((e.glow, e.shunned), (Light::DARK, false));
+        assert_eq!((&e.near, &e.pervade, e.max_cells), (&None, &None, None));
+        assert_eq!(effects.id("well"), Some(RoomEffectId(0)));
+        assert_eq!(e.with_article(), "a healing well");
         assert!(effects.generated());
-        let none = RoomEffects::parse("e.toml", SHADOWED).expect("valid");
+        let none = RoomEffects::parse("e.toml", WELL).expect("valid");
         assert!(!none.generated(), "no chance, no generated rooms");
+        let text = format!("{WELL}min_cells = 16\nmax_cells = 40\n");
+        let sized = RoomEffects::parse("e.toml", &text).expect("valid");
+        let e = sized.get(RoomEffectId(0));
+        assert!(e.eligible(16) && e.eligible(40));
+        assert!(!e.eligible(15) && !e.eligible(41));
     }
 
     #[test]
     fn bad_effects_are_refused() {
         for (text, why) in [
-            (format!("{SHADOWED}{SHADOWED}"), "duplicate effect id"),
+            (format!("{WELL}{WELL}"), "duplicate effect id"),
             (
-                format!("{SHADOWED}floor = \"brimstone\"\n"),
+                format!("{WELL}feature = \"brimstone\"\n"),
                 "unknown terrain `brimstone`",
             ),
-            (format!("{SHADOWED}color = 3\n"), "unknown field `color`"),
+            (format!("{WELL}light = 30\n"), "unknown field `light`"),
             (
-                format!("{SHADOWED}level_chance = 5\n"),
-                "needs a `pervade` line",
-            ),
-            (
-                format!("{SHADOWED}level_chance = 5\npervade = \"P.\"\nshunned = true\n"),
-                "no effect that creatures shun",
-            ),
-            (
-                format!("{SHADOWED}min_cells = 20\nmax_cells = 10\n"),
+                format!("{WELL}min_cells = 20\nmax_cells = 10\n"),
                 "max_cells is below min_cells",
-            ),
-            (
-                format!("{SHADOWED}glint = 101\n"),
-                "`glint` and `haze` are percents",
-            ),
-            (
-                format!("{SHADOWED}haze = 120\n"),
-                "`glint` and `haze` are percents",
             ),
         ] {
             let e = RoomEffects::parse("e.toml", &text).unwrap_err();
@@ -1237,46 +975,22 @@ mod tests {
     }
 
     #[test]
-    fn the_draw_and_whole_level_fields_parse() {
-        let plain = RoomEffects::parse("e.toml", SHADOWED).expect("valid");
-        let e = plain.get(RoomEffectId(0));
-        assert_eq!((e.weight, e.level_chance, e.min_cells), (10, 0, 0));
-        assert_eq!((&e.near, &e.pervade, e.max_cells), (&None, &None, None));
-        assert!(!e.can_pervade());
-        assert!(e.eligible(1));
-        let text = format!(
-            "{SHADOWED}weight = 6\nnear = \"Near.\"\nlevel_chance = 5\npervade = \"All.\"\n\
-             min_cells = 16\nmax_cells = 40\n"
-        );
-        let full = RoomEffects::parse("e.toml", &text).expect("valid");
-        let e = full.get(RoomEffectId(0));
-        assert_eq!((e.weight, e.level_chance), (6, 5));
-        assert_eq!(e.near.as_deref(), Some("Near."));
-        assert_eq!(e.pervade.as_deref(), Some("All."));
-        assert!(e.can_pervade());
-        assert!(e.eligible(16) && e.eligible(40));
-        assert!(!e.eligible(15) && !e.eligible(41));
-    }
-
-    #[test]
     fn here_folds_both_effects() {
         let text = format!(
-            "{SHADOWED}noise = 200\nregen = 300\nglow = [10, 0, 0, 0]\n\
-             [[effect]]\nid = \"b\"\nname = \"b\"\nmark = \"b\"\nenter = \"B.\"\nlight = 50\n\
-             noise = 50\nmana_regen = 200\nglow = [5, 5, 0, 0]\nshunned = true\n"
+            "{WELL}glow = [10, 0, 0, 0]\n\
+             [[effect]]\nid = \"b\"\nname = \"b\"\nmark = \"b\"\nenter = \"B.\"\n\
+             mana_regen = 200\nglow = [5, 5, 0, 0]\nshunned = true\n"
         );
         let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         let (a, b) = (effects.get(RoomEffectId(0)), effects.get(RoomEffectId(1)));
         let none = Here::default();
         assert!(none.is_none());
-        assert_eq!((none.light(), none.noise(), none.regen()), (100, 100, 100));
-        assert_eq!(none.shade(Light::new(9, 9, 9, 9)), Light::new(9, 9, 9, 9));
+        assert_eq!((none.regen(), none.mana_regen()), (100, 100));
         let both = Here {
             room: Some(a),
             level: Some(b),
         };
         assert_eq!(both.each().count(), 2);
-        assert_eq!((both.light(), both.noise()), (15, 100));
         assert_eq!((both.regen(), both.mana_regen()), (300, 200));
         assert_eq!(both.glow(), Light::new(15, 5, 0, 0));
         assert!(both.shunned());
@@ -1284,29 +998,7 @@ mod tests {
             room: None,
             level: Some(a),
         };
-        assert_eq!((level.light(), level.shunned()), (30, false));
-    }
-
-    #[test]
-    fn a_status_parses_and_must_be_known() {
-        let content = crate::test_support::builtin();
-        let parse = |text: &str| RoomEffects::parse("e.toml", text);
-        let plain = parse(SHADOWED).expect("valid");
-        assert_eq!(plain.get(RoomEffectId(0)).status, None, "none by default");
-        let ebbing = parse(&format!("{SHADOWED}status = \"ebbing\"\n")).expect("valid");
-        let e = ebbing.get(RoomEffectId(0));
-        assert_eq!(e.status, content.status_id("ebbing"));
-        let here = Here {
-            room: Some(e),
-            level: Some(e),
-        };
-        assert_eq!(here.statuses().count(), 2, "both apply");
-        let e = parse(&format!("{SHADOWED}status = \"nothing\"\n")).unwrap_err();
-        assert!(
-            e.message.contains("unknown status `nothing`"),
-            "{}",
-            e.message
-        );
+        assert!(!level.shunned());
     }
 
     #[test]
@@ -1328,14 +1020,5 @@ mod tests {
         let json = serde_json::to_string(&rect).expect("serializes");
         let back: SpecialRoom = serde_json::from_str(&json).expect("deserializes");
         assert_eq!(back, rect);
-    }
-
-    #[test]
-    fn mana_paces_parse_and_default() {
-        let well = format!("{SHADOWED}mana_regen = 300\n");
-        let effects = RoomEffects::parse("e.toml", &well).expect("valid");
-        assert_eq!(effects.get(RoomEffectId(0)).mana_regen, 300);
-        let plain = RoomEffects::parse("e.toml", SHADOWED).expect("valid");
-        assert_eq!(plain.get(RoomEffectId(0)).mana_regen, 100, "the default");
     }
 }

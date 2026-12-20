@@ -1,6 +1,6 @@
 # Localization: the `ascmearc-lang` crate
 
-The design is `docs/design/localization.md` (approved 2026-11-20, #1883; the slices are tracked
+The design was approved 2026-11-20 (#1883; the slices are tracked
 in #1882). This topic describes what is built. **Built so far: L1**, the crate and the model
 (#1884); **L2**, the log of entries (#1885): core logs messages, not English, the app and the
 dumps render them; **L3**, phrases (#1886): a thing or a creature a line names is a `Phrase`
@@ -384,7 +384,7 @@ helpers (`test_support`: `said`, `texts`, `last`, …) read `World::messages()`;
 
 ## Phrases (L3)
 
-A role that names a thing or a creature holds a `Phrase` (`docs/design/localization.md` §5),
+A role that names a thing or a creature holds a `Phrase`,
 built **by value at the `say` site from what the player perceives**: never an actor or stack id
 resolved later, so a line reads the same after the creature dies, the item is gone, or it is
 identified (`scroll_label_tests.rs::a_line_names_a_scroll_as_it_was_seen_then`). Proper names
@@ -688,7 +688,7 @@ rig list's words (`lacking_knife`, which the screen says in its own `lacking`) a
 sentence. Several stacks are `items::stacks_arg` (`you_save`); one taken apart by its title or
 several counted is one entry by number (`take_apart`). A rig and a trap are `rig:<id>` and
 `trap:<id>` (`{rig:a}`, `{trap:a}`). A rig's `made` and `snaps` are lines of data
-(`data_line::rig`); `need_skill_at`'s skill is `skill:<id>`. A text role until its words are
+(`data_line::rig`). A text role until its words are
 converted (#1949): a rig's id as the action wrote it. The open commission keeps the patron as a
 phrase (`called_phrase`, "your patron", said `the`) and what they said as a `Speech`, both
 saved by their keys; its quest-log view (`patron.rs::commission`) is named `commission_name`
@@ -716,7 +716,7 @@ player `World::you()`; an item that falls below `Lore::title_phrase` said `{what
 stairs one stands on a `terrain:` phrase. How long a rest went on is
 `Duration::spoken` ("Words core picks"). Text roles until their words are converted (#1949):
 the dev actions' weather and vision names. A sound heard is `noise.toml`'s (#1998, "Reasons
-core composes"), a room entered its effect's line of data (`fixtures/shrine.rs::enter_line`),
+core composes"), a room entered its effect's line of data (`levels/travel.rs::enter_room`),
 and the draught of an unseen shadow `creatures.cold_draught`.
 
 Its second half (L4d: `merchants_eye`, `orison`, `rage`, `smite`,
@@ -938,7 +938,7 @@ the dumps and a ware's words render English (`english_msg`). Food's freshness (`
 `Freshness::word`) is `health.food_*`; **a sound heard** is `noise.toml`'s: what it is heard as
 (`SoundKind::heard_as`, `heard_*`), the clause (`you_hear`, `you_faintly_hear`), and the line
 (`heard`, `heard_from` with the direction `Dir::compass_word`), nested in the look line's
-`heard_here`; the draught of an unseen shadow is `creatures.cold_draught`; a special room is `room:<id>` (`{room:a}`, "in an echoing hall"; the
+`heard_here`; the draught of an unseen shadow is `creatures.cold_draught`; a special room is `room:<id>` (`{room:a}`, "in a sanctuary"; the
 wiki keeps `RoomEffectDef::with_article`). How hurt a creature looks is #1996's (`Health::word`).
 
 **The names of places** (#1998, its second half; lexicon words since #2062, so a line puts
@@ -1412,7 +1412,7 @@ arrays named by the id that tells it apart. Every kind of line of data, the thre
 | `prayer:words.<face>.pray`, `.nothing`, `.unheard`, `.stranger`, `.weary`, `.tired`; `prayer:use.<id>.<face>` | the prayer begun, refused, and unheard, a stranger's altar's silence, the god's wrath at a prayer that asked too much, Pray's clause while the god is tired, and each use answered, in the face's words |
 | `faith:<id>.words.<field>` (`pray`, `nothing`, `unheard`, `stranger`, `weary`, `tired`, `silent`); `faith:<id>.use.<use>` | a faith's own words for its prayers, said in place of the face's; `silent` the abilities menu's reason where its god answers nothing |
 | `outcome:<table>.outcome.<id>.message`, `.messages.<n>`, `.otherwise` | an altar's, a spring's, or a potion's outcome: its one line, line `n` of several, or what it says when it found nothing to do (`OutcomeDef::table` is the table) |
-| `room_effect:<id>.enter`, `.near`, `.pervade`, `.arrive`, `.shrine.welcome`, `.shrine.unwelcome` | a special room entered, glimpsed, covering the level, hinted at on arrival, and a shrine's entry by how it treats the player (`Shrine::enter_field`) |
+| `room_effect:<id>.enter`, `.near`, `.pervade`, `.arrive` | a special room entered, glimpsed, covering the level, and hinted at on arrival |
 | `talent:<id>.effects.bars_slot.<slot>.refused` | something put on in a slot the talent bars (the first talent held that bars it with these words, `body_slots.rs::barred_words`) |
 | `quest:<id>.binding.words.<n>`, `.binding.shatters`, `.binding.reforms` | a lure quest's creature bound, killed unbound, and formed anew |
 | `quest:<id>.reward.skills.<skill>.taught`, `.more`; `quest:<id>.taker.<npc>.reward.skills.…`, `quest:<id>.on_accept.skills.…` | a quest's reward (or a taker's, or its `on_accept`'s) teaching a skill |
@@ -2023,7 +2023,7 @@ cannot change that content mod's fingerprint. An empty mod is a text mod (it cha
 
 ## Next
 
-Localization is built (#1882; `docs/design/localization.md` is history). What a language says is
+Localization is built (#1882). What a language says is
 in `assets/lang/<code>/`; English added or reworded is translated into Finnish in the same PR
 (CI's `--strict fi`). The words the owner, a native speaker, has yet to review are listed in
 "For the owner (a native speaker) to check" and in each slice's PR. The rules this builds are

@@ -1,5 +1,5 @@
-//! Salvage: breaking an item into the materials it is made of (docs/design/professions.md §5;
-//! docs/dev/crafting.md): [`Action::Salvage`], the Salvage ability of the abilities menu's
+//! Salvage: breaking an item into the materials it is made of (docs/dev/crafting.md):
+//! [`Action::Salvage`], the Salvage ability of the abilities menu's
 //! Skills group, had by everyone; the numbers are `data/rules/salvage.toml`.
 //!
 //! - **Where, with what**: anywhere, with nothing.
@@ -35,7 +35,7 @@
 //!   material is lost, but a failed gem only drops a cut (while above the roughest true cut) or
 //!   else a size (while above the smallest) ([`chipped`]); a check failed by `shatters_by` or more
 //!   ([`crate::check::fumbled`]), or a gem with nothing to lose, shatters it. A material no profession works gives nothing and is not mentioned.
-//! - **Magic** (docs/design/enchanting.md §10; `world/crafting/crystal.rs`, [`World::catch_magic`]):
+//! - **Magic** (`world/crafting/crystal.rs`, [`World::catch_magic`]):
 //!   before the material checks, a magic or rare item, identified or not, makes one Enchanting
 //!   check per affix, each made a crystal of the affix's colour among what is saved, and a rare
 //!   of item level 10 or more a small chance of a rare material.
@@ -63,7 +63,7 @@ use crate::world::{Spent, World};
 
 /// Whether `stack` has anything to salvage: not a unique (#1975), with a part
 /// of a material some profession works, not money (the currency is never melted down: gold
-/// ingots come from salvaged gold, never from gold coins, docs/design/recipes.md; copper coins
+/// ingots come from salvaged gold, never from gold coins, copper coins
 /// are not money), and not stock already (#1777): a piece (an ingot, a billet, a hide) or a
 /// loose gem would only come back as itself, less the yield. Scrap is the one stock salvage
 /// takes, as that is how it becomes ingots and billets. Worn, protected, and unpaid stacks are

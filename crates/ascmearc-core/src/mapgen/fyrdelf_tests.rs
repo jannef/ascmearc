@@ -1,4 +1,4 @@
-//! Fyrdelf, the Ascmearc's second hidden dungeon (#339; docs/design/campaign.md §7): the branch's
+//! Fyrdelf, the Ascmearc's second hidden dungeon (#339): the branch's
 //! floors, heat, and danger, its population and duergar traders, its first level (a snapshot),
 //! the hidden way in on Ascdūn, and the vaults its levels name: the foreman's cabin on every
 //! gallery floor, the drake's hoard at the bottom, each stamped there for certain and nowhere

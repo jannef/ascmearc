@@ -1,4 +1,4 @@
-# The mine factor of Cēaptūn, who bought and sold the old mines' ore (docs/design/campaign.md §6):
+# The mine factor of Cēaptūn, who bought and sold the old mines' ore:
 # Factor Wulfrun (her npc dialogue, campaigns/ascmearc/data/dialogue/ceaptun.toml).
 [[creature]]
 id = "mine_factor"

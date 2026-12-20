@@ -7,7 +7,7 @@ use crate::content::ContentFiles;
 use crate::time::Duration;
 use crate::world::*;
 
-/// A hall with an altar (`A`, in an echoing room), a faint rune (`R`), an altar with a chalice
+/// A hall with an altar (`A`, in a warm room), a faint rune (`R`), an altar with a chalice
 /// on it (`C`), and stairs down.
 const TOP: &str = "\
 ##########
@@ -32,7 +32,7 @@ fn world_with(start: &str) -> World {
         "levels/test_top.toml",
         &format!(
             "name = \"Top\"\nambient = [120, 120, 120, 0]\nmap = '''\n{TOP}'''\n\
-             [[room]]\neffect = \"echoing\"\narea = [3, 0, 3, 3]\n[legend]\n\
+             [[room]]\neffect = \"hearth\"\narea = [3, 0, 3, 3]\n[legend]\n\
              \"A\" = \"altar\"\n\"R\" = \"uv_rune\"\n\
              \"C\" = {{ terrain = \"altar\", objects = [\"silver_chalice\"] }}\n\
              \"@\" = {{ terrain = \"{start}\", spawn = \"player\" }}\n\
@@ -77,7 +77,7 @@ fn stepping_onto_an_altar_names_it_once() {
     let texts: Vec<&str> = log.iter().map(|m| m.text.as_str()).collect();
     let room = texts
         .iter()
-        .position(|t| *t == "Your footsteps echo loudly.");
+        .position(|t| *t == "Braziers keep these rooms warm.");
     let altar = texts.iter().position(|t| *t == ALTAR);
     assert!(room.is_some() && altar.is_some(), "{texts:?}");
     w.apply(&Action::Wait);

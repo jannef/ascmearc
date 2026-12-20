@@ -1,4 +1,4 @@
-//! The spellcasting affixes' hooks (docs/design/affixes-systems.md §4, #629), each read where
+//! The spellcasting affixes' hooks (#629), each read where
 //! the matching talent's is: of Thrift's `mana_cost` in [`Actor::mana_cost`], Mage-wrought's
 //! `spell_ease` in [`Actor::worn_spell_cost`], of the Magus's `spell_to_hit`
 //! ([`Actor::spell_to_hit`]), Potent's `spell_bonus`, of Lingering's `spell_duration`, and of

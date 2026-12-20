@@ -55,7 +55,6 @@ const EASE: u32 = 8u;
 const CLOUDS: u32 = 16u;
 const CLOUDS_MOVE: u32 = 32u;
 
-const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 const TAU: f32 = 6.2831853;
 // Salts that give the hue, the dips, and the second octave their own streams per light.
 const HUE: u32 = 0x4f6cdd1du;
@@ -337,8 +336,9 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
         steady += sky_shaded(t) * cloud(centre + compose_params.origin);
     }
     steady *= ease * (compose_params.keep * compose_params.eyes);
-    // The lights' light, and each one's intensity gain weighed by how much light it draws (x)
-    // with those weights (y).
+    // The lights' light, as much of it as shows over the steady (`adapted`), and each one's
+    // intensity gain weighed by how much light it draws (x) with those weights (y).
+    let shows = adapted(steady);
     var lights = vec3(0.0);
     var weight = vec2(0.0);
     // The table's lights: on every cell in basic light, on walls (flat) in dynamic light.
@@ -358,13 +358,9 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             }
             let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
             var lit = light.color.rgb * mods.rgb
-                * (falloff * light_way(light.place.xy, centre, free));
-            if free {
-                lit *= shares.a;
-            } else if (light.kind.y & BRIGHT) != 0u {
-                lit *= shares.rgb;
-            } else {
-                lit *= shares.rgb * ease;
+                * (falloff * light_way(light.place.xy, centre, free) * shows);
+            if !free {
+                lit *= shares.rgb * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
             }
             lights += lit;
             weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);

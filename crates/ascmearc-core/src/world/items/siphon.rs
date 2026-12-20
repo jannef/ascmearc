@@ -1,4 +1,4 @@
-//! On a kill (the affixes design, `docs/design/affixes-systems.md` §4, §5, §8, decision 7;
+//! On a kill (the affixes design, decision 7;
 //! #632): of Siphoning's mana (`mana_on_kill`) and of the Hunt's point of a pool
 //! (`resource_on_kill`, keyed by the pool the affix names), read from what the slayer wears and
 //! wields. **The limit**: only a kill by the wearer's own blow, shot, throw, or spell, the slain

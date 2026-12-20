@@ -69,7 +69,7 @@
 #                 it is held): unavailable while short, spent when used
 #   side          `"good"` or `"evil"`: held only while the holder leans to that side by the
 #                 sign of their alignment (1 or more good, -1 or less evil, exactly 0 neither;
-#                 never their faith; docs/design/faithless-priest-paladin.md): the paladin's
+#                 never their faith): the paladin's
 #                 holy powers good; taken, it stays taken, off the
 #                 talent list, the abilities menu, and `use:`, and a passive does nothing, while
 #                 the holder leans elsewhere
@@ -304,13 +304,6 @@
 #                                 Detect traps, with that much added
 #   spawn_every_percent { value } the time between attempts to bring creatures to its level
 #                                 that percent longer
-#   room_status_immune { status } a special room's (or a whole level's) status never takes it
-#                                 (Old delver: Ebbing)
-#   hoard_grace { value }         a tempting hoard seals only after that many stacks more are lifted
-#                                 inside it (Old delver)
-#   room_pace_percent { value }   where a special room quickens healing or mana, the quickening is
-#                                 that percent more (Old delver)
-#   grave_warden                  nothing it kills rises in a cursed room (a `rise` effect)
 #   stone_sense                   notices hidden things on stone in passing, as a dwarf does
 #   stone_find { value }          added to its checks to find what is hidden on stone,
 #                                 searching and in passing

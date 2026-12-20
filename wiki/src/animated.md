@@ -151,15 +151,11 @@ so you see it coming. There are only a few gaps:
 
 They never stray anywhere else.
 
-Their homes are two [special rooms](teeming-dens.md#homes-of-animated-things), which may turn up in
+Their home is a [special room](teeming-dens.md#homes-of-animated-things), which may turn up in
 any [dungeon](dungeons.md) with a [danger](dungeons.md#who-lives-there-and-how-many), whatever
-lives there:
-
-- An **[armoury](special-rooms.md#room-armoury)** has weapon racks along its walls, with blades,
-  hollow armour, and panoplies asleep among them. They are drawn as if the level were four
-  [dangers](dungeons.md#who-lives-there-and-how-many) deeper.
-- A **[workshop](special-rooms.md#room-workshop)** has workbenches along its walls, with the
-  household things of a house's work asleep about them.
+lives there: an **[armoury](special-rooms.md#room-armoury)** has weapon racks along its walls, with
+blades, hollow armour, and panoplies asleep among them. They are drawn as if the level were four
+dangers deeper.
 
 Fyrdelf favours [armouries](special-rooms.md#room-armoury), and on its bottom floor an armoury is
 where a panoply stands. Panoplies walk the halls of

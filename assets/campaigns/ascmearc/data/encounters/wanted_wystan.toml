@@ -1,6 +1,5 @@
 # While Wat One-Eye's "Wanted" names Black Wystan (the quest's `wystan` variant,
-# data/quests/wat.toml), his archers watch the roads of the vale and the downs
-# (docs/design/overworld-encounters.md §7.4, §14 Q6).
+# data/quests/wat.toml), his archers watch the roads of the vale and the downs.
 
 [[table]]
 id = "wanted_wystan"

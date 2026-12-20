@@ -1,4 +1,4 @@
-# Campaign-owned: Nīðdraca's signature gift (docs/design/profane-gifts.md §5), given sure by its
+# Campaign-owned: Nīðdraca's signature gift, given sure by its
 # corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
 # Its cold vulnerability stays (§14, D8); with Rime-blooded the two wyrms sum. Its Fire breath is
 # the Wyvern's pick's, larger: one who holds both breathes the larger (`SignMods::add`).

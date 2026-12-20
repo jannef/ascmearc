@@ -3,6 +3,6 @@ id = "consecrate"
 name = "Consecrate"
 tree = "class"
 granted = true
-description = "A minute's prayer, for the good (a spell, paid in mana): a cursed, draining, or haunted place is lifted for good, the whole level's if it lies over the whole level. Beside an altar, it leaves the altar old, no god's."
+description = "A minute's prayer, for the good (a spell, paid in mana): a cursed place is lifted for good, the whole level's if the curse lies over the whole level. Beside an altar, it leaves the altar old, no god's."
 effects = [{ kind = "spell", spell = "consecrate" }]
 systems = ["spells", "special_rooms", "mana"]

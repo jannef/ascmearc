@@ -1,4 +1,4 @@
-//! What magic items are called, as a phrase (`docs/design/localization.md` §8; English renders it):
+//! What magic items are called, as a phrase (English renders it):
 //!
 //! - normal: "a long sword";
 //! - magic: its prefix and suffix around the base name, "a Sharp long sword of the Bear";

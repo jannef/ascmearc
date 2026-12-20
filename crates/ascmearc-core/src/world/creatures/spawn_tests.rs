@@ -615,7 +615,7 @@ static FLOORS: std::sync::LazyLock<Floors> = std::sync::LazyLock::new(|| {
     let laid = |t: &LevelTemplate| {
         (t.rooms.iter())
             .map(|r| (r.effect, content.room_effect(r.effect)))
-            .filter(|(_, e)| e.floor.is_some() || e.feature.is_some())
+            .filter(|(_, e)| e.feature.is_some())
             .map(|(id, _)| id)
             .collect::<Vec<_>>()
     };
@@ -855,7 +855,7 @@ fn a_spawn_rolls_its_gear_from_its_own_stream() {
     );
 }
 
-/// A dread shade of the haunt's danger (docs/design/monster-dread.md §8).
+/// A dread shade of the haunt's danger.
 const SHADE: &str = r##"[[creature]]
 id = "zz_shade"
 name = "test shade"

@@ -1,6 +1,6 @@
 # Faiths
 
-What a character professes (#2179, slice S1 of `docs/design/prayer.md` §11.1; the lore is
+What a character professes (#2179; the lore is
 `docs/design/religions.md`). A new character starts with no faith (#2810, the priest and the
 paladin too; #2566: creation has no faith step), but for a class's starting faith (the
 berserker's Howl, #3214), and takes one up by praying at a living altar of
@@ -12,8 +12,7 @@ altar is answered only at one's own faith's ("Praying at an altar"): at the othe
 heresy, which may change the faith in play ("Heresy", T4 of `docs/design/prayer-streamlined.md`),
 and at any other faith's it is refused.
 The rite, Consecrate for the good and Defile for the evil, makes an altar faithless ("The
-rite", #2926), and a shrine regards the player by their faith's side
-("Shrines", S5). A temple's speaker greets a faith of the
+rite", #2926). A temple's speaker greets a faith of the
 other face coldly ("Temples", S6).
 
 ## Modules
@@ -70,7 +69,7 @@ a known faith of its own and known others, never its own among them nor one twic
   `faith` (the berserker's `"howl"`) is professed from the start: `World::begin` calls
   `World::profess` (piety 0) and `give_gifts` at that standing, unannounced as the class's own
   level 1 is (the berserker's Rage is the Howl's `heard` gift). It is then theirs as if taken up
-  at an altar. Otherwise no class decides faith (#2927, `docs/design/faithless-priest-paladin.md`):
+  at an altar. Otherwise no class decides faith (#2927):
   no faith closes a class to a race (a goblin or lizardfolk priest is possible), and a class's
   starting faith is professed whatever the race (the Howl is open to every race). Entry requirements per faith are a
   later design (#2922).
@@ -80,7 +79,7 @@ a known faith of its own and known others, never its own among them nor one twic
 
 ## Altars
 
-Every altar is of a kind (`docs/design/prayer.md` §6, #2808), shown by its glow and named by it
+Every altar is of a kind (#2808), shown by its glow and named by it
 (`altar:<kind>` in the lexicon, `altar:<kind>.description` for look mode and the feature line):
 **hallowed** (a goodly faith's, `Alignment::Good`), **unhallowed** (a wicked faith's, `Evil`),
 **crude** (a faith's of no side, the Big Ones' or the Frogs Beyond's: `Neutral` with a faith),
@@ -100,7 +99,7 @@ with no twist). A faith whose `face` is `alien` has no side by it.
 
 - **The record**: one `Altar` per altar cell on the level, on the `altar` terrain or a
   `spent_altar` (the record stays, so a spent altar remembers what it was). It replaces the
-  altar room's side: the room keeps none (`SpecialRoom::side` is the shrine's alone).
+  altar room's side: the room keeps none.
 - **Where it comes from**, the first that speaks: a legend entry's `faith` (its side is the
   faith's; `home` marks its church's own altar) or `side = "unaligned"` (an old altar); an
   altar room's `[[room]] faith` (or no `faith` and no `side`: an old altar) in a level file; a
@@ -157,12 +156,12 @@ that `answers = false`, `Unanswered`, the Frogs Beyond at their own altar too; a
 blocks casting). At `Own`, first, while something the god takes or is offended by lies on the
 altar's cell (or, for a dark god that takes the living, stands on it: an ally or a helpless
 creature), the prayer is a **sacrifice** (`world/faith/sacrifice.rs`, `docs/dev/prayer.md`
-"Sacrifice"; K2 and K3 of `docs/design/sacrifice.md`): at any standing, whatever ails the
+"Sacrifice"): at any standing, whatever ails the
 player. Heresy and the gamble touch nothing on the altar. Then, with nothing among the uses held
 to answer (`World::prayer_problems` over `held_prayer`, the band of favour of the player's
 standing, held wherever the player is heard, so the Big Ones hold their Bede at their altar), or
 at a standing below `heard`, the prayer is **worship** (`world/faith/worship.rs`,
-`docs/dev/prayer.md` "Worship"; K1 of `docs/design/sacrifice.md`): never the free refusal or the
+`docs/dev/prayer.md` "Worship"): never the free refusal or the
 silence there. The Big Ones have an empty `[faith.piety]`, so a score that only prayer, worship,
 and offerings move: their one prayer at the start of 0, then worship back. No living altar is
 ever spent by a prayer.
@@ -195,8 +194,8 @@ description says what the prayer does.
 (`docs/dev/alignment.md`), and the rite works without a god ("The rite").
 Spells (the priest's Mend, Cure wounds, ...; the paladin's Blessing, Brand,
 Unbinding) and the other passives work from the start. The piety of a god is 0 until a deed or
-a prayer moves it (`docs/dev/piety.md`). Shrines, temples, and deeds already read a missing
-faith ("Shrines", "Temples"; no god judges a deed).
+a prayer moves it (`docs/dev/piety.md`). Temples and deeds already read a missing
+faith ("Temples"; no god judges a deed).
 
 ### Heresy
 
@@ -234,7 +233,7 @@ description, never a prompt.
 
 ### The rite
 
-The design is `docs/design/faithless-priest-paladin.md` §1 (#2926; the ground half from
+The rite is #2926's (the ground half from
 `docs/design/defile.md`, #2197; spells since #3120, `docs/design/class-priest-paladin.md` §7).
 One rite with two names, each the other's mirror: **Consecrate** (`consecrate.rs`: the priest
 at 9, the paladin at 12) and **Defile** (`defile.rs`: the priest at 9; Finnish Häpäise), both in
@@ -302,12 +301,6 @@ standing, strain, draw, or wrath enters it.
 Tests: `world/classes/rite_tests.rs` (the altar, the side, a wizard casting it), `world/classes/rite_town_tests.rs` (the town),
 `world/classes/defile_ground_tests.rs` (the ground), `world/classes/consecrate_tests.rs`,
 `world/fixtures/curse_tests.rs`.
-
-### Shrines
-
-**A shrine stone** regards the player by their faith's side (`world/fixtures/shrine.rs::shrine_side`):
-welcome on its side, Unwelcome on the other of good and evil, ignored without a faith of a side;
-creatures by their nature. Tests: `world/fixtures/shrine_tests.rs`.
 
 ### Temples
 

@@ -1,4 +1,4 @@
-//! Seals and the rare materials (docs/design/enchanting.md §9; `world/crafting/seal.rs`): a seal shuts its
+//! Seals and the rare materials (`world/crafting/seal.rs`): a seal shuts its
 //! family out of the roll and costs a crystal of the colour and half an hour; its refusals; the
 //! wizard's seal steps narrowed by the crystal and the item; the heart-crystal on a rare's
 //! Quicken; the soul-fetter on Recast with the affix kept; the dialog's words; and a replay.

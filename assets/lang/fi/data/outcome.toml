@@ -306,5 +306,8 @@ message = { text = "Vesi on kylmää ja hyvää.", of = "e48a4e" }
 [spring.outcome.stone]
 message = { text = "Se maistuu kiveltä.", of = "11efed" }
 
+[spring.outcome.welling]
+message = { text = "Kylmä valo virtaa lävitsesi veden mukana.", of = "5b85f4" }
+
 [trolls_blood.outcome.troll_blooded]
 message = { text = "Lihasi alkaa kasvaa umpeen, mutta veri kääntää vatsaasi.", of = "f6e04f" }

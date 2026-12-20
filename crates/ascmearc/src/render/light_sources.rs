@@ -12,7 +12,7 @@
 //! **Agreement with the game.** A light lights only cells that are lit and that it reaches in the
 //! game (its bit in the cell's reach): a cell the game calls dark never looks lit. Each cell takes
 //! the share of the lights' light that makes its centre what the game gives it: the perceived
-//! contributions (a shadowed room's keep, the wall-face rule, the game's integer falloff) over
+//! contributions (the wall-face rule, the game's integer falloff) over
 //! the falloff the shader computes. So with every light steady and no creature in the way the
 //! light at every cell's centre is the perceived light, in both modes, and only varies between
 //! them.
@@ -42,7 +42,7 @@ pub fn share_byte(share: f32) -> u8 {
 }
 
 /// What a [`Collector`] made: the lights, each cell's reach (bit `i` where light `i` reaches
-/// it) and share (red, green, blue; the fourth byte is the caller's), and what of the lights'
+/// it) and share (red, green, blue; the fourth byte unused), and what of the lights'
 /// light goes to the cells after all.
 pub struct Collected {
     pub lights: Vec<PointLight>,

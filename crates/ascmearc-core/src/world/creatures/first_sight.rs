@@ -1,4 +1,4 @@
-//! First-sight lines (docs/design/monster-dread.md §9 channel 4; #1133): a creature type with a
+//! First-sight lines (#1133): a creature type with a
 //! `first_sight` line ("A basilisk. Do not meet its eyes.") has it said once a run, the first
 //! time the player sees one, after the turn's other perception lines. The types whose line was
 //! said are `Progress::sighted`, saved with the run.

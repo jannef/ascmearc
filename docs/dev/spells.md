@@ -1,8 +1,7 @@
 # Spells
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/11-magic.md ("Spells"), the approved magic design `docs/design/magic.md`, and
-the spell scaling design `docs/design/spell-scaling.md` (its slices S0 to S6, tracker #759).
+spec/11-magic.md ("Spells").
 
 The spell system is built in waves (design §13). This file covers what is built: the **data
 foundation** (#394: the cost table, the spell files, the tags; spell levels,
@@ -15,7 +14,7 @@ resolution, the shapes, the casters' spells), **learning**
 confused with `content/spell.rs`, the bursts and bolts scrolls and traps cast, whose code the
 cast path shares.
 
-- **Spell difficulty** (#2903, the spell difficulty design `docs/design/spell-difficulty.md` §4
+- **Spell difficulty** (#2903
   and §10, slice 1; it replaced the spell level of S1, #748): every spell has `difficulty = N`,
   required, 1 to `MAX_SPELL_DIFFICULTY` (78; the loader refuses any other and refuses `level`),
   written day one as 8 + the level it replaced (the calls as §4 sets them: Call of the wild 17,
@@ -287,8 +286,8 @@ cast path shares.
   pushes, charms, ground- or tag-bound hexes, heals not by touch, summons, cleansings, and
   utilities.
 - **Miscasts** (#1271, #1288; fizzles #2819; `world/magic/miscast.rs`, `content/miscast.rs`,
-  tests `world/magic/miscast_tests.rs`, `world/magic/fizzle_tests.rs`; the design
-  `docs/design/miscasts-review.md`, of which #1288 is §10 PR 1; fizzles: the spell components
+  tests `world/magic/miscast_tests.rs`, `world/magic/fizzle_tests.rs`; of which #1288 is §10 PR 1;
+  fizzles: the spell components
   design `docs/design/spell-components.md` §6):
   - **Data**: `data/miscast.toml` (`MiscastRules`: `stat`, `armour_percent`,
     `rank_ease`, `die` (a `Dice`, `"2d12"`), `per_margin`, `safe_below`, `backfire` and
@@ -593,7 +592,7 @@ cast path shares.
   - **Guaranteed spells**: class abilities in the class tables, one talent file per spell
     (`assets/data/talents/`, `tree = "class"`, `granted`, systems `spells` first), shared by
     the classes that give it. A spell a class gives is its holder's at that level, whatever
-    their Decipher script: the class level is the author's call (`docs/design/no-caster-level.md` §4). The
+    their Decipher script: the class level is the author's call. The
     content test (`every_class_has_mana_and_its_guaranteed_spells`) holds a full caster (its
     `FULL` list: druid, priest, witch, wizard) to a cantrip (difficulty 9 or less) at 1 and three to twelve spells (the priest's three:
     their rite is the prayer, `docs/dev/prayer.md`), and the others to at
@@ -957,7 +956,7 @@ cast path shares.
   the base reach, what the base does, **Grows with**: each ladder in words, `grows_with`, the
   roll's first and unnamed: `Intelligence 13: 3d6, 16: 4d6; range Willpower 14: 11, 18: 12`,
   mana, casts), `spell-components.md` (spell, difficulty, what it needs, material; `needs` is shared
-  with the status list's and the rooms' denies words), `spell-armour.md`; `does` is shared with the talents' table) for
+  with the status list's denies words), `spell-armour.md`; `does` is shared with the talents' table) for
   `wiki/src/magic.md`: the list by difficulty, then name; `class-spells.md` "(difficulty 19, from
   12)"; `scrolls.rs`'s "Casts at" (the roll at the scroll's rung); `talents.rs`'s
   `spell_mod_text` (each hook a talent uses, in the cast's order); `magic.rs`'s affix words and
@@ -1088,8 +1087,7 @@ or a line's cells).
 
 ## Spell types
 
-What every spell of a damage type does beyond its damage (the design:
-`docs/design/spell-types-and-new-spells.md` §3 to §5, §10).
+What every spell of a damage type does beyond its damage.
 
 - **Data**: `[types]` in `assets/data/spells.toml`, one entry a damage type, documented there;
   `content/spell_type.rs` parses and checks it (`SpellRules::types`; `Content::spell_type(kind)`, none
@@ -1231,7 +1229,7 @@ What every spell of a damage type does beyond its damage (the design:
 
 ## Small rules
 
-Ten spells with one rule each (#1001; the design `docs/design/spell-types-and-new-spells.md` §7
+Ten spells with one rule each (#1001
 entries 4, 6, 11, 18, 21, 31, 32, 33, 35, 36; §8 for their class rows and scrolls). Every one has
 its scroll (`objects/scroll_of_<id>.toml`) and a class row (`talents/<id>.toml`, granted: wizard 6
 Blink, 9 Shatter; priest 18 Rebuke, 24 Benison; druid 9 Bramble, 20 Gale, 30 Cloudburst; witch 24

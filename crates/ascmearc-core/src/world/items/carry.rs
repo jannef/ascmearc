@@ -95,7 +95,9 @@ impl World {
         // Ammunition goes into an empty quiver by itself (`quiver.rs`).
         self.quiver_picked_up(&places);
         self.train_haul(&got);
-        self.lift_in_hoard(here, got.len());
+        if !got.is_empty() {
+            self.lift_in_hoard(here);
+        }
         true
     }
 

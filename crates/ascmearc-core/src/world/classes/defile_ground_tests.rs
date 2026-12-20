@@ -171,16 +171,14 @@ fn defiling_twice_on_a_level_moves_alignment_twice() {
 fn defile_is_refused_where_it_cannot_curse() {
     // In a special room of another kind.
     refused(&mut priest(
-        "[[room]]\neffect = \"shadowed\"\narea = [1, 1, 7, 4]\n",
+        "[[room]]\neffect = \"sanctuary\"\narea = [1, 1, 7, 4]\n",
     ));
-    // On a level a whole effect covers (cursed ground is the second test's).
-    refused(&mut priest("effect = \"draining\"\n"));
     // On the overworld.
     let mut w = priest("");
     w.state.current_mut().record.kind = LevelKind::Overworld;
     refused(&mut w);
     // Inside an unholy room made by the level, it curses the level.
-    let mut w = priest("[[room]]\neffect = \"haunted\"\narea = [1, 1, 7, 4]\n");
+    let mut w = priest("[[room]]\neffect = \"cursed\"\narea = [1, 1, 7, 4]\n");
     run(&mut w, "use:defile");
     assert!(said(&w, "The curse runs out through the whole place."));
 }
@@ -271,16 +269,14 @@ fn an_altar_is_taken_before_the_ground() {
 }
 
 #[test]
-fn the_ground_and_its_reach_are_data() {
+fn the_reach_is_data() {
     let mut w = priest_with("", "", "dark", |files| {
-        files.replace_in_table("prayer", "ground = \"cursed\"", "ground = \"draining\"");
         files.replace_in_table("prayer", "reach = 4", "reach = 2");
     });
     run(&mut w, "use:defile");
     let [room] = w.state.current().rooms() else {
         panic!("one room");
     };
-    assert_eq!(Some(room.effect), w.content.room_effects().id("draining"));
     assert_eq!(room.cells(), west_cells(4));
 }
 

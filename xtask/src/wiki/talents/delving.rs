@@ -2,15 +2,11 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/delving.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
 use ascmearc_core::talent::DelvingEffect;
 
 /// What `effect` does, as the talents' tables say it.
-pub(super) fn text(content: &Content, effect: &DelvingEffect) -> String {
+pub(super) fn text(effect: &DelvingEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
     match effect.clone() {
         DelvingEffect::NoticeHidden { value } => {
             format!(
@@ -26,19 +22,6 @@ pub(super) fn text(content: &Content, effect: &DelvingEffect) -> String {
             \"a locked coffer\", \"an unlocked coffer\"), and knows the trap of every shut chest \
             it sees, no check"
             .into(),
-        DelvingEffect::RoomPacePercent { value } => format!(
-            "where a special room quickens healing or mana, the quickening {} (a room's 300% \
-             pace becomes {}%)",
-            percent(value),
-            100 + 200 * (100 + value) / 100
-        ),
-        DelvingEffect::RoomStatusImmune { status: id } => format!(
-            "a special room's (or a whole level's) {} never takes you",
-            status(&id)
-        ),
-        DelvingEffect::GraveWarden => {
-            "nothing you kill ever rises in a cursed room (see Special rooms)".into()
-        }
         DelvingEffect::StoneSense => "notices hidden things on stone in passing".into(),
         DelvingEffect::StoneFind { value } => format!(
             "{} to every check to find what is hidden on stone, searching and in passing",
@@ -54,11 +37,6 @@ pub(super) fn text(content: &Content, effect: &DelvingEffect) -> String {
             if value == 1 { "" } else { "s" }
         ),
         DelvingEffect::Slick => "a mimic's grip (its slam's hold) never holds it".into(),
-        DelvingEffect::HoardGrace { value } => format!(
-            "a tempting hoard seals only once you have lifted {} stack{} inside it",
-            1 + value,
-            if value == 0 { "" } else { "s" }
-        ),
         DelvingEffect::SearchReach { value } => format!(
             "searching reaches {value} cell{} farther",
             if value == 1 { "" } else { "s" }

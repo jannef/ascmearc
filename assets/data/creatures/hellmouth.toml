@@ -1,4 +1,4 @@
-# The gates (#1295, docs/design/miscasts-review.md §6; docs/dev/creatures/gates.md). A mouth of
+# The gates (#1295, docs/dev/creatures/gates.md). A mouth of
 # brass and fire split in the ground, the lesser devils climbing out of it. Made only by a miscast
 # (miscasts/hellmouth.toml): rooted, with no attack of its own, it lets fiends through on its
 # cooldown at no cost, `loosed`, at peace with them. Killing it is the fix: what came through stays, but no

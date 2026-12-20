@@ -13,9 +13,9 @@ fn content() -> Content {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        let text = text.replace("chance = 12\n", "chance = 100\n");
+        let text = text.replace("chance = 33\n", "chance = 100\n");
         text.replace(
-            "weight = 8\nmin_cells = 9\nfeature",
+            "weight = 16\nmin_cells = 9\nfeature",
             "weight = 100\nmin_cells = 9\nfeature",
         )
     });

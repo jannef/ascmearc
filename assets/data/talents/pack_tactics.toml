@@ -1,4 +1,4 @@
-# Pack tactics (#919; docs/design/ranger-companion.md §11.1): anyone's with a companion and the
+# Pack tactics (#919): anyone's with a companion and the
 # Handle animal for it (#2793); the ranger is given it at level 18 without asking. A creature
 # beside both the holder and their companion is flanked (`world/allies/pack.rs`).
 [[talent]]

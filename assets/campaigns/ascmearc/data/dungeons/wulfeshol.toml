@@ -1,4 +1,4 @@
-# Wulfeshol, "the wolf's hole" (docs/design/adventurers-guild.md §8; the fields:
+# Wulfeshol, "the wolf's hole" (the fields:
 # data/dungeons.toml): a cave under Deorcholt, the dark heart of Lindwudu, where Black Wystan, the
 # Gentleman of the Road, keeps his band and what they took on the Fennhām road. Its way in on the
 # overworld is hidden until Wat One-Eye's "Wanted" names him (the quest's variant reveals it); the
@@ -26,7 +26,7 @@ population = [
     "bat", "giant_centipede", "footpad", "goblin_archer", "barrow_spider", "footpad_archer",
 ]
 # Its strays come only from what lives in the campaign's populations: its folk are the guild
-# design's table (docs/design/adventurers-guild.md §8.2).
+# design's table.
 stray_pool = "populations"
 # Robbers keep no shop.
 shops = { chance = 0 }

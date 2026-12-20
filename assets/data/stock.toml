@@ -1,4 +1,4 @@
-# Material stock (the design: docs/design/professions.md §3, §4; content/stock.rs): what a piece
+# Material stock (content/stock.rs): what a piece
 # of each material group is called, and the profession that works the group. The stock is the
 # one `piece` object (objects/piece.toml: 500 g of steel, another material 500 g × its `weight`
 # %), made of any grouped material and stacking by material; this file names it by its group's
@@ -25,7 +25,7 @@
 # gems = { skill, stat, verb }: the profession of the gems (materials with a `gem` table, no
 # group). Jewelcraft takes the gems, stone, and resin (amber).
 #
-# Each [[material]] (docs/design/recipes.md §3): one material's own row, over its group's:
+# Each [[material]]: one material's own row, over its group's:
 #   material  a material with a group, once
 #   skill     the skill that works it instead of its group's; its stat and verb are those the
 #             rows above give the skill, so some group (or the gems) must name it

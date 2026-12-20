@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The hunger probes (docs/design/body-mass.md §5, §10): a level-1 warrior, as rolled (height and
+//! The hunger probes: a level-1 warrior, as rolled (height and
 //! build vary by seed), a master of Swim carrying only their weapon, plays the reference mix on a lit track of its own until a mark: per 20
 //! actions, 5 blows at a training dummy, 12 steps and a stroke in deep water round the track,
 //! and 2 waits. The sample is the actions taken (a stroke that makes no headway is one more).

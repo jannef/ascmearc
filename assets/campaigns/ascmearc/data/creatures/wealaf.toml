@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The fourth layer boss of Grundlēas (#1118): Wēalāf (Old English,
@@ -36,7 +36,7 @@ natural = { defence = 3, protection = 3, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison"]
 everlasting = true
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and two draws.
+# A profane corpse: its signature, sure, and two draws.
 on_eat = { message = "Grave-cold and dry as barrow dust: the meat of a king long dead.", gives = "barrow_kings_will", profane = { rolls = 2, tiers = { lesser = 40, greater = 50, dire = 10 } } }
 blood = "none"
 [creature.attack]

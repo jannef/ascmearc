@@ -63,9 +63,9 @@ Two scripts in `ops/agents/` (bash, `gh`, `git`, `jq`) do what the integrator on
   checks, then works out the squash locally (`git merge-tree` onto `origin/main`) and fails on:
   a failing required check; a conflict; a squash file list that differs from the PR's
   (`pulls/N/files`); a file only a merge commit changed, which no commit of the branch's own
-  touched; a **revert**: a file the squash sets back to an older version of main's, a hunk of a
-  main commit since the branch forked that the squash undoes, or a deleted file that main
-  changed since the fork; a code PR (`crates/`, `xtask/src/`) without a `Review` comment
+  touched; a **revert** of what main changed after the merge base (the last main the branch
+  merged): such a file set back to an older version of main's or deleted, or a hunk of such a
+  main commit undone; a code PR (`crates/`, `xtask/src/`) without a `Review` comment
   (`ops/agents/rules.md` "Reviewing a PR"); a draft, or a mergeable state other than clean,
   unstable, or behind. `--merge` then squash-merges, pinned to the head commit it checked, and
   pulls `main`; `--no-wait` reads CI as it stands. Without `--no-wait` it first waits for the
@@ -83,8 +83,12 @@ path that needed no allowing. A finisher reports the failure instead.
 
 The revert checks exist because #1799 was squash-merged from a branch whose merge of main kept
 stale files: it silently reverted #1796 and #1797, which shipped lost in two releases until #1857
-restored them. `merge-check.sh --local <#1799's head> --onto <its squash's parent>` flags exactly
-the files that squash reverted. A failure is read, not overridden: a deliberate revert or
+restored them. They judge only main's changes after the merge base: what the branch already
+has of main is its own to change, as a deliberate deletion is (#3681). So #1799's own shape, a
+commit of the branch copying stale files over main's work it already had, is left to the review
+and to `ops/agents/rules.md`'s "never move a commit onto a newer base by copying files", as is a
+merge resolution that changes a cleanly merged file (real merges do it rightly: a version bump,
+an import the merge left unused). A failure is read, not overridden: a deliberate revert or
 deletion says so in the PR, and the integrator merges it by hand.
 
 ## The false-conflict trick

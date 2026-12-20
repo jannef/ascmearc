@@ -1,4 +1,4 @@
-//! The body gifts (docs/design/profane-gifts.md §6.4, §13 P5; `world/items/body_slots.rs`): a slot
+//! The body gifts (`world/items/body_slots.rs`): a slot
 //! barred (Horned's helm falls, its equip refused with no time), a slot opened (Many-fingered's
 //! ring, and its fall when the gift goes), claws that make bleeding, kin by tag (Rat-king's court),
 //! another race's eyes (Deep-eyed), and more mana (Fell-minded).

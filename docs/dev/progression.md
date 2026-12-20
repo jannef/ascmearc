@@ -1,7 +1,7 @@
 # Progression: talents and level-up choices
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/12-character.md ("Talents") and the design is `docs/design/progression.md` (§7, §10). Experience itself (the curve, kill XP, the
+spec/12-character.md ("Talents"). Experience itself (the curve, kill XP, the
 hit points a level gives) is `docs/dev/experience.md`.
 
 ## Modules
@@ -396,7 +396,7 @@ reached). The rule and its numbers: `docs/dev/npcs.md` "The aristocrat's servant
 #1407, #3101) gates the deals with Factor Wulfrun, the business partner (`world/classes/invest.rs`):
 `docs/dev/npcs.md` "Investing with Factor Wulfrun", `data/rules/invest.toml`.
 
-**Crafts** (#1418; the craftsperson design `docs/design/craftsperson.md` §3, §4): the `crafts`
+**Crafts** (#1418): the `crafts`
 tree, after `heritage`, holds the seven trades (Smith, Wright, Gemcutter, Brewster, Pitman,
 Wortcunner, Spellwright; one file each in `data/talents/`), one per profession skill, each
 `needs = { creation = true, class = "craftsperson", race_lacks = "<skill>" }`: a craftsperson's
@@ -457,7 +457,7 @@ passive's rule, the actives and their cooldowns, the holy powers held only by th
 prerequisites in words, Hardy's growth, several levels at once and `levelup:auto`,
 dropped picks, every hook, a free-blow talent, saves and replays, perception and dumps).
 
-**A talent is taken once** (#952, `docs/design/talent-ranks.md`; the machinery that let one be
+**A talent is taken once** (#952, the machinery that let one be
 taken again went in #966): a talent is its `needs` and `effects`, `Taken` is an id and a choice, and
 `may_take` refuses one held (`Refusal::Held`); a talent with a `choice` is taken once per choice.
 `Talents::take` of one held does nothing. Skill focus took Apprentice's place in the Scholar tree (#963). What used to be taken again and
@@ -466,7 +466,7 @@ Pack mule, Elemental ward); Armour training's two steps were folded into `max_de
 training and Heavy armour mastery went with the armour skills, #2821, and the `max_dex` effect
 and `protection`'s `body_armour` with them). Those that did a
 different thing are follow-ups needing the first: Great cleave (Might; level 18), Breaker (Might;
-Strength 14; `kick_back`, `dig_percent` 25), Old hand (Delver; level 10), Weapon specialization
+Strength 14; `kick_back`, `dig_percent` 25), Weapon specialization
 (Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { value = 10 }`, a weapon skill's
 only), Spell recall (Scholar; Intelligence 15, level 12), and the bard's Master of none (granted
 at 25). `needs = { talents = ["hardy"] }` is a list of ids (`Need::Talent(id)`, its words "Hardy"). The styles have no second-tier talents (no `rend_off_hand`) until weapon

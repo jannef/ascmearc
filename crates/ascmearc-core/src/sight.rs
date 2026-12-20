@@ -4,8 +4,8 @@
 //! have it (see [`crate::perception`]): in line of sight (symmetric shadowcasting from the
 //! creature's cell) within its sight radius, **and** lit at least to its eye's threshold by the
 //! same gameplay light the player sees (ambient, sky, every source, the sun and the moons through
-//! the weather's clouds, and what a special room does to it: a shadowed room's darkness, a
-//! sanctuary's glow) or within its darkvision radius. On the overworld, sight is at map
+//! the weather's clouds, and a special room's glow, a
+//! sanctuary's) or within its darkvision radius. On the overworld, sight is at map
 //! scale: line of sight within the daylight (and moonlight, and rain) radius and the creature's
 //! own sight, whatever the light. An actor on an opaque cell is seen
 //! only within darkvision (off the overworld; no such terrain exists there yet). Smoke stops
@@ -190,8 +190,7 @@ pub(crate) fn lit_for(
 
 /// The light `eye` perceives on transparent cell `p` of the current level: exactly the light the
 /// player's perception finds there with the same eye (ambient light, the overworld's night light,
-/// sky light, a special room's glow, every source's contribution, and the sun's, each as a
-/// special room there leaves it: a shadowed room keeps part of each). Source masks come from, and
+/// sky light, a special room's glow, every source's contribution, and the sun's). Source masks come from, and
 /// go into, `lights`. Light does not bounce in any rule (#3373).
 pub(crate) fn light(
     state: &WorldState,
@@ -270,8 +269,8 @@ pub(crate) fn light_but(
     };
 
     // In the order the player's perception adds them: base light, the sources, the sun and the
-    // moons, each as a special room there leaves it (a shadowed room keeps part of each).
-    let shade = |light: Light| level.shade(content, p, light, state.time);
+    // moons, each as a darkness there leaves it.
+    let shade = |light: Light| level.shade(p, light, state.time);
     let mut light = shade(ambient.saturating_add(indirect));
     for (_, mask) in &near {
         if let Some(c) = mask.at(p) {

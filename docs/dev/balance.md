@@ -59,7 +59,7 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   once, and how often it ends lost (hunting nothing, 3 or more cells away).
 - **Swimming** (`swim.rs`): a level-1 human warrior in deep water (a pool of its own) takes one
   stroke: how often it is made, untrained, with Swim 50, and with Swim 50 Burdened by rocks.
-- **Hunger** (`hunger.rs`): `docs/design/body-mass.md` §5's reference mix, played by a level-1
+- **Hunger** (`hunger.rs`): a reference mix, played by a level-1
   warrior as rolled on a lit track of its own (per 20 actions: 5 blows at a training dummy, 12
   steps and a stroke in deep water round the track, 2 waits): the actions from the start of a
   run to Hungry, a human and a halfling, and the actions a loaf of bread's nutrition feeds a
@@ -67,14 +67,14 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Reading** (`decipher.rs`): a level-1 human warrior and wizard, as rolled, read a scroll of
   haste (level 11): how often they make it out.
 - **Special rooms** (`special_rooms.rs`): a generated Dēopgang floor, a branch on the shared odds
-  (`data/room_effects.toml`: about three levels in five), its rooms floors and its caves floors:
+  (`data/room_effects.toml`: one level in three), its rooms floors and its caves floors:
   how often it has a special room.
 
   These four were recovered from tests that the first ten areas of #2931 dropped before this
   tool existed (the later areas moved theirs here directly); each range's `from` names the old
   test and the PR that dropped it.
 - **Fixtures** (`fixtures.rs`): a level-1 human warrior one step from a fixture, each on a small
-  lit level of its own: how often a step into an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
+  lit level of its own: how often a kick breaks a closed door, and a prayer at an old altar spends
   it (a prayer that blew it apart, or cut short, does not count).
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.
@@ -138,7 +138,7 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
   are in every measure (the tests held the bare layers), so brown reads about 6 dB under a sine.
   These run no game: nothing of the content is read.
 - **Snow** (`snow.rs`): the snow on open ground at noon on eight dates of a winter (Darkening 15
-  to Greenleaf 1, `docs/design/snow.md` §3's table), in cm: each seed's weather from the season's
+  to Greenleaf 1), in cm: each seed's weather from the season's
   start through the model's own tick (`snow::tick`, `weather::snowfall`), as the game reckons the
   pack. These run no level: only the climate is read.
 

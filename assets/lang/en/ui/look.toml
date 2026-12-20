@@ -146,11 +146,6 @@ text = ", {place:the}"
 [ready]
 text = ", with {what:a} ready"
 
-# The player's own image in a hall of mirrors: `ground`, a ground clause; `here`, `here` or
-# empty.
-[reflection]
-text = "Your reflection, on {ground:bare}{here:bare}."
-
 # A remembered cell with nothing on it: `ground`, a named ground clause; `room`,
 # `room_after_comma` or empty.
 [remember_ground]

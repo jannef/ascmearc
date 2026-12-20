@@ -1383,7 +1383,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         )
     }
 
-    /// The effects of docs/design/affixes-systems.md (§4 to §6) parse, each on a base it may be
+    /// The systems' affix effects parse, each on a base it may be
     /// on, the pooled ones naming their resource.
     #[test]
     fn the_system_effects_parse() {

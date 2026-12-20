@@ -1,135 +1,65 @@
 # Special rooms
 
-Developer notes for special rooms (the second wave's design is
-`docs/design/special-rooms.md`). Moved out of `docs/dev/mapgen.md` in #402: every special-rooms
-change edits this file, not the generator notes.
+Developer notes for special rooms. Every special-rooms change edits this file, not the generator
+notes.
 
 ## Data
 
-`data/room_effects.toml` (`content/room_effect.rs`): the shared `chance` (12 % per room) and
-`per_level` (1), and one `[[effect]]` per kind of special room (a **feature**), at most 256 (a
-`u8` id), ids are indices (in the save fingerprint; new effects go at the end). The loader checks
-only what resolves and what the code needs (#1205): no ranges on the numbers. Fields: `id`,
-`name`, `mark` (the `rooms` dev layer), `enter`, `weight` (default 10), `near` (optional), `level_chance`
-(percent, default 0) and `pervade` (needed with it), the eligibility fields
-`min_cells`, `max_cells` ([`RoomEffectDef::eligible`]; every generated floor has a
-danger, #2067, so none asks for one), and what it does: `light`,
-`glow`, `noise`, `regen`, `mana_regen`, `shunned`, `floor`, `status` (a status id, resolved and
-checked at load: it must ease, at least `DWELL_EASES`, 10 s a degree; `RoomEffects::parse_table`
-reads the statuses from the content), `swarm` (a teeming den's numbers,
-[`Swarm`]: `per_cells` (at least 1, a divisor), `min` and `max` (`min` at most `max`), `wake`,
-`cry` (at most `noise::MAX_LOUDNESS`, the farthest sound carries), `loot_level`, `themes = {
-kind, faction }` (percents), `factions` (faction ids, checked once the factions load,
-`RoomEffects::check_factions`: known), `hoard` (`Hoard::Items`, the default, or
-`Hoard::Corpses`), `population` (creature ids, resolved into `Swarm::kinds` once the creatures
-load, `RoomEffects::resolve_populations`: known; never with `factions`),
-`danger` (default 0); it can never pervade), `temperature` (degrees Celsius added to
-the level's, default 0), `glint` and `haze` (presentation only, percents, default 0, at most
-100: no rule reads them; `docs/dev/rendering.md` "Rooms you can feel"), `burden` (percent of the
-carrying limit, default 100), `mirrors` (`{
-images = N }`, `content::Mirrors`), `warp` (percent a step inside warps the stepper, default 0),
-`rise` (`{ faction, after }`, `content::Rise`: `after` a duration; the faction checked in `RoomEffects::check_factions`), `haunt` (`{ faction,
-every }`, `content::Haunt`, `content/room_haunt.rs`: `every` a duration, more than no time (the
-clock is taken modulo it); never over a whole level; the faction checked
-in `check_factions`), `unholy` (Consecrate lifts it), `feature` (a terrain id), `sides` (`{ good = LIGHT, evil = LIGHT }`: the
-room draws a hidden side, its feature a light per side; the lights are resolved after they load,
-`RoomEffects::resolve_places`), `dressing` (`{ terrain, per_cells, most }`, `content::Dressing`:
-a terrain id, `per_cells` and `most` at least 1, `Dressing::pieces` dividing by the one and
-clamping to the other; never pervades),
-`offers` (`{ pray = TABLE }`, `{ drink = TABLE }`, or `{ temper = true }`, exactly one:
-`Offer::Pray`/`Offer::Drink` and an outcome table id, checked in `resolve_places` once
-`data/outcomes/` is loaded, or `Offer::Temper` with no table; `Content::offer` says what a terrain
-offers, `Content::offer_at` the same with its table, for those with one; `offers` and
-`sides` need a `feature`), `shrine` (`{ regen, status, welcome, unwelcome }`, `content::Shrine`,
-`content/room_shrine.rs`: a shrine of a side; needs `sides`; `status` resolved), `hoard` (a
-tempting hoard, `content::Treasure`: `items`, `loot_level`, `guardians = [least, most]` (least
-at most most), `danger`; it can never pervade),
-`loot` (`{ class, count = [least, most] }`, `content::RoomLoot`: an item class id, least at most
-most; can never pervade) and `train` (`{ skill = percent }`, a mark's chance inside); both
-name content loaded after the effects, so `content/room_lore.rs` keeps the names until
-`RoomEffects::resolve_lore` (after `resolve_places`) resolves them, refusing unknown ones
-(`train` is dropped when the content has no skills at all).
-Treasure rooms (#617, `content/room_treasury.rs`) add `secret_doors` (`SecretDoors::All`: every
-door secret), `treasure` (`content::Treasury`: `chests`, `purse = { coins = { heaps, dice, each }, gems = { dice } }`, a `wealth::Purse`;
-the `chests` dice never below 0, the purse's chances at most 100 and its `heaps` never below
-0, `Treasury::check`), and `arrive` (a line said on arrival, not empty); none of the three may
-pervade. Greater treasure rooms (#618) add `sealed` (`Sealed::Dig`: no door at all, a box with
-its breach; never with `secret_doors`, never pervading).
-An effect with `level_chance` must have a
-`pervade` line and be neither `shunned` nor lay a `floor` nor hold `mirrors`
-(`RoomEffectDef::can_pervade`; nor one with a `feature`); a level file's `effect` is held to the
-same.
+`data/room_effects.toml` holds the shared odds, `chance` (33: percent a floor makes a special
+room) and `per_level` (1); each effect is one file under `data/room_effects/` (`NNN-id.toml`,
+loaded in file order; `content/room_effect.rs`), its fields documented in
+`data/room_effects/README.toml`. At most 256 effects (a `u8` id); ids are indices (in the save
+fingerprint). The loader checks only what resolves and what the code needs (#1205): no ranges on
+the numbers. `RoomEffectDef::eligible` reads `min_cells` and `max_cells`;
+`RoomEffectDef::can_pervade` says what may cover a whole level (a level file's top-level
+`effect`, Defile's cursed level): an effect with a `pervade` line and nothing laid in one room.
 
-Features today: shadowed (10), echoing (8), hushed (8), sanctuary (6), flooded (8), black chamber
-(5, `light = 0`), draining (6, `status = "ebbing"`, `level_chance` 5, #403), teeming den (8,
-`min_cells` 16, `swarm`, #405), hot (5, "sweltering chamber", `temperature = 25`,
-#404), cold (5, "frigid hall", `temperature = -25`), hearth (0, "hearth-warmed room",
-`temperature = 12`, placed only by a level file's `[[room]]`: the wizards' tops, #1788,
-`docs/dev/towers.md` "Polish"), silent vault
-(5, `silent`, `noise = 1`, `status = "silenced"`, #409), heavy (4, "heavy hall", `burden = 50`,
-#412), mirrors (3, "hall of mirrors", `max_cells = 80`, `mirrors = { images = 2 }`, #419), unstable (4, "unstable room", `warp = 10`, `max_cells = 60`, #411), beast den (5, mark `n`, `min_cells` 16, `swarm` with
-`factions = ["wildlife", "vermin", "marsh"]` and `hoard = "corpses"`, #410), tempting hoard (5,
-`hoard`, "tempting hoard" (#617), mark `T`, `hoard = { items = 3, loot_level = 3,
-guardians = [2, 4], danger = 1 }`, #415), cursed (6, mark
-`g`, `level_chance` 5, `rise = { faction = "undead", after = "2m" }`, `unholy`,
-#408), altar (8, "altar room",
-`min_cells = 9`, `feature = "altar"`, `sides`, `offers = { pray = "dead_altar" }`,
-#406), forge (3, mark `F`, `min_cells = 9`, `feature = "anvil"`, `offers = { temper = true }`,
-#418), shrine (4, mark `i`, `min_cells = 9`, `feature = "shrine_stone"`, `sides` with the
-altar's lights, `shrine = { regen = 200, status = "unwelcome", ... }`, #413), haunted (5, mark
-`q`, `haunt = { faction = "undead", every = "1h" }`, `unholy`, #417), scriptorium (5, mark
-`r`, `min_cells = 9`, `feature = "shelves"`, `loot = { class = "scrolls", count = [2, 4] }`,
-`train = { decipher_script = 200 }`, #414), armoury (4, mark `R`, `min_cells` 16,
-`dressing` of `weapon_rack`, `swarm` with its own `population` of the three animated families and
-`danger = 4`, #487), workshop (4, mark `W`, as the armoury with `workbench` and ten household
-types, #487), treasure room (4, `treasury`, mark `$`, `min_cells = 9`, `secret_doors = "all"`,
-`treasure`, `arrive`, #617), greater treasure room (2, `great_treasury`, mark `G`,
-`min_cells = 9`, `sealed = "dig"`, `treasure`, `arrive`, #618), hidden cave (`hidden_cave`, mark
-`C`, `sealed = "dig"`, `treasure`, `cave`, `dwellers`, #2688; the last effect, never drawn for a
-room: "Hidden caves" below). Draining (also `unholy`) and cursed are the ones with a `level_chance`. Fyrdelf
-favours the armoury at 20.
+Effects today, by weight (sum 100): teeming den 22, altar 16, tempting hoard 13, sanctuary 12,
+spring 10, armoury 9, scriptorium 8, forge 6, treasure room 3, greater treasure room 1. Weight 0,
+never drawn: cursed (Defile makes it in play), hearth (a level file's `[[room]]` only: the
+wizards' tops, `docs/dev/towers.md`), and hidden cave (made by its own step).
 
 A dungeon's `room_effects` (in a `[dungeon.level]` template or a `[[dungeon.levels]]` row;
 `content/dungeon.rs`, `RoomOddsSpec::over`/`resolve`, field by field: the row's, the template's, the
-shared file's)
-sets `chance`, `per_level`, `favoured = { id = share, ... }` (fixed shares in percent) and
-`banned = [ids]`, resolved into `RoomOdds { chance, per_level, favoured, banned }`
-(`RoomOdds::shared` has neither list). Content errors: unknown ids (the numbers are the
-author's, #1205: shares past 100 leave the rest undrawn, a feature with nothing left to draw is
-not made). Fennmynster favours flooded
-35, cursed 15, hushed 15, shadowed 15, and bans forges and hot rooms.
+shared file's) sets `chance`, `per_level`, `favoured = { id = share, ... }` (fixed shares in
+percent) and `banned = [ids]`, resolved into `RoomOdds { chance, per_level, favoured, banned }`.
+Content errors: unknown ids (the numbers are the author's, #1205: shares past 100 leave the rest
+undrawn). Fyrdelf favours the armoury at 20, Fennmynster bans the forge, and the towers and some
+branches set `chance = 0`.
 
 ## Generation
 
-`mapgen/special.rs`, last, from the level's map stream, so levels without a special room keep
-their terrain. Per candidate (each room of a rooms level but the arrival room and vaults; each of
-eight cave chambers): `roll` (the chance, while the level has fewer than `per_level`, a pervading
-effect counting as one), then the room is found (a cave chamber's middle is picked first), then
-`pick`: `draw` among the features not banned that the room is eligible for (its floor cells, the
-level's danger: `Canvas::danger` = the level has a danger rule, `Canvas::below` = it has a level
-below), then, for a feature with a `level_chance` and while nothing pervades yet, one more draw:
-the feature covers the level (`Canvas::pervading`) and the room stays plain. `place` then makes
-the room (`make`: its floor, no overlap, a shunned room never where a creature patrols).
+`mapgen/special.rs`, last, from the level's map stream, so a level without a special room keeps
+its terrain. `budget`: how many the floor makes, one with the odds' `chance` and again for each
+further one up to `per_level`. `fill` then makes them until the floor holds that many (`taken`
+counts all but a hidden cave): each kind drawn first (`draw`) among those the floor `allowed`
+(a den with a population of its own only where it is peopled, `den::peopled`), then tried at the
+floor's spots in a drawn order until one makes it; a kind made at none is set aside and another
+drawn. `fill_rooms` is `fill` over the rooms of a rooms, minster, or mines floor (`Spot`: each
+room but the arrival room and vaults, its box with its walls and doors); `cave_rooms` over eight
+cave chambers well away from the arrival. A room with `secret_doors` must fit one
+(`treasury::fits_room`), and a sealed effect is stamped as a box of its own
+(`treasury::stamp`). `place` draws an altar's kind first (`roll_altar`) and stands a `dressing`
+after `make` (`dress.rs`).
 
-`draw`: if any eligible feature is favoured, one draw in 0..100 walks the favoured ones in effect
+A castle's roles (`mapgen/castle/roles.rs::dress`) come under the same budget: each role room, in
+a drawn order, is made its effect (the chapel an altar room, the armoury, the smithy a forge, the
+library a scriptorium, the strongroom a treasure room) while `special::taken` is under it and the
+effect fits, else gets its furniture. What budget is left goes to the plain rooms of its ranges
+(`castle/finish.rs::special_rooms`, `special::fill_rooms`).
+
+`draw`: if any eligible effect is favoured, one draw in 0..100 walks the favoured ones in effect
 order by their shares; past them (or with none favoured), a weighted draw by `weight` over the
-eligible features that are not favoured; if that set is empty, over the favoured ones by their
-shares. With no favoured feature the first draw is skipped. Adding a feature changes what
-existing seeds draw (#402).
-
-Fixture branches in `mapgen/tests.rs` (`FIXTURE`) check that a branch favouring only flooded rooms
-makes only flooded rooms; `mapgen/special_tests.rs` checks the shares over many draws, a feature
-added in a test table turning up in a dungeon that never names it, `level_chance`, and
-eligibility.
+eligible effects that are not favoured; if that set is empty, over the favoured ones by their
+shares. Adding an effect changes what existing seeds draw (#402).
 
 ## Teeming dens
 
 Filling (`mapgen/den.rs`, `den::fill`, called in `mapgen::contents` right after
 `population::populate`, only on a branch level with a danger): every special room whose effect has
 a `swarm` gets `Swarm::sleepers(free cells)` sleepers from the level's own stream `Rng::swarm`
-(`swarm/<level id>`), and `Swarm::hoard(placed)` items (one per its `per_sleepers`) or corpses
-from the level's loot stream (`mapgen::Loot`, `loot/<level id>`, going on after the floor loot
-and before the tempting hoards: one loot stream a level), so nothing else on the level moves. Free
+(`swarm/<level id>`), and `Swarm::hoard(placed)` items (one per its `per_sleepers`) from the level's loot
+stream (`mapgen::Loot`, `loot/<level id>`, going on after the floor loot and before the tempting hoards: one loot stream a level), so nothing else on the level moves. Free
 cells: the room's cells of plain floor (the palette's) with no stairs, light, trap, or creature.
 Candidates: `Content::candidates` of the branch's population and of the generic list, filtered to
 types hostile to the player (`Content::stance` against the `player` creature) and not unique. The
@@ -145,17 +75,6 @@ stream. `population.rs` keeps
 its creatures and their routes out of a den (as out of a sanctuary), and `special::make` refuses a
 den where a generator patrol walks. `travel.rs::make_creature` gives a spawn with `asleep` the
 first status that `sleeps` (`Content::sleep_status`) at one degree.
-
-Beast dens (#410, design §9.5): a `swarm` with `factions` swaps the hostile filter for a faction
-filter (`den::sleepers`: types of those factions, hostile or not, never unique; themes draw within
-them). Such a kind is eligible only where the branch's own `population` holds a non-unique type of
-one of them (`den::peopled`, asked by `special::pick` through `Canvas::population`, the branch's
-population or empty), so a branch without beasts never draws one and a favoured share passes to the
-rest. `hoard = "corpses"` (`den::corpses`): per piece (`Swarm::hoard`), one `danger::draw` over the
-branch's whole population and strays (no uniques, any faction: the prey), its corpse
-(`Content::corpse_of`; none for a type that leaves none) on a cell drawn anew, then one `bones`
-(`data/objects/bones.toml`, junk) on another. Both lie with no `died`, so `rot::made_at` makes them
-when the level is first entered: fresh then. `loot_level` is unused.
 
 Sleep (`world/creatures/den.rs`): a creature whose effects include a status with `sleeps` (Asleep:
 `data/status/`, `max = 1`, no `eases`, `seen = "asleep"`) — `World::asleep`:
@@ -180,8 +99,7 @@ Sleep (`world/creatures/den.rs`): a creature whose effects include a status with
 - `World::hurt`: harm that leaves an actor alive (spared or not) wakes it.
 - `World::wake`: removes the sleep status (not through `ended`; the player woken is told the
   status's `end`, "You wake up."), says "The <creature> wakes up." if the player's last perception sees its
-  cell, and cries: `make_noise_at(id, Act::Mutter, cry × 100 / VOICE_NOISE)` (a voice of `cry`,
-  scaled by the room like any noise), which recurses into `spread_noise`. Each sleeper wakes once,
+  cell, and cries: `make_noise_at(id, Act::Mutter, cry × 100 / VOICE_NOISE)` (a voice of `cry`), which recurses into `spread_noise`. Each sleeper wakes once,
   so the cascade ends; it is deterministic (hearers in actor order, each hearing check a keyed draw).
 
 Sleepers are ordinary hostile actors otherwise: `hostiles_here` counts them toward the spawn cap,
@@ -190,20 +108,17 @@ fixture branch favours teeming dens (`xtask/src/bench.rs`).
 
 ## Homes of animated things
 
-#487 (animated objects A5, `docs/design/animated-objects.md` §10.4): the armoury and the
-workshop, teeming dens with two additions any den kind may use.
+#487 (animated objects A5): the armoury, a teeming den with two additions any den kind may use.
 
 - **A den's own population** (`swarm.population` → `Swarm::kinds`): `den::fill` draws its
   sleepers from `Content::candidates(kinds)` (no uniques, any faction) with no generic list (no
   strays; an out-of-depth draw that finds nothing deeper falls back to the danger), the theme
   rolled over the same; `den::deeper` adds `swarm.danger` to the floor's danger for the draw
   (capped at `MAX_DANGER`; none on a floor without one). Eligibility (`den::peopled`, asked by
-  `special::pick`): such a kind is drawn only where a candidate of its population
+  `special::allowed`): such a kind is drawn only where a candidate of its population
   `danger::weighs` at `Canvas::least` (`DangerRule::at(depth, 1)`, the floor's danger for a
-  player of level 1: the map stage reads no player) + `swarm.danger`. A player-scaled floor
-  deeper than that may then draw nothing (a workshop past danger 16): the room keeps its
-  dressing and no sleepers or hoard. The branch's own population is not read, so a branch of
-  kobolds has armouries of blades; corpses (`hoard = "corpses"`) would still be the branch's prey.
+  player of level 1: the map stage reads no player) + `swarm.danger`. The branch's own population is not read, so a branch of
+  kobolds has armouries of blades.
 - **Dressing** (`mapgen/dress.rs`, `dress::dress`, called by `special::place` after `make`
   succeeds, from the map stream: only a room with `dressing` draws more): `Dressing::pieces`
   of its walkable cells; candidates are its cells of free plain floor (`is_free_floor`, no
@@ -216,7 +131,7 @@ workshop, teeming dens with two additions any den kind may use.
   map, so racks are never a sleeper's or a hoard's cell (they are not plain floor). A hand-made
   level's `[[room]]` gets no dressing and no sleepers.
 
-Terrain: `weapon_rack` (`‡`) and `workbench` (`π`), not walkable, transparent, with a
+Terrain: `weapon_rack` (`‡`), not walkable, transparent, with a
 description. Tests: `content/room_homes_tests.rs` (dressing's and the den fields' parsing and
 refusals, resolving the population) and `mapgen/homes_tests.rs` (fixture branches of kobolds at
 danger 3 and 30, and Fyrdelf's bottom floor).
@@ -233,10 +148,9 @@ restarted.
 `population.rs` keeps its creatures out of a hoard and `special::make` refuses one where a
 generator patrol walks, as for a den: it lies unguarded.
 
-Sealing (`world/fixtures/hoard.rs`): `World::lift_in_hoard(at, stacks)` is the one line in
+Sealing (`world/fixtures/hoard.rs`): `World::lift_in_hoard(at)` is the one line in
 `carry.rs::pick_up`, after the pick-up is said. Inside a room with a `hoard` that has not sealed,
-`SpecialRoom::lifted` grows by the stacks lifted; once it passes the player's
-`DelvingMods::hoard_grace` (Old hand: 1) the room is `sealed` and `seal` runs: every cell of the
+the first lift marks it `sealed` and `seal` runs: every cell of the
 room (`cells()`: a rooms level's rectangle holds its walls and doors) that is an open door with
 nothing in the doorway is shut (`set_terrain` to its `closes_to`), every closed door there then
 gets `Lock::new(None)` unless it is locked already (only a skeleton key fits; `lock_difficulty`
@@ -244,25 +158,23 @@ adds the branch's depth), and each makes a slam through `sound_at` (`Banging`, `
 maker: sleepers and creatures hear it as a trap's noise); "The doors slam shut!" (`fixtures.doors_slam`)
 when any. No `Event::DoorClosed` is sent (the pick-up has no event list; the screen follows the
 terrain). Then `guard`: on a level with a danger rule (`Content::spawning`) and a danger,
-`rng.range(least, most)` guardians from the room's keyed stream `hoard/guard/<level>/<room>`, each `danger::draw` at the
+`rng.range(least, most)` guardians from the gameplay stream, each `danger::draw` at the
 danger + `hoard.danger` over the branch's population and generic list (`Content::candidates`,
 hostile to the player, not unique), placed by `travel::make_creature` (`rolls_gear: true`, awake,
 no route) on a cell from `guard_cells`: the room's walkable cells with no actor, door, or stairs,
 those on its edge (a neighbour outside the room or not walkable) first, among them first the
 cells the last perception does not see (`Perception::sees_actors_at`), then the seen ones, then
-the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialRoom`. The `rooms` dev layer adds `, lifted N` and
-`, sealed`.
+the inner cells; each cell taken once. Saved: `sealed` on `SpecialRoom`. The `rooms` dev layer adds `, sealed`.
 
 ## Treasure rooms
 
-#617 (chests C5, docs/design/chests-and-treasure.md §6.1, §6.3–6.6). `mapgen/treasury.rs`:
+#617 (chests C5). `mapgen/treasury.rs`:
 
-- **Eligibility** (the `fits` closure `special::pick` takes, besides `eligible` and `peopled`):
-  on a rooms level, `fits_room`: the room has a door, no staircase, nothing lying in it (the
+- **Eligibility**: on a rooms level, `fits_room` (asked by `special::fill_rooms`): the room has a door, no staircase, nothing lying in it (the
   locked rooms' key), no locked door, and `aside`: the down staircase and every key outside a
   vault are still reached from the up staircase without its doors, locked doors, or secret ones
   (so sealing never breaks `connect::validate`; about one room in three qualifies). On a cave
-  level, `fits_cave`: a box fits (`spots`).
+  level, a box fits (`spots`).
 - **The cave's box** (`stamp`, in `special::cave_rooms` in place of the chamber): its interior
   `box_size(min_cells)` (one wider than square, at least 9 cells: 4 × 3), its interior and ring
   all rock (`pal.void`), off the edge, not stamped, in no special room, with at least one ring
@@ -290,7 +202,7 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
 - The floor's population keeps out of it (`population.rs`), and `make` refuses one a patrol
   walks through, as for a den or a hoard. Floor chests (`chest::fill`) may still land inside.
 - **The hint** (`world/fixtures/treasury.rs`, `arrive_lines`): in `World::travel` after the `pervade`
-  line, and in `World::new`; per effect with an `arrive` line, if the level has a room of it not
+  line (a hidden cave's too), and in `World::new`; per effect with an `arrive` line, if the level has a room of it not
   `entered` that the player does not stand in, the line once (effects in id order). Nothing
   saved.
 
@@ -303,10 +215,9 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
   (`treasury::reached`, a flood through walkable cells and closed doors, as `validate` reaches;
   passed to `spots`/`door_spots`), and no door is made: the drawn cell becomes
   `SpecialRoom::breach` (saved, hashed). On a rooms level
-  `rooms::special_rooms` stamps it in place of making the drawn room special (after the
+  `special::fill_rooms` stamps it in place of making a room special (after the
   corridors, stairs, patrols, and keys, so nothing leads to it or lies in it); on a cave level
-  `special::cave_rooms` does, as for a treasure room. Eligibility is `fits_box`, asked before the
-  draw, so no draw is wasted. `build_walls` walls the ring (stone, hardness 600).
+  `special::cave_rooms` does, as for a treasure room. `build_walls` walls the ring (stone, hardness 600).
 - **`connect::validate`**: a sealed room's cells are exempt from "every walkable cell reached",
   provided `content::breach_fault` finds nothing wrong with its breach (a wall that breaks, on
   the room, off the edge, 4-adjacent to a reached cell outside and to floor inside); a sealed
@@ -345,7 +256,7 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
   `dwellers` (the dead the step placed) as it does a sealed room's mimic, and no other creature
   is ever placed there (`population.rs` keeps out of every sealed room); `vein.rs` keeps only its
   breach off, not its ring; `treasury::fill` leaves it to the step, whose chest stands in the last
-  pocket of a chain. It has no `arrive` line: nothing tells the player one is there.
+  pocket of a chain. Its `arrive` line tells of it on every arrival until it is entered, as a treasure room's.
 - `band_up` (the design's chests of the band above) is not done: a chest's band follows from its
   saved level alone, so it needs a saved band offset and touches `chest::lay`; the greater
   room's richer dice stand in for it.
@@ -362,12 +273,6 @@ floor (no stairs, light, or trap) drawn after it, all from the level's loot stre
 (`mapgen::Loot`, `loot/<level id>`) going on after the hoards. The test
 `mapgen/scriptorium_tests.rs` checks the level is otherwise the same without the loot, and that
 the room's loot goes on from where a hoard left the stream.
-
-Training (`world/character/train.rs`, the one hook): `World::train` scales each mark rule's chance by
-`Here::train(skill)` at the player's cell (percents multiply, room and level); each whole hundred is a mark for certain and the rest a chance
-of one more. Decipher script's marks (#1270: all reading) double inside: a check to read a scroll and a
-grimoire read to its end (100 %) are one mark anywhere and two in the scriptorium (200), a
-scroll read and used up (50 %) a mark there for certain. Nothing is saved; no action, no ability.
 
 ## Altars and prayer
 
@@ -397,14 +302,14 @@ into a cell the perception shows (visible or remembered) that blocks the way and
 nothing. The question is the offer's entry in `assets/lang/en/ui/step_dialogs.toml`
 (`offer_pray`, `offer_drink`, `offer_temper`) with the terrain as a phrase, `Ability::offered` the
 ability, and yes is `ScreenAction::UseAbility`, the menu's own path. An anvil (`Offer::Temper`,
-no ability) asks nothing: `ui::step_dialogs::step_screen` opens Metalcraft's screen (#1387, below). A
+no ability) asks nothing: `ui::step_dialogs::step_screen` opens a screen (below). A
 new feature with an existing offer asks with no code; a new `Offer` adds its question there.
 The rules are unchanged: a `move` into one says it blocks the way, with no time. Doors and chests
-act on a step, and the rest that block (`shrine_stone`, `shelves`, `statue`, `fountain`) offer
+act on a step, and the rest that block (`shelves`, `statue`, `fountain`) offer
 nothing, so none of them asks.
 
 Generation (`mapgen/special.rs`): `place` draws the side only for an effect with `sides` (one
-draw from the map stream: a shrine's `below(2)`, else `below(total)` of the level's altar
+draw from the map stream: `below(total)` of the level's altar
 weights, `special::roll_altar` over `Content::altar_table`: the altar's kind and faith, #2808), then `make` finds the feature's
 cell (`feature_cell`: plain free floor nearest the box's middle, nothing on it or on a patrol,
 no door among its eight neighbours, and the room's walkable cells still 4-connected without it;
@@ -412,8 +317,7 @@ none, and the room is not made), lays it, and puts the side's light on it (`canv
 altar's kind and faith go to its record instead (`docs/dev/faith.md` "Altars"), with its glow,
 and the room keeps none.
 Level files: `[[room]] side = "..."` (only for an effect with `sides`; default neutral; an
-altar room's only `unaligned`, an old altar) and, in an altar room, `faith`; a shrine's side's light on each feature cell the level draws in the
-room, an altar room's record on each of its altars (`content/level.rs`).
+altar room's only `unaligned`, an old altar) and, in an altar room, `faith`; an altar room's record on each of its altars (`content/level.rs`).
 
 The gamble (`world/fixtures/pray.rs`): `Ability::Pray` (`Source::Faith`, the Faith group's one
 prayer, had by everyone while the game has faiths or an altar; never in the Here group,
@@ -449,14 +353,14 @@ too, never a quest's object: `World::untakeable`, `world/items/untakeable.rs`), 
 seen creature's line, `Harm::Place`), and `becomes` (the placed light removed, `set_terrain`).
 
 What is saved: the altar's record (`LevelState::altars`), and the terrain says a spent or a
-blown altar. The `rooms` dev layer adds a shrine's `, side good`, `, spent`/`, destroyed`
+blown altar. The `rooms` dev layer adds `, spent`/`, destroyed`
 (`dump/truth.rs::feature_state`), and a line per altar. The showcase's `shrine` scenario has a
 hallowed (the Mynster's), an old, and an unhallowed (the Weaver's) altar side by side, and south of
 them altars of the Mynster, the Hearth, and the Howl: a Mynster priestess's own, home-less
 hallowed altar, the Hearth's that is not hers, and the Howl's bane.
 
 The great outcomes (#407, `world/fixtures/boons.rs`; tests `world/fixtures/boons_tests.rs`) are five more hooks,
-applied after `becomes`: `gift` (`Stats::gift` on a random stat), `wrath` (`Stats::lessen`,
+applied after `becomes`: `gift` (`Stats::gift` on a random stat; the spring's Welling too), `wrath` (`Stats::lessen`,
 floor `DRAIN_FLOOR`, then stat damage clamped and `keep_hp_within_max`), `levels` (positive:
 `gain_level`, `add_xp` to the next threshold exactly, unscaled by `xp_percent`; negative:
 `World::lose_level`), `talent` (Chosen: `talent::offers` flattened to the ways not held, one
@@ -476,46 +380,23 @@ news. Perception's `OwnTalent::boon`
 marks them: `(altar)`/`(altar, flaw)` in the talents dump, "altar" on the Talents page, left
 out of the character screen's sign gifts; JSON adds `boon: true` only then.
 
-## Shrines of a side
-
-#413, the design's §9.3. Data: the `shrine` effect, the terrain `shrine_stone` (`∩`, no light of
-its own: a shrine is never neutral, so its side's light is always placed), the status
-`unwelcome` (`status/`, beside Silenced: `regen = 50`, `combat = { to_hit = -1 }`, `eases =
-30`). Generation (`mapgen/special.rs::place`): an effect with `shrine` draws its side with one
-`below(2)` (0 good, else evil) instead of the altar's `below(4)`; the feature and its light are
-the altar's code. A level file's shrine room takes its `side` as written (a neutral one ignores
-everyone, `Regard::Ignored`).
-
-Rules (`world/fixtures/shrine.rs`): `LevelState::shrine_at(content, pos)` (the room's `Shrine` and its
-side) and `Shrine::regard(side, shrine_side(actor))` (`Welcome`, `Unwelcome`, `Ignored`):
-`shrine_side` is the player's faith's side (`FaithDef::side`; neutral, so ignored, with no
-faith or one of no side; the band no longer matters, `docs/design/prayer.md` §8.2, #2179 S5)
-and a creature's `Actor::nature`. Three
-hooks, one line each: `World::dwell` ends with `dwell_shrine` (the status through `afflict`, as
-a room's `status`; `World::dwelling_here` counts a level with a shrine, so `pass_time` and
-`settle_in` call it); `World::healing_rate_at` multiplies the room's pace by `shrine_pace`
-(`regen` for one welcomed, else 100) before `room_pace`, so Old delver adds to it; and
-`travel.rs::enter_room` says `shrine::enter_line` (`welcome`, `unwelcome`, or the effect's
-`enter` for a neutral one). Nothing new is saved: the side is `SpecialRoom::side`, and the
-status is saved with the actor. The showcase's `shrine` scenario has a good and an evil shrine
-south of its altars.
-
 ## Forges and tempering
 
-#418, #1022, `docs/design/skill-uses.md` §6.7 M0. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
+#418, #1022. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
 `temper` action cost (1000 a turn), `data/rules/temper.toml` (`content::TemperRules`: `seconds = 600`,
-`difficulty = 13`, `per_attempt = 2`, `most = 3`, `most` at most `worked::GRADES`' length), and
+`difficulty = 13`, `per_attempt = 2`, `most = 3`, `most` at most `worked::GRADES`' length,
+`untrained = 4`), and
 Metalcraft's `craft` benefit and `temper` mark (`data/skills/`; `skills::Effect::Craft`, `Use::Temper`,
 whose end trains Strength through the work driver, `docs/dev/crafting.md` "The work driver"). No outcome table, and no `spent`: the anvil is never spent.
 
 Temper is a recipe of Metalcraft's (#1334, `docs/dev/crafting.md`:
-`data/recipes/metalcraft/temper.toml`, `station = "anvil"`; the trained's alone, #1387), no row
+`data/recipes/metalcraft/temper.toml`, `station = "anvil"`; anyone's, the untrained at a check
+`untrained` harder, #3663), no row
 of the Here group (`Ability::offered(Offer::Temper)` is `None`): its row on Metalcraft's screen,
 greyed "no anvil beside you" away from one, opens `ScreenName::Temper` (`ObjectList::Temper`, the
 stacks `world::workable` accepts), and choosing one applies `Action::Temper { item }`. A walk
 into the anvil (`ui/step_dialogs.rs::step_screen`, reading `Content::offer`) asks nothing and opens
-Metalcraft's screen for the trained; untrained, the step goes to the rules, which refuse it with
-"You need Metalcraft to work at the anvil." (`World::anvil_needs`, no time).
+Metalcraft's screen for the trained, `ScreenName::Temper` for the untrained.
 
 `world/crafting/temper.rs`: `temperable` (an item kind of weapon, launcher, shield, or armour, main part of
 `group = "metal"`, not a unique, and with an aspect to better), `workable` (and under
@@ -564,9 +445,10 @@ is a weapon's (`GRADES`: ×2, ×3, ×5 each), so a shop prices it so. Tests:
 ## Healing springs
 
 #416, the design's §9.10. Data: the `spring` effect (`feature = "spring"`, `offers = { drink =
-"spring" }`, `min_cells = 9`, weight 4), the terrain `spring` (glyph `{`, a `description`), the
-`drink` action cost (1000 a turn), and the outcome table `data/outcomes/spring.toml` (`seconds =
-10`, `exhaust = 0`: no `spent`, never runs dry). `offers` names one of `pray` or `drink`
+"spring" }`, `min_cells = 9`), the terrains `spring` and `dry_spring` (glyph `{`, a
+`description`), the `drink` action cost (1000 a turn), and the outcome table
+`data/outcomes/spring.toml` (`seconds = 10`, `exhaust = 35`, `spent = "dry_spring"`; its great
+boon, Welling, a `gift` of one stat point). `offers` names one of `pray` or `drink`
 (`Offer::Drink`). Two outcome hooks came with it: `Amount::Half` (`heal`/`mana = "half"`: half
 the maximum, rounded down) and `catch` (`OutcomeEffect::catch`, a disease id: `World::infect`
 with that one; Fouled's marsh ague).
@@ -576,38 +458,33 @@ a feature that offers it), `Action::Drink` (`start_drink`: refused with no sprin
 player; `Spent::Drink`), `World::drink`: `keep_at` until the table's `seconds` have passed (each
 turn the `drink` price, the last cut to `price_until`), a broken drink says so ("You stop
 drinking.") and nothing else; done, `draw_outcome` with the table's own kinds (no side, no lean)
-and `befall`. No exhaustion draw and no deed. Nothing is saved. The showcase's `spring` scenario
+and `befall`, then the exhaustion draw, as an altar's: the cell becomes `spent` ("The water
+sinks into the stone, and the basin runs dry."). No deed; the terrain is the only state. The showcase's `spring` scenario
 has one (`move:N*5 drink`). Tests: `world/fixtures/spring_tests.rs`.
 
 ## State and the one question
 
-`LevelState::rooms` (`SpecialRoom`: effect, box, a blob's cells, `entered`, `glimpsed`) and
-`ChunkRecord::pervading: Option<RoomEffectId>` (from the template: a level file's top-level
-`effect`, never on the overworld; or the generator's draw), saved and hashed. A room is added
-and removed only through `LevelState::add_room` and `remove_room` (`rooms_mut` changes what is
-kept of each, never where it lies), which keep the **room index** (`world/turn/room_index.rs`):
-each cell's room, a grid of the level's shape (on a world's, only the chunks a room lies in),
-made afresh as a level is made or read back (`World::from_state`), never saved or hashed; debug
-builds check it against one made afresh before each action. `LevelState::room_at` reads it: the
-light pass asks it of every lit cell for every source. The rules ask one question, `LevelState::effects_at` (public:
-`World::effects_at`), which returns a `Here { room, level }`; every reader folds it the same way
-(`Here::light`, `shade`, `glow`, `noise`, `regen`, `mana_regen`, `shunned`): percents multiply,
-glows add, flags OR. Readers: perception light and creature sight together (`room_shade` on every
-part of a cell's light, `room_glow` in the base light; change `perception/lighting.rs` and `sight.rs`
-together, `special_rooms_keep_the_light_invariants` and `light_tests::check_invariants` check they
-agree), noise (`noise::noise`, `World::sound_at`), `World::healing_rate` and `World::mana_rate`
-(the room's pace through `World::room_pace`, where Old hand adds half again to a quickening),
-and `World::shuns` (`ai.rs`, by the room only: no pervading effect is shunned). A flooded room's
-slower, louder steps come from its floor terrain. `PerceptionView::light_kept` lets the renderer
-dim its own transient light.
+`LevelState::rooms` (`SpecialRoom`: effect, box, a blob's cells, `entered`, `glimpsed`, `sealed`,
+`side`, `breach`) and `ChunkRecord::pervading: Option<RoomEffectId>` (a level file's top-level
+`effect`, or Defile's cursed level), saved and hashed. A room is added and removed only through
+`LevelState::add_room` and `remove_room` (`rooms_mut` changes what is kept of each, never where it
+lies), which keep the **room index** (`world/turn/room_index.rs`): each cell's room, a grid of the
+level's shape (on a world's, only the chunks a room lies in), made afresh as a level is made or
+read back (`World::from_state`), never saved or hashed; debug builds check it against one made
+afresh before each action. `LevelState::room_at` reads it. The rules ask one question,
+`LevelState::effects_at` (public: `World::effects_at`), which returns a `Here { room, level }`;
+every reader folds it the same way (`Here::glow`, `regen`, `mana_regen`, `shunned`, `swarm`,
+`warmth`, `rise`): percents multiply, glows add, flags OR. Readers: the base light
+(`LevelState::room_glow`, in `perception/lighting.rs` and `sight.rs` alike), healing and mana
+(`world/health/status.rs`, `world/magic/mana.rs`), `World::shuns` (by the room only: no
+pervading effect is shunned), the temperature (below), and the rising (`curse.rs`).
 
 ## Cursed rooms
 
-`world/fixtures/curse.rs` (#408, design §5). `World::curse_corpse(dead, by_player)` is the one hook, one
+`world/fixtures/curse.rs` (#408, design §5). `World::curse_corpse(dead)` is the one hook, one
 line in `fight.rs::creature_dies` right after `leave_corpse` (so at the corpse's cell, after an
 incorporeal creature's landing): with `Here::rise` at the cell (the room's, else the level's), a
-dead type not of the rise's faction, with `corpse` and a corpse object, and not the player's kill
-under Old delver (`DelvingMods::grave_warden`), `rises_as` draws the type from the dead's keyed stream (`curse/rises/<dead>`)
+dead type not of the rise's faction, with `corpse` and a corpse object,, `rises_as` draws the type from the dead's keyed stream (`curse/rises/<dead>`)
 stream (`rise_candidates`: the faction's non-unique types, shared or the run's campaign's, of the
 nearest level to the dead's, the lower on a tie, in id order; one `below(n)` draw, none for a
 single candidate) and pushes a `Rising { at, pos, from, into }` on the dead's level
@@ -634,138 +511,15 @@ about the player (`world/classes/defile_ground.rs`, `SpecialRoom::blob`, entered
 a cursed level (`pervading`); `docs/dev/faith.md` "The rite". An unholy room or level is lifted first; the altar on the next
 use.
 
-## Haunted rooms
+## Room warmth
 
-`world/fixtures/haunt.rs` (#417, design §9.8). `World::haunt_tick(began)` is the one hook, one line at the
-end of `schedule.rs::run_turn` (after `rise_tick`; `began` is the time the turn began). Only while
-`World::resting` (a rest, not the other `keep_at` users), with `Here::haunt` (the room's only) at
-the player's cell, when the turn passed a full multiple of `every` on the clock (`began / every !=
-now / every`, in seconds: stateless, so nothing is saved and rests strung together are haunted
-alike; a 59-minute rest crossing the hour is haunted too), and on a level with a danger: the type
-is `curse::rises_as` with the level's danger as the dead's level (one keyed draw, none for a
-single candidate), the cell one `rng.index` among `World::guard_cells` (the hoard's: the room's
-free walkable cells, no door or stairs) the last perception does not see, else among all of
-them. The creature is made with no gear (`travel::make_creature`), its `mind.last_seen` set to
-the player's cell (it comes for the sleeper), and bumps `spawned`, so the rest looks up at once
-and stops when it comes into view (the usual "comes into view; you stop resting" line); nothing
-is said otherwise. Consecrate lifts it (`unholy`).
-
-## Statuses while inside
-
-`World::dwell(id)` (`world/fixtures/rooms.rs`): every status `Here::statuses` gives at the actor's cell (the
-room's, then the level's) is given at one degree through `World::afflict` (so `refresh` stacking
-renews its easing; immunity to its `damage_type` refuses it). Skipped for an actor whose
-`DelvingMods::room_status_immune` lists it (Old delver), and, for a status that only touches mana
-(`StatusDef::touches_only_mana`), for one whose `max_mana` is 0 (no rat shows "ebbing", and a
-quiet creature stays quiet in `untouched_by`). The one call is in `World::pass_time`, before each
-actor lives through a stretch of time, when `World::dwelling_here` says the current level has an
-effect with a status: so it holds at every stretch, whatever cuts the time (the player's action, a
-rest's turns, a creature's coarse turn while the player rests, `stride.rs`, which may cost far
-more than `eases`). The design (§3.3) put it after each action; at the start of each stretch is
-the same for the player and holds through the coarse turns too. Leaving, the status eases by its
-own `eases` (Ebbing: 30 s). `World::settle_in` (`rooms.rs`) dwells everyone on the current
-level at once as the player arrives there (`World::travel`) and as a run starts (`World::new`), so
-an actor standing in such a room holds its status before its first action (else a shaman standing
-in a silent vault on arrival would get one spell off). A creature holding a status is not idle, so it does not stride
-(`stride.rs`): creatures in a draining room take turn-by-turn (busy, slowed) turns in a rest.
-
-## The silent vault
-
-`silent` (design §9.1): `noise = 1` and `status = "silenced"`. Silenced (`data/status/`,
-beside Ebbing) has no tick and `blocks = ["cast", "read", "throw_voice"]`, so the existing block
-rules do the work: `World::refuse_blocked` refuses the player's casts, scrolls, and thrown voice
-with no time, the abilities menu greys out what costs them (`Unavailable::While`), and
-`World::spend_mana` spends nothing while casting is blocked. Creatures: `ai.rs::fight` lets a
-`Combat::Caster` cast only while its statuses do not block `cast`; silenced, it closes in and
-fights in melee like any other. Not a mana-only status, so creatures without mana hold it too
-(and so take turn-by-turn turns in a rest while inside, as with any status).
-
-## Hot and cold rooms
-
-A room's `temperature` sets its cells' temperature and nothing else (design §8, decisions 9 and
-10): no status, damage, or effect on items or food; whatever the temperature does is the
-environment's. `Here::warmth` adds the effects' degrees (the room's and the level's);
-`WorldState::temperature_at(level, content, time, pos)` (`world/levels/ice.rs`) is the one place a
-cell's temperature is decided: `temperature_on` (the level's, outside every room) plus
-`LevelState::warmth_at`. Readers: perception (`PerceptionView::temperature`, the pause menu's
-number, at the player's cell), `World::temperature` (the player's cell; dump headers) and
-`World::temperature_at`, and the ice: `LevelState::advance_ice` groups cells by (water,
-thickness, warmth), open water by (water, warmth) for each warmth the level has
-(`LevelState::warmths`: outside every room and each room's), and ticks each group at the air
-plus its warmth, so a year's catch-up is still a few groups. A level with a hot or a cold room
-(`LevelState::has_warmth`) gets `pre_roll_ice`'s 30 days of weather when it is made, as a level
-under the open sky does, so a cold room's pool is frozen when first seen; other underground
-levels do not, as before. A square of the world reckons a room's warmth into its own curve when
-it is made or loaded (`world/levels/ice_curve.rs`, `docs/dev/temperature.md`). Neither may pervade (no `level_chance`: a hot level is its
-`temperature`).
-
-## Heavy halls
-
-A room's `burden` scales every actor's carrying limit inside (design §9.9). `Here::burden`
-multiplies the effects' percents; `WorldState::load` (the one place the rules ask for a load,
-`docs/dev/burden.md`) passes it to `burden::load` for the actor's cell, and `burden::in_room`
-scales the finished limit (after talents and magic items), rounding down to a multiple of 3 g so
-the thirds stay exact. `PerceptionView::own_load` asks the player's cell the same way, so the
-status bar and the inventory agree with the rules. Every penalty follows from the load, and
-`burden_news` says the change after the step in or out (in `World::apply`, so before the
-room's `enter` line, which `perceive` says). Nothing
-is saved. `WorldState::load_at` is the load as it would be on another cell:
-`World::can_step_to` (`world/levels/travel.rs`, the player's ordinary step) refuses a step onto a cell
-where the player would be Overloaded ("You carry too much to go in there.", or the usual line
-when they are Overloaded where they stand too), so a step in is refused rather than leaving them
-stuck, and a step out of a hall they overloaded themselves in is allowed. Stairs and
-creatures keep the load where they stand (`can_move`, `ai.rs`).
-
-## Halls of mirrors
-
-`world/fixtures/mirrors.rs` (#419). `WorldState::images(content, level)` is the one place images are
-decided (ground truth, `World::images` for the current level): for each room whose effect has
-`mirrors`, in the level's room order, the free cells (`cells()` that are walkable, no door, no
-actor standing there) are listed in cell order, and each actor inside, in id order, takes
-`images` of them, the `index`th at `fnv1a(level id, turn, actor id, index) % free.len()`, removed
-from the list (so images never share a cell; a full hall shows fewer). No stream is drawn, so
-asking twice, or in perception and the rules alike, gives the same images; they move with
-`WorldState::turn`.
-
-Perception (`Perception::compute`) adds an image of each actor it sees, on a cell it sees
-(`Sight::Seen`): a copy of the real `SeenActor` but for `id` (`image_id`: from
-2^31, by actor, turn parity, and index, so never a real id and new each turn), `pos`, and
-`breathless` (set: `SeenActor::has_tag` drops `breathing`, so a reflection shows no breath in the
-cold, the one tell, #2346), with the real one's gear and showing statuses under the image's id too; `actors` stays sorted by id.
-`Perception::shows_image_at` (private `images` cells) is what the rules read of it. Anything that
-looks up a perceived id in `WorldState::actors` must expect images to be missing there
-(`World::creatures_in_view` leaves them out, so a rest is never disturbed by one).
-
-The rules: `World::meets_glass` (one line in `travel.rs::player_moves`, where no real actor
-stands): a move into a cell where the player sees an image says "Your blow meets only glass." and
-costs the melee attack's price. `World::reflected` (in `shoot.rs::fly`): a missile aimed at an
-image (the player's: one they see; a creature's: any) does not stop at the aimed cell. Bolts and
-rays (`cast.rs`, `spell.rs`) already fly to the first real actor, so they need nothing.
-`World::aim_at` (one line each in `shoot.rs::creature_shoots` and `hurl.rs::creature_hurls`):
-a creature outside the hall shooting or throwing at the player inside picks the player or one of
-their images with `rng.below(images + 1)` from a keyed stream of the target's (`mirrors/<target>`); inside the hall, or at a
-creature, it aims true (no draw, so other fights keep their rolls). Creatures' sight and AI read
-ground truth and never see images.
-
-Look mode names the player's own image "Your reflection" (it is plain which one is the player);
-any other image reads as its creature does. The `actors` dev layer adds `; images (x, y) (x, y)`
-to each actor's row; `view` and the JSON dump show images as the player does (their ids are
-large: a dev can tell, the game screen cannot).
-
-## Unstable rooms
-
-`world/fixtures/warp.rs`: `World::warp_step(at, who)` runs after every step lands, last in
-`World::step_onto_trap` (the player's step, a creature's in `ai.rs`, a creature making way in
-`talk.rs::swap_places`) and in `World::step_willingly` when a known trap is sidestepped. When the
-effects at `at` warp (`Here::warp`: the chance either effect leaves, 1 - (1 - a)(1 - b)) and the
-stepper still stands there (a teleport trap may have moved it, a trap may have killed it), one
-keyed draw decides; a warp is `World::teleport`, the teleport trap's own move (a free cell
-picked by a hash of the seed, level, turn, actor, and cell; `Event::ActorMoved`), said with the
-trap's lines through `World::say` ("You are wrenched elsewhere."; "The giant rat vanishes!" when
-the player sees the cell). No draw is made on any other cell, so levels without one replay as
-before. An incorporeal creature (`ai.rs`, `phases`) never calls `step_onto_trap`, so it is never
-warped. A creature's coarse strides in a rest (`stride.rs`) stop before a cell that warps, as
-before a trap, so it takes those steps turn by turn and may warp. Nothing is saved.
+A room's `temperature` (today only the hearth's) sets its cells' temperature and nothing else.
+`Here::warmth` adds the effects' degrees; `WorldState::temperature_at` (`world/levels/ice.rs`) is
+the one place a cell's temperature is decided: the level's, outside every room, plus
+`LevelState::warmth_at`. The ice ticks each warmth the level has as a group
+(`LevelState::warmths`), and a level with a warm room (`LevelState::has_warmth`) gets
+`pre_roll_ice` when it is made. A square of the world reckons a room's warmth into its own curve
+(`world/levels/ice_curve.rs`, `docs/dev/temperature.md`).
 
 ## What the player is told
 
@@ -798,92 +552,22 @@ not name it. The `rooms` dev layer marks each room's plain ground, lists each ro
 
 ## Talents
 
-System `special_rooms` (`data/talents/systems/`): Old delver and Old hand (delver, #775, #952) and Pious
-(below). #787 cut Sense of place (`sense_of_place`) and Hush-foot (`wake_percent`) with their
-hooks. Old delver (Willpower 11 or Dexterity 12): `room_status_immune` `ebbing` (hook
-`World::dwell`), and `grave_warden` (hook `World::curse_corpse`); Old hand (after it, level 10):
-`room_pace_percent` 50 (hook `World::room_pace`) and `hoard_grace` 1 (hook
-`World::lift_in_hoard`). They replaced the one-room talents Light tread, Anchored mind, Grave
-warden, Hallowed rest, and Hoard-wise; Mirror-wise (`sees_reflections`) and Treasure sense
-(`treasure_bearing`, the hint's bearing), information only, were dropped with their hooks.
-The spell Consecrate (above) carries the
-system too. **Pious** (wayfarer, free, #788) was the system's until its `devout` went with the gamble's
-lean (#2179 S4); it is `talk`'s now, `pilgrim` alone (hook `world/people/service.rs`,
-`docs/dev/npcs.md`). The forge
-adds no talent (the issue's "None new"): Metalcraft is its lean.
+System `special_rooms` (`data/talents/systems/`) holds no talent of the rooms themselves; Consecrate, Ordained, and Anointed carry the system. The
+forge adds no talent: Metalcraft is its lean.
 
 ## Tests
 
 `content/room_effect.rs` (fields, defaults, refusals, `Here` folding), `content/dungeon.rs`
-(`favoured`/`banned` resolve and layer, the refusals), `mapgen/special_tests.rs` (the draw),
-`mapgen/tests.rs` (how often levels get one, the fixture branches, the snapshots),
-`mapgen/fennmynster_tests.rs`, `world/fixtures/room_tests.rs` (each effect in play, messages, pervading
-levels, the talents, saving), `world/creatures/dwell_tests.rs` (a room's status: Ebbing on the player and on
-creatures, not on one without mana, through a rest, over a drained level, eased after leaving,
-Old delver, saving), `world/creatures/den_tests.rs` (the den's data and refusals, sleepers take no
-turn and never wake by time, quiet and loud noises and the cry cascade, a kicked door, a step,
-a blow, sneak attacks, the waking line and look mode's word, the spawn cap, Sixth
-sense, saving, and a generated den's sleepers and hoard on a fixture branch's floor rigged to
-have one),
-`world/creatures/beast_den_tests.rs` (the beast den's data, unknown or twice-named factions and an unknown
-hoard refused, a generated one's sleepers all beasts with bones and corpses for a hoard, on a
-floor rigged to have one with a kill in it, and a
-branch without beasts that never draws one),
-`world/combat/silent_tests.rs` (the silent vault: its data, the player's
-refusals and the easing, the hundredth of noise, creatures silenced and a shaman fighting in
-melee, silenced from the start, saving), `content/room_shrine_tests.rs` (the `shrine` field
-parsed with its status, and its refusals), `world/fixtures/shrine_tests.rs` (the shrine: its data and
-the regard table, the side's light, Unwelcome on the other side and its easing, twice the
-healing for its side, nothing for a neutral one, creatures by their own side, a level file's
-side refused unless good or evil, saving), `mapgen/shrine_tests.rs` (generated shrines: one
-stone, good or evil one to one, the side's light), `content/room_temperature_tests.rs` (the field, its range, `Here::warmth`),
-`world/levels/room_temperature_tests.rs` (hot and cold rooms: the cells' temperature, the player's and
-the status bar's, no status, a cold room's pool frozen on a mild level and not beside it, ice
-melting in a hot room in a frost, the pre-roll only with such a room, alike however time passes,
-a year's catch-up), `content/room_burden_tests.rs` (the `burden` field, its range,
-`Here::burden`), `world/fixtures/heavy_hall_tests.rs` (the heavy hall: the limit halved inside for the
-player and creatures, the messages in and out, perception agreeing, the step refused into
-Overloaded but always allowed out), `content/room_mirrors_tests.rs` (`mirrors` parses, its range, never over a whole level), `world/fixtures/mirrors_tests.rs` (images on free floor, the same however asked
-and moving with the turns, none outside, the player's own, the glass, a missile flying on, the
-creatures' aim, the dumps, a rest among reflections), `content/room_warp_tests.rs` (the `warp` field, its range,
-`Here::warp`), `content/outcome_tests.rs` (the altar's table, `offer_at`, defaults, the lean,
-refusals), `mapgen/altar_tests.rs` (one altar a room, never by a door, its side's light, the
-level still joined, the sides one to two to one), `world/fixtures/outcome_tests.rs` (Pray only beside an
-altar not spent, a minute, a broken prayer, no lean and Pious changing nothing, the kind and
-the outcome drawn by their weights (each band's edges rigged), the nothing lines, each hook, the
-explosion, the deed, exhaustion on a draw under the table's `exhaust` and none at it, and a spent
-altar after a save and load), `world/crafting/temper_tests.rs` (Temper only beside an anvil, refusals with no time, ten
-minutes, identifying and the Metalcraft mark, an interrupted one changing nothing and counting
-nothing, metal only, the rising check through damage and repair, each row of the table, the
-numbers, names, and worth, affixes kept and lost, one of a stack worked apart, saves and the hash,
-the anvil never spent), `content/room_lore_tests.rs` (`loot` and `train`: parsed, checked, resolved, unknown names
-refused, never over a whole level, `Here::train` folding, the built-in scriptorium),
-`mapgen/scriptorium_tests.rs` (one shelf a room, two to four scrolls, the rest of the level
-unchanged), `world/campaigns/scriptorium_tests.rs` (Decipher script's marks two a check inside and one outside, other skills
-as anywhere, a check inside marking and a study not, the near and enter lines and look
-mode's shelves), `world/fixtures/unstable_room_tests.rs` (the unstable room: a step inside warps the player or a
-creature on a draw under the room's `warp` chance and holds at it, never outside whatever the
-draw, no draw outside, the messages, a free landing cell, saving), `world/fixtures/hoard_tests.rs` (the
-tempting hoard: its data and refusals, the first stack sealing it with both doors shut and locked
-and two to four hostile guardians, the guardians on the edge and out of view, nothing lifted
-outside counting, Old hand, sealing once, an open door with something in it left open, a
-doorless room, no danger, the dump, saving, and a generated hoard's items with no one inside), `content/room_treasury_tests.rs` (the treasure room's fields parsed and refused, never over a
-whole level), `mapgen/treasury_tests.rs` (every door of a rooms level's treasure room secret and
-the level valid, no stairs or creature inside; a cave's box with one secret door; one or two
-chests, the gold and gems the dice give, and the level outside the room the same without its
-treasure; a greater treasure room walled up on both generators, its breach a wall beside a
-reached cell, nothing inside reached until it is dug, no stairs, creature, or trap inside, its
-richer contents, `validate` refusing a missing or bad breach, `fits_box` only in rock beside a
-reached cell), `world/fixtures/treasury_tests.rs` (the data, the hint on every arrival until the room is
-entered, after a save too, once for two rooms; the greater room's data,
-a level file's breach and its refusals, the breach found by searching, remembered and saved,
-digging it and a blast opening the room, the `rooms` dump), `ui/look.rs` ("A hollow stone
-wall."), `world/fixtures/curse_tests.rs` (the cursed room's data and refusals, rising after two
-minutes as undead of the dead's level, the twitch and rising lines, not when the corpse is gone or
-carried out, not outside, never the undead, the nearest-level fallback and the campaign's own,
-Old delver, a cursed level, a frozen level catching up, saving and the dump; Consecrate lifting a
-room and a level, refused elsewhere with no time, asking goodness and mana, an interrupted
-prayer), `content/room_haunt_tests.rs` (the `haunt` field, its refusals, never over a whole
-level, `Here::haunt`), `world/fixtures/haunt_tests.rs` (the haunted room's data, a rest haunted on the hour
-and stopped, out of view where it can, in view where not, never outside, while waiting, within
-the hour, or without a danger, every hour of rests strung together, Consecrate lifting it).
+(`favoured`/`banned` resolve and layer), `mapgen/special_tests.rs` (the draw, the budget, a kind
+tried in every room), `mapgen/tests.rs` (the fixture branches, the snapshots),
+`mapgen/fennmynster_tests.rs`, `world/fixtures/room_tests.rs` (each effect in play, messages,
+pervading levels, saving), `world/creatures/den_tests.rs` (sleepers, waking, the cry cascade, a
+generated den), `content/room_homes_tests.rs` and `mapgen/homes_tests.rs` (the armoury),
+`world/fixtures/hoard_tests.rs` (the tempting hoard), `content/room_treasury_tests.rs`,
+`mapgen/treasury_tests.rs`, and `world/fixtures/treasury_tests.rs` (treasure rooms and the hint),
+`content/room_temperature_tests.rs` and `world/levels/room_temperature_tests.rs` (room warmth),
+`content/outcome_tests.rs`, `mapgen/altar_tests.rs`, and `world/fixtures/outcome_tests.rs`
+(altars and outcomes), `world/fixtures/spring_tests.rs` (the spring), `world/crafting/temper_tests.rs`
+(tempering), `content/room_lore_tests.rs`, `mapgen/scriptorium_tests.rs`, and
+`world/campaigns/scriptorium_tests.rs` (the scriptorium), `world/fixtures/curse_tests.rs` (the
+cursed room, a cursed level, Consecrate).

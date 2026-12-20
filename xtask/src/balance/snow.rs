@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The snow probes (`docs/design/snow.md` §3, "The season it gives"): the snow on open ground
+//! The snow probes: the snow on open ground
 //! on a date of the winter and the spring, by the run's weather (seeds 1 to N), in cm. The pack is reckoned as
 //! the game reckons it (`snow::tick` each ten-minute tick from bare ground at the season's
 //! start under the climate's weather), so the table is the season the built-in climate gives.

@@ -1,5 +1,5 @@
-//! Cackle, a Spellcraft pick at 6 (#3103; `use:cackle`;
-//! docs/design/witch-and-wizard.md §5.1): a cackle, for the time of a cast and nothing else (no
+//! Cackle, a Spellcraft pick at 6 (#3103; `use:cackle`): a cackle, for the time of a cast and
+//! nothing else (no
 //! mana, no cooldown), as loud as its talent's `noise` ([`Act::Cackle`], a voice: those who hear
 //! it come to look, by the rules of every noise).
 //!

@@ -13,7 +13,7 @@ use crate::test_support::CONTENT;
 
 /// Farmland cells of the Ascmearc, each with its neighbour to the east and to the south farmland
 /// too.
-const FIELDS: [(i32, i32); 3] = [(15, 24), (19, 29), (13, 18)];
+const FIELDS: [(i32, i32); 3] = [(15, 24), (20, 29), (13, 18)];
 
 /// The terrain id of `name`.
 fn id(name: &str) -> TerrainId {

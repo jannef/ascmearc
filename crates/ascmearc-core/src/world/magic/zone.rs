@@ -1,4 +1,4 @@
-//! Zones (the spell types design `docs/design/spell-types-and-new-spells.md` §7 "Zones"; #1000):
+//! Zones (#1000):
 //! an area that lies on the floor for a time, laid by a spell's `[spell.effect] zone` over the
 //! cells of its shape, or by the dev action `zone:KIND@X,Y,R`. Kept in [`LevelState::zones`],
 //! saved and hashed. One reader a kind, each at an existing moment:
@@ -145,13 +145,13 @@ impl LevelState {
         viewer.chebyshev(p) > 1 && self.smoky(p, now)
     }
 
-    /// What is left of `light` at `p` at `now`: a special room's share of it, and none in a
-    /// darkness. The one shade of the light pass, the player's and a creature's alike.
-    pub(crate) fn shade(&self, content: &Content, p: Pos, light: Light, now: GameTime) -> Light {
-        if self.darkened(p, now) {
-            return Light::DARK;
+    /// What is left of `light` at `p` at `now`: none in a darkness. The one shade of the light
+    /// pass, the player's and a creature's alike.
+    pub(crate) fn shade(&self, p: Pos, light: Light, now: GameTime) -> Light {
+        match self.darkened(p, now) {
+            true => Light::DARK,
+            false => light,
         }
-        self.room_shade(content, p, light)
     }
 
     /// Lays `zone`, taking its cells from the zones already there.

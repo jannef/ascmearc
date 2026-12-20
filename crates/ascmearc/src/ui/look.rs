@@ -20,7 +20,7 @@ use ascmearc_core::lang::{Arg, MessageId, Modifier, Msg, Person, Phrase, Word};
 use ascmearc_core::magic::Numbers;
 use ascmearc_core::object::Stack;
 use ascmearc_core::perception::{BelowView, CellView, PerceptionView, SeenActor};
-use ascmearc_core::world::{ActorId, ActorKind};
+use ascmearc_core::world::ActorId;
 
 /// Cursor colors: dark glyph on a warm highlight, so it reads on any terrain and under any light.
 pub const CURSOR_FG: Rgb = Rgb::new(0x14, 0x12, 0x10);
@@ -214,10 +214,6 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
         (CellView::Visible(t), _) => match (view.actor_at(p), &things) {
             (Some(_), _) if p == view.viewer() => {
                 clause(T::YOU, [("ground", terrain(t)), ("here", here)])
-            }
-            // The player's own image in a hall of mirrors.
-            (Some(actor), _) if actor.kind == ActorKind::Player => {
-                clause(T::REFLECTION, [("ground", terrain(t)), ("here", here)])
             }
             (Some(actor), _) => clause(
                 T::SEEN_CREATURE,
@@ -415,7 +411,7 @@ fn room_after(view: &PerceptionView<'_>, p: Pos) -> Arg {
 }
 
 /// Where the walkable ground of `p` lies, as it reads after the ground's name: the special room
-/// the player has been in ("in an echoing hall") and a zone lying on it ("under a foul reek"), a
+/// the player has been in ("in a sanctuary") and a zone lying on it ("under a foul reek"), a
 /// list; none for neither.
 fn room(view: &PerceptionView<'_>, p: Pos) -> Option<Arg> {
     let walkable = match view.cell(p) {
@@ -520,7 +516,7 @@ fn creature(view: &PerceptionView<'_>, actor: &SeenActor) -> Arg {
         .chain([unaware, rooted].into_iter().flatten())
         .collect();
     let state = joined(T::LISTED, state).unwrap_or_else(none);
-    // What lives in it shows (docs/design/monster-dread.md §5.5): "writhing".
+    // What lives in it shows: "writhing".
     let writhing = match content.creature(actor.creature).dies_into {
         Some(_) => clause(T::WRITHING, []),
         None => none(),

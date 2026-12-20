@@ -64,8 +64,8 @@ so a room has depth without a glyph changing.
   pixel reads the field between texels and keeps `1 − occlusion · share` of the grid's light
   (the ambient and the sky; in basic light, where the grid holds them, the point lights too)
   and of the readability floor, so the floor does not lift the contact shade back up; dynamic
-  light's point sources (torches, lanterns, spells) are added whole, as an engine shades only
-  the ambient term. A solid cell takes none. Remembered cells keep as much of their dimmed
+  light's point sources (torches, lanterns, spells) are added past it (as much as shows over
+  the grid's light, `adapted`), as an engine shades only the ambient term. A solid cell takes none. Remembered cells keep as much of their dimmed
   colour, so the lit and remembered looks stay apart. `occlusion` is the client's `OCCLUSION`,
   0.9 (`ConsoleParams::occlusion`, 0 off): 45 % at a wall's face, 67 % in a corner.
 - **Switches**: never on the overworld, where a cell is a journey. On at Medium and Max, off at
@@ -401,7 +401,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
    cloak's, is separate), and it is not in the content fingerprint.
 
-   **Altar halo** (#2194; `docs/design/prayer.md` §6.1): a living altar's glyph has the same
+   **Altar halo** (#2194): a living altar's glyph has the same
    halo, in its glow light's colour, so its faith (each its own colour) or an old altar's grey
    reads at a glance up close, where the cast light is drowned by the player's lantern and
    the terrain's own `glow` blooms every altar gold alike. `ui/altar_halo.rs::emit` (after
@@ -473,7 +473,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 3. **UI console**: the same console material over the whole window; unwritten cells are
    transparent.
 
-**The title scene** (`docs/design/title-scene.md`; `assets/data/title.toml`, whose header has
+**The title scene** (`assets/data/title.toml`, whose header has
 every field): while there is no run, the map's layers are free, and the painting behind the
 main menu and the screens opened from it is drawn on them: a night skyline seen from the side
 (Grægweall under the moon, Cēaptūn's lights on the shore, Fyrbeorg smoking in the east), made
@@ -579,7 +579,7 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   fingerprint), `render/title/tests.rs` (any size painted and the same every time, the grain
   at small windows, still without motion, the skyline at the bottom, the flashes).
 
-**The death scene** (#2391; `docs/design/death-scene.md`; `[death]` in `assets/data/title.toml`,
+**The death scene** (#2391; `[death]` in `assets/data/title.toml`,
 whose header has every field): behind the death screen the world where the run ended drains of
 colour, turns to an old map drawn on parchment, and burns away, from where the player died
 outwards, into the title scene's night. `Client::frame` calls `MapPresentation::present_death` while the death screen is
@@ -684,7 +684,7 @@ feature is the map console's burn mask (`Frame::burn`, below).
   field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
   the engine's `crates/ascmearc-render/src/burn_tests.rs`.
 
-**Fire transitions** (#2463; `docs/design/fire-transitions.md`; `assets/data/fire_look.toml`,
+**Fire transitions** (#2463; `assets/data/fire_look.toml`,
 whose header has every field, `content/fire_look.rs`): fire on the ground (docs/dev/fire.md)
 plays out finer than a cell, a little behind the game, by the burn mask's map mode
 (`BurnMode::Map`; `Frame::burn`, `docs/dev/client.md` "The frame"). Display only, from the
@@ -846,7 +846,8 @@ saturation; the field light), the **light table** (the snapshot's point sources,
 `slots` of `assets/data/lights.toml`, 64: place, falloff, colour, key, and the preset's stability)
 with each cell's **reach** (a bit a light, where the game lets it reach the cell) and **share**
 (the perceived contributions over the falloff at the cell's centre, so the GPU's steady sum there
-is the game's light: `the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
+is the game's light, before what shows of the lights over the day's, below:
+`the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
 sun's, or by night the brighter moon's; on an open cell in sight the game shades from it, the
 light that would reach it, marked for the GPU to shade: "Sun and moon shadows" below), and, where
 light rose, the share it **eases** in from. It is sent in `Frame::light` when it changed (the
@@ -855,7 +856,7 @@ flags alone when only the LOS mask's marks did), about once a turn.
 each light's fade (a spell's flash by its visual fade, a source held back until its missile
 arrives at 0) and, after the table's, the client's own **free lights** (a burning missile in
 flight, the spell effects' lights: no reach names them, they light every lit cell they have a
-straight way to past the walls the player knows, times what a shadowed room keeps; the light
+straight way to past the walls the player knows; the light
 slots cap the table only, so these take the room past it up to `MAX_LIGHTS`, 96, and a full
 table never puts them out, `a_full_table_leaves_room_for_the_frames_own_lights`), the spells'
 darkening and slow eyes (two numbers), the running ease, the cloud shadows' scale, and the
@@ -866,8 +867,13 @@ still scene makes nothing, `a_still_light_is_made_once_and_a_moving_one_every_fr
 writes each light's flicker now (one texel a light: its hue's tint times its fade, the darkening,
 and the eyes; its intensity in alpha), and `compose` writes the light texture, one texel a cell:
 base + sky · clouds + Σ over the cell's reach of a light's colour ·
-falloff at the centre · share · modulation · what the creatures in its way keep, all of that
-eased; then the bright lights (a flash, a spell's own, which
+falloff at the centre · share · modulation · what the creatures in its way keep · what shows,
+all of that eased. **What shows** (`light_table.wgsl`'s `adapted`, #3643): eyes take in the
+light the day already gives, so a table's light adds `(1 − luma(steady))²` of itself over the
+cell's steady light (base and sky): nearly all of it in the dark, about half at dusk, a faint
+warmth at an overcast noon, none in full light. Added whole, a brazier at noon doubled the
+daylight and washed snow out to white blobs. The game's light is unchanged (it decides what is
+seen): only what is drawn takes the lights in; then the bright lights (a flash, a spell's own, which
 the darkening leaves alone and which never ease); alpha is the intensity gain (the mean of the
 lights' intensities weighed by the light they draw, base light = 1), applied after shading so a
 flicker reads the same in dim and in overbright light. Walls take the table's lights here in
@@ -897,7 +903,7 @@ the sky's light (`Sunlight::compute`, `docs/dev/sky.md`), whole cells, from caus
 the GPU draws how. **The input**: in the sky layer, on each open (unroofed) transparent cell in
 sight that the game shades (never one in magical darkness, which darkvision may see), the light
 that would reach it (the body's light as the eye
-perceives it, times what a shadowed room keeps) with alpha 1; and in `LightParams::sky`
+perceives it) with alpha 1; and in `LightParams::sky`
 (`SkyShadow`) the body's shadow line (a step a cell along its longer axis), its height above the
 horizon, and its apparent diameter (`sun_diameter`, or the moon's `MoonDef::diameter`, from
 `sky.toml`). **The penumbra**: walking the shadow line through the marked cells gives a cell's
@@ -996,8 +1002,10 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   Reading a standing thing's shadow once over its cell's width (#3628) costs, the same way in
   three alternated rounds: 1.17 to 1.19 ms before, 1.22 to 1.23 after at scale 1; 1.42 to 1.44
   before, 1.52 to 1.54 after at scale 2.
-  The console's fragment stage binds 15 sampled textures (the default limit of WebGPU and
-  WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
+  The console's fragment stage binds 16 sampled textures, the default limit of WebGPU and
+  WebGL2 (the 16th, the sun's light a shadow takes, for shape light's sides): the
+  distance field and the sky layer it reads in the vertex stage only. Another texture there
+  needs one of these moved to the vertex stage or packed into another.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
   no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
   two things side by side casting one shadow across their margins, and without a seam where the
@@ -1050,7 +1058,10 @@ picture every run); the crystals, fungus, runes, and altar must stay constant.
 with reduced effects; `--lighting`): the same packed light and the same table (`LightMode`,
 `Settings::light_mode`), but on open cells the compose pass leaves the table's lights out of the
 light texture and `lighting.wgsl`'s `sources_at` sums them per pixel with the gameplay falloff
-from each light's position (fractional for a moving light), times its modulation texel. A light
+from each light's position (fractional for a moving light), times its modulation texel and
+what shows of it over the grid's light kept there (`adapted`, over the light the ambient
+occlusion and the glyphs' sky shadows leave, so a torch shows alike in a glyph's shadow and in
+one the game shades whole). A light
 lights only the lit cells its bit in the cell's reach names (the cells it reaches in the game),
 weighed between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never
 looks lit and a light's reach ends as softly as basic light does. **2D shadows**: a light adds to
@@ -1135,6 +1146,10 @@ The light around a glyph is its cell's **sides**
 brighter its light (luma) is than the cell's, never below 0 (a side not lit counts as the cell
 itself), halved, over the cell's own over `lean` (the share at which a side lights its half
 fully), at most 1; one set a cell, so a glyph is lit by one set whole, and none in even light.
+The brightness leaves out the sun's light a shadow would take (the compose pass's `taken`,
+`compose_sky`, bound at 21): it comes from the sky, never from the next cell, so a thing in a
+shadow beside a sunlit cell is lit alike on both sides (#3633: a boulder at January noon dark on
+one side, lit on the other). Test: `shape_tests::a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half`.
 `shape.wgsl::shape_gain` then scales the lit ink by `1 + tilt · (|across| · lit)`, at least 0,
 where `across` is where the pixel lies in its cell (−1 to 1 from the middle to either edge) and
 each half's `lit` is its own side less what the far side has more (`near − max(far − near,
@@ -1426,13 +1441,6 @@ Effects, each off with its own switch (`particles`, `glow`, `distortion`,
     `the_airs_glow_fades_with_the_distance_from_the_light`; GPU).
   - A light shaft (#3421) would be the same density with its own light: the air on the cells a
     beam crosses, times that beam's light.
-- **Rooms you can feel** (`ui/room_fx.rs`, after `draw_cell_fx`): over the visible cells of a
-  special room the player knows (`PerceptionView::room`), an effect's `haze` (percent of the full
-  haze: a hot room's) goes into the cells' haze byte, under the `distortion` switch, and its
-  `glint` (a cold hall's frost) gives one bare floor cell in `anim::ROOM_GLINT_ONE_IN`, picked by
-  the level position, a table entry of its own (`AnimTable::room`: kind 0, still, with the
-  water's glint at that strength; none without glyph animation). A glint is the light on the
-  cell times its strength, so a cell in the dark never glints.
 - **Depth blur** (the wizards' towers, `docs/design/wizard-tower.md` §6): a cell drawn as seen
   from `storey` storeys up (a tower floor's window view of the ground; `ui/mod.rs::draw_map`
   for each cell it draws through `below_cell`) gets `Console::set_blur(x, y, storey)`, reset by `put` and `clear` as the effects are, clamped to

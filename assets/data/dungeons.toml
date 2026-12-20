@@ -170,10 +170,10 @@
 #              while the player is on a floor, every `every` a creature comes with `chance` %
 #              unless the floor holds `cap` creatures hostile to the player
 #   room_effects  the level's own special-room odds, a table:
-#              `chance` (percent a room is special), `per_level` (at most this many a level),
+#              `chance` (percent a floor makes a special room), `per_level` (at most this many),
 #              `favoured` (`{ id = share }`, ids in room_effects/, each its fixed percent of
 #              the draws) and `banned` (ids never drawn); each field defaults to
-#              room_effects/'s, e.g. `room_effects = { chance = 25, favoured = { flooded = 40 } }`
+#              room_effects/'s, e.g. `room_effects = { chance = 25, favoured = { altar = 40 } }`
 #   shops      the level's own shop odds, a table: `chance` (percent of its
 #              rooms levels with a shop), `kinds` (ids in shops.toml, picked
 #              uniformly; default every kind with `generated`), `names` (the keepers' names), `keeper` (the keepers' creature type;
@@ -205,7 +205,7 @@ above_danger = 5
 # ... then this percent, again and again, one higher still, with no cap.
 deeper = 5
 # One draw in this many is made among the dread types alone, every other among the rest
-# (docs/design/monster-dread.md §8; the owner: "let's increase the default to 1-in-100").
+# (the owner: "let's increase the default to 1-in-100").
 dread_one_in = 100
 # Neutral animals keep this percent of their weight in a dungeon's draws (#1195; the owner: "it's
 # a game about killing stuff, not Dwarf Fortress").

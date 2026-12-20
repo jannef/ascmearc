@@ -1,4 +1,4 @@
-# Wat One-Eye's quests (docs/design/adventurers-guild.md §7; the fields: data/quests.toml): the
+# Wat One-Eye's quests (the fields: data/quests.toml): the
 # Weyfarers' Gilde's chain, one link at a time, each requiring the one before and nothing else.
 # Every target is drawn as the quest is given and stands until it is done. Being given the first
 # makes the player a Tin of the Gilde, the second done a Pewter (data/guilds/weyfarers.toml).
@@ -46,7 +46,7 @@ offer = "The Gilde keeps a few scrolls by, for when a job goes wrong, an' we're 
 reminder = "{target:A}, for the Gilde's shelf. Bring it 'ere."
 done = "Lovely. That goes on the shelf, an' this goes in yer purse."
 
-# Link 4 (docs/design/adventurers-guild.md §8): one of the four wanted criminals, each at the
+# Link 4: one of the four wanted criminals, each at the
 # bottom of a lair of four floors that the variant reveals as the quest is given; the other three
 # lairs stay hidden for that run. A named monster: only the death counts, at any hand. Done, it
 # makes the player an Iron of the Gilde.

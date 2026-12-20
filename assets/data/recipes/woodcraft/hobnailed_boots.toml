@@ -1,6 +1,6 @@
 # A pair of hobnailed boots of hide, the nails an ingot of any metal (spent, never a part; clothing:
-# plain at any margin): Woodcraft's, with a knife carried and no station (docs/design/recipes.md §6
-# "Clothing", the hand route; docs/dev/crafting.md "Hide gear"). The stock is priced by the weight.
+# plain at any margin): Woodcraft's, with a knife carried and no station (the hand route;
+# docs/dev/crafting.md "Hide gear"). The stock is priced by the weight.
 [[recipe]]
 id = "hobnailed_boots"
 name = "Hobnailed boots"

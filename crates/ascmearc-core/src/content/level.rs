@@ -274,7 +274,7 @@ struct RoomSpec {
     /// `[x0, y0, x1, y1]`, inclusive: the room with its walls.
     area: [i32; 4],
     /// Its side, for an effect with `sides`: an altar room's altar's (default neutral, an old
-    /// altar), a shrine's (good or evil).
+    /// altar).
     side: Option<crate::alignment::Alignment>,
     /// An altar room's: the church its altar is named for (`data/faiths/`); its side is the
     /// faith's.
@@ -633,7 +633,8 @@ pub struct LevelTemplate {
     /// Altars, by position (`content/altar.rs`): placed by the legend or an altar room, or a
     /// generator's; only on the altar terrain or a spent one.
     pub altars: BTreeMap<Pos, Altar>,
-    /// Flow of every running-water cell, by position (presentation-only).
+    /// Flow of every running-water cell, by position: how it is drawn, and on a placed level's
+    /// edge which way its watercourse runs (`world_data.rs`, `Watercourse`).
     pub flow: BTreeMap<Pos, Flow>,
     /// Piles of objects, by position, each top first; only on walkable terrain.
     pub objects: BTreeMap<Pos, Vec<Stack>>,
@@ -1258,7 +1259,7 @@ pub(super) fn parse_level(
             if !content.room_effect(id).can_pervade() {
                 return Err(err(format!(
                     "effect `{name}` cannot cover a whole level: it needs a `pervade` line, and \
-                     none that creatures shun, that lays a floor, or that holds mirrors can"
+                     none that creatures shun or that lays something in one room can"
                 )));
             }
             Some(id)

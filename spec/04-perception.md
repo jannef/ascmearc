@@ -17,7 +17,6 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 - Light sources: lit terrain, placed lights, fires, carried lights, and glowing magic items.
 - A light set into a wall (a wall torch in the wall itself) is part of the wall: it blocks sight like the wall, and lights only the open cells beside it, never through the wall. Any other light in a cell that blocks sight gives none.
 - A lantern gives light only while ready in the Tool slot and lit. It cycles unlit, lit, hooded (half the light). Every race without darkvision starts with one.
-- Special rooms may change the light and noise inside them, never outside.
 
 ## Visibility and eyes
 
@@ -47,7 +46,7 @@ These are gameplay rules in the core: deterministic, integer math, independent o
 - Weather is one sky over all outdoor levels. It is a pure function of the run and the time, so skipping time needs no history. Clouds dim and flatten the light. Rain shortens overworld sight.
 - A campaign may set the weather, the open air's warmth, or both for spans of the calendar, in every year or one; everything that follows from the weather follows them. The Ascmearc's first winter comes early: a light frost and the first snow in the days before a run sets out.
 - The player knows the weather only under the open sky. Rain starting or growing heavier stops a rest; other weather news is told without stopping it.
-- In the cold, rain falls as snow (`docs/design/snow.md`). Snow lies under the open sky as one cover, the same everywhere, growing and settling as it falls and melting in the warmth; a cell holds its terrain's share of it, none indoors or underground. Deeper snow makes steps dearer, as rough ground. Steps, fire, heat, and digging leave marks that hold only the snow fallen since, and snow fallen on blood hides it; the marks change only what is seen. The player sees the snow on the cells they see, and today's on the ones they remember.
+- In the cold, rain falls as snow. Snow lies under the open sky as one cover, the same everywhere, growing and settling as it falls and melting in the warmth; a cell holds its terrain's share of it, none indoors or underground. Deeper snow makes steps dearer, as rough ground. Steps, fire, heat, and digging leave marks that hold only the snow fallen since, and snow fallen on blood hides it; the marks change only what is seen. The player sees the snow on the cells they see, and today's on the ones they remember.
 
 ## Temperature and ice
 

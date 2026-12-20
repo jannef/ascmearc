@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The first layer boss of Grundlēas (#1118): Gnægan (Old English
@@ -34,7 +34,7 @@ skills = { spot = 30 }
 natural = { defence = 2, protection = 0, name = "hairy hide" }
 resist = { poison = 50 }
 everlasting = true
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and one draw.
+# A profane corpse: its signature, sure, and one draw.
 on_eat = { message = "It is rats, many rats, and none of them fresh.", gives = "rat_kings_court", profane = { rolls = 1, tiers = { lesser = 100 } } }
 blood = "#7a2a1a"
 # Three of its many mouths, each struck in turn in one attack.

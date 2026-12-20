@@ -1,13 +1,12 @@
 # Animated objects
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/09-creatures.md ("What creatures are made of"), the approved design in
-`docs/design/animated-objects.md` (its §15 cuts it into issues A1 to A6).
+spec/09-creatures.md ("What creatures are made of").
 
 A1 (#483) is the household tier: brooms, stools, candlesticks, teapots, the rug of smothering;
 A2 (#484) breaks what does not fall whole into its parts; A3 (#485) adds families and the first
 of them, blades; A4 (#486) the composites, hollow armour and panoplies; A5 (#487) their homes,
-the armoury and the workshop (special rooms); A6 (#463) the chromatic look of composites.
+the armoury and the workshop (special rooms; #3663 cut the workshop); A6 (#463) the chromatic look of composites.
 
 ## Generated creature types (`content/animated.rs`)
 
@@ -62,7 +61,7 @@ reads it as it reads a kobold, and the guideline and roster tests cover it with 
 Two creature fields came with it, for any creature: `immune` (status ids; `diseased` is every
 disease) and `dies` (the death line's verb, `CreatureDef::death_verb`).
 
-- **The dread design's part** (`docs/design/monster-dread.md` §13, #1136): a body's `on_hit`
+- **The dread design's part** (#1136): a body's `on_hit`
   and `burst` go into its spec as a creature file's do (the attack's `on_hit`, the
   `[creature.burst]` table, passed through as TOML and checked by the creature loader). The
   rug's `on_hit` engulfs (`engulfed` at grip 12 and `damage = 1`, the hold's own harm a tick,
@@ -188,8 +187,7 @@ them). Populations: Cealdhlāw (candlestick, cutlery, teapot, cooking pot), Fenn
 `Content::may_stray`). `animated_panoply` is in no branch's population (none reaches danger
 20): its home is the **armoury** (#487, `docs/dev/special-rooms.md` "Homes of animated
 things"), a special room whose own population is the three families drawn four dangers deeper,
-so Fyrdelf's bottom floor (danger 16, which favours armouries at 20) has them; the **workshop**
-holds the household things of a house's work. Legends and the dev `spawn` place them too. No talents
+so Fyrdelf's bottom floor (danger 16, which favours armouries at 20) has them. Legends and the dev `spawn` place them too. No talents
 of their own: the `animated` system and its Salvager, Unbinder, and Appraiser's eye were cut in
 #773/#774 (animated objects are creatures; their remains fall as any creature's gear does).
 
@@ -208,6 +206,6 @@ numbers, slot lines by `from` and `count`, the two-handed rule, values, shape, s
 inherited powers by `fight`: a Flaming sword, rings of the Bear and the Ox, a resistance, a
 glowing ring; populations, saves), `content/danger.rs` (a family candidate's weight and member,
 out of depth too), `ui/look.rs` (the look lines, a blade's and the composites',
-as insta snapshots), `mapgen/homes_tests.rs` (the armoury and the workshop: dressing, their own
+as insta snapshots), `mapgen/homes_tests.rs` (the armoury: dressing, their own
 sleepers in a branch of kobolds, eligibility by danger, Fyrdelf's panoplies). The wiki's
 tables are `xtask/src/wiki/animated.rs`.

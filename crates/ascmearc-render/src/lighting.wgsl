@@ -19,12 +19,14 @@ override REAL_LIGHTS: bool = false;
 override FLAT_LIGHT: bool = false;
 
 @group(1) @binding(9) var light_values: texture_2d<f32>;
+// What of each cell's light a shadow from the sky takes (`compose_sky`): the sun's, which comes
+// from above, never from a neighbouring cell (`light_sides`).
+@group(1) @binding(21) var light_taken: texture_2d<f32>;
 
 const MARGIN: i32 = 1;
 const TERRAIN_FLOOR: f32 = 0.12;
 const OVERBRIGHT: f32 = 0.6;
 const GLOW: f32 = 0.03;
-const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
 // `CellLight` in lighting.rs.
 struct CellLight {
@@ -50,7 +52,8 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 // `light_at` with the grid's light times `kept` (the map's ambient occlusion, `console.wgsl`;
 // what the glyphs' shadows from the sky leave, `sky_shadow.wgsl`): the ambient and the sky, and
 // in basic light, where the grid holds them too, the point lights; dynamic light's point
-// sources are added whole.
+// sources are added as much as shows over what is kept of the grid's light (`adapted`), so in a
+// glyph's shadow as in a shadow the game shades whole (#3600).
 fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
         let t = cell + vec2(MARGIN);
@@ -63,7 +66,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
     if REAL_LIGHTS && light.lit {
-        light.rgb += sources_at(cell + vec2(MARGIN), frac, 0.0);
+        light.rgb += sources_at(cell + vec2(MARGIN), frac, 0.0) * adapted(light.rgb);
     }
     return light;
 }
@@ -133,12 +136,14 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
 // How much brighter the grid's light is on each side of console cell `cell` than on the cell,
 // for shape light (`shape_gain` in `shape.wgsl`): left, right, up, and down, each the
 // neighbour's brightness (luma) above the cell's own (never below 0; a side that is not lit
-// counts as the cell itself), halved, over the cell's own, over `full` (the share at which a
-// side lights its half fully), at most 1. Zero on a cell that is not lit, or where the light is
-// even. With `open_only` (a wall's in dynamic light, `is_wall`; basic light lights walls with
-// `wall_light` instead), a side whose neighbour is solid (`BLOCKS`: a wall the player knows)
-// counts as the cell itself too: a wall is lit only on its faces to open space, so along a wall
-// row nothing changes from tile to tile. One value a cell, so a glyph is
+// counts as the cell itself), halved, over the cell's light, over `full` (the share at which a
+// side lights its half fully), at most 1. The brightness leaves out the sun's light a shadow
+// would take (`lean_luma`): it comes from the sky, never from a neighbour, so a sunlit cell
+// beside a thing in a shadow lights neither of its sides (#3633). Zero on a cell that is not
+// lit, or where the light is even. With `open_only` (a wall's in dynamic light, `is_wall`; basic
+// light lights walls with `wall_light` instead), a side whose neighbour is solid (`BLOCKS`: a
+// wall the player knows) counts as the cell itself too: a wall is lit only on its faces to open
+// space, so along a wall row nothing changes from tile to tile. One value a cell, so a glyph is
 // lit by one set whole; the free glyphs (objects) take it between cells (`light_sides_at`).
 fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
     let t = cell + vec2(MARGIN);
@@ -152,7 +157,8 @@ fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
         lean_luma(t - vec2(0, 1), own, open_only),
         lean_luma(t + vec2(0, 1), own, open_only),
     );
-    let scale = 0.5 / max(own, 1e-4) / max(full, 1e-6);
+    let whole = dot(textureLoad(light_values, t, 0).rgb, LUMA);
+    let scale = 0.5 / max(whole, 1e-4) / max(full, 1e-6);
     return min(max(around - own, vec4(0.0)) * scale, vec4(1.0));
 }
 
@@ -262,14 +268,14 @@ fn face_light(cell: vec2<i32>, d: vec2<i32>, at: vec2<f32>, weight: f32) -> vec4
     return vec4(grid_light_at(cell + d, at).rgb * weight, weight);
 }
 
-// The brightness (luma) of light grid cell `t`'s light, or `none` where it is not lit, or with
-// `open_only` where it is solid.
+// The brightness (luma) of light grid cell `t`'s light less the sun's a shadow would take, or
+// `none` where it is not lit, or with `open_only` where it is solid.
 fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
     let flags = flags_at(t).r;
     if (flags & LIT) == 0u || (open_only && (flags & BLOCKS) != 0u) {
         return none;
     }
-    return dot(textureLoad(light_values, t, 0).rgb, LUMA);
+    return dot(textureLoad(light_values, t, 0).rgb - textureLoad(light_taken, t, 0).rgb, LUMA);
 }
 
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls

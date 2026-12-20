@@ -1,4 +1,4 @@
-//! A creature's presence on its turn (design `docs/design/monster-dread.md` §5.4 G4, §9; #1128;
+//! A creature's presence on its turn (#1128;
 //! the data is `content/aura.rs`):
 //!
 //! - **Innate statuses** ([`wear_innate`]): an actor is made with its type's `innate` statuses,

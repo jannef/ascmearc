@@ -1,7 +1,6 @@
 # Crafting: professions, recipes, salvage
 
-The rules are `spec/12-character.md` "Professions and crafting"; design `docs/design/professions.md` (§6 the recipe format, §8 the
-menus) and `docs/design/recipes.md` (§4 the grades, the format's second half, P4b); epic #1337.
+The rules are `spec/12-character.md` "Professions and crafting"; epic #1337.
 This topic covers what is built: the recipe data, the profession rows of the abilities menu, the
 profession screen, `Action::Craft`, who works which material, making a generic recipe (the
 forge, P5), the forging wizard, and salvage. Material stock (the piece) is in
@@ -81,7 +80,7 @@ climb `check::steps(margin, every)` past the difficulty.
 
 | Setting | Value | Meaning (read from P5 on) |
 |---|---|---|
-| `fine`, `marvellous`, `masterwork` | 6, 12, 20 | the check's margin from which a made item is Fine, Marvellous, a Masterwork (recipes.md §4) |
+| `fine`, `marvellous`, `masterwork` | 6, 12, 20 | the check's margin from which a made item is Fine, Marvellous, a Masterwork |
 | `cut_step` | 5 | a gem's cut rises a grade every step of margin (§5) |
 | `half_within`, `one_within` | 3, 6 | how far below the difficulty a counted recipe still makes half its count, one ("Counted recipes" below) |
 | `fumble_by`, `cut_shatters_by`, `set_shatters_by` | 10, 10, 10 | how far below the difficulty a check fails for a recipe's `fumble` object, a cut gem to shatter, a set gem to shatter (`check::fumbled`; checks have no sure ends, #2578; `rigs.toml`'s `snaps_by`, `rules/salvage.toml`'s `shatters_by`, and `rules/enchanting.toml`'s `warps_by` are the other crafts' worst failures) |
@@ -119,7 +118,7 @@ part source of a known shape; inputs that are objects, counts above 0; an orname
 result with an ornament part (`ObjectDef::ornament` or its class's `[[ornament]]`); a station
 that is terrain. The settings file: known skills, each once, non-empty descriptions.
 
-The format's second half (#1350, `docs/design/recipes.md` §10) adds these checks, each with a
+The format's second half (#1350) adds these checks, each with a
 refusal test:
 
 | Field | Refused when |
@@ -144,13 +143,14 @@ P5 (the forge, "Making a recipe" below). Until then the rows and the wizard read
 parts, parts with sources, object inputs, and the ornament. `data/stock.toml`'s `unit` and
 `[[material]]` overrides (P2b) are checked by `content/stock.rs`.
 
-Every recipe is its skill's (#1387, the owner): the untrained see none and make none. The
+Every recipe is its skill's (#1387, the owner): the untrained see none and make none, but for
+Temper at an anvil (#3663). The
 built-ins are `recipes/metalcraft/temper.toml` (`station = "anvil"`) and
 `recipes/woodcraft/whittle.toml` (`knife`), Jewelcraft's `recipes/jewelcraft/cut.toml`
 (`difficulty = 12`, `seconds = 1800`, `from = 0`) the third, and `recipes/jewelcraft/set.toml` (`difficulty = 12`,
 `seconds = 1200`, `from = 10`) the fourth.
 
-The generic recipes (P5, #1335; `docs/design/recipes.md` §6 "Melee weapons", the metal route):
+The generic recipes (P5, #1335; the metal route):
 the seven swords under `recipes/metalcraft/`, each `station = "anvil"`, its main part (the long
 sword's `blade`) `"stock"`, an `ornament` (the pommel) on all but the knife. The stock is priced
 by the result's weight (`piece::count_for`), never written in the file.
@@ -167,8 +167,8 @@ by the result's weight (`piece::count_for`), never written in the file.
 
 ## Routes and the recipe's profession
 
-P5b (#1351; `docs/design/recipes.md` §6 "Melee weapons", §2 rows 1 and 4) adds the rest of the
-melee weapons, one file each, the columns the design's table (the stock is again priced by
+P5b (#1351) adds the rest of the
+melee weapons, one file each (the stock is again priced by
 weight, never written):
 
 | Recipe | Profession | Parts | `difficulty` | `seconds` | `from` | Stock |
@@ -239,7 +239,7 @@ so a hand knife may also be of ivory or dragonbone (both `bone`); jade is no wea
 
 ## Hide gear
 
-P8 (#1353; `docs/design/recipes.md` §6 "Shields", "Body armour", "Helmets", "Cloaks, gloves,
+P8 (#1353; "Cloaks, gloves,
 boots", "Clothing", the Woodcraft rows; the Metalcraft rows are P9's, #1354) adds Woodcraft's
 hand-made armour and clothing, one file each under `recipes/woodcraft/`, every one `knife = true`,
 no station, trained only, its main part a table of `stock`. Hide is Woodcraft's (`stock.toml`'s
@@ -277,8 +277,7 @@ P9).
 - **The ingot inputs** (studded leather's studs, the hobnails) are a stock input
   (`{ group = "metal", count = 1 }`), asked for by P7's input step (below) after the parts, any
   metal's ingot fitting (`craft::input_fits`), and used up.
-- Hide parts on metal items (a long sword's grip, iron-shod boots' leather) stay free
-  (recipes.md §12 item 13). Never yet: the padded coat, the wool cloak, every cloth garment
+- Hide parts on metal items (a long sword's grip, iron-shod boots' leather) stay free. Never yet: the padded coat, the wool cloak, every cloth garment
   (tailoring), the reed kilt.
 - Tests: `world/crafting/craft_hide_tests.rs` (each file's fields, the counts, a jerkin made from three
   hides, cloaks of pelts and of a hide, graded gear and plain clothing, the knife and skill
@@ -286,8 +285,7 @@ P9).
 
 ## Stock inputs: bows, crossbows, the sling, the lute, the pipe
 
-P7 (#1352; `docs/design/recipes.md` §6 "Missile weapons" and the lute and pipe of "Gems, coins,
-miscellaneous", §3, §10) adds Woodcraft's missile weapons and two instruments, one file each under
+P7 (#1352) adds Woodcraft's missile weapons and two instruments, one file each under
 `recipes/woodcraft/`, all with a knife carried and no station, trained only. No Metalcraft route:
 nothing that shoots is a smith's.
 
@@ -365,7 +363,7 @@ race, and `race` or `finer` on a `use` recipe.
 
 ## Armour and tools
 
-P9 (#1354; `docs/design/recipes.md` §6 "Shields", "Body armour", "Helmets", "Cloaks, gloves,
+P9 (#1354; "Cloaks, gloves,
 boots", "Light sources and tools", the metal route, and §12 item 15, mail by weight) adds one file
 each, every smith's `station = "anvil"`, main `"stock"`, the stock priced by the weight (never
 written: chain mail is 11 kg, so 22 ingots; salvage gives 11 back). The smith's take the base id;
@@ -408,7 +406,7 @@ P8's hide routes (#1353) and the stone tools take `<base>_by_hand`.
 
 ## Smelt
 
-`recipes/metalcraft/smelt.toml` (#1389, `docs/design/professions.md` §9): Metalcraft's, the
+`recipes/metalcraft/smelt.toml` (#1389): Metalcraft's, the
 trained's (no `anyone`), from 0, at an anvil, 600 s, difficulty 8 (+ the metal's `work`). Its
 `result` is the `piece`, its one input a lump of `ore`, and its `main = { input = "ore" }` gives
 the ingot the lump's metal (the input's material, as an arrow's head takes the arrowhead's): the
@@ -426,7 +424,7 @@ that works as one that works as another is refused). It is read in one place,
 `Content::works_as(terrain)` (its `works_as`, else itself), which both station tests ask:
 `world/crafting/craft.rs::station_beside` (every recipe's `lack`, so `start_making` and the screen; the
 "You set to work on the dagger at the makeshift anvil." line names the cell's own terrain) and
-`Content::offer` (what a feature offers, so Temper's `anvil_beside`, `anvil_needs`, and the
+`Content::offer` (what a feature offers, so Temper's `anvil_beside` and the
 walk-in, `ui/step_dialogs.rs::step_screen`, need no change). Mining finds nothing in a terrain that works as
 a station (`world/crafting/mine.rs`).
 
@@ -459,14 +457,13 @@ name and an ellipsis), described by `data/recipes.toml`'s line, `Aim::Recipes`, 
 unavailable. `Ability::every` lists it in its skill's place (skill order) for every skill with
 a recipe directory, before `Ability::use_of` and `Ability::Skill`, so a profession has no "not
 usable yet" row (Jewelcraft's went with Cut). `had_by`: trained in the skill (#1387: no recipe is
-open to the untrained). The anvil keeps
+open to the untrained but Temper). The anvil keeps
 `Offer::Temper`: it is the Temper recipe's station, and walking into it
 (`ui/step_dialogs.rs::step_screen`, after `step_dialog` asks nothing) opens Metalcraft's profession screen,
 `ScreenName::Profession(skill)` of Temper's recipe's skill, at once, with no dialog and no time,
-for one who has that row (the owner, #1387). Untrained, the step goes to the rules:
-`travel.rs::player_moves` refuses it, taking no time, with `World::anvil_needs`' "You need
-Metalcraft to work at the anvil." in place of the plain "The anvil blocks your way."
-(`Ability::offered` is `None` for it, so the Here group lists only Drink, Pray being the Faith group's). Wedge stays
+for one who has that row (the owner, #1387); for the untrained, Temper's own list,
+`ScreenName::Temper` (#3663: anyone may temper, the untrained at a check `untrained` harder,
+`data/rules/temper.toml`). (`Ability::offered` is `None` for it, so the Here group lists only Drink, Pray being the Faith group's). Wedge stays
 its own row (a door, not a recipe). `input.rs::use_ability` opens
 `ScreenName::Profession(skill)` for `Aim::Recipes`.
 
@@ -527,7 +524,7 @@ below). Its turns are `ActionKind::Craft` (`data/actions.toml` `craft = 1000`;
 
 ## Making a recipe
 
-`world/crafting/craft_make.rs` (P5, #1335; `docs/design/recipes.md` §4, `professions.md` §7), tests in
+`world/crafting/craft_make.rs` (P5, #1335), tests in
 `world/crafting/craft_make_tests.rs`:
 
 - **Steps** (`craft_steps`, `PerceptionView::craft_steps(recipe)`): one `CraftStep` per choice in
@@ -647,14 +644,14 @@ work on.", Decipher's "...to make out.", a recipe's "...to work with."). Tests: 
 
 ## Brewing
 
-P13 (#1357; `docs/design/recipes.md` §6 "Potions (Alchemy)", §4, §12 items 5, 6, 11): Alchemy's
+P13 (#1357): Alchemy's
 29 herb recipes, `data/recipes/alchemy/<potion>.toml`, each `result` the potion, `inputs` of
 herbs only (`docs/dev/objects.md`'s herb objects), `seconds = 1200`, no station or knife, `failure
 = { object = "murky_draught" }`, `fumble = { object = "brewers_blunder" }`, and the table's
 `difficulty` and `from`. The elixirs, gambles, deeper draughts, holy water, oil, tar, and the
 hexing flasks are never brewed.
 
-P14 (#1358; `recipes.md` §6's essence rows, §9) adds nine files of the same shape whose `inputs`
+P14 (#1358) adds nine files of the same shape whose `inputs`
 take an **essence** (`essence_of_<element>`, plain `[[object]]`s of class `materials`,
 `docs/dev/objects.md`): `potion_of_frost`, `potion_of_earthing`, `potion_of_sea_legs`,
 `flask_of_fire`, `flask_of_frost`, `flask_of_thunder`, `flask_of_smoke`, `pitch_fire`, and
@@ -716,8 +713,7 @@ from some creature and every flask input is stocked by a generated shop. Alchemy
 
 ## Counted recipes
 
-A result whose `count` is above 1, or `"fletch"`, is **counted** (`craft_make::is_counted`;
-`docs/design/professions.md` §7, `recipes.md` §4): the arrowheads, the arrows and bolts, the sling
+A result whose `count` is above 1, or `"fletch"`, is **counted** (`craft_make::is_counted`): the arrowheads, the arrows and bolts, the sling
 stones, the flaming arrows. No grades, but for ammunition (`kind = "ammo"`: arrows, bolts, sling
 stones; not the brittle or flaming ones): `make_batch` gives the whole batch the grade `grade`
 gives a graded item from the same check (Master's hand's `graded_margin`, `finer`), its make fixed
@@ -745,7 +741,7 @@ mark on a batch.
 - **Made**: the stack identified into the pack, "You make 20 steel arrowheads.", joining a stack
   like it.
 
-The shipped ones (`docs/design/recipes.md` §6 "Missiles"):
+The shipped ones:
 
 | Recipe | Profession | Chosen | Inputs | Count | Station, tools | Difficulty | Seconds | Listed |
 |---|---|---|---|---|---|---|---|---|
@@ -824,7 +820,7 @@ optional, Esc back keeping the pick, the dialog's words) and the text snapshots 
 
 ## Cutting a gem
 
-`world/crafting/cut.rs` (P10, #1355; `docs/design/recipes.md` §5), tests in `world/crafting/cut_tests.rs`. Cut is
+`world/crafting/cut.rs` (P10, #1355), tests in `world/crafting/cut_tests.rs`. Cut is
 Jewelcraft's built-in recipe, run by `Action::Craft` itself (`craft:cut:LETTER`, one pick: the
 gem), dispatched from `World::start_craft` by one arm to `World::start_cut`; its turns are
 `ActionKind::Craft`, its work `Task::Cut(cut::GemWork)` (`world/crafting/work.rs`).
@@ -866,7 +862,7 @@ gem), dispatched from `World::start_craft` by one arm to `World::start_cut`; its
 
 ## Setting a gem
 
-`world/crafting/set.rs` (P11, #1356; `docs/design/recipes.md` §5), tests in `world/crafting/set_tests.rs`. Set is
+`world/crafting/set.rs` (P11, #1356), tests in `world/crafting/set_tests.rs`. Set is
 Jewelcraft's built-in recipe, run by `Action::Craft` itself (`craft:set:ITEM,GEM`, two picks),
 dispatched from `World::start_craft` by one arm to `World::start_set`; its turns are
 `ActionKind::Craft`, its work `Task::Set(set::Setting)` (`world/crafting/work.rs`).
@@ -907,7 +903,7 @@ dispatched from `World::start_craft` by one arm to `World::start_set`; its turns
 
 ## Jewellery
 
-P11 (#1356; `docs/design/recipes.md` §6 "Rings and amulets"), generic recipes:
+P11 (#1356), generic recipes:
 
 | Recipe | Profession | Parts | `difficulty` | `seconds` | `from` |
 |---|---|---|---|---|---|
@@ -920,7 +916,7 @@ P11 (#1356; `docs/design/recipes.md` §6 "Rings and amulets"), generic recipes:
 | bone_amulet | Woodcraft, a knife | main `{ stock = ["bone"] }` (the group: bone, horn, ivory, dragonbone) | 10 | 1800 | 0 |
 
 - Each ring is its own metal (a recipe names its base object); a 10 g ring takes a whole ingot
-  (`count_for`'s minimum of one, recipes.md §12 item 12). Jewelcraft's name `verb = "Make"`.
+  (`count_for`'s minimum of one). Jewelcraft's name `verb = "Make"`.
 - **A gem part** (`PartSource::Gem`): `craft_make`'s `Step::Gem`, a step of the cut loose gems
   that cannot be skipped (`CraftStepKind::Gem`, labelled by the part, "setting"); resolved as the
   ornament is (`ItemPart::gem` with the part's id, given back whole on a failure). The row is

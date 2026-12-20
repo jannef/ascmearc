@@ -1,5 +1,5 @@
 //! The death scene (#2391; `[death]` in `assets/data/title.toml`, docs/dev/rendering.md "The
-//! death scene", docs/design/death-scene.md): behind the death screen, the world where the run
+//! death scene"): behind the death screen, the world where the run
 //! ended drains of colour, turns to an old map on parchment, and burns away from its edges into
 //! the title's night.
 //!

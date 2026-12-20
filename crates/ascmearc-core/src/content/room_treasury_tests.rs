@@ -52,22 +52,10 @@ fn bad_fields_are_refused() {
             TREASURE.replace("each = 2", "each = 2, chance = 101"),
             "at most 100",
         ),
-        (
-            format!("level_chance = 5\npervade = \"P.\"\n{TREASURE}"),
-            "needs a `pervade` line",
-        ),
-        (
-            "level_chance = 5\npervade = \"P.\"\narrive = \"A.\"".to_string(),
-            "needs a `pervade` line",
-        ),
         ("sealed = \"door\"".to_string(), "unknown variant"),
         (
             "sealed = \"dig\"\nsecret_doors = \"all\"".to_string(),
             "not both",
-        ),
-        (
-            "level_chance = 5\npervade = \"P.\"\nsealed = \"dig\"".to_string(),
-            "needs a `pervade` line",
         ),
     ] {
         let e = RoomEffects::parse("e.toml", &effect(&extra)).unwrap_err();
