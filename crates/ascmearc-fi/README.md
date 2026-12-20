@@ -60,9 +60,10 @@ not inflected.
 ## What is not covered
 
 Nominals only: no verbs. Classes 31 (*kaksi*), 36 (*sisin*), 37 (*vasen*), 45 (*kahdeksas*), 46
-(*tuhat*), and the compound types 50 and 51 are refused as "not implemented". Where Kotus allows
-several plurals (classes 2, 4, 6, 11, 13, 14) one of them is given. The crate judges a word's
-shape, not its meaning: a word that fits its class inflects by it.
+(*tuhat*) are refused as "not implemented"; Kotus's compound types 50 and 51 are no class here, as
+a compound is written with `|` or as agreeing words. Where Kotus allows several plurals (classes 2,
+4, 6, 11, 13, 14) one of them is given. The crate judges a word's shape, not its meaning: a word
+that fits its class inflects by it.
 
 ## Provenance and license
 

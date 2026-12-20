@@ -6,7 +6,7 @@
 //! no gradation, and the link vowel `i` after a consonant (`Bran` → `Branin`).
 
 use crate::case::{Case, Number, Possessive};
-use crate::classes::{fits, is_kotus_class, spec_of, stems};
+use crate::classes::{fits, spec_of, stems};
 use crate::inflect::{Grad, Harmony, Stems, ends_in_long_vowel, is_vowel};
 use alloc::string::String;
 use alloc::string::ToString;
@@ -252,7 +252,8 @@ fn parse_token(word: &str, harmony: Option<Harmony>) -> Result<Token, String> {
     let class: u8 = class_text
         .parse()
         .map_err(|_| format!("`{class_text}` is not a class number"))?;
-    if !is_kotus_class(class) {
+    // Kotus's compound types 50 and 51 are written with `|` or as agreeing words.
+    if !(1..=49).contains(&class) {
         return Err(format!("class {class} is not a Kotus class (1–49)"));
     }
     let grad = match letter {
@@ -274,11 +275,7 @@ fn parse_token(word: &str, harmony: Option<Harmony>) -> Result<Token, String> {
         return Err("no word before the slash".to_string());
     }
     let Some(spec) = spec_of(class) else {
-        return Err(if is_kotus_class(class) {
-            format!("class {class} not implemented")
-        } else {
-            format!("class {class} is not a Kotus class")
-        });
+        return Err(format!("class {class} not implemented"));
     };
     if !fits(class, &part) {
         return Err(format!(
