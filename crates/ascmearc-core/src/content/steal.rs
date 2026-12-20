@@ -24,26 +24,15 @@ struct StealFile {
     caught: String,
 }
 
-impl StealRules {
-    /// Parses `data/rules/steal.toml`: `caught` must be a known faction.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        factions: &super::Factions,
-    ) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StealFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let caught = (factions.id(&parsed.caught))
-            .ok_or_else(|| err(format!("unknown faction `{}`", parsed.caught)))?;
-        Ok(Self { caught })
-    }
-}
-
-impl super::RulesFile for StealRules {
+impl super::table::Rules for StealRules {
     const PATH: &'static str = "data/rules/steal.toml";
+    type File = StealFile;
 
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, &content.factions)
+    fn resolve(parsed: StealFile, content: &super::Content) -> Result<Self, String> {
+        let factions = &content.factions;
+        let caught = (factions.id(&parsed.caught))
+            .ok_or_else(|| format!("unknown faction `{}`", parsed.caught))?;
+        Ok(Self { caught })
     }
 }
 

@@ -107,34 +107,6 @@ struct StudyFile {
 }
 
 impl StudyRules {
-    pub(super) fn parse(path: &str, text: &str) -> Result<Self, ContentError> {
-        let f: StudyFile =
-            toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-        // A miss is at least 1.
-        if f.bad_from < 1 || f.terrible_from < 1 {
-            let why = "`bad_from` and `terrible_from` are misses, at least 1";
-            return Err(ContentError::new(path, why.to_string()));
-        }
-        if f.crumble > 100 {
-            let why = "`crumble` is a percent, at most 100";
-            return Err(ContentError::new(path, why.to_string()));
-        }
-        if f.scribe.mana_times == 0 || f.scribe.spoil_by < 1 {
-            let why = "`[scribe]`: `mana_times` and `spoil_by` are at least 1";
-            return Err(ContentError::new(path, why.to_string()));
-        }
-        Ok(Self {
-            per_rank: f.per_rank,
-            marks: f.marks,
-            turns: f.turns,
-            bad_from: f.bad_from,
-            terrible_from: f.terrible_from,
-            crumble: f.crumble,
-            easy: f.easy,
-            struggle: f.struggle,
-            scribe: f.scribe,
-        })
-    }
 
     /// A deepening of a spell known at `value` (#3359): how many times the learning time it
     /// takes, and what it adds to the difficulty: for each 10 points of the value, one more
@@ -171,11 +143,35 @@ impl StudyRules {
     }
 }
 
-impl super::RulesFile for StudyRules {
+impl super::table::Rules for StudyRules {
     const PATH: &'static str = "data/study.toml";
+    type File = StudyFile;
 
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(f: StudyFile, _: &super::Content) -> Result<Self, String> {
+        // A miss is at least 1.
+        if f.bad_from < 1 || f.terrible_from < 1 {
+            let why = "`bad_from` and `terrible_from` are misses, at least 1";
+            return Err(why.to_string());
+        }
+        if f.crumble > 100 {
+            let why = "`crumble` is a percent, at most 100";
+            return Err(why.to_string());
+        }
+        if f.scribe.mana_times == 0 || f.scribe.spoil_by < 1 {
+            let why = "`[scribe]`: `mana_times` and `spoil_by` are at least 1";
+            return Err(why.to_string());
+        }
+        Ok(Self {
+            per_rank: f.per_rank,
+            marks: f.marks,
+            turns: f.turns,
+            bad_from: f.bad_from,
+            terrible_from: f.terrible_from,
+            crumble: f.crumble,
+            easy: f.easy,
+            struggle: f.struggle,
+            scribe: f.scribe,
+        })
     }
 }
 

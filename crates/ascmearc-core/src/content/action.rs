@@ -521,41 +521,6 @@ struct ActionsFile {
 }
 
 impl ActionCosts {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: ActionsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let mut costs = Self::default();
-        if let Some(tiers) = parsed.weapon_tiers {
-            tiers
-                .check()
-                .map_err(|m| err(format!("[weapon_tiers]: {m}")))?;
-            costs.tiers = Some(tiers);
-        }
-        if let Some(speed) = parsed.attack_speed {
-            if speed.most > 90 {
-                return Err(err("[attack_speed]: `most` is a percent: 0 to 90".into()));
-            }
-            costs.attack_speed = speed;
-        }
-        if let Some(shields) = parsed.shields {
-            shields
-                .check()
-                .map_err(|m| err(format!("[shields]: {m}")))?;
-            costs.shields = shields;
-        }
-        for (id, cost) in parsed.costs {
-            let kind = ActionKind::ALL
-                .iter()
-                .copied()
-                .find(|k| k.id() == id)
-                .ok_or_else(|| err(format!("unknown action `{id}`")))?;
-            let cost = (cost.as_integer())
-                .and_then(|c| u32::try_from(c).ok())
-                .ok_or_else(|| err(format!("`{id}`: invalid type: a cost is a whole number")))?;
-            costs.costs[kind.index()] = cost;
-        }
-        Ok(costs)
-    }
 
     /// What `kind` costs, in energy (1000 for a normal action).
     pub fn cost(&self, kind: ActionKind) -> u32 {
@@ -579,11 +544,42 @@ impl ActionCosts {
     }
 }
 
-impl super::RulesFile for ActionCosts {
+impl super::table::Rules for ActionCosts {
     const PATH: &'static str = "data/actions.toml";
+    type File = ActionsFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: ActionsFile, _: &super::Content) -> Result<Self, String> {
+        let mut costs = Self::default();
+        if let Some(tiers) = parsed.weapon_tiers {
+            tiers
+                .check()
+                .map_err(|m| format!("[weapon_tiers]: {m}"))?;
+            costs.tiers = Some(tiers);
+        }
+        if let Some(speed) = parsed.attack_speed {
+            if speed.most > 90 {
+                return Err("[attack_speed]: `most` is a percent: 0 to 90".into());
+            }
+            costs.attack_speed = speed;
+        }
+        if let Some(shields) = parsed.shields {
+            shields
+                .check()
+                .map_err(|m| format!("[shields]: {m}"))?;
+            costs.shields = shields;
+        }
+        for (id, cost) in parsed.costs {
+            let kind = ActionKind::ALL
+                .iter()
+                .copied()
+                .find(|k| k.id() == id)
+                .ok_or_else(|| format!("unknown action `{id}`"))?;
+            let cost = (cost.as_integer())
+                .and_then(|c| u32::try_from(c).ok())
+                .ok_or_else(|| format!("`{id}`: invalid type: a cost is a whole number"))?;
+            costs.costs[kind.index()] = cost;
+        }
+        Ok(costs)
     }
 }
 

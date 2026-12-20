@@ -132,72 +132,6 @@ pub struct AlignmentRules {
 }
 
 impl AlignmentRules {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let p: AlignmentFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let ids: Vec<Band> = p.band.iter().map(|b| b.id).collect();
-        if ids != Band::ALL {
-            return Err(err(
-                "the bands are saintly, good, kind, neutral, callous, evil, wicked, in that order"
-                    .into(),
-            ));
-        }
-        let mut above = i32::MAX;
-        for spec in &p.band {
-            let id = spec.id.id();
-            if spec.from >= above {
-                return Err(err(format!(
-                    "band `{id}`: `from` must be below the band before's"
-                )));
-            }
-            above = spec.from;
-            let (best, worst) = (spec.id == Band::Saintly, spec.id == Band::Wicked);
-            if (worst && spec.rise.is_some()) || (best && spec.fall.is_some()) {
-                return Err(err(format!(
-                    "band `{id}`: nothing rises into the worst band (`rise`) or falls into the \
-                     best (`fall`)"
-                )));
-            }
-        }
-        let s = &p.shift;
-        let amounts = [
-            s.kill_peaceful.good,
-            s.kill_peaceful.neutral,
-            s.kill_peaceful.evil,
-            s.kill_beast,
-            s.kill_hostile.good,
-            s.kill_hostile.neutral,
-            s.kill_hostile.evil,
-            s.attack_shopkeeper,
-            s.theft,
-            s.pay_debt,
-            s.eat_kin,
-            s.eat_profane,
-            s.craving_threshold,
-            s.craving_gift,
-            s.consecrate,
-            s.desecrate,
-            s.consume_crystal,
-            s.make_peace,
-        ];
-        if amounts.iter().any(|a| a.abs() > MAX) {
-            return Err(err(format!("every [shift] is -{MAX} to {MAX}")));
-        }
-        let bands = (p.band.into_iter())
-            .map(|b| BandDef {
-                band: b.id,
-                from: b.from,
-                description: b.description,
-                rise: b.rise,
-                fall: b.fall,
-            })
-            .collect();
-        Ok(Self {
-            bands,
-            shift: p.shift,
-            favour: p.shops.favour,
-        })
-    }
 
     /// The bands, best first.
     pub fn bands(&self) -> &[BandDef] {
@@ -236,11 +170,71 @@ impl AlignmentRules {
     }
 }
 
-impl super::RulesFile for AlignmentRules {
+impl super::table::Rules for AlignmentRules {
     const PATH: &'static str = "data/alignment.toml";
+    type File = AlignmentFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(p: AlignmentFile, _: &super::Content) -> Result<Self, String> {
+        let ids: Vec<Band> = p.band.iter().map(|b| b.id).collect();
+        if ids != Band::ALL {
+            return Err("the bands are saintly, good, kind, neutral, callous, evil, wicked, in that order"
+                    .into());
+        }
+        let mut above = i32::MAX;
+        for spec in &p.band {
+            let id = spec.id.id();
+            if spec.from >= above {
+                return Err(format!(
+                    "band `{id}`: `from` must be below the band before's"
+                ));
+            }
+            above = spec.from;
+            let (best, worst) = (spec.id == Band::Saintly, spec.id == Band::Wicked);
+            if (worst && spec.rise.is_some()) || (best && spec.fall.is_some()) {
+                return Err(format!(
+                    "band `{id}`: nothing rises into the worst band (`rise`) or falls into the \
+                     best (`fall`)"
+                ));
+            }
+        }
+        let s = &p.shift;
+        let amounts = [
+            s.kill_peaceful.good,
+            s.kill_peaceful.neutral,
+            s.kill_peaceful.evil,
+            s.kill_beast,
+            s.kill_hostile.good,
+            s.kill_hostile.neutral,
+            s.kill_hostile.evil,
+            s.attack_shopkeeper,
+            s.theft,
+            s.pay_debt,
+            s.eat_kin,
+            s.eat_profane,
+            s.craving_threshold,
+            s.craving_gift,
+            s.consecrate,
+            s.desecrate,
+            s.consume_crystal,
+            s.make_peace,
+        ];
+        if amounts.iter().any(|a| a.abs() > MAX) {
+            return Err(format!("every [shift] is -{MAX} to {MAX}"));
+        }
+        let bands = (p.band.into_iter())
+            .map(|b| BandDef {
+                band: b.id,
+                from: b.from,
+                description: b.description,
+                rise: b.rise,
+                fall: b.fall,
+            })
+            .collect();
+        Ok(Self {
+            bands,
+            shift: p.shift,
+            favour: p.shops.favour,
+        })
     }
 }
 

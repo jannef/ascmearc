@@ -47,25 +47,6 @@ struct RestockFile {
 }
 
 impl RestockRules {
-    /// Parses `data/rules/restock.toml`: each range least first, and `invest.per` above 0.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: &str| ContentError::new(file, m.to_string());
-        let parsed: RestockFile = toml::from_str(text).map_err(|e| err(&e.to_string()))?;
-        let [gone, come] = [parsed.gone, parsed.come];
-        if gone[0] > gone[1] || come[0] > come[1] {
-            return Err(err("`gone` and `come` are [least, most]"));
-        }
-        if parsed.invest.per == 0 {
-            return Err(err("`invest.per` must be above 0"));
-        }
-        Ok(Self {
-            gone: (gone[0], gone[1]),
-            come: (come[0], come[1]),
-            per_level: parsed.per_level,
-            danger: parsed.danger,
-            invest: parsed.invest,
-        })
-    }
 
     /// The bonus a stake of `gold` gives, in hundredths of an item level.
     pub fn invest_bonus(&self, gold: u32) -> u32 {
@@ -86,11 +67,25 @@ impl RestockRules {
     }
 }
 
-impl super::RulesFile for RestockRules {
+impl super::table::Rules for RestockRules {
     const PATH: &'static str = "data/rules/restock.toml";
+    type File = RestockFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: RestockFile, _: &super::Content) -> Result<Self, String> {
+        let [gone, come] = [parsed.gone, parsed.come];
+        if gone[0] > gone[1] || come[0] > come[1] {
+            return Err("`gone` and `come` are [least, most]".to_string());
+        }
+        if parsed.invest.per == 0 {
+            return Err("`invest.per` must be above 0".to_string());
+        }
+        Ok(Self {
+            gone: (gone[0], gone[1]),
+            come: (come[0], come[1]),
+            per_level: parsed.per_level,
+            danger: parsed.danger,
+            invest: parsed.invest,
+        })
     }
 }
 

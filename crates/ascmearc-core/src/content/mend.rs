@@ -40,31 +40,24 @@ struct Forge {
     skill: String,
 }
 
-impl MendRules {
-    fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: MendFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for MendRules {
+    const PATH: &'static str = "data/rules/mend.toml";
+    type File = MendFile;
+
+    fn resolve(parsed: MendFile, content: &super::Content) -> Result<Self, String> {
         // No time would pass.
         if parsed.mend.seconds == 0 || parsed.field_forge.seconds == 0 {
-            return Err(err("`seconds` must be at least 1".into()));
+            return Err("`seconds` must be at least 1".into());
         }
         let skill = &parsed.field_forge.skill;
         let forge_skill =
-            (content.skill_id(skill)).ok_or_else(|| err(format!("no skill `{skill}`")))?;
+            (content.skill_id(skill)).ok_or_else(|| format!("no skill `{skill}`"))?;
         Ok(Self {
             seconds: parsed.mend.seconds,
             difficulty: parsed.mend.difficulty,
             forge_seconds: parsed.field_forge.seconds,
             forge_skill,
         })
-    }
-}
-
-impl super::RulesFile for MendRules {
-    const PATH: &'static str = "data/rules/mend.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

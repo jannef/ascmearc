@@ -136,35 +136,32 @@ impl RowSpec {
     }
 }
 
-impl super::RulesFile for LootSources {
+impl super::table::Rules for LootSources {
     const PATH: &'static str = "data/loot_sources.toml";
+    type File = File;
 
-    /// Parses and checks the table: a row for every source and none for anything else, each
-    /// grade as its source takes it, ammunition at least one.
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let mut file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(mut file: File, _: &super::Content) -> Result<Self, String> {
         let mut rules = [Rule::PLAIN; Origin::ALL.len()];
         for (rule, origin) in rules.iter_mut().zip(Origin::ALL) {
             let row = (file.source.remove(origin.id()))
-                .ok_or_else(|| err(format!("`source.{}`: the row is missing", origin.id())))?;
+                .ok_or_else(|| format!("`source.{}`: the row is missing", origin.id()))?;
             *rule =
-                (row.rule(origin)).map_err(|m| err(format!("`source.{}`: {m}", origin.id())))?;
+                (row.rule(origin)).map_err(|m| format!("`source.{}`: {m}", origin.id()))?;
         }
         if let Some(id) = file.source.keys().next() {
-            return Err(err(format!("`source.{id}`: no such source")));
+            return Err(format!("`source.{id}`: no such source"));
         }
         let [least, most] = file.item.ammo;
         if least < 1 || most < least {
-            return Err(err(format!(
+            return Err(format!(
                 "`item.ammo`: at least 1, the most no less than the least, not [{least}, {most}]"
-            )));
+            ));
         }
         if file.item.explode >= 1000 {
-            return Err(err(format!(
+            return Err(format!(
                 "`item.explode`: per mille, below 1000, not {}",
                 file.item.explode
-            )));
+            ));
         }
         Ok(Self {
             rules,

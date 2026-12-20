@@ -13,10 +13,6 @@ use crate::skills::SkillId;
 use crate::talent::{AllyEffect, MartialEffect};
 
 impl Content {
-    /// The combat stances of `data/stances.toml`.
-    pub fn stances(&self) -> &Stances {
-        &self.stances
-    }
 
     /// What combat stance `stance` does.
     pub fn stance_def(&self, stance: CombatStance) -> &StanceDef {
@@ -105,16 +101,6 @@ impl Content {
     /// `None` without its file.
     pub fn spell_of(&self, spell: SpellId) -> Option<&SpellData> {
         self.spells.get(usize::from(spell.0))
-    }
-
-    /// The alignment rules of `data/alignment.toml`.
-    pub fn alignment(&self) -> &AlignmentRules {
-        &self.alignment
-    }
-
-    /// The experience rules of `data/experience.toml`.
-    pub fn experience(&self) -> &Experience {
-        &self.experience
     }
 
     /// The skills of `data/skills/`, in file order (by [`SkillId`]; none without the file).
@@ -210,10 +196,5 @@ impl Content {
     /// one.
     pub fn lucky(&self, sign: &Sign, born: &crate::character::BirthDate) -> Option<&Lucky> {
         self.horoscope().lucky(sign, born.day)
-    }
-
-    /// The weapon skills (`data/weapon_skills.toml`).
-    pub fn weapon_skills(&self) -> &WeaponSkillTable {
-        &self.weapon_skills
     }
 }

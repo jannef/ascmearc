@@ -19,18 +19,6 @@ pub struct DecipherRules {
 }
 
 impl DecipherRules {
-    /// Parses `data/rules/decipher.toml`: `per_point` must be positive.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: Self = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        if parsed.seconds < 1 {
-            return Err(err("`seconds` must be at least 1".into()));
-        }
-        if parsed.per_point < 1 {
-            return Err(err("`per_point` must be at least 1".into()));
-        }
-        Ok(parsed)
-    }
 
     /// The difficulty of reading a scroll of a spell of `difficulty` (`None`: no spell behind
     /// it, read as `no_spell`): `base + difficulty ÷ per_point`.
@@ -39,11 +27,18 @@ impl DecipherRules {
     }
 }
 
-impl super::RulesFile for DecipherRules {
+impl super::table::Rules for DecipherRules {
     const PATH: &'static str = "data/rules/decipher.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
+        if parsed.seconds < 1 {
+            return Err("`seconds` must be at least 1".into());
+        }
+        if parsed.per_point < 1 {
+            return Err("`per_point` must be at least 1".into());
+        }
+        Ok(parsed)
     }
 }
 

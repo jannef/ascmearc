@@ -22,20 +22,6 @@ pub struct TemperRules {
 }
 
 impl TemperRules {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let rules: Self = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        // No time would pass.
-        if rules.seconds == 0 {
-            return Err(err("`seconds` must be at least 1".into()));
-        }
-        // An item finer than the last grade has no name, and its state is no item's
-        // (`Worked::is_valid`).
-        if usize::from(rules.most) > GRADES.len() {
-            return Err(err(format!("`most` must be at most {}", GRADES.len())));
-        }
-        Ok(rules)
-    }
 
     /// What the check must reach on an item with `attempts` attempts behind it.
     pub fn against(&self, attempts: u8) -> i32 {
@@ -43,11 +29,21 @@ impl TemperRules {
     }
 }
 
-impl super::RulesFile for TemperRules {
+impl super::table::Rules for TemperRules {
     const PATH: &'static str = "data/rules/temper.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(rules: Self, _: &super::Content) -> Result<Self, String> {
+        // No time would pass.
+        if rules.seconds == 0 {
+            return Err("`seconds` must be at least 1".into());
+        }
+        // An item finer than the last grade has no name, and its state is no item's
+        // (`Worked::is_valid`).
+        if usize::from(rules.most) > GRADES.len() {
+            return Err(format!("`most` must be at most {}", GRADES.len()));
+        }
+        Ok(rules)
     }
 }
 

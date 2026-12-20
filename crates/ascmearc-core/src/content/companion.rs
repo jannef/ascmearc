@@ -96,13 +96,11 @@ struct GrowthSpec {
     stat_every: i32,
 }
 
-impl CompanionRules {
-    /// Parses `data/companions.toml` once the creatures and the races are known: its `[start]`
-    /// as [`RaceBeasts::parse`] checks it, the names not empty (the draw indexes them), and the
-    /// growth's divisors 1 or more.
-    pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for CompanionRules {
+    const PATH: &'static str = "data/companions.toml";
+    type File = File;
+
+    fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
         let start = RaceBeasts::parse(path, file.start, content)?;
         let g = file.growth;
         // Divisors of the growth.
@@ -114,7 +112,7 @@ impl CompanionRules {
             ("stat_every", g.stat_every),
         ] {
             if every < 1 {
-                return Err(err(format!("`growth.{name}` is at least 1, not {every}")));
+                return Err(format!("`growth.{name}` is at least 1, not {every}"));
             }
         }
         let rules = CompanionRules {
@@ -137,14 +135,6 @@ impl CompanionRules {
             names: race_beasts::names(path, file.names)?,
         };
         Ok(rules)
-    }
-}
-
-impl super::RulesFile for CompanionRules {
-    const PATH: &'static str = "data/companions.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

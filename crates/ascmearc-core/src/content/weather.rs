@@ -237,61 +237,6 @@ pub struct Climate {
 }
 
 impl Climate {
-    pub(super) fn parse(file: &str, text: &str, table: &Particles) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let mut parsed: WeatherFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        if parsed.month.len() as u64 != MONTHS_PER_YEAR {
-            return Err(err(format!(
-                "expected {MONTHS_PER_YEAR} [[month]] entries, found {}",
-                parsed.month.len()
-            )));
-        }
-        let mut months = [[0; 4]; MONTHS_PER_YEAR as usize];
-        let mut temperatures = [0; MONTHS_PER_YEAR as usize];
-        let mut swings = [0; MONTHS_PER_YEAR as usize];
-        for (i, m) in parsed.month.iter().enumerate() {
-            temperatures[i] = m.temperature;
-            swings[i] = m.swing.unwrap_or(parsed.swing);
-            let chances = [m.clear, m.overcast, m.rain, m.heavy_rain];
-            let sum: u32 = chances.iter().map(|&c| u32::from(c)).sum();
-            if sum != 100 {
-                return Err(err(format!(
-                    "month {}: the chances add up to {sum}, not 100",
-                    i + 1
-                )));
-            }
-            months[i] = chances;
-        }
-        for (name, def) in [
-            ("overcast", &mut parsed.overcast),
-            ("rain", &mut parsed.rain),
-            ("heavy_rain", &mut parsed.heavy_rain),
-        ] {
-            def.place(table)
-                .map_err(|m| err(format!("[{name}]: {m}")))?;
-        }
-        if let Some(snow) = &parsed.snow {
-            snow.check().map_err(err)?;
-        }
-        if let Some(leaves) = &parsed.leaves {
-            leaves.check().map_err(err)?;
-        }
-        Ok(Self {
-            months,
-            temperatures,
-            swings,
-            defs: [
-                WeatherDef::CLEAR,
-                parsed.overcast,
-                parsed.rain,
-                parsed.heavy_rain,
-            ],
-            snow: parsed.snow,
-            leaves: parsed.leaves,
-            spans: Vec::new(),
-            start_year: 1,
-        })
-    }
 
     /// The chance of each weather in percent in the month with index `month` (0 to 11), in
     /// [`Weather::ALL`] order.
@@ -538,11 +483,63 @@ impl Content {
     }
 }
 
-impl super::RulesFile for Climate {
+impl super::table::Rules for Climate {
     const PATH: &'static str = "data/weather.toml";
+    type File = WeatherFile;
 
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content.particles())
+    fn resolve(mut parsed: WeatherFile, content: &super::Content) -> Result<Self, String> {
+        let table = content.particles();
+        if parsed.month.len() as u64 != MONTHS_PER_YEAR {
+            return Err(format!(
+                "expected {MONTHS_PER_YEAR} [[month]] entries, found {}",
+                parsed.month.len()
+            ));
+        }
+        let mut months = [[0; 4]; MONTHS_PER_YEAR as usize];
+        let mut temperatures = [0; MONTHS_PER_YEAR as usize];
+        let mut swings = [0; MONTHS_PER_YEAR as usize];
+        for (i, m) in parsed.month.iter().enumerate() {
+            temperatures[i] = m.temperature;
+            swings[i] = m.swing.unwrap_or(parsed.swing);
+            let chances = [m.clear, m.overcast, m.rain, m.heavy_rain];
+            let sum: u32 = chances.iter().map(|&c| u32::from(c)).sum();
+            if sum != 100 {
+                return Err(format!(
+                    "month {}: the chances add up to {sum}, not 100",
+                    i + 1
+                ));
+            }
+            months[i] = chances;
+        }
+        for (name, def) in [
+            ("overcast", &mut parsed.overcast),
+            ("rain", &mut parsed.rain),
+            ("heavy_rain", &mut parsed.heavy_rain),
+        ] {
+            def.place(table)
+                .map_err(|m| format!("[{name}]: {m}"))?;
+        }
+        if let Some(snow) = &parsed.snow {
+            snow.check()?;
+        }
+        if let Some(leaves) = &parsed.leaves {
+            leaves.check()?;
+        }
+        Ok(Self {
+            months,
+            temperatures,
+            swings,
+            defs: [
+                WeatherDef::CLEAR,
+                parsed.overcast,
+                parsed.rain,
+                parsed.heavy_rain,
+            ],
+            snow: parsed.snow,
+            leaves: parsed.leaves,
+            spans: Vec::new(),
+            start_year: 1,
+        })
     }
 }
 

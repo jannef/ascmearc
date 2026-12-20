@@ -33,23 +33,22 @@ struct FireFile {
     burnt: u32,
 }
 
-impl FireRules {
-    /// Parses `data/rules/fire.toml`: the damage type must exist, the harm never rolls below 0,
-    /// and `soot` and `burnt` lie from 1 to a stain's cap.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let f: FireFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for FireRules {
+    const PATH: &'static str = "data/rules/fire.toml";
+    type File = FireFile;
+
+    fn resolve(f: FireFile, content: &super::Content) -> Result<Self, String> {
         if f.harm.min() < 0 {
-            return Err(err("`harm` must never roll below 0".into()));
+            return Err("`harm` must never roll below 0".into());
         }
         let cap = u32::from(crate::blood::CAP);
         for (key, value) in [("soot", f.soot), ("burnt", f.burnt)] {
             if !(1..=cap).contains(&value) {
-                return Err(err(format!("`{key}` must be from 1 to {cap}, not {value}")));
+                return Err(format!("`{key}` must be from 1 to {cap}, not {value}"));
             }
         }
         let damage_type = (content.damage_type_id(&f.damage_type))
-            .ok_or_else(|| err(format!("unknown damage type `{}`", f.damage_type)))?;
+            .ok_or_else(|| format!("unknown damage type `{}`", f.damage_type))?;
         Ok(Self {
             damage_type,
             harm: f.harm,
@@ -57,13 +56,5 @@ impl FireRules {
             soot: f.soot,
             burnt: f.burnt,
         })
-    }
-}
-
-impl super::RulesFile for FireRules {
-    const PATH: &'static str = "data/rules/fire.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }

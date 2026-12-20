@@ -24,15 +24,14 @@ pub struct Law {
     pub first: String,
 }
 
-impl super::RulesFile for LawRules {
+impl super::table::Rules for LawRules {
     const PATH: &'static str = "data/rules/laws.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        let err = |m: &str| ContentError::new(path, m.to_string());
-        let parsed: LawRules = toml::from_str(text).map_err(|e| err(&e.to_string()))?;
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
         for law in [&parsed.eat, &parsed.summon] {
             if law.tag.is_empty() || law.first.is_empty() {
-                return Err(err("each law needs a `tag` and a `first` message"));
+                return Err("each law needs a `tag` and a `first` message".to_string());
             }
         }
         Ok(parsed)

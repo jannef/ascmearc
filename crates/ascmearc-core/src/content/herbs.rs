@@ -87,57 +87,50 @@ struct HerbSpec {
     level: u8,
 }
 
-impl HerbRules {
-    /// Parses `data/herbs.toml`: a known terrain and skill, a known `picked` terrain other than
-    /// it (walkable if it is, so nobody on the cell is stranded), a time of at least a second, a
-    /// `value_per_count` above 0 (a divisor), and herbs that are known stackable objects, each
-    /// once, with a weight above 0 and a `level` of at least 1.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        content: &super::Content,
-    ) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: HerbsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for HerbRules {
+    const PATH: &'static str = "data/herbs.toml";
+    type File = HerbsFile;
+
+    fn resolve(parsed: HerbsFile, content: &super::Content) -> Result<Self, String> {
         let terrain = (content.terrain_id(&parsed.terrain))
-            .ok_or_else(|| err(format!("unknown terrain `{}`", parsed.terrain)))?;
+            .ok_or_else(|| format!("unknown terrain `{}`", parsed.terrain))?;
         let picked = (content.terrain_id(&parsed.picked))
-            .ok_or_else(|| err(format!("unknown terrain `{}`", parsed.picked)))?;
+            .ok_or_else(|| format!("unknown terrain `{}`", parsed.picked))?;
         if picked == terrain {
-            return Err(err("`picked` must be another terrain than `terrain`".into()));
+            return Err("`picked` must be another terrain than `terrain`".into());
         }
         if content.terrain(terrain).walkable && !content.terrain(picked).walkable {
-            return Err(err("`picked` must be walkable, as `terrain` is".into()));
+            return Err("`picked` must be walkable, as `terrain` is".into());
         }
         let skill = (content.skill_id(&parsed.skill))
-            .ok_or_else(|| err(format!("unknown skill `{}`", parsed.skill)))?;
+            .ok_or_else(|| format!("unknown skill `{}`", parsed.skill))?;
         if parsed.seconds == 0 {
-            return Err(err("`seconds` must be at least 1".into()));
+            return Err("`seconds` must be at least 1".into());
         }
         if parsed.value_per_count == 0 {
-            return Err(err("`value_per_count` must be 1 or more".into()));
+            return Err("`value_per_count` must be 1 or more".into());
         }
         let mut herbs: Vec<Herb> = Vec::new();
         for spec in parsed.herb {
             let object = (content.object_id(&spec.object))
-                .ok_or_else(|| err(format!("unknown object `{}`", spec.object)))?;
+                .ok_or_else(|| format!("unknown object `{}`", spec.object))?;
             if !content.object(object).stackable {
-                return Err(err(format!("herb `{}` must be stackable", spec.object)));
+                return Err(format!("herb `{}` must be stackable", spec.object));
             }
             if herbs.iter().any(|h| h.object == object) {
-                return Err(err(format!("herb `{}` is listed twice", spec.object)));
+                return Err(format!("herb `{}` is listed twice", spec.object));
             }
             if spec.find == 0 {
-                return Err(err(format!(
+                return Err(format!(
                     "herb `{}`: `find` must be above 0",
                     spec.object
-                )));
+                ));
             }
             if spec.level == 0 {
-                return Err(err(format!(
+                return Err(format!(
                     "herb `{}`: `level` must be 1 or more",
                     spec.object
-                )));
+                ));
             }
             herbs.push(Herb {
                 object,
@@ -147,7 +140,7 @@ impl HerbRules {
             });
         }
         if herbs.is_empty() {
-            return Err(err("there must be at least one `[[herb]]`".into()));
+            return Err("there must be at least one `[[herb]]`".into());
         }
         Ok(HerbRules {
             terrain,
@@ -158,14 +151,6 @@ impl HerbRules {
             skill,
             herbs,
         })
-    }
-}
-
-impl super::RulesFile for HerbRules {
-    const PATH: &'static str = "data/herbs.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

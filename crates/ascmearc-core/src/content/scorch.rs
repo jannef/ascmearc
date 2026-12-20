@@ -33,12 +33,11 @@ struct CharFile {
     blow: u32,
 }
 
-impl CharRules {
-    /// Parses `data/rules/char.toml`: `area`, `zone`, and `blow` lie from 1 to a stain's cap,
-    /// `wall` from 1 to 100 (percent).
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let f: CharFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for CharRules {
+    const PATH: &'static str = "data/rules/char.toml";
+    type File = CharFile;
+
+    fn resolve(f: CharFile, _: &super::Content) -> Result<Self, String> {
         let cap = u32::from(crate::blood::CAP);
         let checks = [
             ("area", f.area, cap),
@@ -48,7 +47,7 @@ impl CharRules {
         ];
         for (key, value, max) in checks {
             if !(1..=max).contains(&value) {
-                return Err(err(format!("`{key}` must be from 1 to {max}, not {value}")));
+                return Err(format!("`{key}` must be from 1 to {max}, not {value}"));
             }
         }
         Ok(Self {
@@ -57,14 +56,6 @@ impl CharRules {
             wall: f.wall,
             blow: f.blow,
         })
-    }
-}
-
-impl super::RulesFile for CharRules {
-    const PATH: &'static str = "data/rules/char.toml";
-
-    fn parse(path: &str, text: &str, _: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

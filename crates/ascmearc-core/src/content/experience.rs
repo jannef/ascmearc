@@ -281,73 +281,6 @@ fn level_xp(kills: &Kills, early: &[u8], n: u8) -> u128 {
 }
 
 impl Experience {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let p: ExperienceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        // Every character is at least level 1, on the curve.
-        if p.max_level == 0 {
-            return Err(err("max_level must be at least 1".into()));
-        }
-        // Keeps the guideline's and the rewards' `u32` arithmetic from overflowing.
-        let k = &p.kills;
-        let params = [
-            k.plateau,
-            k.ramp,
-            k.slope_per_100,
-            k.guideline.per_level,
-            k.guideline.base,
-            k.scale.times,
-            k.scale.over,
-            p.discovery.first_kill,
-            p.discovery.arrival,
-            p.score.danger,
-            p.score.danger_cap,
-            p.score.unique,
-            p.score.first_kill,
-            p.score.quest,
-        ];
-        if params.iter().any(|&v| v > MAX_PARAM) {
-            return Err(err(format!(
-                "every number in [kills], [discovery], and [score] must be at most {MAX_PARAM}"
-            )));
-        }
-        if k.scale.times == 0 || k.scale.over == 0 {
-            return Err(err(
-                "[kills] scale's times and over must be at least 1".into()
-            ));
-        }
-        // `Experience::zero_difference` reads the bands from the last.
-        if (p.zero_difference.windows(2)).any(|pair| pair[1].from <= pair[0].from) {
-            return Err(err("zero_difference `from` levels must ascend".into()));
-        }
-        let early = p.early.percent;
-        let mut thresholds = vec![0u32];
-        let mut total: u128 = 0;
-        for n in 2..=p.max_level {
-            total += level_xp(&p.kills, &early, n);
-            if total * u128::from(MAX_SCALE) > u128::from(u32::MAX) {
-                return Err(err(format!(
-                    "[kills] makes the XP for level {n} too large to count"
-                )));
-            }
-            thresholds.push(u32::try_from(total).unwrap_or(u32::MAX));
-        }
-        Ok(Self {
-            max_level: p.max_level,
-            hp_level: p.hp_level,
-            mana_level: p.mana_level,
-            bonus_percent: p.bonus_percent,
-            bonus_levels: p.bonus_levels,
-            kills: p.kills,
-            early,
-            discovery: p.discovery,
-            levels: p.levels,
-            spell: p.spell,
-            score: p.score,
-            zero_difference: p.zero_difference.iter().map(|b| (b.from, b.zd)).collect(),
-            thresholds,
-        })
-    }
 
     /// The highest level there is.
     pub fn max_level(&self) -> u8 {
@@ -491,11 +424,72 @@ impl Experience {
     }
 }
 
-impl super::RulesFile for Experience {
+impl super::table::Rules for Experience {
     const PATH: &'static str = "data/experience.toml";
+    type File = ExperienceFile;
 
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(p: ExperienceFile, _: &super::Content) -> Result<Self, String> {
+        // Every character is at least level 1, on the curve.
+        if p.max_level == 0 {
+            return Err("max_level must be at least 1".into());
+        }
+        // Keeps the guideline's and the rewards' `u32` arithmetic from overflowing.
+        let k = &p.kills;
+        let params = [
+            k.plateau,
+            k.ramp,
+            k.slope_per_100,
+            k.guideline.per_level,
+            k.guideline.base,
+            k.scale.times,
+            k.scale.over,
+            p.discovery.first_kill,
+            p.discovery.arrival,
+            p.score.danger,
+            p.score.danger_cap,
+            p.score.unique,
+            p.score.first_kill,
+            p.score.quest,
+        ];
+        if params.iter().any(|&v| v > MAX_PARAM) {
+            return Err(format!(
+                "every number in [kills], [discovery], and [score] must be at most {MAX_PARAM}"
+            ));
+        }
+        if k.scale.times == 0 || k.scale.over == 0 {
+            return Err("[kills] scale's times and over must be at least 1".into());
+        }
+        // `Experience::zero_difference` reads the bands from the last.
+        if (p.zero_difference.windows(2)).any(|pair| pair[1].from <= pair[0].from) {
+            return Err("zero_difference `from` levels must ascend".into());
+        }
+        let early = p.early.percent;
+        let mut thresholds = vec![0u32];
+        let mut total: u128 = 0;
+        for n in 2..=p.max_level {
+            total += level_xp(&p.kills, &early, n);
+            if total * u128::from(MAX_SCALE) > u128::from(u32::MAX) {
+                return Err(format!(
+                    "[kills] makes the XP for level {n} too large to count"
+                ));
+            }
+            thresholds.push(u32::try_from(total).unwrap_or(u32::MAX));
+        }
+        Ok(Self {
+            max_level: p.max_level,
+            hp_level: p.hp_level,
+            mana_level: p.mana_level,
+            bonus_percent: p.bonus_percent,
+            bonus_levels: p.bonus_levels,
+            kills: p.kills,
+            early,
+            discovery: p.discovery,
+            levels: p.levels,
+            spell: p.spell,
+            score: p.score,
+            zero_difference: p.zero_difference.iter().map(|b| (b.from, b.zd)).collect(),
+            thresholds,
+        })
     }
 }
 

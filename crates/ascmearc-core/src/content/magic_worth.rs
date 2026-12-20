@@ -72,13 +72,7 @@ impl MagicWorth {
     }
 }
 
-impl super::RulesFile for MagicWorth {
-    const PATH: &'static str = "data/rules/magic_worth.toml";
-
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))
-    }
-}
+super::table::rules!(MagicWorth, "data/rules/magic_worth.toml");
 
 #[cfg(test)]
 mod tests {

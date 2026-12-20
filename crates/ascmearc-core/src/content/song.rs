@@ -85,19 +85,34 @@ struct SongEntry {
 }
 
 impl Songs {
-    /// Parses `data/rules/songs.toml`: every id once, statuses and resources known, one cost
-    /// (`cost` of a `resource`, 1 to 100, or `mana`, 1 to 100), `severity` 1 to 10, `least` at
-    /// most 200, and a song on its hearers with a `check` (its `difficulty` 0 to 30), one on
-    /// the singer without.
-    fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: SongsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+
+    /// The song called `id`.
+    pub fn id(&self, id: &str) -> Option<SongId> {
+        (self.list.iter().position(|s| s.id == id)).and_then(|i| u8::try_from(i).ok().map(SongId))
+    }
+
+    /// Every song with its id, in file order.
+    pub fn iter(&self) -> impl Iterator<Item = (SongId, &SongDef)> {
+        (self.list.iter().enumerate()).map(|(i, s)| (SongId(i as u8), s))
+    }
+
+    /// Song `id`.
+    pub fn get(&self, id: SongId) -> &SongDef {
+        &self.list[usize::from(id.0)]
+    }
+}
+
+impl super::table::Rules for Songs {
+    const PATH: &'static str = "data/rules/songs.toml";
+    type File = SongsFile;
+
+    fn resolve(parsed: SongsFile, content: &super::Content) -> Result<Self, String> {
         if parsed.song.len() > usize::from(u8::MAX) {
-            return Err(err("too many songs".into()));
+            return Err("too many songs".into());
         }
         let mut list: Vec<SongDef> = Vec::new();
         for e in parsed.song {
-            let at = |m: &str| err(format!("song `{}`: {m}", e.id));
+            let at = |m: &str| format!("song `{}`: {m}", e.id);
             if list.iter().any(|s| s.id == e.id) {
                 return Err(at("named twice"));
             }
@@ -157,37 +172,14 @@ impl Songs {
                 if let super::TalentEffect::Song(SongEffect::CheaperSong { song, .. }) = effect
                     && !list.iter().any(|s| &s.id == song)
                 {
-                    return Err(err(format!(
+                    return Err(format!(
                         "talent `{}`: `cheaper_song` names no song `{song}`",
                         def.id
-                    )));
+                    ));
                 }
             }
         }
         Ok(Self { list })
-    }
-
-    /// The song called `id`.
-    pub fn id(&self, id: &str) -> Option<SongId> {
-        (self.list.iter().position(|s| s.id == id)).and_then(|i| u8::try_from(i).ok().map(SongId))
-    }
-
-    /// Every song with its id, in file order.
-    pub fn iter(&self) -> impl Iterator<Item = (SongId, &SongDef)> {
-        (self.list.iter().enumerate()).map(|(i, s)| (SongId(i as u8), s))
-    }
-
-    /// Song `id`.
-    pub fn get(&self, id: SongId) -> &SongDef {
-        &self.list[usize::from(id.0)]
-    }
-}
-
-impl super::RulesFile for Songs {
-    const PATH: &'static str = "data/rules/songs.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

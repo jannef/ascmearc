@@ -278,24 +278,26 @@ impl Stances {
         &self.0
     }
 
-    /// Parses `data/stances.toml`: at most one entry for each id; a fixed one left out is plain,
-    /// and a row of any other id is a martial stance.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StanceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+}
+
+impl super::table::Rules for Stances {
+    const PATH: &'static str = "data/stances.toml";
+    type File = StanceFile;
+
+    fn resolve(parsed: StanceFile, _: &super::Content) -> Result<Self, String> {
         let mut stances = Self::default();
         let mut seen: Vec<String> = Vec::new();
         for def in parsed.stance {
             let id = def.id.clone();
             if seen.contains(&id) {
-                return Err(err(format!("duplicate stance `{id}`")));
+                return Err(format!("duplicate stance `{id}`"));
             }
             let plain = !id.is_empty()
                 && (id.chars()).all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
             if !plain {
-                return Err(err(format!(
+                return Err(format!(
                     "stance id `{id}` is not lower case letters, digits, and `_`"
-                )));
+                ));
             }
             seen.push(id.clone());
             match CombatStance::ALL
@@ -307,14 +309,6 @@ impl Stances {
             }
         }
         Ok(stances)
-    }
-}
-
-impl super::RulesFile for Stances {
-    const PATH: &'static str = "data/stances.toml";
-
-    fn parse(path: &str, text: &str, _: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

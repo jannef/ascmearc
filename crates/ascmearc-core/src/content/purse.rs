@@ -157,22 +157,19 @@ impl RowSpec {
     }
 }
 
-impl super::RulesFile for Purses {
+impl super::table::Rules for Purses {
     const PATH: &'static str = "data/purses.toml";
+    type File = File;
 
-    /// Parses and checks the table: a row for every source and none for anything else, each
-    /// purse as its source takes it.
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let mut file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(mut file: File, _: &super::Content) -> Result<Self, String> {
         let mut rows = [PurseRow::PLAIN; Source::ALL.len()];
         for (row, source) in rows.iter_mut().zip(Source::ALL) {
             let spec = (file.source.remove(source.id()))
-                .ok_or_else(|| err(format!("`source.{}`: the row is missing", source.id())))?;
-            *row = (spec.row(source)).map_err(|m| err(format!("`source.{}`: {m}", source.id())))?;
+                .ok_or_else(|| format!("`source.{}`: the row is missing", source.id()))?;
+            *row = (spec.row(source)).map_err(|m| format!("`source.{}`: {m}", source.id()))?;
         }
         if let Some(id) = file.source.keys().next() {
-            return Err(err(format!("`source.{id}`: no such source")));
+            return Err(format!("`source.{id}`: no such source"));
         }
         Ok(Self { rows })
     }

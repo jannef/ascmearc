@@ -173,11 +173,6 @@ impl Content {
         (self.dialogues.iter().position(|d| d.speaker == speaker)).map(|i| DialogueId(i as u16))
     }
 
-    /// What every action costs (`data/actions.toml`).
-    pub fn action_costs(&self) -> &ActionCosts {
-        &self.actions
-    }
-
     /// What action `kind` costs a creature of type `creature`: its type's own attack cost for an
     /// attack, if it has one, else the action's cost.
     pub fn action_cost(&self, creature: CreatureId, kind: ActionKind) -> u32 {

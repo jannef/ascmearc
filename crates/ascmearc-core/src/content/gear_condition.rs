@@ -173,34 +173,38 @@ struct TribeSpec {
     odds: Odds,
 }
 
-impl GearConditions {
+impl super::table::Rules for GearConditions {
+    const PATH: &'static str = "data/gear_condition.toml";
+    type File = File;
+
     /// Parses `data/gear_condition.toml` against `content` (its materials and creatures loaded):
     /// [`GearConditions::parse_text`]'s checks, then every `[kinds]` key a material's `group`
     /// and every tribe's tag one a creature carries (#1556), so a misspelt `mettal` is an error,
     /// not a table that never matches.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let rules = Self::parse_text(file, text)?;
+    fn resolve(file: File, content: &Content) -> Result<Self, String> {
+        let rules = Self::checked(file)?;
         for (group, _) in &rules.kinds {
             let known = (content.materials.iter()).any(|m| m.group.as_deref() == Some(group));
             if !known {
-                return Err(ContentError::new(
-                    file,
-                    format!("`[kinds]`: no material is of the group `{group}`"),
+                return Err(format!(
+                    "`[kinds]`: no material is of the group `{group}`"
                 ));
             }
         }
         for tribe in &rules.tribes {
-            (content.declared("tribe", &tribe.tag)).map_err(|m| ContentError::new(file, m))?;
+            content.declared("tribe", &tribe.tag)?;
         }
         Ok(rules)
     }
+}
+
+impl GearConditions {
 
     /// Parses the file alone: odds that add up to at most [`PER_MILLE`] (a roll out of it falls
     /// in one band), each tribe's tag once; `[[item_level]]` rows by rising level, each one's
     /// improvements with any table's within [`PER_MILLE`], its `ornament` at most 100.
-    fn parse_text(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn checked(parsed: File) -> Result<Self, String> {
+        let err = |m: String| m;
         let check = |name: &str, odds: &Odds| {
             (odds.total() <= PER_MILLE).then_some(()).ok_or_else(|| {
                 err(format!(
@@ -251,14 +255,6 @@ impl GearConditions {
             kinds: parsed.kinds.into_iter().collect(),
             item_level: parsed.item_level,
         })
-    }
-}
-
-impl super::RulesFile for GearConditions {
-    const PATH: &'static str = "data/gear_condition.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

@@ -192,12 +192,11 @@ fn by_landscape<T: Copy>(
     Ok(out)
 }
 
-impl EncounterRules {
-    /// Parses `data/encounters.toml`: the meetings' tables, all given or none
-    /// ([`Meetings::parse`]).
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: RulesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for EncounterRules {
+    const PATH: &'static str = "data/encounters.toml";
+    type File = RulesFile;
+
+    fn resolve(parsed: RulesFile, _: &super::Content) -> Result<Self, String> {
         let meetings = match parsed {
             RulesFile {
                 rate: None,
@@ -234,16 +233,8 @@ impl EncounterRules {
             )),
         };
         Ok(Self {
-            meetings: meetings.transpose().map_err(err)?,
+            meetings: meetings.transpose()?,
         })
-    }
-}
-
-impl super::RulesFile for EncounterRules {
-    const PATH: &'static str = "data/encounters.toml";
-
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

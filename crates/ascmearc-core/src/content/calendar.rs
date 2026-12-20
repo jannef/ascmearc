@@ -18,19 +18,6 @@ pub struct Calendar {
 }
 
 impl Calendar {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: CalendarFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        if parsed.months.len() as u64 != MONTHS_PER_YEAR {
-            return Err(err(format!(
-                "expected {MONTHS_PER_YEAR} month names, found {}",
-                parsed.months.len()
-            )));
-        }
-        Ok(Self {
-            months: parsed.months,
-        })
-    }
 
     /// The name of the month `time` falls in.
     pub fn month_name(&self, time: GameTime) -> &str {
@@ -60,11 +47,20 @@ impl Calendar {
     }
 }
 
-impl super::RulesFile for Calendar {
+impl super::table::Rules for Calendar {
     const PATH: &'static str = "data/calendar.toml";
+    type File = CalendarFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: CalendarFile, _: &super::Content) -> Result<Self, String> {
+        if parsed.months.len() as u64 != MONTHS_PER_YEAR {
+            return Err(format!(
+                "expected {MONTHS_PER_YEAR} month names, found {}",
+                parsed.months.len()
+            ));
+        }
+        Ok(Self {
+            months: parsed.months,
+        })
     }
 }
 

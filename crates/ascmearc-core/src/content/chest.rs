@@ -79,19 +79,6 @@ struct SmashSpec {
 }
 
 impl ChestRules {
-    /// Parses and checks `data/chests.toml`.
-    pub(super) fn parse(path: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: ChestFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        for (i, band) in file.band.iter().enumerate() {
-            band.check(i, &file.band)
-                .map_err(|m| err(format!("band `{}`: {m}", band.id)))?;
-        }
-        Ok(Self {
-            bands: file.band,
-            destroyed: file.smash.destroyed,
-        })
-    }
 
     /// The band of a chest of `level`: the last whose `from` it reaches (the first below
     /// them all). `None` without bands.
@@ -118,11 +105,19 @@ impl ChestRules {
     }
 }
 
-impl super::RulesFile for ChestRules {
+impl super::table::Rules for ChestRules {
     const PATH: &'static str = "data/chests.toml";
+    type File = ChestFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(file: ChestFile, _: &super::Content) -> Result<Self, String> {
+        for (i, band) in file.band.iter().enumerate() {
+            band.check(i, &file.band)
+                .map_err(|m| format!("band `{}`: {m}", band.id))?;
+        }
+        Ok(Self {
+            bands: file.band,
+            destroyed: file.smash.destroyed,
+        })
     }
 }
 

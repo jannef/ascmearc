@@ -59,16 +59,24 @@ struct BonusSpec {
 }
 
 impl InvestRules {
-    /// Parses `data/rules/invest.toml`: the fees below 100 %, and the steps rising and above 0.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: InvestFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+
+    /// The fee of `percent` on `gold`, rounded up.
+    pub fn fee(gold: u32, percent: u32) -> u32 {
+        u32::try_from((u64::from(gold) * u64::from(percent)).div_ceil(100)).unwrap_or(u32::MAX)
+    }
+}
+
+impl super::table::Rules for InvestRules {
+    const PATH: &'static str = "data/rules/invest.toml";
+    type File = InvestFile;
+
+    fn resolve(parsed: InvestFile, _: &super::Content) -> Result<Self, String> {
         if parsed.fees.invest >= 100 || parsed.fees.withdraw >= 100 {
-            return Err(err("a fee must be below 100 percent".into()));
+            return Err("a fee must be below 100 percent".into());
         }
         let rising = parsed.steps.windows(2).all(|w| w[0] < w[1]);
         if !rising || parsed.steps.first().is_some_and(|&s| s == 0) {
-            return Err(err("`steps` must rise from above 0".into()));
+            return Err("`steps` must rise from above 0".into());
         }
         Ok(Self {
             fee_in: parsed.fees.invest,
@@ -79,19 +87,6 @@ impl InvestRules {
 
             steps: parsed.steps,
         })
-    }
-
-    /// The fee of `percent` on `gold`, rounded up.
-    pub fn fee(gold: u32, percent: u32) -> u32 {
-        u32::try_from((u64::from(gold) * u64::from(percent)).div_ceil(100)).unwrap_or(u32::MAX)
-    }
-}
-
-impl super::RulesFile for InvestRules {
-    const PATH: &'static str = "data/rules/invest.toml";
-
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

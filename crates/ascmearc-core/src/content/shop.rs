@@ -379,42 +379,64 @@ impl Shops {
         }
     }
 
-    /// Parses `data/shops.toml` once objects, creatures, and factions are known.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: ShopFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+}
+
+/// `floor` percent of the lower of `level` and the highest level among `candidates` of class
+/// `class` that are no base item ([`Shops::class_floor`]).
+fn class_floor(
+    content: &Content,
+    candidates: &[ObjectId],
+    class: ItemClassId,
+    level: u8,
+    floor: u8,
+) -> u8 {
+    let top = (candidates.iter())
+        .map(|&o| content.object(o))
+        .filter(|d| d.kind.is_none() && d.class == class)
+        .map(|d| d.level)
+        .max()
+        .unwrap_or(0);
+    let under = u32::from(top.min(level.max(1)));
+    u8::try_from(under * u32::from(floor) / 100).unwrap_or(u8::MAX)
+}
+
+impl super::table::Rules for Shops {
+    const PATH: &'static str = "data/shops.toml";
+    type File = ShopFile;
+
+    fn resolve(parsed: ShopFile, content: &super::Content) -> Result<Self, String> {
         let currency = content
             .object_id(&parsed.currency)
-            .ok_or_else(|| err(format!("unknown currency object `{}`", parsed.currency)))?;
+            .ok_or_else(|| format!("unknown currency object `{}`", parsed.currency))?;
         if !content.object(currency).stackable {
-            return Err(err(format!(
+            return Err(format!(
                 "the currency `{}` must be stackable",
                 parsed.currency
-            )));
+            ));
         }
         let outraged = (content.factions().id(&parsed.outraged))
-            .ok_or_else(|| err(format!("unknown faction `{}`", parsed.outraged)))?;
+            .ok_or_else(|| format!("unknown faction `{}`", parsed.outraged))?;
         // A bundle is a stack, never empty ([`crate::rng::Rng::range`] gives `least` when the
         // range is empty).
         let [least, most] = parsed.bundle;
         if least == 0 {
-            return Err(err("`bundle` must be [least, most] from 1".into()));
+            return Err("`bundle` must be [least, most] from 1".into());
         }
-        let keeper = keeper(&parsed.keeper, content).map_err(|m| err(format!("keeper: {m}")))?;
+        let keeper = keeper(&parsed.keeper, content).map_err(|m| format!("keeper: {m}"))?;
         if parsed.shop.len() > MAX_SHOPS {
-            return Err(err(format!("at most {MAX_SHOPS} kinds of shop")));
+            return Err(format!("at most {MAX_SHOPS} kinds of shop"));
         }
         if parsed.floor > 100 {
-            return Err(err("`floor` is a percent, at most 100".into()));
+            return Err("`floor` is a percent, at most 100".into());
         }
         let staples = (parsed.staples.iter())
-            .map(|o| (content.object_id(o)).ok_or_else(|| err(format!("unknown staple `{o}`"))))
+            .map(|o| (content.object_id(o)).ok_or_else(|| format!("unknown staple `{o}`")))
             .collect::<Result<Vec<_>, _>>()?;
         let mut defs: Vec<ShopDef> = Vec::new();
         for spec in parsed.shop {
-            let bad = |m: String| err(format!("shop `{}`: {m}", spec.id));
+            let bad = |m: String| format!("shop `{}`: {m}", spec.id);
             if defs.iter().any(|d| d.id == spec.id) {
-                return Err(err(format!("duplicate shop id `{}`", spec.id)));
+                return Err(format!("duplicate shop id `{}`", spec.id));
             }
             let [least, most] = spec.items;
             let classes = |ids: &[String]| -> Result<Vec<ItemClassId>, ContentError> {
@@ -464,33 +486,6 @@ impl Shops {
             keeper,
             defs,
         })
-    }
-}
-
-/// `floor` percent of the lower of `level` and the highest level among `candidates` of class
-/// `class` that are no base item ([`Shops::class_floor`]).
-fn class_floor(
-    content: &Content,
-    candidates: &[ObjectId],
-    class: ItemClassId,
-    level: u8,
-    floor: u8,
-) -> u8 {
-    let top = (candidates.iter())
-        .map(|&o| content.object(o))
-        .filter(|d| d.kind.is_none() && d.class == class)
-        .map(|d| d.level)
-        .max()
-        .unwrap_or(0);
-    let under = u32::from(top.min(level.max(1)));
-    u8::try_from(under * u32::from(floor) / 100).unwrap_or(u8::MAX)
-}
-
-impl super::RulesFile for Shops {
-    const PATH: &'static str = "data/shops.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

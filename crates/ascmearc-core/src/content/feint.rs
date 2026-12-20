@@ -30,26 +30,18 @@ struct FeintFile {
     talk_past_difficulty: i32,
 }
 
-impl FeintRules {
-    /// Parses `data/rules/feint.toml`: the status must be known.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: FeintFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for FeintRules {
+    const PATH: &'static str = "data/rules/feint.toml";
+    type File = FeintFile;
+
+    fn resolve(parsed: FeintFile, content: &super::Content) -> Result<Self, String> {
         let status = (content.status_id(&parsed.status))
-            .ok_or_else(|| err(format!("unknown status `{}`", parsed.status)))?;
+            .ok_or_else(|| format!("unknown status `{}`", parsed.status))?;
         Ok(Self {
             difficulty: parsed.difficulty,
             status,
             talk_past_difficulty: parsed.talk_past_difficulty,
         })
-    }
-}
-
-impl super::RulesFile for FeintRules {
-    const PATH: &'static str = "data/rules/feint.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

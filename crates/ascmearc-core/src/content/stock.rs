@@ -116,15 +116,13 @@ impl Stock {
         self.group_of(content, material).map_or(1, |g| g.unit)
     }
 
-    /// Parses `data/stock.toml`: each group once and one some material has, non-empty words,
-    /// a `unit` of at least 1, `skill`, `stat`, and `verb` all three or none, known skills, and
-    /// no skill worked by two stats; each material row once, of a known material with a group,
-    /// naming a skill some group or the gems name (its stat and verb are theirs) or a form word
-    /// (`name` and `plural` together), or both. Without `data/skills/` the professions are
-    /// left out.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StockFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+}
+
+impl super::table::Rules for Stock {
+    const PATH: &'static str = "data/stock.toml";
+    type File = StockFile;
+
+    fn resolve(parsed: StockFile, content: &super::Content) -> Result<Self, String> {
         let mut stock = Stock::default();
         // Content without skills (a fixture) has no professions.
         let skills = !content.skills().is_empty();
@@ -133,9 +131,9 @@ impl Stock {
                           verb_key: String|
          -> Result<Profession, ContentError> {
             let skill = (content.skill_id(&spec.skill))
-                .ok_or_else(|| err(format!("{of}: unknown skill `{}`", spec.skill)))?;
+                .ok_or_else(|| format!("{of}: unknown skill `{}`", spec.skill))?;
             if spec.verb.is_empty() {
-                return Err(err(format!("{of}: `verb` is empty")));
+                return Err(format!("{of}: `verb` is empty"));
             }
             Ok(Profession {
                 skill,
@@ -147,16 +145,16 @@ impl Stock {
         for row in parsed.group {
             let of = format!("group `{}`", row.group);
             if stock.group(&row.group).is_some() {
-                return Err(err(format!("{of} is listed twice")));
+                return Err(format!("{of} is listed twice"));
             }
             if !(content.materials().iter()).any(|m| m.group.as_deref() == Some(&row.group)) {
-                return Err(err(format!("{of}: no material is of it")));
+                return Err(format!("{of}: no material is of it"));
             }
             if row.name.is_empty() || row.plural.is_empty() {
-                return Err(err(format!("{of}: `name` and `plural` must not be empty")));
+                return Err(format!("{of}: `name` and `plural` must not be empty"));
             }
             if row.unit == 0 {
-                return Err(err(format!("{of}: `unit` must be at least 1")));
+                return Err(format!("{of}: `unit` must be at least 1"));
             }
             let profession = match (row.skill, row.stat, row.verb) {
                 (None, None, None) => None,
@@ -166,9 +164,9 @@ impl Stock {
                 }
                 (Some(_), Some(_), Some(_)) => None,
                 _ => {
-                    return Err(err(format!(
+                    return Err(format!(
                         "{of}: `skill`, `stat`, and `verb` go together"
-                    )));
+                    ));
                 }
             };
             stock.groups.push(StockGroup {
@@ -188,24 +186,24 @@ impl Stock {
         let mut seen: Vec<&Profession> = Vec::new();
         for p in all {
             if let Some(other) = seen.iter().find(|o| o.skill == p.skill && o.stat != p.stat) {
-                return Err(err(format!(
+                return Err(format!(
                     "skill `{}` is named with two stats, `{}` and `{}`",
                     content.skill(p.skill).id,
                     other.stat.id(),
                     p.stat.id()
-                )));
+                ));
             }
             seen.push(p);
         }
         for row in parsed.material {
             let of = format!("material `{}`", row.material);
             let material = (content.material_id(&row.material))
-                .ok_or_else(|| err(format!("{of}: unknown material")))?;
+                .ok_or_else(|| format!("{of}: unknown material"))?;
             if content.material(material).group.is_none() {
-                return Err(err(format!("{of} has no group")));
+                return Err(format!("{of} has no group"));
             }
             if stock.material(material).is_some() {
-                return Err(err(format!("{of} is listed twice")));
+                return Err(format!("{of} is listed twice"));
             }
             let name = match (row.name, row.plural) {
                 (None, None) => None,
@@ -213,26 +211,26 @@ impl Stock {
                     Some((name, plural))
                 }
                 _ => {
-                    return Err(err(format!(
+                    return Err(format!(
                         "{of}: `name` and `plural` go together, neither empty"
-                    )));
+                    ));
                 }
             };
             if row.skill.is_none() && name.is_none() {
-                return Err(err(format!("{of}: names neither a skill nor a form word")));
+                return Err(format!("{of}: names neither a skill nor a form word"));
             }
             let profession = match row.skill {
                 // Content without skills (a fixture) has no professions.
                 Some(skill) if skills => {
                     let id = (content.skill_id(&skill))
-                        .ok_or_else(|| err(format!("{of}: unknown skill `{skill}`")))?;
+                        .ok_or_else(|| format!("{of}: unknown skill `{skill}`"))?;
                     let named = (stock.groups.iter().filter_map(|g| g.profession.as_ref()))
                         .chain(&stock.gems)
                         .find(|p| p.skill == id);
                     Some(named.cloned().ok_or_else(|| {
-                        err(format!(
+                        format!(
                             "{of}: skill `{skill}` works no group, so it has no stat or verb"
-                        ))
+                        )
                     })?)
                 }
                 _ => None,
@@ -244,14 +242,6 @@ impl Stock {
             });
         }
         Ok(stock)
-    }
-}
-
-impl super::RulesFile for Stock {
-    const PATH: &'static str = "data/stock.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

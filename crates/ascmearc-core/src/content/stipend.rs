@@ -46,16 +46,16 @@ struct LootSpec {
     keep: Vec<String>,
 }
 
-impl StipendRules {
-    /// Parses `data/rules/stipend.toml`: the classes kept must be known.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StipendFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        (parsed.purse.check()).map_err(|m| err(format!("`purse`: {m}")))?;
+impl super::table::Rules for StipendRules {
+    const PATH: &'static str = "data/rules/stipend.toml";
+    type File = StipendFile;
+
+    fn resolve(parsed: StipendFile, content: &super::Content) -> Result<Self, String> {
+        (parsed.purse.check()).map_err(|m| format!("`purse`: {m}"))?;
         let keep = (parsed.loot.keep.iter())
             .map(|name| {
                 (content.item_class_id(name))
-                    .ok_or_else(|| err(format!("unknown item class `{name}`")))
+                    .ok_or_else(|| format!("unknown item class `{name}`"))
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {
@@ -64,14 +64,6 @@ impl StipendRules {
             finder: parsed.loot.finder,
             keep,
         })
-    }
-}
-
-impl super::RulesFile for StipendRules {
-    const PATH: &'static str = "data/rules/stipend.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

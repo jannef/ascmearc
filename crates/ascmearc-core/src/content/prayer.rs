@@ -445,73 +445,6 @@ struct UseFile {
 }
 
 impl PrayerRules {
-    /// Parses `data/prayer.toml`: the shares in percent (the price's 0 to 100, the place's 1 to
-    /// 100), the wrath's tiers rising (`moderate` below `great`), the release list of known
-    /// statuses, none the diseases' status or a status a resource brings (each lasts exactly
-    /// while its disease or pool does), each use named at most once (a second's words would
-    /// never be read), and the bands of favour exactly the answered standings, `heard` first and
-    /// rising, each answering at least one problem.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: PrayerFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let decay: Duration = parsed.decay.parse().map_err(err)?;
-        if parsed.price.percent > 100 {
-            return Err(err("`price.percent` is 0 to 100".into()));
-        }
-        if !(1..=100).contains(&parsed.place.own) {
-            return Err(err("`place.own` is a percent of the price, 1 to 100".into()));
-        }
-        if parsed.wrath.moderate >= parsed.wrath.great {
-            return Err(err("`wrath.moderate` is below `wrath.great`".into()));
-        }
-        let rite = parsed.rite.resolve(content).map_err(err)?;
-        let mut release = Vec::new();
-        for id in &parsed.release {
-            let status = (content.status_id(id))
-                .ok_or_else(|| err(format!("release: unknown status `{id}`")))?;
-            let held = content.disease_status() == Some(status)
-                || (content.resources().iter()).any(|r| r.status == Some(status));
-            if held {
-                return Err(err(format!(
-                    "release: `{id}` lasts while a disease or a resource does"
-                )));
-            }
-            release.push(status);
-        }
-        let mut uses: Vec<UseDef> = Vec::new();
-        for u in parsed.uses {
-            let id = (PrayerUse::from_id(&u.id))
-                .ok_or_else(|| err(format!("use: unknown use `{}`", u.id)))?;
-            if uses.iter().any(|d| d.id == id) {
-                return Err(err(format!("use: `{}` twice", u.id)));
-            }
-            uses.push(UseDef {
-                id,
-                words: Faced {
-                    holy: u.holy,
-                    dark: u.dark,
-                    alien: u.alien,
-                },
-            });
-        }
-        let favour = parse_favour(parsed.favour).map_err(err)?;
-        Ok(Self {
-            strain: parsed.strain,
-            decay,
-            patience: parsed.patience,
-            heresy_strain: parsed.heresy_strain,
-            price: parsed.price,
-            place: parsed.place,
-            wrath: parsed.wrath,
-            release,
-            holy_words: parsed.words.holy,
-            dark_words: parsed.words.dark,
-            alien_words: parsed.words.alien,
-            favour,
-            rite,
-            uses,
-        })
-    }
 
     /// The lines of `face`.
     pub fn words(&self, face: Face) -> &FaceWords {
@@ -587,11 +520,68 @@ fn parse_favour(rows: Vec<FavourFile>) -> Result<Vec<Favour>, String> {
         .collect()
 }
 
-impl super::RulesFile for PrayerRules {
+impl super::table::Rules for PrayerRules {
     const PATH: &'static str = "data/prayer.toml";
+    type File = PrayerFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
+    fn resolve(parsed: PrayerFile, content: &super::Content) -> Result<Self, String> {
+        let decay: Duration = parsed.decay.parse()?;
+        if parsed.price.percent > 100 {
+            return Err("`price.percent` is 0 to 100".into());
+        }
+        if !(1..=100).contains(&parsed.place.own) {
+            return Err("`place.own` is a percent of the price, 1 to 100".into());
+        }
+        if parsed.wrath.moderate >= parsed.wrath.great {
+            return Err("`wrath.moderate` is below `wrath.great`".into());
+        }
+        let rite = parsed.rite.resolve(content)?;
+        let mut release = Vec::new();
+        for id in &parsed.release {
+            let status = (content.status_id(id))
+                .ok_or_else(|| format!("release: unknown status `{id}`"))?;
+            let held = content.disease_status() == Some(status)
+                || (content.resources().iter()).any(|r| r.status == Some(status));
+            if held {
+                return Err(format!(
+                    "release: `{id}` lasts while a disease or a resource does"
+                ));
+            }
+            release.push(status);
+        }
+        let mut uses: Vec<UseDef> = Vec::new();
+        for u in parsed.uses {
+            let id = (PrayerUse::from_id(&u.id))
+                .ok_or_else(|| format!("use: unknown use `{}`", u.id))?;
+            if uses.iter().any(|d| d.id == id) {
+                return Err(format!("use: `{}` twice", u.id));
+            }
+            uses.push(UseDef {
+                id,
+                words: Faced {
+                    holy: u.holy,
+                    dark: u.dark,
+                    alien: u.alien,
+                },
+            });
+        }
+        let favour = parse_favour(parsed.favour)?;
+        Ok(Self {
+            strain: parsed.strain,
+            decay,
+            patience: parsed.patience,
+            heresy_strain: parsed.heresy_strain,
+            price: parsed.price,
+            place: parsed.place,
+            wrath: parsed.wrath,
+            release,
+            holy_words: parsed.words.holy,
+            dark_words: parsed.words.dark,
+            alien_words: parsed.words.alien,
+            favour,
+            rite,
+            uses,
+        })
     }
 }
 

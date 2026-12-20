@@ -69,10 +69,11 @@ struct Xp {
     ally_percent: u8,
 }
 
-impl AllyRules {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: AllyFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for AllyRules {
+    const PATH: &'static str = "data/allies.toml";
+    type File = AllyFile;
+
+    fn resolve(parsed: AllyFile, _: &super::Content) -> Result<Self, String> {
         Ok(AllyRules {
             heel: parsed.follow.heel,
             leash: parsed.follow.leash,
@@ -83,14 +84,6 @@ impl AllyRules {
             most: parsed.allies.most,
             ally_percent: parsed.xp.ally_percent,
         })
-    }
-}
-
-impl super::RulesFile for AllyRules {
-    const PATH: &'static str = "data/allies.toml";
-
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

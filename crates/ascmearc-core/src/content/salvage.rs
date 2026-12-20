@@ -19,29 +19,22 @@ pub struct SalvageRules {
     pub percent: u8,
 }
 
-impl SalvageRules {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let rules: Self = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for SalvageRules {
+    const PATH: &'static str = "data/rules/salvage.toml";
+    type File = Self;
+
+    fn resolve(rules: Self, _: &super::Content) -> Result<Self, String> {
         // No time would pass.
         if rules.seconds == 0 {
-            return Err(err("`seconds` must be at least 1".into()));
+            return Err("`seconds` must be at least 1".into());
         }
         if rules.shatters_by < 1 {
-            return Err(err("`shatters_by` must be at least 1".into()));
+            return Err("`shatters_by` must be at least 1".into());
         }
         if !(1..=100).contains(&rules.percent) {
-            return Err(err("`yield` must be 1 to 100".into()));
+            return Err("`yield` must be 1 to 100".into());
         }
         Ok(rules)
-    }
-}
-
-impl super::RulesFile for SalvageRules {
-    const PATH: &'static str = "data/rules/salvage.toml";
-
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

@@ -345,14 +345,18 @@ struct BeastSpec {
     count: (i32, i32),
 }
 
-impl Lands {
+impl super::table::Rules for Lands {
+    const PATH: &'static str = "data/lands.toml";
+    type File = BTreeMap<String, toml::Value>;
+
     /// Parses `data/lands.toml`: a table for every land and none for a road, a river, or a lake;
     /// shares in permille and chances in percent; ranges least first; beasts that are known
     /// creatures.
-    fn parse(file: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let mut parsed: BTreeMap<String, toml::Value> =
-            toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(
+        mut parsed: BTreeMap<String, toml::Value>,
+        content: &super::Content,
+    ) -> Result<Self, String> {
+        let err = |m: String| m;
         let mut table =
             |key: &str| (parsed.remove(key)).ok_or_else(|| err(format!("`[{key}]` is missing")));
         let mountains = Mountains::deserialize(table("mountains")?)
@@ -565,14 +569,6 @@ impl Lands {
             borders,
             rivers,
         })
-    }
-}
-
-impl super::RulesFile for Lands {
-    const PATH: &'static str = "data/lands.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

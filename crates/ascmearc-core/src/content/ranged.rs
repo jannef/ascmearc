@@ -30,16 +30,6 @@ pub struct RangedRules {
 }
 
 impl RangedRules {
-    /// Parses `data/ranged.toml`: the bands rise in `beyond` ([`Self::to_hit_at`] reads them in
-    /// order).
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let parsed: Self =
-            toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        if !parsed.bands.windows(2).all(|w| w[0].beyond < w[1].beyond) {
-            return Err(ContentError::new(file, "the bands rise in `beyond`"));
-        }
-        Ok(parsed)
-    }
 
     /// The to-hit of a shot from `from` at a creature on `at`, with a weapon of `range` cells:
     /// the adjacent penalty for an adjacent target, else the farthest band it lies beyond.
@@ -58,11 +48,15 @@ impl RangedRules {
     }
 }
 
-impl super::RulesFile for RangedRules {
+impl super::table::Rules for RangedRules {
     const PATH: &'static str = "data/ranged.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
+        if !parsed.bands.windows(2).all(|w| w[0].beyond < w[1].beyond) {
+            return Err("the bands rise in `beyond`".to_string());
+        }
+        Ok(parsed)
     }
 }
 

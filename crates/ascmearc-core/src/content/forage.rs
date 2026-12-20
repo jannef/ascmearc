@@ -73,31 +73,26 @@ struct FindSpec {
     weight: u32,
 }
 
-impl ForageRules {
-    /// Parses `data/forage.toml`: a time of at least a second, each ground once (a second
-    /// would never be read), and finds that are known objects.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        content: &super::Content,
-    ) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: ForageFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for ForageRules {
+    const PATH: &'static str = "data/forage.toml";
+    type File = ForageFile;
+
+    fn resolve(parsed: ForageFile, content: &super::Content) -> Result<Self, String> {
         if parsed.seconds == 0 {
-            return Err(err("`seconds` must be at least 1".into()));
+            return Err("`seconds` must be at least 1".into());
         }
         let mut grounds: Vec<ForageGround> = Vec::new();
         for spec in parsed.ground {
             if grounds.iter().any(|g| g.landscape == spec.landscape) {
                 let name = spec.landscape.id();
-                return Err(err(format!("ground `{name}` is listed twice")));
+                return Err(format!("ground `{name}` is listed twice"));
             }
             let objects = |list: Vec<FindSpec>| -> Result<Vec<(ObjectId, u32)>, ContentError> {
                 (list.into_iter())
                     .map(|find| {
                         (content.object_id(&find.object))
                             .map(|object| (object, find.weight))
-                            .ok_or_else(|| err(format!("unknown object `{}`", find.object)))
+                            .ok_or_else(|| format!("unknown object `{}`", find.object))
                     })
                     .collect()
             };
@@ -113,14 +108,6 @@ impl ForageRules {
             seconds: parsed.seconds,
             grounds,
         })
-    }
-}
-
-impl super::RulesFile for ForageRules {
-    const PATH: &'static str = "data/forage.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

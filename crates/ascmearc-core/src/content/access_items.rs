@@ -132,11 +132,6 @@ impl Content {
         &self.traps[usize::from(id.0)]
     }
 
-    /// The chest bands (`data/chests.toml`).
-    pub fn chests(&self) -> &ChestRules {
-        &self.chests
-    }
-
     pub fn trap_id(&self, name: &str) -> Option<TrapId> {
         self.trap_ids.get(name).copied()
     }
@@ -186,12 +181,6 @@ impl Content {
     /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
     pub fn gems(&self) -> &Gems {
         &self.gems
-    }
-
-    /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
-    /// "Stock").
-    pub fn stock(&self) -> &Stock {
-        &self.stock
     }
 
     /// The professions' recipes (`data/recipes/<skill>/`; docs/dev/items.md), in path order.

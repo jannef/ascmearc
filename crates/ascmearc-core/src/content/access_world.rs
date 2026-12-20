@@ -347,11 +347,6 @@ impl Content {
             .find_map(|e| e.offers.as_ref().map(|(offer, _)| *offer))
     }
 
-    /// Month names for showing dates.
-    pub fn calendar(&self) -> &Calendar {
-        &self.calendar
-    }
-
     /// The moons, in `data/sky.toml` order.
     pub fn moons(&self) -> &[MoonDef] {
         &self.sky.moons
@@ -360,12 +355,6 @@ impl Content {
     /// The sky's frame and the moons (`data/sky.toml`).
     pub fn sky(&self) -> &SkyDef {
         &self.sky
-    }
-
-    /// The weather's chances and effects (`data/weather.toml`). A draw of
-    /// the weather takes the run's climate instead (`WorldState::climate`, with its spans).
-    pub fn climate(&self) -> &Climate {
-        &self.climate
     }
 
     /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
@@ -388,12 +377,6 @@ impl Content {
     /// (`data/room_effects/`; none without it).
     pub fn room_effects(&self) -> &RoomEffects {
         &self.room_effects
-    }
-
-    /// The effect `id` of a special room.
-    /// The shops of `data/shops.toml`.
-    pub fn shops(&self) -> &Shops {
-        &self.shops
     }
 
     pub fn room_effect(&self, id: RoomEffectId) -> &RoomEffectDef {

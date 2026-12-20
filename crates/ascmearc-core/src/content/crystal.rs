@@ -111,20 +111,26 @@ struct RulesFile {
 }
 
 impl EnchantingRules {
-    /// Parses `data/rules/enchanting.toml` against the loaded skills: a known `skill`, and steps of
-    /// at least 1.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let spec: RulesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+
+    /// What the salvage check of `affix` must reach: the difficulty plus a point per
+    /// `salvage_tier_step` tiers.
+    pub fn salvage_against(&self, affix: &Affix) -> i32 {
+        self.salvage_difficulty + i32::from(affix.tier / self.salvage_tier_step)
+    }
+}
+
+impl super::table::Rules for EnchantingRules {
+    const PATH: &'static str = "data/rules/enchanting.toml";
+    type File = RulesFile;
+
+    fn resolve(spec: RulesFile, content: &super::Content) -> Result<Self, String> {
         let skill = (content.skill_id(&spec.skill))
-            .ok_or_else(|| err(format!("unknown skill `{}`", spec.skill)))?;
+            .ok_or_else(|| format!("unknown skill `{}`", spec.skill))?;
         if spec.salvage_tier_step == 0 || spec.level_step == 0 {
-            return Err(err(
-                "`salvage_tier_step` and `level_step` must be at least 1".into(),
-            ));
+            return Err("`salvage_tier_step` and `level_step` must be at least 1".into());
         }
         if spec.warps_by < 1 {
-            return Err(err("`warps_by` must be at least 1".into()));
+            return Err("`warps_by` must be at least 1".into());
         }
         Ok(EnchantingRules {
             skill,
@@ -135,20 +141,6 @@ impl EnchantingRules {
             warps_by: spec.warps_by,
             seal_seconds: spec.seal_seconds,
         })
-    }
-
-    /// What the salvage check of `affix` must reach: the difficulty plus a point per
-    /// `salvage_tier_step` tiers.
-    pub fn salvage_against(&self, affix: &Affix) -> i32 {
-        self.salvage_difficulty + i32::from(affix.tier / self.salvage_tier_step)
-    }
-}
-
-impl super::RulesFile for EnchantingRules {
-    const PATH: &'static str = "data/rules/enchanting.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 
@@ -194,18 +186,20 @@ impl Crystals {
         1 + self.yield_levels.iter().filter(|&&l| level >= l).count() as u32
     }
 
-    /// Parses `data/crystals.toml` against the loaded objects, creatures, and affixes (module
-    /// docs: the refusals).
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let spec: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+}
+
+impl super::table::Rules for Crystals {
+    const PATH: &'static str = "data/crystals.toml";
+    type File = File;
+
+    fn resolve(spec: File, content: &super::Content) -> Result<Self, String> {
         let object = |id: &str| -> Result<ObjectId, ContentError> {
             content
                 .object_id(id)
-                .ok_or_else(|| err(format!("unknown object `{id}`")))
+                .ok_or_else(|| format!("unknown object `{id}`"))
         };
         if spec.colour.is_empty() {
-            return Err(err("at least one [[colour]]".into()));
+            return Err("at least one [[colour]]".into());
         }
         let categories: Vec<&str> = (content.affixes().all().iter())
             .map(|a| a.category.as_str())
@@ -213,20 +207,20 @@ impl Crystals {
         let mut colours: Vec<CrystalColour> = Vec::with_capacity(spec.colour.len());
         for c in spec.colour {
             if colours.iter().any(|o| o.id == c.id) {
-                return Err(err(format!("colour `{}` twice", c.id)));
+                return Err(format!("colour `{}` twice", c.id));
             }
             let id = object(&c.object)?;
             if !content.object(id).stackable {
-                return Err(err(format!("colour `{}`: `{}` must stack", c.id, c.object)));
+                return Err(format!("colour `{}`: `{}` must stack", c.id, c.object));
             }
             if colours.iter().any(|o| o.object == id) {
-                return Err(err(format!(
+                return Err(format!(
                     "colour `{}`: `{}` is another's",
                     c.id, c.object
-                )));
+                ));
             }
             if let Some(m) = (c.tags.iter()).find_map(|t| content.declared("tags", t).err()) {
-                return Err(err(format!("colour `{}`: {m}", c.id)));
+                return Err(format!("colour `{}`: {m}", c.id));
             }
             colours.push(CrystalColour {
                 id: c.id,
@@ -240,29 +234,29 @@ impl Crystals {
         if let Some(lost) = (categories.iter())
             .find(|cat| !colours.iter().any(|c| c.families.iter().any(|f| f == *cat)))
         {
-            return Err(err(format!(
+            return Err(format!(
                 "affix category `{lost}` is in no colour: it could never be enchanted"
-            )));
+            ));
         }
         let mut families: Vec<(String, String)> = Vec::with_capacity(spec.family.len());
         for f in spec.family {
             if families.iter().any(|(c, _)| *c == f.category) {
-                return Err(err(format!("[[family]] `{}` twice", f.category)));
+                return Err(format!("[[family]] `{}` twice", f.category));
             }
             families.push((f.category, f.word));
         }
         if let Some(lost) = (categories.iter()).find(|cat| !families.iter().any(|(c, _)| c == *cat))
         {
-            return Err(err(format!(
+            return Err(format!(
                 "affix category `{lost}` has no [[family]] word"
-            )));
+            ));
         }
         let r = spec.rare;
         if r.chance > 100 || r.salvage_chance > 100 {
-            return Err(err("[rare] chances are percents, 0 to 100".into()));
+            return Err("[rare] chances are percents, 0 to 100".into());
         }
         if r.materials.is_empty() {
-            return Err(err("[rare] needs at least one material".into()));
+            return Err("[rare] needs at least one material".into());
         }
         let materials = (r.materials.iter())
             .map(|m| object(m))
@@ -271,21 +265,19 @@ impl Crystals {
             .iter()
             .any(|&m| colours.iter().any(|c| c.object == m))
         {
-            return Err(err("[rare] a rare material is no crystal".into()));
+            return Err("[rare] a rare material is no crystal".into());
         }
         let dragon = object(&r.dragon)?;
-        content.declared("[rare] tag", &r.tag).map_err(err)?;
+        content.declared("[rare] tag", &r.tag)?;
         let (heart, fetter) = (object(&r.heart)?, object(&r.fetter)?);
         if !materials.contains(&heart) || !materials.contains(&fetter) || heart == fetter {
-            return Err(err(
-                "[rare] `heart` and `fetter` are two of the `materials`".into(),
-            ));
+            return Err("[rare] `heart` and `fetter` are two of the `materials`".into());
         }
         if spec.consume.mana < 1 {
-            return Err(err("[consume] `mana` must be at least 1".into()));
+            return Err("[consume] `mana` must be at least 1".into());
         }
         if spec.consume.marks < 1 {
-            return Err(err("[consume] `marks` must be at least 1".into()));
+            return Err("[consume] `marks` must be at least 1".into());
         }
         Ok(Crystals {
             colours,
@@ -305,14 +297,6 @@ impl Crystals {
             consume_mana: spec.consume.mana,
             consume_marks: spec.consume.marks,
         })
-    }
-}
-
-impl super::RulesFile for Crystals {
-    const PATH: &'static str = "data/crystals.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

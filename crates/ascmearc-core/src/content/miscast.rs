@@ -81,35 +81,6 @@ pub struct MiscastRules {
 }
 
 impl MiscastRules {
-    /// Parses `data/miscast.toml`: `armour_percent` positive, a die that rolls at least 1, `near`
-    /// 1 to 40, a `backfire_faction` that is a known faction.
-    pub(super) fn parse(file: &str, text: &str, factions: &Factions) -> Result<Self, ContentError> {
-        let err = |m: &str| ContentError::new(file, m);
-        let mut table: toml::Table = toml::from_str(text).map_err(|e| err(&e.to_string()))?;
-        let faction = match table.remove("backfire_faction") {
-            None => None,
-            Some(toml::Value::String(name)) => Some(
-                (factions.id(&name))
-                    .ok_or_else(|| err(&format!("unknown `backfire_faction` `{name}`")))?,
-            ),
-            Some(_) => return Err(err("`backfire_faction` must be a faction id")),
-        };
-        let mut parsed: Self = table.try_into().map_err(|e| err(&e.to_string()))?;
-        parsed.backfire_faction = faction;
-        if parsed.armour_percent < 1 {
-            return Err(err("`armour_percent` must be at least 1"));
-        }
-        if parsed.die.min() < 1 {
-            return Err(err("`die` must roll at least 1"));
-        }
-        if !(1..=40).contains(&parsed.near) {
-            return Err(err("`near` must be 1 to 40"));
-        }
-        if parsed.backfire.every < 1 || parsed.backfire_full.every < 1 {
-            return Err(err("a backfire's `every` must be at least 1"));
-        }
-        Ok(parsed)
-    }
 
     /// The difficulty of casting a spell of `difficulty`, known at `value` (10 for a
     /// creature's), in armour adding `armour` percent to its cost: `rank_ease` less for each
@@ -153,11 +124,35 @@ impl BackfireDice {
     }
 }
 
-impl super::RulesFile for MiscastRules {
+impl super::table::Rules for MiscastRules {
     const PATH: &'static str = "data/miscast.toml";
+    type File = toml::Table;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, &content.factions)
+    fn resolve(mut table: toml::Table, content: &super::Content) -> Result<Self, String> {
+        let factions = &content.factions;
+        let faction = match table.remove("backfire_faction") {
+            None => None,
+            Some(toml::Value::String(name)) => Some(
+                (factions.id(&name))
+                    .ok_or_else(|| format!("unknown `backfire_faction` `{name}`"))?,
+            ),
+            Some(_) => return Err("`backfire_faction` must be a faction id".to_string()),
+        };
+        let mut parsed: Self = table.try_into().map_err(|e| e.to_string())?;
+        parsed.backfire_faction = faction;
+        if parsed.armour_percent < 1 {
+            return Err("`armour_percent` must be at least 1".to_string());
+        }
+        if parsed.die.min() < 1 {
+            return Err("`die` must roll at least 1".to_string());
+        }
+        if !(1..=40).contains(&parsed.near) {
+            return Err("`near` must be 1 to 40".to_string());
+        }
+        if parsed.backfire.every < 1 || parsed.backfire_full.every < 1 {
+            return Err("a backfire's `every` must be at least 1".to_string());
+        }
+        Ok(parsed)
     }
 }
 

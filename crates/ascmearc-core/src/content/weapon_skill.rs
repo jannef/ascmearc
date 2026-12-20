@@ -934,133 +934,6 @@ impl SkillSpec {
 }
 
 impl WeaponSkillTable {
-    /// Parses `data/weapon_skills.toml`.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: SkillFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let marks = parsed.marks;
-        // `MarkRules::earned` multiplies a use's marks by a percent (at most 100) in a `u32`.
-        let most = (u32::MAX - 50) / MOST_PERCENT;
-        if marks
-            .attempt
-            .checked_add(marks.hit)
-            .is_none_or(|m| m > most)
-        {
-            return Err(err(format!(
-                "marks: `attempt` and `hit` together must be at most {most}"
-            )));
-        }
-        if marks.level_value == 0 {
-            return Err(err("marks: `level_value` must be 1 or more".into()));
-        }
-        let two = parsed.two_weapons;
-        let shields = parsed.two_shields;
-        let mut worth = BTreeMap::new();
-        for (name, list) in parsed.worth {
-            let field = format!("worth.{name}");
-            worth.insert(name, list.growth(&field, true).map_err(&err)?);
-        }
-        parsed.rolls.gain.check().map_err(&err)?;
-        if parsed.skill.len() > usize::from(u8::MAX) {
-            return Err(err("too many skills".into()));
-        }
-        let mut skills: Vec<WeaponSkillDef> = Vec::new();
-        // Each style's weapons by name, resolved once every skill is known.
-        let mut weapons: Vec<Vec<String>> = Vec::new();
-        for spec in parsed.skill {
-            let id = &spec.id;
-            let skill_err = |m: String| err(format!("skill `{id}`: {m}"));
-            if skills.iter().any(|s| &s.id == id) {
-                return Err(err(format!("duplicate skill id `{id}`")));
-            }
-            let role = Role::from_id(&spec.role).map_err(skill_err)?;
-            if role.is_implicit() && skills.iter().any(|s| s.role == role) {
-                return Err(skill_err(format!(
-                    "there is already a skill of role `{}`, and it can only have one",
-                    role.id()
-                )));
-            }
-            let pair = spec.pair(skill_err)?;
-            let style = match (role, spec.grip, &spec.stance) {
-                (Role::Style, Some(_), Some(_)) => {
-                    return Err(skill_err(
-                        "a style is fought in a `grip` or a `stance`: one of them".into(),
-                    ));
-                }
-                (Role::Style, None, None) => {
-                    return Err(skill_err(
-                        "a fighting style needs its `grip` (or a `stance`)".into(),
-                    ));
-                }
-                (Role::Style, grip, stance) => Some(Style {
-                    grip,
-                    stance: stance.clone(),
-                    weapons: Vec::new(),
-                    pair,
-                }),
-                (_, Some(_), _) => {
-                    return Err(skill_err(
-                        "`grip` is for fighting styles (`role = \"style\"`)".into(),
-                    ));
-                }
-                (_, None, Some(_)) => {
-                    return Err(skill_err(
-                        "`stance` is for fighting styles (`role = \"style\"`)".into(),
-                    ));
-                }
-                (_, None, None) if spec.weapons.is_some() => {
-                    return Err(skill_err(
-                        "`weapons` is for fighting styles (`role = \"style\"`)".into(),
-                    ));
-                }
-                (_, None, None) => None,
-            };
-            let curve = (worth.get(&spec.curve).cloned())
-                .ok_or_else(|| skill_err(format!("unknown curve `{}`", spec.curve)))?;
-            let benefits = spec.benefits(role).map_err(skill_err)?;
-            if let Some(cost) = spec.attack_cost {
-                if !role.is_implicit() {
-                    return Err(skill_err(
-                        "`attack_cost` is for the skills of bare hands, throws, and shield bashes \
-                         (`unarmed`, `thrown`, `shield_bash`)"
-                            .into(),
-                    ));
-                }
-                if !super::COSTS.contains(&cost) {
-                    return Err(skill_err(format!(
-                        "`attack_cost = {cost}` must be within {} and {}",
-                        super::COSTS.start(),
-                        super::COSTS.end()
-                    )));
-                }
-            }
-            let (hidden, attack_cost) = (spec.hidden, spec.attack_cost);
-            weapons.push(spec.weapons.unwrap_or_default());
-            skills.push(WeaponSkillDef {
-                id: spec.id,
-                name: spec.name,
-                phrase: spec.phrase,
-                role,
-                style,
-                curve: spec.curve,
-                worth: curve,
-                benefits,
-                hidden,
-                attack_cost,
-            });
-        }
-        let mut table = Self {
-            skills,
-            marks: Some(marks),
-            worth,
-            gain: parsed.rolls.gain,
-            two_weapons: two,
-            two_shields: shields,
-            spell_attacks: parsed.spell_attacks,
-        };
-        table.resolve_styles(&weapons).map_err(err)?;
-        Ok(table)
-    }
 
     /// Resolves each style's `weapons` (by name, one list per skill in file order): weapon
     /// skills of the roles its grip fights with (a stance style's: blows', at least one), each
@@ -1280,11 +1153,133 @@ impl WeaponSkillTable {
     }
 }
 
-impl super::RulesFile for WeaponSkillTable {
+impl super::table::Rules for WeaponSkillTable {
     const PATH: &'static str = "data/weapon_skills.toml";
+    type File = SkillFile;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: SkillFile, _: &super::Content) -> Result<Self, String> {
+        let marks = parsed.marks;
+        // `MarkRules::earned` multiplies a use's marks by a percent (at most 100) in a `u32`.
+        let most = (u32::MAX - 50) / MOST_PERCENT;
+        if marks
+            .attempt
+            .checked_add(marks.hit)
+            .is_none_or(|m| m > most)
+        {
+            return Err(format!(
+                "marks: `attempt` and `hit` together must be at most {most}"
+            ));
+        }
+        if marks.level_value == 0 {
+            return Err("marks: `level_value` must be 1 or more".into());
+        }
+        let two = parsed.two_weapons;
+        let shields = parsed.two_shields;
+        let mut worth = BTreeMap::new();
+        for (name, list) in parsed.worth {
+            let field = format!("worth.{name}");
+            worth.insert(name, list.growth(&field, true).map_err(&err)?);
+        }
+        parsed.rolls.gain.check().map_err(&err)?;
+        if parsed.skill.len() > usize::from(u8::MAX) {
+            return Err("too many skills".into());
+        }
+        let mut skills: Vec<WeaponSkillDef> = Vec::new();
+        // Each style's weapons by name, resolved once every skill is known.
+        let mut weapons: Vec<Vec<String>> = Vec::new();
+        for spec in parsed.skill {
+            let id = &spec.id;
+            let skill_err = |m: String| format!("skill `{id}`: {m}");
+            if skills.iter().any(|s| &s.id == id) {
+                return Err(format!("duplicate skill id `{id}`"));
+            }
+            let role = Role::from_id(&spec.role).map_err(skill_err)?;
+            if role.is_implicit() && skills.iter().any(|s| s.role == role) {
+                return Err(skill_err(format!(
+                    "there is already a skill of role `{}`, and it can only have one",
+                    role.id()
+                )));
+            }
+            let pair = spec.pair(skill_err)?;
+            let style = match (role, spec.grip, &spec.stance) {
+                (Role::Style, Some(_), Some(_)) => {
+                    return Err(skill_err(
+                        "a style is fought in a `grip` or a `stance`: one of them".into(),
+                    ));
+                }
+                (Role::Style, None, None) => {
+                    return Err(skill_err(
+                        "a fighting style needs its `grip` (or a `stance`)".into(),
+                    ));
+                }
+                (Role::Style, grip, stance) => Some(Style {
+                    grip,
+                    stance: stance.clone(),
+                    weapons: Vec::new(),
+                    pair,
+                }),
+                (_, Some(_), _) => {
+                    return Err(skill_err(
+                        "`grip` is for fighting styles (`role = \"style\"`)".into(),
+                    ));
+                }
+                (_, None, Some(_)) => {
+                    return Err(skill_err(
+                        "`stance` is for fighting styles (`role = \"style\"`)".into(),
+                    ));
+                }
+                (_, None, None) if spec.weapons.is_some() => {
+                    return Err(skill_err(
+                        "`weapons` is for fighting styles (`role = \"style\"`)".into(),
+                    ));
+                }
+                (_, None, None) => None,
+            };
+            let curve = (worth.get(&spec.curve).cloned())
+                .ok_or_else(|| skill_err(format!("unknown curve `{}`", spec.curve)))?;
+            let benefits = spec.benefits(role).map_err(skill_err)?;
+            if let Some(cost) = spec.attack_cost {
+                if !role.is_implicit() {
+                    return Err(skill_err(
+                        "`attack_cost` is for the skills of bare hands, throws, and shield bashes \
+                         (`unarmed`, `thrown`, `shield_bash`)"
+                            .into(),
+                    ));
+                }
+                if !super::COSTS.contains(&cost) {
+                    return Err(skill_err(format!(
+                        "`attack_cost = {cost}` must be within {} and {}",
+                        super::COSTS.start(),
+                        super::COSTS.end()
+                    )));
+                }
+            }
+            let (hidden, attack_cost) = (spec.hidden, spec.attack_cost);
+            weapons.push(spec.weapons.unwrap_or_default());
+            skills.push(WeaponSkillDef {
+                id: spec.id,
+                name: spec.name,
+                phrase: spec.phrase,
+                role,
+                style,
+                curve: spec.curve,
+                worth: curve,
+                benefits,
+                hidden,
+                attack_cost,
+            });
+        }
+        let mut table = Self {
+            skills,
+            marks: Some(marks),
+            worth,
+            gain: parsed.rolls.gain,
+            two_weapons: two,
+            two_shields: shields,
+            spell_attacks: parsed.spell_attacks,
+        };
+        table.resolve_styles(&weapons)?;
+        Ok(table)
     }
 }
 
