@@ -71,7 +71,7 @@ fn refused_entries_say_why() {
         ("karhu/1*A", "gradation A (kk~k) needs kk"),
         ("miekka/9*Z", "one of A–M"),
         ("kaksi/31", "class 31 not implemented"),
-        ("valo/60", "not a Kotus class"),
+        ("valo/50", "class 50 is not a Kotus class (1–49)"),
         ("|miekka/9*A", "an empty compound part"),
         ("pitkä/10 karhu/9", "`karhu/9`: class 9"),
     ] {
