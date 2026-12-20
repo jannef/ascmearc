@@ -691,6 +691,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
                 diseases: Default::default(),
                 drained: Default::default(),
                 faction_override: None,
+                wronged_from: None,
                 summoner: None,
                 split_from: None,
                 risen: None,

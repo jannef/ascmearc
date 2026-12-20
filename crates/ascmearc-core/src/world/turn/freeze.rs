@@ -500,6 +500,7 @@ impl crate::world::Rare {
             diseases: _,
             drained: _,
             faction_override: _,
+            wronged_from: _,
             summoner: _,
             split_from: _,
             alignment: _,
