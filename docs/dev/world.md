@@ -113,6 +113,9 @@ damage, or effect on items.
   invalidating. Freezing moves nothing: what stood in the water stands on the ice.
 - A creature that cannot swim, left in deep water when the ice goes, swims out (#3406): nothing
   is stranded on a lake. Ice growth reads no snow.
+- **New ice holds only the snow fallen since it formed**: each path that makes ice from none
+  writes a snow mark at that tick (`LevelState::ice_formed`). Marks are look only, so a step there
+  is still priced by the whole pack.
 
 ## Searching
 
