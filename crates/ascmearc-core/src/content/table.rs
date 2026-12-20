@@ -238,3 +238,72 @@ macro_rules! rules {
     };
 }
 pub(crate) use rules;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+    struct Small(u8);
+    table_id!(Small);
+
+    #[derive(Debug)]
+    struct Row(String);
+
+    impl Record for Row {
+        type Id = Small;
+        const KIND: &'static str = "test row";
+        fn id(&self) -> &str {
+            &self.0
+        }
+    }
+
+    fn rows<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Table<Row>, ContentError> {
+        Table::new(names.into_iter().map(|n| ("a.toml", Row(n.to_string()))))
+    }
+
+    #[test]
+    fn a_table_numbers_its_rows_in_order_and_finds_them_by_name() {
+        let mut table = rows(["one", "two"]).expect("two rows");
+        let three = table.push("b.toml", Row("three".into())).expect("a third");
+        assert_eq!((three, table.id("two"), table.id("four")), (Small(2), Some(Small(1)), None));
+        assert_eq!((table.get(three).id(), table.file(three)), ("three", "b.toml"));
+        assert_eq!(table.ids().map(|(id, row)| (id.0, row.id())).last(), Some((2, "three")));
+    }
+
+    #[test]
+    fn a_table_refuses_what_its_ids_cannot_tell_apart() {
+        let twice = table_err(|t| t.push("b.toml", Row("one".into())));
+        assert_eq!((twice.file.as_str(), twice.message.as_str()), ("b.toml", "duplicate test row id `one` (also in a.toml)"));
+        assert_eq!(table_err(|t| t.push("a.toml", Row(" ".into()))).message, "a test row's `id` must not be empty");
+        let names: Vec<String> = (0..=256).map(|i| i.to_string()).collect();
+        let full = rows(names.iter().map(String::as_str)).expect_err("a u8 holds 256");
+        assert_eq!(full.message, "too many test rows: at most 256");
+    }
+
+    fn table_err(push: impl FnOnce(&mut Table<Row>) -> Result<Small, ContentError>) -> ContentError {
+        push(&mut rows(["one"]).expect("one row")).expect_err("refused")
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Names {
+        #[expect(dead_code, reason = "read for its error")]
+        row: Ref<Row>,
+    }
+
+    #[test]
+    fn a_reference_resolves_by_name_inside_a_load_and_says_where_it_fails() {
+        let outside = toml::from_str::<Names>("row = \"one\"").expect_err("no load");
+        assert!(outside.message().contains("outside a content load"), "{outside}");
+        scope(|| {
+            let early = toml::from_str::<Names>("row = \"one\"").expect_err("not built yet");
+            assert_eq!(early.message(), "unknown test row `one`");
+            rows(["one", "two"]).expect("two rows");
+            let two: Names = toml::from_str("row = \"two\"").expect("a known name");
+            assert_eq!(two.row.id(), Small(1));
+            let unknown = toml::from_str::<Names>("\nrow = \"three\"").expect_err("unknown");
+            assert_eq!(unknown.message(), "unknown test row `three`");
+            assert_eq!(unknown.span(), Some(7..14), "the error points at the value");
+        });
+    }
+}
