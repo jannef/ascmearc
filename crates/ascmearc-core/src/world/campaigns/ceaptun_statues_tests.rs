@@ -290,10 +290,7 @@ fn way_down(w: &World) -> Option<&str> {
     let to = way_down_of(w, "ceaptun")?;
     let level = &w.state.levels["ceaptun"];
     assert_eq!(terrain(w, TRAPDOOR), "cellar_stairs");
-    assert!(
-        w.content().terrain(level.terrain[TRAPDOOR]).roofed,
-        "under the roof"
-    );
+    assert!(level.roofed_at(w.content(), TRAPDOOR), "under the roof");
     Some(to)
 }
 

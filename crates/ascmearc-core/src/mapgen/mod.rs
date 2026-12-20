@@ -19,7 +19,9 @@
 //! 4. Validate (`connect::validate`): every stair, door, and walkable cell is reachable from the
 //!    up staircase (flood fill), the stairs and a key to every lock without unlocking a door,
 //!    patrols are valid, and something emits light. A failed attempt is discarded and the next
-//!    attempt's stream is used, so retries are deterministic too.
+//!    attempt's stream is used, so retries are deterministic too. After [`MAX_ATTEMPTS`] comes
+//!    the last attempt, which cannot fail whatever the generator: an open cave (`caves.rs` with
+//!    no rock), its named vaults made room for, so no floor on the way to the win is ever lost.
 //! 5. Hide the branch's traps from the level's trap stream ([`Rng::traps`]),
 //!    then a few of its doors (secret doors) from its secret stream
 //!    ([`Rng::secrets`]), only where the stairs and every key are still reached without them,
@@ -77,10 +79,10 @@ mod way_up;
 
 use crate::chest::Chest;
 use crate::content::{
-    Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
-    GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomOdds, Seals,
-    Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId, Trap, Vault,
-    VaultMonsters, secret_look, sibling,
+    Altar, AltarWeights, CavesParams, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId,
+    Flow, Generator, GeneratorKind, Growth, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId,
+    Place, RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink,
+    TerrainId, Trap, Vault, VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -103,7 +105,8 @@ pub(crate) use local::Fall;
 /// hashes (`golden_tests.rs`) fail until it is bumped.
 pub const MAPGEN_VERSION: u32 = 28;
 
-/// Attempts before giving up on a level (each with its own derived stream).
+/// A level's attempts with its own generator (each with its own derived stream), before the
+/// last, which cannot fail.
 const MAX_ATTEMPTS: u32 = 16;
 
 /// The four directions corridors, tunnels, and flood fills use.
@@ -741,8 +744,17 @@ fn terrain_counting(
         ),
         _ => None,
     };
-    for attempt in 0..MAX_ATTEMPTS {
+    // The last attempt's open cave: the configured caves with no rock, and no share of the floor
+    // it must keep, so no tuning can fail it.
+    let open = (content.caves_params()).map(|p| CavesParams {
+        growth: Growth::Automata,
+        rock: 0,
+        min_cave: 0,
+        ..p.clone()
+    });
+    for attempt in 0..=MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
+        let last = attempt == MAX_ATTEMPTS;
         let mut rng = Rng::map(seed, id, attempt);
         let vaults = spaced_vaults(content, seed, (def, depth), danger);
         let size = (plan.width, plan.height);
@@ -754,6 +766,9 @@ fn terrain_counting(
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
+            _ if last => {
+                (open.as_ref()).and_then(|p| caves::build(&mut canvas, &mut rng, needs, p))
+            }
             Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),
             Generator::Caves(p) => caves::build(&mut canvas, &mut rng, needs, p),
             Generator::Tunnels(p) => tunnels::build(&mut canvas, &mut rng, needs, p),
@@ -780,7 +795,7 @@ fn terrain_counting(
             deep::lay(&mut canvas, seed, id);
         }
         // A tower's walls are built, and its outside is no rock to wall in.
-        if plan.generator.kind() != GeneratorKind::Tower {
+        if plan.generator.kind() != GeneratorKind::Tower || last {
             canvas.build_walls();
         }
         if let Some(wall) = walls {
@@ -934,7 +949,7 @@ fn terrain_counting(
             return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
     }
-    Err(GenError::Exhausted(MAX_ATTEMPTS))
+    Err(GenError::Exhausted(MAX_ATTEMPTS + 1))
 }
 
 /// A lair's hidden way down: the level keeps it as a hidden location named for the boss, which

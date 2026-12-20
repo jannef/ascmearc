@@ -265,6 +265,17 @@ fn under_a_roof_and_below_ground_it_catches_as_in_clear_weather() {
     assert_eq!(w.weather_over(cell(13, 3)), Weather::Clear);
 }
 
+/// A door in a house's wall is under the house's roof, shut as open: it stands on the planks.
+#[test]
+fn a_door_on_planks_is_under_the_roof_shut_or_open() {
+    let mut w = outdoors(Weather::Rain);
+    lay(&mut w, cell(13, 3), "plank_floor");
+    for door in ["door_closed", "door_open"] {
+        lay(&mut w, cell(13, 3), door);
+        assert_eq!(w.weather_over(cell(13, 3)), Weather::Clear, "{door}");
+    }
+}
+
 /// The wait needs fire beside it without a break: a short fire that goes out spares a slow
 /// neighbour, and a later fire starts the wait again from its own moment.
 #[test]

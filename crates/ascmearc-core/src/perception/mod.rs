@@ -292,7 +292,7 @@ impl Viewing<'_> {
 
     /// Whether `p` is under the open sky (no roof).
     fn exposed(&self, p: Pos) -> bool {
-        self.terrain(p).is_some_and(|t| !t.roofed)
+        self.level.terrain.get(p).is_some() && !self.level.roofed_at(self.content, p)
     }
 
     /// A darkness keeps every bit of a cell's light: its base light and each source's

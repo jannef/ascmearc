@@ -446,12 +446,9 @@ impl VisualLight {
         if let Some((light, shadow, ..)) = body.filter(|_| setup.mode != LightMode::Flat) {
             let light = light_vec(view.vision().perceive(light));
             for i in 0..n {
-                let open = match view.cell(at(i)) {
-                    CellView::Visible(t) => {
-                        !content.terrain(t).roofed && view.zone_at(at(i)) != Some(ZoneKind::Dark)
-                    }
-                    _ => false,
-                };
+                let open = matches!(view.cell(at(i)), CellView::Visible(_))
+                    && !view.roofed_at(at(i))
+                    && view.zone_at(at(i)) != Some(ZoneKind::Dark);
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
                     let whole =
                         !setup.glyph_shadows || casts::shaded_whole(view, at(i), shadow, drawn);

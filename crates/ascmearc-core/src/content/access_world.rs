@@ -288,6 +288,12 @@ impl Content {
         self.dungeons.values()
     }
 
+    /// The caves generator's configured parameters, which a floor's last attempt of any
+    /// generator builds with (`mapgen/mod.rs`).
+    pub(crate) fn caves_params(&self) -> Option<&super::CavesParams> {
+        self.generators.as_ref().map(|g| &g.caves)
+    }
+
     /// Vaults, sorted by id.
     pub fn vaults(&self) -> &[Vault] {
         &self.vaults

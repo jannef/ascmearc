@@ -358,13 +358,15 @@ fn night_is_dark_and_twilight_has_only_the_sky() {
 
 #[test]
 fn roofed_cells_get_neither_sun_nor_sky() {
-    // A porch 13 cells square in a field, the player in its middle with a lit lantern.
+    // A porch 13 cells square in a field, the player in its middle with a lit lantern, and a
+    // stump on the porch, under the roof its ground is under.
     let mut cells: Vec<(usize, usize, char)> = Vec::new();
     for y in 4..17 {
         for x in 9..22 {
             cells.push((x, y, if (x, y) == (15, 10) { 'P' } else { '=' }));
         }
     }
+    cells.push((17, 10, 's'));
     let map = field(31, 21, &cells);
     let mut outside = outdoors(&map, "12:00");
     let mut cellar = world(&map, "dungeon", "12:00");
