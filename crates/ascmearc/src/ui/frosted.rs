@@ -1,7 +1,7 @@
-//! The menu's window, and every screen the title opens (#2473), as frosted glass over the
-//! title scene (#2299; `assets/data/title.toml`'s
+//! The menu's window, and every screen the title opens, as frosted glass over the
+//! title scene (`assets/data/title.toml`'s
 //! `[frost]`, docs/dev/rendering.md "The title scene"), and the death screen's over the world
-//! where the run ended (#2391): the UI's glass panels
+//! where the run ended: the UI's glass panels
 //! ([`Console::glaze`]) are packed with clear backgrounds, and under each the engine blurs the
 //! painting and lays the frost's tint over it (`Post::frosts`). The panel's text and frame are
 //! the UI's, drawn over the frost unblurred.
@@ -103,7 +103,7 @@ mod tests {
         assert_eq!((f.sigma, f.tint), (0.5, [1.0, 1.0, 1.0, 0.25]));
     }
 
-    /// Every screen the title opens is glass over its scene (#2473): the menu, the screens it
+    /// Every screen the title opens is glass over its scene: the menu, the screens it
     /// opens and theirs, and the one dialog (Quit's, the menu's last row).
     #[test]
     fn every_screen_the_title_opens_is_glass() {

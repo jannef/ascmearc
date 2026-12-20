@@ -1,4 +1,4 @@
-//! The Mods screen (#1731; docs/dev/mods.md), from the main menu on the desktop: the folders in
+//! The Mods screen (docs/dev/mods.md), from the main menu on the desktop: the folders in
 //! the mods folder with their name, version, and line; each turned on or off (Enter or Space),
 //! the ones on moved earlier or later in the load order (Shift with ↑↓), and Apply, which loads
 //! the content with them (`crate::mods::apply`) and tells here how it went. Two mods on that

@@ -1,5 +1,5 @@
 //! The client: the game as its host sees it, one [`Client::frame`] call a frame
-//! (`docs/dev/client.md`, #2227).
+//! (`docs/dev/client.md`).
 //!
 //! A host (the engine's, `ascmearc_host`, which `ascmearc-app`'s binary runs it on)
 //! translates what happened at its window into [`InputEvent`]s, calls [`Client::frame`], and
@@ -265,7 +265,7 @@ impl Client {
         }
 
         // A run under way takes its next step, one a frame, so each is shown; a key pressed
-        // stops it after the step it took, and only stops it (#3603).
+        // stops it after the step it took, and only stops it.
         self.run_on();
 
         // The input: the keys are routed, and a menu's choice is applied.
@@ -321,8 +321,8 @@ impl Client {
         let dim = self.map.dim();
         let (settings, content, run) = (&self.settings, &self.content, self.run.as_ref());
         let particles = (self.map).pack_particles(resend, shared, settings, content, run, dim);
-        // The menu's window as frosted glass over the title scene (#2299), and the death
-        // screen's and the end screen's over the world where the run ended (#2391).
+        // The menu's window as frosted glass over the title scene, and the death
+        // screen's and the end screen's over the world where the run ended.
         let effects = &self.rendering.effects;
         let playing = self.run.is_some() && !self.screens.shows_end();
         let frost = crate::ui::frosted::frost(&self.content, effects, playing);
@@ -745,7 +745,7 @@ mod tests {
         std::fs::remove_dir_all(&dir).expect("the test's folder");
     }
 
-    // The page being hidden (web, #3368): the run is saved as it stands then, though no frame
+    // The page being hidden (web): the run is saved as it stands then, though no frame
     // copied it ahead.
     #[test]
     fn hiding_the_page_saves_the_run_as_it_stands() {
@@ -847,7 +847,7 @@ mod tests {
     // The map's presentation is the client's own (step 5c): a run is drawn, lit, and its
     // glyphs pushed by the client's own steps, and a frame in which nothing
     // moved carries none of it again (every skip is where it was), the free glyphs too: the
-    // run's producers keep the ones that are the same (#2587).
+    // run's producers keep the ones that are the same.
     #[test]
     fn a_run_is_shown_on_the_map_and_a_still_frame_carries_none_of_it_again() {
         let mut client = client();
@@ -869,7 +869,7 @@ mod tests {
         assert_eq!(still.map.params, first.map.params);
     }
 
-    // The particles (#2268): a run's kinds, emitters, and cell mask cross in its first frame,
+    // The particles: a run's kinds, emitters, and cell mask cross in its first frame,
     // and while only time passes nothing of them crosses again: the engine draws every
     // particle from the rows and the frame's time. In heavy rain, the densest there is.
     #[test]
@@ -1032,7 +1032,7 @@ mod tests {
 
         // The player's choice stands, whatever GPU comes, and a late measure changes nothing.
         // (The multisampling the player's too: it is picked on its own, with a measure of its
-        // own where it needs one, #3296.)
+        // own where it needs one.)
         assert!(client.frame(std::slice::from_ref(&mac), 0.0).measure_fill);
         client.settings.graphics_quality = GraphicsQuality::Low;
         client.settings.quality_source = QualitySource::Player;
@@ -1067,7 +1067,7 @@ mod tests {
     }
 
     // The game picks the multisampling by the graphics quality's detection (Off, 2×, 4× for
-    // Low, Medium, Max), the most of what the adapter offers, and the frame asks for it (#3296).
+    // Low, Medium, Max), the most of what the adapter offers, and the frame asks for it.
     #[test]
     fn the_multisampling_is_picked_with_the_quality_of_what_the_adapter_offers() {
         use crate::frontend::GpuKind::{Cpu, Discrete, Integrated, Other};
@@ -1115,7 +1115,7 @@ mod tests {
     }
 
     // Once the player chooses either, the game picks the other alone, and never the chosen
-    // one (#3296).
+    // one.
     #[test]
     fn the_multisampling_and_the_quality_are_kept_apart_once_chosen() {
         use crate::frontend::GpuKind::{Discrete, Integrated};
@@ -1301,8 +1301,8 @@ mod tests {
 
     // Leaving a run leaves nothing of its drawing state, the map's or the UI's: the title after
     // it draws as at a start, never the run's corner shadows, wall edges, drop shadows, or air
-    // over its art, with the run's solid field emptied on the host (#3608); and the next run
-    // draws as in a client that started with it (#3638). The atlas, the animation table, the
+    // over its art, with the run's solid field emptied on the host; and the next run
+    // draws as in a client that started with it. The atlas, the animation table, the
     // sound, and the pace are the client's, not the run's.
     #[test]
     fn leaving_a_run_draws_as_at_start() {
@@ -1334,7 +1334,7 @@ mod tests {
     }
 
     // The title scene's painting and the buffers it fills are freed while a run holds the map's
-    // layers, and the free glyphs' room for its dabs with them (#3293); they are made again, as
+    // layers, and the free glyphs' room for its dabs with them; they are made again, as
     // large, when the run is left for the title.
     #[test]
     fn the_title_scenes_buffers_are_freed_in_a_run_and_made_again_on_return() {
@@ -1429,7 +1429,7 @@ mod tests {
 
     // Once the death scene has taken its sheet, nothing of the run's look is drawn over the
     // paper and the night: no corner shadows, wall edges, drop shadows, or air, and the solid
-    // field is the empty one (#3608).
+    // field is the empty one.
     #[test]
     fn the_death_scene_draws_nothing_of_the_runs_solid_field() {
         let content = content();
@@ -1489,7 +1489,7 @@ mod tests {
         );
     }
 
-    // A run is drawn at the frame pace (#2574): at the graphics quality's `frames` while
+    // A run is drawn at the frame pace: at the graphics quality's `frames` while
     // anything in it moves (the showcase's torches flicker), and at `still` while nothing does
     // (only motion on, the player standing); a step slides at `frames`, then the run is still
     // again.
@@ -1527,7 +1527,7 @@ mod tests {
             waits.extend((0..30).map(|_| client.frame(&[], 1.0 / 60.0).wait));
             waits
         };
-        // Nothing moves: the run's producers keep their glyphs (#2587), so nothing is sent and
+        // Nothing moves: the run's producers keep their glyphs, so nothing is sent and
         // the very next frame is at `still`.
         let standing = waits(&[]);
         assert!(standing.iter().all(|&w| w == still), "{standing:?}");
@@ -1537,7 +1537,7 @@ mod tests {
         assert!(step[slid..].iter().all(|&w| w == still), "{step:?}");
     }
 
-    // After a flash the host's GPU eases the exposure back (#2617), which no frame shows: while
+    // After a flash the host's GPU eases the exposure back, which no frame shows: while
     // the host says it eases, a still run is drawn at `frames`, and at `still` again once it
     // says it stopped.
     #[test]

@@ -53,7 +53,7 @@ pub struct Dialog {
     pub title: String,
     pub text: String,
     pub options: Vec<Choice>,
-    /// It must be answered: Esc does nothing (an overworld encounter, the owner, #796 Q9).
+    /// It must be answered: Esc does nothing (an overworld encounter, the owner).
     pub required: bool,
 }
 

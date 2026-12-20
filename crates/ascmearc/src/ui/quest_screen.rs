@@ -209,7 +209,7 @@ mod tests {
     use ascmearc_core::action::parse_actions;
     use std::sync::Arc;
 
-    /// The showcase beside the old hermit (put there, #2931), with the rats taken up and the
+    /// The showcase beside the old hermit (put there), with the rats taken up and the
     /// apples' quest done.
     fn with_quests() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
@@ -250,7 +250,7 @@ mod tests {
     fn it_lists_the_quests_and_shows_the_selected_ones_details() {
         let world = with_quests();
         let mut screen = QuestScreen::new(Some(&world.perception()));
-        // The showcase's errand first (#2714), with no giver's words.
+        // The showcase's errand first, with no giver's words.
         let shown = drawn(&screen, 80, 30);
         assert!(shown.contains("> Why you came"), "{shown}");
         assert!(shown.contains("You have not found Stonebiter."), "{shown}");

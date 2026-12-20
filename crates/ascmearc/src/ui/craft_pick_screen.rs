@@ -1,4 +1,4 @@
-//! The forging wizard (professions; #1335):
+//! The forging wizard (professions):
 //! what a generic recipe's row on a profession's screen opens. One paged list for each choice of
 //! the recipe, in the order the rules give them (`PerceptionView::craft_steps`): the stock for
 //! each chosen part ("blade"; the arrows' head: arrowheads, then shards and blocks, after a
@@ -9,11 +9,11 @@
 //! letter on the page, or Enter on the `>` row, picks and goes to the next step. An optional
 //! step's None row is a row like the others: Up from the list's first row (Down from its last)
 //! moves the cursor onto it, Enter on it picks None, and so does `-`; the cursor starts on it
-//! when it is the only row (#1778). Esc goes back a step, its pick kept (the list opens on
+//! when it is the only row. Esc goes back a step, its pick kept (the list opens on
 //! it), and closes the wizard from the first. The last pick opens the one dialog
 //! (`ScreenName::CraftConfirm`), which asks with what the rules say of the picks; declined, it
 //! closes back to the last step; accepted, it applies `Action::Craft` and closes the wizard and the profession's screen
-//! beneath, back to the map (#1769). Every key is fixed.
+//! beneath, back to the map. Every key is fixed.
 //!
 //! An enchanting's later steps follow its earlier picks (`PerceptionView::craft_steps_given`,
 //! read again after each pick, [`CraftPickScreen::reread`]): the seals list the families of the

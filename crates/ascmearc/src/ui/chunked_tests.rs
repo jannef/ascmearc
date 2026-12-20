@@ -1,4 +1,4 @@
-//! The client on the seamless surface (#3302, the continuous world's S6b; docs/dev/overworld.md
+//! The client on the seamless surface (the continuous world's S6b; docs/dev/overworld.md
 //! "The client over a chunked level"): a run of the `walk` scenario, its cells reached with
 //! `goto:`, and the client's whole frame (`Client::frame`: the layout, the camera, the map's
 //! presentation, the UI) run over it.
@@ -6,7 +6,7 @@
 //! The Hall's square, (46, 23) of the Wildlands' map, is made `void` here ([`CONTENT`]), a
 //! terrain the walk makes no square of (no land, water, rock, crossing, or location), so it stays
 //! unmade on the surface (solid, and unknown to the player) while the land squares around it are
-//! made; every square of the game's maps is made since O15 (#3350). [`CORNER`] is the cell beside
+//! made; every square of the game's maps is made since O15. [`CORNER`] is the cell beside
 //! the corner where it meets three made squares.
 
 use super::look;

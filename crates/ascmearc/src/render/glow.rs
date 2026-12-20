@@ -127,7 +127,7 @@ fn glyphs_wanted(glows: &[GlowInstance], glow: &GlyphGlow) -> Option<Vec<char>> 
 /// Packs the layer for the frame (`Frame::glow`): the shader parameters, the quads when the
 /// glows changed, and the glyph atlas when it was made again (a new glyph glows, or the cell
 /// height changed), or all of it when the host asked again (`resend`) or the consoles' atlas was
-/// rebuilt (#2237: the glowing glyphs are of the same font and content, so nothing made of them
+/// rebuilt (the glowing glyphs are of the same font and content, so nothing made of them
 /// is older than it). A step of `Client::frame`, after the map's presentation has pushed its
 /// glows.
 pub(crate) fn compose(
@@ -371,7 +371,7 @@ mod tests {
         assert!(resized.params.glyph_slot > slot);
     }
 
-    // #2542: the time is the parameters', so glows that stay as they were are not sent again
+    // The time is the parameters', so glows that stay as they were are not sent again
     // while their glints move.
     #[test]
     fn the_quads_stay_while_the_time_moves() {
@@ -390,7 +390,7 @@ mod tests {
         assert_eq!((still.params.time, still.params.motion), (0.0, 0.0));
     }
 
-    // #2237: nothing made of the glyphs is older than the consoles' atlas.
+    // Nothing made of the glyphs is older than the consoles' atlas.
     #[test]
     fn everything_crosses_again_when_the_atlas_was_rebuilt() {
         let mut world = world();

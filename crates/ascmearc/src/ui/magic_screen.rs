@@ -1,12 +1,12 @@
 //! The Magic page (page 5 of the info pages; the spell scaling design §11): what the player
 //! casts, read, never used. One column that scrolls (↑↓) on every console, in order: their mana
 //! as the status bar shows it, and the spells known, by level then name (the abilities menu's
-//! order), each as the Skills screen shows a skill (#3359): its value and, dimmer, the short
+//! order), each as the Skills screen shows a skill: its value and, dimmer, the short
 //! meter of how practised it is (`10  ━───`), then the roll it makes now and its mana as the
 //! menu's row says them ("4d6 fire, 26 mana, aimed"), a detail too long for its row going on
-//! under itself (#3144). Never what a value gives or a mark: perception has none of it,
+//! under itself. Never what a value gives or a mark: perception has none of it,
 //! and the wiki documents the rules. The caster styles (Sniper, Toucher, Battle caster) are on
-//! the Skills screen with the other fighting styles (the skill scale design §11, #2841).
+//! the Skills screen with the other fighting styles (the skill scale design §11).
 //!
 //! A character with no mana and no spells sees "You know no spells." No key opens it in play: it
 //! is reached by its number or Tab from any info page. Esc or Enter closes it. It is read from
@@ -55,7 +55,7 @@ enum Row {
     },
     /// A line of its own, dim ("You know no spells.").
     Note(String),
-    /// More of the spell detail above it, where its row had no room for the rest (#3144).
+    /// More of the spell detail above it, where its row had no room for the rest.
     More(String),
     /// A gap between sections.
     Gap,
@@ -178,7 +178,7 @@ fn rows(view: &PerceptionView<'_>) -> Vec<Row> {
 }
 
 /// `rows` as drawn, a spell's detail wider than `room` broken at its words onto [`Row::More`]
-/// lines under it (#3144); a single word wider than the room is still cut by
+/// lines under it; a single word wider than the room is still cut by
 /// [`Console::print_in`].
 fn lines(rows: &[Row], room: i32) -> Vec<Row> {
     let mut out = Vec::with_capacity(rows.len());
@@ -207,7 +207,7 @@ fn lines(rows: &[Row], room: i32) -> Vec<Row> {
 
 /// Width of the name column in a panel `inner` columns wide inside: [`NAME_W`] where the
 /// longest spell's detail fits after it, else as narrow as that detail needs, but never
-/// narrower than the longest name and a space (#1910). Every row has the same, so the values
+/// narrower than the longest name and a space. Every row has the same, so the values
 /// stay in one column; a detail too long even then goes on under itself ([`lines`]).
 fn name_width(rows: &[Row], inner: i32) -> i32 {
     let width = |text: &str| text.chars().count() as i32;
@@ -264,7 +264,7 @@ mod tests {
     use ascmearc_core::character::CharacterSpec;
     use std::sync::Arc;
 
-    /// A witch of level 18: eight spells (a wizard learns no more past level 1, #3112).
+    /// A witch of level 18: eight spells (a wizard learns no more past level 1).
     const LEVELLED: &str = "xp:200000 levelup:auto";
 
     fn world(scenario: &str, character: &str, actions: &str) -> World {
@@ -330,7 +330,7 @@ mod tests {
 
     #[test]
     fn at_80_columns_the_names_give_way_to_a_long_detail() {
-        // #1910: a long detail was cut after a 24-column name column at 80 columns.
+        // A long detail was cut after a 24-column name column at 80 columns.
         let world = world("showcase", "human,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
         let burst = "6d6 necrotic, bites the wounded, 16 mana, aimed";
@@ -347,7 +347,7 @@ mod tests {
 
     #[test]
     fn a_detail_too_long_for_its_row_goes_on_under_itself() {
-        // #3144: a detail with no room left after the narrowest names was cut with `…`.
+        // A detail with no room left after the narrowest names was cut with `…`.
         let world = world("showcase", "human,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
         let text = drawn(&screen, 60, 50);

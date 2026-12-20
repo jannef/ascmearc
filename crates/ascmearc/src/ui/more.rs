@@ -1,4 +1,4 @@
-//! `--more--` (#207): this turn's messages in the message line, ADOM-style.
+//! `--more--`: this turn's messages in the message line, ADOM-style.
 //!
 //! The messages logged since the player last acted ([`Game::unread`]: since the run began, for
 //! a new run) run on one after another in the message line's rows, wrapped at word boundaries
@@ -13,7 +13,7 @@
 //! row, as before.
 //!
 //! What was noted while a long action went on without stopping it (`Entry::passing`: a calm
-//! sound, chatter; #1789) is not paged: the line passes over it by itself, showing it, as it
+//! sound, chatter) is not paged: the line passes over it by itself, showing it, as it
 //! shows earlier messages, in the rows this turn's other messages leave free, and the message
 //! history keeps it. What stops the work, and the work's own lines, page and wait as usual.
 //!
@@ -262,7 +262,7 @@ mod tests {
             .collect()
     }
 
-    /// Beside the old hermit in the stairs nook (put there, #2931), talking with him.
+    /// Beside the old hermit in the stairs nook (put there), talking with him.
     const NOOK: &str = "goto:77,17 chat:SE";
 
     #[test]

@@ -1,4 +1,4 @@
-//! What every modal screen does for the screen stack (#1542): its name, its layout before a
+//! What every modal screen does for the screen stack: its name, its layout before a
 //! press, a press, its drawing, and reading the run again, through one trait, so the stack dispatches once
 //! (`screens::Screen::modal`) instead of a match per question. A new screen is one
 //! `ModalScreen` impl here (most are one `modal!` line).
@@ -74,7 +74,7 @@ pub(super) trait ModalScreen {
     /// Reads the run again: `view` as the player perceives it now, `talk` the run's last
     /// conversation, if its last action was talk. The stack calls it on every open screen
     /// whenever the run changes (`screens::refresh`), so a screen the player comes back to (the
-    /// one beneath a dialog that acted, #1772) shows the run as it is, never as it was when it
+    /// one beneath a dialog that acted) shows the run as it is, never as it was when it
     /// opened. A screen that shows anything of the run that an action can change, and that
     /// another can open over, rebuilds it here, keeping its selection; the rest need nothing,
     /// as a screen on top closes when it acts (`ScreenStack::close_acted`).

@@ -1,4 +1,4 @@
-//! The map fire's flames as glyph dabs (#2604; docs/dev/rendering.md "Fire transitions"): where
+//! The map fire's flames as glyph dabs (docs/dev/rendering.md "Fire transitions"): where
 //! the burn mask (`fire_burn.rs`) has a place caught, small flame glyphs stand at their own
 //! places in the cell, flickering and leaping a little, as the death scene draws its fire's
 //! flames (`render/death/dabs.rs`), instead of a flame painted in the shader.

@@ -1,4 +1,4 @@
-//! A run through the whole client (#3603): it takes a step a frame, each shown, and a key
+//! A run through the whole client: it takes a step a frame, each shown, and a key
 //! pressed while it runs stops it after the step it took, and does nothing else.
 
 use super::Client;

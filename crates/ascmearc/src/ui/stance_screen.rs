@@ -1,4 +1,4 @@
-//! The stance menu (#3013; `=` in play, `KeyCommand::Stances`): every stance the player knows
+//! The stance menu (`=` in play, `KeyCommand::Stances`): every stance the player knows
 //! (`PerceptionView::stances`), in the one paged list: the chosen four (and the frenzy while it
 //! holds them), then the martial stances under a header of their own. The one held says so; one
 //! that cannot be taken now is greyed, with why beside it (`StanceRefusal::reason`), as the

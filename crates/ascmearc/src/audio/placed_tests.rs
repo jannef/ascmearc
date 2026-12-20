@@ -1,4 +1,4 @@
-//! A piece placed in the world (#2457; `music.rs`): the organist's set in slot 1, played while
+//! A piece placed in the world (`music.rs`): the organist's set in slot 1, played while
 //! the shown turn's perception says the player hears him, from where his performance has got to
 //! on its own clock, placed by the effects' law and following the player; stopped when he is no
 //! longer heard, on the death screen, and by the Music row; never in a capture. And through a
@@ -329,7 +329,7 @@ fn altered(
 #[test]
 fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     // In the inn, the set plays; the same run with the organist asleep on his stool (he
-    // cannot play, #2489) stops it over the fade.
+    // cannot play) stops it over the fade.
     let content = content();
     let settings = AudioSettings::default();
     let fade = content.sounds().mix().music.placed.fade as f32;

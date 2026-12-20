@@ -1,4 +1,4 @@
-//! Snow on the map grid (#3544): the snow each cell holds as the
+//! Snow on the map grid: the snow each cell holds as the
 //! player perceives it ([`PerceptionView::snow`]), sent to the host as raw facts
 //! (`Console::set_snow`), which the map shader draws over the ground per pixel: patchy when thin,
 //! whole when deeper, white in light and blue-white in shade (`console.wgsl`'s `snow_white`).
@@ -61,7 +61,7 @@ mod tests {
     #[test]
     fn stairs_and_a_door_that_stand_up_on_their_cell_are_left_whole() {
         // What `left_whole` adds to `stands_up`: steps with a height and a gate nobody walks
-        // onto stand up, yet the player finds the way by them (#3626).
+        // onto stand up, yet the player finds the way by them.
         let mut files = ascmearc_assets::files();
         let terrain = |id: &str, fields: &str| {
             format!(

@@ -142,7 +142,7 @@ impl AimKind {
 
 impl Aim {
     /// Whether play command `command` looses this aim as Enter does: the key that started it
-    /// (the owner, #1533), and `t` for any shot or throw. An ability is started from the
+    /// (the owner), and `t` for any shot or throw. An ability is started from the
     /// abilities menu, its quick repeat, or its own key (Throw your voice).
     pub fn confirmed_by(&self, command: KeyCommand) -> bool {
         use KeyCommand::{Abilities, Missile, Read, RepeatAbility, Throw, ThrowVoice};

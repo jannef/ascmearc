@@ -1,4 +1,4 @@
-//! How shiny the thing in a map cell is and how many facets of it catch the light (#3419; each
+//! How shiny the thing in a map cell is and how many facets of it catch the light (each
 //! data's `shine` and `facets`), the facts the painted highlights are drawn from on the GPU
 //! (`Console::set_shine`, `FreeGlyph::shiny`; docs/dev/rendering.md "Painted highlights"): an
 //! item's main material's, a terrain's, a creature's own type's (an animated thing's

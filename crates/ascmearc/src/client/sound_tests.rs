@@ -90,7 +90,7 @@ fn the_menus_cursor_ticks_and_choosing_is_silent() {
 fn a_key_play_has_no_use_for_beeps() {
     let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "tamsin-1".into())));
-    // F12 is bound to nothing and is no developer key: silent (#2601), held or not.
+    // F12 is bound to nothing and is no developer key: silent, held or not.
     let frame = client.frame(&[press(KeyCode::F12)], DT);
     assert!(frame.audio.plays.is_empty());
     let mut held = press(KeyCode::F12);
@@ -298,7 +298,7 @@ fn said(client: &Client) -> usize {
     client.run.as_ref().expect("a run").world.messages().len()
 }
 
-/// #3242: the host's word that the sound has stopped (its set-up thread or mixer panicked) is
+/// The host's word that the sound has stopped (its set-up thread or mixer panicked) is
 /// told once on the message line, and the game goes on.
 #[test]
 fn a_stopped_sound_is_told_once_on_the_message_line() {
@@ -310,7 +310,7 @@ fn a_stopped_sound_is_told_once_on_the_message_line() {
     assert_eq!(said(&client), before + 1);
 }
 
-/// #3242: a sound that stopped while no run was there is told at the first frame of one.
+/// A sound that stopped while no run was there is told at the first frame of one.
 #[test]
 fn a_sound_stopped_on_the_title_is_told_when_a_run_begins() {
     let mut client = client(&[], None);

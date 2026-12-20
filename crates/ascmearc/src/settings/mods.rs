@@ -1,4 +1,4 @@
-//! Modifier keys in play bindings (#1323): Ctrl, Alt, and Super held with a key, `Ctrl+r` or
+//! Modifier keys in play bindings: Ctrl, Alt, and Super held with a key, `Ctrl+r` or
 //! `Cmd+s`. Super is Command on macOS and the Windows/Super key elsewhere; Alt is Option on
 //! macOS. Shift counts only with a physical key (`Shift+ArrowUp`): a character key's character
 //! already carries it (`K` against `k`).
@@ -6,7 +6,7 @@
 //! A modified binding is [`KeyBinding::Chord`]. Its text form puts the modifiers before the key,
 //! `"Ctrl+r"`, `"Alt+ArrowUp"`, `"Super+s"`, in that order (Ctrl, Alt, Shift, Super); reading
 //! also takes `Control`, `Option`, `Cmd`, `Command`, `Win`, and `Meta`. Controls, `?`, and the
-//! hint lines show the platform's names: `Cmd` on macOS (Alt stays `Alt`, #1385).
+//! hint lines show the platform's names: `Cmd` on macOS (Alt stays `Alt`).
 //!
 //! Matching is exact ([`press_candidates`]): `Ctrl+r` never fires `r`, nor `r` while Ctrl is
 //! held. Alt changes the character a key types (Option on macOS, AltGr elsewhere, which some
@@ -112,7 +112,7 @@ impl Mods {
     }
 
     /// The prefix as `platform` names the keys: `Cmd+` on macOS. Alt keeps its name there (the
-    /// Option key, labelled Alt on many Mac keyboards; #1385), so the default keys, which hold
+    /// Option key, labelled Alt on many Mac keyboards), so the default keys, which hold
     /// Alt, read the same on every platform.
     pub fn display_on(self, platform: Platform) -> String {
         match platform {
@@ -501,7 +501,7 @@ mod tests {
             crate::settings::fixed::aim,
         );
         assert_eq!(next, Some(crate::settings::fixed::AimKey::NextTarget));
-        // Alt with an arrow is another key: Run (#1385).
+        // Alt with an arrow is another key: Run.
         assert_eq!(b.lookup(&up, mods("Alt+")), Some(KeyCommand::Run(Dir::N)));
         assert_eq!(b.lookup(&up, mods("Ctrl+Alt+")), None);
     }
@@ -605,7 +605,7 @@ mod tests {
 
     #[test]
     fn default_runs_are_never_refused() {
-        // Alt with every movement key (#1325, #1385), on every platform; no default key is refused.
+        // Alt with every movement key, on every platform; no default key is refused.
         let b = Bindings::default();
         for dir in Dir::ALL {
             assert!(!b.keys_of(KeyCommand::Run(dir)).is_empty(), "{dir:?}");
@@ -615,15 +615,14 @@ mod tests {
         assert_eq!(b.lookup(&up, Mods::NONE), Some(KeyCommand::Move(Dir::N)));
         let num3 = input(KeyCode::Numpad3, Key::Character("3".into()));
         assert_eq!(b.lookup(&num3, Mods::ALT), Some(KeyCommand::Run(Dir::SE)));
-        // Ctrl is no default modifier any more: macOS keeps Ctrl+arrows for Spaces (#1385).
+        // Ctrl is no default modifier any more: macOS keeps Ctrl+arrows for Spaces.
         assert_eq!(b.lookup(&up, Mods::CTRL), None);
         assert!(
             b.0.iter().all(|(key, _)| !key.mods().ctrl),
             "no Ctrl default"
         );
         // Option+s on a Mac types `ß` (a dead key on some layouts), Windows' Alt+s an `s`:
-        // both are an `Alt+s` binding, read from the physical key (Search for a while's default
-        // until #1750 made it `S`).
+        // both are an `Alt+s` binding, read from the physical key (Search was once on it).
         let mut alt_s = b.clone();
         let chord = KeyBinding::from_text("Alt+s").unwrap();
         alt_s.bind_primary(KeyCommand::SearchLong, chord).unwrap();

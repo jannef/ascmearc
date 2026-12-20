@@ -30,7 +30,7 @@ impl Gameplay<'_> {
     }
 
     /// Aiming `aim`: the cursor's moves and the previous target. The key that started the aim
-    /// confirms it, as Enter does (the owner, #1533).
+    /// confirms it, as Enter does (the owner).
     pub(super) fn aiming(&mut self, aim: Aim, command: KeyCommand) -> Option<Pressed> {
         let game = self.game.as_ref()?;
         let next = match command {
@@ -116,7 +116,7 @@ impl Gameplay<'_> {
 
     /// The way for `cmd`: open, close, kick, dig (use a tool), chat, or run (the run prefix: as
     /// `Run(dir)`'s own key would, its first step's dialog and all; the stairs keys run to the
-    /// nearest known stairs that way, #1801).
+    /// nearest known stairs that way).
     pub(super) fn direction(&mut self, cmd: KeyCommand, command: KeyCommand) -> Option<Pressed> {
         if cmd == KeyCommand::RunPrefix {
             let stairs = match command {

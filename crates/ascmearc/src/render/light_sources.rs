@@ -1,4 +1,4 @@
-//! The table's point lights (#2243, #2544): the snapshot's light sources as the GPU sums them
+//! The table's point lights: the snapshot's light sources as the GPU sums them
 //! (`Light` and `LightParams` on the engine's seam; `compose_light.wgsl` per cell in basic
 //! light and on walls, `lighting.wgsl`'s `sources_at` per pixel in dynamic light), in place of
 //! their per-cell light.
@@ -19,7 +19,7 @@
 //!
 //! **Creature shadows.** A noticed creature keeps [`KEEP`] of a light from what is right behind
 //! it, easing back to all of it [`REACH`] cells away (`light_table.wgsl`'s `caster_keep`, along
-//! the light's way). From the sun or a moon it casts none (#3600).
+//! the light's way). From the sun or a moon it casts none.
 
 use crate::frontend::{MAX_LIGHTS, PointLight};
 use glam::{UVec2, Vec2, Vec3};

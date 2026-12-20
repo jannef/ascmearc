@@ -5,7 +5,7 @@
 //!
 //! Eye candy only, from the perception snapshot: the steady light on the player's own cell
 //! ([`steady_brightness`]: the snapshot's light there without the spells' flashes, which are
-//! #2257's and the spell effects' to show) is compared between two turns, a level change
+//! the spell effects' to show) is compared between two turns, a level change
 //! included. Only a sharp change starts an adaptation ([`adaptation`]: four times brighter or
 //! darker or more), so walking down a corridor of torches never does. Its strength is a
 //! perceived darkening or brightening, eased back to none ([`Adapt::shown`]), which the light
@@ -257,7 +257,7 @@ mod tests {
 
     /// Steps from Wedertorr's track at 10:00 on midsummer's day to its tower's door, then into
     /// the middle of its unlit south hall, beyond the daylight that comes in through the door and
-    /// the windows (#3483), and back out to the doorway, each turn shown at the visual time `at`
+    /// the windows, and back out to the doorway, each turn shown at the visual time `at`
     /// gives it; the factor at `when` seconds after each turn.
     fn into_the_tower_and_out(effects: &Effects, frozen: bool, when: f32) -> Vec<f32> {
         use ascmearc_core::World;

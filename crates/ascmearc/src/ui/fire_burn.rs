@@ -1,4 +1,4 @@
-//! Fire on the ground, finer than a cell (#2463; docs/dev/rendering.md "Fire transitions"): the
+//! Fire on the ground, finer than a cell (docs/dev/rendering.md "Fire transitions"): the
 //! engine's burn mask in its map mode
 //! (`BurnMode::Map`) plays each turn's fire a little behind the game, so a front creeps through
 //! the cells, ragged, instead of whole cells swapping at the turn's end.
@@ -22,7 +22,7 @@
 //!   only what lies between. The fire's light and its embers' particles follow the game at once.
 //! - **The looks** are the data's colours: each burning terrain's background (the paint) and
 //!   glyph colour (the heat), the fire damage type's char (the scorching and the soot). The
-//!   flames are not painted: they are glyph dabs over the paint (`fire_dabs.rs`, #2604), read
+//!   flames are not painted: they are glyph dabs over the paint (`fire_dabs.rs`), read
 //!   from the same field and clock ([`Fire::flaming`], [`Fire::texel`], [`Fire::now`]).
 //!
 //! Display only, from the perception only. With `motion` off there is no
@@ -324,7 +324,7 @@ impl Fire {
             sooting.push((p, catch + f64::from(burn.catch.clear)));
         }
         // Burnt out in sight: kept, as what it left, while its embers may still glow, or while
-        // a cell around it still does (#2499): a neighbour still burning meets it as fire, its
+        // a cell around it still does: a neighbour still burning meets it as fire, its
         // edge read between their moments, never against a cell outside the field along the
         // cells' line.
         let start = self.clock.from;
@@ -481,7 +481,7 @@ impl Fire {
                     }
                 }
                 // A cell is released no sooner than `apart` before its own burn-out, however
-                // early a neighbour burns out (#2602): a tree beside grass burns on as a
+                // early a neighbour burns out: a tree beside grass burns on as a
                 // burning tree, not as what it leaves painted whole in flame; its pixels that
                 // burn out before then lie painted, dark, until it.
                 let earliest = earliest.max(e.out - apart);
@@ -607,7 +607,7 @@ impl Fire {
             to.paint = rgb(def.bg, Role::Bg);
             to.hot = rgb(def.fg, Role::Fg);
             to.glow = def.glow;
-            // No flame painted: the flames are dabs (`fire_dabs.rs`, #2604).
+            // No flame painted: the flames are dabs (`fire_dabs.rs`).
         }
         table[usize::from(SOOT)].soot = look.soot;
         table[usize::from(SOOT_WALL)].soot = look.soot_wall;

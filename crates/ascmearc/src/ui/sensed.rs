@@ -1,4 +1,4 @@
-//! What the player senses through stone (the Fyrwit's Sense power, #2135;
+//! What the player senses through stone (the Fyrwit's Sense power;
 //! `PerceptionView::sensed`): a mark on the free-glyph layer at each cell they do not see where
 //! something lies. Objects are a `*`, a plain grey, or the rare items' pale yellow where a magic
 //! item glints; a chest is its own glyph in its own colour. The marks are information, so they

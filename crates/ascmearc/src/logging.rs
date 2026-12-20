@@ -23,7 +23,7 @@ pub fn init() {
     desktop::init(crate::paths::locations().logs.dir.clone());
 }
 
-/// Warnings found at startup (paths, settings; #1591), held until the client's start logs them.
+/// Warnings found at startup (paths, settings), held until the client's start logs them.
 static EARLY: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
 
 /// A warning found at startup: [`log_early_warnings`] logs it (to the log
@@ -92,15 +92,15 @@ mod desktop {
     }
 
     /// The threads that catch their own panics and go on: the surface's terrain worker
-    /// (`ascmearc_core`'s `world/levels/worker.rs`; #3232) and the music's helpers
+    /// (`ascmearc_core`'s `world/levels/worker.rs`) and the music's helpers
     /// (`ascmearc_music`'s `band.rs`, `music-<k>`). A panic anywhere else writes a report.
     fn catches_its_own(thread: &str) -> bool {
         thread == "squares" || thread.starts_with("music-")
     }
 
-    /// The sound's threads, whose panics the engine catches (#3242): the game goes on without
+    /// The sound's threads, whose panics the engine catches: the game goes on without
     /// sound, so the report is kept for the bug, but the player is told a problem was reported,
-    /// not that the game crashed (#3251). They are the set-up thread (`audio-setup`) and the
+    /// not that the game crashed. They are the set-up thread (`audio-setup`) and the
     /// audio device's, where the mixer runs: cpal's `cpal_alsa_out` (Linux) and
     /// `cpal_wasapi_out` (Windows), and CoreAudio's own on macOS, which has no name. Any other
     /// unnamed thread is taken for it: the report is written either way.
@@ -339,10 +339,10 @@ mod desktop {
             fs::remove_dir_all(&paths.dir).unwrap();
         }
 
-        /// The sound's panics (#3242: on `audio-setup`, and in the mixer on the audio device's
+        /// The sound's panics (on `audio-setup`, and in the mixer on the audio device's
         /// thread: cpal's on Linux and Windows, CoreAudio's, unnamed, on macOS) are caught and
         /// the game goes on: each writes a report, and the player is told a problem was
-        /// reported, not that the game crashed (#3251).
+        /// reported, not that the game crashed.
         #[test]
         fn a_panic_the_game_survives_writes_a_report_and_says_a_problem_was_reported() {
             let paths = paths_here("audio-panic");

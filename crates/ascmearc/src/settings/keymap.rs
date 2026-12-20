@@ -1,4 +1,4 @@
-//! The keymap file, `ascmearc-keys.toml` (#159): every command's keys, by
+//! The keymap file, `ascmearc-keys.toml`: every command's keys, by
 //! context, with a format version, to back up, share, or carry between installs. It is plain
 //! TOML, readable and editable:
 //!
@@ -453,7 +453,7 @@ mod tests {
         b.bind_primary(KeyCommand::Back, ch("w")).unwrap();
         b.bind_primary(KeyCommand::PrevTarget, ch("f")).unwrap();
         b.bind_primary(KeyCommand::Quit, ch("Q")).unwrap();
-        // Modified keys (#1323).
+        // Modified keys.
         let chord = |text| KeyBinding::from_text(text).unwrap();
         b.bind_primary(KeyCommand::Read, chord("Ctrl+r")).unwrap();
         b.bind_primary(KeyCommand::Look, chord("Shift+ArrowUp"))

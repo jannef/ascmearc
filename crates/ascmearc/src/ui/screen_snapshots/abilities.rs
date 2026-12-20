@@ -12,7 +12,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A warrior's actives (#564): Vital strike, Shield rush, and Shield wall usable with their
+    // A warrior's actives: Vital strike, Shield rush, and Shield wall usable with their
     // stamina; Lunge greyed, a long sword being no spear.
     abilities_menu_weapon_actives: Case {
         name: "abilities-menu-weapon-actives",
@@ -32,7 +32,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A raging warrior with spear and shield (#2997): Shield wall, which strikes no foe, greyed
+    // A raging warrior with spear and shield: Shield wall, which strikes no foe, greyed
     // out as raging; Lunge and Shield rush, which strike, only for want of a foe.
     abilities_menu_raging: Case {
         name: "abilities-menu-raging",
@@ -43,7 +43,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A druid in Bear shape (#3034): Resume your shape under Racial; the spells greyed, a bear
+    // A druid in Bear shape: Resume your shape under Racial; the spells greyed, a bear
     // being unable to cast.
     abilities_menu_bear_shaped: Case {
         name: "abilities-menu-bear-shaped",
@@ -53,7 +53,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A warrior at level 1 (#1466): Charge among the class abilities, its stamina by the pace,
+    // A warrior at level 1: Charge among the class abilities, its stamina by the pace,
     // asking for a cell.
     abilities_menu_charge: Case {
         name: "abilities-menu-charge",
@@ -63,7 +63,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // The same warrior in the quarry wearing Onrǣs (#2123): Charge costs no stamina.
+    // The same warrior in the quarry wearing Onrǣs: Charge costs no stamina.
     abilities_menu_charge_free: Case {
         name: "abilities-menu-charge-free",
         scenario: "quarry",
@@ -73,7 +73,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A berserker at level 25 (#844) who picked War cry (a Might talent that needs Rage, #2999):
+    // A berserker at level 25 who picked War cry (a Might talent that needs Rage):
     // War cry under Talents, Rage under Class, War cry greyed while no rage is held.
     abilities_menu_war_cry: Case {
         name: "abilities-menu-war-cry",
@@ -85,7 +85,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A warrior made Kinbane (#3000): Rage, which only the gift gives, under Profane.
+    // A warrior made Kinbane: Rage, which only the gift gives, under Profane.
     abilities_menu_fury_hearted: Case {
         name: "abilities-menu-fury-hearted",
         character: Some("human,warrior"),
@@ -94,7 +94,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A ranger at level 40 (#921): Sic 'em with the allies' orders (#2793, the menu's second
+    // A ranger at level 40: Sic 'em with the allies' orders (the menu's second
     // page), asking for a cell.
     abilities_menu_sic: Case {
         name: "abilities-menu-sic",
@@ -110,7 +110,7 @@ cases! {
         keys: Some(">"),
         ..BASE
     },
-    // A merchant whose Appraise is past 50 (#816, #2806): Merchant's eye among the skill uses,
+    // A merchant whose Appraise is past 50: Merchant's eye among the skill uses,
     // asking for something carried.
     abilities_menu_merchants_eye: Case {
         name: "abilities-menu-merchants-eye",
@@ -121,7 +121,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // Scribe asks for a spell (#906, #3109): the spells known by school, each with its
+    // Scribe asks for a spell: the spells known by school, each with its
     // price and its time in words; no blank scroll carried, which the line above says.
     scribe_list: Case {
         name: "scribe-list",
@@ -139,7 +139,7 @@ cases! {
         screen: Some("scribe"),
         ..BASE
     },
-    // Rig a trap asks for a rig (#1423; a kobold, trained in Disable device): each with what
+    // Rig a trap asks for a rig (a kobold, trained in Disable device): each with what
     // it takes; a knife carried but no arrows, billet, or digging tool, so each is greyed with
     // what is lacking.
     rig_list: Case {
@@ -149,7 +149,7 @@ cases! {
         screen: Some("rig"),
         ..BASE
     },
-    // An ascetic past level 12 (#848): Stunning strike among the class abilities, asking for
+    // An ascetic past level 12: Stunning strike among the class abilities, asking for
     // a direction, paid in stamina.
     abilities_menu_stunning_strike: Case {
         name: "abilities-menu-stunning-strike",
@@ -160,7 +160,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // An ascetic past level 25 (#850): Stillness, Still mind's active, greyed with nothing to
+    // An ascetic past level 25: Stillness, Still mind's active, greyed with nothing to
     // end.
     abilities_menu_stillness: Case {
         name: "abilities-menu-stillness",
@@ -176,7 +176,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // An ascetic past level 18 (#1733): Roundhouse, in Patient defence's place, chosen, its
+    // An ascetic past level 18: Roundhouse, in Patient defence's place, chosen, its
     // description below.
     abilities_menu_roundhouse: Case {
         name: "abilities-menu-roundhouse",
@@ -189,8 +189,8 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 1 (#886), faithless as everyone starts (#2810): Pray in the Faith group
-    // (#2179), greyed with why ("you have no god yet"), chosen, its description below (#2204).
+    // A priest at level 1, faithless as everyone starts: Pray in the Faith group, greyed with why
+    // ("you have no god yet"), chosen, its description below.
     abilities_priest_1: Case {
         name: "abilities-priest-1",
         character: Some("human,priest"),
@@ -200,14 +200,14 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 60 (#886): the prayer still the Bede, for the level gives it nothing
-    // (#2204: the standing does), chosen, in the Faith group. The rite's two spells, Consecrate
-    // and Defile, are both among the spells (#3120): the side is asked as one is cast.
+    // A priest at level 60: the prayer still the Bede, for the level gives it nothing
+    // (the standing does), chosen, in the Faith group. The rite's two spells, Consecrate
+    // and Defile, are both among the spells: the side is asked as one is cast.
     abilities_priest_60: Case {
         name: "abilities-priest-60",
         character: Some("human,priest"),
         kit: true,
-        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless).
+        // Of the Mynster, as if taken up at its altar (everyone starts faithless).
         actions: "profess:mynster xp:20000000 advance:abjuration*177 talent:petrifying_gaze \
                   talent:undertow talent:deep_lungs talent:healthy talent:mighty_kick \
                   talent:opportunist talent:early_mastery talent:far_shot talent:sworn_foe:beast \
@@ -220,9 +220,9 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A drow priestess of the Weaver, a wicked faith, at level 60 (#2197): the spell Defile
+    // A drow priestess of the Weaver, a wicked faith, at level 60: the spell Defile
     // chosen, its description below; she knows Consecrate too, and casts the rite of the side
-    // her alignment leans to only (#3120).
+    // her alignment leans to only.
     abilities_priest_dark_60: Case {
         name: "abilities-priest-dark-60",
         character: Some("drow,priest"),
@@ -238,7 +238,7 @@ cases! {
         keys: Some("Down Down Down Down Down Down"),
         ..BASE
     },
-    // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar (#2179).
+    // Beside an altar: the Faith group's prayer named Pray, for it prays at the altar.
     abilities_menu_here: Case {
         name: "abilities-menu-here",
         scenario: "shrine",
@@ -248,7 +248,7 @@ cases! {
     },
     // Beside the shrine's unhallowed altar, Aldgyth of the Mynster: Pray chosen, its
     // description heresy's warning alone (a prayer there mends nothing), a description and
-    // never a prompt (#2204).
+    // never a prompt.
     abilities_menu_heresy: Case {
         name: "abilities-menu-heresy",
         scenario: "shrine",
@@ -259,7 +259,7 @@ cases! {
     },
     // An Exalted priest of the Mynster, the god tired by three quick prayers, beside the
     // shrine's hallowed altar: the Litany chosen, its band's description with the tired and
-    // the near clauses, the box grown to hold them all (#2219: nothing is cut).
+    // the near clauses, the box grown to hold them all (nothing is cut).
     abilities_menu_pray_exalted_tired: Case {
         name: "abilities-menu-pray-exalted-tired",
         scenario: "shrine",
@@ -280,7 +280,7 @@ cases! {
         ..BASE
     },
     // Beside the darkness chamber's glowing fungus after a gather:
-    // Gather in the Here group, greyed out for Tamsin, untrained in Herbalism (#1400); the
+    // Gather in the Here group, greyed out for Tamsin, untrained in Herbalism; the
     // message line says why she was refused.
     abilities_menu_gather: Case {
         name: "abilities-menu-gather",
@@ -297,7 +297,7 @@ cases! {
         ..BASE
     },
     // A ranger beside their hound (at the start) with a bone amulet, the darkness chamber's
-    // (#2931: wished for, not fetched): Give in the Allies group, asking for something carried,
+    // (wished for, not fetched): Give in the Allies group, asking for something carried,
     // then its list, what fits a neck only.
     abilities_menu_give: Case {
         name: "abilities-menu-give",
@@ -323,9 +323,9 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A druid at the top level (#839) who has called a wolf: the calls among the spells,
+    // A druid at the top level who has called a wolf: the calls among the spells,
     // "1 called", and the Allies group's orders. The herbs the calls
-    // use up (#2825): the kit's 3 glowcaps and 6 wished.
+    // use up: the kit's 3 glowcaps and 6 wished.
     abilities_menu_druid_calls: Case {
         name: "abilities-menu-druid-calls",
         character: Some("human,druid"),
@@ -349,7 +349,7 @@ cases! {
         ..BASE
     },
     // A ranger below the hall's door: Listen and Wedge listed beside a closed door (left out
-    // elsewhere, the owner, #1327).
+    // elsewhere, the owner).
     abilities_menu_door: Case {
         name: "abilities-menu-door",
         character: Some("human,ranger"),
@@ -376,16 +376,16 @@ cases! {
     abilities_menu_class: Case {
         name: "abilities-menu-class",
         character: Some("human,paladin"),
-        // Seed 12: a Unicorn-born paladin (#272: Good, and a Birth sign gift in the menu).
+        // Seed 12: a Unicorn-born paladin (Good, and a Birth sign gift in the menu).
         seed: Some(12),
-        // Of the Mynster, as if taken up at its altar (#2810: everyone starts faithless), and
-        // blessed by it: Smite and Lay on hands are its gifts (#3115).
+        // Of the Mynster, as if taken up at its altar (everyone starts faithless), and
+        // blessed by it: Smite and Lay on hands are its gifts.
         actions: "profess:mynster piety:750 xp:66667 advance:abjuration*42 talent:horn_of_plenty \
                   talent:undertow talent:deep_lungs talent:healthy talent:brawn use:lay_on_hands",
         screen: Some("abilities"),
         ..BASE
     },
-    // A thief of level 12 (#684): no class group (Lurk is passive, #2662); Disarm, Pick lock,
+    // A thief of level 12: no class group (Lurk is passive); Disarm, Pick lock,
     // and Steal from the class's skills.
     abilities_menu_thief: Case {
         name: "abilities-menu-thief",
@@ -407,7 +407,7 @@ cases! {
         ..BASE
     },
     // A gnome wizard at Intelligence 19 (Keen) of level 32 (the spell scaling design §11): the
-    // rolls up their ladders, Spark (the gnome's first spell, #3113) selected, its reach in the
+    // rolls up their ladders, Spark (the gnome's first spell) selected, its reach in the
     // description line.
     abilities_menu_spells_grown: Case {
         name: "abilities-menu-spells-grown",
@@ -441,9 +441,9 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A bard past level 40 with too little mana (#244): Throw your voice, Bluff's use (#3132),
+    // A bard past level 40 with too little mana: Throw your voice, Bluff's use,
     // aimed at a place; the
-    // songs are under Skills in Music's place (#2792), on the second page
+    // songs are under Skills in Music's place, on the second page
     // (`abilities-menu-bard-songs`).
     abilities_menu_bard: Case {
         name: "abilities-menu-bard",
@@ -458,9 +458,9 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // The same bard with their Music raised past 50, on the second page (#2792): the songs under
-    // Skills in Music's place, Inspire greyed out for inspiration (a song costs one thing, #870),
-    // the Lullaby for mana (#873).
+    // The same bard with their Music raised past 50, on the second page: the songs under
+    // Skills in Music's place, Inspire greyed out for inspiration (a song costs one thing),
+    // the Lullaby for mana.
     abilities_menu_bard_songs: Case {
         name: "abilities-menu-bard-songs",
         character: Some("human,bard"),
@@ -475,7 +475,7 @@ cases! {
         keys: Some(">"),
         ..BASE
     },
-    // A witch past level 6 who picked Cackle (#904, #3103): Cackle under Talents, nothing to aim,
+    // A witch past level 6 who picked Cackle: Cackle under Talents, nothing to aim,
     // listed usable (the rules refuse it with no hex of hers in sight), beside her hexes in Spells.
     abilities_menu_witch: Case {
         name: "abilities-menu-witch",
@@ -484,7 +484,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A priest bleeding and poisoned (#549): Heal in the Skills group, used on yourself.
+    // A priest bleeding and poisoned: Heal in the Skills group, used on yourself.
     abilities_menu_heal: Case {
         name: "abilities-menu-heal",
         character: Some("human,priest"),
@@ -504,7 +504,7 @@ cases! {
 
 /// A witch who tames a hound beside her familiar (a witch's Handle animal is one draw in four:
 /// here the content gives it): Give's list, then the way it asks with both beside her, and the
-/// fastening once the way is told (the owner, #907 Q4).
+/// fastening once the way is told (the owner).
 #[test]
 fn giving_with_two_kept_beasts_beside() {
     let mut files = ascmearc_assets::files();

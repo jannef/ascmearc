@@ -1,5 +1,5 @@
 //! The multisampling (`multisampling` in the settings file; `docs/dev/settings.md`,
-//! "Multisampling"; #3296): the samples a pixel the scene is drawn with, Off, 2× or 4×, of
+//! "Multisampling"): the samples a pixel the scene is drawn with, Off, 2× or 4×, of
 //! those the host's adapter offers ([`GpuInfo::multisampling`](crate::frontend::GpuInfo)).
 //!
 //! Until the player chooses, the game picks it with the graphics quality's detection
