@@ -2,9 +2,9 @@
 //! scenarios, time and sky, and the places that offer something.
 
 use super::{
-    Calendar, Climate, Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
+    Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
     LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef,
-    RoomEffectId, RoomEffects, ScenarioDef, Shops, SkyDef, Sounds, Spawning, TerrainDef, TerrainId,
+    RoomEffectId, RoomEffects, ScenarioDef, SkyDef, Sounds, Spawning, TerrainDef, TerrainId,
     Vault, VisionProfile, danger, parse_branch_level, parse_instance,
 };
 use std::collections::BTreeSet;

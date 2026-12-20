@@ -1,13 +1,8 @@
 //! Content's accessors for the rules files: the numbers of one system each.
 
 use super::{
-    AllyRules, BloodRules, CharRules, CompanionRules, Content, CravingRules, EncounterRules,
-    FamiliarRules, FeintRules, FireRules, FletchRules, ForageRules, GearConditions, HerbRules,
-    HungerDef, IntimidateRules, InvestRules, Lands, LawRules, MagicWorth, MarkingRules, MendRules,
-    MiningRules, OathRules, OutcomeTable, PatronRules, PrayerRules, RangedRules, RequiredIds,
-    RestockRules, RigRules, RuinRules, SalvageRules, SealRules, SearchRules, StatTraining,
-    StealRules, StipendRules, SurpriseRules, SwimRules, TagDrops, TemperRules, Tuning, WebRules,
-};
+    Content, HungerDef, MiningRules, OutcomeTable, RequiredIds,
+    TagDrops, };
 
 impl Content {
     /// The plural of `word` by the plural dictionary ([`Plurals::plural`]): "wolves", "goblins".

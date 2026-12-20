@@ -7,7 +7,7 @@
 //! `difficulty` + their Strength modifier + their Intimidate), and the status a failed check
 //! leaves, at the degrees the ladder gives for what their Intimidate adds.
 
-use super::{Content, ContentError, StatusId};
+use super::StatusId;
 use serde::Deserialize;
 
 /// The rules of intimidating that live in data.

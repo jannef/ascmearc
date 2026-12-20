@@ -18,7 +18,7 @@ use super::faction::FactionId;
 use super::item_class::ItemClassId;
 use super::level::{CreatureSpawn, equip_ids};
 use super::object::{ObjectId, parse_stacks};
-use super::{Content, ContentError};
+use super::Content;
 use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;

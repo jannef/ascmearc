@@ -2,7 +2,6 @@
 //! bands and what crossing into each says, how far each kind of deed moves the score, and how a
 //! good shopkeeper's prices follow the band.
 
-use super::ContentError;
 use crate::alignment::{Alignment, Band, MAX, Score};
 use serde::Deserialize;
 use std::collections::BTreeMap;

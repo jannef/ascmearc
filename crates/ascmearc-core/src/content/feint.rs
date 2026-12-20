@@ -7,7 +7,7 @@
 //! `difficulty` + the target's Willpower), and the status a made roll leaves. Talking past reads
 //! `talk_past_difficulty` (`world/levels/talk_past.rs`).
 
-use super::{Content, ContentError, StatusId};
+use super::StatusId;
 use serde::Deserialize;
 
 /// The rules of feinting that live in data.

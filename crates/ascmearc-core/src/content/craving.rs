@@ -8,7 +8,7 @@
 //! count is read at for them). The rule itself lives in
 //! `world/character/craving.rs`.
 
-use super::{CombatStance, Content, ContentError, ProfaneRolls, TalentId};
+use super::{CombatStance, Content, ProfaneRolls, TalentId};
 use crate::talent::{TalentMods, Talents};
 use serde::Deserialize;
 

@@ -4,7 +4,6 @@
 //! The rule itself lives in `world/combat/shoot.rs` (`World::fly`) and is worked out as each creature on
 //! the line is attacked, so it saves nothing.
 
-use super::ContentError;
 use crate::fov::radius2;
 use crate::geom::Pos;
 use serde::Deserialize;

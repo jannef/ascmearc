@@ -2,7 +2,6 @@
 //! wealth [`Source`], its purse ([`Purse`], or the name of the caller's data that gives it) and
 //! whether the finder counts. Read by [`crate::wealth::PurseSpec::of`].
 
-use super::ContentError;
 use crate::wealth::{Coins, Gems, Purse, Source};
 use serde::Deserialize;
 use std::collections::BTreeMap;

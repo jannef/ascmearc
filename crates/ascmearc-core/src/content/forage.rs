@@ -5,7 +5,7 @@
 //! `forage` benefit, Survival), where (the overworld and its local areas, on land with a row
 //! here, never in water), and what comes of it.
 
-use super::{ContentError, Landscape, ObjectId};
+use super::{Landscape, ObjectId};
 use crate::dice::Dice;
 use serde::Deserialize;
 

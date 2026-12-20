@@ -2,7 +2,6 @@
 //! row of each [`Origin`], what every item it yields shares ([`Rule`]), and the numbers of a
 //! find that belong to no source (`[item]`). Read by [`crate::magic::loot`].
 
-use super::ContentError;
 use crate::magic::LootGrade;
 use crate::magic::loot::{Material, Origin, Rule};
 use serde::Deserialize;

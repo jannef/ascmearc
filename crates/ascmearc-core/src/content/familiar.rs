@@ -4,7 +4,7 @@
 //! kept beasts' growth is `companions.toml`'s, the ally core's constants `allies.toml`.
 
 use super::race_beasts;
-use super::{Content, ContentError, CreatureId, SpellId, SpellPurpose};
+use super::{CreatureId, SpellId, SpellPurpose};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

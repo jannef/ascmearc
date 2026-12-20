@@ -2,7 +2,7 @@
 //! dialogue, corpses, and what actions cost them.
 
 use super::{
-    ActionCosts, ActionKind, Animated, Body, Content, CreatureDef, CreatureId, CreatureRarity,
+    ActionKind, Animated, Body, Content, CreatureDef, CreatureId, CreatureRarity,
     Dialogue, DialogueId, FactionId, Factions, ObjectId, SizeDef, Speaker, Stance, danger, faction,
     required,
 };

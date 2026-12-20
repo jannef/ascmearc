@@ -10,7 +10,7 @@
 //! shape of `data/purses.toml` (the purse table's `stipend` row, [`crate::wealth`]), for the same
 //! finder: its gold, and now and then a loose gem, kept.
 
-use super::{Content, ContentError, ItemClassId};
+use super::ItemClassId;
 use crate::magic::finder::Finder;
 use crate::wealth::Purse;
 use serde::Deserialize;

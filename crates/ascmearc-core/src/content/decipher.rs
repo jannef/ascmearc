@@ -1,7 +1,6 @@
 //! Reading a scroll by a check (`assets/data/rules/decipher.toml`; #1024): its
 //! numbers. The rule itself lives in `world/magic/decipher.rs`.
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of the check.

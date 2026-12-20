@@ -1,7 +1,6 @@
 //! The numbers of salvaging an item for its materials (`assets/data/rules/salvage.toml`; the rules
 //! are `world/crafting/salvage.rs`, docs/dev/items.md).
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of a salvage.

@@ -2,9 +2,9 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    AirGlow, Content, Crystals, DamageTypeId, DecipherRules, EffectDef, EnchantingRules, FireLook,
-    FramePace, Miscast, MiscastRules, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
-    SpellRules, SpellType, StatusId, StudyRules, TitleScene, ViewSway,
+    AirGlow, Content, DamageTypeId, EffectDef, FireLook,
+    FramePace, Miscast, Mishap, RodEffect, ShapeLight, SpellData, SpellGlow, SpellId,
+    SpellRules, SpellType, StatusId, TitleScene, ViewSway,
 };
 
 impl Content {

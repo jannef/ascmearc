@@ -16,7 +16,7 @@
 //! to both.
 
 use super::creature::CreatureId;
-use super::{Content, ContentError, ObjectId};
+use super::{Content, ObjectId};
 use crate::magic::Affix;
 use crate::skills::SkillId;
 use crate::stats::Stat;

@@ -7,7 +7,7 @@
 //! taken. A creature that catches them joins the faction named here and turns on them; a
 //! shopkeeper is outraged as a robbed one is (`data/shops.toml`'s `outraged`).
 
-use super::{ContentError, FactionId};
+use super::FactionId;
 use serde::Deserialize;
 
 /// The rules of stealing that live in data.

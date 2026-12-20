@@ -8,7 +8,7 @@
 //! One table names a skill (`[merchants_eye]`): without it, no one has that use; and one a status
 //! (`[teleport]`): without it, no one is anchored and a landing on someone harms neither.
 
-use super::{BodyKind, ContentError, StatusId};
+use super::{BodyKind, StatusId};
 use crate::skills::SkillId;
 use serde::Deserialize;
 

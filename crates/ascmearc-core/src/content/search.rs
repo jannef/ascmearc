@@ -7,7 +7,7 @@
 //! like a lock). Level legends make one with `secret = true` (the default difficulty,
 //! [`SearchRules::secret_door`]) or `secret = N` (difficulty N) on a closed door.
 
-use super::{Content, ContentError, TerrainId};
+use super::{Content, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use serde::{Deserialize, Serialize};

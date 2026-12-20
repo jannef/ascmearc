@@ -2,7 +2,6 @@
 //! what the player's summoning of a fiend (the First Law) and eating of a thinking creature (the Second) are counted by, and
 //! what is said the first time. The rule itself lives in `world/character/laws.rs`.
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The two laws that live in data.

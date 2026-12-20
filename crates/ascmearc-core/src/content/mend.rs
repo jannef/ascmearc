@@ -3,7 +3,7 @@
 //! the thing's material, and Field forge (`world/crafting/field_forge.rs`), anyone's trained in
 //! the file's `skill` (Metalcraft).
 
-use super::{Content, ContentError, SkillId};
+use super::SkillId;
 use serde::Deserialize;
 
 /// The numbers of a mend in the field and of a field forge.

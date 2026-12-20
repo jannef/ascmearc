@@ -2,7 +2,7 @@
 //! The rule itself lives in `world/levels/web.rs`; a web burns as any burnable terrain does, by
 //! its own `burn` table (docs/dev/world.md).
 
-use super::{Content, ContentError, StatusId, TerrainId};
+use super::{StatusId, TerrainId};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

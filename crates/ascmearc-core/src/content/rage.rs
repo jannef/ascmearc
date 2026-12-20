@@ -2,7 +2,6 @@
 //! the big hit and the Willpower check against it. The rule itself lives in
 //! `world/classes/rage.rs` (`World::rage_provoked`).
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of involuntary rage.

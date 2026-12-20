@@ -4,7 +4,7 @@
 //!
 //! The rule itself lives in `world/crafting/rig.rs`.
 
-use super::{Content, ContentError, TrapId};
+use super::{Content, TrapId};
 use crate::skills::{Effect, SkillId, Use};
 use crate::stats::Stat;
 use serde::Deserialize;

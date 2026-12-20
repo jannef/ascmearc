@@ -28,7 +28,6 @@ macro_rules! table_id {
         }
     )*};
 }
-pub(crate) use table_id;
 
 /// One kind of thing other data names by id.
 pub trait Record: 'static {

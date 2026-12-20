@@ -4,7 +4,7 @@
 //! (a step of the load in plain code, between them). A [`Ref`](super::table::Ref) names only
 //! what is listed above its reader.
 
-use super::table::{Rules, Table};
+use super::table::Rules;
 use super::*;
 
 /// What one required file of [`Content`] holds, set as the load reads it: every loaded `Content`

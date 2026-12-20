@@ -10,7 +10,7 @@
 //! volcano), which have no local area but where streams rise (`mapgen/local/fall.rs`), and
 //! `[rivers]` the bands rivers and brooks run in.
 
-use super::{ContentError, Landscape};
+use super::Landscape;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

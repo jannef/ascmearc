@@ -2,7 +2,6 @@
 //! player's side; the
 //! rules live in `world/allies/ally.rs`.
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of the ally core.

@@ -7,7 +7,7 @@
 //! `world/faith/sacrifice.rs`).
 
 use super::offering::{self, OffenceRow, Offences, OfferingRow, Offerings};
-use super::{Content, ContentError, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
+use super::{Content, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
 use crate::alignment::Alignment;
 use crate::content::Standing;
 use crate::piety::{Deed, LIMIT, Piety};

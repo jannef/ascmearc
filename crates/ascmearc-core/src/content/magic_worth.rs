@@ -4,7 +4,7 @@
 //! hand, so a regrade of the tiers never moves its price). Read by `Stack::worth` (`object.rs`), which shops and the
 //! craftsperson's patron price by.
 
-use super::{Content, ContentError, Rarity};
+use super::{Content, Rarity};
 use crate::magic::Magic;
 use serde::Deserialize;
 

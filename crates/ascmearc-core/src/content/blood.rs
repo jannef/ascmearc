@@ -4,7 +4,6 @@
 //!
 //! Presentation: no rule reads blood.
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The amounts of blood that live in data.

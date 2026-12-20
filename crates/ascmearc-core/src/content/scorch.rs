@@ -5,7 +5,6 @@
 //!
 //! Presentation: no rule reads char.
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The amounts of char that live in data, each before the jitter.

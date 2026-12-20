@@ -16,7 +16,6 @@
 //! with its `chance`, or its `marks` at once. A pile pushed low enough drops its stat at a
 //! check, paying the drop's price back toward zero (`World::settle`).
 
-use super::ContentError;
 use crate::stats::Stat;
 use serde::Deserialize;
 

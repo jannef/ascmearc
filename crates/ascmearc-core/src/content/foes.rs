@@ -4,7 +4,7 @@
 //! `bane` is made once per kind). Any other tag (a trait, a role, an element, a campaign's
 //! group) is never offered as a kind.
 
-use super::{Content, ContentError};
+use super::Content;
 use serde::Deserialize;
 
 /// The kinds of creature as the file gives them, in its order.

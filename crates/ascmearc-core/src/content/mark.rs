@@ -6,7 +6,7 @@
 //! and to damage, to the marker and, from the `allies` skill's rung, to their allies), what it
 //! takes (the `cost` rung of energy), and how many are held (the `count` rung).
 
-use super::{Content, ContentError, StatusId};
+use super::StatusId;
 use crate::skills::SkillId;
 use serde::Deserialize;
 

@@ -7,7 +7,7 @@
 //! from then on (Inspire's Inspiration; `world/skills/song.rs`). A class enhances a song
 //! through its talents (`talent/song.rs`: the bard's Rousing song and Virtuoso), never owns it.
 
-use super::{Content, ContentError, ResourceCost, SongOn, StatusId};
+use super::{ResourceCost, SongOn, StatusId};
 use crate::stats::Stat;
 use crate::talent::SongEffect;
 use serde::Deserialize;

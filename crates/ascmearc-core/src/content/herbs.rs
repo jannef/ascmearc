@@ -3,7 +3,7 @@
 //!
 //! The rule itself lives in `world/skills/gather.rs`.
 
-use super::{ContentError, ObjectId, TerrainId};
+use super::{ObjectId, TerrainId};
 use crate::dice::Dice;
 use crate::skills::SkillId;
 use serde::Deserialize;

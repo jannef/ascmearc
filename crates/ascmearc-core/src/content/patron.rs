@@ -2,7 +2,6 @@
 //! #1421, the craftsperson design §7.4): what a patron pays for a commission delivered
 //! (`world/crafting/patron.rs`).
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The patron's rules that live in data.

@@ -3,7 +3,7 @@
 //! (`data/familiars.toml`), and the names check both files make. The rules that draw from them
 //! are `world/allies/companion.rs` and `world/allies/familiar.rs`.
 
-use super::{Content, ContentError, CreatureId};
+use super::{Content, CreatureId};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

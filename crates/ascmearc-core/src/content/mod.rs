@@ -605,7 +605,6 @@ pub use world_data::{
 };
 
 pub use registry::Content;
-use registry::Loaded;
 pub use table::{Record, Ref, Table, TableId};
 
 use crate::skills::SkillId;

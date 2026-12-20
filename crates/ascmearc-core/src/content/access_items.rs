@@ -2,9 +2,9 @@
 //! stock, recipes, uniques, parts, labels, and affixes.
 
 use super::{
-    Affixes, ChestRules, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
+    Affixes, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
     MaterialDef, MaterialId, ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
-    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, Stock, TrapAvoid, TrapDef,
+    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid, TrapDef,
     TrapDisarm, TrapHarm, TrapId, UniqueDef, part,
 };
 

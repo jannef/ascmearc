@@ -2,11 +2,10 @@
 //! experience, the horoscope, and weapon skills.
 
 use super::{
-    AlignmentRules, ClassActive, ClassDef, CombatStance, Content, Experience, Flavour, Horoscope,
+    ClassActive, ClassDef, CombatStance, Content, Flavour, Horoscope,
     Lucky, Names, ProfaneTable, RaceDef, Races, Sign, SignActive, SkillDef, SpellData, SpellId,
-    StanceDef, Stances, TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId,
-    WeaponSkillId, WeaponSkillTable,
-};
+    StanceDef, TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId,
+    WeaponSkillId, };
 use crate::skills::Ladder;
 use crate::skills::RollRules;
 use crate::skills::SkillId;

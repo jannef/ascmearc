@@ -7,7 +7,6 @@
 //! `[dialogue.partner]` words, `content/dialogue.rs`). The fees are percents of the amount put in or taken
 //! out, rounded up.
 
-use super::ContentError;
 use crate::dice::Dice;
 use serde::Deserialize;
 

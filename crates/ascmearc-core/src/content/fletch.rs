@@ -4,7 +4,7 @@
 //!
 //! The rules live in `world/crafting/fletch.rs` and `world/crafting/craft_make.rs`.
 
-use super::{ContentError, WeaponSkillId};
+use super::WeaponSkillId;
 use crate::dice::Dice;
 use serde::Deserialize;
 

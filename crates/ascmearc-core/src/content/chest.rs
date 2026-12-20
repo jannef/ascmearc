@@ -7,7 +7,6 @@
 //! locked, trapped, or a mimic, a mimic's hold, and the loot table. A load checks only that
 //! the ids are unique and the `from`s rise.
 
-use super::ContentError;
 use crate::color::Rgb;
 use crate::dice::Dice;
 use crate::wealth::Purse;

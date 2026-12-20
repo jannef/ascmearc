@@ -24,7 +24,7 @@
 //!
 //! The numbers are rules, never shown in the game: the player sees values, and a marks bar.
 
-use super::{ContentError, SpellMods};
+use super::SpellMods;
 use crate::dice::Dice;
 use crate::skills::{Gain, Growth};
 use serde::{Deserialize, Serialize};

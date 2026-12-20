@@ -3,7 +3,7 @@
 //! total of oath kills, a granted talent of the `oath` tree, and a message. The rule itself
 //! lives in `world/character/oath.rs`.
 
-use super::{Choice, Content, ContentError, TalentId};
+use super::{Choice, Content, TalentId};
 use crate::talent::Talents;
 use serde::Deserialize;
 

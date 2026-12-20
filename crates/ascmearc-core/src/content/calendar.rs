@@ -1,7 +1,6 @@
 //! The calendar's flavor (`assets/data/calendar.toml`): month names. The calendar's structure
 //! (12 months of 30 days, 24-hour days) is fixed in [`crate::time`].
 
-use super::ContentError;
 use crate::time::{GameTime, MONTHS_PER_YEAR};
 use serde::Deserialize;
 

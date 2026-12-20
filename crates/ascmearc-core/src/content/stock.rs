@@ -10,7 +10,7 @@
 //! Jewelcraft's; fur comes in pelts). Nothing in code names a group or a skill:
 //! [`Stock::profession_of`] reads this table.
 
-use super::{Content, ContentError, MaterialId, SkillId};
+use super::{Content, MaterialId, SkillId};
 use crate::stats::Stat;
 use serde::Deserialize;
 

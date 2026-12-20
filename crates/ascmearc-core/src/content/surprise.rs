@@ -5,7 +5,7 @@
 //! made aware of its attacker; the sneak attack's multiplier (`[sneak]`) in
 //! `world/combat/ambush.rs`.
 
-use super::{Content, ContentError};
+use super::Content;
 use serde::Deserialize;
 
 /// The rules of surprise that live in data.

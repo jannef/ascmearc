@@ -45,7 +45,7 @@
 //! an entry that is not protected.
 
 use super::learning::{EffectSpec, resolve_effect};
-use super::{Content, ContentError, FactionId, Factions, MishapEffect, ZoneKind, duplicate_id};
+use super::{Content, ContentError, FactionId, MishapEffect, ZoneKind, duplicate_id};
 use crate::dice::Dice;
 use crate::lang::Line;
 use crate::stats::Stat;

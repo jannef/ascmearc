@@ -4,7 +4,6 @@
 //! live in `world/allies/companion.rs`; the ally core's constants are `allies.toml`.
 
 use super::race_beasts::{self, RaceBeasts, StartSpec};
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The chapter of the background story told to a character with a starting beast.

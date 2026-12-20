@@ -6,7 +6,6 @@
 //! leaves of the belly (`leaves` above the least of Not hungry), and the marks it gives (a
 //! `chance` per `per` points lost).
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The rules of smoking a pipe that live in data.

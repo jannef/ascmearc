@@ -4,7 +4,7 @@
 //! at the player's level (classic World of Warcraft scaling), and the small rewards for discovery
 //! (the first kill of a creature type, the first arrival on a level).
 
-use super::{Content, ContentError, DifficultyCurve, RaceDef};
+use super::{Content, DifficultyCurve, RaceDef};
 use crate::character::CharacterSpec;
 use serde::Deserialize;
 use std::ops::RangeInclusive;

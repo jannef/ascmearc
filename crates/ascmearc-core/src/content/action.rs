@@ -11,7 +11,7 @@
 //! The file maps action ids to costs (`wait = 1000`); an action it leaves out costs 1000. Creature types may give their attacks a cost of their own
 //! (`attack_cost` in `data/creatures.toml`).
 
-use super::{ContentError, MAX_SPEED};
+use super::MAX_SPEED;
 use crate::time::Duration;
 use serde::Deserialize;
 use std::collections::BTreeMap;

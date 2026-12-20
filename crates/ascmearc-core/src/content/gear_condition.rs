@@ -6,7 +6,7 @@
 //! often loot is set with a gem. The rule itself is
 //! `crate::world::items::gear_condition`.
 
-use super::{Content, ContentError, ItemHarm};
+use super::{Content, ItemHarm};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

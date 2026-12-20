@@ -6,7 +6,7 @@
 //! The rule itself lives in `world/magic/ruin.rs`: which casts ruin, what is spared, the draws, and
 //! what the player is told.
 
-use super::{Content, ContentError, DamageTypeId, ItemClassId, MaterialId};
+use super::{Content, DamageTypeId, ItemClassId, MaterialId};
 use crate::object::Stack;
 use serde::Deserialize;
 

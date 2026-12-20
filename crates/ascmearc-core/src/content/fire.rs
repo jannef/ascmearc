@@ -2,7 +2,7 @@
 //! burning cell shares. How long each terrain burns and how fast it spreads are its own, in its
 //! `burn` table ([`super::Burn`]); the rule itself lives in `world/levels/fire.rs`.
 
-use super::{Content, ContentError, DamageTypeId};
+use super::DamageTypeId;
 use crate::dice::Dice;
 use serde::Deserialize;
 

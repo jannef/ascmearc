@@ -8,7 +8,6 @@
 //! bonus (its `[town.restock]`, `content/town.rs`), of which the player's stake with the
 //! business partner gives `invest.step` for each `invest.per` gold, at most `invest.most`.
 
-use super::ContentError;
 use super::affix::MAX_ITEM_LEVEL;
 use serde::Deserialize;
 
