@@ -162,11 +162,6 @@ fn stat_gifts_raise_score_and_potential_once() {
     // Stubborn: Toughness +2, score and potential (stat training may add more of its own).
     assert!(after.score(Stat::Toughness) >= before.score(Stat::Toughness) + 2);
     assert!(after.potential(Stat::Toughness) >= before.potential(Stat::Toughness) + 2);
-    // A restore gives nothing twice.
-    let state = w.state.as_ref().clone();
-    let back = World::from_state(BUILTIN.clone(), state).expect("restore");
-    assert_eq!(back.state.player().stats, after);
-    assert_eq!(back.state_hash(), w.state_hash());
 }
 
 #[test]
@@ -217,31 +212,6 @@ fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
         p.hp - hp,
         "hit points rise with the maximum"
     );
-}
-
-#[test]
-fn a_restore_gives_what_a_grown_table_gives_and_nothing_else_changes() {
-    let mut w = world("merchant");
-    let content = w.content.clone();
-    reach(&mut w, 12);
-    let hash = w.state_hash();
-    // A save from before the table: the abilities are missing.
-    let mut state = w.state.as_ref().clone();
-    let player = state.player;
-    let picked: Vec<_> = (state.actors[&player].rare().talents.iter())
-        .filter(|t| !["haggler", "pack_mule"].contains(&t.id.as_str()))
-        .cloned()
-        .collect();
-    let actor = state.actors.get_mut(&player).expect("player");
-    actor.edit(&content).rare().talents = crate::talent::Talents::default();
-    for t in picked {
-        actor.take_talent(w.content(), &t.id, t.choice.as_deref());
-    }
-    let back = World::from_state(BUILTIN.clone(), state).expect("restore");
-    for id in ["haggler", "pack_mule"] {
-        assert!(holds(&back, id), "{id}");
-    }
-    let _ = hash;
 }
 
 #[test]

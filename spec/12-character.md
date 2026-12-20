@@ -185,7 +185,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Classes and their tables
 
 - Each class has a level table of class abilities (granted talents); its only bonus picks are at creation (the craftsperson's two trades).
-- Class abilities are given as the level comes and topped up on load, so a grown table reaches old saves. Nothing is ever taken away.
+- Class abilities are given as the level comes. Nothing is ever taken away.
 - Everyday folk (aristocrat, commoner, craftsperson, merchant) have tables too, built around their trade: the aristocrat's Stipend (gold and finds put by each level, handed over by a butler in town), the merchant's Invest (a stake kept with a factor in Cēaptūn that grows or shrinks weekly, `02-worlds.md`; only a merchant invests), the craftsperson's Patron (who commissions graded work and pays for it) and Maker's mark.
 - If the town helper dies, their service is lost for good.
 - Adventurers' actives are class abilities used from the abilities menu, paid by cooldowns or by a class resource.

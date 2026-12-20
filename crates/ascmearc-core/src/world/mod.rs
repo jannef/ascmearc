@@ -1181,6 +1181,7 @@ impl World {
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
         let place = def.start_place.clone();
+        character::stat_training::schedule(&mut state, &content);
         let mut world = Self::assemble(content, state);
         if on_surface {
             world.arrive_on_surface(place.as_deref())?;
@@ -1345,8 +1346,7 @@ impl World {
                 ids.join(", ")
             )));
         }
-        // What the class gives up to the player's level, if its table grew since; a birth sign's
-        // gifts first.
+        // A birth sign's gifts and the boons, granted afresh.
         if let Some(player) = state.actors.get_mut(&state.player) {
             let boons = std::mem::take(&mut player.rare_mut().boons);
             let slotted = player.slotted(&content);
@@ -1360,7 +1360,6 @@ impl World {
             player.rare_mut().boons = boons;
         }
         let mut world = Self::assemble(content, state);
-        world.grant_class(world.player_level(), false);
         // The save was made after this turn's look: whom it missed stays missed (`notice.rs`).
         world.player_missed_as_saved();
         Ok(world)
@@ -1372,7 +1371,6 @@ impl World {
         for actor in state.actors.values_mut() {
             actor.rebuild(&content);
         }
-        character::stat_training::schedule(&mut state, &content);
         // What the quests protect, never saved (`Quests::protected`).
         state.quests.campaign = state.campaign.clone();
         state.quests.rebuild(&content);

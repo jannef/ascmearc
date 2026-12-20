@@ -7,21 +7,20 @@
 //! Reads go through [`Stack::rare`] (the empty block while there is none: no allocation);
 //! writes through [`Stack::rare_mut`], which makes the block on the first write and drops it once
 //! a write leaves every field empty, so no stack holds an empty block and equality sees only the
-//! fields (`world/turn/actor_rare.rs` is the same for an actor). Saves are unchanged: a stack
-//! saves every field in the order it always did ([`Out`], [`In`]).
+//! fields (`world/turn/actor_rare.rs` is the same for an actor). A stack saves its block as it
+//! holds it: `None`, or the block.
 
 use super::{Charges, LightMode, Stack};
-use crate::content::ObjectId;
 use crate::item_parts::ItemPart;
 use crate::magic::scars::Scars;
 use crate::magic::{Magic, Worked};
 use crate::time::GameTime;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Deserializer, Serialize};
 use std::fmt;
 use std::ops::{Deref, DerefMut};
 
 /// The rare fields of a [`Stack`] (module docs), each its empty value while it holds no block.
-#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub(super) struct Rare {
     pub(super) magic: Option<Box<Magic>>,
     pub(super) parts: Option<Box<[ItemPart]>>,
@@ -54,6 +53,11 @@ impl Rare {
     pub(super) fn boxed(self) -> Option<Box<Rare>> {
         (!self.is_empty()).then(|| Box::new(self))
     }
+}
+
+/// Reads a stack's saved block, dropping one that holds nothing, so no stack holds an empty one.
+pub(super) fn read<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Box<Rare>>, D::Error> {
+    Ok(Option::<Rare>::deserialize(d)?.and_then(Rare::boxed))
 }
 
 /// Write access to a stack's rare fields ([`Stack::rare_mut`]): it drops the block when it goes
@@ -116,77 +120,5 @@ impl fmt::Debug for Stack {
             .field("worked", &r.worked)
             .field("scars", &r.scars)
             .finish()
-    }
-}
-
-/// A stack as it saves: every field, borrowed, in the order they had all inline.
-#[derive(Serialize)]
-#[serde(rename = "Stack")]
-struct Out<'a> {
-    object: ObjectId,
-    count: u32,
-    magic: &'a Option<Box<Magic>>,
-    parts: &'a Option<Box<[ItemPart]>>,
-    died: &'a Option<GameTime>,
-    charges: &'a Option<Charges>,
-    wand_rung: &'a Option<u8>,
-    light: &'a LightMode,
-    worked: &'a Option<Box<Worked>>,
-    scars: &'a Option<Box<Scars>>,
-}
-
-/// A stack as it reads: every field, in the order `Out` writes them.
-#[derive(Deserialize)]
-#[serde(rename = "Stack")]
-struct In {
-    object: ObjectId,
-    count: u32,
-    magic: Option<Box<Magic>>,
-    parts: Option<Box<[ItemPart]>>,
-    died: Option<GameTime>,
-    charges: Option<Charges>,
-    wand_rung: Option<u8>,
-    light: LightMode,
-    worked: Option<Box<Worked>>,
-    scars: Option<Box<Scars>>,
-}
-
-impl Serialize for Stack {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let r = self.rare();
-        Out {
-            object: self.object,
-            count: self.count,
-            magic: &r.magic,
-            parts: &r.parts,
-            died: &r.died,
-            charges: &r.charges,
-            wand_rung: &r.wand_rung,
-            light: &r.light,
-            worked: &r.worked,
-            scars: &r.scars,
-        }
-        .serialize(s)
-    }
-}
-
-impl<'de> Deserialize<'de> for Stack {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        let i = In::deserialize(d)?;
-        let rare = Rare {
-            magic: i.magic,
-            parts: i.parts,
-            died: i.died,
-            charges: i.charges,
-            wand_rung: i.wand_rung,
-            light: i.light,
-            worked: i.worked,
-            scars: i.scars,
-        };
-        Ok(Stack {
-            object: i.object,
-            count: i.count,
-            rare: rare.boxed(),
-        })
     }
 }
