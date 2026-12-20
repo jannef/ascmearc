@@ -1164,10 +1164,11 @@ mod tests {
             scale,
         };
 
-        // Before the host has said its size nothing is laid out: one transparent cell.
+        // Before the host has said its size nothing is laid out: no rows to send (the host's
+        // textures start as one transparent texel).
         let frame = client.frame(&[], 0.0);
         assert!(frame.atlas.is_none());
-        assert_eq!(frame.ui.cells.unwrap().size, [1, 1]);
+        assert!(frame.ui.cells.is_none());
 
         // The first size builds the atlas for its scale and lays the console out by its cell.
         let frame = client.frame(&[resized(1.0)], 0.0);

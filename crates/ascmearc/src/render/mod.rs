@@ -152,6 +152,9 @@ pub(crate) struct Rendering {
     anims_sent: Seen,
     /// Whether the last packing packed the UI's glass panels clear.
     glass: bool,
+    /// The UI console's cells and the map console's as last packed: a frame repacks only the
+    /// rows that changed ([`Console::take_changed`]).
+    packed: [frontend::Cells; 2],
 }
 
 impl Rendering {
@@ -177,6 +180,7 @@ impl Rendering {
             settings: Seen::default(),
             anims_sent: Seen::default(),
             glass: false,
+            packed: Default::default(),
         }
     }
 
@@ -266,13 +270,13 @@ impl Rendering {
     ) -> Layers {
         let settings_changed = self.settings.changed(settings.revision());
         if std::mem::replace(&mut self.glass, glass) != glass {
-            console.dirty = true;
+            console.mark_all();
         }
         let anims_changed = self.anims_sent.changed(self.anims.revision());
         // A new palette recolors every cell.
         if settings_changed || resend {
-            console.dirty = true;
-            grid.console.dirty = true;
+            console.mark_all();
+            grid.console.mark_all();
         }
         let (layout, effects, time) = (self.layout, self.effects, self.visual.seconds);
         let atlas = &mut self.atlas;
@@ -340,11 +344,17 @@ impl Rendering {
                 effects.distortion,
             )
         };
-        let cells = |console: &mut Console, glass: bool| {
-            let palette = settings.palette;
-            std::mem::take(&mut console.dirty).then(|| pack_cells(console, atlas, palette, glass))
+        let palette = settings.palette;
+        let cells = |console: &mut Console, glass: bool, packed: &mut frontend::Cells| {
+            let rows = console.take_changed();
+            (!rows.is_empty()).then(|| {
+                pack_cells(console, (atlas, palette, glass), rows, packed);
+                packed.clone()
+            })
         };
-        let (ui_cells, map_cells) = (cells(console, glass), cells(&mut grid.console, false));
+        let [ui_packed, map_packed] = &mut self.packed;
+        let ui_cells = cells(console, glass, ui_packed);
+        let map_cells = cells(&mut grid.console, false, map_packed);
         Layers {
             atlas: atlas.is_fresh().then(|| atlas.take_bitmaps()).flatten(),
             anims: (anims_changed || resend).then(|| Box::new(self.anims.gpu)),
@@ -381,57 +391,62 @@ pub(crate) struct Layers {
     pub solid: Option<frontend::Solid>,
 }
 
-/// A console's cells as the four per-cell textures of the console shader and its shiny cells; with `glass`, its
-/// glass cells ([`Console::is_glass`]) with a clear background.
+/// Packs the `rows` of `console` (runs `[first, end)`) into `packed`, its cells as the four
+/// per-cell textures of the console shader and its shiny cells, the other rows kept as they
+/// were; with `glass`, its glass cells ([`Console::is_glass`]) with a clear background.
 fn pack_cells(
     console: &Console,
-    atlas: &GlyphAtlas,
-    palette: Palette,
-    glass: bool,
-) -> frontend::Cells {
-    let cols = console.cols().max(1) as usize;
-    let n = console.cells().len();
-    let (mut glyphs, mut fg, mut bg, mut anims) = (
-        Vec::with_capacity(n * 4),
-        Vec::with_capacity(n * 4),
-        Vec::with_capacity(n * 4),
-        Vec::with_capacity(n * 4),
-    );
-    for (i, ((((cell, anim), fx), blur), tilted)) in (console.cells().iter())
-        .zip(console.anims())
-        .zip(console.fx())
-        .zip(console.blur())
-        .zip(console.tilted())
-        .enumerate()
-    {
-        match cell {
-            Some(cell) => {
-                let [lo, hi] = atlas.glyph(cell.ch).to_le_bytes();
-                // The glyph texture's spare bytes carry running water's flow and the depth blur.
-                glyphs.extend_from_slice(&[lo, hi, anim.flow, *blur]);
-                // Content colors stay as written; the palette applies only on the way out.
-                let (f, b) = (
-                    palette.apply(cell.fg, Role::Fg),
-                    palette.apply(cell.bg, Role::Bg),
-                );
-                let (x, y) = ((i % cols) as i32, (i / cols) as i32);
-                let clear = glass && console.is_glass(x, y, cell);
-                // An object's glyph is marked for shape light in its alpha, unused otherwise.
-                let mark = if *tilted { frontend::TILTED_ALPHA } else { 255 };
-                fg.extend_from_slice(&[f.r, f.g, f.b, mark]);
-                bg.extend_from_slice(&[b.r, b.g, b.b, if clear { 0 } else { 255 }]);
-            }
-            // Transparent: no glyph, background alpha 0.
-            None => {
-                glyphs.extend_from_slice(&[0; 4]);
-                fg.extend_from_slice(&[0; 4]);
-                bg.extend_from_slice(&[0; 4]);
-            }
+    (atlas, palette, glass): (&GlyphAtlas, Palette, bool),
+    rows: Vec<[u32; 2]>,
+    packed: &mut frontend::Cells,
+) {
+    // An empty console still needs one (transparent) texel.
+    let size = [console.cols().max(1), console.rows().max(1)];
+    if packed.size != size {
+        let zeros = vec![0; (size[0] * size[1] * 4) as usize];
+        (packed.glyphs, packed.fg, packed.bg) = (zeros.clone(), zeros.clone(), zeros.clone());
+        (packed.size, packed.anims) = (size, zeros);
+    }
+    let cols = console.cols() as usize;
+    for &[first, end] in &rows {
+        for i in first as usize * cols..end as usize * cols {
+            let (cell, anim, fx) = (console.cells()[i], console.anims()[i], console.fx()[i]);
+            let texels = match cell {
+                Some(cell) => {
+                    let [lo, hi] = atlas.glyph(cell.ch).to_le_bytes();
+                    // Content colors stay as written; the palette applies only on the way out.
+                    let (f, b) = (
+                        palette.apply(cell.fg, Role::Fg),
+                        palette.apply(cell.bg, Role::Bg),
+                    );
+                    let clear =
+                        glass && console.is_glass((i % cols) as i32, (i / cols) as i32, &cell);
+                    // An object's glyph is marked for shape light in its alpha, unused otherwise.
+                    let mark = if console.tilted()[i] {
+                        frontend::TILTED_ALPHA
+                    } else {
+                        255
+                    };
+                    [
+                        // The glyph texture's spare bytes carry running water's flow and the
+                        // depth blur.
+                        [lo, hi, anim.flow, console.blur()[i]],
+                        [f.r, f.g, f.b, mark],
+                        [b.r, b.g, b.b, if clear { 0 } else { 255 }],
+                    ]
+                }
+                // Transparent: no glyph, background alpha 0.
+                None => [[0; 4]; 3],
+            };
+            let at = i * 4..i * 4 + 4;
+            packed.glyphs[at.clone()].copy_from_slice(&texels[0]);
+            packed.fg[at.clone()].copy_from_slice(&texels[1]);
+            packed.bg[at.clone()].copy_from_slice(&texels[2]);
+            packed.anims[at].copy_from_slice(&[anim.entry, anim.phase, fx.glow, fx.haze]);
         }
-        anims.extend_from_slice(&[anim.entry, anim.phase, fx.glow, fx.haze]);
     }
     // The cells whose thing shines (`Console::set_shine`), for the painted highlights.
-    let shiny = (console.shine().iter().enumerate())
+    packed.shiny = (console.shine().iter().enumerate())
         .filter(|(_, s)| s[0] > 0)
         .map(|(i, s)| {
             [
@@ -442,24 +457,9 @@ fn pack_cells(
             ]
         })
         .collect();
-    let snow = console.snow().as_flattened().to_vec();
-    // An empty console still needs one (transparent) texel.
-    let size = [console.cols().max(1), console.rows().max(1)];
-    let bytes = (size[0] * size[1] * 4) as usize;
-    for data in [&mut glyphs, &mut fg, &mut bg, &mut anims] {
-        data.resize(bytes, 0);
+    packed.snow.clear();
+    if console.snow().iter().any(|s| *s != [0; 2]) {
+        packed.snow.extend_from_slice(console.snow().as_flattened());
     }
-    let snow = match snow.iter().any(|&b| b != 0) {
-        true => snow,
-        false => Vec::new(),
-    };
-    frontend::Cells {
-        size,
-        glyphs,
-        fg,
-        bg,
-        anims,
-        snow,
-        shiny,
-    }
+    packed.rows = rows;
 }

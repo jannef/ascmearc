@@ -158,7 +158,7 @@ fn edged_row(solid: impl Fn(u32) -> bool) -> Option<Vec<u8>> {
         bg: [255; 4].repeat(4),
         anims: vec![0; 16],
         shiny: Vec::new(),
-        snow: Vec::new(),
+        ..Cells::default()
     });
     TestLight::Grid(LightGrid {
         size: [6, 3],

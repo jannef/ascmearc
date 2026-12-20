@@ -94,6 +94,9 @@ pub struct Cells {
     /// each (`console.wgsl`'s `sheen_vertex`; a free glyph's shine comes with it,
     /// [`GlyphInstance::tilt`](super::GlyphInstance::tilt)); a cell not named costs nothing.
     pub shiny: Vec<[u16; 4]>,
+    /// The runs of rows changed since the cells before, each `[first, end)`: a host may upload
+    /// only those, the others as they were. Empty: all of them.
+    pub rows: Vec<[u32; 2]>,
 }
 
 /// The console shader's parameters (its uniform; a host lays them out as its shader wants).

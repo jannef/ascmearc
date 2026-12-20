@@ -133,6 +133,7 @@ mod tests {
             anims: vec![0; 16],
             snow: Vec::new(),
             shiny: Vec::new(),
+            rows: Vec::new(),
         };
         cells.glyphs[0] = 1;
         let bitmap = Bitmap {

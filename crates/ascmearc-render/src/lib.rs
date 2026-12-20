@@ -484,14 +484,17 @@ impl Renderer {
         ] {
             layer.params.write(gpu, &bytes::console(&console.params));
             if let Some(cells) = console.cells.take() {
+                let (size, rows) = (cells.size, &cells.rows);
                 let made = [
-                    layer.glyphs.set(gpu, cells.size, &cells.glyphs),
-                    layer.fg.set(gpu, cells.size, &cells.fg),
-                    layer.bg.set(gpu, cells.size, &cells.bg),
-                    layer.anims.set(gpu, cells.size, &cells.anims),
+                    layer.glyphs.set_rows(gpu, size, &cells.glyphs, rows),
+                    layer.fg.set_rows(gpu, size, &cells.fg, rows),
+                    layer.bg.set_rows(gpu, size, &cells.bg, rows),
+                    layer.anims.set_rows(gpu, size, &cells.anims, rows),
                     match cells.snow.is_empty() {
-                        true => (layer.snow).set(gpu, cells.size, &vec![0; cells.anims.len() / 2]),
-                        false => layer.snow.set(gpu, cells.size, &cells.snow),
+                        true => {
+                            (layer.snow).set_rows(gpu, size, &vec![0; cells.anims.len() / 2], rows)
+                        }
+                        false => layer.snow.set_rows(gpu, size, &cells.snow, rows),
                     },
                 ];
                 let words = cells.shiny.as_flattened().iter();

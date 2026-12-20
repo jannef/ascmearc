@@ -33,7 +33,7 @@ pub(super) fn console() -> Console {
         bg: [BLACK, GREEN, BLACK, BLACK].concat(),
         anims: vec![0; 16],
         snow: Vec::new(),
-        shiny: Vec::new(),
+        ..Cells::default()
     };
     cells.glyphs[0] = 1;
     Console {
@@ -226,7 +226,7 @@ fn a_shaped_tint_is_its_reference_on_every_pixel() {
             bg: WHITE.repeat(count),
             anims: vec![0; count * 4],
             snow: Vec::new(),
-            shiny: Vec::new(),
+            ..Cells::default()
         }),
     };
     let tint = Tint {
@@ -513,7 +513,7 @@ pub(super) fn painted(size: [u32; 2], bg: impl Fn(u32, u32) -> [u8; 4]) -> Frame
                 .collect(),
             anims: vec![0; count * 4],
             snow: Vec::new(),
-            shiny: Vec::new(),
+            ..Cells::default()
         }),
     };
     frame.glyphs.params.clip_max = clip;
@@ -555,6 +555,17 @@ fn within(clip: Rect, width: u32, i: usize) -> bool {
         (i as u32 / width) as f32 + 0.5,
     );
     (clip.min[0]..clip.max[0]).contains(&x) && (clip.min[1]..clip.max[1]).contains(&y)
+}
+
+/// Cells sent with the rows that changed replace only those: the other rows stay as drawn.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn cells_replace_only_their_changed_rows() {
+    let Some(gpu) = gpu() else { return };
+    let mut red = painted(SIZE, |_, _| RED);
+    red.map.cells.as_mut().unwrap().rows = vec![[1, 2]];
+    let picture = picture(&gpu, &[painted(SIZE, |_, _| GREEN), red]);
+    assert_eq!((at(&picture, 0, 0), at(&picture, 3, 3)), (GREEN, RED));
 }
 
 /// A frost over a flat colour is that colour with the tint over it (the blur of a flat colour
@@ -929,7 +940,7 @@ fn open_row(light: TestLight) -> Frame {
         bg: WHITE.repeat(4),
         anims: vec![0; 16],
         snow: Vec::new(),
-        shiny: Vec::new(),
+        ..Cells::default()
     });
     light.put(&mut frame);
     frame
@@ -1157,7 +1168,7 @@ fn wider() -> Frame {
         bg: [BLACK, GREEN, BLACK, BLACK, BLACK, BLACK].concat(),
         anims: vec![0; 24],
         snow: Vec::new(),
-        shiny: Vec::new(),
+        ..Cells::default()
     });
     light([3, 2], 0.5).put(&mut wider);
     wider.glyphs.params.clip_max = [6.0, 4.0];
@@ -1257,7 +1268,7 @@ fn the_exposure_measures_the_mean_of_the_whole_screen() {
                 bg: WHITE.repeat(count),
                 anims: vec![0; count * 4],
                 snow: Vec::new(),
-                shiny: Vec::new(),
+                ..Cells::default()
             }),
         };
         white.glyphs.params.clip_max = clip;

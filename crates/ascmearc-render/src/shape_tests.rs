@@ -67,7 +67,7 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
         snow: Vec::new(),
-        shiny: Vec::new(),
+        ..Cells::default()
     };
     if inked {
         cells.glyphs[4] = 1;

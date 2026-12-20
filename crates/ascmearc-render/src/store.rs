@@ -84,6 +84,19 @@ impl Texels {
     /// not taken (the texture stays as it was).
     #[must_use]
     pub(super) fn set(&mut self, gpu: &Gpu, size: [u32; 2], bytes: &[u8]) -> bool {
+        self.set_rows(gpu, size, bytes, &[])
+    }
+
+    /// [`Texels::set`], writing only the runs of `rows` (each `[first, end)`) unless the texture
+    /// is made anew or `rows` is empty: the other rows are as they were.
+    #[must_use]
+    pub(super) fn set_rows(
+        &mut self,
+        gpu: &Gpu,
+        size: [u32; 2],
+        bytes: &[u8],
+        rows: &[[u32; 2]],
+    ) -> bool {
         let texel = self.format.block_copy_size(None).unwrap_or(4);
         let row = size[0] * texel;
         if size[0] == 0 || size[1] == 0 || bytes.len() != (row * size[1]) as usize {
@@ -94,16 +107,30 @@ impl Texels {
         if made {
             self.resize(&gpu.device, size);
         }
-        gpu.queue.write_texture(
-            self.texture.as_image_copy(),
-            bytes,
-            wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(row),
-                rows_per_image: Some(size[1]),
-            },
-            self.texture.size(),
-        );
+        let all = [[0, size[1]]];
+        for &[first, end] in if made || rows.is_empty() { &all } else { rows } {
+            gpu.queue.write_texture(
+                wgpu::TexelCopyTextureInfo {
+                    origin: wgpu::Origin3d {
+                        x: 0,
+                        y: first,
+                        z: 0,
+                    },
+                    ..self.texture.as_image_copy()
+                },
+                &bytes[(first * row) as usize..(end * row) as usize],
+                wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(row),
+                    rows_per_image: Some(end - first),
+                },
+                wgpu::Extent3d {
+                    width: size[0],
+                    height: end - first,
+                    depth_or_array_layers: 1,
+                },
+            );
+        }
         made
     }
 }

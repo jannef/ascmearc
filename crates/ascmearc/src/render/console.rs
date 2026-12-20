@@ -104,8 +104,10 @@ pub struct Console {
     glass: Vec<(usize, Rgb)>,
     /// What did not fit since the last clear.
     overflows: Vec<Overflow>,
-    /// Set when cells change; cleared when the frame takes them (`Rendering::compose`).
-    pub dirty: bool,
+    /// Per row, whether its cells changed since the frame took them (`Rendering::compose`).
+    changed: Vec<bool>,
+    /// Per row, whether anything was written in it since the last clear, which then changes it.
+    inked: Vec<bool>,
 }
 
 impl Console {
@@ -154,6 +156,31 @@ impl Console {
         &self.snow
     }
 
+    /// Marks every cell changed, for a repack of the whole console (a new palette).
+    pub fn mark_all(&mut self) {
+        self.changed.fill(true);
+    }
+
+    /// The runs of rows changed since the last call, each `[first, end)`, in order.
+    pub fn take_changed(&mut self) -> Vec<[u32; 2]> {
+        let mut runs: Vec<[u32; 2]> = Vec::new();
+        for (y, changed) in (0..).zip(&mut self.changed) {
+            if std::mem::take(changed) {
+                match runs.last_mut() {
+                    Some(run) if run[1] == y => run[1] += 1,
+                    _ => runs.push([y, y + 1]),
+                }
+            }
+        }
+        runs
+    }
+
+    /// Notes that cell `i` changed.
+    fn touch(&mut self, i: usize) {
+        let y = i / self.cols as usize;
+        (self.changed[y], self.inked[y]) = (true, true);
+    }
+
     pub fn resize(&mut self, cols: u32, rows: u32) {
         if (cols, rows) != (self.cols, self.rows) {
             self.cols = cols;
@@ -165,7 +192,8 @@ impl Console {
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
             self.snow = vec![[0; 2]; (cols * rows) as usize];
-            self.dirty = true;
+            self.changed = vec![true; rows as usize];
+            self.inked = vec![false; rows as usize];
         }
     }
 
@@ -181,7 +209,9 @@ impl Console {
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
-        self.dirty = true;
+        for (changed, inked) in self.changed.iter_mut().zip(&mut self.inked) {
+            *changed |= std::mem::take(inked);
+        }
     }
 
     /// The text that did not fit since the last clear, in the order it was drawn.
@@ -219,7 +249,9 @@ impl Console {
     pub fn glaze(&mut self, bg: Rgb) {
         if let Some(last) = self.panels.len().checked_sub(1) {
             self.glass.push((last, bg));
-            self.dirty = true;
+            let (_, y, _, h) = self.panels[last];
+            let rows = y.max(0) as usize..((y + h).max(0) as usize).min(self.changed.len());
+            self.changed[rows].fill(true);
         }
     }
 
@@ -256,33 +288,47 @@ impl Console {
     /// Recolours the glyph of the cell at `(x, y)`, keeping everything else of it; nothing for
     /// a transparent cell or one out of range.
     pub fn set_fg(&mut self, x: i32, y: i32, fg: Rgb) {
-        if let Some(cell) = self.index(x, y).and_then(|i| self.cells[i].as_mut())
+        if let Some(i) = self.index(x, y)
+            && let Some(cell) = self.cells[i].as_mut()
             && cell.fg != fg
         {
             cell.fg = fg;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
     /// Writes a still cell without effects; out-of-range positions are ignored.
     pub fn put(&mut self, x: i32, y: i32, cell: Cell) {
         if let Some(i) = self.index(x, y) {
-            self.cells[i] = Some(cell);
-            self.anims[i] = CellAnim::STILL;
-            self.fx[i] = CellFx::NONE;
-            self.blur[i] = 0;
-            self.tilted[i] = false;
-            self.shine[i] = [0; 2];
-            self.snow[i] = [0; 2];
-            self.dirty = true;
+            let was = (
+                self.cells[i],
+                self.anims[i],
+                self.fx[i],
+                self.blur[i],
+                self.tilted[i],
+            );
+            let new = (Some(cell), CellAnim::STILL, CellFx::NONE, 0, false);
+            if was != new || self.shine[i] != [0; 2] || self.snow[i] != [0; 2] {
+                (
+                    self.cells[i],
+                    self.anims[i],
+                    self.fx[i],
+                    self.blur[i],
+                    self.tilted[i],
+                ) = new;
+                (self.shine[i], self.snow[i]) = ([0; 2], [0; 2]);
+                self.touch(i);
+            }
         }
     }
 
     /// Animates the cell at `(x, y)` in the grid shader.
     pub fn animate(&mut self, x: i32, y: i32, anim: CellAnim) {
-        if let Some(i) = self.index(x, y) {
+        if let Some(i) = self.index(x, y)
+            && self.anims[i] != anim
+        {
             self.anims[i] = anim;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -292,7 +338,7 @@ impl Console {
             && self.fx[i] != fx
         {
             self.fx[i] = fx;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -305,7 +351,7 @@ impl Console {
             && self.blur[i] != blur
         {
             self.blur[i] = blur;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -318,7 +364,7 @@ impl Console {
             && !self.tilted[i]
         {
             self.tilted[i] = true;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -331,7 +377,7 @@ impl Console {
             && self.shine[i] != bytes
         {
             self.shine[i] = bytes;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -342,7 +388,7 @@ impl Console {
             && self.snow[i] != snow
         {
             self.snow[i] = snow;
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -351,11 +397,12 @@ impl Console {
     pub fn clear_glyph(&mut self, x: i32, y: i32) {
         if let Some(i) = self.index(x, y)
             && let Some(cell) = &mut self.cells[i]
+            && (cell.ch, self.anims[i], self.shine[i]) != (' ', CellAnim::STILL, [0; 2])
         {
             cell.ch = ' ';
             self.anims[i] = CellAnim::STILL;
             self.shine[i] = [0; 2];
-            self.dirty = true;
+            self.touch(i);
         }
     }
 
@@ -372,13 +419,15 @@ impl Console {
         for (i, ch) in text.chars().enumerate() {
             let cx = x + i as i32;
             if let Some(idx) = self.index(cx, y) {
+                let was = self.cells[idx];
                 let cell = self.cells[idx].get_or_insert(Cell::BLANK);
-                cell.ch = ch;
-                cell.fg = fg;
+                (cell.ch, cell.fg) = (ch, fg);
+                if self.cells[idx] != was {
+                    self.touch(idx);
+                }
                 written += 1;
             }
         }
-        self.dirty = true;
         written
     }
 
@@ -562,11 +611,11 @@ mod tests {
         let mut c = Console::default();
         c.resize(2, 1);
         c.put(0, 0, Cell::BLANK);
-        c.dirty = false;
+        c.take_changed();
         c.tilt(0, 0);
         c.tilt(5, 0);
         assert_eq!(c.tilted(), &[true, false], "out of range ignored");
-        assert!(c.dirty, "a mark is sent");
+        assert_eq!(c.take_changed(), [[0, 1]], "a mark is sent");
         c.put(0, 0, Cell::BLANK);
         assert_eq!(c.tilted(), &[false, false], "a new cell is unmarked");
         c.tilt(1, 0);
@@ -592,6 +641,38 @@ mod tests {
         assert_eq!(max, f32::from(BLUR_MAX), "BLUR_MAX");
         let pull = crate::render::shader_const(src, "BLUR_PULL");
         assert!(pull * max <= 0.7, "BLUR_PULL × BLUR_MAX = {}", pull * max);
+    }
+
+    /// Only the rows whose cells changed are sent again: what a cell already holds, written
+    /// again, changes nothing; a settling cell changes its row; a clear, the rows that held
+    /// anything.
+    #[test]
+    fn only_changed_rows_are_sent() {
+        let mut c = Console::default();
+        c.resize(4, 4);
+        assert_eq!(c.take_changed(), [[0, 4]], "a new console is sent whole");
+        let draw = |c: &mut Console| {
+            c.print(0, 0, "ab", Rgb::WHITE);
+            c.put(1, 2, Cell::BLANK);
+            c.animate(1, 2, CellAnim::STILL);
+        };
+        draw(&mut c);
+        assert_eq!(c.take_changed(), [[0, 1], [2, 3]]);
+        draw(&mut c);
+        assert!(
+            c.take_changed().is_empty(),
+            "the same again changes nothing"
+        );
+        c.set_fg(1, 0, Rgb::BLACK);
+        assert_eq!(c.take_changed(), [[0, 1]], "a settling cell, its row");
+        c.clear();
+        assert_eq!(
+            c.take_changed(),
+            [[0, 1], [2, 3]],
+            "the rows that held anything"
+        );
+        c.mark_all();
+        assert_eq!(c.take_changed(), [[0, 4]]);
     }
 
     #[test]

@@ -371,7 +371,7 @@ fn frame() -> Frame {
                 bg: BLACK.repeat(16),
                 anims: vec![0; 64],
                 snow: Vec::new(),
-                shiny: Vec::new(),
+                ..Cells::default()
             }),
         },
         ..Frame::default()
@@ -844,7 +844,7 @@ fn particle_stress() {
                     bg: BLACK.repeat(cells as usize),
                     anims: vec![0; cells as usize * 4],
                     snow: Vec::new(),
-                    shiny: Vec::new(),
+                    ..Cells::default()
                 }),
             },
             ..Frame::default()
@@ -1069,7 +1069,7 @@ fn particle_demo() {
                     bg: ground.clone(),
                     anims: vec![0; cells * 4],
                     snow: Vec::new(),
-                    shiny: Vec::new(),
+                    ..Cells::default()
                 }),
             },
             ..Frame::default()
