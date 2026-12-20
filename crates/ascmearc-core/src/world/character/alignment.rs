@@ -167,16 +167,16 @@ impl World {
     /// Whether `victim` is the player's foe of itself, as a kill is judged: hostile to them now,
     /// and not only for their own deed. One that joined the faction marked `struck` (struck by
     /// them, `provoke.rs`; robbed or attacked, `shop.rs`; one that caught them stealing,
-    /// `steal.rs`) is judged by its own kind's faction, and a town they turned, by whatever deed
-    /// (`town_outrage.rs`), as it stood before: so a peaceful one provoked first and then killed
-    /// is still a peaceful kill.
+    /// `steal.rs`) is judged by the faction it left (`wronged_from`), and a town they turned, by
+    /// whatever deed (`town_outrage.rs`), as it stood before: so a peaceful one provoked first
+    /// and then killed is still a peaceful kill.
     fn foe_of_itself(&self, victim: &Actor) -> bool {
         if self.stance(self.state.player, victim.id) != Stance::Hostile {
             return false;
         }
         let struck = self.content.factions().struck();
         let faction = match victim.rare().faction_override {
-            Some(f) if Some(f) == struck => self.content.creature(victim.true_type()).faction,
+            Some(f) if Some(f) == struck => victim.rare().wronged_from,
             _ => victim.faction(&self.content),
         };
         let player = self.state.player().faction(&self.content);

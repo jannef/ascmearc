@@ -45,6 +45,9 @@ pub struct Rare {
     /// The faction its level placed it in, if not its type's (`faction` in a level legend entry:
     /// peaceful creatures in the showcase). Read the one that counts with [`Actor::faction`].
     pub faction_override: Option<FactionId>,
+    /// The faction it stood with before it turned on the player for their deed
+    /// ([`Actor::turn_on_player`]), by which its kill is judged (`World::foe_of_itself`).
+    pub wronged_from: Option<FactionId>,
     /// The creature that summoned it (`world/creatures/summon.rs`), if one did: it
     /// counts toward that summoner's live summons.
     pub summoner: Option<ActorId>,
@@ -123,6 +126,7 @@ static EMPTY: Rare = Rare {
     diseases: Diseases::none(),
     drained: PerStat::splat(0),
     faction_override: None,
+    wronged_from: None,
     summoner: None,
     split_from: None,
     risen: None,

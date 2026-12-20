@@ -781,7 +781,7 @@ impl World {
         shop.warned = false;
         let keeper = shop.keeper;
         if let Some(actor) = self.state.actors.get_mut(&keeper) {
-            actor.rare_mut().faction_override = Some(outraged);
+            actor.turn_on_player(&self.content, outraged);
         }
     }
 

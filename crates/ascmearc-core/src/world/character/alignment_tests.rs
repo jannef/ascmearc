@@ -45,6 +45,12 @@ name = "wild beasts"
 id = "foes"
 name = "foes"
 hostile = ["player"]
+
+[[faction]]
+id = "outraged"
+name = "the outraged"
+hostile = ["player"]
+struck = true
 "##;
 
 // Everyone but the player is frail (one hit point), so a kick or two kills.
@@ -432,10 +438,15 @@ fn killing_a_good_priest_who_talks_is_the_worst() {
 
 #[test]
 fn killing_a_peaceful_evil_creature_is_evil_still() {
-    // An imp the level made folk.
-    let w = yard("#####\n#k@.#\n#####\n");
-    assert_eq!(w.stance(w.player_id(), ActorId(1)), Stance::Neutral);
-    assert_eq!(after_killing("#####\n#k@.#\n#####\n"), -100);
+    // An imp the level made folk, struck before it dies: it turned on the player for their deed,
+    // so its kill is judged by the folk it stood with.
+    let mut w = yard("#####\n#k@.#\n#####\n");
+    let imp = ActorId(1);
+    assert_eq!(w.stance(w.player_id(), imp), Stance::Neutral);
+    w.provoke(imp);
+    assert_eq!(w.stance(w.player_id(), imp), Stance::Hostile);
+    kick_to_death(&mut w, Dir::W);
+    assert_eq!(score(&w), -100);
 }
 
 #[test]

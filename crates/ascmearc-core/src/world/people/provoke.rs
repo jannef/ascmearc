@@ -84,7 +84,7 @@ impl World {
             && let Some(wronged) = content.factions().struck()
             && let Some(actor) = self.state.actors.get_mut(&target)
         {
-            actor.rare_mut().faction_override = Some(wronged);
+            actor.turn_on_player(&content, wronged);
         }
     }
 }

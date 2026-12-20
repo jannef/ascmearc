@@ -203,6 +203,17 @@ impl Actor {
             .or(content.creature(self.true_type()).faction)
     }
 
+    /// It turns on the player for their deed, joining `faction` (struck, a robbed keeper, one
+    /// that caught them stealing); the faction it left is kept in `wronged_from`.
+    pub(in crate::world) fn turn_on_player(&mut self, content: &Content, faction: FactionId) {
+        let before = self.faction(content);
+        if before != Some(faction) {
+            let mut rare = self.rare_mut();
+            rare.wronged_from = before;
+            rare.faction_override = Some(faction);
+        }
+    }
+
     /// Which side of good and evil it is on: an actor with a score by its
     /// band's side, else the one its level placed it on, else its true type's.
     pub fn nature(&self, content: &Content) -> Alignment {
