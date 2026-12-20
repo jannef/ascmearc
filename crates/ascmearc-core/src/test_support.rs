@@ -24,7 +24,7 @@ pub(crate) use crate::world::test_actors::{
     actor_at, born_under, carried, held, object, put_player, status, take, train, wear,
 };
 pub(crate) use scene::{Scene, scene};
-pub(crate) use tables::{at_the_edge, refused, replays_and_saves};
+pub(crate) use tables::{at_the_edge, refused, refused_files, replays_and_saves};
 
 /// The built-in content (`assets/`), loaded once for every test that shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =

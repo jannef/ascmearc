@@ -2,31 +2,7 @@
 //! loads with its never-rows kept, every creature and affix has the colour the rows say, and the
 //! loader refuses what would leave an affix that could never be enchanted.
 
-use crate::content::{Content, ContentFiles};
 use crate::test_support::builtin;
-
-const PATH: &str = "data/crystals.toml";
-
-fn builtin_text() -> String {
-    let files = ContentFiles::builtin();
-    files.get_optional(PATH).expect("crystals.toml").to_string()
-}
-
-/// The refusal of the built-in table with `from` replaced by `to`.
-fn refused(from: &str, to: &str) -> String {
-    let text = builtin_text();
-    assert!(text.contains(from), "{from}");
-    let mut files = ContentFiles::builtin();
-    let changed = text.replacen(from, to, 1);
-    files.insert(PATH, &changed);
-    match Content::load(&files) {
-        Ok(_) => panic!("loaded with `{from}` as `{to}`"),
-        Err(e) => {
-            assert_eq!(e.file, PATH);
-            e.message
-        }
-    }
-}
 
 #[test]
 fn the_colours_keep_the_owners_two_rules() {
@@ -108,40 +84,38 @@ fn every_colours_tag_is_carried() {
 
 #[test]
 fn the_loader_refuses_a_category_in_no_colour_an_unknown_tag_and_a_loose_object() {
+    let (heart, fetter) = ("heart = \"heart_crystal\"", "fetter = \"soul_fetter\"");
+    let (object, marks) = ("object = \"crystal_gold\"", "marks = 12");
     // `acid_damage` is green's alone.
-    let lost = refused(
+    let lost = (
         "\"poison_resistance\", \"acid_damage\", ",
         "\"poison_resistance\", ",
     );
-    assert!(
-        lost.contains("acid_damage") && lost.contains("no colour"),
-        "{lost}"
-    );
-    let tag = refused(
-        "tags = [\"fey\", \"summoner\"]",
-        "tags = [\"fey\", \"no:tag\"]",
-    );
-    assert!(tag.contains("no:tag"), "{tag}");
-    let object = refused("object = \"crystal_gold\"", "object = \"long_sword\"");
-    assert!(object.contains("must stack"), "{object}");
-    let unknown = refused("object = \"crystal_gold\"", "object = \"no_such_thing\"");
-    assert!(unknown.contains("no_such_thing"), "{unknown}");
-    let word = refused(
+    let willpower = (
         "[[family]]\ncategory = \"willpower\"\nword = \"willpower\"\n",
         "",
     );
-    assert!(
-        word.contains("willpower") && word.contains("word"),
-        "{word}"
+    let tags = (
+        "tags = [\"fey\", \"summoner\"]",
+        "tags = [\"fey\", \"no:tag\"]",
     );
-    let twice = refused("id = \"gold\"", "id = \"black\"");
-    assert!(twice.contains("twice"), "{twice}");
-    let chance = refused("salvage_chance = 3", "salvage_chance = 101");
-    assert!(chance.contains("0 to 100"), "{chance}");
-    let heart = refused("heart = \"heart_crystal\"", "heart = \"soul_fetter\"");
-    assert!(heart.contains("two of the `materials`"), "{heart}");
-    let fetter = refused("fetter = \"soul_fetter\"", "fetter = \"crystal_red\"");
-    assert!(fetter.contains("two of the `materials`"), "{fetter}");
-    let marks = refused("marks = 12", "marks = 0");
-    assert!(marks.contains("`marks` must be at least 1"), "{marks}");
+    let rows = [
+        (lost, "acid_damage"),
+        (lost, "no colour"),
+        (tags, "no:tag"),
+        ((object, "object = \"long_sword\""), "must stack"),
+        ((object, "object = \"no_such_thing\""), "no_such_thing"),
+        (willpower, "willpower"),
+        (willpower, "word"),
+        (("id = \"gold\"", "id = \"black\""), "twice"),
+        (("salvage_chance = 3", "salvage_chance = 101"), "0 to 100"),
+        ((heart, "heart = \"soul_fetter\""), "two of the `materials`"),
+        (
+            (fetter, "fetter = \"crystal_red\""),
+            "two of the `materials`",
+        ),
+        ((marks, "marks = 0"), "`marks` must be at least 1"),
+        ((marks, "marks = 0"), "data/crystals.toml:"),
+    ];
+    crate::test_support::refused(&rows.map(|((from, to), said)| ("crystals", from, to, said)));
 }
