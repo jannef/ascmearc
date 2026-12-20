@@ -736,6 +736,8 @@ pub struct StatusDef {
     pub form_spec: Option<String>,
 }
 
+super::table::record!(StatusDef: StatusId = "status");
+
 impl StatusDef {
     /// What it does to each score at `severity` (nothing below its penalty's `from`).
     pub fn penalty_at(&self, severity: u16) -> Option<&PerStat<i8>> {
@@ -757,7 +759,7 @@ impl StatusDef {
 
 /// Parses one file's `text` as the whole status table (tests).
 #[cfg(test)]
-pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Vec<StatusDef>), ContentError> {
+pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Table<StatusDef>), ContentError> {
     parse_table([(file, text)], &crate::test_support::builtin())
 }
 
@@ -768,13 +770,12 @@ pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Vec<StatusDef>),
 pub(super) fn parse_table<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<(Healing, Vec<StatusDef>), ContentError> {
+) -> Result<(Healing, Table<StatusDef>), ContentError> {
     let damage = |id: &str| content.damage_type_id(id);
     let light = |id: &str| content.light_id(id);
     let vision = |id: &str| content.vision_index(id);
     let mut healing: Option<(&str, Healing)> = None;
-    let mut list: Vec<StatusDef> = Vec::new();
-    let mut paths: Vec<&str> = Vec::new();
+    let mut list: Table<StatusDef> = Table::default();
     let mut follows = Vec::new();
     for (file, text) in files {
         let err = |m: String| ContentError::new(file, m);
@@ -787,14 +788,10 @@ pub(super) fn parse_table<'a>(
         }
         for spec in parsed.status {
             let id = spec.id.clone();
-            if let Some(at) = list.iter().position(|s| s.id == id) {
-                return Err(super::duplicate_id("status", &id, file, paths[at]));
-            }
             follows.push(spec.follows.clone());
             let def = resolve(spec, (&damage, &light, &vision))
                 .map_err(|m| err(format!("status `{id}`: {m}")))?;
-            list.push(def);
-            paths.push(file);
+            list.push(file, def)?;
         }
     }
     resolve_follows(&mut list, &follows)

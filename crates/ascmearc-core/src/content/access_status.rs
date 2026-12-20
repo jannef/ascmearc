@@ -7,34 +7,6 @@ use super::{
 use std::collections::BTreeMap;
 
 impl Content {
-    /// The damage types, in file order (by [`DamageTypeId`]).
-    pub fn damage_types(&self) -> &[DamageTypeDef] {
-        &self.damage_types
-    }
-
-    pub fn damage_type(&self, id: DamageTypeId) -> &DamageTypeDef {
-        &self.damage_types[usize::from(id.0)]
-    }
-
-    pub fn damage_type_id(&self, name: &str) -> Option<DamageTypeId> {
-        let i = self.damage_types.iter().position(|t| t.id == name)?;
-        u8::try_from(i).ok().map(DamageTypeId)
-    }
-
-    /// The alternative resources, in file order (by [`ResourceId`]).
-    pub fn resources(&self) -> &[ResourceDef] {
-        &self.resources
-    }
-
-    pub fn resource(&self, id: ResourceId) -> &ResourceDef {
-        &self.resources[usize::from(id.0)]
-    }
-
-    pub fn resource_id(&self, name: &str) -> Option<ResourceId> {
-        let i = self.resources.iter().position(|r| r.id == name)?;
-        u16::try_from(i).ok().map(ResourceId)
-    }
-
     /// The resource every character holds from creation (`everyone`: stamina), if any.
     pub fn everyone_resource(&self) -> Option<ResourceId> {
         let i = self.resources.iter().position(|r| r.everyone)?;
@@ -96,19 +68,6 @@ impl Content {
         Ok(out)
     }
 
-    /// Status effects (`data/status/`), most important first.
-    pub fn status_defs(&self) -> &[StatusDef] {
-        &self.statuses
-    }
-
-    pub fn status(&self, id: StatusId) -> &StatusDef {
-        &self.statuses[usize::from(id.0)]
-    }
-
-    pub fn status_id(&self, name: &str) -> Option<StatusId> {
-        self.status_ids.get(name).copied()
-    }
-
     /// The first status that makes its sufferer sleep (`sleeps`: Asleep), if any: the one a
     /// teeming den's sleepers are placed with.
     pub fn sleep_status(&self) -> Option<StatusId> {
@@ -121,32 +80,9 @@ impl Content {
         (self.status_ids()).find_map(|(id, def)| def.hides.then_some(id))
     }
 
-    /// Every status with its id, most important first.
-    pub fn status_ids(&self) -> impl Iterator<Item = (StatusId, &StatusDef)> {
-        (0u16..).map(StatusId).zip(&self.statuses)
-    }
-
     /// The passive healing rules (`[healing]` in `data/status.toml`).
     pub fn healing(&self) -> &Healing {
         &self.healing
-    }
-
-    /// Diseases (`data/diseases.toml`), in file order.
-    pub fn disease_defs(&self) -> &[DiseaseDef] {
-        &self.diseases
-    }
-
-    pub fn disease(&self, id: DiseaseId) -> &DiseaseDef {
-        &self.diseases[usize::from(id.0)]
-    }
-
-    pub fn disease_id(&self, name: &str) -> Option<DiseaseId> {
-        self.disease_ids.get(name).copied()
-    }
-
-    /// Every disease with its id, in file order.
-    pub fn disease_ids(&self) -> impl Iterator<Item = (DiseaseId, &DiseaseDef)> {
-        (0u16..).map(DiseaseId).zip(&self.diseases)
     }
 
     /// The status diseases show as ("Diseased"); `None` without diseases.

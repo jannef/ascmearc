@@ -12,19 +12,6 @@ use crate::object::Stack;
 use std::collections::BTreeSet;
 
 impl Content {
-    pub fn object(&self, id: ObjectId) -> &ObjectDef {
-        &self.objects[usize::from(id.0)]
-    }
-
-    pub fn object_id(&self, name: &str) -> Option<ObjectId> {
-        self.object_ids.get(name).copied()
-    }
-
-    /// Every object type, in file order (by [`ObjectId`]).
-    pub fn object_defs(&self) -> &[ObjectDef] {
-        &self.objects
-    }
-
     /// The item classes, in the order item lists group by (by [`ItemClassId`]).
     pub fn item_classes(&self) -> &[ItemClassDef] {
         &self.item_classes
@@ -128,19 +115,6 @@ impl Content {
             .min_by(|a, b| a.id.cmp(&b.id))
     }
 
-    pub fn trap(&self, id: TrapId) -> &TrapDef {
-        &self.traps[usize::from(id.0)]
-    }
-
-    pub fn trap_id(&self, name: &str) -> Option<TrapId> {
-        self.trap_ids.get(name).copied()
-    }
-
-    /// Every trap type, in file order (by [`TrapId`]; `data/traps.toml`).
-    pub fn trap_defs(&self) -> &[TrapDef] {
-        &self.traps
-    }
-
     /// The chance of stepping onto a known trap without setting it off (`[avoid]` in
     /// `data/traps.toml`, else [`TrapAvoid::default`]).
     pub fn trap_avoid(&self) -> &TrapAvoid {
@@ -163,19 +137,6 @@ impl Content {
     /// skill: "Daggers and knives", so a dagger, a stiletto, or a knife; a short sword is not).
     pub fn is_knife(&self, object: ObjectId) -> bool {
         self.object(object).skill == Some(self.fletch().knives)
-    }
-
-    pub fn material(&self, id: MaterialId) -> &MaterialDef {
-        &self.materials[usize::from(id.0)]
-    }
-
-    pub fn material_id(&self, name: &str) -> Option<MaterialId> {
-        self.material_ids.get(name).copied()
-    }
-
-    /// Every material, in file order (by [`MaterialId`]).
-    pub fn materials(&self) -> &[MaterialDef] {
-        &self.materials
     }
 
     /// Gem sizes, cuts, and ornaments (`data/gems.toml`).

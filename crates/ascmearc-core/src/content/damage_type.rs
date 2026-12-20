@@ -20,31 +20,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 pub struct DamageTypeId(pub u8);
 
-/// The most damage types a content set may define: their ids are `u8`s.
-pub const MAX_DAMAGE_TYPES: usize = u8::MAX as usize + 1;
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DamageTypeFile {
     #[serde(rename = "type")]
-    types: Vec<DamageTypeSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct DamageTypeSpec {
-    id: String,
-    name: String,
-    #[serde(default)]
-    physical: bool,
-    verb: String,
-    you: String,
-    #[serde(default)]
-    unarmed: bool,
-    #[serde(default = "super::de::yes")]
-    blood: bool,
-    #[serde(default)]
-    char: Option<CharColors>,
+    types: Vec<DamageTypeDef>,
 }
 
 /// The char a type leaves on what it burns (`data/damage_types.toml` `char`): its colour where
@@ -58,59 +38,41 @@ pub struct CharColors {
 }
 
 /// A damage type, in file order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DamageTypeDef {
     pub id: String,
     /// As the player reads it: "slashing", "fire".
     pub name: String,
     /// Whether Protection soaks it (the physical subtypes); elements ignore armour.
+    #[serde(default)]
     pub physical: bool,
     /// What a blow of it does to its target: "slashes", "burns" ("The kobold slashes you.").
     pub verb: String,
     /// The same in the player's person: "slash", "burn" ("You slash the kobold.").
     pub you: String,
     /// Whether bare hands, kicks, and shield bashes do this kind (one type at most).
+    #[serde(default)]
     pub unarmed: bool,
     /// Whether its harm draws blood: a blow of two kinds draws it if the kind
     /// that struck does. Fire sears instead.
+    #[serde(default = "super::de::yes")]
     pub blood: bool,
     /// The char it leaves on floors and walls where it burns (fire's), if any.
     pub char: Option<CharColors>,
 }
 
-/// Parses `data/damage_types.toml`: at most [`MAX_DAMAGE_TYPES`] types (their ids are `u8`s) with
-/// unique ids, at most one of them `unarmed` (the one bare hands do).
-pub(super) fn parse(file: &str, text: &str) -> Result<Vec<DamageTypeDef>, ContentError> {
+super::table::record!(DamageTypeDef: DamageTypeId = "damage type");
+
+/// Parses `data/damage_types.toml`: at most one type is `unarmed` (the one bare hands do).
+pub(super) fn parse(file: &str, text: &str) -> Result<Table<DamageTypeDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
     let parsed: DamageTypeFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    if parsed.types.len() > MAX_DAMAGE_TYPES {
-        return Err(err(format!("at most {MAX_DAMAGE_TYPES} damage types")));
+    let types = Table::new(parsed.types.into_iter().map(|t| (file, t)))?;
+    if types.iter().filter(|t| t.unarmed).count() > 1 {
+        return Err(err("only one damage type is `unarmed`".into()));
     }
-    let mut list: Vec<DamageTypeDef> = Vec::new();
-    for spec in parsed.types {
-        let id = spec.id.clone();
-        let err = |m: &str| err(format!("damage type `{id}`: {m}"));
-        if id.trim().is_empty() {
-            return Err(err("`id` must not be empty"));
-        }
-        if list.iter().any(|t| t.id == id) {
-            return Err(err("duplicate id"));
-        }
-        if spec.unarmed && list.iter().any(|t| t.unarmed) {
-            return Err(err("only one damage type is `unarmed`"));
-        }
-        list.push(DamageTypeDef {
-            id: spec.id,
-            name: spec.name,
-            physical: spec.physical,
-            verb: spec.verb,
-            you: spec.you,
-            unarmed: spec.unarmed,
-            blood: spec.blood,
-            char: spec.char,
-        });
-    }
-    Ok(list)
+    Ok(types)
 }
 
 #[cfg(test)]
@@ -138,7 +100,7 @@ mod tests {
     fn bad_type_files_are_refused() {
         let one = "[[type]]\nid = \"fire\"\nname = \"fire\"\nverb = \"burns\"\nyou = \"burn\"\n";
         for (bad, why) in [
-            (format!("{one}{one}"), "duplicate id"),
+            (format!("{one}{one}"), "duplicate damage type id `fire`"),
             (
                 format!(
                     "{one}[[type]]\nid = \"cold\"\nname = \"cold\"\nverb = \"chills\"\n\

@@ -78,7 +78,7 @@ impl Content {
     pub(super) fn load_gems(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/gems.toml";
         let text = files.get(path)?;
-        let object_id = |id: &str| self.object_ids.get(id).copied();
+        let object_id = |id: &str| self.objects.id(id);
         let known = gem::Known {
             object_id: &object_id,
             objects: &self.objects,
@@ -95,20 +95,9 @@ impl Content {
     /// (the single file first), with `data/parts.toml`, `data/slots.toml`, and
     /// `data/item_classes.toml` between them.
     pub(super) fn load_objects(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        let mut seen: BTreeMap<String, &str> = BTreeMap::new();
-        for (i, (path, def)) in (load_table(files, "materials", |f: MaterialFile| f.material)?)
-            .into_iter()
-            .enumerate()
-        {
-            let id = MaterialId(
-                u16::try_from(i).map_err(|_| ContentError::new(path, "too many materials"))?,
-            );
-            if let Some(first) = seen.insert(def.id.clone(), path) {
-                return Err(duplicate_id("material", &def.id, path, first));
-            }
+        for (path, def) in load_table(files, "materials", |f: MaterialFile| f.material)? {
             def.check().map_err(|m| ContentError::new(path, m))?;
-            self.material_ids.insert(def.id.clone(), id);
-            self.materials.push(def);
+            self.materials.push(path, def)?;
         }
         let path = "data/parts.toml";
         self.parts = part::parse(path, files.get(path)?)?;
@@ -120,18 +109,11 @@ impl Content {
         // A grimoire for every spell scroll, after every object file (`grimoire.rs`).
         let generated = grimoire::specs(files, &specs)?;
         specs.extend(generated.specs.iter().cloned());
-        let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         // Each object's file, for the errors found once every object is known.
         let mut paths = Vec::with_capacity(specs.len());
         let mut lit = Vec::with_capacity(specs.len());
-        for (i, (path, spec)) in specs.into_iter().enumerate() {
-            let id = ObjectId(
-                u16::try_from(i).map_err(|_| ContentError::new(path, "too many objects"))?,
-            );
-            if let Some(first) = seen.insert(spec.id.clone(), path) {
-                return Err(duplicate_id("object", &spec.id, path, first));
-            }
-            self.object_ids.insert(spec.id.clone(), id);
+        for (path, spec) in specs {
+            let id = self.objects.name(path, &spec.id)?;
             let ornament = match &spec.ornament {
                 Some(part) => Some(self.part_id(part).ok_or_else(|| {
                     ContentError::new(
@@ -152,11 +134,11 @@ impl Content {
                 |entries| {
                     part::resolve(
                         entries,
-                        |m| self.material_ids.get(m).copied(),
+                        |m| self.materials.id(m),
                         |p| self.part_id(p),
                     )
                 },
-                |l| self.light_ids.get(l).copied(),
+                |l| self.lights.id(l),
                 &self.slots,
                 &self.weapon_skills,
             )?;
@@ -207,12 +189,12 @@ impl Content {
             )?;
             lit.push(lit_as);
             paths.push(path);
-            self.objects.push(def);
+            self.objects.fill([def]);
         }
         // What is lit as it is loosed flies as an object that burns.
         for (i, lit_as) in lit.into_iter().enumerate() {
             let Some(name) = lit_as else { continue };
-            let target = self.object_ids.get(&name).copied();
+            let target = self.objects.id(&name);
             let def = &self.objects[i];
             let Some(target) = target.filter(|t| self.objects[usize::from(t.0)].burning.is_some())
             else {
@@ -266,7 +248,7 @@ impl Content {
         if let Some(corpses) = &def.corpses {
             self.resolve_corpse_gifts(corpses).map_err(err)?;
             let material =
-                (self.material_ids.get(&corpses.material).copied()).ok_or_else(|| {
+                self.materials.id(&corpses.material).ok_or_else(|| {
                     err(format!(
                         "corpses: unknown material `{}` (data/materials.toml)",
                         corpses.material
@@ -304,7 +286,7 @@ impl Content {
                     )));
                 }
                 self.corpses[i] = Some(id);
-                self.objects.push(def);
+                self.objects.fill([def]);
             }
         }
         // Harm from eating is degrees of a status.

@@ -30,19 +30,14 @@ impl Content {
         if specs.is_empty() {
             return Err(err("no terrain types: the table is missing".into()));
         }
-        let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
-        for (i, (file, spec)) in specs.iter().enumerate() {
-            let id = TerrainId(u16::try_from(i).map_err(|_| err("too many terrain types".into()))?);
-            if let Some(first) = seen.insert(&spec.id, file) {
-                return Err(duplicate_id("terrain", &spec.id, file, first));
-            }
-            self.terrain_ids.insert(spec.id.clone(), id);
+        for (file, spec) in &specs {
+            self.terrain.name(file, &spec.id)?;
         }
         let resolve =
             |file: &str, name: &Option<String>| -> Result<Option<TerrainId>, ContentError> {
                 name.as_ref()
                     .map(|n| {
-                        self.terrain_ids.get(n).copied().ok_or_else(|| {
+                        self.terrain.id(n).ok_or_else(|| {
                             ContentError::new(file, format!("unknown terrain `{n}`"))
                         })
                     })
@@ -232,7 +227,7 @@ impl Content {
         check_chests(&defs).map_err(err)?;
         check_door_ground(&defs).map_err(err)?;
         ground_features(&specs, &mut defs)?;
-        seasons(&specs, &mut defs, &self.terrain_ids)?;
+        seasons(&specs, &mut defs, &self.terrain)?;
         check_burning(&defs).map_err(err)?;
         mark_remains(&mut defs);
         super::burial::check_terrain(&defs).map_err(err)?;
@@ -314,7 +309,7 @@ impl Content {
                 water.id
             )));
         }
-        self.terrain = defs;
+        self.terrain.fill(defs);
         self.ice = ice;
         Ok(specs
             .iter()
@@ -379,16 +374,12 @@ impl Content {
             )));
         }
         self.light_slots = parsed.slots;
-        for (i, preset) in parsed.light.into_iter().enumerate() {
-            let id = LightId(u16::try_from(i).map_err(|_| err("too many lights".into()))?);
+        for preset in parsed.light {
             preset
                 .stability
                 .check()
                 .map_err(|m| err(format!("light `{}`: stability: {m}", preset.id)))?;
-            if self.light_ids.insert(preset.id.clone(), id).is_some() {
-                return Err(err(format!("duplicate light id `{}`", preset.id)));
-            }
-            self.lights.push(preset);
+            self.lights.push(path, preset)?;
         }
         // A hood names another light, which has no hood of its own.
         for preset in &self.lights {
@@ -886,7 +877,7 @@ fn phase_terrains<'a>(
 fn seasons(
     specs: &[(&str, terrain::TerrainSpec)],
     defs: &mut [TerrainDef],
-    ids: &BTreeMap<String, TerrainId>,
+    ids: &Table<TerrainDef>,
 ) -> Result<(), ContentError> {
     use crate::leaves::Phase;
     for (i, (file, spec)) in specs.iter().enumerate() {

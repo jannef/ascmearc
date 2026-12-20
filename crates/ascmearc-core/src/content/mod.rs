@@ -349,7 +349,7 @@ pub use creature::{
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
 pub use crystal::{CrystalColour, Crystals, EnchantingRules, RareMaterials};
-pub use damage_type::{CharColors, DamageTypeDef, DamageTypeId, MAX_DAMAGE_TYPES};
+pub use damage_type::{CharColors, DamageTypeDef, DamageTypeId};
 pub use danger::{Count, DangerRule, PlayerScale, Spawning};
 pub use death_scene::DeathScene;
 pub use decipher::DecipherRules;

@@ -80,6 +80,8 @@ pub struct DiseaseDef {
     pub recovered: String,
 }
 
+super::table::record!(DiseaseDef: DiseaseId = "disease");
+
 impl DiseaseDef {
     /// The incubation and the interval in seconds: the longest time between its turns.
     pub fn longest_wait(&self) -> u64 {
@@ -169,7 +171,7 @@ pub(super) fn parse(
     file: &str,
     text: &str,
     content: &Content,
-) -> Result<(Option<StatusId>, Vec<DiseaseDef>), ContentError> {
+) -> Result<(Option<StatusId>, Table<DiseaseDef>), ContentError> {
     let status_id = |id: &str| content.status_id(id);
     let terrain_id = |id: &str| content.terrain_id(id);
     let err = |m: String| ContentError::new(file, m);
@@ -185,14 +187,11 @@ pub(super) fn parse(
             ));
         }
     };
-    let mut list: Vec<DiseaseDef> = Vec::new();
+    let mut list: Table<DiseaseDef> = Table::default();
     for spec in parsed.disease {
         let id = spec.id.clone();
-        if list.iter().any(|d| d.id == id) {
-            return Err(err(format!("duplicate disease id `{id}`")));
-        }
         let def = resolve(spec, &terrain_id).map_err(|m| err(format!("disease `{id}`: {m}")))?;
-        list.push(def);
+        list.push(file, def)?;
     }
     Ok((status, list))
 }
@@ -264,7 +263,7 @@ mod tests {
                          onset = \"You feel hot.\"\nsymptoms = [\"You shiver.\"]\n\
                          recovered = \"The fever breaks.\"\n";
 
-    fn parsed(text: &str) -> Result<(Option<StatusId>, Vec<DiseaseDef>), ContentError> {
+    fn parsed(text: &str) -> Result<(Option<StatusId>, Table<DiseaseDef>), ContentError> {
         parse("diseases.toml", text, &crate::test_support::builtin())
     }
 

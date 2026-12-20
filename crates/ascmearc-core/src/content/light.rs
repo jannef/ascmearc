@@ -118,6 +118,8 @@ pub struct LightPreset {
     pub fade: f32,
 }
 
+super::table::record!(LightPreset: LightId = "light");
+
 fn is_zero(x: &f32) -> bool {
     *x == 0.0
 }

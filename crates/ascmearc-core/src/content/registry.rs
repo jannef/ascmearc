@@ -1,6 +1,7 @@
 //! The one list of what a content set holds, in load order: `rules` (a [`Rules`] file: its
 //! field, its load, and after `=>` its accessor), `table` (a [`Table`]: its field and, after
-//! `=>`, the accessors for all rows, one row, and an id by name; a `do` step fills it), and `do`
+//! `=>`, its accessors: `all` rows, `one` row, an `id` by name, the `ids` with their rows; a `do`
+//! step fills it), and `do`
 //! (a step of the load in plain code, between them). A [`Ref`](super::table::Ref) names only
 //! what is listed above its reader.
 
@@ -58,15 +59,22 @@ macro_rules! content {
     };
     (@list $meta:tt $extra:tt $files:ident $content:ident
         { $($field:tt)* } { $($get:tt)* } $load:tt
-        table $name:ident: $ty:ty $(=> $all:ident, $one:ident, $id:ident)?; $($rest:tt)*
+        table $name:ident: $ty:ty =>
+            $(all=$all:ident)? $(one=$one:ident)? $(id=$id:ident)? $(ids=$ids:ident)?;
+        $($rest:tt)*
     ) => {
         content!(@list $meta $extra $files $content
             { $($field)* pub(super) $name: Table<$ty>, }
-            { $($get)* $(
-                pub fn $all(&self) -> &[$ty] { &self.$name }
-                pub fn $one(&self, id: <$ty as Record>::Id) -> &$ty { self.$name.get(id) }
-                pub fn $id(&self, name: &str) -> Option<<$ty as Record>::Id> { self.$name.id(name) }
-            )? }
+            { $($get)*
+                $(pub fn $all(&self) -> &[$ty] { &self.$name })?
+                $(pub fn $one(&self, id: <$ty as Record>::Id) -> &$ty { self.$name.get(id) })?
+                $(pub fn $id(&self, name: &str) -> Option<<$ty as Record>::Id> {
+                    self.$name.id(name)
+                })?
+                $(pub fn $ids(&self) -> impl Iterator<Item = (<$ty as Record>::Id, &$ty)> {
+                    self.$name.ids()
+                })?
+            }
             $load $($rest)*);
     };
     (@list $meta:tt $extra:tt $files:ident $content:ident $field:tt $get:tt { $($load:tt)* }
@@ -98,28 +106,18 @@ content! {
     /// (`ContentFiles::get`). A table (`data/<name>/`) may hold no file.
     #[derive(Debug, Default)]
     pub struct Content {
-        pub(super) terrain: Vec<TerrainDef>,
-        pub(super) terrain_ids: BTreeMap<String, TerrainId>,
         /// The terrain ice looks like, by the thinnest ice that looks like it (mm), thinnest first.
         pub(super) ice: Vec<(u16, TerrainId)>,
-        pub(super) creatures: Vec<CreatureDef>,
-        pub(super) creature_ids: BTreeMap<String, CreatureId>,
         /// Animated objects (`data/animated.toml`, `data/animated/`):
         /// their creature types are generated into [`Content::creatures`].
         pub(super) animated: Animated,
         /// Mimics (`data/mimics.toml`): a family generated into
         /// [`Content::creatures`] after the animated types.
         pub(super) mimics: mimic::Mimics,
-        /// Damage types (`data/damage_types.toml`), in file order.
-        pub(super) damage_types: Vec<DamageTypeDef>,
-        pub(super) materials: Vec<MaterialDef>,
-        pub(super) material_ids: BTreeMap<String, MaterialId>,
         /// Part names (`data/parts.toml`), in file order.
         pub(super) parts: Vec<PartDef>,
         /// Item classes, in the order item lists group by.
         pub(super) item_classes: Vec<ItemClassDef>,
-        pub(super) objects: Vec<ObjectDef>,
-        pub(super) object_ids: BTreeMap<String, ObjectId>,
         /// Grimoires (`data/grimoires.toml`): generated into
         /// [`Content::objects`] after every object file, one for each spell scroll.
         pub(super) grimoires: grimoire::Grimoires,
@@ -133,9 +131,6 @@ content! {
         pub(super) quest_objects: BTreeMap<Option<String>, BTreeSet<ObjectId>>,
         /// Equipment slots, in display order.
         pub(super) slots: Vec<SlotDef>,
-        /// Trap types, in file order.
-        pub(super) traps: Vec<TrapDef>,
-        pub(super) trap_ids: BTreeMap<String, TrapId>,
         /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
         pub(super) trap_avoid: TrapAvoid,
         /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
@@ -150,10 +145,8 @@ content! {
         /// What a wall a miner digs through gives (`data/mining.toml`).
         pub(super) mining: Loaded<MiningRules>,
         pub(super) factions: Factions,
-        pub(super) lights: Vec<LightPreset>,
         /// The light slots (`data/lights.toml` `slots`).
         pub(super) light_slots: usize,
-        pub(super) light_ids: BTreeMap<String, LightId>,
         pub(super) visions: Vec<VisionProfile>,
         pub(super) vision_ids: BTreeMap<String, usize>,
         /// In `data/sizes.toml` order.
@@ -273,15 +266,7 @@ content! {
         /// Unidentified potions' labels (`data/potion_labels.toml`, the scroll labels' format, a word
         /// and the type's colour).
         pub(super) potion_labels: Loaded<ScrollLabelDef>,
-        /// In `data/status/` order: most important first.
-        pub(super) statuses: Vec<StatusDef>,
-        /// Alternative resources (`data/resources.toml`), in file order.
-        pub(super) resources: Vec<ResourceDef>,
-        pub(super) status_ids: BTreeMap<String, StatusId>,
         pub(super) healing: Healing,
-        /// In `data/diseases.toml` order.
-        pub(super) diseases: Vec<DiseaseDef>,
-        pub(super) disease_ids: BTreeMap<String, DiseaseId>,
         /// The status diseases show as ("Diseased"), with any disease.
         pub(super) disease_status: Option<StatusId>,
         /// What creatures say (`data/dialogue.toml`), in file order.
@@ -315,6 +300,16 @@ content! {
     }
 
     fn load_files(files) -> content {
+        table terrain: TerrainDef => all=terrain_defs one=terrain id=terrain_id;
+        table creatures: CreatureDef => all=creature_defs one=creature id=creature_id;
+        table materials: MaterialDef => all=materials one=material id=material_id;
+        table objects: ObjectDef => all=object_defs one=object id=object_id;
+        table traps: TrapDef => all=trap_defs one=trap id=trap_id;
+        table lights: LightPreset => one=light id=light_id;
+        table statuses: StatusDef => all=status_defs one=status id=status_id ids=status_ids;
+        table diseases: DiseaseDef => all=disease_defs one=disease id=disease_id ids=disease_ids;
+        table damage_types: DamageTypeDef => all=damage_types one=damage_type id=damage_type_id;
+        table resources: ResourceDef => all=resources one=resource id=resource_id;
         do {
             files.read.borrow_mut().clear();
             let mut content = Content {
@@ -596,8 +591,8 @@ content! {
             burst::check_effects(&content)?;
             let path = "data/traps.toml";
             let text = files.get(path)?;
-            let (traps, ids, rules) = trap::parse(path, text, &content)?;
-            (content.traps, content.trap_ids) = (traps, ids);
+            let (traps, rules) = trap::parse(path, text, &content)?;
+            content.traps = traps;
             (content.trap_avoid, content.trap_disarm, content.trap_harm) = rules;
             // Learning spells: mishaps name statuses and creatures.
         }

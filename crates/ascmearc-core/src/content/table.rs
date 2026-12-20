@@ -15,9 +15,18 @@ pub trait TableId: Copy + Ord + 'static {
     fn index(self) -> usize;
 }
 
-/// Makes id newtypes over an integer [`TableId`]s.
-macro_rules! table_id {
-    ($($id:ty),* $(,)?) => {$(
+/// One kind of thing other data names by id.
+pub trait Record: 'static {
+    type Id: TableId;
+    /// What an error calls a row: "damage type".
+    const KIND: &'static str;
+    fn id(&self) -> &str;
+}
+
+/// Makes a row type with an `id: String` field a [`Record`] and its id newtype over an integer a
+/// [`TableId`]: `record!(TerrainDef: TerrainId = "terrain");`.
+macro_rules! record {
+    ($row:ty: $id:ty = $kind:literal) => {
         impl $crate::content::table::TableId for $id {
             fn from_index(index: usize) -> Option<Self> {
                 index.try_into().ok().map(Self)
@@ -26,16 +35,17 @@ macro_rules! table_id {
                 usize::from(self.0)
             }
         }
-    )*};
-}
 
-/// One kind of thing other data names by id.
-pub trait Record: 'static {
-    type Id: TableId;
-    /// What an error calls a row: "damage type".
-    const KIND: &'static str;
-    fn id(&self) -> &str;
+        impl $crate::content::table::Record for $row {
+            type Id = $id;
+            const KIND: &'static str = $kind;
+            fn id(&self) -> &str {
+                &self.id
+            }
+        }
+    };
 }
+pub(crate) use record;
 
 /// The rows of one kind in id order, found by name, each with the file it came from.
 #[derive(Clone, Debug)]
@@ -56,8 +66,7 @@ impl<T: Record> Default for Table<T> {
 }
 
 impl<T: Record> Table<T> {
-    /// The table of `rows`, each with its file, and its names known to every [`Ref`] read after
-    /// it.
+    /// The table of `rows`, each with its file.
     pub(super) fn new<'a>(
         rows: impl IntoIterator<Item = (&'a str, T)>,
     ) -> Result<Self, ContentError> {
@@ -68,10 +77,18 @@ impl<T: Record> Table<T> {
         Ok(table)
     }
 
-    /// Adds a row from `file`: its id must be new, and the id type must still have room.
+    /// Adds a row from `file`.
     pub(super) fn push(&mut self, file: &str, row: T) -> Result<T::Id, ContentError> {
+        let id = self.name(file, row.id())?;
+        self.fill([row]);
+        Ok(id)
+    }
+
+    /// Gives the next row its id before the row is built, so rows of one table name each other;
+    /// [`Table::fill`] brings the rows. The id must be new and the id type must still have room;
+    /// every [`Ref`] read after this finds it.
+    pub(super) fn name(&mut self, file: &str, name: &str) -> Result<T::Id, ContentError> {
         let kind = T::KIND;
-        let name = row.id();
         let err = |m: String| ContentError::new(file, m);
         if name.trim().is_empty() {
             return Err(err(format!("a {kind}'s `id` must not be empty")));
@@ -85,17 +102,30 @@ impl<T: Record> Table<T> {
             };
             return Err(err(format!("duplicate {kind} id `{name}`{also}")));
         }
-        let id = T::Id::from_index(self.rows.len())
-            .ok_or_else(|| err(format!("too many {kind}s: at most {}", self.rows.len())))?;
+        let index = self.files.len();
+        let id = T::Id::from_index(index)
+            .ok_or_else(|| err(format!("too many {kind}s: at most {index}")))?;
+        self.alias(name, id);
+        self.files.push(file.to_string());
+        Ok(id)
+    }
+
+    /// Lets `name` find `id` too.
+    pub(super) fn alias(&mut self, name: &str, id: T::Id) {
         self.names.insert(name.to_string(), id);
         INDEX.with_borrow_mut(|index| {
             if let Some(names) = index {
-                (names.entry(T::KIND).or_default()).insert(name.to_string(), self.rows.len());
+                (names.entry(T::KIND).or_default()).insert(name.to_string(), id.index());
             }
         });
-        self.files.push(file.to_string());
-        self.rows.push(row);
-        Ok(id)
+    }
+
+    /// The next rows of the ids [`Table::name`] gave, in that order.
+    pub(super) fn fill(&mut self, rows: impl IntoIterator<Item = T>) {
+        for row in rows {
+            debug_assert_eq!(self.id(row.id()).map(T::Id::index), Some(self.rows.len()));
+            self.rows.push(row);
+        }
     }
 
     pub fn get(&self, id: T::Id) -> &T {
@@ -245,27 +275,21 @@ mod tests {
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
     struct Small(u8);
-    table_id!(Small);
 
     #[derive(Debug)]
-    struct Row(String);
-
-    impl Record for Row {
-        type Id = Small;
-        const KIND: &'static str = "test row";
-        fn id(&self) -> &str {
-            &self.0
-        }
+    struct Row {
+        id: String,
     }
+    record!(Row: Small = "test row");
 
     fn rows<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Table<Row>, ContentError> {
-        Table::new(names.into_iter().map(|n| ("a.toml", Row(n.to_string()))))
+        Table::new(names.into_iter().map(|n| ("a.toml", Row { id: n.to_string() })))
     }
 
     #[test]
     fn a_table_numbers_its_rows_in_order_and_finds_them_by_name() {
         let mut table = rows(["one", "two"]).expect("two rows");
-        let three = table.push("b.toml", Row("three".into())).expect("a third");
+        let three = table.push("b.toml", Row { id: "three".into() }).expect("a third");
         assert_eq!((three, table.id("two"), table.id("four")), (Small(2), Some(Small(1)), None));
         assert_eq!((table.get(three).id(), table.file(three)), ("three", "b.toml"));
         assert_eq!(table.ids().map(|(id, row)| (id.0, row.id())).last(), Some((2, "three")));
@@ -273,9 +297,9 @@ mod tests {
 
     #[test]
     fn a_table_refuses_what_its_ids_cannot_tell_apart() {
-        let twice = table_err(|t| t.push("b.toml", Row("one".into())));
+        let twice = table_err(|t| t.push("b.toml", Row { id: "one".into() }));
         assert_eq!((twice.file.as_str(), twice.message.as_str()), ("b.toml", "duplicate test row id `one` (also in a.toml)"));
-        assert_eq!(table_err(|t| t.push("a.toml", Row(" ".into()))).message, "a test row's `id` must not be empty");
+        assert_eq!(table_err(|t| t.push("a.toml", Row { id: " ".into() })).message, "a test row's `id` must not be empty");
         let names: Vec<String> = (0..=256).map(|i| i.to_string()).collect();
         let full = rows(names.iter().map(String::as_str)).expect_err("a u8 holds 256");
         assert_eq!(full.message, "too many test rows: at most 256");
@@ -287,7 +311,6 @@ mod tests {
 
     #[derive(Debug, Deserialize)]
     struct Names {
-        #[expect(dead_code, reason = "read for its error")]
         row: Ref<Row>,
     }
 

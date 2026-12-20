@@ -10,10 +10,6 @@ use super::{
 use std::collections::BTreeSet;
 
 impl Content {
-    pub fn terrain(&self, id: TerrainId) -> &TerrainDef {
-        &self.terrain[usize::from(id.0)]
-    }
-
     /// The ground terrain `id` stands on where its cell and level say nothing: a feature's own
     /// default (`TerrainDef::ground`), a closed door's the open door's it opens to.
     pub fn default_ground(&self, id: TerrainId) -> Option<TerrainId> {
@@ -25,14 +21,6 @@ impl Content {
     /// The height of the tallest terrain (sun shadows reach no farther than its shadow).
     pub fn tallest_terrain(&self) -> u8 {
         self.terrain.iter().map(|t| t.height).max().unwrap_or(0)
-    }
-
-    pub fn terrain_id(&self, name: &str) -> Option<TerrainId> {
-        self.terrain_ids.get(name).copied()
-    }
-
-    pub fn terrain_defs(&self) -> &[TerrainDef] {
-        &self.terrain
     }
 
     /// The terrain ice looks like (thin ice, ice, thick ice), each with the
@@ -77,14 +65,6 @@ impl Content {
     /// up to the renderer's 96. Presentation only: the rules never read it.
     pub fn light_slots(&self) -> usize {
         self.light_slots
-    }
-
-    pub fn light(&self, id: LightId) -> &LightPreset {
-        &self.lights[usize::from(id.0)]
-    }
-
-    pub fn light_id(&self, name: &str) -> Option<LightId> {
-        self.light_ids.get(name).copied()
     }
 
     pub fn light_presets(&self) -> &[LightPreset] {

@@ -8,11 +8,9 @@ impl Content {
     pub(super) fn load_statuses(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/status/";
         let (healing, mut list) = status::parse_table(files.table("status"), self)?;
-        for (i, def) in list.iter_mut().enumerate() {
-            let id = u16::try_from(i).map_err(|_| ContentError::new(path, "too many statuses"))?;
+        for def in list.iter_mut() {
             def.grants = (self.traits.granted(&def.grants_spec))
                 .map_err(|m| ContentError::new(path, format!("status `{}`: {m}", def.id)))?;
-            self.status_ids.insert(def.id.clone(), StatusId(id));
         }
         self.healing = healing;
         self.statuses = list;
@@ -53,10 +51,6 @@ impl Content {
                     ),
                 ));
             }
-        }
-        for (i, def) in list.iter().enumerate() {
-            let id = u16::try_from(i).map_err(|_| ContentError::new(path, "too many diseases"))?;
-            self.disease_ids.insert(def.id.clone(), DiseaseId(id));
         }
         self.disease_status = status;
         self.diseases = list;

@@ -21,18 +21,6 @@ impl Content {
             && player.is_some_and(|p| p != c && self.stance(c, p) == faction::Stance::Hostile)
     }
 
-    pub fn creature(&self, id: CreatureId) -> &CreatureDef {
-        &self.creatures[usize::from(id.0)]
-    }
-
-    pub fn creature_id(&self, name: &str) -> Option<CreatureId> {
-        self.creature_ids.get(name).copied()
-    }
-
-    pub fn creature_defs(&self) -> &[CreatureDef] {
-        &self.creatures
-    }
-
     /// Animated objects: the tiers, the drop rule, and the bodies
     /// their household types are generated from (`data/animated.toml`).
     pub fn animated(&self) -> &Animated {
