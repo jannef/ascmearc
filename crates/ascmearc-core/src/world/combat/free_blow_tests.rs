@@ -91,7 +91,7 @@ category = "long_blades"
 "##;
 
 /// `map` on the built-in content with the fixtures above, marks worth whole (so a blow's marks
-/// are its earned marks, #3358); the player has a thousand hit points.
+/// are its earned marks); the player has a thousand hit points.
 fn yard(map: &str) -> Scene {
     (scene(map.trim_end()).without_hunger().whole_weapon_marks())
         .without_noticing()
@@ -419,7 +419,7 @@ fn the_opportunist_strikes_a_hostile_stepping_away_before_it_steps() {
 
 #[test]
 fn a_creature_struck_down_stepping_away_is_dead_and_its_turn_goes_on() {
-    // Regression (#1007): the blow removes the actor, and the step was priced as a blocked one.
+    // Regression: the blow removes the actor, and the step was priced as a blocked one.
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
     arm(&mut w, "fb_axe");
     let player = w.player_id();

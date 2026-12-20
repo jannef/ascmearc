@@ -1,4 +1,4 @@
-//! The one driver of long work (#1492): Decipher, Temper and Whittle, a field forge, a recipe's
+//! The one driver of long work: Decipher, Temper and Whittle, a field forge, a recipe's
 //! making, Cut, the enchanting recipes, salvage, Make do and mend, a rig, and Set each begin as
 //! a [`Work`] (the [`Task`] and its seconds, Quick hands' share already taken where it applies,
 //! [`World::craft_work`]), and [`World::work`] passes it for all of them:
@@ -9,11 +9,11 @@
 //!   watched ([`Job::watch`]: a recipe's making, as a forager).
 //! - **Interrupted**: what stopped it is said with the task's words ([`Job::leave`]: "A kobold
 //!   comes into view; you put down your work."); the time is spent and nothing else happens.
-//! - **Done**: the stacks the task works on ([`Job::on`]) are found again ([`World::worked_on`],
-//!   #1564) and handed to it ([`Job::found`]); any gone ends the work on nothing
+//! - **Done**: the stacks the task works on ([`Job::on`]) are found again ([`World::worked_on`])
+//!   and handed to it ([`Job::found`]); any gone ends the work on nothing
 //!   ([`Job::nothing_left`]). Then the task finishes ([`Job::done`]): its own checks, what comes
 //!   of them, its skill marks.
-//! - **The stat** (#1790): work done to its end, whatever came of it, trains the stat it is made
+//! - **The stat**: work done to its end, whatever came of it, trains the stat it is made
 //!   with ([`Job::stat`], asked of the stacks found before the task finishes; none for salvage
 //!   yet), through the `crafted` rules of that stat (`data/stats.toml`, [`World::train_craft`]),
 //!   and is its deed ([`Job::deed`]: a recipe made, a gem cut or set, a trap rigged).

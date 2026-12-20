@@ -101,9 +101,9 @@ fn burnt_out_each_leaves_its_remains() {
 }
 
 /// A feature with no `leaves` of its own burns away to the ground its cell keeps
-/// (`crate::ground`, #2196): planks under a web, a table, or a bed stay planks, the level's floor
+/// (`crate::ground`): planks under a web, a table, or a bed stay planks, the level's floor
 /// where nothing is kept, the feature's own default where the level says nothing either (a
-/// closed door's, its open door's). A door leaves no pieces when it burns (#2205).
+/// closed door's, its open door's). A door leaves no pieces when it burns.
 #[test]
 fn a_feature_burns_away_to_the_ground_it_stood_on() {
     let burn_out = |w: &mut World, p: Pos, id: &str| {

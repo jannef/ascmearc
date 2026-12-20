@@ -1,10 +1,10 @@
-//! The armour hindrance (the spell components design §5, #2820): how the armour a caster wears
+//! The armour hindrance (the spell components design §5): how the armour a caster wears
 //! hinders a spell's gestures, read from `[somatic]` of `data/spells.toml`.
 //!
 //! - **Each piece's share**: every worn or held piece of an armour class (`classes`) hinders by
 //!   its real weight ([`crate::object::Stack::weight`]: its material's, a weight affix's), `per_kg`
 //!   tenths of a percent a kilogram, less its own Mage-wrought `spell_ease` (whole points, local,
-//!   never below 0), then less its armour skill's `hinder` percent (#2822, §7.3: the skill the
+//!   never below 0), then less its armour skill's `hinder` percent (§7.3: the skill the
 //!   piece names, `armour_skill`, at the wearer's value). The shares are summed and rounded down
 //!   once, to whole percent ([`Actor::armour_spell_cost`]; [`Actor::worn_spell_cost`] without the
 //!   skills' ease). No caster style eases it: Battle caster's ease moved to the armour skills

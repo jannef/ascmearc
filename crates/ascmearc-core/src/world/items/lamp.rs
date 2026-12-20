@@ -1,4 +1,4 @@
-//! Carried lights (#643): a lantern is an item, and a light-giving item
+//! Carried lights: a lantern is an item, and a light-giving item
 //! ready in the Tool slot gives the player light by its data (its object's `light`).
 //!
 //! Its mode is item state ([`LightMode`], saved with the stack wherever it goes): unlit, lit, or

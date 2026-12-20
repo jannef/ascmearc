@@ -1,4 +1,4 @@
-//! Trample (Kinbane's upside, the stages design §4.3–§4.6, #3217): while its holder rages
+//! Trample (Kinbane's upside, the stages design §4.3–§4.6): while its holder rages
 //! (`MartialMods::trample`, written `while = "raging"`), a melee blow of the player's that kills
 //! the creature beside them, or drives it back, may carry them into the cell it left; holding
 //! Cleave, the cleave then turns from that step, so a kill may carry them on into the next.

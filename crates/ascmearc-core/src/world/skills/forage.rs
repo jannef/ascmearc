@@ -1,4 +1,4 @@
-//! Foraging in the wild (#547): [`Action::Forage`], the Forage ability,
+//! Foraging in the wild: [`Action::Forage`], the Forage ability,
 //! Survival's use.
 //!
 //! - **Who**: an actor trained in a skill with the `forage` benefit (Survival,
@@ -24,7 +24,7 @@
 //!   nothing worth eating." Then Survival may earn a training mark ([`Use::Forage`], the
 //!   training stream). Nothing is remembered of a forage: the same spot may be tried again at
 //!   once, and foraging never runs out.
-//! - **A herbalist's extra find** (#1343): when the find was made and the player is trained in a
+//! - **A herbalist's extra find**: when the find was made and the player is trained in a
 //!   skill with the `herbs` benefit (Herbalism), and the ground has `herbs`, one more draw of
 //!   the gameplay stream with the benefit's chance; made, one of the herbs by weight (one draw),
 //!   one of it, fresh, into the pack: "Your eye for herbs finds an angelica root besides."
@@ -124,7 +124,7 @@ impl World {
             |w| w.state.time < until,
             |w, _| {
                 let price = turn.min(w.price_until(until));
-                // Who comes upon a forager on the overworld (`encounter.rs`, #807).
+                // Who comes upon a forager on the overworld (`encounter.rs`).
                 w.watch_roll(Watch::Forage, price);
                 price
             },

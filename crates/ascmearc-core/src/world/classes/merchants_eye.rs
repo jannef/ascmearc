@@ -1,4 +1,4 @@
-//! Merchant's eye (#816, #2806): Appraise's use, had from `rules/tuning.toml`'s
+//! Merchant's eye: Appraise's use, had from `rules/tuning.toml`'s
 //! `[merchants_eye] from` (`Ability::had_by`), `use:merchants_eye:c`
 //! ([`crate::action::Action::UseOn`]), from the abilities menu's Skill group through the identify
 //! list. It tells one stack the player carries for what it is, as the

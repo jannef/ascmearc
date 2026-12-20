@@ -368,7 +368,7 @@ fn a_gaze_averted_eyes_escape_stiffens_nothing() {
 }
 
 /// The gorgon (the kobold made one) breathes at the player once, their Toughness check against
-/// its stiffening rigged to be `made` (#1138: a breath's riders fall on those it harmed,
+/// its stiffening rigged to be `made` (a breath's riders fall on those it harmed,
 /// behind their check).
 fn breathed_once(made: bool) -> World {
     let mut w = world("");

@@ -1,4 +1,4 @@
-//! The Sonneles (#2140): a unique bone amulet whose Nightside power (`nightside.rs`) keeps strong
+//! The Sonneles: a unique bone amulet whose Nightside power (`nightside.rs`) keeps strong
 //! light from dazzling its wearer and a Flare's flash from stunning them, and makes their
 //! attacks from a dark cell on a creature in bright light surer (+3) and flat-footed.
 

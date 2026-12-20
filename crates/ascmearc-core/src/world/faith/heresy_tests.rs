@@ -1,9 +1,9 @@
-//! Heresy (`world/faith/heresy.rs`; #2204):
+//! Heresy (`world/faith/heresy.rs`):
 //! the regard torn down to 0 and never below, the strain and one wrath roll on every
 //! heretic prayer in the tier the strain gives, the alignment deed once a prayer, no conversion
 //! while regard is left, conversion at 0 and from below on the first prayer, none for the dead,
 //! none at a church closed to them or for a paladin, no refusal free of time on the way, no roll on a
-//! fall into Shunned by sin, and a converted priest's rite swapped by side (#2197).
+//! fall into Shunned by sin, and a converted priest's rite swapped by side.
 
 use crate::alignment::Score;
 use crate::content::{ContentFiles, FaithId, OutcomeDef, OutcomeTier};
@@ -61,7 +61,7 @@ fn darks() -> String {
 
 /// An altar of the side `side` of a church no human may hold (the Weaver's, the Spark's): it takes
 /// nobody in, so each prayer shows the hit alone. Every hallowed and unhallowed altar is a
-/// church's (#2808).
+/// church's.
 fn closed(side: &str) -> String {
     let faith = if side == "evil" { "weaver" } else { "spark" };
     format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
@@ -274,7 +274,7 @@ fn a_closed_church_is_never_taken_in_but_pays_the_hit_and_the_roll() {
 
 #[test]
 fn a_paladin_heretic_is_taken_in_by_the_dark() {
-    // No class decides faith (#2927): the Dark is open to humans, so it takes a paladin in.
+    // No class decides faith: the Dark is open to humans, so it takes a paladin in.
     let mut w = at(&darks(), "paladin", "mynster", 300);
     pray(&mut w);
     assert_eq!(piety(&w, "mynster"), 0);

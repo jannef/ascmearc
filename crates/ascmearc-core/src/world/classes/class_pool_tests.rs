@@ -1,7 +1,7 @@
-//! What the classes' pools pay for: the ascetic's tricks on stamina (the ki tricks design, #846;
-//! Ki removed, #3010): Flurry's second blows spend from level 1, Quivering palm a price instead of
+//! What the classes' pools pay for: the ascetic's tricks on stamina (the ki tricks design;
+//! Ki removed): Flurry's second blows spend from level 1, Quivering palm a price instead of
 //! a cooldown, Perfect self brings stamina back faster; and the bard's Inspiration (the
-//! progression design §4.18, R4, #252): Inspire grants Inspiration and spends three of it (the
+//! progression design §4.18): Inspire grants Inspiration and spends three of it (the
 //! songs themselves are `song_tests.rs`'s), and Virtuoso's song costs nothing.
 
 use super::class_active_tests::{
@@ -165,7 +165,7 @@ fn quivering_palm_spends_its_stamina() {
 
 #[test]
 fn inspire_spends_inspiration() {
-    // Music from the class: Inspire, and its pool, empty, from level 1 (#2792).
+    // Music from the class: Inspire, and its pool, empty, from level 1.
     let mut w = fresh("bard");
     assert_eq!(
         held(&w, "inspiration"),

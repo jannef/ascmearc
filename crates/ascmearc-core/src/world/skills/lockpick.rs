@@ -1,4 +1,4 @@
-//! Picking locks (the Pick lock ability, the Open lock skill's use, #233).
+//! Picking locks (the Pick lock ability, the Open lock skill's use).
 //!
 //! - **Who**: an actor trained in a skill with the `pick` effect (Open lock, `data/skills/`),
 //!   [`crate::skills::Skills::trains_effect`]: the abilities menu lists Pick lock for them

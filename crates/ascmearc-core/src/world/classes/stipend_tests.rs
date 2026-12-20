@@ -1,4 +1,4 @@
-//! The aristocrat's stipend and servant (#1405; `world/classes/stipend.rs`): the class ability from
+//! The aristocrat's stipend and servant (`world/classes/stipend.rs`): the class ability from
 //! level 1, the servant in Cēaptūn only in an aristocrat's run (a butler, speaking by race), the
 //! stipend's growth with every level, Landed noble's larger stipend, the handover (to the pack,
 //! or at the feet), a save, and a replay. Its rate of finds is a balance probe
@@ -70,7 +70,7 @@ fn gold(world: &World) -> u32 {
 
 #[test]
 fn every_aristocrat_has_a_butler_who_speaks_by_race() {
-    // A butler for everyone (#3546), in the register of the aristocrat's race.
+    // A butler for everyone, in the register of the aristocrat's race.
     for (character, npc) in [
         ("human,aristocrat", "servant"),
         ("dwarf,aristocrat", "servant_dwarf"),
@@ -221,7 +221,7 @@ fn a_run_with_a_stipend_handed_over_replays() {
 }
 
 /// The servant in the run already, placing it again reads no other actor: it is found by its npc
-/// id (#3254), never in the whole map.
+/// id, never in the whole map.
 #[test]
 fn a_servant_in_the_run_is_found_by_its_npc_id_alone() {
     let mut w = run("human,aristocrat", &[]);

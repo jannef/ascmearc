@@ -1,5 +1,5 @@
 //! A missile weapon whose shots end in a burst (the Burst power, [`Power::Burst`]; Hagolscūr's
-//! hail, #2114): every shot it looses, hit or miss, bursts around the cell the missile stopped at
+//! hail): every shot it looses, hit or miss, bursts around the cell the missile stopped at
 //! once its flight is over (`shoot.rs`, [`World::fly`]), for a shot only (never a throw), by the
 //! player and a creature alike.
 //!

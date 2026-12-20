@@ -1,22 +1,22 @@
 //! Rage in the world (the
-//! progression design §4.18, R1): the Rage ability grants the Rage resource, which brings the
+//! progression design §4.18): the Rage ability grants the Rage resource, which brings the
 //! Raging status (its benefits and what it blocks) for as long as it lasts. Rage decays a point a
 //! base turn and ends at zero, taking Raging with it, and Exhausted follows (`World::live`,
 //! `World::end_resource`). The talents on it read their one place each: Blood frenzy's rage a
 //! kill is a resource build (`World::gain_resource`), and Unstoppable is here and in
 //! `World::live`'s numb statuses.
 //!
-//! **Stages** (the stages design §2, #3213; [`Actor::rage_stages`]): each `rage` talent effect
+//! **Stages** (the stages design §2; [`Actor::rage_stages`]): each `rage` talent effect
 //! held gives its `stages`, and each worn Wakes power of the same pool its own; Raging begins at
 //! that many degrees (at least 1, at most its `max`) and its penalty counts once a degree. A
 //! stage gained mid-rage counts from the next.
 //!
-//! **Involuntary rage** (the rage design §4, #2998; [`World::rage_provoked`]): whoever can rage
+//! **Involuntary rage** (the rage design §4; [`World::rage_provoked`]): whoever can rage
 //! and loses at least 1/`big_share` of their maximum hit points to one harm by another makes a
 //! Willpower check against `difficulty` (`data/rules/rage.toml`), on one keyed draw. Failed, the
 //! rage begins as the ability begins it, free; made, "Your blood rises, but you master it." No
 //! check while the Rage ability is unavailable (raging, or Exhausted: `class_cooldown`). The
-//! fury unbidden (Kinbane's `rage_unbidden`, the stages design §4.2, #3215) makes a
+//! fury unbidden (Kinbane's `rage_unbidden`, the stages design §4.2) makes a
 //! 1/`big_share` of its own a big hit when that share is smaller, and adds its `difficulty`.
 
 use crate::ability::class_cooldown;

@@ -1,4 +1,4 @@
-//! The Weyfarers' Gilde's fourth link, "Wanted" (#426; the guild design §7.4, §8): given after the
+//! The Weyfarers' Gilde's fourth link, "Wanted" (the guild design §7.4, §8): given after the
 //! scroll, it draws one of the four criminals and reveals that one's lair and no other; the dev
 //! roll moves it; and Black Wystan killed, where he falls lies High Toby, and the quest handed
 //! in makes the player an Iron.

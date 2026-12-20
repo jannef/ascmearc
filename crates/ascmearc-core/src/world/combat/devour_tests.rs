@@ -1,4 +1,4 @@
-//! Gorb (#2144): a unique dagger whose Devour power eats what it kills at once, whole, with
+//! Gorb: a unique dagger whose Devour power eats what it kills at once, whole, with
 //! everything the corpse does, but never brings it up (`devour.rs`).
 
 use crate::action::AttackKind;

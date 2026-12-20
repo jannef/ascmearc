@@ -1,4 +1,4 @@
-//! Maker's mark (#1426; the craftsperson design §7.10): the craftsperson's at level 60, its one
+//! Maker's mark (the craftsperson design §7.10): the craftsperson's at level 60, its one
 //! read in `world/crafting/craft_make.rs::make_out` (arms, armour, and jewellery made marked, whatever
 //! the grade; a kindless result never), and the mark's reads: the worth (`Worked::value`), the
 //! description's line, the capacity, and the patron's bonus. Without the talent nothing is
@@ -243,6 +243,6 @@ fn the_patron_pays_half_again_for_a_marked_piece() {
     let coins = gold(&w);
     act(&mut w, "chat:E");
     assert!(w.state.patron.open.is_none(), "taken");
-    // Half again the unmarked piece's pay, the mark paid for once (#1489): not 2.25 times.
+    // Half again the unmarked piece's pay, the mark paid for once: not 2.25 times.
     assert_eq!(gold(&w), coins + unmarked * 3 / 2);
 }

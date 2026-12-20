@@ -1,4 +1,4 @@
-//! The disarming blow (#1166): `knock_away.rs`, with the bearers' rows.
+//! The disarming blow: `knock_away.rs`, with the bearers' rows.
 
 use crate::action::AttackKind;
 use crate::character::CharacterSpec;

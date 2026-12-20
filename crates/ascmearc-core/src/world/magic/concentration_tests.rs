@@ -1,4 +1,4 @@
-//! Concentration's hold on mana (#668): the pace and the pool by value, nothing untrained, the
+//! Concentration's hold on mana: the pace and the pool by value, nothing untrained, the
 //! pool's fifth, the maximum falling with the skill, and the `mana` marks: a chance a point spent.
 
 use crate::character::CharacterSpec;

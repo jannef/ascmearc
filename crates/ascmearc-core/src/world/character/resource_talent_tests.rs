@@ -1,4 +1,4 @@
-//! The resource talents (#253): Battle trance's higher start
+//! The resource talents: Battle trance's higher start
 //! and slower decay of rage, and Inner calm's larger and quicker stamina.
 //! Each reads the one hook it names: `Actor::resource_start`, `Actor::resource_max`,
 //! `World::resource_rate`, and `World::gain_resource`.

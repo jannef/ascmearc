@@ -95,7 +95,7 @@ impl World {
             |w| w.state.time < until,
             |w, _| {
                 let price = wait.min(w.price_until(until));
-                // Who comes upon a camp on the overworld (`encounter.rs`, #807).
+                // Who comes upon a camp on the overworld (`encounter.rs`).
                 w.watch_roll(Watch::Rest, price);
                 price
             },
@@ -158,7 +158,7 @@ impl World {
     pub(in crate::world) fn keep_begin(&mut self) -> Keep {
         Keep {
             said: self.counts.said,
-            // What is noted meanwhile passes the message line by (#1789), but for the last
+            // What is noted meanwhile passes the message line by, but for the last
             // stretch's (from its first turn on): what came with the end is read with it.
             working: self.action.working,
             last_stretch: self.state.turn + 1,
@@ -217,7 +217,7 @@ impl World {
             let before = self.counts.said;
             let price = act(self, events);
             // A line the action says itself (a rest's encounter on the map, `watch_roll`) is
-            // logged before the turn is counted: it is read with the end all the same (#3605).
+            // logged before the turn is counted: it is read with the end all the same.
             if self.counts.said != before {
                 keep.last_stretch = keep.last_stretch.min(self.state.turn);
             }
@@ -250,7 +250,7 @@ impl World {
             .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
         let stir = events.iter().find(|e| self.stirs(e));
         keep.stirred = saw_flash || stir.is_some();
-        // What stirred the player is said when nothing else was: a stop always says why (#3605).
+        // What stirred the player is said when nothing else was: a stop always says why.
         let unsaid = match stir {
             _ if self.counts.said != keep.said => None,
             Some(Event::Missile { .. }) => Some(msg::turn::FLIES_PAST),

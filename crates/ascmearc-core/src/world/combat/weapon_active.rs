@@ -1,5 +1,5 @@
 //! Active weapon abilities in the world (the combat
-//! progression design §4.5, §4.6, §6; #564): what a rank teaches that the player uses from the
+//! progression design §4.5, §4.6, §6): what a rank teaches that the player uses from the
 //! abilities menu (`Ability::Weapon`), as `use:lunge:E` ([`crate::action::Action::Act`]) or
 //! `use:shield_wall`, `use:piercing_shot:12,5` ([`crate::action::Action::Cast`] of an id that is
 //! no spell's: resolved after the spells).

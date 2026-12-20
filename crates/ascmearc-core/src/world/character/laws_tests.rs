@@ -1,7 +1,7 @@
 //! The two laws (`world/character/laws.rs`, `data/rules/laws.toml`): a sapient corpse eaten and
 //! a fiend summoned are counted, the first time said once; a beast's corpse and a summoned rat are
 //! not; without the file nothing is; the counts are saved and dumped. Master Ordgar's corpse
-//! (#1820) teaches Spellcraft up to its cap, and is a sapient eaten.
+//! teaches Spellcraft up to its cap, and is a sapient eaten.
 
 use crate::action::Meal;
 use crate::content::{ContentFiles, Trait};
@@ -165,7 +165,7 @@ fn set_spellcraft(w: &mut World, value: Option<u16>) {
 fn master_ordgars_corpse_teaches_spellcraft_and_is_a_sapient_eaten() {
     const LEARN: &str = "Something stirs behind your eyes, and the shape of a spell makes sense.";
     const RISE: &str = "The shapes of spells come clearer.";
-    // Untrained: learned at 5 (#1820), and the first sapient eaten.
+    // Untrained: learned at 5, and the first sapient eaten.
     let mut w = world_of(&files(), "pantry");
     set_spellcraft(&mut w, None);
     eat(&mut w, "ordgar");

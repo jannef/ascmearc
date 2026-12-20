@@ -1,4 +1,4 @@
-//! Smitte (#2122): a unique knife whose Spread power (`spread.rs`) spreads its wielder's hexes on
+//! Smitte: a unique knife whose Spread power (`spread.rs`) spreads its wielder's hexes on
 //! the one it hits to every creature within 3 cells of it, friend or foe, never the wielder; one
 //! already carrying a hex keeps the longer; her familiar's touch counts while it is beside her.
 

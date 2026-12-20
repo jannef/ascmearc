@@ -276,7 +276,7 @@ fn every_refusal_takes_no_time() {
     item(&mut w, "gold_amulet");
     item(&mut w, "iron_ring");
     apply(&mut w, "equip:left_ring:e");
-    // A unique (#1975), whose base, a stiletto, has a pommel to set.
+    // A unique, whose base, a stiletto, has a pommel to set.
     let unique = (w.content.unique("widowmaker").expect("Widowmaker").stack).clone();
     let mut plain = unique.clone();
     plain.set_magic(None);
@@ -496,7 +496,7 @@ fn the_bone_amulet_is_woodcrafts_by_hand() {
 #[test]
 fn a_setting_replays() {
     // As the scenario starts: a long sword and a medium fine ruby lie east of the player.
-    // A gnome, trained in Jewelcraft from birth: the untrained make nothing (#1387).
+    // A gnome, trained in Jewelcraft from birth: the untrained make nothing.
     let gnome: crate::character::CharacterSpec = "gnome,commoner".parse().expect("spec");
     let mut w =
         World::with_character(OPEN.clone(), "test_alone", Some(8), Some(&gnome)).expect("world");

@@ -1,4 +1,4 @@
-//! Alternative resources in the world (#225): the pools beside hit points
+//! Alternative resources in the world: the pools beside hit points
 //! and mana that something grants a character (`Actor::resources`; the pure rules are
 //! [`crate::resource`], the data `content/resource.rs`). These are the only ways a resource
 //! changes:
@@ -18,7 +18,7 @@
 //!
 //! The maximum ([`Actor::resource_max`]), the start ([`Actor::resource_start`]), and the pace
 //! ([`World::resource_rate`]) are the one hooks for the talents and class
-//! features that move onto resources (the progression design §4.18; R1–R5), and the maximum and
+//! features that move onto resources (the progression design §4.18), and the maximum and
 //! the pace the hooks for the affixes that name a pool (Tireless, of Breath, of Fury; the
 //! affixes design): never a grant, so one without the
 //! pool gets nothing. Taking off what raised a maximum lowers what is held at once
@@ -219,7 +219,7 @@ impl World {
             .into_owned()
             .resource
             .resource_builds;
-        // A unique it wields builds as a talent does (the Oath's stamina, #2117).
+        // A unique it wields builds as a talent does (the Oath's stamina).
         talents.extend(
             actor
                 .worn_uniques(&self.content)

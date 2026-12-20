@@ -1,4 +1,4 @@
-//! The shield (`shield.rs`, the faith design §5, #3121): temporary hit points that damage takes
+//! The shield (`shield.rs`, the faith design §5): temporary hit points that damage takes
 //! first, one per actor, replaced only by a larger one, gone after its time, and saved.
 
 use super::shield::Shield;

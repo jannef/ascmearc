@@ -1,5 +1,5 @@
-//! What a command or an ability aimed in a direction may act on beside the player (#1327,
-//! `crate::beside`): the ways to its legal targets as the player knows them, and what the input
+//! What a command or an ability aimed in a direction may act on beside the player
+//! (`crate::beside`): the ways to its legal targets as the player knows them, and what the input
 //! does with none, one, or several.
 
 use crate::ability::{Ability, Unavailable};

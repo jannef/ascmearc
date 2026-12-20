@@ -1,4 +1,4 @@
-//! Gazes (#1125): a creature with `[creature.gaze]` in its type (`content/gaze.rs`) gives its
+//! Gazes: a creature with `[creature.gaze]` in its type (`content/gaze.rs`) gives its
 //! riders at
 //! sight, not at touch. Enemy-only: no player ability.
 //!

@@ -1,4 +1,4 @@
-//! Material drops (#1341): on fixture tags and creatures of the tests' own (#3443), every tag's
+//! Material drops: on fixture tags and creatures of the tests' own, every tag's
 //! rows apply in path order, then a creature's own; a creature without a corpse takes only
 //! bodiless rows; each chance is scaled by its size's `drops`; the roll has its own stream, so
 //! loot and gems never move; rows of one material join one stack; the loader refuses what would
@@ -258,7 +258,7 @@ fn a_row_scaled_to_nothing_is_dropped() {
 
 #[test]
 fn only_skeletons_drop_bone() {
-    // #1792: bone everywhere was clutter; the walking bones are its one source among the drops.
+    // Bone everywhere was clutter; the walking bones are its one source among the drops.
     let content = builtin();
     assert!(rows(&content, "rat").is_empty(), "a rat leaves nothing");
     for (i, creature) in content.creature_defs().iter().enumerate() {

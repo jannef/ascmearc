@@ -2,7 +2,7 @@
 //! one mechanism: [`Actor::gathered`] ([`Gathered`], saved), kept
 //! for the power of the boots worn and gone when they come off or change.
 //!
-//! - **Momentum** (Lēohtfōt, #2116, [`Power::Momentum`]): every step the wearer takes (a move,
+//! - **Momentum** (Lēohtfōt, [`Power::Momentum`]): every step the wearer takes (a move,
 //!   never a blink: what makes a step's noise, `hearing.rs::make_step_noise`, notes it) builds a
 //!   point, to `max`; any other action empties it. Kept where every actor's action ends
 //!   ([`World::gather_turn`], `schedule.rs`, beside `plant_turn`). The wearer's next bare-handed
@@ -13,7 +13,7 @@
 //!   blows are done (`free_blow.rs::after_attack`) the one struck, if the blow hit, is driven a
 //!   cell back as Breaker's kick drives it ([`World::tilt_knock`]: `drive_back`). Any attack the
 //!   wearer makes (a charge's after its steps) ends their stepping, so it builds nothing.
-//! - **Gather** (Fǣgerfōt, #2128, [`Power::Gather`]): every melee or missile attack that misses
+//! - **Gather** (Fǣgerfōt, [`Power::Gather`]): every melee or missile attack that misses
 //!   the wearer (rolled against Defence: never a spell, breath, blast, or trap) adds a point,
 //!   without a cap; the first that lands (a hit, soaked or resisted to nothing too) empties it
 //!   ([`World::gather_on`], `World::resolve`), and so does a sneak attack that lands, a spell's

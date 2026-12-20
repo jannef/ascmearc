@@ -1,4 +1,4 @@
-//! Hidden caves in play (`mapgen/hidden_cave.rs`, #2688): on a generated floor, searching beside
+//! Hidden caves in play (`mapgen/hidden_cave.rs`): on a generated floor, searching beside
 //! the breach finds the hollow wall, and a pick-axe opens it into the cave.
 
 use crate::geom::Dir;

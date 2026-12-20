@@ -1,4 +1,4 @@
-//! Stance styles (#3014; `content/weapon_skill.rs`'s `Style::stance`): a fighting style fought
+//! Stance styles (`content/weapon_skill.rs`'s `Style::stance`): a fighting style fought
 //! in a martial stance with the weapon skills it lists. Its `weapons` are the stance's too, their
 //! one home: an attack of one of them made in the stance is the style's, ahead of the grip styles
 //! ([`Actor::stance_style`], read first by `Actor::style`, so it trains the style and brings its

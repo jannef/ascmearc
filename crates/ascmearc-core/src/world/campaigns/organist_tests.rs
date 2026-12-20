@@ -1,4 +1,4 @@
-//! The Gæsthūs's organist plays the tavern's set (#2457; `perception/played.rs`): the player
+//! The Gæsthūs's organist plays the tavern's set (`perception/played.rs`): the player
 //! hears it by the noise rules, from the organ, as perception says; never far off or through
 //! the walls of another house; louder through an open door than a shut one; and not at all
 //! once he is dead, off his post or his level, out of his routine, or unable to act.
@@ -119,8 +119,8 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
 
 #[test]
 fn a_shut_door_muffles_it() {
-    // The wall torches set in the wall either side of the inn's door block sound as it does
-    // (#2480, #2492): the door is the only way out of the inn.
+    // The wall torches set in the wall either side of the inn's door block sound as it
+    // does: the door is the only way out of the inn.
     let mut world = town();
     put_player(&mut world, OUTSIDE);
     let shut = played(&world);
@@ -205,7 +205,7 @@ fn the_organ_stops_when_the_organist_leaves_his_post_or_his_routine() {
 #[test]
 fn the_organ_stops_while_the_organist_cannot_act() {
     // Asleep, flat-footed (Stunned), or held where he stands (Held, Webbed,
-    // Pinned): he cannot play (#2489). Free of it, he plays again.
+    // Pinned): he cannot play. Free of it, he plays again.
     let mut world = town();
     put_player(&mut world, INSIDE);
     let id = organist(&world);

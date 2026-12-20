@@ -1,7 +1,7 @@
 //! Magic items in play: identifying them, what creatures drop, and the
 //! hit points an actor keeps when what it wears changes.
 //!
-//! **Identify** ([`World::identify`]): the core API the scroll of identify (#150) calls from its
+//! **Identify** ([`World::identify`]): the core API the scroll of identify calls from its
 //! action. It reveals an inventory stack's affixes ("This is a Sharp long sword of the Bear!").
 //! Wearing or wielding an item for a while does not identify it; carrying one for a day does,
 //! for a player with Lore ([`World::lore`]).
@@ -13,7 +13,7 @@
 //! no later roll of a fight; its item level is the creature's level, at least the level's item
 //! level ([`drop_level`]: an out-of-depth creature drops an item of its own, higher level). What it drops is its gear:
 //! its material is drawn by the materials'
-//! `gear` at the creature's level (#193: primitive for kobolds, steel only for tougher
+//! `gear` at the creature's level (primitive for kobolds, steel only for tougher
 //! creatures).
 
 use crate::action::Positions;
@@ -43,7 +43,7 @@ impl World {
     /// unidentified scroll's or wand's (every one of that type shows by its name from now on),
     /// and a wand's charges left. Says
     /// "This is a Sharp long sword of the Bear!" when there was something to learn. Takes no
-    /// time of its own: the action that calls it (reading the scroll of identify, #150) is what
+    /// time of its own: the action that calls it (reading the scroll of identify) is what
     /// takes time.
     pub(crate) fn identify(&mut self, item: usize) -> Identified {
         let learned = self.learn_item(item);

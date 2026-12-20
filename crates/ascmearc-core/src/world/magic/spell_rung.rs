@@ -11,7 +11,7 @@
 //!   the dice hook, `grow(sides).more(dice).plus(bonus)`. What the abilities menu will show.
 //! - **The reach** ([`Actor::spell_reach`]): the range or length ladder's value (`reach_rungs`
 //!   on top of the stats' rungs), then `cells`; the radius ladder's, then `radius_cells`. A
-//!   touch reaches the cell beside its caster and no farther: no hook gives it a cell (#1251).
+//!   touch reaches the cell beside its caster and no farther: no hook gives it a cell.
 //!   Held only by the engine's limits: [`MAX_REACH`] (a cone [`MAX_CONE`]), the burst table's length.
 //!   A spell with `arcs`: its certain jumps, its `count` ladder's value at the same rungs.
 //! - **The degrees** ([`Actor::spell_degrees`]): the degrees ladder's value (`degree_rungs` on

@@ -1,4 +1,4 @@
-//! Heretogaburg's gate floor has two `<` (#2815): the way out, back onto the Ascmearc, and the
+//! Heretogaburg's gate floor has two `<`: the way out, back onto the Ascmearc, and the
 //! way on, up to the second floor. Stepping onto each says where it leads, and running to the
 //! stairs up makes for the way on.
 
@@ -89,8 +89,8 @@ fn running_to_the_stairs_up_makes_for_the_way_on() {
     assert_eq!(w.player_pos(), on, "{}", last(&w));
 }
 
-/// A tower's last floor's `<` climbs on to its hand-made top, a level of no branch: the way on,
-/// not a way out (#2815's review).
+/// A tower's last floor's `<` climbs on to its hand-made top, a level of no branch: the way on, not
+/// a way out.
 #[test]
 fn a_towers_stair_to_its_top_is_not_a_way_out() {
     let mut w = World::new(builtin(), "ascmearc", None).expect("a run of the Ascmearc");

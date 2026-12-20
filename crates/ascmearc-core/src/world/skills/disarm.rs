@@ -1,4 +1,4 @@
-//! Disarming traps (#232): the use of the Disable device skill, the
+//! Disarming traps: the use of the Disable device skill, the
 //! Disarm ability ([`crate::ability::Ability::Disarm`], [`crate::Action::Disarm`]).
 //!
 //! The player may try to take apart a trap they know of on a cell next to them (a door's trap

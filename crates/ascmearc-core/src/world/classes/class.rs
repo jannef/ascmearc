@@ -5,7 +5,7 @@
 //! `Actor::talent_mods`; what it hands out once (hit points by level, a stat gift, weapon ranks,
 //! skills taken up) is handed out as it is given ([`hand_out`]). A talent already held (a pickable the
 //! table names, which the player picked before their class gave it) is not given again: the
-//! level brings a talent pick in its place instead ([`held_already`], #790).
+//! level brings a talent pick in its place instead ([`held_already`]).
 //!
 //! The one ability here that runs with time is Connoisseur's: a magic item carried long enough
 //! is identified ([`World::appraise_carried`]).
@@ -76,7 +76,7 @@ fn raise_values(content: &Content, actor: &mut Actor, to: u16, skills: &[String]
     }
 }
 
-/// The race `character`'s class table reads for `actor` (its raced rows, #3113): their lineage,
+/// The race `character`'s class table reads for `actor` (its raced rows): their lineage,
 /// so a half-elf (a human holding the half-elf template) reads `half_elf`, else their race.
 pub(crate) fn table_race<'a>(
     content: &'a Content,
@@ -87,7 +87,7 @@ pub(crate) fn table_race<'a>(
 }
 
 /// The school skill `character`'s class trains for `actor` by its raced row
-/// ([`crate::content::ClassDef::school`], #3113; the race read by [`table_race`]).
+/// ([`crate::content::ClassDef::school`]; the race read by [`table_race`]).
 pub(crate) fn class_school(
     content: &Content,
     character: &Character,
@@ -126,7 +126,7 @@ pub(in crate::world) fn grant(
 
 /// Whether `talent` is a raced row of `class` and `actor` holds another raced row of its level:
 /// one raced row a level, so a race changed by polymorph brings no other race's row on a
-/// level-up (#3113).
+/// level-up.
 fn other_raced(class: &ClassDef, actor: &Actor, talent: &str) -> bool {
     let level = |t: &str| {
         (class.abilities.iter())
@@ -140,8 +140,8 @@ fn other_raced(class: &ClassDef, actor: &Actor, talent: &str) -> bool {
 
 /// The talents the class gives at exactly level `level` that `actor`
 /// already holds: a pickable the table names (Fast healer, Beast-friend, Evasion, Riposte) that
-/// the player took as a pick before the class gave it. Each brings a talent pick in its place
-/// (#790), so a pick made early is never lost to the table.
+/// the player took as a pick before the class gave it. Each brings a talent pick in its
+/// place, so a pick made early is never lost to the table.
 pub(in crate::world) fn held_already(
     content: &Content,
     character: Option<&Character>,
@@ -205,7 +205,7 @@ impl World {
 
     /// The trees a bonus talent pick brought by level `level` may come from: level 1's, the
     /// creation bonus picks, the class's `creation_bonus`, in display order; `None` for any
-    /// other level (no level past creation brings one, #2807).
+    /// other level (no level past creation brings one).
     pub(crate) fn bonus_trees_at(&self, level: u8) -> Option<Vec<crate::content::TreeId>> {
         let character = self.state.character.as_ref()?;
         (level == 1)

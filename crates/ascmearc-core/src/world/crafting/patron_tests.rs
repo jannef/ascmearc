@@ -1,4 +1,4 @@
-//! The craftsperson's patron (#1421; `world/crafting/patron.rs`, the craftsperson design §7.4): placed in
+//! The craftsperson's patron (`world/crafting/patron.rs`, the craftsperson design §7.4): placed in
 //! Cēaptūn as the ability comes at level 12, of the player's race; the pool; the offer and the
 //! stock advanced; the log; the hand-in, plain and waiting; the next at once; the death; a save.
 

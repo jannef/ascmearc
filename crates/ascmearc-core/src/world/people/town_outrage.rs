@@ -1,10 +1,10 @@
-//! A town turned on the player (#2197): the rite making an
+//! A town turned on the player: the rite making an
 //! altar old on a town's level
 //! (`world/classes/rite.rs`), or Defile cursing its ground (`world/classes/defile_ground.rs`),
 //! turns the town
 //! ([`World::outrage_town_here`]), a town being its data's `levels` (`Content::town_at`); so
 //! does any attack of the player's on one of its folk, the first blow enough, a kill too
-//! ([`World::outrage_town`], from `World::provoke`, #3249).
+//! ([`World::outrage_town`], from `World::provoke`).
 //!
 //! The town's folk are its own faction (its data's `faction`: `ceaptun`, `gimmwic`; placed there
 //! by its level's legend and shops), so turning it is one fact: the faction goes into

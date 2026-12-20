@@ -1,8 +1,9 @@
-//! Sidestepping a known trap (#476): the player who steps onto a trap they know
+//! Sidestepping a known trap: the player who steps onto a trap they know
 //! of, of their own will (a move onto it, not a step they were turned into), may avoid it. It is
-//! a check ([`crate::check`], #2582: the trap's difficulty counts, as for Sure step) of their
+//! a check ([`crate::check`]: the trap's difficulty counts, as for Sure step) of their
 //! dodge plus `[avoid]`'s `bonus` in `data/traps.toml` ([`crate::content::TrapAvoid`]) and what
-//! their skills give of [`Effect::Sidestep`] (Dodging, #2829) against the trap's `difficulty`. The dodge is the Dexterity and Dodge parts of their Defence
+//! their skills give of [`Effect::Sidestep`] (Dodging) against the trap's `difficulty`. The dodge
+//! is the Dexterity and Dodge parts of their Defence
 //! ([`World::trap_dodge`]), so worn armour and burden cap its Dexterity as they do in combat, and
 //! whatever adds Dodge (the Dodge skill, talents, magic, the stance, statuses) adds here. Two
 //! draws of the gameplay stream, only when a known trap lies there. An avoided trap stays as it

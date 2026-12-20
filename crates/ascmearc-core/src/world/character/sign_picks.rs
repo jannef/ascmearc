@@ -15,7 +15,7 @@
 //! player along the line toward the cell aimed at (within its talent's `range`) and on, as far as
 //! its length or the first opaque cell, one gameplay roll of its damage for everyone on it; its
 //! noise is a spell's; then its cooldown. The profane gifts' breaths of other damage types
-//! (Frost breath, Bile spit, Rot breath, Thunder breath; #1828) are the same code, one breath
+//! (Frost breath, Bile spit, Rot breath, Thunder breath) are the same code, one breath
 //! per type ([`SignActive::breath_of`]), each with its own words ([`breath_words`]). Refused, taking no time, without the pick, while the
 //! cooldown lasts, at the player's own cell, out of range, and on the overworld.
 //!

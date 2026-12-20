@@ -1,4 +1,4 @@
-//! The merchant's investment with Factor Wulfrun (#1407, #3041, #3101; `world/classes/invest.rs`):
+//! The merchant's investment with Factor Wulfrun (`world/classes/invest.rs`):
 //! offered to a merchant only, the fees, the weekly return and its catching up over long time, the
 //! quests' bonus, Wulfrun's death, a save, and a replay. The expected yearly return is a
 //! balance probe (`xtask/src/balance/classes.rs`), not a test.

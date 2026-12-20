@@ -1,4 +1,4 @@
-//! The player's memory of terrain (`world/turn/terrain.rs`, #3269): a cell seen and changed out
+//! The player's memory of terrain (`world/turn/terrain.rs`): a cell seen and changed out
 //! of sight since is remembered as it was seen, until it is seen again; and what is remembered
 //! goes through a save as it was.
 
@@ -181,7 +181,7 @@ fn a_save_reloaded_remembers_a_door_opened_out_of_sight_shut() {
     assert_eq!(back.perception().cell(DOOR), CellView::Remembered(shut));
 }
 
-/// The compile-time guarantee (#3269): a level's terrain is a [`Terrain`](super::terrain::Terrain)
+/// The compile-time guarantee: a level's terrain is a [`Terrain`](super::terrain::Terrain)
 /// whose fields are private to `terrain.rs`, so code anywhere else reads the cells and changes
 /// them only through its methods, each of which keeps the memory right. A `compile_fail` doctest
 /// cannot state this: a doctest is another crate, which sees no `pub(crate)` item either, so it

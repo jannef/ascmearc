@@ -1,4 +1,4 @@
-//! The Restore power (#2098, `restore.rs`): the Cracked Resurrection Stone's wearer, an ally, and a
+//! The Restore power (`restore.rs`): the Cracked Resurrection Stone's wearer, an ally, and a
 //! foe restored at death; never the undead; nothing beyond its radius; a restored foe pays nothing
 //! and drops nothing; each death rolls again; the stone's curse; never rollable.
 

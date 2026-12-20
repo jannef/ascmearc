@@ -52,7 +52,7 @@ fn content_of(map: &str, light: &str, scenario: &str) -> Arc<Content> {
 const LIT: &str = "[255, 255, 255, 0]";
 
 impl World {
-    /// Trains the player in Mining at 0, if untrained: digging needs it (#1391), and at 0 it
+    /// Trains the player in Mining at 0, if untrained: digging needs it, and at 0 it
     /// adds nothing to the work, so a test's times are the untrained digger's of before. The
     /// test helper of every file that digs.
     pub(crate) fn learn_mining(&mut self) {
@@ -585,7 +585,7 @@ fn a_fireball_trap_blasts_the_softer_walls_open() {
 #[test]
 fn a_miner_digs_faster_and_each_wall_dug_through_marks_mining() {
     // The stone wall (hardness 600) at Strength 10 with the pick-axe: 60 turns at Mining 0, 48 at
-    // Mining 100 (+25 %), 43 at 200 (+40 %). Untrained, no digging at all (#1391).
+    // Mining 100 (+25 %), 43 at 200 (+40 %). Untrained, no digging at all.
     let stone = |mining: Option<u16>| {
         let mut w = cellar(10);
         let id = w.content().skill_id("mining").expect("Mining");

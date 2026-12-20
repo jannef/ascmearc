@@ -1,4 +1,4 @@
-//! Lay on hands (`class_ability.rs`, the faith design §4, #3116): it spends all the mana held,
+//! Lay on hands (`class_ability.rs`, the faith design §4): it spends all the mana held,
 //! heals by it, and is refused without any.
 
 use super::class_active_tests::world;

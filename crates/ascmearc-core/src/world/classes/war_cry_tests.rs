@@ -1,4 +1,4 @@
-//! War cry (#844; `world/classes/war_cry.rs`): the berserker's roar at 25,
+//! War cry (`world/classes/war_cry.rs`): the berserker's roar at 25,
 //! for 4 rage and a wait; the hostiles that hear and see the berserker and have vitals check
 //! their nerve against Strength and Intimidate, and the failed flee; never refused but for want
 //! of rage; each cry a mark of Intimidate.
@@ -140,7 +140,7 @@ fn war_cry_without_rage_is_refused_for_want_of_it() {
 }
 
 /// A class active picked as a talent is listed under Talents; one a class's table gives stays
-/// under Class (#2999).
+/// under Class.
 #[test]
 fn picked_war_cry_is_listed_under_talents() {
     let mut w = world("berserker");

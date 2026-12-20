@@ -45,7 +45,7 @@
 //! either lasts, and never stands still to cast. As the status ends where the player sees the
 //! cell, "You can see the duergar again." ([`World::unveiled`]).
 //!
-//! **No light** (#2552): while it is `invisible` (however it came
+//! **No light**: while it is `invisible` (however it came
 //! by the trait) an actor sheds no light of its own (`light/cache.rs`): not its type's (the will-o'-wisp
 //! winks out), the player's ready lantern (open or hooded), glowing gear, Inner
 //! light, nor a status's (Lit, Burning, a fire cloak). It comes back as the invisibility ends. The

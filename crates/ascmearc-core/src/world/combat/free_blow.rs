@@ -209,7 +209,7 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return false;
         };
-        // Only those beside it can be left: the chunks that reach its cell (#3396).
+        // Only those beside it can be left: the chunks that reach its cell.
         let near = self.state.in_focus_near(&me.level, me.pos, 1);
         let behind: Vec<ActorId> = (self.state.actors.of_near(&near))
             // Who it leaves first: its talents are dear to read.
@@ -235,7 +235,7 @@ impl World {
         let Some(me) = self.state.actors.get(&id) else {
             return;
         };
-        // Only those beside it can strike: the chunks that reach its cell (#3396).
+        // Only those beside it can strike: the chunks that reach its cell.
         let near = self.state.in_focus_near(&me.level, me.pos, 1);
         let keepers: Vec<ActorId> = (self.state.actors.of_near(&near))
             .filter(|other| other.id != id)

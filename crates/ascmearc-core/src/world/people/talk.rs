@@ -1,4 +1,4 @@
-//! Talk (#146) and making way (#147).
+//! Talk and making way.
 //!
 //! **Chatting** ([`Action::Chat`](crate::Action::Chat)) with a creature the player sees next to
 //! them takes the time of `chat`. A creature with a dialogue (`data/dialogue.toml`, by its `npc`
@@ -8,7 +8,7 @@
 //! `player` role and the speaker's register. One with topics opens the dialogue screen
 //! ([`Event::Talked`] carries what it said and its topics), where asking about a topic
 //! ([`Action::Ask`](crate::Action::Ask)) takes no time. A creature with nothing to say, or one
-//! hostile to the player, gives a non-answer. Quests (#148, `quest.rs`) add topics of their own
+//! hostile to the player, gives a non-answer. Quests (`quest.rs`) add topics of their own
 //! in [`World::topics`], answered in [`World::ask`]; services (`service.rs`) are asked for the
 //! same way, listed after the topics with their price.
 //!
@@ -82,7 +82,7 @@ pub struct TopicView {
 
 /// A topic's name. A line of data by its key, or a topic the rules make, which the dialogue
 /// screen words (its `assets/lang/en/ui/dialogue_screen.toml`): no English is built here, and
-/// no name is kept as text, so every topic renders in the player's language (#2085).
+/// no name is kept as text, so every topic renders in the player's language.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum TopicName {
     /// A line of data by its key: a dialogue's topic or service, which a translation names
@@ -119,7 +119,7 @@ impl TopicName {
 
 /// What a creature says in one answer: a line, or several said in turn (a one-liner and what a
 /// stake is worth). Each is a line of its dialogue ([`Arg::Said`]), or finished text where the
-/// line is not yet keyed (a quest's texts: their `say` sites' slice keys them).
+/// line is not yet keyed (a quest's texts).
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Speech(pub Vec<Arg>);
 

@@ -1,4 +1,4 @@
-//! A unique weapon's Roar power (Gorthak, #2136; `content/unique.rs` [`Power::Roar`]): its
+//! A unique weapon's Roar power (Gorthak; `content/unique.rs` [`Power::Roar`]): its
 //! wielder's every kill with it is a shout that frightens the foes who see it.
 //!
 //! - **When**: a melee blow struck with the weapon itself (not a kick, not the other hand's)

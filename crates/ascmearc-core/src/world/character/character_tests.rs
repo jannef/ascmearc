@@ -119,9 +119,9 @@ fn without_a_choice_the_run_is_the_scenarios_character() {
     let same = start("human,thief", 1);
     assert_eq!(same.state_hash(), w.state_hash());
     // Every built-in scenario has a character, with normal eyes; but the buffs and hexes hall,
-    // whose player is given every buff and hex spell and the mana for them instead of a class,
-    // and the quarry's dwarven stonecutter, who sees in the
-    // dark (a dwarf for his Mining, which digging needs: #1391).
+    // whose player is given every buff and hex spell and the mana for them instead of a class, and
+    // the quarry's dwarven stonecutter, who sees in the dark (a dwarf for his Mining, which digging
+    // needs).
     for def in CONTENT.scenarios() {
         let w = World::new(CONTENT.clone(), &def.id, None).expect("world");
         assert_eq!(w.character().is_some(), def.id != "glow", "{}", def.id);
@@ -208,7 +208,7 @@ fn the_dev_vision_switch_still_works() {
 
 #[test]
 fn a_class_with_a_faith_starts_professing_it() {
-    // The class's starting faith (`faith` in its file; the stages design §3.4, #3214): professed
+    // The class's starting faith (`faith` in its file; the stages design §3.4): professed
     // from the start, with the gifts of the standing it starts in.
     let w = start("human,berserker", 1);
     let faith = w.content().class("berserker").expect("a class").faith;

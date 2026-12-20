@@ -1,4 +1,4 @@
-//! The wizards' quarrel (#1785, `quarrel.rs`) on the showcase's test quarrel (`--scenario
+//! The wizards' quarrel (`quarrel.rs`) on the showcase's test quarrel (`--scenario
 //! quarrel`): the scholar gives it in the quarrel hall, the storm-caller (west stair) and the maker
 //! (east stair) offer their sides on their tops. Every path of the design's §10.3: the offer once,
 //! refusing, taking a side, the tops made in either order, attacking, the owner's full path, the
@@ -144,7 +144,7 @@ fn watch_all_but(w: &World, seen: &[ActorId]) {
     crate::world::turn::actors::probe::watch(others.collect());
 }
 
-/// The wizards' sides are set on them by npc id (#3254), never by reading the whole map.
+/// The wizards' sides are set on them by npc id, never by reading the whole map.
 #[test]
 fn the_wizards_are_found_by_their_npc_ids_alone() {
     let mut w = given();
@@ -154,7 +154,7 @@ fn the_wizards_are_found_by_their_npc_ids_alone() {
     assert_eq!(crate::world::turn::actors::probe::touched(), 0);
 }
 
-/// A rival met on her top is found by her npc id (#3254), never among everyone in focus: a rat
+/// A rival met on her top is found by her npc id, never among everyone in focus: a rat
 /// beside the player there is not read (her offer sets every wizard's side, the scholar's too,
 /// by their ids).
 #[test]
@@ -319,7 +319,7 @@ fn a_wizard_missed_fights_the_player() {
     assert!(hostile(&w, "scholar"));
 }
 
-/// The owner's path (#1785), up to the maker's offer: the storm-caller's side taken, the
+/// The owner's path, up to the maker's offer: the storm-caller's side taken, the
 /// scholar killed, and the maker met on his top.
 fn sided_with_the_stormcaller_at_the_maker() -> World {
     let mut w = given();

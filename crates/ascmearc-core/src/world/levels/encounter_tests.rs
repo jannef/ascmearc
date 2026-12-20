@@ -1,4 +1,4 @@
-//! Overworld encounters (#804; `docs/dev/creatures.md`): the
+//! Overworld encounters (`docs/dev/creatures.md`): the
 //! roll and its draws, the four outcomes, the pending choice, evading, the positions by outcome,
 //! the known party, saves, and replays (the design's §9.3 invariants). The fixture is the
 //! built-in content with a table in the showcase campaign: kobolds (hostile), deer (wildlife),
@@ -48,7 +48,7 @@ fn content(certain: bool) -> Arc<Content> {
     fixture(certain, 25)
 }
 
-/// [`content`], with a rest rolling `rest` percent of the rate when `certain` (#807).
+/// [`content`], with a rest rolling `rest` percent of the rate when `certain`.
 fn fixture(certain: bool, rest: u32) -> Arc<Content> {
     let mut files = scene("").without_weather().without_hunger().files();
     let table = if certain {
@@ -432,7 +432,7 @@ fn camping_replays_exactly() {
     }
 }
 
-// Talking past (#1017; `talk_past.rs`).
+// Talking past (`talk_past.rs`).
 
 /// The fixture with a flagged entry of kobolds beside the rest (`talk_past = true`).
 fn talking() -> Arc<Content> {
@@ -535,7 +535,7 @@ fn talking_past_replays_exactly() {
 }
 
 /// The player's lantern lit at night, and their party lookout against a kobold lead, the
-/// player visible or invisible (#2729).
+/// player visible or invisible.
 #[test]
 fn an_invisible_players_lantern_gives_them_away_to_no_party() {
     let mut w = world(false);
@@ -831,7 +831,7 @@ fn devout_bluff(n: i32) -> (World, crate::content::FaithId) {
     (w, hearth)
 }
 
-/// #2813: a party talked past is peace made (`Deed::MadePeace`), once: a Hearth follower's +8
+/// A party talked past is peace made (`Deed::MadePeace`), once: a Hearth follower's +8
 /// and alignment's `make_peace`.
 #[test]
 fn a_party_talked_past_is_peace_made() {
@@ -853,7 +853,7 @@ fn a_party_not_fooled_makes_no_peace() {
 #[test]
 fn the_line_of_an_encounter_that_stops_a_rest_is_read_with_its_end() {
     // On the map every turn of a rest is perceived, so the encounter rolled in the turn's own
-    // action (`watch_roll`) is said at its stretch's first turn (#3605).
+    // action (`watch_roll`) is said at its stretch's first turn.
     let mut w = kobolds_camp();
     act(&mut w, "rest:24h");
     let messages = w.messages();

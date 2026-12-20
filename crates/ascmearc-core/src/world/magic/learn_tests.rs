@@ -1,6 +1,6 @@
 //! Learning spells from grimoires: refusals, the one check against the spell's difficulty, the
-//! time, interruption, the grimoire crumbling (#1742), mishaps by
-//! band, saves and replays. Deepening a known spell by reading its grimoire again (#3359) is
+//! time, interruption, the grimoire crumbling, mishaps by
+//! band, saves and replays. Deepening a known spell by reading its grimoire again is
 //! `spell_value_tests.rs`.
 
 use super::caster_tests::sp;
@@ -53,7 +53,7 @@ pub(super) fn crumbling(map: &str, mana: u16, seed: Option<u64>, crumble: Option
     w
 }
 
-/// The player is trained in Decipher script, the skill of learning (#1270), at `value`.
+/// The player is trained in Decipher script, the skill of learning, at `value`.
 pub(super) fn set_decipher(w: &mut World, value: u16) {
     let decipher = decipher(w);
     let mut edit = w.edit_player();
@@ -102,7 +102,7 @@ fn refusals_take_no_time_and_keep_the_grimoire() {
         "read:c:3,1",
         "A grimoire is read, not aimed: `read:a`.",
     );
-    // The grimoire of identify teaches Identify (#592); known at the top value, it has nothing
+    // The grimoire of identify teaches Identify; known at the top value, it has nothing
     // more to teach (below it, a reading deepens the spell: `spell_value_tests.rs`).
     let mut knows = w.clone();
     knows
@@ -150,7 +150,7 @@ fn a_spell_within_reach_is_learned_for_certain_in_its_time() {
     // Frost is difficulty 14: 100 + (14 − 8) × 20 = 220 turns, 22 minutes.
     assert_eq!(out.elapsed, crate::time::Duration::minutes(22));
     assert!(w.state.player().spells.contains_key(&sp("frost")));
-    // A read that teaches uses its grimoire up: one of the stack of two (#1742).
+    // A read that teaches uses its grimoire up: one of the stack of two.
     assert_eq!(count(&w, "grimoire_of_frost"), 1, "one crumbled");
     let said: Vec<String> = w.messages().iter().map(|m| m.display()).collect();
     assert!(
@@ -617,7 +617,7 @@ fn learning_a_spell_from_a_grimoire_pays_five_experience_a_point_of_difficulty_o
 #[test]
 fn a_level_1_wizards_study_of_magic_missile_is_a_check_against_its_difficulty() {
     // The design's starting wizard (spell difficulty §9, A): Decipher script 17, and Arcane
-    // training's 10 on it. A dwarf's, whose first spell is Burning hands (#3113).
+    // training's 10 on it. A dwarf's, whose first spell is Burning hands.
     let spec: CharacterSpec = "dwarf,wizard".parse().expect("a character");
     let mut w = super::caster_tests::world_of(builtin(), &spec);
     set_decipher(&mut w, 17);

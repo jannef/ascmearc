@@ -1,4 +1,4 @@
-//! Firewalk (Sindertread's power, #2142; docs/dev/items.md "Unique items"), worn:
+//! Firewalk (Sindertread's power; docs/dev/items.md "Unique items"), worn:
 //!
 //! - **Lava as floor**: the power's terrains (lava) are open to its wearer's steps, the player's
 //!   ([`World::walks_on`] in `player_moves`) and a creature's (`World::open_to`), at a step's

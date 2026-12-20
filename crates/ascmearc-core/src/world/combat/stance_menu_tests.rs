@@ -1,4 +1,4 @@
-//! The stance menu's rows (#3013, `stance_menu.rs`): every stance the player knows, each with
+//! The stance menu's rows (`stance_menu.rs`): every stance the player knows, each with
 //! why it may not be taken now, if it may not (one test a reason), and the same check refusing
 //! `stance:`. Built on a fixture martial stance whose style is fought with bare hands (no shipped
 //! content has one yet). The craving's floor is `craving_rows_tests.rs`'s.

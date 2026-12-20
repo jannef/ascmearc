@@ -1,4 +1,4 @@
-//! Animated blades (#485): a family of one type per level, its
+//! Animated blades: a family of one type per level, its
 //! numbers by the quick role, what a blade is made of (a melee weapon of its level, made magic
 //! or rare by the tier's odds, wielded with a rank by its level), how it shows, and the family
 //! read as one kind by first kills, kill quests, and tag objectives.
@@ -108,7 +108,7 @@ fn one_type_per_level_in_a_row_one_family() {
     let defs = content.creature_defs();
     let last = (content.animated().bodies.last()).map(|b| format!("animated_{}", b.spec.id));
     assert_eq!(Some(&defs[usize::from(first.0) - 1].id), last.as_ref());
-    // The next tier's run follows (#486).
+    // The next tier's run follows.
     assert_eq!(defs[usize::from(first.0) + 16].id, "animated_armour_12");
 }
 
@@ -118,7 +118,7 @@ fn the_numbers_follow_the_quick_role() {
     let def = |c: &str| content.creature(id(&content, c));
     let scores = |c: &str| crate::stats::Stat::ALL.map(|s| def(c).stats.score(s));
     // St Dx To In Wi Pr: the base (11 + 0.4 L, 10 + 0.25 L, 12 + 0.4 L, 2, 16 + 0.35 L, 2), then
-    // the quick role's +5 Dx, −2 To; level 5's Toughness cut to 90 % (#1200).
+    // the quick role's +5 Dx, −2 To; level 5's Toughness cut to 90 %.
     assert_eq!(scores("animated_blade_5"), [13, 16, 11, 2, 17, 2]);
     assert_eq!(scores("animated_blade_20"), [19, 20, 18, 2, 23, 2]);
     // Hit points 2.5 × L × 0.6 (cut to 90 % at level 5); speed 1200 + 5 L; Defence 2 + L/10 (its thin edge); no attack
@@ -157,7 +157,7 @@ fn a_blade_wields_a_melee_weapon_of_its_level_with_a_rank() {
         assert_eq!(blade.equipment().get(main), Some(0), "wielded");
         assert_eq!(def.class, melee);
         assert!(def.level <= level && def.frequency > 0, "{}", def.id);
-        // 10 + 3.5 L in its skill (#1169), rounded down.
+        // 10 + 3.5 L in its skill, rounded down.
         let skill = def.skill.expect("a weapon skill");
         assert_eq!(
             blade.weapon_skills.value(skill),
@@ -311,7 +311,7 @@ fn a_blade_survives_a_save() {
 
 #[test]
 fn a_composite_shows_its_materials_in_bands() {
-    // A fixture until composites come (#486): a blade that also wears a helm and boots of other
+    // A fixture until composites come: a blade that also wears a helm and boots of other
     // colours shows them, head to feet; alone it shows its weapon's colour only.
     let mut w = hall();
     let blade = at(&w, Pos::new(4, 2));

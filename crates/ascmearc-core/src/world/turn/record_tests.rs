@@ -1,4 +1,4 @@
-//! The chunked level (`docs/design/continuous-world.md` §3.3, §13 S1a), on the world-sized
+//! The chunked level (`docs/design/continuous-world.md` §3.3), on the world-sized
 //! fixture ([`crate::test_support::chunked_world`]).
 
 use crate::chunk::{CHUNK, Chunk};
@@ -108,7 +108,7 @@ fn known_leavings_on_a_chunked_level_are_found_in_its_loaded_chunks_in_row_order
     assert_eq!(known, vec![(high, Leaving::Web), (low, Leaving::Web)]);
 }
 
-/// A record is kept for every chunk made, thousands in a long run (#3299): its spawner and its
+/// A record is kept for every chunk made, thousands in a long run: its spawner and its
 /// seals, set on no square of the surface, are boxed, and its id and name are interned, so a
 /// record stays at 144 bytes or under (it was 656).
 #[cfg(target_pointer_width = "64")]
@@ -118,7 +118,7 @@ fn a_chunk_record_is_small() {
     assert!(size <= 144, "a ChunkRecord is {size} B");
 }
 
-/// A record's boxed seals save as the `Seals` they stand for (#3299): none as an empty `Seals`,
+/// A record's boxed seals save as the `Seals` they stand for: none as an empty `Seals`,
 /// read back as none, and a gate as itself.
 #[test]
 fn a_records_seals_save_as_seals() {

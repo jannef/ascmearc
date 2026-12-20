@@ -3,14 +3,13 @@
 //!
 //! - **The rows** ([`recipe_rows`], what [`PerceptionView::recipes`] reads): a profession's
 //!   recipes in path order, for one trained in the skill (none for the untrained: every recipe
-//!   is a skill's, #1387), each with what it takes in words the player sees elsewhere ("an
+//!   is a skill's), each with what it takes in words the player sees elsewhere ("an
 //!   anvil, about 10 minutes"; never a difficulty or odds) and the first reason it cannot be made
 //!   now, if any ([`RecipeLack`]): computed here, from the pack, the cells beside the player, and
 //!   the skills, so presentation never decides availability.
 //! - **Known inputs** ([`known_object`]): an object input counts only once the player knows its
 //!   type ([`Lore::is_identified`]: a labelled potion, flask, scroll, wand, or rod does not), in
-//!   the rows, the wizard's steps, and the action alike, so no row tells what an unknown stack is
-//!   (#1383).
+//!   the rows, the wizard's steps, and the action alike, so no row tells what an unknown stack is.
 //! - **The action** ([`Action::Craft`], `craft:ID[:POS,...]`): refused, taking no time, for one
 //!   untrained in the recipe's skill ("You are not trained in Woodcraft."; `World::untrained`,
 //!   which `temper:` and `whittle:` ask too); a built-in recipe's row runs its own action
@@ -291,7 +290,7 @@ pub(super) fn input_fits(
 
 /// Whether `stack` is of `object` as the player knows it: of that object, and of a type they
 /// have identified (module docs). An unknown flask of oil is no flask of oil to a recipe, so its
-/// row cannot tell what it is (#1383). A unique is never an input: no craft spends one (#1975).
+/// row cannot tell what it is. A unique is never an input: no craft spends one.
 /// The one test every object input is matched by.
 pub(super) fn known_object(lore: Lore<'_>, stack: &crate::object::Stack, object: ObjectId) -> bool {
     stack.object == object && lore.is_identified(object) && !stack.is_unique()
@@ -539,8 +538,7 @@ fn stock_words(
             })
             .unwrap_or(first);
         let count = super::craft_make::stock_need(content, recipe, part, material, batch)?;
-        // The material named only where the part takes some of its group, the priced one first
-        // (#1767).
+        // The material named only where the part takes some of its group, the priced one first.
         let mut of_group: Vec<MaterialId> = (materials.iter().copied())
             .filter(|&m| group(m) == group(first))
             .collect();
@@ -564,7 +562,7 @@ impl World {
     }
 
     /// Whether the player is untrained in profession `skill`, saying so ("You are not trained
-    /// in Metalcraft."): every recipe is its skill's (#1387), so its action is then refused,
+    /// in Metalcraft."): every recipe is its skill's, so its action is then refused,
     /// taking no time.
     pub(super) fn untrained(&mut self, skill: SkillId) -> bool {
         if self.state.player().skills.get(skill).is_some() {

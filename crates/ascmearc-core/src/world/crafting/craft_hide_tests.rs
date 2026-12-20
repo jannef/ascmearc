@@ -1,4 +1,4 @@
-//! Hide gear by hand (docs/dev/items.md "Routes"; #1353): the shields, armour, helmets,
+//! Hide gear by hand (docs/dev/items.md "Routes"): the shields, armour, helmets,
 //! cloaks, gloves, boots, and clothing Woodcraft makes with a knife, the stock each takes by the
 //! base's weight (hides by the group's `unit`), the grades for gear with an aspect and plain
 //! clothing, the greyings, and the ingot a stock input takes.

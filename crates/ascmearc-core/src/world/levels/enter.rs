@@ -1,4 +1,4 @@
-//! Entering a cell (#1615): what every step of the player's onto a cell does once the step is
+//! Entering a cell: what every step of the player's onto a cell does once the step is
 //! decided and priced, shared by the step ([`World::player_moves`], and so a run) and the
 //! warrior's Charge (`charge.rs`), so a new rule of a step is written once.
 //!
@@ -105,8 +105,8 @@ impl World {
     }
 
     /// What stairs up on level `level` say as the player steps onto them: where they lead, by the
-    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one (#2815:
-    /// a climbing castle's gate floor has its way on up too); plain where they lead nowhere yet.
+    /// name the look names (`PerceptionView::leads_to`), the way out of a dungeon as one (a
+    /// climbing castle's gate floor has its way on up too); plain where they lead nowhere yet.
     fn up_here(&self, level: &str, stairs: &StairsLink) -> Msg {
         let Some(to) = stairs.to.as_deref() else {
             return msg::levels::STAIRCASE_UP_HERE.into();

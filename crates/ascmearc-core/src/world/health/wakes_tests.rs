@@ -1,4 +1,4 @@
-//! The Wakes power (#2110, `wakes.rs`): Beornhama's bear wakes below a quarter of its wearer's
+//! The Wakes power (`wakes.rs`): Beornhama's bear wakes below a quarter of its wearer's
 //! hit points and rages for them, free, even while Exhausted; a berserker's own Rage filled to
 //! its maximum, anyone else's lent rage of 12 only decaying; then it sleeps 1,000 turns, and the
 //! cloak says so.

@@ -1,4 +1,4 @@
-//! Līctūn, Cēaptūn's churchyard by the south road, and its crypts (#1258, #1682): the way in from
+//! Līctūn, Cēaptūn's churchyard by the south road, and its crypts: the way in from
 //! its map cell, its square of the walk, nobody but the sexton and nothing coming, Old Dudda's words, the
 //! ten old graves and the forty plots, the run's dead laid oldest first (never the petrified), the
 //! way down opening once a level is full, the crypts filled in turn, all out of the state hash and

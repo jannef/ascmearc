@@ -1,4 +1,4 @@
-//! What stops a rest (`rest.rs`, #1216): a hostile coming within
+//! What stops a rest (`rest.rs`): a hostile coming within
 //! [`World::stop_within`] in view, an attack on the player (a shot or a spell, missed or
 //! resisted too), a message that stops a rest (hunger worsening); never a hostile farther off
 //! in view, nor a neutral creature however close. Long actions through `keep_at` (eating,
@@ -109,7 +109,7 @@ fn a_hostile_coming_close_stops_a_rest_on_that_very_turn() {
     let mut rested = world(OPEN, "deer");
     rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(rested.turn(), waited.turn());
-    // The player's marks may differ: a wait is a search (#1326), a rest's turns are not.
+    // The player's marks may differ: a wait is a search, a rest's turns are not.
     let others = |w: &World| {
         let player = w.state().player;
         (w.state().actors.iter())
@@ -241,7 +241,7 @@ const ARCHERS_PEN: &str = "\
 ";
 
 /// The first attack on the player by creature `them`, waiting turn by turn (at most 200 turns):
-/// its turn, kind, and strike. A spell that fizzled (#2819) never went off, so it makes no
+/// its turn, kind, and strike. A spell that fizzled never went off, so it makes no
 /// `Attacked`, but its cast at the player stops a rest all the same: told by its fizzle's line.
 fn first_attack(w: &World, them: ActorId) -> Option<(u64, AttackKind, Option<Strike>)> {
     let mut w = w.clone();

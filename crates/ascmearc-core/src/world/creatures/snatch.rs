@@ -1,4 +1,4 @@
-//! Theft on a cooldown (#1130): a creature type with
+//! Theft on a cooldown: a creature type with
 //! `steals` (`content/theft.rs`: the pixie, the nymph, the imp, the succubus and the incubus)
 //! takes things from the player's pack as it fights them. Enemy-only: no creature robs another,
 //! and the player's own Steal is `steal.rs`.
@@ -9,18 +9,18 @@
 //!
 //! **When** ([`World::snatch`], hooked in `fight.rs` after a blow's riders): a melee hit of the
 //! thief's lands on the player and leaves them alive, and the thief does not carry its cooldown
-//! status (`theft`). Then the contest the player's Steal makes (#2582; [`World::
+//! status (`theft`). Then the contest the player's Steal makes ([`World::
 //! steal_contest_of`]: its Dexterity modifier, its skills' Steal benefit, and its `hand` (a
 //! snatch mid-fight, -7 for every thief so far) against the player's Willpower modifier, four
 //! gameplay draws); won, one stack of what the player
 //! carries and neither wears nor wields, of the classes its `what` allows (`small`: coins, gems,
-//! potions, rings, scrolls; `any`: anything), and never a quest's object (`untakeable.rs`, the
-//! owner's rule, #2672), picked uniformly (one more draw with two or more to pick from, the Steal
+//! potions, rings, scrolls; `any`: anything), and never a quest's object (`untakeable.rs`),
+//! picked uniformly (one more draw with two or more to pick from, the Steal
 //! ability's way). With nothing to take, nothing happens and no cooldown is given.
 //!
 //! **Who**: a thief that would leave nothing where it dies ([`fight::leaves_nothing`]: one risen
 //! from a corpse, a summoned one) never steals, nor strikes to steal: what it took would be gone
-//! with it (#2672).
+//! with it.
 //!
 //! **What**: the whole stack moves into the thief's pack (it joins a stack there of the same
 //! goods), the thief takes the cooldown status, and it **fights on** as it was: no flight, no

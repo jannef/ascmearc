@@ -1,4 +1,4 @@
-//! Armour skills (the spell components design §7, #2821): Light armour and Heavy armour, rows of
+//! Armour skills (the spell components design §7): Light armour and Heavy armour, rows of
 //! `data/weapon_skills.toml` with `role = "armour"`, held, marked, and rolled as the weapon skills
 //! are (`World::mark_weapon`). Every piece of armour names one (`armour_skill`).
 //!

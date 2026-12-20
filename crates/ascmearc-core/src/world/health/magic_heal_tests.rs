@@ -1,4 +1,4 @@
-//! Magical healing cures every degree of bleeding (#1741): a heal spell, a healing potion, a heal
+//! Magical healing cures every degree of bleeding: a heal spell, a healing potion, a heal
 //! laid on a creature the player sees, and the Phoenix's rising (the sign's and Twice-born's).
 
 use crate::character::CharacterSpec;

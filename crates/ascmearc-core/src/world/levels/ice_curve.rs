@@ -1,4 +1,4 @@
-//! The ice of a square of the world as it is made or loaded (#3269; the model is
+//! The ice of a square of the world as it is made or loaded (the model is
 //! [`crate::ice`]): a stored square keeps no ice (`evict.rs` lets it go as the square is stored,
 //! its cells' terrain back to their water), so the player's holes and a spell's frost are gone
 //! when they come back, and loading it gives each cell of its water the ice the weather alone
@@ -306,7 +306,7 @@ impl World {
             .filter(|(p, _, _)| !level.ice.contains_key(p))
             .collect();
         // Each water at each warmth gets the same ice: worked out once for the chunk, by
-        // (water, warmth), not again for each cell (#3416).
+        // (water, warmth), not again for each cell.
         // With the tick it formed, under the open sky (where the temperature is fixed, forever).
         let mut known: Vec<((TerrainId, i32), _)> = Vec::new();
         let mut iced = Vec::with_capacity(water.len());

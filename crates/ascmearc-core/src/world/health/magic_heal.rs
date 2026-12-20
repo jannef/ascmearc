@@ -1,4 +1,4 @@
-//! Magical healing (#1741): the one place hit points come back by magic. Every heal of hit
+//! Magical healing: the one place hit points come back by magic. Every heal of hit
 //! points by magic goes through [`World::heal_by_magic`]: the healing spells (Cure wounds, Mend,
 //! Benison, Grave feast, a heal's rebound on a foe, a creature's heal, a spell's leech), a
 //! paladin's Lay on hands, a healing potion, an altar's or a spring's healing, and Horn of

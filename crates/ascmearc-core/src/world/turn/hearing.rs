@@ -1,10 +1,10 @@
 //! The noise an action makes (the loudness and its reach are [`crate::noise`]) and the hearing
-//! check (`docs/dev/world.md` "Hearing"; #2552):
+//! check (`docs/dev/world.md` "Hearing"):
 //! made where the action happens, heard at once by everyone it reaches.
 //!
 //! - **Who listens**: everyone a noise arrives at ([`noise::hearers`]: loudness left above 0
 //!   where it stands, not deaf), but its maker, and an awake creature for a calm sound (a step,
-//!   a door, a voice) made by a creature not hostile to it ([`World::pays_no_heed`], #3272).
+//!   a door, a voice) made by a creature not hostile to it ([`World::pays_no_heed`]).
 //! - **Seen**: a listener that sees who made the noise (made where its maker stands or beside
 //!   it: a step, a door, a blow; the player by their perception, a creature by
 //!   `World::sees_now`, never asleep) hears it as it was, loud, with no check.
@@ -106,7 +106,7 @@ impl World {
         missed
     }
 
-    /// Whether listener `id` pays no heed to `noise` (#3272):
+    /// Whether listener `id` pays no heed to `noise`:
     /// it is an awake creature, and the noise is a calm one (`SoundKind::calm`) made by a creature
     /// not hostile to it. The player and sleepers listen to everything, and everyone to the
     /// player's noises.

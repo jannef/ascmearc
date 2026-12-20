@@ -1,4 +1,4 @@
-//! Deep water (Swim; `world/levels/swim.rs`, #1019, #1752).
+//! Deep water (Swim; `world/levels/swim.rs`).
 
 use crate::burden::Burden;
 use crate::content::ContentFiles;
@@ -328,7 +328,7 @@ fn in_the_water_nothing_is_dropped_or_taken_and_no_one_rests_or_searches_or_digs
         "You cannot search in deep water.",
     );
     refused(&mut w, Action::Dig(Dir::E), "You cannot dig in deep water.");
-    // A wait (a turn of searching, #1326) goes on, treading water, without looking around (borne
+    // A wait (a turn of searching) goes on, treading water, without looking around (borne
     // up, so that no Swim check trains either).
     water_borne(&mut w);
     let training = w.state.training.clone();

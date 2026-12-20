@@ -131,7 +131,7 @@ fn a_stored_square_coming_back_takes_its_base_from_the_worker() {
 /// one), committed one an action from the move on. Measured in release, a square takes the worker
 /// about 9 ms against a walking turn of about 1 ms (a run, the bench's walk): about 80 actions
 /// for a diagonal move's squares, and 79 is as early as a player in the middle of the anchor's
-/// square can be asked from (#3413).
+/// square can be asked from.
 const LEAD: usize = 79;
 
 /// Walks from the middle of the anchor's chunk one cell an action by `(dx, dy)`, past the

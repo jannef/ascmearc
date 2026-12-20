@@ -1,4 +1,4 @@
-//! Scrift (#2111): its Shrive power (`shrive.rs`) takes prayer strain off the player who lands
+//! Scrift: its Shrive power (`shrive.rs`) takes prayer strain off the player who lands
 //! its blows: 40 a hit, 120 a critical, all of it for a kill of the undead or a fiend, never
 //! below 0; nothing for a miss, another weapon, a creature's blow, or one who never prayed.
 

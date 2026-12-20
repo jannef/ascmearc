@@ -1,4 +1,4 @@
-//! Pack tactics, a Wayfarer pick for anyone with a companion and the Handle animal (#2793; the
+//! Pack tactics, a Wayfarer pick for anyone with a companion and the Handle animal (the
 //! ranger's, given, at level 18; Animal companion adds its own +1;
 //! `docs/dev/creatures.md`): one hook in `fight.rs::resolve`, [`World::pack_blow`].
 //!

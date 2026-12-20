@@ -1,4 +1,4 @@
-//! The Weyfarers' Gilde (#425; the guild design §4, §7, §10): Wat One-Eye in the Gildhalle and
+//! The Weyfarers' Gilde (the guild design §4, §7, §10): Wat One-Eye in the Gildhalle and
 //! his topics, the chain's first three links given one at a time with no gate but the chain's
 //! own, the ranks derived from the quests (Tin as link 1 is given, Pewter as link 2 is done, each
 //! said once), the scroll handed in (an unpaid one stays on the bill), the `stats` dump, a

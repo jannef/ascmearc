@@ -1,4 +1,4 @@
-//! The thirteenth profane gift (#1809, `world/character/profane_taken.rs`): the twelfth leaves
+//! The thirteenth profane gift (`world/character/profane_taken.rs`): the twelfth leaves
 //! the character be, the thirteenth ends them, and gifts lost since count.
 
 use super::TAKEN_AT;

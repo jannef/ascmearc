@@ -1,4 +1,4 @@
-//! Defiled ground (#2197, slice R3): where Defile finds no
+//! Defiled ground: where Defile finds no
 //! altar to take (`defile.rs`), it curses the ground, Consecrate's lifting reversed. The effect
 //! it lays and how far it reaches are data (`[rite] ground`, `reach` of `data/prayer.toml`; the
 //! cursed room, 4 steps).

@@ -1,5 +1,5 @@
-//! Make do and mend (the craftsperson design §7.5; #1422): the professions' active (#3126:
-//! anyone trained in a profession has it, and mends what that profession works),
+//! Make do and mend (the craftsperson design §7.5): the professions' active (anyone trained in
+//! a profession has it, and mends what that profession works),
 //! `use:make_do_and_mend:c` ([`crate::action::Action::UseOn`]), from the abilities menu's Skill
 //! group through the mend list ([`mendable`]). It mends a damaged thing the player carries,
 //! anywhere, with no anvil and no tool; the numbers are `data/rules/mend.toml`'s `[mend]`

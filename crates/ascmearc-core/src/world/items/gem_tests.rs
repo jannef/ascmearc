@@ -1,4 +1,4 @@
-//! Gems (#191): the data is checked; a gem is worth its value × size × cut, and
+//! Gems: the data is checked; a gem is worth its value × size × cut, and
 //! an ornament adds its gem's worth to its item; names, descriptions, colours, and weights follow
 //! the gems; identical gems stack; loot finds gems and sets items with them, larger and finer at
 //! higher item levels; gems survive saves and replays; shops price them by their gem. How often
@@ -506,7 +506,7 @@ fn gems_found_deeper_run_finer() {
 }
 
 /// A ring found at item level 5 on a stream rigged so it is set with a gem (its material may be
-/// its own or another, #193).
+/// its own or another).
 fn a_set_ring() -> Stack {
     let content = builtin();
     let ring = content.object(object(&content, "gold_ring")).class;

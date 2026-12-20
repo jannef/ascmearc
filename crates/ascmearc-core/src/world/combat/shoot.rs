@@ -83,7 +83,7 @@ fn ammunition(content: &Content, launcher: ObjectId) -> Option<Phrase> {
 }
 
 /// The chance in percent that `missile` breaks when it hits: its `breaks`, less what a durability
-/// affix takes off; a unique never breaks (#1975).
+/// affix takes off; a unique never breaks.
 pub(in crate::world) fn break_chance(missile: &Stack, content: &Content) -> u32 {
     if missile.is_unique() {
         return 0;

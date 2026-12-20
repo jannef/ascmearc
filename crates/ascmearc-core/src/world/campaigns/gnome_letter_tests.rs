@@ -1,4 +1,4 @@
-//! A letter for the deep (#1435; `campaigns/ascmearc/data/quests/wulfrun.toml`): once Fire in
+//! A letter for the deep (`campaigns/ascmearc/data/quests/wulfrun.toml`): once Fire in
 //! the deep is done, Factor Wulfrun gives a sealed letter for the deep gnomes; handed to Headman
 //! Peran in Gimmwīc it is done, and he pays with a cut stone and gives the moot's answer, which
 //! Wulfrun takes back in Cēaptūn. Dēopgang is never hidden, so the letter reveals nothing; the
@@ -109,7 +109,7 @@ fn at_peran() -> (World, Pos) {
     (w, headman)
 }
 
-/// A human without a light: the lamp over his seat shows him (#1435).
+/// A human without a light: the lamp over his seat shows him.
 #[test]
 fn the_lamp_over_his_seat_shows_peran() {
     let (w, headman) = at_peran();
@@ -194,7 +194,7 @@ fn wulfrun_pays_the_answers_gold() {
 
 #[test]
 fn the_letter_left_on_a_forgotten_floor_turns_up_in_the_mynster_and_the_answer_still_comes() {
-    // #2667: dropped on a floor of Grundlēas and the floor forgotten, the letter turns up on the
+    // Dropped on a floor of Grundlēas and the floor forgotten, the letter turns up on the
     // step before the Mynster's altar, so Peran can still have it and send the moot's answer.
     let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");
     beside(&mut w, WULFRUN);

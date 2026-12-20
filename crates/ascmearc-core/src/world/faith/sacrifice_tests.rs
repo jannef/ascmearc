@@ -66,7 +66,7 @@ pub(super) fn side(side: &str) -> String {
     format!("{{ terrain = \"altar\", side = \"{side}\" }}")
 }
 
-/// An altar of faith `faith` (#2808: a prayer is answered only at one's own faith's).
+/// An altar of faith `faith` (a prayer is answered only at one's own faith's).
 pub(super) fn own(faith: &str) -> String {
     format!("{{ terrain = \"altar\", faith = \"{faith}\" }}")
 }
@@ -313,7 +313,7 @@ fn nothing_is_taken_at_the_other_sides_altar_or_an_old_one() {
 
 #[test]
 fn the_big_ones_take_coin_and_food_only_at_their_own_altar() {
-    // Their own crude altar answers in its kind's face, the alien one (data/altars.toml, #2887;
+    // Their own crude altar answers in its kind's face, the alien one (data/altars.toml;
     // it was the dark's before).
     let mut w = at(&own("big_ones"), "big_ones", 0);
     lay(&mut w, &[("gold_coin", 100), ("long_sword", 1)]);
@@ -321,7 +321,7 @@ fn the_big_ones_take_coin_and_food_only_at_their_own_altar() {
     assert!(said(&w, "Your offering is gone. The air tastes of tin."));
     assert_eq!(piety(&w), 10);
     assert_eq!(on_altar(&w), ["long_sword"], "no base, no steel");
-    // Any other faith's altar is not theirs (#2808): nothing taken.
+    // Any other faith's altar is not theirs: nothing taken.
     let mut w = at(&own("mynster"), "big_ones", 0);
     lay(&mut w, &[("gold_coin", 100)]);
     pray(&mut w);

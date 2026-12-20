@@ -1,4 +1,4 @@
-//! Shops restocking as the player gains levels (#1735; the numbers are
+//! Shops restocking as the player gains levels (the numbers are
 //! `data/rules/restock.toml`, `content/restock.rs`; a town's bonuses its `[town.restock]`,
 //! `content/town.rs`).
 //!
@@ -13,7 +13,7 @@
 //!   level>`, so what comes does not depend on when or whether the player looks: `gone` stacks
 //!   of goods lying on the shop floor (what the shop trades, never its kind's `always`) leave,
 //!   chosen evenly, first from what the shop has outgrown (goods of a class it stocks that it
-//!   no longer draws at this item level, #2089); then the kind's `always` objects missing from
+//!   no longer draws at this item level); then the kind's `always` objects missing from
 //!   the floor come back, and `come` stacks more are drawn from what the kind stocks
 //!   (`Shops::goods`: a base item only once the restock's item level reaches its own, as
 //!   loot's; any other good within the `reach` above it and not below its class's floor, a

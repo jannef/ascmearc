@@ -1,4 +1,4 @@
-//! The Credit power of a unique (the Dōmgeorn, #2130; docs/dev/items.md "Unique items"):
+//! The Credit power of a unique (the Dōmgeorn; docs/dev/items.md "Unique items"):
 //! whatever dies where its wearer sees it, by whoever's hand or of whatever (a monster's blow,
 //! an ally's, a trap, a bleeding, a fall, a fire), is credited to them as their own kill, in
 //! full: the experience and the first-kill bonus, the quests' tallies, the oaths, and the

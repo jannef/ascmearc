@@ -1,5 +1,5 @@
 //! Surprise (`docs/dev/combat.md`): who is unaware of whom, and the target of an attack that
-//! found it unaware made aware of the attacker (the thief design, #2562: no initiative check, no
+//! found it unaware made aware of the attacker (the thief design: no initiative check, no
 //! status).
 //!
 //! - [`World::unaware`] is the one definition. A creature is unaware of an actor when it does

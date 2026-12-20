@@ -1,4 +1,4 @@
-//! The heritage talents (#697): only at character creation; Family wealth's gold and gems,
+//! The heritage talents: only at character creation; Family wealth's gold and gems,
 //! Father's sword's heirloom, each from a stream of its own.
 
 use crate::character::CharacterSpec;
@@ -124,7 +124,7 @@ fn family_wealth_brings_gold_and_a_few_gems() {
 
 #[test]
 fn the_aristocrat_is_born_to_family_wealth() {
-    // Their class gives it at level 1 (#1404), handed down as the run begins: the kit's 255 gold
+    // Their class gives it at level 1, handed down as the run begins: the kit's 255 gold
     // and at most 450 more, two or three gems beside the kit's one, kitted or not.
     let world = start("human,aristocrat", &[], 4).expect("starts");
     assert!(world.state().player().rare().talents.has("family_wealth"));
@@ -137,7 +137,7 @@ fn the_aristocrat_is_born_to_family_wealth() {
     let book = CONTENT.talents();
     let offered = |id: &str| offers.iter().any(|(t, _)| book.get(*t).id == id);
     assert!(!offered("family_wealth") && offered("fathers_sword"));
-    // Landed noble (#1405) is offered beside it.
+    // Landed noble is offered beside it.
     assert!(offered("landed_noble"));
     let err = start("human,aristocrat", &["family_wealth"], 4).expect_err("held");
     assert!(err.to_string().contains("Family wealth"), "{err}");

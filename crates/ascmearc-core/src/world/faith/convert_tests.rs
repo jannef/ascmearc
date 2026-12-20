@@ -1,6 +1,6 @@
-//! The faithless (#2810): every new character starts with no faith and no piety, a prayer away
+//! The faithless: every new character starts with no faith and no piety, a prayer away
 //! from an altar is refused free, and praying at a living altar whose faith their race may hold
-//! takes it up (`convert.rs`; no class plays a part, #2927). The holy powers ask no faith.
+//! takes it up (`convert.rs`; no class plays a part). The holy powers ask no faith.
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
@@ -134,7 +134,7 @@ fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
 
 #[test]
 fn a_priest_or_paladin_converts_with_no_head_start() {
-    // No class `piety` (#2810; a head start is #2811's to decide): the score starts at 0.
+    // No class `piety`: the score starts at 0.
     for class in ["priest", "paladin"] {
         let mut w = at(&named("mynster"), "human", class);
         pray(&mut w);
@@ -160,7 +160,7 @@ fn an_altar_of_a_faith_closed_to_their_people_refuses_free() {
 
 #[test]
 fn a_human_paladin_takes_up_the_dark() {
-    // No class decides faith (#2927): the Dark is open to humans, so a paladin takes it up.
+    // No class decides faith: the Dark is open to humans, so a paladin takes it up.
     let mut w = at(&named("dark"), "human", "paladin");
     assert!(pray(&mut w) > 0);
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "dark")));
@@ -169,7 +169,7 @@ fn a_human_paladin_takes_up_the_dark() {
 #[test]
 fn a_crude_altar_takes_its_people_in_its_altars_face() {
     // A goblin at the Big Ones' altar: the faith of her people, taken up; it has no face of its
-    // own, so the crude altar's (the alien hum, #2887) says it.
+    // own, so the crude altar's (the alien hum) says it.
     let mut w = at(&named("big_ones"), "goblin", "warrior");
     assert!(pray(&mut w) > 0);
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
@@ -179,11 +179,11 @@ fn a_crude_altar_takes_its_people_in_its_altars_face() {
 #[test]
 fn the_holy_powers_ask_no_faith() {
     // A faithless paladin leaning good, holding Smite and Lay on hands: listed, never
-    // refused for want of a god, and Lay on hands heals (#2924).
+    // refused for want of a god, and Lay on hands heals.
     let mut w = at("\"floor\"", "human", "paladin");
     w.player_mut().rare_mut().alignment = Some(Score::new(1));
     assert_eq!(w.state.player().rare().faith, None);
-    // Held as gifts of the Mynster (#3115) and kept on leaving it: no faith now.
+    // Held as gifts of the Mynster and kept on leaving it: no faith now.
     let mynster = faith(&w, "mynster");
     w.give_gifts(mynster, crate::content::Standing::Chosen);
     for active in [ClassActive::Smite, ClassActive::LayOnHands] {

@@ -1,4 +1,4 @@
-//! The Oath (#2117, `oath_paid.rs`): a paladin who wields it may use an ability paid in stamina
+//! The Oath (`oath_paid.rs`): a paladin who wields it may use an ability paid in stamina
 //! with too little, its hit points a point short, which may kill them; and its melee hits build a
 //! point of stamina.
 

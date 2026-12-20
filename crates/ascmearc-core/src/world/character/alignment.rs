@@ -1,4 +1,4 @@
-//! Alignment's rules (#254): what moves the player's score and what reads
+//! Alignment's rules: what moves the player's score and what reads
 //! it. [`World::shift_alignment`] is the one place a score changes (`crate::alignment` holds the
 //! score, the bands, and the diminishing; `content/alignment.rs` the numbers).
 //!
@@ -14,7 +14,7 @@
 //! **Readers**: good folk turn cold toward an Evil or Wicked character, evil folk toward a Good
 //! or Saintly one ([`World::scorns`]): a cold greeting in place of their words
 //! ([`World::cold_greeting`]; a temple's speaker also by the player's faith,
-//! `world/faith/temple.rs`); their quests are offered all the same (#692: [`World::offers`]
+//! `world/faith/temple.rs`); their quests are offered all the same ([`World::offers`]
 //! checks only a quest's `requires_alignment`). A good shopkeeper's
 //! prices follow the band ([`keeper_favour`]); a holy gift works only for the bands it names
 //! ([`World::answered`]), and is never barred.
@@ -234,7 +234,7 @@ impl World {
     }
 
     /// Whether quest `def` may be offered to the player: their band meets its
-    /// `requires_alignment`. A giver who scorns them offers it all the same (#692).
+    /// `requires_alignment`. A giver who scorns them offers it all the same.
     pub(in crate::world) fn offers(&self, def: &QuestDef) -> bool {
         let band = self.state.player().band(&self.content);
         (def.requires_alignment).is_none_or(|r| r.allows(band))

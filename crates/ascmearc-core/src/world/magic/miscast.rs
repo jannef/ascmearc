@@ -1,9 +1,9 @@
-//! Miscasts (#1271): every spell cast with the caster's own mana,
+//! Miscasts: every spell cast with the caster's own mana,
 //! the player's (`cast.rs`) or a creature's (`creature_cast.rs`), makes a **Spellcraft check**
 //! as it is paid ([`World::check_cast`]), before it goes off; a scroll, a wand, a flask, and a
 //! miscast's own echo make none.
 //!
-//! - **Fizzles** (#2819, the spell components design §6): a failure that lands on a `fizzle`
+//! - **Fizzles** (the spell components design §6): a failure that lands on a `fizzle`
 //!   entry stops the spell there: it never goes off, its mana and its time are spent, and the
 //!   entry follows in its place. Any other entry follows the spell, which goes off in full
 //!   ([`World::after_cast`]). A fizzle trains what spending the mana trains, not the spell's
@@ -13,7 +13,8 @@
 //!   points, [`Effect::Cast`], and the spell's school skill's, [`Actor::school_bonus`]) against [`Actor::cast_difficulty`] (the spell's difficulty,
 //!   [`SpellData::difficulty`], + a point for each `armour_percent` of
 //!   [`Actor::armour_spell_cost`] − `rank_ease` for each 10 points of the caster's value in the
-//!   spell above 10, level from 100, [`Actor::spell_value`]; a creature's spells are value 10). No sure ends (#2578): a caster whose
+//!   spell above 10, level from 100, [`Actor::spell_value`]; a creature's spells are value 10). No
+//!   sure ends: a caster whose
 //!   bonus reaches the difficulty on a natural 2 never miscasts that spell.
 //! - **The table**: a failure rolls the table's die (`die`, a dice expression: 2d12), adds
 //!   `per_margin` × how far the check fell short, and takes off [`Actor::miscast_ward`]

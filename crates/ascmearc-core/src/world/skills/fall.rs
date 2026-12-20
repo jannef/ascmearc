@@ -1,4 +1,4 @@
-//! A softer fall (Dodging, #2829): the [`Effect::Fall`] an actor's skills give is taken off the
+//! A softer fall (Dodging): the [`Effect::Fall`] an actor's skills give is taken off the
 //! damage of its fall into a pit (`world/fixtures/trap.rs`), never below 1: a fall that hurts at
 //! all still hurts. Nothing is drawn; the roll is the fall's own.
 

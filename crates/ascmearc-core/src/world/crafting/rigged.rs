@@ -1,4 +1,4 @@
-//! The crafts' checks rigged for their tests (#2931): a craft draws its check at the end of its
+//! The crafts' checks rigged for their tests: a craft draws its check at the end of its
 //! work (`work.rs`), not as it starts, so its natural roll is rigged at that second
 //! ([`crate::test_support::rig_all_at`]), and a test names the margin it wants, not a roll.
 

@@ -1,4 +1,4 @@
-//! Songs (Music's uses; #870, #2792): Inspire paid in inspiration alone
+//! Songs (Music's uses): Inspire paid in inspiration alone
 //! and refused without it, its degrees by Music, the noise, the overworld and Silenced refused,
 //! Virtuoso on every song, Music's marks, and a replay.
 

@@ -15,7 +15,7 @@
 //!   was. It keeps its gear and leaves its corpse, as the creature it is.
 //! - **The end** ([`World::charm_ends`]): when `until` passes (`allies_lapse`, through
 //!   `ally_departs`), and when the player leaves its level (`ally.rs::follow_along`: it never
-//!   comes along and never joins the retinue, the owner's Q12), the `faction_override` is put
+//!   comes along and never joins the retinue), the `faction_override` is put
 //!   back and `ally` cleared: hostile again where it stands, said when the player sees it. What it
 //!   summoned while charmed (`summon.rs`: a summon takes its summoner's faction) goes back with it. Leaving,
 //!   it is said nothing (the player is gone). Hostile stair followers are chosen before the player

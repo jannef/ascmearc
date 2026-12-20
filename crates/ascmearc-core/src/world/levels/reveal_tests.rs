@@ -1,4 +1,4 @@
-//! Hidden locations (#327): the legend's `hidden`, what the player
+//! Hidden locations: the legend's `hidden`, what the player
 //! sees before (nothing: the plain terrain, in every view and dump) and after a reveal, the
 //! reveal by a quest at each of its stages and by the dev action, a reveal before the overworld
 //! is made, saves, replays, and the content checks. The fixture is the built-in content with a
@@ -368,7 +368,7 @@ fn content_checks_hidden_locations_and_reveals() {
         let message = error(&with(&legend));
         assert!(message.contains(says), "{legend}: {message}");
     }
-    // A hand-made level may hide one too (Gimmwīc's crystal portal, #1446).
+    // A hand-made level may hide one too (Gimmwīc's crystal portal).
     let mut files = ContentFiles::builtin();
     let arena = include_str!("../../../../../assets/campaigns/showcase/levels/arena.toml")
         .replacen(
@@ -405,7 +405,7 @@ fn files_with_quest_reveal(location: &str) -> ContentFiles {
 #[test]
 fn a_quest_reveals_every_location_of_its_list() {
     // A second hidden location on the plain north of the barrow, and the hermit's second quest
-    // revealing both as it is given (#1785: `reveals` as a list).
+    // revealing both as it is given (`reveals` as a list).
     let second = r#""3" = { terrain = "plains", hidden = { id = "old_mound", terrain = "dungeon_entrance", to = "depths:1", name = "the Old Mound" } }"#;
     let overworld = overworld_with(&format!("{LEGEND}\n{second}"));
     let (head, rest) = overworld.split_once("map = '''\n").expect("a map");

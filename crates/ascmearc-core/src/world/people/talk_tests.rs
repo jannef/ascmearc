@@ -1,4 +1,4 @@
-//! Talk (#146) and making way (#147) in the turn
+//! Talk and making way in the turn
 //! pipeline: chatting, topics, non-answers, mutters heard and seen, swapping places and the
 //! refusals, patrols carrying on, rests, saves, and replays.
 
@@ -554,7 +554,7 @@ fn someone_who_talks_coming_into_view_does_not_stop_a_rest() {
     let mut w = world("cloister");
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(last_message(&w), "You rest for 1 hour.");
-    // Nor does a goat on the same round: it is no hostile (#1216).
+    // Nor does a goat on the same round: it is no hostile.
     let mut w = world("pen");
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(last_message(&w), "You rest for 1 hour.");

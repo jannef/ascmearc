@@ -1,4 +1,4 @@
-//! Rider checks (#2581, `status.rs` `World::rider`): a creature's rider's chance is whether the
+//! Rider checks (`status.rs` `World::rider`): a creature's rider's chance is whether the
 //! blow carries it; then the target resists it with a check, its own or its status's
 //! `rider_check` at the creature's level (filled in at load). A hold's is slipping the grab.
 

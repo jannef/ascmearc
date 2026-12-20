@@ -22,7 +22,7 @@
 //!   spell's `arcs` last (a spell with `arcs` reaches [`ARC_REACH`] cells, never through what stops
 //!   sight). A ray, a bolt, a touch, or a line arcs; a burst and a cone only conduct.
 //!
-//! It spares no one (the owner's Q14): the caster and their allies are struck like anyone. Every
+//! It spares no one: the caster and their allies are struck like anyone. Every
 //! strike is [`World::spell_strikes`] at the roll the cast settled, with no roll to hit and no
 //! Evasion (the water's at less). A spell turned back and a mishap never come here, so they spread nothing. One that
 //! took no hit points (a miss, one that resisted it all) spreads nothing either.

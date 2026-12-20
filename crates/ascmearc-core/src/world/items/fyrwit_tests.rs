@@ -1,4 +1,4 @@
-//! The Fyrwit (#2135): a unique amulet whose Sense power marks the objects near its wearer
+//! The Fyrwit: a unique amulet whose Sense power marks the objects near its wearer
 //! through stone (`perception/sensed.rs`), and identifies what they carry long enough
 //! (`World::appraise_carried`).
 

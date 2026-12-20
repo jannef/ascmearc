@@ -37,7 +37,7 @@
 //!   ([`World::craft_check`]), against the recipe's `difficulty` + the item level of the
 //!   highest tier the work rolled ÷ `level_step` ([`enchant_difficulty`], [`rolled_level`]:
 //!   the level the tier is found from; Unbind's, the highest of the affixes it takes off). The
-//!   reach is the ceiling of the tiers, and the skill makes every tier below it easier (#2593).
+//!   reach is the ceiling of the tiers, and the skill makes every tier below it easier.
 //!   Made, the roll is kept ([`enchant_band`]): Kindle draws the kind (`[magic]`'s prefix and suffix weights among the kinds that can
 //!   roll), then the affix, tier, and value; Quicken the affix of the kind the item lacks;
 //!   Recast takes every affix off and rolls as many of the same kinds, in order; Imbue draws the
@@ -46,9 +46,9 @@
 //!   (`loot::rare_name`); Ennoble draws the kind evenly among those with room that can roll,
 //!   the affix, and the name; Unbind draws nothing and takes the magic off. Failed: the crystals are spent, the item as it was. Failed
 //!   by `warps_by` or more ([`crate::check::fumbled`]): the crystals spent and the item warped ([`ItemHarm::Enchant`], as a failed
-//!   Temper damages; of Proof, spared, and said so), one of a stack alone, set apart (#1487).
+//!   Temper damages; of Proof, spared, and said so), one of a stack alone, set apart.
 //! - **Found again**: the picks in the pack are kept as the work begins and found again when it
-//!   ends (`work_on.rs`), so a stack gone meanwhile never turns the work on another (#1564).
+//!   ends (`work_on.rs`), so a stack gone meanwhile never turns the work on another.
 //! - **Known**: the magic made is identified: the enchanter knows their work.
 //! - **Marks**: [`Use::Craft`] on the recipe's skill alone, whatever came of it. No noise, no
 //!   alignment.
@@ -841,7 +841,7 @@ impl World {
                     self.rare_lost(resolved);
                 }
                 // One of a stack (of arrows) warps, set apart at the end of the pack, after
-                // every crystal's position (#1487).
+                // every crystal's position.
                 let at = self.set_apart(at);
                 let thing = item_phrase(self.lore(), &self.state.player().inventory[at]);
                 match self.harm_item(at, ItemHarm::Enchant) {

@@ -1,4 +1,4 @@
-//! Noticing (`docs/dev/combat.md` "Noticing"; #2552): one
+//! Noticing (`docs/dev/combat.md` "Noticing"): one
 //! check, every look, for every actor, per pair.
 //!
 //! - **The sets**: each actor keeps the actors it has noticed ([`crate::world::Actor::noticed`],

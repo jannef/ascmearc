@@ -1,4 +1,4 @@
-//! Healing harms the undead (`world/health/heal_harm.rs`, #1278): Cure wounds and Mend aimed at an
+//! Healing harms the undead (`world/health/heal_harm.rs`): Cure wounds and Mend aimed at an
 //! undead beside the caster, Benison about them, and the creature healers that never heal one.
 
 use crate::action::Action;

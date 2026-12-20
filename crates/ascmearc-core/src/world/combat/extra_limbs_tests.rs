@@ -1,4 +1,4 @@
-//! Extra limbs (#1808, `extra_limbs.rs`): Three-armed's third hand and Prehensile-tailed's
+//! Extra limbs (`extra_limbs.rs`): Three-armed's third hand and Prehensile-tailed's
 //! tail, each combination of three hands (three weapons; two weapons and a shield; a weapon and
 //! two shields; a two-handed weapon and a third hand), the tail's light weapon alone, the styles
 //! each is fought in, the stat each costs, and what falls when the gift goes.

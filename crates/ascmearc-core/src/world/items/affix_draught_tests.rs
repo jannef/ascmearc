@@ -1,4 +1,4 @@
-//! The potion and wand affixes' hooks (#633), each
+//! The potion and wand affixes' hooks, each
 //! read where the matching talent's is: of the Alchemist's `potion_kept` in
 //! [`Actor::potion_kept`] (beside Thrifty drinker's, which `take_draught` reads), of Wands'
 //! `wand_rungs` in [`Actor::spell_mods`] (beside Wand mastery's). The tests bring fixture

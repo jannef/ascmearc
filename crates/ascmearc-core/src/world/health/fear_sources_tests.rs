@@ -1,9 +1,8 @@
-//! The fear of a spell, a rod, a drink, and a miscast by the fear rule (#2633,
-//! `fear.rs`): each source's Willpower difficulty is its data's; a spell's fear passes the
-//! mindless by, but Rebuke's takes them with no check; the loaders ask fear for its difficulty
-//! and refuse one on anything else. The casts themselves: `spell_rule_tests.rs` (Fear, Rebuke),
-//! `rod_tests.rs`, `flask_content_tests.rs`; the aura's ward
-//! message: `unique_tests.rs`.
+//! The fear of a spell, a rod, a drink, and a miscast by the fear rule (`fear.rs`): each source's
+//! Willpower difficulty is its data's; a spell's fear passes the mindless by, but Rebuke's takes
+//! them with no check; the loaders ask fear for its difficulty and refuse one on anything else. The
+//! casts themselves: `spell_rule_tests.rs` (Fear, Rebuke), `rod_tests.rs`,
+//! `flask_content_tests.rs`; the aura's ward message: `unique_tests.rs`.
 
 use crate::content::{ContentFiles, MishapEffect, Trait};
 use crate::stats::{PerStat, Stat, Stats};

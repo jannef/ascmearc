@@ -1,4 +1,4 @@
-//! Sindertread (#2142): unique boots whose Firewalk power walks lava as floor, stands in fire
+//! Sindertread: unique boots whose Firewalk power walks lava as floor, stands in fire
 //! unburnt, burns with every kick (a door kicked catches), and leaves a weak fire on every cell
 //! its wearer steps off (`firewalk.rs`).
 

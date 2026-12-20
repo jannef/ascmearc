@@ -1,4 +1,4 @@
-//! What is never taken from the player (the owner's rule, #2672): nothing takes a quest's object
+//! What is never taken from the player: nothing takes a quest's object
 //! ([`World::quest_objects`]) from the player against their will, no matter what. Every way
 //! something leaves the player's pack that they did not choose asks [`World::untakeable`] first
 //! and passes such a stack over, as if it were not there: a creature's theft (`snatch.rs`: the
@@ -9,7 +9,7 @@
 //! (`tame.rs::first_food`: the next food, or none). So the victory, which quests' objects lead
 //! to, stays reachable while the character lives (spec 01).
 //!
-//! **Nor is it parted with for good by the player's own hand** (#2708), so a slip of the keys
+//! **Nor is it parted with for good by the player's own hand**, so a slip of the keys
 //! never loses a quest: the same check, with a line ([`World::keeps_for_quest`]: "You keep a
 //! silver chalice for a quest.", no time).
 //!

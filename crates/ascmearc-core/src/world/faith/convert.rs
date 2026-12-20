@@ -1,7 +1,7 @@
-//! Taking up a faith (`docs/dev/character.md` "Faiths, altars, and the rite", #2810): every new character
+//! Taking up a faith (`docs/dev/character.md` "Faiths, altars, and the rite"): every new character
 //! starts faithless, and a faithless player's Pray at a living altar ([`Relation::Convert`]) takes
 //! up the altar's faith, if their race may hold it ([`Content::faiths_open`]: the faith of their
-//! people and the others open to the race; no class plays a part, #2927):
+//! people and the others open to the race; no class plays a part):
 //!
 //! - **Open**: a cast's time; the faith is theirs from now on, their score with it written as it
 //!   stands (0 for a god never served), and its `taken` line said (the faith's own, else its

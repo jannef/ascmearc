@@ -1,4 +1,4 @@
-//! Satisfaction (#2125): a unique rapier whose FirstBlood power (`first_blood.rs`) makes every
+//! Satisfaction: a unique rapier whose FirstBlood power (`first_blood.rs`) makes every
 //! hit on a foe at full health a sure critical, and nothing more: a wounded foe takes an
 //! ordinary blow.
 

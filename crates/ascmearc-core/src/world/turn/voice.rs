@@ -1,10 +1,10 @@
-//! Throwing one's voice (#235): the player makes a voice sound at a cell they
+//! Throwing one's voice: the player makes a voice sound at a cell they
 //! see within the `[throw_voice]` range of `data/rules/tuning.toml`, as loud there as a voice
 //! ([`crate::noise::VOICE_NOISE`]) and made there, not where they stand. It goes through the one
 //! noise path ([`World::make_noise`], [`Act::ThrowVoice`]): creatures that hear it and do not see
 //! its cell go and look there (the AI's listening step, `ai.rs`), as they go to any noise whose
 //! source they do not see. The player made it, so they do not hear it; the map shows where it
-//! sounded ([`Event::VoiceThrown`]). Bluff's use (the bard design §2, #3132): had by whoever is
+//! sounded ([`Event::VoiceThrown`]). Bluff's use (the bard design §2): had by whoever is
 //! trained in a skill with the `throw_voice` benefit, an ability in the one registry
 //! ([`crate::ability`]); each voice thrown marks Bluff ([`Use::ThrowVoice`]).
 

@@ -1,4 +1,4 @@
-//! Hollow armour and panoplies (#486): the composites. Their
+//! Hollow armour and panoplies: the composites. Their
 //! families and numbers by the hollow and standard roles; what they are made of (slot lines tried
 //! from their level, a line tried twice for the rings, the shield passed over beside a two-handed
 //! weapon, ranks in the weapon's skill and in Sword and board); the powers of what they wear and
@@ -294,7 +294,7 @@ fn ranks_in_the_weapons_skill_and_in_sword_and_board_beside_a_shield() {
         let weapon = (pack.equipment.iter())
             .find_map(|(_, i)| content.object(pack.items[i].object).skill)
             .expect("a weapon");
-        // 10 + 3.5 L, at most 100 (#1169); 10 L/15 in the style beside a shield.
+        // 10 + 3.5 L, at most 100; 10 L/15 in the style beside a shield.
         assert_eq!(skills.value(weapon), 100);
         let shield = (pack.equipment.iter())
             .any(|(_, i)| content.object(pack.items[i].object).class == shields);

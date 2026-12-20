@@ -1,4 +1,4 @@
-//! Armoursmithing and the metal tools (docs/dev/items.md "Routes"; #1354): the
+//! Armoursmithing and the metal tools (docs/dev/items.md "Routes"): the
 //! stock each takes by the base's weight (mail by weight: chain 22 ingots, plate 44), the anvil,
 //! the stone pick by Woodcraft with a knife and no anvil, plate beyond skill below 60, a graded
 //! suit against a plain lantern, and salvage giving half back.
@@ -146,7 +146,7 @@ fn the_stock_follows_the_bases_weight_as_the_design_counts_it() {
 #[test]
 fn the_rows_price_in_the_bases_metal_or_steel_and_name_a_metal_only_when_some_are_taken() {
     // Priced in the base's metal (chain mail's iron: 22) or steel (a wooden shield's 13, never
-    // adamantium's count), but any metal is "ingots" (#1767): the row never names a metal the
+    // adamantium's count), but any metal is "ingots": the row never names a metal the
     // smith need not use. A lantern takes iron or brass only, and says so.
     let w = world();
     for (id, words) in [

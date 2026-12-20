@@ -1,4 +1,4 @@
-//! Fizzles (#2819, the spell components design §6): the Spellcraft check is made as a cast is
+//! Fizzles (the spell components design §6): the Spellcraft check is made as a cast is
 //! paid, and a `fizzle` entry of the miscast table stops the spell there: it harms nothing, and
 //! the mana and the time are spent. The loader keeps fizzles in the protected half.
 

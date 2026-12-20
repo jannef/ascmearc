@@ -1,4 +1,4 @@
-//! Stealing in play (#234): a stack lifted unnoticed (never what is worn or
+//! Stealing in play: a stack lifted unnoticed (never what is worn or
 //! wielded), empty pockets, a caught thief turned on, a robbed shopkeeper, the refusals, the
 //! draws it makes, training, the abilities menu, saves, and replays.
 

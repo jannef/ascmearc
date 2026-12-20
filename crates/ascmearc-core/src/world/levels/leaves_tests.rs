@@ -196,7 +196,7 @@ fn the_autumn_turns_the_leaves_and_brings_them_down() {
     assert_eq!(terrain(&w, TREE), "bare_tree");
 }
 
-/// The ground plants keep the trees' year (#3599): the grass, the wildflowers, and the tall
+/// The ground plants keep the trees' year: the grass, the wildflowers, and the tall
 /// grass of the meadow show their winter's terrain at midwinter, themselves (in bloom, in
 /// green) at midsummer, and their winter's again once the leaves are down.
 #[test]
@@ -227,7 +227,7 @@ fn the_grass_and_the_flowers_follow_the_trees_year() {
     assert_eq!(shown(&w), winter);
 }
 
-/// What stands on the grass stands on it as the year has it (#3599): the meadow's standing
+/// What stands on the grass stands on it as the year has it: the meadow's standing
 /// stone, on the tall grass beside it, on the withered grass at midwinter and on the green at
 /// midsummer, in the world and in what the player sees.
 #[test]
@@ -255,7 +255,7 @@ fn a_feature_stands_on_the_grass_as_the_year_has_it() {
 }
 
 /// A feature that stands on its own default ground, the level having no floor and its cell no
-/// entry, follows the year too (#3599): the meadow's second stone, in the grass it names as
+/// entry, follows the year too: the meadow's second stone, in the grass it names as
 /// its default (Līctūn's graves are such), on the withered grass at midwinter and on the
 /// green again at midsummer, with no entry of its own then.
 #[test]
@@ -294,7 +294,7 @@ fn the_sums_after_a_skip_are_the_sums_hour_by_hour() {
     assert!(fresh.warm > 0, "it was warm that spring");
 }
 
-/// The leaves follow the run's climate, its campaign's weather overrides included (#3542): a
+/// The leaves follow the run's climate, its campaign's weather overrides included: a
 /// span holding the air at 0 °C from Frostmere until Greenleaf of 1450 keeps a run of it out of
 /// leaf on Greenleaf 1 (at most budding: the warmth from midwinter to Frostmere), when the
 /// shared climate has the leaves in summer's green.

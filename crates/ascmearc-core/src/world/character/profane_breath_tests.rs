@@ -1,6 +1,6 @@
-//! The profane gifts' breaths and the gifts of #1828: one breath per damage type (Frost breath,
-//! Bile spit, Rot breath, Thunder breath beside the Wyvern's Fire breath), each its own ability
-//! of its own type, all sharing Drained; and the new gifts' relations.
+//! The profane gifts' breaths: one breath per damage type (Frost breath,
+//! Bile spit, Rot breath, Thunder breath beside the Wyvern's Fire breath), each its own ability of
+//! its own type, all sharing Drained; and the new gifts' relations.
 
 use crate::ability::{Ability, Source, Unavailable};
 use crate::action::Action;

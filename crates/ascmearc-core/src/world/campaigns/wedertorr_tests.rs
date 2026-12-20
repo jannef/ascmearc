@@ -1,4 +1,4 @@
-//! Wedertorr, Mistress Ælfswīð's tower (#1786; #1761, slice C2): its hidden
+//! Wedertorr, Mistress Ælfswīð's tower: its hidden
 //! cell on Hlāwdūn, marked as Master Ordgar gives his quarrel; the down whose tower is the ground
 //! floor; the three generated trap floors and the hand-made top with the wizard; her side of the
 //! quarrel (the offer on the first arrival, joining, refusing), her pay (Spellcraft and
@@ -294,7 +294,7 @@ fn taking_her_side_turns_ordgar_at_once() {
     assert!(hostile(&w, "ordgar"));
 }
 
-/// Sigeric, not met, turned and still to offer (#1787).
+/// Sigeric, not met, turned and still to offer.
 #[test]
 fn taking_her_side_turns_the_wizard_not_met_still_to_offer() {
     let w = sided();

@@ -1,4 +1,5 @@
-//! For the people's and the campaigns' tests (#2931): a creature killed by the player as their blow would kill it
+//! For the people's and the campaigns' tests: a creature killed by the player as their blow would
+//! kill it
 //! (`World::dies`), with what the turn says of it (`World::say_news`, `World::quest_news`), without the
 //! fight that a test of a quest's rules has no need of.
 

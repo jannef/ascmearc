@@ -1,4 +1,4 @@
-//! Teleports (`world/magic/teleport.rs`, #3662): a landing on a creature shunts the lander and
+//! Teleports (`world/magic/teleport.rs`): a landing on a creature shunts the lander and
 //! harms both by the rule; the anchor holds everyone; a teleport frees a rooted type and ends
 //! every hold.
 

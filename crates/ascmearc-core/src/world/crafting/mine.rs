@@ -1,4 +1,4 @@
-//! Mining (#1389): what a wall a miner digs
+//! Mining: what a wall a miner digs
 //! through gives, by `data/mining.toml` ([`crate::content::MiningRules`]).
 //!
 //! - **When**: the player breaks through a wall by digging ([`World::dig`]) on a floor of a
@@ -19,7 +19,7 @@
 //!   at the floor's item level ([`crate::gem::uncut`], two draws). It lies on the rubble, and is
 //!   said: "You break out a lump of iron ore."
 //!
-//! - **A vein** (#1390; `mapgen/vein.rs` lays them): a wall of a vein's terrain
+//! - **A vein** (`mapgen/vein.rs` lays them): a wall of a vein's terrain
 //!   ([`MiningRules::vein_of`]) always gives its ore, with no chance draw and no table: the
 //!   check is made all the same, and sets only the count, one lump failed, else as above.
 //!

@@ -142,7 +142,7 @@ fn each_effect_lands_where_it_should() {
     let gained = is.skills.value(heal).unwrap_or(0) - was.skills.value(heal).unwrap_or(0);
     assert!((2..=8).contains(&gained), "{gained}");
     let spears = BUILTIN.weapon_skills().id("spears").expect("spears");
-    // Marks through the one hook (#2840): a skill not held appears at 1, too few to roll.
+    // Marks through the one hook: a skill not held appears at 1, too few to roll.
     assert_eq!(
         is.weapon_skills.value(spears),
         was.weapon_skills.value(spears).max(1),
@@ -573,7 +573,7 @@ fn a_class_table_naming_a_story_talent_later_gives_a_pick_in_its_place() {
     };
     assert_eq!(held(&w), 1);
     // The thief's table gives Evasion at level 18: held already, it gives a talent pick in its
-    // place (#790), beside the level's own.
+    // place, beside the level's own.
     let spec = w.state().character.as_ref().map(|c| &c.spec);
     let factor = crate::content::Factor::of(w.content(), spec);
     let need = w.content().experience().threshold_for(18, factor);

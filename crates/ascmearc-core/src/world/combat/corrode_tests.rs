@@ -1,5 +1,5 @@
 //! Harm to gear and regeneration (`world/combat/corrode.rs`, `world/health/regen.rs`; the dread design §5.8
-//! and §5.9, #1131, #1168): the roll and what it reaches, the material's chance, damaged then
+//! and §5.9): the roll and what it reaches, the material's chance, damaged then
 //! destroyed, the weapon form, the once-only line of a piece withstanding it, acid resistance,
 //! rust; a troll's pace and what stops it.
 
@@ -293,7 +293,7 @@ fn against_rust(w: &mut World) -> (Vec<usize>, ActorId) {
 
 #[test]
 fn the_rust_monsters_hit_rusts_worn_mail_and_never_the_wielded_sword() {
-    // #1138: `what = "both"`; its hits reach what is worn alone, the mail the one piece.
+    // `what = "both"`; its hits reach what is worn alone, the mail the one piece.
     let mut w = world("warrior");
     let player = w.state.player;
     let (at, rust) = against_rust(&mut w);
@@ -354,7 +354,7 @@ fn said_starting(w: &World, start: &str) -> usize {
         .count()
 }
 
-/// #1975: acid and rust never harm a unique, worn or struck with; the once-a-life withstood
+/// Acid and rust never harm a unique, worn or struck with; the once-a-life withstood
 /// line is all that is said, as for any piece that withstands.
 #[test]
 fn a_hezrous_acid_and_an_acid_spell_never_harm_a_unique() {

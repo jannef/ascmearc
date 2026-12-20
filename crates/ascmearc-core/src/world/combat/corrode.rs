@@ -9,7 +9,7 @@
 //! - **`weapon`** (the ember beetle's acid blood): a melee hit of the player's that strikes it
 //!   rolls the chance on what struck (the weapon in hand, or the shield that bashed): "Your long
 //!   sword comes away pitted."
-//! - **`both`** (the rust monster's feelers and the black pudding, #1138): each of the two, at
+//! - **`both`** (the rust monster's feelers and the black pudding): each of the two, at
 //!   the chance.
 //! - The chance is halved for a player who resists the damage type of the kind's id at all
 //!   (acid, fire; rust has none). A stack of several is left be.

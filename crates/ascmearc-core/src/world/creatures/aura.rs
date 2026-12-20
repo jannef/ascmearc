@@ -1,5 +1,5 @@
-//! A creature's presence on its turn (#1128;
-//! the data is `content/aura.rs`):
+//! A creature's presence on its turn (the data is
+//! `content/aura.rs`):
 //!
 //! - **Innate statuses** ([`wear_innate`]): an actor is made with its type's `innate` statuses,
 //!   and as each turn of its starts they are put back (a degree, the status's own stacking; one
@@ -15,7 +15,7 @@
 //!   the talents' checks of the stat, and the player's Knowledge of the bearer; two draws) or
 //!   takes its `severity` degrees, the aura's `damage_type` resistance taking its share, caused by
 //!   the bearer (`World::afflict`: immunity, wards, and the status's own `damage_type` apply; a
-//!   warded player is told of the ward then, #2633). A
+//!   warded player is told of the ward then). A
 //!   check made trains the stat as a drain resisted does. If anyone was in reach, the bearer takes
 //!   `ceil(every / 6)` degrees of `aura`. No time is spent, and no noise is made (a wail is its
 //!   cry). An ally of the player's has none (the auras are the dread's).

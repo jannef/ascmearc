@@ -1,4 +1,4 @@
-//! Wriggling past (`wriggle.rs`, #1032): a step into a creature that keeps its post is a refusal
+//! Wriggling past (`wriggle.rs`): a step into a creature that keeps its post is a refusal
 //! untrained and an automatic Escape artist check trained.
 
 use crate::content::ContentFiles;

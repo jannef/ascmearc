@@ -1,5 +1,5 @@
 //! The hand-made and metal melee weapons (docs/dev/items.md "Routes and the recipe's
-//! profession"; #1351): the stock each takes by the base's weight, a recipe's profession being its
+//! profession"): the stock each takes by the base's weight, a recipe's profession being its
 //! directory's (the stat, the skill, the mark), a part of another profession's stock (a spear's
 //! wooden haft), the knife, skill, and anvil greyings, the spear's steps, and the made items.
 

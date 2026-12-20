@@ -268,7 +268,7 @@ impl World {
     /// follows its letters); returns it, and whether it was kept instead: with Scroll savant a read
     /// keeps its scroll by the talent's chance, one draw of the gameplay stream a read (none
     /// without it). The read marks Intelligence and the skills that mark on `read` (Decipher
-    /// script; #1270).
+    /// script).
     pub(super) fn use_up(&mut self, item: usize) -> Option<(Stack, bool)> {
         self.train_stat(StatUse::Read);
         self.train(Use::Read);

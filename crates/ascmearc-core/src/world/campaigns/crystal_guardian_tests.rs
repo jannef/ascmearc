@@ -1,4 +1,4 @@
-//! Ysella the Binder's quest, "The crystal guardian" (#1446; `campaigns/ascmearc/data/quests/
+//! Ysella the Binder's quest, "The crystal guardian" (`campaigns/ascmearc/data/quests/
 //! ysella.toml`, `world/people/lure.rs`): asked, she opens the crystal portal beside her into Meyn Bew;
 //! the guardian waits in the crystal hollow on its fourth floor, follows the player up every stair
 //! and out through the portal, and in Gimmwīc she binds it: at peace for good, its glowing status
@@ -161,7 +161,7 @@ fn climbed_with_it(from: u32) -> (World, ActorId) {
     let up = stairs(&w, &level, StairsDir::Up);
     put_player(&mut w, up);
     beside_player(&mut w, g);
-    // The levels each first arrival's XP gave are taken first (#1850).
+    // The levels each first arrival's XP gave are taken first.
     act(&mut w, "levelup:auto ascend");
     (w, g)
 }
@@ -260,7 +260,7 @@ fn left_behind_it_stays_and_nothing_is_bound() {
     let g = guardian(&w);
     let up = stairs(&w, BOTTOM, StairsDir::Up);
     put_player(&mut w, up);
-    // The levels each first arrival's XP gave are taken first (#1850).
+    // The levels each first arrival's XP gave are taken first.
     act(&mut w, "levelup:auto ascend");
     assert_eq!(w.state.actors[&g].level, BOTTOM, "not beside the player");
     // Brought up by the dev action and out through the portal.

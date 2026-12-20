@@ -1,4 +1,4 @@
-//! Hagolscūr's Burst power (`hail.rs`, #2114): every shot, hit or miss, brings down hail on the
+//! Hagolscūr's Burst power (`hail.rs`): every shot, hit or miss, brings down hail on the
 //! cell it stops at and the eight about it, everyone there struck in full and chilled, the
 //! shooter spared; the cells iced for its turns, the ice chilling who starts a turn on it; none
 //! for a throw or another sling; and the load's checks of the launcher powers.

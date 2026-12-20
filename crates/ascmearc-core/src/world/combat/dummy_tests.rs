@@ -1,4 +1,4 @@
-//! Target dummies (#1199; `dummy.rs`): the Gilde's yard in Cēaptūn. A dummy never acts or
+//! Target dummies (`dummy.rs`): the Gilde's yard in Cēaptūn. A dummy never acts or
 //! dies and earns no experience; blows at it train weapon skills and styles slowly below value
 //! 20, shots below 40, and nothing else, and a blow past that is told so; missiles at it drop
 //! beside it or are destroyed.
@@ -18,7 +18,7 @@ fn town() -> World {
     World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn")
 }
 
-/// [`town`] on [`WHOLE_WORTH`] (#3358): a test that counts the marks.
+/// [`town`] on [`WHOLE_WORTH`]: a test that counts the marks.
 fn whole_town() -> World {
     World::new(WHOLE_WORTH.clone(), "ceaptun", None).expect("a run in Cēaptūn")
 }

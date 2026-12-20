@@ -1,7 +1,8 @@
 //! A chosen character's background story, told as the run begins (docs/dev/character.md):
 //! [`World::tell_background`], called by `World::start_run` after the creation picks, so the story
 //! reads every choice (the Random picks too) and no pick's prerequisite can be met by a gift of
-//! fate; nor broken by one: no line takes a score below what a talent held needs (#3054). It builds the [`Witness`] from the finished character, tells the story
+//! fate; nor broken by one: no line takes a score below what a talent held needs. It builds the
+//! [`Witness`] from the finished character, tells the story
 //! ([`background::tell`]), keeps the ids in `Character::story`, and applies each rolled effect
 //! once, one function per kind:
 //!
@@ -126,7 +127,7 @@ impl World {
                     Marks::Skill(id) => Some(id),
                     Marks::Best => best_weapon_skill(content, &self.state.player().weapon_skills),
                 };
-                // The one hook of weapon marks (#2840): a skill not held appears at 1.
+                // The one hook of weapon marks: a skill not held appears at 1.
                 if let Some(id) = id {
                     self.mark_weapon(id, count);
                 }

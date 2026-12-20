@@ -1,4 +1,4 @@
-//! Rods (#399): a rod in the missile weapon slot does its effect
+//! Rods: a rod in the missile weapon slot does its effect
 //! for the user's mana (Channeler and Frugal caster cut it), reaching by the user's Willpower
 //! (a ladder, as a spell's; the spell scaling design §7.5); sleep and
 //! terror take creatures up to the rod's own level; no mana, no use; a rod type is unknown until used or identified; the effects dig, teleport,
@@ -258,7 +258,7 @@ fn a_rod_of_terror_frightens_and_a_rod_of_teleport_other_sends_away() {
     let afraid = |w: &World, id: ActorId| {
         (w.state.actors[&id].effects.iter()).any(|e| e.status == frightened)
     };
-    // Terror is the fear rule's (#2633): a rat (vermin) has no mind to frighten; a kobold of
+    // Terror is the fear rule's: a rat (vermin) has no mind to frighten; a kobold of
     // feeble will (-5) fails its check against 17 but on a natural 22 or better (1 in 24): of
     // three bursts one takes it, whatever the dice (1 in 13,824 not).
     assert!(!afraid(&w, rat), "no mind");
@@ -350,7 +350,7 @@ fn a_stack_of_mana_cuts_never_takes_a_rod_below_half() {
     let content = w.content().clone();
     let rod = (content.object(w.state.player().inventory[2].object).rod).expect("a rod");
     let plain = w.state.player().rod_cost(&content, &rod);
-    // Channeler's quarter, Frugal caster's fifth, and a ring of Thrift's fifth (#3038).
+    // Channeler's quarter, Frugal caster's fifth, and a ring of Thrift's fifth.
     w.player_takes("channeler", None);
     w.player_takes("frugal_caster", None);
     let magic = crate::magic::Magic {

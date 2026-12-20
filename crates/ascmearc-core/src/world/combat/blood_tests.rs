@@ -322,8 +322,8 @@ fn the_blood_layer_shows_what_the_player_knows() {
     assert_eq!("blood".parse::<Layer>(), Ok(Layer::Blood));
 }
 
-// A raging striker's melee blow spills more, a little more each stage (the stages design §2.1,
-// #3213): `rage_stage` percent of the blow's blood a degree of its Raging.
+// A raging striker's melee blow spills more, a little more each stage (the stages design §2.1):
+// `rage_stage` percent of the blow's blood a degree of its Raging.
 
 /// The player rages at `degree` degrees.
 fn rage_at(w: &mut World, degree: u16) {

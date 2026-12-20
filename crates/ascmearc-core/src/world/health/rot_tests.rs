@@ -236,7 +236,7 @@ fn rests_of_any_length_lose_the_food_at_the_same_moment_without_being_stopped() 
     }
 }
 
-/// #2708: food a quest asks for never rots away from the player's pack (`untakeable.rs`): it
+/// Food a quest asks for never rots away from the player's pack (`untakeable.rs`): it
 /// stays, rotten, and no step of time ends at it.
 #[test]
 fn a_quests_food_never_rots_away_from_the_pack() {
@@ -267,7 +267,7 @@ fn a_quests_food_never_rots_away_from_the_pack() {
     );
 }
 
-/// #2739: nor from the floor: a quest's food dropped lies there, rotten, to be picked up again,
+/// Nor from the floor: a quest's food dropped lies there, rotten, to be picked up again,
 /// while other food beside it rots away.
 #[test]
 fn a_quests_food_never_rots_away_from_the_floor() {
@@ -324,7 +324,7 @@ fn stacks_of_food_keep_the_oldest_age_when_they_join() {
 #[test]
 fn rotted_food_leaves_the_piles_of_other_levels_when_the_player_comes() {
     // The showcase gardener's quest asks for a dagger in place of apples: a quest's apples would
-    // never rot away (#2739).
+    // never rot away.
     let mut files = files_with(&[]);
     files.replace_in_table("quests", "target = \"apple\"", "target = \"dagger\"");
     let content = Arc::new(Content::load(&files).expect("test content is valid"));

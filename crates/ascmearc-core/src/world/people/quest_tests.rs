@@ -1,4 +1,4 @@
-//! Quests (#148) in the turn pipeline: giving (#422: asking gives), each
+//! Quests in the turn pipeline: giving (asking gives), each
 //! kind of goal end to end (kill, bring, reach, deliver), prerequisites, rewards with XP,
 //! repeats, no cap on active quests, the quest log, saves, and replays; then the showcase's own
 //! quests.

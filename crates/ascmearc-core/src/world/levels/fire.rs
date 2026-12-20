@@ -6,7 +6,7 @@
 //!   left on a cell): a cell whose terrain has a `burn` turns its `burning` terrain, whose light
 //!   the light cache re-derives as `set_terrain` changes it, and is kept in
 //!   [`LevelState::burning`] ([`Blaze`]: what it was, when it caught). Never on the overworld.
-//! - **Exposure** (#2603): a burnable cell catches only once it has stood beside fire, without a
+//! - **Exposure**: a burnable cell catches only once it has stood beside fire, without a
 //!   break, for its terrain's `catch` time under the weather over it (clear under a roof and
 //!   below ground; [`World::weather_over`]). As a cell catches, each burnable neighbour not yet
 //!   burning or catching is given its catch moment in [`LevelState::catching`], by the weather

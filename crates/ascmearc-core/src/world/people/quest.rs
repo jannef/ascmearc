@@ -1,8 +1,8 @@
-//! Quests (#148): simple, ADOM-like errands people give the player through
+//! Quests: simple, ADOM-like errands people give the player through
 //! their dialogue topics ([`World::topics`], answered in [`World::ask`]).
 //!
 //! **Flow**: a giver lists each quest it has for the player as a topic (`quest-ID`, named after
-//! the quest). Asking it **gives** the quest (#422: no accepting, no declining): the giver says
+//! the quest). Asking it **gives** the quest (no accepting, no declining): the giver says
 //! the offer (and the quest's `accept` line after it), a rolled quest draws its target
 //! (`world/people/quest_roll.rs`), and the quest is active at once, on the log with its first
 //! breadcrumb ("Sister Hild wants you to ..."). An active quest stays a topic of its giver
@@ -107,7 +107,7 @@ pub struct Quests {
     /// The unique creature types (named monsters) that have died, at any hand (design §8.4):
     /// a kill quest after one is met by its death.
     slain: BTreeSet<String>,
-    /// The `on_accept.once` keys already paid (#1991): a quest carrying one of them pays
+    /// The `on_accept.once` keys already paid: a quest carrying one of them pays
     /// nothing as it is given.
     once: BTreeSet<String>,
     /// The objects protected for the quests' sake (`item_damage::quest_objects`), derived from `records`:
@@ -281,7 +281,7 @@ impl Quests {
         self.stage(def) == Some(Stage::Active)
     }
 
-    /// Whether `def` may be offered: what it requires is done or failed (#2666: a dead escort
+    /// Whether `def` may be offered: what it requires is done or failed (a dead escort
     /// closes no chain, so whatever follows it stays reachable), and it is new to the player (or
     /// done and repeatable).
     fn available(&self, content: &Content, def: &QuestDef) -> bool {
@@ -674,7 +674,7 @@ fn rolled_asks(content: &Content, def: &QuestDef, rolled: &Rolled) -> String {
     }
 }
 
-/// What quest `def` asks as its first breadcrumb in the log (#422): "Sister Hild wants you to
+/// What quest `def` asks as its first breadcrumb in the log: "Sister Hild wants you to
 /// bring a silver chalice.", "Wat wants you to kill 100 goblins: goblins, goblin archers, and
 /// goblin chiefs.".
 fn wants(content: &Content, def: &QuestDef) -> Msg {
@@ -820,7 +820,7 @@ impl World {
         for def in self.content.quests() {
             let topic = || TopicView {
                 id: format!("{QUEST}{}", def.id),
-                // Its name by its key (`quest:<id>.name`), so a translation names it (#2085).
+                // Its name by its key (`quest:<id>.name`), so a translation names it.
                 name: TopicName::Line(data_line::quest(&def.id, "name")),
                 price: None,
                 items: None,
@@ -934,7 +934,7 @@ impl World {
         );
     }
 
-    /// Creature `id` gives the player quest `q` (#422): a rolled quest draws its target, the
+    /// Creature `id` gives the player quest `q`: a rolled quest draws its target, the
     /// quest is active at once (a kill quest counting from now when it is a pick or a repeat),
     /// the giver says the offer and their `accept` line, reveals what it reveals as given, and
     /// hands over what is to be delivered; if its goal is met already, the player is told.
@@ -1088,7 +1088,7 @@ impl World {
     /// `who` pays the player `reward` (a quest's, on completion or as it is given): the gold
     /// (more of it by a talent) and the items into the pack, told; then the skills it teaches
     /// (their lines at `taught`'s keys) and the experience. `known`: the items are identified,
-    /// and their types known from then on (what a giver hands over as they give a quest, #1991).
+    /// and their types known from then on (what a giver hands over as they give a quest).
     fn pay_reward(
         &mut self,
         content: &Content,

@@ -1,5 +1,5 @@
-//! The thief's identity abilities (the surprise design §6.2, #684; the stealth design §9.4,
-//! #2662): what the class table gives that no skill does.
+//! The thief's identity abilities (the surprise design §6.2; the stealth design §9.4):
+//! what the class table gives that no skill does.
 //!
 //! - **Lurk** (a passive, `lurk { hide }`): on a wait turn (`Actor::waited`: the last action a
 //!   wait, each turn of a search or a rest, `notice.rs`) the thief's Hide is `hide` more on top

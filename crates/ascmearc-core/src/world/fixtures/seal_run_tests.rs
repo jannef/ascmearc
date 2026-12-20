@@ -1,4 +1,4 @@
-//! Marks of the run (`seal.rs`; #2640) on the showcase's pair:
+//! Marks of the run (`seal.rs`) on the showcase's pair:
 //! the Crown cell's gate on the sixth floor of the Depths, its stone in the Frost Grotto. A
 //! far strike is heard and kept for the run, the gate opens as the player arrives, a level made
 //! before the strike and one made after are the same once entered, and the strike is saved.

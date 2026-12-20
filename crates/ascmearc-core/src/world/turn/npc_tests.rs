@@ -1,4 +1,4 @@
-//! A named character is one actor a run (#3254; `Actors::named`): a save with two actors of one
+//! A named character is one actor a run (`Actors::named`): a save with two actors of one
 //! npc id is refused at load, and placing a second is refused; an encounter party's voice
 //! (`EncounterEntry::npc`) is many actors' by design.
 

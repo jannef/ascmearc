@@ -331,7 +331,7 @@ fn every_refusal_takes_no_time() {
     w.apply(&Action::Salvage { item: 0 });
     assert!(said(&w, "It will not come apart."));
     assert_eq!(w.state.time, before);
-    // A unique (#1975): refused first by its own line, and never listed.
+    // A unique: refused first by its own line, and never listed.
     let mut w = world(false, 3);
     give(&mut w, |w| {
         w.content()
@@ -488,7 +488,7 @@ fn a_salvage_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-/// Bread ahead of the sword rots away while it is taken apart (#1564): the sword comes apart
+/// Bread ahead of the sword rots away while it is taken apart: the sword comes apart
 /// all the same, and the quarterstaff that moves up to the sword's place is untouched.
 #[test]
 fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
@@ -526,7 +526,7 @@ fn held(w: &World, id: &str) -> u32 {
 
 #[test]
 fn copper_coins_are_melted_by_the_ingot_not_by_the_coin() {
-    // #1777: an ingot of copper is 570 g, a coin 8 g: 72 coins (576 g) go into one ingot.
+    // An ingot of copper is 570 g, a coin 8 g: 72 coins (576 g) go into one ingot.
     let w = world(false, 4);
     let coins = Stack::new(object(&w, "copper_coin"), 100);
     let batch = crate::piece::salvage_batch(&coins, &w.content, 50);
@@ -583,7 +583,7 @@ fn salvaged_well(make: impl Fn(&World) -> Stack, material: &str, saved: &str) ->
 
 #[test]
 fn arrowheads_are_salvaged_by_the_ingot() {
-    // #1777: an iron arrowhead is 5 g, an iron ingot 500 g: 100 of them.
+    // An iron arrowhead is 5 g, an iron ingot 500 g: 100 of them.
     let mut w = world(false, 4);
     give(&mut w, |w| Stack::new(object(w, "arrowhead"), 99));
     let before = w.state.time;
@@ -675,7 +675,7 @@ fn scrap_gathered_is_salvaged_into_stock() {
 
 #[test]
 fn stock_is_never_salvaged_but_scrap_is() {
-    // #1777: an ingot, a billet, a hide, or a loose gem is stock already: never listed, and
+    // An ingot, a billet, a hide, or a loose gem is stock already: never listed, and
     // refused with no time. Scrap is listed: salvage is how it becomes stock.
     let w = world(false, 4);
     let c = &w.content;
@@ -702,7 +702,7 @@ fn stock_is_never_salvaged_but_scrap_is() {
 
 #[test]
 fn salvage_never_saves_more_than_it_takes_apart() {
-    // #1777: for every object salvage takes, at the base yield and at Waste not's, what one
+    // For every object salvage takes, at the base yield and at Waste not's, what one
     // batch gives weighs no more than the batch (gems aside: they come out whole), and of a
     // stackable thing one fewer makes no stock.
     let w = world(false, 4);

@@ -1,4 +1,4 @@
-//! The one Pray (`world/faith/pray.rs`; #2204): each
+//! The one Pray (`world/faith/pray.rs`): each
 //! use at its standing, the priority order, the answers a band gives, the refusals, the price in
 //! piety and the standing that gates it, the strain and its pace, the face by faith, the faiths
 //! that answer nothing, and saves and replays. The bands' names, the curse and identify uses:

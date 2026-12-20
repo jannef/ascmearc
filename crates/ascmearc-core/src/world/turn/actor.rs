@@ -125,7 +125,7 @@ pub struct Actor {
     /// and becomes the perceived sounds.
     pub heard: Vec<Heard>,
     /// What a creature has in mind (`world/creatures/ai.rs`): empty while it goes about its
-    /// routine. Inline, not rare: a fight reads and writes it for every creature in it (#3271).
+    /// routine. Inline, not rare: a fight reads and writes it for every creature in it.
     pub mind: Mind,
     /// The actors it has noticed (`world/combat/notice.rs`), by [`Actor::key`], each with the
     /// turn it last saw it (`WorldState::turn`): it sees a hostile only once noticed. Forgotten
@@ -164,11 +164,11 @@ pub struct Actor {
     /// class's spell forgotten by a miscast (`world/magic/forget.rs`): not known.
     pub spells: BTreeMap<SpellId, Trained>,
     /// The fields almost every actor leaves empty (`world/turn/actor_rare.rs`): read them with
-    /// [`Actor::rare`], change them with [`Actor::rare_mut`]. `None` while every one is empty.
-    /// When it froze, while it stands in a chunk of a world out of focus
-    /// (`docs/design/continuous-world.md` §5.3, `world/turn/freeze.rs`): its own moment, for it
-    /// may have come there after the chunk froze. `None` while it runs. Inline, not rare: nearly
-    /// every creature of a stored square holds one (#3271 measured).
+    /// [`Actor::rare`], change them with [`Actor::rare_mut`]. `None` while every one is empty. When
+    /// it froze, while it stands in a chunk of a world out of focus
+    /// (`docs/design/continuous-world.md` §5.3, `world/turn/freeze.rs`): its own moment, for it may
+    /// have come there after the chunk froze. `None` while it runs. Inline, not rare: nearly every
+    /// creature of a stored square holds one.
     pub frozen_at: Option<crate::time::GameTime>,
     #[serde(deserialize_with = "super::actor_rare::read")]
     pub(crate) rare: Option<Box<super::actor_rare::Rare>>,
@@ -389,7 +389,7 @@ impl Actor {
         self.rare().satiation.map(|s| def.state(s.nutrition))
     }
 
-    /// What it adds to a check of `stat` (#1551): the modifier of its effective score and
+    /// What it adds to a check of `stat`: the modifier of its effective score and
     /// what its talents add to every check of the stat (Iron will). Each check adds its own
     /// terms (a skill, a resistance) to this.
     pub fn check_modifier(&self, content: &Content, stat: Stat) -> i32 {
@@ -397,7 +397,7 @@ impl Actor {
             .saturating_add(self.talent_mods(content).vigour.check(stat))
     }
 
-    /// What it adds to a crafting check of `stat` made with the profession `skill` (#1670):
+    /// What it adds to a crafting check of `stat` made with the profession `skill`:
     /// [`Actor::check_modifier`] and that skill's own [`Effect::Craft`]
     /// ([`Actor::skill_effect_of`]). Every crafting check reads this (docs/dev/items.md).
     pub fn craft_modifier(&self, content: &Content, stat: Stat, skill: SkillId) -> i32 {
@@ -504,7 +504,7 @@ impl Actor {
         let talents = match self.rare().talents.is_empty() {
             true => Vec::new(),
             false => {
-                // Borrowed: the shared mods are read, never cloned whole (#3367).
+                // Borrowed: the shared mods are read, never cloned whole.
                 let mods = self.talent_mods(content);
                 let mut skills = mods.growth.skills.clone();
                 // Master of none: every trained skill counts higher.
@@ -720,8 +720,8 @@ impl Actor {
             .filter(|&d| d != 0)
             .map(|d| (Category::Dodge, d));
         let magic = [
-            // Bare feet under a unique's Barefoot power (Hushfoot's +3, #2133); Fǣgerfōt's
-            // gathered misses (#2128, `gather.rs`).
+            // Bare feet under a unique's Barefoot power (Hushfoot's +3); Fǣgerfōt's
+            // gathered misses (`gather.rs`).
             (
                 Category::Dodge,
                 mods.get(ItemEffect::Dodge)
@@ -800,8 +800,8 @@ impl Actor {
 
     /// Whether it wears body armour: armour in a slot worn as body armour (`body_armor`, the
     /// Body slot), anything there that defends, protects, or is a base item; clothing (a robe,
-    /// a tunic: none of those, #1173) is no armour, nor is a unique that counts as none
-    /// (`counts_as_unarmoured`, Hǣrsceorp's, #2115). Step of the wind asks for none.
+    /// a tunic: none of those) is no armour, nor is a unique that counts as none
+    /// (`counts_as_unarmoured`, Hǣrsceorp's). Step of the wind asks for none.
     pub fn wears_body_armour(&self, content: &Content) -> bool {
         self.equipment().items().any(|(slot, item)| {
             let armour = |s: &Stack| {
@@ -879,7 +879,7 @@ impl Actor {
         .filter_map(|(element, r)| Some((content.damage_type_id(&element)?, r)));
         // And so do its status effects' (a potion's Fire-proof).
         let lent = (self.effects.iter()).flat_map(|e| content.status(e.status).resist.iter());
-        // And a unique's own (Demonsoul's, #2095), with its immunities.
+        // And a unique's own (Demonsoul's), with its immunities.
         let uniques: Vec<&crate::content::UniqueDef> = self.worn_uniques(content).collect();
         let unique_resist = uniques.iter().flat_map(|u| u.resist.iter().copied());
         let sources: Vec<(DamageTypeId, i32)> = (innate.chain(worn))
@@ -1452,7 +1452,7 @@ impl Actor {
         let mods = self.mods();
         let weapon = self.weapon_item(content).map(|i| &self.inventory[i]);
         let talents = self.talent_mods(content);
-        // Bare hands roll the die of their Unarmed value (#3011).
+        // Bare hands roll the die of their Unarmed value.
         let unarmed = || {
             let mut fists = Attack::unarmed(content.unarmed_damage());
             fists.damage = crate::dice::Dice::of(1, self.fist_sides(content)).into();
@@ -1666,7 +1666,7 @@ impl Actor {
         if let Some(banes) = self.shield_banes(content) {
             profile.to_hit += banes.to_hit;
         }
-        // A unique shield's own bash bonus (Demonsoul's, #2095).
+        // A unique shield's own bash bonus (Demonsoul's).
         let unique = (self.inventory.get(item))
             .and_then(|s| s.magic()?.unique.as_deref())
             .and_then(|id| content.unique(id));
@@ -1680,8 +1680,7 @@ impl Actor {
     }
 
     /// The sides of the one die its bare hands (and its kicks) roll: the Unarmed skill's `die` at
-    /// its value (1d3 without the curve), a talent's `unarmed_die` (Clawed) a floor under it
-    /// (#3011).
+    /// its value (1d3 without the curve), a talent's `unarmed_die` (Clawed) a floor under it.
     pub fn fist_sides(&self, content: &Content) -> u32 {
         let skill = content.weapon_skills().of_role(Role::Unarmed);
         let curve = match self.benefit(content, skill).die {
@@ -1696,7 +1695,7 @@ impl Actor {
     /// (its bare hands' die, Strength to hit and to damage), with what its unarmed fighting
     /// gives, the affixes of everything it wears and wields, and its combat stance. A `kick_die`
     /// (Mighty kick) rolls the bigger of its die and the bare hands', its `bonus` on top when the
-    /// bare hands' die is at least as big (#3011). Crusher adds its penetration. A Firewalk
+    /// bare hands' die is at least as big. Crusher adds its penetration. A Firewalk
     /// power's fire rides it.
     pub fn kick(&self, content: &Content) -> Profile {
         let skill = content.weapon_skills().of_role(Role::Unarmed);

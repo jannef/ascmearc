@@ -1,4 +1,4 @@
-//! Quick hands and Master's hand (#1425; the craftsperson design §7.8, §7.9): the craftsperson's
+//! Quick hands and Master's hand (the craftsperson design §7.8, §7.9): the craftsperson's
 //! at levels 40 and 50, and their reads: every craft's time through `mastery::craft_seconds`
 //! (a recipe's through `fletch::fletcher_seconds`, Fletcher's share multiplied), and a made
 //! check's margin eased as it is graded (`mastery::graded_margin`), never a failure's.

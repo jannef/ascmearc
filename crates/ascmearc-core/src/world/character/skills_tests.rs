@@ -216,7 +216,7 @@ fn the_player_perceives_only_their_own_trained_skills() {
         .collect();
     // Trained at 0 is shown (it is not untrained); in skill order.
     assert_eq!(own, [("dodging".into(), 42), ("stealth".into(), 0)]);
-    // For the abilities menu: passive skills have no active use (Knowledge among them, #1698);
+    // For the abilities menu: passive skills have no active use (Knowledge among them);
     // a skill used as an action whose use exists is that ability (Open lock: Pick lock).
     use crate::ability::{Ability, OwnAbility};
     let skill_abilities = |w: &World| -> Vec<OwnAbility> {
@@ -528,7 +528,7 @@ fn untrained_ears_overhear_without_a_mark() {
     assert_eq!(marks(&untrained, "listen"), None);
 }
 
-// Through `apply` (#1326): a wait and a search are one action, and a turn of it is waiting. A
+// Through `apply`: a wait and a search are one action, and a turn of it is waiting. A
 // sound heard that is no news is not said: only Overhear marks Listen then.
 #[test]
 fn a_sound_heard_again_while_waiting_trains_listen() {
@@ -567,7 +567,7 @@ fn a_hidden_trap_going_off_trains_detect_traps() {
     assert_eq!(marks(&w, "detect_traps"), None);
 }
 
-/// A turn passing without a search (a wait is one, #1326): a rest of one turn.
+/// A turn passing without a search (a wait is one): a rest of one turn.
 fn turn_of_rest() -> Action {
     Action::Rest(crate::action::Rest::For(Duration::seconds(6)))
 }
@@ -937,7 +937,7 @@ fn burdened_acts_and_journeys_train_athletics() {
 #[test]
 fn a_miss_dodge_had_no_part_in_is_never_said_as_a_dodge() {
     // Average stats, Dodging 0, no armour: the player's Defence has no Dexterity or Dodge in it,
-    // so every miss is a plain one, never said as a dodge nor trained as one (#2575).
+    // so every miss is a plain one, never said as a dodge nor trained as one.
     let (w, _) = bitten_at(0, MISSED);
     assert_eq!(w.perception().own_defence(), 10);
     assert!(!said(&w, "You dodge the giant rat's bite."));

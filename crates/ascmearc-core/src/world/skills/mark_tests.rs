@@ -1,4 +1,4 @@
-//! Survival's Mark (#3146; `world/skills/mark.rs`, `data/rules/mark.toml`): offered from the
+//! Survival's Mark (`world/skills/mark.rs`, `data/rules/mark.toml`): offered from the
 //! rules' `from`; a marked foe's bonus to hit and damage, the player's and, from the `allies`
 //! rung of Handle animal, their allies'; the oldest mark ending past the count; the cost by
 //! Survival; Fēolaga's arrow marking for nothing.

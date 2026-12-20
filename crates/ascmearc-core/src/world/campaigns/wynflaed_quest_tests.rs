@@ -1,9 +1,9 @@
-//! Gammer Wynflæd's quest, "Taken under the hill" (#1141; `campaigns/ascmearc/data/quests/
+//! Gammer Wynflæd's quest, "Taken under the hill" (`campaigns/ascmearc/data/quests/
 //! wynflaed.toml`): the Ascmearc's first escort. Asked, she marks Ælfhām on the map and Ælfrun
 //! is made on the moss bed at its bottom (`escort_waits.rs`), or there as the floor is first made;
 //! spoken with, the girl follows in the coward stance, and home in Holtwīc she says her thanks
-//! and the wise-woman pays. Made once only; her death closes nothing of the chain after it
-//! (#2666); the load checks of `waits`; a replay.
+//! and the wise-woman pays. Made once only; her death closes nothing of the chain after
+//! it; the load checks of `waits`; a replay.
 
 use crate::action::parse_actions;
 use crate::content::{CombatStance, ContentFiles};
@@ -105,7 +105,7 @@ fn a_bottom_made_before_the_asking_gets_her_as_it_is_given() {
 }
 
 /// Ælfrun in the run already, the bottom's escorts placed again read no other actor: she is
-/// found by her npc id (#3254), never in the whole map.
+/// found by her npc id, never in the whole map.
 #[test]
 fn the_girl_in_the_run_is_found_by_her_npc_id_alone() {
     let mut w = given();

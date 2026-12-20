@@ -1,4 +1,4 @@
-//! Armour skills (#2821, the spell components design §7): an attack aimed at the player marks
+//! Armour skills (the spell components design §7): an attack aimed at the player marks
 //! the armour skill of each kind of piece worn, a gestured spell cast in armour marks the
 //! armour that hinders it, and a value raises a piece's Dexterity cap and, for the body armour's
 //! skill, Protection.
@@ -24,7 +24,7 @@ fn bare() -> (World, ActorId) {
 /// A human wizard (every score 14) wearing and holding nothing, no kobold to strike them as
 /// they cast.
 fn alone() -> World {
-    // Marks worth whole, so an attack's marks are its earned marks (#3358).
+    // Marks worth whole, so an attack's marks are its earned marks.
     let mut files = files();
     files.edit_table("weapon_skills", crate::test_support::whole_worth_text);
     let content = Arc::new(crate::content::Content::load(&files).expect("content"));

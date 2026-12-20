@@ -1,4 +1,4 @@
-//! Making a generic recipe (docs/dev/items.md "Making a recipe"; #1335): the grades by
+//! Making a generic recipe (docs/dev/items.md "Making a recipe"): the grades by
 //! margin and the extremes, the odds the wiki states, each grade's `Worked`, the failure's half
 //! of the stock back, Temper refusing a crafted Masterwork, an item with no aspect always plain,
 //! the wizard's steps and the dialog's plan, the refusals with no time, the hour's work end to
@@ -321,7 +321,7 @@ fn the_wizard_steps_offer_what_fits_and_the_plan_names_the_item() {
 #[test]
 fn forging_takes_its_time_spends_the_stock_at_the_end_and_may_mark_metalcraft() {
     let mut w = world(false);
-    // The ruby's work is on the check too (#2593): a smith sure of it.
+    // The ruby's work is on the check too: a smith sure of it.
     train(&mut w, 200);
     ingots(&mut w, "steel", 3);
     gem(&mut w, "ruby", "fair");
@@ -437,7 +437,7 @@ fn an_interrupted_work_spends_only_time() {
     assert_eq!(pack(&w), ["2 steel ingots"]);
 }
 
-/// #1770: stock used up from before what is worn leaves the worn thing where it was: the
+/// Stock used up from before what is worn leaves the worn thing where it was: the
 /// equipment follows the stacks moving up a place, never pointing at the next stack along.
 #[test]
 fn stock_used_up_leaves_what_is_worn_on() {
@@ -458,7 +458,7 @@ fn stock_used_up_leaves_what_is_worn_on() {
     assert!(me.equipment().is_valid_for(&me.inventory, &w.content));
 }
 
-/// Forging with an ornament gem adds the gem's `work` to the difficulty, as Set does (#2593);
+/// Forging with an ornament gem adds the gem's `work` to the difficulty, as Set does;
 /// the stat is the chosen stock's (steel: Strength), through the one crafting modifier.
 #[test]
 fn an_ornament_gems_work_is_on_the_forging_check() {

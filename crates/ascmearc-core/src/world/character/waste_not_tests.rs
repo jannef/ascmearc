@@ -1,4 +1,4 @@
-//! Waste not (#1420; the craftsperson design §7.3): the craftsperson's at level 6, and its three
+//! Waste not (the craftsperson design §7.3): the craftsperson's at level 6, and its three
 //! reads: salvage's yield (`world/crafting/salvage.rs::salvage_percent`), a failed recipe's stock and
 //! inputs all back (`world/crafting/craft_make.rs::failed_percent`), and a failed Temper or Whittle that
 //! damages nothing (`world/crafting/temper.rs`), its attempt counted. Without the talent each is as ever.
@@ -254,7 +254,7 @@ fn a_failed_temper_spoils_nothing_and_counts() {
 
 #[test]
 fn adamantium_withstands_before_waste_not_spares() {
-    // #1444 with #1420: a proof item's failure is withstood by its material, its own line said.
+    // A proof item's failure is withstood by its material, its own line said.
     let mut w = world(true);
     let content = w.content.clone();
     let m = w.content.material_id("adamantium").expect("adamantium");

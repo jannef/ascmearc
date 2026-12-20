@@ -1,5 +1,5 @@
-//! Smite (`world/classes/smite.rs`; "Smite"; the paladin design P1, #910, and the faith design
-//! §4, #3116, #3122): the blow's dice and aim, and its cost in stamina and mana.
+//! Smite (`world/classes/smite.rs`; "Smite"; the paladin design P1, and the faith design
+//! §4): the blow's dice and aim, and its cost in stamina and mana.
 
 use super::class_active_tests::{
     active_cost, at_normal_speed, beside, held_stamina, reach, set_stamina, world,
@@ -205,12 +205,12 @@ fn lean(w: &mut World, score: i32) {
 
 #[test]
 fn a_faithless_paladin_at_plus_1_smites() {
-    // The sign of alignment, not a faith, decides a holy power (#2924).
+    // The sign of alignment, not a faith, decides a holy power.
     let mut w = world("paladin");
     w.player_mut().rare_mut().faith = None;
     lean(&mut w, 1);
     at_normal_speed(&mut w);
-    // The shield put away: its slowness (#2834 §8) would make a smite dearer than a turn.
+    // The shield put away: its slowness would make a smite dearer than a turn.
     let content = w.content().clone();
     let me = w.player_mut();
     let shield = me.shield_item(&content).expect("the paladin's shield");

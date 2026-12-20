@@ -1,10 +1,11 @@
-//! The warrior's Charge in the world (#1466, `world/classes/charge.rs`): the rush ends beside the
-//! target with a blow, it moves at least a cell, it costs a point and 1, 2, 3, ... for the cells
-//! (#2108), it
+//! The warrior's Charge in the world (`world/classes/charge.rs`): the rush ends beside the
+//! target with a blow, it moves at least a cell, it costs a point and 1, 2, 3, ... for the
+//! cells, it
 //! provokes no free blows, its refusals take no time and spend nothing, and a warrior holds
 //! stamina from level 1; Whirling charge strikes the hostiles beside the way, and Battle rhythm
-//! (parked, given here by hand) gives stamina back for melee hits and kills (#1467); each cell is entered as a step enters
-//! it (#1615).
+//! (parked, given here by hand) gives stamina back for melee hits and kills; each cell is entered
+//! as a step enters
+//! it.
 
 use crate::action::AttackKind;
 use crate::content::{ContentFiles, STAMINA};
@@ -201,7 +202,7 @@ fn a_charge_moves_at_least_a_cell_and_its_refusals_take_no_time() {
 
 #[test]
 fn a_charge_out_of_a_shop_owing_is_refused() {
-    // A shop of four cells, its door open at (3, 2), a dagger at the player's feet (#1488).
+    // A shop of four cells, its door open at (3, 2), a dagger at the player's feet.
     let map = "##########\n#.@#.....#\n#..'...p.#\n##########\n";
     let shop = "\"'\" = { terrain = \"door_open\" }\n[[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n\
                 [[shop]]\nkind = \"weaponsmith\"\nkeeper = \"Orvald\"\narea = [1, 1, 2, 2]\n\
@@ -391,7 +392,7 @@ fn a_warrior_takes_whirling_charge_at_50() {
 
 #[test]
 fn a_charge_enters_each_cell_as_a_step_does() {
-    // A dagger on the way, at (3, 1): the charge tells of it as a step onto it does (#1615).
+    // A dagger on the way, at (3, 1): the charge tells of it as a step onto it does.
     let pile = "[[pile]]\nat = [3, 1]\nobjects = [\"dagger\"]\n";
     let map = "##########\n#@.....p.#\n##########\n";
     let seen = |w: &World| said(w).iter().any(|m| m == "You see here a dagger.");
@@ -408,7 +409,7 @@ fn a_charge_enters_each_cell_as_a_step_does() {
     assert!(seen(&w), "{:#?}", said(&w));
 }
 
-/// The player wears Onrǣs (#2123) on their feet, and carries nothing else.
+/// The player wears Onrǣs on their feet, and carries nothing else.
 fn wear_onraes(w: &mut World) {
     let content = w.content().clone();
     let boots = content.unique("onraes").expect("Onrǣs").stack.clone();
@@ -547,7 +548,7 @@ fn may(w: &World, id: &str) -> Result<(), crate::talent::Refusal> {
     crate::talent::may_take(content, &w.candidate(), def, None)
 }
 
-/// Charge is a pick (#3008): taken at the scores its needs name, and not a point below any.
+/// Charge is a pick: taken at the scores its needs name, and not a point below any.
 #[test]
 fn charge_is_offered_at_the_strength_and_toughness_it_needs() {
     let mut w = super::class_active_tests::world("berserker");
@@ -567,7 +568,7 @@ fn charge_is_offered_at_the_strength_and_toughness_it_needs() {
     }
 }
 
-/// Whirling charge is a pick for a holder of Charge only (#3008).
+/// Whirling charge is a pick for a holder of Charge only.
 #[test]
 fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
     let mut w = super::class_active_tests::world("berserker");
@@ -580,7 +581,7 @@ fn whirling_charge_is_offered_only_to_a_holder_of_charge() {
 }
 
 /// The warrior's table gives Charge at level 1 whatever their scores: a grant skips the
-/// needs a pick has (#3008).
+/// needs a pick has.
 #[test]
 fn a_warrior_still_holds_charge_at_level_1() {
     let mut w = super::class_active_tests::world("warrior");

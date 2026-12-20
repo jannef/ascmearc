@@ -1,6 +1,6 @@
-//! The casters' class tables in the world (#245): the priest's,
+//! The casters' class tables in the world: the priest's,
 //! druid's, wizard's, and witch's level tables, their spells (migrated onto the one cast path,
-//! #395: paid in mana by the spell level), and the passives with rules of their own.
+//! Paid in mana by the spell level), and the passives with rules of their own.
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::parse_actions;
@@ -52,7 +52,7 @@ pub(in crate::world) fn world_of(content: Arc<Content>, spec: &CharacterSpec) ->
     w.player_mut().hp = max;
     w.edit_player().mana_base = 60;
     w.player_mut().mana = 40;
-    // Everyone starts faithless (#2810); the priest's rite is held for a faith's side.
+    // Everyone starts faithless; the priest's rite is held for a faith's side.
     crate::test_support::profess(&mut w, "mynster");
     w
 }
@@ -87,7 +87,7 @@ pub(in crate::world) fn sp(name: &str) -> SpellId {
 }
 
 /// The player learns `spell` of its world's content (a wizard's table gives no spell past
-/// level 1, #3112).
+/// level 1).
 pub(in crate::world) fn learn(w: &mut World, spell: &str) {
     let id = w.content().spell_id(spell).expect("a spell");
     w.player_mut()
@@ -161,10 +161,9 @@ pub(in crate::world) fn kobold_at(world: &mut World, (dx, dy): (i32, i32), hp: i
     id
 }
 
-/// The first harms of the dwarf wizard (#3113; given here to a human, whose mana a dwarf's would
-/// not match) and the witch (#979): 6 mana (the cost table's cone price at the mana floor,
-/// #1264), and everyone in the fan is hurt by the one roll, with no hit roll to miss; whoever
-/// stands aside is not.
+/// The first harms of the dwarf wizard (given here to a human, whose mana a dwarf's would not
+/// match) and the witch: 6 mana (the cost table's cone price at the mana floor), and everyone in
+/// the fan is hurt by the one roll, with no hit roll to miss; whoever stands aside is not.
 #[test]
 fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     for (class, spell) in [("wizard", "burning_hands"), ("witch", "grave_breath")] {
@@ -195,7 +194,7 @@ fn a_starting_caster_breathes_a_short_fan_that_needs_no_hit_roll() {
     }
 }
 
-/// The size of it (#979, #1264): a pool buys several casts, and Magic missile, cheaper (4 to the
+/// The size of it: a pool buys several casts, and Magic missile, cheaper (4 to the
 /// fan's 6: no area), always rolls more, a target at a time, and reaches further.
 #[test]
 fn the_first_fan_does_not_outclass_magic_missile() {
@@ -344,7 +343,7 @@ fn remove_disease_ends_diseases_and_poison() {
 fn hexes_fall_on_a_foe_the_witch_sees_within_reach() {
     let mut w = world("witch");
     reach(&mut w, 32);
-    // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
+    // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
     w.player_takes("frugal_caster", None);
     let near = kobold(&mut w, 3, 50);
     let here = w.player_pos();
@@ -421,7 +420,7 @@ fn bolts_and_bursts_strike_as_scrolls_do_and_cost_mana() {
     );
     // Fireball, learned, at 40: a burst.
     reach(&mut w, 40);
-    // Frugal caster, which `levelup:auto` took with the wizard's bonus picks before #2807.
+    // Frugal caster, which `levelup:auto` took with the wizard's bonus picks.
     w.player_takes("frugal_caster", None);
     w.player_mut()
         .spells
@@ -571,7 +570,7 @@ fn a_called_wolf_slips_back_into_the_dark_at_its_time() {
 fn blight_poisons_everyone_it_reaches() {
     let mut w = world("witch");
     reach(&mut w, 40);
-    // Frugal caster, which `levelup:auto` took with the witch's bonus picks before #2807.
+    // Frugal caster, which `levelup:auto` took with the witch's bonus picks.
     w.player_takes("frugal_caster", None);
     let target = kobold(&mut w, 3, 500);
     let here = w.player_pos();

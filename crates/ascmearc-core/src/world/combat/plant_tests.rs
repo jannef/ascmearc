@@ -1,4 +1,4 @@
-//! The Eorðfæst (#2132): a unique tower shield whose Plant power (`plant.rs`) adds 1 Protection
+//! The Eorðfæst: a unique tower shield whose Plant power (`plant.rs`) adds 1 Protection
 //! for every turn its bearer ends where they began, with no cap, all of it lost by a step; and,
 //! planted at all, they are never driven from their cell nor caught flat-footed unawares.
 
@@ -25,7 +25,7 @@ map = '''
 "@" = { terrain = "floor", spawn = "player" }
 "##;
 
-/// A martial stance that plants (#3015, N7), two Protection a turn.
+/// A martial stance that plants (N7), two Protection a turn.
 const ROOTED: &str = "\n[[stance]]\nid = \"wt_rooted\"\nname = \"Rooted stance\"\nplant = 2\n";
 
 fn files() -> ContentFiles {

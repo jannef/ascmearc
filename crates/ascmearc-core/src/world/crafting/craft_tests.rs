@@ -1,4 +1,4 @@
-//! A profession's recipe rows and `craft:` (docs/dev/items.md; #1334): who sees which row,
+//! A profession's recipe rows and `craft:` (docs/dev/items.md): who sees which row,
 //! what each takes in words, why one cannot be made now, the abilities menu's profession rows,
 //! and `craft:` refused with no time.
 
@@ -96,7 +96,7 @@ fn rows(w: &World, id: &str) -> Vec<String> {
 fn the_built_in_rows_are_the_trained_with_what_they_take_and_why_not() {
     let content = builtin();
     let mut w = world(content.clone(), "showcase");
-    // Untrained, no rows: every recipe is its skill's (#1387).
+    // Untrained, no rows: every recipe is its skill's.
     assert!(rows(&w, "metalcraft").is_empty());
     assert!(rows(&w, "woodcraft").is_empty());
     train(&mut w, "metalcraft", 1);
@@ -199,7 +199,7 @@ fn the_abilities_menu_lists_a_row_per_profession_and_no_temper_whittle_or_fletch
     w.apply(&Action::Move(Dir::E));
     let metal = Ability::Profession(skill(&w, "metalcraft"));
     let wood = Ability::Profession(skill(&w, "woodcraft"));
-    // Untrained: neither row, beside the anvil too (#1387).
+    // Untrained: neither row, beside the anvil too.
     let view = w.perception();
     for row in [metal, wood] {
         assert!(!view.abilities().iter().any(|a| a.ability == row));
@@ -244,7 +244,7 @@ fn crafting_untrained_built_in_unknown_or_out_of_reach_is_refused_with_no_time()
         let last = (w.messages().iter().last()).map(|m| m.text.clone());
         assert_eq!(last.as_deref(), Some(said), "{text}");
     };
-    // Untrained (#1387).
+    // Untrained.
     said(&mut w, "craft:temper", "You are not trained in Metalcraft.");
     said(
         &mut w,

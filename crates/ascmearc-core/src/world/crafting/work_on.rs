@@ -1,4 +1,4 @@
-//! What long work on the pack works on (#1564): salvage, Temper and Whittle, Cut, Set, Make do
+//! What long work on the pack works on: salvage, Temper and Whittle, Cut, Set, Make do
 //! and mend, Decipher, the enchanting recipes, and a recipe's making name their stacks by pack
 //! position as they begin, and a stack gone meanwhile (food rotting away, which does not stop
 //! the work) shifts every later one. So the work driver (`work.rs`) keeps a copy of each work's

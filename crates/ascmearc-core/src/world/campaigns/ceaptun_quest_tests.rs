@@ -1,4 +1,4 @@
-//! Cēaptūn's quests (#340): the three chains of Reeve Leofric,
+//! Cēaptūn's quests: the three chains of Reeve Leofric,
 //! Sister Hild, and Factor Wulfrun, each offered one at a time; the two reveals (Fennmynster as
 //! the fen minster is accepted, Fyrdelf as the lost shaft is, which waits for the barrow's
 //! heart); the chalice handed in; the branches' arrival lines; and a replay.
@@ -247,7 +247,7 @@ fn the_fen_minster_is_marked_as_sister_hild_sends_the_player() {
     assert!(!texts(&w).last().unwrap().contains("marks"));
 }
 
-/// Hands Sister Hild the chalice for Grave goods (#1329).
+/// Hands Sister Hild the chalice for Grave goods.
 fn hand_in_the_chalice(w: &mut World) {
     let content = w.content.clone();
     beside(w, HILD);
@@ -285,7 +285,7 @@ fn grave_goods_gives_a_trained_healer_a_hundred_marks() {
     w.edit_player().skills.add(heal, 30);
     w.edit_player().skills.mark(heal);
     hand_in_the_chalice(&mut w);
-    // The hundred marks gather for Heal's next level-up roll; nothing rolls by itself (#3358).
+    // The hundred marks gather for Heal's next level-up roll; nothing rolls by itself.
     let trained = w.state.player().skills.get(heal).expect("heal");
     assert_eq!((trained.value, trained.marks), (30, 101));
     let log = texts(&w);
