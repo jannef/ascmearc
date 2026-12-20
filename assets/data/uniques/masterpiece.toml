@@ -5,11 +5,11 @@
 # Protection, both past their affixes' top tiers; Mage-wrought 10 takes off all of the shirt's
 # spell cost, so it hinders no casting. Its power: half the hits that beat its wearer's Defence
 # come to nothing (`world/combat/negate.rs`). Every value set by hand (`=`), so a regrade of the
-# tiers leaves it as it is (docs/dev/magic-items.md "Unique items").
+# tiers leaves it as it is (docs/dev/items.md "Unique items").
 [[unique]]
 id = "masterpiece"
 name = "the Masterpiece"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "chain_mail"
 affixes = ["featherweight=70", "hardened=5", "mage_wrought=10", "of_warding=5"]

@@ -43,7 +43,7 @@
 //!   (`hygiene.rs`).
 //! - `icon [--out DIR]`: the app icon's files into `target/icon` (every size as a PNG, a sheet
 //!   of them, `AppIcon.icns`, `ascmearc.ico`, the page's icons), drawn from
-//!   `assets/icon.toml` (`icon.rs`, docs/dev/icon.md).
+//!   `assets/icon.toml` (`icon.rs`, `crates/ascmearc-icon/src/lib.rs`).
 //! - `mac-app [--version V] [--out DIR]`: `Ascmearc.app` around the release build, as the
 //!   Release workflow ships it (`icon.rs`).
 //! - `lang [--check | --stamp CODE | --forms fi [WORD...] | --suggest fi <KOTUS_XML> [WORD...]]`:

@@ -155,7 +155,7 @@ fn a_swimmer_climbs_out_onto_ice_that_holds() {
 
 #[test]
 fn a_lake_freezing_under_a_swimmer_bears_them() {
-    // What stood in the water stands on its ice (`docs/dev/temperature.md`): a swimmer too.
+    // What stood in the water stands on its ice (`docs/dev/world.md`): a swimmer too.
     let mut w = world("hard_frost");
     run(&mut w, "move:E move:SE");
     assert_eq!(w.player_pos(), DEEP);

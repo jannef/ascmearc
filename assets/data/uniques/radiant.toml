@@ -5,11 +5,11 @@
 # Toughness and +30 hit points (past the top tiers at item level 40, +7 and +28), and above all
 # a light: wielded, it lights twenty cells about its bearer (its Light power, the
 # `radiant_hammer` preset of data/lights.toml), a hall end to end. Every value set by hand
-# (`=`), so a regrade of the tiers leaves it as it is (docs/dev/magic-items.md "Unique items").
+# (`=`), so a regrade of the tiers leaves it as it is (docs/dev/items.md "Unique items").
 [[unique]]
 id = "radiant"
 name = "the Radiant"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "war_hammer"
 affixes = ["nimble=2", "hardened=2", "of_precision=4", "of_the_ox=10", "of_vitality=30"]

@@ -1,4 +1,4 @@
-//! A unique weapon's Spread power (#2122, Smitte; docs/dev/magic-items.md "Unique items"): a hit
+//! A unique weapon's Spread power (#2122, Smitte; docs/dev/items.md "Unique items"): a hit
 //! with it on a creature carrying hexes of its wielder's spreads them.
 //!
 //! - **The cut**: a hit on one it leaves alive, made with the weapon

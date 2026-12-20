@@ -5,11 +5,11 @@
 # that are no spells work in it. Its wearer's prayer strain passes twice as fast (`strain_decay`,
 # `world/faith/pray.rs`). +4 Defence (of Warding's Deflection, past its ladder), +6
 # Willpower, and mana back 30% faster, for the spells cast with it off. No power: its rules are
-# fields. Every value set by hand (docs/dev/magic-items.md "Unique items").
+# fields. Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "swige"
 name = "Swīge"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "jade_amulet"
 affixes = ["of_warding=4", "of_the_sage=6", "of_clarity=30"]

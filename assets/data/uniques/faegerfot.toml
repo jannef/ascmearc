@@ -5,11 +5,11 @@
 # (a sneak attack's too) or taking the boots off loses it all (its Gather power,
 # `world/combat/gather.rs`). +6 Dexterity (of the Lynx), +3 Dodge (of Evasion, past its
 # ladder's 2), +40 Dodging (of the Hare), Featherweight 50. Every value set by hand
-# (docs/dev/magic-items.md "Unique items").
+# (docs/dev/items.md "Unique items").
 [[unique]]
 id = "faegerfot"
 name = "Fǣgerfōt"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "soft_boots"
 kind = "boots"

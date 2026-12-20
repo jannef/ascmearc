@@ -1,4 +1,4 @@
-//! The halfling's pipe (docs/dev/crafting.md "Pipes"): only a halfling trained in Woodcraft
+//! The halfling's pipe (docs/dev/items.md "Routes"): only a halfling trained in Woodcraft
 //! sees or makes it; its bowl is any wood and its mouthpiece an optional trim; the wood and the
 //! trim raise a made pipe's grade (`finer`), to a Masterwork at most, and a failure stays one.
 

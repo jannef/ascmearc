@@ -1,4 +1,4 @@
-# Call fiend familiar, the third of the familiar spells (docs/dev/familiar.md): a small fiend of
+# Call fiend familiar, the third of the familiar spells (docs/dev/creatures.md): a small fiend of
 # the bargain, an imp or a quasit (familiars.toml, tier 3), comes to the caster's heel. It does all
 # a greater familiar does, and while it lives a creature dying under its master's hex pays her in
 # mana. A lesser familiar alive gives way to it; while one of this tier lives, the call is refused.
@@ -20,7 +20,7 @@ effect = { familiar = { tier = 3 } }
 message = "You speak the old bargain into the dark."
 noise = { sound = "chanting", loudness = 10 }
 
-# The rung (docs/dev/familiar.md "The rung"): the count stays one beast; each rung lifts the
+# The rung (docs/dev/creatures.md "Companion and familiar"): the count stays one beast; each rung lifts the
 # familiar's grade (familiars.toml `rung_grade`).
 [spell.grows]
 count = "presence 14 1, 18 1, 22 1"

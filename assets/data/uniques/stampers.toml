@@ -5,11 +5,11 @@
 # wearer's steps are silent while Unburdened. +30 Stealth, +10
 # Dodging (of the Hare), +2 Dodge (Nimble), and +4 Dodging more: the design's "supple=4 (Tumble)"
 # named Supple, which is a Dexterity limit, so the Dodging affix stands in for it. Every value set
-# by hand (docs/dev/magic-items.md "Unique items").
+# by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "stampers"
 name = "the Stampers"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "leather_boots"
 affixes = ["of_stealth=30", "of_the_hare=10", "nimble=2", "of_the_hare=4"]

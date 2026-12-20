@@ -22,7 +22,7 @@ pub enum CellView {
     Visible(TerrainId),
 }
 
-/// A burning cell the player sees (`world/levels/fire.rs`, docs/dev/fire.md): what it was, whose
+/// A burning cell the player sees (`world/levels/fire.rs`, docs/dev/world.md): what it was, whose
 /// `burn` table says when it spreads and burns out, and when it caught. Presentation plays the
 /// fire's front by these; no rule reads them from here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]

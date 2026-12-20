@@ -1,5 +1,5 @@
 # A mattock of metal, forged at an anvil from the smith's metal stock (the metal route;
-# docs/dev/crafting.md). The stock is priced by the
+# docs/dev/items.md). The stock is priced by the
 # weight.
 [[recipe]]
 id = "mattock"

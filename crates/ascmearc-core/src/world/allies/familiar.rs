@@ -1,4 +1,4 @@
-//! The familiar (`docs/dev/familiar.md`): a small beast of the old craft at its caster's heel,
+//! The familiar (`docs/dev/creatures.md`): a small beast of the old craft at its caster's heel,
 //! called by a familiar spell (`world/magic/familiar_spell.rs`). It is an ally of the core
 //! (`ally.rs`) with `source = Familiar(CompanionData)`, `until = None`: a **kept** beast
 //! ([`crate::world::AllySource::kept`]) as the ranger's companion is, so it is named, grows with

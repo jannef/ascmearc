@@ -3,7 +3,7 @@
 # power, #2001: no affix adds two dice). Weak against the poison-immune, which is its price.
 #
 # A unique item: a rare with a set name, set affixes (each an id with its value, never a tier:
-# `"mystic=30"`, a die `"heavy=1d8"`, a light `"of_light=item_glow"`; docs/dev/magic-items.md
+# `"mystic=30"`, a die `"heavy=1d8"`, a light `"of_light=item_glow"`; docs/dev/items.md
 # "Unique items"), an item level, a power, and a line of lore. Placed once in all content as
 # `unique:widowmaker`.
 [[unique]]

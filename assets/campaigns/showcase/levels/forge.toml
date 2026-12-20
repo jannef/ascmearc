@@ -3,7 +3,7 @@
 # on: a long sword, a dagger, a coat of chain mail, an iron helm, and a small shield. Each
 # attempt takes ten minutes and may improve or damage the piece, and mend a damaged one or break
 # it; data/rules/temper.toml has the numbers. Beside the anvil lies the smith's stock to forge from
-# (Metalcraft's recipes, docs/dev/crafting.md): steel, iron, and mithril ingots, and a ruby and an
+# (Metalcraft's recipes, docs/dev/items.md): steel, iron, and mithril ingots, and a ruby and an
 # emerald for a pommel; and flint, wood billets, and sinew for Woodcraft's hand-made weapons (a
 # flint spear, a short bow, with the bench's dagger for a knife); past them, leather hides for
 # Woodcraft's hide gear (a leather jerkin).

@@ -13,7 +13,7 @@
 //! of its range, before something solid, or the cell aimed at). It lies there on top of the pile,
 //! to be picked up again, unless it broke (on a hit, by its `breaks` chance: one draw of the
 //! gameplay stream) or the cell is no floor (not walkable): then it is lost. Over the open air
-//! outside a tower (out of a window, docs/dev/towers.md) it falls to the ground far below and is
+//! outside a tower (out of a window, docs/dev/world.md) it falls to the ground far below and is
 //! lost too, and the player who sees the cell is told so ([`Event::FellBelow`]).
 //!
 //! **Ammunition**: a shot takes one from the readied ammunition, a throw one from the stack

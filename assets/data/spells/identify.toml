@@ -1,6 +1,6 @@
 # Identify: the truth of one thing the caster carries, as the scroll of
 # identify tells it. Its cost is given outright (`mana`), not by its level: a large one, so a
-# caster of the first levels cannot cast it at all (see docs/dev/spells.md "Identify"). Its
+# caster of the first levels cannot cast it at all (see docs/dev/magic.md "Decisions"). Its
 # level is how hard it is to learn. The scroll of identify casts it.
 [[spell]]
 id = "identify"

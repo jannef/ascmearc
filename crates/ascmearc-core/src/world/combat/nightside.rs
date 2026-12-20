@@ -1,4 +1,4 @@
-//! A unique's Nightside power (#2140, the Sonneles; docs/dev/magic-items.md "Unique items"): its
+//! A unique's Nightside power (#2140, the Sonneles; docs/dev/items.md "Unique items"): its
 //! wearer is never dazzled, and from the dark strikes surely at the lit.
 //!
 //! - **Never dazzled**: [`WorldState::light_blind`] is the race's `light_blind` unless the actor

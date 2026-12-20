@@ -1,4 +1,4 @@
-//! The animal companion (`docs/dev/companion.md`): a beast that is the player's for good. It is an
+//! The animal companion (`docs/dev/creatures.md`): a beast that is the player's for good. It is an
 //! ally of the
 //! core (`ally.rs`: [`Actor::ally`], the side, the arm, the orders, the retinue) with
 //! `source = Companion(CompanionData)`, `until = None`, and four things of its own:

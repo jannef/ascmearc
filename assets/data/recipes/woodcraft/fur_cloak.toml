@@ -1,5 +1,5 @@
 # A fur cloak of pelts or hides: Woodcraft's, with a knife carried and no station
-# (the hand route; docs/dev/crafting.md "Hide
+# (the hand route; docs/dev/items.md "Hide
 # gear"). The stock is priced by the weight.
 [[recipe]]
 id = "fur_cloak"

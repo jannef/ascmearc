@@ -4,11 +4,11 @@
 # the Steal skill's contest against the one struck (its Pilfer power, `world/combat/pilfer.rs`):
 # won, one thing it carries comes away into the wearer's pack (its coins first); a blow that kills
 # takes without the contest, before the body's carry falls. +6 Steal, +4 Open lock, +3 to hit, and Supple 2 as the design writes it.
-# Every value set by hand (docs/dev/magic-items.md "Unique items").
+# Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "fambles"
 name = "the Fambles"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "leather_gloves"
 affixes = ["of_the_cutpurse=6", "of_the_picklock=4", "accurate=3", "supple=2"]

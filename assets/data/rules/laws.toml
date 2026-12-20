@@ -1,4 +1,4 @@
-# The two laws (`world/character/laws.rs`; docs/dev/alignment.md "The two laws"; #1764): the
+# The two laws (`world/character/laws.rs`; docs/dev/character.md "Alignment and the two laws"; #1764): the
 # First Law, never to call up a fiend; the Second Law, never to eat the flesh of a thinking,
 # speaking creature. The game counts each time the player breaks one and says `first` the first
 # time only (no other effect yet).

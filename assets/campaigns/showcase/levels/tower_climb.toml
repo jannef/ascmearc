@@ -4,7 +4,7 @@
 # is built on, and its `<` (inside, at the far end of the hall) climbs to the branch's first floor.
 # The `tower_climb` scenario starts on the path west of the door.
 #
-# The tower is dressed stone (docs/dev/towers.md): tower walls no pick breaks, a tower floor,
+# The tower is dressed stone (docs/dev/world.md): tower walls no pick breaks, a tower floor,
 # both roofed, and unglazed windows sight passes through.
 name = "The Tower Meadow"
 kind = "outdoor"

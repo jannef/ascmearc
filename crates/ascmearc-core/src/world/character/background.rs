@@ -1,4 +1,4 @@
-//! A chosen character's background story, told as the run begins (docs/dev/background.md):
+//! A chosen character's background story, told as the run begins (docs/dev/character.md):
 //! [`World::tell_background`], called by `World::start_run` after the creation picks, so the story
 //! reads every choice (the Random picks too) and no pick's prerequisite can be met by a gift of
 //! fate; nor broken by one: no line takes a score below what a talent held needs (#3054). It builds the [`Witness`] from the finished character, tells the story

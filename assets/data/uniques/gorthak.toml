@@ -9,11 +9,11 @@
 # Brutal (a critical rolls the damage once more), +6 Strength (of the Bear), and the design's
 # Leaden −20% as Featherweight −20 (20% heavier; Leaden is a curse that would bind). Its make,
 # Fine. Every value set by hand
-# (docs/dev/magic-items.md "Unique items").
+# (docs/dev/items.md "Unique items").
 [[unique]]
 id = "gorthak"
 name = "Gorthak"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "great_axe"
 affixes = ["sharp=6", "heavy=2d10", "brutal=1", "featherweight=-20", "of_the_bear=6"]

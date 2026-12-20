@@ -23,7 +23,7 @@ impl Content {
             return Err(ContentError::new("data/creatures.toml", "file is missing"));
         };
         let mut specs = load_table(files, "creatures", |f: CreatureFile| f.creature)?;
-        // Animated types after the shared files, before every campaign's (docs/dev/animated.md),
+        // Animated types after the shared files, before every campaign's (docs/dev/creatures.md),
         // each named by its body's file.
         let generated = self.animated.specs(self)?;
         let at = (specs.iter())
@@ -32,7 +32,7 @@ impl Content {
         let file = |p: &str| (files.table("animated").map(|(q, _)| q)).find(|q| *q == p);
         let generated =
             (generated.into_iter()).map(|(p, spec)| (file(&p).unwrap_or(animated::RULES), spec));
-        // Then the mimics (docs/dev/creatures/mimics.md).
+        // Then the mimics (docs/dev/creatures.md).
         let mimics = self.mimics.specs(self)?;
         let generated = generated.chain(mimics.into_iter().map(|spec| (mimic::RULES, spec)));
         specs.splice(at..at, generated);

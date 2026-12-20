@@ -1,4 +1,4 @@
-//! Loot: finding and making an item at an item level (docs/dev/magic-items.md "Loot").
+//! Loot: finding and making an item at an item level (docs/dev/items.md "Loot").
 //!
 //! Every item a source yields comes from one pure function of a stated parameter set: the
 //! content, a [`Spec`] (the source's [`Origin`], the item level, the least grade, the classes it
