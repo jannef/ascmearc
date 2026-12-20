@@ -122,7 +122,7 @@ mod truth;
 mod view;
 
 pub use below::{BelowActor, BelowCell, BelowView};
-pub use casters::{HiddenCaster, UnseenCaster};
+pub use casters::{HiddenAir, HiddenCaster, UnseenCaster};
 pub use own::OwnGathered;
 pub use own::{
     Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, OwnWeaponSkill,
@@ -192,6 +192,9 @@ pub(crate) struct Perception {
     /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, in
     /// position order ([`casters::hidden`]).
     hidden_casters: Vec<HiddenCaster>,
+    /// The cells not seen whose air (smoke) may drift into sight, and the open cells it passes,
+    /// in position order ([`casters::hidden_air`]).
+    hidden_air: Vec<HiddenAir>,
     /// The creatures not shown whose shadows may fall on a cell seen, in position order
     /// ([`UnseenCaster`]).
     unseen_casters: Vec<UnseenCaster>,
@@ -514,6 +517,7 @@ impl Perception {
         let sources = lighting.sources(&seeing);
         let near_solid = near_solid(&v, &seeing);
         let hidden_casters = casters::hidden(&v, &seeing);
+        let hidden_air = casters::hidden_air(&v, &seeing);
         let zones = zones_seen(&v, &los, &seeing);
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
         let blood = snow::unburied(&v, cover, stained(&v, &seeing, &level.blood));
@@ -551,6 +555,7 @@ impl Perception {
             visible_cells,
             near_solid,
             hidden_casters,
+            hidden_air,
             unseen_casters: Vec::new(),
             light,
             sources,
