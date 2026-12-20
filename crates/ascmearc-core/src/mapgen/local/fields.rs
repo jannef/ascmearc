@@ -192,6 +192,7 @@ mod tests {
             roads: Vec::new(),
             course: Vec::new(),
             river: false,
+            rivers: *content.lands().rivers(),
             lakes: Vec::new(),
             around: Default::default(),
             neighbors: (neighbors.iter()).map(|(d, l)| (*d, levels(*l))).collect(),

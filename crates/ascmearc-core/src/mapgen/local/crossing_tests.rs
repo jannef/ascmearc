@@ -677,3 +677,27 @@ fn a_brook_bends_no_river_it_runs_into() {
         assert!(moved.is_empty(), "{}: {moved:?}", campaign.id);
     }
 }
+
+/// #3602: a placed level's watercourse is a river's course through its square: in every
+/// campaign's course, a river runs into each watercourse's lead in and on from its lead out.
+#[test]
+fn a_watercourse_runs_from_a_river_on_into_a_river() {
+    let mut faults = Vec::new();
+    for campaign in CONTENT.campaigns() {
+        let Some(map) = CONTENT.overworld_of(&campaign.id) else {
+            continue;
+        };
+        let world = (
+            map.terrain.width() * SQUARE.0,
+            map.terrain.height() * SQUARE.1,
+        );
+        let pieces = course::Course::of(&CONTENT, map, SQUARE).near(Pos::new(0, 0), world, 0);
+        for s in pieces.iter().filter(|s| s.held == (true, true)) {
+            let fed = pieces.iter().any(|o| o.to == s.from);
+            if !fed || !pieces.iter().any(|o| o.from == s.to) {
+                faults.push(format!("{}: {s:?} runs from or into no river", campaign.id));
+            }
+        }
+    }
+    assert!(faults.is_empty(), "{faults:#?}");
+}

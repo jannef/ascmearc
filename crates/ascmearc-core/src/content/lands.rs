@@ -7,7 +7,8 @@
 //! Every land has a table, and only lands: a road cell is made as the land of most of its
 //! neighbors, and river and lake cells have no local area. One more table, `[mountains]`, holds
 //! the springs and the elevation of the cells that are neither walkable nor water (mountains, the
-//! volcano), which have no local area but where streams rise (`mapgen/local/fall.rs`). Without the file the lands are
+//! volcano), which have no local area but where streams rise (`mapgen/local/fall.rs`), and
+//! `[rivers]` the bands rivers and brooks run in. Without the file the lands are
 //! [`Lands::default`], the numbers the file held when it was made.
 
 use super::{ContentError, Landscape};
@@ -31,6 +32,15 @@ const MOUNTAINS: Mountains = Mountains {
     elevation: 600,
     rise: 50,
     give: 24,
+};
+
+/// The rivers without the file.
+const RIVERS: Rivers = Rivers {
+    speed: 100,
+    river: RiverBand::new((9, 14), 3, (30, 15)),
+    brook: RiverBand::new((3, 3), 0, (12, 6)),
+    calm: 40,
+    lead: 8,
 };
 
 /// The most a land gives in to another, in columns: a square (no square is entered past its
@@ -256,6 +266,7 @@ pub struct Lands {
     lands: BTreeMap<Landscape, LandDef>,
     mountains: Mountains,
     borders: Borders,
+    rivers: Rivers,
 }
 
 /// The noise the borders between lands are shaped by (`[borders]`, `mapgen/local/borders.rs`).
@@ -297,6 +308,33 @@ pub struct Mountains {
     pub give: i32,
 }
 
+/// The bands rivers and brooks run in on the walk (`[rivers]`, its fields told in the file;
+/// `mapgen/local/water.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Rivers {
+    pub speed: u16,
+    pub river: RiverBand,
+    pub brook: RiverBand,
+    pub calm: u16,
+    pub lead: u8,
+}
+
+/// A river's or a brook's band (`[rivers]`' `river`, `brook`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RiverBand {
+    pub half: (u8, u8),
+    pub bend: u8,
+    pub wind: (u8, u8),
+}
+
+impl RiverBand {
+    const fn new(half: (u8, u8), bend: u8, wind: (u8, u8)) -> Self {
+        Self { half, bend, wind }
+    }
+}
+
 impl Lands {
     /// The land of `landscape`; `None` for a road, a river, or a lake.
     pub fn get(&self, landscape: Landscape) -> Option<&LandDef> {
@@ -311,6 +349,10 @@ impl Lands {
     /// The noise the borders between lands are shaped by.
     pub fn borders(&self) -> &Borders {
         &self.borders
+    }
+
+    pub fn rivers(&self) -> &Rivers {
+        &self.rivers
     }
 }
 
@@ -466,6 +508,7 @@ impl Default for Lands {
             lands: LANDS.into_iter().zip(lands).collect(),
             mountains: MOUNTAINS,
             borders: Borders::default(),
+            rivers: RIVERS,
         }
     }
 }
@@ -549,6 +592,16 @@ impl Lands {
             }
             None => Borders::default(),
         };
+        let rivers = (parsed.remove("rivers").map(Rivers::deserialize).transpose())
+            .map_err(|e| err(format!("`[rivers]`: {e}")))?
+            .unwrap_or(RIVERS);
+        let deep = crate::mapgen::local::DEEP;
+        if i32::from(rivers.brook.half.1) + i32::from(rivers.brook.bend) > deep {
+            return Err(err(format!(
+                "`rivers.brook`: its half and bend reach past {deep} columns: a brook is \
+                 wadeable all the way"
+            )));
+        }
         let mut lands = BTreeMap::new();
         for (id, spec) in parsed {
             let spec = LandSpec::deserialize(spec).map_err(|e| err(format!("`[{id}]`: {e}")))?;
@@ -713,6 +766,7 @@ impl Lands {
             lands,
             mountains,
             borders,
+            rivers,
         })
     }
 }
@@ -801,6 +855,10 @@ mod tests {
             (
                 text.replacen("give = 24", "give = 121", 1),
                 "`farmland.give`: 121 is not from 0 to 120",
+            ),
+            (
+                text.replacen("half = [3, 3], bend = 0", "half = [3, 3], bend = 1", 1),
+                "`rivers.brook`: its half and bend reach past 3 columns",
             ),
             (
                 text.replacen("jitter = 300", "jitter = -1", 1),

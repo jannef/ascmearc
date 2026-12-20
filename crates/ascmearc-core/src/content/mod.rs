@@ -420,7 +420,7 @@ pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
 pub use lands::{
     Beast, Fen, FieldBlocks, FieldBounds, FieldLevels, FieldUses, LandDef, LandKind, Lands, Open,
-    Terraces, Woods,
+    RiverBand, Rivers, Terraces, Woods,
 };
 pub use languages::{LanguageName, Shown};
 pub use laws::{Law, LawRules};

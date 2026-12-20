@@ -48,6 +48,7 @@ fn grown(
         roads: Vec::new(),
         course: Vec::new(),
         river: false,
+        rivers: *CONTENT.lands().rivers(),
         lakes: Vec::new(),
         around: Default::default(),
         neighbors: Vec::new(),
