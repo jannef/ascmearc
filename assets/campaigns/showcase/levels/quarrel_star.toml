@@ -1,4 +1,4 @@
-# The maker's top (#1785; docs/dev/towers.md "The quarrel"; `--scenario quarrel`): the test
+# The maker's top (#1785; docs/dev/world.md "The quarrel"; `--scenario quarrel`): the test
 # quarrel's second rival, two steps north of the stair down to the quarrel hall. Climbing here the
 # first time while the quarrel is active, he offers his side.
 name = "The Maker's Top"

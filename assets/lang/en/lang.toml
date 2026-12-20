@@ -9,7 +9,7 @@ morphology = "en"
 # for the authored text, which carries the accent itself (docs/dev/localization.md "Registers").
 # A speaker speaks their dialogue's own `register` (the rich: `posh`; the deep gnomes: `cornish`),
 # else their race's below, else `standard`. A register with no overrides is still named, so the
-# data can say it and the authors know who speaks it (docs/dev/npcs.md "Speech by race and
+# data can say it and the authors know who speaks it (docs/dev/creatures.md "Speech by race and
 # station" has each one's vocabulary).
 [registers.standard]
 [registers.cockney]

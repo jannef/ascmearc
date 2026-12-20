@@ -1,4 +1,4 @@
-//! What a scriptorium carries (`docs/dev/special-rooms.md`): items of one class the generator
+//! What a scriptorium carries (`docs/dev/world.md`): items of one class the generator
 //! lays on its floor ([`RoomLoot`], `loot = { class = "scrolls", count = [2, 4] }`;
 //! `mapgen/room_loot.rs`). Item classes come with the objects, loaded after the effects, so the
 //! name is kept until `RoomEffects::resolve_loot` turns it into an id.

@@ -1,4 +1,4 @@
-# A seal gate, shut (`world/fixtures/seal.rs`, docs/dev/doors.md "Seal gates"): a grille the
+# A seal gate, shut (`world/fixtures/seal.rs`, docs/dev/world.md "Seal gates"): a grille the
 # player sees through, opened for good by striking a seal-stone of its mark (data/seals.toml) or
 # by walking into it from its inner side. No door: nothing kicks, picks, or knocks it open; no
 # `hardness`: nothing digs or blasts it. Drawn in its mark's colour. (After the air, so the ids

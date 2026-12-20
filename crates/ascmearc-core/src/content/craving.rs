@@ -1,5 +1,5 @@
 //! The ratfolk craving (`assets/data/rules/craving.toml`; #1804,
-//! `docs/dev/craving.md`): the race that craves, its first line, the marks per corpse, and the
+//! `docs/dev/character.md`): the race that craves, its first line, the marks per corpse, and the
 //! rows, each a count of sapient corpses eaten, a granted talent of the `craving` tree, and a
 //! message, and what the row does to the stance (`stance_floor`, `stance_shift`), to hunger's
 //! softeners (`strip_softeners`), and the profane gift it draws (`profane`); and the draw made

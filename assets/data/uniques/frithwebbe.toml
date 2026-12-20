@@ -5,12 +5,12 @@
 # 10 + their Presence modifier + what Bluff adds, and failing it holds its hand: neutral to them
 # and their allies until one of them strikes it, steals from it, or casts at it (its Parley
 # power, `world/creatures/parley.rs`). +7 Presence (of the Lion), +40 Haggling, of Health 4
-# (disease checks, past its ladder's 3). Every value set by hand (docs/dev/magic-items.md
+# (disease checks, past its ladder's 3). Every value set by hand (docs/dev/items.md
 # "Unique items").
 [[unique]]
 id = "frithwebbe"
 name = "the Friþwebbe"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "jade_amulet"
 affixes = ["of_the_lion=7", "of_haggling=40", "of_health=4"]

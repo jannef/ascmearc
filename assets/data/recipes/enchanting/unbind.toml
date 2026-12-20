@@ -1,4 +1,4 @@
-# Unbind (docs/dev/enchanting.md "The recipes"): every affix off a
+# Unbind (docs/dev/items.md "Enchanting recipes"): every affix off a
 # magic or rare item carried, back to plain, nothing given back. Against `difficulty` + one per
 # `level_step` of the item level of the strongest tier it takes off (rules/enchanting.toml);
 # failed, the item clings to its magic; failed by `warps_by` (rules/enchanting.toml), it warps. The rules are `world/crafting/enchant.rs`.

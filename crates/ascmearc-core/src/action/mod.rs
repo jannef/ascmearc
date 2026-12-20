@@ -368,7 +368,7 @@ pub enum Action {
         choice: Option<String>,
     },
     /// Spend one of the current level's skill rolls on trained skill `skill`
-    /// (`world/character/skill_roll.rs`, `World::advance_skill`; docs/dev/skills.md): throws the
+    /// (`world/character/skill_roll.rs`, `World::advance_skill`; docs/dev/character.md): throws the
     /// skill's ladder die and adds the result to the skill. A level brings rolls by class, race,
     /// Intelligence, and talents (`skill_roll::roll_count`); refused with the reason when none is
     /// left to spend or the skill is not trained. Takes no game time; recorded in replays.
@@ -896,7 +896,7 @@ pub enum Event {
         at: Pos,
     },
     /// A missile of kind `object` came down over the open air at `at`, out of a tower's window
-    /// (docs/dev/towers.md): it fell to the ground far below and is lost. Kept, and said, when
+    /// (docs/dev/world.md): it fell to the ground far below and is lost. Kept, and said, when
     /// the player sees the cell.
     FellBelow {
         object: ObjectId,

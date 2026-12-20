@@ -1,4 +1,4 @@
-//! Burial grounds' load checks (`burial.rs`; `docs/dev/graves.md`): a new crypt is one file, and
+//! Burial grounds' load checks (`burial.rs`; `docs/dev/world.md`): a new crypt is one file, and
 //! what a level author gets wrong is refused with the file named.
 
 use super::*;

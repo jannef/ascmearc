@@ -1,5 +1,4 @@
-//! The character: creation, progression, stats (docs/dev/character-creation.md, background.md,
-//! progression.md, experience.md, stats.md, skills.md, alignment.md, resources.md).
+//! The character: creation, progression, stats (docs/dev/character.md, magic.md).
 
 pub(in crate::world) mod alignment;
 mod background;

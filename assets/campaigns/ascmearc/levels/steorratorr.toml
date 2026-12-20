@@ -1,10 +1,10 @@
-# Steorratorr's clearing and ground floor (#1787; docs/design/wizard-tower.md §3; docs/dev/towers.md):
+# Steorratorr's clearing and ground floor (#1787; docs/design/wizard-tower.md §3; docs/dev/world.md):
 # a hand-made outdoor level, the open plain on the shore of Grægsæ with Master Sigeric's tower
 # standing on it, entered from its hidden cell on the Ascmearc's overworld (S, at 103, 40;
 # revealed by Master Ordgar's quarrel), arriving on the track from the south (@). on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
 # at its cell when no enemy is about.
 #
-# The tower (W, 41×19 at (15, 4)–(55, 22): a wizard's tower is big, docs/dev/towers.md "A
+# The tower (W, 41×19 at (15, 4)–(55, 22): a wizard's tower is big, docs/dev/world.md "A
 # tower's household") is dressed stone no pick or blast breaks, roofed, with unglazed windows
 # (=). The box of its walls is the footprint every floor above is built on
 # (data/dungeons/steorratorr_tower.toml). Its inside is the ground floor, the first of the

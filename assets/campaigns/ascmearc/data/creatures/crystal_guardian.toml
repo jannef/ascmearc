@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The crystal guardian (#1446; docs/dev/creatures/deep-gnomes.md "The crystal guardian"): a
+# The crystal guardian (#1446; docs/dev/creatures.md): a
 # crystalline earth elemental that keeps the hollow at the bottom of Meyn Bew, the earth-plane
 # pocket Ysella the Binder opens from Gimmwīc. Once at a time (`unique`), in no population:
 # only her quest makes it, on the hollow's place (`waits`), and makes it anew there if it is

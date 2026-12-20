@@ -1,4 +1,4 @@
-//! The collar (`docs/dev/companion.md`): a kept beast, a companion or a familiar, wears one thing,
+//! The collar (`docs/dev/creatures.md`): a kept beast, a companion or a familiar, wears one thing,
 //! on its
 //! neck, and the player gives it.
 //!

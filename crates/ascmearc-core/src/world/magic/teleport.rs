@@ -1,4 +1,4 @@
-//! Teleports (docs/dev/spells.md "Teleports", #3662): every magical move goes through
+//! Teleports (docs/dev/magic.md "Chokepoints", #3662): every magical move goes through
 //! [`World::teleport`], the one entry point: a potion of blinking, a spell's or a lesson's mishap,
 //! a feature's outcome, and a rod ([`World::teleport_away`], anywhere on
 //! the level); the Blink spell (within its reach); a creature's blink (beside its target); and a

@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The tower-folk probe (#1823, docs/dev/towers.md "A tower's household"): Drȳtorr's two trap
+//! The tower-folk probe (#1823, docs/dev/world.md "A tower's household"): Drȳtorr's two trap
 //! floors made for a run; the sample is whether every one of the folk made for the tower (the
 //! gargoyle, the loam man, the mannikin, the ward stone) is among their creatures, so that the
 //! wizard's own creations are met on the way up and not drowned out by the rest of the roster.

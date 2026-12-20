@@ -3,11 +3,11 @@
 # who carries it, wielded or not, makes its blows deal 2 more damage to that creature, uncapped,
 # for as long as both live (a Grudge, `world/combat/tally.rs`). +6 damage, two more d8, +4 to hit,
 # +6 Toughness, and of Fury 20 (more Rage, for whoever has it). Every value set by hand
-# (docs/dev/magic-items.md "Unique items").
+# (docs/dev/items.md "Unique items").
 [[unique]]
 id = "wrecend"
 name = "the Wrecend"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "battle_axe"
 affixes = ["sharp=6", "heavy=2d8", "of_precision=4", "of_the_ox=6", "of_fury=20"]

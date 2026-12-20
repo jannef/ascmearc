@@ -1,4 +1,4 @@
-//! The kinds of creature (`assets/data/rules/foes.toml`; `docs/dev/quests.md` "Kinds of
+//! The kinds of creature (`assets/data/rules/foes.toml`; `docs/dev/creatures.md` "Kinds of
 //! creature"): the creature tags that name a kind of creature one can be sworn against (a
 //! talent's `choice = "tag"`: Sworn foe, Slayer's Oath) or forge a bane for (an affix of effect
 //! `bane` is made once per kind). Any other tag (a trait, a role, an element, a campaign's

@@ -1,5 +1,4 @@
-//! Doors, chests, traps, and special rooms (docs/dev/doors.md, chests.md, traps.md,
-//! special-rooms.md).
+//! Doors, chests, traps, and special rooms (docs/dev/world.md, items.md).
 
 mod boons;
 mod chest;

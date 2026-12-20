@@ -1,5 +1,5 @@
 //! `cargo xtask icon [--out DIR]` and `cargo xtask mac-app [--version V] [--out DIR]`: the app
-//! icon's files (`docs/dev/icon.md`, #2294), each drawn by the one generator
+//! icon's files (`crates/ascmearc-icon/src/lib.rs`, #2294), each drawn by the one generator
 //! (`crates/ascmearc-icon`) from `assets/icon.toml`. Nothing here is committed.
 //!
 //! `icon` writes into `target/icon/` (or DIR): `icon-<size>.png` for every size, `sheet.png`

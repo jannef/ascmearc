@@ -6,7 +6,7 @@
 # fifteen along the north and south walls, the nave between the columns (C) kept clear. East, the
 # way down to the next cellar (v), shut until the winners outnumber every pedestal down to here.
 #
-# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+# Pedestals: 30, filled in row order (docs/dev/world.md "Graves").
 name = "The reeve's cellar 2"
 arrival = "The tithe barn's undercroft: columns down a long nave, and pedestals along its walls."
 temperature = 8
@@ -35,7 +35,7 @@ map = '''
 ####################################################
 '''
 
-# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# The winners below the square, by score (docs/dev/world.md): the n-th winner (the oldest first)
 # takes line n modulo the list's length.
 [burial]
 chain = "ceaptun"

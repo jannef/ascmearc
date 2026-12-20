@@ -1,4 +1,4 @@
-//! The familiar spells (`docs/dev/familiar.md`): a spell of `kind = "summon"` with `effect = {
+//! The familiar spells (`docs/dev/creatures.md`): a spell of `kind = "summon"` with `effect = {
 //! familiar = { tier = N } }` calls the caster's familiar (`world/allies/familiar.rs`), one at a
 //! time, a higher tier mightier.
 //!

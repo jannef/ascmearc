@@ -1,4 +1,4 @@
-//! Magical ammunition (docs/dev/magic-items.md "Magical ammunition"): a stack rolls affixes as a
+//! Magical ammunition (docs/dev/items.md "Affix rules"): a stack rolls affixes as a
 //! weapon does, one fewer than other equipment holds by its grade; only what betters a shot, never
 //! a stat; stacks of different magic never join.
 

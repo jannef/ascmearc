@@ -1,4 +1,4 @@
-//! The dwarves' oaths (`world/character/oath.rs`, `data/rules/oaths.toml`; docs/dev/oaths.md):
+//! The dwarves' oaths (`world/character/oath.rs`, `data/rules/oaths.toml`; docs/dev/character.md):
 //! Old grudges' free Sworn foe at creation and at levels 10 to 50, a dwarf's alone; the free
 //! pick spent on Sworn foe only; Slayer's Oath asking for the Sworn foe of its own tag, and a
 //! dwarf; oath kills counting only the oaths' tags and only the player's own kills; each band

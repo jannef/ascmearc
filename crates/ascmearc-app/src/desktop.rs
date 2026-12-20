@@ -51,7 +51,7 @@ fn window(args: &Args, font: &fontdue::Font) -> Window {
     }
 }
 
-/// The app's icon for the window to show (`docs/dev/icon.md`, "At run time"), drawn here from
+/// The app's icon for the window to show (`crates/ascmearc-icon/src/lib.rs`), drawn here from
 /// `assets/icon.toml`: on macOS the Dock's, in its margin, unless the game runs from an
 /// app bundle, whose own icon file the system shows; on Windows the title bar's and the
 /// taskbar's; elsewhere the window's. No icon if it cannot be drawn. `font` is the client's,

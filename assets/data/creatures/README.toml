@@ -59,7 +59,7 @@
 #   flies        whether it flies, floats, or drifts above the ground (default false):
 #                nothing that needs a foot on the ground or the water reaches it: ice, floor
 #                traps, webs, slick or burning ground, snow; it goes over deep water at a
-#                plain step (docs/dev/creatures.md "Flying")
+#                plain step (docs/dev/creatures.md "Gimmicks")
 #   swims        whether it swims (default false): it goes into deep water, chasing, fleeing,
 #                and pathing through it as over ground, and always makes its Swim checks; it
 #                spawns and wanders on land like any other. Without it, it never goes in
@@ -80,9 +80,10 @@
 #   budge       whether you can swap places with it when it is not hostile to you: "always"
 #                (default), "off_post" (not while it keeps its post,
 #                going about its routine: a shopkeeper at its counter), or "never" (rooted)
-#   rooted      whether it never moves (default false; docs/dev/creatures.md "Rooted"): it
+#   rooted      whether it never moves (default false; docs/dev/creatures.md "Gimmicks"): it
 #                never steps, never makes way, is never driven back or swapped, and never
-#                follows on stairs (a teleport moves it all the same); it still strikes, shoots, casts, and summons where it
+#                follows on stairs (a teleport moves it all the same); it still strikes, shoots,
+#                casts, and summons where it
 #                stands (a miscast's gate)
 #   attack_cost  what its attacks cost in energy, instead of the attack's cost in
 #                actions.toml (melee, shoot, or cast; 1000 is a normal action)
@@ -420,7 +421,7 @@
 #             size's; less if negative) }. `train` and `widen` lay over its tags' defaults
 #             (hunger.toml's `[corpses.by_tag]`) per stat; 0 switches a tag's gift off. A
 #             rotten corpse does none of it. A profane corpse (a layer boss's,
-#             docs/dev/profane-gifts.md) adds gives = "rat_kings_court" (its signature gift,
+#             docs/dev/character.md) adds gives = "rat_kings_court" (its signature gift,
 #             sure: a gift of ../profane/ whose `only` is this creature) and profane = { rolls =
 #             1, tiers = { lesser = 100 } } (draws on the gift table, the tiers' odds in percent
 #             summing to 100), both or neither, only on an `everlasting` creature, never with
@@ -437,7 +438,7 @@
 #             damage type, never both
 #   dies      the verb of its death line, "The animated chair splinters." (default "dies")
 #   depart    the words of its going as an ally whose call has run out, "The wolf slips back into
-#             the dark." (default "fades away"; docs/dev/allies.md)
+#             the dark." (default "fades away"; docs/dev/creatures.md)
 #   on_eat's message and depart are lines of data, said by their keys
 #   (`creature:<id>.on_eat.message`, `creature:<id>.depart`; docs/dev/localization.md "Lines of
 #   data"); they name no role
@@ -554,7 +555,7 @@
 # frightened for the rakshasa. Glyphs: C the hell hound (flame red), u the nightmare, n the
 # succubus and incubus, h the night hag, p the cambion, f the rakshasa.
 #
-# The gates (#1295; content::gate_roster_tests checks them; docs/dev/creatures/gates.md): nine
+# The gates (#1295; content::gate_roster_tests checks them; docs/dev/creatures.md): nine
 # rooted summoners a miscast opens (miscasts/<id>.toml, the row of the same id), never drawn
 # otherwise (stray = false, in no population). Faction "gates" (friendly to every monster,
 # hostile to the player's side; #1316), what they let through "loosed" (the summoning's faction), tags ["summoner", "fiend",

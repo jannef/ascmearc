@@ -1,4 +1,4 @@
-//! The profane gifts (`docs/dev/profane-gifts.md`): the
+//! The profane gifts (`docs/dev/character.md`): the
 //! permanent changes to the body a layer boss's corpse draws, one file each in `data/profane/`.
 //!
 //! A gift is a talent: each is registered in the [`TalentBook`] as a talent of the `profane` tree,

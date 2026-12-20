@@ -1,4 +1,4 @@
-//! Magic: mana, spells, scrolls, wands (docs/dev/mana.md, spells.md, caster-styles.md, scrolls.md).
+//! Magic: mana, spells, scrolls, wands (docs/dev/magic.md, items.md).
 
 mod backfire;
 pub(in crate::world) mod cast;
