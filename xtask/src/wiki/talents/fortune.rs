@@ -10,28 +10,26 @@ use ascmearc_core::talent::FortuneEffect;
 pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
     match effect.clone() {
-        FortuneEffect::Stipend => match content.stipend() {
+        FortuneEffect::Stipend => {
             // Its coins' dice, the fixed part said first: "150 plus 10d10".
-            Some(rules) => {
-                let coins = rules.purse.coins.map(|c| c.dice);
-                format!(
-                    "each level you reach puts by {} plus {} gold, and ({} % of the time) one loot \
+            let rules = content.stipend();
+            let coins = rules.purse.coins.map(|c| c.dice);
+            format!(
+                "each level you reach puts by {} plus {} gold, and ({} % of the time) one loot \
                  roll at that level with the odds of a magic or rare item {}{}, kept if magic, \
                  rare, a potion, a scroll, or a gem; your servant hands it all over when you \
                  talk to them (see [Stipend](class-aristocrat.md#stipend))",
-                    coins.map_or(0, |c| c.bonus()),
-                    coins.map_or(Dice::fixed(0), |c| c.plus(-c.bonus())),
-                    rules.chance,
-                    percent(rules.finder.rarity),
-                    if rules.finder.gems == 0 {
-                        String::new()
-                    } else {
-                        format!(" and of a gem {}", percent(rules.finder.gems))
-                    },
-                )
-            }
-            None => "nothing: the stipend is not in this game".to_string(),
-        },
+                coins.map_or(0, |c| c.bonus()),
+                coins.map_or(Dice::fixed(0), |c| c.plus(-c.bonus())),
+                rules.chance,
+                percent(rules.finder.rarity),
+                if rules.finder.gems == 0 {
+                    String::new()
+                } else {
+                    format!(" and of a gem {}", percent(rules.finder.gems))
+                },
+            )
+        }
         FortuneEffect::StipendMore {
             gold,
             chance,
@@ -43,25 +41,22 @@ pub(super) fn text(content: &Content, effect: &FortuneEffect) -> String {
             signed(chance),
             percent(magic)
         ),
-        FortuneEffect::Invest => match content.invest() {
-            Some(rules) => format!(
+        FortuneEffect::Invest => {
+            let rules = content.invest();
+            format!(
                 "Factor Wulfrun [invests](shops.md#investing) the gold you put with her, as she \
                  does for no one else ({} % kept going in, {} % coming out): every week it \
                  changes by {} plus {} basis points (hundredths of a percent), {} more per quest \
                  of her town's people done and more for some quests",
                 rules.fee_in, rules.fee_out, rules.base, rules.dice, rules.per_quest
-            ),
-            None => "nothing: investing is not in this game".to_string(),
-        },
-        FortuneEffect::Patron => match content.patron() {
-            Some(rules) => format!(
-                "a patron in town commissions Fine (or better) arms and armour from your trades, \
-                 advances the stock, and pays {} % of the piece's worth (see \
-                 [the patron](patron.md))",
-                rules.pays
-            ),
-            None => "nothing: the patron is not in this game".to_string(),
-        },
+            )
+        }
+        FortuneEffect::Patron => format!(
+            "a patron in town commissions Fine (or better) arms and armour from your trades, \
+             advances the stock, and pays {} % of the piece's worth (see \
+             [the patron](patron.md))",
+            content.patron().pays
+        ),
         FortuneEffect::StartingGold {
             percent,
             at_least,

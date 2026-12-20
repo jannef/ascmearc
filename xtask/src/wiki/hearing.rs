@@ -144,10 +144,7 @@ pub(super) fn muffling(content: &Content) -> String {
 /// The hearing check's terms and stages (`[notice]` and `[heard]`, `world/turn/hearing.rs`).
 pub(super) fn hearing_check(content: &Content) -> String {
     let surprise = content.surprise();
-    let (Some(n), Some(h)) = (
-        surprise.and_then(|s| s.notice),
-        surprise.and_then(|s| s.heard),
-    ) else {
+    let (Some(n), Some(h)) = (surprise.notice, surprise.heard) else {
         return "Whoever a sound arrives at hears it, loud, where it was made.\n".into();
     };
     let loudness: Vec<String> = [15, 30, 60, 80, 120, 150, 300]
@@ -190,10 +187,7 @@ pub(super) fn hearing_check(content: &Content) -> String {
 /// across open floor (the design's §5.2), from the dice exactly (`check::ways`).
 pub(super) fn hearing_chances(content: &Content) -> String {
     let surprise = content.surprise();
-    let (Some(n), Some(h)) = (
-        surprise.and_then(|s| s.notice),
-        surprise.and_then(|s| s.heard),
-    ) else {
+    let (Some(n), Some(h)) = (surprise.notice, surprise.heard) else {
         return String::new();
     };
     let quiet = |value: u16| -> i32 {

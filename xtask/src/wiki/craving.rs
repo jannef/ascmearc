@@ -17,9 +17,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[("craving.md", craving)];
 
 /// The craving's rows, from the first corpse on.
 pub(super) fn craving(content: &Content) -> String {
-    let Some(rules) = content.craving() else {
-        return "No race craves.\n".into();
-    };
+    let rules = content.craving();
     // The race's average body's pace (`ascmearc_core::body`).
     let race = (content.race(&rules.race)).map_or(100, |r| {
         let mass = ascmearc_core::body::average(content, r).unwrap_or(0);

@@ -34,16 +34,14 @@ const CAMPAIGN: &str = "ascmearc";
 /// The chapters every story in the Ascmearc has: those told to everyone (the companion's is
 /// told only with a starting beast, and counts for no one's odds).
 fn chapters(content: &Content) -> Vec<&Chapter> {
-    content.background().map_or(Vec::new(), |b| {
-        (b.chapters_for(CAMPAIGN))
-            .filter(|c| c.when == ascmearc_core::content::ChapterWhen::default())
-            .collect()
-    })
+    (content.background().chapters_for(CAMPAIGN))
+        .filter(|c| c.when == ascmearc_core::content::ChapterWhen::default())
+        .collect()
 }
 
 /// The odds of `tier` per chapter (`Tiers::of`, counted over every roll).
 fn odds(content: &Content, tier: StoryTier) -> f64 {
-    let b = content.background().expect("stories");
+    let b = content.background();
     let hits = (0..1000).filter(|&r| b.tiers.of(r) == tier).count();
     hits as f64 / 1000.0
 }
@@ -68,9 +66,6 @@ fn told_odds(content: &Content, chapter: &Chapter, tier: StoryTier) -> f64 {
 /// campaign's chapters the chance of at least one and the expected count, each chapter's
 /// own odds of telling it (a chapter without a line of a kind draws a commoner one).
 pub(super) fn tiers(content: &Content) -> String {
-    if content.background().is_none() {
-        return "No story is told.\n".into();
-    }
     let chapters = chapters(content);
     let n = chapters.len();
     let mut out = format!(
@@ -112,9 +107,7 @@ fn capital_tier(tier: StoryTier) -> &'static str {
 
 /// What each kind of effect is worth, in points (each line's worth must fit its kind's band).
 pub(super) fn points(content: &Content) -> String {
-    let Some(b) = content.background() else {
-        return "No story is told.\n".into();
-    };
+    let b = content.background();
     let p = &b.points;
     let rows = [
         ("a point of a stat, given or taken".to_string(), p.stat),
@@ -149,11 +142,7 @@ pub(super) fn points(content: &Content) -> String {
 /// The chapter `id` of a story of the first campaign: every line with its kind, weight,
 /// conditions, text, effects, and the words it leaves for later lines.
 fn chapter(content: &Content, id: &str) -> String {
-    lines_table(
-        content,
-        content.background().and_then(|b| b.chapter(CAMPAIGN, id)),
-        None,
-    )
+    lines_table(content, content.background().chapter(CAMPAIGN, id), None)
 }
 
 /// The epilogue's chapter `id` of the first campaign, as [`chapter`] (its lines have no kind
@@ -161,9 +150,7 @@ fn chapter(content: &Content, id: &str) -> String {
 fn epilogue(content: &Content, id: &str) -> String {
     lines_table(
         content,
-        content
-            .background()
-            .and_then(|b| b.epilogue_chapter(CAMPAIGN, id)),
+        content.background().epilogue_chapter(CAMPAIGN, id),
         None,
     )
 }
@@ -245,21 +232,20 @@ fn when_text(content: &Content, line: &StoryLine, epilogue: bool) -> String {
             or_list(&classes)
         ));
     }
-    if let Some(h) = content.horoscope() {
-        let animals: Vec<String> = (w.animal.iter())
-            .filter_map(|id| h.animals.iter().find(|a| &a.id == id))
-            .map(|a| a.name.clone())
-            .collect();
-        if !animals.is_empty() {
-            parts.push(format!("born under the {}", or_list(&animals)));
-        }
-        let elements: Vec<String> = (w.element.iter())
-            .filter_map(|id| h.elements.iter().find(|e| &e.id == id))
-            .map(|e| e.name.clone())
-            .collect();
-        if !elements.is_empty() {
-            parts.push(format!("{}-born", or_list(&elements)));
-        }
+    let h = content.horoscope();
+    let animals: Vec<String> = (w.animal.iter())
+        .filter_map(|id| h.animals.iter().find(|a| &a.id == id))
+        .map(|a| a.name.clone())
+        .collect();
+    if !animals.is_empty() {
+        parts.push(format!("born under the {}", or_list(&animals)));
+    }
+    let elements: Vec<String> = (w.element.iter())
+        .filter_map(|id| h.elements.iter().find(|e| &e.id == id))
+        .map(|e| e.name.clone())
+        .collect();
+    if !elements.is_empty() {
+        parts.push(format!("{}-born", or_list(&elements)));
     }
     match w.lucky {
         Some(true) => parts.push("born on a lucky day".into()),
@@ -370,9 +356,7 @@ fn deeds_text(content: &Content, d: &ascmearc_core::content::DeedsWhen) -> Vec<S
 
 /// A line's effects exactly, then its worth: "Strength +1; 4d6 gold (worth 3)".
 fn effects_text(content: &Content, line: &StoryLine) -> String {
-    let Some(b) = content.background() else {
-        return String::new();
-    };
+    let b = content.background();
     let parts: Vec<String> = (line.effects.iter())
         .map(|effect| match effect {
             StoryEffect::Stat(stat, by) => format!("{} {}", stat_link(*stat), signed(*by)),
@@ -468,9 +452,7 @@ pub(super) fn road(content: &Content) -> String {
 pub(super) fn errand(content: &Content) -> String {
     lines_table(
         content,
-        content
-            .background()
-            .and_then(|b| b.chapter(CAMPAIGN, "errand")),
+        content.background().chapter(CAMPAIGN, "errand"),
         Some(reason),
     )
 }

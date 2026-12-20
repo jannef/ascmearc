@@ -82,9 +82,7 @@ pub(super) fn crafting_work(content: &Content) -> String {
 /// A salvage check's odds by its modifier and the material's `work`, then the numbers behind
 /// them.
 pub(super) fn salvage(content: &Content) -> String {
-    let Some(rules) = content.salvage() else {
-        return "Nobody salvages.\n".to_string();
-    };
+    let rules = content.salvage();
     let mut out = String::from("| Modifier |");
     for work in WORKS {
         let _ = write!(out, " Work {work:+} |");

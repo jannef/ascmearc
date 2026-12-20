@@ -13,9 +13,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 
 /// The blood a kill and a big hit spill, for a medium-sized victim (`blood.rs::Wound::volume`).
 pub(super) fn blood(content: &Content) -> String {
-    let Some(rules) = content.blood() else {
-        return "Nothing bleeds in this content.\n".into();
-    };
+    let rules = content.blood();
     let rows = [
         ("A kill".to_string(), rules.kill),
         (
@@ -44,9 +42,7 @@ pub(super) fn blood_sizes(content: &Content) -> String {
 
 /// The char fire leaves where it burns, before the jitter (`scorch.rs`, `world/combat/sear.rs`).
 pub(super) fn char(content: &Content) -> String {
-    let Some(rules) = content.scorch() else {
-        return "Nothing chars in this content.\n".into();
-    };
+    let rules = content.scorch();
     let rows = [
         (
             "Each floor cell a blast reaches",

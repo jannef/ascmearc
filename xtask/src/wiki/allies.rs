@@ -18,9 +18,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 
 /// The ally rules, one a row.
 pub(super) fn rules(content: &Content) -> String {
-    let Some(r) = content.allies() else {
-        return String::new();
-    };
+    let r = content.allies();
     let rows = [
         (
             "Following",
@@ -112,9 +110,7 @@ fn cells(n: i32) -> String {
 
 /// Every summon spell, by difficulty, then name.
 pub(super) fn summon_spells(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| s.kind == SpellPurpose::Summon)
         .collect();
@@ -161,9 +157,7 @@ pub(super) fn summon_spells(content: &Content) -> String {
 /// The spells that raise a corpse (`[spell.effect] rise`): what the risen stand at, how long and
 /// how many serve, and how often one rises berserk.
 pub(super) fn rise_spells(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| s.effect.rise.is_some())
         .collect();
@@ -196,9 +190,7 @@ pub(super) fn rise_spells(content: &Content) -> String {
 /// The spells that charm (`[spell.effect] charm`): how long the charm holds, what it never takes,
 /// and what grows it.
 pub(super) fn charm_spells(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut spells: Vec<&SpellData> = (content.spells().iter())
         .filter(|s| s.effect.charm.is_some())
         .collect();
