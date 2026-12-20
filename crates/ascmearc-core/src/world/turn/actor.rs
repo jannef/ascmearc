@@ -203,6 +203,15 @@ impl Actor {
             .or(content.creature(self.true_type()).faction)
     }
 
+    /// The faction it belongs to, by who it is rather than whose side it is on now: the one it
+    /// left when it turned on the player ([`Actor::turn_on_player`]), else [`Actor::faction`].
+    pub(in crate::world) fn own_faction(&self, content: &Content) -> Option<FactionId> {
+        match self.rare().faction_override {
+            Some(f) if Some(f) == content.factions().struck() => self.rare().wronged_from,
+            _ => self.faction(content),
+        }
+    }
+
     /// It turns on the player for their deed, joining `faction` (struck, a robbed keeper, one
     /// that caught them stealing); the faction it left is kept in `wronged_from`.
     pub(in crate::world) fn turn_on_player(&mut self, content: &Content, faction: FactionId) {

@@ -100,3 +100,24 @@ fn a_creature_s_rare_drop_may_be_a_unique_of_the_pool_but_none_found() {
         .collect();
     assert!(drops(&w).is_empty());
 }
+
+#[test]
+fn a_struck_creature_drops_gear_of_its_own_culture() {
+    let w = world("showcase");
+    let content = w.content.clone();
+    let factions = content.factions();
+    let i = (content.creature_defs().iter())
+        .position(|d| d.loot > 0 && d.faction.is_some_and(|f| !factions.def(f).gear.is_empty()))
+        .expect("a creature of a faction with gear of its own");
+    let mut a = (w.state.actors.values())
+        .find(|a| a.kind == ActorKind::Creature)
+        .expect("a creature")
+        .clone();
+    a.edit(&content).creature = CreatureId(i as u16);
+    let mut turned = a.clone();
+    turned.turn_on_player(&content, factions.struck().expect("a struck faction"));
+    for id in 1..20 {
+        (a.id, turned.id) = (ActorId(id), ActorId(id));
+        assert_eq!(w.loot_of(&turned), w.loot_of(&a), "actor {id}");
+    }
+}

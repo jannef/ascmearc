@@ -115,7 +115,7 @@ impl World {
             .map_or(actor.level.as_str(), |l| l.record_at(actor.pos).id.as_str());
         let level = drop_level(&self.content, place, actor);
         let wearer = self.content.creature(actor.true_type()).level;
-        let spec = Spec::new(Origin::Drop, level).wearer(wearer, actor.faction(&self.content));
+        let spec = Spec::new(Origin::Drop, level).wearer(wearer, actor.own_faction(&self.content));
         // Treasure hunter, Hoard sense: the player's, whoever made the kill.
         let talents = self.state.player().talent_mods(&self.content);
         let finder = loot::Finder::of(&talents);

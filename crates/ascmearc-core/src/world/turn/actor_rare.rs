@@ -46,7 +46,7 @@ pub struct Rare {
     /// peaceful creatures in the showcase). Read the one that counts with [`Actor::faction`].
     pub faction_override: Option<FactionId>,
     /// The faction it stood with before it turned on the player for their deed
-    /// ([`Actor::turn_on_player`]), by which its kill is judged (`World::foe_of_itself`).
+    /// ([`Actor::turn_on_player`]): who it is still ([`Actor::own_faction`]).
     pub wronged_from: Option<FactionId>,
     /// The creature that summoned it (`world/creatures/summon.rs`), if one did: it
     /// counts toward that summoner's live summons.
