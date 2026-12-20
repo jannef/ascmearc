@@ -152,10 +152,9 @@ fn misplaced(file: &str, what: &str, id: &str, campaign: &str) -> ContentError {
 }
 
 /// What a run of campaign `campaign` reads: the entries of its own and the shared ones, never
-/// another campaign's (a test's run outside every campaign, `""`, reads them all, as its files
-/// may name anything). It
-/// filters and never renumbers, as ids index the whole tables; for the rest it is the whole
-/// content. The whole tables are the loader's, for its checks across campaigns, and the tools'.
+/// another campaign's (a run outside every campaign, `""`, reads the shared alone). It filters
+/// and never renumbers, as ids index the whole tables; for the rest it is the whole content. The
+/// whole tables are the loader's, for its checks across campaigns, and the tools'.
 #[derive(Clone, Copy, Debug)]
 pub struct View<'c, 's> {
     content: &'c Content,
@@ -172,7 +171,7 @@ impl std::ops::Deref for View<'_, '_> {
 impl<'c, 's> View<'c, 's> {
     /// Whether an entry of campaign `owner` (`None`: shared) is the run's to read.
     fn ours(self, owner: Option<&str>) -> bool {
-        self.campaign.is_empty() || owner.is_none_or(|c| c == self.campaign)
+        owner.is_none_or(|c| c == self.campaign)
     }
 
     pub fn quests(self) -> impl Iterator<Item = (super::QuestId, &'c super::QuestDef)> {
@@ -191,22 +190,16 @@ impl<'c, 's> View<'c, 's> {
         (self.content.endings.iter()).filter(move |e| self.ours(Some(&e.campaign)))
     }
 
-    /// The background's chapters: the shared ones, then the campaign's. Chapter ids repeat
-    /// across campaigns, so a story outside every campaign reads the shared ones alone.
+    /// The background's chapters: the shared ones, then the campaign's.
     pub fn chapters(self) -> impl Iterator<Item = &'c super::Chapter> {
-        (self.content.background().chapters.iter()).filter(move |c| self.told(c))
+        (self.content.background().chapters.iter())
+            .filter(move |c| self.ours(c.campaign.as_deref()))
     }
 
     /// The epilogue's chapters, as [`View::chapters`].
     pub fn epilogue(self) -> impl Iterator<Item = &'c super::Chapter> {
-        (self.content.background().epilogue.iter()).filter(move |c| self.told(c))
-    }
-
-    fn told(self, chapter: &super::Chapter) -> bool {
-        chapter
-            .campaign
-            .as_deref()
-            .is_none_or(|c| c == self.campaign)
+        (self.content.background().epilogue.iter())
+            .filter(move |c| self.ours(c.campaign.as_deref()))
     }
 
     pub fn chapter(self, id: &str) -> Option<&'c super::Chapter> {

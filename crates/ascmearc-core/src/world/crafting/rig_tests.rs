@@ -49,7 +49,7 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Optio
         &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{legend}"),
     );
     files.insert(
-        "scenarios/rig_hall.toml",
+        "campaigns/showcase/scenarios/rig_hall.toml",
         &format!(
             "name = \"Hall\"\nstart_level = \"rig_hall\"\nseed = 7\ncharacter = {{ race = \"{race}\", \
              class = \"{class}\" }}\n"

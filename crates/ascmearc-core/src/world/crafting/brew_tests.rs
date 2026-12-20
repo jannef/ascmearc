@@ -45,7 +45,7 @@ fn world_asking(value: u16, asking: Option<&str>) -> World {
         ),
     );
     files.insert(
-        "scenarios/test_still.toml",
+        "campaigns/showcase/scenarios/test_still.toml",
         "name = \"T\"\nstart_level = \"test_still\"\n\
          character = { race = \"human\", class = \"witch\" }\n",
     );

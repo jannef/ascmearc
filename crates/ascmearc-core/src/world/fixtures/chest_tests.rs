@@ -57,7 +57,7 @@ fn files() -> ContentFiles {
         ("weak", "hp = 1000\nstats = { strength = 3 }\n"),
     ] {
         files.insert(
-            &format!("scenarios/{name}.toml"),
+            &format!("campaigns/showcase/scenarios/{name}.toml"),
             &format!("name = \"{name}\"\nstart_level = \"chest_hall\"\n{extra}"),
         );
     }

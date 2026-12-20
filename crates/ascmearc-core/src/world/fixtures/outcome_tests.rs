@@ -49,7 +49,7 @@ fn world_with(side: &str, kobold: bool, table: Option<&str>) -> World {
         ),
     );
     files.insert(
-        "scenarios/test_altar.toml",
+        "campaigns/showcase/scenarios/test_altar.toml",
         "name = \"T\"\nstart_level = \"test_altar\"\n\
          character = { race = \"human\", class = \"warrior\" }\n",
     );

@@ -56,7 +56,7 @@ fn world_asking(map: &str, k: &str, metal: bool, asking: Option<&str>) -> World 
         ),
     );
     files.insert(
-        "scenarios/test_hall.toml",
+        "campaigns/showcase/scenarios/test_hall.toml",
         "name = \"T\"\nstart_level = \"test_hall\"\n\
          character = { race = \"human\", class = \"craftsperson\" }\n",
     );

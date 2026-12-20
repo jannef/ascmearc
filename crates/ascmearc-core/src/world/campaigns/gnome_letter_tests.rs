@@ -47,6 +47,7 @@ fn done(world: &mut World, done: &[&str]) {
         .collect();
     let json = format!(r#"{{"records": {{{}}}}}"#, records.join(", "));
     world.state.quests = crate::test_support::quests(&json);
+    world.state.quests.campaign = world.state.campaign.clone();
     world.state.quests.rebuild(&world.content);
 }
 
