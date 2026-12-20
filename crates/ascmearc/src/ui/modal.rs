@@ -75,8 +75,9 @@ pub(super) trait ModalScreen {
     /// conversation, if its last action was talk. The stack calls it on every open screen
     /// whenever the run changes (`screens::refresh`), so a screen the player comes back to (the
     /// one beneath a dialog that acted, #1772) shows the run as it is, never as it was when it
-    /// opened. A screen that shows anything of the run that an action can change rebuilds it
-    /// here, keeping its selection; the rest need nothing.
+    /// opened. A screen that shows anything of the run that an action can change, and that
+    /// another can open over, rebuilds it here, keeping its selection; the rest need nothing,
+    /// as a screen on top closes when it acts (`ScreenStack::close_acted`).
     fn refresh(&mut self, _view: &PerceptionView<'_>, _talk: Option<&Conversation>) {}
 }
 
@@ -137,7 +138,7 @@ modal!(ModsScreen => Mods, handle(), draw());
 modal!(EquipmentScreen => Equipment, handle(bindings), draw(); refresh);
 modal!(ItemScreen => EquipItem, handle(), draw(), fit);
 modal!(DescribeScreen => Describe, handle(), draw());
-modal!(CharacterScreen => Character, handle(bindings), draw(bindings));
+modal!(CharacterScreen => Character, handle(bindings), draw(bindings); refresh);
 modal!(SkillsScreen => Skills, handle(bindings), draw(bindings));
 modal!(MagicScreen => Magic, handle(), draw());
 modal!(QuestScreen => Quests, handle(bindings), draw(bindings));
