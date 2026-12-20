@@ -129,6 +129,36 @@ impl Scene {
         self
     }
 
+    /// Every weapon skill's marks worth whole (`whole_worth_text`), so a use's marks are its
+    /// earned marks.
+    pub(crate) fn whole_weapon_marks(self) -> Self {
+        let skills = ContentFiles::builtin().table_text("weapon_skills");
+        self.file("data/weapon_skills.toml", &super::whole_worth_text(&skills))
+    }
+
+    /// Every noise that reaches a listener is heard, loud: no `[heard]` hearing check, and no
+    /// draw for one.
+    pub(crate) fn without_hearing_checks(self) -> Self {
+        let surprise = ContentFiles::builtin().table_text("surprise");
+        let mut inside = false;
+        let heard: String = (surprise.lines())
+            .filter(|line| {
+                if line.starts_with('[') {
+                    inside = *line == "[heard]";
+                }
+                inside
+            })
+            .map(|line| format!("{line}\n"))
+            .collect();
+        self.edit("surprise", &heard, "")
+    }
+
+    /// Nobody hides from anyone: sight alone decides who is noticed (`[notice] enabled`), so no
+    /// blow is a sneak attack on the unsuspecting.
+    pub(crate) fn without_notice(self) -> Self {
+        self.edit("surprise", "enabled = true ", "enabled = false ")
+    }
+
     /// The run's seed, in place of the scenario's.
     pub(crate) fn seed(mut self, seed: u64) -> Self {
         self.seed = Some(seed);
