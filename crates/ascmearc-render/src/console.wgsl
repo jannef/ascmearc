@@ -538,6 +538,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Its height bits (`Solid::casts`, not the drop shadow's): a wall sconce casts none.
     let stands = ((solid_here.g >> 8u) & 127u) != 0u;
     var bg_light = light;
+    // Its ink is one surface, as in a shadow from the sky (#3628): lit as at its cell's middle,
+    // so a torch's shadow from the thing beside it, a whole cell, never cuts across it (#3629).
+    if stands {
+        light = light_kept(cell, vec2(0.5), kept * shaded.rgb);
+    }
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) && snow.r == 0u {
         let tilted = fg_texel.a < TILTED_ALPHA;
         if !tilted || in_wall(cell) {
@@ -561,7 +566,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         // Patches a cell or two across, ragged at their edges.
         let spot = 0.7 * snow_noise(at * 0.6) + 0.3 * snow_noise(at * 2.5);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
-        let white = snow_white(at, light);
+        let white = snow_white(at, bg_light);
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
         if snow.g == 0u || snow.g == SNOW_KEEP {
             // A glyph the snow does not bury (a way in, an object, a mountain) that is too light

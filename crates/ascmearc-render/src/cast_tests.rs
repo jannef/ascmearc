@@ -399,6 +399,37 @@ fn a_thin_shadow_over_part_of_a_standing_thing_shades_it_by_its_share() {
     );
 }
 
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_torchs_shadow_from_the_next_thing_leaves_a_standing_things_ink_whole() {
+    // A box standing at the left of the second row, a thing that stops light (`BLOCKS`) beside
+    // it, and a torch up to their right in dynamic light: the neighbour's shadow, a whole cell,
+    // falls aslant over the box's cell. The box's ink is one surface, lit alike all over, never
+    // cut by the shadow's edge (#3629: a crag's band across the next crag's glyph).
+    let more = |frame: &mut Frame| {
+        let light = frame.light.as_mut().expect("light");
+        light.flags[((2 * (COLS + 2) + 2) * 4) as usize] = 1 | 4 | 8;
+        let cells = light.cells.as_mut().expect("cells");
+        cells.sky = None;
+        // A free light, kept whole on every cell (the reach's highest byte).
+        cells.reach = Some(vec![128; (16 * (COLS + 2) * (ROWS + 2)) as usize]);
+        frame.light_params.mode = LightMode::Dynamic;
+        frame.light_params.lights = vec![PointLight {
+            at: [4.5, 1.2],
+            reach2: 36.0,
+            rgb: [1.0; 3],
+            fade: 1.0,
+            ..PointLight::default()
+        }];
+    };
+    let Some(picture) = drawn_with(&its_box(), ([0, 1], 4), [0.0, -1.0], more) else {
+        return;
+    };
+    // The ink's corner toward the light, past the neighbour's shadow, and its far corner in it.
+    let (near, far) = (red(&picture, 2, 11), red(&picture, 7, 16));
+    assert!(near.abs_diff(far) <= 4, "near {near}, far {far}");
+}
+
 /// Two boxes, each with the font's margin beside its ink, side by side on the bottom row, `casts`
 /// tall, the sun in the south: the red of row `y` on their cells' shared edge and in the middle
 /// of the left one's shadow.
