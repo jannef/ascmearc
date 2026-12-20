@@ -756,7 +756,7 @@ pub struct Content {
     /// Mimics (`data/mimics.toml`): a family generated into
     /// [`Content::creatures`] after the animated types.
     mimics: mimic::Mimics,
-    /// Damage types (`data/damage_types.toml`), in file order; none without the file.
+    /// Damage types (`data/damage_types.toml`), in file order.
     damage_types: Vec<DamageTypeDef>,
     materials: Vec<MaterialDef>,
     material_ids: BTreeMap<String, MaterialId>,
@@ -769,9 +769,9 @@ pub struct Content {
     /// Grimoires (`data/grimoires.toml`): generated into
     /// [`Content::objects`] after every object file, one for each spell scroll.
     grimoires: grimoire::Grimoires,
-    /// Gem sizes, cuts, and ornaments (`data/gems.toml`); none without the file.
+    /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
     gems: Loaded<Gems>,
-    /// Material stock's words and professions (`data/stock.toml`); empty without the file.
+    /// Material stock's words and professions (`data/stock.toml`).
     stock: Loaded<Stock>,
     /// The professions' recipes (`data/recipes/<skill>/`, `data/recipes.toml`); none without them.
     recipes: Recipes,
@@ -781,9 +781,9 @@ pub struct Content {
     quest_objects: BTreeMap<Option<String>, BTreeSet<ObjectId>>,
     /// Equipment slots, in display order.
     slots: Vec<SlotDef>,
-    /// Trap types, in file order.
-    /// The chest bands (`data/chests.toml`; none without it).
+    /// The chest bands (`data/chests.toml`).
     chests: Loaded<ChestRules>,
+    /// Trap types, in file order.
     traps: Vec<TrapDef>,
     trap_ids: BTreeMap<String, TrapId>,
     /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
@@ -796,132 +796,97 @@ pub struct Content {
     search: Loaded<SearchRules>,
     /// The numbers of working an item at an anvil (`data/rules/temper.toml`).
     temper: Loaded<TemperRules>,
-    /// The condition creature gear spawns in (`data/gear_condition.toml`); without the file, as
-    /// made.
+    /// The condition creature gear spawns in (`data/gear_condition.toml`).
     gear_condition: Loaded<GearConditions>,
-    /// The loot sources (`data/loot_sources.toml`); without the file, every source plain.
+    /// The loot sources (`data/loot_sources.toml`).
     loot_sources: Loaded<LootSources>,
-    /// The purse table (`data/purses.toml`); without the file, every purse the caller's data or
-    /// none.
+    /// The purse table (`data/purses.toml`).
     purses: Loaded<Purses>,
     /// Material drops by creature tag (`data/drops/`, `content/drops.rs`); each creature type's
     /// resolved rows are on it ([`CreatureDef::drops`]).
     drops: Vec<TagDrops>,
     /// The numbers of encounters (`data/encounters.toml`).
     encounters: Loaded<EncounterRules>,
-    /// What becomes of a creature that catches the player stealing (`data/rules/steal.toml`); none
-    /// without the file.
+    /// What becomes of a creature that catches the player stealing (`data/rules/steal.toml`).
     steal: Loaded<StealRules>,
-    /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
-    /// nothing is a sneak attack.
+    /// The numbers of being caught unawares (`data/surprise.toml`).
     surprise: Loaded<SurpriseRules>,
     /// The campaigns' encounter tables (`campaigns/<id>/data/encounters/`), by campaign and id.
     encounter_tables: Vec<EncounterTable>,
-    /// How arrows and bolts are made (`data/fletch.toml`); without it
-    /// nobody fletches.
+    /// How arrows and bolts are made (`data/fletch.toml`).
     fletch: Loaded<FletchRules>,
-    /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`); without it
-    /// nobody salvages.
+    /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`).
     salvage: Loaded<SalvageRules>,
-    /// The numbers of mending in the field and of the field forge (`data/rules/mend.toml`); none
-    /// without the file, when nobody does either.
+    /// The numbers of mending in the field and of the field forge (`data/rules/mend.toml`).
     mend: Loaded<MendRules>,
-    /// The traps one trained in Disable device rigs (`data/rigs.toml`); none
-    /// without the file, when nobody rigs.
+    /// The traps one trained in Disable device rigs (`data/rigs.toml`).
     rigs: Loaded<RigRules>,
-    /// The seals' marks and terrains (`data/seals.toml`); none without the file, when no level
-    /// has a seal.
+    /// The seals' marks and terrains (`data/seals.toml`).
     seals: Loaded<SealRules>,
-    /// What foraging in the wild gives (`data/forage.toml`); none without
-    /// the file.
+    /// What foraging in the wild gives (`data/forage.toml`).
     forage: Loaded<ForageRules>,
     /// The lands of the local areas (`data/lands.toml`), else [`Lands::default`].
     lands: Loaded<Lands>,
-    /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism);
-    /// none without the file, when nobody gathers.
+    /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism).
     herbs: Loaded<HerbRules>,
-    /// What a wall a miner digs through gives (`data/mining.toml`); none
-    /// without the file, when nothing is mined.
+    /// What a wall a miner digs through gives (`data/mining.toml`).
     mining: Loaded<MiningRules>,
-    /// The numbers of feinting (`data/rules/feint.toml`: Bluff); none without the
-    /// file, when nobody feints.
+    /// The numbers of feinting (`data/rules/feint.toml`: Bluff).
     feint: Loaded<FeintRules>,
-    /// Smoking a pipe (`data/rules/pipe.toml`: the halfling's); none without the file, when
-    /// nobody smokes.
+    /// Smoking a pipe (`data/rules/pipe.toml`: the halfling's).
     pipe: Loaded<PipeRules>,
-    /// Involuntary rage (`data/rules/rage.toml`): the big hit and the Willpower check against
-    /// it; none without the file, when no hit provokes a rage.
+    /// Involuntary rage (`data/rules/rage.toml`): the big hit and the Willpower check against it.
     rage: Loaded<RageRules>,
-    /// Fire on the ground (`data/rules/fire.toml`): its harm and the damage type that lights it;
-    /// none without the file, when nothing catches fire.
+    /// Fire on the ground (`data/rules/fire.toml`): its harm and the damage type that lights it.
     fire: Loaded<FireRules>,
-    /// How much blood a big hit and a kill spill (`data/rules/blood.toml`); none without the
-    /// file, when nothing bleeds.
+    /// How much blood a big hit and a kill spill (`data/rules/blood.toml`).
     blood: Loaded<BloodRules>,
-    /// How much char fire leaves where it burns (`data/rules/char.toml`); none without the
-    /// file, when nothing chars.
+    /// How much char fire leaves where it burns (`data/rules/char.toml`).
     scorch: Loaded<CharRules>,
-    /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend);
-    /// none without the file, when it never grows.
+    /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend).
     stipend: Loaded<StipendRules>,
-    /// What investing pays and costs (`data/rules/invest.toml`); none without
-    /// the file, when no one invests.
+    /// What investing pays and costs (`data/rules/invest.toml`).
     invest: Loaded<InvestRules>,
-    /// What a craftsperson's patron pays for a commission (`data/rules/patron.toml`: Patron); none
-    /// without the file, when no one commissions work.
+    /// What a craftsperson's patron pays for a commission (`data/rules/patron.toml`: Patron).
     patron: Loaded<PatronRules>,
-    /// What magic adds to an item's worth (`data/rules/magic_worth.toml`); none
-    /// without the file, when magic adds nothing.
+    /// What magic adds to an item's worth (`data/rules/magic_worth.toml`).
     magic_worth: Loaded<MagicWorth>,
-    /// How shops restock as the player gains levels (`data/rules/restock.toml`); none without
-    /// the file, when no shop restocks.
+    /// How shops restock as the player gains levels (`data/rules/restock.toml`).
     restock: Loaded<RestockRules>,
-    /// The numbers of intimidating (`data/rules/intimidate.toml`: Intimidate);
-    /// none without the file, when nobody intimidates.
+    /// The numbers of intimidating (`data/rules/intimidate.toml`: Intimidate).
     intimidate: Loaded<IntimidateRules>,
-    /// The numbers of marking (`data/rules/mark.toml`: Survival's Mark); none without the
-    /// file, when nobody marks.
+    /// The numbers of marking (`data/rules/mark.toml`: Survival's Mark).
     mark: Loaded<MarkingRules>,
-    /// The songs, Music's uses (`data/rules/songs.toml`); none without the file.
+    /// The songs, Music's uses (`data/rules/songs.toml`).
     songs: Loaded<Songs>,
-    /// The two laws, what breaks them and what is said the first time (`data/rules/laws.toml`);
-    /// none without the file, when nothing is counted.
+    /// The two laws, what breaks them and what is said the first time (`data/rules/laws.toml`).
     laws: Loaded<LawRules>,
-    /// The ratfolk craving (`data/rules/craving.toml`): the race that craves and its rows; none
-    /// without the file, when no race craves.
+    /// The ratfolk craving (`data/rules/craving.toml`): the race that craves and its rows.
     craving: Loaded<CravingRules>,
     /// The dwarves' oath table (`data/rules/oaths.toml`): the talent whose choices make a kill an
-    /// oath kill and the bands; none without the file, when nothing is counted.
+    /// oath kill and the bands.
     oaths: Loaded<OathRules>,
     /// The kinds of creature (`data/rules/foes.toml`): the tags a talent taken for a kind may be
-    /// taken for, and the banes; none without the file, when there is no kind and no bane.
+    /// taken for, and the banes.
     foes: Loaded<FoeRules>,
-    /// What area spells do to the items lying in them (`data/ruin.toml`); empty without the file,
-    /// when nothing is ruined.
+    /// What area spells do to the items lying in them (`data/ruin.toml`).
     ruin: Loaded<RuinRules>,
-    /// The numbers of swimming in deep water (`data/rules/swim.toml`: Swim); none
-    /// without the file, when nobody swims.
+    /// The numbers of swimming in deep water (`data/rules/swim.toml`: Swim).
     swim: Loaded<SwimRules>,
-    /// The webs' catch and burning (`data/rules/webs.toml`); none without the file, when no
-    /// web catches or burns.
+    /// The webs' catch and burning (`data/rules/webs.toml`).
     webs: Loaded<WebRules>,
-    /// The penalties of shots by distance (`data/ranged.toml`); none
-    /// without the file.
+    /// The penalties of shots by distance (`data/ranged.toml`).
     ranged: Loaded<RangedRules>,
-    /// Piety (`data/piety.toml`): the bands, the waning, the base deeds by side, each faith's
-    /// table merged; none without the file, when no god has an opinion.
+    /// Piety (`data/piety.toml`): the bands, the waning, the base deeds by side, each faith's table
+    /// merged.
     piety: Loaded<PietyRules>,
-    /// The priest's prayer (`data/prayer.toml`): the strain, the
-    /// faces, the uses in their order; none without the file, when every prayer is refused.
+    /// The priest's prayer (`data/prayer.toml`): the strain, the faces, the uses in their order.
     prayer: Loaded<PrayerRules>,
-    /// The constants of the ally core (`data/allies.toml`); none without the
-    /// file, when no ally can be made.
+    /// The constants of the ally core (`data/allies.toml`).
     allies: Loaded<AllyRules>,
-    /// The animal companion's data (`data/companions.toml`); none without
-    /// the file, when no companion can be made.
+    /// The animal companion's data (`data/companions.toml`).
     companions: Loaded<CompanionRules>,
-    /// The familiar's data (`data/familiars.toml`); none without the
-    /// file, when no familiar can be made.
+    /// The familiar's data (`data/familiars.toml`).
     familiars: Loaded<FamiliarRules>,
     /// The rules of stat training (`data/stats.toml`).
     stat_training: Loaded<StatTraining>,
@@ -955,8 +920,7 @@ pub struct Content {
     /// The default odds of a draw, `data/dungeons.toml`'s
     /// `[defaults]`; `None` without them (then no area may give a danger).
     draw_odds: Option<danger::Odds>,
-    /// The generators' configured parameters, `data/generators.toml`; `None` without it (then
-    /// no dungeon branch loads).
+    /// The generators' configured parameters, `data/generators.toml`.
     generators: Loaded<GeneratorDefaults>,
     /// Sorted by id.
     vaults: Vec<Vault>,
@@ -983,22 +947,21 @@ pub struct Content {
     /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
     /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
     species: Vec<Option<RaceDef>>,
-    /// How those tables were derived (`[derive]`), for the wiki; `None` without the file.
+    /// How those tables were derived (`[derive]`), for the wiki.
     species_rules: Loaded<SpeciesRules>,
     /// The actions a beast's body cannot take (`[beast]` of `data/rules/polymorph.toml`,
-    /// `content/form.rs`): none without the file.
+    /// `content/form.rs`).
     beast_blocks: Vec<action::ActionKind>,
-    /// The actions no temporary form can take (`[temporary]`, `content/form.rs`): none without
-    /// the file.
+    /// The actions no temporary form can take (`[temporary]`, `content/form.rs`).
     temporary_blocks: Vec<action::ActionKind>,
     /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
     names: Names,
     classes: Vec<ClassDef>,
-    /// The alignment rules (`data/alignment.toml`): none without it.
+    /// The alignment rules (`data/alignment.toml`).
     alignment: Loaded<AlignmentRules>,
     experience: Loaded<Experience>,
     horoscope: Loaded<Horoscope>,
-    /// Background stories (`data/background.toml`, `data/background/`): none without the file.
+    /// Background stories (`data/background.toml`, `data/background/`).
     background: Loaded<Background>,
     /// Spell effects, in `data/effects.toml` order: presentation only.
     effects: Vec<EffectDef>,
@@ -1024,22 +987,19 @@ pub struct Content {
     /// What weapon skill and style ranks teach (`data/weapon_abilities/`, the combat
     /// progression design §4), in path order.
     weapon_abilities: Vec<WeaponAbility>,
-    /// The spells' cost table (`data/spells.toml`); none without the file.
+    /// The spells' cost table (`data/spells.toml`).
     spell_rules: Loaded<SpellRules>,
-    /// The study check and its time (`data/study.toml`); none without it.
+    /// The study check and its time (`data/study.toml`).
     study: Loaded<StudyRules>,
-    /// The check of reading a scroll (`data/rules/decipher.toml`); none without
-    /// it.
+    /// The check of reading a scroll (`data/rules/decipher.toml`).
     decipher: Loaded<DecipherRules>,
-    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/items.md); none without
-    /// it.
+    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/items.md).
     crystals: Loaded<Crystals>,
-    /// Enchanting's numbers (`data/rules/enchanting.toml`); none without it.
+    /// Enchanting's numbers (`data/rules/enchanting.toml`).
     enchanting: Loaded<EnchantingRules>,
     /// What a failed study may bring (`data/mishaps/`), in path order.
     mishaps: Vec<Mishap>,
-    /// The Spellcraft check every cast makes (`data/miscast.toml`);
-    /// none without it, and then no cast miscasts.
+    /// The Spellcraft check every cast makes (`data/miscast.toml`).
     miscast: Loaded<MiscastRules>,
     /// The miscast table (`data/miscasts/`), ordered by its totals.
     miscasts: Vec<Miscast>,
@@ -1065,22 +1025,18 @@ pub struct Content {
     /// Prefixes, suffixes, and how loot rolls them (`data/affixes.toml`).
     affixes: Affixes,
     stances: Loaded<Stances>,
-    /// Unidentified scrolls' labels (`data/scroll_labels.toml`): none, every scroll known on
-    /// sight, without it.
+    /// Unidentified scrolls' labels (`data/scroll_labels.toml`).
     scroll_labels: Loaded<ScrollLabelDef>,
-    /// Unidentified wands' labels (`data/wand_labels.toml`, the scroll labels' format): none,
-    /// every wand known on sight.
+    /// Unidentified wands' labels (`data/wand_labels.toml`, the scroll labels' format).
     wand_labels: Loaded<ScrollLabelDef>,
-    /// Unidentified rods' labels (`data/rod_labels.toml`, the scroll labels' format): none,
-    /// every rod known on sight.
+    /// Unidentified rods' labels (`data/rod_labels.toml`, the scroll labels' format).
     rod_labels: Loaded<ScrollLabelDef>,
-    /// Unidentified potions' labels (`data/potion_labels.toml`, the scroll labels' format, a
-    /// word and the type's colour): none, every potion known on sight.
+    /// Unidentified potions' labels (`data/potion_labels.toml`, the scroll labels' format, a word
+    /// and the type's colour).
     potion_labels: Loaded<ScrollLabelDef>,
     /// In `data/status/` order: most important first.
     statuses: Vec<StatusDef>,
-    /// Alternative resources (`data/resources.toml`), in file order; none
-    /// without the file.
+    /// Alternative resources (`data/resources.toml`), in file order.
     resources: Vec<ResourceDef>,
     status_ids: BTreeMap<String, StatusId>,
     healing: Healing,
@@ -1109,7 +1065,7 @@ pub struct Content {
     towns: Vec<TownDef>,
     /// Each campaign's errand, the quest log's first entry (its `data/endings/`), in table order.
     errands: Vec<ErrandDef>,
-    /// Shops (`data/shops.toml`); none without the file.
+    /// Shops (`data/shops.toml`).
     shops: Loaded<Shops>,
     /// The ids the engine names in code, resolved at load (`content/required.rs`).
     ids: RequiredIds,
