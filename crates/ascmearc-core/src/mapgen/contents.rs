@@ -164,20 +164,10 @@ fn fill_floor(
             odds,
             ..spawning.clone()
         };
-        population::populate(
-            template,
-            content,
-            seed,
-            (danger, spawning),
-            (visit, &monsters, &stamped),
-        );
-        den::fill(
-            template,
-            content,
-            seed,
-            (danger, spawning),
-            (visit, &mut loot),
-        );
+        let fill = (danger, spawning);
+        let made_for = (visit, &monsters[..], &stamped);
+        population::populate(template, content, seed, fill, made_for);
+        den::fill(template, content, seed, fill, (visit, &mut loot));
         hoard::fill(template, content, danger, (visit, &mut loot));
     }
     population::leave_unborne(template, content, &monsters);
