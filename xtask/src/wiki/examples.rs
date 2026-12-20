@@ -1699,3 +1699,25 @@ fn spell_types_spark_in_a_pool() {
         ),
     );
 }
+
+#[test]
+fn magic_landing_on_an_ogre() {
+    let content = content();
+    let block = example("magic.md", "landing on an ogre");
+    let percent = content
+        .tuning()
+        .teleport
+        .expect("the rule")
+        .collision_percent;
+    let lose = |max: i32| (max * i32::from(percent) + 99) / 100;
+    says(&block, "You have 45 hit points at most");
+    says(&block, "an ogre with 90 at most");
+    says(
+        &block,
+        &format!("each of you loses {percent}% of its own maximum"),
+    );
+    says(
+        &block,
+        &format!("you lose {}, the ogre {}", lose(45), lose(90)),
+    );
+}

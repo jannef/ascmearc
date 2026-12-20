@@ -1,6 +1,6 @@
 # A halfling's pipe (data/races.toml): ready in the Tool slot, `u` (the use-tool command) smokes
-# it, a halfling's hour of ease on a full belly (data/rules/pipe.toml; docs/dev/hunger.md
-# "Pipes"). Its `kind` is a pipe: it takes armour's affixes (affixes/README.toml), so an enchanter
+# it, a halfling's hour of ease on a full belly (data/rules/pipe.toml; docs/dev/character.md
+# "Hunger and burden"). Its `kind` is a pipe: it takes armour's affixes (affixes/README.toml), so an enchanter
 # can make it a stat-stick, and it is made Fine to Masterwork in its make
 # (recipes/woodcraft/pipe.toml: the wood and the mouthpiece's trim).
 [[object]]

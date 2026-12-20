@@ -1,4 +1,4 @@
-//! What a unique weapon keeps of the blows its bearer takes (docs/dev/magic-items.md "Unique
+//! What a unique weapon keeps of the blows its bearer takes (docs/dev/items.md "Unique
 //! items"): one record on the bearer ([`Tallies`], `Actor::tallies`), fed in one place, where
 //! harm is taken (`World::hurt`, [`World::tally_harm`]), and read in one place, where a blow
 //! is made with the weapon (`World::resolve`, [`World::tallied`] and [`World::tally_paid`]).

@@ -1,4 +1,4 @@
-//! Where an encounter's fight opens (`docs/dev/encounters.md`):
+//! Where an encounter's fight opens (`docs/dev/creatures.md`):
 //! the cell's square of the walk, as `>` comes down onto it (`walk_map.rs`, an arrival), the
 //! player and the party placed by outcome.
 //!

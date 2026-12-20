@@ -1005,7 +1005,7 @@ pub struct Content {
     /// The check of reading a scroll (`data/rules/decipher.toml`); none without
     /// it.
     decipher: Option<DecipherRules>,
-    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/enchanting.md); none without
+    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/items.md); none without
     /// it.
     crystals: Option<Crystals>,
     /// Enchanting's numbers (`data/rules/enchanting.toml`); none without it.
@@ -1029,7 +1029,7 @@ pub struct Content {
     /// The profane gifts (`data/profane/`), talents of the
     /// `profane` tree too; none without the files or the talents.
     profane: ProfaneTable,
-    /// The templates (`data/templates/`, docs/design/polymorph.md §3), talents of the `template`
+    /// The templates (`data/templates/`, #3022), talents of the `template`
     /// tree too; none without the files or the talents.
     templates: TemplateTable,
     /// Special rooms' effects (`data/room_effects/`).

@@ -1,4 +1,4 @@
-//! Loot: finding and making an item at an item level (docs/dev/magic-items.md "Loot").
+//! Loot: finding and making an item at an item level (docs/dev/items.md "Loot").
 //!
 //! Every item a source yields comes from one pure function of a stated parameter set: the
 //! content, a [`Spec`] (the source's [`Origin`], the item level, the least grade, the classes it
@@ -51,7 +51,7 @@
 //!    weighted by their `weight`; one draw for the tier, evenly among all those the item level
 //!    reaches ([`tiers_rolled`]: tier 1 to the highest whose level is at most the item level, so
 //!    a find of level 40 or more may roll any tier of the ladder; the flat roll,
-//!    docs/design/item-level-40.md §4); one draw for the value in the tier's range (none when the
+//!    #2004); one draw for the value in the tier's range (none when the
 //!    range is a single value). With nothing left to roll, the item has fewer affixes; with
 //!    none at all it is normal;
 //! 6. **a rare item's name**: one draw for its first word and one for its second, which goes
@@ -874,7 +874,7 @@ fn pick(
 
 /// The tiers of `a` loot may roll at item level `level`, each as likely, as indices into its
 /// tiers (0 the first): every one the item level reaches, from the first to the highest whose
-/// level is at most it (the flat roll, docs/design/item-level-40.md §4). Past the last tier's
+/// level is at most it (the flat roll, #2004). Past the last tier's
 /// level, the whole ladder. Empty when none is found there.
 pub fn tiers_rolled(a: &AffixDef, level: u8) -> Range<usize> {
     0..a.tiers_at(level)

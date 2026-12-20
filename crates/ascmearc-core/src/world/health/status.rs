@@ -81,6 +81,7 @@ impl World {
     /// begins. A unique item the actor wears that wards off the status (Ward) refuses it, and the
     /// player is told so. With Hunter's bond a buff on the player or their companion lands on the
     /// other too (`bond.rs`).
+    /// The one way to give an actor a status (a type's innate statuses aside, `aura.rs`).
     pub(crate) fn afflict(
         &mut self,
         id: ActorId,
@@ -444,7 +445,9 @@ impl World {
     }
 
     /// `seconds` of game time from `start` pass for actors `ids` (on the current level, in
-    /// schedule order): each lives through them ([`World::live`]). Some may die.
+    /// schedule order): each lives through them ([`World::live`]), then holds the level's anchor
+    /// ([`World::level_anchor`]: after, so a stretch longer than its easing never lets it lapse
+    /// before anyone acts). Some may die.
     pub(in crate::world) fn pass_time(
         &mut self,
         ids: impl Iterator<Item = ActorId>,
@@ -456,6 +459,7 @@ impl World {
             let before = self.regenerating_hp(id);
             self.live(id, start, seconds, events);
             self.say_wounds_close(id, before);
+            self.level_anchor(id, events);
         }
     }
 

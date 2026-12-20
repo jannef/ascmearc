@@ -1,4 +1,4 @@
-//! Forms (`world/health/form.rs`, docs/design/polymorph.md §1): a status with a `form` gives
+//! Forms (`world/health/form.rs`, #3022): a status with a `form` gives
 //! its bearer that creature type's body while it lasts, over the player's own self.
 
 use crate::action::Action;

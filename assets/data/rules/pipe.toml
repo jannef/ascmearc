@@ -1,4 +1,4 @@
-# Smoking a pipe: a halfling's hour of ease (docs/dev/hunger.md "Pipes"). A pipe
+# Smoking a pipe: a halfling's hour of ease (docs/dev/character.md "Hunger and burden"). A pipe
 # (objects/pipe.toml, `kind = "pipe"`) ready in the Tool slot is smoked with `u` (the use-tool
 # command), as a lantern is lit.
 #

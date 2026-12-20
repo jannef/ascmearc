@@ -1,5 +1,5 @@
 # An amber amulet: its pendant from a lump of amber, the leather cord free: Jewelcraft's, by
-# Dexterity (docs/dev/crafting.md "Jewellery").
+# Dexterity (docs/dev/items.md "Gems at the bench").
 # No grade.
 [[recipe]]
 id = "amber_amulet"

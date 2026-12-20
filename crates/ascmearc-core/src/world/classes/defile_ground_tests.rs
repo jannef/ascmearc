@@ -1,4 +1,4 @@
-//! Defiled ground (`world/classes/defile_ground.rs`; the design `docs/design/defile.md` §4, §7.1,
+//! Defiled ground (`world/classes/defile_ground.rs`; #2197,
 //! R3): the cursed room's cells stop at a door and a wall, the whole level on the second use,
 //! each refusal free, a town turned by it, the dead rising there, Consecrate lifting it,
 //! `desecrate` on every use, an altar taken before the ground, and a save.

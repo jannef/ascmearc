@@ -1,4 +1,4 @@
-//! Coins and loose gems (`data/purses.toml`, docs/dev/wealth.md): every place's purse, from its
+//! Coins and loose gems (`data/purses.toml`, docs/dev/items.md): every place's purse, from its
 //! row of the purse table and the data the row defers to (a dungeon's, a room's, an outcome's,
 //! the stipend's, a quest's), and the floors' purses by dungeon.
 

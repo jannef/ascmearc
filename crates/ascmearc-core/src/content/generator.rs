@@ -505,7 +505,7 @@ pub enum Growth {
     Branching,
 }
 
-/// A floor's hidden caves (docs/design/level-generators.md §4, `mapgen/hidden_cave.rs`): small
+/// A floor's hidden caves (#2640, `mapgen/hidden_cave.rs`): small
 /// caves sealed in the rock, made after the floor is valid. `hidden_caves = { chance = 30, count
 /// = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }`; a branch that gives the table gives
 /// all of it.
@@ -565,7 +565,7 @@ pub struct Bore {
     pub nibble: u32,
 }
 
-/// Loops that cut a detour (`mapgen/loops.rs`, docs/design/level-generators.md §2.5): a wall is
+/// Loops that cut a detour (`mapgen/loops.rs`, #2640): a wall is
 /// opened where two places are close through it and far apart on foot.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -992,7 +992,7 @@ params! {
     }
 }
 
-/// A room's role in a castle (docs/design/level-generators.md §3.1): where it may lie, how big,
+/// A room's role in a castle (#2640): where it may lie, how big,
 /// what it needs beside it, and how it is dressed.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

@@ -1,5 +1,5 @@
 //! Every unique item's numbers, written down (#2044): a unique's affixes are written with their
-//! values, never a tier, so a regrade of the ladders (docs/design/item-level-40.md §10, §13 L2)
+//! values, never a tier, so a regrade of the ladders (#2004)
 //! moves none of them. A change here is a change to a unique, which the owner makes by hand.
 
 use super::*;

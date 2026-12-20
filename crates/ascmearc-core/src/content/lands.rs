@@ -51,7 +51,7 @@ const MOST_GIVE: i32 = 120;
 const NOT_LANDS: [Landscape; 3] = [Landscape::Road, Landscape::River, Landscape::Lake];
 
 /// How a land's local areas are grown (`lands.toml`'s `generator`): a kind and its numbers
-/// (`cover.rs`, and a module per kind built since docs/design/level-generators.md §6: `open.rs`,
+/// (`cover.rs`, and a module per kind built since #2640: `open.rs`,
 /// `woods.rs`, `terraces.rs`, `fen.rs`, `farm.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case", deny_unknown_fields)]
@@ -157,7 +157,7 @@ pub struct Open {
     pub leafy: i32,
 }
 
-/// The numbers of the `woods` kind (docs/design/level-generators.md §6.1).
+/// The numbers of the `woods` kind (#2640).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Woods {
@@ -206,8 +206,8 @@ pub struct Beast {
     pub count: (i32, i32),
 }
 
-/// A land's level of each world field (`mapgen/local/noise.rs`, docs/design/level-generators.md
-/// §7.2), from 0 to 1000: where the field rises above it, the class it stands for (1000: never).
+/// A land's level of each world field (`mapgen/local/noise.rs`, #2640),
+/// from 0 to 1000: where the field rises above it, the class it stands for (1000: never).
 /// Near a side the levels blend halfway towards the neighbor's, so the classes run on across.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

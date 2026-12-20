@@ -1,4 +1,4 @@
-# The top of Steorratorr (#1787; docs/design/wizard-tower.md §3, §7, §10.2; docs/dev/towers.md):
+# The top of Steorratorr (#1787; #1761; docs/dev/world.md):
 # Master Sigeric's workshop and quarters, the hand-made level the highest trap floor's `<` leads
 # to (data/dungeons/steorratorr_tower.toml's `top`). The clearing's size, the tower on the same
 # cells, and its `>` back down in the south-west corner, where the stair through the tower ends

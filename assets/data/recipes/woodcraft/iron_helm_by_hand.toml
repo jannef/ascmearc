@@ -1,5 +1,5 @@
 # An iron helm's shape of hide or bone, by hand: Woodcraft's, with a knife carried and no station
-# (the hand route; docs/dev/crafting.md "Hide gear"). The stock
+# (the hand route; docs/dev/items.md "Routes"). The stock
 # is priced by the weight.
 [[recipe]]
 id = "iron_helm_by_hand"

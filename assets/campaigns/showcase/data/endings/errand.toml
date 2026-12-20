@@ -1,5 +1,5 @@
 # The showcase's errand: the quest log's first entry, so the errand's log entry (no quest: no
-# giver, nothing tallies it) has a case to test, dump, and show (docs/dev/quests.md "The errand").
+# giver, nothing tallies it) has a case to test, dump, and show (docs/dev/creatures.md "Quests").
 # It is after the quarry's unique dagger, the one Stonebiter's road (quarry.toml) asks for. The
 # field reference is assets/data/endings.toml.
 

@@ -1,4 +1,4 @@
-//! `--install-desktop-entry` and `--uninstall-desktop-entry` (`docs/dev/icon.md`, "Linux"): on
+//! `--install-desktop-entry` and `--uninstall-desktop-entry` (`crates/ascmearc-icon/src/lib.rs`): on
 //! Linux a desktop finds an app's icon through its desktop entry, by the window's app id
 //! ([`APP_ID`]; Wayland has no window icon at all). The command writes the entry and the icon
 //! at every size of the `hicolor` theme into the user's data directory (`$XDG_DATA_HOME`, else

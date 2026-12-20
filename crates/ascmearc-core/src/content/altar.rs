@@ -1,4 +1,4 @@
-//! Altars (`data/altars.toml`; `docs/dev/faith.md` "Altars",
+//! Altars (`data/altars.toml`; `docs/dev/character.md` "Faiths, altars, and the rite",
 //! #2808): every living altar but an old one belongs to one faith. Its kind, seen by its
 //! glow and named by its words, follows the faith's side: a **hallowed** altar (a goodly
 //! faith's), an **unhallowed** one (a wicked faith's), or a **crude** one (a faith of no side:
@@ -100,7 +100,7 @@ impl AltarKindId {
 }
 
 /// What a prayer at an altar is, by the praying faith and the altar's (#2808; the design
-/// `docs/design/prayer-streamlined.md` §2.4).
+/// #2204).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
     /// An altar of their own faith (their church's home altar too): the prayer at the place's

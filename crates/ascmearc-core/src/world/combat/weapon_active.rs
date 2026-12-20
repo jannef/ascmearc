@@ -370,7 +370,7 @@ impl World {
     }
 
     /// `target` moves a cell along `dir`, if that cell is free (walkable, no trap, no ice, nobody
-    /// there: a teleport's check, no draw): where it was, if it moved. Into a wall or another it
+    /// there; no draw): where it was, if it moved. Into a wall or another it
     /// stays where it is.
     pub(in crate::world) fn drive_back(
         &mut self,

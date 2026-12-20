@@ -106,7 +106,7 @@ mod tests {
     fn the_quality_climbs_slowly() {
         let content = crate::test_support::builtin();
         let rules = content.restock().expect("shops restock");
-        // A town's shops lag the ladder (docs/design/item-level-40.md §9): 12 at 20, 24 at 40,
+        // A town's shops lag the ladder (#2004): 12 at 20, 24 at 40,
         // 36 at 60, never its top.
         assert_eq!(rules.item_level(1, 0, 0), 1);
         assert_eq!(rules.item_level(10, 0, 0), 6);

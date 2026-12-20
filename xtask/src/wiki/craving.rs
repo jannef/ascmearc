@@ -1,4 +1,4 @@
-//! The ratfolk craving (`data/rules/craving.toml`; docs/dev/craving.md): its first line, then
+//! The ratfolk craving (`data/rules/craving.toml`; docs/dev/character.md): its first line, then
 //! each row with its count, message, talent, what the talent and the row do (the stance floor
 //! and shift, the softeners stripped, the profane gift drawn), and the hunger pace from then on,
 //! against a human's; then the draw made again past the last row (`[again]`). With

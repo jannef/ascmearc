@@ -1,4 +1,4 @@
-//! Crafting, enchanting, and digging (docs/dev/crafting.md, enchanting.md, digging.md).
+//! Crafting, enchanting, and digging (docs/dev/items.md, world.md).
 
 pub(in crate::world) mod craft;
 pub(in crate::world) mod craft_make;

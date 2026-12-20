@@ -1,6 +1,6 @@
-# Wedertorr's people (#1786; docs/design/wizard-tower.md §10): Mistress Ælfswīð, the wizard who
+# Wedertorr's people (#1786; #1761): Mistress Ælfswīð, the wizard who
 # keeps the top floor of the tower on the downs, placed by its legend (levels/wedertorr_top.toml)
-# with `npc = "aelfswith"`. She speaks posh, as the better-off do (docs/dev/npcs.md "Speech by race
+# with `npc = "aelfswith"`. She speaks posh, as the better-off do (docs/dev/creatures.md "Speech by race
 # and station"): the storm-caller of the three, her sentences short and imperative. Her side of
 # the wizards' quarrel is in data/quests/wynflaed_ordgar.toml.
 

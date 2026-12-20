@@ -1,4 +1,4 @@
-//! Fields: farmland (docs/design/level-generators.md §6.5). **The block grid**: the field
+//! Fields: farmland (#2640). **The block grid**: the field
 //! boundaries are lines in world coordinates ([`Blocks`]), east–west lines a band of rows apart
 //! and north–south lines a block's width apart within each band, each placed by a hash of the
 //! line's number, so a block that lies across two squares is the same block in both and its

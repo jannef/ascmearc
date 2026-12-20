@@ -1,4 +1,4 @@
-//! Escorts a quest places (#1141; `docs/dev/quests.md` "Escort quests"): an escort quest's
+//! Escorts a quest places (#1141; `docs/dev/creatures.md` "Quests"): an escort quest's
 //! `waits` ([`Waits`]) puts its escort, a creature of the type it names speaking the escort's
 //! npc dialogue, on the named place `at` of level `level`, for a level that cannot name a unique
 //! character itself (a generated floor: a vault holds no npc).

@@ -1,4 +1,4 @@
-//! Species tables (docs/design/polymorph.md §1, `data/rules/polymorph.toml`): every species has a
+//! Species tables (#3022, `data/rules/polymorph.toml`): every species has a
 //! racial table. A race's is its `data/races.toml` entry as written; a creature type's is derived
 //! once at load from the type's own fields, in the same shape ([`RaceDef`]), so a body of any kind
 //! reads one table. A type with a `race` (the drow, duergar, and human types) uses that race's.
@@ -9,6 +9,8 @@
 //! armour, and resistances are the type's own; its talents are the kin talents of the tags it
 //! carries (`kin`, in tag order). The rest of a race's fields act only when a character is made,
 //! and keep their defaults. Without the file no type has a table of its own.
+//! The derivation reads only the type's own fields: a new creature field a table should carry is
+//! one more line there.
 
 use super::kit::Kit;
 use super::{Content, ContentError, CreatureDef, CreatureId, RaceDef};

@@ -1,6 +1,6 @@
 //! Rooms and corridors (ADOM-like): walled rectangular rooms joined by corridors dug through rock,
-//! with doors where corridors enter rooms. The order of steps is docs/design/level-generators.md
-//! §2.5's:
+//! with doors where corridors enter rooms. The order of steps
+//! (#2640):
 //!
 //! 1. Stamp the vaults the branch level names (each for certain, else the attempt fails), then
 //!    maybe one other (one in five levels); a vault joins the level like a room whose only doors
@@ -16,7 +16,7 @@
 //!    cells of rock) with a door in each room wall it crosses, where it saves a long walk,
 //!    counted in those rooms' doors.
 //! 5. The down staircase in another room among the farthest third of the walk from the `<`
-//!    (`connect::farthest`, §2.4), on the looped floor.
+//!    (`connect::farthest`, #2640 §2.4), on the looped floor.
 //! 6. On a floor that asks for seals, gates on the way from the `<` to the `>` and their stones
 //!    behind (`seals.rs`, on the room graph of `graph.rs`, loops included: a loop door in a
 //!    gate's cut is walled up with the rest of it).
@@ -162,7 +162,7 @@ pub(super) fn build(
     Some(())
 }
 
-/// Step 6 of docs/design/level-generators.md §2.5: the room graph (`graph.rs`), kept on the
+/// Step 6 of #2640: the room graph (`graph.rs`), kept on the
 /// canvas for `ascmearc-cli gen`, and on a floor that asks for seals the planner on it
 /// (`seals.rs`). The doors it walls up are no doors of their rooms any longer. `None` when the
 /// floor cannot take the seals asked.
@@ -360,7 +360,7 @@ fn keep_key_far(canvas: &mut Canvas, Locked { key, at, doors }: Locked) {
     }
 }
 
-/// The rule a locked room's key keeps (docs/design/level-generators.md §2.4): walking over
+/// The rule a locked room's key keeps (#2640): walking over
 /// `passable` from the `<` at `up`, the key at `at` lies at least a third of the floor's longest
 /// walk from each of `doors`.
 pub(super) fn key_far(

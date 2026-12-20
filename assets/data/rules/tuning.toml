@@ -40,6 +40,14 @@ range = 3
 [pit]
 mouth_reach = 3
 
+# Teleports (every magical move: a teleport, a blink, a miscast's swap; world/magic/teleport.rs):
+# one who holds the `anchor` status is never moved by one (a level where teleports fail lays it on
+# everyone there). One who lands on a creature is set down on the nearest free cell beside it, and
+# each of the two loses `collision_percent` of its own maximum hit points, rounded up. 0 to 100.
+[teleport]
+anchor = "anchored"
+collision_percent = 10
+
 # The quick leave: refused while a hostile creature is seen,
 # or unseen within `reach` steps. 0 to 40.
 [quick_leave]

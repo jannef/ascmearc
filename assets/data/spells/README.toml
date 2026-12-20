@@ -36,8 +36,8 @@
 #                 a wand's, or a creature's; a fizzle keeps it), one of `{ gem = N }` (the least
 #                 valuable loose gem worth at least N gold, ../gems.toml's worth) and `{ herbs =
 #                 N }` (N herbs of ../herbs.toml's, the biggest stack first); above 0. Without it
-#                 the spell is refused, taking no time. Never beside `corpse` (the spell
-#                 components design §9)
+#                 the spell is refused, taking no time. Never beside `corpse`. Never crystals:
+#                 they are mana's and enchanting's, and a third use blurs both
 #   range, radius, length   its base reach, what anyone who casts it reaches: `range` for a ray,
 #                 a bolt, and a burst (the farthest cell it reaches or is centred on; casting
 #                 holds it to 20), `radius` for a burst (casting holds it to the length of
@@ -68,7 +68,7 @@
 #                 a buff's or a hex's base degrees; the status's `max` holds them). Only a
 #                 buff's status may hasten (creatures never step quicker than their type)
 #     difficulty  fear's (a hex's or a damage spell's `status` that flees), and fear's only:
-#                 the fear rule's Willpower check against it (docs/dev/status-effects.md "The
+#                 the fear rule's Willpower check against it (docs/dev/character.md "The
 #                 fear rule": the mindless pay it no heed), the same whoever casts it, a scroll,
 #                 or a flask. Required with fear
 #     takes_mindless  fear's: `true`, the mindless take it with no check (Rebuke's hold on the
@@ -119,14 +119,14 @@
 #                 it reaching 2 cells rather than the arc's one
 #     zone        `{ kind = "fire", turns = 10 }`: an area that stays on the cells of a burst's or
 #                 a line's shape for that many of the player's turns (the turn is 6 s;
-#                 docs/dev/spells.md "Zones"), on a `damage` spell or a `hex`: `fire` (by
+#                 docs/dev/magic.md "Zones"), on a `damage` spell or a `hex`: `fire` (by
 #                 custom a `damage` spell of fire: burns who starts a turn on it or steps onto
 #                 it, one roll of the spell's as it is laid), `fouled` (by custom a `damage`
 #                 spell of poison: poisons who starts a turn in it), `slick` and `dark` (by
 #                 custom a `hex` with no `status`: trips who steps on it or off it; no light
 #                 reaches it)
 #     web         `true`: a burst `hex` with no `status` or `zone` lays webs on its cells, the
-#                 spiders' own (../rules/webs.toml, docs/dev/webs.md): they stay until fire
+#                 spiders' own (../rules/webs.toml, docs/dev/world.md): they stay until fire
 #                 burns them, and catch whoever stands in them as they appear or walks in later
 #   [spell.cast]  how it shows and sounds (needed by a `damage` spell cast at a distance):
 #     effect      the effect presentation shows (../effects.toml): a burst's for a burst or a

@@ -77,12 +77,12 @@ fn walled(level: &mut LevelState) {
 #[test]
 fn a_teleport_lands_only_within_the_margin() {
     let mut w = on_world("world:0", cell(), walled);
-    let (player, here) = (w.state.player, w.player_pos());
+    let player = w.state.player;
     assert!(
         !in_margin(at(CHUNK + MARGIN + 1, 60)),
         "the grass is out of it"
     );
-    w.teleport(player, here, &mut Vec::new());
+    w.teleport_away(player, &mut Vec::new());
     assert_eq!(w.player_pos(), cell(), "nowhere to land in the margin");
 }
 

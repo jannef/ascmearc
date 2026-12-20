@@ -46,7 +46,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // A dwarf's level 10 (docs/dev/oaths.md): its skill rolls spent, the free Sworn foe comes
+    // A dwarf's level 10 (docs/dev/character.md): its skill rolls spent, the free Sworn foe comes
     // before the level's other picks, Sworn foe alone listed.
     level_up_free: Case {
         name: "level-up-free",

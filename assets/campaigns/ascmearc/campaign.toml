@@ -17,7 +17,7 @@ lost_and_found = { level = "ceaptun", at = "the altar step" }
 # `[[weather_override]]` sets the sky and/or caps or floors the open air from `from` until
 # `until` (calendar dates with an optional hh:mm, `until` exclusive) in `year` ("start": the
 # run's first year; a number; omitted: every year); outside them the climate holds
-# (docs/dev/sky.md "Weather overrides").
+# (docs/dev/world.md "The sky").
 #
 # A light frost from Darkening 9 until the 15th: shallow and still water skins over, lakes and
 # streams stay open.

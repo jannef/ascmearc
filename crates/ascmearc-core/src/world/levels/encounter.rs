@@ -1,4 +1,4 @@
-//! Overworld encounters (`docs/dev/encounters.md`; its §15 the owner's decisions): the roll after
+//! Overworld encounters (`docs/dev/creatures.md`; its §15 the owner's decisions): the roll after
 //! an
 //! overworld step, the two lookouts, the four outcomes, the pending choice that must be answered
 //! ([`crate::action::Action::Encounter`]), evading, and the dev `meet`. Where everyone stands
@@ -828,7 +828,7 @@ impl World {
     /// (Spot's), against `difficulty` + the player's `stalk` + cover + the dark (only for a lead
     /// without darkvision) + rain − `light` while the player's lantern burns at night or twilight.
     ///
-    /// **The invisible player** (docs/design/stealth.md §7.1; #2729), by the rule sight has in a
+    /// **The invisible player** (#2552; #2729), by the rule sight has in a
     /// dungeon: their lantern sheds no light, so no `light` (`light/cache.rs`); and the eyes of a
     /// lead that has them miss them (`unseen.rs::invisible_to`; nobody on the road is Seeing), so
     /// the party keeps watch by ear alone, as the resting player does

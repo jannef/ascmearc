@@ -1,4 +1,4 @@
-//! Burial grounds as level data (#1682; `docs/dev/graves.md`): a hand-made
+//! Burial grounds as level data (#1682; `docs/dev/world.md`): a hand-made
 //! level's `[burial]` table puts it in a chain (`chain`, its first level's id; `depth`, 0 the
 //! churchyard, 1 the first crypt below it, ...), and its legend marks what the rules fill:
 //!
@@ -94,7 +94,7 @@ pub struct Burial {
     /// filled in. They never open the way down.
     pub plinths: Vec<Pos>,
     /// The pedestals for the winners (`Holds::Victors`) but the first's, in row order: the
-    /// newest winner stands on the first of them.
+    /// highest score stands on the first of them.
     pub victor_plinths: Vec<Pos>,
     /// The pedestal of the first winner ever (the legend's `first = true`): only at the head of
     /// a chain.

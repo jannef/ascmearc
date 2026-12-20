@@ -1,5 +1,5 @@
-//! The rite (`docs/dev/faith.md` "The rite"; the ground half from
-//! `docs/design/defile.md`, the spells from
+//! The rite (`docs/dev/character.md` "Faiths, altars, and the rite"; the ground half from
+//! #2197, the spells from
 //! `docs/design/class-priest-paladin.md` §7): one rite with two names, **Consecrate**
 //! (`consecrate.rs`) and **Defile** (`defile.rs`), each the other's mirror, and each a spell
 //! (`data/spells/consecrate.toml`, `defile.toml`: `effect = { rite = ... }`), cast through the

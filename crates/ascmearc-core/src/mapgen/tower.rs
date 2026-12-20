@@ -1,4 +1,4 @@
-//! The `tower` generator (#1783, #1823; docs/design/wizard-tower.md §8): a floor of a tower branch
+//! The `tower` generator (#1783, #1823; #1761): a floor of a tower branch
 //! (`content/tower.rs`).
 //!
 //! 1. Everything outside the footprint is the outside terrain; the footprint's edge is the ring
@@ -15,7 +15,7 @@
 //!
 //! The rest is any branch floor's (`mapgen::generate_for`): the branch's traps hidden, its
 //! population at the floor's danger, its loot and chests; no vaults, shops, special rooms, or
-//! patrols. The terrain is `content/tower.rs`'s four ids (docs/dev/towers.md "Terrain"), and
+//! patrols. The terrain is `content/tower.rs`'s four ids (docs/dev/world.md "Towers"), and
 //! every floor gets `below = clearing` and `storey = depth` (`generate_for`).
 
 use super::{Canvas, Palette};

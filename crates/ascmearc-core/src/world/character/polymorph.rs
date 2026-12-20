@@ -1,4 +1,4 @@
-//! Permanent polymorph (docs/design/polymorph.md §5, docs/dev/character-creation.md "A change of
+//! Permanent polymorph (#3022, docs/dev/character.md "A change of
 //! species"): the player's species changes for good, never undone: to a race (`spec.race`
 //! rewritten) or to a creature type (`Character::species`, and `Actor::creature` that type).
 //!

@@ -1,4 +1,4 @@
-//! Affix capacity (docs/dev/enchanting.md): how many affixes,
+//! Affix capacity (docs/dev/items.md): how many affixes,
 //! prefixes and suffixes together, an item can hold, and the trim that holds every item made to
 //! it.
 //!

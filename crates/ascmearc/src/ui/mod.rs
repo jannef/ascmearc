@@ -462,7 +462,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// pile, in place of the terrain's glyph (over its background, lit like terrain): a known trap
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
 /// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
-/// the ground below it instead ([`below_cell`], docs/dev/towers.md). Creatures are on the free-glyph
+/// the ground below it instead ([`below_cell`], docs/dev/world.md). Creatures are on the free-glyph
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
 /// slide starts from or passes through keeps an object or a trap lying there (#2277: a corpse
 /// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
@@ -745,8 +745,9 @@ fn draw_map(
 
 /// The creatures' shadows (#3519, #3600): each creature the player has noticed casts its
 /// drop shadow where its glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into
-/// [`MapGrid::solid`]'s creature bytes and glyphs, marked changed only when they moved. None
-/// without the corner shadows.
+/// [`MapGrid::solid`]'s creature bytes and glyphs, marked changed only when they moved. A caster
+/// out of sight (`PerceptionView::hidden_casters`), which the grid does not draw, gives its glyph
+/// there too, for its sky shadow's shape. None without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -763,11 +764,17 @@ fn place_creature_shadows(
         glyphs.resize(solid.cells.len(), 0);
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let corner = grid.level_origin - glam::IVec2::splat(margin);
+        let [w, h] = solid.size.map(|side| side as i32);
+        for c in view.hidden_casters() {
+            let [x, y] = (glam::IVec2::new(c.pos.x, c.pos.y) - corner).to_array();
+            if (0..w).contains(&x) && (0..h).contains(&y) {
+                glyphs[(y * w + x) as usize] = atlas.glyph(c.glyph);
+            }
+        }
         for actor in view.actors() {
             let at = motion.actor_pos(actor.id, actor.pos, time);
             let home = at.round();
             let [x, y] = (home.as_ivec2() - corner).to_array();
-            let [w, h] = solid.size.map(|side| side as i32);
             if (0..w).contains(&x) && (0..h).contains(&y) {
                 let offset = (at - home).to_array();
                 let i = (y * w + x) as usize;
@@ -804,7 +811,7 @@ fn shown_top<'a>(pile: &'a [Stack], p: Pos, left: &[(Pos, ObjectId)]) -> Option<
         })
 }
 
-/// The ground below an air cell as the map draws it (docs/dev/towers.md): seen now, the creature
+/// The ground below an air cell as the map draws it (docs/dev/world.md): seen now, the creature
 /// standing there as it stood, else the top of the pile there (known stairs keep their glyph
 /// over a pile, as on the ground), else its terrain, over that terrain's background (a feature's
 /// ground's, `PerceptionView::below_bg`), in base

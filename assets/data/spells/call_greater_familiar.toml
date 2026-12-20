@@ -1,4 +1,4 @@
-# Call greater familiar, the second of the familiar spells (docs/dev/familiar.md): a hunter of the
+# Call greater familiar, the second of the familiar spells (docs/dev/creatures.md): a hunter of the
 # old craft, a black hound or a panther (familiars.toml, tier 2), comes to the caster's heel. It
 # does all a familiar of tier 1 does, and more: its eyes and nose are its master's, and its blow
 # savages what she has hexed. A familiar of tier 1 alive gives way to it; while one of this tier or
@@ -20,7 +20,7 @@ effect = { familiar = { tier = 2 } }
 message = "You call low and long into the dark."
 noise = { sound = "chanting", loudness = 10 }
 
-# The rung (docs/dev/familiar.md "The rung"): the count stays one beast; each rung lifts the
+# The rung (docs/dev/creatures.md "Companion and familiar"): the count stays one beast; each rung lifts the
 # familiar's grade (familiars.toml `rung_grade`).
 [spell.grows]
 count = "presence 14 1, 18 1, 22 1"

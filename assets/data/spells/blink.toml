@@ -1,5 +1,5 @@
 # Blink (the spell types design §7 entry 31): a few cells away, drawn; held, webbed, and pinned block
-# a step, not a cast, and the blink ends them (the owner, Q11).
+# a step, not a cast, and the blink, a teleport, ends them (the owner, Q11; world/magic/teleport.rs).
 [[spell]]
 id = "blink"
 name = "Blink"
@@ -10,7 +10,7 @@ kind = "utility"
 shape = "self"
 resolution = "auto"
 components = ["somatic"]
-effect = { blink = { cells = 5, ends = ["held", "webbed", "pinned"] } }
+effect = { blink = { cells = 5 } }
 
 [spell.cast]
 message = "You blink."

@@ -180,15 +180,15 @@ The tower has seven floors, as big as Wedertorr's. Its walls cannot be dug
 hear, and shoot through, as at Drȳtorr.
 
 - **The ground floor** is the inside of the tower on the plain. The south hall is a gallery of
-  statues of Sigeric, and three [hidden traps](traps.md#finding-traps) lie across it: a teleport
-  trap, a fireball trap, and a lightning trap. The way on is at the hall's west end. In the north
+  statues of Sigeric, and two [hidden traps](traps.md#finding-traps) lie across it: a fireball
+  trap and a lightning trap. The way on is at the hall's west end. In the north
   hall, three bays in the wall each hold a trap you can see (lightning, frost, and a pit) with
   something behind it: a potion of greater healing, a scroll of haste, and 60 gold. A small room
   off the hall's west end has a scroll of fireball lying in it. The traps hit as hard as on a
   [danger](dungeons.md#who-lives-there-and-how-many) 9 floor. Now and then one of the drowned or a
   lesser water elemental walks up out of the sea.
 - **The second to sixth floors** are new each run and dark but for a torch here and there, so
-  bring a light. They hold hidden traps (fireball, lightning, and teleport traps, and pits; five
+  bring a light. They hold hidden traps (fireball, lightning, and polymorph traps, and pits; five
   to eight a floor) and the wizard's household, six to ten a floor: his own
   [brass peacocks](creatures.md#creature-brass-peacock) (whose peck can leave you
   [transfixed](status-list.md#status-transfixed), slow to act),

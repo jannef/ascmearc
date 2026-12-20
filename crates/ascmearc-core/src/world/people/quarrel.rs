@@ -1,4 +1,4 @@
-//! The wizards' quarrel (#1785; `docs/dev/towers.md` "The quarrel"; the data is
+//! The wizards' quarrel (#1785; `docs/dev/world.md` "The quarrel"; the data is
 //! `content/quarrel.rs`'s): a kill quest whose wizards take sides.
 //!
 //! - **Standing**: each wizard of an active quarrel stands somewhere with the player

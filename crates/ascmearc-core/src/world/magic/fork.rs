@@ -1,4 +1,4 @@
-//! A unique staff's Fork power (#2121, Twifeald; docs/dev/magic-items.md "Unique items"): every
+//! A unique staff's Fork power (#2121, Twifeald; docs/dev/items.md "Unique items"): every
 //! harmful spell its wielder casts at one target strikes a second creature too.
 //!
 //! - **Which spells**: a damage spell of one target, a ray, a bolt, or a touch: what

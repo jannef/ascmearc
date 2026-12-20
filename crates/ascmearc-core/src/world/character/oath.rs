@@ -1,4 +1,4 @@
-//! The dwarves' oaths (`docs/dev/oaths.md`; `data/rules/oaths.toml`, `content/oath.rs`): a kill
+//! The dwarves' oaths (`docs/dev/character.md`; `data/rules/oaths.toml`, `content/oath.rs`): a kill
 //! of the player's own of a creature whose type carries a tag they hold Slayer's Oath for (the
 //! table's `talent`) is an **oath kill**, one however many of their oaths it answers, counted in
 //! one running total, `Progress::oath_kills` (saved). As the total reaches a band's `kills`, the

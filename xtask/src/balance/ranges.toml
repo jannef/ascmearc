@@ -5,107 +5,107 @@
 # gets today's measured value (200 seeds) ± a band wide enough for the seeds' scatter and small
 # tuning, never so wide that a doubled or halved number passes.
 #
-# The stealth probes: arriving beside the watcher unnoticed, % (docs/design/stealth.md §8, a thief
+# The stealth probes: arriving beside the watcher unnoticed, % (#2552, a thief
 # without Skulk as its figures are).
-# TODO(#2957): that PR restates §8's targets for moderate Dexterity growth (Dexterity +1, +2, +8
+# TODO(#2957): that PR restates #2552 §8's targets for moderate Dexterity growth (Dexterity +1, +2, +8
 # at the three columns); when it merges, give the thief that Dexterity in `stealth.rs` and move
 # these ranges to the restated targets.
 
 [stealth_dark_goblin_l1]
 range = [25, 55]
-from = "stealth.md §8, the level-1 thief: about 2 in 5"
+from = "#2552 §8, the level-1 thief: about 2 in 5"
 
 [stealth_dark_goblin_st100]
 range = [65, 95]
-from = "stealth.md §8, Stealth 100: about 4 in 5"
+from = "#2552 §8, Stealth 100: about 4 in 5"
 
 [stealth_dark_goblin_st200]
 range = [88, 100]
-from = "stealth.md §8, Stealth 200: about 49 in 50"
+from = "#2552 §8, Stealth 200: about 49 in 50"
 
 [stealth_dark_busy_goblin_l1]
 range = [65, 95]
-from = "stealth.md §8, the level-1 thief: about 4 in 5"
+from = "#2552 §8, the level-1 thief: about 4 in 5"
 
 [stealth_dark_busy_goblin_st100]
 range = [88, 100]
-from = "stealth.md §8, Stealth 100: about 49 in 50"
+from = "#2552 §8, Stealth 100: about 49 in 50"
 
 [stealth_dark_busy_goblin_st200]
 range = [95, 100]
-from = "stealth.md §8, Stealth 200: certain"
+from = "#2552 §8, Stealth 200: certain"
 
 [stealth_dim_goblin_l1]
 range = [8, 35]
-from = "stealth.md §8, the level-1 thief: about 1 in 5"
+from = "#2552 §8, the level-1 thief: about 1 in 5"
 
 [stealth_dim_goblin_st100]
 range = [50, 82]
-from = "stealth.md §8, Stealth 100: about 2 in 3"
+from = "#2552 §8, Stealth 100: about 2 in 3"
 
 [stealth_dim_goblin_st200]
 range = [78, 100]
-from = "stealth.md §8, Stealth 200: about 9 in 10"
+from = "#2552 §8, Stealth 200: about 9 in 10"
 
 [stealth_lit_goblin_l1]
 range = [0, 12]
-from = "stealth.md §8, the level-1 thief: about 1 in 25"
+from = "#2552 §8, the level-1 thief: about 1 in 25"
 
 [stealth_lit_goblin_st100]
 range = [18, 48]
-from = "stealth.md §8, Stealth 100: about 1 in 3"
+from = "#2552 §8, Stealth 100: about 1 in 3"
 
 [stealth_lit_goblin_st200]
 range = [60, 90]
-from = "stealth.md §8, Stealth 200: about 3 in 4"
+from = "#2552 §8, Stealth 200: about 3 in 4"
 
 [stealth_dark_hooded_goblin_l1]
 range = [0, 12]
-from = "stealth.md §8, the level-1 thief: about 1 in 25"
+from = "#2552 §8, the level-1 thief: about 1 in 25"
 
 [stealth_dark_hooded_goblin_st100]
 range = [18, 48]
-from = "stealth.md §8, Stealth 100: about 1 in 3"
+from = "#2552 §8, Stealth 100: about 1 in 3"
 
 [stealth_dark_hooded_goblin_st200]
 range = [65, 95]
-from = "stealth.md §8, Stealth 200: about 4 in 5"
+from = "#2552 §8, Stealth 200: about 4 in 5"
 
 [stealth_dark_open_goblin_l1]
 range = [0, 1]
-from = "stealth.md §8, the level-1 thief: never"
+from = "#2552 §8, the level-1 thief: never"
 
 [stealth_dark_open_goblin_st100]
 range = [0, 12]
-from = "stealth.md §8, Stealth 100: about 1 in 25"
+from = "#2552 §8, Stealth 100: about 1 in 25"
 
 [stealth_dark_open_goblin_st200]
 range = [18, 48]
-from = "stealth.md §8, Stealth 200: about 1 in 3"
+from = "#2552 §8, Stealth 200: about 1 in 3"
 
 [stealth_dark_kobold_torch_l1]
 range = [0, 3]
-from = "stealth.md §8, the level-1 thief: about 1 in 150"
+from = "#2552 §8, the level-1 thief: about 1 in 150"
 
 [stealth_dark_kobold_torch_st100]
 range = [3, 22]
-from = "stealth.md §8, Stealth 100: about 1 in 9"
+from = "#2552 §8, Stealth 100: about 1 in 9"
 
 [stealth_dark_kobold_torch_st200]
 range = [35, 65]
-from = "stealth.md §8, Stealth 200: about 1 in 2"
+from = "#2552 §8, Stealth 200: about 1 in 2"
 
 [stealth_dark_skeleton_l1]
 range = [0, 10]
-from = "stealth.md §8, the level-1 thief: about 1 in 30"
+from = "#2552 §8, the level-1 thief: about 1 in 30"
 
 [stealth_dark_skeleton_st100]
 range = [12, 40]
-from = "stealth.md §8, Stealth 100: about 1 in 4"
+from = "#2552 §8, Stealth 100: about 1 in 4"
 
 [stealth_dark_skeleton_st200]
 range = [50, 82]
-from = "stealth.md §8, Stealth 200: about 2 in 3"
+from = "#2552 §8, Stealth 200: about 2 in 3"
 
 [stealth_lit_goblin_mid_kit]
 range = [60, 90]
@@ -161,7 +161,7 @@ from = "measured 7.1 turns (2026-12-06, 200 seeds), about ± a third"
 # `from` names the old test and the PR that dropped it.
 #
 # The invisible chase: the creature striking at the invisible player at least once, %; ending lost
-# (hunting nothing, 3 or more cells away), % (`chase.rs`, docs/design/stealth.md §2 and §6).
+# (hunting nothing, 3 or more cells away), % (`chase.rs`, #2552).
 
 [chase_invisible_thief1_goblin_lost]
 range = [95, 100]
@@ -309,7 +309,7 @@ range = [82, 99]
 from = "was the test a_starting_wizard_miscasts_a_first_spell_rarely_and_a_far_one_often: 1 in 20 to 1 in 10 miscast (made 90-95) ± a few, nearer 100 narrower; measured 95.5 (2026-12-05, 200 seeds)"
 
 # The tower-folk probe: all four of Drȳtorr's own folk among its two trap floors' creatures, %
-# (docs/dev/towers.md "A tower's household"; #2931 moved it here from a test of 12 seeds).
+# (docs/dev/world.md "A tower's household"; #2931 moved it here from a test of 12 seeds).
 
 [drytorr_folk_all_met]
 range = [30, 62]

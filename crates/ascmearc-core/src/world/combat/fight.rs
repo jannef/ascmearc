@@ -118,6 +118,8 @@ pub enum Cause {
     Miscast(crate::content::SpellId),
     /// An old altar they prayed at struck them down.
     Altar,
+    /// A teleport set them down on another, or another on them (`world/magic/teleport.rs`).
+    Teleport,
     /// The thirteenth profane gift they received took them (`world/character/profane_taken.rs`).
     Profane,
     /// They paid an oath in blood, and it took the last of it (the Oath's power,
@@ -155,6 +157,7 @@ impl Cause {
                 Msg::new(msg::health::EPITAPH_MISCAST).role("spell", name)
             }
             Cause::Altar => msg::health::EPITAPH_ALTAR.into(),
+            Cause::Teleport => msg::health::EPITAPH_TELEPORT.into(),
             Cause::Profane => msg::health::EPITAPH_PROFANE.into(),
             Cause::Oath => msg::health::EPITAPH_OATH.into(),
         }
@@ -177,6 +180,7 @@ impl Cause {
             | Cause::Spell(_)
             | Cause::Miscast(_)
             | Cause::Altar
+            | Cause::Teleport
             | Cause::Oath
             | Cause::Fire => msg::health::DIE.into(),
         }
@@ -185,6 +189,7 @@ impl Cause {
 
 /// What hurt an actor, and so what a death by it is put down to ([`World::hurt`], the one way
 /// hit points go down).
+/// A new source of damage is a variant here, never a direct `hp -=`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Harm {
     /// Another actor's blow, shot, or kick: it killed, and a kill by the player earns them its
@@ -450,7 +455,7 @@ pub(in crate::world) enum End {
     You(Phrase),
     /// A creature the player sees, by its type: "the kobold".
     Seen(Phrase),
-    /// One of the player's own allies they see: "your wolf" (`docs/dev/allies.md`).
+    /// One of the player's own allies they see: "your wolf" (`docs/dev/creatures.md`).
     Yours(Phrase),
     /// The player's companion, seen, by its name: "Snel" (`companion.rs`).
     Named(Phrase),
@@ -700,6 +705,7 @@ impl World {
     ///
     /// Only the second blow may draw while deciding, and only the flurry spends (its stamina);
     /// the other free blows do neither.
+    /// A new kind of extra blow is a [`Cue`] here and a `Free` kind, never a second mechanism.
     pub(in crate::world) fn second_blow(
         &mut self,
         striker: ActorId,
@@ -1537,7 +1543,7 @@ impl World {
             dropped.extend(self.drops_of(&actor));
         }
         // An incorporeal creature dies inside a wall: what it carried falls out of it.
-        actor.pos = self.landing(&actor.level, actor.pos);
+        actor.pos = self.drop_cell(&actor.level, actor.pos);
         // Stoned, it is a statue holding what it carried, and leaves no corpse (`statue.rs`).
         if stoned {
             self.lay_statue(&actor, &mut dropped);

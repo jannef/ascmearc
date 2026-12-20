@@ -3,11 +3,11 @@
 # eaten at once, whole, with everything a meal of its corpse does (the Second Law, the craving,
 # poison, the stats' gifts, rot's harm), but it never makes them vomit (its Devour power,
 # `world/combat/devour.rs`). Sharp 5, of Celerity 22, of the Lynx 4, of Sustenance 25 (25% less
-# hunger). Every value set by hand (docs/dev/magic-items.md "Unique items").
+# hunger). Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "gorb"
 name = "Gorb"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "dagger"
 affixes = ["sharp=5", "of_celerity=22", "of_the_lynx=4", "of_sustenance=25"]

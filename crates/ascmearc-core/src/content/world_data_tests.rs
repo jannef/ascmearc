@@ -118,7 +118,7 @@ fn a_run_of_three_dirt_road_cells_on_a_placed_maps_edge_is_refused() {
 #[test]
 fn a_placed_level_without_eight_cells_of_land_round_it_is_refused() {
     // 105 columns: inside a chunk, but leaving 7 cells of land on a side
-    // (docs/design/ceaptun-chunks.md §3.1).
+    // (#3222).
     let map = ".".repeat(105);
     let wide = format!("name = \"Wide\"\nkind = \"outdoor\"\nmap = '''\n{map}\n'''\n");
     let err = edited(
@@ -169,7 +169,7 @@ fn a_placed_levels_watercourse_in_and_out_on_one_side_is_refused() {
     assert!(err.contains("on two sides"), "{err}");
 }
 
-/// Outskirts (docs/design/ceaptun-chunks.md §3.3, #3300) added to the Ascmearc's world: `chunk`
+/// Outskirts (#3222, #3300) added to the Ascmearc's world: `chunk`
 /// of Cēaptūn's, holding `vault`.
 fn outskirts(chunk: [i32; 2], vault: &str) -> impl FnOnce(&str) -> String {
     let [x, y] = chunk;

@@ -1,5 +1,5 @@
 //! Seals' content (`seal.rs`, `data/seals.toml`) and a level plan's `walls` and `no_teleport`
-//! (`dungeon.rs`; docs/design/level-generators.md §5.1, §5.2): what loads, what the loader
+//! (`dungeon.rs`; #2640): what loads, what the loader
 //! refuses, and the floors made with them, on the showcase's Depths.
 
 use super::*;
@@ -129,35 +129,6 @@ fn a_floor_with_walls_is_built_of_them_and_has_no_veins() {
                 "{seed}:{depth}"
             );
         }
-    }
-}
-
-#[test]
-fn a_floor_where_teleports_fail_has_no_teleport_trap() {
-    let teleport = |content: &Content, level: &LevelTemplate| {
-        (level.traps.values()).any(|t| content.trap(t.kind).effect == TrapEffect::Teleport)
-    };
-    let plain = Content::builtin().expect("content");
-    let barred = depths_with("no_teleport = true").expect("loads");
-    assert!(
-        barred
-            .dungeon("depths")
-            .expect("depths")
-            .plan(2)
-            .expect("2")
-            .no_teleport
-    );
-    let seeds = 0..40;
-    let before = seeds
-        .clone()
-        .filter(|&s| teleport(&plain, &floor(&plain, s, 1)))
-        .count();
-    assert!(before > 0, "the Depths lay teleport traps");
-    for seed in seeds {
-        let level = floor(&barred, seed, 1);
-        assert!(level.no_teleport);
-        assert!(!level.traps.is_empty(), "the other traps still");
-        assert!(!teleport(&barred, &level), "{seed}");
     }
 }
 

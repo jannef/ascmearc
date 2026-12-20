@@ -37,7 +37,7 @@ pub enum Layer {
     /// Char the player sees or remembers ([`blood_digit`]: `1` a little soot to `9` charred
     /// through), over the view.
     Scorch,
-    /// On a floor above the ground (docs/dev/towers.md): the storey digit on every air cell
+    /// On a floor above the ground (docs/dev/world.md): the storey digit on every air cell
     /// whose ground below the player sees now, `.` elsewhere.
     Below,
     /// Not a map: the player's inventory, one line per stack (marked when worn or wielded), then

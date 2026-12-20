@@ -33,7 +33,7 @@ ascmearc-engine.workspace = true
 ascmearc-shade.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# The app icon for `--install-desktop-entry` (docs/dev/icon.md).
+# The app icon for `--install-desktop-entry` (`crates/ascmearc-icon/src/lib.rs`).
 ascmearc-icon.workspace = true
 directories.workspace = true
 

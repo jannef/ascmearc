@@ -184,7 +184,7 @@ impl Content {
         // Checked after the branches' own ways, whose errors say more.
         self.check_generated_hidden(&hidden_ids)?;
         // A floor above the ground: `below` names a hand-made outdoor level of its size and
-        // campaign (docs/dev/towers.md), so its air cells show the ground cell for cell.
+        // campaign (docs/dev/world.md), so its air cells show the ground cell for cell.
         for level in self.levels.values() {
             let Some(below) = &level.below else { continue };
             let campaign = self.level_campaign(&level.id);

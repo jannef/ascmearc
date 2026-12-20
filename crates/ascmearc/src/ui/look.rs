@@ -251,7 +251,7 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
 }
 
 /// What is far below an air cell of a floor above the ground, as the player sees or remembers it
-/// (docs/dev/towers.md): the creature standing there as it stood ("a wolf, on grass"; it is not
+/// (docs/dev/world.md): the creature standing there as it stood ("a wolf, on grass"; it is not
 /// examined further: how it stands toward them, how hurt it is, and what it wears stay unknown
 /// from this height), else what lies there ("a dagger, on grass"), else the ground ("grass");
 /// remembered, the ground as last seen from above.
@@ -806,7 +806,7 @@ mod tests {
         for action in ascmearc_core::action::parse_actions(&gate).expect("actions") {
             w.apply(&action);
         }
-        // One of the town's own, by the chapel (a fixed grave, `docs/dev/graves.md`).
+        // One of the town's own, by the chapel (a fixed grave, `docs/dev/world.md`).
         let stone = Pos::new(o.x + at.x + 21, o.y + at.y + 19);
         let cut = ascmearc_core::messages::english_arg(
             w.content(),
@@ -1031,7 +1031,7 @@ mod tests {
         assert_eq!(describe(&w.perception(), me, true), "You, on stone floor.");
     }
 
-    /// In another body (a form, docs/design/polymorph.md) the player is still "you".
+    /// In another body (a form, #3022) the player is still "you".
     #[test]
     fn look_at_self_in_form_says_you() {
         let mut files = ascmearc_assets::files();

@@ -1,4 +1,4 @@
-//! The powers of unique armour that answer a blow landing on its wearer (docs/dev/magic-items.md
+//! The powers of unique armour that answer a blow landing on its wearer (docs/dev/items.md
 //! "Unique items"), asked once in `World::resolve` for an attack rolled against Defence that hit
 //! (a blow, a shot, a throw), after a Negate power has had its say and before the damage is
 //! taken:

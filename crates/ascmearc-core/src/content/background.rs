@@ -1,4 +1,4 @@
-//! Background stories' data (docs/dev/background.md): the settings
+//! Background stories' data (docs/dev/character.md): the settings
 //! in `data/background.toml` (`[tiers]`, the odds per mille of the luckier tiers, and
 //! `[points]`, what each kind of effect is worth for the load-time tier check and the wiki) and
 //! the chapters, one file each: `data/background/NN-<chapter>.toml`, then a campaign's own in
@@ -14,7 +14,7 @@
 //! in every chapter; paragraphs non-decreasing in chapter order. Content without
 //! `data/background.toml` tells no story.
 //!
-//! The epilogue (docs/design/first-victory.md §7) is chapters of the same format in
+//! The epilogue (#2645) is chapters of the same format in
 //! `data/epilogue/` and `campaigns/<id>/data/epilogue/`, told as the run ends by an ending: kept
 //! as a second list ([`Background::epilogue`]), read after the endings, its lines without `tier`,
 //! `effects`, or `set` and its chapters without `defaults` (the run is over; the words are the

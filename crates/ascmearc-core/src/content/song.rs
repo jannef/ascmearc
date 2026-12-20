@@ -1,5 +1,5 @@
 //! Songs (`assets/data/rules/songs.toml`; #2792): the Music skill's uses, as Tame is Handle
-//! animal's (`docs/dev/companion.md` "Taming").
+//! animal's (`docs/dev/creatures.md` "Companion and familiar").
 //!
 //! Each song is sung from the abilities menu ([`crate::ability::Ability::Song`], listed in the
 //! place of the skill with the `song_degrees` benefit, Music) by whoever is trained in that skill

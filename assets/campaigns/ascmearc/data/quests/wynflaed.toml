@@ -24,7 +24,7 @@ reminder = "Ælfrun's under the hill still, my dear, at the bottom of Ælfhām. 
 done = "Bless you, bless you. Home, and herself still. Take these, my own brewing, and mind you thank nobody for them in the wood. There's one more I'd send you to, my dear, up in the wood: a learned man in a tower. Ask me of him."
 where = "Ælfhām lies in the holly wood, north-east of Holtwīc."
 
-# The wise-woman's second (#1784; docs/design/wizard-tower.md §11): her token, a sprig of rowan tied
+# The wise-woman's second (#1784; #1761): her token, a sprig of rowan tied
 # with red thread, carried to Master Ordgar at the top of his tower, Drȳtorr, in the holly wood.
 # She cannot write, and a wise-woman's token is better than a letter. Asked, she marks the tower on
 # the map (the reveal); handed over, Ordgar says his piece and pays. Experience only: Spellcraft is

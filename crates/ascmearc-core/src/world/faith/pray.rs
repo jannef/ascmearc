@@ -1,4 +1,4 @@
-//! The one Pray (`docs/dev/prayer.md`; the design `docs/design/prayer-streamlined.md` §2.2): the
+//! The one Pray (`docs/dev/magic.md`; #2204): the
 //! Faith group's ability, `pray`, had by everyone with a faith. On or beside an altar it prays at
 //! the altar (`altar.rs`: the prayer below at an altar of the player's own faith, heresy at the
 //! other side's, `heresy.rs`, the gamble at an old one, refused at any other); anywhere else it is

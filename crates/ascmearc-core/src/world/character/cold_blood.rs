@@ -1,5 +1,5 @@
 //! Cold blood (a talent's `temperature_speed`, [`crate::talent::WarmthBand`]; the lizardfolk's
-//! Cold-blooded, docs/dev/temperature.md): the temperature where the holder stands puts it in a
+//! Cold-blooded, docs/dev/world.md): the temperature where the holder stands puts it in a
 //! band, and the band's percent makes every action of it quicker or slower
 //! ([`World::warmed`], read in the one place prices are finished, `World::burdened`). The player
 //! is told in words when they come into another band ([`World::blood_turn`]); the numbers stay

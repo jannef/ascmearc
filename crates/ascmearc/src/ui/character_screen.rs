@@ -146,7 +146,7 @@ pub struct CharacterScreen {
     /// Where they stand with their god, one word (`Heard`), never the score; `None` without a
     /// faith whose god keeps an opinion.
     standing: Option<String>,
-    /// Their oath kills (a dwarf with a Slayer's Oath, `docs/dev/oaths.md`): the tally, which
+    /// Their oath kills (a dwarf with a Slayer's Oath, `docs/dev/character.md`): the tally, which
     /// they could keep themselves; `None` without an oath.
     oath_kills: Option<u32>,
     /// The guilds they belong to: the rank's title, in its metal's

@@ -1,4 +1,4 @@
-//! Player summons (`docs/dev/allies.md`): a spell of `kind = "summon"` calls creatures of its pool
+//! Player summons (`docs/dev/creatures.md`): a spell of `kind = "summon"` calls creatures of its pool
 //! to the
 //! caster's side, as allies ([`crate::world::Ally`]) that follow and fight for them until their time
 //! runs out or they are slain.
