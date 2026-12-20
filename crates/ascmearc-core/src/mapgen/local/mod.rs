@@ -452,9 +452,14 @@ fn make_in(
         let land = (&setting, def, beast);
         let mut plan = steading.then(|| Rng::stream(seed, &format!("steading/{id}")));
         let laid = ((plan.as_mut(), folk), stamp, outskirts.as_ref());
-        let Some((land, start, banks)) =
-            build((content, campaign), kit, land, course, (draws, last), laid)
-        else {
+        let Some((land, start, banks)) = build(
+            content.view(campaign),
+            kit,
+            land,
+            course,
+            (draws, last),
+            laid,
+        ) else {
             continue;
         };
         let mut template = LevelTemplate {
@@ -577,20 +582,14 @@ type Outskirts<'c> = ((i32, i32), Vec<&'c crate::content::Vault>);
 /// laid after the streams, its road ending in its yard, and no ruins, and its household (`folk`)
 /// placed last. A town's outskirts (`outskirts`) have their vaults sited once the courses are laid.
 fn build<'c>(
-    (content, campaign): (&'c Content, &'c str),
+    view: View<'c, 'c>,
     kit: Kit,
     (setting, features, beast): (&Setting, &LandDef, Option<Roaming>),
     (ports, streams): (&[Port], (bool, bool)),
     ((courses, rng), last): ((&mut Rng, &mut Rng), bool),
     ((farm_plan, folk), stamp, outskirts): (Steading<'_>, Option<Stamp>, Option<&Outskirts<'_>>),
 ) -> Option<(Land<'c>, Pos, Vec<Pos>)> {
-    let mut land = Land::new(
-        (content, campaign),
-        kit,
-        setting.world,
-        setting.ground,
-        setting.size,
-    );
+    let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
     let divide = water::sides(&mut land, setting);
     // A placed level is laid first, as a block the courses keep round (`placed.rs`).
     let level = match stamp {

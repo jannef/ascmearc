@@ -28,7 +28,7 @@ fn laid(seed: u64, cell: (i32, i32)) -> (Land<'static>, Fields, Woods, Vec<Port>
     let streams = fall::Fall::of(&CONTENT, area.overworld, seed).at(area.pos);
     let ports = ports::route(&CONTENT, &area, &setting, &streams);
     let mut land = Land::new(
-        (&CONTENT, "showcase"),
+        CONTENT.view("showcase"),
         kit,
         setting.world,
         setting.ground,

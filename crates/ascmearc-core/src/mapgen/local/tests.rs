@@ -540,7 +540,7 @@ fn a_retry_never_changes_the_rim() {
                 let draws = (&mut courses(seed, &id), &mut rng);
                 let course = (&ports[..], (streams.spring, streams.pond));
                 let made = build(
-                    (&CONTENT, "showcase"),
+                    CONTENT.view("showcase"),
                     kit,
                     (&setting, def, None),
                     course,

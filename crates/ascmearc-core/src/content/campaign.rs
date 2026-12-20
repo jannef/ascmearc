@@ -174,6 +174,14 @@ impl<'c, 's> View<'c, 's> {
         owner.is_none_or(|c| c == self.campaign)
     }
 
+    pub fn content(self) -> &'c Content {
+        self.content
+    }
+
+    pub fn campaign(self) -> &'s str {
+        self.campaign
+    }
+
     pub fn quests(self) -> impl Iterator<Item = (super::QuestId, &'c super::QuestDef)> {
         (self.content.quests.ids()).filter(move |(_, q)| self.ours(q.campaign.as_deref()))
     }

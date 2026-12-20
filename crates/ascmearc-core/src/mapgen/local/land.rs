@@ -11,7 +11,7 @@
 
 use super::kit::Kit;
 use super::noise::World;
-use crate::content::{Content, CreatureSpawn, Flow, LightId, TerrainId};
+use crate::content::{Content, CreatureSpawn, Flow, LightId, TerrainId, View};
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::grid::Grid;
@@ -68,15 +68,15 @@ pub(super) struct Land<'a> {
 
 impl<'a> Land<'a> {
     pub fn new(
-        (content, campaign): (&'a Content, &'a str),
+        view: View<'a, 'a>,
         kit: Kit,
         world: World,
         ground: TerrainId,
         (width, height): (i32, i32),
     ) -> Self {
         Self {
-            content,
-            campaign,
+            content: view.content(),
+            campaign: view.campaign(),
             kit,
             world,
             sealed: false,
