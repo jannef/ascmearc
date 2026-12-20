@@ -67,6 +67,19 @@ fn a_level_where_teleports_fail_anchors_everyone_on_it() {
     w.state.current_mut().record.no_teleport = true;
     w.settle_in();
     assert!(w.anchored(w.state.player) && w.anchored(kobold));
+    // Held while they stay, past the time it takes to ease; eased that long after leaving.
+    let anchor = w.content().tuning().teleport.expect("the rule").anchor;
+    let eases = u64::from(w.content().status(anchor).eases.expect("it eases"));
+    let player = w.state.player;
+    let mut now = w.state.time;
+    for no_teleport in [true, false] {
+        w.state.current_mut().record.no_teleport = no_teleport;
+        for _ in 0..2 {
+            w.pass_time(std::iter::once(player), now, eases, &mut Vec::new());
+            now = now + crate::time::Duration::seconds(eases);
+        }
+        assert_eq!(w.anchored(player), no_teleport);
+    }
 }
 
 #[test]
