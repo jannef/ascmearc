@@ -650,7 +650,7 @@ impl ObjectDef {
         let made = (u64::from(self.value) * worth + own / 2) / own.max(1);
         let gems: u64 = (parts.iter())
             .filter_map(|p| {
-                let (gems, gem) = (content.gems()?, content.material(p.material).gem.as_ref()?);
+                let (gems, gem) = (content.gems(), content.material(p.material).gem.as_ref()?);
                 Some(u64::from(gems.value(gem, p.gem?)))
             })
             .sum();
@@ -1350,7 +1350,7 @@ pub(super) fn parse_stacks(specs: &[String], content: &Content) -> Result<Vec<St
 fn placement(content: &Content, object: ObjectId, made: Option<&str>) -> Result<Stack, String> {
     let def = content.object(object);
     let id = &def.id;
-    let loose = content.gems().filter(|g| g.object == object);
+    let loose = Some(content.gems()).filter(|g| g.object == object);
     match (loose, made) {
         (None, None) => Ok(Stack::one(object)),
         (None, Some(made)) => {

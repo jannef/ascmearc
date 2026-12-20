@@ -4,9 +4,7 @@
 //! [`Defaults::standard`] gives every field of the mark tables. Its dynamics are ABC 2.1
 //! §4.14's: the standard's velocities (30, 30, 45, 60, 75, 90, 105, 120, 127, 127, `pppp` to
 //! `ffff`) read as `40 log10(v / 127)` dB, rounded to a tenth, from `mf`. The standard says
-//! nothing of the rest; those fields are a plain performance: notes sound 23/25 of their
-//! written length, articulations shorten them by the usual shares, and every ornament plays at
-//! a thirty-second (a turn and a roll at a sixteenth).
+//! nothing of the rest; those fields are a plain performance.
 //!
 //! A value made here has no place in a text, so its span is `0..0`: an error in it is placed
 //! at line 1, column 1 of the text given in its place in [`super::Sources`] (empty, with

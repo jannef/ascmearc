@@ -115,9 +115,7 @@ pub(super) fn healed(w: &World) -> bool {
 }
 
 pub(super) fn rules(w: &World) -> crate::content::SacrificeRules {
-    (w.content.piety())
-        .and_then(|p| p.sacrifice.clone())
-        .expect("[sacrifice]")
+    w.content.piety().sacrifice.clone().expect("[sacrifice]")
 }
 
 pub(super) fn strain(w: &mut World, value: u16) {
@@ -205,9 +203,8 @@ fn a_thing_by_its_class_at_its_value_and_a_faiths_row_over_its_sides() {
     pray(&mut w);
     assert_eq!(piety(&w), 20);
     let content = &w.content;
-    let table = (content.piety())
-        .and_then(|p| p.table(w.state.player().rare().faith?))
-        .expect("a table");
+    let faith = w.state.player().rare().faith.expect("a faith");
+    let table = content.piety().table(faith).expect("a table");
     let coins = content.item_class_id("coins").expect("coins");
     assert_eq!(table.offerings.classes.get(&coins), Some(&200));
 }

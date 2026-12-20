@@ -899,7 +899,7 @@ fn the_counts_share_reads_the_bonused_skill() {
     set_skill(&mut w, "woodcraft", Some(20));
     let content = w.content.clone();
     let def = content.recipe(content.recipes().id("arrows").expect("arrows"));
-    let per = i32::from(content.fletch().expect("fletch").value_per_count);
+    let per = i32::from(content.fletch().value_per_count);
     assert_eq!(per, 25);
     assert_eq!(super::fletch::share(&content, w.state.player(), def), 0);
     w.player_takes("master_of_none", None);

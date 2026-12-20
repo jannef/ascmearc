@@ -86,7 +86,6 @@ fn a_spoken_spells_miscast_difficulty_ignores_armour() {
         (w.state.player()).cast_difficulty(&content, (id, content.spell(id)))
     };
     let bare = blessing(&w);
-    assert!(bare.is_some(), "the miscast rules are in");
     wear(&mut w, "body", piece(&content, "full_plate"));
     assert_eq!(blessing(&w), bare);
 }
@@ -99,10 +98,10 @@ fn a_gestured_spells_miscast_difficulty_rises_a_point_per_ten_percent() {
         let id = content.spell_id("spark").expect("spark");
         (w.state.player()).cast_difficulty(&content, (id, content.spell(id)))
     };
-    let bare = spark(&w).expect("the miscast rules are in");
+    let bare = spark(&w);
     // Plate armour, 22 kg: 44 %, four points.
     wear(&mut w, "body", piece(&content, "plate_armour"));
-    assert_eq!(spark(&w), Some(bare + 4));
+    assert_eq!(spark(&w), bare + 4);
 }
 
 #[test]
@@ -113,9 +112,7 @@ fn plate_of_another_metal_hinders_by_its_own_weight() {
     let grams = plate.weight(&content);
     assert_ne!(grams, piece(&content, "plate_armour").weight(&content));
     wear(&mut w, "body", plate);
-    let rules = (content.spell_rules())
-        .and_then(|r| r.somatic.as_ref())
-        .expect("[somatic]");
+    let rules = content.spell_rules().somatic.as_ref().expect("[somatic]");
     // Its share of `per_kg` tenths of a percent a kilogram, rounded down to whole percent.
     let percent = u32::try_from(rules.share(grams) / 10).expect("a percent");
     assert_eq!(w.state.player().armour_spell_cost(&content), percent);
@@ -134,7 +131,7 @@ fn a_buckler_alone_raises_sparks_cost() {
     wear(&mut w, "off_hand", piece(&content, "buckler"));
     let me = w.state.player();
     assert_eq!(me.spell_hindrance(&content, spell(&w, "spark")), 3);
-    let rules = content.spell_rules().expect("the cost table");
+    let rules = content.spell_rules();
     let fireball = spell(&w, "fireball");
     assert!(me.spell_cost(&content, fireball) > rules.mana(fireball, 0));
 }
@@ -209,9 +206,7 @@ fn an_armour_skill_eases_only_the_pieces_that_name_it() {
     // Studded leather (light) and a great helm (heavy), Heavy armour at rank 10.
     let leather = piece(&content, "studded_leather");
     let helm = piece(&content, "great_helm");
-    let rules = (content.spell_rules())
-        .and_then(|r| r.somatic.as_ref())
-        .expect("[somatic]");
+    let rules = content.spell_rules().somatic.as_ref().expect("[somatic]");
     let (leather_share, helm_share) = (
         rules.share(leather.weight(&content)),
         rules.share(helm.weight(&content)),

@@ -46,7 +46,7 @@ fn cell(content: &Content) -> &Vault {
 #[test]
 fn the_showcase_pair_loads() {
     let content = Content::builtin().expect("content");
-    let seals = content.seals().expect("seals");
+    let seals = content.seals();
     assert_eq!(seals.mark("crown").expect("crown").scope, SealScope::Run);
     // The gate: between the antechamber and the cell, opening from the cell, to the east.
     let vault = cell(&content);

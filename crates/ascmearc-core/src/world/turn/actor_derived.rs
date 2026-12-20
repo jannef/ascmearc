@@ -279,7 +279,7 @@ impl Actor {
         change: impl FnOnce(&mut Satiation) -> R,
     ) -> Option<R> {
         let def = content.hunger();
-        let weak = |fed: &Satiation| def.is_some_and(|d| d.state(fed.nutrition).is_weak());
+        let weak = |fed: &Satiation| def.state(fed.nutrition).is_weak();
         let rare = self.rare.as_deref_mut()?;
         let fed = rare.inputs.unlock().satiation.as_mut()?;
         let was = weak(fed);

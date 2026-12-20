@@ -7,7 +7,7 @@
 //! at 1, so a note sounds its written length, as abcjs's do.
 //!
 //! abcjs also sums its rounded lengths, so after a seven- or nine-tuplet its later notes drift
-//! by up to three ticks from the true time: the cases in [`DRIFT`] are held to the same notes
+//! by a few ticks from the true time: the cases in [`DRIFT`] are held to the same notes
 //! and pitches in the same order, each time within less than [`DRIFT_TICKS`] of their ticks,
 //! and must still drift (so the list stays exact).
 //!

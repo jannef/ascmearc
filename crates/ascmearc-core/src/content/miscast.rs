@@ -248,20 +248,19 @@ pub(super) fn parse<'a>(
                 fizzle: spec.fizzle,
                 effect,
             };
-            if let Some(rules) = content.miscast_rules() {
-                if rules.protects(&entry) {
-                    check_protected(content, entry.effect).map_err(|m| {
-                        err(format!(
-                            "{m}, which an entry below {} may not do",
-                            rules.safe_below
-                        ))
-                    })?;
-                } else if entry.fizzle {
-                    return Err(err(format!(
-                        "`fizzle` on an entry that reaches {}: fizzles are protected",
+            let rules = content.miscast_rules();
+            if rules.protects(&entry) {
+                check_protected(content, entry.effect).map_err(|m| {
+                    err(format!(
+                        "{m}, which an entry below {} may not do",
                         rules.safe_below
-                    )));
-                }
+                    ))
+                })?;
+            } else if entry.fizzle {
+                return Err(err(format!(
+                    "`fizzle` on an entry that reaches {}: fizzles are protected",
+                    rules.safe_below
+                )));
             }
             all.push(entry);
         }
@@ -372,7 +371,7 @@ mod tests {
     #[test]
     fn the_backfire_faction_is_a_known_one() {
         let c = crate::test_support::builtin();
-        let rules = c.miscast_rules().expect("rules");
+        let rules = c.miscast_rules();
         assert!(rules.backfire_faction.is_some(), "the built-in names one");
         let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\n\

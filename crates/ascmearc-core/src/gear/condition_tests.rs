@@ -4,7 +4,6 @@
 
 use super::condition::{apply, conditioned, kind, stream};
 use crate::content::{Content, ContentFiles, CreatureId, ItemHarm, ObjectId, PER_MILLE};
-use crate::gear;
 use crate::item_parts::ItemPart;
 use crate::kit::Pack;
 use crate::magic::Worked;
@@ -332,21 +331,6 @@ fn the_loader_refuses_odds_past_1000() {
     assert_eq!(load(default), Ok(()));
     let over = "[default]\ndamaged = 990\nfine = 40\nmarvellous = 8\nmasterwork = 2\n";
     assert!(load(over).expect_err("over").contains("1000"));
-}
-
-/// Without the file every piece spawns as made, and nothing is drawn.
-#[test]
-fn without_the_file_gear_is_as_made() {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/gear_condition.toml");
-    let content = Content::load(&files).expect("valid");
-    let skeleton = content.creature_id("skeleton_warrior").expect("skeleton");
-    let mut pack = gear::roll(&content, &mut Rng::gear(1, "test"), skeleton, 10);
-    let made = pack.clone();
-    let mut rng = stream(1, "test");
-    let before = rng.clone();
-    apply(&content, &mut rng, (skeleton, 10, ""), &mut pack);
-    assert_eq!((pack.items, rng), (made.items, before));
 }
 
 /// The levels whose row gives loot no make.

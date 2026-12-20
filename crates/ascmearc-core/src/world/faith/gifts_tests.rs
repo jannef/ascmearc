@@ -23,7 +23,7 @@ fn warrior_of_the_mynster(score: i32) -> (World, FaithId) {
 
 /// The least score of `standing`.
 fn from(w: &World, standing: Standing) -> i32 {
-    w.content().piety().expect("piety").band(standing).from
+    w.content().piety().band(standing).from
 }
 
 fn holds(w: &World, talent: &str) -> bool {

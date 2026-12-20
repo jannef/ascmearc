@@ -48,11 +48,10 @@ impl Actor {
         if self.rare().talents.is_empty() {
             return held;
         }
-        match content.craving() {
-            Some(rules) if rules.stance_shift(content, &self.rare().talents) => {
-                held.more_aggressive()
-            }
-            _ => held,
+        if (content.craving()).stance_shift(content, &self.rare().talents) {
+            held.more_aggressive()
+        } else {
+            held
         }
     }
 
@@ -64,9 +63,7 @@ impl Actor {
         content: &Content,
         stance: CombatStance,
     ) -> Option<StanceRefusal> {
-        let floor = content
-            .craving()?
-            .stance_floor(content, &self.rare().talents)?;
+        let floor = (content.craving()).stance_floor(content, &self.rare().talents)?;
         match floor {
             CombatStance::Aggressive => Some(StanceRefusal::OneWay),
             _ if calmer(stance, floor) => Some(StanceRefusal::Craving),
@@ -88,7 +85,7 @@ impl World {
     pub(crate) fn craves(&self) -> bool {
         let race = (self.state.character.as_ref()).map(|c| c.spec.race.as_str());
         let surrendered = self.state.progress.laws.craving_from.is_some();
-        (self.content.craving()).is_some_and(|c| surrendered || race == Some(c.race.as_str()))
+        surrendered || race == Some(self.content.craving().race.as_str())
     }
 
     /// The player's craving count with `eaten` sapient corpses eaten (those since the pick, for
@@ -103,7 +100,10 @@ impl World {
     /// How many of the craving's rows the player has crossed; `None` while they do not crave
     /// (the `progress` dump's laws row).
     pub fn craving_crossed(&self) -> Option<usize> {
-        let rules = self.content.craving().filter(|_| self.craves())?;
+        if !self.craves() {
+            return None;
+        }
+        let rules = self.content.craving();
         let (count, scale) = self.craving_count(rules, self.state.progress.laws.eaten);
         Some(rules.crossed_by(count, scale))
     }
@@ -122,7 +122,7 @@ impl World {
 
     /// The line said at Surrender to hunger's pick (`[surrender] first`).
     pub(in crate::world) fn surrender_line(&mut self) {
-        let surrenders = (self.content.craving()).is_some_and(|c| c.surrender.is_some());
+        let surrenders = self.content.craving().surrender.is_some();
         if surrenders {
             self.say(data_line::said(data_line::craving("surrender.first")));
         }
@@ -142,15 +142,14 @@ impl World {
 
     /// The calmest stance the player may hold, if a row crossed sets one.
     pub(in crate::world) fn stance_floor(&self) -> Option<CombatStance> {
-        let rules = self.content.craving()?;
+        let rules = self.content.craving();
         rules.stance_floor(&self.content, &self.state.player().rare().talents)
     }
 
     /// Whether the player's hunger softeners are stripped: worn Sustenance does nothing for them
     /// ([`World::hunger_percent`]).
     pub(in crate::world) fn unshielded(&self) -> bool {
-        (self.content.craving())
-            .is_some_and(|r| r.unshielded(&self.content, &self.state.player().rare().talents))
+        (self.content.craving()).unshielded(&self.content, &self.state.player().rare().talents)
     }
 
     /// The player, who has now eaten `eaten` sapient corpses, ate one more (module docs).
@@ -160,9 +159,7 @@ impl World {
             return false;
         }
         let content = self.content.clone();
-        let Some(rules) = content.craving() else {
-            return false;
-        };
+        let rules = content.craving();
         // One who surrendered heard the pick's line, not `first`; the law's they heard long ago.
         let first = eaten == 1 && self.state.progress.laws.craving_from.is_none();
         let (count, scale) = self.craving_count(rules, eaten);
@@ -208,9 +205,7 @@ impl World {
     /// Whether any draw was made.
     fn craving_draws(&mut self, count: u32, scale: u32) -> bool {
         let content = self.content.clone();
-        let Some(rules) = content.craving() else {
-            return false;
-        };
+        let rules = content.craving();
         let Some(rolls) = rules.draws_at(count, scale) else {
             return false;
         };

@@ -153,7 +153,7 @@ fn foraging_is_for_the_wild_only() {
         let found = forage_ground(&content, (&w.state.campaign, w.state.seed), level, p)
             .map(|g| g.landscape);
         match landscape {
-            Some(l) if content.forage().expect("rules").ground(l).is_some() => {
+            Some(l) if content.forage().ground(l).is_some() => {
                 assert_eq!(found, Some(l), "{p:?}");
                 seen.0 = true;
             }
@@ -195,7 +195,7 @@ fn forager(survival: u16) -> World {
 
 /// The second the forage begun now ends at, when its find is drawn.
 fn forage_ends(w: &World) -> u64 {
-    let seconds = w.content().forage().expect("rules").seconds;
+    let seconds = w.content().forage().seconds;
     w.state.time.seconds() + u64::from(seconds)
 }
 
@@ -250,7 +250,7 @@ fn finding() -> World {
 #[test]
 fn a_forage_takes_its_time() {
     let mut w = finding();
-    let seconds = w.content().forage().expect("rules").seconds;
+    let seconds = w.content().forage().seconds;
     let start = w.state.time;
     w.apply(&Action::Forage);
     assert_eq!(
@@ -419,7 +419,7 @@ fn herbalist(drawn: Option<u32>) -> (World, Vec<crate::content::ObjectId>) {
         &mut w,
         &[("forage/food/player", food), ("forage/herbs/player", drawn)],
     );
-    let rules = w.content().forage().expect("forage.toml");
+    let rules = w.content().forage();
     let all = (rules.grounds.iter())
         .flat_map(|g| g.herbs.iter().map(|(o, _)| *o))
         .collect();

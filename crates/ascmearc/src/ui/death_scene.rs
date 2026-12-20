@@ -338,7 +338,7 @@ mod tests {
 
     fn scene() -> DeathScene {
         let content = ascmearc_assets::content().expect("the content");
-        let title = content.title().expect("the title scene");
+        let title = content.title();
         title.death.clone().expect("the death scene")
     }
 

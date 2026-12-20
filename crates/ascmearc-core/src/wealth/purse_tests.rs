@@ -88,8 +88,8 @@ fn a_certain_or_impossible_chance_draws_nothing() {
 
 #[test]
 fn coins_come_before_gems_a_stack_a_heap_and_one_a_gem() {
-    let gems = CONTENT.gems().expect("gems").object;
-    let coin = currency(&CONTENT).expect("a currency");
+    let gems = CONTENT.gems().object;
+    let coin = currency(&CONTENT);
     let both = Purse {
         coins: Some(Coins {
             heaps: dice("3"),
@@ -116,7 +116,7 @@ fn a_kind_asked_alone_comes_certainly_and_the_other_never() {
             dice: Dice::fixed(1),
         }),
     };
-    let gem = CONTENT.gems().expect("gems").object;
+    let gem = CONTENT.gems().object;
     for seed in 0..20 {
         let only = |kind| spec(rare).only(kind);
         let coins = purse(&CONTENT, &only(Kind::Coins), &NONE, fork(seed));
@@ -140,7 +140,7 @@ fn chest_by_hand(level: u8, at: u8, f: Fork) -> Vec<Stack> {
     let rng = &mut f.coins();
     let coins = (gold.dice.roll(rng).max(0) as u32).saturating_mul(gold.each);
     if coins > 0 {
-        out.push(Stack::new(currency(&CONTENT).unwrap(), coins));
+        out.push(Stack::new(currency(&CONTENT), coins));
     }
     let rng = &mut f.gems();
     if gems.chance >= 100 || rng.chance(u32::from(gems.chance)) {
@@ -186,7 +186,7 @@ fn a_treasure_rooms_purse_draws_what_its_effect_says() {
             for _ in 0..gold.heaps.roll(coins).max(0) {
                 let at = *coins.pick(&free).unwrap();
                 let count = gold.dice.roll(coins).max(0) as u32 * gold.each;
-                by_hand.push((at, Stack::new(currency(&CONTENT).unwrap(), count)));
+                by_hand.push((at, Stack::new(currency(&CONTENT), count)));
             }
             let rng = &mut f.gems();
             for _ in 0..gems.dice.roll(rng).max(0) {
@@ -258,7 +258,7 @@ fn with(coins: i32, gems: i32) -> Finder {
 /// gem for gem.
 #[test]
 fn a_finder_field_changes_only_its_own_kind() {
-    let gem = CONTENT.gems().expect("gems").object;
+    let gem = CONTENT.gems().object;
     let roll = |p: Purse, finder: Finder, seed| -> (Vec<Stack>, Vec<Stack>) {
         (purse(&CONTENT, &spec(p), &finder, fork(seed)).into_iter()).partition(|s| s.object != gem)
     };

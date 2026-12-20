@@ -198,14 +198,11 @@ fn set_score(w: &mut World, value: i32) {
 /// What the player's birth animal added to their starting score.
 fn nudge(w: &World) -> i32 {
     let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
-    w.content()
-        .horoscope()
-        .expect("a horoscope")
-        .alignment(sign)
+    w.content().horoscope().alignment(sign)
 }
 
 fn band(w: &World) -> Band {
-    w.perception().own_alignment().expect("alignment rules")
+    w.perception().own_alignment()
 }
 
 fn said(w: &World, text: &str) -> bool {
@@ -250,7 +247,7 @@ fn parts(content: &Content, spec: &str) -> i32 {
 #[test]
 fn characters_start_in_their_race_class_and_sign_band() {
     let content = builtin();
-    let rules = content.alignment().expect("alignment rules");
+    let rules = content.alignment();
     let start = |spec: &str| {
         let spec: CharacterSpec = spec.parse().expect("spec");
         let w =
@@ -282,9 +279,9 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
     // no birth animal starts a paladin outside them, whatever their race, unless the race itself
     // starts on the evil side.
     let content = builtin();
-    let rules = content.alignment().expect("alignment rules");
+    let rules = content.alignment();
     let paladin = content.class("paladin").expect("paladin").alignment;
-    let horoscope = content.horoscope().expect("a horoscope");
+    let horoscope = content.horoscope();
     let worst = horoscope.animals.iter().map(|a| a.alignment).min();
     let worst = worst.expect("animals");
     for active in [ClassActive::LayOnHands, ClassActive::Smite] {
@@ -303,7 +300,7 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
 #[test]
 fn a_start_is_the_race_and_class_part_and_the_birth_animals_nudge() {
     let content = builtin();
-    let horoscope = content.horoscope().expect("a horoscope");
+    let horoscope = content.horoscope();
     let today = content.scenario("showcase").expect("showcase").start;
     for spec in ["human,warrior", "human,paladin"] {
         let theirs = parts(&content, spec);
@@ -332,14 +329,6 @@ fn a_run_without_a_character_starts_neutral_and_dumps_say_the_band_only() {
     // The dev layer has the number and every creature's nature.
     let actors = crate::dump::layer_rows(&w, crate::dump::Layer::Actors).join("\n");
     assert!(actors.contains("; alignment 0 (neutral)"), "{actors}");
-    // Without the rules, nobody has a score and nothing is shown.
-    let w = (yard_of("#####\n#@..#\n#####\n").without_stories())
-        .without("data/alignment.toml")
-        .world();
-    assert_eq!(w.state.player().rare().alignment, None);
-    assert_eq!(w.perception().own_alignment(), None);
-    let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Stats);
-    assert!(!rows.iter().any(|r| r.starts_with("Alignment")), "{rows:?}");
 }
 
 #[test]
@@ -774,7 +763,7 @@ fn the_score_survives_a_save() {
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.perception().own_alignment(), Some(Band::Neutral));
+    assert_eq!(loaded.perception().own_alignment(), Band::Neutral);
 }
 
 #[test]

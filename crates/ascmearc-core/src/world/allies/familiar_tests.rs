@@ -112,7 +112,7 @@ fn status(w: &World, id: &str) -> crate::content::StatusId {
 
 #[test]
 fn every_familiar_a_spell_may_call_arrives() {
-    let rules = BUILTIN.familiars().expect("familiars.toml");
+    let rules = BUILTIN.familiars();
     for beast in rules.every_kind() {
         assert!(rules.arrives(beast).is_some(), "{beast:?}");
     }
@@ -120,14 +120,14 @@ fn every_familiar_a_spell_may_call_arrives() {
 
 #[test]
 fn a_familiars_name_is_one_of_the_names() {
-    let names = &BUILTIN.familiars().unwrap().names;
+    let names = &BUILTIN.familiars().names;
     assert!(names.contains(&super::name_for(&BUILTIN, 7, ActorId(1))));
 }
 
 #[test]
 fn a_familiar_comes_named_whole_and_shown_in_the_dumps() {
     let content = &*BUILTIN;
-    let rules = content.familiars().unwrap();
+    let rules = content.familiars();
     let w = kitted("human,witch", 7);
     let (beast, data) = familiar_of(&w);
     let kind = content.creature(beast.creature);

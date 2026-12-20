@@ -1,4 +1,4 @@
-//! The shadows the glyphs cast (#3600, `sky_shadow.wgsl`) on a real device: shaped by the
+//! The shadows the glyphs cast (`sky_shadow.wgsl`) on a real device: shaped by the
 //! caster's ink, not by its cell.
 
 use super::test_gpu::shared;
@@ -186,7 +186,7 @@ fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
 }
 
 /// Under clouds the light comes from the wide sky, not from the sun's disc alone, and a shadow's
-/// edge softens (#3692): a cell from the bar, its shadow shades less just inside its edge and
+/// edge softens: a cell from the bar, its shadow shades less just inside its edge and
 /// more just outside it under an overcast sky than under a clear one.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
@@ -247,7 +247,7 @@ fn a_drop_shadow_lies_under_the_glyphs_ink() {
 fn a_shadow_cast_aslant_has_no_gaps() {
     // The sun in the south-west at 45°: a block's shadow runs up and right from the bottom left
     // cell, over cells it crosses only at their corners. A sample of every cell it lies on finds
-    // it, unbroken (#3600's review: half-cell gaps across it).
+    // it, unbroken.
     let block = slot(|_, y| y < 8);
     let Some(picture) = drawn(&block, ([0, ROWS - 1], 4), [1.5, -1.5]) else {
         return;
@@ -314,16 +314,16 @@ fn beside_the_games(frame: &mut Frame, torch: bool) {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_glyphs_full_shadow_is_the_games_under_a_cloud_and_by_a_torch() {
-    // A box's shadow north over the middle column, two cells long, beside the left column the
-    // game shades whole: as deep there under a cloud (which takes some of the sun's light the
-    // shadow would take), and a torch's light stays in both (#3600's review).
+    // A box's shadow north over the middle column, two cells long, beside the left column the game
+    // shades whole: as deep there under a cloud (which takes some of the sun's light the shadow
+    // would take), and a torch's light stays in both.
     for torch in [false, true] {
         let more = |frame: &mut Frame| beside_the_games(frame, torch);
         let Some(picture) = drawn_with(&its_box(), (BOTTOM, 4), [0.0, -2.0], more) else {
             return;
         };
         // The game's cell, read half a pixel off its middle, takes a little of the lit middle
-        // column's light (the old order, the shadow after the torch, was 25 darker).
+        // column's light.
         let (glyphs, games) = (red(&picture, 15, 15), red(&picture, 5, 15));
         assert!(
             glyphs.abs_diff(games) <= 6,
@@ -350,10 +350,9 @@ fn receiver_at(frame: &mut Frame, receiver: [u32; 2], casts: u8) {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thing_in_a_taller_things_shadow_is_shaded_whole_or_not_at_all() {
     // The sun in the south, a cell of shadow a cell of height: a box 3.5 cells tall casts north
-    // over a box 2 tall two rows up, where the shadow's top falls from about 2.3 cells high at
-    // the near edge of its ink to 1.6 at the far one. The shorter box's ink is one surface,
-    // shaded alike all over, never cut in two where the shadow's top crosses its height
-    // (#3628: a crag split into a dark and a lit half).
+    // over a box 2 tall two rows up, where the shadow's top falls from about 2.3 cells high at the
+    // near edge of its ink to 1.6 at the far one. The shorter box's ink is one surface, shaded
+    // alike all over, never cut in two where the shadow's top crosses its height.
     let more = |frame: &mut Frame| receiver_at(frame, [1, 1], 8);
     let Some(picture) = drawn_with(&its_box(), (BOTTOM, 14), [0.0, -1.0], more) else {
         return;
@@ -368,7 +367,7 @@ fn a_thing_in_a_taller_things_shadow_is_shaded_whole_or_not_at_all() {
 fn a_shadows_edge_crossing_a_standing_thing_leaves_its_ink_whole() {
     // The sun in the south: a bar down the left of its cell, 3 cells tall, casts north over a
     // box a cell tall in the row above, its shadow's edge across the box's ink. The box is one
-    // surface, shaded alike all over, never split at the shadow's edge (#3628).
+    // surface, shaded alike all over, never split at the shadow's edge.
     let more = |frame: &mut Frame| receiver_at(frame, [1, ROWS - 2], 4);
     let Some(picture) = drawn_with(&bar(), (BOTTOM, 12), [0.0, -1.0], more) else {
         return;
@@ -386,7 +385,7 @@ fn a_shadows_top_is_measured_from_the_casters_ink_not_its_middle() {
     // north edge), the shadow's top over the lower box's middle is 3 - 0.5 / 0.8 = 2.4 cells
     // high, above the box: its ink is in the shadow, as the ground about it is. (From the
     // caster's middle it would be 3 - 1 / 0.8 = 1.75, under the box's top, which then stayed
-    // lit; #3631's review.)
+    // lit.)
     let more = |frame: &mut Frame| receiver_at(frame, [1, ROWS - 2], 8);
     let Some(picture) = drawn_with(&its_box(), (BOTTOM, 12), [0.0, -0.8], more) else {
         return;
@@ -402,10 +401,10 @@ fn a_shadows_top_is_measured_from_the_casters_ink_not_its_middle() {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thin_shadow_over_part_of_a_standing_thing_shades_it_by_its_share() {
-    // The sun in the south: a bar down the left of its cell, 3 cells tall, casts north over a
-    // box a cell tall in the row above, across a third of its width. The box's ink takes that
-    // share of the shadow, all of it alike: not none because the bar's lane misses its middle,
-    // which would turn it whole from lit to dark as the sun turned (#3631's review).
+    // The sun in the south: a bar down the left of its cell, 3 cells tall, casts north over a box a
+    // cell tall in the row above, across a third of its width. The box's ink takes that share of
+    // the shadow, all of it alike: not none because the bar's lane misses its middle, which would
+    // turn it whole from lit to dark as the sun turned.
     let more = |frame: &mut Frame| receiver_at(frame, [1, ROWS - 2], 4);
     let Some(picture) = drawn_with(&bar(), (BOTTOM, 12), [0.0, -1.0], more) else {
         return;
@@ -435,7 +434,7 @@ fn side_by_side(casts: u8, y: u32) -> Option<(u8, u8)> {
 fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
     // Two boxes 2 cells tall, their inks a tenth of a cell short of their cells' sides (the
     // font's margin): the cell north of them is shaded across their shared edge as in the
-    // middle, not lit in a pale seam down the edge (#3630).
+    // middle, not lit in a pale seam down the edge.
     let Some((edge, middle)) = side_by_side(8, 25) else {
         return;
     };
@@ -449,8 +448,7 @@ fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn shadows_side_by_side_meet_without_a_seam_where_their_penumbra_is_wide() {
     // Two boxes 4 cells tall: three cells north of them the penumbra is wide, and their shadows
-    // still join across the shared edge, not meet there in two half penumbras (#3630: faint
-    // stripes behind a row of crags).
+    // still join across the shared edge, not meet there in two half penumbras.
     let Some((edge, middle)) = side_by_side(16, 5) else {
         return;
     };
@@ -474,9 +472,8 @@ fn beside_a_club(more: impl FnOnce(&mut Frame)) -> Option<[u8; 3]> {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thing_alone_casts_its_inks_width_with_the_sun_off_noon() {
     // Its shadow runs up and right from its crown's ink, no wider. The margin beside the crown
-    // casts nothing, so no slab as wide as the cell, with a straight edge at the crown's foot,
-    // runs off beside it (#3644's review: a font's margin filled for every caster, neighbour or
-    // not).
+    // casts nothing, so no slab as wide as the cell, with a straight edge at the crown's foot, runs
+    // off beside it.
     let Some([margin, shaded, lit]) = beside_a_club(|_| {}) else {
         return;
     };
@@ -490,9 +487,8 @@ fn a_thing_alone_casts_its_inks_width_with_the_sun_off_noon() {
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_thing_joins_only_the_side_a_neighbour_casts_on() {
-    // A box beside the club on its right: the club's shadow runs on to its cell's side there,
-    // and keeps its ink's width on its left, where nothing casts (#3644's second review: one
-    // neighbour filled both margins).
+    // A box beside the club on its right: the club's shadow runs on to its cell's side there, and
+    // keeps its ink's width on its left, where nothing casts.
     let Some([margin, _, lit]) = beside_a_club(|frame| receiver_at(frame, [2, ROWS - 1], 4)) else {
         return;
     };
@@ -506,8 +502,7 @@ fn a_thing_joins_only_the_side_a_neighbour_casts_on() {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn staggered_things_side_by_side_cast_one_shadow() {
     // Two boxes 2 cells tall, the second a row up and a column left, the sun in the south: their
-    // shadows run north side by side and join across the cells' shared edge, as abreast ones do
-    // (#3644's second review: only the cells abreast counted as beside).
+    // shadows run north side by side and join across the cells' shared edge, as abreast ones do.
     let more = |frame: &mut Frame| receiver_at(frame, [0, ROWS - 2], 8);
     let Some(picture) = drawn_with(&its_box(), (BOTTOM, 8), [0.0, -1.0], more) else {
         return;
@@ -526,8 +521,7 @@ fn a_full_shadow_beside_a_casters_cell_is_even_up_to_its_edge() {
     // A block's shadow north over the middle column, beside a left column of casters (trees: solid,
     // standing, blank glyphs) the game shades whole. A shadow takes its share of the grid's light
     // weighed as the grid's light is, the casters' cells in it too, so a full shadow is as deep at
-    // the column's edge as in its middle, not a darker ramp toward the edge (#3630's review: the
-    // shadow's share and the grid's light weighed different cells).
+    // the column's edge as in its middle, not a darker ramp toward the edge.
     let block = slot(|_, y| y < 8);
     let more = |frame: &mut Frame| {
         let size = [COLS + 2, ROWS + 2];

@@ -6,9 +6,7 @@
 //! code. Each lane keeps its own state (a filter's, a formant's, a band's top's, a DC
 //! blocker's) with the arithmetic one lane always had; what does not differ between lanes is
 //! worked once for all of them (a moving corner's coefficients, the envelope, the breath, every
-//! copy's wave). So **one lane is the voice as it was, to the bit** (every golden hash), and two
-//! lanes of a layer are the same numbers as the two renderings, one for each ear, that a spread
-//! layer used to be.
+//! copy's wave).
 //!
 //! **Panning is in one place**: a copy's pan puts it into the two lanes (`unison.rs`, at the pan
 //! law of a sound's layer, `voice::pan_gains`, so a centred copy is 1 in each lane), and the player

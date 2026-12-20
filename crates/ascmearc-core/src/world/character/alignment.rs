@@ -73,9 +73,10 @@ impl Deed {
 /// `data/alignment.toml`); others not at all. Every keeper is of the `[keeper]` type.
 pub(in crate::world) fn keeper_favour(content: &Content, shops: &Shops, actor: &Actor) -> i32 {
     let keeper = content.creature(shops.keeper.creature).alignment;
-    match content.alignment() {
-        Some(rules) if keeper == Alignment::Good => rules.favour(actor.band(content)),
-        _ => 0,
+    if keeper == Alignment::Good {
+        content.alignment().favour(actor.band(content))
+    } else {
+        0
     }
 }
 
@@ -84,11 +85,9 @@ impl World {
     /// if positive), diminishing as [`crate::alignment::Score::shifted`] says. The player is
     /// told when it crosses into another band, after the deed's own messages, as a note that
     /// does not stop a rest; anything smaller is silent. Nothing happens to an actor without a score (creatures stand where
-    /// their type does) or without alignment rules.
+    /// their type does).
     pub(in crate::world) fn shift_alignment(&mut self, actor: ActorId, amount: i32) {
-        let Some(rules) = self.content.alignment() else {
-            return;
-        };
+        let rules = self.content.alignment();
         let Some(score) = self
             .state
             .actors
@@ -114,7 +113,7 @@ impl World {
     /// a shopkeeper, theft, paying a debt, eating kin), and their god notices it
     /// ([`World::please`]).
     pub(in crate::world) fn player_did(&mut self, deed: Deed) {
-        let worth = (self.content.alignment()).and_then(|rules| deed.worth(&rules.shift));
+        let worth = deed.worth(&self.content.alignment().shift);
         if let Some(amount) = worth {
             self.shift_alignment(self.state.player, amount);
         }
@@ -152,15 +151,13 @@ impl World {
         } else {
             Deed::KilledPeaceful
         };
-        if let Some(rules) = self.content.alignment() {
-            let shift = rules.shift;
-            let amount = match deed {
-                Deed::KilledHostile => shift.kill_hostile.of(nature),
-                Deed::Hunted => shift.kill_beast,
-                _ => shift.kill_peaceful.of(nature),
-            };
-            self.shift_alignment(self.state.player, amount);
-        }
+        let shift = self.content.alignment().shift;
+        let amount = match deed {
+            Deed::KilledHostile => shift.kill_hostile.of(nature),
+            Deed::Hunted => shift.kill_beast,
+            _ => shift.kill_peaceful.of(nature),
+        };
+        self.shift_alignment(self.state.player, amount);
         self.please_kill(creature, deed);
     }
 

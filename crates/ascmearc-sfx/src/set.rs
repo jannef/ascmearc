@@ -25,7 +25,7 @@
 //!
 //! **The format** ([`KIND`]): little-endian; the sounds as a `u32` byte length and a list of
 //! [`ascmearc_synth::bank`]'s, which carries its own version (a sound's fields are
-//! [`bank::KIND`]'s, not this one's), then the loudness (six `f64`s, its fields in order), then
+//! [`bank::KIND`]'s, not this one's), then the loudness (its fields in order, as `f64`s), then
 //! a `u32` count of muffled renderings, each a sound's `u32` place and its corner's `f64`. The
 //! reader refuses bytes that end early, run on, or name a value no field has; the maker checks
 //! every sound again when it makes its voice.
@@ -34,11 +34,8 @@ use ascmearc_synth::{InSteps, Loudness, Rendering, Sound, bank};
 
 pub use ascmearc_synth::finish::BLOCK;
 
-/// The format's number, which the seam's sound set carries for the maker to check. 2: the
-/// muffled renderings. 3: a layer's `bright`, `scoop`, `breath`, and `formants`. 4: a layer's
-/// partials. 5: a layer's `unison` and `pluck`. 6: the sounds as a [`bank`] list, with its own
-/// version: a sound's fields change [`bank::KIND`] from here on, not this. 7: the list after
-/// its byte length (the set moved out of the synthesiser, which keeps the list's codec only).
+/// The format's number, which the seam's sound set carries for the maker to check. A change of
+/// a sound's fields bumps [`bank::KIND`], not this.
 pub const KIND: u16 = 7;
 
 /// A muffled rendering of the set (§5.4): the sound at `sound` among the set's, every slot of

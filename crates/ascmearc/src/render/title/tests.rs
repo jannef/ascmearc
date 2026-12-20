@@ -2,7 +2,7 @@ use super::*;
 
 fn scene() -> TitleScene {
     let content = ascmearc_assets::content().expect("the content");
-    content.title().expect("the scene").clone()
+    content.title().clone()
 }
 
 const MOVING: Moves = Moves {

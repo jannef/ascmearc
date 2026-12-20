@@ -189,7 +189,7 @@ fn a_hex_turns_on_its_caster_seen_and_a_holder_is_webbed() {
 #[test]
 fn the_dark_feeds_to_the_brim() {
     let mut w = world();
-    let hunger = w.content.hunger().expect("hunger").states;
+    let hunger = w.content.hunger().states;
     w.edit_player()
         .rare()
         .satiation

@@ -112,7 +112,7 @@ fn reading(reader: Reader, made: bool) -> World {
 #[test]
 fn the_numbers_are_the_designs() {
     let w = world("", UNTRAINED, 0);
-    let rules = w.content.decipher().expect("the file ships");
+    let rules = w.content.decipher();
     let table = [
         (8, 10, [75, 93, 100]),
         (12, 11, [69, 90, 99]),
@@ -276,11 +276,7 @@ fn decipher_scripts_points_are_on_the_check() {
     // untrained, fails untrained and is made at 55.
     let check_of = |reader: Reader| {
         let mut w = world(HASTE, reader, 0);
-        let difficulty = w
-            .content
-            .decipher()
-            .expect("the file ships")
-            .difficulty(Some(19));
+        let difficulty = w.content.decipher().difficulty(Some(19));
         let bare = w
             .state
             .player()
@@ -393,20 +389,6 @@ fn study_odds_read_decipher_scripts_study_points_not_its_reading_points() {
         w.state.player().skill_effect(&w.content, Effect::Study)
     };
     assert_eq!(bonus(30) - bonus(0), study);
-}
-
-#[test]
-fn without_the_file_every_scroll_simply_reads() {
-    let mut files = files(HASTE);
-    files.remove("data/rules/decipher.toml");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    assert!(content.decipher().is_none());
-    let mut w = World::new(content, "hall", None).expect("world");
-    let rng = draws(&w);
-    run(&mut w, "read:a");
-    assert_eq!(rng, draws(&w));
-    assert!(!said(&w, SWIMS));
-    assert_eq!(carried(&w, "scroll_of_haste"), 1);
 }
 
 #[test]

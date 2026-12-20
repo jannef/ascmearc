@@ -57,9 +57,7 @@ impl World {
     pub(in crate::world) fn holds_web(&self, p: Pos) -> bool {
         let content = &self.content;
         let level = self.state.current();
-        let Some(rules) = content.webs() else {
-            return false;
-        };
+        let rules = content.webs();
         let Some(t) = level.terrain_at(p) else {
             return false;
         };
@@ -99,9 +97,7 @@ impl World {
             return false;
         }
         let content = self.content.clone();
-        let Some(rules) = content.webs() else {
-            return false;
-        };
+        let rules = content.webs();
         let under = self.state.current().terrain_at(p);
         self.set_terrain(p, rules.web);
         // Kept unless burning leaves it anyway (the ground the cell keeps) and it burns no more.
@@ -144,9 +140,7 @@ impl World {
 
     /// Whether actor `id` suffers the webs' status now.
     fn webbed(&self, id: ActorId) -> bool {
-        let Some(rules) = self.content.webs() else {
-            return false;
-        };
+        let rules = self.content.webs();
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.has(rules.status))
     }
 
@@ -154,7 +148,8 @@ impl World {
     /// incorporeal), and not caught already. A creature caster reads it before it casts Web.
     pub(in crate::world) fn catchable(&self, id: ActorId) -> bool {
         let content = &self.content;
-        let (Some(rules), Some(actor)) = (content.webs(), self.state.actors.get(&id)) else {
+        let rules = content.webs();
+        let Some(actor) = self.state.actors.get(&id) else {
             return false;
         };
         !actor.effects.has(rules.status)
@@ -174,9 +169,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> bool {
         let content = self.content.clone();
-        let Some(rules) = content.webs() else {
-            return false;
-        };
+        let rules = content.webs();
         if !self.catchable(id) {
             return false;
         }
@@ -213,9 +206,7 @@ impl World {
 
     /// Actor `id` stepped onto `to`: a web there may catch it.
     pub(in crate::world) fn web_tread(&mut self, id: ActorId, to: Pos, events: &mut Vec<Event>) {
-        let Some(rules) = self.content.webs() else {
-            return;
-        };
+        let rules = self.content.webs();
         if self.state.current().is_web(rules, to) {
             self.web_catch(id, None, events);
         }
@@ -230,7 +221,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<TerrainId> {
         let content = self.content.clone();
-        let rules = content.webs().filter(|r| r.web == from)?;
+        let rules = Some(content.webs()).filter(|r| r.web == from)?;
         let under = self
             .state
             .current_mut()

@@ -47,7 +47,7 @@ impl Content {
             .collect()
     }
 
-    /// The equipment slots, in display order (by [`SlotId`]; empty without `data/slots.toml`).
+    /// The equipment slots, in display order (by [`SlotId`]).
     pub fn slots(&self) -> &[SlotDef] {
         &self.slots
     }
@@ -132,7 +132,7 @@ impl Content {
         &self.traps[usize::from(id.0)]
     }
 
-    /// The chest bands (empty without `data/chests.toml`).
+    /// The chest bands (`data/chests.toml`).
     pub fn chests(&self) -> &ChestRules {
         &self.chests
     }
@@ -141,7 +141,7 @@ impl Content {
         self.trap_ids.get(name).copied()
     }
 
-    /// Every trap type, in file order (by [`TrapId`]; none without `data/traps.toml`).
+    /// Every trap type, in file order (by [`TrapId`]; `data/traps.toml`).
     pub fn trap_defs(&self) -> &[TrapDef] {
         &self.traps
     }
@@ -167,8 +167,7 @@ impl Content {
     /// Whether `object` is a knife, to fletch with (`data/fletch.toml`'s `knives`, a weapon
     /// skill: "Daggers and knives", so a dagger, a stiletto, or a knife; a short sword is not).
     pub fn is_knife(&self, object: ObjectId) -> bool {
-        let knives = self.fletch().map(|f| f.knives);
-        knives.is_some() && self.object(object).skill == knives
+        self.object(object).skill == Some(self.fletch().knives)
     }
 
     pub fn material(&self, id: MaterialId) -> &MaterialDef {
@@ -184,14 +183,13 @@ impl Content {
         &self.materials
     }
 
-    /// Gem sizes, cuts, and ornaments (`data/gems.toml`); `None` without the
-    /// file: no gems are found or set.
-    pub fn gems(&self) -> Option<&Gems> {
-        self.gems.as_ref()
+    /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
+    pub fn gems(&self) -> &Gems {
+        &self.gems
     }
 
     /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
-    /// "Stock"); empty without the file.
+    /// "Stock").
     pub fn stock(&self) -> &Stock {
         &self.stock
     }
@@ -268,23 +266,23 @@ impl Content {
     }
 
     /// Unidentified scrolls' labels (`data/scroll_labels.toml`), if scrolls have them.
-    pub fn scroll_labels(&self) -> Option<&ScrollLabelDef> {
-        self.scroll_labels.as_ref()
+    pub fn scroll_labels(&self) -> &ScrollLabelDef {
+        &self.scroll_labels
     }
 
     /// Unidentified wands' labels (`data/wand_labels.toml`), if wands have them.
-    pub fn wand_labels(&self) -> Option<&ScrollLabelDef> {
-        self.wand_labels.as_ref()
+    pub fn wand_labels(&self) -> &ScrollLabelDef {
+        &self.wand_labels
     }
 
     /// Unidentified rods' labels (`data/rod_labels.toml`), if rods have them.
-    pub fn rod_labels(&self) -> Option<&ScrollLabelDef> {
-        self.rod_labels.as_ref()
+    pub fn rod_labels(&self) -> &ScrollLabelDef {
+        &self.rod_labels
     }
 
     /// Unidentified potions' labels (`data/potion_labels.toml`), if potions have them.
-    pub fn potion_labels(&self) -> Option<&ScrollLabelDef> {
-        self.potion_labels.as_ref()
+    pub fn potion_labels(&self) -> &ScrollLabelDef {
+        &self.potion_labels
     }
 
     /// The scroll of `spell`: the first object, by id, whose `read` casts it

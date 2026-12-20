@@ -22,7 +22,7 @@
 //!
 //! Generation is a pure function of the content (no draws): the grimoires come after every
 //! object file, in their scrolls' path order, so the ids and the fingerprint are the same on
-//! every load. Without the file there are none.
+//! every load.
 
 use super::object::ObjectSpec;
 use super::{Content, ContentError, ContentFiles, ObjectId};
@@ -33,7 +33,7 @@ use std::collections::BTreeMap;
 /// The rules file.
 pub(super) const RULES: &str = "data/grimoires.toml";
 
-/// Grimoires as content defines them; none without [`RULES`].
+/// Grimoires as content defines them ([`RULES`]).
 #[derive(Clone, Debug, Default)]
 pub struct Grimoires {
     /// The chance in percent that a spell scroll made at random is its grimoire instead.
@@ -58,15 +58,12 @@ pub(super) struct Generated<'a> {
     pub pairs: Vec<(String, String)>,
 }
 
-/// The grimoire spec of every spell scroll among `objects` (module docs); `None` without the
-/// rules file.
+/// The grimoire spec of every spell scroll among `objects` (module docs).
 pub(super) fn specs<'a>(
     files: &'a ContentFiles,
     objects: &[(&str, ObjectSpec)],
-) -> Result<Option<Generated<'a>>, ContentError> {
-    let Some(text) = files.get_optional(RULES) else {
-        return Ok(None);
-    };
+) -> Result<Generated<'a>, ContentError> {
+    let text = files.get(RULES)?;
     let err = |m: String| ContentError::new(RULES, m);
     let rules: RulesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     let mut specs = Vec::new();
@@ -92,11 +89,11 @@ pub(super) fn specs<'a>(
         pairs.push((id, scroll.id.clone()));
         specs.push((RULES, spec));
     }
-    Ok(Some(Generated {
+    Ok(Generated {
         chance: rules.chance,
         specs,
         pairs,
-    }))
+    })
 }
 
 impl Grimoires {

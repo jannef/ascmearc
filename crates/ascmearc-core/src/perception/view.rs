@@ -88,7 +88,7 @@ impl<'a> PerceptionView<'a> {
     /// Whether `stack` is a magic crystal, one the Consume list (`e`) offers beside food and
     /// potions (`data/crystals.toml`; the rare materials are not; `world/crafting/crystal.rs`).
     pub fn is_crystal(&self, stack: &crate::object::Stack) -> bool {
-        (self.content.crystals()).is_some_and(|c| c.colour_of_object(stack.object).is_some())
+        (self.content.crystals().colour_of_object(stack.object)).is_some()
     }
 
     /// What the player knows of scroll types: every name presentation shows
@@ -301,10 +301,10 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The player's oath kills (the dwarves' oath table, `docs/dev/character.md`), once they hold an
-    /// oath or have any; `None` otherwise, and without the table. A tally the player could
+    /// oath or have any; `None` otherwise. A tally the player could
     /// keep themselves, so it is shown as a number.
     pub fn own_oath_kills(&self) -> Option<u32> {
-        let rules = self.content.oaths()?;
+        let rules = self.content.oaths();
         let kills = self.progress.oath_kills;
         let sworn = (rules.tags(self.content, &self.player.rare().talents))
             .next()

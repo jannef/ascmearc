@@ -216,7 +216,7 @@ fn value_follows_the_parts_materials_by_their_shares() {
     // Shops price a stack by its value: its base item's parts, its value.
     let stack = Stack::new(object(&content, "gold_amulet"), 3);
     assert_eq!(stack.value(&content), 600);
-    let shops = content.shops().expect("shops");
+    let shops = content.shops();
     let store = shops.id("general_store").expect("store");
     let dagger = Stack::one(object(&content, "dagger"));
     assert_eq!(

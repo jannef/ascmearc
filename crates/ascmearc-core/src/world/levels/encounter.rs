@@ -353,7 +353,7 @@ impl World {
     }
 
     /// The roll after an overworld step whose energy price was `step` (module docs). Draws
-    /// nothing without the rules or the campaign's tables, off a cell with a local area, on a
+    /// nothing without the campaign's tables, off a cell with a local area, on a
     /// location's cell, or while an encounter is pending.
     fn encounter_roll(&mut self, step: i64) {
         let content = self.content.clone();

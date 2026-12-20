@@ -1826,11 +1826,10 @@ pub(super) fn parse<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
-
     /// The built-in content with the talent table replaced by `settings` and `talents`.
     fn load(settings: &str, talents: &[(&str, &str)]) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
+        // Background stories name talents of the built-in set.
+        let mut files = crate::test_support::scene("").without_stories().files();
         files.remove("data/talents.toml");
         files.remove("data/talents/");
         // The profane gifts are talents of a tree these settings lack.
@@ -1838,10 +1837,9 @@ mod tests {
         files.remove("campaigns/ascmearc/data/profane/");
         // So are the templates.
         files.remove("data/templates/");
-        // Background stories name talents of the built-in set.
-        files.remove("data/background.toml");
         // And the familiar's top-rung templates.
-        files.remove("data/familiars.toml");
+        let rung = "good = \"celestial\"\nevil = \"infernal\"\n";
+        files.replace_in_table("familiars", rung, "");
         files.insert("data/talents.toml", settings);
         for (name, text) in talents {
             files.insert(&format!("data/talents/{name}.toml"), text);

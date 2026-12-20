@@ -109,7 +109,7 @@ fn a_blaze_in_sight_is_drawn_as_it_was_until_it_holds() {
 #[test]
 fn the_clock_plays_each_turn_a_little_behind() {
     let (mut game, mut fire, now) = alight();
-    let look = game.world.content().fire_look().cloned().expect("the file");
+    let look = game.world.content().fire_look().clone();
     let g = |game: &Game| game.world.perception().time().seconds() as f64;
     let before = g(&game);
     game.apply(&"wait".parse().expect("an action"));
@@ -271,12 +271,7 @@ fn burn_out(
 #[test]
 fn a_cooled_cell_stays_while_a_neighbour_burns() {
     let (mut game, mut fire, mut now) = bush_fire();
-    let look = game
-        .world
-        .content()
-        .fire_look()
-        .cloned()
-        .expect("the fire's look");
+    let look = game.world.content().fire_look().clone();
     let linger = f64::from(look.fray + look.settle + look.cooling);
     let mut held = 0;
     burn_out(
@@ -341,12 +336,7 @@ fn forest_fire() -> (Tracked<Game>, Fire, f32) {
 #[test]
 fn a_fire_through_trees_leaves_no_front_behind() {
     let (mut game, mut fire, mut now) = forest_fire();
-    let look = game
-        .world
-        .content()
-        .fire_look()
-        .cloned()
-        .expect("the fire's look");
+    let look = game.world.content().fire_look().clone();
     let (apart, fray) = (f64::from(look.apart), f64::from(look.fray));
     let tree = game.world.content().terrain_id("tree").expect("trees");
     // A tree in any phase of its year (bare in Darkening, `leaves.rs`).

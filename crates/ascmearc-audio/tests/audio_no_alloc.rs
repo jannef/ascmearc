@@ -286,7 +286,7 @@ struct Saw {
     made: u64,
     length: Option<u64>,
     mono: bool,
-    /// Four samples a frame: the saw, and half of it behind (#2452).
+    /// Four samples a frame: the saw, and half of it behind.
     rears: bool,
 }
 
@@ -341,7 +341,7 @@ fn hall_saw(length: Option<u64>) -> Box<dyn Stream> {
 }
 
 /// A [`Saw`] that renders only as far as its gate (in frames) lets it, waiting on the render
-/// thread until it may: what the test lets the render thread do, instead of the clock (#2931).
+/// thread until it may: what the test lets the render thread do, instead of the clock.
 #[derive(Debug)]
 struct Gated {
     saw: Saw,
@@ -400,7 +400,7 @@ fn begin(
 
 /// docs/design/music.md §11.3, §15.4: the callback around streams starting (before the
 /// numbers, too), replaced, a third arriving for a slot and waiting, fading, given a control
-/// and a gain, stopping, ending, refused, two with rears (#2452) on 5.1 and 7.1 too, and a
+/// and a gain, stopping, ending, refused, two with rears on 5.1 and 7.1 too, and a
 /// garbage ring that cannot take an item, then everything let go: nothing allocated, nothing
 /// freed.
 #[test]
@@ -542,7 +542,7 @@ fn blocks(
     }
 }
 
-/// #2451: streams rendered ahead (`audio/ahead.rs`), read by the callback from their rings
+/// Streams rendered ahead (`audio/ahead.rs`), read by the callback from their rings
 /// while their render thread fills them: a start, a ring that runs dry, a stream that ends, a
 /// control, a stop, and everything let go. The audio thread allocates nothing and frees
 /// nothing; the render thread does what it likes.

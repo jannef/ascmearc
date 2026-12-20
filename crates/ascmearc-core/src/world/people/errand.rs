@@ -50,7 +50,7 @@ impl<'a> PerceptionView<'a> {
         let told = (self.character?.story.iter()).find(|t| t.chapter == ERRAND_CHAPTER)?;
         let chapter = self
             .content
-            .background()?
+            .background()
             .chapter(self.campaign, ERRAND_CHAPTER)?;
         let line = chapter.line(&told.line)?;
         (line.tags.iter().map(String::as_str)).find(|t| def.motives.contains_key(*t))

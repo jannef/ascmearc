@@ -8,8 +8,6 @@
 //! whether it can kill, how it slows healing (`regen`), how it is caught besides creatures'
 //! `on_hit` (named sources, [`SOURCES`]; terrain waded through, [`Wading`]), what cures it, and
 //! its words. The rules that apply them live in `crate::disease` and `world/health/disease.rs`.
-//!
-//! Without the file there are no diseases.
 
 use super::{Content, ContentError, StatusId, TerrainId};
 use crate::dice::Dice;

@@ -4,7 +4,7 @@
 //! object of kind [`ItemKind::Pipe`](super::ItemKind::Pipe), ready in the Tool slot, used with
 //! the use-tool command), on what belly (Bloated), for how long (`seconds`, a rest), what it
 //! leaves of the belly (`leaves` above the least of Not hungry), and the marks it gives (a
-//! `chance` per `per` points lost). The file is optional: without it no pipe is smoked.
+//! `chance` per `per` points lost).
 
 use super::{Content, ContentError};
 use serde::Deserialize;
@@ -83,9 +83,5 @@ mod tests {
             let err = Content::load(&files).expect_err(text);
             assert!(err.message.contains(says), "{}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("pipes are optional");
-        assert!(content.pipe().is_none());
     }
 }

@@ -330,8 +330,9 @@ pub(super) fn branch_odds(content: &Content) -> String {
             } else {
                 none()
             };
-            let (shop, kinds, keeper) = match (shops, content.shops()) {
-                (Some(s), Some(all)) if s.generated() => {
+            let all = content.shops();
+            let (shop, kinds, keeper) = match shops {
+                Some(s) if s.generated() => {
                     let kinds = if s.kinds.len() == all.defs().len() {
                         "Any".to_string()
                     } else {

@@ -24,9 +24,7 @@ const SKILL_VALUES: [u16; 9] = [0, 17, 20, 40, 60, 80, 100, 150, 200];
 /// The chance of a miscast by the spell's difficulty at each bonus; then what
 /// Spellcraft adds to the check and takes off the total.
 pub(super) fn chances(content: &Content) -> String {
-    let Some(rules) = content.miscast_rules() else {
-        return String::new();
-    };
+    let rules = content.miscast_rules();
     let mut out = String::from("| Difficulty |");
     for b in BONUSES {
         let _ = write!(out, " Bonus {b:+} |");
@@ -71,9 +69,7 @@ pub(super) fn chances(content: &Content) -> String {
 /// The whole miscast table, in order: each entry's range of totals, what it does (the protected
 /// ones marked), and what you are told.
 pub(super) fn table(content: &Content) -> String {
-    let Some(rules) = content.miscast_rules() else {
-        return String::new();
-    };
+    let rules = content.miscast_rules();
     let mut out = format!(
         "The total is {die} + {per} for each point the check missed by − what wards you. It is \
          never below 1. Results below {safe} (marked *protected*) cannot kill you: their harm \
@@ -128,7 +124,7 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
     } else {
         "it can kill"
     };
-    let near = content.miscast_rules().map_or(0, |r| r.near);
+    let near = content.miscast_rules().near;
     match effect {
         MishapEffect::Nothing | MishapEffect::Learn => "nothing more: a harmless glamour".into(),
         MishapEffect::Status {
@@ -227,10 +223,9 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
 
 /// What a backfire does by the spell's kind (`world/magic/backfire.rs`), at its base or `full`.
 fn backfire_words(content: &Content, full: bool) -> String {
-    let dice = content.miscast_rules().map_or_else(String::new, |r| {
-        let d = if full { r.backfire_full } else { r.backfire };
-        format!("1 + (difficulty − {}) ÷ {}", d.from, d.every)
-    });
+    let r = content.miscast_rules();
+    let d = if full { r.backfire_full } else { r.backfire };
+    let dice = format!("1 + (difficulty − {}) ÷ {}", d.from, d.every);
     format!(
         "a damage spell bursts around you, a hex falls on you, a heal mends the nearest foe you \
          see, a buff takes hold of that foe, and a summon's creatures come hostile to everyone, \

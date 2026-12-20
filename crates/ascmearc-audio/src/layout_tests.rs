@@ -1,7 +1,7 @@
 //! The device's channels (§6.7, §8.3): which layout a count, the system's positions, and the
 //! Speakers setting make; one test per layout of the owner's table (2026-12-01), each slot
 //! holding the layout's channel, sample for sample against a mix written out here, and every
-//! other slot exact zeros, with and without a stream on the rear plane (#2452: the surrounds,
+//! other slot exact zeros, with and without a stream on the rear plane (the surrounds,
 //! or folded into the ears × √½); the limiter over all of a layout's channels by one gain; and
 //! a change of speakers mid-flight, faded and clean.
 
@@ -448,8 +448,8 @@ fn each_slot_holds_its_layouts_channel_and_every_other_slot_exact_zeros() {
     }
 }
 
-/// With nothing on the rear plane, the fold adds nothing: every layout's ears are the old
-/// three-channel fold's bits, a `−0` ear included (`+0` added would make it `+0`).
+/// With nothing on the rear plane, the fold adds nothing: every layout's ears are the bits of
+/// a fold without one, a `−0` ear included (`+0` added would make it `+0`).
 #[test]
 fn an_empty_rear_plane_leaves_the_ears_to_the_bit() {
     for channels in [1, 2, 3, 4, 5, 6, 7, 8] {

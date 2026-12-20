@@ -59,14 +59,12 @@ pub(super) fn healing(content: &Content) -> String {
             );
         }
     }
-    if content.hunger().is_some() {
-        let _ = writeln!(
-            out,
-            "| {} | {} |",
-            word(Hunger::Starving.name(), "Bare"),
-            pace(0)
-        );
-    }
+    let _ = writeln!(
+        out,
+        "| {} | {} |",
+        word(Hunger::Starving.name(), "Bare"),
+        pace(0)
+    );
     out
 }
 
@@ -231,7 +229,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
     let mut causes: Vec<String> = causes.into_iter().map(String::from).collect();
     causes.extend(attacks);
     let brought = brought_by(content, status).map(|r| format!("holding {r}"));
-    let sickness = (content.hunger()).and_then(|h| content.status_id(h.sickness.as_deref()?));
+    let sickness = (content.hunger().sickness.as_deref()).and_then(|s| content.status_id(s));
     if sickness.is_some_and(|s| usize::from(s.0) == status) {
         causes.push("eating rotten food".into());
     }
@@ -288,10 +286,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
         }
     }
     // Survival's Mark, and a bow that marks (the Using your skills page).
-    if content
-        .mark()
-        .is_some_and(|r| usize::from(r.status.0) == status)
-    {
+    if usize::from(content.mark().status.0) == status {
         causes.push(
             "[Mark](skill-uses.md#marking-a-foe) (Survival's use), or Fēolaga's arrow".into(),
         );
@@ -667,10 +662,7 @@ fn status_ends(content: &Content, status: usize, def: &StatusDef) -> String {
             let r = brought_by(content, status).unwrap_or_default();
             format!("when {} ends (the Resources page)", r.to_lowercase())
         }
-        None if content
-            .mark()
-            .is_some_and(|r| usize::from(r.status.0) == status) =>
-        {
+        None if usize::from(content.mark().status.0) == status => {
             "when the creature dies, a newer mark replaces it, or its marker leaves the level"
                 .to_string()
         }
@@ -720,17 +712,16 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
             out.push(format!("the {spell} spell"));
         }
     }
-    if let Some(rules) = content.prayer() {
-        let ids = content.ids();
-        for u in &rules.uses {
-            let anchor = match u.id {
-                PrayerUse::Poison if ids.poisoned == Some(id) => "poison",
-                PrayerUse::Wounds if ids.bleeding == Some(id) => "wounds",
-                PrayerUse::Release if rules.release.contains(&id) => "release",
-                _ => continue,
-            };
-            out.push(format!("a [prayer](prayer.md#prayer-{anchor})"));
-        }
+    let rules = content.prayer();
+    let ids = content.ids();
+    for u in &rules.uses {
+        let anchor = match u.id {
+            PrayerUse::Poison if ids.poisoned == Some(id) => "poison",
+            PrayerUse::Wounds if ids.bleeding == Some(id) => "wounds",
+            PrayerUse::Release if rules.release.contains(&id) => "release",
+            _ => continue,
+        };
+        out.push(format!("a [prayer](prayer.md#prayer-{anchor})"));
     }
     if let Some(treat) = &def.treat {
         let does = if treat.stops { "binds it" } else { "eases it" };

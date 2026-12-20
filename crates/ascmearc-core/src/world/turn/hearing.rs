@@ -95,6 +95,7 @@ impl World {
             if let Some(actor) = self.state.actors.get_mut(&r.id) {
                 actor.heard.push(heard);
             }
+            self.perceivable += u64::from(r.id == self.state.player);
             if self.wakes_to(r.id, heard.volume) {
                 woken.push(r.id);
             }
@@ -138,7 +139,7 @@ impl World {
         if self.sees_maker(r.id, noise) {
             return Some(exact(Volume::Loud, true));
         }
-        let Some(heard) = self.content.surprise().and_then(|s| s.heard) else {
+        let Some(heard) = self.content.surprise().heard else {
             return Some(exact(Volume::Loud, false));
         };
         let (modifier, needed) = self.hearing_odds(r, noise)?;
@@ -162,10 +163,10 @@ impl World {
 
     /// Listener `r.id`'s hearing check for `noise` (module docs): its modifier (Willpower,
     /// Listen, the door's `keener`) and the number needed (`[notice] base` + the passive).
-    /// `None` without the rules, or for the deaf.
+    /// `None` without its sections, or for the deaf.
     pub(in crate::world) fn hearing_odds(&self, r: Reached, noise: Noise) -> Option<(i32, i32)> {
         let surprise = self.content.surprise();
-        let (rules, heard) = (surprise?.notice?, surprise?.heard?);
+        let (rules, heard) = (surprise.notice?, surprise.heard?);
         let me = self.state.actors.get(&r.id)?;
         let listen = me.listen(&self.content)?;
         let door = if r.by_door {

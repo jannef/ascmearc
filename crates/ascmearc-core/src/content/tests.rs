@@ -62,56 +62,10 @@ fn a_bottom_is_a_level_of_its_campaign_with_a_way_back_up() {
     assert!(err.contains("`bottom = \"hub\"`"), "{err}");
 }
 
+/// The built-in content with a level `test` of `level_map` (`extra_legend` its own entries) and
+/// a scenario `test` on it.
 fn minimal_files(level_map: &str, extra_legend: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert("data/item_classes.toml", BUILTIN_ITEM_CLASSES);
-    files.replace_table(
-        "terrain",
-        r##"
-        [[terrain]]
-        id = "void"
-        form = "wall"
-        name = "rock"
-        glyph = " "
-        fg = "#000000"
-        walkable = false
-        transparent = false
-        [[terrain]]
-        id = "floor"
-        name = "floor"
-        glyph = "."
-        fg = "#808080"
-        [[terrain]]
-        id = "wall"
-        form = "wall"
-        name = "wall"
-        glyph = "#"
-        fg = "#a0a0a0"
-        walkable = false
-        transparent = false
-        "##,
-    );
-    files.insert(
-        "data/creatures.toml",
-        r##"
-        [[creature]]
-        id = "player"
-        name = "you"
-        glyph = "@"
-        fg = "#ffffff"
-        weight = 70000
-        [[creature]]
-        id = "rat"
-        name = "rat"
-        glyph = "r"
-        fg = "#806040"
-        weight = 4000
-        "##,
-    );
-    files.insert(
-        "data/legend.toml",
-        "[legend]\n\" \" = \"void\"\n\".\" = \"floor\"\n\"#\" = \"wall\"\n",
-    );
+    let mut files = ContentFiles::builtin();
     files.insert(
         "levels/test.toml",
         &format!(
@@ -138,97 +92,108 @@ fn creature_entry(id: &str, glyph: char) -> String {
 /// comments only adds nothing, and `remove` drops a directory whole.
 #[test]
 fn a_table_directory_loads_in_path_order_after_the_single_file() {
-    let mut files = minimal_files("#@#\n", "");
-    files.insert("data/creatures/README.toml", "# Notes only.\n");
+    let mut files = ContentFiles::builtin();
+    files.insert("data/creatures.toml", &creature_entry("ct_first", 'f'));
+    files.insert("data/creatures/zz/README.toml", "# Notes only.\n");
     files.insert(
-        "data/creatures/b/kobold.toml",
-        &creature_entry("kobold", 'k'),
+        "data/creatures/zz/b/kobold.toml",
+        &creature_entry("ct_kobold", 'k'),
     );
-    files.insert("data/creatures/a.toml", &creature_entry("bat", 'b'));
+    files.insert("data/creatures/zz/a.toml", &creature_entry("ct_bat", 'b'));
     files.insert(
-        "data/creatures/c.toml",
+        "data/creatures/zz/c.toml",
         &format!(
             "{}{}",
-            creature_entry("deer", 'd'),
-            creature_entry("beetle", 'a')
+            creature_entry("ct_deer", 'd'),
+            creature_entry("ct_beetle", 'a')
         ),
     );
     let table: Vec<&str> = files.table("creatures").map(|(p, _)| p).collect();
+    assert_eq!(table[0], "data/creatures.toml");
+    let own: Vec<&str> = (table.iter().copied())
+        .filter(|p| p.starts_with("data/creatures/zz/"))
+        .collect();
     assert_eq!(
-        table,
+        own,
         [
-            "data/creatures.toml",
-            "data/creatures/README.toml",
-            "data/creatures/a.toml",
-            "data/creatures/b/kobold.toml",
-            "data/creatures/c.toml",
+            "data/creatures/zz/README.toml",
+            "data/creatures/zz/a.toml",
+            "data/creatures/zz/b/kobold.toml",
+            "data/creatures/zz/c.toml",
         ]
     );
     let content = Content::load(&files).expect("valid");
-    let ids: Vec<&str> = (content.creature_defs().iter())
-        .map(|c| c.id.as_str())
-        .collect();
-    assert_eq!(ids, ["player", "rat", "bat", "kobold", "deer", "beetle"]);
-    assert_eq!(content.creature_id("deer"), Some(CreatureId(4)));
+    let at = |id: &str| content.creature_id(id).expect(id).0;
+    assert_eq!(at("ct_first"), 0);
+    let bat = at("ct_bat");
+    assert_eq!(
+        [at("ct_kobold"), at("ct_deer"), at("ct_beetle")],
+        [bat + 1, bat + 2, bat + 3]
+    );
     // Without the single file, the directory alone is the table.
     files.remove("data/creatures.toml");
-    files.insert("data/creatures/player.toml", &creature_entry("player", '@'));
     let content = Content::load(&files).expect("valid");
-    let ids: Vec<&str> = (content.creature_defs().iter())
-        .map(|c| c.id.as_str())
-        .collect();
-    assert_eq!(ids, ["bat", "kobold", "deer", "beetle", "player"]);
+    assert_eq!(content.creature_id("ct_first"), None);
     // `edit_table` rewrites every file of the table.
     files.edit_table("creatures", |t| t.replace("weight = 1000", "weight = 2000"));
     let content = Content::load(&files).expect("valid");
-    assert!(content.creature_defs().iter().all(|c| c.weight == 2000));
+    for id in ["ct_bat", "ct_kobold", "ct_deer", "ct_beetle"] {
+        let id = content.creature_id(id).expect(id);
+        assert_eq!(content.creature(id).weight, 2000);
+    }
     // Removing the directory leaves no creature file at all.
     files.remove("data/creatures");
-    assert_eq!(files.table("creatures").count(), 0);
-    let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/creatures.toml");
-    assert!(err.message.contains("missing"), "{err}");
+    assert!(!(files.table("creatures")).any(|(p, _)| p.starts_with("data/creatures/")));
+    assert!(Content::load(&files).is_err());
 }
 
 /// An id in two files of a table is an error naming both files; a file that does not parse
 /// is an error naming it.
 #[test]
 fn a_duplicate_id_across_table_files_names_both_files() {
-    let mut files = minimal_files("#@#\n", "");
-    files.insert("data/creatures/rat.toml", &creature_entry("rat", 'r'));
+    let mut files = ContentFiles::builtin();
+    let first = |files: &ContentFiles, table: &str, id: &str| {
+        let row = format!("id = \"{id}\"\n");
+        let found = files.table(table).find(|(_, text)| text.contains(&row));
+        found.expect(id).0.to_string()
+    };
+    let rat = first(&files, "creatures", "rat");
+    files.insert("data/creatures/zz_rat.toml", &creature_entry("rat", 'r'));
     let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/creatures/rat.toml");
+    assert_eq!(err.file, "data/creatures/zz_rat.toml");
     assert_eq!(
         err.message,
-        "duplicate creature id `rat` (also in data/creatures.toml)"
+        format!("duplicate creature id `rat` (also in {rat})")
     );
-    files.remove("data/creatures/");
-    let iron = "[[material]]\nid = \"iron\"\nname = \"iron\"\n";
-    files.insert("data/materials.toml", iron);
-    files.insert("data/materials/iron.toml", iron);
+    files.remove("data/creatures/zz_rat.toml");
+    let iron = first(&files, "materials", "iron");
+    files.insert(
+        "data/materials/zz_iron.toml",
+        "[[material]]\nid = \"iron\"\nname = \"iron\"\n",
+    );
     let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/materials/iron.toml");
+    assert_eq!(err.file, "data/materials/zz_iron.toml");
     assert_eq!(
         err.message,
-        "duplicate material id `iron` (also in data/materials.toml)"
+        format!("duplicate material id `iron` (also in {iron})")
     );
-    files.remove("data/materials/");
-    let nail = "[[object]]\nid = \"nail\"\nname = \"nail\"\nglyph = \"(\"\nfg = \"#ffffff\"\nclass = \"tools\"\n\
+    files.remove("data/materials/zz_iron.toml");
+    let nail = "[[object]]\nid = \"ct_nail\"\nname = \"nail\"\nglyph = \"(\"\nfg = \"#ffffff\"\nclass = \"tools\"\n\
                 materials = [\"iron\"]\nweight = 5\nvalue = 1\n";
-    files.insert("data/objects/a.toml", nail);
-    files.insert("data/objects/b.toml", nail);
+    files.insert("data/objects/zz_a.toml", nail);
+    files.insert("data/objects/zz_b.toml", nail);
     let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/objects/b.toml");
+    assert_eq!(err.file, "data/objects/zz_b.toml");
     assert_eq!(
         err.message,
-        "duplicate object id `nail` (also in data/objects/a.toml)"
+        "duplicate object id `ct_nail` (also in data/objects/zz_a.toml)"
     );
-    files.insert("data/objects/b.toml", "[[object]\n");
+    files.insert("data/objects/zz_b.toml", "[[object]\n");
     let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/objects/b.toml");
-    files.remove("data/objects/b.toml");
+    assert_eq!(err.file, "data/objects/zz_b.toml");
+    files.remove("data/objects/zz_b.toml");
     let content = Content::load(&files).expect("valid");
-    assert_eq!(content.object_id("nail"), Some(ObjectId(0)));
+    assert!(content.object_id("ct_nail").is_some());
 }
 
 /// `from_dir` reads subdirectories like `ascmearc-assets` embeds them (one walk, `walk.rs`):
@@ -290,9 +255,13 @@ fn short_rows_are_padded_with_void() {
 
 #[test]
 fn unknown_legend_character_is_reported_with_position() {
-    let err = Content::load(&minimal_files("#@X#\n", "")).unwrap_err();
+    let err = Content::load(&minimal_files("#@\u{a7}#\n", "")).unwrap_err();
     assert_eq!(err.file, "levels/test.toml");
-    assert!(err.message.contains("`X` at (2, 0)"), "{}", err.message);
+    assert!(
+        err.message.contains("`\u{a7}` at (2, 0)"),
+        "{}",
+        err.message
+    );
 }
 
 #[test]
@@ -333,53 +302,36 @@ fn every_terrains_particle_glyphs_join_the_atlas() {
 
 #[test]
 fn bad_effects_are_reported_with_the_terrain() {
-    let mut files = minimal_files("#@#\n", "");
-    let terrain = files.table_text("terrain");
-    let sparks = "kind = \"sconce_sparks\"\n";
-    files.replace_table(
-        "terrain",
-        &format!("{terrain}\n[[terrain.particles]]\n{sparks}"),
-    );
-    // Without the particle table there is no such kind.
-    let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/terrain.toml");
+    const PATH: &str = "data/terrain/zz_ct.toml";
+    let wall = "[[terrain]]\nid = \"ct_wall\"\nform = \"wall\"\nname = \"wall\"\nglyph = \"#\"\n\
+                fg = \"#a0a0a0\"\nwalkable = false\ntransparent = false\n";
+    let refused = |more: &str| {
+        let mut files = ContentFiles::builtin();
+        files.insert(PATH, &format!("{wall}{more}"));
+        Content::load(&files)
+    };
+    let err = refused("\n[[terrain.particles]]\nkind = \"ct_none\"\n").unwrap_err();
+    assert_eq!(err.file, PATH);
     assert_eq!(
         err.message,
-        "terrain `wall`: particles: no particle kind `sconce_sparks`"
+        "terrain `ct_wall`: particles: no particle kind `ct_none`"
     );
-    files.insert_builtin_table("particles");
-    // The breath's placement names a creature tag these few creatures do not carry, and the
-    // fireflies' mask terrains this world does not have.
-    files.remove("data/particles/breath.toml");
-    files.remove("data/particles/fireflies.toml");
-    files.replace_table(
-        "terrain",
-        &format!("{terrain}\n[[terrain.particles]]\n{sparks}on = \"step\"\n"),
-    );
-    let err = Content::load(&files).unwrap_err();
+    let sparks = "\n[[terrain.particles]]\nkind = \"sconce_sparks\"\n";
+    let err = refused(&format!("{sparks}on = \"step\"\n")).unwrap_err();
     assert_eq!(
         err.message,
-        "terrain `wall`: particles: `sconce_sparks`: `step` needs a burst (`count`), and this \
+        "terrain `ct_wall`: particles: `sconce_sparks`: `step` needs a burst (`count`), and this \
          kind is continuous (`rate`)"
     );
-    files.replace_table("terrain", &format!("{terrain}glow = nan\n"));
-    let err = Content::load(&files).unwrap_err();
+    let err = refused("glow = nan\n").unwrap_err();
     assert!(err.message.contains("`glow` and `haze`"), "{}", err.message);
-    files.replace_table(
-        "terrain",
-        &format!("{terrain}\n[[terrain.particles]]\n{sparks}"),
-    );
-    let content = Content::load(&files).expect("a placed kind");
-    let wall = content.terrain(content.terrain_id("wall").unwrap());
+    let content = refused(sparks).expect("a placed kind");
+    let wall = content.terrain(content.terrain_id("ct_wall").unwrap());
     assert_eq!(
         content.particles().kind(wall.particles[0].kind).id,
         "sconce_sparks"
     );
 }
-
-const LIGHTS: &str = "[[light]]\nid = \"torch\"\ncolor = [300, 200, 100, 0]\nradius = 6\n\
-                      stability.intensity = { amount = 0.2, speed = 1.5 }\n\
-                      stability.hue = { degrees = 5, speed = 0.4 }\n";
 
 #[test]
 fn builtin_skills_and_who_trains_them() {
@@ -664,7 +616,7 @@ fn builtin_races_classes_and_signs_are_named_and_described() {
     for class in content.classes() {
         assert!(!class.description.is_empty() && !class.name.is_empty());
     }
-    let h = content.horoscope().expect("a horoscope");
+    let h = content.horoscope();
     for part in h.animals.iter().chain(&h.elements) {
         assert!(
             !part.description.is_empty() && !part.name.is_empty(),
@@ -691,18 +643,6 @@ fn scenario_characters_and_race_eyes_must_exist() {
         "{}",
         err.message
     );
-    // Content without races has no characters to give.
-    let mut files = minimal_files("#@#\n", "");
-    files.insert(
-        "scenarios/bad.toml",
-        &bad.replace("start_level = \"hub\"", "start_level = \"test\""),
-    );
-    let err = Content::load(&files).unwrap_err();
-    assert!(
-        err.message.contains("unknown race `orc`"),
-        "{}",
-        err.message
-    );
     // A race's eyes are a known vision profile.
     let mut files = ContentFiles::builtin();
     let races = files.get("data/races.toml").unwrap().replacen(
@@ -722,24 +662,11 @@ fn scenario_characters_and_race_eyes_must_exist() {
 }
 
 #[test]
-fn missing_vision_file_means_light_is_not_needed() {
-    let content = Content::load(&minimal_files("#@#\n", "")).unwrap();
-    let profiles = content.vision_profiles();
-    assert_eq!(profiles.len(), 1);
-    assert_eq!(
-        (profiles[0].id.as_str(), profiles[0].threshold),
-        ("normal", 0)
-    );
-    assert!(content.light_presets().is_empty());
-}
-
-#[test]
 fn levels_place_lights_and_set_ambient_light() {
     let mut files = minimal_files(
         "#@T#\n",
         "\"T\" = { terrain = \"floor\", light = \"torch\" }",
     );
-    files.insert("data/lights.toml", LIGHTS);
     let text = files
         .get("levels/test.toml")
         .unwrap()
@@ -758,11 +685,9 @@ fn levels_place_lights_and_set_ambient_light() {
 /// over the one a file without it takes.
 #[test]
 fn the_light_slots_are_the_files_within_what_the_renderer_holds() {
-    let light = "[[light]]\nid = \"fire\"\ncolor = [1, 1, 1, 0]\nradius = 3\n";
     let with = |slots: &str| {
-        let mut files = minimal_files("#@#\n", "");
-        let text = format!("{slots}{light}");
-        files.insert("data/lights.toml", &text);
+        let mut files = ContentFiles::builtin();
+        files.replace_in_table("lights", "slots = 64\n", slots);
         Content::load(&files).map(|content| content.light_slots())
     };
     assert_eq!(with("slots = 7\n").unwrap(), 7);
@@ -780,23 +705,26 @@ fn the_light_slots_are_the_files_within_what_the_renderer_holds() {
 
 #[test]
 fn light_references_are_validated() {
-    let unknown = "\"T\" = { terrain = \"floor\", light = \"sun\" }";
+    let unknown = "\"T\" = { terrain = \"floor\", light = \"ct_sun\" }";
     let err = Content::load(&minimal_files("#@T#\n", unknown)).unwrap_err();
     assert!(
-        err.message.contains("unknown light `sun`"),
+        err.message.contains("unknown light `ct_sun`"),
         "{}",
         err.message
     );
 
-    let mut files = minimal_files("#@#\n", "");
+    let mut files = ContentFiles::builtin();
+    let lights = files.table_text("lights");
     files.insert(
         "data/lights.toml",
-        "[[light]]\nid = \"fire\"\ncolor = [1, 1, 1, 0]\nradius = 3\n\
-         stability.dips = { depth = 0.1, every = 1, length = 2 }\n",
+        &format!(
+            "{lights}\n[[light]]\nid = \"ct_fire\"\ncolor = [1, 1, 1, 0]\nradius = 3\n\
+             stability.dips = {{ depth = 0.1, every = 1, length = 2 }}\n"
+        ),
     );
     let err = Content::load(&files).unwrap_err();
     assert!(
-        err.message.contains("light `fire`: stability: dips"),
+        err.message.contains("light `ct_fire`: stability: dips"),
         "{}",
         err.message
     );
@@ -816,7 +744,7 @@ fn light_references_are_validated() {
     let mut files = minimal_files("#@#\n", "");
     files.insert(
         "scenarios/test.toml",
-        "name = \"T\"\nstart_level = \"test\"\nwield = [\"torch\"]\n",
+        "name = \"T\"\nstart_level = \"test\"\nwield = [\"ct_torch\"]\n",
     );
     let err = Content::load(&files).unwrap_err();
     assert!(err.message.starts_with("wield: "), "{}", err.message);
@@ -861,36 +789,6 @@ fn stairs_and_scenarios_may_lead_into_dungeon_branches() {
     let err = Content::load(&files).unwrap_err();
     assert!(
         err.message.contains("unknown start level"),
-        "{}",
-        err.message
-    );
-}
-
-#[test]
-fn dungeons_need_the_terrain_generators_build_with() {
-    let mut files = minimal_files("#@#\n", "");
-    files.insert(
-        "data/dungeons.toml",
-        "[defaults]\nstray = 5\nabove_danger = 5\ndeeper = 5\ndread_one_in = 100\nneutral = 10\n\
-         [[dungeon]]\nid = \"d\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
-         size = [80, 21]\ndanger = 1\npopulation = [\"rat\"]\n",
-    );
-    // And the generators' parameters: without them no branch loads.
-    let err = Content::load(&files).unwrap_err();
-    assert!(
-        err.message.contains("need data/generators.toml"),
-        "{}",
-        err.message
-    );
-    let generators = ContentFiles::builtin()
-        .get("data/generators.toml")
-        .expect("the file")
-        .to_string();
-    files.insert("data/generators.toml", &generators);
-    let err = Content::load(&files).unwrap_err();
-    assert_eq!(err.file, "data/dungeons.toml");
-    assert!(
-        err.message.contains("needs terrain `door_closed`"),
         "{}",
         err.message
     );
@@ -1012,7 +910,15 @@ fn flow_is_required_on_running_water_and_only_there() {
 
 #[test]
 fn water_animations_are_checked() {
-    let cases = [
+    let pool = |more: &str| {
+        let mut files = ContentFiles::builtin();
+        files.insert(
+            "data/terrain/zz_ct.toml",
+            &format!("[[terrain]]\nid = \"ct_pool\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
+        );
+        Content::load(&files).unwrap_err()
+    };
+    for (anim, expected) in [
         (
             "anim = { kind = \"wave\", glint = -1 }",
             "finite and not negative",
@@ -1021,27 +927,12 @@ fn water_animations_are_checked() {
             "anim = { kind = \"flow\", speed = -1 }",
             "finite and not negative",
         ),
-    ];
-    for (anim, expected) in cases {
-        let mut files = minimal_files("#@#\n", "");
-        let terrain = files.get("data/terrain.toml").unwrap().replace(
-            "glyph = \".\"",
-            &format!("glyph = \".\"\n            {anim}"),
-        );
-        files.replace_table("terrain", &terrain);
-        let err = Content::load(&files).unwrap_err();
+    ] {
+        let err = pool(anim);
         assert!(err.message.contains(expected), "{anim}: {}", err.message);
     }
     // Foam needs running water to foam in.
-    let mut files = minimal_files("#@#\n", "");
-    files.insert_builtin_table("particles");
-    let terrain = files.table_text("terrain");
-    let foam = "kind = \"foam\"\non = \"obstacle\"\n";
-    files.replace_table(
-        "terrain",
-        &format!("{terrain}\n[[terrain.particles]]\n{foam}"),
-    );
-    let err = Content::load(&files).unwrap_err();
+    let err = pool("\n[[terrain.particles]]\nkind = \"foam\"\non = \"obstacle\"");
     assert!(
         err.message.contains("need a `flow` animation"),
         "{}",
@@ -1084,10 +975,10 @@ fn every_object_has_a_glyph_color_material_and_weight() {
 
 #[test]
 fn bad_objects_are_reported() {
-    const MATERIALS: &str = "[[material]]\nid = \"iron\"\nname = \"iron\"\n";
+    const PATH: &str = "data/objects/zz_ct.toml";
     let object = |fields: &str| {
         format!(
-            "[[object]]\nid = \"key\"\nname = \"key\"\nglyph = \"(\"\nfg = \"#ffffff\"\nclass = \"tools\"\n{fields}"
+            "[[object]]\nid = \"ct_key\"\nname = \"key\"\nglyph = \"(\"\nfg = \"#ffffff\"\nclass = \"tools\"\n{fields}"
         )
     };
     let cases = [
@@ -1096,8 +987,8 @@ fn bad_objects_are_reported() {
             "missing field `value`",
         ),
         (
-            object("materials = [\"bronze\"]\nweight = 5\nvalue = 1\n"),
-            "unknown material `bronze`",
+            object("materials = [\"ct_ore\"]\nweight = 5\nvalue = 1\n"),
+            "unknown material `ct_ore`",
         ),
         (
             object("materials = [\"iron\"]\nweight = 5\nvalue = 1\n").replace("tools", "toys"),
@@ -1126,61 +1017,47 @@ fn bad_objects_are_reported() {
         ),
         (
             object(
-                "materials = [\"iron\", { part = \"grip\", of = \"iron\", share = 5 }]\n\
+                "materials = [\"iron\", { part = \"ct_part\", of = \"iron\", share = 5 }]\n\
                  weight = 5\nvalue = 1\n",
             ),
-            "unknown part `grip` (data/parts.toml)",
+            "unknown part `ct_part` (data/parts.toml)",
         ),
         (
             format!(
                 "{0}\n{0}",
                 object("materials = [\"iron\"]\nweight = 5\nvalue = 1\n")
             ),
-            "duplicate object id `key`",
+            "duplicate object id `ct_key`",
         ),
     ];
     for (objects, expected) in cases {
-        let mut files = minimal_files("#@#\n", "");
-        files.insert("data/materials.toml", MATERIALS);
-        files.insert("data/objects.toml", &objects);
+        let mut files = ContentFiles::builtin();
+        files.insert(PATH, &objects);
         let err = Content::load(&files).unwrap_err();
-        assert_eq!(err.file, "data/objects.toml", "{objects}");
+        assert_eq!(err.file, PATH, "{objects}");
         assert!(err.message.contains(expected), "{objects}: {}", err.message);
     }
 }
 
 #[test]
 fn bad_equipment_is_reported() {
-    const MATERIALS: &str = "[[material]]\nid = \"iron\"\nname = \"iron\"\n";
-    let slot = |id: &str, action: &str, hand: bool| {
-        format!(
-            "[[slot]]\nid = \"{id}\"\nname = \"{id}\"\naction = \"{action}\"\n\
-             mark = \"worn\"\nhand = {hand}\n"
-        )
-    };
-    let slots = [
-        slot("main_hand", "wield", true),
-        slot("off_hand", "wield", true),
-        slot("head", "wear", false),
-    ]
-    .concat();
+    const PATH: &str = "data/objects/zz_ct.toml";
     let object = |fields: &str| {
         format!(
-            "[[object]]\nid = \"key\"\nname = \"key\"\nglyph = \"(\"\nfg = \"#ffffff\"\nclass = \"tools\"\n\
+            "[[object]]\nid = \"ct_key\"\nname = \"key\"\nglyph = \"(\"\nfg = \"#ffffff\"\nclass = \"tools\"\n\
              materials = [\"iron\"]\nweight = 5\nvalue = 1\n{fields}\n"
         )
     };
+    // The built-in content with `objects`, and `slots` after its own.
     let load = |slots: &str, objects: &str| {
-        let mut files = minimal_files("#@#\n", "");
-        files.insert("data/materials.toml", MATERIALS);
-        files.insert("data/objects.toml", objects);
-        if !slots.is_empty() {
-            files.insert("data/slots.toml", slots);
-        }
+        let mut files = ContentFiles::builtin();
+        files.insert(PATH, objects);
+        let all = files.table_text("slots");
+        files.insert("data/slots.toml", &format!("{all}{slots}"));
         Content::load(&files)
     };
     for (fields, expected) in [
-        ("slot = \"tail\"", "`slot = \"tail\"` is no slot"),
+        ("slot = \"wing\"", "`slot = \"wing\"` is no slot"),
         ("slot = \"head\"\ntwo_handed = true", "`two_handed` needs"),
         ("two_handed = true", "`two_handed` needs"),
         // Ranged combat: ammunition flies as far as its launcher shoots, only missile
@@ -1189,7 +1066,7 @@ fn bad_equipment_is_reported() {
         ("reloads = true", "only missile weapons"),
         ("breaks = 20", "`breaks` and `lit` are for things that fly"),
         (
-            "ammo = \"bolt\"\nlit = \"key\"",
+            "ammo = \"bolt\"\nlit = \"ct_key\"",
             "must name an object that burns",
         ),
         (
@@ -1200,7 +1077,10 @@ fn bad_equipment_is_reported() {
             "burns = 30",
             "`light` goes with `burns` (a thing burning where it lies) or with a `slot` (a carried light)",
         ),
-        ("light = \"sun\"\nburns = 30", "unknown light preset `sun`"),
+        (
+            "light = \"ct_sun\"\nburns = 30",
+            "unknown light preset `ct_sun`",
+        ),
         // Combat: weapons have damage, and only things worn or wielded fight or protect.
         ("damage = \"1d4\"", "a weapon (`damage`) must go in a slot"),
         (
@@ -1225,8 +1105,8 @@ fn bad_equipment_is_reported() {
             "`penetration` is for weapons",
         ),
     ] {
-        let err = load(&slots, &object(fields)).unwrap_err();
-        assert_eq!(err.file, "data/objects.toml", "{fields}");
+        let err = load("", &object(fields)).unwrap_err();
+        assert_eq!(err.file, PATH, "{fields}");
         assert!(err.message.contains(expected), "{fields}: {}", err.message);
     }
     // The data author is trusted with the numbers: none of these is refused.
@@ -1241,28 +1121,24 @@ fn bad_equipment_is_reported() {
         "slot = \"head\"\nlaunches = \"bolt\"",
         "ammo = \"bolt\"\nbreaks = 101",
     ] {
-        assert!(load(&slots, &object(fields)).is_ok(), "{fields}");
+        assert!(load("", &object(fields)).is_ok(), "{fields}");
     }
     let staff = object("slot = \"main_hand\"\ntwo_handed = true");
-    assert!(load(&slots, &staff).is_ok());
-    // Two hands are needed for a two-handed object; no slots file, no slots.
-    let one_hand = slot("main_hand", "wield", true);
-    assert!(load(&one_hand, &staff).is_err());
-    let err = load("", &object("slot = \"head\"")).unwrap_err();
-    assert!(err.message.contains("is no slot"), "{}", err.message);
+    assert!(load("", &staff).is_ok());
     // A launcher pairs with the ammunition of its kind.
     let pair = format!(
         "{}{}",
         object("slot = \"head\"\nlaunches = \"bolt\"\ndamage = \"1d10+1\"\nrange = 12"),
-        object("ammo = \"bolt\"").replace("\"key\"", "\"bolt\"")
+        object("ammo = \"bolt\"").replace("\"ct_key\"", "\"ct_bolt\"")
     );
-    let content = load(&slots, &pair).expect("a crossbow and a bolt");
-    let (key, bolt) = (content.object_id("key"), content.object_id("bolt"));
+    let content = load("", &pair).expect("a crossbow and a bolt");
+    let (key, bolt) = (content.object_id("ct_key"), content.object_id("ct_bolt"));
     assert!(content.fires(key.unwrap(), bolt.unwrap()));
     assert!(!content.fires(bolt.unwrap(), key.unwrap()));
     // Slots enter the fingerprint: equipment is saved by slot index.
+    let wing = "\n[[slot]]\nid = \"wing\"\nname = \"wing\"\naction = \"wear\"\nmark = \"worn\"\n";
     let without = load("", &object("")).expect("loads");
-    let with = load(&slots, &object("")).expect("loads");
+    let with = load(wing, &object("")).expect("loads");
     assert_ne!(
         without.fingerprint_for("showcase"),
         with.fingerprint_for("showcase")
@@ -1288,35 +1164,40 @@ fn creature_types_have_stats_that_default_to_average() {
     let shaman = def("kobold_shaman").stats;
     assert!(shaman.score(Stat::Willpower) > def("kobold").stats.score(Stat::Willpower));
     // A creature type without stats is average in each.
-    let content = Content::load(&minimal_files("#@#\n", "")).unwrap();
-    let rat = content.creature(content.creature_id("rat").unwrap());
-    assert_eq!(rat.stats, Stats::default());
+    let mut files = ContentFiles::builtin();
+    files.insert(
+        "data/creatures/zz_ct.toml",
+        &creature_entry("ct_plain", 'p'),
+    );
+    let content = Content::load(&files).unwrap();
+    let plain = content.creature(content.creature_id("ct_plain").unwrap());
+    assert_eq!(plain.stats, Stats::default());
 }
 
 #[test]
 fn bad_creature_stats_are_reported() {
     let cases = [
         (
-            "rat",
+            "ct_rat",
             "stats = { strength = 41 }",
-            "creature `rat`: stats: strength 41",
+            "creature `ct_rat`: stats: strength 41",
         ),
         (
-            "rat",
+            "ct_rat",
             "stats = { presence = 0 }",
             "presence 0 is out of range (1 to 40)",
         ),
         (
-            "rat",
+            "ct_rat",
             "potential = { toughness = 50 }",
             "potential: toughness 50",
         ),
         (
-            "rat",
+            "ct_rat",
             "stats = { dexterity = 16 }\npotential = { dexterity = 12 }",
             "dexterity 12 is below its score 16",
         ),
-        ("rat", "stats = { luck = 3 }", "unknown stat `luck`"),
+        ("ct_rat", "stats = { luck = 3 }", "unknown stat `luck`"),
         (
             "player",
             "stats = { strength = 12 }",
@@ -1330,33 +1211,32 @@ fn bad_creature_stats_are_reported() {
         ("player", "base_hp = 3", "come from the scenario"),
         ("player", "mana = 3", "come from the scenario"),
         (
-            "rat",
+            "ct_rat",
             "attack = { damage = \"1d1\", name = \"bite\", verb = \"bites\" }",
             "2 to 1000 sides",
         ),
-        // Without data/sizes.toml there is only medium.
         (
-            "rat",
-            "size = \"small\"",
-            "creature `rat`: unknown size `small`",
+            "ct_rat",
+            "size = \"ct_size\"",
+            "creature `ct_rat`: unknown size `ct_size`",
         ),
-        // Without data/creature_rarities.toml every type is common.
         (
-            "rat",
-            "rarity = \"rare\"",
-            "creature `rat`: unknown rarity `rare`",
+            "ct_rat",
+            "rarity = \"ct_rarity\"",
+            "creature `ct_rat`: unknown rarity `ct_rarity`",
         ),
     ];
     for (creature, fields, expected) in cases {
-        let mut files = minimal_files("#@#\n", "");
-        let marker = format!("id = \"{creature}\"\n");
-        let creatures = files
-            .get("data/creatures.toml")
-            .unwrap()
-            .replace(&marker, &format!("{marker}{fields}\n"));
-        files.insert("data/creatures.toml", &creatures);
+        let mut files = ContentFiles::builtin();
+        if creature == "player" {
+            let marker = "id = \"player\"\n";
+            files.replace_in_table("creatures", marker, &format!("{marker}{fields}\n"));
+        } else {
+            let rat = format!("{}{fields}\n", creature_entry(creature, 'r'));
+            files.insert("data/creatures/zz_ct.toml", &rat);
+        }
         let err = Content::load(&files).unwrap_err();
-        assert_eq!(err.file, "data/creatures.toml", "{fields}");
+        assert!(err.file.starts_with("data/creatures/"), "{fields}");
         assert!(err.message.contains(expected), "{fields}: {}", err.message);
     }
     let mut files = minimal_files("#@#\n", "");
@@ -1370,12 +1250,12 @@ fn bad_creature_stats_are_reported() {
     let mut files = minimal_files("#@#\n", "");
     files.insert(
         "scenarios/test.toml",
-        "name = \"T\"\nstart_level = \"test\"\nspells = [\"fireball\"]\n",
+        "name = \"T\"\nstart_level = \"test\"\nspells = [\"ct_spell\"]\n",
     );
     let err = Content::load(&files).unwrap_err();
     assert_eq!(err.file, "scenarios/test.toml");
     assert!(
-        err.message.contains("spells: unknown spell `fireball`"),
+        err.message.contains("spells: unknown spell `ct_spell`"),
         "{}",
         err.message
     );

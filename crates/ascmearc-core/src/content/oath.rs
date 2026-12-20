@@ -2,8 +2,6 @@
 //! whose choices (creature tags) make a kill an oath kill (Slayer's Oath), and the bands, each a
 //! total of oath kills, a granted talent of the `oath` tree, and a message. The rule itself
 //! lives in `world/character/oath.rs`.
-//!
-//! The file is optional: without it there are no oath kills.
 
 use super::{Choice, Content, ContentError, TalentId};
 use crate::talent::Talents;

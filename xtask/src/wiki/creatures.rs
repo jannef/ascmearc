@@ -174,8 +174,7 @@ fn carries_table(content: &Content, campaign: Option<&str>) -> String {
         };
         // The colour of crystal its nature is (data/crystals.toml): the first whose tags it
         // carries.
-        let crystal = (content.crystals())
-            .and_then(|k| k.colour_of(content, id))
+        let crystal = (content.crystals().colour_of(content, id))
             .map_or_else(|| "-".into(), |k| link(Term::Crystal, &k.id, &k.name));
         let _ = writeln!(
             out,
@@ -1615,9 +1614,7 @@ pub(super) fn creature_species(content: &Content) -> String {
 /// `beast`, what a beast's body cannot do (`[beast] blocks`, in their order), and `temporary`,
 /// what no temporary form can (`[temporary] blocks`), for Forms.
 pub(super) fn creature_species_rules(content: &Content) -> String {
-    let rules = content
-        .species_rules()
-        .expect("data/rules/polymorph.toml derives the species tables");
+    let rules = content.species_rules();
     let share = |percent: u16| match percent {
         25 => "a quarter".to_string(),
         50 => "half".to_string(),
@@ -1668,7 +1665,7 @@ pub(super) fn creature_surprise(content: &Content) -> String {
          |---|:---:|:---:|:---:|:---:|\n",
     );
     // Everyone's sneak multiplier, which a creature's own `sneak` adds to.
-    let everyone = content.surprise().map_or(1, |r| r.multiplier);
+    let everyone = content.surprise().multiplier;
     for (id, c) in listed(content) {
         let (stealth, spot) = (
             skill_value(content, c, "stealth"),

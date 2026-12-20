@@ -6,6 +6,7 @@ expression: shown
  Brūn, your hound, pads at your heel.
 
 
+
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Hal                                                                                             │
@@ -23,15 +24,13 @@ expression: shown
 │ Wi  Willpower     14                                                                            │
 │ Pr  Presence       8                                                                            │
 │                                                                                                 │
-│ Lv  Level         1                                                                             │
+│ Lv  Level         1           Talents    9        Resistant to  acid                            │
 │ XP  Experience    0 / 128                                                                       │
-│     Talents       9                                                                             │
 │ HP  Hit points    18/18   MP  Mana       6/6                                                    │
 │ Dv  Defence       12      Pv  Protection  1                                                     │
 │     Stance        Neutral                                                                       │
 │     Stamina       11/11                                                                         │
 │     Alignment     Neutral                                                                       │
-│     Resistant to  acid                                                                          │
 │                                                                                                 │
 │ Carrying 9.2 kg                                                                                 │
 │ Burdened over 17.5 kg, strained over 35 kg, overloaded over 52.5 kg                             │

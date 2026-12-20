@@ -3,7 +3,7 @@
 //! what the player perceives of it.
 
 use crate::action::{AttackKind, parse_actions};
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::replay::Replay;
 use crate::test_support::{Scene, builtin, run, said as messages, scene};
 use crate::world::*;
@@ -268,31 +268,6 @@ fn every_creature_type_names_a_faction() {
     assert_eq!(content.factions().def(player).id, "player");
 }
 
-/// The floor and wall of a content without the built-in tables.
-const BARE_TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
-const BARE_LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"##;
-
 #[test]
 fn creatures_name_known_factions_and_read_their_combat() {
     let with = |creatures: &str| fixture("", &creatures.replace("\n\n", "\n"));
@@ -323,43 +298,10 @@ fn creatures_name_known_factions_and_read_their_combat() {
         let err = scene.refusal();
         assert!(err.contains(expected), "{expected}: {err}");
     }
-    // Without a factions file there are none: everyone is neutral, and none may be named.
     let empty = scene("")
         .without("data/factions")
         .file("data/factions.toml", "");
     assert!(!empty.refusal().is_empty(), "an empty factions file");
-    let mut bare = ContentFiles::default();
-    bare.insert_builtin_table("traits");
-    for (path, text) in [
-        ("data/terrain.toml", BARE_TERRAIN),
-        ("data/legend.toml", BARE_LEGEND),
-        ("levels/duel.toml", "name = \"d\"\nmap = '''\n#@#\n'''\n"),
-        (
-            "scenarios/duel.toml",
-            "name = \"d\"\nstart_level = \"duel\"\n",
-        ),
-    ] {
-        bare.insert(path, text);
-    }
-    bare.insert(
-        "data/creatures.toml",
-        "[[creature]]\nid = \"player\"\nname = \"you\"\nglyph = \"@\"\nfg = \"#ffffff\"\n\
-         weight = 1\n[[creature]]\nid = \"rat\"\nname = \"rat\"\nglyph = \"r\"\n\
-         fg = \"#806040\"\nweight = 1\n",
-    );
-    let content = Content::load(&bare).expect("no factions at all");
-    let (player, rat) = (content.creature_id("player"), content.creature_id("rat"));
-    assert_eq!(
-        content.stance(player.unwrap(), rat.unwrap()),
-        Stance::Neutral
-    );
-    bare.insert(
-        "data/creatures.toml",
-        "[[creature]]\nid = \"player\"\nname = \"you\"\nglyph = \"@\"\nfg = \"#ffffff\"\n\
-         weight = 1\nfaction = \"player\"\n",
-    );
-    let err = Content::load(&bare).unwrap_err();
-    assert!(err.message.contains("no data/factions/"), "{}", err.message);
 }
 
 #[test]

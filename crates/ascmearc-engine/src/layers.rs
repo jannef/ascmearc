@@ -82,11 +82,11 @@ pub struct Cells {
     /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
     /// heat haze.
     pub anims: Vec<u8>,
-    /// `Rg8Uint`, the snow on the cell as the player perceives it (#3544), which the shader
-    /// draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
-    /// glyph: 0 the glyph stands out of it with a little snow on top, 1 to 254 how deep the
-    /// ground's glyph is buried (its colour drifts toward the snow's shade, to a faint trace), 255
-    /// left as it is (what the player acts on or finds the way by). Empty: no snow.
+    /// `Rg8Uint`, the snow on the cell as the player perceives it, which the shader draws over
+    /// the ground: its depth in units of 2 mm (0 none), and what it does to the glyph: 0 the
+    /// glyph stands out of it with a little snow on top, 1 to 254 how deep the ground's glyph is
+    /// buried (its colour drifts toward the snow's shade), 255 left as it is (what the player
+    /// acts on or finds the way by). Empty: no snow.
     pub snow: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
@@ -143,33 +143,29 @@ pub struct ConsoleParams {
     /// highlights read the ink's slope.
     pub sdf_cell: [f32; 2],
     pub sdf_scale: f32,
-    /// Ambient occlusion on the map (#3418): the share of its colour an open pixel shut in by
-    /// solid cells all round loses, read from the solid field ([`Solid`]); 0 (the UI's) turns
-    /// it off.
+    /// Ambient occlusion on the map: the share of its colour an open pixel shut in by solid
+    /// cells all round loses, read from the solid field ([`Solid`]); 0 (the UI's) turns it off.
     pub occlusion: f32,
-    /// The map's air (#3420), read from the air field ([`Solid::air`]): how much of what lies
-    /// in air of density 1 is dimmed (`1 − e^(−air_dim)` of it), and how much of the point
-    /// lights' light reaching it such air gives back in `air_color` (linear). 0 for both (the
-    /// UI's) turns it off.
+    /// The map's air, read from the air field ([`Solid::air`]): how much of what lies in air of
+    /// density 1 is dimmed (`1 − e^(−air_dim)` of it), and how much of the point lights' light
+    /// reaching it such air gives back in `air_color` (linear). 0 for both turns it off.
     pub air_dim: f32,
     pub air_glow: f32,
     pub air_color: [f32; 3],
-    /// Drop shadows on the map (#3519): the share of its lit colour the floor right under what
-    /// stands on a cell loses, shaped by its glyph ([`Solid::casts`], [`Solid::creatures`]); 0
-    /// (the UI's) turns it off.
+    /// Drop shadows on the map: the share of its lit colour the floor right under what stands
+    /// on a cell loses, shaped by its glyph ([`Solid::casts`], [`Solid::creatures`]); 0 is off.
     pub drop: f32,
-    /// The snow on the ground ([`Cells::snow`], #3544): its linear colour in full light and in
+    /// The snow on the ground ([`Cells::snow`]): its linear colour in full light and in
     /// shade; the UI's has none.
     pub snow_color: [f32; 3],
     pub snow_shade: [f32; 3],
 }
 
-/// The map console's solid cells and air, as the client knows them (#3418, #3420): over the map
-/// console's grid and [`SOLID_MARGIN`] cells on each side, so `size` is the grid's plus twice
-/// the margin each way. Sent when it changed; the renderer makes the solid field from it on the
-/// GPU (`renderer/solid.rs`): how much of the solid lies about each point of the map, which the
-/// console's ambient occlusion reads, and how thick the air is there, soft across cells and
-/// stopped by the solid, which the console's fog reads.
+/// The map console's solid cells and air, as the client knows them: over the map console's grid
+/// and [`SOLID_MARGIN`] cells on each side. Sent when it changed; the renderer makes the solid
+/// field from it on the GPU (`renderer/solid.rs`): how much of the solid lies about each point
+/// of the map (ambient occlusion) and how thick the air is there, soft across cells and stopped
+/// by the solid (fog).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Solid {
     pub size: [u32; 2],
@@ -177,18 +173,18 @@ pub struct Solid {
     pub cells: Vec<u8>,
     /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
     pub air: Vec<u8>,
-    /// A byte a cell, what the glyph the map console draws there casts (#3519, #3600), as the
+    /// A byte a cell, what the glyph the map console draws there casts, as the
     /// player perceives it; empty for none. The low seven bits: how tall it stands for the sun's
     /// and the moons' shadows, in quarter cells (0 casts none: a wall's are the game's, whole
     /// cells); [`CAST_DROP`]: it stands on an open cell (an item, a fixture) and casts a drop
     /// shadow.
     pub casts: Vec<u8>,
-    /// A byte a cell, not 0 where a creature's glyph is drawn (#3519): where in the cell, a
+    /// A byte a cell, not 0 where a creature's glyph is drawn: where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
     /// with the glyph, and a sun's or a moon's shadow a cell tall.
     pub creatures: Vec<u8>,
-    /// The atlas slot of each creature's glyph of [`Solid::creatures`] (#3600), which shapes
+    /// The atlas slot of each creature's glyph of [`Solid::creatures`], which shapes
     /// its shadows; on a cell with no creature, of the glyph of a caster the map console does
     /// not draw (out of sight), which shapes its sky shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
@@ -208,7 +204,7 @@ pub fn creature_byte(offset: [f32; 2]) -> u8 {
 /// out shades no pixel of the grid.
 pub const SOLID_MARGIN: u32 = 2;
 
-/// The map console's burn mask (#2400, #2421): the console burnt away pixel by pixel, in pieces
+/// The map console's burn mask: the console burnt away pixel by pixel, in pieces
 /// finer than its cells, as paper burns. Off by default, and never on the UI console.
 ///
 /// The client gives a field of texels over the framebuffer, each the moment its place catches
@@ -231,7 +227,7 @@ pub const SOLID_MARGIN: u32 = 2;
 /// Every stage after the scorching is drawn in place of the cell, glyph and all, unlit.
 /// Outside the field the console is drawn whole.
 ///
-/// That is the death scene's mode, [`BurnMode::Scene`]. In [`BurnMode::Map`] (#2463) the field
+/// That is the death scene's mode, [`BurnMode::Scene`]. In [`BurnMode::Map`] the field
 /// is the map console's own cells, each a [`MapTexel`] or none, and it burns fire on the
 /// ground; [`BurnMode::Map`] has how.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -253,11 +249,10 @@ pub const BURN_LOOKS: usize = 8;
 /// What the burn mask's field is, and so how it draws.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BurnMode {
-    /// The death scene (#2400, #2421): [`Burn`] has how; the field's texels are
-    /// [`BurnField::new`]'s.
+    /// The death scene: [`Burn`] has how; the field's texels are [`BurnField::new`]'s.
     #[default]
     Scene,
-    /// Fire on the ground in a run (#2463): the field is a texel a cell of the map console
+    /// Fire on the ground in a run: the field is a texel a cell of the map console
     /// ([`BurnField::map`]), each a [`MapTexel`] (a cell in the fire) or none. A pixel of a
     /// cell with none is drawn as the console draws it: the mask costs it one texture load.
     /// A pixel of a cell in the fire reads its moments (when it catches, when it burns out)
@@ -271,10 +266,10 @@ pub enum BurnMode {
     ///   [`BurnParams::warmth`] given off at the very front (glowing past the light);
     /// - caught, until the cell's hold ([`MapTexel::hold`] after it caught: every pixel of
     ///   it has), painted: its colours (glyph hidden) the look's `paint`, lit as the cell,
-    ///   giving off the look's `flame` (mottled by a still noise), the front hot and fading over [`BurnParams::flare`]
-    ///   seconds; then the paint thins to [`BurnParams::body`], each pixel at its own moment
-    ///   within [`BurnParams::settle`], and the console's own cell shows through (the client
-    ///   draws the burning terrain from the hold);
+    ///   giving off the look's `flame` (mottled by a still noise), the front hot and fading
+    ///   over [`BurnParams::flare`] seconds; then the paint thins to [`BurnParams::body`],
+    ///   each pixel at its own moment within [`BurnParams::settle`], and the console's own
+    ///   cell shows through (the client draws the burning terrain from the hold);
     /// - from `settle` before the cell's release ([`MapTexel::release`] before it burns out,
     ///   never before its hold) painted again, fading in; from the release the client draws
     ///   what the fire left; the flame gives way to [`BurnParams::embers`] of the hot colour
@@ -530,11 +525,10 @@ pub struct LightCells {
 /// `console.wgsl`).
 pub const TILTED_ALPHA: u8 = 254;
 
-/// The steps of a unit of [`Light::flags`]'s field light: levels 0 to 64, about 0.001 apart.
+/// The steps of a unit of [`Light::flags`]'s field light.
 pub const FIELD_LIGHT_SCALE: u32 = 1024;
 
-/// A field light `level` as [`Light::flags`]'s blue and alpha bytes, clamped to what they
-/// hold (0 to 64).
+/// A field light `level` as [`Light::flags`]'s blue and alpha bytes, clamped to what they hold.
 pub fn field_light_bytes(level: f32) -> [u8; 2] {
     let steps = (level * FIELD_LIGHT_SCALE as f32).round();
     (steps.clamp(0.0, 65535.0) as u16).to_le_bytes()
@@ -653,7 +647,7 @@ pub struct CreatureShadows {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct SkyShadow {
     pub step: [f32; 2],
-    /// The steps of the shadow a caster a cell tall casts (#3600, `sky_shadow.wgsl`).
+    /// The steps of the shadow a caster a cell tall casts (`sky_shadow.wgsl`).
     pub length: f32,
     pub elevation: f32,
     pub disc: f32,

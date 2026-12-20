@@ -1,16 +1,15 @@
-//! Whether the exposure eases (#2617): eye adaptation ([`exposure`](super::exposure)) is
-//! smoothed on the GPU, frame to frame, so a picture can change with no frame changing what it
-//! draws: after a flash, once its light is gone, the exposure eases back to 1 over a second or
-//! so. A client that draws a still screen at a slower pace than a moving one needs to know
+//! Whether the exposure eases: eye adaptation ([`exposure`](super::exposure)) is smoothed on the
+//! GPU, frame to frame, so a picture can change with no frame changing what it draws: after a
+//! flash, once its light is gone, the exposure eases back to 1 over a second or so. A client that
+//! draws a still screen at a slower pace than a moving one needs to know
 //! ([`InputEvent::ExposureEasing`](ascmearc_engine::InputEvent::ExposureEasing)).
 //!
 //! **Read back, never waited for.** After a frame drawn with bloom, its exposure (one texel) is
-//! copied into a small buffer and mapped; a later step reads it once the GPU is done (the
-//! desktop's non-waiting poll, the page's own promise) and sends the next. The exposure eases
-//! while two readings in a row differ: held at its target, it is exactly that every frame
-//! (`bloom.wgsl`'s `adapt` snaps to it), whether 1 or a steady dip under
-//! something bright that stays. A reading is a frame or two late, which the flash's own frames
-//! cover: they move anyway.
+//! copied into a small buffer and mapped; a later step reads it once the GPU is done (the desktop's
+//! non-waiting poll, the page's own promise) and sends the next. The exposure eases while two
+//! readings in a row differ: held at its target, it is exactly that every frame (`bloom.wgsl`'s
+//! `adapt` snaps to it), whether 1 or a steady dip under something bright that stays. A reading is
+//! a frame or two late, which the flash's own frames cover: they move anyway.
 
 use super::gpu::Gpu;
 use std::sync::Arc;

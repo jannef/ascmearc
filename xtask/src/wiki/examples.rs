@@ -255,7 +255,7 @@ fn sneak_attacks_a_dagger_sneak_critical() {
     let die = weapon.damage.groups()[0];
     let bonus = 2;
     says(&block, &format!("dagger blow does {die}+{bonus}"));
-    let rules = content.surprise().expect("the sneak rules");
+    let rules = content.surprise();
     let (crit, sneak) = (i32::from(weapon.crit), rules.multiplier);
     let sneak = i32::try_from(sneak).expect("small");
     says(
@@ -361,7 +361,7 @@ fn stats_a_dwarf_warriors_stats() {
         &format!("1.5 kg × (2 × {st} + {to}) = {}", format_weight(load.limit)),
     );
     let pr_mod = stats::modifier(i32::from(scores[Stat::Presence]));
-    let per_point = i32::from(content.shops().expect("shops").presence);
+    let per_point = i32::from(content.shops().presence);
     let against = -pr_mod * per_point;
     assert!(against > 0, "her Presence no longer works against her");
     says(
@@ -503,9 +503,7 @@ fn skills_a_thief_disarms_an_arrow_trap() {
 fn skills_a_thief_creeps_up_on_a_goblin() {
     let content = content();
     let block = example("skill-uses.md", "a thief creeps up on a goblin");
-    let rules = (content.surprise())
-        .and_then(|r| r.notice)
-        .expect("noticing");
+    let rules = content.surprise().notice.expect("noticing");
     let (dexterity, stealth) = (12, 17);
     says(
         &block,
@@ -555,9 +553,7 @@ fn skills_a_thief_creeps_up_on_a_goblin() {
 fn sneak_attacks_an_ambush_from_waiting() {
     let content = content();
     let block = example("sneak-attacks.md", "an ambush from waiting");
-    let rules = (content.surprise())
-        .and_then(|r| r.notice)
-        .expect("noticing");
+    let rules = content.surprise().notice.expect("noticing");
     let (dexterity, stealth) = (12, 17);
     says(
         &block,
@@ -630,8 +626,8 @@ fn hearing_a_goblin_hears_a_step() {
     let content = content();
     let block = example("hearing.md", "a goblin hears a step");
     let surprise = content.surprise();
-    let rules = surprise.and_then(|r| r.notice).expect("noticing");
-    let heard = surprise.and_then(|r| r.heard).expect("hearing");
+    let rules = surprise.notice.expect("noticing");
+    let heard = surprise.heard.expect("hearing");
     let step = content
         .creature(content.creature_id("player").expect("player"))
         .footsteps;
@@ -771,7 +767,7 @@ fn enchanting_kindling_a_long_sword() {
     let content = content();
     let block = example("enchanting.md", "kindling a long sword");
     let (willpower, value) = (14, 20);
-    let rules = content.enchanting().expect("enchanting rules");
+    let rules = content.enchanting();
     assert_eq!(rules.stat, Stat::Willpower);
     let skill = content.skill(rules.skill).id.clone();
     says(
@@ -916,7 +912,7 @@ fn hunger_a_days_mixed_work() {
     use ascmearc_core::content::{Activity, IDLE};
     let block = example("hunger.md", "a day's mixed work");
     let content = content();
-    let def = content.hunger().expect("hunger");
+    let def = content.hunger();
     let of = |a| f64::from(def.activity.of(a));
     let mix = (12.0 * of(Activity::Walk)
         + 5.0 * of(Activity::Fight)
@@ -966,8 +962,8 @@ fn food_a_ratfolk_at_100_who_is_weak() {
     use ascmearc_core::talent::TalentMods;
     let block = example("food.md", "a ratfolk at 100 who is Weak");
     let content = content();
-    let hunger = content.hunger().expect("hunger");
-    let rules = content.craving().expect("the craving");
+    let hunger = content.hunger();
+    let rules = content.craving();
     let row = (rules.thresholds.iter())
         .find(|t| t.eaten == 100)
         .expect("the 100 row");
@@ -997,7 +993,7 @@ fn piety_a_priest_of_the_mynster() {
     use ascmearc_core::piety::Deed;
     let content = content();
     let block = example("piety.md", "a priest of the Mynster");
-    let rules = content.piety().expect("piety.toml");
+    let rules = content.piety();
     // Every score starts at 0 (#2810: no class starts with a vow).
     let start = 0;
     let favoured = rules.band(Standing::Favoured).from;
@@ -1022,7 +1018,7 @@ fn piety_a_warrior_who_sins() {
     use ascmearc_core::piety::{Deed, Piety};
     let content = content();
     let block = example("piety.md", "a warrior who sins");
-    let rules = content.piety().expect("piety.toml");
+    let rules = content.piety();
     let start = 0;
     let mynster = rules.table(content.faiths().id("mynster").expect("the Mynster"));
     let table = mynster.expect("a table");
@@ -1055,7 +1051,7 @@ fn piety_a_warrior_who_worships() {
     use ascmearc_core::piety::{Deed, Piety};
     let content = content();
     let block = example("piety.md", "a warrior who worships");
-    let rules = content.piety().expect("piety.toml");
+    let rules = content.piety();
     let worship = rules.worship.expect("[worship]");
     let start = 0;
     let mynster = rules.table(content.faiths().id("mynster").expect("the Mynster"));
@@ -1080,7 +1076,7 @@ fn altars_a_dwarfs_offering() {
     use ascmearc_core::object::Stack;
     let content = content();
     let block = example("altars-forges-springs.md", "a dwarf's offering");
-    let rules = content.piety().expect("piety.toml");
+    let rules = content.piety();
     let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
     let spark = rules.table(content.faiths().id("spark").expect("the Spark"));
     let offerings = &spark.expect("a table").offerings;
@@ -1118,7 +1114,7 @@ fn altars_a_dwarfs_offering() {
 fn altars_the_howls_due() {
     let content = content();
     let block = example("altars-forges-springs.md", "the Howl's due");
-    let rules = content.piety().expect("piety.toml");
+    let rules = content.piety();
     let sacrifice = rules.sacrifice.as_ref().expect("[sacrifice]");
     let howl = rules.table(content.faiths().id("howl").expect("the Howl"));
     let kobold = content.creature_id("kobold").expect("a kobold");
@@ -1145,8 +1141,8 @@ fn prayer_a_new_converts_first_prayers() {
     use ascmearc_core::content::Standing;
     let content = content();
     let block = example("prayer.md", "a new convert's first prayers");
-    let rules = content.prayer().expect("prayer.toml");
-    let piety = content.piety().expect("piety.toml");
+    let rules = content.prayer();
+    let piety = content.piety();
     // A convert's score starts at 0 (#2810: no class starts with a vow).
     let start = 0;
     let price = rules.price.at(start);
@@ -1190,7 +1186,7 @@ fn prayer_an_ordained_priests_first_prayer() {
     use ascmearc_core::talent::FaithEffect;
     let content = content();
     let block = example("prayer.md", "an ordained priest's first prayer");
-    let rules = content.prayer().expect("prayer.toml");
+    let rules = content.prayer();
     let ordained = faith_percent(&content, "ordained", |e| match e {
         FaithEffect::PrayerPrice { percent } => Some(*percent),
         _ => None,
@@ -1222,7 +1218,7 @@ fn piety_a_paladin_of_the_mynster() {
     use ascmearc_core::talent::FaithEffect;
     let content = content();
     let block = example("piety.md", "a paladin of the Mynster");
-    let rules = content.piety().expect("piety.toml");
+    let rules = content.piety();
     let anointed = faith_percent(&content, "anointed", |e| match e {
         FaithEffect::PietyGain { percent } => Some(*percent),
         _ => None,
@@ -1341,7 +1337,7 @@ fn saving_a_score() {
 fn rage_a_berserker_takes_a_heavy_blow() {
     let content = content();
     let block = example("rage.md", "a berserker takes a heavy blow");
-    let rules = content.rage_rules().expect("data/rules/rage.toml");
+    let rules = content.rage_rules();
     let (max, willpower, blow) = (33, 12, 11);
     assert!(
         rules.big(blow, max) && !rules.big(blow - 1, max),
@@ -1442,7 +1438,7 @@ fn rage_a_berserker_in_the_bear_shirt() {
             signed(at(Stat::Intelligence))
         ),
     );
-    let more = content.blood().expect("blood").rage_stage * u32::from(stages);
+    let more = content.blood().rage_stage * u32::from(stages);
     says(&block, &format!("spills {more}% more blood"));
 }
 
@@ -1452,7 +1448,7 @@ fn spellcasting_a_paladins_kit() {
     let block = example("spellcasting.md", "a paladin's kit");
     let world = run(&content, "human,paladin");
     let view = world.perception();
-    let rules = (content.spell_rules().and_then(|r| r.somatic.as_ref())).expect("[somatic]");
+    let rules = content.spell_rules().somatic.as_ref().expect("[somatic]");
     let table = content.weapon_skills();
     let mut tenths = 0;
     let mut eased = 0;
@@ -1501,7 +1497,7 @@ fn spellcasting_a_paladins_kit() {
     );
     says(&block, &format!("costs {eased} % more"));
     let spark = content.spell(content.spell_id("spark").expect("spark"));
-    let miscast = content.miscast_rules().expect("miscast.toml");
+    let miscast = content.miscast_rules();
     let harder =
         miscast.difficulty(spark.difficulty, eased, 1) - miscast.difficulty(spark.difficulty, 0, 1);
     says(&block, &format!("is {harder} harder to cast cleanly"));
@@ -1614,7 +1610,7 @@ fn weapon_skills_a_warriors_long_blades() {
 
 /// What a loose `gem` of `size` and `cut` is worth, and what spell `spell` asks a gem be worth.
 fn gem_worth(content: &Content, gem: &str, size: &str, cut: &str) -> u32 {
-    let gems = content.gems().expect("gems.toml");
+    let gems = content.gems();
     let material = content.material(content.material_id(gem).expect(gem));
     let cutting = ascmearc_core::content::Cutting {
         size: gems.size_id(size).expect(size),

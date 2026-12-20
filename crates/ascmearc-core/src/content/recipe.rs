@@ -383,16 +383,14 @@ impl RecipeSettings {
 pub struct Recipes {
     pub list: Vec<RecipeDef>,
     pub professions: Vec<ProfessionText>,
-    /// `data/recipes.toml`'s settings: required with any recipe ([`parse`]), so `None` only in
-    /// content with no recipes.
+    /// `data/recipes.toml`'s settings: `None` only while the load reads them.
     settings: Option<RecipeSettings>,
 }
 
 impl Recipes {
-    /// `data/recipes.toml`'s settings, which the loader requires with any recipe: read only
-    /// where a recipe is made.
+    /// `data/recipes.toml`'s settings.
     pub fn settings(&self) -> &RecipeSettings {
-        (self.settings.as_ref()).expect("the loader requires data/recipes.toml with any recipe")
+        (self.settings.as_ref()).expect("the loader requires data/recipes.toml")
     }
 
     /// The skills with a recipe directory, in skill order: the professions.
@@ -579,45 +577,40 @@ pub(super) const SETTINGS: &str = "data/recipes.toml";
 /// directory, one recipe a file, its id its file name and unique, then [`resolve`]'s checks. The
 /// settings file: known skills, each once, non-empty descriptions, each band above the last.
 pub(super) fn parse<'a>(
-    settings: Option<(&str, &str)>,
+    settings: (&str, &str),
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
 ) -> Result<Recipes, ContentError> {
     let mut recipes = Recipes::default();
-    // Content without skills (a fixture) has no professions.
-    if content.skills().is_empty() {
-        return Ok(recipes);
-    }
-    if let Some((path, text)) = settings {
-        let err = |m: String| ContentError::new(path, m);
-        let file: RecipesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        for row in &file.profession {
-            let skill = (content.skill_id(&row.skill))
-                .ok_or_else(|| err(format!("profession: unknown skill `{}`", row.skill)))?;
-            if recipes.description(skill).is_some() {
-                return Err(err(format!("profession `{}` is listed twice", row.skill)));
-            }
-            if row.description.is_empty() {
-                return Err(err(format!(
-                    "profession `{}`: empty description",
-                    row.skill
-                )));
-            }
-            let empty = |line: &Option<String>| line.as_ref().is_some_and(String::is_empty);
-            if empty(&row.verb) || empty(&row.failed) || empty(&row.fumbled) {
-                return Err(err(format!("profession `{}`: an empty line", row.skill)));
-            }
-            recipes.professions.push(ProfessionText {
-                skill,
-                description: row.description.clone(),
-                stat: row.stat,
-                verb: row.verb.clone(),
-                failed: row.failed.clone(),
-                fumbled: row.fumbled.clone(),
-            });
+    let (path, text) = settings;
+    let err = |m: String| ContentError::new(path, m);
+    let file: RecipesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    for row in &file.profession {
+        let skill = (content.skill_id(&row.skill))
+            .ok_or_else(|| err(format!("profession: unknown skill `{}`", row.skill)))?;
+        if recipes.description(skill).is_some() {
+            return Err(err(format!("profession `{}` is listed twice", row.skill)));
         }
-        recipes.settings = Some(settings_of(file).map_err(err)?);
+        if row.description.is_empty() {
+            return Err(err(format!(
+                "profession `{}`: empty description",
+                row.skill
+            )));
+        }
+        let empty = |line: &Option<String>| line.as_ref().is_some_and(String::is_empty);
+        if empty(&row.verb) || empty(&row.failed) || empty(&row.fumbled) {
+            return Err(err(format!("profession `{}`: an empty line", row.skill)));
+        }
+        recipes.professions.push(ProfessionText {
+            skill,
+            description: row.description.clone(),
+            stat: row.stat,
+            verb: row.verb.clone(),
+            failed: row.failed.clone(),
+            fumbled: row.fumbled.clone(),
+        });
     }
+    recipes.settings = Some(settings_of(file).map_err(err)?);
     let mut seen: BTreeMap<String, String> = BTreeMap::new();
     for (path, text) in files {
         if path == SETTINGS {
@@ -666,9 +659,6 @@ pub(super) fn parse<'a>(
 /// the gems' profession's. Enchanting's rules are checked once they are loaded
 /// (`content/mod.rs`).
 fn check_data(recipes: &Recipes, content: &Content) -> Result<(), ContentError> {
-    if !recipes.list.is_empty() && recipes.settings.is_none() {
-        return Err(ContentError::new(SETTINGS, "the recipes need this file"));
-    }
     for r in &recipes.list {
         let skill = &content.skill(r.skill).id;
         let path = format!("data/recipes/{skill}/{}.toml", r.id);
@@ -898,7 +888,7 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
     }
     parts.sort_by_key(|p| p.part);
     if spec.ornament {
-        let placed = (content.gems()).and_then(|g| g.ornament(def.class));
+        let placed = content.gems().ornament(def.class);
         if def.ornament.is_none() && placed.is_none() {
             return Err(format!("`{}` has no ornament part", result.object));
         }

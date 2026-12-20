@@ -39,7 +39,7 @@
 //! Determinism: the check's two draws and the table's die as the cast is paid, before the spell's
 //! own draws; the effect's own draws after them (after the spell's, when it went off). Each is
 //! keyed by its name and the caster's key (`miscast/check/{key}`, `miscast/total/{key}`, ...), so
-//! moving the check before the spell moves no other stream; no draw without `data/miscast.toml`.
+//! moving the check before the spell moves no other stream.
 
 use super::cast::Cast;
 use super::spell::Caster;
@@ -76,27 +76,21 @@ impl Actor {
     /// The bonus of its Spellcraft check on a cast of `spell` (module docs): 0 without the
     /// rules.
     pub fn cast_bonus(&self, content: &Content, spell: &SpellData) -> i32 {
-        let Some(rules) = content.miscast_rules() else {
-            return 0;
-        };
+        let rules = content.miscast_rules();
         self.check_modifier(content, rules.stat)
             + self.skill_effect(content, Effect::Cast)
             + self.school_bonus(content, spell.school)
     }
 
     /// The difficulty of its Spellcraft check on a cast of `spell` (`def`), at its value in it,
-    /// in what it wears; `None` without the rules (no check).
-    pub fn cast_difficulty(
-        &self,
-        content: &Content,
-        (spell, def): (SpellId, &SpellData),
-    ) -> Option<i32> {
-        let rules = content.miscast_rules()?;
+    /// in what it wears.
+    pub fn cast_difficulty(&self, content: &Content, (spell, def): (SpellId, &SpellData)) -> i32 {
+        let rules = content.miscast_rules();
         let learned = super::spell_value::LEARNED;
         let value = self
             .spell_value(content, spell)
             .map_or(learned, |t| t.value);
-        Some(rules.difficulty(def.difficulty, self.spell_hindrance(content, def), value))
+        rules.difficulty(def.difficulty, self.spell_hindrance(content, def), value)
     }
 
     /// What it takes off a miscast's total: Spellcraft's `ward` and its stance's `miscast`.
@@ -130,19 +124,15 @@ impl World {
     /// `caster`'s Spellcraft check on paying for `cast` (module docs): on a failure, the entry
     /// of the table its total lands on is kept on the cast ([`Cast::checked`]) for
     /// [`World::after_cast`]. Whether it fizzled: the spell then does not go off. Nothing for a
-    /// dead caster, or without the rules.
+    /// dead caster.
     pub(in crate::world) fn check_cast(&mut self, caster: ActorId, cast: &Cast<'_>) -> bool {
         let content = self.content.clone();
-        let Some(rules) = content.miscast_rules().copied() else {
-            return false;
-        };
+        let rules = *content.miscast_rules();
         let Some(me) = self.state.actors.get(&caster).filter(|a| a.hp > 0) else {
             return false;
         };
         let (bonus, ward) = (me.cast_bonus(&content, cast.def), me.miscast_ward(&content));
-        let Some(difficulty) = me.cast_difficulty(&content, (cast.spell, cast.def)) else {
-            return false;
-        };
+        let difficulty = me.cast_difficulty(&content, (cast.spell, cast.def));
         let Checked::Failed { by } = check::roll(
             &mut draw!(self, "miscast/check/{}", me.key),
             bonus,
@@ -235,7 +225,7 @@ impl World {
         }
         let alive = self.state.death.is_none();
         let content = self.content.clone();
-        let protected = (content.miscast_rules()).is_some_and(|r| r.protects(entry));
+        let protected = content.miscast_rules().protects(entry);
         match entry.effect {
             MishapEffect::Nothing | MishapEffect::Learn => {}
             MishapEffect::Status {
@@ -385,9 +375,7 @@ impl World {
         let Some(me) = self.state.actors.get(&caster) else {
             return Vec::new();
         };
-        let Some(near) = self.content.miscast_rules().map(|r| r.near) else {
-            return Vec::new();
-        };
+        let near = self.content.miscast_rules().near;
         let (level, here) = (me.level, me.pos);
         let ids = self.state.in_focus(&level);
         (self.state.actors.of(&ids))
@@ -513,7 +501,6 @@ impl World {
             status: Vec::new(),
         };
         crate::world::levels::travel::make_creature(&mut self.state, &self.content, &id, &spawn);
-        self.spawned += 1;
         if caster == self.state.player {
             self.player_summoned(creature);
         }

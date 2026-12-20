@@ -5,7 +5,7 @@
 //! the chest, colours it, and gives how sturdy it is against a kick (a door's scale), how hard
 //! against a blast (a wall's scale), and, for generated chests (later slices), how often one is
 //! locked, trapped, or a mimic, a mimic's hold, and the loot table. A load checks only that
-//! the ids are unique and the `from`s rise. Without the file there are no bands: a chest is then named by its terrain.
+//! the ids are unique and the `from`s rise.
 
 use super::ContentError;
 use crate::color::Rgb;

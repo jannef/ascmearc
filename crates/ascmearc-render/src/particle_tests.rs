@@ -932,11 +932,10 @@ fn particle_stress() {
     );
 }
 
-/// A picture of the pipeline for a reviewer, since nothing in the game draws through it yet:
-/// with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames (three seconds) of a made-up scene as PNGs
-/// in DIR. Rain over open ground, cut at a roof's edge; under the roof two sconces and drips
-/// with their rings; fireworks (a chain three deep), gathering mana, and arcing sparks.
-/// `cargo test -p ascmearc-render --lib -- --ignored particle_demo`.
+/// A picture of the pipeline for a reviewer: with `ASCMEARC_PARTICLE_DEMO=DIR`, sixty frames (three
+/// seconds) of a made-up scene as PNGs in DIR. Rain over open ground, cut at a roof's edge; under
+/// the roof two sconces and drips with their rings; fireworks (a chain three deep), gathering mana,
+/// and arcing sparks. `cargo test -p ascmearc-render --lib -- --ignored particle_demo`.
 #[test]
 #[ignore = "a picture for review: run it by name"]
 fn particle_demo() {

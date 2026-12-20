@@ -19,13 +19,11 @@ impl Content {
         Ok(())
     }
 
-    /// Diseases (optional: none). Their status must be one that nothing but diseases gives or
+    /// Diseases (`data/diseases.toml`). Their status must be one that nothing but diseases gives or
     /// takes away: no ticks, no easing, no wounds, no cures of its own.
     pub(super) fn load_diseases(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/diseases.toml";
-        let Some(text) = files.get_optional(path) else {
-            return Ok(());
-        };
+        let text = files.get(path)?;
         let (status, list) = disease::parse(path, text, self)?;
         if let Some(status) = status {
             let def = self.status(status);

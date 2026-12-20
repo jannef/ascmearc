@@ -175,15 +175,6 @@ impl ContentFiles {
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
-    /// Adds every built-in file of table `name` (tests: a fixture set with the shipped skills).
-    #[cfg(test)]
-    pub(crate) fn insert_builtin_table(&mut self, name: &str) {
-        let builtin = Self::builtin();
-        for (path, text) in builtin.table_unread(name) {
-            self.insert(path, text);
-        }
-    }
-
     /// The built-in languages alone, `lang/`: what a test's own files without English load
     /// English from (`english.rs`).
     #[cfg(test)]

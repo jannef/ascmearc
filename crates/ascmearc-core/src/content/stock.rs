@@ -7,8 +7,7 @@
 //! `unit`, how many pieces' worth one of its pieces is (a hide is eight: 1.4 kg of leather). The
 //! gems (no group) have a profession of their own, `gems`. `[[material]]` rows override one
 //! material's profession or form word (flint is knapped, Woodcraft's, though stone is
-//! Jewelcraft's; fur comes in pelts). The file is optional: without it every piece is "a piece
-//! of X" and no material has a profession. Nothing in code names a group or a skill:
+//! Jewelcraft's; fur comes in pelts). Nothing in code names a group or a skill:
 //! [`Stock::profession_of`] reads this table.
 
 use super::{Content, ContentError, MaterialId, SkillId};

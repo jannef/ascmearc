@@ -43,7 +43,7 @@ fn rig_spin(w: &mut World, id: ActorId, spins: bool) {
 }
 
 fn is_web(w: &World, p: Pos) -> bool {
-    let web = w.content().webs().expect("web rules").web;
+    let web = w.content().webs().web;
     w.state.current().terrain_at(p) == Some(web)
 }
 
@@ -116,7 +116,7 @@ fn a_spider_crowded_by_webs_spins_no_more_and_draws_nothing() {
         .spins
         .clone();
     let most = most.expect("a spinner").most;
-    let web = w.content().webs().expect("web rules").web;
+    let web = w.content().webs().web;
     // Its webs two cells off, so the cells beside it stay open.
     for dx in 0..i32::from(most) {
         w.set_terrain(Pos::new(at.x - 2 + dx, at.y - 2), web);

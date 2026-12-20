@@ -162,7 +162,7 @@ fn defiling_twice_on_a_level_moves_alignment_twice() {
     let mut w = priest("");
     run(&mut w, "use:defile");
     run(&mut w, "use:defile");
-    let shift = w.content.alignment().expect("the rules").shift.desecrate;
+    let shift = w.content.alignment().shift.desecrate;
     let twice = Score::new(-1).shifted(shift).shifted(shift);
     assert_eq!(w.state.player().rare().alignment, Some(twice));
 }

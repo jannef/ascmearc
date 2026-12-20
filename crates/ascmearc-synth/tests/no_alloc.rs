@@ -450,7 +450,7 @@ fn the_note_player_allocates_nothing() {
         ],
     };
     // Note 7 has no patch; note 5 starts at an age; the odd notes pluck; every third note is a
-    // section of five players (#2451).
+    // section of five players.
     let start = |index: u64| Start {
         patch: if index == 7 {
             2

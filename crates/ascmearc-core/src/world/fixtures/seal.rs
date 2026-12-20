@@ -37,7 +37,7 @@ impl World {
         (from, to): (Pos, Pos),
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
-        let rules = self.content.seals()?;
+        let rules = self.content.seals();
         let (gate, gate_open, stone) = (rules.gate, rules.gate_open, rules.stone);
         let level = self.state.current();
         let terrain = *level.terrain.get(to)?;
@@ -108,9 +108,7 @@ impl World {
     /// struck opens, for good, with no word. A level is made from the seed alone, so one made
     /// before the strike and one made after are the same once entered.
     pub(in crate::world) fn open_struck_gates(&mut self) {
-        let Some(rules) = self.content.seals() else {
-            return;
-        };
+        let rules = self.content.seals();
         let (gate, gate_open) = (rules.gate, rules.gate_open);
         let level = self.state.current();
         // A world's are on the records of the chunks stamped with them.

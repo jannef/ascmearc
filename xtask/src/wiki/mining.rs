@@ -44,9 +44,7 @@ fn find_id(content: &Content, what: Mined) -> String {
 /// Every wall that breaks (no statue, no vein: a vein always holds its ore), softest first: its
 /// hardness, the chance it holds something for a miner, and the check's difficulty.
 pub(super) fn mining_walls(content: &Content) -> String {
-    let Some(rules) = content.mining() else {
-        return "Nothing is mined.\n".into();
-    };
+    let rules = content.mining();
     let mut walls: Vec<_> = (content.terrain_defs().iter())
         .enumerate()
         .filter(|(i, t)| {
@@ -77,9 +75,7 @@ pub(super) fn mining_walls(content: &Content) -> String {
 /// Every find, in the file's order: its rarity, the first danger it is found at, and its share
 /// of the draws at several dangers (where a dungeon allows every ore).
 pub(super) fn mining_finds(content: &Content) -> String {
-    let Some(rules) = content.mining() else {
-        return "Nothing is mined.\n".into();
-    };
+    let rules = content.mining();
     let mut out = String::from("| Find | Rarity | Deeper | From danger |");
     for d in DANGERS {
         let _ = write!(out, " Danger {d} |");
@@ -115,7 +111,8 @@ pub(super) fn mining_finds(content: &Content) -> String {
 /// vein has, the first danger it is found at, and its share of the veins at several dangers
 /// (where a dungeon allows every ore).
 pub(super) fn mining_veins(content: &Content) -> String {
-    let Some((rules, veins)) = content.mining().and_then(|r| Some((r, r.veins?))) else {
+    let rules = content.mining();
+    let Some(veins) = rules.veins else {
         return "There are no veins.\n".into();
     };
     let [least, most] = veins.count;
@@ -158,9 +155,7 @@ pub(super) fn mining_veins(content: &Content) -> String {
 
 /// Every dungeon by name: the danger of its floors and the ores its rock holds.
 pub(super) fn mining_dungeons(content: &Content) -> String {
-    let Some(rules) = content.mining() else {
-        return "Nothing is mined.\n".into();
-    };
+    let rules = content.mining();
     let mut dungeons: Vec<_> = content.dungeons().collect();
     dungeons.sort_by(|a, b| a.name.cmp(&b.name).then_with(|| a.id.cmp(&b.id)));
     let mut out = String::from("| Dungeon | Danger | Ores |\n|---|---|---|\n");

@@ -255,7 +255,7 @@ fn class_levels_replay_exactly() {
 #[test]
 fn shop_favour_follows_the_talents_up_to_its_cap() {
     let mut w = world("warrior");
-    let shops = BUILTIN.shops().expect("shops");
+    let shops = BUILTIN.shops();
     let base = crate::world::people::shop::favour(&BUILTIN, shops, w.state.player());
     give(&mut w, "haggler");
     let haggler = crate::world::people::shop::favour(&BUILTIN, shops, w.state.player());

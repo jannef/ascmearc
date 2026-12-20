@@ -37,7 +37,8 @@ impl World {
     /// blood is spattered as a kill's, presentation data as all blood is.
     pub(in crate::world) fn spill_corpse(&mut self, creature: CreatureId, at: Pos, from: Pos) {
         let def = self.content.creature(creature);
-        let (Some(color), Some(&amounts)) = (def.blood, self.content.blood()) else {
+        let amounts = *self.content.blood();
+        let Some(color) = def.blood else {
             return;
         };
         let wound = Wound {
@@ -78,13 +79,7 @@ impl World {
         let Some(victim) = self.state.actors.get(&target) else {
             return;
         };
-        // Without the blood rules (`data/rules/blood.toml`) nothing bleeds, and a blow chars only
-        // its own share.
-        let Some(&amounts) = self.content.blood() else {
-            let (level, at) = (victim.level, victim.pos);
-            self.sear_blow(blow.kind, (&level, at), 0);
-            return;
-        };
+        let amounts = *self.content.blood();
         let size = self.state.size_of(&self.content, victim);
         let wound = Wound {
             from,

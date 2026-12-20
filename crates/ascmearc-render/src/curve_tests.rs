@@ -1,4 +1,4 @@
-//! A free glyph on a curve (`anim.wgsl`, #2543) on a real device: the vertex shader moves and
+//! A free glyph on a curve (`anim.wgsl`) on a real device: the vertex shader moves and
 //! scales it from the frame's visual time, and it draws exactly as the glyph placed there by
 //! hand. The frame is `tests::frame`'s: four by four pixels, cells of two, atlas slot 1 all ink.
 

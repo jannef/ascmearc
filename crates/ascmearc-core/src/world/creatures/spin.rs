@@ -75,9 +75,7 @@ impl World {
     /// Whether `spins.most` webs or more, burning or not, lie within [`Spins::NEAR`] cells of
     /// `at` on the current level.
     fn webbed_around(&self, at: Pos, spins: &Spins) -> bool {
-        let Some(rules) = self.content.webs() else {
-            return true;
-        };
+        let rules = self.content.webs();
         let level = self.state.current();
         let near = Spins::NEAR;
         let web = |p: Pos| {

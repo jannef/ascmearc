@@ -1,5 +1,5 @@
-// The glow layer (`glow.rs`): one quad per glowing glyph, all in one vertex buffer and one draw. A spell
-// glow's glyph glows and glints in its colour; an own halo (an altar's) glows about its ink
+// The glow layer (`glow.rs`): one quad per glowing glyph, all in one vertex buffer and one draw. A
+// spell glow's glyph glows and glints in its colour; an own halo (an altar's) glows about its ink
 // alone. Every vertex of a quad carries the glow (flat): its map cell, the darkening, its glyph,
 // its colour; the time is the parameters', so a quad stays as it was sent while its glow does.
 // `frame.wgsl` is joined before it.
@@ -220,10 +220,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         let g = in.color;
         let own = vec2<i32>(round(in.cell.xy));
         let shown = show_at(frag, own);
-        // An own halo lies over a map glyph (an altar's), not under a free one: about its ink
-        // only, its solid core left as it is drawn (the atlas's outline and the map's may part
-        // by a pixel, so the edge is not cut), and reaching a little farther
-        // (`OWN_HALO_REACH`: a thin glyph's halo is thin).
+        // An own halo lies over a map glyph (an altar's), not under a free one: about its ink only,
+        // its solid core left as it is drawn (the atlas's outline and the map's may part by a
+        // pixel, so the edge is not cut), and reaching a little farther (`OWN_HALO_REACH`: a thin
+        // glyph's halo is thin).
         var halo = glyph_tex.g;
         if own_halo {
             halo = pow(halo, OWN_HALO_REACH) * (1.0 - OWN_HALO_CORE * glyph_tex.r);

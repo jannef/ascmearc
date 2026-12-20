@@ -292,9 +292,7 @@ impl Content {
                 }
             }
         }
-        if let Some(shops) = &self.shops {
-            self.check_creature("data/shops.toml", None, shops.keeper.creature)?;
-        }
+        self.check_creature("data/shops.toml", None, self.shops.keeper.creature)?;
         Ok(())
     }
 

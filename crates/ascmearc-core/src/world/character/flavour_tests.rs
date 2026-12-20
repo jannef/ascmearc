@@ -262,7 +262,7 @@ fn each_elements_season_holds_its_months_and_wraps_the_years_end() {
     assert_eq!(flavour.season_more("water", on(3, 1, 0, 0)), 0);
     assert_eq!(flavour.season_more("nothing", on(3, 1, 0, 0)), 0);
     // The game says it in words: each first gift's description names its season's months.
-    let horoscope = BUILTIN.horoscope().expect("a horoscope");
+    let horoscope = BUILTIN.horoscope();
     for element in &horoscope.elements {
         let season = flavour.seasons[&element.id];
         let talents = BUILTIN.talents();

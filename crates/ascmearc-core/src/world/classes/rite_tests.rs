@@ -158,7 +158,7 @@ fn consecrating_moves_alignment_toward_good() {
         1,
     );
     run(&mut w, "use:consecrate");
-    let shift = w.content.alignment().expect("the rules").shift.consecrate;
+    let shift = w.content.alignment().shift.consecrate;
     assert_eq!(
         w.state.player().rare().alignment,
         Some(Score::new(1).shifted(shift))

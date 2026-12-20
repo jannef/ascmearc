@@ -12,8 +12,8 @@
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
 //!   2026-11-29). The dawn only counts as a deed: under the open sky, `dawn_sky`
 //!   ([`World::greet_dawn`], from `daily_stat_check`). No draw.
-//! - **The standing** ([`standing_of`]): the band of the score; `heard` without the rules, or
-//!   for a faith that notices nothing. Prayer reads it through `World::standing`.
+//! - **The standing** ([`standing_of`]): the band of the score; `heard` for a faith that
+//!   notices nothing. Prayer reads it through `World::standing`.
 //!
 //! Nothing here touches the craving (`Progress::laws`, its rows and gifts): piety reads two of
 //! its events as deeds and writes nothing of it.
@@ -32,9 +32,7 @@ pub(crate) fn standing_of(
     piety: &BTreeMap<FaithId, Piety>,
     faith: FaithId,
 ) -> Standing {
-    let Some(rules) = content.piety() else {
-        return Standing::Heard;
-    };
+    let rules = content.piety();
     if rules.table(faith).is_none() {
         return Standing::Heard;
     }
@@ -133,9 +131,7 @@ impl World {
         cap: Option<i32>,
     ) {
         let content = self.content.clone();
-        let Some(rules) = content.piety() else {
-            return;
-        };
+        let rules = content.piety();
         let Some(table) = rules.table(faith) else {
             return;
         };
@@ -217,10 +213,8 @@ impl World {
         let piety = Piety::new(score);
         self.state.progress.piety.insert(faith, piety);
         // The gifts of the band set and those below it (`gifts.rs`), so a replay reaches them.
-        let reached = (self.content.piety()).map(|rules| rules.standing(piety.value()));
-        if let Some(reached) = reached {
-            self.give_gifts(faith, reached);
-        }
+        let reached = self.content.piety().standing(piety.value());
+        self.give_gifts(faith, reached);
         let said = Msg::new(msg::character::PIETY_DEV).role("score", i64::from(piety.value()));
         self.say(said);
         Spent::NoTime

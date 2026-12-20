@@ -81,7 +81,7 @@ impl World {
     /// never served): a conversion's, and a class's starting faith's (`World::begin`).
     pub(in crate::world) fn profess(&mut self, church: FaithId) {
         let score = self.state.progress.piety.get(&church).copied();
-        let noticed = (self.content.piety()).is_some_and(|r| r.table(church).is_some());
+        let noticed = self.content.piety().table(church).is_some();
         if noticed {
             (self.state.progress.piety).insert(church, score.unwrap_or(Piety::new(0)));
         }

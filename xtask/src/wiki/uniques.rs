@@ -411,7 +411,7 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                  those that never suffer {} pay no heed",
                 roar.noise,
                 roar.radius,
-                content.intimidate().map_or(0, |r| r.difficulty),
+                content.intimidate().difficulty,
                 status.name,
                 roar.turns,
                 status.max,

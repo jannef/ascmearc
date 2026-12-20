@@ -12,8 +12,6 @@
 //! Where a shop lies on a level is a [`ShopPlan`]: from a level file's `[[shop]]` (a hand-made
 //! shop, its goods placed like any objects) or from the generator (`mapgen/shop.rs`). Its
 //! keeper is spawned at its post from the `[keeper]` template, so every shopkeeper is alike.
-//!
-//! Without the file there are no shops, and level files may not mark any.
 
 use super::creature::CreatureId;
 use super::faction::FactionId;
@@ -523,7 +521,7 @@ mod tests {
     #[test]
     fn builtin_shops_load() {
         let c = content();
-        let shops = c.shops().expect("shops.toml");
+        let shops = c.shops();
         assert!(shops.generated());
         let store = shops.id("general_store").expect("a general store");
         assert_eq!(
@@ -540,7 +538,7 @@ mod tests {
     #[test]
     fn shops_trade_by_class() {
         let c = content();
-        let shops = c.shops().expect("shops");
+        let shops = c.shops();
         let id = |name: &str| c.object_id(name).expect(name);
         let kind = |name: &str| shops.id(name).expect(name);
         assert!(shops.stocks(&c, kind("weaponsmith"), id("dagger")));
@@ -564,7 +562,7 @@ mod tests {
         // As loot: plate armour (item level 7) and full plate (20) wait for a shop of theirs
         // (#2048), with no reach above it.
         let c = content();
-        let shops = c.shops().expect("shops");
+        let shops = c.shops();
         let armourer = shops.id("armourer").expect("an armourer");
         let has = |level: u8, name: &str| {
             let o = c.object_id(name).expect(name);
@@ -591,7 +589,7 @@ mod tests {
         // #2089: a potion, a scroll, or a wand comes once the item level plus the reach meets
         // its own level, and goes once it is under its class's floor; a staple stays.
         let c = content();
-        let shops = c.shops().expect("shops");
+        let shops = c.shops();
         let (reach, floor) = (shops.reach, shops.floor);
         assert!(reach > 0 && floor > 0 && floor < 100);
         let has = |shop: &str, level: u8, name: &str| {
@@ -646,7 +644,7 @@ mod tests {
     #[test]
     fn the_floor_follows_the_lower_of_the_item_level_and_the_class_top() {
         let c = content();
-        let shops = c.shops().expect("shops");
+        let shops = c.shops();
         let store = shops.id("general_store").expect("a general store");
         let class = |name: &str| c.item_class_id(name).expect(name);
         let floor = |name: &str, level: u8| shops.class_floor(&c, store, class(name), level);
@@ -662,7 +660,7 @@ mod tests {
     #[test]
     fn prices_follow_value_markup_and_favour() {
         let c = content();
-        let shops = c.shops().expect("shops");
+        let shops = c.shops();
         let store = shops.id("general_store").expect("store");
         let dagger = Stack::one(c.object_id("dagger").expect("dagger"));
         // A dagger is worth 30: the store asks 150 % and pays 30 %.
@@ -692,7 +690,7 @@ mod tests {
     #[test]
     fn a_shop_never_offers_more_than_it_asks() {
         let c = content();
-        let shops = c.shops().expect("shops");
+        let shops = c.shops();
         for k in 0..shops.defs().len() {
             let kind = ShopId(k as u8);
             for o in 0..c.object_defs().len() {

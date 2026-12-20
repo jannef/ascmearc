@@ -126,6 +126,10 @@ fn step_onto(kind: &str, to: Pos) -> (World, ActorId, Stepped, Vec<Event>) {
     (w, id, stepped, events)
 }
 
+fn sprang(events: &[Event]) -> bool {
+    (events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }))
+}
+
 fn fell_in(events: &[Event], who: ActorId) -> bool {
     (events.iter()).any(|e| matches!(e, Event::FellThroughIce { actor, .. } if *actor == who))
 }
@@ -158,9 +162,9 @@ fn ice_a_burst_breaks_drops_no_flyer_in() {
 #[test]
 fn a_floor_trap_never_goes_off_under_a_flyer() {
     for (kind, springs) in [("hob", true), ("kite", false)] {
-        let (w, id, _, _) = step_onto(kind, PIT);
+        let (w, id, _, events) = step_onto(kind, PIT);
         assert_eq!(w.state.actors[&id].pos, PIT);
-        assert_eq!(w.sprung > 0, springs, "{kind}");
+        assert_eq!(sprang(&events), springs, "{kind}");
     }
 }
 
@@ -237,11 +241,8 @@ fn swapped_onto(kind: &str, to: Pos) -> (World, ActorId, Vec<Event>) {
 
 #[test]
 fn a_ghost_swapped_onto_a_floor_trap_springs_none() {
-    assert!(
-        swapped_onto("hob", PIT).0.sprung > 0,
-        "the walker springs it"
-    );
-    assert_eq!(swapped_onto("wisp", PIT).0.sprung, 0);
+    assert!(sprang(&swapped_onto("hob", PIT).2), "the walker springs it");
+    assert!(!sprang(&swapped_onto("wisp", PIT).2));
 }
 
 #[test]

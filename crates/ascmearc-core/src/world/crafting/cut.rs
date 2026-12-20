@@ -86,10 +86,10 @@ pub fn cut_outcome(from: Cutting, band: CutBand) -> Option<Cutting> {
 
 /// Whether `stack` is a loose gem the Cut list offers: one below the finest cut.
 pub fn cuttable(content: &Content, stack: &Stack) -> bool {
-    let (Some(gems), Some((_, cutting))) = (content.gems(), stack.gem(content)) else {
+    let Some((_, cutting)) = stack.gem(content) else {
         return false;
     };
-    refusal(gems, cutting).is_none()
+    refusal(content.gems(), cutting).is_none()
 }
 
 /// Why a loose gem cut as `cutting` cannot be cut, if it cannot: it is of the finest cut.
@@ -154,11 +154,11 @@ impl World {
             self.say(msg::crafting::CARRY_NO_SUCH_THING);
             return Spent::Nothing;
         };
-        let (Some(gems), Some((_, cutting))) = (content.gems(), stack.gem(&content)) else {
+        let Some((_, cutting)) = stack.gem(&content) else {
             self.say(msg::crafting::NO_LOOSE_GEM);
             return Spent::Nothing;
         };
-        if let Some(text) = refusal(gems, cutting) {
+        if let Some(text) = refusal(content.gems(), cutting) {
             self.say(text);
             return Spent::Nothing;
         }
@@ -201,9 +201,7 @@ impl World {
     fn gem_cut(&mut self, work: GemWork) {
         let content = self.content.clone();
         let def = content.recipe(work.recipe);
-        let Some(gems) = content.gems() else {
-            return;
-        };
+        let gems = content.gems();
         let still = (self.state.player().inventory.get(work.item))
             .filter(|s| cuttable(&content, s))
             .and_then(|s| s.gem(&content));

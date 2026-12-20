@@ -52,7 +52,7 @@ fn object(content: &Content, id: &str) -> ObjectId {
 }
 
 fn cutting(content: &Content, size: &str, cut: &str) -> Cutting {
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     Cutting {
         size: gems.size_id(size).expect(size),
         cut: gems.cut_id(cut).expect(cut),
@@ -61,7 +61,7 @@ fn cutting(content: &Content, size: &str, cut: &str) -> Cutting {
 
 /// A loose gem.
 fn gem(content: &Content, gem: &str, size: &str, cut: &str) -> Stack {
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let material = content.material_id(gem).expect(gem);
     let part = ItemPart::gem(content, None, material, cutting(content, size, cut));
     Stack::one(gems.object).with_parts(vec![part])
@@ -136,7 +136,7 @@ fn bad_gem_data_is_reported() {
 #[test]
 fn a_gem_is_worth_its_value_times_its_size_and_cut() {
     let content = builtin();
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let worth = |g: &str, size: &str, cut: &str| gem(&content, g, size, cut).value(&content);
     // The plain size and cut are ×1 both: a gem's own value.
     assert_eq!(worth("ruby", "small", "fair"), 300);
@@ -495,13 +495,13 @@ fn mean_index<T>(weights: &[(T, u32)]) -> u32 {
 
 #[test]
 fn gems_found_deeper_run_larger() {
-    let gems = builtin().gems().expect("gems").clone();
+    let gems = builtin().gems().clone();
     assert!(mean_index(&gems.size_weights(8)) > mean_index(&gems.size_weights(1)));
 }
 
 #[test]
 fn gems_found_deeper_run_finer() {
-    let gems = builtin().gems().expect("gems").clone();
+    let gems = builtin().gems().clone();
     assert!(mean_index(&gems.cut_weights(8, false)) > mean_index(&gems.cut_weights(1, false)));
 }
 
@@ -526,7 +526,7 @@ fn a_gem_loot_sets_is_never_uncut() {
     let content = builtin();
     let parts = a_set_ring().parts(&content);
     let set = parts.iter().find_map(|p| p.gem).expect("a gem");
-    assert!(!content.gems().expect("gems").cut(set.cut).rough);
+    assert!(!content.gems().cut(set.cut).rough);
 }
 
 #[test]
@@ -669,7 +669,7 @@ fn gems_in_the_store() -> (World, crate::content::ShopId, Stack, Stack, i32) {
     for action in parse_actions("goto:54,14 open:W").expect("actions") {
         w.apply(&action);
     }
-    let shops = content.shops().expect("shops");
+    let shops = content.shops();
     let kind = w.state.current().shops[0].kind;
     let fine = gem(&content, "garnet", "medium", "fine");
     let rough = gem(&content, "garnet", "tiny", "uncut");
@@ -694,7 +694,7 @@ fn fine_garnet_sold() -> (World, crate::content::ShopId, Stack, i32) {
 #[test]
 fn the_general_store_pays_for_a_gem_by_its_gem_size_and_cut() {
     let (w, kind, fine, rough, f) = gems_in_the_store();
-    let shops = w.content().shops().expect("shops");
+    let shops = w.content().shops();
     assert!(shops.offer(w.content(), kind, &fine, f) > shops.offer(w.content(), kind, &rough, f));
 }
 
@@ -709,7 +709,7 @@ fn selling_a_gem_is_told_by_its_gem() {
 fn a_sold_gem_picked_back_up_owes_its_price_by_its_gem() {
     let (mut w, kind, fine, f) = fine_garnet_sold();
     let content = w.content().clone();
-    let shops = content.shops().expect("shops");
+    let shops = content.shops();
     w.apply(&Action::PickUp(Positions::of([0])));
     let owed = w.state.current().shops[0].owed(shops, &content, f);
     assert_eq!(owed, shops.price(&content, kind, &fine, f));
@@ -719,7 +719,7 @@ fn a_sold_gem_picked_back_up_owes_its_price_by_its_gem() {
 fn a_gem_bought_back_costs_more_than_it_sold_for() {
     let (mut w, kind, fine, f) = fine_garnet_sold();
     let content = w.content().clone();
-    let shops = content.shops().expect("shops");
+    let shops = content.shops();
     let offer = shops.offer(&content, kind, &fine, f);
     w.apply(&Action::PickUp(Positions::of([0])));
     assert!(w.state.current().shops[0].owed(shops, &content, f) > offer);
@@ -728,7 +728,7 @@ fn a_gem_bought_back_costs_more_than_it_sold_for() {
 #[test]
 fn no_shop_stocks_gems() {
     let (w, _, fine, ..) = gems_in_the_store();
-    let shops = w.content().shops().expect("shops");
+    let shops = w.content().shops();
     for def in shops.defs() {
         let kind = shops.id(&def.id).expect("a shop");
         assert!(!shops.stocks(w.content(), kind, fine.object), "{}", def.id);

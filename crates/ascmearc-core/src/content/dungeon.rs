@@ -726,8 +726,8 @@ pub struct LevelPlan {
     pub spawning: Option<Spawning>,
     /// Its special-room odds.
     pub room_odds: RoomOdds,
-    /// Its shop odds; `None` without `shops.toml`.
-    pub shop_odds: Option<ShopOdds>,
+    /// Its shop odds.
+    pub shop_odds: ShopOdds,
     /// The weights its generated altars draw their kind by (good, unaligned, evil, crude).
     pub altars: AltarWeights,
     /// The faith its generated altars of that faith's kind belong to.
@@ -883,12 +883,9 @@ impl DungeonDef {
                 .collect()
         };
         let sealed = effects(&|e| e.sealed.is_some());
-        let marks = (content.seals()).map_or(0, |s| {
-            s.marks
-                .iter()
-                .filter(|m| m.scope == SealScope::Level)
-                .count()
-        });
+        let marks = (content.seals().marks.iter())
+            .filter(|m| m.scope == SealScope::Level)
+            .count();
         for plan in self.plans_mut() {
             check_seals(plan, marks)?;
             let Some(id) = &plan.walls else {
@@ -964,9 +961,9 @@ impl DungeonDef {
         self.plan(depth).map(|p| &p.room_odds)
     }
 
-    /// The shop odds of level `depth` (1-based); `None` without `shops.toml`.
+    /// The shop odds of level `depth` (1-based).
     pub fn shop_odds(&self, depth: u32) -> Option<&ShopOdds> {
-        self.plan(depth)?.shop_odds.as_ref()
+        Some(&self.plan(depth)?.shop_odds)
     }
 
     /// The vaults (ids) level `depth` (1-based) stamps for certain: its plan's `vaults`. A vault
@@ -1261,15 +1258,9 @@ impl LevelSpec {
         let room_odds = (self.room_effects.clone().unwrap_or_default())
             .resolve(&content.room_effects)
             .map_err(|m| format!("room_effects: {m}"))?;
-        let shop_odds = match &content.shops {
-            Some(shops) => Some(
-                (self.shops.clone().unwrap_or_default())
-                    .resolve(shops, |name| content.creature_id(name))
-                    .map_err(|m| format!("shops: {m}"))?,
-            ),
-            None if self.shops.is_some() => return Err("`shops` needs data/shops.toml".into()),
-            None => None,
-        };
+        let shop_odds = (self.shops.clone().unwrap_or_default())
+            .resolve(&content.shops, |name| content.creature_id(name))
+            .map_err(|m| format!("shops: {m}"))?;
         let hidden = match &self.hidden {
             Some(h) => Some(super::level::parse_generated_hidden(h, content)?),
             None => None,
@@ -1352,8 +1343,7 @@ impl DungeonFile {
         content: &Content,
     ) -> Result<Vec<DungeonDef>, ContentError> {
         let err = |m: String| ContentError::new(file, m);
-        let generators = (content.generators.as_ref())
-            .ok_or_else(|| err("dungeon branches need data/generators.toml".into()))?;
+        let generators = &content.generators;
         let mut defs: Vec<DungeonDef> = Vec::new();
         for mut spec in self.dungeon {
             let id = spec.id;
@@ -1632,13 +1622,9 @@ mod tests {
     use crate::test_support::builtin;
 
     fn resolve(text: &str) -> Result<Vec<DungeonDef>, ContentError> {
-        resolve_on(text, &builtin())
-    }
-
-    fn resolve_on(text: &str, content: &Content) -> Result<Vec<DungeonDef>, ContentError> {
         let file: DungeonFile =
             toml::from_str(text).map_err(|e| ContentError::new("d", e.to_string()))?;
-        file.resolve("d", content)
+        file.resolve("d", &builtin())
     }
 
     /// Room effect `id` of the built-in content.
@@ -1676,11 +1662,6 @@ mod tests {
             );
         }
         assert_eq!(shared[0].room_odds(5), None);
-        // The built-in content without its shops.
-        let mut shopless = Content::builtin().expect("content");
-        shopless.shops = None;
-        let shared = resolve_on(&branch("a", 4, ""), &shopless).unwrap();
-        assert_eq!(shared[0].shop_odds(1), None, "no shops.toml");
         let own = resolve(&branch(
             "a",
             4,
@@ -1731,11 +1712,8 @@ mod tests {
                 "unknown field",
             ),
             ("room_effects = { odds = 3 }\n", "unknown field"),
-            ("shops = { chance = 0 }\n", "shops.toml"),
         ] {
-            let e = resolve_on(&branch("a", 4, bad), &shopless)
-                .unwrap_err()
-                .message;
+            let e = resolve(&branch("a", 4, bad)).unwrap_err().message;
             assert!(e.contains(says), "{bad}: {e}");
         }
     }

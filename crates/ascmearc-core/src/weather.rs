@@ -483,13 +483,6 @@ mod tests {
                 rain.is_some()
             );
         }
-        // A climate without snow never snows.
-        assert!(!snows(
-            1,
-            now,
-            &Climate::default(),
-            Some(&over(Weather::Rain))
-        ));
     }
 
     fn climate() -> Climate {

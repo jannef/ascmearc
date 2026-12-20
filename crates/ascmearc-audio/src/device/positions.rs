@@ -3,10 +3,9 @@
 //! only the count, so this asks the platform itself.
 //!
 //! - **macOS**: CoreAudio's preferred channel layout of the default output device (what Audio
-//!   MIDI Setup's "Configure Speakers" sets), read with two property calls. These are the
-//!   engine's one `unsafe` beside the Dock's icon (`host/dock.rs`): CoreAudio's property
-//!   reads take raw pointers. The layout's bytes are read as 32-bit words by safe code
-//!   ([`parse`]), which the tests check on every platform.
+//!   MIDI Setup's "Configure Speakers" sets), read with two property calls, which are `unsafe`
+//!   (as `priority.rs` and `host/dock.rs` are): CoreAudio's property reads take raw pointers.
+//!   The layout's bytes are read as 32-bit words by safe code ([`parse`]), tested everywhere.
 //! - **Windows** (the mix format's channel mask) and **Linux** (ALSA's channel maps): not asked
 //!   yet; the count guesses there.
 

@@ -5,6 +5,8 @@ expression: shown
  There are several objects here.
  You pick up a leather jerkin, a dagger, and 2 wax candles.
 
+
+
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Tamsin                                                                                          │
@@ -21,18 +23,13 @@ expression: shown
 │ Wi  Willpower     12                                                                            │
 │ Pr  Presence       9                                                                            │
 │                                                                                                 │
-│ Lv  Level         1                                                                             │
-│ XP  Experience    0 / 128                                                                       │
-│     Talents       6                                                                             │
-│ HP  Hit points    15/15   MP  Mana       5/5                                                    │
-│ Dv  Defence       12      Pv  Protection  0                                                     │
-│     Stance        Neutral                                                                       │
-│     Stamina       10/10                                                                         │
+│ Lv  Level         1           Talents    6        Faith         the Mynster                     │
+│ XP  Experience    0 / 128                                       The humans' church of the       │
+│ HP  Hit points    15/15   MP  Mana       5/5                    Light: mercy, burial, and the   │
+│ Dv  Defence       12      Pv  Protection  0                     sick, and penance before        │
+│     Stance        Neutral                                       healing.                        │
+│     Stamina       10/10                           Standing      Heard                           │
 │     Alignment     Callous                                                                       │
-│     Faith         the Mynster                                                                   │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance     │
-│                   before healing.                                                               │
-│     Standing      Heard                                                                         │
 │                                                                                                 │
 │ Carrying 4.6 kg                                                                                 │
 │ Burdened over 15 kg, strained over 30 kg, overloaded over 45 kg                                 │

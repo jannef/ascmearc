@@ -46,16 +46,16 @@ pub struct Limits {
 }
 
 impl Limits {
-    /// 4096 bars and 262 144 notes.
+    /// The default: room for any real piece.
     pub const DEFAULT: Limits = Limits {
         bars: 4096,
         notes: 262_144,
     };
 
-    /// The most a caller may allow: 20 000 bars and a million notes. Past them the unrolling's
-    /// memory and time are more than anything here is made for or tested at; a program that
-    /// reads its limits from data holds them under these (the game's `music/limits.toml`). A
-    /// piece's player holds the same notes: `ascmearc_music::packed::NOTES` is this one.
+    /// The most a caller may allow. Past them the unrolling's memory and time are more than
+    /// anything here is made for or tested at; a program that reads its limits from data holds
+    /// them under these (the game's `music/limits.toml`). A piece's player holds the same
+    /// notes: `ascmearc_music::packed::NOTES` is this one.
     pub const CEILING: Limits = Limits {
         bars: 20_000,
         notes: 1_000_000,

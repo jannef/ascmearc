@@ -29,7 +29,7 @@ fn content(chance: u8, danger: u8, ores: &str) -> Content {
 
 /// Every vein cell of `level` with its metal's id and the danger its row starts at.
 fn veins(content: &Content, level: &LevelTemplate) -> Vec<(Pos, String, u32)> {
-    let rules = content.mining().expect("mining.toml");
+    let rules = content.mining();
     let t = &level.terrain;
     (0..t.height())
         .flat_map(|y| (0..t.width()).map(move |x| Pos::new(x, y)))
@@ -114,7 +114,7 @@ fn a_branch_s_allow_list_keeps_its_veins_and_shallow_floors_hold_no_precious_ore
 
 #[test]
 fn mithril_and_adamantium_veins_lie_only_very_deep() {
-    let rules = CONTENT.mining().expect("mining.toml");
+    let rules = CONTENT.mining();
     let in_table = |danger: u32, metal: &str| {
         let m = CONTENT.material_id(metal).expect(metal);
         (rules.vein_table(danger, None).iter())
@@ -138,7 +138,7 @@ fn veins_change_only_rock() {
         let a = generate(&with, ("showcase", seed), "mine:1", None).expect("generates");
         let b = generate(&without, ("showcase", seed), "mine:1", None).expect("generates");
         assert!(veins(&without, &b).is_empty());
-        let rules = with.mining().expect("mining");
+        let rules = with.mining();
         let (w, h) = (a.terrain.width(), a.terrain.height());
         for p in (0..h).flat_map(|y| (0..w).map(move |x| Pos::new(x, y))) {
             if a.terrain[p] != b.terrain[p] {

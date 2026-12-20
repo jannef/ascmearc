@@ -22,9 +22,7 @@ const DECIPHER_SPELLS: [u8; 8] = [8, 14, 19, 30, 43, 54, 64, 78];
 /// The check of reading a scroll: its difficulty by the spell's difficulty, and the chance at
 /// each bonus.
 pub(super) fn decipher_chances(content: &Content) -> String {
-    let Some(rules) = content.decipher() else {
-        return String::new();
-    };
+    let rules = content.decipher();
     let mut out = String::from("| Spell's difficulty | Reading's difficulty |");
     for b in DECIPHER_BONUSES {
         let _ = write!(out, " Bonus {b:+} |");

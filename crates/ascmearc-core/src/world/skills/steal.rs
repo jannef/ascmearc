@@ -45,10 +45,11 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let trained = crate::ability::Ability::Steal.had_by(self.state.player(), &content);
-        let Some(rules) = content.steal().copied().filter(|_| trained) else {
+        if !trained {
             self.say(msg::skills::STEAL_UNTRAINED);
             return Spent::Nothing;
-        };
+        }
+        let rules = *content.steal();
         let at = self.player_pos().step(dir);
         let Some(victim) = self.seen_creature_at(at) else {
             self.say(msg::skills::NO_ONE_TO_STEAL_FROM);
@@ -129,7 +130,7 @@ impl World {
             .collect();
         let coins = crate::wealth::currency(&self.content);
         let purse: Vec<usize> = (loose.iter().copied())
-            .filter(|&i| Some(actor.inventory[i].object) == coins)
+            .filter(|&i| actor.inventory[i].object == coins)
             .take(1)
             .collect();
         if purse.is_empty() { loose } else { purse }

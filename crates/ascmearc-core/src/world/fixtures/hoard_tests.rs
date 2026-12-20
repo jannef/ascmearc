@@ -287,7 +287,7 @@ fn hoard_floor() -> (
 /// What lies in a generated hoard: its loose gems (its purse) and its items.
 fn hoarded() -> (Content, Vec<Stack>, Vec<Stack>) {
     let (content, _, level, room) = hoard_floor();
-    let gem = content.gems().expect("gems").object;
+    let gem = content.gems().object;
     let (gems, items): (Vec<Stack>, Vec<Stack>) = (level.objects.iter())
         .filter(|(p, _)| room.contains(**p))
         .flat_map(|(_, pile)| pile.iter().cloned())

@@ -129,7 +129,7 @@ fn a_number_that_is_not_finite_is_neutral() {
 
 #[test]
 fn with_a_halls_rears_only_the_front_is_placed_and_neutral_touches_nothing() {
-    // Four samples a frame (a piece with a hall, #2452): the front is placed as two-wide
+    // Four samples a frame (a piece with a hall): the front is placed as two-wide
     // frames are, to the bit, and the rears are left as they are.
     let front = sine(440.0, 0, 4800);
     let wide: Vec<f32> = (front.as_chunks::<2>().0.iter())

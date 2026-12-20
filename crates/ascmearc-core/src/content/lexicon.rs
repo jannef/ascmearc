@@ -99,11 +99,11 @@ impl Lexicon for Content {
                 })
             }
             "gem_size" => {
-                let gems = self.gems()?;
+                let gems = self.gems();
                 Some(LexWord::new(&gems.size(gems.size_id(key)?).name))
             }
             "gem_cut" => {
-                let gems = self.gems()?;
+                let gems = self.gems();
                 Some(LexWord::new(&gems.cut(gems.cut_id(key)?).name))
             }
             "stock" => {
@@ -116,8 +116,8 @@ impl Lexicon for Content {
                     "wand" => self.wand_labels(),
                     "rod" => self.rod_labels(),
                     "potion" => self.potion_labels(),
-                    _ => None,
-                }?;
+                    _ => return None,
+                };
                 Some(named(&def.name, &def.plural))
             }
             // A race is a common noun in a sentence ("a halfling"); its `name` is a label.
@@ -174,10 +174,10 @@ impl Lexicon for Content {
             "prayer_title" => {
                 let (standing, face) = key.split_once('.')?;
                 let face = super::Face::ALL.into_iter().find(|f| f.id() == face)?;
-                let band = (self.prayer()?.favour.iter()).find(|f| f.standing.id() == standing)?;
+                let band = (self.prayer().favour.iter()).find(|f| f.standing.id() == standing)?;
                 Some(LexWord::new(band.title.of(face)))
             }
-            "story_word" => self.background()?.word(key).map(LexWord::new),
+            "story_word" => self.background().word(key).map(LexWord::new),
             "speaker" => (self.dialogues.iter())
                 .find(|d| d.scope == key)
                 .and_then(|d| d.name.as_deref())
@@ -239,14 +239,14 @@ impl Content {
                     animal: animal.to_string(),
                     element: element.to_string(),
                 };
-                let horoscope = self.horoscope()?;
+                let horoscope = self.horoscope();
                 horoscope.parts(&sign)?;
                 Some(LexWord::new(horoscope.name(&sign)))
             }
-            "sign_animal" => (self.horoscope()?.animals.iter())
+            "sign_animal" => (self.horoscope().animals.iter())
                 .find(|a| a.id == key)
                 .map(|a| LexWord::new(&a.name)),
-            "sign_element" => (self.horoscope()?.elements.iter())
+            "sign_element" => (self.horoscope().elements.iter())
                 .find(|e| e.id == key)
                 .map(|e| LexWord::new(&e.name)),
             "class" => lower(&self.class(key)?.name),
@@ -363,10 +363,7 @@ impl Content {
     /// A birth sign's animal by its name: `sign_animal:<id>` ("Manticore"); an id the horoscope
     /// lacks as written.
     pub fn sign_animal_arg(&self, id: &str) -> Arg {
-        match self
-            .horoscope()
-            .is_some_and(|h| h.animals.iter().any(|a| a.id == id))
-        {
+        match self.horoscope().animals.iter().any(|a| a.id == id) {
             true => Phrase::id(format!("sign_animal:{id}")).into(),
             false => Arg::id(id),
         }
@@ -375,10 +372,7 @@ impl Content {
     /// A birth sign's element by its name: `sign_element:<id>` ("Fire"); an id the horoscope
     /// lacks as written.
     pub fn sign_element_arg(&self, id: &str) -> Arg {
-        match self
-            .horoscope()
-            .is_some_and(|h| h.elements.iter().any(|e| e.id == id))
-        {
+        match self.horoscope().elements.iter().any(|e| e.id == id) {
             true => Phrase::id(format!("sign_element:{id}")).into(),
             false => Arg::id(id),
         }

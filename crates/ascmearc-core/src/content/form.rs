@@ -20,13 +20,13 @@ const PATH: &str = "data/rules/polymorph.toml";
 
 impl Content {
     /// The actions a beast's body cannot take (`[beast] blocks`): a body whose type is not
-    /// `sapient`. None without `data/rules/polymorph.toml`.
+    /// `sapient`.
     pub fn beast_blocks(&self) -> &[ActionKind] {
         &self.beast_blocks
     }
 
     /// The actions no temporary form can take (`[temporary] blocks`): its bearer's gear is
-    /// melded and it has no pack. None without `data/rules/polymorph.toml`.
+    /// melded and it has no pack.
     pub fn temporary_blocks(&self) -> &[ActionKind] {
         &self.temporary_blocks
     }

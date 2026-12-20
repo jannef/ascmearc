@@ -7,7 +7,7 @@
 //!
 //! The list is ordered: a [`ResourceId`] is an index into it, in the content fingerprint (the
 //! pools an actor holds are saved by it), so a new resource is a new `[[resource]]` entry, never
-//! a reordering. Without the file there are none.
+//! a reordering.
 
 use super::{Content, ContentError, StatusId};
 use crate::stats::Stat;

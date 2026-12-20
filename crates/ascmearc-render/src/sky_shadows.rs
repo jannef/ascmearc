@@ -1,4 +1,4 @@
-//! The sky's shadows of the glyphs (#3600, `sky_shadow.wgsl`): each glyph's ink a footprint on
+//! The sky's shadows of the glyphs (`sky_shadow.wgsl`): each glyph's ink a footprint on
 //! the ground, stood up as tall as the thing is, its shadow that footprint swept away from the
 //! sun or the moon. Two passes before the scene's: the atlas's profiles along the sun's way,
 //! baked again only when that way turns past [`STEP_DEGREES`] or the atlas changes; then a flat

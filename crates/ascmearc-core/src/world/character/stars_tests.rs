@@ -62,7 +62,7 @@ fn mods(w: &World) -> crate::talent::TalentMods {
 
 #[test]
 fn the_five_lucky_days_are_pinned() {
-    let h = BUILTIN.horoscope().expect("a horoscope");
+    let h = BUILTIN.horoscope();
     let days: Vec<(&str, &str, u32, &str)> = (h.lucky.iter())
         .map(|l| {
             (
@@ -103,12 +103,7 @@ fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
     assert_eq!(s.character.born, again.character.born);
     assert_eq!(
         s.character.sign,
-        Some(
-            BUILTIN
-                .horoscope()
-                .expect("h")
-                .sign_of_year(s.character.born.year)
-        )
+        Some(BUILTIN.horoscope().sign_of_year(s.character.born.year))
     );
 }
 
@@ -135,19 +130,12 @@ fn a_load_holds_the_gifts_as_saved() {
 }
 
 #[test]
-fn a_run_without_a_sign_holds_no_gifts() {
+fn a_run_holds_exactly_its_signs_gifts() {
     let w = World::new(BUILTIN.clone(), "showcase", Some(3)).expect("world");
     let c = w.character().expect("the showcase's character");
     let granted = c.grants(w.content());
     let held = held(&w);
     assert_eq!(held.len(), granted.len(), "exactly the sign's gifts");
-    let mut files = ContentFiles::builtin();
-    files.remove("data/horoscope.toml");
-    // The stories' lines name elements: without a horoscope, no stories either.
-    files.remove("data/background.toml");
-    let fixture = Content::load(&files).expect("content without a horoscope");
-    let w = World::new(Arc::new(fixture), "showcase", Some(3)).expect("world");
-    assert!(self::held(&w).is_empty());
 }
 
 #[test]
@@ -249,7 +237,7 @@ fn heedless_and_always_a_way_move_every_search_check() {
 
 #[test]
 fn the_unloved_get_worse_prices() {
-    let shops = BUILTIN.shops().expect("shops");
+    let shops = BUILTIN.shops();
     let plain = born_under("hydra", "fire", 5);
     let base = favour(&BUILTIN, shops, player(&plain));
     for animal in ["manticore", "barghest"] {

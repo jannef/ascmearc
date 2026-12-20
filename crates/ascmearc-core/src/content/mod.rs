@@ -413,8 +413,6 @@ pub use hunger::{
 };
 pub use intimidate::IntimidateRules;
 pub use invest::InvestRules;
-#[cfg(test)]
-pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
 pub use lands::{
@@ -596,8 +594,7 @@ pub use weapon_skill::{
     TwoShields, TwoWeapons, WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
 pub use weather::{
-    AirDef, Climate, LeavesDef, MILD, MILD_SWING, OverrideDef, SnowBand, SnowDef, WeatherDef,
-    YearDef,
+    AirDef, Climate, LeavesDef, OverrideDef, SnowBand, SnowDef, WeatherDef, YearDef,
 };
 pub use webs::WebRules;
 pub use world_data::{
@@ -662,10 +659,9 @@ fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> ContentError {
     ContentError::new(path, format!("duplicate {kind} id `{id}`{also}"))
 }
 
-/// A small rules file (#1519): one optional file, `PATH`, read whole into one value with what is
+/// A small rules file (#1519): one required file, `PATH`, read whole into one value with what is
 /// loaded before it at hand. Its type implements this beside its own `parse`, and
-/// [`Content::load`] reads it with one line, [`Content::load_optional`] or
-/// [`Content::load_or_default`].
+/// [`Content::load`] reads it with one line, [`Content::load_rules`].
 trait RulesFile: Sized {
     /// Where it is in the content set: `data/rules/steal.toml`.
     const PATH: &'static str;
@@ -680,37 +676,45 @@ struct LegendFile {
     legend: BTreeMap<String, LegendEntry>,
 }
 
+/// What one required file of [`Content`] holds, set as the load reads it: every loaded `Content`
+/// has it, so it reads as a `T`.
+#[derive(Clone, Debug)]
+struct Loaded<T>(Option<T>);
+
+impl<T> Default for Loaded<T> {
+    fn default() -> Self {
+        Self(None)
+    }
+}
+
+impl<T> From<T> for Loaded<T> {
+    fn from(value: T) -> Self {
+        Self(Some(value))
+    }
+}
+
+impl<T> std::ops::Deref for Loaded<T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        self.0
+            .as_ref()
+            .expect("read by an earlier step of the load")
+    }
+}
+
+impl<T> std::ops::DerefMut for Loaded<T> {
+    fn deref_mut(&mut self) -> &mut T {
+        self.0
+            .as_mut()
+            .expect("read by an earlier step of the load")
+    }
+}
+
 /// All loaded and cross-validated content.
 ///
-/// `data/lights.toml`, `data/vision.toml`, `data/factions/`, `data/dungeons.toml`,
-/// `data/calendar.toml`, `data/sky.toml`, `data/materials/`, `data/parts.toml`, `data/objects/`,
-/// `data/gems.toml`, `data/weather.toml`, `data/actions.toml`, `data/slots.toml`, `data/sizes.toml`,
-/// `data/creature_rarities.toml`,
-/// `data/races.toml`, `data/names.toml`, `data/classes/`, `data/skills/`,
-/// `data/horoscope.toml`,
-/// `data/effects.toml`, `data/room_effects/`, `data/weapon_skills.toml`, `data/stances.toml`,
-/// `data/status/`, `data/resources.toml`, `data/diseases.toml`, `data/dialogue.toml`,
-/// `data/plurals.toml`, `data/quests.toml`,
-/// `data/traps.toml`, and `data/shops.toml` are optional (without effects, spell effects are not
-/// drawn; without traps or shops there are none). Without vision
-/// profiles, a single `normal` profile that needs no light is used, so content without lighting
-/// stays fully visible; without sizes, everything is medium; without creature rarities, every
-/// type is common; without factions, everyone is neutral; without a calendar, months are numbered;
-/// without a sky file there are no moons; without part names every object is of one unnamed part
-/// (`materials = ["steel"]`); without `data/gems.toml` there are no gems to find or set; without
-/// an objects file there are no objects, and
-/// without `data/item_classes.toml` there may be none (each names its class); without a
-/// weather file the sky is always clear; without an actions file every action costs 1000;
-/// without a slots file nothing can be worn or wielded; without races or classes there is no
-/// character to choose, and scenarios give the player's eyes and stats themselves; without
-/// names a character told none is nameless (`character::NAMELESS`); without
-/// skills nobody is trained in anything; without a horoscope, characters are born under no sign;
-/// without room effects there are no special rooms; without weapon skills nobody has any, and
-/// weapons name no category; without statuses nothing ails anyone, and resting heals twice as
-/// fast; without diseases nobody falls ill; without dialogue, nobody talks; without plurals, every plural is the word and an "s";
-/// without quests,
-/// nobody asks anything of the player; without `data/hunger.toml` nobody hungers, nothing is
-/// eaten, food does not rot, and creatures leave no corpses.
+/// Every single file the loader reads is required: a missing one is refused by its name
+/// (`ContentFiles::get`). A table (`data/<name>/`) may hold no file.
 #[derive(Debug, Default)]
 pub struct Content {
     terrain: Vec<TerrainDef>,
@@ -725,7 +729,7 @@ pub struct Content {
     /// Mimics (`data/mimics.toml`): a family generated into
     /// [`Content::creatures`] after the animated types.
     mimics: mimic::Mimics,
-    /// Damage types (`data/damage_types.toml`), in file order; none without the file.
+    /// Damage types (`data/damage_types.toml`), in file order.
     damage_types: Vec<DamageTypeDef>,
     materials: Vec<MaterialDef>,
     material_ids: BTreeMap<String, MaterialId>,
@@ -738,10 +742,10 @@ pub struct Content {
     /// Grimoires (`data/grimoires.toml`): generated into
     /// [`Content::objects`] after every object file, one for each spell scroll.
     grimoires: grimoire::Grimoires,
-    /// Gem sizes, cuts, and ornaments (`data/gems.toml`); none without the file.
-    gems: Option<Gems>,
-    /// Material stock's words and professions (`data/stock.toml`); empty without the file.
-    stock: Stock,
+    /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
+    gems: Loaded<Gems>,
+    /// Material stock's words and professions (`data/stock.toml`).
+    stock: Loaded<Stock>,
     /// The professions' recipes (`data/recipes/<skill>/`, `data/recipes.toml`); none without them.
     recipes: Recipes,
     /// Unique items (`data/uniques/`, each campaign's too).
@@ -750,9 +754,9 @@ pub struct Content {
     quest_objects: BTreeMap<Option<String>, BTreeSet<ObjectId>>,
     /// Equipment slots, in display order.
     slots: Vec<SlotDef>,
+    /// The chest bands (`data/chests.toml`).
+    chests: Loaded<ChestRules>,
     /// Trap types, in file order.
-    /// The chest bands (`data/chests.toml`; none without it).
-    chests: ChestRules,
     traps: Vec<TrapDef>,
     trap_ids: BTreeMap<String, TrapId>,
     /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
@@ -762,140 +766,105 @@ pub struct Content {
     /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
     trap_harm: TrapHarm,
     /// The numbers of searching for hidden features (`data/rules/search.toml`).
-    search: SearchRules,
+    search: Loaded<SearchRules>,
     /// The numbers of working an item at an anvil (`data/rules/temper.toml`).
-    temper: TemperRules,
-    /// The condition creature gear spawns in (`data/gear_condition.toml`); without the file, as
-    /// made.
-    gear_condition: GearConditions,
-    /// The loot sources (`data/loot_sources.toml`); without the file, every source plain.
-    loot_sources: LootSources,
-    /// The purse table (`data/purses.toml`); without the file, every purse the caller's data or
-    /// none.
-    purses: Purses,
+    temper: Loaded<TemperRules>,
+    /// The condition creature gear spawns in (`data/gear_condition.toml`).
+    gear_condition: Loaded<GearConditions>,
+    /// The loot sources (`data/loot_sources.toml`).
+    loot_sources: Loaded<LootSources>,
+    /// The purse table (`data/purses.toml`).
+    purses: Loaded<Purses>,
     /// Material drops by creature tag (`data/drops/`, `content/drops.rs`); each creature type's
     /// resolved rows are on it ([`CreatureDef::drops`]).
     drops: Vec<TagDrops>,
     /// The numbers of encounters (`data/encounters.toml`).
-    encounters: EncounterRules,
-    /// What becomes of a creature that catches the player stealing (`data/rules/steal.toml`); none
-    /// without the file.
-    steal: Option<StealRules>,
-    /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
-    /// nothing is a sneak attack.
-    surprise: Option<SurpriseRules>,
+    encounters: Loaded<EncounterRules>,
+    /// What becomes of a creature that catches the player stealing (`data/rules/steal.toml`).
+    steal: Loaded<StealRules>,
+    /// The numbers of being caught unawares (`data/surprise.toml`).
+    surprise: Loaded<SurpriseRules>,
     /// The campaigns' encounter tables (`campaigns/<id>/data/encounters/`), by campaign and id.
     encounter_tables: Vec<EncounterTable>,
-    /// How arrows and bolts are made (`data/fletch.toml`); without it
-    /// nobody fletches.
-    fletch: Option<FletchRules>,
-    /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`); without it
-    /// nobody salvages.
-    salvage: Option<SalvageRules>,
-    /// The numbers of mending in the field and of the field forge (`data/rules/mend.toml`); none
-    /// without the file, when nobody does either.
-    mend: Option<MendRules>,
-    /// The traps one trained in Disable device rigs (`data/rigs.toml`); none
-    /// without the file, when nobody rigs.
-    rigs: Option<RigRules>,
-    /// The seals' marks and terrains (`data/seals.toml`); none without the file, when no level
-    /// has a seal.
-    seals: Option<SealRules>,
-    /// What foraging in the wild gives (`data/forage.toml`); none without
-    /// the file.
-    forage: Option<ForageRules>,
+    /// How arrows and bolts are made (`data/fletch.toml`).
+    fletch: Loaded<FletchRules>,
+    /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`).
+    salvage: Loaded<SalvageRules>,
+    /// The numbers of mending in the field and of the field forge (`data/rules/mend.toml`).
+    mend: Loaded<MendRules>,
+    /// The traps one trained in Disable device rigs (`data/rigs.toml`).
+    rigs: Loaded<RigRules>,
+    /// The seals' marks and terrains (`data/seals.toml`).
+    seals: Loaded<SealRules>,
+    /// What foraging in the wild gives (`data/forage.toml`).
+    forage: Loaded<ForageRules>,
     /// The lands of the local areas (`data/lands.toml`), else [`Lands::default`].
-    lands: Lands,
-    /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism);
-    /// none without the file, when nobody gathers.
-    herbs: Option<HerbRules>,
-    /// What a wall a miner digs through gives (`data/mining.toml`); none
-    /// without the file, when nothing is mined.
-    mining: Option<MiningRules>,
-    /// The numbers of feinting (`data/rules/feint.toml`: Bluff); none without the
-    /// file, when nobody feints.
-    feint: Option<FeintRules>,
-    /// Smoking a pipe (`data/rules/pipe.toml`: the halfling's); none without the file, when
-    /// nobody smokes.
-    pipe: Option<PipeRules>,
-    /// Involuntary rage (`data/rules/rage.toml`): the big hit and the Willpower check against
-    /// it; none without the file, when no hit provokes a rage.
-    rage: Option<RageRules>,
-    /// Fire on the ground (`data/rules/fire.toml`): its harm and the damage type that lights it;
-    /// none without the file, when nothing catches fire.
-    fire: Option<FireRules>,
-    /// How much blood a big hit and a kill spill (`data/rules/blood.toml`); none without the
-    /// file, when nothing bleeds.
-    blood: Option<BloodRules>,
-    /// How much char fire leaves where it burns (`data/rules/char.toml`); none without the
-    /// file, when nothing chars.
-    scorch: Option<CharRules>,
-    /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend);
-    /// none without the file, when it never grows.
-    stipend: Option<StipendRules>,
-    /// What investing pays and costs (`data/rules/invest.toml`); none without
-    /// the file, when no one invests.
-    invest: Option<InvestRules>,
-    /// What a craftsperson's patron pays for a commission (`data/rules/patron.toml`: Patron); none
-    /// without the file, when no one commissions work.
-    patron: Option<PatronRules>,
-    /// What magic adds to an item's worth (`data/rules/magic_worth.toml`); none
-    /// without the file, when magic adds nothing.
-    magic_worth: Option<MagicWorth>,
-    /// How shops restock as the player gains levels (`data/rules/restock.toml`); none without
-    /// the file, when no shop restocks.
-    restock: Option<RestockRules>,
-    /// The numbers of intimidating (`data/rules/intimidate.toml`: Intimidate);
-    /// none without the file, when nobody intimidates.
-    intimidate: Option<IntimidateRules>,
-    /// The numbers of marking (`data/rules/mark.toml`: Survival's Mark); none without the
-    /// file, when nobody marks.
-    mark: Option<MarkingRules>,
-    /// The songs, Music's uses (`data/rules/songs.toml`); none without the file.
-    songs: Songs,
-    /// The two laws, what breaks them and what is said the first time (`data/rules/laws.toml`);
-    /// none without the file, when nothing is counted.
-    laws: Option<LawRules>,
-    /// The ratfolk craving (`data/rules/craving.toml`): the race that craves and its rows; none
-    /// without the file, when no race craves.
-    craving: Option<CravingRules>,
+    lands: Loaded<Lands>,
+    /// What the glowing fungus gives a gatherer (`data/herbs.toml`: Herbalism).
+    herbs: Loaded<HerbRules>,
+    /// What a wall a miner digs through gives (`data/mining.toml`).
+    mining: Loaded<MiningRules>,
+    /// The numbers of feinting (`data/rules/feint.toml`: Bluff).
+    feint: Loaded<FeintRules>,
+    /// Smoking a pipe (`data/rules/pipe.toml`: the halfling's).
+    pipe: Loaded<PipeRules>,
+    /// Involuntary rage (`data/rules/rage.toml`): the big hit and the Willpower check against it.
+    rage: Loaded<RageRules>,
+    /// Fire on the ground (`data/rules/fire.toml`): its harm and the damage type that lights it.
+    fire: Loaded<FireRules>,
+    /// How much blood a big hit and a kill spill (`data/rules/blood.toml`).
+    blood: Loaded<BloodRules>,
+    /// How much char fire leaves where it burns (`data/rules/char.toml`).
+    scorch: Loaded<CharRules>,
+    /// What an aristocrat's stipend grows by with each level (`data/rules/stipend.toml`: Stipend).
+    stipend: Loaded<StipendRules>,
+    /// What investing pays and costs (`data/rules/invest.toml`).
+    invest: Loaded<InvestRules>,
+    /// What a craftsperson's patron pays for a commission (`data/rules/patron.toml`: Patron).
+    patron: Loaded<PatronRules>,
+    /// What magic adds to an item's worth (`data/rules/magic_worth.toml`).
+    magic_worth: Loaded<MagicWorth>,
+    /// How shops restock as the player gains levels (`data/rules/restock.toml`).
+    restock: Loaded<RestockRules>,
+    /// The numbers of intimidating (`data/rules/intimidate.toml`: Intimidate).
+    intimidate: Loaded<IntimidateRules>,
+    /// The numbers of marking (`data/rules/mark.toml`: Survival's Mark).
+    mark: Loaded<MarkingRules>,
+    /// The songs, Music's uses (`data/rules/songs.toml`).
+    songs: Loaded<Songs>,
+    /// The two laws, what breaks them and what is said the first time (`data/rules/laws.toml`).
+    laws: Loaded<LawRules>,
+    /// The ratfolk craving (`data/rules/craving.toml`): the race that craves and its rows.
+    craving: Loaded<CravingRules>,
     /// The dwarves' oath table (`data/rules/oaths.toml`): the talent whose choices make a kill an
-    /// oath kill and the bands; none without the file, when nothing is counted.
-    oaths: Option<OathRules>,
+    /// oath kill and the bands.
+    oaths: Loaded<OathRules>,
     /// The kinds of creature (`data/rules/foes.toml`): the tags a talent taken for a kind may be
-    /// taken for, and the banes; none without the file, when there is no kind and no bane.
-    foes: Option<FoeRules>,
-    /// What area spells do to the items lying in them (`data/ruin.toml`); empty without the file,
-    /// when nothing is ruined.
-    ruin: RuinRules,
-    /// The numbers of swimming in deep water (`data/rules/swim.toml`: Swim); none
-    /// without the file, when nobody swims.
-    swim: Option<SwimRules>,
-    /// The webs' catch and burning (`data/rules/webs.toml`); none without the file, when no
-    /// web catches or burns.
-    webs: Option<WebRules>,
-    /// The penalties of shots by distance (`data/ranged.toml`); none
-    /// without the file.
-    ranged: RangedRules,
-    /// Piety (`data/piety.toml`): the bands, the waning, the base deeds by side, each faith's
-    /// table merged; none without the file, when no god has an opinion.
-    piety: Option<PietyRules>,
-    /// The priest's prayer (`data/prayer.toml`): the strain, the
-    /// faces, the uses in their order; none without the file, when every prayer is refused.
-    prayer: Option<PrayerRules>,
-    /// The constants of the ally core (`data/allies.toml`); none without the
-    /// file, when no ally can be made.
-    allies: Option<AllyRules>,
-    /// The animal companion's data (`data/companions.toml`); none without
-    /// the file, when no companion can be made.
-    companions: Option<CompanionRules>,
-    /// The familiar's data (`data/familiars.toml`); none without the
-    /// file, when no familiar can be made.
-    familiars: Option<FamiliarRules>,
+    /// taken for, and the banes.
+    foes: Loaded<FoeRules>,
+    /// What area spells do to the items lying in them (`data/ruin.toml`).
+    ruin: Loaded<RuinRules>,
+    /// The numbers of swimming in deep water (`data/rules/swim.toml`: Swim).
+    swim: Loaded<SwimRules>,
+    /// The webs' catch and burning (`data/rules/webs.toml`).
+    webs: Loaded<WebRules>,
+    /// The penalties of shots by distance (`data/ranged.toml`).
+    ranged: Loaded<RangedRules>,
+    /// Piety (`data/piety.toml`): the bands, the waning, the base deeds by side, each faith's table
+    /// merged.
+    piety: Loaded<PietyRules>,
+    /// The priest's prayer (`data/prayer.toml`): the strain, the faces, the uses in their order.
+    prayer: Loaded<PrayerRules>,
+    /// The constants of the ally core (`data/allies.toml`).
+    allies: Loaded<AllyRules>,
+    /// The animal companion's data (`data/companions.toml`).
+    companions: Loaded<CompanionRules>,
+    /// The familiar's data (`data/familiars.toml`).
+    familiars: Loaded<FamiliarRules>,
     /// The rules of stat training (`data/stats.toml`).
-    stat_training: StatTraining,
+    stat_training: Loaded<StatTraining>,
     /// The tuning numbers of rules without a file of their own (`data/rules/tuning.toml`, #1541).
-    tuning: Tuning,
+    tuning: Loaded<Tuning>,
     factions: Factions,
     lights: Vec<LightPreset>,
     /// The light slots (`data/lights.toml` `slots`).
@@ -924,15 +893,14 @@ pub struct Content {
     /// The default odds of a draw, `data/dungeons.toml`'s
     /// `[defaults]`; `None` without them (then no area may give a danger).
     draw_odds: Option<danger::Odds>,
-    /// The generators' configured parameters, `data/generators.toml`; `None` without it (then
-    /// no dungeon branch loads).
-    generators: Option<GeneratorDefaults>,
+    /// The generators' configured parameters, `data/generators.toml`.
+    generators: Loaded<GeneratorDefaults>,
     /// Sorted by id.
     vaults: Vec<Vault>,
-    calendar: Calendar,
+    calendar: Loaded<Calendar>,
     /// `data/sky.toml`: the sky's frame and the moons.
     sky: SkyDef,
-    climate: Climate,
+    climate: Loaded<Climate>,
     /// The climate of each scenario of a campaign with weather overrides
     /// ([`Content::climate_for`]).
     run_climates: BTreeMap<String, Climate>,
@@ -942,41 +910,40 @@ pub struct Content {
     sounds: Sounds,
     /// The pieces, compiled and packed (`music/`): presentation only.
     music: Pieces,
-    actions: ActionCosts,
+    actions: Loaded<ActionCosts>,
     skills: SkillBook,
     /// The faiths (`data/faiths/`): none without the files.
     faiths: Faiths,
-    /// The altars' kinds and weights (`data/altars.toml`; the defaults without it).
-    altars: Altars,
+    /// The altars' kinds and weights (`data/altars.toml`).
+    altars: Loaded<Altars>,
     races: Races,
     /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
     /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
     species: Vec<Option<RaceDef>>,
-    /// How those tables were derived (`[derive]`), for the wiki; `None` without the file.
-    species_rules: Option<SpeciesRules>,
+    /// How those tables were derived (`[derive]`), for the wiki.
+    species_rules: Loaded<SpeciesRules>,
     /// The actions a beast's body cannot take (`[beast]` of `data/rules/polymorph.toml`,
-    /// `content/form.rs`): none without the file.
+    /// `content/form.rs`).
     beast_blocks: Vec<action::ActionKind>,
-    /// The actions no temporary form can take (`[temporary]`, `content/form.rs`): none without
-    /// the file.
+    /// The actions no temporary form can take (`[temporary]`, `content/form.rs`).
     temporary_blocks: Vec<action::ActionKind>,
     /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
     names: Names,
     classes: Vec<ClassDef>,
-    /// The alignment rules (`data/alignment.toml`): none without it.
-    alignment: Option<AlignmentRules>,
-    experience: Experience,
-    horoscope: Option<Horoscope>,
-    /// Background stories (`data/background.toml`, `data/background/`): none without the file.
-    background: Option<Background>,
+    /// The alignment rules (`data/alignment.toml`).
+    alignment: Loaded<AlignmentRules>,
+    experience: Loaded<Experience>,
+    horoscope: Loaded<Horoscope>,
+    /// Background stories (`data/background.toml`, `data/background/`).
+    background: Loaded<Background>,
     /// Spell effects, in `data/effects.toml` order: presentation only.
     effects: Vec<EffectDef>,
     /// The glowing statuses (`data/spell_glow.toml`): presentation only.
     spell_glow: SpellGlow,
     /// The scene behind the main menu (`data/title.toml`): presentation only.
-    title: Option<TitleScene>,
+    title: Loaded<TitleScene>,
     /// How often a window draws (`data/pace.toml`): presentation only.
-    pace: Option<FramePace>,
+    pace: Loaded<FramePace>,
     /// The whole view's sway (`data/sway.toml`): presentation only.
     view_sway: ViewSway,
     /// Shape light (`data/shape_light.toml`): presentation only.
@@ -985,31 +952,28 @@ pub struct Content {
     /// only.
     air_glow: AirGlow,
     /// How fire on the ground is drawn (`data/fire_look.toml`): presentation only.
-    fire_look: Option<FireLook>,
-    hunger: Option<HungerDef>,
+    fire_look: Loaded<FireLook>,
+    hunger: Loaded<HungerDef>,
     /// The corpse object of each creature type, by creature id (`None`: it leaves none).
     corpses: Vec<Option<ObjectId>>,
-    weapon_skills: WeaponSkillTable,
+    weapon_skills: Loaded<WeaponSkillTable>,
     /// What weapon skill and style ranks teach (`data/weapon_abilities/`, the combat
     /// progression design §4), in path order.
     weapon_abilities: Vec<WeaponAbility>,
-    /// The spells' cost table (`data/spells.toml`); none without the file.
-    spell_rules: Option<SpellRules>,
-    /// The study check and its time (`data/study.toml`); none without it.
-    study: Option<StudyRules>,
-    /// The check of reading a scroll (`data/rules/decipher.toml`); none without
-    /// it.
-    decipher: Option<DecipherRules>,
-    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/items.md); none without
-    /// it.
-    crystals: Option<Crystals>,
-    /// Enchanting's numbers (`data/rules/enchanting.toml`); none without it.
-    enchanting: Option<EnchantingRules>,
+    /// The spells' cost table (`data/spells.toml`).
+    spell_rules: Loaded<SpellRules>,
+    /// The study check and its time (`data/study.toml`).
+    study: Loaded<StudyRules>,
+    /// The check of reading a scroll (`data/rules/decipher.toml`).
+    decipher: Loaded<DecipherRules>,
+    /// The magic crystals' colours (`data/crystals.toml`, docs/dev/items.md).
+    crystals: Loaded<Crystals>,
+    /// Enchanting's numbers (`data/rules/enchanting.toml`).
+    enchanting: Loaded<EnchantingRules>,
     /// What a failed study may bring (`data/mishaps/`), in path order.
     mishaps: Vec<Mishap>,
-    /// The Spellcraft check every cast makes (`data/miscast.toml`);
-    /// none without it, and then no cast miscasts.
-    miscast: Option<MiscastRules>,
+    /// The Spellcraft check every cast makes (`data/miscast.toml`).
+    miscast: Loaded<MiscastRules>,
     /// The miscast table (`data/miscasts/`), ordered by its totals.
     miscasts: Vec<Miscast>,
     /// What rods do (`data/rod_effects/`), in path order.
@@ -1033,23 +997,19 @@ pub struct Content {
     outcomes: OutcomeTables,
     /// Prefixes, suffixes, and how loot rolls them (`data/affixes.toml`).
     affixes: Affixes,
-    stances: Stances,
-    /// Unidentified scrolls' labels (`data/scroll_labels.toml`): none, every scroll known on
-    /// sight, without it.
-    scroll_labels: Option<ScrollLabelDef>,
-    /// Unidentified wands' labels (`data/wand_labels.toml`, the scroll labels' format): none,
-    /// every wand known on sight.
-    wand_labels: Option<ScrollLabelDef>,
-    /// Unidentified rods' labels (`data/rod_labels.toml`, the scroll labels' format): none,
-    /// every rod known on sight.
-    rod_labels: Option<ScrollLabelDef>,
-    /// Unidentified potions' labels (`data/potion_labels.toml`, the scroll labels' format, a
-    /// word and the type's colour): none, every potion known on sight.
-    potion_labels: Option<ScrollLabelDef>,
+    stances: Loaded<Stances>,
+    /// Unidentified scrolls' labels (`data/scroll_labels.toml`).
+    scroll_labels: Loaded<ScrollLabelDef>,
+    /// Unidentified wands' labels (`data/wand_labels.toml`, the scroll labels' format).
+    wand_labels: Loaded<ScrollLabelDef>,
+    /// Unidentified rods' labels (`data/rod_labels.toml`, the scroll labels' format).
+    rod_labels: Loaded<ScrollLabelDef>,
+    /// Unidentified potions' labels (`data/potion_labels.toml`, the scroll labels' format, a word
+    /// and the type's colour).
+    potion_labels: Loaded<ScrollLabelDef>,
     /// In `data/status/` order: most important first.
     statuses: Vec<StatusDef>,
-    /// Alternative resources (`data/resources.toml`), in file order; none
-    /// without the file.
+    /// Alternative resources (`data/resources.toml`), in file order.
     resources: Vec<ResourceDef>,
     status_ids: BTreeMap<String, StatusId>,
     healing: Healing,
@@ -1078,8 +1038,8 @@ pub struct Content {
     towns: Vec<TownDef>,
     /// Each campaign's errand, the quest log's first entry (its `data/endings/`), in table order.
     errands: Vec<ErrandDef>,
-    /// Shops (`data/shops.toml`); none without the file.
-    shops: Option<Shops>,
+    /// Shops (`data/shops.toml`).
+    shops: Loaded<Shops>,
     /// The ids the engine names in code, resolved at load (`content/required.rs`).
     ids: RequiredIds,
     /// The mods laid over the files it was loaded from, in order (`content/mods.rs`, #1731).
@@ -1107,39 +1067,33 @@ impl Content {
 
     fn load_files(files: &ContentFiles) -> Result<Self, ContentError> {
         files.read.borrow_mut().clear();
-        // Without their files, everything is medium and every type common.
         let mut content = Content {
-            sizes: vec![SizeDef::medium()],
-            creature_rarities: vec![CreatureRarity::common()],
+            campaigns: campaign::parse(files)?,
             ..Content::default()
         };
-        content.campaigns = campaign::parse(files)?;
         content.traits = Traits::load(files)?;
         content.load_plurals(files)?;
         content.load_english(files)?;
         content.load_languages(files)?;
-        content.calendar = content.load_or_default(files)?;
+        content.calendar = content.load_rules(files)?;
         let path = "data/sky.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.sky = sky::parse(path, text)?;
-        }
+        let text = files.get(path)?;
+        content.sky = sky::parse(path, text)?;
         // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
         content.particles = particles::load(files)?;
         content.sounds = sound::load(files)?;
         content.music = music::load(files, &content.sounds)?;
-        content.climate = content.load_or_default(files)?;
-        content.actions = content.load_or_default(files)?;
-        content.weapon_skills = content.load_or_default(files)?;
+        content.climate = content.load_rules(files)?;
+        content.actions = content.load_rules(files)?;
+        content.weapon_skills = content.load_rules(files)?;
         content.load_lights(files)?;
         content.load_vision(files)?;
         let path = "data/sizes.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.sizes = size::parse(path, text)?;
-        }
+        let text = files.get(path)?;
+        content.sizes = size::parse(path, text)?;
         let path = "data/creature_rarities.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.creature_rarities = creature_rarity::parse(path, text)?;
-        }
+        let text = files.get(path)?;
+        content.creature_rarities = creature_rarity::parse(path, text)?;
         content.skills = SkillBook::parse_table(files.table("skills"))?;
         // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills
         // (#2840): no id may be both.
@@ -1152,37 +1106,30 @@ impl Content {
             ));
         }
         let path = "data/damage_types.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.damage_types = damage_type::parse(path, text)?;
-        }
+        let text = files.get(path)?;
+        content.damage_types = damage_type::parse(path, text)?;
         let path = "data/scroll_labels.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.scroll_labels = Some(ScrollLabelDef::parse(path, text)?);
-        }
+        let text = files.get(path)?;
+        content.scroll_labels = ScrollLabelDef::parse(path, text)?.into();
         let path = "data/wand_labels.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.wand_labels = Some(ScrollLabelDef::parse(path, text)?);
-        }
+        let text = files.get(path)?;
+        content.wand_labels = ScrollLabelDef::parse(path, text)?.into();
         let path = "data/rod_labels.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.rod_labels = Some(ScrollLabelDef::parse(path, text)?);
-        }
+        let text = files.get(path)?;
+        content.rod_labels = ScrollLabelDef::parse(path, text)?.into();
         let path = "data/potion_labels.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.potion_labels = Some(ScrollLabelDef::parse(path, text)?);
-        }
-        content.stances = content.load_or_default(files)?;
+        let text = files.get(path)?;
+        content.potion_labels = ScrollLabelDef::parse(path, text)?.into();
+        content.stances = content.load_rules(files)?;
         stance::check_styles(&content.stances, &content.weapon_skills)?;
         // Faiths before the races, which name them.
         content.load_faiths(files)?;
         let path = "data/races.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.races = Races::parse(path, text, &content)?;
-        }
+        let text = files.get(path)?;
+        content.races = Races::parse(path, text, &content)?;
         let path = "data/names.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.names = Names::parse(path, text, &content)?;
-        }
+        let text = files.get(path)?;
+        content.names = Names::parse(path, text, &content)?;
         // The class table: optional, so fixtures may go without.
         if files.table("classes").next().is_some() {
             content.classes = ClassDef::parse(files.table("classes"), &content)?;
@@ -1192,32 +1139,32 @@ impl Content {
         }
         // The races' faiths, and the classes' narrowing of them.
         content.resolve_faiths()?;
-        content.alignment = content.load_optional(files)?;
-        content.experience = content.load_or_default(files)?;
+        content.alignment = content.load_rules(files)?;
+        content.experience = content.load_rules(files)?;
         // Statuses before talents, which may name them (a cooldown, a critical's status).
         content.load_statuses(files)?;
         // Resources before talents, whose actives may cost them.
         let path = "data/resources.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.resources = resource::parse(path, text, &content)?;
-        }
+        let text = files.get(path)?;
+        content.resources = resource::parse(path, text, &content)?;
         // The kinds of creature before the affixes, whose banes are made one per kind.
-        content.foes = content.load_optional(files)?;
+        content.foes = content.load_rules(files)?;
         // The affix table: optional, so loot without it is always normal. After lights, skills,
         // damage types, and resources, which its affixes name.
         if files.table("affixes").next().is_some() {
             content.affixes = affix::parse(files.table("affixes"), &content)?;
         }
         // The loot sources, which name nothing: every item found or made reads its row.
-        content.loot_sources = content.load_or_default(files)?;
+        content.loot_sources = content.load_rules(files)?;
         // The purse table, which names nothing: every source of coins and gems reads its row.
-        content.purses = content.load_or_default(files)?;
+        content.purses = content.load_rules(files)?;
         content.check_follows_end()?;
         // Spells after damage types and statuses, which they name.
         let path = "data/spells.toml";
-        let rules = files.get_optional(path).map(|text| (path, text));
+        let rules = (path, files.get(path)?);
         let table = files.table("spells").filter(|(p, _)| *p != path);
-        (content.spell_rules, content.spells) = spell_def::parse(rules, table, &content)?;
+        let (rules, spells) = spell_def::parse(rules, table, &content)?;
+        (content.spell_rules, content.spells) = (rules.into(), spells);
         // `advance:` names a spell by its id beside the skills and weapon skills (#3359): no id
         // may be two of them.
         if let Some(def) = (content.spells.iter()).find(|s| {
@@ -1259,14 +1206,13 @@ impl Content {
         // A lineage's template is a template.
         race::check_lineages(&content.races, &content.talents, &content.templates)?;
         let path = "data/horoscope.toml";
-        if let Some(text) = files.get_optional(path) {
-            let mut horoscope = Horoscope::parse(path, text)?;
-            horoscope::resolve_flavour(&mut horoscope, |name| content.light_id(name))?;
-            horoscope::resolve_seasons(&mut horoscope, &content.calendar)?;
-            content.horoscope = Some(horoscope);
-        }
+        let text = files.get(path)?;
+        let mut horoscope = Horoscope::parse(path, text)?;
+        horoscope::resolve_flavour(&mut horoscope, |name| content.light_id(name))?;
+        horoscope::resolve_seasons(&mut horoscope, &content.calendar)?;
+        content.horoscope = horoscope.into();
         // The signs' gifts are talents, and talents may ask for a sign: checked both ways.
-        horoscope::check_talents(content.horoscope.as_ref(), &content.talents)?;
+        horoscope::check_talents(&content.horoscope, &content.talents)?;
         let pieces = content.load_terrain(files)?;
         content.talents.check_terrain(&content)?;
         // Altars after the terrain, the lights, and the faiths, which they name.
@@ -1281,15 +1227,11 @@ impl Content {
         // Objects before creatures: an animated type is generated from its body's object.
         content.load_objects(files)?;
         // The armour hindrance (`[somatic]` of the spells' cost table) after the item classes.
-        if let Some(text) = files.get_optional("data/spells.toml") {
-            let somatic = somatic::parse("data/spells.toml", text, &content)?;
-            if let Some(rules) = content.spell_rules.as_mut() {
-                rules.somatic = somatic;
-            }
-        }
+        let path = "data/spells.toml";
+        content.spell_rules.somatic = somatic::parse(path, files.get(path)?, &content)?;
         content.check_armour_skills()?;
         // Stock after objects and skills: its rows name material groups and skills.
-        content.stock = content.load_or_default(files)?;
+        content.stock = content.load_rules(files)?;
         // The doors' pieces after the materials and the piece object.
         content.resolve_pieces(pieces)?;
         let ids = &content.material_ids;
@@ -1299,8 +1241,8 @@ impl Content {
         content.animated = Animated::parse(files, &content)?;
         // Chests before creatures: a mimic's band is its chest's, and its hold the band's; the
         // tuning too, a mimic's hide being the body rule's.
-        content.chests = content.load_or_default(files)?;
-        content.tuning = content.load_or_default(files)?;
+        content.chests = content.load_rules(files)?;
+        content.tuning = content.load_rules(files)?;
         // A map step's time is its land's walk slowed by the tuning's map percent.
         content.time_map_steps();
         content.mimics = mimic::Mimics::parse(files, &content)?;
@@ -1321,7 +1263,7 @@ impl Content {
         content.load_gems(files)?;
         // Recipes after stock, terrain, and gems: a stock part's materials must be the
         // profession's, and an ornament needs the result's ornament part.
-        let settings = (files.get_optional(recipe::SETTINGS)).map(|text| (recipe::SETTINGS, text));
+        let settings = (recipe::SETTINGS, files.get(recipe::SETTINGS)?);
         content.recipes = recipe::parse(settings, files.table("recipes"), &content)?;
         // Unique items before everything that may place one (gear, shops, levels, kits, quests).
         content.uniques = unique::parse(files.table("uniques"), &content)?;
@@ -1333,11 +1275,10 @@ impl Content {
         // Summon spells' pools, once every creature type is known.
         spell_def::resolve_summons(&mut content)?;
         spell_def::check_only_tags(&content).map_err(|m| ContentError::new("data/spells", m))?;
-        content.shops = content.load_optional(files)?;
+        content.shops = content.load_rules(files)?;
         let path = "data/effects.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.effects = effect::parse(path, text, &content.particles)?;
-        }
+        let text = files.get(path)?;
+        content.effects = effect::parse(path, text, &content.particles)?;
         // A terrain's flames are a burst effect's.
         for t in content.terrain_defs() {
             if let Some(id) = &t.flames
@@ -1351,102 +1292,94 @@ impl Content {
         }
         // The spell glow names statuses and the spells that lay them.
         let path = "data/spell_glow.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.spell_glow = spell_glow::parse(path, text, &content)?;
-        }
+        let text = files.get(path)?;
+        content.spell_glow = spell_glow::parse(path, text, &content)?;
         // The title scene names particle kinds.
         let path = "data/title.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.title = Some(title::parse(path, text, &content)?);
-        }
+        let text = files.get(path)?;
+        content.title = title::parse(path, text, &content)?.into();
         let path = "data/pace.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.pace = Some(pace::parse(path, text)?);
-        }
+        let text = files.get(path)?;
+        content.pace = pace::parse(path, text)?.into();
         // The world's sway names statuses.
         let path = "data/sway.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.view_sway = sway::parse(path, text, &content)?;
-        }
+        let text = files.get(path)?;
+        content.view_sway = sway::parse(path, text, &content)?;
         let path = "data/shape_light.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.shape_light = shape_light::parse(path, text)?;
-        }
+        let text = files.get(path)?;
+        content.shape_light = shape_light::parse(path, text)?;
         // The air names terrains.
         let path = "data/air_glow.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.air_glow = air_glow::parse(path, text, &content)?;
-        }
+        let text = files.get(path)?;
+        content.air_glow = air_glow::parse(path, text, &content)?;
         let path = "data/fire_look.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.fire_look = Some(fire_look::parse(path, text)?);
-        }
+        let text = files.get(path)?;
+        content.fire_look = fire_look::parse(path, text)?.into();
         scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
         talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;
         talent::check_trades(&content).map_err(|m| ContentError::new("data/talents", m))?;
         talent::check_slots(&content).map_err(|m| ContentError::new("data/talents", m))?;
         // The species tables after the creatures and the talents their kin names.
-        content.load_species(files.get_optional("data/rules/polymorph.toml"))?;
+        content.load_species(files.get("data/rules/polymorph.toml")?)?;
         spell_def::check_effects(&content).map_err(|m| ContentError::new("data/spells", m))?;
         breath::check_effects(&content)?;
         burst::check_effects(&content)?;
         let path = "data/traps.toml";
-        if let Some(text) = files.get_optional(path) {
-            let (traps, ids, rules) = trap::parse(path, text, &content)?;
-            (content.traps, content.trap_ids) = (traps, ids);
-            (content.trap_avoid, content.trap_disarm, content.trap_harm) = rules;
-        }
+        let text = files.get(path)?;
+        let (traps, ids, rules) = trap::parse(path, text, &content)?;
+        (content.traps, content.trap_ids) = (traps, ids);
+        (content.trap_avoid, content.trap_disarm, content.trap_harm) = rules;
         // Learning spells: mishaps name statuses and creatures.
-        content.study = content.load_optional(files)?;
+        content.study = content.load_rules(files)?;
         content.mishaps = learning::parse(files.table("mishaps"), &content)?;
         // Miscasts: the table names statuses, creatures, and damage
         // types.
-        content.miscast = content.load_optional(files)?;
+        content.miscast = content.load_rules(files)?;
         content.miscasts = miscast::parse(files.table("miscasts"), &content)?;
         for m in &content.miscasts {
             let seen = crate::lang::Template::Line(crate::lang::Line::parse(&m.seen));
             content.english.add_data_line(m.seen_key(), seen);
         }
-        content.decipher = content.load_optional(files)?;
-        content.encounters = content.load_or_default(files)?;
-        content.search = content.load_or_default(files)?;
-        content.temper = content.load_or_default(files)?;
-        content.gear_condition = content.load_or_default(files)?;
-        content.steal = content.load_optional(files)?;
-        content.surprise = content.load_optional(files)?;
-        content.fletch = content.load_optional(files)?;
-        content.salvage = content.load_optional(files)?;
-        content.mend = content.load_optional(files)?;
-        content.rigs = content.load_optional(files)?;
-        content.forage = content.load_optional(files)?;
-        content.lands = content.load_or_default(files)?;
-        content.herbs = content.load_optional(files)?;
-        content.feint = content.load_optional(files)?;
-        content.pipe = content.load_optional(files)?;
-        content.rage = content.load_optional(files)?;
-        content.fire = content.load_optional(files)?;
-        content.blood = content.load_optional(files)?;
-        content.scorch = content.load_optional(files)?;
-        content.stipend = content.load_optional(files)?;
-        content.invest = content.load_optional(files)?;
-        content.patron = content.load_optional(files)?;
-        content.magic_worth = content.load_optional(files)?;
-        content.restock = content.load_optional(files)?;
-        content.intimidate = content.load_optional(files)?;
-        content.mark = content.load_optional(files)?;
-        content.songs = content.load_or_default(files)?;
-        content.laws = content.load_optional(files)?;
-        content.craving = content.load_optional(files)?;
-        content.oaths = content.load_optional(files)?;
-        content.ruin = content.load_or_default(files)?;
-        content.swim = content.load_optional(files)?;
-        content.webs = content.load_optional(files)?;
-        content.ranged = content.load_or_default(files)?;
-        content.prayer = content.load_optional(files)?;
+        content.decipher = content.load_rules(files)?;
+        content.encounters = content.load_rules(files)?;
+        content.search = content.load_rules(files)?;
+        content.temper = content.load_rules(files)?;
+        content.gear_condition = content.load_rules(files)?;
+        content.steal = content.load_rules(files)?;
+        content.surprise = content.load_rules(files)?;
+        content.fletch = content.load_rules(files)?;
+        content.salvage = content.load_rules(files)?;
+        content.mend = content.load_rules(files)?;
+        content.rigs = content.load_rules(files)?;
+        content.forage = content.load_rules(files)?;
+        content.lands = content.load_rules(files)?;
+        content.herbs = content.load_rules(files)?;
+        content.feint = content.load_rules(files)?;
+        content.pipe = content.load_rules(files)?;
+        content.rage = content.load_rules(files)?;
+        content.fire = content.load_rules(files)?;
+        content.blood = content.load_rules(files)?;
+        content.scorch = content.load_rules(files)?;
+        content.stipend = content.load_rules(files)?;
+        content.invest = content.load_rules(files)?;
+        content.patron = content.load_rules(files)?;
+        content.magic_worth = content.load_rules(files)?;
+        content.restock = content.load_rules(files)?;
+        content.intimidate = content.load_rules(files)?;
+        content.mark = content.load_rules(files)?;
+        content.songs = content.load_rules(files)?;
+        content.laws = content.load_rules(files)?;
+        content.craving = content.load_rules(files)?;
+        content.oaths = content.load_rules(files)?;
+        content.ruin = content.load_rules(files)?;
+        content.swim = content.load_rules(files)?;
+        content.webs = content.load_rules(files)?;
+        content.ranged = content.load_rules(files)?;
+        content.prayer = content.load_rules(files)?;
         // After the faiths, the creatures (tags), and the statuses it names.
-        content.piety = content.load_optional(files)?;
-        content.allies = content.load_optional(files)?;
-        content.stat_training = content.load_or_default(files)?;
+        content.piety = content.load_rules(files)?;
+        content.allies = content.load_rules(files)?;
+        content.stat_training = content.load_rules(files)?;
         let (dialogues, lines) = dialogue::parse(files.table("dialogue"), &content)?;
         content.dialogues = dialogues;
         // English says every line of dialogue by its key.
@@ -1477,18 +1410,17 @@ impl Content {
         }
 
         let path = "data/dungeons.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.draw_odds =
-                danger::DefaultsFile::parse(text).map_err(|m| ContentError::new(path, m))?;
-        }
+        let text = files.get(path)?;
+        content.draw_odds =
+            danger::DefaultsFile::parse(text).map_err(|m| ContentError::new(path, m))?;
         let path = "data/generators.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.generators =
-                Some(GeneratorDefaults::parse(text).map_err(|m| ContentError::new(path, m))?);
-        }
+        let text = files.get(path)?;
+        content.generators = GeneratorDefaults::parse(text)
+            .map_err(|m| ContentError::new(path, m))?
+            .into();
         // Before the levels, the vaults, and the branches: their seals are checked against the
         // marks.
-        content.seals = content.load_optional(files)?;
+        content.seals = content.load_rules(files)?;
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, id, text) in files.in_dir("levels") {
             if let Some(first) = seen.insert(id.to_string(), path) {
@@ -1552,21 +1484,12 @@ impl Content {
         content.load_kits()?;
         content.load_background(files)?;
         // The companion's data names creatures, races, and the story's chapter.
-        content.companions = content.load_optional(files)?;
+        content.companions = content.load_rules(files)?;
         // The familiar's names creatures, races, and a hex spell.
-        content.familiars = content.load_optional(files)?;
+        content.familiars = content.load_rules(files)?;
         // The crystals name objects, creature tags, and affix categories.
-        content.crystals = content.load_optional(files)?;
-        content.enchanting = content.load_optional(files)?;
-        // Enchanting's recipes read its rules (their stat, steps, and warp): required with one.
-        let enchants =
-            (content.recipes.list.iter()).any(|r| matches!(r.uses, Some(RecipeUse::Enchant(_))));
-        if enchants && content.enchanting.is_none() {
-            return Err(ContentError::new(
-                "data/rules/enchanting.toml",
-                "the enchanting recipes need this file",
-            ));
-        }
+        content.crystals = content.load_rules(files)?;
+        content.enchanting = content.load_rules(files)?;
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
         for (path, id, text) in files.in_dir("scenarios") {
             if let Some(first) = seen.insert(id.to_string(), path) {
@@ -1615,9 +1538,8 @@ impl Content {
         content.load_dungeons(files)?;
         // After the branches: their `ores` are checked against the table.
         let path = "data/mining.toml";
-        if let Some(text) = files.get_optional(path) {
-            content.mining = Some(MiningRules::parse(path, text, &mut content)?);
-        }
+        let text = files.get(path)?;
+        content.mining = MiningRules::parse(path, text, &mut content)?.into();
         content.fill_generic();
         for v in &content.vaults {
             (v.check_dungeons(&content)).map_err(|m| ContentError::new(&v.file(), m))?;
@@ -1667,19 +1589,9 @@ impl Content {
         Ok(content)
     }
 
-    /// Rules file `T`, `None` without its file.
-    fn load_optional<T: RulesFile>(&self, files: &ContentFiles) -> Result<Option<T>, ContentError> {
-        (files.get_optional(T::PATH))
-            .map(|text| T::parse(T::PATH, text, self))
-            .transpose()
-    }
-
-    /// Rules file `T`, its default without its file.
-    fn load_or_default<T: RulesFile + Default>(
-        &self,
-        files: &ContentFiles,
-    ) -> Result<T, ContentError> {
-        Ok(self.load_optional(files)?.unwrap_or_default())
+    /// Rules file `T`: a load error without it.
+    fn load_rules<T: RulesFile>(&self, files: &ContentFiles) -> Result<Loaded<T>, ContentError> {
+        T::parse(T::PATH, files.get(T::PATH)?, self).map(Loaded::from)
     }
 
     /// The plural dictionary: `data/plurals.toml`, then each campaign's `data/plurals.toml`, in

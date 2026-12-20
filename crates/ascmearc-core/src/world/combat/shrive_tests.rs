@@ -121,7 +121,7 @@ fn strike(w: &mut World, target: &str, critical: bool, kill: bool) -> Strike {
 }
 
 fn strain(w: &World) -> Option<u16> {
-    let rules = w.content().prayer().expect("the prayer's rules");
+    let rules = w.content().prayer();
     (w.state.progress.prayer).map(|s| s.now(rules, w.state.time))
 }
 

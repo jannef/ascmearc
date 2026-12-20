@@ -1,4 +1,4 @@
-//! Section players and the quality tiers (#2451): a channel's `players`, each tier's share of
+//! Section players and the quality tiers: a channel's `players`, each tier's share of
 //! them, its cost, the tier a build chooses, and the pool that holds them.
 
 use crate::Quality;

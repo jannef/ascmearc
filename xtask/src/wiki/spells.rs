@@ -30,9 +30,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 
 /// What each shape multiplies the base cost by; a burst by radius.
 pub(super) fn shapes(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut out = String::from("| Shape | Area | Cost |\n|---|:---:|:---:|\n");
     for &shape in Shape::ALL {
         let area = if shape.is_area() { "yes" } else { "no" };
@@ -62,9 +60,7 @@ pub(super) fn shapes(content: &Content) -> String {
 /// then each water's cost a cell, how many cells of it in a row it crosses, and what it leaves of
 /// the harm one cell away.
 pub(super) fn conducting(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let Some(reach) = rules.types.values().find_map(|r| r.conducts) else {
         return String::new();
     };
@@ -100,9 +96,7 @@ pub(super) fn conducting(content: &Content) -> String {
 /// What every spell of a damage type does beyond its damage (`[types]` in `data/spells.toml`), by
 /// the type's name.
 pub(super) fn types(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut rows: Vec<(String, String, String, String)> = (rules.types.iter())
         .map(|(&kind, rule)| {
             let status = |s| {
@@ -229,9 +223,7 @@ pub(super) fn ruin(content: &Content) -> String {
 
 /// Each resolution's roll and cost.
 pub(super) fn resolutions(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut out = String::from("| Resolution | Roll | Cost |\n|---|---|:---:|\n");
     for &resolution in Resolution::ALL {
         let ratio = rules.ratio(resolution);
@@ -263,9 +255,7 @@ pub(super) fn resolutions(content: &Content) -> String {
 /// what its base does, its ladders in words (what it grows with), its mana (no armour, no
 /// talents; whoever casts it), and its time in casts.
 pub(super) fn list(content: &Content) -> String {
-    let Some(rules) = content.spell_rules() else {
-        return String::new();
-    };
+    let rules = content.spell_rules();
     let mut spells: Vec<&SpellData> = content.spells().iter().collect();
     spells.sort_by(|a, b| a.difficulty.cmp(&b.difficulty).then(a.name.cmp(&b.name)));
     let mut out = String::from(
@@ -757,7 +747,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
 /// Every piece of armour that hinders a spell's gestures (`[somatic]` of `data/spells.toml`):
 /// its weight and its hindrance alone, before any ease; by weight, then name.
 pub(super) fn armour(content: &Content) -> String {
-    let Some(rules) = content.spell_rules().and_then(|r| r.somatic.as_ref()) else {
+    let Some(rules) = content.spell_rules().somatic.as_ref() else {
         return String::new();
     };
     let mut worn: Vec<_> = (content.object_defs().iter())

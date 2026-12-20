@@ -397,7 +397,6 @@ fn loudest(formants: &[Option<Formant>; MAX_FORMANTS], rate: f64) -> f64 {
 
 #[test]
 fn a_formant_past_what_the_rate_carries_is_flat_and_one_near_it_is_faded() {
-    // #2404's review: 12 kHz at +24 dB was +12.6 dB at 3.5 kHz on an 8 kHz device.
     for rate in [8000.0, 11025.0] {
         let past = [formant(12000.0, 24.0, 4.0), None, None];
         let at = loudest(&past, rate);

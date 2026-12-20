@@ -56,7 +56,7 @@ fn gem_term(stack: &Stack, content: &Content) -> i32 {
     let Some(ornament) = crate::gem::ornament_part(content, def) else {
         return 0;
     };
-    let finest = content.gems().and_then(|g| g.cuts().len().checked_sub(1));
+    let finest = content.gems().cuts().len().checked_sub(1);
     (stack.parts(content).iter())
         .find(|p| p.part == Some(ornament) && content.material(p.material).gem.is_some())
         .map_or(0, |p| match p.gem {

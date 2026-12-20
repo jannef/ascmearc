@@ -63,7 +63,7 @@ fn made_percent(bonus: i32, against: i32) -> f64 {
 /// at their reach (Unbind: from an item of the weakest tiers to one of the highest, item level
 /// 40); then the reach and the craft bonus at those values.
 pub(super) fn recipes_enchanting(content: &Content) -> String {
-    let step = i32::from(content.enchanting().expect("enchanting rules").level_step);
+    let step = i32::from(content.enchanting().level_step);
     let at: Vec<String> = ODDS_AT.iter().map(u16::to_string).collect();
     let mut out = format!(
         "| Recipe | Works on | Crystals | Time | Listed from | Difficulty | Made at Enchanting {} \
@@ -140,9 +140,7 @@ pub(super) fn recipes_enchanting(content: &Content) -> String {
 /// The seals and the rare materials: what a seal costs, and the heart-crystal's and the
 /// soul-fetter's work and sources with their exact chances.
 pub(super) fn enchanting_seals(content: &Content) -> String {
-    let (Some(crystals), Some(rules)) = (content.crystals(), content.enchanting()) else {
-        return "There are no seals.\n".to_string();
-    };
+    let (crystals, rules) = (content.crystals(), content.enchanting());
     let rare = &crystals.rare;
     let name = |id| content.object(id).describe(1);
     let mut out = String::new();

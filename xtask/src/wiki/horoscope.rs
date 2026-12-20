@@ -31,7 +31,7 @@ enum Home {
 }
 
 fn home(content: &Content, id: &str) -> Option<Home> {
-    let h = content.horoscope()?;
+    let h = content.horoscope();
     let has = |grants: &[String]| grants.iter().any(|g| g == id);
     if h.animals.iter().any(|a| has(&a.grants)) {
         Some(Home::Animal)
@@ -89,9 +89,7 @@ fn gifts(
 /// Every animal with its gifts and flaw, the rules exact, and its nudge to the starting
 /// alignment score (#272).
 pub(super) fn animals(content: &Content) -> String {
-    let Some(h) = content.horoscope() else {
-        return "There is no horoscope.\n".into();
-    };
+    let h = content.horoscope();
     let mut out = String::from("| | Animal | Gifts and flaw | Alignment |\n|---:|---|---|---:|\n");
     let mut anchored_ids = BTreeSet::new();
     for (i, a) in h.animals.iter().enumerate() {
@@ -113,9 +111,7 @@ pub(super) fn animals(content: &Content) -> String {
 
 /// Every element with its gifts, the rules exact.
 pub(super) fn elements(content: &Content) -> String {
-    let Some(h) = content.horoscope() else {
-        return "There is no horoscope.\n".into();
-    };
+    let h = content.horoscope();
     let mut out = String::from("| Element | Gifts |\n|---|---|\n");
     let mut anchored_ids = BTreeSet::new();
     for e in &h.elements {
@@ -133,9 +129,7 @@ pub(super) fn elements(content: &Content) -> String {
 /// for those born under their sign): by sign, the animals in the order of the Great Race and
 /// then the elements in theirs, with what each needs besides and its rule exact.
 pub(super) fn talents(content: &Content) -> String {
-    let Some(h) = content.horoscope() else {
-        return "There is no horoscope.\n".into();
-    };
+    let h = content.horoscope();
     let book = content.talents();
     let Some(stars) = book.tree_id("stars") else {
         return "There is no Stars tree.\n".into();
@@ -240,7 +234,7 @@ pub(super) fn flavour(content: &Content) -> String {
 /// The elements' seasons (`[flavour] seasons`, #1732): each element's months, and how much
 /// stronger its first gift is in them, exactly.
 pub(super) fn seasons(content: &Content) -> String {
-    let (Some(h), Some(f)) = (content.horoscope(), content.flavour()) else {
+    let (h, Some(f)) = (content.horoscope(), content.flavour()) else {
         return "The elements have no seasons.\n".into();
     };
     if f.seasons.is_empty() {
@@ -337,9 +331,7 @@ fn years_of(h: &Horoscope, animal: &str, element: &str, year: i64) -> Vec<i64> {
 /// The lucky days: the sign, the day, the title, the extra gift, and their years; then, for the
 /// showcase's start date, every race's chance of being born on one.
 pub(super) fn lucky(content: &Content) -> String {
-    let Some(h) = content.horoscope() else {
-        return "There is no horoscope.\n".into();
-    };
+    let h = content.horoscope();
     let Some(start) = content.scenario("showcase").map(|s| s.start) else {
         return String::new();
     };

@@ -407,16 +407,15 @@ fn shown_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     for def in content.scenarios.values() {
         add(description("scenario", &def.id), &def.description);
     }
-    if let Some(horoscope) = content.horoscope() {
-        for part in &horoscope.animals {
-            add(description("sign_animal", &part.id), &part.description);
-        }
-        for part in &horoscope.elements {
-            add(description("sign_element", &part.id), &part.description);
-        }
-        for day in &horoscope.lucky {
-            add(lucky_description(day), &day.description);
-        }
+    let horoscope = content.horoscope();
+    for part in &horoscope.animals {
+        add(description("sign_animal", &part.id), &part.description);
+    }
+    for part in &horoscope.elements {
+        add(description("sign_element", &part.id), &part.description);
+    }
+    for day in &horoscope.lucky {
+        add(lucky_description(day), &day.description);
     }
 }
 
@@ -526,40 +525,39 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(lacking(&def.id), words);
         }
     }
-    if let Some(rules) = content.prayer() {
+    let rules = content.prayer();
+    for face in super::Face::ALL {
+        let words = rules.words(face);
+        add(prayer_words(face, "pray"), &words.pray);
+        add(prayer_words(face, "nothing"), &words.nothing);
+        add(prayer_words(face, "unheard"), &words.unheard);
+        add(prayer_words(face, "stranger"), &words.stranger);
+        add(prayer_words(face, "weary"), &words.weary);
+        add(prayer_words(face, "heresy"), &words.heresy);
+        add(prayer_words(face, "taken"), &words.taken);
+        add(prayer_words(face, "near"), &words.near);
+        add(prayer_words(face, "forsake"), &words.forsake);
+        add(prayer_words(face, "tired"), &words.tired);
+        add(prayer_words(face, "worship"), &words.worship);
+        add(prayer_words(face, "worship_full"), &words.worship_full);
+        add(prayer_words(face, "worship_today"), &words.worship_today);
+        add(prayer_words(face, "worship_here"), &words.worship_here);
+        add(prayer_words(face, "sacrifice"), &words.sacrifice);
+        add(
+            prayer_words(face, "sacrifice_great"),
+            &words.sacrifice_great,
+        );
+        add(prayer_words(face, "spurned"), &words.spurned);
+        add(prayer_words(face, "offended"), &words.offended);
+        add(prayer_words(face, "offerings_here"), &words.offerings_here);
+    }
+    for def in &rules.uses {
         for face in super::Face::ALL {
-            let words = rules.words(face);
-            add(prayer_words(face, "pray"), &words.pray);
-            add(prayer_words(face, "nothing"), &words.nothing);
-            add(prayer_words(face, "unheard"), &words.unheard);
-            add(prayer_words(face, "stranger"), &words.stranger);
-            add(prayer_words(face, "weary"), &words.weary);
-            add(prayer_words(face, "heresy"), &words.heresy);
-            add(prayer_words(face, "taken"), &words.taken);
-            add(prayer_words(face, "near"), &words.near);
-            add(prayer_words(face, "forsake"), &words.forsake);
-            add(prayer_words(face, "tired"), &words.tired);
-            add(prayer_words(face, "worship"), &words.worship);
-            add(prayer_words(face, "worship_full"), &words.worship_full);
-            add(prayer_words(face, "worship_today"), &words.worship_today);
-            add(prayer_words(face, "worship_here"), &words.worship_here);
-            add(prayer_words(face, "sacrifice"), &words.sacrifice);
-            add(
-                prayer_words(face, "sacrifice_great"),
-                &words.sacrifice_great,
-            );
-            add(prayer_words(face, "spurned"), &words.spurned);
-            add(prayer_words(face, "offended"), &words.offended);
-            add(prayer_words(face, "offerings_here"), &words.offerings_here);
+            add(prayer_use(def.id, face), def.words.of(face));
         }
-        for def in &rules.uses {
-            for face in super::Face::ALL {
-                add(prayer_use(def.id, face), def.words.of(face));
-            }
-        }
-        for band in &rules.favour {
-            add(prayer_favour(band.standing), &band.description);
-        }
+    }
+    for band in &rules.favour {
+        add(prayer_favour(band.standing), &band.description);
     }
     for (_, def) in content.faiths().list() {
         for (field, text) in def.words.each() {
@@ -688,12 +686,11 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
             add(charm(&spell.id, true), &c.ends);
         }
     }
-    if let Some(rules) = content.familiars() {
-        for (creature, line) in &rules.arrives {
-            add(familiar_arrives(&content.creature(*creature).id), line);
-        }
+    let rules = content.familiars();
+    for (creature, line) in &rules.arrives {
+        add(familiar_arrives(&content.creature(*creature).id), line);
     }
-    if let Some(corpses) = content.hunger().and_then(|h| h.corpses.as_ref()) {
+    if let Some(corpses) = &content.hunger().corpses {
         for (skill, news) in &corpses.skills {
             add(skill_gift(skill, true), &news.learn);
             add(skill_gift(skill, false), &news.rise);
@@ -759,45 +756,40 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
 /// The character's lines: alignment, the craving, the laws, the oaths, profane gifts, templates,
 /// and cold blood.
 fn character_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
-    if let Some(rules) = content.alignment() {
-        for def in rules.bands() {
-            for (rise, text) in [(true, &def.rise), (false, &def.fall)] {
-                if let Some(text) = text {
-                    add(alignment_band(def.band, rise), text);
-                }
+    let rules = content.alignment();
+    for def in rules.bands() {
+        for (rise, text) in [(true, &def.rise), (false, &def.fall)] {
+            if let Some(text) = text {
+                add(alignment_band(def.band, rise), text);
             }
         }
     }
-    if let Some(rules) = content.piety() {
-        for band in rules.bands() {
-            add(piety_band(band.standing, "words"), &band.words);
-            for (field, text) in [("rise", &band.rise), ("fall", &band.fall)] {
-                if let Some(text) = text {
-                    add(piety_band(band.standing, field), text);
-                }
+    let rules = content.piety();
+    for band in rules.bands() {
+        add(piety_band(band.standing, "words"), &band.words);
+        for (field, text) in [("rise", &band.rise), ("fall", &band.fall)] {
+            if let Some(text) = text {
+                add(piety_band(band.standing, field), text);
             }
         }
     }
-    if let Some(rules) = content.craving() {
-        add(craving("first"), &rules.first);
-        if let Some(again) = &rules.again {
-            add(craving("again.message"), &again.message);
-        }
-        if let Some(surrender) = &rules.surrender {
-            add(craving("surrender.first"), &surrender.first);
-        }
-        for row in &rules.thresholds {
-            add(craving_threshold(content, row.talent), &row.message);
-        }
+    let rules = content.craving();
+    add(craving("first"), &rules.first);
+    if let Some(again) = &rules.again {
+        add(craving("again.message"), &again.message);
     }
-    if let Some(laws) = content.laws() {
-        add(law_first("eat"), &laws.eat.first);
-        add(law_first("summon"), &laws.summon.first);
+    if let Some(surrender) = &rules.surrender {
+        add(craving("surrender.first"), &surrender.first);
     }
-    if let Some(oaths) = content.oaths() {
-        for band in &oaths.bands {
-            add(oath_band(content, band.talent), &band.message);
-        }
+    for row in &rules.thresholds {
+        add(craving_threshold(content, row.talent), &row.message);
+    }
+    let laws = content.laws();
+    add(law_first("eat"), &laws.eat.first);
+    add(law_first("summon"), &laws.summon.first);
+    let oaths = content.oaths();
+    for band in &oaths.bands {
+        add(oath_band(content, band.talent), &band.message);
     }
     for gift in content.profane().iter() {
         let fields = [
@@ -857,7 +849,7 @@ fn crafting_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             }
         }
     }
-    for (_, def) in content.rigs().into_iter().flat_map(|rules| rules.iter()) {
+    for (_, def) in content.rigs().iter() {
         add(rig(&def.id, false), &def.made);
         add(rig(&def.id, true), &def.snaps);
     }
@@ -1098,7 +1090,7 @@ pub const STORY_ROLES: [&str; 4] = ["who", "guardian", "home", "trade"];
 /// only the roles it is given.
 fn saved_names(content: &mut Content) -> Result<(), ContentError> {
     let mut lines: Vec<(String, String, &[&str])> = Vec::new();
-    for def in content.shops().map_or(&[][..], |s| s.defs()) {
+    for def in content.shops().defs() {
         lines.push((shop_sign(&def.id), def.title.clone(), &["keeper"]));
     }
     for table in &content.encounter_tables {
@@ -1111,10 +1103,9 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
         lines.push((month(n), content.calendar().month(n).to_string(), &[]));
     }
     // A background story's lines (#2062): the character and the slot words.
-    if let Some(background) = content.background() {
-        for (key, text) in background.lines() {
-            lines.push((key, text, &STORY_ROLES));
-        }
+    let background = content.background();
+    for (key, text) in background.lines() {
+        lines.push((key, text, &STORY_ROLES));
     }
     for (id, level) in &content.levels {
         let Some(burial) = &level.burial else {

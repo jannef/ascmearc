@@ -52,9 +52,7 @@ pub(super) fn sizes(content: &Content) -> String {
         "| Size | Worth | Weight | Found at depth 1 | Found at depth {DEEP} |\n\
          |---|---:|---:|---:|---:|\n"
     );
-    let Some(gems) = content.gems() else {
-        return out;
-    };
+    let gems = content.gems();
     let (shallow, deep) = (gems.size_weights(1), gems.size_weights(DEEP));
     let sum = |w: &[(_, u32)]| w.iter().map(|(_, n)| *n).sum::<u32>().max(1);
     for (i, size) in gems.sizes().iter().enumerate() {
@@ -82,9 +80,7 @@ pub(super) fn cuts(content: &Content) -> String {
     let mut out = format!(
         "| Cut | Worth | Found at depth 1 | Found at depth {DEEP} |\n|---|---:|---:|---:|\n"
     );
-    let Some(gems) = content.gems() else {
-        return out;
-    };
+    let gems = content.gems();
     let (shallow, deep) = (gems.cut_weights(1, false), gems.cut_weights(DEEP, false));
     let sum = |w: &[(_, u32)]| w.iter().map(|(_, n)| *n).sum::<u32>().max(1);
     for (i, cut) in gems.cuts().iter().enumerate() {
@@ -112,9 +108,7 @@ pub(super) fn cuts(content: &Content) -> String {
 pub(super) fn ornaments(content: &Content) -> String {
     let mut out =
         String::from("| Items | Set with a gem | How often | For example |\n|---|---|---:|---|\n");
-    let Some(gems) = content.gems() else {
-        return out;
-    };
+    let gems = content.gems();
     let mut placed = gems.ornaments().to_vec();
     placed.sort_by_key(|o| o.class);
     for o in placed {
@@ -165,9 +159,9 @@ fn example(content: &Content, class: ItemClassId, part: PartId) -> String {
     else {
         return "-".into();
     };
-    let (Some(gems), Some(emerald)) = (content.gems(), content.material_id("emerald")) else {
+    let Some(emerald) = content.material_id("emerald") else {
         return "-".into();
     };
-    let own = ItemPart::gem(content, Some(part), emerald, gems.plain());
+    let own = ItemPart::gem(content, Some(part), emerald, content.gems().plain());
     Stack::one(id).with_parts(vec![own]).describe(content)
 }

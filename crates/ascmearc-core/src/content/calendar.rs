@@ -17,17 +17,6 @@ pub struct Calendar {
     months: Vec<String>,
 }
 
-impl Default for Calendar {
-    /// Without a calendar file months are numbered: `Month 1` to `Month 12`.
-    fn default() -> Self {
-        Self {
-            months: (1..=MONTHS_PER_YEAR)
-                .map(|m| format!("Month {m}"))
-                .collect(),
-        }
-    }
-}
-
 impl Calendar {
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
@@ -86,8 +75,6 @@ mod tests {
     #[test]
     fn names_months_and_validates_the_file() {
         let t = GameTime::from_calendar(1, 4, 12, 14, 32).expect("valid");
-        assert_eq!(Calendar::default().date(t), "12 Month 4");
-        assert_eq!(Calendar::default().full_date(t), "12 Month 4, Year 1");
         let names: Vec<String> = (1..=12).map(|m| format!("\"M{m}\"")).collect();
         let text = format!("months = [{}]", names.join(", "));
         let calendar = Calendar::parse("c", &text).expect("valid");

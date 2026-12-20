@@ -226,9 +226,9 @@ impl Actor {
     /// Which side of good and evil it is on: an actor with a score by its
     /// band's side, else the one its level placed it on, else its true type's.
     pub fn nature(&self, content: &Content) -> Alignment {
-        match (self.rare().alignment, content.alignment()) {
-            (Some(score), Some(rules)) => rules.band(score).side(),
-            _ => (self.rare().alignment_override)
+        match self.rare().alignment {
+            Some(score) => content.alignment().band(score).side(),
+            None => (self.rare().alignment_override)
                 .unwrap_or(content.creature(self.true_type()).alignment),
         }
     }
@@ -245,13 +245,11 @@ impl Actor {
     }
 
     /// Its alignment band: its score's, or for a creature, which has
-    /// none, the band its nature counts as ([`Alignment::band`]). Neutral without alignment
-    /// rules.
+    /// none, the band its nature counts as ([`Alignment::band`]).
     pub fn band(&self, content: &Content) -> Band {
-        match (self.rare().alignment, content.alignment()) {
-            (Some(score), Some(rules)) => rules.band(score),
-            (_, None) => Band::Neutral,
-            (None, Some(_)) => self.nature(content).band(),
+        match self.rare().alignment {
+            Some(score) => content.alignment().band(score),
+            None => self.nature(content).band(),
         }
     }
 
@@ -387,7 +385,7 @@ impl Actor {
 
     /// How hungry it is; `None` for an actor that does not hunger.
     pub fn hunger(&self, content: &Content) -> Option<Hunger> {
-        let def = content.hunger()?;
+        let def = content.hunger();
         self.rare().satiation.map(|s| def.state(s.nutrition))
     }
 
@@ -437,14 +435,14 @@ impl Actor {
     fn penalty(&self, content: &Content) -> Option<PerStat<i32>> {
         let mods = self.talent_mods(content);
         let mut by = (self.effects).penalty_for(content, &mods);
-        if let (Some(def), Some(hunger)) = (content.hunger(), self.hunger(content))
+        if let Some(hunger) = self.hunger(content)
             && hunger.is_weak()
             && !mods.hunger.no_hunger_weakness
         {
             let by = by.get_or_insert_with(|| PerStat::splat(0));
             // Hunger's harm (the ratfolk craving's doubled).
             for stat in Stat::ALL {
-                by[stat] += mods.hunger.harm(def.weak[stat]);
+                by[stat] += mods.hunger.harm(content.hunger().weak[stat]);
             }
         }
         if self.rare().damage.is_damaged() {

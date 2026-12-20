@@ -207,7 +207,7 @@ fn every_refused_case_gives_its_errors() {
     assert!(failures.is_empty(), "\n{}", failures.join("\n"));
 }
 
-/// The printer round trip (design §16, M1): a parsed case, printed and parsed again, is the
+/// The printer round trip: a parsed case, printed and parsed again, is the
 /// same tree, and prints the same.
 #[test]
 fn every_parsing_case_survives_the_printer() {

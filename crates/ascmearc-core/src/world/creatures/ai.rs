@@ -569,9 +569,11 @@ impl World {
         }
         let shuns = self.shuns(id);
         // Fire costs a detour, unless it cannot hurt it (`fire.rs`).
-        let fire = (self.content.fire())
-            .filter(|_| !level.burning.is_empty() && !self.fireproof(id))
-            .map_or(0, |rules| rules.avoid);
+        let fire = if !level.burning.is_empty() && !self.fireproof(id) {
+            self.content.fire().avoid
+        } else {
+            0
+        };
         // One that swims, or is afloat, goes through deep water as over ground (`swim.rs`).
         let open = self.opens_to(id);
         let cost = |p: Pos| {

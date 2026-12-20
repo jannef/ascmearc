@@ -5,6 +5,8 @@ expression: shown
  Welcome to Showcase. Press ? for controls.
 
 
+
+
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Balgrim                                                                                         │
@@ -21,17 +23,13 @@ expression: shown
 │ Wi  Willpower     12                                                                            │
 │ Pr  Presence       8                                                                            │
 │                                                                                                 │
-│ Lv  Level         1                                                                             │
-│ XP  Experience    0 / 147                                                                       │
-│     Talents       9                                                                             │
-│ HP  Hit points    27/27   MP  Mana       2/2                                                    │
+│ Lv  Level         1           Talents    9        Oath kills    0                               │
+│ XP  Experience    0 / 147                         Status        Burdened                        │
+│ HP  Hit points    27/27   MP  Mana       2/2      Resistant to  cold, acid                      │
 │ Dv  Defence       13      Pv  Protection  6                                                     │
 │     Stance        Neutral                                                                       │
 │     Stamina       13/13                                                                         │
 │     Alignment     Neutral                                                                       │
-│     Oath kills    0                                                                             │
-│     Status        Burdened                                                                      │
-│     Resistant to  cold, acid                                                                    │
 │                                                                                                 │
 │ Carrying 23.1 kg (burdened)                                                                     │
 │ Burdened over 22.5 kg, strained over 45 kg, overloaded over 67.5 kg                             │
