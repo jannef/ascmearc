@@ -152,14 +152,12 @@ impl Content {
         &self.trap_avoid
     }
 
-    /// Disarming a known trap (`[disarm]` in `data/traps.toml`, else
-    /// [`TrapDisarm::default`]).
+    /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
     pub fn trap_disarm(&self) -> &TrapDisarm {
         &self.trap_disarm
     }
 
-    /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`, else
-    /// [`TrapHarm::default`]).
+    /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
     pub fn trap_harm(&self) -> &TrapHarm {
         &self.trap_harm
     }
