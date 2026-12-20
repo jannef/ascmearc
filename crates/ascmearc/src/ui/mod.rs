@@ -1337,6 +1337,21 @@ mod tests {
     use ascmearc_core::{Action, Dir, Positions, World};
     use std::sync::Arc;
 
+    /// The map's key for a level drawn whole from its corner, with nothing in motion.
+    fn key(w: i32, h: i32) -> MapKey {
+        MapKey {
+            level_origin: IVec2::ZERO,
+            area: Rect2 { x: 0, y: 0, w, h },
+            covered: Vec::new(),
+            arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
+            path: Vec::new(),
+            fire: Vec::new(),
+            light_fx: false,
+        }
+    }
+
     #[test]
     fn the_status_bar_shows_the_burden_after_the_hit_points_and_mana_and_keeps_it_late() {
         let mut world = hoard();
@@ -1932,33 +1947,17 @@ mod tests {
         let (w, h) = (view.width(), view.height());
         let mut grid = MapGrid::default();
         grid.console.resize(w as u32, h as u32);
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 { x: 0, y: 0, w, h },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
         let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        draw_map(&mut grid, &view, &anims, &key, true, false);
-        let below = (0..w * h).filter_map(|i| {
-            let p = Pos::new(i % w, i / w);
-            let t = match view.below(p)? {
-                ascmearc_core::perception::BelowView::Visible(cell) => cell.terrain,
-                ascmearc_core::perception::BelowView::Remembered(_) => return None,
-            };
-            (view.content().terrain(t).snow > 0).then_some(grid.console.snow()[i as usize][0])
-        });
-        let depths: Vec<u8> = below.collect();
+        draw_map(&mut grid, &view, &anims, &key(w, h), true, false);
+        let depths: Vec<u8> = (0..w * h)
+            .filter(|&i| match view.below(Pos::new(i % w, i / w)) {
+                Some(BelowView::Visible(cell)) => view.content().terrain(cell.terrain).snow > 0,
+                _ => false,
+            })
+            .map(|i| grid.console.snow()[i as usize][0])
+            .collect();
         assert!(view.snow_pack().is_some_and(|mm| mm > 0), "midwinter snow");
-        assert!(
-            !depths.is_empty(),
-            "ground that takes snow is seen far below"
-        );
+        assert!(!depths.is_empty(), "snowy ground seen far below");
         assert!(depths.iter().all(|&d| d > 0), "{depths:?}");
     }
 
@@ -1991,20 +1990,8 @@ mod tests {
         grid.console.resize(7, 3);
         let player = view.viewer();
         let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 7,
-                h: 3,
-            },
             covered: vec![player],
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
+            ..key(7, 3)
         };
         draw_map(&mut grid, &view, &anims, &key, true, false);
 
@@ -2077,20 +2064,8 @@ mod tests {
         let stairs = content.terrain(content.terrain_id("stairs_down").unwrap());
         let (pile, bare, stairs_at) = (Pos::new(1, 1), Pos::new(2, 1), Pos::new(5, 1));
         let done = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 7,
-                h: 3,
-            },
             covered: vec![view.viewer()],
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
+            ..key(7, 3)
         };
         let running = MapKey {
             left: vec![(pile, dagger)],
@@ -2136,22 +2111,7 @@ mod tests {
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
         let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 7,
-                h: 6,
-            },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
+        let key = key(7, 6);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(7, 6);
@@ -2202,22 +2162,7 @@ mod tests {
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
         let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 9,
-                h: 3,
-            },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
+        let key = key(9, 3);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(9, 3);
@@ -2267,20 +2212,8 @@ mod tests {
             let view = world.perception();
             let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
             let key = MapKey {
-                level_origin: IVec2::ZERO,
-                area: Rect2 {
-                    x: 0,
-                    y: 0,
-                    w: 7,
-                    h: 3,
-                },
-                covered: Vec::new(),
-                arriving: Vec::new(),
-                left: Vec::new(),
-                dying: Vec::new(),
-                path: Vec::new(),
-                fire: Vec::new(),
                 light_fx,
+                ..key(7, 3)
             };
             let mut grid = MapGrid::default();
             grid.console.resize(7, 3);
@@ -2337,22 +2270,7 @@ mod tests {
             true,
             Default::default(),
         );
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 9,
-                h: 3,
-            },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
+        let key = key(9, 3);
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);
         let view = world.perception();
