@@ -82,6 +82,13 @@ const WIDTH: i32 = super::info_tabs::panel_width(80);
 /// Where the attacks begin, from the stats' column: past the score and a gap.
 const ATTACKS_X: i32 = 23;
 
+/// Where the sheet's second column begins, from the stats' column: past Mana and Protection
+/// beside the hit points and Defence, and a gap.
+const SIDE_X: i32 = 50;
+
+/// The narrowest second column beside the first; on a narrower console it goes under it.
+const SIDE_W: i32 = 40;
+
 /// Width of an attack's label column ("Main hand") and a space; its numbers go under the name.
 const ATTACK_LABEL_W: i32 = 11;
 
@@ -155,6 +162,15 @@ pub struct CharacterScreen {
     /// The attacks they have ready: where each comes from, what it is made with, and its
     /// numbers (`+4 to hit, 1d8+2 slashing`), beside the stats.
     attacks: Vec<(String, String, String)>,
+}
+
+/// A line of the sheet's second column: its label (on a value's first line only), the value's
+/// line in its colour, and a title within it in a colour of its own (a guild rank's metal).
+struct SideRow {
+    label: String,
+    line: String,
+    color: Rgb,
+    mark: Option<(String, Rgb)>,
 }
 
 /// The faith the player professes, as the sheet shows it.
@@ -384,11 +400,71 @@ impl CharacterScreen {
         }
     }
 
+    /// The second column's lines, each value wrapped to `value_w`: the faith and, dimmed, what
+    /// it is (those lines returned apart: what the sheet can spare), the standing (never the
+    /// score), a dwarf's oath kills, each guild rank, every condition (names only, never how
+    /// bad), the known diseases, and the resistances (words, never a percentage).
+    fn side_rows(&self, value_w: i32) -> (Vec<SideRow>, std::ops::Range<usize>) {
+        let lines = |label: String, lines: Vec<String>, color: Rgb| {
+            (lines.into_iter().enumerate()).map(move |(i, line)| SideRow {
+                label: if i == 0 { label.clone() } else { String::new() },
+                line,
+                color,
+                mark: None,
+            })
+        };
+        let wrapped = |text: &str| super::menu::wrap(text, value_w);
+        let mut rows = Vec::new();
+        let mut faith = 0..0;
+        if let Some(f) = &self.faith {
+            rows.extend(lines(ui(T::FAITH), vec![f.name.clone()], TEXT));
+            rows.extend(lines(String::new(), wrapped(&f.description), TEXT_DIM));
+            faith = 1..rows.len();
+        }
+        if let Some(standing) = &self.standing {
+            rows.extend(lines(ui(T::STANDING), vec![standing.clone()], TEXT));
+        }
+        if let Some(kills) = self.oath_kills {
+            rows.extend(lines(ui(T::OATH_KILLS), vec![kills.to_string()], TEXT));
+        }
+        for (title, color, guild) in &self.guilds {
+            let args = [
+                ("title", Arg::text(title.as_str())),
+                ("guild", guild.clone().into()),
+            ];
+            let rank = wrapped(&ui_with(T::GUILD_RANK, &args));
+            rows.extend(lines(ui(T::GUILD), rank, TEXT).map(|row| SideRow {
+                mark: Some((title.clone(), *color)),
+                ..row
+            }));
+        }
+        // A comma ends each line but the last (the width leaves it room).
+        let mut conditions = fit_joined(&self.conditions, ", ", value_w - 1);
+        let last = conditions.len().saturating_sub(1);
+        conditions[..last].iter_mut().for_each(|l| l.push(','));
+        rows.extend(lines(ui(T::STATUS), conditions, LOWERED));
+        if !self.diseases.is_empty() {
+            let names = wrapped(&disease_names(&self.diseases));
+            rows.extend(lines(ui(T::DISEASED), names, LOWERED));
+        }
+        for (resistance, kinds) in &self.resistances {
+            let color = match resistance {
+                ResistanceWord::Vulnerable => LOWERED,
+                _ => TEXT,
+            };
+            let label = word(resistance.label(), "Bare");
+            rows.extend(lines(label, wrapped(kinds), color));
+        }
+        (rows, faith)
+    }
+
     pub fn draw(&self, console: &mut Console, bindings: &Bindings) {
         // Rows: margin, the name, a gap, race, class, the birth, and a gap (with a
-        // character), the stats, a gap, level, experience, talents, hit points and mana, Defence and
-        // Protection, and stance (and the resources held, the conditions and known diseases, if any), a gap, the weight, the
-        // burden's thresholds, a gap, the footer, frame.
+        // character), the stats, a gap, two columns, a gap, the weight, the burden's thresholds,
+        // a gap, the footer, frame. The first column: level and talents, experience, hit points
+        // and mana, Defence and Protection, stance, the resources held, a shield, and the
+        // alignment; the second ([`Self::side_rows`]) beside it where the panel is wide enough,
+        // else under it.
         let width = WIDTH.min(console.cols() as i32) - 4;
         let birth = fit_parts(&self.birth, width);
         let stars = stars_lines(&self.stars, width);
@@ -397,32 +473,24 @@ impl CharacterScreen {
             n => (n + birth.len() + stars.len()) as i32 + self.kept.len() as i32 + 1,
         };
         let thresholds = (self.load.as_ref()).map_or(Vec::new(), |l| thresholds(l, width));
-        // A comma ends each line but the last (the width leaves it room).
-        let mut conditions = fit_joined(&self.conditions, ", ", width - 5 - NAME_W);
-        let last = conditions.len().saturating_sub(1);
-        conditions[..last].iter_mut().for_each(|l| l.push(','));
-        // The faith's description, dimmed, under its name in the value column.
-        let mut faith_lines = (self.faith.as_ref()).map_or(Vec::new(), |f| {
-            super::menu::wrap(&f.description, width - 4 - NAME_W)
-        });
-        let status_rows = self.resources.len() as i32
+        let two = width >= SIDE_X + SIDE_W;
+        let side_x = if two { SIDE_X } else { 4 };
+        let (mut side, faith_lines) = self.side_rows(width - side_x - NAME_W);
+        let left = 5
+            + self.resources.len() as i32
             + i32::from(self.shield.is_some())
-            + i32::from(self.alignment.is_some())
-            + i32::from(self.faith.is_some())
-            + i32::from(self.standing.is_some())
-            + i32::from(self.oath_kills.is_some())
-            + self.guilds.len() as i32
-            + conditions.len() as i32
-            + i32::from(!self.diseases.is_empty())
-            + self.resistances.len() as i32;
-        let mut h = Stat::COUNT as i32 + 16 + identity_rows + thresholds.len() as i32 + status_rows;
+            + i32::from(self.alignment.is_some());
+        let rows = |side: usize| match two {
+            true => left.max(side as i32),
+            false => left + side as i32,
+        };
+        let fixed = Stat::COUNT as i32 + 10 + identity_rows + thresholds.len() as i32;
         // The description is what the sheet can spare: whole where the console has room
         // for it, else left out, so it never pushes the rows below it off a short console.
-        if h + faith_lines.len() as i32 <= console.rows() as i32 {
-            h += faith_lines.len() as i32;
-        } else {
-            faith_lines.clear();
+        if fixed + rows(side.len()) > console.rows() as i32 {
+            side.drain(faith_lines);
         }
+        let h = fixed + rows(side.len());
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), WIDTH, h);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Character);
         let x = panel.inner_x();
@@ -486,9 +554,11 @@ impl CharacterScreen {
         y += 1;
         // `Lv  Level  3`, `XP  Experience  85 / 120` (the total alone at the highest level),
         // `HP  Hit points  18/24`, and `Dv  Defence  15` in the stats' columns, with
-        // `MP  Mana  5/12` beside the hit points and `Pv  Protection  3` beside the Defence.
+        // `Talents  6` beside the level, `MP  Mana  5/12` beside the hit points, and
+        // `Pv  Protection  3` beside the Defence.
         let (hp, max) = self.hp;
         let (mana, max_mana) = self.mana;
+        let top = y;
         let mana = (
             ui(T::ABBREV_MANA),
             ui(T::MANA),
@@ -499,23 +569,18 @@ impl CharacterScreen {
             ui(T::PROTECTION),
             format!("{:>2}", self.protection),
         );
+        let talents = (String::new(), ui(T::TALENTS), self.talents.to_string());
         for (abbrev, name, value, beside) in [
             (
                 ui(T::ABBREV_LEVEL),
                 ui(T::LEVEL),
                 self.progress.level.to_string(),
-                None,
+                Some(talents),
             ),
             (
                 ui(T::ABBREV_EXPERIENCE),
                 ui(T::EXPERIENCE),
                 experience_text(&self.progress),
-                None,
-            ),
-            (
-                String::new(),
-                ui(T::TALENTS),
-                self.talents.to_string(),
                 None,
             ),
             (
@@ -569,88 +634,21 @@ impl CharacterScreen {
             }
             y += 1;
         }
-        // `    Faith         the Mynster`: the faith they profess.
-        if let Some(faith) = &self.faith {
-            if fits(y) {
-                console.print_in(x + 4, y, &ui(T::FAITH), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, &faith.name, TEXT);
-            }
-            y += 1;
-        }
-        // `                  The humans' church of the Light: ...`: what the faith is, wrapped.
-        for line in &faith_lines {
-            if fits(y) {
-                console.print(x + 4 + NAME_W, y, line, TEXT_DIM);
-            }
-            y += 1;
-        }
-        // `    Standing      Heard`: where they stand with their god, never the score.
-        if let Some(standing) = &self.standing {
-            if fits(y) {
-                console.print_in(x + 4, y, &ui(T::STANDING), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, standing, TEXT);
-            }
-            y += 1;
-        }
-        // `    Oath kills    37`: the tally of a dwarf's Slayer's Oaths.
-        if let Some(kills) = self.oath_kills {
-            if fits(y) {
-                console.print_in(x + 4, y, &ui(T::OATH_KILLS), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, &kills.to_string(), TEXT);
-            }
-            y += 1;
-        }
-        // `    Guild         Tin of the Weyfarers' Gilde`: the title in its metal's colour.
-        for (title, color, guild) in &self.guilds {
-            if fits(y) {
-                let at = x + 4 + NAME_W;
-                console.print_in(x + 4, y, &ui(T::GUILD), TEXT, NAME_W - 1);
-                // The row in the text's words, then the title over it in its metal's colour.
-                let args = [
-                    ("title", Arg::text(title.as_str())),
-                    ("guild", guild.clone().into()),
-                ];
-                let row = ui_with(T::GUILD_RANK, &args);
-                console.print(at, y, &row, TEXT);
-                if let Some(i) = row.find(title.as_str()) {
-                    console.print(at + row[..i].chars().count() as i32, y, title, *color);
+        let mut sy = if two { top } else { y };
+        for row in &side {
+            if fits(sy) {
+                let at = x + side_x + NAME_W;
+                console.print_in(x + side_x, sy, &row.label, TEXT, NAME_W - 1);
+                console.print(at, sy, &row.line, row.color);
+                if let Some((title, color)) = &row.mark
+                    && let Some(i) = row.line.find(title.as_str())
+                {
+                    console.print(at + row.line[..i].chars().count() as i32, sy, title, *color);
                 }
             }
-            y += 1;
+            sy += 1;
         }
-        // `    Status        Bleeding, Poisoned, Hungry, Burdened`: names only, never how bad,
-        // every one, wrapped under each other.
-        for (i, line) in conditions.iter().enumerate() {
-            if fits(y) {
-                if i == 0 {
-                    console.print_in(x + 4, y, &ui(T::STATUS), TEXT, NAME_W - 1);
-                }
-                console.print(x + 4 + NAME_W, y, line, LOWERED);
-            }
-            y += 1;
-        }
-        // `    Diseased      Filth fever`: the diseases they know they have, as written (`{diseases:Bare}`).
-        if !self.diseases.is_empty() {
-            if fits(y) {
-                let names = disease_names(&self.diseases);
-                console.print_in(x + 4, y, &ui(T::DISEASED), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, &names, LOWERED);
-            }
-            y += 1;
-        }
-        // `    Resistant to  fire, cold`, `    Vulnerable to acid`: words, never a percentage.
-        for (resistance, kinds) in &self.resistances {
-            if fits(y) {
-                let color = if *resistance == ResistanceWord::Vulnerable {
-                    LOWERED
-                } else {
-                    TEXT
-                };
-                console.print(x + 4, y, &word(resistance.label(), "Bare"), TEXT);
-                console.print(x + 4 + NAME_W, y, kinds, color);
-            }
-            y += 1;
-        }
+        y = y.max(sy);
         y += 1;
         if fits(y) {
             let w = &self.weight;
