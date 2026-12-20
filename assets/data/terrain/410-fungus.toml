@@ -7,6 +7,6 @@ noun = "mass"
 glyph = '"'
 shine = 0.3
 fg = "#70e8a8"
-ground = "floor"
+form = { lies = "floor" }
 light = "fungus"
 glow = 0.25

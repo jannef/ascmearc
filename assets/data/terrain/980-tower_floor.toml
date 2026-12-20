@@ -1,6 +1,7 @@
 # The floors inside a tower: flagstones under a roof.
 [[terrain]]
 id = "tower_floor"
+form = "ground"
 name = "tower floor"
 stone = true
 glyph = "⋅"

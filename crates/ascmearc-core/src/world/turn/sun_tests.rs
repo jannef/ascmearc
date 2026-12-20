@@ -21,6 +21,7 @@ transparent = false
 
 [[terrain]]
 id = "sun_grass"
+form = "ground"
 name = "sun_grass"
 glyph = "."
 fg = "#80a060"
@@ -36,7 +37,7 @@ transparent = false
 
 [[terrain]]
 id = "sun_tree"
-ground = "sun_grass"
+form = { stands = "sun_grass" }
 name = "sun_tree"
 glyph = "T"
 fg = "#40a040"
@@ -47,7 +48,7 @@ height = 2
 # Transparent casters, so a viewer sees the shadows on every side of them.
 [[terrain]]
 id = "sun_bush"
-ground = "sun_grass"
+form = { stands = "sun_grass" }
 name = "sun_bush"
 glyph = "b"
 fg = "#40a040"
@@ -56,7 +57,7 @@ height = 2
 
 [[terrain]]
 id = "sun_stump"
-ground = "sun_grass"
+form = { stands = "sun_grass" }
 name = "sun_stump"
 glyph = "s"
 fg = "#806040"
@@ -65,6 +66,7 @@ height = 1
 
 [[terrain]]
 id = "sun_porch"
+form = "ground"
 name = "sun_porch"
 glyph = "="
 fg = "#a08060"
@@ -82,7 +84,7 @@ opens_to = "sun_door_open"
 
 [[terrain]]
 id = "sun_door_open"
-ground = "sun_grass"
+form = { lies = "sun_grass" }
 name = "open door"
 glyph = "'"
 fg = "#a06030"

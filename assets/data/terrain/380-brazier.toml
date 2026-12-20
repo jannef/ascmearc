@@ -4,7 +4,7 @@ name = "brazier"
 glyph = "Ω"
 shine = 0.5
 fg = "#ffa040"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 light = "brazier"

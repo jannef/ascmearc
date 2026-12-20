@@ -5,20 +5,17 @@
 # told on arriving beside it; default false; set on features worth naming, never on plain ground),
 # noun (how an announced name is said: "one", the default, "There is an altar here."; "plural",
 # "There are buttercups here."; "mass", "There is glowing fungus here."), glyph, fg, bg (default
-# black), ground (a feature, drawn over the ground it stands on: an altar, a sconce, an open door,
-# stairs, furniture, and everything that stands on its cell in the open: a tree, a bush, a crag,
-# reeds, a fence, a standing stone. It
-# has no `bg`, and holds its ground's snow; `ground` names the plain ground terrain it stands on where neither its cell, the
-# ground beside it in a level file, nor its level says otherwise, a level file's `ground`; plain ground is
-# walkable and transparent, and no feature, door, stairs, or light itself; docs/dev/rendering.md
-# "Features and their ground"), form (what fills the whole cell of a terrain that is neither plain
-# ground nor a feature, and so owns its `bg`: "wall" a wall or a piece of one, rock, a niche, a
-# closed door, a window, a parapet; "liquid" a surface nobody stands on, deep water, a basin, lava;
-# "glow" its own light, fire, a portal of light; "land" land seen from afar, an overworld cell
-# that is no plain ground, the way out; "air" the open air. Every terrain is exactly one of plain
-# ground, a feature with a `ground`, or a `form`: the loader refuses the rest, so a thing that
-# stands on a cell, anything solid, opaque, or with a `height`, cannot be drawn in a box of its
-# own), walkable (default true), transparent (sight and light pass it; default true), move_cost (what a step onto it costs, in percent of a normal step,
+# black), form (required: what it is. "ground" plain ground, walkable and transparent, and no
+# door, stairs, or light itself; a feature, drawn over the ground it stands on, with no `bg` and
+# its ground's snow, names the plain ground it stands on where neither its cell, the ground beside
+# it in a level file, nor its level says otherwise: { lies = "floor" } flat on it, an altar, a
+# rune, an open door, stairs; { stands = "grass" } standing up on it, a tree, a bush, a crag, a
+# fence, furniture; { in_wall = "floor" } set in a wall beside it and drawn over that wall, a wall
+# torch. What fills its whole cell owns its `bg`: "wall" a wall or a piece of one, rock, a niche,
+# a closed door, a window, a parapet; "liquid" a surface nobody stands on, deep water, a basin,
+# lava; "glow" its own light, fire, a portal of light; "land" land seen from afar, an overworld
+# cell that is no plain ground, the way out; "air" the open air. The loader checks the fields
+# against it; docs/dev/rendering.md "Features and their ground"), walkable (default true), transparent (sight and light pass it; default true), move_cost (what a step onto it costs, in percent of a normal step,
 # the `step` cost in actions.toml; default 100; local levels only), opens_to / closes_to (doors),
 # sturdiness (closed doors: a kick breaks the door with a chance of the kicker's Strength
 # score in it, and the broken door is gone: its cell is the ground it stood on, docs/dev/world.md),
@@ -37,7 +34,7 @@
 # set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0; plain ground has none but its roof's, with `roofed`),
 # shadow (presentation: how its sun and moon shadow is drawn, #3600: `box` the cell's square, `glyph` its glyph's
 # ink, a footprint stood up as tall as its `height` and swept away from the sun, `canopy` a plant's glyph whose shadow joins the plants beside it; default
-# `glyph` with a `ground`, else `box`),
+# `glyph` for a feature, else `box`),
 # roofed (gameplay: under a roof, never lit by the sun or the sky but for the light that comes in
 # from outside, sky.toml's [indoors]; default false; a feature or a door is under its ground's roof too),
 # snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;

@@ -4,6 +4,7 @@
 # treats the three depths alike.
 [[terrain]]
 id = "knee_deep_water"
+form = "ground"
 name = "knee-deep water"
 # Snow falls into the water: none lies on it.
 snow = 0

@@ -9,6 +9,7 @@ use crate::leaves::Phase;
 const HERB: &str = r##"
 [[terrain]]
 id = "herb"
+form = "ground"
 plants = true
 name = "herb"
 glyph = "*"

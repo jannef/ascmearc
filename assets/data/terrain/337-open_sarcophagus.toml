@@ -10,5 +10,5 @@ height = 1
 glyph = "□"
 shine = 0.25
 fg = "#8a8274"
-ground = "floor"
+form = { stands = "floor" }
 burial = "sarcophagus"

@@ -8,5 +8,5 @@ walkable = false
 height = 1
 glyph = "{"
 fg = "#5a6670"
-ground = "floor"
+form = { stands = "floor" }
 stains = false

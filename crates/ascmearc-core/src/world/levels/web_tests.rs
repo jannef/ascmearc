@@ -166,10 +166,15 @@ fn the_web_spell_lays_webs_that_catch_who_stands_there_and_keep_the_ground() {
 }
 
 #[test]
-fn no_web_lies_on_water_stairs_or_a_door() {
+fn no_web_lies_on_water_stairs_a_door_or_acid() {
     let mut w = hall();
     assert!(!w.holds_web(cell(6, 3)), "water");
     assert!(w.holds_web(cell(9, 3)), "floor");
+    for (id, holds) in [("acid_pit", false), ("cracked_floor", true)] {
+        let t = w.content().terrain_id(id).expect("a terrain");
+        w.set_terrain(cell(10, 3), t);
+        assert_eq!(w.holds_web(cell(10, 3)), holds, "{id}");
+    }
     let mut events = Vec::new();
     assert!(w.lay_web(cell(9, 3), None, &mut events));
     assert!(!w.holds_web(cell(9, 3)), "a web there already");

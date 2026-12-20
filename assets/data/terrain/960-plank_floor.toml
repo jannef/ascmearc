@@ -3,6 +3,7 @@
 # ids before them stay put.)
 [[terrain]]
 id = "plank_floor"
+form = "ground"
 name = "plank floor"
 glyph = "⋅"
 fg = "#c19868"

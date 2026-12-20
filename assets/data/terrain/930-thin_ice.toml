@@ -6,6 +6,7 @@
 # cell), so even a frozen well reads as ice. It holds a rat, not a person.
 [[terrain]]
 id = "thin_ice"
+form = "ground"
 name = "thin ice"
 glyph = "⁄"
 shine = 0.75

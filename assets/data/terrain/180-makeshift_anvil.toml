@@ -14,4 +14,4 @@ becomes = "floor"
 glyph = "π"
 shine = 0.4
 fg = "#76787d"
-ground = "floor"
+form = { stands = "floor" }

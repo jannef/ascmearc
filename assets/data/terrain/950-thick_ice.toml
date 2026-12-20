@@ -1,6 +1,7 @@
 # Thick ice: opaque and pale, frosted all over; it holds anything that walks.
 [[terrain]]
 id = "thick_ice"
+form = "ground"
 name = "thick ice"
 glyph = "·"
 snow_hides = 1

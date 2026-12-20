@@ -7,7 +7,7 @@ walkable = false
 height = 1
 glyph = "╓"
 fg = "#a8845a"
-ground = "plank_floor"
+form = { stands = "plank_floor" }
 
 [terrain.burn]
 burns = 36

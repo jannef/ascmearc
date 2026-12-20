@@ -1,5 +1,6 @@
 [[terrain]]
 id = "dry_grass"
+form = "ground"
 plants = true
 name = "dry grass"
 glyph = "⋅"

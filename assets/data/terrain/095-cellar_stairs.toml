@@ -9,7 +9,7 @@ description = "A trapdoor stands open on wooden steps going down into the dark."
 glyph = ">"
 shadow = "box"
 fg = "#f0e6c8"
-ground = "plank_floor"
+form = { lies = "plank_floor" }
 stairs = "down"
 roofed = true
 height = 2

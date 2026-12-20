@@ -2,6 +2,7 @@
 # and sky and casts its own shadow.
 [[terrain]]
 id = "gazebo_floor"
+form = "ground"
 name = "gazebo floor"
 glyph = "⋅"
 fg = "#c89c6c"

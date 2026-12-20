@@ -1,5 +1,6 @@
 [[terrain]]
 id = "acid_pit"
+form = "ground"
 name = "acid-pitted floor"
 # Snow melts into the acid.
 snow = 0

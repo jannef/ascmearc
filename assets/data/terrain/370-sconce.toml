@@ -7,7 +7,7 @@ name = "torch stand"
 glyph = "¡"
 shine = 0.5
 fg = "#ffb860"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 light = "sconce"

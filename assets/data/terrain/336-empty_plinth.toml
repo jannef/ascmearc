@@ -10,6 +10,6 @@ walkable = false
 height = 1
 glyph = "▫"
 fg = "#8e887c"
-ground = "floor"
+form = { stands = "floor" }
 burial = "departed_statue"
 holds = "departed"
