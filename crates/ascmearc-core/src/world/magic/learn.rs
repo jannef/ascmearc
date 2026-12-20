@@ -135,7 +135,7 @@ impl Actor {
 /// it, to deepen it; `None` when it cannot learn from a grimoire ([`Actor::can_study`]), knows
 /// the spell at [`MAX_VALUE`], or without the study rules or the spell's file.
 pub fn study_odds(actor: &Actor, content: &Content, spell: SpellId) -> Option<Odds> {
-    let (study, def) = (content.study_rules()?, content.spell_of(spell)?);
+    let (study, def) = (content.study_rules(), content.spell_of(spell)?);
     if !actor.can_study(content) {
         return None;
     }
@@ -206,7 +206,8 @@ impl World {
             self.say(UNTRAINED);
             return Spent::Nothing;
         }
-        let (Some(rules), Some(def)) = (content.study_rules(), content.spell_of(spell)) else {
+        let rules = content.study_rules();
+        let Some(def) = content.spell_of(spell) else {
             self.say(msg::magic::CANNOT_MAKE_SENSE);
             return Spent::Nothing;
         };
@@ -293,7 +294,7 @@ impl World {
             check::Checked::Failed { by } => -by,
             check::Checked::Made => 0,
         };
-        let band = (self.content.study_rules()).map_or(Band::Slight, |r| r.band(margin));
+        let band = self.content.study_rules().band(margin);
         if let Some(mishap) = self.draw_mishap(band) {
             self.mishap(&mishap, lesson, events);
         }
@@ -317,7 +318,7 @@ impl World {
             return;
         };
         if !taught {
-            let chance = self.content.study_rules().map_or(0, |r| r.crumble);
+            let chance = self.content.study_rules().crumble;
             if !draw!(self, "learn/crumble/player").chance(u32::from(chance)) {
                 return;
             }
@@ -340,7 +341,7 @@ impl World {
     /// one free roll on the spell at once.
     fn deepen_spell(&mut self, spell: SpellId) {
         self.say(msg::magic::WORDS_SETTLE_DEEPER);
-        let marks = self.content.study_rules().map_or(0, |r| r.marks);
+        let marks = self.content.study_rules().marks;
         self.mark_spell(spell, u32::from(marks));
         if let Some(trained) = self.state.player().spell_value(&self.content, spell) {
             self.roll_skill(SkillRef::Spell(spell), trained);

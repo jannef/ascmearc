@@ -25,13 +25,11 @@ fn spoken_traits(content: &Content) -> BTreeSet<String> {
             .filter_map(|c| c.target.strip_prefix(TRAIT_TARGET));
         out.extend(drawn.map(str::to_string));
     }
-    if let Some(laws) = content.laws() {
-        out.extend([laws.summon.tag.clone(), laws.eat.tag.clone()]);
-    }
-    if let Some(piety) = content.piety() {
-        let tables = (content.faiths().list()).filter_map(|(id, _)| piety.table(id));
-        out.extend(tables.flat_map(|t| t.tags.keys().cloned()));
-    }
+    let laws = content.laws();
+    out.extend([laws.summon.tag.clone(), laws.eat.tag.clone()]);
+    let piety = content.piety();
+    let tables = (content.faiths().list()).filter_map(|(id, _)| piety.table(id));
+    out.extend(tables.flat_map(|t| t.tags.keys().cloned()));
     out
 }
 
@@ -108,19 +106,17 @@ pub fn word_ids(content: &Content) -> BTreeSet<String> {
         };
         add("ability", &key);
     }
-    if let Some(horoscope) = content.horoscope() {
-        for animal in &horoscope.animals {
-            add("sign_animal", &animal.id);
-            for element in &horoscope.elements {
-                add("sign", &format!("{}.{}", element.id, animal.id));
-            }
+    let horoscope = content.horoscope();
+    for animal in &horoscope.animals {
+        add("sign_animal", &animal.id);
+        for element in &horoscope.elements {
+            add("sign", &format!("{}.{}", element.id, animal.id));
         }
-        (horoscope.elements.iter()).for_each(|e| add("sign_element", &e.id));
     }
-    if let Some(seals) = content.seals() {
-        (seals.marks.iter()).for_each(|m| add("seal_mark", &m.id));
-    }
-    for band in content.prayer().map_or(&[][..], |p| &p.favour[..]) {
+    (horoscope.elements.iter()).for_each(|e| add("sign_element", &e.id));
+    let seals = content.seals();
+    (seals.marks.iter()).for_each(|m| add("seal_mark", &m.id));
+    for band in &content.prayer().favour {
         for face in ascmearc_core::content::Face::ALL {
             add(
                 "prayer_title",

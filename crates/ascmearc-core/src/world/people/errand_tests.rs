@@ -89,7 +89,7 @@ fn the_motive_is_the_storys_and_a_save_keeps_it() {
         .iter()
         .find(|t| t.chapter == "errand")
         .expect("why you came");
-    let line = (content.background().expect("stories"))
+    let line = (content.background())
         .chapter("ascmearc", "errand")
         .and_then(|c| c.line(&told.line))
         .expect("the told line");

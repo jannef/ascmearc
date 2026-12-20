@@ -4,8 +4,6 @@
 //! The rule itself lives in `world/skills/forage.rs`: who forages (anyone trained in a skill with the
 //! `forage` benefit, Survival), where (the overworld and its local areas, on land with a row
 //! here, never in water), and what comes of it.
-//!
-//! The file is optional: without it nobody forages, and Survival stays a passive skill.
 
 use super::{ContentError, Landscape, ObjectId};
 use crate::dice::Dice;
@@ -133,7 +131,7 @@ mod tests {
     #[test]
     fn the_wild_gives_food_by_landscape() {
         let content = crate::test_support::builtin();
-        let rules = content.forage().expect("foraging is in the game");
+        let rules = content.forage();
         // Every land landscape has a row; roads and water none.
         for landscape in [
             Landscape::Plains,
@@ -190,9 +188,5 @@ mod tests {
             let err = Content::load(&files).expect_err(why);
             assert!(err.message.contains(why), "{why}: {}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove("data/forage.toml");
-        let content = Content::load(&files).expect("foraging is optional");
-        assert!(content.forage().is_none());
     }
 }

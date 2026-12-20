@@ -133,16 +133,6 @@ fn the_counts_are_saved_and_dumped() {
 }
 
 #[test]
-fn without_the_laws_nothing_is_counted() {
-    let mut files = files();
-    files.remove("data/rules/laws.toml");
-    let mut w = world_of(&files, "pantry");
-    eat(&mut w, "kobold");
-    assert!(w.laws_broken().is_empty());
-    assert!(told(&w, EATEN).is_empty());
-}
-
-#[test]
 fn every_creature_with_a_race_is_sapient() {
     let content = crate::test_support::builtin();
     for def in content.creature_defs() {

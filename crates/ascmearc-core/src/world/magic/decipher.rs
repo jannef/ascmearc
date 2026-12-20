@@ -44,9 +44,7 @@ impl World {
     /// behind it, `no_spell`) (module docs); `false` has said so.
     pub(super) fn deciphers(&mut self, spell: Option<SpellId>, difficulty: Option<u8>) -> bool {
         let content = self.content.clone();
-        let Some(rules) = content.decipher() else {
-            return true;
-        };
+        let rules = content.decipher();
         let me = self.state.player();
         if spell.is_some_and(|s| me.knows_spell(&content, s)) {
             self.train(Use::Decipher);
@@ -118,9 +116,7 @@ impl World {
     /// time, for a stack that is not an unidentified scroll.
     pub(in crate::world) fn start_decipher(&mut self, item: usize) -> Spent {
         let content = self.content.clone();
-        let Some(rules) = content.decipher() else {
-            return Spent::Nothing;
-        };
+        let rules = content.decipher();
         let Some(stack) = self.state.player().inventory.get(item) else {
             self.say(msg::magic::CARRY_NO_SUCH_THING);
             return Spent::Nothing;

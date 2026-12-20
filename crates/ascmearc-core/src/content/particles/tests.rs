@@ -620,7 +620,7 @@ fn every_builtin_kind_and_placement_loads() {
     // The title scene's kinds (`data/particles/title.toml`) and the death scene's embers
     // (`data/particles/death.toml`) are placed by their own file (`data/title.toml`) and were
     // never inline emitters.
-    let scene = content.title().expect("the title scene");
+    let scene = content.title();
     let title: Vec<ParticleKindId> = (scene.fields.iter().map(|f| f.kind))
         .chain(scene.emitters.iter().map(|e| e.kind))
         .chain(scene.death.iter().flat_map(|d| [d.embers, d.ash_flakes]))

@@ -56,9 +56,7 @@ pub(super) fn traps(content: &Content) -> String {
         let damage = (t.effect.damage()).map_or("—".to_string(), |d| {
             super::damage::typed_dice(content, d, t.effect.damage_kind())
         });
-        let rigged = (content.rigs().into_iter())
-            .flat_map(|r| r.rigs.iter())
-            .any(|r| content.trap(r.trap).id == t.id);
+        let rigged = (content.rigs().rigs.iter()).any(|r| content.trap(r.trap).id == t.id);
         let goes_off = match t.charges {
             None if rigged => "as [rigged](#rigging-traps)".to_string(),
             None => "every time".to_string(),
@@ -81,9 +79,7 @@ pub(super) fn traps(content: &Content) -> String {
 /// Disable device's, each rig with the trap it places, what it takes, how long it takes, how often the
 /// trap goes off, and its damage; then the check.
 pub(super) fn rigs(content: &Content) -> String {
-    let Some(rules) = content.rigs() else {
-        return "No traps can be rigged.\n".to_string();
-    };
+    let rules = content.rigs();
     let mut out = String::from(
         "| Rig | Trap | Takes | Time | Goes off | Damage | Needs |\n\
          |---|---|---|---|---|:---:|---|\n",

@@ -376,7 +376,7 @@ impl Gameplay<'_> {
         }
         // The rig is chosen (Rig a trap's list): the way is asked next.
         if let (Action::Rig { rig, dir: None }, Some(game)) = (&action, &self.game)
-            && let Some(rig) = game.world.content().rigs().and_then(|r| r.id(rig))
+            && let Some(rig) = game.world.content().rigs().id(rig)
         {
             **self.mode = InputMode::RigWay(rig);
             return None;

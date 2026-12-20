@@ -99,9 +99,7 @@ pub(super) fn check(
     if seals.is_empty() {
         return Ok(sealed);
     }
-    let Some(table) = content.crystals() else {
-        return Err(msg::crafting::SEAL_NOTHING_THERE.into());
-    };
+    let table = content.crystals();
     let colour =
         |at: usize| (player.inventory.get(at)).and_then(|s| table.colour_of_object(s.object));
     for &seal in seals {
@@ -184,9 +182,7 @@ pub(super) fn steps(
     item: Option<Item<'_>>,
 ) -> Vec<CraftStep> {
     let slots = slots(kind, crystals);
-    let Some(table) = content.crystals() else {
-        return Vec::new();
-    };
+    let table = content.crystals();
     let pick = |i: usize| picks.get(i).copied().flatten();
     let picked: Vec<usize> = slots.crystals.clone().filter_map(pick).collect();
     let colours: Vec<_> = match picked.is_empty() {

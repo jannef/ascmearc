@@ -59,7 +59,7 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let trained = crate::ability::Ability::Tame.had_by(self.state.player(), &content);
-        if !trained || content.companions().is_none() || content.allies().is_none() {
+        if !trained {
             self.say(msg::allies::TAME_UNTRAINED);
             return Spent::Nothing;
         }
@@ -103,9 +103,7 @@ impl World {
     /// The check is the last turn's action, so that turn's creatures and perception know what
     /// came of it.
     pub(in crate::world) fn tame(&mut self, taming: Taming, events: &mut Vec<Event>) {
-        let Some(rules) = self.content.companions().map(|r| r.tame) else {
-            return;
-        };
+        let rules = self.content.companions().tame;
         let player = self.state.player;
         let left = Cell::new(rules.turns);
         let hp = Cell::new(self.state.player().hp);
@@ -178,9 +176,7 @@ impl World {
     /// against `[tame] difficulty` + `per_level` × the beast's level.
     pub(super) fn tame_odds(&self, beast: ActorId, fed: bool) -> (i32, i32) {
         let content = &self.content;
-        let Some(rules) = content.companions().map(|r| r.tame) else {
-            return (0, 0);
-        };
+        let rules = content.companions().tame;
         let me = self.state.player();
         let mods = me.talent_mods(content);
         let modifier = me.check_modifier(content, Stat::Willpower)

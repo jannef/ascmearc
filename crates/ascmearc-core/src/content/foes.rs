@@ -3,8 +3,6 @@
 //! talent's `choice = "tag"`: Sworn foe, Slayer's Oath) or forge a bane for (an affix of effect
 //! `bane` is made once per kind). Any other tag (a trait, a role, an element, a campaign's
 //! group) is never offered as a kind.
-//!
-//! The file is optional: without it there is no kind to choose and no bane.
 
 use super::{Content, ContentError};
 use serde::Deserialize;
@@ -43,9 +41,9 @@ impl super::RulesFile for FoeRules {
 
 impl Content {
     /// The kinds of creature, in the file's order: the tags a talent taken for a kind may be
-    /// taken for, and the banes. None without the file.
+    /// taken for, and the banes.
     pub fn foe_kinds(&self) -> &[String] {
-        self.foes.as_ref().map_or(&[], |f| f.kinds.as_slice())
+        &self.foes.kinds
     }
 
     /// Whether tag `tag` is a kind of creature ([`Content::foe_kinds`]).
@@ -84,15 +82,5 @@ mod tests {
         let err = with("kinds = [\"elf\"]\n").expect_err("no trait");
         assert!(err.contains("no trait `elf`"), "{err}");
         assert!(with("kinds = []\n").is_ok(), "no kinds");
-    }
-
-    #[test]
-    fn without_the_file_there_is_no_kind_and_no_bane() {
-        let mut files = without_banes();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("content");
-        assert!(content.foe_kinds().is_empty());
-        let banes = (content.affixes().all().iter()).filter(|d| d.tag.is_some());
-        assert_eq!(banes.count(), 0);
     }
 }

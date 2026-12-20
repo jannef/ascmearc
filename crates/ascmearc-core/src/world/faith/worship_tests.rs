@@ -102,9 +102,7 @@ fn next_dawn(w: &mut World) {
 }
 
 fn rules(w: &World) -> crate::content::WorshipRules {
-    (w.content.piety())
-        .and_then(|p| p.worship)
-        .expect("[worship]")
+    w.content.piety().worship.expect("[worship]")
 }
 
 #[test]

@@ -15,8 +15,6 @@
 //! sprung, caught stealing) take marks: each `[[training.deed]]` rule takes from its stat a mark
 //! with its `chance`, or its `marks` at once. A pile pushed low enough drops its stat at a
 //! check, paying the drop's price back toward zero (`World::settle`).
-//!
-//! Without the file nothing trains and no level checks a stat ([`StatTraining::default`]).
 
 use super::ContentError;
 use crate::stats::Stat;
@@ -363,22 +361,6 @@ pub struct StatTraining {
     /// The deeds that take marks, in file order (the order the training stream is drawn in).
     #[serde(default, rename = "deed")]
     pub deeds: Vec<DeedRule>,
-}
-
-impl Default for StatTraining {
-    /// No rules: nothing trains, and no level checks a stat.
-    fn default() -> Self {
-        Self {
-            price_base: 20,
-            price_per_point: 10,
-            ramp_divisor: 2,
-            odds_power: 3,
-            quarter: 4,
-            drop_share: 2,
-            uses: Vec::new(),
-            deeds: Vec::new(),
-        }
-    }
 }
 
 #[derive(Deserialize)]

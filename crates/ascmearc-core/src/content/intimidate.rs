@@ -6,9 +6,6 @@
 //! hostile creature they see within `range`, with vitals), the check (its Willpower against
 //! `difficulty` + their Strength modifier + their Intimidate), and the status a failed check
 //! leaves, at the degrees the ladder gives for what their Intimidate adds.
-//!
-//! The file is optional: without it nobody intimidates, and the Intimidate skill stays a skill
-//! whose use is not in the game yet (the abilities menu's "not usable yet").
 
 use super::{Content, ContentError, StatusId};
 use serde::Deserialize;
@@ -84,7 +81,7 @@ mod tests {
     #[test]
     fn war_crys_degrees_are_the_ladders_top_rung() {
         let content = crate::test_support::builtin();
-        let rules = content.intimidate().expect("intimidating is in the game");
+        let rules = content.intimidate();
         // War cry's degrees are the top rung's.
         let cry = (content
             .class_active(crate::content::ClassActive::WarCry)
@@ -119,9 +116,5 @@ mod tests {
             let err = Content::load(&files).expect_err(text);
             assert!(err.message.contains(why), "{text}: {}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("intimidating is optional");
-        assert!(content.intimidate().is_none());
     }
 }

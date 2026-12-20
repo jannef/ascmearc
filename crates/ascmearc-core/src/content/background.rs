@@ -592,10 +592,9 @@ impl Background {
 }
 
 impl Content {
-    /// The background stories' data (`data/background.toml`, `data/background/`); `None` without
-    /// the settings file: no story is told.
-    pub fn background(&self) -> Option<&Background> {
-        self.background.as_ref()
+    /// The background stories' data (`data/background.toml`, `data/background/`).
+    pub fn background(&self) -> &Background {
+        &self.background
     }
 
     /// Loads the background stories once races, classes, skills, weapon skills, talents,
@@ -604,15 +603,8 @@ impl Content {
         &mut self,
         files: &super::ContentFiles,
     ) -> Result<(), ContentError> {
-        let Some(text) = files.get_optional(SETTINGS) else {
-            // Without the settings the chapters are switched off, not misplaced: counted as
-            // read (`ContentFiles::check_all_read`), never parsed.
-            files.table("background").for_each(drop);
-            files.table(EPILOGUE).for_each(drop);
-            return Ok(());
-        };
-        let settings: SettingsFile =
-            toml::from_str(text).map_err(|e| ContentError::new(SETTINGS, e.to_string()))?;
+        let settings: SettingsFile = toml::from_str(files.get(SETTINGS)?)
+            .map_err(|e| ContentError::new(SETTINGS, e.to_string()))?;
         let total = settings.tiers.uncommon + settings.tiers.rare + settings.tiers.fateful;
         // The tiers' draw is out of 1000, the common tier the rest.
         if total > 1000 {
@@ -632,25 +624,22 @@ impl Content {
             chapters.push((path, chapter));
         }
         check_ids(&chapters)?;
-        self.background = Some(Background {
+        self.background = Background {
             tiers: settings.tiers,
             points: settings.points,
             chapters: chapters.into_iter().map(|(_, c)| c).collect(),
             epilogue: Vec::new(),
-        });
+        }
+        .into();
         Ok(())
     }
 
     /// Loads the epilogue's chapters (`data/epilogue/`) once the endings, the creatures, and the
-    /// faiths they name are known; nothing without the background's settings.
+    /// faiths they name are known.
     pub(super) fn load_epilogue(
         &mut self,
         files: &super::ContentFiles,
     ) -> Result<(), ContentError> {
-        if self.background.is_none() {
-            files.table(EPILOGUE).for_each(drop);
-            return Ok(());
-        }
         let mut chapters = Vec::new();
         for (path, text) in files.table(EPILOGUE) {
             let file: ChapterFile =
@@ -662,9 +651,7 @@ impl Content {
             chapters.push((path, chapter));
         }
         check_ids(&chapters)?;
-        if let Some(b) = self.background.as_mut() {
-            b.epilogue = chapters.into_iter().map(|(_, c)| c).collect();
-        }
+        self.background.epilogue = chapters.into_iter().map(|(_, c)| c).collect();
         Ok(())
     }
 
@@ -830,12 +817,7 @@ impl Content {
                 .ok_or_else(|| format!("`when.class`: unknown class `{class}`"))?;
         }
         let parts = |field: &str, ids: &[String], elements: bool| -> Result<(), String> {
-            let Some(h) = self.horoscope() else {
-                return match ids.first() {
-                    Some(id) => Err(format!("`when.{field}`: `{id}`, but there is no horoscope")),
-                    None => Ok(()),
-                };
-            };
+            let h = self.horoscope();
             let known = if elements { &h.elements } else { &h.animals };
             match ids.iter().find(|id| !known.iter().any(|p| &p.id == *id)) {
                 Some(id) => Err(format!("`when.{field}`: unknown `{id}`")),
@@ -855,9 +837,6 @@ impl Content {
                     .ok_or_else(|| format!("`when.skills`: unknown skill `{s}`"))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        if spec.band.is_some() && self.alignment().is_none() {
-            return Err("`when.band`, but there is no alignment".into());
-        }
         for c in &spec.campaign {
             self.campaign(c)
                 .ok_or_else(|| format!("`when.campaign`: unknown campaign `{c}`"))?;

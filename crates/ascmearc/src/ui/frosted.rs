@@ -22,7 +22,7 @@ use ascmearc_core::content::TitleFrost;
 /// while no run is being played (`playing`: a run without the death screen over it) and the
 /// `distortion` effect is on.
 pub(crate) fn frost(content: &GameContent, effects: &Effects, playing: bool) -> Option<TitleFrost> {
-    let frost = content.0.title()?.frost?;
+    let frost = content.0.title().frost?;
     (!playing && effects.distortion).then_some(frost)
 }
 
@@ -72,7 +72,7 @@ mod tests {
         let reduced = Settings::default().effective_effects(true);
         assert!(on.distortion && !reduced.distortion);
         let shipped = frost(&content, &on, false).expect("the shipped scene's frost");
-        assert_eq!(Some(shipped), content.0.title().unwrap().frost);
+        assert_eq!(Some(shipped), content.0.title().frost);
         assert_eq!(frost(&content, &on, true), None, "over a run being played");
         assert_eq!(frost(&content, &reduced, false), None, "reduced effects");
     }

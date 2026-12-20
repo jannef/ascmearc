@@ -1,8 +1,6 @@
 //! Involuntary rage (`assets/data/rules/rage.toml`; the rage design §4, #2998): the numbers of
 //! the big hit and the Willpower check against it. The rule itself lives in
 //! `world/classes/rage.rs` (`World::rage_provoked`).
-//!
-//! The file is optional: without it no hit provokes a rage.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -55,13 +53,5 @@ mod tests {
         files.insert(PATH, "big_share = 0\ndifficulty = 12\n");
         let err = Content::load(&files).expect_err("a share of 0");
         assert!(err.message.contains("big_share"), "{}", err.message);
-    }
-
-    #[test]
-    fn without_the_file_no_hit_provokes() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the file is optional");
-        assert!(content.rage_rules().is_none());
     }
 }

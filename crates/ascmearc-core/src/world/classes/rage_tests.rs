@@ -18,7 +18,7 @@ fn other(w: &World) -> ActorId {
 
 /// The least harm that is a big hit to the player: 1/`big_share` of their maximum, rounded up.
 fn big(w: &World) -> i32 {
-    let share = w.content().rage_rules().expect("the file ships").big_share;
+    let share = w.content().rage_rules().big_share;
     let max = w.state.player().max_hp();
     (max + share - 1) / share
 }
@@ -42,7 +42,7 @@ fn berserker(made: bool) -> World {
     let player = w.state.player();
     let will = player.check_modifier(w.content(), Stat::Willpower);
     let label = format!("rage/provoked/{}", player.key);
-    let difficulty = w.content().rage_rules().expect("the file ships").difficulty;
+    let difficulty = w.content().rage_rules().difficulty;
     rig_check(&mut w, &label, will, difficulty, made);
     w
 }
@@ -227,7 +227,7 @@ fn the_unbidden_check_is_against_twenty() {
     let player = w.state.player();
     let will = player.check_modifier(w.content(), Stat::Willpower);
     let label = format!("rage/provoked/{}", player.key);
-    let rules = w.content().rage_rules().expect("the file ships").difficulty;
+    let rules = w.content().rage_rules().difficulty;
     // Failed by one against the harder check: made against the rules' own.
     rig_check(&mut w, &label, will, rules + unbidden.difficulty, false);
     let (by, damage) = (other(&w), big(&w));

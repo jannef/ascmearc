@@ -126,7 +126,7 @@ mod tests {
 
     fn scene() -> DeathScene {
         let content = ascmearc_assets::content().expect("the content");
-        let title = content.title().expect("the title scene");
+        let title = content.title();
         title.death.clone().expect("the death scene")
     }
 
@@ -149,7 +149,7 @@ mod tests {
         let on = (layout.origin - cell, IVec2::new(6, 5));
         let light = VisualLight::default();
         let content = ascmearc_assets::content().expect("the content");
-        let title = content.title().expect("the title scene");
+        let title = content.title();
         let work = Brushwork {
             easel: Easel::new(&title.canvas, cell * Vec2::new(4.0, 3.0), cell),
             brush: &title.brush,

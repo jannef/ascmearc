@@ -258,9 +258,6 @@ pub(super) fn resolve(
     let hoard = match spec.hoard {
         Some(h) => {
             h.purse.check().map_err(|m| format!("`hoard.purse`: {m}"))?;
-            if h.purse.coins.is_some() && crate::wealth::currency(content).is_none() {
-                return Err(format!("`hoard`: coins need the object `{}`", super::GOLD));
-            }
             if takers.is_empty() {
                 return Err("`hoard` is carried by a taker: the quest has none".into());
             }

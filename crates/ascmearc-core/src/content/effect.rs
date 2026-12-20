@@ -4,7 +4,7 @@
 //! **Presentation only**, like particles: the core loads and checks the file so all content
 //! lives in one place, but no rule reads it. The renderer draws each perceived
 //! [`crate::Event::Spell`] with its effect; the dev action `effect:ID@X,Y` reads `shape` and
-//! `radius` to make such an event for captures. Without the file there are no effects to show.
+//! `radius` to make such an event for captures.
 
 use super::particles::Host;
 use super::{ContentError, Particles, Placement};

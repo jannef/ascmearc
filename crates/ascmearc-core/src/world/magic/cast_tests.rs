@@ -393,7 +393,7 @@ fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
 }
 
 #[test]
-fn a_spell_without_a_roll_draws_nothing() {
+fn a_spell_without_a_roll_draws_its_spellcraft_check_alone() {
     let mut w = world_with(Arc::new(super::caster_tests::quiet()), "priest");
     reach(&mut w, 3);
     let rng = draws(&w);
@@ -401,7 +401,7 @@ fn a_spell_without_a_roll_draws_nothing() {
     let spent = w.cast_spell("blessing", None, &mut events);
     assert!(matches!(spent, Spent::Turn(_)));
     assert!(w.state.player().effects.iter().next().is_some(), "blessed");
-    assert_eq!(draws(&w), rng, "the cast itself drew nothing");
+    assert_eq!(draws(&w), rng + 1, "the Spellcraft check alone");
 }
 
 /// Sets the player's scores in `scores` (every other 10, so its modifier is 0).
@@ -456,7 +456,8 @@ fn the_rung_is_the_count_of_rungs_the_score_reaches() {
 /// stream.
 #[test]
 fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
-    let mut w = wizard(content_with_bolt(LADDER_BOLT));
+    let content = content_with_bolt(LADDER_BOLT);
+    let mut w = wizard(content.clone());
     let target = kobold(&mut w, 2, 10_000);
     only(&mut w, target);
     for score in [10, 13, 16, 19] {
@@ -465,6 +466,15 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
         for _ in 0..20 {
             let label = format!("cast/auto/player/{}", w.state.actors.key(target));
             let mut rng = crate::test_support::peek(&w, &label);
+            // The Spellcraft check, and on a failure its total (`miscast.rs`).
+            w.player_mut().weapon_skills = Default::default();
+            let (me, bolt) = (w.state.player(), content.spell(sp("arcane_bolt")));
+            let check = format!("miscast/check/{}", me.key);
+            let failed = crate::check::roll(
+                &mut crate::test_support::peek(&w, &check),
+                me.cast_bonus(&content, bolt),
+                me.cast_difficulty(&content, (sp("arcane_bolt"), bolt)),
+            ) != crate::check::Checked::Made;
             let before = draws(&w);
             let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
             // Less a hit point the kobold may have mended as the turn passed.
@@ -475,7 +485,7 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
             );
             assert_eq!(
                 draws(&w),
-                before + 1,
+                before + 2 + u64::from(failed),
                 "nothing more drawn at Intelligence {score}"
             );
         }
@@ -545,7 +555,7 @@ fn a_die_sent_back_and_showing_1_again_stands() {
 #[test]
 fn a_reroll_is_drawn_on_the_casts_own_stream() {
     let (_, drawn) = sure_hand_sends_back(|again| again > 1);
-    assert_eq!(drawn, 1, "nothing more drawn");
+    assert_eq!(drawn, 2, "the Spellcraft check and the roll");
 }
 
 #[test]

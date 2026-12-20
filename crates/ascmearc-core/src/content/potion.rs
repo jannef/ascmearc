@@ -464,9 +464,7 @@ impl Flask {
                 .and_then(super::RungValue::number)
                 .unwrap_or(base)
         };
-        let most = content
-            .spell_rules()
-            .map_or(1, |r| i32::from(r.max_radius()));
+        let most = i32::from(content.spell_rules().max_radius());
         Splash {
             roll: def.roll_at(rung),
             radius: (def.radius)

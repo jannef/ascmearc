@@ -133,7 +133,7 @@ fn a_full_stomach_takes_it_too_and_loses_what_does_not_fit() {
     for seed in 0..20 {
         let mut w = world(seed);
         wield(&mut w, gorb());
-        let max = CONTENT.hunger().expect("hunger").max;
+        let max = CONTENT.hunger().max;
         let at = kill(&mut w, max);
         assert!(!corpse_at(&w, at));
         assert!(!said(&w, "You vomit!"), "seed {seed}");

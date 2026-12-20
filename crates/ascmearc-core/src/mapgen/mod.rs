@@ -679,7 +679,7 @@ fn terrain_counting(
         Some(wall) => Palette { wall, ..pal },
         None => pal,
     };
-    let odds = (&plan.room_odds, plan.shop_odds.as_ref());
+    let odds = (&plan.room_odds, Some(&plan.shop_odds));
     // A layer boss not yet slain keeps its lair here, with the floor's way down hidden in it
     // (`world/levels/layer_boss.rs`).
     // A Pit's warden's hall is stamped whether the warden lives or not; slain (its Pit sealed),
@@ -744,12 +744,12 @@ fn terrain_counting(
     };
     // The last attempt's open cave: the configured caves with no rock, and no share of the floor
     // it must keep, so no tuning can fail it.
-    let open = (content.caves_params()).map(|p| CavesParams {
+    let open = CavesParams {
         growth: Growth::Automata,
         rock: 0,
         min_cave: 0,
-        ..p.clone()
-    });
+        ..content.caves_params().clone()
+    };
     for attempt in 0..=MAX_ATTEMPTS {
         effort.attempts = attempt + 1;
         let last = attempt == MAX_ATTEMPTS;
@@ -764,9 +764,7 @@ fn terrain_counting(
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
-            _ if last => {
-                (open.as_ref()).and_then(|p| caves::build(&mut canvas, &mut rng, needs, p))
-            }
+            _ if last => caves::build(&mut canvas, &mut rng, needs, &open),
             Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),
             Generator::Caves(p) => caves::build(&mut canvas, &mut rng, needs, p),
             Generator::Tunnels(p) => tunnels::build(&mut canvas, &mut rng, needs, p),
@@ -1280,7 +1278,7 @@ fn draw(template: &LevelTemplate, content: &Content, rooms: bool) -> String {
                     '&'
                 } else if template.secrets.contains_key(&p) {
                     'S'
-                } else if veins.is_some_and(|m| m.vein_of(t).is_some()) {
+                } else if veins.vein_of(t).is_some() {
                     'V'
                 } else if let Some(room) = room {
                     content.room_effect(room.effect).mark

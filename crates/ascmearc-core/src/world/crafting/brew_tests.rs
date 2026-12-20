@@ -561,7 +561,7 @@ fn a_failed_essence_brew_spends_its_essences_for_a_murky_draught_or_a_blunder() 
 fn every_essence_a_brew_takes_drops_from_some_creature_and_oil_and_tar_are_sold() {
     let content = builtin();
     let skill = content.skill_id("alchemy").expect("alchemy");
-    let shops = content.shops().expect("shops");
+    let shops = content.shops();
     let dropped = |object| {
         (content.creature_defs().iter())
             .any(|c| (c.drops.iter()).any(|d| d.goods == crate::content::DropGoods::Object(object)))

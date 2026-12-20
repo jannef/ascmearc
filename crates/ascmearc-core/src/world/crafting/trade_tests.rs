@@ -137,7 +137,7 @@ fn every_trade_trains_its_skill_and_hands_down_its_tools() {
     }
     // The gem is uncut; the scroll is known by its name.
     let world = start("human,craftsperson", &["gemcutter"], 3).expect("starts");
-    let gems = CONTENT.gems().expect("gems");
+    let gems = CONTENT.gems();
     let gem: &Stack = (world.state().player().inventory.iter())
         .find(|s| s.object == gems.object)
         .expect("a gem");

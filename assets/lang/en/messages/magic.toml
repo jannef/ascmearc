@@ -34,7 +34,6 @@ cannot_read = "You cannot read {what:a}."
 cannot_reason = "You cannot: {reason:bare}."
 # `status`: the status that blocks it, by its name (`status:<id>`).
 cannot_use_rod_while = "You cannot use a rod while {status:bare}."
-cannot_write_it = "You cannot write it."
 cannot_zap_yourself = "You cannot zap at yourself."
 carry_no_such_thing = "You carry no such thing."
 # `usage`: the action text that names the spell (`use:identify`, `read:c`).

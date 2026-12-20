@@ -6,8 +6,6 @@
 //! and holds `least` of it, and the singer holds the alternative resource a song is paid in
 //! from then on (Inspire's Inspiration; `world/skills/song.rs`). A class enhances a song
 //! through its talents (`talent/song.rs`: the bard's Rousing song and Virtuoso), never owns it.
-//!
-//! The file is optional: without it nobody sings, and Music is a skill read by rules alone.
 
 use super::{Content, ContentError, ResourceCost, SongOn, StatusId};
 use crate::stats::Stat;
@@ -200,7 +198,7 @@ mod tests {
     const PATH: &str = "data/rules/songs.toml";
 
     #[test]
-    fn a_bad_song_is_refused_and_none_is_no_singing() {
+    fn a_bad_song_is_refused() {
         let song = |fields: &str| {
             format!(
                 "[[song]]\nid = \"x\"\nname = \"X\"\ndescription = \"d\"\nstatus = \"inspired\"\n{fields}\n"
@@ -241,10 +239,5 @@ mod tests {
             "{}",
             err.message
         );
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        // Rousing song then cheapens nothing.
-        let content = Content::load(&files).expect("songs are optional");
-        assert_eq!(content.songs().iter().count(), 0);
     }
 }

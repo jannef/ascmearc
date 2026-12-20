@@ -351,7 +351,7 @@ fn calm_volume(w: &World, rat: ActorId, damage: i32) -> u32 {
         size: w.content().size(size).blood,
         seed: 0,
         rage: 0,
-        amounts: *w.content().blood().expect("the file ships"),
+        amounts: *w.content().blood(),
     }
     .volume()
 }
@@ -368,7 +368,7 @@ fn a_raging_hit_spills_more_by_stage() {
     rage_at(&mut w, 3);
     let calm = calm_volume(&w, rat, 10);
     strike(&mut w, rat, hit(10, false), 1);
-    let stage = w.content().blood().expect("the file ships").rage_stage;
+    let stage = w.content().blood().rage_stage;
     let raging = calm * (100 + 3 * stage) / 100;
     assert!(raging > calm);
     assert_eq!(u32::from(pool(&w, rat)), raging / 2);

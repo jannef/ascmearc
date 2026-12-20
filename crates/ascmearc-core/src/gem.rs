@@ -39,9 +39,7 @@ pub fn names(content: &Content, gem: MaterialId, cutting: Cutting) -> (String, S
 /// [`names`] as a phrase: the gem with its size and cut before it, a rough cut first.
 pub fn name_phrase(content: &Content, gem: MaterialId, cutting: Cutting) -> Phrase {
     let phrase = Phrase::id(format!("material:{}", content.material(gem).id));
-    let Some(gems) = content.gems() else {
-        return phrase;
-    };
+    let gems = content.gems();
     let plain = gems.plain();
     let cut = gems.cut(cutting.cut);
     let size = (cutting.size != plain.size)
@@ -56,13 +54,10 @@ pub fn name_phrase(content: &Content, gem: MaterialId, cutting: Cutting) -> Phra
 }
 
 /// `gem` cut as `cutting` in words for a description, its size and cut always said: "small
-/// emerald, fine cut", "tiny garnet, uncut" (`describe.gem_cut`, `describe.gem_rough`); its
-/// material alone without gems.
+/// emerald, fine cut", "tiny garnet, uncut" (`describe.gem_cut`, `describe.gem_rough`).
 pub fn phrase(content: &Content, gem: MaterialId, cutting: Cutting) -> Arg {
     let name = Phrase::id(format!("material:{}", content.material(gem).id));
-    let Some(gems) = content.gems() else {
-        return name.into();
-    };
+    let gems = content.gems();
     let (size, cut) = (gems.size(cutting.size), gems.cut(cutting.cut));
     let id = if cut.rough {
         crate::msg::describe::GEM_ROUGH
@@ -78,20 +73,20 @@ pub fn phrase(content: &Content, gem: MaterialId, cutting: Cutting) -> Arg {
 /// The colour of `gem` cut as `cutting`: its own, duller if the cut is rough.
 pub fn color(content: &Content, gem: MaterialId, cutting: Cutting) -> Option<Rgb> {
     let def = content.material(gem).gem.as_ref()?;
-    let rough = content.gems().is_some_and(|g| g.cut(cutting.cut).rough);
+    let rough = content.gems().cut(cutting.cut).rough;
     Some(if rough { dull(def.color) } else { def.color })
 }
 
 /// A gem at item level `level`, drawn from `rng` (the module docs give the draws): its
 /// material and its size and cut; `set`: one to set in an item, never rough. `None` without
-/// gems to find.
+/// a gem material to find.
 pub fn roll(
     content: &Content,
     rng: &mut Rng,
     level: u8,
     set: bool,
 ) -> Option<(MaterialId, Cutting)> {
-    let gems = content.gems()?;
+    let gems = content.gems();
     let gem = by_rarity(content, rng)?;
     let size = *pick_weighted(rng, &gems.size_weights(level))?;
     let cut = *pick_weighted(rng, &gems.cut_weights(level, set))?;
@@ -111,16 +106,18 @@ fn by_rarity(content: &Content, rng: &mut Rng) -> Option<MaterialId> {
 /// A loose gem at item level `level` ([`roll`]'s draws): a stack of one. `None` without gems to
 /// find.
 pub fn loose(content: &Content, rng: &mut Rng, level: u8) -> Option<Stack> {
-    let gems = content.gems()?;
     let (gem, cutting) = roll(content, rng, level, false)?;
-    Some(Stack::one(gems.object).with_parts(vec![ItemPart::gem(content, None, gem, cutting)]))
+    Some(
+        Stack::one(content.gems().object)
+            .with_parts(vec![ItemPart::gem(content, None, gem, cutting)]),
+    )
 }
 
 /// An uncut loose gem at item level `level`, as a miner breaks one out of the rock
 /// (`world/crafting/mine.rs`): its gem by rarity and its size by the level ([`roll`]'s first two
 /// draws), the roughest cut. A stack of one; `None` without gems or a rough cut.
 pub fn uncut(content: &Content, rng: &mut Rng, level: u8) -> Option<Stack> {
-    let gems = content.gems()?;
+    let gems = content.gems();
     let cut = (gems.cuts().iter().position(|c| c.rough))
         .and_then(|i| u8::try_from(i).ok())
         .map(crate::content::CutId)?;
@@ -139,7 +136,7 @@ pub fn ornament(
     def: &ObjectDef,
     (level, more): (u8, u8),
 ) -> Option<ItemPart> {
-    let placed = content.gems()?.ornament(def.class)?;
+    let placed = content.gems().ornament(def.class)?;
     let chance = u32::from(placed.chance);
     if chance == 0 || !rng.chance((chance + u32::from(more)).min(100)) {
         return None;
@@ -151,6 +148,6 @@ pub fn ornament(
 
 /// The part a gem is set as in an item of `def`: its own `ornament`, else its class's.
 pub fn ornament_part(content: &Content, def: &ObjectDef) -> Option<PartId> {
-    let placed = content.gems()?.ornament(def.class).map(|o| o.part);
+    let placed = content.gems().ornament(def.class).map(|o| o.part);
     def.ornament.or(placed)
 }

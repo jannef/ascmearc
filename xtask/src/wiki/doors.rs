@@ -143,7 +143,7 @@ pub(super) fn keys(content: &Content) -> String {
 pub(super) fn seal_marks(content: &Content) -> String {
     use ascmearc_core::content::SealScope;
     let mut out = String::from("| Sign | Its stone and its gates |\n|---|---|\n");
-    for mark in content.seals().map_or(&[][..], |s| &s.marks) {
+    for mark in &content.seals().marks {
         let place = match mark.scope {
             SealScope::Level => "on the same level",
             SealScope::Run => "anywhere: a stone in one place opens gates in others",

@@ -12,9 +12,7 @@ pub(super) fn months(content: &Content) -> String {
     for month in 1..=12 {
         let time = GameTime::from_calendar(1, month, 1, 0, 0).expect("a valid date");
         // The elements whose season holds the month (`[flavour] seasons`, #1732).
-        let elements: Vec<&str> = (content.horoscope().map(|h| h.elements.as_slice()))
-            .unwrap_or_default()
-            .iter()
+        let elements: Vec<&str> = (content.horoscope().elements.iter())
             .filter(|e| {
                 (content.flavour())
                     .is_some_and(|f| f.seasons.get(&e.id).is_some_and(|s| s.holds(month)))

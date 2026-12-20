@@ -56,7 +56,7 @@ fn foe_beside(w: &mut World, creature: &str, score: u8) -> ActorId {
 
 /// Whether `id` suffers the feint's status.
 fn staggered(w: &World, id: ActorId) -> bool {
-    let status = w.content().feint().expect("feinting").status;
+    let status = w.content().feint().status;
     w.state.actors[&id].effects.has(status)
 }
 
@@ -190,7 +190,7 @@ fn a_creatures_blow_feints_and_its_shot_does_not() {
 #[test]
 fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_ends() {
     let content = builtin();
-    let base = content.feint().expect("feinting").difficulty;
+    let base = content.feint().difficulty;
     assert_eq!(base, 23);
     // (Bluff, Practised feint, the foe's scores, the bonus): every roll as the rule says.
     for (bluff, practised, score, bonus) in
@@ -246,7 +246,7 @@ fn feint_rigged(made: bool) -> (World, ActorId, ActorId) {
     let content = w.content().clone();
     let me = w.state.player();
     let bonus = me.skill_effect(&content, Effect::Feint) + me.talent_mods(&content).stealth.feint;
-    let base = content.feint().expect("feinting").difficulty;
+    let base = content.feint().difficulty;
     let will = w.state.actors[&kobold].check_modifier(&content, Stat::Willpower);
     let label = format!(
         "feint/{}/{}",

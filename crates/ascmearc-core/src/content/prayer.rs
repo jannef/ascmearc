@@ -10,8 +10,6 @@
 //! table, `data/outcomes/divine_wrath.toml`, is checked here: [`check_wrath`]). Who answers is
 //! the player's faith's face (`content/faith.rs`). The uses are a closed list in code
 //! ([`PrayerUse`]): the file gives each one's place in the order and its words, once each.
-//!
-//! The file is optional: without it every prayer is refused, so fixtures load.
 
 use super::{
     Content, ContentError, OutcomeKind, OutcomeTable, OutcomeTier, RoomEffectId, StatusId,
@@ -597,18 +595,14 @@ impl super::RulesFile for PrayerRules {
     }
 }
 
-/// Checks the divine wrath table (after the outcome tables): with the prayer it is there, and it
+/// Checks the divine wrath table (after the outcome tables): it is there, and it
 /// is banes alone, every tier with one, none that touches a place (no `explode`, no `becomes`:
 /// it lands where the player stands, altar or not) and never spent (`exhaust = 0`).
 pub(super) fn check_wrath(content: &Content) -> Result<(), ContentError> {
     let path = format!("data/outcomes/{DIVINE_WRATH}.toml");
     let err = |m: &str| ContentError::new(&path, m.to_string());
-    let Some(table) = content.divine_wrath() else {
-        return match content.prayer() {
-            Some(_) => Err(err("the prayer's wrath needs this table")),
-            None => Ok(()),
-        };
-    };
+    let table =
+        (content.divine_wrath()).ok_or_else(|| err("the prayer's wrath needs this table"))?;
     check_wrath_table(table).map_err(|m| err(&m))
 }
 
@@ -657,7 +651,7 @@ mod tests {
     fn each_standing_holds_its_bands_uses_answers_and_name() {
         let content = crate::test_support::builtin();
         use PrayerUse::*;
-        let rules = content.prayer().expect("rules");
+        let rules = content.prayer();
         let held = |s| rules.held(s).expect("held");
         let uses = |s| held(s).uses.into_iter().collect::<Vec<_>>();
         assert_eq!(uses(Standing::Heard), [Wounds]);
@@ -686,7 +680,7 @@ mod tests {
     #[test]
     fn the_strain_after_the_prayer_picks_the_tier() {
         let rules = crate::test_support::builtin();
-        let tiers = rules.prayer().expect("rules").wrath;
+        let tiers = rules.prayer().wrath;
         let (moderate, great) = (tiers.moderate, tiers.great);
         assert_eq!(
             [0, moderate - 1, moderate, great - 1, great, 2000].map(|s| tiers.tier(s)),
@@ -756,11 +750,6 @@ mod tests {
         bad("ground = \"cursed\"", "ground = \"teeming\"");
         bad("reach = 4", "reach = 0");
         bad("patience = 200", "fizzle_per_100 = 10");
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        files.remove(&format!("data/outcomes/{DIVINE_WRATH}.toml"));
-        let content = Content::load(&files).expect("content without the file");
-        assert!(content.prayer().is_none());
     }
 
     #[test]

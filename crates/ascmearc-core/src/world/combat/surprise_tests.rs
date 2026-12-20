@@ -21,25 +21,13 @@ const HALL: &str = "\
 ############
 ";
 
-/// What `data/surprise.toml` says in a fixture.
-#[derive(Clone, Copy)]
-pub(super) enum Rules {
-    /// The shipped file.
-    Shipped,
-    /// No file: the player is never unaware.
-    Without,
+/// The built-in content with [`HALL`] at `ambient` light.
+pub(super) fn world(ambient: u8) -> World {
+    world_on(ContentFiles::builtin(), ambient)
 }
 
-/// The built-in content with [`HALL`] at `ambient` light, the surprise rules `rules`.
-pub(super) fn world(ambient: u8, rules: Rules) -> World {
-    let mut files = ContentFiles::builtin();
-    let path = "data/surprise.toml";
-    match rules {
-        Rules::Shipped => {}
-        Rules::Without => {
-            files.remove(path);
-        }
-    }
+/// [`world`] on `files`.
+fn world_on(mut files: ContentFiles, ambient: u8) -> World {
     files.insert(
         "levels/test_surprise.toml",
         &format!(
@@ -93,7 +81,7 @@ fn strike(w: &mut World, id: ActorId) -> Vec<Event> {
 
 #[test]
 fn the_player_is_unaware_of_what_they_have_not_noticed() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let player = w.state.player;
     let far = goblin(&w, 8);
     for id in [goblin(&w, 2), far] {
@@ -125,17 +113,11 @@ fn the_player_is_unaware_of_what_they_have_not_noticed() {
     assert!(!w.unaware(player, far), "twenty turns ago");
     w.apply(&Action::Wait);
     assert!(w.unaware(player, far), "forgotten");
-    // Without the rules the player is never unaware, and notices nothing.
-    let mut w = world(120, Rules::Without);
-    let far = goblin(&w, 8);
-    assert!(!w.unaware(player, far));
-    w.apply(&Action::Wait);
-    assert!(w.state.player().noticed.is_empty());
 }
 
 #[test]
 fn a_creature_is_unaware_of_what_its_eyes_miss() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     // Every goblin has noticed the player: only its eyes decide (`notice.rs`).
     crate::test_support::noticed(&mut w);
     let player = w.state.player;
@@ -152,7 +134,7 @@ fn a_creature_is_unaware_of_what_its_eyes_miss() {
 
 #[test]
 fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let (player, near) = (w.state.player, goblin(&w, 2));
     w.state.actors.get_mut(&near).expect("goblin").hp = 1000;
     // The same blow at the goblin that has noticed the player: the draws it makes.
@@ -185,14 +167,14 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
     assert!(!w.sneaks(player, near, unaware, false), "a plain blow");
     // Behind the wall, struck all the same, it notices and hunts the player but still does not
     // see them: unaware, so the next blow is a sneak attack too (the stealth design's §7.2).
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let far = goblin(&w, 8);
     w.state.actors.get_mut(&far).expect("goblin").hp = 1000;
     strike(&mut w, far);
     assert_eq!(w.state.actors[&far].mind.last_seen, Some(me));
     assert!(w.unaware(far, player));
     // An intent rolls nothing, and the one behind the wall stays unaware.
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let rng = draws(&w);
     w.attack_with(player, far, AttackKind::Melee, None, &mut Vec::new());
     assert!(w.unaware(far, player));
@@ -202,7 +184,7 @@ fn a_sneak_attack_leaves_its_target_aware_with_no_draw_of_its_own() {
 #[test]
 fn a_creature_out_of_the_dark_strikes_unseen_and_says_no_surprise() {
     // In the dark the goblin sees the player (darkvision) and the player sees nothing.
-    let mut w = world(0, Rules::Shipped);
+    let mut w = world(0);
     let (player, id) = (w.state.player, goblin(&w, 2));
     assert!(w.unaware(player, id));
     w.apply(&Action::Wait);
@@ -221,7 +203,7 @@ fn a_creature_out_of_the_dark_strikes_unseen_and_says_no_surprise() {
 
 #[test]
 fn the_stunned_are_flat_footed() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let id = goblin(&w, 2);
     let defence = Defence::from_bonuses([
         (Category::Dexterity, 3),
@@ -239,14 +221,11 @@ fn the_stunned_are_flat_footed() {
     let stunned = stunned_status(&w);
     w.afflict(id, stunned, 1, None, &mut Vec::new());
     assert_eq!(w.flat_footed(id, false, target.clone()), flat, "Stunned");
-    // Without the rules nobody is caught flat-footed for being unaware.
-    let w = world(120, Rules::Without);
-    assert_eq!(w.flat_footed(id, true, target.clone()), target);
 }
 
 #[test]
 fn the_stunned_strike_nothing_out_of_their_turn() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let id = goblin(&w, 2);
     let all = FreeBlows {
         cleave: true,
@@ -277,7 +256,7 @@ fn the_stunned_strike_nothing_out_of_their_turn() {
 
 #[test]
 fn a_hidden_trap_springs_and_surprises_nobody() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let (player, beside) = (w.state.player, goblin(&w, 2));
     lull(&mut w, beside);
     w.player_mut().pos = Pos::new(3, 1);
@@ -295,7 +274,7 @@ fn a_hidden_trap_springs_and_surprises_nobody() {
 fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     // In the dark the player never sees the goblin (asleep: it takes no turn of its own); its
     // shots are struck at them straight.
-    let mut w = world(0, Rules::Shipped);
+    let mut w = world(0);
     let (player, archer) = (w.state.player, goblin(&w, 2));
     lull(&mut w, archer);
     // Whether the shot found the player unaware.
@@ -335,10 +314,14 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
 #[test]
 fn no_draws_while_nothing_is_unaware() {
     // A fight in plain sight, in the light, where the player stands: a blow at the goblin beside
-    // them and its answers. The same rolls with and without the rules.
+    // them and its answers. The same rolls as where nobody hides from anyone.
     let actions = parse_actions("move:E wait*2").expect("actions");
-    let mut with = world(120, Rules::Shipped);
-    let mut without = world(120, Rules::Without);
+    let mut with = world(120);
+    let mut files = ContentFiles::builtin();
+    let surprise = include_str!("../../../../../assets/data/surprise.toml");
+    let off = surprise.replacen("enabled = true", "enabled = false", 1);
+    files.insert("data/surprise.toml", &off);
+    let mut without = world_on(files, 120);
     // Noticed already, nobody makes a noticing check (`notice.rs`).
     crate::test_support::noticed(&mut with);
     for action in &actions {
@@ -346,9 +329,7 @@ fn no_draws_while_nothing_is_unaware() {
         without.apply(action);
         assert_eq!(draws(&with), draws(&without), "{action}");
         let hp = |w: &World| {
-            w.state
-                .actors
-                .values()
+            (w.state.actors.values())
                 .map(|a| (a.id, a.hp))
                 .collect::<Vec<_>>()
         };
@@ -371,7 +352,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
             .expect("the goblin in view")
             .unaware
     };
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let content = w.content.clone();
     let id = goblin(&w, 2);
     crate::test_support::noticed(&mut w);
@@ -388,7 +369,7 @@ fn stalkers_eye_tells_who_is_unaware_and_nothing_leaks_without_it() {
     me.mind.last_seen = Some(Pos::new(1, 2));
     assert!(!unaware(&mut w, id));
     // Without the talent the snapshot never says.
-    let mut plain = world(120, Rules::Shipped);
+    let mut plain = world(120);
     lull(&mut plain, id);
     assert!(plain.unaware(id, plain.state.player));
     assert!(!unaware(&mut plain, id));

@@ -3,7 +3,7 @@
 //!
 //! The renderer makes the glyph of every actor the player sees with a glowing status glow in its
 //! school's colour (`crates/ascmearc/src/ui/spell_glow.rs`, docs/dev/rendering.md "Spell glow").
-//! Without the file nothing glows. Presentation only: no rule reads it, so it is not in the
+//! Presentation only: no rule reads it, so it is not in the
 //! content fingerprint, and a glowing status sheds no light.
 //!
 //! Load-time checks: every row's status exists, once, and has `seen` (a glow shows only what look

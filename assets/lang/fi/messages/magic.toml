@@ -15,7 +15,6 @@ cannot_make_sense = { text = "Et saa siitä selvää.", of = "1fdeee" }
 cannot_read = { text = "Et osaa lukea {what:counted_par}.", of = "709fa5" }
 cannot_reason = { text = "Et voi: {reason:bare}.", of = "a58460" }
 cannot_use_rod_while = { text = "Et voi käyttää sauvaa, kun olet {status:nom}.", of = "b2094e" }
-cannot_write_it = { text = "Et pysty kirjoittamaan sitä.", of = "0c4dca" }
 cannot_zap_yourself = { text = "Et voi suunnata sitä itseesi.", of = "315e23" }
 carry_no_such_thing = { text = "Sinulla ei ole sellaista mukanasi.", of = "b79167" }
 cast_it_on_what = { text = "Mihin loitsit sen? Nimeä mukanasi oleva tavara: `{usage:bare}:c`.", of = "236d2c" }

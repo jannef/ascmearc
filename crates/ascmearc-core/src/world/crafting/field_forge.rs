@@ -66,7 +66,7 @@ pub(crate) fn open_ground(
     p: Pos,
 ) -> bool {
     let def = content.terrain(terrain);
-    let fungus = content.herbs().is_some_and(|h| h.terrain == terrain);
+    let fungus = content.herbs().terrain == terrain;
     def.walkable
         && !def.is_door()
         && def.chest.is_none()
@@ -163,9 +163,7 @@ impl World {
     /// time, without the ability, on the overworld, without an ingot, with a quest's object as the
     /// ingot, or where the ground will not take it (module docs).
     pub(in crate::world) fn start_field_forge(&mut self, dir: Dir) -> Spent {
-        let Some(seconds) = self.content.mend().map(|m| m.forge_seconds) else {
-            return Spent::Nothing;
-        };
+        let seconds = self.content.mend().forge_seconds;
         if self.state.current().kind() == LevelKind::Overworld {
             self.say(msg::crafting::CANNOT_FORGE_OUT_HERE);
             return Spent::Nothing;

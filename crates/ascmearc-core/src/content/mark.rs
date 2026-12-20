@@ -5,8 +5,6 @@
 //! its `from`), at whom (a hostile creature they see), what a mark gives (the `bonus` rung to hit
 //! and to damage, to the marker and, from the `allies` skill's rung, to their allies), what it
 //! takes (the `cost` rung of energy), and how many are held (the `count` rung).
-//!
-//! The file is optional: without it nobody marks.
 
 use super::{Content, ContentError, StatusId};
 use crate::skills::SkillId;
@@ -140,15 +138,5 @@ mod tests {
         files.insert(PATH, text);
         let err = Content::load(&files).expect_err("bonus starts at 20");
         assert!(err.message.contains("`bonus`"), "{}", err.message);
-    }
-
-    #[test]
-    fn without_the_file_nobody_marks() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("marking is optional");
-        assert!(content.mark().is_none());
-        let every = crate::ability::Ability::every(&content);
-        assert!(!every.contains(&crate::ability::Ability::Mark));
     }
 }

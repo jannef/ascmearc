@@ -319,7 +319,7 @@ impl CharacterScreen {
                 })
                 .collect(),
             talents: view.own_talents().iter().filter(|t| !t.class).count(),
-            alignment: view.own_alignment().map(|b| word(b.name(), "Bare")),
+            alignment: Some(word(view.own_alignment().name(), "Bare")),
             faith: (view.own_faith()).map(|f| {
                 Box::new(FaithRows {
                     name: label(content.faith_phrase(f)),

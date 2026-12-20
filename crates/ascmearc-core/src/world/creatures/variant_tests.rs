@@ -368,7 +368,7 @@ fn a_variant_is_named_and_drawn_by_its_material() {
     assert_eq!(name(&variant(&content, "iron_helm", "bone")), "a bone helm");
     // [affix prefix] [ornament] [material] base [affix suffix].
     let emerald = content.material_id("emerald").expect("emerald");
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let pommel = ItemPart::gem(
         &content,
         Some(content.part_id("pommel").expect("pommel")),

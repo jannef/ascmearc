@@ -39,9 +39,7 @@ pub struct ItemPart {
 impl ItemPart {
     /// `gem` cut as `cutting`, as the part `part` (`None`: the main part, a loose gem's).
     pub fn gem(content: &Content, part: Option<PartId>, gem: MaterialId, cutting: Cutting) -> Self {
-        let gems = content
-            .gems()
-            .expect("gems are cut only with data/gems.toml");
+        let gems = content.gems();
         Self {
             part: part.map(|p| Ident::new(&content.part_defs()[usize::from(p.0)].id)),
             of: Ident::new(&content.material(gem).id),
@@ -85,7 +83,7 @@ fn resolve_one(
     let material = content.material_id(&own.of)?;
     let gem = match &own.gem {
         Some(g) => {
-            let gems = content.gems()?;
+            let gems = content.gems();
             Some(Cutting {
                 size: gems.size_id(&g.size)?,
                 cut: gems.cut_id(&g.cut)?,
@@ -129,9 +127,7 @@ pub fn check(def: &ObjectDef, own: &[ItemPart], content: &Content) -> Result<(),
     if own.is_empty() {
         return Err("an item's own parts list one part at least".into());
     }
-    let loose = content
-        .gems()
-        .is_some_and(|g| content.object(g.object).id == def.id);
+    let loose = content.object(content.gems().object).id == def.id;
     let mut places = Vec::new();
     let mut added = 0;
     for o in own {

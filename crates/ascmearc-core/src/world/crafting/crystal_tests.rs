@@ -97,7 +97,7 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
     assert!(max > 6, "room for the crystal's mana: {max}");
     w.player_mut().mana = 0;
     let marks = w.state.player().rare().stat_marks[Stat::Willpower];
-    let per = (w.content.crystals()).expect("crystals").consume_marks;
+    let per = (w.content.crystals()).consume_marks;
     assert!(per > 1, "more than one mark a crystal: {per}");
     let before = w.state.time;
     eat(&mut w, 0);
@@ -268,13 +268,13 @@ fn salvage(
 
 /// The seconds a salvage takes: its draws are made as they are up.
 fn salvage_seconds(w: &World) -> u64 {
-    u64::from(w.craft_seconds(w.content.salvage().expect("salvage").seconds))
+    u64::from(w.craft_seconds(w.content.salvage().seconds))
 }
 
 /// Rigs salvage's affix checks on `stack`'s affixes to come to `margins`, in affix order.
 fn rig_affixes<const N: usize>(w: &mut World, stack: &Stack, margins: [i32; N]) {
     let c = w.content.clone();
-    let rules = c.enchanting().expect("enchanting");
+    let rules = c.enchanting();
     let modifier = w.craft_check(rules.stat, rules.skill);
     let affixes = &stack.magic().expect("magic").affixes;
     let naturals: [i32; N] = std::array::from_fn(|i| {
@@ -383,7 +383,7 @@ fn salvage_rare(level: u8, comes: bool) -> World {
         None,
         |w| sword(w, Rarity::Rare, level, &affixes, true),
         |w, _| {
-            let rare = w.content.crystals().expect("crystals").rare.clone();
+            let rare = w.content.crystals().rare.clone();
             let label = "crystal/rare_salvage/player";
             let at = w.state.time.seconds() + salvage_seconds(w);
             crate::test_support::rig_all_at(w, at, [label, label], |[mut c, mut pick]| {
@@ -401,10 +401,10 @@ fn rare_left(w: &World) -> u32 {
 
 #[test]
 fn a_rare_of_the_salvage_level_leaves_a_rare_material_when_its_chance_comes_up() {
-    let level = FIXTURE.crystals().expect("crystals").rare.salvage_level;
+    let level = FIXTURE.crystals().rare.salvage_level;
     assert_eq!(level, 20);
     let w = salvage_rare(level, true);
-    let first = FIXTURE.crystals().expect("crystals").rare.materials[0];
+    let first = FIXTURE.crystals().rare.materials[0];
     assert_eq!(count(&w, &FIXTURE.object(first).id), 1);
     assert_eq!(rare_left(&w), 1);
 }

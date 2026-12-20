@@ -2,7 +2,7 @@
 //! the player reels (some of their statuses) or is in deep water.
 //!
 //! The client draws it (`crates/ascmearc/src/ui/sway.rs`, docs/dev/rendering.md "The world
-//! sways"). Without the file nothing sways. Presentation only: no rule reads it, so it is not in
+//! sways"). Presentation only: no rule reads it, so it is not in
 //! the content fingerprint.
 //!
 //! Load-time checks: every status exists, once; sizes and times are finite numbers, times above

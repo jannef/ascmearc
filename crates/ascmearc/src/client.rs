@@ -411,7 +411,13 @@ impl Client {
         let (quality, effects) = (self.settings.graphics_quality, &self.rendering.effects);
         let (pace, time) = (self.content.0.pace(), self.rendering.visual.seconds);
         let still = if run {
-            pace.map(|p| 1.0 / if moves { p.frames(quality) } else { p.still })
+            Some(
+                1.0 / if moves {
+                    pace.frames(quality)
+                } else {
+                    pace.still
+                },
+            )
         } else if frame.post.tints.is_empty() && frame.post.warp.is_none() {
             let rate = crate::ui::title_frame_rate(self.content.0.title(), pace, quality, effects);
             self.map.still_for(time, rate)
@@ -1491,7 +1497,7 @@ mod tests {
     fn a_run_is_drawn_at_the_frame_pace_and_at_still_when_nothing_moves() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *content().pace().expect("the frame pace");
+        let pace = *content().pace();
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let resized = InputEvent::Resized {
             size: [1280, 720],
@@ -1538,7 +1544,7 @@ mod tests {
     fn an_easing_exposure_keeps_a_still_run_at_the_frame_pace() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *content().pace().expect("the frame pace");
+        let pace = *content().pace();
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let (frames, still) = (every(pace.frames(GraphicsQuality::Max)), every(pace.still));
         let mut client = client();

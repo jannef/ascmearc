@@ -6,8 +6,6 @@
 //! wall ([`secret_look`]), and the door it really is waits beside it ([`Secret`], ground truth
 //! like a lock). Level legends make one with `secret = true` (the default difficulty,
 //! [`SearchRules::secret_door`]) or `secret = N` (difficulty N) on a closed door.
-//!
-//! Without the file the rules are [`SearchRules::default`].
 
 use super::{Content, ContentError, TerrainId};
 use crate::geom::{Dir, Pos};
@@ -31,16 +29,6 @@ pub struct SearchRules {
     /// A secret door's difficulty where its level gives none (`secret = true`, and the doors a
     /// generator hides): 15.
     pub secret_door: u8,
-}
-
-impl Default for SearchRules {
-    fn default() -> Self {
-        Self {
-            passive_penalty: 4,
-            turns: 10,
-            secret_door: 15,
-        }
-    }
 }
 
 impl SearchRules {
@@ -137,7 +125,7 @@ mod tests {
     fn rules_parse_and_turns_stay_an_action_s() {
         let rules = SearchRules::parse("s", "passive_penalty = 4\nturns = 10\nsecret_door = 15\n")
             .expect("valid");
-        assert_eq!(rules, SearchRules::default());
+        assert_eq!(rules.turns, 10);
         for (text, message) in [
             (
                 "passive_penalty = 4\nturns = 0\nsecret_door = 15\n",
@@ -156,8 +144,11 @@ mod tests {
 
     #[test]
     fn a_secret_spec_is_the_default_or_a_difficulty() {
-        let rules = SearchRules::default();
-        assert_eq!(SecretSpec::Default(true).difficulty(&rules), Some(15));
+        let rules = crate::test_support::builtin().search().clone();
+        assert_eq!(
+            SecretSpec::Default(true).difficulty(&rules),
+            Some(rules.secret_door)
+        );
         assert_eq!(SecretSpec::Default(false).difficulty(&rules), None);
         assert_eq!(SecretSpec::Difficulty(22).difficulty(&rules), Some(22));
     }

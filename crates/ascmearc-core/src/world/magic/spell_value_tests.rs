@@ -44,8 +44,8 @@ fn rank_table(ranks: &crate::content::Ranks, rank: u8) -> SpellMods {
 #[test]
 fn value_ten_r_reads_todays_rank_r_for_every_spell() {
     let content = kitted("wizard").content().clone();
-    let study = content.study_rules().expect("the study rules");
-    let miscast = content.miscast_rules().expect("the miscast rules");
+    let study = content.study_rules();
+    let miscast = content.miscast_rules();
     for spell in content.spells() {
         for rank in 1..=10u8 {
             let value = rank * 10;
@@ -89,7 +89,7 @@ fn a_deepening_is_the_learning_check_harder_by_the_value_held() {
         let me = w.state.player();
         study_odds(me, &w.content, sp("frost")).expect("odds")
     };
-    let rules = w.content.study_rules().expect("the study rules");
+    let rules = w.content.study_rules();
     let (bonus, difficulty) = odds(None).check;
     assert!(!odds(None).deepens);
     for held in [10, 45, 90, 200] {
@@ -164,7 +164,7 @@ fn deepened_frost() -> (World, World) {
 fn a_deepening_made_gives_marks_then_one_free_roll() {
     let (before, w) = deepened_frost();
     let content = w.content.clone();
-    let rules = content.study_rules().expect("the study rules");
+    let rules = content.study_rules();
     // The roll the level-up rolls make, on the levels stream, at the marks the read gave.
     let seed = before.state.seed;
     let mut levels = (before.state.levels_rng.clone()).unwrap_or_else(|| Rng::levels(seed));
@@ -309,7 +309,7 @@ fn elf_wizard() -> World {
 fn an_own_cast_marks_the_spell_and_a_scroll_or_a_wand_does_not() {
     let mut w = elf_wizard();
     let ray = sp("magic_missile");
-    let marks = w.content.spell_rules().expect("the rules").cast_marks;
+    let marks = w.content.spell_rules().cast_marks;
     let kobold = kobold_at(&mut w, (2, 0), 1000);
     let at = w.state.actors[&kobold].pos;
     let out = w.apply(&Action::Cast("magic_missile".into(), Some(at)));

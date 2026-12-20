@@ -434,21 +434,13 @@ fn a_rod_and_a_launcher_share_the_missile_weapon_slot_and_a_rod_saves_as_any_sta
 }
 
 #[test]
-fn rod_labels_leave_the_scrolls_and_wands_labels_as_they_were() {
+fn every_rod_type_has_its_own_label() {
     let with = builtin();
-    let mut files = ContentFiles::builtin();
-    files.remove("data/rod_labels.toml");
-    let without = Content::load(&files).expect("content");
     let a = crate::scroll_label::Labels::draw(&with, 7);
-    let b = crate::scroll_label::Labels::draw(&without, 7);
     let mut rods = Vec::new();
     for (i, o) in with.object_defs().iter().enumerate() {
         let id = crate::content::ObjectId(i as u16);
-        if o.read.is_some() || o.wand.is_some() {
-            assert_eq!(a.get(id), b.get(id), "{}", o.id);
-        }
         if o.rod.is_some() {
-            assert!(b.get(id).is_none());
             rods.push(a.get(id).expect("a label").to_string());
         }
     }

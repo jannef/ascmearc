@@ -35,7 +35,7 @@ fn item(
         ));
     }
     if let Some((g, cut)) = gem {
-        let gems = c.gems().expect("gems");
+        let gems = c.gems();
         let cutting = Cutting {
             size: gems.plain().size,
             cut: gems.cut_id(cut).expect("cut"),

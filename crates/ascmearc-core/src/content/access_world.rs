@@ -290,8 +290,8 @@ impl Content {
 
     /// The caves generator's configured parameters, which a floor's last attempt of any
     /// generator builds with (`mapgen/mod.rs`).
-    pub(crate) fn caves_params(&self) -> Option<&super::CavesParams> {
-        self.generators.as_ref().map(|g| &g.caves)
+    pub(crate) fn caves_params(&self) -> &super::CavesParams {
+        &self.generators.caves
     }
 
     /// Vaults, sorted by id.
@@ -352,18 +352,17 @@ impl Content {
         &self.calendar
     }
 
-    /// The moons, in `data/sky.toml` order (none without the file).
+    /// The moons, in `data/sky.toml` order.
     pub fn moons(&self) -> &[MoonDef] {
         &self.sky.moons
     }
 
-    /// The sky's frame and the moons (`data/sky.toml`; the equator of an untilted world and no
-    /// moons without it).
+    /// The sky's frame and the moons (`data/sky.toml`).
     pub fn sky(&self) -> &SkyDef {
         &self.sky
     }
 
-    /// The weather's chances and effects (always clear without `data/weather.toml`). A draw of
+    /// The weather's chances and effects (`data/weather.toml`). A draw of
     /// the weather takes the run's climate instead (`WorldState::climate`, with its spans).
     pub fn climate(&self) -> &Climate {
         &self.climate
@@ -392,9 +391,9 @@ impl Content {
     }
 
     /// The effect `id` of a special room.
-    /// The shops of `data/shops.toml`; `None` without the file.
-    pub fn shops(&self) -> Option<&Shops> {
-        self.shops.as_ref()
+    /// The shops of `data/shops.toml`.
+    pub fn shops(&self) -> &Shops {
+        &self.shops
     }
 
     pub fn room_effect(&self, id: RoomEffectId) -> &RoomEffectDef {
@@ -416,8 +415,8 @@ impl Content {
         let particles = (self.particles.kinds().iter()).flat_map(|k| k.glyphs.chars());
         let effects = self.effects.iter().flat_map(EffectDef::glyphs);
         let traps = self.traps.iter().map(|t| t.glyph);
-        let title = self.title.iter().flat_map(|t| t.glyphs());
-        let fire = self.fire_look.iter().flat_map(|f| f.dab_glyphs.chars());
+        let title = self.title.glyphs();
+        let fire = self.fire_look.dab_glyphs.chars();
         terrain
             .chain(creatures)
             .chain(objects)

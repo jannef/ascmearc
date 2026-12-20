@@ -17,11 +17,11 @@ mod purse_tests;
 
 pub use purse::{Coins, Gems, Kind, Purse, PurseSpec, Source, purse, purse_placed};
 
-use crate::content::{Content, GOLD, ObjectId};
+use crate::content::{Content, ObjectId};
 
-/// What coins are: the shops' currency, else `gold_coin`.
-pub fn currency(content: &Content) -> Option<ObjectId> {
-    (content.shops().map(|s| s.currency)).or_else(|| content.object_id(GOLD))
+/// What coins are: the shops' currency.
+pub fn currency(content: &Content) -> ObjectId {
+    content.shops().currency
 }
 
 /// A kind's chance and amount scaled by a finder's percent: the one modifier rule,

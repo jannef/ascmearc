@@ -40,10 +40,7 @@ impl World {
         charm: &SpellCharm,
         at: Pos,
     ) -> bool {
-        let Some(rules) = self.content.allies().cloned() else {
-            self.say(msg::allies::NOTHING_ANSWERS);
-            return false;
-        };
+        let rules = self.content.allies().clone();
         let level = self.state.current_level.clone();
         let seen = (self.state.actor_at(&level, at))
             .filter(|_| self.perception.sees_actors_at(at))

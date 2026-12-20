@@ -20,7 +20,7 @@ pub(super) const RULES: &str = "data/mimics.toml";
 /// The prefix of a member's id (`mimic_7`).
 pub const ID_PREFIX: &str = "mimic_";
 
-/// The mimics as content defines them; empty (no levels) without `data/mimics.toml`.
+/// The mimics as content defines them (`data/mimics.toml`).
 #[derive(Clone, Debug, Default)]
 pub struct Mimics {
     /// The family's id (`mimic`): what quests and first kills know every member by.
@@ -91,12 +91,9 @@ const OWN: &[&str] = &[
 ];
 
 impl Mimics {
-    /// Reads and checks `data/mimics.toml` against the chest bands (loaded before); none
-    /// without it.
+    /// Reads and checks `data/mimics.toml` against the chest bands (loaded before).
     pub(super) fn parse(files: &ContentFiles, content: &Content) -> Result<Self, ContentError> {
-        let Some(text) = files.get_optional(RULES) else {
-            return Ok(Self::default());
-        };
+        let text = files.get(RULES)?;
         let err = |m: String| ContentError::new(RULES, m);
         let file: FamilyFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if let Some(key) = OWN.iter().find(|k| file.creature.contains_key(**k)) {

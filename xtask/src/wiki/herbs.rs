@@ -15,9 +15,7 @@ const LEVELS: [u8; 4] = [1, 3, 6, 10];
 
 /// Gathering's numbers: the time, and how many herbs a gather finds.
 pub(super) fn gathering(content: &Content) -> String {
-    let Some(rules) = content.herbs() else {
-        return "Nobody gathers herbs.\n".into();
-    };
+    let rules = content.herbs();
     format!(
         "A gather takes {} minutes. You find `{}` herbs, plus one for every {} of {}.\n",
         rules.seconds / 60,
@@ -30,9 +28,7 @@ pub(super) fn gathering(content: &Content) -> String {
 /// Every herb, as the gather table lists them: its worth, its share of a gather's draws at
 /// item levels 1, 3, 6, and 10, and the lands a forage may find it on.
 pub(super) fn herbs(content: &Content) -> String {
-    let Some(rules) = content.herbs() else {
-        return "Nobody gathers herbs.\n".into();
-    };
+    let rules = content.herbs();
     let mut out = String::from("| Herb | Worth | From item level |");
     for level in LEVELS {
         let _ = write!(out, " Item level {level} |");
@@ -61,8 +57,7 @@ pub(super) fn herbs(content: &Content) -> String {
             };
             let _ = write!(out, " {share} |");
         }
-        let mut lands: Vec<&str> = (content.forage().into_iter())
-            .flat_map(|f| &f.grounds)
+        let mut lands: Vec<&str> = (content.forage().grounds.iter())
             .filter(|g| g.herbs.iter().any(|(o, _)| *o == herb.object))
             .map(|g| g.landscape.id())
             .collect();

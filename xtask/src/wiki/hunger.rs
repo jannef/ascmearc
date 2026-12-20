@@ -50,9 +50,7 @@ fn shelf(d: Option<Duration>) -> String {
 /// The states of hunger from the most fed down: the nutrition of each, when a human who eats
 /// nothing gets there from the start of a run, and what it does.
 pub(super) fn hunger_states(content: &Content) -> String {
-    let Some(def) = content.hunger() else {
-        return "Nobody hungers.\n".into();
-    };
+    let def = content.hunger();
     let mut out = String::from(
         "| State | Nutrition | A human eating nothing gets there after | What it does |\n\
          |---|---:|---:|---|\n",
@@ -113,9 +111,7 @@ pub(super) fn hunger_states(content: &Content) -> String {
 /// How fast nutrition burns, where a run starts, the most there can be, exertion, overeating,
 /// vomiting, and how corpses rot.
 pub(super) fn hunger_facts(content: &Content) -> String {
-    let Some(def) = content.hunger() else {
-        return "Nobody hungers.\n".into();
-    };
+    let def = content.hunger();
     let day = DAY / u64::from(def.burn_seconds);
     let mut out = String::from("| Fact | Value |\n|---|---|\n");
     let mut row = |fact: &str, value: String| {
@@ -215,9 +211,7 @@ pub(super) fn hunger_races(content: &Content) -> String {
 /// What each activity burns: its intensity, and what a 6-second action of it costs the
 /// reference body, unburdened.
 pub(super) fn hunger_activity(content: &Content) -> String {
-    let Some(def) = content.hunger() else {
-        return "Nobody hungers.\n".into();
-    };
+    let def = content.hunger();
     let mut out = String::from(
         "| Activity | Intensity | Points an action burns (6 seconds, average human) |\n\
          |---|:---:|---:|\n",
@@ -294,9 +288,7 @@ pub(super) fn body_build(content: &Content) -> String {
 /// The food objects: what each gives, how long that feeds a human, how many turns it takes to
 /// eat, what it weighs, what it cures, and how long it keeps and lasts.
 pub(super) fn food(content: &Content) -> String {
-    let Some(def) = content.hunger() else {
-        return "Nobody hungers.\n".into();
-    };
+    let def = content.hunger();
     let mut out = String::from(
         "| Food | Nutrition | Feeds a human for | Turns to eat | Weight | Cures | Keeps for | \
          Rots away after |\n|---|---:|---:|:---:|---:|---|---|---|\n",
@@ -356,9 +348,7 @@ fn cures(content: &Content, means: &[String]) -> String {
 /// and the chance its potential rises by 1, the hit points it heals, and the degrees of sickness
 /// it gives. A rotten corpse does none of it.
 pub(super) fn corpse_effects(content: &Content) -> String {
-    let Some(def) = content.hunger() else {
-        return "Nobody hungers.\n".into();
-    };
+    let def = content.hunger();
     let sickness = (def.sickness.as_deref())
         .and_then(|s| content.status_id(s))
         .map_or_else(
@@ -432,9 +422,7 @@ pub(super) fn corpse_effects(content: &Content) -> String {
 /// Every creature's corpse: what it weighs (the creature's weight), what it gives, and how long
 /// it keeps and lasts (by size). What eating it does beyond that is [`corpse_effects`].
 pub(super) fn corpses(content: &Content) -> String {
-    let Some(def) = content.hunger() else {
-        return "Nobody hungers.\n".into();
-    };
+    let def = content.hunger();
     let mut out = String::from(
         "| Corpse | Size | Weight | Nutrition | Feeds a human for | Turns to eat | Keeps for | \
          Rots away after |\n|---|---|---:|---:|---:|:---:|---|---|\n",

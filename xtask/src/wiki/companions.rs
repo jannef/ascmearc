@@ -37,9 +37,7 @@ pub(super) fn beast(content: &Content, id: CreatureId) -> String {
 
 /// Every race's starting beasts, then the rares with the odds.
 pub(super) fn starts(content: &Content) -> String {
-    let Some(rules) = content.companions() else {
-        return String::new();
-    };
+    let rules = content.companions();
     starts_table(
         content,
         &rules.start,
@@ -156,9 +154,7 @@ pub(super) fn growth(content: &Content) -> String {
 /// `beasts` at the cadence levels, as a kept beast of that grade would be (a companion's table,
 /// a familiar's: one rule).
 pub(super) fn growth_table(content: &Content, beasts: &[CreatureId]) -> String {
-    let Some(rules) = content.companions() else {
-        return String::new();
-    };
+    let rules = content.companions();
     let mut out = String::from("| Beast | Level |");
     for grade in GRADES {
         let _ = write!(out, " At {grade} |");
@@ -231,9 +227,7 @@ fn body_formula(rule: ascmearc_core::content::BodyRule) -> String {
 
 /// The companion's rules in words and numbers.
 pub(super) fn rules(content: &Content) -> String {
-    let Some(r) = content.companions() else {
-        return String::new();
-    };
+    let r = content.companions();
     let g = r.growth;
     let body = content.tuning().body;
     let rows = [
@@ -306,9 +300,7 @@ const TAME_EDGES: [i32; 7] = [0, 2, 4, 6, 8, 10, 15];
 /// difficulty and the chance at a range of modifiers (2d12 + the modifier against it,
 /// `check::ways`).
 pub(super) fn taming(content: &Content) -> String {
-    let Some(rules) = content.companions() else {
-        return String::new();
-    };
+    let rules = content.companions();
     let t = rules.tame;
     let handle = (content.skills().iter())
         .find(|s| (s.benefits.iter()).any(|b| b.effect == ascmearc_core::skills::Effect::Tame));

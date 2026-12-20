@@ -1,8 +1,7 @@
 //! The familiar's data (`assets/data/familiars.toml`; `docs/dev/creatures.md`): the familiar
 //! spells' tiers and the beasts each calls, the hex its touch lays, the names, and how each kind
 //! arrives. The rules live in `world/allies/familiar.rs` and `world/magic/familiar_spell.rs`; the
-//! kept beasts' growth is `companions.toml`'s, the ally core's constants `allies.toml`. The file
-//! is optional: without it no familiar can be made, and nothing here is read.
+//! kept beasts' growth is `companions.toml`'s, the ally core's constants `allies.toml`.
 
 use super::race_beasts;
 use super::{Content, ContentError, CreatureId, SpellId, SpellPurpose};
@@ -281,7 +280,7 @@ mod tests {
     #[test]
     fn the_shipped_file_loads_and_every_race_has_a_first_tier_list() {
         let content = crate::test_support::builtin();
-        let rules = content.familiars().expect("familiars.toml");
+        let rules = content.familiars();
         let first = rules.tier(1).expect("tier 1");
         for race in &content.races().list {
             let list = first
@@ -294,7 +293,7 @@ mod tests {
     #[test]
     fn the_lift_stops_at_the_last_graded_rung() {
         let content = crate::test_support::builtin();
-        let rules = content.familiars().expect("familiars.toml");
+        let rules = content.familiars();
         let last = usize::from(rules.graded_rungs);
         assert!(rules.lift(1) > rules.lift(0));
         assert_eq!(rules.lift(last + 1), rules.lift(last));
@@ -332,10 +331,5 @@ mod tests {
         let end = FAMILIARS.find("[arrives]").expect("the arrivals");
         let none = |t: &str| format!("{}{}", &t[..first], &t[end..]);
         assert!(err(familiars(none)).contains("calls a familiar of a tier"));
-        // Without the file, no familiar at all, and nothing else minds.
-        let mut files = ContentFiles::builtin();
-        files.remove("data/familiars.toml");
-        let content = Content::load(&files).expect("loads without");
-        assert!(content.familiars().is_none());
     }
 }

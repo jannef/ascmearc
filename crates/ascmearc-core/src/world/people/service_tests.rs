@@ -340,12 +340,4 @@ fn service_data_is_validated() {
         let got = load(&service(&fields)).expect_err(error);
         assert!(got.contains(error), "{got}");
     }
-    // Paid in the shops' currency.
-    let mut files = files(0);
-    files.remove("data/shops.toml");
-    let (path, text) = files.table("dialogue").next().expect("dialogue");
-    let (path, text) = (path.to_string(), text.to_string());
-    files.insert(&path, &text);
-    let got = Content::load(&files).map(|_| ()).map_err(|e| e.message);
-    assert!(got.is_err_and(|e| e.contains("data/shops.toml")));
 }

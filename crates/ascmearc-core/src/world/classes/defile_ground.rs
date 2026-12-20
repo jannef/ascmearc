@@ -35,7 +35,7 @@ pub(super) enum Curse {
 /// What Defile would curse on `level` for a player at `here` (module docs); `None` where it is
 /// refused. Shared by the rite and its question (`rite.rs`).
 pub(super) fn curse_at(level: &LevelState, content: &Content, here: Pos) -> Option<Curse> {
-    let rules = content.prayer()?.rite;
+    let rules = content.prayer().rite;
     if level.record.kind == LevelKind::Overworld || level.record.pervading.is_some() {
         return None;
     }
@@ -72,9 +72,7 @@ impl World {
     /// The rite is done on ground: `curse` is laid, the rite's deed is done, and a town's ground
     /// turns the town.
     pub(super) fn defile_ground(&mut self, curse: Curse) {
-        let Some(ground) = self.content.prayer().map(|r| r.rite.ground) else {
-            return;
-        };
+        let ground = self.content.prayer().rite.ground;
         let level = self.state.current_mut();
         let line = match curse {
             Curse::Room(cells) => {

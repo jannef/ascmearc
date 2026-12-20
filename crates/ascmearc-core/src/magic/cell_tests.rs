@@ -123,7 +123,7 @@ fn a_cell_s_affixes_are_of_tiers_its_item_level_rolls() {
 fn a_cell_of_coins_holds_the_currency() {
     let c = content();
     let money = cell(&c, &["coins"], LootGrade::Any);
-    let currency = crate::wealth::currency(&c).expect("a currency");
+    let currency = crate::wealth::currency(&c);
     assert!(
         roll_many(&c, &money, 1, 50)
             .iter()
@@ -167,7 +167,7 @@ fn a_grade_alone_rolls_as_it_always_did() {
             let mut plain = stream.fork().items();
             let mut celled = Rng::stream(seed, "pool");
             let none = Finder::NONE;
-            let gem = c.gems().expect("gems").object;
+            let gem = c.gems().object;
             let rolled = LootCell::from(grade).roll(
                 &c,
                 &mut celled,

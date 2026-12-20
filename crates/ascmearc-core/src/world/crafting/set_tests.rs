@@ -120,7 +120,7 @@ fn marks(w: &World, id: &str) -> Option<u8> {
 /// A loose `gem` cut as `size` and `cut`, at the end of the pack.
 fn gem(w: &mut World, gem: &str, size: &str, cut: &str) {
     let content = w.content.clone();
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let cutting = crate::content::Cutting {
         size: gems.size_id(size).expect(size),
         cut: gems.cut_id(cut).expect(cut),
@@ -184,7 +184,7 @@ fn a_set_gem_becomes_the_ornament_and_the_name_follows() {
     // The gem keeps its size and cut in the setting.
     let parts = w.state.player().inventory[0].parts(&w.content);
     let set = parts.iter().find(|p| p.gem.is_some()).expect("a gem part");
-    let gems = w.content.gems().expect("gems");
+    let gems = w.content.gems();
     let cutting = set.gem.expect("cut");
     assert_eq!(gems.cut(cutting.cut).id, "fine");
     assert_eq!(gems.size(cutting.size).id, "medium");
@@ -242,7 +242,7 @@ fn the_steps_offer_unset_items_and_cut_gems_only() {
         &w.content,
         w.content.part_id("setting"),
         w.content.material_id("topaz").expect("topaz"),
-        w.content.gems().expect("gems").plain(),
+        w.content.gems().plain(),
     );
     w.edit_player()
         .inventory

@@ -9,7 +9,7 @@
 //! - **Who chars**: a damage type with a `char` in `data/damage_types.toml` (fire's).
 //! - **How much before the jitter**: `data/rules/char.toml` ([`crate::content::CharRules`]:
 //!   `area`, `zone`, `wall`, `blow`), and ground fire's `soot` and `burnt` in
-//!   `data/rules/fire.toml`. Without the char file nothing chars.
+//!   `data/rules/fire.toml`.
 //! - **Where** ([`area`]): every open cell an area of it reaches (a burst's, `area`, half at its
 //!   edge; a cone's; a fire zone's, `zone`, as it is laid), and the walls beside those cells on
 //!   the faces toward them ([`Stain::faces`], as blood's stained faces), a little less

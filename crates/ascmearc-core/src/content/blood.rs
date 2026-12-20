@@ -2,7 +2,7 @@
 //! spill. The pattern itself (overkill, a critical, a missile, where it lands) lives in
 //! `crate::blood`; the victim's size scales it (`blood` in `data/sizes.toml`).
 //!
-//! Presentation: no rule reads blood. The file is optional: without it nothing bleeds.
+//! Presentation: no rule reads blood.
 
 use super::{Content, ContentError};
 use serde::Deserialize;
@@ -103,9 +103,5 @@ mod tests {
             let err = Content::load(&files).expect_err(text);
             assert!(err.message.contains(key), "{}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("blood is optional");
-        assert!(content.blood().is_none());
     }
 }

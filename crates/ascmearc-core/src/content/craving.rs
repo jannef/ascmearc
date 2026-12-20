@@ -7,8 +7,6 @@
 //! race who takes Surrender to hunger (`[surrender]`: their pick's line, and the scale every
 //! count is read at for them). The rule itself lives in
 //! `world/character/craving.rs`.
-//!
-//! The file is optional: without it no race craves.
 
 use super::{CombatStance, Content, ContentError, ProfaneRolls, TalentId};
 use crate::talent::{TalentMods, Talents};

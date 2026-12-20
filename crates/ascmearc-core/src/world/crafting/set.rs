@@ -78,7 +78,7 @@ pub fn settable(content: &Content, stack: &Stack) -> bool {
 /// Why a gem cannot be set in `stack`, if it cannot.
 fn refusal(content: &Content, stack: &Stack) -> Option<MessageId> {
     let def = content.object(stack.object);
-    let loose = content.gems().is_some_and(|g| g.object == stack.object);
+    let loose = content.gems().object == stack.object;
     let piece = def.id == crate::piece::ID;
     let Some(part) = ornament_part(content, def).filter(|_| !loose && !piece) else {
         return Some(msg::crafting::NO_GEM_CAN_BE_SET);
@@ -309,9 +309,7 @@ impl World {
         band: SetBand,
     ) {
         let content = self.content.clone();
-        let Some(gems) = content.gems() else {
-            return;
-        };
+        let gems = content.gems();
         let gem_name = Phrase::id(format!("material:{}", content.material(gem).id));
         if band == SetBand::Set {
             let at = self.set_apart(work.item);

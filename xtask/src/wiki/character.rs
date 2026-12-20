@@ -83,12 +83,10 @@ pub(super) fn stat_uses(content: &Content) -> String {
         combat::REGEN_SLOWEST,
         combat::REGEN_PER_TOUGHNESS
     );
-    let presence = content.shops().map(|s| {
-        format!(
-            "shop prices: {}% in your favour for each point ([Shops](shops.md))",
-            s.presence
-        )
-    });
+    let presence = Some(format!(
+        "shop prices: {}% in your favour for each point ([Shops](shops.md))",
+        content.shops().presence
+    ));
     #[allow(clippy::type_complexity)]
     let rows: [(Stat, Vec<Option<String>>, Vec<Option<String>>); 6] = [
         (
@@ -495,9 +493,7 @@ pub(super) fn class_limits(content: &Content) -> String {
 /// stat adjustments and what it means; then the great cycle, sign by sign, with its years in the
 /// great cycle of the showcase's start and the two before it.
 pub(super) fn horoscope(content: &Content) -> String {
-    let Some(h) = content.horoscope() else {
-        return "There is no horoscope.\n".into();
-    };
+    let h = content.horoscope();
     let (names, align) = stat_columns();
     let mut out = format!(
         "## Animals\n\n{}| | Animal |{names} Those born under it |\n|---:|---|{align}---|\n",

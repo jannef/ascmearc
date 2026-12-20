@@ -40,9 +40,6 @@ impl World {
         let Some(character) = self.state.character.clone() else {
             return;
         };
-        if content.background().is_none() {
-            return;
-        }
         let trained = self.trained_weapon_skills();
         let witness = self.witness(&content, &character, &trained, None);
         let story = background::tell(&content, self.state.seed, &witness);
@@ -90,9 +87,7 @@ impl World {
     ) -> Witness<'a> {
         let companion = (self.companion()).map(|id| self.state.actors[&id].creature);
         let player = self.state.player();
-        let band = (content.alignment())
-            .zip(player.rare().alignment)
-            .map(|(rules, score)| rules.band(score));
+        let band = (player.rare().alignment).map(|score| content.alignment().band(score));
         Witness {
             character,
             lineage: self.lineage().unwrap_or(&character.spec.race),

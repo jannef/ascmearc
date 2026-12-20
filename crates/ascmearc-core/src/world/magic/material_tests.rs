@@ -50,7 +50,7 @@ fn gem_asked(w: &World, spell: &str) -> u64 {
 
 /// A loose `gem` of `size` and `cut`.
 fn gem(w: &World, gem: &str, size: &str, cut: &str) -> Stack {
-    let gems = w.content.gems().expect("gems");
+    let gems = w.content.gems();
     let cutting = crate::content::Cutting {
         size: gems.size_id(size).expect(size),
         cut: gems.cut_id(cut).expect(cut),
@@ -68,7 +68,7 @@ fn carry(w: &mut World, stack: Stack) {
 /// `count` of herb `id` (an object of `herbs.toml`).
 fn herbs(w: &World, id: &str, count: u32) -> Stack {
     let object = w.content.object_id(id).expect(id);
-    let rules = w.content.herbs().expect("herbs");
+    let rules = w.content.herbs();
     assert!(
         rules.herbs.iter().any(|h| h.object == object),
         "{id} is a herb"

@@ -50,9 +50,7 @@ impl World {
     /// it (the module docs).
     pub(super) fn mine(&mut self, at: Pos, wall: TerrainId) {
         let content = self.content.clone();
-        let Some(rules) = content.mining() else {
-            return;
-        };
+        let rules = content.mining();
         let here = self.place_at(at).to_owned();
         // A branch's floor, or open rock (a mountain's at the surface): its ores unlimited.
         let branch = content.branch_level(&here);

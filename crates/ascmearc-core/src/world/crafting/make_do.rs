@@ -79,9 +79,7 @@ impl Job for Mending {
 impl World {
     /// The player begins to mend the stack at `item`; refused, taking no time (module docs).
     pub(in crate::world) fn start_make_do(&mut self, item: usize) -> Spent {
-        let Some(&rules) = self.content.mend() else {
-            return Spent::Nothing;
-        };
+        let rules = *self.content.mend();
         let Some(stack) = self.state.player().inventory.get(item) else {
             self.say(msg::crafting::CARRY_NO_SUCH_THING);
             return Spent::Nothing;
@@ -133,9 +131,7 @@ impl World {
     fn mended(&mut self, item: usize) {
         let content = self.content.clone();
         let me = self.state.player();
-        let Some(rules) = content.mend() else {
-            return;
-        };
+        let rules = content.mend();
         let still = (me.inventory.get(item))
             .filter(|s| mendable(s) && !me.equipment().holds(item) && !self.item_protected(s));
         let Some((material, skill, stat)) = still.and_then(|s| self.mend_by(s)) else {

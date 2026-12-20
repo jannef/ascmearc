@@ -42,10 +42,11 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let had = crate::ability::Ability::Mark.had_by(self.state.player(), &content);
-        let Some(rules) = content.mark().filter(|_| had) else {
+        if !had {
             self.say(msg::skills::MARK_UNTRAINED);
             return Spent::Nothing;
-        };
+        }
+        let rules = content.mark();
         let Some(foe) = self.seen_creature_at(at).filter(|&id| id != player) else {
             self.say(msg::skills::NO_ONE_TO_MARK);
             return Spent::Nothing;
@@ -73,7 +74,9 @@ impl World {
     /// The player's value in the mark's skill, what lifts it counted.
     fn marker_value(&self) -> u16 {
         let content = &self.content;
-        (content.mark()).map_or(0, |r| self.state.player().skill_value_of(content, r.skill))
+        self.state
+            .player()
+            .skill_value_of(content, content.mark().skill)
     }
 
     /// The `extra` marks the launcher the player wields gives (a Mark power's), if it has one.
@@ -89,15 +92,13 @@ impl World {
 
     /// How many marks the player may hold now: the `count` rung and a bow's `extra`.
     pub(in crate::world) fn marks_held(&self) -> usize {
-        let count = (self.content.mark()).map_or(0, |r| r.count_at(self.marker_value()));
+        let count = self.content.mark().count_at(self.marker_value());
         count + usize::from(self.bow_marks().unwrap_or(0))
     }
 
     /// The player's marks that still stand: on a creature of the level, carrying the status.
     fn standing_marks(&self) -> Vec<ActorId> {
-        let Some(rules) = self.content.mark() else {
-            return Vec::new();
-        };
+        let rules = self.content.mark();
         let level = &self.state.current_level;
         (self.state.marks.iter().copied())
             .filter(|id| {
@@ -110,9 +111,7 @@ impl World {
     /// Creature `foe` is marked, the newest of the player's marks; the oldest end while more
     /// stand than [`World::marks_held`] allows.
     pub(in crate::world) fn hold_mark(&mut self, foe: ActorId, events: &mut Vec<Event>) {
-        let Some(status) = self.content.mark().map(|r| r.status) else {
-            return;
-        };
+        let status = self.content.mark().status;
         let mut marks = self.standing_marks();
         marks.push(foe);
         let over = marks.len().saturating_sub(self.marks_held().max(1));
@@ -128,9 +127,7 @@ impl World {
 
     /// The player left the level: every mark of theirs ends.
     pub(in crate::world) fn marks_left(&mut self) {
-        let Some(status) = self.content.mark().map(|r| r.status) else {
-            return;
-        };
+        let status = self.content.mark().status;
         for id in std::mem::take(&mut self.state.marks) {
             if let Some(actor) = self.state.actors.get_mut(&id) {
                 actor.edit(&self.content).effects.remove(status);
@@ -148,9 +145,7 @@ impl World {
         mut profile: Profile,
     ) -> Profile {
         let content = &self.content;
-        let Some(rules) = content.mark() else {
-            return profile;
-        };
+        let rules = content.mark();
         let marked = (self.state.actors.get(&target)).is_some_and(|t| t.effects.has(rules.status));
         if !marked {
             return profile;
@@ -187,9 +182,7 @@ impl World {
         {
             return;
         }
-        let Some(status) = self.content.mark().map(|r| r.status) else {
-            return;
-        };
+        let status = self.content.mark().status;
         let Some(foe) = self.state.actors.get(&target) else {
             return;
         };

@@ -78,7 +78,7 @@ fn judged_rigged(ago: u64, under: bool) -> Option<rot::Stage> {
     let content = w.content().clone();
     let now = w.time();
     let stage = rot::stage(&content, &food, now).expect("food");
-    let rules = content.hunger().expect("hunger").freshness;
+    let rules = content.hunger().freshness;
     let ease = if stage.is_rotten() {
         rules.rotten_ease
     } else {

@@ -1,9 +1,7 @@
 //! Hunger (`assets/data/hunger.toml`): how fast the player burns nutrition, the
 //! least nutrition of each state, what the states do, overeating, what rotten food does, and
 //! corpses (what they give by their creature's size, and how long they keep).
-//!
-//! The file is optional: without it nobody hungers, nothing can be eaten, food does not rot, and
-//! creatures leave no corpses. The rules are in [`crate::hunger`], [`crate::rot`], and
+//! The rules are in [`crate::hunger`], [`crate::rot`], and
 //! `world/health/hunger.rs`.
 
 use super::{Content, ContentError, CorpseGifts};

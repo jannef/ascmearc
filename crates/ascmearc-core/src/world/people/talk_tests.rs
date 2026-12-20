@@ -509,7 +509,7 @@ fn mutters_heard_at(stage: &str) -> Vec<String> {
         .edit("surprise", "clear = 5", &format!("clear = {clear}"))
         .edit("surprise", "loud = 10", &format!("loud = {loud}"))
         .content();
-    assert!(content.surprise().and_then(|s| s.heard).is_some());
+    assert!(content.surprise().heard.is_some());
     let mut w = World::new(content, "faint", None).expect("world");
     run(&mut w, "wait");
     texts(&w)

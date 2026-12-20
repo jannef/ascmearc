@@ -74,9 +74,7 @@ impl World {
     /// The player ate a corpse of `creature` (module docs).
     pub(in crate::world) fn ate_flesh(&mut self, creature: CreatureId) {
         let content = self.content.clone();
-        let Some(laws) = content.laws() else {
-            return;
-        };
+        let laws = content.laws();
         // A player who craves (`craving.rs`) hears the craving's first line instead.
         let broken = self.broke(&laws.eat, creature, |b| &mut b.eaten);
         if let Some(count) = broken
@@ -93,9 +91,7 @@ impl World {
     /// A `creature` came by the player's own act (module docs).
     pub(in crate::world) fn player_summoned(&mut self, creature: CreatureId) {
         let content = self.content.clone();
-        let Some(laws) = content.laws() else {
-            return;
-        };
+        let laws = content.laws();
         let broken = self.broke(&laws.summon, creature, |b| &mut b.summoned);
         if broken == Some(1) {
             self.say(data_line::said(data_line::law_first("summon")));

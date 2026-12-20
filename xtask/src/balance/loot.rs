@@ -187,7 +187,7 @@ pub(super) fn probes() -> Vec<Probe> {
             Some(c.grimoire_or(rng, scroll) != scroll)
         }),
         share("chest_purse_more_coins_finder40", "loot/chest", |c, rng| {
-            let coin = ascmearc_core::wealth::currency(c)?;
+            let coin = ascmearc_core::wealth::currency(c);
             let coins = |finder: &Finder, rng: &mut Rng| -> u32 {
                 let found = &mut BTreeSet::new();
                 (ascmearc_core::chest::roll_contents(c, rng, 9, finder, found).iter())

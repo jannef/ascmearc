@@ -41,10 +41,11 @@ impl World {
         let content = self.content.clone();
         let player = self.state.player;
         let trained = crate::ability::Ability::Intimidate.had_by(self.state.player(), &content);
-        let Some(rules) = content.intimidate().filter(|_| trained) else {
+        if !trained {
             self.say(msg::skills::INTIMIDATE_UNTRAINED);
             return Spent::Nothing;
-        };
+        }
+        let rules = content.intimidate();
         let here = self.player_pos();
         if at == here {
             self.say(msg::skills::INTIMIDATE_YOURSELF);

@@ -3,9 +3,8 @@
 //! (`campaigns/<id>/data/encounters/*.toml`, [`EncounterTable`]).
 //!
 //! The meetings live in `world/levels/encounter.rs` (the roll, the lookouts, the choice) and
-//! `world/levels/encounter_area.rs` (the square of the walk and who stands where). Without the
-//! file the rules are [`EncounterRules::default`]: nobody meets anybody; so does a campaign
-//! without tables.
+//! `world/levels/encounter_area.rs` (the square of the walk and who stands where). In a campaign
+//! without tables nobody meets anybody.
 
 use super::{Content, ContentError, CreatureId, Landscape};
 use crate::daylight::DayPhase;

@@ -147,12 +147,9 @@ impl Shop {
         self.status.is_open()
     }
 
-    /// Its sign, by its key: "Grimbold's General Store" (its keeper's name without shops).
+    /// Its sign, by its key: "Grimbold's General Store".
     pub fn sign(&self, content: &Content) -> Arg {
-        (content.shops()).map_or_else(
-            || Phrase::literal(&self.name).into(),
-            |s| s.get(self.kind).sign(&self.name),
-        )
+        content.shops().get(self.kind).sign(&self.name)
     }
 
     /// What the player owes for what they took, in gold, at `favour`.
@@ -165,9 +162,7 @@ impl Shop {
     /// Whether everything is well formed for `content` (a guard for loaded saves).
     pub(crate) fn is_valid_for(&self, content: &Content, width: i32, height: i32) -> bool {
         let inside = |p: Pos| (0..width).contains(&p.x) && (0..height).contains(&p.y);
-        content
-            .shops()
-            .is_some_and(|s| usize::from(self.kind.0) < s.defs().len())
+        usize::from(self.kind.0) < content.shops().defs().len()
             && inside(self.min)
             && inside(self.max)
             && self.exits.iter().all(|&p| inside(p))
@@ -304,9 +299,7 @@ struct Deal {
 impl World {
     /// The shops of the content, which a level with shops always has.
     fn shop_kinds(&self) -> &Shops {
-        self.content
-            .shops()
-            .expect("levels have shops only when content has data/shops.toml")
+        self.content.shops()
     }
 
     /// The open shop the player stands in on the current level: its index.
@@ -343,7 +336,7 @@ impl World {
     /// What `stack` lying at `p` costs, if it is for sale there: in an open shop, traded, and
     /// not rotten food.
     pub(in crate::world) fn asking_price(&self, p: Pos, stack: &Stack) -> Option<u32> {
-        let shops = self.content.shops()?;
+        let shops = self.content.shops();
         let shop = (self.state.current().shops.iter()).find(|s| s.is_open() && s.contains(p))?;
         if self.spoilt(stack) {
             return None;
@@ -359,7 +352,7 @@ impl World {
             return vec![None; got.len()];
         };
         let (content, favour) = (self.content.clone(), self.player_favour());
-        let shops = content.shops().expect("a shop is here");
+        let shops = content.shops();
         let spoilt: Vec<bool> = got.iter().map(|s| self.spoilt(s)).collect();
         let level = self.state.current_mut();
         let shop = &mut level.shops[i];
@@ -468,7 +461,7 @@ impl World {
             return Spent::Nothing;
         };
         let content = self.content.clone();
-        let shops = content.shops().expect("a shop is here");
+        let shops = content.shops();
         let shop = self.state.current().shops[i].clone();
         let owed = shop.owed(shops, &content, self.player_favour());
         let keeper = Phrase::literal(&shop.name);
@@ -609,7 +602,7 @@ impl World {
     /// [`World::trade`]). A sale the keeper's purse cannot pay for does not happen.
     fn deal(&mut self, shop: &Shop, inventory: &[Stack], chosen: &Positions, sell: bool) -> Deal {
         let content = self.content.clone();
-        let shops = content.shops().expect("a shop is here");
+        let shops = content.shops();
         let favour = self.player_favour();
         let parts = unpaid_parts(inventory, &shop.unpaid);
         let mut deal = Deal {

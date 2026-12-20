@@ -217,26 +217,12 @@ fn an_unknown_potion_shows_a_word_and_its_type_colour_until_drunk() {
 }
 
 #[test]
-fn every_potion_type_has_its_own_word_and_earlier_labels_are_unchanged() {
+fn every_potion_type_has_its_own_word() {
     let w = world("[]");
     let words: BTreeSet<&str> = (POTIONS.iter())
         .map(|p| w.labels.get(id(&w, p)).expect("a word"))
         .collect();
     assert_eq!(words.len(), POTIONS.len(), "all different");
-    // Without potion labels, the scrolls', wands', and rods' labels are what they are with them.
-    let mut files = ContentFiles::builtin();
-    files.remove("data/potion_labels.toml");
-    let without = Arc::new(Content::load(&files).expect("content"));
-    let old = crate::scroll_label::Labels::draw(&without, 1234);
-    let new = crate::scroll_label::Labels::draw(&w.content, 1234);
-    for o in 0..w.content.object_defs().len() {
-        let o = ObjectId(o as u16);
-        if w.content.object(o).drink.is_none() {
-            assert_eq!(old.get(o), new.get(o), "{}", w.content.object(o).id);
-        } else {
-            assert_eq!(old.get(o), None);
-        }
-    }
 }
 
 #[test]

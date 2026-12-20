@@ -33,9 +33,7 @@ fn percent(ways: u32) -> String {
 /// The study check's chances by how far the spell's difficulty stands above the bonus: learned
 /// (with the words the game says), and each band of mishap by how far the check missed.
 pub(super) fn chances(content: &Content) -> String {
-    let Some(rules) = content.study_rules() else {
-        return String::new();
-    };
+    let rules = content.study_rules();
     let mut out = String::from(
         "| Difficulty above your bonus | Learned | Slight mishap | Bad mishap | Terrible mishap |\n\
          |:---:|:---:|:---:|:---:|:---:|\n",
@@ -71,9 +69,7 @@ pub(super) fn chances(content: &Content) -> String {
 
 /// How often a failed reading crumbles its grimoire (#1742; one that teaches always does).
 pub(super) fn crumble(content: &Content) -> String {
-    let Some(rules) = content.study_rules() else {
-        return String::new();
-    };
+    let rules = content.study_rules();
     format!(
         "When a reading fails, the grimoire crumbles to dust {} % of the time. If it does not, \
          you keep it and may read it again at once.\n",
@@ -83,9 +79,7 @@ pub(super) fn crumble(content: &Content) -> String {
 
 /// How long studying a spell takes by its difficulty, and with Quick study's time.
 pub(super) fn times(content: &Content) -> String {
-    let Some(rules) = content.study_rules() else {
-        return String::new();
-    };
+    let rules = content.study_rules();
     let quick = (content.talents().iter())
         .find(|(_, t)| t.id == "quick_study")
         .and_then(|(_, t)| {
@@ -119,9 +113,7 @@ pub(super) fn times(content: &Content) -> String {
 /// 90 on): the time, as a multiple of the learning time, and what is added to the check's
 /// difficulty.
 pub(super) fn deepening(content: &Content) -> String {
-    let Some(rules) = content.study_rules() else {
-        return String::new();
-    };
+    let rules = content.study_rules();
     let mut out =
         String::from("| Value held | Time | Added to the difficulty |\n|:---:|:---:|:---:|\n");
     for value in (10..=90).step_by(10) {

@@ -331,7 +331,7 @@ fn a_familiar_without_a_nose_of_its_own_smells_for_her() {
 
 #[test]
 fn a_familiars_nose_reaches_the_rules_or_its_kinds_if_farther() {
-    let nose = BUILTIN.familiars().expect("the data").nose;
+    let nose = BUILTIN.familiars().nose;
     let smells = |beast: &str, gap: i32| {
         let (mut w, id, at) = familiar_hall('+', beast, true);
         put(&mut w, id, Pos::new(at.x - gap, at.y));
