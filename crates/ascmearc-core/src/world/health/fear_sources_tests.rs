@@ -5,7 +5,7 @@
 //! `rod_tests.rs`, `flask_content_tests.rs`; the aura's ward
 //! message: `unique_tests.rs`.
 
-use crate::content::{ContentFiles, MishapEffect};
+use crate::content::{ContentFiles, MishapEffect, Trait};
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{draws, run};
 use crate::world::classes::class_active_tests::{beside, suffers, world};
@@ -68,7 +68,7 @@ fn rebuked_thinking_dead(made: bool) -> Fright {
     let player = w.state.player;
     let at = w.player_pos().step(Dir::E);
     let spawn = foe_at(&mut w, "vampire_spawn", at, 10);
-    assert!(w.has_mind(spawn));
+    assert!(!w.has_trait(spawn, Trait::Mindless));
     let f = spell_fear(&w, "rebuke");
     let modifier = w.state.actors[&spawn].check_modifier(w.content(), Stat::Willpower);
     let label = format!("fear/{}/{}", f.source, w.state.actors.key(spawn));

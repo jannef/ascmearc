@@ -87,7 +87,7 @@ of any age. The corpse is used up, and **what it was** stands where it lay, or o
 cell. An ogre's corpse makes an ogre.
 
 It keeps everything of its kind: its [stats](creature-numbers.md), its natural attacks and armour,
-what it resists, and any [creature tag](creature-numbers.md) it had. But it stands at a share of its
+what it resists, and the [traits](creature-traits.md) of its kind. But it stands at a share of its
 hit points, with no gear and no pack, and has no name and no trade. A shopkeeper's corpse rises as
 a mute, empty-handed body. A [mimic](mimics.md)'s corpse rises as a mimic, disguised as nothing.
 

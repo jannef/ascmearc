@@ -11,11 +11,10 @@ name = "duergar veteran"
 glyph = "h"
 fg = "#7090c8"
 faction = "duergar"
-tags = ["duergar", "sapient", "breathing"]
+traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
-opens_doors = true
 footsteps = 120
 ears = 0
 weight = 75000
@@ -37,5 +36,5 @@ magic = 1
 chance = 60
 one_of = ["small_shield"]
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

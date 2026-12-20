@@ -21,7 +21,7 @@ name = "Mistress Ælfswīð"
 glyph = "@"
 fg = "#8fc8e8"
 faction = "peaceful"
-tags = ["tower_wizard", "caster", "sapient", "breathing"]
+traits = ["tower_wizard", "caster", "sapient", "breathing", "opens-doors"]
 # One of the people: never greater or lesser than their kind.
 grades = false
 alignment = "neutral"
@@ -30,7 +30,6 @@ combat = "caster"
 range = 8
 spells = ["lightning_bolt", "frost", "rime", "magic_missile"]
 mana = 30
-opens_doors = true
 footsteps = 60
 ears = -1
 weight = 61000

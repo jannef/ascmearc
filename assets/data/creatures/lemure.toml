@@ -10,7 +10,7 @@ glyph = "u"
 fg = "#a0525a"
 speed = 800
 faction = "devil"
-tags = ["devil", "fiend", "breathing"]
+traits = ["devil", "fiend", "breathing", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 8
@@ -22,5 +22,4 @@ base_hp = 17
 attack = { damage = "1d8", damage_type = "slashing", name = "claws", verb = "claws", to_hit = 1 }
 resist = { poison = 50 }
 immune = ["fire"]
-corpse = false
 blood = "#4a1010"

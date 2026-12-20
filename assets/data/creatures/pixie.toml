@@ -10,13 +10,12 @@ rarity = "very_rare"
 dread = true
 loot = 4
 name = "pixie"
-flies = true
 first_sight = "A pixie. When it laughs, your pack is lighter."
 glyph = "f"
 fg = "#c890f0"
 speed = 1400
 factions = { seelie = 50, unseelie = 50 }
-tags = ["fey", "caster", "sapient", "breathing"]
+traits = ["fey", "caster", "sapient", "breathing", "airborne"]
 vision = "low_light"
 sight = 12
 combat = "caster"

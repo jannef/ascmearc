@@ -11,7 +11,7 @@ glyph = "E"
 fg = "#e8f4ff"
 speed = 1850
 faction = "elemental"
-tags = ["elemental", "air"]
+traits = ["elemental", "air", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 10
@@ -23,7 +23,6 @@ base_hp = 56
 natural = { defence = 6, protection = 0, name = "rushing wind", body = "none" }
 resist = { piercing = 50, electricity = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "3d12"

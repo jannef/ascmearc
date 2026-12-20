@@ -5,7 +5,7 @@
 //! **Perception only.** It reads the turn's perceived events (`Outcome::events`, which core
 //! keeps only when the player saw them), the lines new in the message log, and the perception
 //! snapshot: the player's own id, the creature tags the actors the player sees show (and showed
-//! last turn, for one that died or stepped out of sight; asked of `SeenActor::has_tag`, so a
+//! last turn, for one that died or stepped out of sight; asked of `SeenActor::is`, so a
 //! reflection draws no breath), the terrain of a cell as the player sees or remembers it, where
 //! the player looks from, and the sounds the player heard from sources they do not see
 //! (`PerceptionView::sounds`: a kind, a volume, and the cell the hearing check placed it on, never who made it). There is

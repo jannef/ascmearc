@@ -1,0 +1,3 @@
+[[trait]]
+id = "spirit"
+implies = ["no-vitals"]

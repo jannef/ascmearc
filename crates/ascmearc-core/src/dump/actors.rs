@@ -1,6 +1,7 @@
 //! The `actors` layer (dev-only): every actor on the level as it truly is.
 
 use super::*;
+use crate::content::Trait;
 
 /// An actor's weapon skills (ground truth): `daggers 20 (marks 13), thrown 10 (marks 0)`, the
 /// marks of 255 (#3358), the held ones only; `None` without any.
@@ -183,14 +184,14 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 Some(word) => format!("{court}; grade {word}"),
                 None => court,
             };
-            // Unseen (`world/creatures/unseen.rs`): `; invisible`, by its type or a status now; `; shadowy`.
-            let court = match (a.invisible(content), def.shadowy) {
+            // Unseen (`world/creatures/unseen.rs`): `; invisible`, however it came by the trait; `; shadowy`.
+            let court = match (a.is(Trait::Invisible), a.is(Trait::Shadowy)) {
                 (true, _) => format!("{court}; invisible"),
                 (false, true) => format!("{court}; shadowy"),
                 (false, false) => court,
             };
             // Rooted (`world/creatures/rooted.rs`): `; rooted`, a creature that never moves from its cell.
-            let court = if def.rooted {
+            let court = if a.is(Trait::Rooted) {
                 format!("{court}; rooted")
             } else {
                 court
@@ -292,7 +293,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 };
                 let aware = aware.to_string();
                 // A lurker waits for its prey (`lurk.rs`).
-                let aware = if content.creature(a.creature).lurks {
+                let aware = if a.is(Trait::Lurker) {
                     format!("{aware}, lurks")
                 } else {
                     aware

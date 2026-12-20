@@ -10,7 +10,8 @@ glyph = "E"
 fg = "#96805a"
 speed = 800
 faction = "elemental"
-tags = ["elemental", "earth"]
+traits = ["elemental", "earth", "incorporeal", "no-corpse"]
+wall_defence = 1
 alignment = "neutral"
 vision = "darkvision"
 sight = 10
@@ -20,10 +21,8 @@ weight = 400000
 stats = { strength = 21, dexterity = 11, toughness = 22, intelligence = 2, willpower = 21, presence = 2 }
 base_hp = 87
 natural = { protection = 4, name = "stone body", body = "armoured" }
-incorporeal = { wall_defence = 1 }
 resist = { slashing = 25, piercing = 50 }
 immune = ["electricity", "poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "3d6"

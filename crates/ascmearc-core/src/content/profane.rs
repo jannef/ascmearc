@@ -206,7 +206,7 @@ struct GiftEffectSpec {
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum BodyNeed {
-    /// Equipment slots: a body whose type is `sapient` (`content::SAPIENT`).
+    /// Equipment slots: a body whose type is `sapient`.
     Slots,
 }
 
@@ -709,7 +709,7 @@ mod tests {
         );
         refused(
             "{ kind = \"kin_to\", tag = \"no-such-tag\" }",
-            "no creature carries tag",
+            "no trait `no-such-tag`",
         );
         refused(
             "{ kind = \"vision\", profile = \"x_ray\" }",

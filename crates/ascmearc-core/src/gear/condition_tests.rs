@@ -83,7 +83,7 @@ fn a_piece_takes_the_condition_its_draw_falls_in() {
         "hobgoblin",
         "footpad",
     ] {
-        let tribe = rules.odds(&CONTENT.creature(creature(id)).tags);
+        let tribe = rules.odds(|t| CONTENT.kind_is(creature(id), t));
         let odds = tribe.with_row(&rules.at_item_level(1));
         for (first, last, gives) in bands(&odds) {
             for draw in [first, last] {
@@ -98,11 +98,9 @@ fn a_piece_takes_the_condition_its_draw_falls_in() {
 #[test]
 fn a_creature_takes_the_odds_of_the_first_tribe_whose_tag_it_has() {
     let rules = CONTENT.gear_condition();
-    let tags = &CONTENT.creature(creature("hobgoblin")).tags;
-    let first = (rules.tribes.iter())
-        .find(|t| tags.contains(&t.tag))
-        .expect("a tribe");
-    assert_eq!(rules.odds(tags), first.odds);
+    let is = |t: &str| CONTENT.kind_is(creature("hobgoblin"), t);
+    let first = (rules.tribes.iter()).find(|t| is(&t.tag)).expect("a tribe");
+    assert_eq!(rules.odds(is), first.odds);
 }
 
 #[test]
@@ -202,7 +200,7 @@ fn a_draw_that_damages_leaves_the_protected_as_made() {
     };
     let skeleton = creature("skeleton_warrior");
     let rules = CONTENT.gear_condition();
-    let odds = (rules.odds(&CONTENT.creature(skeleton).tags)).with_row(&rules.at_item_level(1));
+    let odds = (rules.odds(|t| CONTENT.kind_is(skeleton, t))).with_row(&rules.at_item_level(1));
     assert!(odds.damaged > 0, "the skeleton's gear may be damaged");
     // The draw the one unprotected piece takes: the first, damaged.
     apply(
@@ -417,7 +415,7 @@ fn loot_takes_the_make_its_draw_falls_in() {
 #[test]
 fn creature_gear_adds_its_item_levels_row() {
     let rules = CONTENT.gear_condition();
-    let tribe = rules.odds(&CONTENT.creature(creature("skeleton_warrior")).tags);
+    let tribe = rules.odds(|t| CONTENT.kind_is(creature("skeleton_warrior"), t));
     let (shallow, deep) = (
         tribe.with_row(&rules.at_item_level(1)),
         tribe.with_row(&rules.at_item_level(20)),

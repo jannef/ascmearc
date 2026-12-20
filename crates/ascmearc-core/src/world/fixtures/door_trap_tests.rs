@@ -110,7 +110,7 @@ fg = "#60a040"
 weight = 30000
 faction = "wildlife"
 base_hp = 1000
-opens_doors = true
+traits = ["opens-doors"]
 
 [[creature]]
 grades = false
@@ -121,7 +121,7 @@ fg = "#a0a080"
 weight = 30000
 faction = "wildlife"
 base_hp = 1
-opens_doors = true
+traits = ["opens-doors"]
 "##;
 
 const VISION: &str = r##"
@@ -242,6 +242,7 @@ const LEGEND: &str = r##"
 
 fn files(map: &str, scenario: &str) -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,

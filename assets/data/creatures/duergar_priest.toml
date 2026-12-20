@@ -12,7 +12,7 @@ name = "duergar priest"
 glyph = "h"
 fg = "#c05068"
 faction = "duergar"
-tags = ["duergar", "caster", "priest", "sapient", "breathing"]
+traits = ["duergar", "caster", "priest", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
@@ -20,7 +20,6 @@ combat = "caster"
 range = 6
 spells = ["cure_wounds", "blessing", "flay", "cause_wounds"]
 mana = 40
-opens_doors = true
 footsteps = 100
 ears = 0
 weight = 70000
@@ -48,5 +47,5 @@ one_of = ["copper_coin*20", "gold_coin*2"]
 kind = "duergar_priest_sparkle"
 on = "attack"
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

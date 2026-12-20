@@ -10,7 +10,7 @@ shine = 0.5
 fg = "#6a9aa8"
 speed = 1200
 faction = "wildlife"
-tags = ["breathing"]
+traits = ["breathing", "tameable"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 6
@@ -22,7 +22,6 @@ stats = { strength = 10, dexterity = 11, toughness = 6, intelligence = 1, willpo
 attack = { damage = "1d3", damage_type = "piercing", name = "bite", verb = "bites" }
 natural = { defence = 1, protection = 3, name = "shell", body = "bony" }
 # A beetle of the deep roads may be tamed: the duergar's starting companion.
-tameable = true
 # Its shell shrugs off acid and poison, more or less.
 resist = { acid = 50, poison = 25 }
 # A small chance to toughen the eater.

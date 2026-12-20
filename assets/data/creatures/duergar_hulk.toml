@@ -11,12 +11,11 @@ name = "duergar hulk"
 glyph = "h"
 fg = "#6e6862"
 faction = "duergar"
-tags = ["duergar", "sapient", "breathing"]
+traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
 speed = 950
-opens_doors = true
 footsteps = 160
 ears = 1
 weight = 250000
@@ -28,5 +27,5 @@ on_eat = { message = "Tough and sour, and far too much of it.", vomit = 30, trai
 weapon_skills = { maces = 70 }
 racial_weapon = "maul"
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

@@ -3,7 +3,7 @@
 //! difficulty; a creature's blow or gaze that carries fear is resisted so by the player as by
 //! anyone; the loader refuses fear that does not name its Willpower check.
 
-use crate::content::{Affliction, ContentFiles, OnHit};
+use crate::content::{Affliction, ContentFiles, OnHit, Trait};
 use crate::stats::{PerStat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, draws};
 use crate::world::classes::class_active_tests::{beside, suffers, world};
@@ -45,7 +45,7 @@ fn the_mindless_pay_no_heed_and_draw_nothing() {
     let mut w = world("berserker");
     let player = w.state.player;
     let bones = beside(&mut w, "skeleton", 50);
-    assert!(!w.has_mind(bones));
+    assert!(w.has_trait(bones, Trait::Mindless));
     let before = draws(&w);
     let f = fear(&w, 40);
     assert_eq!(

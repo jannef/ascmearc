@@ -14,11 +14,10 @@ fg = "#d04020"
 speed = 1150
 size = "small"
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 10
 ears = 1
 weight = 4000
@@ -27,7 +26,6 @@ base_hp = 11
 resist = { poison = 50 }
 immune = ["fire"]
 steals = { what = "small", hand = -7, cooldown = 60 }
-corpse = false
 blood = "#4a1010"
 [creature.attack]
 damage = "1d10"
@@ -37,5 +35,5 @@ verb = "stings"
 to_hit = 2
 on_hit = [{ status = "poisoned", chance = 25, severity = 2 }]
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

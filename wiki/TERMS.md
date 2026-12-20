@@ -59,7 +59,9 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A trap | `traps.md#trap-ID` | `traps.md#trap-pit` |
 | A creature | `creatures.md#creature-ID` | `creatures.md#creature-kobold` |
 | What a creature's body leaves (its material drops) | `creature-drops.md#drops-ID` | `creature-drops.md#drops-wolf` |
-| A creature tag's material drops | `creature-drops.md#drops-tag-TAG` | `creature-drops.md#drops-tag-beast` |
+| A creature trait's material drops | `creature-drops.md#drops-tag-TAG` | `creature-drops.md#drops-tag-beast` |
+| A creature trait (airborne, weightless, incorporeal, mindless, …) | `creature-traits.md#trait-ID` | `creature-traits.md#trait-weightless` |
+| A kind of creature a quest counts (goblin, undead, …) | `quests.md#trait-ID` | `quests.md#trait-goblin` |
 | An item class | `objects.md#class-ID` | `objects.md#class-melee-weapons` |
 | A herb (glowcap, moonwort, mandrake, …) | `herbs.md#herb-ID` | `herbs.md#herb-moonwort` |
 | An essence (of fire, ice, lightning, air, water, earth) | `materials.md#herbs-and-essences` | `materials.md#herbs-and-essences` |

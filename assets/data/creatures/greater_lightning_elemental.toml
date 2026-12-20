@@ -13,7 +13,7 @@ speed = 1500
 light = "storm"
 glow = 0.45
 faction = "elemental"
-tags = ["elemental", "lightning"]
+traits = ["elemental", "lightning", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 10
@@ -25,7 +25,6 @@ base_hp = 45
 natural = { defence = 4, protection = 0, name = "crackling form", body = "none" }
 resist = { piercing = 25 }
 immune = ["electricity", "poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "3d10"

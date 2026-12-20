@@ -34,7 +34,7 @@
 //! it gets no blow out of their climb: at equal speed the player acts first on arrival, and a
 //! fast creature comes at its own speed. No draws at all, so replays stay deterministic.
 
-use crate::content::{ActionKind, Budge, CreatureId, LevelKind, StairsDir, Stance};
+use crate::content::{ActionKind, Budge, CreatureId, LevelKind, StairsDir, Stance, Trait};
 use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
@@ -66,9 +66,9 @@ impl World {
             status.sleeps || status.hides || status.flees || status.flat_footed
         }) || me.effects.blocking(content, ActionKind::Step).is_some();
         let keeps_place = def.budge != Budge::Always
-            || def.rooted
+            || me.is(Trait::Rooted)
             || def.mimic.is_some()
-            || (def.lurks && me.hp >= me.max_hp())
+            || (me.is(Trait::Lurker) && me.hp >= me.max_hp())
             || me.rare().npc.is_some()
             || content.is_layer_boss(me.creature)
             || (state.current().shops.iter()).any(|shop| shop.keeper == id);

@@ -14,7 +14,7 @@ speed = 1150
 light = "ember"
 glow = 0.4
 faction = "undead"
-tags = ["undead"]
+traits = ["undead", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -25,7 +25,6 @@ size = "small"
 stats = { strength = 13, dexterity = 18, toughness = 14, intelligence = 16, willpower = 22, presence = 16 }
 base_hp = 20
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "2d8"

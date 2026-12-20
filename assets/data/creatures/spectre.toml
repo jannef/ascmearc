@@ -13,8 +13,9 @@ glyph = "G"
 fg = "#90a8d0"
 speed = 1400
 faction = "undead"
-tags = ["undead", "spirit"]
-mind = true
+traits = ["undead", "spirit", "incorporeal", "no-corpse"]
+lacks = ["mindless"]
+wall_defence = 3
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -23,10 +24,8 @@ weight = 100
 stats = { strength = 15, dexterity = 17, toughness = 15, intelligence = 16, willpower = 21, presence = 16 }
 base_hp = 21
 natural = { defence = 3, protection = 0, name = "insubstantial form", body = "none" }
-incorporeal = { wall_defence = 3 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "1d10"

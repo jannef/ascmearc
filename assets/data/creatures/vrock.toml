@@ -11,11 +11,10 @@ glyph = "U"
 fg = "#7a5aa8"
 speed = 1100
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-opens_doors = true
 footsteps = 40
 ears = -2
 weight = 200000
@@ -24,7 +23,6 @@ base_hp = 85
 natural = { defence = 2, protection = 3, name = "feathers" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
-corpse = false
 blood = "#3a1a2a"
 cry = { kind = "scream", loudness = 100, every = 90 }
 [creature.aura]

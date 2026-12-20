@@ -8,11 +8,10 @@ name = "bearded devil"
 glyph = "U"
 fg = "#b85a30"
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 60
 ears = 0
 weight = 90000
@@ -22,7 +21,6 @@ natural = { defence = 1, protection = 1, name = "hide" }
 resist = { poison = 50, cold = 50 }
 immune = ["fire"]
 weapon_skills = { polearms = 70 }
-corpse = false
 blood = "#4a1010"
 [creature.attack]
 damage = "3d8"

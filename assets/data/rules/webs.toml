@@ -5,8 +5,8 @@
 # + the better of its Strength and Dexterity modifiers (with what talents add to those checks)
 # + Escape artist's points + its size's row below, against `difficulty`. Failed, it is `status`
 # at `severity` degrees, and breaks free by the status's own rules (a struggle, Escape artist).
-# A creature with a tag of `at_home` (spiders, and those who ride them), one already caught, and
-# an incorporeal one are never caught. A burning web catches no one.
+# A `web-proof` creature (traits/: spiders and those who ride them, the airborne, the
+# incorporeal) and one already caught are never caught. A burning web catches no one.
 #
 # The fire: a web burns as any burnable terrain does (rules/fire.toml), by its own `burn` table
 # (terrain/460-web.toml); burnt out, it leaves the ground a laid web covered, and whoever it held
@@ -16,7 +16,6 @@ web = "web"
 status = "webbed"
 severity = 3
 difficulty = 12
-at_home = ["spider"]
 
 # What each size adds to the catch check (a size not listed adds 0).
 [size]

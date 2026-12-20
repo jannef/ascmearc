@@ -107,15 +107,17 @@ fn a_shot_carries_the_launchers_bane_and_its_arrows() {
     );
 }
 
-/// Every shipped bane is the bane of creatures that exist: its tag is some creature type's.
+/// Every shipped bane is the bane of creatures that exist: its trait is some creature type's.
 #[test]
 fn every_shipped_bane_has_its_creatures() {
-    let tags = CONTENT.tags();
     let banes: Vec<&str> = (CONTENT.affixes().all().iter())
         .filter_map(|a| a.tag.as_deref())
         .collect();
     for tag in banes {
-        assert!(tags.contains(&tag), "no creature is a {tag}");
+        assert!(
+            CONTENT.kinds_in(tag, None).next().is_some(),
+            "no creature is a {tag}"
+        );
     }
 }
 

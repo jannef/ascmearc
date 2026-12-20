@@ -426,9 +426,9 @@ pub struct UniqueDef {
     /// What its bashes add to their damage (a shield's; `bash = 6`, #2095): read where a bash's
     /// profile is made (`Actor::bash_with`).
     pub bash: i32,
-    /// Its wearer is invisible while it is worn (`invisible = true`, Deep Night's, #2097): read
-    /// where an actor's invisibility is (`Actor::invisible`), as the Invisible status is.
-    pub invisible: bool,
+    /// The traits its wearer has while it is worn (`grants`: Deep Night's `invisible`, #2097),
+    /// each with what it implies (`content/traits.rs`).
+    pub grants: super::TraitSet,
     /// While it is worn, every light source within this many cells of its wearer (Chebyshev
     /// distance) gives no light: placed lights, fires, and lights carried, the wearer's own too
     /// (`douse = 10`, Deep Night's, #2097). Read where a level's light sources are gathered
@@ -556,9 +556,9 @@ struct UniqueSpec {
     resist: BTreeMap<String, i32>,
     /// What its bashes add to their damage (a shield's).
     bash: Option<i32>,
-    /// Whether its wearer is invisible while it is worn.
+    /// The traits its wearer has while it is worn.
     #[serde(default)]
-    invisible: bool,
+    grants: Vec<String>,
     /// The radius in cells within which it douses every light while worn.
     #[serde(default)]
     douse: u8,
@@ -910,7 +910,7 @@ fn resolve(spec: UniqueSpec, content: &Content) -> Result<UniqueDef, String> {
         immune,
         resist,
         bash,
-        invisible: spec.invisible,
+        grants: content.traits.granted(&spec.grants)?,
         douse: spec.douse,
         silence: spec.silence,
         strain_decay,
@@ -1371,7 +1371,7 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
     }
     if let Some(stat) = &p.parley {
         let (tag, unless) = (p.tag.as_deref(), p.unless.as_deref().unwrap_or_default());
-        return super::unique_parley::parley(stat, p.difficulty, (tag, unless), def)
+        return super::unique_parley::parley(stat, p.difficulty, (tag, unless), def, content)
             .map(Power::Parley);
     }
     if let Some(cells) = p.fork {

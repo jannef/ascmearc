@@ -10,7 +10,6 @@ xp = 45
 rarity = "very_rare"
 dread = true
 name = "will-o'-wisp"
-flies = true
 first_sight = "A will-o'-wisp. Do not follow the light."
 plural = "will-o'-wisps"
 glyph = "y"
@@ -19,7 +18,7 @@ speed = 1400
 light = "wisp"
 glow = 0.6
 faction = "marsh"
-tags = ["marsh-thing", "caster"]
+traits = ["marsh-thing", "caster", "airborne", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -36,8 +35,7 @@ skills = { concentration = 25, spellcraft = 30 }
 natural = { defence = 6, protection = 0, name = "flickering form", body = "none" }
 attack = { damage = "1d6", damage_type = "electricity", name = "spark", verb = "shocks", to_hit = 1, on_hit = [{ status = "ebbing", chance = 30, severity = 1 }] }
 immune = ["electricity", "poison"]
-corpse = false
 blood = "none"
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

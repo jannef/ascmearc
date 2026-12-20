@@ -92,7 +92,8 @@ base_hp = 500
 faction = "undead"
 loot = 0
 attack = { damage = "1", name = "touch", verb = "touches" }
-incorporeal = { wall_defence = 4 }
+traits = ["incorporeal"]
+wall_defence = 4
 
 [[creature]]
 id = "ghoul"
@@ -102,7 +103,7 @@ fg = "#80a080"
 weight = 50000
 base_hp = 500
 faction = "undead"
-opens_doors = true
+traits = ["opens-doors"]
 "##;
 
 const VISION: &str = r##"
@@ -154,6 +155,7 @@ const LEGEND: &str = r##"
 /// A world on `map`, fully lit unless `dark`.
 fn world(map: &str, dark: bool) -> World {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,

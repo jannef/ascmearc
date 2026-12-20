@@ -10,7 +10,7 @@ use super::talents::talent_link;
 use super::util::{Term, damage_text, link, signed};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::combat::Category;
-use ascmearc_core::content::{Content, CreatureId, Need, RaceBeasts};
+use ascmearc_core::content::{Content, CreatureId, Need, RaceBeasts, Trait};
 use ascmearc_core::world::{Ally, AllySource, CompanionData, Order};
 use std::fmt::Write as _;
 
@@ -143,7 +143,7 @@ pub(super) fn talents(content: &Content) -> String {
 /// read from the rules as a companion of that grade would be.
 pub(super) fn growth(content: &Content) -> String {
     let mut beasts: Vec<CreatureId> = (order::creatures(content).into_iter())
-        .filter(|(_, c)| c.tameable)
+        .filter(|(_, c)| c.traits.has(Trait::Tameable))
         .map(|(id, _)| id)
         .collect();
     beasts.sort_by_key(|&id| {
@@ -340,7 +340,7 @@ pub(super) fn taming(content: &Content) -> String {
     out.push('\n');
     let mut beasts: Vec<(CreatureId, &ascmearc_core::content::CreatureDef)> =
         (order::creatures(content).into_iter())
-            .filter(|(_, c)| c.tameable)
+            .filter(|(_, c)| c.traits.has(Trait::Tameable))
             .collect();
     beasts.sort_by(|a, b| a.1.level.cmp(&b.1.level).then(a.1.name.cmp(&b.1.name)));
     for (id, def) in beasts {

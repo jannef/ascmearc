@@ -12,11 +12,10 @@ glyph = "U"
 fg = "#6a2a4a"
 speed = 1050
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 16
-opens_doors = true
 footsteps = 40
 ears = 1
 weight = 70000
@@ -27,7 +26,6 @@ resist = { poison = 50, cold = 50 }
 immune = ["fire"]
 weapon_skills = { long_blades = 90, duelist = 70 }
 loot = 6
-corpse = false
 blood = "#4a1010"
 [creature.attack]
 damage = "4d8"

@@ -17,11 +17,10 @@ attack_cost = 700
 light = "torch"
 glow = 0.5
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-opens_doors = true
 footsteps = 90
 ears = -2
 weight = 2000000
@@ -32,7 +31,6 @@ natural = { defence = 5, protection = 10, name = "hide" }
 resist = { cold = 25, electricity = 25 }
 immune = ["fire", "poison"]
 weapon_skills = { great_blades = 100 }
-corpse = false
 blood = "#4a1a0a"
 innate = ["fire_cloaked"]
 [creature.attack]

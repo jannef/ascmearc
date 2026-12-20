@@ -1,0 +1,3 @@
+[[trait]]
+id = "rooted"
+means = "It never leaves its cell: nothing drives or swaps it, and it follows no one on stairs. A teleport still moves it."

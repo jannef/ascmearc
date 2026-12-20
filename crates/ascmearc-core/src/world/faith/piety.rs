@@ -86,10 +86,12 @@ impl World {
     /// added once.
     pub(in crate::world) fn please_kill(&mut self, creature: CreatureId, deed: Deed) {
         let content = self.content.clone();
-        let tags = &content.creature(creature).tags;
         let effects = self.state.player().effects.clone();
         self.please_by(|table| {
-            let tagged: i32 = (tags.iter()).filter_map(|t| table.tags.get(t)).sum();
+            let tagged: i32 = (table.tags.iter())
+                .filter(|(t, _)| content.kind_is(creature, t))
+                .map(|(_, w)| w)
+                .sum();
             let under: i32 = match deed {
                 Deed::KilledHostile => (table.statuses.iter())
                     .filter(|(s, _)| effects.has(**s))

@@ -19,7 +19,7 @@ pieces = 50            # percent of a broken part's weight that falls as pieces 
 # What every animated type is.
 [creature]
 faction = "animated"
-tags = ["animated", "construct"]
+traits = ["animated", "construct", "no-corpse"]
 vision = "darkvision"
 sight = 8
 ears = 1
@@ -142,7 +142,7 @@ shown_by = "body"
 rarity = "uncommon"
 speed = { base = 900, per_level = 3, most = 1100 }
 resist = { piercing = 25 }    # blows pass through the hollow
-opens_doors = true            # gauntlets
+traits = ["opens-doors"]       # gauntlets
 attack = { damage_type = "bludgeoning", name = "gauntlets", verb = "slams" }
 slots = [
   { slot = "body", classes = ["body_armour"] },
@@ -172,7 +172,7 @@ fg = "#a8b0b8"
 shown_by = "body"
 rarity = "rare"
 speed = { from = 20, base = 1000, per_level = 4, most = 1200 }
-opens_doors = true
+traits = ["opens-doors"]
 slots = [
   { slot = "body", classes = ["body_armour"] },
   { slot = "main_hand", classes = ["melee_weapons"] },

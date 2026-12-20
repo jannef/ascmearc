@@ -4,7 +4,7 @@
 use super::order;
 use super::util::capital;
 use ascmearc_core::content::{
-    Affliction, Content, DialogueId, ItemKind, Power, UniqueDef, ZoneKind,
+    Affliction, Content, DialogueId, ItemKind, Power, Trait, UniqueDef, ZoneKind,
 };
 use ascmearc_core::magic::describe;
 use std::fmt::Write as _;
@@ -159,7 +159,7 @@ fn power_text(content: &Content, u: &UniqueDef) -> String {
     if u.bash != 0 {
         all.push(format!("its bashes deal {:+} damage", u.bash));
     }
-    if u.invisible {
+    if u.grants.has(Trait::Invisible) {
         all.push("its wearer is invisible, as the Invisible status makes one".into());
     }
     if let Some((resource, on, amount)) = u.resource_build {

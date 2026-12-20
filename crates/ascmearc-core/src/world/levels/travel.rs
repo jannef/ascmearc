@@ -11,7 +11,7 @@ use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
     ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE,
-    StairsDir, TerrainId, place_word,
+    StairsDir, TerrainId, Trait, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -169,7 +169,7 @@ impl World {
                 return self.strike_at(target, seen, events);
             }
             // One that swims may take the swimmer's place in the water (`swim.rs`).
-            let water = self.swimming() && !self.swims(target);
+            let water = self.swimming() && !self.has_trait(target, Trait::Aquatic);
             let refusal = (self.refusal(target)).or(water.then_some(Refusal::Water));
             if let Some(why) = refusal {
                 match self.wriggle(target, why, to, seen) {

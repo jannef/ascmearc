@@ -29,8 +29,8 @@ release build, New run, and the wiki describe only campaigns of kind `campaign`.
 
 - A campaign's file names its own campaign's or shared levels, creature types, branches, and
   vaults, never another campaign's (stairs, scenarios, quests, legends, populations, dialogue).
-- Shared data names shared creature types only. Any creature may carry any tag; a tag quest's
-  text lists only the types its campaign's runs can meet (`Content::tagged_in`).
+- Shared data names shared creature types only. Any creature may have any trait; a trait quest's
+  text lists only the types its campaign's runs can meet (`Content::kinds_in`).
 - A campaign's vaults stamp only on its own branches (`Vault::stamps_on`); a branch's pinned
   vaults are shared or its own campaign's.
 - Hellegeat is the one shared branch: no campaign's level or quest may name it, and its fiends

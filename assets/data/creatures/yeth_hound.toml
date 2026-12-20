@@ -7,12 +7,11 @@ level = 31
 xp = 165
 rarity = "rare"
 name = "yeth hound"
-flies = true
 glyph = "C"
 fg = "#6a3a7a"
 speed = 1350
 factions = { seelie = 25, unseelie = 75 }
-tags = ["fey", "breathing"]
+traits = ["fey", "breathing", "airborne"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12

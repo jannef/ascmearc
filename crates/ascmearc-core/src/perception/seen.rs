@@ -3,7 +3,9 @@
 use crate::color::Rgb;
 use crate::combat::Health;
 use crate::content::DialogueId;
-use crate::content::{Content, CreatureId, FactionId, LightId, MaterialId, SlotId, TerrainId};
+use crate::content::{
+    Content, CreatureId, FactionId, LightId, MaterialId, SlotId, TerrainId, TraitId,
+};
 use crate::geom::Pos;
 use crate::light::{Light, Moon, ShadowSteps, Sun};
 use crate::object::Stack;
@@ -157,9 +159,9 @@ impl Shape {
 }
 
 impl SeenActor {
-    /// Whether it shows tag `tag`: its type's tags.
-    pub fn has_tag(&self, content: &Content, tag: &str) -> bool {
-        content.has_tag(self.creature, tag)
+    /// Whether it shows trait `t`: those of the type it is shown as.
+    pub fn is(&self, content: &Content, t: impl Into<TraitId>) -> bool {
+        content.kind_has(self.creature, t)
     }
 
     /// The glyph it is drawn with: its shape's, else its type's.

@@ -10,7 +10,7 @@
 use super::{AffixKind, Effect, Rolled};
 use crate::combat::HIGHEST;
 use crate::content::{
-    ActionKind, Content, Draught, ItemKind, ObjectDef, Rarity, WeaponTier, data_line,
+    ActionKind, Content, Draught, ItemKind, ObjectDef, Rarity, Trait, WeaponTier, data_line,
     weapon_noun_phrase,
 };
 use crate::lang::{Arg, MessageId, Msg, Phrase};
@@ -346,7 +346,7 @@ fn potion_lines(stack: &Stack, lore: Lore<'_>) -> Vec<Line> {
             let def = content.status(*status);
             let eyes = (def.vision).map(|i| &content.vision_profiles()[i]);
             match eyes {
-                None if def.sees_unseen => msg::describe::POTION_UNSEEN,
+                None if def.grants.has(Trait::SeesInvisible) => msg::describe::POTION_UNSEEN,
                 Some(e) if e.sees_uv => msg::describe::POTION_UV,
                 Some(e) if e.darkvision > 0 => msg::describe::POTION_DARK,
                 _ => msg::describe::POTION_SHARPEN,
@@ -385,9 +385,9 @@ fn potion_lines(stack: &Stack, lore: Lore<'_>) -> Vec<Line> {
 /// that the words know ("Makes you harder to hit"), else by its name ("Makes you barkskin").
 fn lent(content: &Content, status: crate::content::StatusId) -> Msg {
     let def = content.status(status);
-    let does = if def.unseen {
+    let does = if def.grants.has(Trait::Invisible) {
         msg::describe::POTION_STATUS_HIDES
-    } else if def.wades_free || def.ice_holds {
+    } else if def.grants.has(Trait::WadesFree) || def.grants.has(Trait::WaterWalker) {
         msg::describe::POTION_STATUS_WATER
     } else if def.senses.is_some() {
         msg::describe::POTION_STATUS_FEEL
@@ -540,7 +540,7 @@ pub fn affix_line(rolled: &Rolled<'_>, kind: Option<ItemKind>, content: &Content
 /// The creatures a bane affix is the bane of, said `plural`: `orcs`, `undead`.
 fn bane_of(rolled: &Rolled<'_>) -> Phrase {
     let tag = rolled.def.tag.as_deref().unwrap_or("creature");
-    Phrase::id(format!("tag:{tag}"))
+    Phrase::id(format!("trait:{tag}"))
 }
 
 /// What `rolled`, on an item of `kind`, does, in plain language (a `describe.does_*` message):

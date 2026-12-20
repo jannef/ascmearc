@@ -104,12 +104,12 @@ material = "flesh"
 small = { nutrition = 400, turns = 3, keeps = "8h", lasts = "36h" }
 medium = { nutrition = 1000, turns = 6, keeps = "8h", lasts = "36h" }
 
-# What a fresh corpse gives the stats by default, by its creature's tags (creatures/README.toml):
+# What a fresh corpse gives the stats by default, by its creature's traits (creatures/README.toml):
 # `train` sure stat training marks per stat (1 to 200; stats.toml's `[training]`: the pile a
 # check reads), `widen` the chance in percent per stat that the potential rises by 1 (1 to 5
 # here, 20 at most in a creature's own `on_eat`: potential points are rare; a `widen` needs a
-# `train` of the same stat). A creature takes the largest per stat over its tags, then its own
-# `on_eat` `train` and `widen` per stat over them (0 switches a tag's gift off). A corpse never
+# `train` of the same stat). A creature takes the largest per stat over its traits, then its own
+# `on_eat` `train` and `widen` per stat over them (0 switches a trait's gift off). A corpse never
 # raises a score itself. The wiki lists every creature's resolved gifts.
 [corpses.by_tag]
 caster = { train = { intelligence = 20, willpower = 15 } }

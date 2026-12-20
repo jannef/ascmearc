@@ -5,7 +5,7 @@
 //! about), a `giver` (a speaker in `data/dialogue.toml`: a creature type with a dialogue, or an
 //! npc id), a `type` and a `target`:
 //!
-//! - `kill`: `target` a creature type, or a tag (`tag:goblin`, [`super::tag`]: any type that
+//! - `kill`: `target` a creature type, or a trait (`trait:goblin`, [`super::traits`]: any type that
 //!   carries it); `count` of them (default 1), optionally on one `level` (a level id, or a
 //!   dungeon branch id for any of its levels). The player's own kills count, on every level.
 //!   `what` says what they are called instead of the type's or the tag's name ("greenskins").
@@ -49,7 +49,7 @@ use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
-use super::tag::{TAG_TARGET, spoken};
+use super::traits::{TRAIT_TARGET, spoken};
 use super::{Content, ContentError};
 use super::{FactionId, StatusId};
 use crate::alignment::{MAX as ALIGNMENT_MAX, Requirement};
@@ -313,8 +313,8 @@ struct SkillRewardSpec {
 pub enum KillTarget {
     /// A creature type.
     Creature(CreatureId),
-    /// Any creature type that carries a tag (`goblin`).
-    Tag(String),
+    /// Any creature type with a trait (`goblin`).
+    Trait(String),
 }
 
 impl KillTarget {
@@ -323,7 +323,7 @@ impl KillTarget {
     pub fn has(&self, content: &Content, creature: CreatureId) -> bool {
         match self {
             KillTarget::Creature(c) => content.family(*c) == content.family(creature),
-            KillTarget::Tag(tag) => content.has_tag(creature, tag),
+            KillTarget::Trait(tag) => content.kind_is(creature, tag),
         }
     }
 
@@ -333,8 +333,8 @@ impl KillTarget {
         match (self, one) {
             (KillTarget::Creature(c), true) => content.creature(*c).name.clone(),
             (KillTarget::Creature(c), false) => content.creature(*c).plural.clone(),
-            (KillTarget::Tag(tag), true) => spoken(tag),
-            (KillTarget::Tag(tag), false) => content.plural(&spoken(tag)),
+            (KillTarget::Trait(tag), true) => spoken(tag),
+            (KillTarget::Trait(tag), false) => content.plural(&spoken(tag)),
         }
     }
 }
@@ -597,7 +597,7 @@ impl QuestDef {
     /// archers, and goblin chiefs". A family (animated blades) is named once; a unique by its
     /// name ("Master Ordgar").
     pub fn members(&self, content: &Content, tag: &str) -> String {
-        let plurals: Vec<&str> = (content.tagged_in(tag, self.campaign.as_deref()))
+        let plurals: Vec<&str> = (content.kinds_in(tag, self.campaign.as_deref()))
             .filter(|&c| content.family(c) == c)
             .map(|c| content.creature(c))
             .map(|c| if c.unique { &c.name } else { &c.plural })
@@ -609,7 +609,7 @@ impl QuestDef {
     /// The types of tag `tag` as a rolled quest's `members` names them: each family's, a unique
     /// by its name, any other in the plural.
     pub(crate) fn member_phrases(&self, content: &Content, tag: &str) -> Vec<crate::lang::Arg> {
-        (content.tagged_in(tag, self.campaign.as_deref()))
+        (content.kinds_in(tag, self.campaign.as_deref()))
             .filter(|&c| content.family(c) == c)
             .map(|c| content.creature(c))
             .map(|c| {
@@ -857,8 +857,8 @@ fn resolve(
     let goal = match kind {
         QuestKind::Kill => {
             unused("to", spec.to.is_some())?;
-            let target = match target.strip_prefix(TAG_TARGET) {
-                Some(tag) => KillTarget::Tag(check_tag(content, owner, tag)?),
+            let target = match target.strip_prefix(TRAIT_TARGET) {
+                Some(tag) => KillTarget::Trait(check_trait(content, owner, tag)?),
                 None => KillTarget::Creature(
                     (content.creature_id(&target))
                         .filter(|_| target != "player")
@@ -1237,22 +1237,22 @@ pub(super) fn reveal(
     })
 }
 
-/// The tag a kill quest of campaign `owner` (`None`: outside every campaign) names, checked:
-/// carried by a creature type a run of the campaign can meet (a typo is carried by none;
-/// another campaign's types do not count).
-pub(super) fn check_tag(
+/// The trait a kill quest of campaign `owner` (`None`: outside every campaign) names, checked:
+/// one of a creature type a run of the campaign can meet (a typo is no one's; another
+/// campaign's types do not count).
+pub(super) fn check_trait(
     content: &Content,
     owner: Option<&str>,
     tag: &str,
 ) -> Result<String, String> {
-    if content.tagged_in(tag, owner).next().is_some() {
+    if content.kinds_in(tag, owner).next().is_some() {
         return Ok(tag.to_string());
     }
-    match content.tagged(tag).next() {
+    match content.kinds_in(tag, None).next() {
         Some(c) => Err(format!(
-            "tag `{tag}`: only creatures of campaign `{}` carry it",
+            "trait `{tag}`: only creatures of campaign `{}` have it",
             content.creature(c).campaign.as_deref().unwrap_or_default()
         )),
-        None => Err(format!("tag `{tag}`: no creature carries it")),
+        None => Err(format!("trait `{tag}`: no creature has it")),
     }
 }

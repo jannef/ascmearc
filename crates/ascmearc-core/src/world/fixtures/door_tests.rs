@@ -116,7 +116,7 @@ fg = "#60a040"
 weight = 1000
 base_hp = 500
 faction = "kobolds"
-opens_doors = true
+traits = ["opens-doors"]
 "##;
 
 const OBJECTS: &str = r##"
@@ -242,6 +242,7 @@ const LEVELS: &[(&str, &str, &str)] = &[
 
 fn files() -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,

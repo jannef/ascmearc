@@ -5,6 +5,7 @@
 
 use super::intimidate_tests::foe_at;
 use crate::action::{AttackKind, parse_actions};
+use crate::content::Trait;
 use crate::skills::{Effect, Trained};
 use crate::stats::Stat;
 use crate::test_support::{builtin, draws, plain_marks};
@@ -112,7 +113,7 @@ fn the_untrained_the_mindless_and_the_friendly_draw_nothing() {
     w.state.actors.remove(&kobold);
     // The bones have no mind to fool: no roll, no word.
     let bones = foe_beside(&mut w, "skeleton_warrior", 3);
-    assert!(!w.has_mind(bones));
+    assert!(w.has_trait(bones, Trait::Mindless));
     w.state.messages = Default::default();
     assert_eq!(rider_draws(&mut w, player, bones), 0, "mindless");
     assert!(!staggered(&w, bones));

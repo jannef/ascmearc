@@ -10,8 +10,9 @@ name = "ghost"
 glyph = "G"
 fg = "#d8e0f0"
 faction = "undead"
-tags = ["undead", "spirit"]
-mind = true
+traits = ["undead", "spirit", "incorporeal", "no-corpse"]
+lacks = ["mindless"]
+wall_defence = 2
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -20,8 +21,6 @@ weight = 1000
 stats = { strength = 12, dexterity = 14, toughness = 12, intelligence = 10, willpower = 18, presence = 14 }
 base_hp = 14
 attack = { damage = "1d8", damage_type = "cold", name = "touch", verb = "touches", to_hit = 2 }
-incorporeal = { wall_defence = 2 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

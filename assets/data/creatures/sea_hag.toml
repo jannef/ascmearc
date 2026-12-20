@@ -18,15 +18,13 @@ facets = 4
 fg = "#5a8a8a"
 speed = 700
 faction = "hags"
-tags = ["hag", "sapient", "breathing"]
+traits = ["hag", "sapient", "breathing", "aquatic", "opens-doors"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
-opens_doors = true
 footsteps = 40
 ears = -2
 weight = 70000
-swims = true
 stats = { strength = 21, dexterity = 16, toughness = 22, intelligence = 20, willpower = 25, presence = 20 }
 base_hp = 65
 natural = { defence = 1, protection = 2, name = "barnacled hide" }
