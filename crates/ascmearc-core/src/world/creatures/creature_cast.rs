@@ -48,7 +48,7 @@
 
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::content::{
-    ActionKind, Bolt, Burst, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance,
+    ActionKind, Bolt, Burst, LevelKind, Shape, SpellData, SpellId, SpellPurpose, Stance, Trait,
     harms_an_area,
 };
 use crate::fov::radius2;
@@ -184,10 +184,10 @@ impl World {
         let me = &self.state.actors[&id];
         // A heal harms the undead (`heal_harm.rs`): an undead caster heals no one, and no one
         // heals an undead.
-        if self.is_undead(me) {
+        if me.is(Trait::Undead) {
             return None;
         }
-        let hurt = |a: &crate::world::Actor| a.hp * 2 < a.max_hp() && !self.is_undead(a);
+        let hurt = |a: &crate::world::Actor| a.hp * 2 < a.max_hp() && !a.is(Trait::Undead);
         if hurt(me) {
             return Some(id);
         }

@@ -17,7 +17,7 @@ fg = "#c8a060"
 speed = 1300
 glow = 0.1
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -32,5 +32,4 @@ natural = { defence = 2, protection = 1, name = "waxen hide" }
 attack = { damage = "1d8", damage_type = "electricity", name = "touch", verb = "jolts", to_hit = 2 }
 resist = { electricity = 50 }
 immune = ["poisoned", "diseased", "bleeding"]
-corpse = false
 blood = "none"

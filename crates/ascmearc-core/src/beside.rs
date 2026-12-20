@@ -10,7 +10,7 @@
 
 use crate::ability::Ability;
 use crate::action::Action;
-use crate::content::{ActiveAim, ClassActive, Content, LevelKind, Stance, WeaponDoes};
+use crate::content::{ActiveAim, ClassActive, Content, LevelKind, Stance, Trait, WeaponDoes};
 use crate::geom::{Dir, Pos};
 use crate::perception::{CellView, PerceptionView, SeenActor};
 use crate::world::ActorKind;
@@ -294,7 +294,7 @@ impl PerceptionView<'_> {
                     && !self.content.is_mimic(a.creature)
             }),
             Target::Beast => self.seen_creature(p).is_some_and(|a| {
-                !a.ally && !a.companion && self.content.creature(a.creature).tameable
+                !a.ally && !a.companion && self.content.kind_has(a.creature, Trait::Tameable)
             }),
             Target::Wall => {
                 def.is_some_and(|d| !d.walkable && d.breaks.is_some()) && !self.level.on_edge(p)

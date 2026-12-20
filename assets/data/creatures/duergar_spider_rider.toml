@@ -11,13 +11,12 @@ name = "duergar spider rider"
 glyph = "h"
 fg = "#60c0a0"
 faction = "duergar"
-tags = ["duergar", "spider", "sapient", "breathing"]
+traits = ["duergar", "spider", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
 speed = 1250
 sight = 12
-opens_doors = true
 footsteps = 70
 ears = -1
 weight = 180000
@@ -31,5 +30,5 @@ chance = 60
 one_of = ["studded_leather"]
 magic = 3
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

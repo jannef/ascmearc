@@ -11,7 +11,6 @@ mod creature_burst;
 mod creature_cast;
 mod den;
 mod first_sight;
-mod flight;
 mod gaze;
 mod incorporeal;
 pub(in crate::world) mod mimic;
@@ -45,7 +44,7 @@ cfg_if! {
         mod den_tests;
         mod first_sight_tests;
         pub(in crate::world) mod fixture_factions;
-        mod flight_tests;
+        mod weightless_tests;
         mod gaze_tests;
         mod incorporeal_tests;
         mod mimic_tests;
@@ -58,7 +57,7 @@ cfg_if! {
         mod summon_dev_tests;
         mod summon_tests;
         mod swing_tests;
-        mod tag_tests;
+        mod trait_quest_tests;
         mod unique_tests;
         mod unseen_light_tests;
         mod unseen_tests;

@@ -6,7 +6,7 @@ use super::*;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{Content, ContentFiles, Stance};
+use crate::content::{Content, ContentFiles, Stance, Trait};
 use crate::replay::Replay;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::{Order, stance_between};
@@ -142,7 +142,7 @@ base_hp = 12
 level = 1
 xp = 15
 speed = 1000
-tameable = true
+traits = ["tameable"]
 nose = 6
 attack = { damage = "1d4", name = "bite", verb = "bites" }
 
@@ -159,7 +159,7 @@ base_hp = 12
 level = 2
 xp = 20
 speed = 1000
-tameable = true
+traits = ["tameable"]
 attack = { damage = "1d6", name = "claws", verb = "claws" }
 "##;
 
@@ -216,6 +216,7 @@ const EXPERIENCE: &str = include_str!("../../../../../assets/data/experience.tom
 
 fn fixture(hall: &str) -> World {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,
@@ -275,7 +276,7 @@ fn allies(w: &World) -> Vec<&Actor> {
 fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameable() {
     let content = &*BUILTIN;
     let rules = content.companions().expect("companions.toml");
-    assert!((rules.start.rare.iter()).all(|&b| content.creature(b).tameable));
+    assert!((rules.start.rare.iter()).all(|&b| content.creature(b).traits.has(Trait::Tameable)));
     for race in &content.races().list {
         let list = rules
             .start
@@ -283,7 +284,8 @@ fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameabl
             .expect("every shipped race has a list");
         assert!((1..=3).contains(&list.len()), "{}", race.id);
         assert!(
-            list.iter().all(|&b| content.creature(b).tameable),
+            list.iter()
+                .all(|&b| content.creature(b).traits.has(Trait::Tameable)),
             "{}",
             race.id
         );
@@ -353,7 +355,7 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
     let w = kitted("human,ranger", 7);
     let (beast, data) = companion_of(&w);
     let kind = content.creature(beast.creature);
-    assert!(kind.tameable);
+    assert!(kind.traits.has(Trait::Tameable));
     assert!(rules.names.contains(&data.name), "{}", data.name);
     assert_eq!(
         data.grade,
@@ -593,7 +595,7 @@ fn the_body_rule_at_a_grade() {
 fn a_kept_beasts_protection_is_its_bodys_in_data() {
     let content = &*BUILTIN;
     let mut kept: Vec<CreatureId> = (content.creature_defs().iter())
-        .filter(|c| c.tameable)
+        .filter(|c| c.traits.has(Trait::Tameable))
         .filter_map(|c| content.creature_id(&c.id))
         .collect();
     kept.extend(content.familiars().unwrap().every_kind());

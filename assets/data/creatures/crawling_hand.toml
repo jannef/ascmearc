@@ -11,7 +11,7 @@ glyph = "z"
 fg = "#d09888"
 speed = 1100
 faction = "undead"
-tags = ["undead"]
+traits = ["undead", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 6
@@ -24,5 +24,4 @@ base_hp = 0
 attack = { damage = "1d3", damage_type = "slashing", name = "claw", verb = "claws" }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

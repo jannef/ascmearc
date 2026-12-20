@@ -468,9 +468,9 @@ fn kill_noun(content: &Content, def: &QuestDef, need: u32) -> Phrase {
             ..
         } => Phrase::id(format!("creature:{}", content.creature(*c).id)).count(need),
         Goal::Kill {
-            target: KillTarget::Tag(tag),
+            target: KillTarget::Trait(tag),
             ..
-        } => content.tag_phrase(tag).count(need),
+        } => content.trait_phrase(tag).count(need),
         _ => Phrase::id("word:something"),
     }
 }
@@ -529,7 +529,7 @@ fn task(content: &Content, def: &QuestDef, wants: bool) -> Msg {
             ..
         } => {
             let members = match target {
-                KillTarget::Tag(tag) => Some(def.member_phrases(content, tag)),
+                KillTarget::Trait(tag) => Some(def.member_phrases(content, tag)),
                 KillTarget::Creature(_) => None,
             };
             let id = match (level, &members) {

@@ -10,11 +10,10 @@ glyph = "u"
 fg = "#8a7a5a"
 speed = 900
 faction = "demon"
-tags = ["demon", "fiend", "breathing"]
+traits = ["demon", "fiend", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
-opens_doors = true
 footsteps = 30
 ears = 0
 weight = 25000
@@ -24,7 +23,6 @@ base_hp = 10
 resist = { fire = 25 }
 immune = ["poison"]
 corrodes = { chance = 10, what = "armour", kind = "acid" }
-corpse = false
 blood = "#4a3a1a"
 [creature.attack]
 damage = "1d10"

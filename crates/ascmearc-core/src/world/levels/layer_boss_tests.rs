@@ -326,7 +326,7 @@ fn a_vault_with_stairs_must_be_a_lair_and_a_lair_must_have_them() {
     ))
     .expect("the king")
     .replace("unique = true\n", "")
-    .replace("everlasting = true\n", "")
+    .replace(", \"everlasting\"", "")
     .replace(PROFANE, "");
     files.insert(path, &rat_king);
     files.remove(SIGNATURE);
@@ -367,14 +367,18 @@ fn everlasting_is_a_uniques_with_a_corpse_and_every_keeper_has_it() {
     let err = rat_king_with(&[("unique = true\n", "")]).expect_err("refused");
     assert!(err.contains(refused), "{err}");
     // On one that leaves no corpse.
-    let err = rat_king_with(&[("on_eat = {", "corpse = false\n#on_eat = {")]).expect_err("refused");
+    let err = rat_king_with(&[
+        ("\"everlasting\"", "\"everlasting\", \"no-corpse\""),
+        ("on_eat = {", "#on_eat = {"),
+    ])
+    .expect_err("refused");
     assert!(err.contains(refused), "{err}");
     // An endless branch's keeper without it, or without a corpse.
     let keeper = "layer boss `gnaegan` must leave an everlasting corpse";
-    let err = rat_king_with(&[("everlasting = true\n", "")]).expect_err("refused");
+    let err = rat_king_with(&[(", \"everlasting\"", "")]).expect_err("refused");
     assert!(err.contains(keeper), "{err}");
     let err = rat_king_with(&[
-        ("everlasting = true\n", "corpse = false\n"),
+        ("\"everlasting\"", "\"no-corpse\""),
         ("on_eat = {", "#on_eat = {"),
     ])
     .expect_err("refused");

@@ -11,7 +11,7 @@ shine = 0.3
 fg = "#7a6448"
 speed = 800
 faction = "marsh"
-tags = ["marsh-thing", "construct"]
+traits = ["marsh-thing", "construct", "no-corpse"]
 alignment = "neutral"
 sight = 6
 footsteps = 80
@@ -22,5 +22,4 @@ base_hp = 18
 natural = { defence = 0, protection = 5, name = "mud", body = "none" }
 attack = { damage = "2d6", damage_type = "bludgeoning", name = "fist", verb = "pounds", to_hit = 2 }
 immune = ["poison"]
-corpse = false
 blood = "none"

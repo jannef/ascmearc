@@ -18,7 +18,7 @@
 //! ([`World::update_snow`]); a square stored keeps none (`world/turn/stored.rs`). No rule reads
 //! marks: what is drawn, look mode, and the dump do (perception counts them).
 
-use crate::content::Content;
+use crate::content::{Content, Trait};
 use crate::geom::Pos;
 use crate::snow::Cover;
 use crate::time::GameTime;
@@ -86,14 +86,9 @@ impl World {
     /// floats, or is incorporeal (`CreatureDef::flies`; nothing of an incorporeal one presses
     /// down, as on ice).
     pub(in crate::world) fn tread_snow(&mut self, id: ActorId, at: Pos) {
-        let Some(actor) = self.state.actors.get(&id) else {
-            return;
-        };
-        let kind = actor.creature;
-        if self.content.creature(kind).flies || self.content.incorporeal(kind).is_some() {
-            return;
+        if !self.has_trait(id, Trait::Weightless) {
+            self.mark_snow(at);
         }
-        self.mark_snow(at);
     }
 
     /// Resets the snow at `p` on the player's level now, if it holds any (module docs).

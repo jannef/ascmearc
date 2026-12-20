@@ -29,8 +29,8 @@ use crate::combat::{Blow, Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::Trap;
 use crate::content::{
-    ActionKind, ActiveAim, Categories, Content, STAMINA, StatusId, WeaponAbilityId, WeaponDoes,
-    percent_of,
+    ActionKind, ActiveAim, Categories, Content, STAMINA, StatusId, Trait, WeaponAbilityId,
+    WeaponDoes, percent_of,
 };
 use crate::dice::{Dice, Roll};
 use crate::geom::{Dir, Pos};
@@ -393,7 +393,7 @@ impl World {
         }
         let from = (self.state.actors.get(&target)).ok_or(Stopped::Held)?.pos;
         // A rooted one is never driven (`rooted.rs`), nor one planted (`plant.rs`).
-        if self.is_rooted(target) {
+        if self.has_trait(target, Trait::Rooted) {
             return Err(Stopped::Held);
         }
         if self.stands_fast(target) {
@@ -418,8 +418,8 @@ impl World {
     /// What stops actor `who`'s drive (or a trample, `trample.rs`) at `to` on the current level,
     /// if anything: a body or anything solid stops it hard (a wall, a closed door, a fixture, the
     /// level's edge); deep water, lava, or open air stops it at the brink, as ice does, and a
-    /// trap there that `trap_stops`. A flyer (`flight.rs`) is stopped by no ice, trap, or deep
-    /// water.
+    /// trap there that `trap_stops`. The weightless are stopped by no ice or trap, the
+    /// airborne by no deep water either.
     pub(super) fn stops_at(
         &self,
         who: ActorId,
@@ -430,7 +430,7 @@ impl World {
         if self.state.actor_at(&level.record.id, to).is_some() {
             return Some(Stopped::Hard);
         }
-        let flies = self.flies(who);
+        let flies = self.has_trait(who, Trait::Airborne);
         let Some(def) = (level.terrain.get(to)).map(|t| self.content.terrain(*t)) else {
             return Some(Stopped::Hard);
         };
@@ -441,7 +441,7 @@ impl World {
                 Stopped::Hard
             });
         }
-        if flies {
+        if self.has_trait(who, Trait::Weightless) {
             return None;
         }
         if level.traps.get(&to).is_some_and(trap_stops) || level.ice_at(to).is_some() {

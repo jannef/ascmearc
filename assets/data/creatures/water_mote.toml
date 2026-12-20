@@ -12,20 +12,18 @@ facets = 2
 fg = "#4a8ad0"
 speed = 1300
 faction = "elemental"
-tags = ["elemental", "water"]
+traits = ["elemental", "water", "aquatic", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
 footsteps = 20
 ears = 2
 weight = 10000
-swims = true
 size = "small"
 stats = { strength = 9, dexterity = 15, toughness = 8, intelligence = 2, willpower = 17, presence = 2 }
 base_hp = 4
 resist = { fire = 50, piercing = 50, electricity = -50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 # A vortex (the dread design §5.3): beside its target it bursts instead of attacking, and is
 # gone; killed from afar it goes out quietly.

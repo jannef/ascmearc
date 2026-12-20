@@ -28,7 +28,7 @@
 use crate::check;
 use crate::content::{
     ActionKind, BASE_TURN, Content, CreatureId, EncounterEntry, EncounterTable, EncounterWhen,
-    EntryStance, Landscape, LevelKind, SURFACE, local_area_id,
+    EntryStance, Landscape, LevelKind, SURFACE, Trait, local_area_id,
 };
 use crate::daylight::{self, DayPhase};
 use crate::geom::{Dir, Pos};
@@ -850,8 +850,8 @@ impl World {
         };
         let stalk = player.skill_effect(content, Effect::Stalk);
         let willpower = def.stats.modifier(Stat::Willpower);
-        let invisible = player.invisible(content);
-        if invisible && content.has_eyes(lead) {
+        let invisible = player.is(Trait::Invisible);
+        if invisible && !content.kind_has(lead, Trait::Eyeless) {
             let ears = def.ears.map_or(0, |ears| {
                 (ears + def.skills.effect(content, Effect::Listen))
                     .min(crate::skills::MAX_ENCOUNTER_BONUS)

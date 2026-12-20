@@ -8,14 +8,13 @@ xp = 150
 rarity = "uncommon"
 dread = true
 name = "chasme"
-flies = true
 first_sight = "A chasme. Its droning would lull you to sleep."
 glyph = "u"
 shine = 0.45
 fg = "#606a80"
 speed = 1400
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "airborne", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
@@ -27,7 +26,6 @@ base_hp = 35
 natural = { defence = 1, protection = 4, name = "chitin", body = "bony" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
-corpse = false
 blood = "#2a2a3a"
 cry = { kind = "buzzing", loudness = 50, every = 30 }
 [creature.aura]

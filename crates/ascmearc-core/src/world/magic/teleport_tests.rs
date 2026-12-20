@@ -88,7 +88,7 @@ fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
     let kobold = kobold_at(&mut w, (6, 0), 1000);
     let content = w.content.clone();
     let rooted = (content.creature_defs().iter())
-        .position(|c| c.rooted)
+        .position(|c| c.traits.has(crate::content::Trait::Rooted))
         .expect("a rooted type");
     w.state
         .actors
@@ -96,7 +96,7 @@ fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
         .expect("there")
         .edit(&content)
         .creature = crate::content::CreatureId(u16::try_from(rooted).expect("an id"));
-    assert!(w.is_rooted(kobold));
+    assert!(w.has_trait(kobold, crate::content::Trait::Rooted));
     let holds: Vec<_> = (content.status_ids())
         .filter(|(_, s)| s.blocks.contains(&crate::content::ActionKind::Step))
         .map(|(id, _)| id)

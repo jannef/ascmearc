@@ -36,21 +36,16 @@ pub const DAMAGE: i32 = 2;
 /// one is as much quicker).
 pub const SPEED_PERCENT: i32 = -10;
 
-/// The words of the lesser and greater grade of a type whose file and tags name none.
+/// The words of the lesser and greater grade of a type whose file names none.
 pub const DEFAULT_WORDS: [&str; 2] = ["small", "big"];
 
-/// The words of the lesser and greater grade of a type tagged so, where its file names none:
-/// the first tag listed here that it carries wins.
-pub const TAG_WORDS: &[(&str, [&str; 2])] = &[("undead", ["withered", "ancient"])];
+/// The words of the lesser and greater grade of an `undead` type whose file names none.
+pub const UNDEAD_WORDS: [&str; 2] = ["withered", "ancient"];
 
-/// The grade words of a type: its file's `grade_words`, else its tags', else the defaults.
-pub(crate) fn words(own: Option<[String; 2]>, tags: &[String]) -> [String; 2] {
-    own.unwrap_or_else(|| {
-        let words = (TAG_WORDS.iter())
-            .find(|(tag, _)| tags.iter().any(|t| t == tag))
-            .map_or(DEFAULT_WORDS, |&(_, words)| words);
-        words.map(str::to_string)
-    })
+/// The grade words of a type: its file's `grade_words`, else an `undead`'s, else the defaults.
+pub(crate) fn words(own: Option<[String; 2]>, undead: bool) -> [String; 2] {
+    let words = if undead { UNDEAD_WORDS } else { DEFAULT_WORDS };
+    own.unwrap_or_else(|| words.map(str::to_string))
 }
 
 /// The grade of the creature `spawn` places as the actor keyed `key` in the run of `seed`: −1

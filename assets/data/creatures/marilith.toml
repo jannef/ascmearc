@@ -15,11 +15,10 @@ fg = "#4a9a7a"
 speed = 1100
 attack_cost = 500
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-opens_doors = true
 footsteps = 30
 ears = -2
 weight = 500000
@@ -29,6 +28,5 @@ loot = 19
 natural = { defence = 3, protection = 6, name = "scales", body = "bony" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
-corpse = false
 blood = "#1a3a2a"
 attack = { damage = "3d10", damage_type = "slashing", name = "blades", verb = "slashes", to_hit = 10 }

@@ -13,12 +13,11 @@ first_sight = "An ultroloth. Do not look into its eyes."
 glyph = "&"
 fg = "#a8a8c0"
 speed = 1400
-tags = ["yugoloth", "fiend", "sapient", "breathing"]
+traits = ["yugoloth", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 faction = "yugoloth"
 alignment = "evil"
 vision = "darkvision"
 sight = 16
-opens_doors = true
 footsteps = 40
 ears = -3
 weight = 75000
@@ -29,7 +28,6 @@ disarms = { chance = 20, difficulty = 24 }
 natural = { defence = 4, protection = 6, name = "grey hide" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
-corpse = false
 blood = "#2a2a34"
 [creature.attack]
 damage = "4d10"

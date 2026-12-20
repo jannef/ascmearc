@@ -113,7 +113,7 @@ impl World {
         creature: CreatureId,
         which: fn(&mut Broken) -> &mut u32,
     ) -> Option<u32> {
-        if !law.breaks(&self.content.creature(creature).tags) {
+        if !self.content.kind_is(creature, &law.tag) {
             return None;
         }
         let count = which(&mut self.state.progress.laws);

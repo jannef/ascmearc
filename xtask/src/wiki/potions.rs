@@ -3,7 +3,7 @@
 use super::util::stat_name;
 use super::util::{Term, anchored, capital, damage_link, link};
 use ascmearc_core::combat::IMPROVISED_RANGE;
-use ascmearc_core::content::{Content, Draught, ObjectDef, SpellPurpose, StatusId};
+use ascmearc_core::content::{Content, Draught, ObjectDef, SpellPurpose, StatusId, Trait};
 use ascmearc_core::noise::SoundKind;
 use std::fmt::Write as _;
 
@@ -97,7 +97,7 @@ pub(super) fn potions(content: &Content) -> String {
                     .map(|i| content.vision_profiles()[i].name.as_str());
                 let eyes = eyes.map_or_else(
                     || {
-                        if def.sees_unseen {
+                        if def.grants.has(Trait::SeesInvisible) {
                             "Seeing".into()
                         } else {
                             "other eyes".into()

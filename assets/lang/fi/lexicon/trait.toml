@@ -1,4 +1,4 @@
-# Creature tags (`tag:<tag>`): a kind of creature as a quest counts it ("tapa kolme suo-otusta"),
+# Creature traits (`trait:<id>`): a kind of creature as a quest counts it ("tapa kolme suo-otusta"),
 # a noun in lower case. A kind that is a creature's or a race's name keeps that name
 # (`creature.toml`, `race.toml`); an element's creatures are its beings ("tulen olento").
 air = "ilman|olento/1*J"

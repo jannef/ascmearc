@@ -3,6 +3,7 @@
 //! the files refused.
 
 use super::{Content, ContentFiles, ID_PREFIX};
+use crate::content::Trait;
 use crate::stats::Stat;
 
 fn builtin() -> Content {
@@ -98,8 +99,13 @@ fn every_animated_type_is_a_bloodless_construct_of_its_faction() {
         .filter(|d| d.animated.is_some())
     {
         assert_eq!(def.faction, Some(faction), "{}", def.id);
-        assert_eq!(def.tags, ["animated", "construct"], "{}", def.id);
-        assert!(!def.corpse && def.blood.is_none(), "{}", def.id);
+        let kinds = ["animated", "construct"].map(|t| content.trait_id(t).expect(t));
+        assert!(kinds.iter().all(|&t| def.traits.has(t)), "{}", def.id);
+        assert!(
+            def.traits.has(Trait::NoCorpse) && def.blood.is_none(),
+            "{}",
+            def.id
+        );
         assert!(
             content
                 .corpse_of(content.creature_id(&def.id).expect("id"))

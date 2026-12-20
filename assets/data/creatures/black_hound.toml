@@ -10,7 +10,7 @@ glyph = "d"
 fg = "#4a4a58"
 speed = 1250
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 12
@@ -19,7 +19,6 @@ ears = -5
 weight = 45000
 stats = { strength = 15, dexterity = 15, toughness = 13, intelligence = 4, willpower = 13, presence = 8 }
 base_hp = 9
-tameable = true
 nose = 10
 depart = "is gone into the fog"
 on_eat = { message = "Dog. You try not to think about it.", vomit = 10 }

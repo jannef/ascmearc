@@ -43,7 +43,7 @@ fn the_loader_refuses_a_quarrel_that_does_not_fit() {
             "no `reward` or `done`",
         ),
         (
-            "type = \"kill\"\ntarget = \"tag:tower_wizard\"\ncount = 2\nwhat = \"wizards\"",
+            "type = \"kill\"\ntarget = \"trait:tower_wizard\"\ncount = 2\nwhat = \"wizards\"",
             "type = \"reach\"\ntarget = \"quarrel_star\"",
             "only a kill quest has takers",
         ),

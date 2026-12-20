@@ -13,7 +13,7 @@ speed = 1200
 light = "brazier"
 glow = 0.45
 faction = "elemental"
-tags = ["elemental", "fire"]
+traits = ["elemental", "fire", "no-corpse"]
 alignment = "neutral"
 vision = "normal"
 sight = 12
@@ -25,7 +25,6 @@ base_hp = 160
 natural = { defence = 5, protection = 0, name = "flickering flame", body = "none" }
 resist = { cold = -50 }
 immune = ["fire", "poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "4d10"

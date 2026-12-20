@@ -15,8 +15,9 @@ glyph = "G"
 fg = "#f0e8f8"
 speed = 1400
 faction = "undead"
-tags = ["undead", "spirit", "caster"]
-mind = true
+traits = ["undead", "spirit", "caster", "incorporeal", "no-corpse"]
+lacks = ["mindless"]
+wall_defence = 7
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -30,10 +31,8 @@ stats = { strength = 29, dexterity = 23, toughness = 33, intelligence = 35, will
 base_hp = 66
 skills = { concentration = 169, spellcraft = 174 }
 natural = { defence = 7, protection = 0, name = "insubstantial form", body = "none" }
-incorporeal = { wall_defence = 7 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "4d8"

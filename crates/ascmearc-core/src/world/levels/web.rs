@@ -6,9 +6,9 @@
 //!   from `after_tread`) or standing where one appears ([`World::lay_web`]) makes a check, 2d12 +
 //!   the better of its Strength and Dexterity check modifiers + Escape artist + its size's row,
 //!   against the rules' `difficulty`; failed, it suffers the rules' status (Webbed), and breaks
-//!   free by that status's own rules (`world/health/hold.rs`). A creature of an `at_home` tag
-//!   (spiders), one already caught, an incorporeal one, and a flyer are never caught; a burning
-//!   web catches no one.
+//!   free by that status's own rules (`world/health/hold.rs`). A `web-proof` creature
+//!   (a spider, the airborne, the incorporeal) and one already caught are never caught; a
+//!   burning web catches no one.
 //! - **Laying** ([`World::lay_web`], as a spider spins, `spin.rs`): only on plain open ground
 //!   ([`World::holds_web`]), never on the overworld. The ground it covers is kept
 //!   ([`Web::under`]) and comes back when it burns.
@@ -22,7 +22,7 @@
 
 use crate::action::{Event, SpellShape};
 use crate::check::check;
-use crate::content::{LevelKind, TerrainId, WebRules};
+use crate::content::{LevelKind, TerrainId, Trait, WebRules};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -150,18 +150,15 @@ impl World {
         (self.state.actors.get(&id)).is_some_and(|a| a.effects.has(rules.status))
     }
 
-    /// Whether a web could catch actor `id` at all: not of an `at_home` tag, not incorporeal, not
-    /// flying, and not caught already. A creature caster reads it before it casts Web.
+    /// Whether a web could catch actor `id` at all: not `web-proof` (a spider, the airborne, the
+    /// incorporeal), and not caught already. A creature caster reads it before it casts Web.
     pub(in crate::world) fn catchable(&self, id: ActorId) -> bool {
         let content = &self.content;
         let (Some(rules), Some(actor)) = (content.webs(), self.state.actors.get(&id)) else {
             return false;
         };
         !actor.effects.has(rules.status)
-            && content.incorporeal(actor.creature).is_none()
-            // A web on the floor never reaches a flyer (`flight.rs`).
-            && !content.creature(actor.creature).flies
-            && !(rules.at_home.iter()).any(|t| content.has_tag(actor.creature, t))
+            && !actor.is(Trait::WebProof)
             && !content
                 .creature(actor.creature)
                 .immune

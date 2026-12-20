@@ -89,7 +89,7 @@ fn sight_reaches(
         return false;
     };
     // An invisible one its eyes miss (`unseen.rs`).
-    if me.kind != ActorKind::Creature || invisible_to(content, me, them) {
+    if me.kind != ActorKind::Creature || invisible_to(me, them) {
         return false;
     }
     let at = them.pos;

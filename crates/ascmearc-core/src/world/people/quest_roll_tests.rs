@@ -240,12 +240,12 @@ fn a_tag_pick_names_its_members() {
     act(&mut w, "ask:E:quest-score");
     let drawn = roll(&w, "score").expect("drawn");
     assert!(
-        ["tag:goblin", "tag:kobold"].contains(&drawn.target.as_str()),
+        ["trait:goblin", "trait:kobold"].contains(&drawn.target.as_str()),
         "{drawn:?}"
     );
     assert_eq!(drawn.count, 25);
     let objective = logged(&w, "score").objective;
-    let expected = if drawn.target == "tag:kobold" {
+    let expected = if drawn.target == "trait:kobold" {
         "Godgifu wants you to kill 25 kobolds: kobolds, kobold archers, and kobold shamans."
     } else {
         "Godgifu wants you to kill 25 goblins:"
@@ -533,7 +533,7 @@ fn picks_variants_and_placeholders_are_checked_at_load() {
     );
     bad(
         &quest("type = \"kill\"\npick = { tags = [\"dragonish\"] }", "O."),
-        "no creature carries it",
+        "no creature has it",
     );
     bad(
         &quest(
@@ -612,7 +612,7 @@ fn sworn_foe_hits_its_kind_surer_and_harder() {
         assert_eq!(options, kinds, "{id}");
         assert!(options.contains(&"kobold".to_string()) && options.contains(&"undead".to_string()));
         for not in ["sapient", "tower_wizard", "eyeless", "cultist"] {
-            assert!(content.tags().contains(&not), "{not} is a tag");
+            assert!(content.trait_id(not).is_some(), "{not} is a trait");
             assert!(!options.iter().any(|o| o == not), "{id}: {not} offered");
             assert_eq!(kind.name(&content, not), None, "{not}");
         }

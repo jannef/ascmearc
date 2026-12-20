@@ -16,11 +16,10 @@ glyph = "i"
 fg = "#c88a64"
 speed = 1300
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "opens-doors", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
-opens_doors = true
 footsteps = 30
 ears = 0
 weight = 3000
@@ -28,7 +27,6 @@ size = "small"
 stats = { strength = 7, dexterity = 15, toughness = 8, intelligence = 6, willpower = 10, presence = 4 }
 base_hp = 4
 immune = ["poison", "diseased"]
-corpse = false
 blood = "#7a3a28"
 [creature.attack]
 damage = "1d4"

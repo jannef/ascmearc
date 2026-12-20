@@ -11,11 +11,10 @@ name = "duergar thane"
 glyph = "h"
 fg = "#d8d8e0"
 faction = "duergar"
-tags = ["duergar", "sapient", "breathing"]
+traits = ["duergar", "sapient", "breathing", "opens-doors"]
 alignment = "evil"
 race = "duergar"
 vision = "darkvision"
-opens_doors = true
 footsteps = 140
 ears = 0
 weight = 85000
@@ -37,5 +36,5 @@ magic = 5
 chance = 80
 one_of = ["gold_coin*5", "gold_coin*12"]
 # It fades from sight on a cooldown (docs/dev/creatures.md "The unseen").
-[creature.invisible]
+[creature.fades]
 cooldown = 300

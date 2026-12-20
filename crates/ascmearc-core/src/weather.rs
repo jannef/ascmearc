@@ -420,13 +420,13 @@ fn spread(draws: impl Iterator<Item = u64>) -> u32 {
 /// bytes, a `0xff` separator, the label, and `k`'s little-endian bytes, then SplitMix64's
 /// finalizer so every bit depends on every input bit.
 pub(crate) fn draw(seed: u64, label: &[u8], k: i64) -> u64 {
-    let bytes = (seed.to_le_bytes().into_iter())
-        .chain([0xff])
-        .chain(label.iter().copied())
-        .chain(k.to_le_bytes());
-    let mut z = bytes.fold(0xcbf2_9ce4_8422_2325u64, |h, b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
-    });
+    // Plain loops: as one chained iterator the optimiser sometimes leaves the fold a call.
+    let mut z = 0xcbf2_9ce4_8422_2325u64;
+    for part in [&seed.to_le_bytes()[..], &[0xff], label, &k.to_le_bytes()] {
+        for &b in part {
+            z = (z ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    }
     z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
     z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
     z ^ (z >> 31)

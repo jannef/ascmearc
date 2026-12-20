@@ -1,0 +1,3 @@
+[[trait]]
+id = "fiend"
+implies = ["unholy"]

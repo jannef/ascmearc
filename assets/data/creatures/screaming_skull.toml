@@ -8,13 +8,12 @@ level = 37
 xp = 195
 rarity = "uncommon"
 name = "screaming skull"
-flies = true
 glyph = "z"
 shine = 0.25
 fg = "#e0c0b0"
 speed = 1250
 faction = "undead"
-tags = ["undead"]
+traits = ["undead", "airborne", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -25,7 +24,6 @@ stats = { strength = 22, dexterity = 23, toughness = 23, intelligence = 25, will
 base_hp = 46
 natural = { defence = 2, protection = 6, name = "bone", body = "bony" }
 immune = ["poison"]
-corpse = false
 blood = "none"
 cry = { kind = "scream", loudness = 120, every = 60 }
 [creature.aura]

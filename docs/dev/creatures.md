@@ -19,11 +19,21 @@ generated tables show them (`xtask/src/wiki/creatures.rs`).
   tally, what it leaves, death throes, dying into.
 - Creature sight (`sight.rs`) is the player's rules computed per creature and must stay equal to
   the player's perception (a light property test compares them).
-- `Content::has_mind` and `Content::has_eyes` are the one readers of minds and eyes.
+- **Traits** (`content/traits.rs`, `assets/data/traits/`): what a creature is (a kind, a
+  nature, a lack) is a declared trait and its implications, never a creature field, a
+  rules-file list, or a clause naming one type. A rule about an actor in play asks its
+  effective set (`World::has_trait`, `Actor::is`: the body's, with what statuses, worn uniques,
+  and talents grant); a rule about a type (a kill counted, a corpse, a drop, a roster, a pool,
+  and `sapient` of a body, which the talents' sum reads) asks `Content::kind_has`. The
+  snapshot holds no trait: `SeenActor::is` asks the type an actor is shown as.
+- **What stands on the ground is asked one way**, inside the rule, never at its callers: what
+  weight does (a trap's plate, ice giving, slick footing, snow, the ground's sound) asks
+  `weightless`; what being in something does (fire and rime on the ground, water, rough
+  ground's price) asks `airborne`. The player-only water rules (`disease.rs::wade`, `swim.rs`)
+  ask nothing: the PR that first grants the player `airborne` adds the question there.
 - `World::rider` is the one place a rider falls (a blow's, a gaze's, a breath's);
   `World::cast_cone` the one place a cone strikes (a spell's or a breath's).
-- `World::flies` is asked inside each rule a foot or a splash reaches, never at its callers;
-  `world/creatures/rooted.rs` puts one check in each place that moves an actor.
+- `world/creatures/rooted.rs` puts one check in each place that moves an actor.
 - An actor's level and cell change only through `Actors::set_level` and `Actors::set_pos`;
   `get_mut` must not touch `level`, `pos`, `ally`, or `npc` (a debug assertion checks the index).
 - Coarse turns (`world/turn/stride.rs`) run only while the player rests: one call at the top of
@@ -31,7 +41,7 @@ generated tables show them (`xtask/src/wiki/creatures.rs`).
 
 ### Derived numbers
 
-An actor's speed, effective stats, and maximum hit points and mana are stored, and change only
+An actor's speed, effective stats, maximum hit points and mana, and effective traits are stored, and change only
 through `Actor::edit` (and `World::edit_player`, `World::edit_actor`), whose guard makes them
 again as it drops; a reader holding the guard cannot read the actor, so no rule reads a stale
 number. They are never saved, hashed, or compared: anything that reads actors back rebuilds them
@@ -71,11 +81,10 @@ A new type is one file in `assets/data/creatures/` (or a campaign's), named by i
 to its tribe's conventions in `README.toml`. A new tribe writes its conventions there, not in a
 docs file. Then:
 
-- **Tag it.** A type of a group or role the README lists carries the group's tag (every type of
-  the `undead` faction carries `undead`: `content::tag`'s test). Tags are plain singular words,
-  one flat pool, never the faction. A tag naming a kind of creature (what Sworn foe and the banes
-  offer) is listed in `data/rules/foes.toml`; a trait, role, element, campaign group, or narrower
-  kind stays out.
+- **Give it its traits** (`assets/data/traits/README.toml`): its kinds and its nature, and
+  `lacks` for an implied one it has not. A new kind is a new file there, never the faction. A
+  kind Sworn foe and the banes offer is listed in `data/rules/foes.toml`; a quality, role,
+  element, campaign group, or narrower kind stays out.
 - **A new faction** goes into `data/factions/` by group, never at the end. Four test fixtures
   write their own factions file (the equip, magic, object, and read tests in `world/`): list every
   shipped faction id there too, or the types naming it fail to load.
@@ -84,7 +93,7 @@ docs file. Then:
 - **Riders ride natural attacks only**, never a wielded weapon (only a unique's power rides on
   gear): a people that poisons fights with a natural attack named for its weapon.
 - **A dragon**: `combat = "dragon"`, a `[creature.breath]` with a burst effect of its element,
-  `[[creature.attack]]`s, and the tag `dragon`. **A caster** and **a summoner**: below.
+  `[[creature.attack]]`s, and the trait `dragon`. **A caster** and **a summoner**: below.
 - **Where it is met**: a branch's or a vault's population names it; a hostile type in none still
   comes as a stray. People, keepers, guardians, and quest creatures never stray.
 - A `name` that starts upper-case is a proper name (`content::is_proper`), said without an
@@ -127,8 +136,9 @@ the blow-side ones) whose docs are its rules:
 
 - **Rooted**: never moves or is moved, but a teleport moves it; still strikes, shoots, breathes, gazes, casts, and
   summons. One with no natural attack and no weapon strikes no blow.
-- **Flying**: flyers skip ice, floor traps, and anything that needs contact with floor or water
-  (the owner, #3450); the brink stays closed.
+- **Flying**: the `airborne` skip ice, floor traps, and anything that needs contact with floor
+  or water (the owner, #3450); the brink stays closed. The incorporeal are `weightless` only:
+  on foot, so water and ground fire reach them (the owner, #3651).
 - **Gazes**: the eyes must meet; averting is derived in the perception, never saved.
 - Breath, bursts, theft and the blink, the disarming blow, splitting and dying into, auras and
   cries, leavings and first sight, incorporeal, lurking, grades. A thief that leaves nothing where
@@ -148,7 +158,7 @@ the blow-side ones) whose docs are its rules:
 - **Creature sight**: `unseen::invisible_to` is the one test of whether a creature sees an
   invisible actor; `swing::unseen_by` the one test of whom a creature does not see, sight aside.
   The shadowy hide from the player only.
-- **Fading**: a type's `[creature.invisible]` and the duergar's racial Invisibility go through the
+- **Fading**: a type's `[creature.fades]` and the duergar's racial Invisibility go through the
   same `World::fade`; `unseen::fade_refused` is the one test of whether either may.
 
 ## Spawning and populations
@@ -182,9 +192,9 @@ one branch in `ai.rs::fight`. The player's summons are spells that share `summon
 
 - A summon takes its summoner's side: the summoner's override if it has one, else the summoning's
   `faction`, else the summoner's. A gate set on another side lets its fiends through on that side.
-- Adding a summoner: `mana` (unless it costs none), a `[creature.summon]`, and the tag `summoner`
-  beside its own tribe's. A pool by tag reaches every type that carries the tag, so a type kept
-  out of one carries no such tag (the Pit's warden is no `devil`, out of the dark wizard's pool).
+- Adding a summoner: `mana` (unless it costs none), a `[creature.summon]`, and the trait `summoner`
+  beside its own tribe's. A pool by trait reaches every type that has it, so a type kept
+  out of one has no such trait (the Pit's warden is no `devil`, out of the dark wizard's pool).
 - A fiend the player's own act makes counts against the First Law: a new player summoning path
   calls `World::player_summoned` for each creature.
 
@@ -252,7 +262,7 @@ a service, an offer, a helper's words) is listed in `topics` and answered in `as
   drifts it. It marks only plain terrain, so nothing hidden leaks.
 - Class helpers (the servant, the partner, the patron) are placed once a run, for a holder of the
   talent, and never replaced when dead.
-- The deep gnomes are no playable race: the tag `deep-gnome` binds them to the speech rule. They
+- The deep gnomes are no playable race: the trait `deep-gnome` binds them to the speech rule. They
   are never called by a borrowed name from another game. Morwenna's lines tell the crystal
   colours' families by hand: change them with `data/crystals.toml`.
 
@@ -297,8 +307,8 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
   `World::untakeable` and `World::may_loose` are the checks every taking and parting makes.
 - **Rolled quests** draw once at the giving, saved in the record; Beast-friend's calmed kinds
   leave the pool then only.
-- **Creature tags**: `target = "tag:goblin"` counts every type carrying it, by type only, so an
-  override changes nothing; a tag no type of the campaign carries is refused.
+- **Kill quests by trait**: `target = "trait:goblin"` counts every type with it, by type only,
+  so an override or a granted trait changes nothing; one no type of the campaign has is refused.
 - **Kinds of creature**: `data/rules/foes.toml`, the one list ("Adding a creature type").
 - **The errand** and a patron's commission are log entries with no `QuestRecord`, so nothing that
   tallies quests sees them.

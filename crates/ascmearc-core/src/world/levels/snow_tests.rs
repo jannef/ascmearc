@@ -4,7 +4,7 @@
 
 use crate::action::{Breach, Event};
 use crate::chunk::Chunk;
-use crate::content::{Content, ContentFiles};
+use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::ice::{TICK, season_start, tick_moment};
 use crate::skills::{SkillId, Trained};
@@ -97,11 +97,11 @@ fn files() -> ContentFiles {
     let month =
         "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
     let mut files = ContentFiles::builtin();
-    // A fixture flyer (`world/creatures/flight.rs`).
+    // A fixture flyer.
     files.insert(
         "data/creatures/kite.toml",
         "[[creature]]\nid = \"kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
-         weight = 500\nfaction = \"peaceful\"\nflies = true\n",
+         weight = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
     );
     files.insert(
         "data/weather.toml",
@@ -277,14 +277,16 @@ fn a_step_costs_its_bands_percent_more() {
 }
 
 #[test]
-fn a_flyers_step_costs_nothing_more_in_the_snow() {
-    let mut w = field();
-    let kite = creature_at(&mut w, Pos::new(6, 2), |d| d.id == "kite");
-    lay(&mut w, 0);
-    let bare = w.step_price_at(kite, GRASS, false);
-    lay(&mut w, 35);
-    assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
-    assert_eq!(w.step_price_at(kite, GRASS, false), bare);
+fn a_weightless_step_costs_nothing_more_in_the_snow() {
+    for kind in ["kite", "ghost"] {
+        let mut w = field();
+        let id = creature_at(&mut w, Pos::new(6, 2), |d| d.id == kind);
+        lay(&mut w, 0);
+        let bare = w.step_price_at(id, GRASS, false);
+        lay(&mut w, 35);
+        assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
+        assert_eq!(w.step_price_at(id, GRASS, false), bare, "{kind}");
+    }
 }
 
 #[test]
@@ -581,31 +583,23 @@ fn marks_the_snow(which: impl Fn(&crate::content::CreatureDef) -> bool) -> bool 
 
 #[test]
 fn a_walking_creature_leaves_a_footprint() {
-    let content = CONTENT.clone();
-    assert!(marks_the_snow(|d| !d.flies
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_none()
-        && !d.rooted
+    assert!(marks_the_snow(|d| !d.traits.has(Trait::Weightless)
+        && !d.traits.has(Trait::Rooted)
         && d.animated.is_none()));
 }
 
 #[test]
 fn a_flying_creature_leaves_no_footprint() {
-    let content = CONTENT.clone();
-    assert!(!marks_the_snow(|d| d.flies
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_none()));
+    assert!(!marks_the_snow(
+        |d| d.traits.has(Trait::Airborne) && !d.traits.has(Trait::Incorporeal)
+    ));
 }
 
 #[test]
 fn an_incorporeal_creature_leaves_no_footprint() {
-    let content = CONTENT.clone();
-    assert!(!marks_the_snow(|d| !d.flies
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_some()));
+    assert!(!marks_the_snow(
+        |d| !d.traits.has(Trait::Airborne) && d.traits.has(Trait::Incorporeal)
+    ));
 }
 
 #[test]

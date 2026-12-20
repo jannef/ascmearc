@@ -14,8 +14,8 @@ glyph = "W"
 fg = "#3a6a5a"
 speed = 1100
 faction = "undead"
-tags = ["undead", "caster"]
-mind = true
+traits = ["undead", "caster", "opens-doors", "no-corpse"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -23,7 +23,6 @@ combat = "caster"
 range = 7
 spells = ["fear", "grave_spear", "rime"]
 mana = 110
-opens_doors = true
 footsteps = 40
 ears = -2
 weight = 55000
@@ -33,7 +32,6 @@ skills = { concentration = 136, spellcraft = 141 }
 natural = { defence = 3, protection = 4, name = "dead flesh" }
 immune = ["poison"]
 weapon_skills = { long_blades = 70, duelist = 10 }
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "4d6"

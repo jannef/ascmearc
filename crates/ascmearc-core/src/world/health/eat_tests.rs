@@ -4,7 +4,7 @@
 //! words; Gourmand's doubling; and nothing from a rotten or vomited corpse.
 
 use crate::action::Meal;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::stats::Stat;
 use crate::test_support::{builtin, said_text as said};
 use crate::world::*;
@@ -107,7 +107,7 @@ fn tags_give_corpses_their_gifts_and_a_creature_its_own_over_them() {
     assert_eq!(gifts("beetle").0, one(Stat::Toughness, 60));
     // The undead switch their tags' gifts off.
     for creature in content.creature_defs() {
-        if creature.tags.iter().any(|t| t == "undead")
+        if creature.traits.has(Trait::Undead)
             && let Some(eat) = &creature.on_eat
         {
             assert!(

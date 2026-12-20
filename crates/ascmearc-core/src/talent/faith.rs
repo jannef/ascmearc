@@ -33,7 +33,7 @@ pub enum FaithEffect {
     /// The class active Smite: a melee blow in a direction that spends `mana_percent` % of the
     /// mana held (rounded down) beside its talent's `resource` (Stamina), with one die of `sides`
     /// more damage per `per_mana` mana spent, `unholy` dice more against an unholy foe
-    /// (`data/rules/smite.toml`), and the smiter's modifier in `aim` added to hit
+    /// (the trait `unholy`), and the smiter's modifier in `aim` added to hit
     /// (`world/classes/smite.rs`).
     Smite {
         mana_percent: u8,
@@ -47,7 +47,7 @@ pub enum FaithEffect {
     /// The class active Holy wrath, a toggle (`world/classes/holy_wrath.rs`): while its `status`
     /// lasts, every turn takes `stamina` stamina and `mana` mana (it ends when either cannot be
     /// paid), every melee swing strikes all the hostiles beside, and every blow, shot, or throw
-    /// that hits an unholy target (`Content::unholy`) rolls `dice` more, after the blow's own
+    /// that hits an unholy target (the trait `unholy`) rolls `dice` more, after the blow's own
     /// damage, of its kind, resisted but never soaked (`world/classes/smite.rs`).
     HolyWrath {
         dice: Dice,
@@ -176,7 +176,7 @@ pub struct Smite {
     pub sides: u8,
     /// The stat whose modifier is added to the smite's to-hit (Presence).
     pub aim: Option<Stat>,
-    /// Dice more against an unholy foe (`Content::unholy`).
+    /// Dice more against an unholy foe (the trait `unholy`).
     pub unholy: u8,
 }
 

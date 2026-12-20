@@ -736,7 +736,7 @@ pub struct SpellEffect {
     pub only_tags: Vec<String>,
     /// An area hex's targets: only those standing on this ground (Bramble).
     pub only_terrain: Option<OnlyTerrain>,
-    /// An area hex's targets: only those with eyes ([`super::Content::has_eyes`]; Flare: a flash is
+    /// An area hex's targets: only those with eyes (not `eyeless`; Flare: a flash is
     /// light).
     pub only_sighted: bool,
     /// A line hex's push: everyone on it is driven this many cells on (Gale).
@@ -1728,16 +1728,12 @@ fn summon_call(s: SummonSpellSpec) -> Result<SpellSummon, String> {
     })
 }
 
-/// With the creature types loaded, every spell's `only_tags` names a tag some creature carries.
+/// Every spell's `only_tags` names a declared trait.
 pub(super) fn check_only_tags(content: &Content) -> Result<(), String> {
     for spell in content.spells() {
         for tag in &spell.effect.only_tags {
-            if content.tagged(tag).next().is_none() {
-                return Err(format!(
-                    "spell `{}`: `only_tags`: no creature is tagged `{tag}`",
-                    spell.id
-                ));
-            }
+            (content.declared("only_tags", tag))
+                .map_err(|m| format!("spell `{}`: {m}", spell.id))?;
         }
     }
     Ok(())

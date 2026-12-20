@@ -13,7 +13,7 @@ const DUMMIES: &str = "[[creature]]\nid = \"dummy\"\nname = \"training dummy\"\n
      fg = \"#806040\"\nweight = 30000\nfaction = \"wildlife\"\nbase_hp = 1000\n\n\
      [[creature]]\nid = \"dead_dummy\"\nname = \"dead dummy\"\nglyph = \"Z\"\n\
      fg = \"#808080\"\nweight = 30000\nfaction = \"wildlife\"\nbase_hp = 1000\n\
-     tags = [\"undead\"]\n";
+     traits = [\"undead\"]\n";
 
 /// The pack, two of each flask in this order: a, oil; b, stinking; c, tar; d, enfeeblement;
 /// e, sloth; f, darkness; g, nightmares; h, silence; i, thunder; j, blasting; k, holy water.

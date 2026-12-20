@@ -11,7 +11,7 @@ name = "cinder elemental"
 glyph = "E"
 fg = "#ffa040"
 faction = "fire"
-tags = ["fire-thing", "elemental", "fire"]
+traits = ["fire-thing", "elemental", "fire", "no-corpse"]
 alignment = "neutral"
 vision = "normal"
 light = "brazier"
@@ -23,7 +23,6 @@ stats = { strength = 20, dexterity = 14, toughness = 22, intelligence = 4, willp
 base_hp = 48
 resist = { cold = -50 }
 immune = ["fire", "poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "3d6"

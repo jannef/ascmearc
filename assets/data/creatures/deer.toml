@@ -10,7 +10,7 @@ glyph = "d"
 fg = "#c89a64"
 speed = 1300
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 sight = 12
 footsteps = 50
@@ -20,7 +20,6 @@ stats = { strength = 14, dexterity = 15, toughness = 5, intelligence = 2, willpo
 base_hp = 2
 attack = { damage = "1d4", damage_type = "bludgeoning", name = "hoof", verb = "kicks" }
 # Wary game: it hears what others miss. It may be tamed.
-tameable = true
 skills = { listen = 30 }
 # Very nourishing.
 on_eat = { message = "Venison! It does you good.", satiation = 1000, heal = "1d6" }

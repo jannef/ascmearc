@@ -11,11 +11,10 @@ glyph = "U"
 fg = "#a08a6a"
 speed = 1050
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 80
 ears = -2
 weight = 1200000
@@ -25,7 +24,6 @@ loot = 19
 natural = { defence = 4, protection = 5, name = "hide" }
 resist = { fire = 75, cold = 25, electricity = 25 }
 immune = ["poison"]
-corpse = false
 blood = "#2a0a1a"
 [creature.aura]
 status = "frightened"

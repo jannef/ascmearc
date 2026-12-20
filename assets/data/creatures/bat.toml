@@ -5,12 +5,11 @@ level = 1
 xp = 3
 rarity = "common"
 name = "cave bat"
-flies = true
 glyph = "b"
 fg = "#6a5a50"
 speed = 2000
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "airborne", "tameable"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -20,5 +19,4 @@ size = "small"
 stats = { strength = 1, dexterity = 15, toughness = 4, intelligence = 2, willpower = 14, presence = 4 }
 attack = { damage = "1d3", damage_type = "piercing", name = "bite", verb = "bites" }
 # A bat that comes to a whistle may be tamed.
-tameable = true
 on_eat = { message = "Leathery wings, and they disagree with you.", harm = "1d2" }
