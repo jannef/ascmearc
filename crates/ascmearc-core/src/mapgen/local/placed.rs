@@ -58,7 +58,7 @@ fn dims(map: &LevelTemplate) -> (i32, i32) {
 }
 
 /// Whether `map` fits a `size` square with [`MARGIN`] cells of land on every side.
-fn fits(map: &LevelTemplate, size: (i32, i32)) -> bool {
+pub(super) fn fits(map: &LevelTemplate, size: (i32, i32)) -> bool {
     let (w, h) = dims(map);
     w + 2 * MARGIN <= size.0 && h + 2 * MARGIN <= size.1
 }

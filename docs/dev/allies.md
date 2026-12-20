@@ -1,8 +1,7 @@
 # Allies
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/09-creatures.md ("Allies"), the design is `docs/design/druid-and-summons.md` (§4 the ally
-core, §14 the owner's decisions, which override the rest). Slices: **A1** (#836, this file: the
+spec/09-creatures.md ("Allies"). Slices: **A1** (#836, this file: the
 core), A2 (#837, "Summons" below: the spell kind, `Ally::until` set from the spell's degrees), A3 (the UI: the
 Allies group's rows, Set on's aim, the friendly mark, look mode's "(your wolf)"), D1 (#839, "The druid's
 calls" below), and the ranger's companion (#916, `docs/dev/companion.md`) on

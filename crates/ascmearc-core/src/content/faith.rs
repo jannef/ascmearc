@@ -1,5 +1,5 @@
-//! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/faith.md`, the design
-//! `docs/design/prayer.md` §3 and §10): what a character professes, the faith of their people
+//! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/faith.md`): what a character
+//! professes, the faith of their people
 //! from creation (`races.toml`'s `faith`; #2566). A faithless character or a heretic may be taken
 //! in by another of their race's open faiths (`faiths`); no class plays a part (#2927).
 //!
@@ -66,14 +66,6 @@ pub enum Listens {
     Anywhere,
     /// Only at its own living altar, at the plain price (the Big Ones).
     Altar,
-}
-
-fn yes() -> bool {
-    true
-}
-
-fn one() -> u32 {
-    1
 }
 
 /// A faith's own words for its prayers (`[faith.words]`), each optional: the face's
@@ -219,9 +211,9 @@ pub(super) struct FaithSpec {
     /// What look mode says of an altar named for it.
     altar_description: Option<String>,
     /// How often a generated altar of its kind is its, beside the kind's other faiths (#2808).
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u32::<1>")]
     altar_weight: u32,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     answers: bool,
     #[serde(default)]
     listens: Listens,

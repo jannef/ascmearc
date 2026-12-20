@@ -696,6 +696,17 @@ fn costs_come_from_data_and_are_validated() {
         "{}",
         err.message
     );
+    // A bad cost, or a table under a mistyped name, is refused by its own id.
+    for (text, says) in [
+        (
+            "wait = \"x\"",
+            "`wait`: invalid type: a cost is a whole number",
+        ),
+        ("[weapon_tier]\nquick = 1", "unknown action `weapon_tier`"),
+    ] {
+        let err = load("data/actions.toml", text).unwrap_err();
+        assert!(err.message.contains(says), "{text}: {}", err.message);
+    }
     // Without the file every action costs 1000.
     let mut files = files(1000);
     files.remove("data/actions.toml");

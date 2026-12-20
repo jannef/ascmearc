@@ -14,7 +14,7 @@ percent of `IDLE`, 100; none below it),
 what eating rotten food of any kind does, `vomit` and `harm`), optional `corpses` (material,
 `Food` per size);
 `Content::hunger()`; without the file nobody hungers, food does not rot, and there are no
-corpses), the player's body (`ascmearc-core/src/body.rs`, docs/design/body-mass.md: the race's
+corpses), the player's body (`ascmearc-core/src/body.rs`: the race's
 `height` dice rolled into `Character::height` at creation on `character/height/<race>`, its
 `shape`, races.toml's `[bulk]` from the stored Strength + Toughness, never `effective_stats`;
 `body::of` is the true body's mass, a permanent species' type `weight`, the player creature's
@@ -35,8 +35,8 @@ its tags', `Corpses::gifts_of`, then its own per stat, zeros dropped; `MAX_TRAIN
 undead's files switch their caster, troll, and marsh-thing gifts off with zeros), scenarios' `carry` (a starting pack on top of the character's kit, docs/dev/character-creation.md). Corpses are objects made at load
 (`Content::load_hunger`, after the file's objects, id `<creature>_corpse`, `ObjectDef::corpse`
 names the creature, `Content::corpse_of`; a unique's, `is_proper`, is its possessive, "Gnægan the Rat King's corpse", which `magic::name::phrase` and the messages (`content::the`) say without an article, #1660), feeding and keeping by their creature's size, and
-level files cannot place corpses. **Everlasting corpses** (#1624, the profane gifts' P1,
-docs/design/profane-gifts.md §3): `CreatureDef::everlasting` (refused by `load_creatures`
+level files cannot place corpses. **Everlasting corpses** (#1624, the profane gifts' P1):
+`CreatureDef::everlasting` (refused by `load_creatures`
 without `corpse`, on a non-`unique`, and on the player) makes `load_hunger` give its corpse
 `Food { keeps: None, lasts: None }` (`Food::keeps`/`lasts` are `Option<Duration>`; `shelf_life`
 always reads `Some`, so an object file cannot ask for never): `Food::stage` is Fresh for ever,
@@ -141,7 +141,7 @@ the player was Bloated, call `train_bloated`: one `train_stat(StatUse::Bloated)`
 `every` passed between the nutrition before and after the burn (multiples, not points, and one
 use at a time, so the marks and the training stream are the same however time is cut; an
 activity's burn counts none). A fourth effect, `hunger_percent` +100, gives the small body a big
-appetite (docs/design/body-mass.md §7). The six `bloated` rules are in `data/stats.toml`. `no_bloating` (Gourmand)
+appetite. The six `bloated` rules are in `data/stats.toml`. `no_bloating` (Gourmand)
 still wins over all of it in `feed`. Tests: `world/health/second_breakfast_tests.rs`.
 
 **Stopping the player** (#972; no rule but one changed, no save state). Every long action is

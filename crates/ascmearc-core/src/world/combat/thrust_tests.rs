@@ -3,26 +3,8 @@
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Strike};
-use crate::content::ContentFiles;
-use crate::test_support::{Rolled, rig_blow};
+use crate::test_support::{Rolled, actor_at, noticed, rig_blow, scene, wear};
 use crate::world::*;
-use std::sync::LazyLock;
-
-/// A lit hall: `@` the player, `a` a foe, `b` a peaceful one, `w` a foe that may wield Gār.
-fn level(map: &str) -> String {
-    format!(
-        r##"name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
-{map}'''
-[legend]
-"@" = {{ terrain = "floor", spawn = "player" }}
-"a" = {{ terrain = "floor", creature = "th_foe" }}
-"b" = {{ terrain = "floor", creature = "th_friend" }}
-"w" = {{ terrain = "floor", creature = "th_foe" }}
-"##
-    )
-}
 
 const CREATURES: &str = r##"
 [[creature]]
@@ -46,50 +28,23 @@ speed = 100
 base_hp = 1000
 "##;
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/creatures/zz_th_test.toml", CREATURES);
-    files.insert("levels/th_line.toml", &level("#######\n#@ab..#\n#######\n"));
-    files.insert("levels/th_row.toml", &level("#######\n#wa@..#\n#######\n"));
-    for level in ["th_line", "th_row"] {
-        let scenario = format!("name = \"Hall\"\nstart_level = \"{level}\"\nhp = 1000\n");
-        files.insert(&format!("scenarios/{level}.toml"), &scenario);
-    }
-    Arc::new(Content::load(&files).expect("test content is valid"))
-});
-
-/// The hall `level` (its scenario's name too) of seed `seed`, nobody but the player acting.
-fn world(level: &str, seed: u64) -> World {
-    let mut w = World::new(CONTENT.clone(), level, Some(seed)).expect("world");
-    crate::test_support::noticed(&mut w);
-    let player = w.player_id();
-    for actor in w.state.actors.values_mut() {
-        if actor.id != player {
-            actor.energy = -1_000_000_000;
-        }
-    }
+/// A hall of `map` where nobody but the player acts, of seed 1, everyone noticed: `a` and `w`
+/// foes, `b` a peaceful one, the one at `x` wielding Gār.
+fn armed(map: &str, x: i32) -> World {
+    let foe = "creature = \"th_foe\"";
+    let hall = (scene(map).legend('a', foe).legend('w', foe))
+        .legend('b', "creature = \"th_friend\"")
+        .file("data/creatures/zz_th_test.toml", CREATURES);
+    let mut w = hall.seed(1).still().world();
+    noticed(&mut w);
+    let gar = w.content().unique("gar").expect("Gār").stack.clone();
+    let wielder = actor_at(&w, x, 1);
+    wear(&mut w, wielder, gar);
     w
 }
 
-/// Actor `id` wields Gār and carries nothing else.
-fn wield_gar(w: &mut World, id: ActorId) {
-    let content = w.content().clone();
-    let gar = content.unique("gar").expect("Gār").stack.clone();
-    let me = w.state.actors.get_mut(&id).expect("the actor");
-    me.edit(&content).inventory.set_stacks(vec![gar], &content);
-    me.edit(&content)
-        .inventory
-        .set_equipment(Default::default(), &content);
-    me.edit(&content).inventory.put_on(
-        &[content.slot_id("main_hand").expect("the main hand")],
-        0,
-        &content,
-    );
-}
-
 fn at(w: &World, x: i32) -> ActorId {
-    let level = &w.state.current().record.id;
-    w.state.actor_at(level, Pos::new(x, 1)).expect("someone").id
+    actor_at(w, x, 1)
 }
 
 /// Each blow `by` struck in `events`: at whom, and whether it hit.
@@ -111,10 +66,8 @@ fn blows(events: &[Event], by: ActorId) -> Vec<(ActorId, bool)> {
 /// The player with the gar in the line of foe and friend, their thrust at the foe rigged to
 /// come to `rolled`: the world and the blows struck.
 fn thrust(rolled: Rolled) -> (World, Vec<(ActorId, bool)>) {
-    let mut w = world("th_line", 1);
-    let player = w.player_id();
-    wield_gar(&mut w, player);
-    let foe = at(&w, 2);
+    let mut w = armed("#######\n#@ab..#\n#######", 1);
+    let (player, foe) = (w.player_id(), at(&w, 2));
     rig_blow(&mut w, (player, foe), rolled);
     let outcome = w.apply(&Action::Move(Dir::E));
     let struck = blows(&outcome.events, player);
@@ -149,10 +102,9 @@ fn a_miss_strikes_no_one_behind() {
 #[test]
 fn a_creature_wielding_it_thrusts_through_to_the_player() {
     for (rolled, hit) in [(Rolled::Hit, true), (Rolled::Miss, false)] {
-        let mut w = world("th_row", 1);
+        let mut w = armed("#######\n#wa@..#\n#######", 1);
         let player = w.player_id();
         let (wielder, foe) = (at(&w, 1), at(&w, 2));
-        wield_gar(&mut w, wielder);
         rig_blow(&mut w, (wielder, foe), rolled);
         let mut events = Vec::new();
         let blow = w.attack(wielder, foe, AttackKind::Melee, &mut events);
@@ -177,9 +129,7 @@ fn the_thrust_deals_half_the_damage_at_least_one() {
 
 #[test]
 fn only_its_melee_blows_carry_the_thrust() {
-    let mut w = world("th_line", 1);
-    let player = w.player_id();
-    wield_gar(&mut w, player);
+    let w = armed("#######\n#@ab..#\n#######", 1);
     let me = w.state.player();
     assert_eq!(me.melee(w.content()).thrust, Some(50));
     // A kick builds no local mods: no thrust.

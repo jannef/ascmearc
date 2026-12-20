@@ -267,7 +267,8 @@ fn a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half() {
 }
 
 /// Even light on every cell, and one point light that reaches them all, `x` light cells from
-/// the grid's left edge on the bar's row: the light the painted highlights face.
+/// the grid's left edge on the bar's row: the light the painted highlights face. A quarter of
+/// it shows over the even light (`adapted`).
 fn lit_from(x: f32) -> TestLight {
     TestLight::Sources(LightSources {
         grid: grid([0.5; 6]),
@@ -275,7 +276,7 @@ fn lit_from(x: f32) -> TestLight {
         lights: vec![PointLight {
             at: [x, 1.5],
             reach2: 100.0,
-            rgb: [0.5; 3],
+            rgb: [2.0; 3],
             ..PointLight::default()
         }],
     })

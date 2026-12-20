@@ -6,11 +6,11 @@ use super::animated::AnimatedDef;
 use super::aura::{Aura, AuraSpec, Cry, CrySpec};
 use super::breath::{Breath, BreathSpec};
 use super::burst::{BurstSpec, CreatureBurst};
+use super::de::OneOrMany;
 use super::disease::DiseaseId;
 use super::faction::FactionId;
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
-use super::level::OneOrMany;
 use super::light::LightId;
 use super::particles::Placement;
 use super::spin::{Spins, SpinsSpec};
@@ -52,14 +52,6 @@ pub const DEFAULT_SIGHT: i32 = 10;
 
 fn normal_speed() -> u32 {
     NORMAL_SPEED
-}
-
-fn full_percent() -> u32 {
-    100
-}
-
-fn full_regen() -> u16 {
-    100
 }
 
 /// A creature's harm to gear (`corrodes = { chance = 25, what = "armour", kind = "acid" }`,
@@ -105,20 +97,12 @@ impl CorrodesWhat {
     }
 }
 
-fn first_level() -> u8 {
-    1
-}
-
 fn default_sight() -> i32 {
     DEFAULT_SIGHT
 }
 
 fn normal_vision() -> String {
     "normal".into()
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// Index of a creature definition in [`super::Content::creatures`].
@@ -259,20 +243,20 @@ pub(super) struct CreatureSpec {
     pub base_hp: u16,
     /// How fast its wounds close, in percent of the normal pace (a status's `regen`): 400 for a
     /// troll's; default 100. Burning and Corroded stop it.
-    #[serde(default = "full_regen")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub regen: u16,
     /// Mana beyond its mental stats' modifiers; casters, later.
     #[serde(default)]
     pub mana: u16,
     /// Its level, 1 unless it says otherwise.
-    #[serde(default = "first_level")]
+    #[serde(default = "super::de::n_u8::<1>")]
     pub level: u8,
     /// The experience a kill of it is worth at its own level; none: nothing.
     #[serde(default)]
     pub xp: u32,
     /// A hand-set modifier of `xp`, in percent (owner 2026-10-27): any whole number from 0 up;
     /// none: 100.
-    #[serde(default = "full_percent")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub xp_percent: u32,
     /// Whether at most one of it comes in a run: a branch's
     /// population draws it once, never again.
@@ -280,19 +264,19 @@ pub(super) struct CreatureSpec {
     pub unique: bool,
     /// Whether it may come as a stray to a branch whose population does not name it; `false` for a
     /// type only ever placed by hand or by its own rules.
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub stray: bool,
     /// How often a population or a spawn draws it (`data/creature_rarities.toml`); none: common.
     pub rarity: Option<String>,
-    /// Whether it is dread (docs/design/monster-dread.md §8): a random draw brings it only in
+    /// Whether it is dread: a random draw brings it only in
     /// the one draw in `dread_one_in` made among the dread types; default false.
     #[serde(default)]
     pub dread: bool,
-    /// What it leaves about it (docs/design/monster-dread.md §9; `content/leaving.rs`): the
+    /// What it leaves about it (`content/leaving.rs`): the
     /// dressings the generator lays near it, `["statue"]`; default none.
     #[serde(default)]
     pub leavings: Vec<super::Leaving>,
-    /// The line said the first time in a run one is seen (docs/design/monster-dread.md §9): a
+    /// The line said the first time in a run one is seen: a
     /// dread type's, "A basilisk. Do not meet its eyes."; default none.
     pub first_sight: Option<String>,
     /// Its trained skills by skill id, with their values; the rest untrained.
@@ -305,7 +289,7 @@ pub(super) struct CreatureSpec {
     #[serde(default)]
     pub drops: Vec<super::drops::DropSpec>,
     /// Whether its tags' drop rows apply to it (default true).
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub drops_from_tags: bool,
     /// Its natural attack, used when it wields no weapon: one (`[creature.attack]`), or several
     /// each struck in turn (`[[creature.attack]]`, a dragon's claws and bite).
@@ -327,13 +311,13 @@ pub(super) struct CreatureSpec {
     pub innate: Vec<String>,
     /// Its idle cry (`content/aura.rs`): a hiss, a wail, a howl.
     pub cry: Option<CrySpec>,
-    /// Its splitting (docs/design/monster-dread.md §5.5 G5a): blows of these kinds cut it in two.
+    /// Its splitting: blows of these kinds cut it in two.
     pub splits: Option<SplitsSpec>,
-    /// What crawls out of its corpse (docs/design/monster-dread.md §5.5 G5b).
+    /// What crawls out of its corpse.
     pub dies_into: Option<DiesIntoSpec>,
-    /// Its theft (docs/design/monster-dread.md §5.6): a hit that snatches from the player's pack.
+    /// Its theft: a hit that snatches from the player's pack.
     pub steals: Option<StealsSpec>,
-    /// Its blink (docs/design/monster-dread.md §5.6): to the target's side when its path is
+    /// Its blink: to the target's side when its path is
     /// blocked.
     pub blinks: Option<BlinksSpec>,
     /// Its spinning (#1746): a web now and then on a cell beside it.
@@ -345,7 +329,7 @@ pub(super) struct CreatureSpec {
     /// Whether it has vitals to find; `vitals = false`: the critical and sneak multipliers
     /// against it are less, as against the incorporeal, the animated, and the types
     /// `surprise.toml`'s `no_vitals` tags name by rule.
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub vitals: bool,
     /// Added to its sneak multiplier (`sneak = 1`; default 0; thief design §8.4).
     #[serde(default)]
@@ -369,9 +353,9 @@ pub(super) struct CreatureSpec {
     /// weapon from their hand.
     pub disarms: Option<Disarms>,
     /// Whether it leaves a corpse when it dies (with `data/hunger.toml`).
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub corpse: bool,
-    /// Whether its corpse never rots (docs/design/profane-gifts.md §3): a unique's alone, and
+    /// Whether its corpse never rots: a unique's alone, and
     /// only one that leaves a corpse; it always leaves it, never glass or a statue.
     #[serde(default)]
     pub everlasting: bool,
@@ -402,7 +386,7 @@ pub(super) struct CreatureSpec {
     /// Whether one of it may come greater or lesser than its kind ([`crate::grade`]); `grades =
     /// false` for a type that has none. Never a unique or a mimic, whatever the file says; an
     /// animated type only where its tier names grade words (`content/animated.rs`: the blades).
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub grades: bool,
     /// The words for its lesser and its greater grade, in that order (`["scrawny", "big"]`);
     /// none: its tags' ([`crate::grade::TAG_WORDS`]), else "small" and "big".
@@ -422,7 +406,7 @@ pub(super) struct CreatureSpec {
     pub glow: f32,
     #[serde(default)]
     pub shine: f32,
-    #[serde(default = "super::material::smooth")]
+    #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
     #[serde(default)]
     pub particles: Vec<Placement>,
@@ -477,11 +461,11 @@ impl Default for CreatureSpec {
             stats: BTreeMap::new(),
             potential: BTreeMap::new(),
             base_hp: 0,
-            regen: full_regen(),
+            regen: 100,
             mana: 0,
-            level: first_level(),
+            level: 1,
             xp: 0,
-            xp_percent: full_percent(),
+            xp_percent: 100,
             unique: false,
             stray: true,
             rarity: None,
@@ -578,7 +562,7 @@ pub struct OnEat {
     #[serde(default)]
     pub skills: BTreeMap<String, SkillGift>,
     /// A profane corpse's signature gift, sure: a gift id in `data/profane/` whose `only` is
-    /// this creature (docs/design/profane-gifts.md §5; `docs/dev/profane-gifts.md`).
+    /// this creature (`docs/dev/profane-gifts.md`).
     pub gives: Option<String>,
     /// A profane corpse's draws on the gift table (§7.1).
     pub profane: Option<super::ProfaneRolls>,
@@ -664,7 +648,7 @@ pub(super) struct NaturalAttackSpec {
     pub damage: Dice,
     /// The kind of damage it does: a bite piercing, a claw slashing,
     /// a slam bludgeoning.
-    pub damage_type: Option<OneOrMany>,
+    pub damage_type: Option<OneOrMany<String>>,
     pub name: String,
     pub verb: String,
     pub threat: Option<u8>,
@@ -1124,7 +1108,7 @@ pub struct CreatureDef {
     /// Gameplay: how often a population or a spawn draws it, an index into
     /// [`super::Content::creature_rarities`]. Never shown.
     pub rarity: usize,
-    /// Gameplay: whether it is dread (docs/design/monster-dread.md §8): a population or a
+    /// Gameplay: whether it is dread: a population or a
     /// spawn draws it only in the one draw in `dread_one_in` made among the dread types
     /// ([`super::danger::draw`]). Never shown in the game; the wiki tells it.
     pub dread: bool,
@@ -1185,11 +1169,11 @@ pub struct CreatureDef {
     pub dies_into: Option<DiesInto>,
     /// Its `splits` and `dies_into` as written, resolved by `Content::load_splits`.
     pub(super) split_spec: (Option<SplitsSpec>, Option<DiesIntoSpec>),
-    /// Gameplay: its theft (docs/design/monster-dread.md §5.6, `world/creatures/snatch.rs`): a melee hit
+    /// Gameplay: its theft (`world/creatures/snatch.rs`): a melee hit
     /// on the player, with the cooldown off, may take a stack from their pack; `None`: it
     /// steals nothing. Rules only (the wiki states it).
     pub steals: Option<Steals>,
-    /// Gameplay: its blink (docs/design/monster-dread.md §5.6, `world/creatures/blink.rs`): with its path
+    /// Gameplay: its blink (`world/creatures/blink.rs`): with its path
     /// to its target blocked, it moves to a free cell beside the target in its line of sight;
     /// `None`: it walks. Rules only (the wiki states it).
     pub blinks: Option<Blinks>,

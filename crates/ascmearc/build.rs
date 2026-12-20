@@ -1,10 +1,10 @@
-//! Generates the UI text ids (`docs/design/localization.md` §12, `docs/dev/localization.md` "UI
+//! Generates the UI text ids (`docs/dev/localization.md` "UI
 //! text"): for every `assets/lang/en/ui/<module>.toml`, a module `<module>` of constants, one per
 //! entry (`[title]` in `abilities_screen.toml` → `ui::text::abilities_screen::TITLE`, the id
 //! `ui.abilities_screen.title`), and `ALL`, every id with the roles its English text names, for
 //! the test that holds the scan to the parser (the app is a binary: nothing else could read it).
 //! A typo in an id is then a compile error. The text has no width: the screen that places it
-//! fits it to its container (`docs/design/localization.md` §12, amended 2026-11-20).
+//! fits it to its container (amended 2026-11-20).
 //! Written to `OUT_DIR/ui_text_ids.rs`, never committed; `src/ui/text.rs` includes it.
 //!
 //! As core's `build.rs` does for the message ids, the script reads only the ids and the roles,

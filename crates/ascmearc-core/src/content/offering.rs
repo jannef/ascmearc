@@ -1,6 +1,6 @@
 //! What each god takes on its altar and what offends it (`offerings` and `offences` rows of
 //! `piety.toml`'s `[side.*]` and of each faith's `[faith.piety]`; the sacrifice,
-//! `world/faith/sacrifice.rs`; the design `docs/design/sacrifice.md` §2.2 to §2.4). A row names
+//! `world/faith/sacrifice.rs`). A row names
 //! one key:
 //!
 //! - `class`: an item class (`item_classes.toml`), never a corpse;
@@ -36,12 +36,8 @@ pub struct OfferingRow {
     pub corpse: Option<String>,
     #[serde(default)]
     pub living: Option<String>,
-    #[serde(default = "whole")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub worth: u16,
-}
-
-fn whole() -> u16 {
-    100
 }
 
 impl Default for OfferingRow {
@@ -52,7 +48,7 @@ impl Default for OfferingRow {
             object: None,
             corpse: None,
             living: None,
-            worth: whole(),
+            worth: 100,
         }
     }
 }

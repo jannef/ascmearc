@@ -1,4 +1,4 @@
-//! Material drops (the design: docs/design/recipes.md §9; #1341): the
+//! Material drops (#1341): the
 //! crafting stock a creature's body leaves where it dies, rolled from its type's resolved rows
 //! (`content/drops.rs`: its tags' and its own, its size applied) after its carried gear falls
 //! and [`World::loot_of`] rolls. Each row is its own chance draw and dice, from the stream

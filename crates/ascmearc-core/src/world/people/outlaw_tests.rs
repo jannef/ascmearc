@@ -1,4 +1,4 @@
-//! The outlaws (docs/design/adventurers-guild.md §8, #424): the `outlaws` faction, the footpads,
+//! The outlaws (#424): the `outlaws` faction, the footpads,
 //! and the four wanted criminals. Each criminal spawns with its unique item wielded or worn (and
 //! its power works for it as for the player); the outlaws and the things of their lairs are not
 //! hostile to each other, by type and in a fight left to run; named monsters are called by their

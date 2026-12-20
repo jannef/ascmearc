@@ -12,7 +12,7 @@ is one entry), `world/character/train.rs` (marks for the player only, each throu
 `WorldState`, no keyed draw; nothing said), and `world/character/skill_roll.rs` (#230: the
 level-up rolls, below).
 
-**Growth is skill rolls only** (design `docs/design/progression.md` §5): a level's, spent by the
+**Growth is skill rolls only**: a level's, spent by the
 player; no skill rolls by itself (#3358, which removed #1328's automatic roll). **One scale**
 (#3358): a skill's value and its marks are a byte each (`Trained { value: u8, marks: u8 }`, 2
 bytes), the value 0 to `skills::MAX_VALUE` (255) and the marks 0 to `skills::MOST_MARKS` (255),
@@ -166,8 +166,7 @@ trap found), `World::disarm` for
 `disarm`, `pick_lock` for `pick`, `World::steal` for `steal`, `World::heal` for `heal`, `World::forage_done` for `forage` (a forage that ran its time), `World::order` and `fight.rs::dies` for `handle` (an order given to one's allies, an ally's kill: Handle animal's marks, docs/dev/allies.md), `world/allies/tame.rs::tame_check` for `handle` too (a try at taming), and the `tame` benefit read in `tame_odds` (trained at all, the Tame ability; docs/dev/companion.md "Taming"), `World::pay` and
 `World::trade` (a sale) in `world/people/shop.rs` for `deal`, `World::appraise` for `appraise`, `world/crafting/temper.rs::tempered` for `temper`, `world/crafting/craft_make.rs::crafted` for `craft` (a recipe's work that ran its time), and `World::sidesteps` for a known trap avoided,
 `dodge`, besides `fight.rs::resolve`). Listen at a door (#1026) is `Use::Listen`, 100 % per
-`listen:DIR` (`world/skills/listen.rs`, `hearing.md`). Marks from plain play (#1014,
-`docs/design/skill-uses.md` 6.8, 6.9, 6.11): `Use::Sight` (Spot) in `notice.rs::player_looks`, each
+`listen:DIR` (`world/skills/listen.rs`, `hearing.md`). Marks from plain play (#1014): `Use::Sight` (Spot) in `notice.rs::player_looks`, each
 creature the player notices by the noticing check (#2657); `Use::Sprung` (Detect traps) in
 `trap.rs::train_from_sprung`, a hidden trap going off under the player, or (half the time, a
 training-stream draw) under a creature they see; `Use::Overhear` (Listen) in `perceive.rs::hear`, a
@@ -204,7 +203,7 @@ Woodcraft are
 (`data/recipes/<skill>/`), so the abilities menu lists it as one `Ability::Profession` row in the
 skill's place ("Metalcraft…", "Woodcraft…"), which opens its recipe screen; Temper, Whittle, and
 the arrows and bolts are recipes there, for the trained alone (#1387). The professions' skills (#1331, epic #1337) **Alchemy, Enchanting, Herbalism, Jewelcraft,
-and Mining**: kinds as `docs/design/professions.md` §9: Mining `rules`, Herbalism `passive`, the
+and Mining**: kinds: Mining `rules`, Herbalism `passive`, the
 others `action` (shown "not usable yet"). Skill ids are file order (alphabetical), and `Skills` is
 saved and hashed by that index. Their first effects (#1343, one hook each):
 - **Mining**'s `dig` (`Effect::Dig`, 25 % more work a turn at 100, 40 % at 200) is added to the
@@ -309,7 +308,7 @@ are not trained in Woodcraft.", #1387) stands beside the arrows on Woodcraft's s
 `ScreenName::Whittle`, the list `world::workable_wood`), and is greyed "no knife" without one (the
 rules' refusal is `world::whittle_lack`). Tests: `world/crafting/whittle_tests.rs`.
 
-**Balance** (#1029, `docs/design/skill-uses.md` §6.13): besides `burden`,
+**Balance** (#1029): besides `burden`,
 `Effect::Footing` is read in `World::step_price` (`world/turn/schedule.rs`) in the `else` of the wading
 branch, on a step `World::rough_step` (`world/levels/footing.rs`) calls rough: off the overworld,
 `move_cost` above 100, not `wading_step`; the same `surcharge_spared`. `Use::RoughStep` is marked by
@@ -319,7 +318,7 @@ in `World::status_cost` (`world/levels/footing.rs`) for the status `content/requ
 (`world/combat/weapon_ability.rs`) for the player's action that eases Staggered (not the one that gave it).
 Tests `world/levels/footing_tests.rs`.
 
-**Swim** (#1018, `docs/design/skill-uses.md` §6.4; `kind = "rules"`, no menu
+**Swim** (#1018, `kind = "rules"`, no menu
 row): `Effect::Wade` is read in `World::step_price` (`world/turn/schedule.rs`), on a step
 `World::wading_step` calls wading (off the overworld, `move_cost` above 100, `stars::wading`): a
 percent of what the terrain adds over a plain step is spared (`surcharge_spared`, rounded up), 100
@@ -448,5 +447,5 @@ step in order. Tests: `world/skills/sidestep_tests.rs` (`dodging_adds_to_the_che
 A blow at the player is a dodge, said "You dodge" and trained as `Use::Dodge`, only when
 `combat::strike` attributes the miss to the Dexterity or Dodge category (`Defence::why_missed`).
 A plain miss (`Strike::Missed { by: None }`) stays plain: it says "misses you" and trains
-nothing (#2575, which removed `docs/design/skill-uses.md` Tu1's one plain miss in four made a
+nothing (#2575, which removed the one plain miss in four made a
 dodge).

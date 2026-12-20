@@ -1,5 +1,4 @@
-//! Treating oneself or an ally (the Heal ability, #549; design
-//! ranger-companion.md §9, "Tending"): the use of the Heal skill,
+//! Treating oneself or an ally (the Heal ability, #549): the use of the Heal skill,
 //! [`crate::action::Action::Heal`] (`heal`, `heal:ID`, `heal:ID:DIR`). What may be treated is
 //! [`crate::heal`]; here is the try.
 //!

@@ -1,4 +1,4 @@
-//! Smiting (docs/design/paladin-smites.md §5, the faith design §4): the blow of holy wrath, paid
+//! Smiting (the faith design §4): the blow of holy wrath, paid
 //! in stamina and part of the mana held.
 //!
 //! A smite is a melee blow with what the player wields at the hostile in a direction, priced as

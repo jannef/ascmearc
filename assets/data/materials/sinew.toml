@@ -1,4 +1,4 @@
-# A bow's string, a lute's strings (docs/design/recipes.md §3): an input to recipes, never an
+# A bow's string, a lute's strings: an input to recipes, never an
 # item's part, so no rarity or gear (loot never makes anything of it). A group of its own, stock as
 # "a length of sinew".
 [[material]]

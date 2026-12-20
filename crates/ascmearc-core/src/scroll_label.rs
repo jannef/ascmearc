@@ -171,7 +171,7 @@ impl<'a> Lore<'a> {
         self.content.english_of(&self.phrase(stack), "counted")
     }
 
-    /// `stack` as the player knows it, as a phrase (`docs/design/localization.md` §8): a
+    /// `stack` as the player knows it, as a phrase: a
     /// labelled type by its label, anything else as [`Stack::phrase`] says; a wand's charges the
     /// player knows after it ("a wand of fireball (7 charges)"). What a message names an item by.
     pub fn phrase(&self, stack: &Stack) -> Phrase {

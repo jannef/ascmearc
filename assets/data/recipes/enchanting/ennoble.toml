@@ -1,4 +1,4 @@
-# Ennoble (docs/design/enchanting.md §8; docs/dev/enchanting.md "The recipes"): a magic item of
+# Ennoble (docs/dev/enchanting.md "The recipes"): a magic item of
 # capacity 3 or more, with room for one affix more, made rare: one affix of the crystal's
 # families, of a kind with room, at the greater of its item level and the enchanter's reach, and
 # a name. Failed, the crystal is spent and the item is as it was; failed by `warps_by` (rules/enchanting.toml), it warps. The rules

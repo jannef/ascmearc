@@ -1,4 +1,4 @@
-# A herb (docs/design/recipes.md §8): an Alchemy input. A tiny white flower of the hills. Never floor loot (no
+# A herb: an Alchemy input. A tiny white flower of the hills. Never floor loot (no
 # `level` or `frequency`); the alchemist sells glowcap and moonwort; the glowing fungus gives it
 # to a gather (data/herbs.toml).
 [[object]]

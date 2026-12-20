@@ -1,7 +1,7 @@
 # Enchanting
 
-Developer notes for working on this part of Ascmearc; the approved design is
-`docs/design/enchanting.md` (#1414), built in phases E1 to E6 (#1427 to #1432). All six are built: affix capacity and the trim; the
+Developer notes for working on this part of Ascmearc; the design (#1414) was built in phases E1
+to E6 (#1427 to #1432). All six are built: affix capacity and the trim; the
 crystals, consuming one, and salvage's affix checks; the Soulglass spell; the profession with
 its six recipes; and the seals and the rare materials (E6).
 

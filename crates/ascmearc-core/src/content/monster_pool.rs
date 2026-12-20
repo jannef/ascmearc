@@ -15,7 +15,7 @@
 //! vault's lock: `check_keys` counts it within reach when every marked cell is), and `route` (each
 //! draw walks it from its cell, checked from every marked cell as a placed creature's is).
 
-use super::level::OneOrMany;
+use super::de::OneOrMany;
 use super::{Content, CreatureId, StatusId};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
@@ -28,7 +28,7 @@ const LEVEL: &str = "level";
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct MonsterPoolSpec {
-    pool: OneOrMany,
+    pool: OneOrMany<String>,
     count: Option<u32>,
 }
 
@@ -78,7 +78,7 @@ impl MonsterPoolSpec {
         if self.count == Some(0) {
             return Err("`count` must be at least 1".into());
         }
-        let names = self.pool.ids();
+        let names = self.pool.as_slice();
         let pool = match names {
             [only] if only == LEVEL => MonsterPool::Level,
             _ => MonsterPool::Tags(tagged(content, names)?),

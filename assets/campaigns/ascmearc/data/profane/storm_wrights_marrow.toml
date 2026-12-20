@@ -1,4 +1,4 @@
-# Campaign-owned: Līgetdrȳ's signature gift (docs/design/profane-gifts.md §5), given sure by its
+# Campaign-owned: Līgetdrȳ's signature gift, given sure by its
 # corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki. The
 # corpse teaches Decipher script beside it, as a caster's does.
 [[gift]]

@@ -1,5 +1,5 @@
 //! A trader's one offer (the pedlar of the Ascmearc's roads,
-//! #808, docs/design/overworld-encounters.md §15 Q7): a dialogue's `[dialogue.offer]`. Asked for
+//! #808): a dialogue's `[dialogue.offer]`. Asked for
 //! like a topic (its `id` in the speaker's topic namespace), it is one item at a fixed price,
 //! taken or left (`world/people/wares.rs`). The item is a favoured roll
 //! ([`crate::magic::loot::favoured`]: rare, with `affixes` of them at the player's level plus
@@ -69,12 +69,8 @@ pub(super) struct OfferSpec {
 #[serde(deny_unknown_fields)]
 struct LevelSpec {
     bonus: u8,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u8::<1>")]
     least: u8,
-}
-
-fn one() -> u8 {
-    1
 }
 
 #[derive(Deserialize)]

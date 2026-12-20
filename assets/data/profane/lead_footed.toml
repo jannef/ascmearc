@@ -9,6 +9,6 @@ line = "Your feet grow heavy as lead."
 effects = [
     { kind = "footsteps_percent", value = 50 },
 ]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load. Soft soles and leaden feet would undo each other.
 excludes = ["soft_footed"]

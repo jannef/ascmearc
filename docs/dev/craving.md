@@ -1,7 +1,8 @@
 # The ratfolk craving
 
 A ratfolk who eats the flesh of the thinking grows in power and loses themselves (#1804; the
-design, `docs/design/ratfolk-craving.md`, is history now; this file says what is built). Built: slice S1 (#1824), the mark, the first line, the rows at 10 and 25, and
+design, is history now; this file says what is built). Built: slice S1 (#1824), the mark, the first
+line, the rows at 10 and 25, and
 their deed; slice S2 (#1825), the rows at 50 to 400, the stance floor and shift, hunger's harm,
 the stripping of hunger's softeners, and the immunities; slice S3 (#1826), the row at 500 and
 the profane draws from it on, their deed, the dry line, and the thirteenth gift mid-meal; slice

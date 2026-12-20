@@ -1,4 +1,4 @@
-//! Fennmynster, the Ascmearc's first hidden dungeon (#338; docs/design/campaign.md §7): the
+//! Fennmynster, the Ascmearc's first hidden dungeon (#338): the
 //! branch's floors and danger, its population (its floors' snapshots are the minster's, `minster_tests.rs`), its raised odds of
 //! flooded rooms and its lack of shops, the hidden way in in Micelfenn, and the sunken crypt its
 //! bottom names, stamped there for certain and nowhere else.

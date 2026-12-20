@@ -5,8 +5,8 @@ spec/11-magic.md ("Resources").
 
 Alternative resources (#225) are integer pools beside hit points and mana that a character holds
 once something grants them, several at once. Mana is separate: nothing converts between mana and
-a resource, and nothing is paid in one else the other (a song costs one thing). This is the foundation; the class features of
-`docs/design/progression.md` §4.18 move onto it in R1–R5 (#249–#253): Rage (R1), Focus (R2; removed since, into stamina, #3131),
+a resource, and nothing is paid in one else the other (a song costs one thing). This is the foundation; the class features
+moved onto it in R1–R5 (#249–#253): Rage (R1), Focus (R2; removed since, into stamina, #3131),
 Ki and Inspiration (R4; Ki removed since, its tricks paid in stamina, #3010), and the resource
 talents (R5) (below).
 
@@ -22,7 +22,7 @@ talents (R5) (below).
   perception is made again), so their Toughness and Deep lungs count. Creatures never get it.
   The status bar shows it only below full (`ui/mod.rs::status_segments`), so a full pool takes
   no room on a narrow line; the character screen always lists it.
-- **No Focus** (#3131; `docs/design/class-ranger.md` §3): the ranger's pool is gone with Rapid
+- **No Focus** (#3131): the ranger's pool is gone with Rapid
   shot, Steady hand, and of Steadiness. Volley is Marksman's weapon ability on stamina (#3130,
   `docs/dev/weapon-abilities.md`), and Marksman's speed already speeds anyone's shots.
   No shipped pool has `resting = false` now; `world/character/resource_tests.rs` keeps the rule
@@ -86,7 +86,7 @@ statuses; `everyone`, held from creation).
   talents' `resource_rate`, never below 0: Battle trance's −33, Inner calm's
   +50). A talent's `resource_build { resource, on, amount }` is a build only
   its holder has (Blood frenzy's 5 rage a kill).
-- **Affixes** (B1, #630; docs/design/affixes-systems.md §5): the same two hooks read what the
+- **Affixes** (B1, #630): the same two hooks read what the
   actor wears for the pool an affix names (`Mods::resource(effect, id)`, `Actor::mods`, so an
   unidentified piece counts): `resource_max` adds to `Actor::resource_max` (Tireless for stamina,
   of Fury for rage; never below 0), `resource_rate` to `World::resource_rate` beside the talents

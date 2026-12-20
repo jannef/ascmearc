@@ -39,7 +39,7 @@
 //! reach = 2
 //! ```
 
-use super::level::OneOrMany;
+use super::de::OneOrMany;
 use super::{ActionKind, Content, ContentError, StatusId, WeaponSkillId, duplicate_id};
 use crate::combat::Category;
 use crate::dice::Dice;
@@ -407,7 +407,7 @@ struct WeaponAbilitySpec {
     skills: Vec<String>,
     value: u16,
     kind: String,
-    trigger: Option<OneOrMany>,
+    trigger: Option<OneOrMany<String>>,
     // An active's: refused on a triggered ability.
     aim: Option<String>,
     stamina: Option<u16>,
@@ -552,7 +552,9 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
         }
         other => return Err(format!("unknown kind `{other}` (triggered, active)")),
     };
-    let triggers: Vec<Trigger> = (spec.trigger.as_ref().map_or(&[][..], OneOrMany::ids).iter())
+    let trigger = spec.trigger.as_ref().map_or(&[][..], OneOrMany::as_slice);
+    let triggers: Vec<Trigger> = trigger
+        .iter()
         .map(|t| Trigger::parse(t))
         .collect::<Result<_, _>>()?;
     match (effect.is_switch(), triggers.is_empty()) {

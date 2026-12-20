@@ -1,5 +1,5 @@
-//! Weapon skills and styles grow by rolls (skill scale slice 3, #2840,
-//! docs/design/skill-scale.md §5, §7): a first mark makes a skill appear at value 1, marks
+//! Weapon skills and styles grow by rolls (skill scale slice 3, #2840): a first mark makes a skill
+//! appear at value 1, marks
 //! never roll by themselves (#3358), a level's roll may be spent on one
 //! (`advance:long_blades`), and the roll is the regular skills' (the one ladder of marks, a
 //! step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).

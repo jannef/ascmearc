@@ -1,6 +1,6 @@
 # The beasts (docs/dev/creatures/beasts.md; content::beast_roster_tests checks them): the farm
-# dog of the lanes and the ranger's commonest companion (#916; docs/design/ranger-companion.md
-# §12.2). Quick, loyal, a good nose and good ears. Wildlife: it fights no one unless it is
+# dog of the lanes and the ranger's commonest companion (#916). Quick, loyal, a good nose and good
+# ears. Wildlife: it fights no one unless it is
 # someone's, so it strays nowhere and no population names it.
 [[creature]]
 id = "hound"

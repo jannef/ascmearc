@@ -1,5 +1,5 @@
-//! The ladders to item level 40 (docs/design/item-level-40.md §12) and the trim (docs/design/
-//! enchanting.md §12, E1), checked exactly: an affix is picked by its weight among those that may
+//! The ladders to item level 40 (docs/design/item-level-40.md §12) and the trim,
+//! checked exactly: an affix is picked by its weight among those that may
 //! roll there (each band's edges rigged), every tier rolled is one the item level reaches, and
 //! a trimmed find keeps its rarity and fits its capacity. That the tiers reached roll flat (§4)
 //! is `magic::tests::tiers_roll_flat_over_every_tier_the_item_level_reaches`'s. How many affixes

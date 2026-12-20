@@ -15,6 +15,7 @@
 use super::{ContentError, MAX_SPEED};
 use crate::time::Duration;
 use serde::Deserialize;
+use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 
 /// The cost of a normal action, in energy.
@@ -509,39 +510,41 @@ impl Default for ActionCosts {
     }
 }
 
+/// `data/actions.toml` as written: the tables, and a cost per action id (each read apart, so a
+/// bad one is refused by its id: a flattened field's error loses its key).
+#[derive(Deserialize)]
+struct ActionsFile {
+    weapon_tiers: Option<WeaponTiers>,
+    attack_speed: Option<AttackSpeed>,
+    shields: Option<Shields>,
+    #[serde(flatten)]
+    costs: BTreeMap<String, toml::Value>,
+}
+
 impl ActionCosts {
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
-        let mut parsed: toml::Table = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+        let parsed: ActionsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let mut costs = Self::default();
-        if let Some(tiers) = parsed.remove("weapon_tiers") {
-            let tiers: WeaponTiers = tiers
-                .try_into()
-                .map_err(|e: toml::de::Error| err(format!("[weapon_tiers]: {e}")))?;
+        if let Some(tiers) = parsed.weapon_tiers {
             tiers
                 .check()
                 .map_err(|m| err(format!("[weapon_tiers]: {m}")))?;
             costs.tiers = Some(tiers);
         }
-        if let Some(speed) = parsed.remove("attack_speed") {
-            let speed: AttackSpeed = speed
-                .try_into()
-                .map_err(|e: toml::de::Error| err(format!("[attack_speed]: {e}")))?;
+        if let Some(speed) = parsed.attack_speed {
             if speed.most > 90 {
                 return Err(err("[attack_speed]: `most` is a percent: 0 to 90".into()));
             }
             costs.attack_speed = speed;
         }
-        if let Some(shields) = parsed.remove("shields") {
-            let shields: Shields = shields
-                .try_into()
-                .map_err(|e: toml::de::Error| err(format!("[shields]: {e}")))?;
+        if let Some(shields) = parsed.shields {
             shields
                 .check()
                 .map_err(|m| err(format!("[shields]: {m}")))?;
             costs.shields = shields;
         }
-        for (id, cost) in parsed {
+        for (id, cost) in parsed.costs {
             let kind = ActionKind::ALL
                 .iter()
                 .copied()

@@ -145,7 +145,7 @@ impl World {
     }
 }
 
-/// The item level of what `actor`, a creature, drops (docs/design/affixes-systems.md §3): its
+/// The item level of what `actor`, a creature, drops: its
 /// true creature type's level (under any form), at least the item level of `place`, the place
 /// it dies in (its level's record there, `LevelState::record_at`), at most [`MAX_ITEM_LEVEL`].
 /// Floor loot keeps the level's own item level.

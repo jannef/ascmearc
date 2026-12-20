@@ -1,4 +1,4 @@
-# Encounters on the overworld (docs/design/overworld-encounters.md).
+# Encounters on the overworld.
 
 # Meeting someone on the way (#804). The tables below are all given or none (then nobody meets
 # anybody); who is met is each campaign's (`campaigns/<id>/data/encounters/*.toml`), and a

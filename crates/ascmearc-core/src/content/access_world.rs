@@ -201,7 +201,7 @@ impl Content {
     }
 
     /// The odds a random draw on level `id` is made by ([`danger::draw`]): its spawning rules'
-    /// with the most specific `dread_one_in` (docs/design/monster-dread.md §8): a branch depth's
+    /// with the most specific `dread_one_in`: a branch depth's
     /// own (its `[[dungeon.levels]]` entry, or an endless branch's curve at the floor's true
     /// depth) over the branch's over `[defaults]`'s; a hand-made level's file gives its own.
     /// Read at each draw, never stored. `None` where [`Content::spawning`] is.

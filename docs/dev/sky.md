@@ -166,7 +166,7 @@ Tests: `weather.rs` (the sky, the air, the year, a run), `content/weather.rs` (t
 
 
 **Snow** (`snow.rs` the model; `world/levels/snow.rs` the rules; `perception/snow.rs`; data
-`[snow]` of `data/weather.toml`, `content/weather.rs` `SnowDef`; `docs/design/snow.md`): rain and
+`[snow]` of `data/weather.toml`, `content/weather.rs` `SnowDef`): rain and
 heavy rain fall as snow while `temperature::outdoors` is at or below `snow_below`
 (`weather::snowfall`, `weather::snows`: the one test). Everything that reads the weather keeps
 reading rain. **The pack** (`snow::Pack`: water in µm, density in thousandths of a kg/m³) is one

@@ -1,4 +1,4 @@
-//! Generates the message ids (`docs/design/localization.md` §4.3, `docs/dev/localization.md`):
+//! Generates the message ids (`docs/dev/localization.md`):
 //! for every `assets/lang/en/messages/<file>.toml`, a module `<file>` of constants, one per entry
 //! (`[hit]` or `hit = "…"` in `combat.toml` → `msg::combat::HIT`, the id `combat.hit`), and
 //! `ALL`, every id with the roles its English template names. A typo in an id is then a compile

@@ -1,4 +1,4 @@
-//! Snow on the map grid (#3544; `docs/design/snow.md` §5): the snow each cell holds as the
+//! Snow on the map grid (#3544): the snow each cell holds as the
 //! player perceives it ([`PerceptionView::snow`]), sent to the host as raw facts
 //! (`Console::set_snow`), which the map shader draws over the ground per pixel: patchy when thin,
 //! whole when deeper, white in light and blue-white in shade (`console.wgsl`'s `snow_white`).

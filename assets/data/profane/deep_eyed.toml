@@ -12,6 +12,6 @@ effects = [
     { kind = "sees_unaware" },
 ]
 replaces = ["barrow_eyed", "mere_eyed"]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load.
 excludes = ["dim_eyed"]
