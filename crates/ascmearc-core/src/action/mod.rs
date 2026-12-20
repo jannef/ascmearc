@@ -589,7 +589,7 @@ pub enum Rest {
     Dusk,
 }
 
-/// The longest rest; resting until dawn or dusk is never longer either.
+/// The longest rest for a while, and a rest until a dawn or dusk that never comes.
 pub const MAX_REST: Duration = Duration::seconds(DAY);
 
 /// Where the food of a meal is.
