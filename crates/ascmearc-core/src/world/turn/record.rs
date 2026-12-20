@@ -15,7 +15,7 @@ use crate::chunk::Chunk;
 use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
-use crate::light::Light;
+use crate::light::{Light, LightCache};
 use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::world::Spawner;
@@ -166,19 +166,56 @@ impl LevelState {
         }
     }
 
-    /// Puts `terrain` at `p`, keeping the walkable-cell count of the record there
-    /// ([`Spawner::walkable`]) as it was counted; `false` (and nothing done) where `p` is off the
-    /// level or its chunk is not loaded. Every change of terrain after a level is made comes here
-    /// or through [`crate::world::World::set_terrain`], which does.
-    pub(crate) fn put_terrain(&mut self, content: &Content, p: Pos, terrain: TerrainId) -> bool {
-        let Some(was) = self.terrain.change(p, terrain) else {
-            return false;
-        };
-        let walkable = content.terrain(terrain).walkable;
-        if content.terrain(was).walkable != walkable {
-            self.recount(p, walkable);
+    /// Changes the terrain of `cells` with all its upkeep, the one write of terrain on a level
+    /// made, any level: the walkable count ([`Spawner::walkable`]), the ground (`crate::ground`),
+    /// what lies only on a door or a chest or in a wall, a statue's hold, and the light cached.
+    /// A cell off the level or not loaded is left. Whether sight changed.
+    pub(crate) fn set_terrain(
+        &mut self,
+        (content, lights): (&Content, &mut LightCache),
+        cells: impl IntoIterator<Item = (Pos, TerrainId)>,
+    ) -> bool {
+        let mut sight = false;
+        for (p, terrain) in cells {
+            let Some(was) = self.terrain.change(p, terrain) else {
+                continue;
+            };
+            let (old, new) = (content.terrain(was), content.terrain(terrain));
+            if old.walkable != new.walkable {
+                self.recount(p, new.walkable);
+            }
+            let ground = (&mut self.ground, self.record.floor);
+            crate::ground::keep(content, ground, p, (was, terrain));
+            if !new.is_closed_door() && !new.is_shut_chest() {
+                self.locks.remove(&p);
+            }
+            if !new.is_closed_door() {
+                self.wedged.remove(&p);
+            }
+            if old.is_door() && !new.is_door() {
+                self.traps.remove(&p);
+            }
+            if old.is_shut_chest() && !new.is_shut_chest() {
+                self.traps.remove(&p);
+                self.trap_memory.remove(&p);
+            }
+            self.secrets.remove(&p);
+            self.hollows.remove(&p);
+            // A statue that is no more spills what it held, under what lies there (`statue.rs`).
+            if new.statue.is_none()
+                && let Some(statue) = self.statues.remove(&p)
+            {
+                let mut pile = statue.holds;
+                crate::object::add_to_pile(&mut pile, self.objects_at(p), content);
+                self.set_pile(p, pile);
+            }
+            // A mask depends only on what is opaque, a static light on the terrain's own.
+            if old.transparent != new.transparent || old.light != new.light {
+                sight |= old.transparent != new.transparent;
+                lights.terrain_changed(self, content, p);
+            }
         }
-        true
+        sight
     }
 
     /// A cell at `p` became walkable or stopped being: its record's count follows.

@@ -127,12 +127,9 @@ fn a_cell_seen_again_is_remembered_as_it_is_now() {
 
 /// The player walled in where they stand, so that nothing else is in sight.
 fn walled_in(w: &mut World) {
-    let content = w.content().clone();
     let (wall, me) = (terrain(w, "wall"), w.player_pos());
     for dir in crate::geom::Dir::ALL {
-        w.state
-            .current_mut()
-            .put_terrain(&content, me.step(dir), wall);
+        w.set_terrain(me.step(dir), wall);
     }
     run(w, "wait");
 }

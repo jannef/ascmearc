@@ -56,7 +56,7 @@ pub struct Spawner {
     pub(crate) outside: BTreeSet<ActorId>,
     /// The walkable cells of its place, what its cap is counted by
     /// ([`crate::content::danger::Spawning::cap_for`]): counted when the place is made and kept
-    /// as its terrain changes ([`crate::world::LevelState::put_terrain`]), never scanned at an
+    /// as its terrain changes ([`crate::world::LevelState::set_terrain`]), never scanned at an
     /// attempt (`docs/design/continuous-world.md` §8.2).
     pub(crate) walkable: u32,
 }
