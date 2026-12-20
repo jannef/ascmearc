@@ -7,7 +7,7 @@ use super::tests::{frame, linear};
 use super::*;
 use ascmearc_engine::{
     Atlas, Bitmap, Burn, BurnField, BurnParams, Cells, GLYPH_CRISP, GLYPH_LIT, GLYPH_SHAPED,
-    GlyphInstance, PointLight, TILTED_ALPHA,
+    GlyphInstance, LightCells, PointLight, SkyShadow, TILTED_ALPHA,
 };
 
 const SIZE: [u32; 2] = [16, 4];
@@ -233,6 +233,37 @@ fn in_even_light_shape_light_changes_nothing() {
         drawn(&gpu, &frame)
     };
     assert_eq!(even(TILT), even(0.0));
+}
+
+/// The sun's light on the cell beside an object tells nothing of the side it is lit from: it
+/// comes from the sky, not from that cell. With the bar's cell and those to its right in the
+/// terrain's shadow and the cells to its left in the sun, the bar's two halves are lit alike
+/// (#3633: a boulder in a shadow lit on the side of a sunlit neighbour, dark on the other).
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let mut frame = map(true, true, TILT);
+    TestLight::Grid(grid([0.2; 6])).put(&mut frame);
+    // The sky's light on every cell, hidden (its alpha 1) from the bar's column on.
+    let sky = (0..18)
+        .flat_map(|i| {
+            let hidden = if i % 6 >= 2 { 1.0 } else { 0.0 };
+            [0.6, 0.6, 0.6, hidden].map(f32::to_ne_bytes).concat()
+        })
+        .collect();
+    let light = frame.light.as_mut().expect("light");
+    light.cells.get_or_insert_with(LightCells::default).sky = Some(sky);
+    frame.light_params.sky = SkyShadow {
+        step: [0.0, -1.0],
+        length: 1.0,
+        elevation: 45.0,
+        disc: 0.5,
+    };
+    let [near, far] = bar_red(&drawn(&gpu, &frame));
+    assert!(near.abs_diff(far) <= 1, "near {near}, far {far}");
 }
 
 /// Even light on every cell, and one point light that reaches them all, `x` light cells from
