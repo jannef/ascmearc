@@ -5,54 +5,19 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Blow, Strike};
-use crate::content::{Affliction, ContentFiles, Drain};
+use crate::content::{Affliction, Drain};
 use crate::replay::Replay;
 use crate::stats::{DRAIN_FLOOR, PerStat, Stat, Stats};
 use crate::test_support::draws;
-use crate::test_support::{CONTENT as BUILTIN, said};
+use crate::test_support::{CONTENT as BUILTIN, said, scene};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
-const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "undead"
-name = "undead"
-hostile = ["player"]
-"##;
 
 // The drinker's touch drains a point of Strength against Willpower; the leech's five points of a
 // random stat against Toughness. The drinker's 19 against the victim's Willpower 1 (−5) holds
 // only on a natural 24; the leech's 40 is out of anyone's reach (no sure ends, #2578).
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "drinker"
+id = "drain_drinker"
 name = "drinker"
 glyph = "G"
 fg = "#8c8fa8"
@@ -62,22 +27,13 @@ stats = { dexterity = 30 }
 attack = { damage = "1", name = "touch", verb = "touches", to_hit = 20, on_hit = [{ drain = "strength", chance = 100, difficulty = 19 }] }
 
 [[creature]]
-id = "leech"
+id = "drain_leech"
 name = "leech"
 glyph = "l"
 fg = "#806040"
 weight = 1000
 faction = "undead"
 attack = { damage = "1", name = "touch", verb = "touches", on_hit = [{ drain = "random", points = 5, chance = 100, check = "toughness", difficulty = 40 }] }
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"G" = { terrain = "floor", creature = "drinker" }
-"l" = { terrain = "floor", creature = "leech" }
 "##;
 
 /// The player beside a drinker.
@@ -87,33 +43,13 @@ const BESIDE: &str = "#####\n#@G.#\n#####\n";
 const VICTIM: &str =
     "stats = { willpower = 1, strength = 12 }\npotential = { strength = 15 }\nhp = 1000";
 
-fn files(map: &str, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/legend.toml", LEGEND),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/crypt.toml",
-        &format!("name = \"Crypt\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/crypt.toml",
-        &format!("name = \"Crypt\"\nstart_level = \"crypt\"\n{scenario}\n"),
-    );
-    files
-}
-
-fn content(map: &str, scenario: &str) -> Arc<Content> {
-    Arc::new(Content::load(&files(map, scenario)).expect("test content is valid"))
-}
-
+/// The crypt of `map` (`G` a drinker, `l` a leech), the player with `scenario`'s lines.
 fn world_on(map: &str, scenario: &str, seed: u64) -> World {
-    World::new(content(map, scenario), "crypt", Some(seed)).expect("world")
+    (scene(map.trim_end()).without_hunger().start(scenario).seed(seed))
+        .legend('G', "creature = \"drain_drinker\"")
+        .legend('l', "creature = \"drain_leech\"")
+        .file("data/creatures/zz_drain.toml", CREATURES)
+        .world()
 }
 
 const HIT: Blow = Blow {
