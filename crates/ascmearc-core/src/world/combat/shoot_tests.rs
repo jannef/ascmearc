@@ -4,30 +4,14 @@
 
 use crate::action::{AttackKind, MissileEnd, Positions, parse_actions};
 use crate::combat::Strike;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::sight::{self, LineOfSight};
-use crate::test_support::{last as last_message, run};
+use crate::test_support::{Scene, last as last_message, run, scene};
 use crate::world::*;
 
-const TERRAIN: &str = r##"
+const CHASM: &str = r##"
 [[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "chasm"
+id = "sh_chasm"
 form = "air"
 name = "chasm"
 glyph = ":"
@@ -37,16 +21,12 @@ walkable = false
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "kobolds"
+id = "sh_kobolds"
 name = "kobolds"
 hostile = ["player"]
 
 [[faction]]
-id = "wildlife"
+id = "sh_wildlife"
 name = "wildlife"
 "##;
 
@@ -54,58 +34,37 @@ name = "wildlife"
 // sees by (no darkvision) and keeps its place until it sees someone.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "post"
+id = "sh_post"
 name = "training post"
 glyph = "P"
 fg = "#806040"
 weight = 30000
-faction = "wildlife"
+faction = "sh_wildlife"
 base_hp = 1000
 
 # A shade standing in a wall (`incorporeal.rs`), as harmless as the post.
 [[creature]]
-id = "shade"
+id = "sh_shade"
 name = "shade"
 glyph = "G"
 fg = "#a0a0a0"
 weight = 500
-faction = "wildlife"
+faction = "sh_wildlife"
 base_hp = 1000
 incorporeal = { wall_defence = 4 }
 
 [[creature]]
-id = "watcher"
+id = "sh_watcher"
 name = "kobold"
 glyph = "k"
 fg = "#60a040"
 weight = 20000
-faction = "kobolds"
+faction = "sh_kobolds"
 sight = 20
 base_hp = 1000
 "##;
 
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-"##;
-
-const LIGHTS: &str = r##"
-[[light]]
-id = "fire"
-color = [230, 128, 52, 0]
-radius = 5
-"##;
-
-const OBJECTS: &str = r##"
+const BOWS: &str = r##"
 [[object]]
 id = "bow"
 name = "short bow"
@@ -136,49 +95,27 @@ damage = "1d8+2"
 crit = 3
 strength = 14
 range = 6
+"##;
 
-[[object]]
-id = "crossbow"
-name = "crossbow"
-glyph = "}"
-fg = "#c0c0c0"
-class = "missile_weapons"
-materials = ["wood"]
-weight = 3200
-value = 0
-slot = "missile_weapon"
-launches = "bolt"
-damage = "1d10+1"
-range = 6
-reloads = true
-
+// The built-in arrows (and the club, rock, dagger, crossbow, and bolt below) in the test's own
+// numbers (but what they are made of, which the recipes read), kept under their ids for the
+// quiver's tests (`quiver_tests.rs`): no arrow breaks but the brittle one, and the burning one
+// burns a minute.
+const ARROWS: &str = r##"
 [[object]]
 id = "arrow"
 name = "arrow"
 glyph = "/"
 fg = "#c0c0c0"
 class = "missiles"
-materials = ["wood"]
+materials = [{ part = "head", of = "iron" }, { part = "shaft", of = "wood", share = 85, made_of = ["wood"] }]
+made_of = ["metal", "bone", "stone"]
 weight = 30
 value = 0
 stackable = true
 slot = "missiles"
 ammo = "arrow"
 kind = "ammo"
-
-[[object]]
-id = "brittle_arrow"
-name = "brittle arrow"
-glyph = "/"
-fg = "#c0c0c0"
-class = "missiles"
-materials = ["wood"]
-weight = 30
-value = 0
-stackable = true
-slot = "missiles"
-ammo = "arrow"
-breaks = 100
 
 [[object]]
 id = "flaming_arrow"
@@ -204,35 +141,81 @@ materials = ["wood"]
 weight = 30
 value = 0
 stackable = true
-light = "fire"
+light = "arrow_fire"
 burns = 60
+"##;
 
+const BRITTLE_ARROW: &str = r##"
+[[object]]
+id = "brittle_arrow"
+name = "brittle arrow"
+glyph = "/"
+fg = "#c0c0c0"
+class = "missiles"
+materials = ["wood"]
+made_of = ["wood"]
+weight = 30
+value = 0
+stackable = true
+slot = "missiles"
+ammo = "arrow"
+breaks = 100
+"##;
+
+const CROSSBOW: &str = r##"
+[[object]]
+id = "crossbow"
+name = "crossbow"
+glyph = "}"
+fg = "#c0c0c0"
+class = "missile_weapons"
+materials = ["wood"]
+made_of = ["wood"]
+weight = 3200
+value = 0
+slot = "missile_weapon"
+launches = "bolt"
+damage = "1d10+1"
+range = 6
+reloads = true
+"##;
+
+const BOLT: &str = r##"
 [[object]]
 id = "bolt"
 name = "bolt"
 glyph = "/"
 fg = "#c0c0c0"
 class = "missiles"
-materials = ["wood"]
+materials = [{ part = "head", of = "iron" }, { part = "shaft", of = "wood", share = 80, made_of = ["wood"] }]
+made_of = ["metal", "bone", "stone"]
 weight = 60
 value = 0
 stackable = true
 slot = "missiles"
 ammo = "bolt"
+"##;
 
+const DAGGER: &str = r##"
 [[object]]
 id = "dagger"
 name = "dagger"
 glyph = ")"
 fg = "#c0c0c0"
 class = "melee_weapons"
-materials = ["wood"]
+materials = ["steel"]
+made_of = ["metal", "bone", "stone"]
 weight = 450
 value = 0
 slot = "main_hand"
 damage = "1d4"
 range = 4
+kind = "weapon"
+tier = "quick"
+attack_cost = 700
+"##;
 
+const CLUB: &str = r##"
 [[object]]
 id = "club"
 name = "club"
@@ -240,19 +223,25 @@ glyph = ")"
 fg = "#c0c0c0"
 class = "melee_weapons"
 materials = ["wood"]
+made_of = ["wood", "bone"]
 weight = 1400
 value = 0
 slot = "main_hand"
 damage = "1d6"
 parry = 1
+kind = "weapon"
+tier = "standard"
+attack_cost = 950
+"##;
 
+const ROCK: &str = r##"
 [[object]]
 id = "rock"
 name = "rock"
 glyph = "*"
 fg = "#c0c0c0"
 class = "miscellaneous"
-materials = ["wood"]
+materials = ["stone"]
 weight = 800
 value = 0
 stackable = true
@@ -260,88 +249,40 @@ damage = "1d3"
 range = 6
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "main_hand"
-name = "Main hand"
-action = "wield"
-mark = "wielded"
-hand = true
-
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-takes_weapons = true
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
-// Shots cost the normal 1000, a crossbow's reload 1000 more: 12 s a shot.
-const ACTIONS: &str = "shoot = 1000\nreload = 1000\nthrow = 1000\n";
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-":" = "chasm"
-"P" = { terrain = "floor", creature = "post" }
-"G" = { terrain = "wall", creature = "shade" }
-"k" = { terrain = "floor", creature = "watcher" }
-"##;
-
 /// The player stands on `@` with `objects` at their feet; the level is fully lit unless `dark`.
-fn files(map: &str, objects: &str, dark: bool, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
+fn range(map: &str, objects: &str, dark: bool, scenario: &str) -> Scene {
+    let mut range = (scene(map.trim_end()).without_hunger())
+        .without_notice()
+        .without_hearing_checks()
+        .legend('@', &format!("objects = [{objects}]"))
+        .legend(':', "terrain = \"sh_chasm\"")
+        .legend('P', "creature = \"sh_post\"")
+        .legend('G', "terrain = \"wall\", creature = \"sh_shade\"")
+        .legend('k', "creature = \"sh_watcher\"")
+        .start(scenario)
+        .file("data/terrain/zz_sh.toml", CHASM)
+        .file("data/factions/zz_sh.toml", FACTIONS)
+        .file("data/creatures/zz_sh.toml", CREATURES)
+        .file("data/objects/zz_sh.toml", BOWS);
     for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/vision.toml", VISION),
-        ("data/lights.toml", LIGHTS),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        ("data/actions.toml", ACTIONS),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-        ),
+        ("arrows", ARROWS),
+        ("brittle_arrow", BRITTLE_ARROW),
+        ("crossbow", CROSSBOW),
+        ("bolt", BOLT),
+        ("dagger", DAGGER),
+        ("club", CLUB),
+        ("rock", ROCK),
     ] {
-        files.insert(path, text);
+        range = range.file(&format!("data/objects/{path}.toml"), text);
     }
-    files.insert(
-        "data/legend.toml",
-        &format!(
-            "{LEGEND}\"@\" = {{ terrain = \"floor\", spawn = \"player\", objects = [{objects}] }}\n"
-        ),
-    );
-    let ambient = if dark { 0 } else { 255 };
-    files.insert(
-        "levels/range.toml",
-        &format!(
-            "name = \"Range\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n"
-        ),
-    );
-    files.insert(
-        "scenarios/range.toml",
-        &format!("name = \"Range\"\nstart_level = \"range\"\nhp = 1000\n{scenario}\n"),
-    );
-    files
+    if dark {
+        range = range.level("ambient = [0, 0, 0, 0]");
+    }
+    range
 }
 
 pub(in crate::world) fn world_with(map: &str, objects: &str, dark: bool, scenario: &str) -> World {
-    let files = files(map, objects, dark, scenario);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "range", None).expect("world")
+    range(map, objects, dark, scenario).world()
 }
 
 /// A world on `map` where the player has picked up `objects` and readied the first two (a
@@ -539,6 +480,8 @@ fn at_the_shade(w: &mut World) -> (Vec<Pos>, MissileEnd) {
 fn a_shade_in_a_wall_is_shot_there_and_the_arrow_is_lost_in_the_stone() {
     let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
     let (shade, wall) = (ActorId(1), Pos::new(5, 1));
+    // It never acts of its own: struck, it would step out of the wall at the player.
+    w.state.actors.get_mut(&shade).expect("the shade").energy = i64::MIN / 4;
     rig_shot(&mut w, shade, 24);
     let (path, end) = at_the_shade(&mut w);
     assert_eq!((path.last(), end), (Some(&wall), MissileEnd::Struck));
@@ -723,7 +666,7 @@ fn a_flaming_arrow_burns_where_it_lands_lighting_the_dark_for_a_minute() {
     let fire = (view.light_sources().iter())
         .find(|s| s.pos() == Some(spot))
         .expect("the fire is a light source");
-    assert_eq!(fire.preset(), w.content().light_id("fire"));
+    assert_eq!(fire.preset(), w.content().light_id("arrow_fire"));
     assert!(view.light(spot).expect("lit").brightness() > 100);
     // It cannot be picked up while it burns.
     run(&mut w, "move:E*5");
@@ -841,9 +784,8 @@ fn shots_in_the_dark_are_seen_only_where_they_fly_over_what_the_player_sees() {
 #[test]
 fn ranged_fights_replay_exactly() {
     let map = "###########\n#@..P.....#\n###########\n";
-    let files = files(map, "\"bow\", \"flaming_arrow*9\", \"dagger\"", true, "");
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content.clone(), "range", None).expect("world");
+    let mut w = world_with(map, "\"bow\", \"flaming_arrow*9\", \"dagger\"", true, "");
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     for action in parse_actions(
         "pickup equip:missile_weapon:a equip:missiles:b fire:4,1 fire:7,1 wait throw:c:4,1 \

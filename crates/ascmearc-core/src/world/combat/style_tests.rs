@@ -11,51 +11,16 @@ use crate::content::{ContentFiles, Grip, ObjectId, WeaponSkillId};
 use crate::equipment;
 use crate::replay::Replay;
 use crate::test_support::CONTENT as BUILTIN;
-use crate::test_support::{Rolled, rig_each};
+use crate::test_support::{Rolled, Scene, rig_each, scene};
 use crate::weapon_skills::{Trained, WeaponSkills};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
-const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
-name = "vermin"
-hostile = ["player"]
-"##;
 
 // The dummy fights back with its bare hands (the player has hit points to spare): something to
 // hit for as long as it takes.
 // The duellist kobold fights with a blade in each hand.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "dummy"
+id = "st_dummy"
 name = "dummy"
 glyph = "d"
 fg = "#806040"
@@ -64,7 +29,7 @@ faction = "vermin"
 base_hp = 1000
 
 [[creature]]
-id = "kobold"
+id = "st_kobold"
 name = "kobold"
 glyph = "k"
 fg = "#c08040"
@@ -75,7 +40,7 @@ base_hp = 1000
 
 const OBJECTS: &str = r##"
 [[object]]
-id = "sword"
+id = "st_sword"
 name = "sword"
 glyph = ")"
 fg = "#c0c0c0"
@@ -88,7 +53,7 @@ damage = "1d8"
 category = "long_blades"
 
 [[object]]
-id = "dagger"
+id = "st_dagger"
 name = "dagger"
 glyph = ")"
 fg = "#c0c0c0"
@@ -103,7 +68,7 @@ category = "daggers"
 range = 5
 
 [[object]]
-id = "knife"
+id = "st_knife"
 name = "knife"
 glyph = ")"
 fg = "#c0c0c0"
@@ -117,7 +82,7 @@ damage = "1d3"
 category = "daggers"
 
 [[object]]
-id = "greatsword"
+id = "st_greatsword"
 name = "greatsword"
 glyph = ")"
 fg = "#c0c0c0"
@@ -131,7 +96,7 @@ damage = "2d6"
 category = "great_blades"
 
 [[object]]
-id = "staff"
+id = "st_staff"
 name = "staff"
 glyph = ")"
 fg = "#c0c0c0"
@@ -146,7 +111,7 @@ category = "staves"
 spell_hand = true
 
 [[object]]
-id = "buckler"
+id = "st_buckler"
 name = "buckler"
 glyph = "["
 fg = "#c0c0c0"
@@ -155,11 +120,12 @@ materials = ["steel"]
 weight = 2000
 value = 0
 slot = "off_hand"
+armour_skill = "light_armour"
 shield = 2
 bash = "1d3"
 
 [[object]]
-id = "crossbow"
+id = "st_crossbow"
 name = "crossbow"
 glyph = "}"
 fg = "#c0c0c0"
@@ -175,7 +141,7 @@ range = 10
 reloads = true
 
 [[object]]
-id = "bolt"
+id = "st_bolt"
 name = "bolt"
 glyph = "/"
 fg = "#c0c0c0"
@@ -188,7 +154,7 @@ slot = "missiles"
 ammo = "bolt"
 
 [[object]]
-id = "rock"
+id = "st_rock"
 name = "rock"
 glyph = "*"
 fg = "#c0c0c0"
@@ -203,93 +169,27 @@ category = "thrown"
 range = 6
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "main_hand"
-name = "Main hand"
-action = "wield"
-mark = "wielded"
-hand = true
-
-[[slot]]
-id = "off_hand"
-name = "Off hand"
-action = "wield"
-mark = "in off hand"
-hand = true
-
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"d" = { terrain = "floor", creature = "dummy" }
-"k" = { terrain = "floor", creature = "kobold", carry = ["sword", "dagger"], wield = ["sword", "dagger"] }
-"##;
-
-const WEAPON_SKILLS: &str = include_str!("../../../../../assets/data/weapon_skills.toml");
-/// The stances the martial styles above are fought in.
-const STANCES: &str = include_str!("../../../../../assets/data/stances.toml");
-
-/// The test content with a fully lit level on `map` and `tables` after it (`[[pile]]`s); the
-/// scenario gives the player a thousand hit points.
-fn content_with(map: &str, tables: &str) -> Arc<Content> {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        // Marks worth whole, so a blow's marks are its earned marks (#3358).
-        (
-            "data/weapon_skills.toml",
-            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
-        ),
-        ("data/stances.toml", STANCES),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
-        ),
-        ("data/legend.toml", LEGEND),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/yard.toml",
-        &format!(
-            "name = \"The Yard\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{tables}"
-        ),
-    );
-    files.insert(
-        "scenarios/yard.toml",
-        "name = \"Yard\"\nstart_level = \"yard\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// A fully lit level on `map` with the fixtures above, every weapon skill's marks worth whole
+/// (so a blow's marks are its earned marks, #3358); the player has a thousand hit points.
+fn ground(map: &str) -> Scene {
+    (scene(map.trim_end()).without_hunger().whole_weapon_marks())
+        .without_notice()
+        .without_hearing_checks()
+        .legend('d', "creature = \"st_dummy\"")
+        .legend(
+            'k',
+            "creature = \"st_kobold\", carry = [\"st_sword\", \"st_dagger\"], \
+             wield = [\"st_sword\", \"st_dagger\"]",
+        )
+        .file("data/creatures/zz_st.toml", CREATURES)
+        .file("data/objects/zz_st.toml", OBJECTS)
 }
 
 /// The player beside a dummy (east), with room around.
 const YARD: &str = "######\n#....#\n#.@d.#\n#....#\n######\n";
 
 fn yard() -> World {
-    World::new(content_with(YARD, ""), "yard", None).expect("world")
+    ground(YARD).world()
 }
 
 /// The player carries `objects` and wields or readies each in the first free slot it fits
@@ -357,15 +257,15 @@ fn each_style_has_its_configuration() {
     let cases: [(&[&str], Option<&str>); 9] = [
         // Bare hands are no grip's style: only a martial stance's (stance_style_tests.rs).
         (&[], None),
-        (&["sword"], Some("duelist")),
-        (&["dagger"], Some("duelist")),
-        (&["sword", "dagger"], Some("twin_blades")),
-        (&["dagger", "knife"], Some("twin_blades")),
-        (&["greatsword"], Some("great_weapon")),
-        (&["staff"], Some("staff_fighter")),
-        (&["sword", "buckler"], Some("sword_and_board")),
+        (&["st_sword"], Some("duelist")),
+        (&["st_dagger"], Some("duelist")),
+        (&["st_sword", "st_dagger"], Some("twin_blades")),
+        (&["st_dagger", "st_knife"], Some("twin_blades")),
+        (&["st_greatsword"], Some("great_weapon")),
+        (&["st_staff"], Some("staff_fighter")),
+        (&["st_sword", "st_buckler"], Some("sword_and_board")),
         // A shield alone is no configuration of any style.
-        (&["buckler"], None),
+        (&["st_buckler"], None),
     ];
     for (held, style) in cases {
         let mut w = yard();
@@ -374,14 +274,14 @@ fn each_style_has_its_configuration() {
     }
     // The grips themselves.
     let mut w = yard();
-    arm(&mut w, &["sword", "dagger"]);
+    arm(&mut w, &["st_sword", "st_dagger"]);
     let grip = w.state.player().grip(w.content());
     let (long, daggers) = (id(&w, "long_blades"), id(&w, "daggers"));
     assert_eq!(grip, Some((Grip::TwoWeapons, vec![long, daggers])));
     // A shot is a marksman's, a throw a skirmisher's, whatever the hands hold; and the styles
     // in use are the hands', the readied launcher's, and throwing's when something is ready.
     let mut w = yard();
-    arm(&mut w, &["sword", "crossbow", "bolt"]);
+    arm(&mut w, &["st_sword", "st_crossbow", "st_bolt"]);
     let me = w.state.player();
     let content = w.content();
     let name = |s: Option<WeaponSkillId>| s.map(|s| content.weapon_skills().skill(s).id.clone());
@@ -389,7 +289,7 @@ fn each_style_has_its_configuration() {
         name(me.style(content, AttackKind::Ranged, None)).as_deref(),
         Some("marksman")
     );
-    let rock = object(&w, "rock");
+    let rock = object(&w, "st_rock");
     assert_eq!(
         name(me.style(content, AttackKind::Thrown, Some(rock))).as_deref(),
         Some("skirmisher")
@@ -400,7 +300,7 @@ fn each_style_has_its_configuration() {
         .collect();
     assert_eq!(in_use, ["duelist", "marksman"]);
     let mut w = yard();
-    arm(&mut w, &["rock"]);
+    arm(&mut w, &["st_rock"]);
     let in_use: Vec<String> = (w.perception().own_styles_in_use().into_iter())
         .map(|s| w.content().weapon_skills().skill(s).id.clone())
         .collect();
@@ -411,7 +311,7 @@ fn each_style_has_its_configuration() {
 fn styles_train_only_in_their_configuration() {
     // A sword alone: duelist trains, sword and board does not.
     let mut w = yard();
-    arm(&mut w, &["sword"]);
+    arm(&mut w, &["st_sword"]);
     for _ in 0..5 {
         w.apply(&Action::Move(Dir::E));
     }
@@ -422,7 +322,7 @@ fn styles_train_only_in_their_configuration() {
     assert_eq!(training(&w, "duelist"), training(&w, "long_blades"));
     // With a buckler beside it: sword and board, not duelist; a bash trains it too.
     let mut w = yard();
-    arm(&mut w, &["sword", "buckler"]);
+    arm(&mut w, &["st_sword", "st_buckler"]);
     for action in ["move:E", "move:E", "bash:E", "bash:E"] {
         w.apply(&parse_actions(action).expect("an action")[0]);
     }
@@ -430,7 +330,7 @@ fn styles_train_only_in_their_configuration() {
     assert_eq!(training(&w, "duelist"), Trained::default());
     // A buckler alone is no style: bashing trains shield bashing only.
     let mut w = yard();
-    arm(&mut w, &["buckler"]);
+    arm(&mut w, &["st_buckler"]);
     for _ in 0..4 {
         w.apply(&parse_actions("bash:E").expect("a bash")[0]);
     }
@@ -450,7 +350,7 @@ fn styles_train_only_in_their_configuration() {
         .collect();
     assert!(styles.is_empty(), "{styles:?}");
     let mut w = yard();
-    arm(&mut w, &["crossbow", "bolt"]);
+    arm(&mut w, &["st_crossbow", "st_bolt"]);
     w.apply(&parse_actions("fire:3,2").expect("a shot")[0]);
     assert!(training(&w, "marksman") != Trained::default());
 }
@@ -460,7 +360,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     let player = |w: &World| w.state.player().clone();
     // Duelist 10: +5 to hit and +7 parry with a sword alone.
     let mut w = yard();
-    arm(&mut w, &["sword"]);
+    arm(&mut w, &["st_sword"]);
     let content = w.content().clone();
     let (blow, dv) = (player(&w).melee(&content), w.perception().own_defence());
     set(&mut w, "duelist", 100);
@@ -471,7 +371,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     assert_eq!(parry, 7);
     // Sword and Board 10: +6 to the buckler's Shield; Duelist's parry is gone with it.
     let mut w = yard();
-    arm(&mut w, &["sword", "buckler"]);
+    arm(&mut w, &["st_sword", "st_buckler"]);
     set(&mut w, "duelist", 100);
     set(&mut w, "sword_and_board", 100);
     let dv = w.defence_of(w.player_id());
@@ -482,7 +382,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     // Great Weapon 10: +10 damage, a critical two more times (×4), and blows quicker by its
     // speed at 100.
     let mut w = yard();
-    arm(&mut w, &["greatsword"]);
+    arm(&mut w, &["st_greatsword"]);
     let plain = player(&w).melee(&content);
     let me = w.player_id();
     let blow = player(&w).attack_skills(&content, AttackKind::Melee, None);
@@ -504,7 +404,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     // Staff Fighter 10 with the staff: +5 to hit, +7 parry. Great Weapon 10 gives it nothing
     // (no damage, no critical, and no Staff Fighter rank).
     let mut w = yard();
-    arm(&mut w, &["staff"]);
+    arm(&mut w, &["st_staff"]);
     let plain = player(&w).melee(&content);
     set(&mut w, "great_weapon", 100);
     assert_eq!(training(&w, "staff_fighter").value, 0);
@@ -523,7 +423,7 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
         i64::from(table.benefit(table.id(style).expect(style), 100).speed)
     };
     let mut w = yard();
-    arm(&mut w, &["crossbow", "bolt"]);
+    arm(&mut w, &["st_crossbow", "st_bolt"]);
     let shot = player(&w).ranged(&content).expect("a crossbow");
     let shoot = player(&w).attack_skills(&content, AttackKind::Ranged, None);
     let crossbow = player(&w).launcher_item(&content);
@@ -540,8 +440,8 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
     assert_eq!(w.reload_price(me, shoot), 3600);
     // Skirmisher 10: +4 to hit and +5 damage on throws, quicker by its speed at 100.
     let mut w = yard();
-    arm(&mut w, &["rock"]);
-    let rock = object(&w, "rock");
+    arm(&mut w, &["st_rock"]);
+    let rock = object(&w, "st_rock");
     let item = (player(&w).inventory.iter())
         .position(|s| s.object == rock)
         .expect("the rocks");
@@ -573,13 +473,13 @@ fn style_ranks_add_to_attacks_defence_and_prices() {
 #[test]
 fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     let mut w = yard();
-    arm(&mut w, &["sword", "dagger"]);
+    arm(&mut w, &["st_sword", "st_dagger"]);
     let content = w.content().clone();
-    let dagger = object(&w, "dagger");
+    let dagger = object(&w, "st_dagger");
     let me = w.state.player().clone();
     // The sword alone, for comparison.
     let mut alone = yard();
-    arm(&mut alone, &["sword"]);
+    arm(&mut alone, &["st_sword"]);
     let single = alone.state.player().melee(&content);
     // Main hand −4, off hand −8, each with its own weapon's dice.
     let main = me.melee(&content);
@@ -588,7 +488,7 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     assert_eq!(main.to_hit, single.to_hit - 4);
     let dagger_alone = {
         let mut w = yard();
-        arm(&mut w, &["dagger"]);
+        arm(&mut w, &["st_dagger"]);
         w.state.player().melee(&content)
     };
     assert_eq!(off_blow.to_hit, dagger_alone.to_hit - 8);
@@ -610,14 +510,14 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     assert_eq!(outcome.elapsed, Duration::seconds(6));
     // Each blow is said ("You hit the dummy. (×2)" when both hit).
     let blows: u32 = (w.messages().iter())
-        .filter(|m| m.display().starts_with("You") && m.display().contains("the dummy"))
+        .filter(|m| m.display().starts_with("You ") && m.display().contains("the dummy"))
         .map(|m| m.count)
         .sum();
     assert_eq!(blows, 2);
     // The off hand trains its own weapon's skill, the main hand the sword's, and both the
     // style.
     let mut w = yard();
-    arm(&mut w, &["sword", "dagger"]);
+    arm(&mut w, &["st_sword", "st_dagger"]);
     for _ in 0..4 {
         w.apply(&Action::Move(Dir::E));
     }
@@ -628,15 +528,15 @@ fn two_weapons_strike_twice_at_penalties_twin_blades_eases() {
     // The off hand's blow is made with the dagger, and worded so ("parries your dagger").
     let me = w.state.player();
     let words = super::fight::Words::of(me, AttackKind::Melee, Some(dagger), None, &content);
-    assert_eq!(words.noun(), &crate::lang::Phrase::id("object:dagger"));
+    assert_eq!(words.noun(), &crate::lang::Phrase::id("object:st_dagger"));
 }
 
 #[test]
 fn the_off_hand_takes_only_light_weapons() {
     // The dagger and the sword lie at the player's feet.
-    let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"sword\", \"dagger\", \"buckler\"]\n";
-    let content = content_with(YARD, pile);
-    let mut w = World::new(content.clone(), "yard", None).expect("world");
+    let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"st_sword\", \"st_dagger\", \"st_buckler\"]\n";
+    let mut w = ground(YARD).level(pile).world();
+    let content = w.content().clone();
     for action in parse_actions("pickup equip:main_hand:a").expect("actions") {
         w.apply(&action);
     }
@@ -661,7 +561,7 @@ fn the_off_hand_takes_only_light_weapons() {
     w.apply(&parse_actions("equip:off_hand:c").expect("an action")[0]);
     assert_eq!(melee_style(&w).as_deref(), Some("sword_and_board"));
     // A light weapon fits either hand; the main hand's things only the main hand.
-    let (dagger, sword) = (object(&w, "dagger"), object(&w, "sword"));
+    let (dagger, sword) = (object(&w, "st_dagger"), object(&w, "st_sword"));
     assert!(content.fits(dagger, main) && content.fits(dagger, off));
     assert!(content.fits(sword, main) && !content.fits(sword, off));
 }
@@ -669,10 +569,10 @@ fn the_off_hand_takes_only_light_weapons() {
 #[test]
 fn creatures_fight_with_two_weapons_too() {
     // The kobold wields a sword and a dagger from its spawn; the player stands beside it.
-    let mut w = World::new(content_with("#####\n#.@k#\n#####\n", ""), "yard", None).expect("world");
+    let mut w = ground("#####\n#.@k#\n#####\n").world();
     let content = w.content().clone();
     let kobold = ActorId(1);
-    let dagger = object(&w, "dagger");
+    let dagger = object(&w, "st_dagger");
     assert!(w.state.actors[&kobold].off_hand(&content).is_some());
     let mut offs = 0;
     for _ in 0..5 {
@@ -698,7 +598,7 @@ fn creatures_fight_with_two_weapons_too() {
 /// the world and what each of the player's attacks was made with.
 fn bump(value: u16, rolled: Rolled, bashes: bool) -> (World, Vec<Option<ObjectId>>) {
     let mut w = yard();
-    arm(&mut w, &["sword", "buckler"]);
+    arm(&mut w, &["st_sword", "st_buckler"]);
     set(&mut w, "sword_and_board", value);
     let player = w.player_id();
     let dummy = w
@@ -730,7 +630,7 @@ fn untrained_sword_and_board_never_bashes() {
 #[test]
 fn sword_and_board_follows_a_hit_with_a_shield_bash_by_its_chance() {
     let (w, attacks) = bump(100, Rolled::Hit, true);
-    assert_eq!(attacks, [None, Some(object(&w, "buckler"))]);
+    assert_eq!(attacks, [None, Some(object(&w, "st_buckler"))]);
 }
 
 #[test]
@@ -835,9 +735,9 @@ fn starting_styles_roll_from_their_own_stream_and_move_no_other_roll() {
 /// A sword and a dagger picked up and wielded, two bumps at the dummy with both: the content,
 /// the world, and its replay.
 fn twin_blades() -> (Arc<Content>, World, Replay) {
-    let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"sword\", \"dagger\"]\n";
-    let content = content_with(YARD, pile);
-    let mut w = World::new(content.clone(), "yard", None).expect("world");
+    let pile = "[[pile]]\nat = [2, 2]\nobjects = [\"st_sword\", \"st_dagger\"]\n";
+    let mut w = ground(YARD).level(pile).world();
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     let actions = "pickup equip:main_hand:a equip:off_hand:b move:E*2";
     for action in parse_actions(actions).expect("actions") {
