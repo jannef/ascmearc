@@ -5,7 +5,7 @@
 //! volume: so `v = max × 10^(dB / 40)`, rounded to the nearest. [`share`] is `10^(dB / 40)` in
 //! 32-bit fixed point, computed as `2^(−dB × log2(10) / 40)` bit by bit from a table of
 //! `2^(−2^−i)`: integer arithmetic only, the same on every machine. Its error is under two of
-//! its 2^−32 steps (under one part in 10^9 of full scale), far below the step of a 16-bit
+//! its 2^−32 steps (under one part in 10^9 of full scale), far below the step of a 7-bit
 //! velocity; the tests check it against values worked out apart, in 80-digit decimal
 //! arithmetic.
 
@@ -102,19 +102,9 @@ pub fn velocity7(db: Fixed) -> u8 {
     u8::try_from(scaled(db, 1, 127)).expect("at most 127")
 }
 
-/// A MIDI 2.0 velocity, 1 to 65535 (0 is allowed there, but would be heard as nothing).
-pub fn velocity16(db: Fixed) -> u16 {
-    u16::try_from(scaled(db, 1, 0xFFFF)).expect("at most 65535")
-}
-
 /// Channel volume (controller 7), MIDI 1.0: 0 to 127.
 pub fn volume7(db: Fixed) -> u8 {
     u8::try_from(scaled(db, 0, 127)).expect("at most 127")
-}
-
-/// Channel volume (controller 7), MIDI 2.0: 0 to `u32::MAX`.
-pub fn volume32(db: Fixed) -> u32 {
-    u32::try_from(scaled(db, 0, u64::from(u32::MAX))).expect("at most u32::MAX")
 }
 
 /// A pan from −1 (left) to 1 (right) as controller 10, MIDI 1.0: 64 is the centre, a step is
@@ -122,12 +112,6 @@ pub fn volume32(db: Fixed) -> u32 {
 pub fn pan7(pan: Fixed) -> u8 {
     let v = 64 + round_shift(i64::from(pan.0) * 64, 16);
     u8::try_from(v.clamp(0, 127)).expect("clamped")
-}
-
-/// The same, MIDI 2.0: `2^31` is the centre, a step is `2^−31`, and 1 is `u32::MAX`.
-pub fn pan32(pan: Fixed) -> u32 {
-    let v = (1_i64 << 31) + round_shift(i64::from(pan.0) << 31, 16);
-    u32::try_from(v.clamp(0, i64::from(u32::MAX))).expect("clamped")
 }
 
 /// `x / 2^bits`, rounded to the nearest, halves up.
@@ -169,23 +153,20 @@ mod tests {
     fn velocities_follow_the_standards_curve() {
         // The standard's §4.14 velocities read back from the dynamics' dB.
         let cases = [
-            (0, 127, 65535),
-            (-1, 120, 61869),
-            (-6, 90, 46395),
-            (-9, 76, 39037),
-            (-13, 60, 31008),
-            (-18, 45, 23253),
-            (-25, 30, 15541),
-            (-60, 4, 2072),
+            (0, 127),
+            (-1, 120),
+            (-6, 90),
+            (-9, 76),
+            (-13, 60),
+            (-18, 45),
+            (-25, 30),
+            (-60, 4),
         ];
-        for (d, v7, v16) in cases {
+        for (d, v7) in cases {
             assert_eq!(velocity7(db(d)), v7, "{d} dB");
-            assert_eq!(velocity16(db(d)), v16, "{d} dB");
         }
         assert_eq!(velocity7(db(-200)), 1, "never a Note Off");
-        assert_eq!(velocity16(db(-200)), 1);
         assert_eq!(volume7(db(-200)), 0);
-        assert_eq!(volume32(db(0)), u32::MAX);
         assert_eq!(volume7(db(3)), 127);
     }
 
@@ -205,8 +186,5 @@ mod tests {
         assert_eq!(pan7(Fixed(-65536)), 0);
         assert_eq!(pan7(Fixed(65536)), 127);
         assert_eq!(pan7(Fixed(-32768)), 32);
-        assert_eq!(pan32(Fixed::ZERO), 1 << 31);
-        assert_eq!(pan32(Fixed(-65536)), 0);
-        assert_eq!(pan32(Fixed(65536)), u32::MAX);
     }
 }

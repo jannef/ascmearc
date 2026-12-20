@@ -3,6 +3,7 @@ id = "stool"
 name = "stool"
 description = "A three-legged stool, worn smooth."
 walkable = false
+height = 1
 glyph = "╥"
 fg = "#a8845a"
 ground = "plank_floor"

@@ -1,9 +1,9 @@
 //! `cargo xtask music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--quality Q]
 //! [--seconds S]`:
 //! compile the game's pieces (or the named `.abc` files) with the score crate, print each
-//! one's event list (`--dump`), export it as a Standard MIDI File and a MIDI 2.0 Clip File
-//! (`--midi`), and render it to a WAV file (`--wav`) into `target/music/` (docs/design/music.md
-//! §10.6, §13; docs/dev/music.md "The export", "The timed score").
+//! one's event list (`--dump`), export it as a Standard MIDI File (`--midi`), and render it to
+//! a WAV file (`--wav`) into `target/music/` (docs/design/music.md §10.6, §13;
+//! docs/dev/music.md "The export", "The timed score").
 //!
 //! A piece's performance is the `.toml` of its stem beside it, read as the game reads it
 //! (`ascmearc_core`'s `PerformanceFile`: its `[score]` compiled, its `[play]` joined to the
@@ -203,21 +203,15 @@ pub fn run(args: &[String]) -> Result<(), String> {
         }
         if midi_out {
             fs::create_dir_all(&out_dir).map_err(|e| format!("{}: {e}", out_dir.display()))?;
-            let exports = [
-                ("mid", midi::smf(score, bars)),
-                ("midi2", midi::clip(score, bars)),
-            ];
-            for (ext, bytes) in exports {
-                let path = out_dir.join(format!("{stem}.{ext}"));
-                match bytes {
-                    Ok(b) => {
-                        fs::write(&path, b).map_err(|e| format!("{}: {e}", path.display()))?;
-                        println!("wrote {}", path.display());
-                    }
-                    Err(e) => {
-                        eprintln!("{stem}.{ext}: {e}");
-                        failed.push(format!("{stem}.{ext}"));
-                    }
+            let path = out_dir.join(format!("{stem}.mid"));
+            match midi::smf(score, bars) {
+                Ok(b) => {
+                    fs::write(&path, b).map_err(|e| format!("{}: {e}", path.display()))?;
+                    println!("wrote {}", path.display());
+                }
+                Err(e) => {
+                    eprintln!("{stem}.mid: {e}");
+                    failed.push(format!("{stem}.mid"));
                 }
             }
         }

@@ -140,7 +140,6 @@ those that open by themselves (death, level-up, the end) have none.
 ### Dev flags for captures and replays
 
 - `--fire`: start aiming the readied missile weapon. `--look X,Y`: start in look mode there.
-- `--morph AB`: glyph A morphing into B beside the player, over and over (`ui/morph_demo.rs`).
 - `--keys "KEYS"`: keys pressed at startup after any replay (characters, or `Enter`, `Esc`, `Tab`,
   `Up`, `Down`, `Left`, `Right`), routed in frame 0; `--keys-after-frames N` holds them to frame
   N; `--keys-every-frames N` presses one every N frames.

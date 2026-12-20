@@ -26,8 +26,8 @@
 //!   seeds 1 to N and compared with their expected ranges; a local report, never run by CI
 //!   (`balance/mod.rs`, docs/dev/balance.md).
 //! - `music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S]`: compile the
-//!   game's pieces (or the named ones), print their event lists, export them as `.mid` and
-//!   `.midi2`, and render them to `.wav`, into `target/music` (`music.rs`, docs/dev/music.md).
+//!   game's pieces (or the named ones), print their event lists, export them as `.mid`, and
+//!   render them to `.wav`, into `target/music` (`music.rs`, docs/dev/music.md).
 //! - `fuzz <abc | timed> [--minutes N]`: libFuzzer on the ABC parser, seeded with its corpus,
 //!   or on the timed score's build, seeded with packed pieces (needs a nightly toolchain and
 //!   `cargo-fuzz`; `fuzz.rs`, docs/dev/music.md).

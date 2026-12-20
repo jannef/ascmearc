@@ -405,7 +405,9 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
   `origin/<BRANCH>` if that exists, else a new BRANCH from `origin/main`; without one, a detached
   `origin/main`. It prints `WORKTREE` (work there), `CARGO_TARGET_DIR`, and `CARGO_BUILD_JOBS`:
   give every cargo command both. Don't clean the target: just build. If every slot is busy it
-  exits non-zero: retry in a few minutes, or report.
+  exits non-zero: retry in a few minutes, or report. It empties a target over 40 GB itself, and
+  refuses while the disk has under 100 GB free: then stop and report to the integrator; never
+  delete anything to make room.
 - **Never enter a slot you don't hold** (#3712): each command in it starts with
   `cd "$(ops/agents/slot.sh mine <SLUG>)" &&` (on caccy `bash /build/ascmearc/ops/agents/slot.sh`),
   never a typed slot path.

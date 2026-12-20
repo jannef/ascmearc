@@ -699,12 +699,12 @@ impl TerrainDef {
         self.ground.is_some() && (!self.walkable || (self.height > 0 && !self.roofed))
     }
 
-    /// How tall it stands for the sky's shadows its glyph casts, in cells: its height, at least a
-    /// cell where it stands up; 0 for a box, whose shadow is the game's own, whole cells.
+    /// How tall it stands for the sky's shadows its glyph casts, in cells: its height, the game's
+    /// own; 0 for a box, whose shadow is the game's, whole cells.
     pub fn glyph_shadow_height(&self) -> u8 {
         match self.shadow {
             ShadowShape::Box => 0,
-            ShadowShape::Glyph => self.height.max(u8::from(self.stands_up())),
+            ShadowShape::Glyph => self.height,
         }
     }
 

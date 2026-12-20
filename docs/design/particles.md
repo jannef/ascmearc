@@ -1408,7 +1408,8 @@ the edge draws nothing (a kind with a `fade_in` or `fade_out` of 0 may differ by
 of one particle there). "The same" between the two sides means within the reference test's
 tolerance (§10, PR 3), not bit for bit; and none of it claims to be physics (§3.1).
 
-**The CPU reference** lives in the engine crate beside the seam types
+**The CPU reference** (deleted with its tests, the owner, 2026-12-19: nothing but its own tests
+called it) lived in the engine crate beside the seam types
 (`frontend/particles.rs::evaluate`: a kind row, an emitter row, a slot, and a time in; a
 place, a colour, a glyph, and a scale out), plain Rust with no GPU. It is the oracle for the
 engine's test (§10, PR 3) and the helper the CPU path calls. It replaces the "change both

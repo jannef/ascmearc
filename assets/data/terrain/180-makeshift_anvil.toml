@@ -8,6 +8,7 @@ description = "A block of metal set on a heap of stones: a rough anvil, but it r
 stone = true
 works_as = "anvil"
 walkable = false
+height = 1
 hardness = 300
 becomes = "floor"
 glyph = "π"

@@ -79,8 +79,10 @@ away from the sun. Cells in a shadow get no direct sunlight, only sky light. Sha
 the sun is low, at dawn and dusk, and short at noon, when a tree's shadow falls just a cell or so
 from it. Shadows turn as the sun moves.
 
-Low things that stand up, such as fences, gates, and leafless trees, are drawn with a shadow as if
-they stood a cell tall. They have no height, so the ground behind them still gets the sun.
+[Bare trees](weather.md#trees-through-the-year) stand 2 cells tall, like trees in leaf, and
+[fences](terrain.md#terrain-fence), [gates](terrain.md#terrain-gate-closed), statues, and furniture
+stand 1. So their shadows take the sun from the ground behind them too, though you can see past
+them.
 
 [Creatures](creatures.md) cast soft shadows too, but those are only for show and do not change what you can see.
 

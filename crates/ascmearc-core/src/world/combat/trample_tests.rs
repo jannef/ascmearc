@@ -32,11 +32,16 @@ base_hp = 1000
 natural = { defence = 0, protection = 0, name = "hide" }
 "##;
 
+/// A guard that turns all but every blow by the Parry.
+const GUARDED: &str = "[[status]]\nid = \"wt_guarded\"\nname = \"Guarded\"\nmax = 1\neases = 600\n\
+                       combat = { parry = 30 }\n";
+
 /// The content with `map` (`@` the player, `f` a foe, `o` the ox, `.` floor), lit; Kinbane's
 /// trample takes at most `steps` steps an attack when given, else its own.
 fn content(map: &str, steps: Option<u16>) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert("data/creatures/zz_wt_trample.toml", CREATURES);
+    files.insert("data/status/zz_wt_trample.toml", GUARDED);
     if let Some(steps) = steps {
         files.edit_table("profane", |text| capped(text, steps));
     }
@@ -299,15 +304,9 @@ fn a_hidden_trap_is_stepped_on() {
     assert!(trap.known, "it went off under them");
 }
 
-#[test]
-fn a_drive_tramples_and_ends_the_chain() {
-    // Bare-handed at full tilt in Lēohtfōt: the ox is driven a cell back and the player takes
-    // the cell; the foe beside that cell is not cleaved (a drive kills nothing).
-    let mut w = raging(
-        "######\n#@o..#\n#..f.#\n######\n",
-        &["cleave", "great_cleave"],
-    );
-    let (ox, foe) = (at(&w, 2, 1), at(&w, 3, 2));
+/// The player wears Lēohtfōt at full momentum, bare-handed: their next blow hit drives its foe
+/// back.
+fn at_full_tilt(w: &mut World) {
     let content = w.content().clone();
     let boots = content.unique("leohtfot").expect("Lēohtfōt").stack.clone();
     let feet = content.slot_id("feet").expect("the feet");
@@ -326,12 +325,48 @@ fn a_drive_tramples_and_ends_the_chain() {
         .momentum(&content)
         .expect("the boots' momentum");
     w.player_mut().rare_mut().gathered = Some(Gathered::Momentum(max));
+}
+
+#[test]
+fn a_drive_tramples_and_ends_the_chain() {
+    // Bare-handed at full tilt in Lēohtfōt: the ox is driven a cell back and the player takes
+    // the cell; the foe beside that cell is not cleaved (a drive kills nothing).
+    let mut w = raging(
+        "######\n#@o..#\n#..f.#\n######\n",
+        &["cleave", "great_cleave"],
+    );
+    let (ox, foe) = (at(&w, 2, 1), at(&w, 3, 2));
+    at_full_tilt(&mut w);
     rig(&mut w, &[ox], &[true]);
     w.apply(&Action::Move(Dir::E));
     assert!(alive(&w, ox), "the ox stands");
     assert_eq!(w.state.actors[&ox].pos, Pos::new(3, 1), "driven back");
     assert_eq!(w.player_pos(), Pos::new(2, 1), "into the cell it left");
     assert!(alive(&w, foe), "no cleave after a drive");
+}
+
+#[test]
+fn a_trample_in_a_creatures_turn_pays_the_pit_climb() {
+    // The player steps up beside the ox; its blow is parried, and the riposte at full tilt
+    // drives it off the hidden pit it stood on: the player tramples into it in the ox's turn,
+    // and pays the climb out before they act again.
+    let mut w = raging("#####\n#.o.#\n#@..#\n#####\n", &[]);
+    let (player, ox) = (w.player_id(), at(&w, 2, 1));
+    let pit = pit_under_foe(&mut w, false);
+    at_full_tilt(&mut w);
+    w.player_mut().rare_mut().free_blows.riposte = true;
+    let guarded = w.content().status_id("wt_guarded").expect("guarded");
+    w.afflict(player, guarded, 1, None, &mut Vec::new());
+    w.state.actors.get_mut(&ox).expect("the ox").energy = 0;
+    let step = |w: &mut World| w.apply(&Action::Move(Dir::N));
+    crate::test_support::rig_trial(&mut w, step, |w, _| w.player_pos() == pit);
+    let (before, speed) = (w.state.player().energy, w.state.player().speed());
+    let price = w.step_price_at(player, Pos::new(1, 1), false);
+    let climb = w.price_of(player, ActionKind::Wait);
+    let out = w.apply(&Action::Move(Dir::N));
+    assert_eq!(w.player_pos(), pit, "trampled in");
+    let gained = i64::from(speed) * i64::try_from(out.elapsed.as_seconds()).expect("seconds");
+    assert_eq!(w.state.player().energy, before - price - climb + gained);
 }
 
 #[test]

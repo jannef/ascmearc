@@ -4,6 +4,7 @@ id = "barrel"
 name = "barrel"
 description = "An oak barrel bound in iron hoops, a spigot in its head and a puddle of ale under it."
 walkable = false
+height = 1
 glyph = "○"
 fg = "#a87a4c"
 ground = "plank_floor"
