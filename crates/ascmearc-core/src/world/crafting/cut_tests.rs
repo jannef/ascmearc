@@ -1,4 +1,4 @@
-//! Cutting a gem (spell-components.md §9.2; `world/crafting/cut.rs`):
+//! Cutting a gem (#2783; `world/crafting/cut.rs`):
 //! the bands at their margin edges, a failure by enough shattering it, a finer cut keeping the
 //! size and a failure or a cut no finer losing one, the refusals with no time, an interruption,
 //! the marks, the odds the design gives, and a replay.

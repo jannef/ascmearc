@@ -177,13 +177,8 @@ gates and stones are drawn in it.
 
 ### Levels where teleports fail
 
-On some levels the air lies heavy and still, and you are told so as you arrive. There every
-[teleport](traps.md#trap-teleport) fails: a teleport trap, a
-[potion of blinking](potions.md#utility-potions), the Blink spell, a spell or lesson gone wrong,
-and the rod of teleport other. Nothing moves, and you
-are told it failed. The Blink spell is not cast at all and costs nothing. No teleport traps are laid
-on such a level. A creature that blinks to your side, such as a blink dog, still does: that is a
-hop, not a teleport.
+On some levels the air lies heavy and still. Everyone there is
+[anchored](status-list.md#status-anchored), so no [teleport](magic.md#teleports) moves anyone.
 
 ## Trapped doors
 

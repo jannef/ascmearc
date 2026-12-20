@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Mistress Ælfswīð of Wedertorr (#1786; docs/design/wizard-tower.md §10): the storm-caller of the
+# Mistress Ælfswīð of Wedertorr (#1786; #1761): the storm-caller of the
 # three wizards of the march, who keeps the top floor of her tower on Hlāwdūn (her npc dialogue,
 # campaigns/ascmearc/data/dialogue/wedertorr.toml). Once a run (`unique`), in no population: only
 # the tower's top floor places her. Peaceful until the quarrel says otherwise, and a caster of

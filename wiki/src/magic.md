@@ -168,5 +168,33 @@ casting less, by its own number. Mage-wrought plate armour of 15 hinders 29 % in
 A piece eased to nothing adds nothing. The ease applies only to that piece, never to another, and
 your [caster style](schools.md#caster-styles) still counts the armour before any ease.
 
+## Teleports
+
+A **teleport** moves someone at once to another cell of the same level, without a step. These
+are teleports: a [potion of blinking](potions.md#utility-potions), the Blink spell (within 5 cells,
+see [Spell rules](spell-rules.md)), a spell or lesson gone wrong ([Miscasts](miscasts.md)), the rod of teleport other
+([Wands and rods](wands-and-rods.md)), a miscast that swaps you with someone, and a
+[blink dog](creature-tricks.md#blinkers) hopping to your side.
+
+**Where you land.** Any cell you could stand on: a trap, ice, a room still walled up, anywhere.
+Nothing checks whether you can walk out again.
+
+**Landing on someone.** If a creature stands where you come down, you are set down on the nearest
+free cell beside it instead, and both of you are hurt: each loses a share of its own maximum
+[hit points](hit-points.md), rounded up, the same share for both.
+
+> **Example: landing on an ogre.** You have 45 hit points at most, drink a potion of blinking, and
+> come down where an ogre with 90 at most stands. You are set down on the nearest free cell, and
+> each of you loses 10% of its own maximum, rounded up: you lose 5, the ogre 9.
+
+**Nothing holds you, unless you are anchored.** A teleport frees you from whatever kept you from
+stepping: being [held](status-list.md#status-held), [webbed](status-list.md#status-webbed), or
+[pinned](status-list.md#status-pinned) all end. Even a rooted creature, such as a gate, is moved.
+Only [Anchored](status-list.md#status-anchored) stops a teleport: whoever has it stays where
+they are, and you are told it failed. A Blink spell cast while anchored costs nothing.
+
+**Levels where teleports fail.** On some levels the air lies heavy and still. Everyone there, you
+and every creature, is anchored while they stay, and for half a minute after they leave.
+
 See also: [Miscasts](miscasts.md), [Wands and rods](wands-and-rods.md), and
 [Spell glow](spell-glow.md).

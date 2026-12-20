@@ -1,5 +1,5 @@
-//! Praying at an altar (`world/faith/altar.rs`; the design `docs/design/prayer-streamlined.md`
-//! §2.2, §2.4, narrowed by #2808): own and home by faith, each faithful in their own words; the
+//! Praying at an altar (`world/faith/altar.rs`; #2204,
+//! narrowed by #2808): own and home by faith, each faithful in their own words; the
 //! price at one's own faith's altar; another faith's altar refused; the faiths that answer nothing
 //! and the faithless; the Big Ones only at their own, at the plain price; the standing at one's own
 //! altar; a spent altar; and what the abilities menu says there. Heresy at the other side's altar:

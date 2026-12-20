@@ -1,4 +1,4 @@
-# The Ducal Ring of Ascmearc (docs/design/first-victory.md §4; #2715): the seal of the dukes of the
+# The Ducal Ring of Ascmearc (#2645; #2715): the seal of the dukes of the
 # march, which the last of them, undead in his hall in Heretogaburg, keeps as a trophy he carries
 # (data/creatures/last_duke.toml's gear). Finding it and carrying it out over Beorggeat is the
 # run's errand (data/endings/). A quest object (`quest = true`): once the player holds it, no

@@ -1,4 +1,4 @@
-//! Forms (docs/design/polymorph.md §1, docs/dev/character.md "Statuses, healing, and diseases"): a status with a
+//! Forms (#3022, docs/dev/character.md "Statuses, healing, and diseases"): a status with a
 //! `form` gives its bearer that creature type's body while it lasts.
 //!
 //! - **The body** is [`Actor::creature`]: the form's type, so everything that reads the body
@@ -15,7 +15,7 @@
 //! - **A beast's body** (a type without [`SAPIENT`]) cannot take the `[beast] blocks` actions
 //!   ([`World::refuse_in_body`]), and its talents' effects that need equipment slots lie dormant
 //!   (`TalentDef::needs_slots`: Three-armed's third hand); every body takes the stairs.
-//! - **Melded** (docs/design/polymorph.md §4): everything carried, worn, wielded, and the pack,
+//! - **Melded** (#3022): everything carried, worn, wielded, and the pack,
 //!   goes into [`Underneath`] as a form begins and gives nothing while it lasts; no form takes
 //!   the `[temporary] blocks` actions (picking up, dropping, drinking). As the actor takes back
 //!   its own body, it all comes back where it was, anything gained in the form joined to it, and

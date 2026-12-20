@@ -1,4 +1,4 @@
-# Wedertorr, "the weather tower" (#1786; docs/design/wizard-tower.md §3, §8, §9; the fields:
+# Wedertorr, "the weather tower" (#1786; #1761; the fields:
 # data/dungeons.toml): Mistress Ælfswīð's tower on Hlāwdūn. Five floors: the ground floor inside
 # the tower on its down (levels/wedertorr.toml), three generated trap floors above it
 # (`wedertorr_tower:1` to `:3`, "Wedertorr 2" to "4"), and the hand-made top, the wizard's

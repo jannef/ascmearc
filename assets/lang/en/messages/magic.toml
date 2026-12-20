@@ -62,8 +62,6 @@ grimoire_not_aimed = "A grimoire is read, not aimed: `read:a`."
 hands_full = "Your hands are full: {spell:Bare} needs a free hand."
 healing_flows_into = "Your healing flows into {who:the}."
 hex_comes_home = "The hex comes home."
-# `who`: the one a rod's bolt struck, rooted.
-holds_fast = "{who:The} hold{who:s} fast."
 # `status`: how the status looks ("asleep"), a `word:` phrase.
 is_status = "{who:The} {who:is} {status:bare}."
 # `what`: the wand's, the rod's, or the scroll's type, now known.
@@ -173,6 +171,8 @@ stone_crumbles_away = "The stone crumbles away before you."
 stop_reading = "You stop reading."
 stop_writing = "You stop writing."
 takes_mends_you = "What it takes mends you."
+# A teleport's lander (`who`) came down on someone (`struck`) and was set down beside them.
+teleport_collides = "{who:The} crash{who:es} into {struck:the} and {who:is} flung aside."
 too_little_blood = "You have too little blood left to give."
 too_little_mana = "You have too little mana."
 touch_corpse_next_to_you = "You can only touch a corpse next to you."

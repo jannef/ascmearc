@@ -1,5 +1,5 @@
-//! `rooms`' placement by walking distance (#2683, docs/design/level-generators.md §2.4) and its
-//! loops (#2684, §2.5), checked on the canvas, where the rooms are still known.
+//! `rooms`' placement by walking distance (#2683, #2640) and its
+//! loops (#2684), checked on the canvas, where the rooms are still known.
 
 use super::*;
 use crate::content::Generator;

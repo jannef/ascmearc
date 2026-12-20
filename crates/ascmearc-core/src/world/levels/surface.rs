@@ -31,7 +31,7 @@
 //! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
 //! O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
 //! own in the run (a dev scenario that starts on it). A town's outskirts (its houses in the squares
-//! beside its own, `docs/design/ceaptun-chunks.md` §3.3) are made as land with the houses sited
+//! beside its own, #3222) are made as land with the houses sited
 //! in them, under the town's id and name. A crossing is the river with the road across it,
 //! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
 //! A made square the anchor leaves outside the 5 × 5 is
@@ -314,7 +314,7 @@ impl World {
         {
             record.name = Name::new(name);
         }
-        // A town's outskirts are the town's place (docs/design/ceaptun-chunks.md §3.3): its
+        // A town's outskirts are the town's place (#3222): its
         // record's id and name, so a step between them is no arrival.
         let world = content.world_of(&state.campaign);
         if let Some((town, _)) = world.and_then(|w| w.outskirts(c))

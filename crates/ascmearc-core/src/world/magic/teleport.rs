@@ -1,0 +1,191 @@
+//! Teleports (docs/dev/magic.md "Chokepoints", #3662): every magical move goes through
+//! [`World::teleport`], the one entry point: a potion of blinking, a spell's or a lesson's mishap,
+//! a feature's outcome, and a rod ([`World::teleport_away`], anywhere on
+//! the level); the Blink spell (within its reach); a creature's blink (beside its target); and a
+//! miscast's swap (two at once). A random landing is drawn one way only ([`World::draw_landing`]).
+//!
+//! - **The anchor**: one holding the anchor status (`data/rules/tuning.toml` `[teleport]`) is never
+//!   moved, and the failure is said. A level where teleports fail lays it on everyone there
+//!   (`no_teleport`, [`World::level_anchor`]). Nothing else holds anyone: a rooted type is moved
+//!   too, and every status that blocks a step (a hold, a web, a pin) ends.
+//! - **The landing**: any walkable cell in focus, traps and ice too. One that lands on a creature is
+//!   set down on the nearest free cell one could walk to from there (`travel.rs::free_cell_within`,
+//!   in ring order: deterministic, cascading past a crowd), and each of the two loses the rule's
+//!   share of its own maximum hit points, rounded up.
+
+use crate::action::Event;
+use crate::content::ActionKind;
+use crate::geom::Pos;
+use crate::lang::Msg;
+use crate::msg;
+use crate::rng::draw;
+use crate::world::combat::fight::{Cause, Harm};
+use crate::world::{ActorId, World};
+
+impl World {
+    /// Whether actor `id` holds the anchor status (module docs).
+    pub(in crate::world) fn anchored(&self, id: ActorId) -> bool {
+        let anchor = self.content.tuning().teleport.map(|t| t.anchor);
+        (self.state.actors.get(&id)).is_some_and(|a| anchor.is_some_and(|s| a.effects.has(s)))
+    }
+
+    /// Where teleports fail (the level's `no_teleport`), `id` holds the anchor, its easing begun
+    /// anew: each stretch of time (`World::pass_time`) and on arrival ([`World::settle_in`]), so it
+    /// eases only once they leave.
+    pub(in crate::world) fn level_anchor(&mut self, id: ActorId, events: &mut Vec<Event>) {
+        let no_teleport = self.state.current().record.no_teleport;
+        if let Some(t) = self.content.tuning().teleport.filter(|_| no_teleport) {
+            self.afflict(id, t.anchor, 1, None, events);
+        }
+    }
+
+    /// The player has just arrived on the current level (or a run starts on it): everyone in
+    /// focus takes its anchor at once ([`World::level_anchor`]).
+    pub(in crate::world) fn settle_in(&mut self) {
+        if !self.state.current().record.no_teleport {
+            return;
+        }
+        let ids: Vec<ActorId> = (self.state.in_focus(&self.state.current_level).iter())
+            .copied()
+            .collect();
+        for id in ids {
+            self.level_anchor(id, &mut Vec::new());
+        }
+    }
+
+    /// Whether any of `ids` is anchored; the first one's failure is said, for the player or a
+    /// creature the player sees.
+    pub(in crate::world) fn held_by_anchor(&mut self, ids: &[ActorId]) -> bool {
+        let Some(&id) = ids.iter().find(|&&id| self.anchored(id)) else {
+            return false;
+        };
+        let actor = &self.state.actors[&id];
+        if id == self.state.player {
+            self.say(msg::fixtures::TELEPORT_FAILS);
+        } else if self.perception.sees_actors_at(actor.pos) {
+            let who = self.called_phrase(actor);
+            self.say(Msg::new(msg::fixtures::TELEPORT_FAILS_WHO).role("who", who));
+        }
+        true
+    }
+
+    /// Whether a teleport may land on cell `p` of the current level: walkable and in the margin
+    /// (a frozen chunk of a world never, `docs/design/continuous-world.md` §5.2).
+    pub(in crate::world) fn lands_on(&self, p: Pos) -> bool {
+        let level = self.state.current();
+        level.margin().contains(p) && level.is_walkable(&self.content, p)
+    }
+
+    /// One of `cells` (in their order) drawn evenly for `victim` to land on; `None` if there is
+    /// none.
+    pub(in crate::world) fn draw_landing(&mut self, victim: ActorId, cells: &[Pos]) -> Option<Pos> {
+        let i = match cells.len() {
+            0 => return None,
+            1 => 0,
+            n => draw!(self, "teleport/landing/{}", self.state.actors.key(victim)).index(n),
+        };
+        Some(cells[i])
+    }
+
+    /// `victim` is teleported to a cell of the level's margin (`world/turn/focus.rs`: the whole of
+    /// a dense level) drawn from every one it may land on but its own. Whether the anchor let it
+    /// go.
+    pub(in crate::world) fn teleport_away(
+        &mut self,
+        victim: ActorId,
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let Some(from) = self.state.actors.get(&victim).map(|a| a.pos) else {
+            return true;
+        };
+        let cells: Vec<Pos> = (self.state.current().margin().cells())
+            .filter(|&p| p != from && self.lands_on(p))
+            .collect();
+        let to = self.draw_landing(victim, &cells).unwrap_or(from);
+        self.teleport(&[(victim, to)], events)
+    }
+
+    /// Moves each of `moves` to its cell at once, in order: no step, no tread (module docs). If any
+    /// is anchored, that is said and none moves: `false`.
+    pub(in crate::world) fn teleport(
+        &mut self,
+        moves: &[(ActorId, Pos)],
+        events: &mut Vec<Event>,
+    ) -> bool {
+        let ids: Vec<ActorId> = moves.iter().map(|&(id, _)| id).collect();
+        if self.held_by_anchor(&ids) {
+            return false;
+        }
+        let level = self.state.current_level.clone();
+        let reach = self.state.current().focus_reach() - 1;
+        for &(id, to) in moves {
+            let Some(from) = self.state.actors.get(&id).map(|a| a.pos) else {
+                continue;
+            };
+            self.unhold(id, events);
+            let struck =
+                (self.state.actor_at(&level, to).map(|a| a.id)).filter(|o| !ids.contains(o));
+            let to = match struck {
+                Some(_) => {
+                    (self.free_cell_within(&level, to, reach, |q| self.lands_on(q))).unwrap_or(from)
+                }
+                None => to,
+            };
+            // A creature goes on from where it lands (back to its post, if it had left one).
+            self.move_actor(id, to);
+            events.push(Event::ActorMoved {
+                actor: id,
+                from,
+                to,
+            });
+            if let Some(other) = struck {
+                self.collide(id, other, events);
+            }
+        }
+        true
+    }
+
+    /// Every status on `id` that blocks a step ends: a teleport frees it.
+    fn unhold(&mut self, id: ActorId, events: &mut Vec<Event>) {
+        let content = self.content.clone();
+        let Some(me) = self.state.actors.get_mut(&id) else {
+            return;
+        };
+        let ended: Vec<_> = (me.effects.iter())
+            .filter(|e| content.status(e.status).blocks.contains(&ActionKind::Step))
+            .copied()
+            .collect();
+        for e in &ended {
+            me.edit(&content).effects.remove(e.status);
+        }
+        self.ended(id, &ended, events);
+    }
+
+    /// `lander` came down on `struck` (module docs): said where the player sees either, then each
+    /// loses the rule's share of its own maximum hit points.
+    fn collide(&mut self, lander: ActorId, struck: ActorId, events: &mut Vec<Event>) {
+        let percent = self
+            .content
+            .tuning()
+            .teleport
+            .map_or(0, |t| t.collision_percent);
+        let at = self.state.actors[&struck].pos;
+        if self.perception.sees_actors_at(at) {
+            let line = Msg::new(msg::magic::TELEPORT_COLLIDES).role("who", self.phrase_of(lander));
+            self.say(line.role("struck", self.phrase_of(struck)));
+        }
+        for id in [lander, struck] {
+            let Some(max) = self.state.actors.get(&id).map(|a| a.max_hp()) else {
+                continue;
+            };
+            let harm = (max.max(0) * i32::from(percent) + 99) / 100;
+            if harm > 0
+                && self.hurt(id, harm, Harm::Place, events)
+                && id == self.state.player
+                && let Some(death) = &mut self.state.death
+            {
+                death.cause = Some(Cause::Teleport);
+            }
+        }
+    }
+}

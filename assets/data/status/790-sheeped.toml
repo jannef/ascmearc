@@ -1,4 +1,4 @@
-# Sheep's hex (spells/sheep.toml; docs/design/polymorph.md §6): a sheep's body for a while. The
+# Sheep's hex (spells/sheep.toml; #3022): a sheep's body for a while. The
 # form melds everything carried and gives the sheep's table in place of its sufferer's own
 # (`world/health/form.rs`); its faction and side stay its own.
 [[status]]

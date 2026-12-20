@@ -1,4 +1,4 @@
-# Templates (docs/design/polymorph.md §3; docs/dev/character.md "Profane gifts, templates, and the craving"): layers a body
+# Templates (#3022; docs/dev/character.md "Profane gifts, templates, and the craving"): layers a body
 # carries whatever its species, as a profane gift is carried, given to any actor that fits. One
 # file per template, named by its id (`half_elf.toml`); a file holds one `[[template]]`. This file
 # holds only the notes below.

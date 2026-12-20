@@ -16,7 +16,7 @@
 #             backfire   the scroll's own spell goes off on the reader: its burst around them, its
 #                        bolt through them (its damage at the scroll's own power)
 #             mana       `percent` of the mana left is lost
-#             teleport   to a free cell of the level, as a teleport trap does
+#             teleport   to a random cell of the level (world/magic/teleport.rs)
 #             lose_mark  one stat training mark is lost, of a stat that has any
 #             drain      `stat` (or "random") loses `points` for good unless the reader
 #                        makes a Willpower check against `difficulty`

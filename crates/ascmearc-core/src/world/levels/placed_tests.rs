@@ -1,9 +1,9 @@
 //! Location squares and hand-made levels stamped in their chunks (`docs/design/continuous-world.md`
-//! §9.3, §9.4, §13 O16; `docs/design/ceaptun-chunks.md` §3.1, §3.2, §4): a location's entrance in
+//! §9.3, §9.4, §13 O16; #3222): a location's entrance in
 //! the middle of its square, leading on; a hidden one plain ground until revealed; Cēaptūn in its
 //! chunk, joined to the land on every side by its roads, its cellars' way down, its servant, and
-//! its shops' restocking while the chunk is stored; its outskirts (`docs/design/ceaptun-chunks.md`
-//! §3.3, #3300), the town's own place, their houses reached from the square.
+//! its shops' restocking while the chunk is stored; its outskirts (#3222,
+//! #3300), the town's own place, their houses reached from the square.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};

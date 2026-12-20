@@ -1,4 +1,4 @@
-//! A hidden cave's fields (docs/design/level-generators.md §4; `mapgen/hidden_cave.rs`): `cave`
+//! A hidden cave's fields (#2640; `mapgen/hidden_cave.rs`): `cave`
 //! (what the placing step lays inside: finds, veins in its walls, fungus, light crystals) and
 //! `dwellers` (the dead who wait there: a count and a weighted list of creature types). Such an
 //! effect is `sealed = "dig"`, and no generator draws it for a room: only the hidden cave step

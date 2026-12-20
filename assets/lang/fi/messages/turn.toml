@@ -48,12 +48,10 @@ throw_voice_only_seen = { text = "Voit heittää äänesi vain paikkaan, jonka n
 throw_voice_unknown = { text = "Et osaa heittää ääntäsi.", of = "177013" }
 time_skips_dev = { text = "Aika hyppää eteenpäin: {time:bare} (dev).", of = "90dee4" }
 trap_in_the_way = { text = "Tiellä on ansa.", of = "206982" }
-vanishes = { text = "{who:Nom} katoaa!", of = "d5bd46" }
 vision_dev = { text = "Näkö: {name:label}.", of = "0bff1e" }
 wall_collapses = { text = "Seinä sortuu!", of = "d8e454" }
 walls_collapse = { text = "Seinät sortuvat!", of = "72506e" }
 weather_dev = { text = "Sää: {weather:bare}, kesto {time:bare} (dev).", of = "67a8ec" }
-wrenched_elsewhere = { text = "Sinut temmataan muualle.", of = "85872b" }
 
 [fall_into_pit]
 of = "c9d078"

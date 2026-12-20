@@ -1,4 +1,4 @@
-//! Defile (#2197; the design `docs/design/defile.md`; a spell since #3120,
+//! Defile (#2197; a spell since #3120,
 //! `data/spells/defile.toml`,
 //! cast by `rite.rs`), `use:defile`, Consecrate's mirror. On or beside an altar that is not
 //! already old (`rite.rs`), the caster works a dark rite for the spell's casts; done, the altar is old,

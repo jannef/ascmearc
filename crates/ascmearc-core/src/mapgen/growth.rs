@@ -1,4 +1,4 @@
-//! Branching growth (#2687; docs/design/level-generators.md §3.5): open ground grown one cell at
+//! Branching growth (#2687; #2640): open ground grown one cell at
 //! a time from a few seeds, each new cell drawn from the frontier (the closed cells beside the
 //! open ones, 4-adjacent) by weight, read from the open cells within two steps of it (its 5×5
 //! block): two at most, the cell straight ahead of a branch's tip, weighs [`Branching::tip`];

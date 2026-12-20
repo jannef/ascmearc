@@ -2,7 +2,7 @@
 //! `graveyard.toml` beside `settings.toml` in the config folder (portable mode's `ascmearc-data`
 //! too; the web build's `localStorage` key `ascmearc/graveyard.toml`), one `[[fallen]]` table a
 //! character who has died, and one `[[departed]]` table a character whose run ended by an ending
-//! (a victory or a loss, `docs/design/first-victory.md` §5.5): the departed are never buried.
+//! (a victory or a loss, #2645): the departed are never buried.
 //!
 //! - **Written** once a death, in `ui::screens::on_death`, and once an ending, in
 //!   `ui::screens::on_ending`, where the character's save is deleted
@@ -256,6 +256,7 @@ fn cause_id(world: &World, cause: ascmearc_core::world::Cause) -> String {
         Cause::Spell(_) => "own_spell".into(),
         Cause::Miscast(_) => "miscast".into(),
         Cause::Altar => "altar".into(),
+        Cause::Teleport => "teleport".into(),
         Cause::Oath => "oath".into(),
         Cause::Profane => PROFANE.into(),
     }
@@ -725,7 +726,7 @@ cause = "starved"
 
     /// A reader from before `[[departed]]` cut the file only at `[[fallen]]`: a departed table
     /// falls into the fallen entry before it, which still reads, and is ignored (the design
-    /// review's check, docs/design/first-victory.md §5.5).
+    /// review's check, #2645).
     #[test]
     fn an_older_reader_ignores_the_departed() {
         let mut chunks: Vec<String> = Vec::new();

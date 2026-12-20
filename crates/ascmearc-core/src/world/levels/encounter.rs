@@ -828,7 +828,7 @@ impl World {
     /// (Spot's), against `difficulty` + the player's `stalk` + cover + the dark (only for a lead
     /// without darkvision) + rain − `light` while the player's lantern burns at night or twilight.
     ///
-    /// **The invisible player** (docs/design/stealth.md §7.1; #2729), by the rule sight has in a
+    /// **The invisible player** (#2552; #2729), by the rule sight has in a
     /// dungeon: their lantern sheds no light, so no `light` (`light/cache.rs`); and the eyes of a
     /// lead that has them miss them (`unseen.rs::invisible_to`; nobody on the road is Seeing), so
     /// the party keeps watch by ear alone, as the resting player does

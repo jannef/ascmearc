@@ -81,7 +81,7 @@
 #                 Fume), one with an active its ability (the duergar's Invisibility, `fade`).
 #                 The race's other talents are picks that ask for the race
 #   tags          tags the race's body adds to its creature type's (default none): what a
-#                 template needs (docs/design/polymorph.md §3); each a word, as a creature's
+#                 template needs (#3022); each a word, as a creature's
 #                 (every race here is `sapient`: a thinking people)
 #   lineage       { race, template }: the row is a lineage, not a race of its own (the
 #                 half-elf): offered at creation as a race, a character made of it is of `race`

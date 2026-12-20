@@ -10,7 +10,6 @@ pub(in crate::world) mod graves;
 pub(in crate::world) mod graveyard;
 mod hoard;
 mod knock;
-pub(in crate::world) mod landing;
 pub(in crate::world) mod outcome;
 pub(in crate::world) mod pray;
 pub(in crate::world) mod rooms;
@@ -31,7 +30,6 @@ cfg_if! {
         mod hidden_cave_tests;
         mod hoard_tests;
         mod knock_tests;
-        mod landing_tests;
         mod level_reach_tests;
         mod outcome_tests;
         mod room_tests;

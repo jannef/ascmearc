@@ -1,6 +1,6 @@
 # The Dōmgeorn (#2130): a gold amulet for the drop pool (#2103; placed nowhere else but the
-# test world's quarry), item level 40 as the pool's uniques are (docs/design/item-level-40.md
-# §10). Whatever dies where its wearer sees it, by whoever's hand or of whatever, is credited to
+# test world's quarry), item level 40 as the pool's uniques are (#2004).
+# Whatever dies where its wearer sees it, by whoever's hand or of whatever, is credited to
 # them as their own kill (its Credit power, `world/character/credit.rs`): the experience and the
 # first-kill bonus, the quests' tallies, the oaths, and the alignment's judgement, a peaceful
 # one's death and a friend's too. +4 Presence (of the Lion), +20 hit points (Hale), and stamina

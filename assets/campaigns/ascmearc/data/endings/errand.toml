@@ -1,4 +1,4 @@
-# The Ascmearc's errand (docs/design/first-victory.md §3.3): why the player came, the quest log's
+# The Ascmearc's errand (#2645): why the player came, the quest log's
 # first entry while the run lasts. No quest: nobody gave it, and nothing that counts quests counts
 # it. The field reference is assets/data/endings.toml.
 

@@ -40,6 +40,7 @@ epitaph_own = { by = "what.number", one = "Oman {what:gen_nsa} surmaama", other 
 epitaph_own_spell = { text = "Oman {noun:gen_nsa} surmaama", of = "1fcea8" }
 epitaph_profane = { text = "Epäpyhän viemä", of = "1badfe" }
 epitaph_starvation = { text = "Nälkään nääntynyt", of = "2d97f4" }
+epitaph_teleport = { text = "Taian siirtämänä toiseen murskautunut", of = "2d4a8a" }
 epitaph_trap = { text = "{trap:Counted_gen} surmaama", of = "99141a" }
 elixir_rise = { text = "Tunnet itsesi {feel:bare}.", of = "b81a95" }
 elixir_rise_yet = { text = "Tunnet itsesi {feel:bare}, ja voisit kasvaa vielä {feel:bare}.", of = "5e4ea9" }
