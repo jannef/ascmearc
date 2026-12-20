@@ -493,8 +493,8 @@ mod tests {
     use crate::render::color::LinearRgba;
     use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
-    use crate::test_support::content;
     use crate::ui::ScreenName;
+    use crate::ui::text::builtin as content;
     use clap::Parser;
     use glam::Vec2;
     use std::ffi::OsString;

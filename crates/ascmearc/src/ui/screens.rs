@@ -1368,8 +1368,8 @@ mod tests {
     use crate::frontend::ButtonState;
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
-    use crate::test_support::content;
     use crate::ui::menu::Nav;
+    use crate::ui::text::builtin as content;
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
     use std::sync::Arc;

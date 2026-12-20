@@ -440,8 +440,8 @@ fn split(pick: &str) -> (&str, Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::content;
     use crate::ui::chargen_screen::ScenarioPick;
+    use crate::ui::text::builtin as content;
     use ascmearc_core::character::CharacterSpec;
 
     fn draft(content: &Content, character: &str) -> Draft {

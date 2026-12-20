@@ -441,7 +441,7 @@ pub(crate) fn saved_characters_fixture() -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::content;
+    use crate::ui::text::builtin as content;
     use ascmearc_core::character::CharacterSpec;
     use ascmearc_core::{Action, Dir};
 
