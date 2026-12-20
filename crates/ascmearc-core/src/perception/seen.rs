@@ -4,7 +4,7 @@ use crate::color::Rgb;
 use crate::combat::Health;
 use crate::content::DialogueId;
 use crate::content::{
-    Content, CreatureId, FactionId, LightId, MaterialId, SlotId, TerrainId, Trait, TraitId,
+    Content, CreatureId, FactionId, LightId, MaterialId, SlotId, TerrainId, TraitId,
 };
 use crate::geom::Pos;
 use crate::light::{Light, Moon, ShadowSteps, Sun};
