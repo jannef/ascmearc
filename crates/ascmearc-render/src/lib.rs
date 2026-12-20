@@ -693,6 +693,7 @@ impl Renderer {
                     (18, view(&self.solid.cells)),
                     (19, view(&layer.snow)),
                     (20, view(&self.compose.sky)),
+                    (21, view(&self.compose.taken)),
                     (24, view(&self.sky_shadows.buffer)),
                 ];
                 entries.extend(lit.bindings());
@@ -712,6 +713,7 @@ impl Renderer {
                 (18, view(&self.solid.cells)),
                 (19, view(&self.map.snow)),
                 (20, view(&self.compose.sky)),
+                (21, view(&self.compose.taken)),
                 (24, view(&self.sky_shadows.buffer)),
             ];
             entries.extend(lit.bindings());
