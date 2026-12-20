@@ -600,11 +600,8 @@ fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
     );
 }
 
-#[test]
-fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
-    // The one answer the snow's cap, the drop shadows, and the light's objects ask (#3626): a
-    // post and a shrub stand up; a slab flat on its ground does not, nor steps under a roof
-    // (their height is the roof's), nor a wall, which is no thing on a cell.
+/// A post, a shrub, a slab, steps under a roof, and a rock, by their ids.
+fn standing_things() -> Content {
     let mut files = ContentFiles::builtin();
     let terrain = |id: &str, fields: &str| {
         format!(
@@ -626,15 +623,37 @@ fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
     ]
     .concat();
     files.insert("data/terrain/999-stands.toml", &text);
-    let content = Content::load(&files).expect("the terrain loads");
+    Content::load(&files).expect("the terrain loads")
+}
+
+const STANDING: [&str; 5] = ["post", "shrub", "slab", "steps", "rock"];
+
+#[test]
+fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
+    // The one answer the snow's cap, the drop shadows, and the light's objects ask (#3626): a
+    // post and a shrub stand up; a slab flat on its ground does not, nor steps under a roof
+    // (their height is the roof's), nor a wall, which is no thing on a cell.
+    let content = standing_things();
     let stands = |id: &str| {
         content
             .terrain(content.terrain_id(id).expect(id))
             .stands_up()
     };
+    assert_eq!(STANDING.map(stands), [true, true, false, false, false]);
+}
+
+#[test]
+fn a_glyph_casts_its_sky_shadow_by_its_height_alone() {
+    // The drawn shadow and the game's sun read one height (#3650): a post with none casts
+    // nothing, standing up or not; a box casts the game's own shade, never its glyph's.
+    let content = standing_things();
+    let casts = |id: &str| {
+        let def = content.terrain(content.terrain_id(id).expect(id));
+        (def.height, def.glyph_shadow_height())
+    };
     assert_eq!(
-        ["post", "shrub", "slab", "steps", "rock"].map(stands),
-        [true, true, false, false, false]
+        STANDING.map(casts),
+        [(0, 0), (1, 1), (0, 0), (2, 2), (1, 0)]
     );
 }
 

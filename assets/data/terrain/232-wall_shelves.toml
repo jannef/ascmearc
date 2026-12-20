@@ -5,6 +5,7 @@ id = "wall_shelves"
 name = "shelves"
 description = "Plain board shelves on iron brackets, stacked with jars, boxes, and bundles tied with string."
 walkable = false
+height = 1
 glyph = "≡"
 fg = "#b89468"
 ground = "plank_floor"

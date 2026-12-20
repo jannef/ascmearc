@@ -2111,7 +2111,7 @@ mod tests {
     }
 
     /// With corner shadows on, what stands on the floor in sight goes to the shader's drop
-    /// shadows (#3519), and a fixture that blocks the way to the sky's too (#3600, a cell tall):
+    /// shadows (#3519), and a fixture that blocks the way to the sky's too (#3600, by its height):
     /// an item and the fixture as the things standing, a fixture lying flat (a rune, an open
     /// door) and the bare floor not; each creature noticed in the creatures' bytes where its
     /// glyph is drawn (still: its cell's middle). Off, none.

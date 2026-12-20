@@ -6,6 +6,7 @@ glyph = "π"
 fg = "#9a7048"
 ground = "floor"
 walkable = false
+height = 1
 
 [terrain.burn]
 burns = 90

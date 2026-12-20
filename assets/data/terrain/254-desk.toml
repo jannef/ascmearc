@@ -4,6 +4,7 @@ id = "desk"
 name = "desk"
 description = "A sloped writing desk, its lid ink-stained, with a quill, a knife, and a stack of tally sticks."
 walkable = false
+height = 1
 glyph = "╤"
 fg = "#a87850"
 ground = "plank_floor"

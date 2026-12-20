@@ -6,6 +6,7 @@ name = "column"
 description = "A round column of dressed stone, its foot worn smooth where people lean against it."
 stone = true
 walkable = false
+height = 2
 glyph = "○"
 shine = 0.2
 fg = "#c4bcac"

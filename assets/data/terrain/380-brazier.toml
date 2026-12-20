@@ -6,6 +6,7 @@ shine = 0.5
 fg = "#ffa040"
 ground = "floor"
 walkable = false
+height = 1
 light = "brazier"
 glow = 0.6
 haze = 1.0

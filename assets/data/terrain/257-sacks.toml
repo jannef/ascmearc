@@ -4,6 +4,7 @@ id = "sacks"
 name = "sacks"
 description = "Sacks of grain stacked against the wall, dusty with chaff, one of them gnawed at the corner."
 walkable = false
+height = 1
 glyph = "δ"
 fg = "#c8b080"
 ground = "plank_floor"

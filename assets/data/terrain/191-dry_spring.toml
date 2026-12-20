@@ -5,6 +5,7 @@ name = "dry spring"
 description = "An old stone basin, worn smooth, where only a damp stain recalls the water that once welled up."
 stone = true
 walkable = false
+height = 1
 glyph = "{"
 fg = "#5a6670"
 ground = "floor"

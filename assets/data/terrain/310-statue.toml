@@ -7,6 +7,7 @@ description = "Stone, old, and worn smooth where hands have touched it."
 announce = true
 stone = true
 walkable = false
+height = 1
 glyph = "Ω"
 shine = 0.25
 fg = "#b8b0a0"
