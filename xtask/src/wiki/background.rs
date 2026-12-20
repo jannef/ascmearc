@@ -47,7 +47,7 @@ fn odds(content: &Content, tier: StoryTier) -> f64 {
 }
 
 /// The odds that `chapter` tells a line of `tier`: a roll of a kind the chapter holds no line
-/// of falls to the next commoner kind it holds, as the draw does (#2773).
+/// of falls to the next commoner kind it holds, as the draw does.
 fn told_odds(content: &Content, chapter: &Chapter, tier: StoryTier) -> f64 {
     let holds = |t: StoryTier| chapter.lines.iter().any(|l| l.tier == t);
     (StoryTier::ALL.into_iter())

@@ -18,7 +18,7 @@ pub(super) fn mimic_bands(content: &Content) -> String {
     if mimics.is_empty() {
         return "No mimics.\n".into();
     }
-    // Three tables of a few columns each (#1586): what a band is, its scores, and its fighting.
+    // Three tables of a few columns each: what a band is, its scores, and its fighting.
     let mut out = String::from(
         "| Name | Levels | Passes for | Hit points | Weight |\n|---|---|---|---:|---:|\n",
     );

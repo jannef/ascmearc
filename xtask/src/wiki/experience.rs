@@ -20,7 +20,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 ];
 
 /// The slowest and the quickest race: the characters whose thresholds are the highest and the
-/// lowest, by name, with their factors (a class changes nothing, #2807).
+/// lowest, by name, with their factors (a class changes nothing).
 fn extremes(content: &Content) -> Option<[(String, Factor); 2]> {
     // A lineage (the half-elf) is its race in play: its template says the rest.
     let races: Vec<_> = (content.races().list.iter())

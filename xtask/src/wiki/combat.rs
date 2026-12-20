@@ -48,7 +48,7 @@ pub(super) fn threat_range(threat: u8) -> String {
 
 /// The weapons and missile weapons: their damage dice, critical (threat range and multiplier),
 /// tier, and the time a blow or a shot takes, as made and the quickest and slowest of the
-/// materials it may be made of (#2834); how they are held is [`weapon_handling`]. Rules from
+/// materials it may be made of; how they are held is [`weapon_handling`]. Rules from
 /// data, nothing about who wields them.
 pub(super) fn weapons(content: &Content) -> String {
     let mut out = String::from(
@@ -119,7 +119,7 @@ pub(super) fn weapons(content: &Content) -> String {
     out
 }
 
-/// Each weapon's handling (#1668: apart from [`weapons`]' blows): its weapon skill, where it is
+/// Each weapon's handling (apart from [`weapons`]' blows): its weapon skill, where it is
 /// held (and whether it shoots), how far it is thrown, and the rarer extras, its parry bonus and
 /// the Strength a bow needs.
 pub(super) fn weapon_handling(content: &Content) -> String {
@@ -394,7 +394,7 @@ pub(super) fn armour(content: &Content) -> String {
     out
 }
 
-/// How much each shield slows the blows and throws beside it (#2834, `[shields]`): a row per
+/// How much each shield slows the blows and throws beside it (`[shields]`): a row per
 /// shield and slowness, naming the materials that make it so, with their weight as made and the
 /// slowness left at Sword and Board 0, 50, and 100. The shields by bulk, then name; the rows
 /// least slow first.
@@ -773,7 +773,7 @@ pub(super) fn regeneration(_content: &Content) -> String {
 }
 
 /// What bare hands roll: the Unarmed skill's die untrained, and how far it grows with the value
-/// ([`Benefit::die`](ascmearc_core::content::Benefit), #3011); 1d3 without the curve.
+/// ([`Benefit::die`](ascmearc_core::content::Benefit)); 1d3 without the curve.
 fn bare_hands(content: &Content) -> String {
     let skills = content.weapon_skills();
     let die = |value| {

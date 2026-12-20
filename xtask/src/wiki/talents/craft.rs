@@ -1,4 +1,4 @@
-//! What the craft talents do, in the wiki's words (`ascmearc_core::talent::CraftEffect`, #1495): one
+//! What the craft talents do, in the wiki's words (`ascmearc_core::talent::CraftEffect`): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/craft.rs`.
 
 use crate::wiki::util::signed;

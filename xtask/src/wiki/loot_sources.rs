@@ -194,7 +194,7 @@ pub(super) fn loot_odds(content: &Content) -> String {
 /// a last row.
 const HIGHER_ROWS: usize = 5;
 
-/// The exploding item-level roll (`[item] explode`, #2784): which places' finds take it, then
+/// The exploding item-level roll (`[item] explode`): which places' finds take it, then
 /// how likely a find is to be made as if 0, 1, 2, ... danger levels higher, exactly (of the
 /// 2^32 values of the one draw).
 pub(super) fn loot_higher(content: &Content) -> String {

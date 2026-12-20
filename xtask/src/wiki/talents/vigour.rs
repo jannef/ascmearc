@@ -1,4 +1,4 @@
-//! What the vigour talents do, in the wiki's words (`ascmearc_core::talent::VigourEffect`, #1495):
+//! What the vigour talents do, in the wiki's words (`ascmearc_core::talent::VigourEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/vigour.rs`.
 
 use super::super::util::stat_name;

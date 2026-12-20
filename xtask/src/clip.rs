@@ -164,7 +164,7 @@ struct Tree {
 
 impl Tree {
     /// The game's package in this checkout: `ascmearc-app`, or `ascmearc` in one from before
-    /// the two were split (#3384).
+    /// the two were split.
     fn game(&self) -> &'static str {
         match self.root.join("crates/ascmearc-app").is_dir() {
             true => crate::GAME,

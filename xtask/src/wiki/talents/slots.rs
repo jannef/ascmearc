@@ -1,4 +1,4 @@
-//! What the slot talents do, in the wiki's words (`ascmearc_core::talent::SlotEffect`, #1628): one
+//! What the slot talents do, in the wiki's words (`ascmearc_core::talent::SlotEffect`): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/slots.rs`.
 
 use ascmearc_core::content::Content;
@@ -16,7 +16,7 @@ pub(super) fn text(content: &Content, effect: &SlotEffect) -> String {
              was there falls to the floor",
             name(slot)
         ),
-        // A grown slot (#1808) is nobody's but the gift's: a limb that holds a weapon.
+        // A grown slot is nobody's but the gift's: a limb that holds a weapon.
         SlotEffect::OpensSlot { slot } if grown(slot) => format!(
             "a [{} slot](equipment.md#barred-and-opened-slots) that holds a weapon \
              ([more than two hands](fighting-styles.md#more-than-two-hands))",

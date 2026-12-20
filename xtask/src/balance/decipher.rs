@@ -1,10 +1,9 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The scroll-reading probes (making out a scroll, `world/magic/decipher.rs`; #2931 recovered
-//! them from core's `decipher_tests`, dropped in #2937): a level-1 human, a warrior or a wizard as
-//! rolled, alone in the lit room, reads a scroll of haste (level 11, read on oneself). The sample
-//! is whether they made it out (no "The writing swims before your eyes.").
+//! The scroll-reading probes (making out a scroll, `world/magic/decipher.rs`): a level-1 human, a
+//! warrior or a wizard as rolled, alone in the lit room, reads a scroll of haste (level 11, read on
+//! oneself). The sample is whether they made it out (no "The writing swims before your eyes.").
 
 use super::rig::{self, LIT};
 use super::{Probe, Unit};

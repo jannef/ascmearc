@@ -118,7 +118,7 @@ pub(super) fn prayer_wrath(content: &Content) -> String {
 }
 
 /// The uses in the priority order: what ails you, how each face answers, in its words (the crude
-/// altar's alien face as the holy one does, with no twist, #2887), and the standing from which a
+/// altar's alien face as the holy one does, with no twist), and the standing from which a
 /// prayer can mend it.
 pub(super) fn prayer_uses(content: &Content) -> String {
     let rules = content.prayer();

@@ -1,9 +1,9 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The growth probes (#3358): how a fighter's, a thief's, and a caster's skills, and a caster's
-//! spell (#3359), grow from level 1 to 45 by the rules of marks and rolls, on a model of play (no run is played: core's own
-//! pieces are driven, `skill_roll`, `Trained::grow`, `MarkRules::earned`, the weapon `worth`).
+//! The growth probes: how a fighter's, a thief's, and a caster's skills, and a caster's spell, grow
+//! from level 1 to 45 by the rules of marks and rolls, on a model of play (no run is played: core's
+//! own pieces are driven, `skill_roll`, `Trained::grow`, `MarkRules::earned`, the weapon `worth`).
 //!
 //! The model, per level L, against opponents of level L: `32 × L^1.33` blows (about the melee
 //! marks a fighter of the monsters of their level earned before #2840),

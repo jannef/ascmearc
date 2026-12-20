@@ -1,4 +1,4 @@
-//! `cargo xtask docs-check` (#1667): every code path the docs name exists.
+//! `cargo xtask docs-check`: every code path the docs name exists.
 //!
 //! The docs read before every task (CLAUDE.md, `spec/`, `docs/dev/`; not `docs/design/`, which
 //! is history) name code in inline code spans in three forms: a file, `ui/screens.rs`, perhaps

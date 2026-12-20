@@ -1,4 +1,4 @@
-//! The introduction's install command, naming the release the wiki is built for (#1531).
+//! The introduction's install command, naming the release the wiki is built for.
 
 use ascmearc_core::content::Content;
 

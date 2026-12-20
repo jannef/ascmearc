@@ -42,7 +42,7 @@ pub(super) fn content() -> Result<Arc<Content>, String> {
     super::fixtures::insert(&mut files);
     super::swim::insert(&mut files);
     super::hunger::insert(&mut files);
-    // #2552's figures leave the thief's Skulk out (#2552): so does the fixture.
+    // #2552's figures leave the thief's Skulk out: so does the fixture.
     // The class's table gives it as the run starts, so the class itself goes without it.
     let skulk = "    { level = 1, talent = \"skulk\" },\n";
     let mut found = false;

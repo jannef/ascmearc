@@ -1,4 +1,4 @@
-//! Materials (#193, #194): their properties, how often loot and creatures'
+//! Materials: their properties, how often loot and creatures'
 //! gear are made of each, what each item may be made of, and what a few items are like in each
 //! metal.
 
@@ -43,8 +43,7 @@ fn by_group(content: &Content) -> Vec<(MaterialId, &MaterialDef)> {
     all
 }
 
-/// How often a weight is, in words (materials/README.toml): very common 800, common 300,
-/// uncommon 100, rare 40, very rare 10.
+/// How often a weight is, in words: the bands of materials/README.toml.
 fn how_often(weight: u32) -> &'static str {
     match weight {
         0 => "never",
@@ -56,7 +55,7 @@ fn how_often(weight: u32) -> &'static str {
     }
 }
 
-/// Every material by group, then name (#1668: four tables of a topic each): its group, colour,
+/// Every material by group, then name (four tables of a topic each): its group, colour,
 /// weight, and worth on steel's scale, a precious one (shown in names) marked by its name.
 pub(super) fn materials(content: &Content) -> String {
     let mut out =
@@ -176,8 +175,8 @@ pub(super) fn material_work(content: &Content) -> String {
 
 /// How often loot and creatures' gear are made of each material: the least item level, the
 /// weight there (in words too), how it changes with each item level higher, the same for gear by
-/// the creature's level, and how well it suits each use of item (#1191; a weight counts from the
-/// material's own level, `Found::at`, #2046).
+/// the creature's level, and how well it suits each use of item (a weight counts from the
+/// material's own level, `Found::at`).
 pub(super) fn material_finds(content: &Content) -> String {
     let mut out = String::from(
         "| Material | Loot from item level | Weight there | Each item level higher \
@@ -233,7 +232,7 @@ const SAMPLES: [&str; 8] = [
 ];
 
 /// How often a few items are found made of their own material, of another that suits them well,
-/// of a poor fit, and of an odd one, in loot at item levels 1, 10, and 21 (#1191), from the game's
+/// of a poor fit, and of an odd one, in loot at item levels 1, 10, and 21, from the game's
 /// own weights; the three likeliest other materials by name.
 pub(super) fn material_odds(content: &Content) -> String {
     let mut out = String::from(
@@ -286,7 +285,7 @@ pub(super) fn material_odds(content: &Content) -> String {
     out
 }
 
-/// The materials each faction's creatures favour for what they carry and drop (#1191), by
+/// The materials each faction's creatures favour for what they carry and drop, by
 /// faction name: each with its share of the draws for an item that may be made of it.
 pub(super) fn material_tribes(content: &Content) -> String {
     let mut out = String::from("| Creatures | Favoured materials |\n|---|---|\n");

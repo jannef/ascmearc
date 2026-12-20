@@ -1,4 +1,4 @@
-//! The templates (#3022): the layers a body carries whatever its species,
+//! The templates: the layers a body carries whatever its species,
 //! with the bodies each fits and what it does, on the races page beside the lineages that give
 //! them (the half-elf).
 
