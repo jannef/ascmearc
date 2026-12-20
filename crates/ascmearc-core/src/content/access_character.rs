@@ -110,8 +110,8 @@ impl Content {
 
     /// The alignment rules of `data/alignment.toml`; `None` without the
     /// file: nobody has a score and nothing moves it.
-    pub fn alignment(&self) -> Option<&AlignmentRules> {
-        self.alignment.as_ref()
+    pub fn alignment(&self) -> &AlignmentRules {
+        &self.alignment
     }
 
     /// The experience rules of `data/experience.toml`.
@@ -193,8 +193,8 @@ impl Content {
     }
 
     /// The horoscope of `data/horoscope.toml` (none without the file).
-    pub fn horoscope(&self) -> Option<&Horoscope> {
-        self.horoscope.as_ref()
+    pub fn horoscope(&self) -> &Horoscope {
+        &self.horoscope
     }
 
     /// The horoscope's calendar and moon flavour (`[flavour]`), if it has the table.

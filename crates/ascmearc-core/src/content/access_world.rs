@@ -387,8 +387,8 @@ impl Content {
 
     /// The effect `id` of a special room.
     /// The shops of `data/shops.toml`; `None` without the file.
-    pub fn shops(&self) -> Option<&Shops> {
-        self.shops.as_ref()
+    pub fn shops(&self) -> &Shops {
+        &self.shops
     }
 
     pub fn room_effect(&self, id: RoomEffectId) -> &RoomEffectDef {

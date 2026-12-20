@@ -34,49 +34,49 @@ impl Content {
 
     /// The rules of stealing that live in data (`data/rules/steal.toml`);
     /// `None` without the file, when nobody steals.
-    pub fn steal(&self) -> Option<&StealRules> {
-        self.steal.as_ref()
+    pub fn steal(&self) -> &StealRules {
+        &self.steal
     }
 
     /// The rules of surprise that live in data (`data/surprise.toml`); `None` without the file,
     /// when nothing is a sneak attack.
-    pub fn surprise(&self) -> Option<&SurpriseRules> {
-        self.surprise.as_ref()
+    pub fn surprise(&self) -> &SurpriseRules {
+        &self.surprise
     }
 
     /// How arrows and bolts are made (`data/fletch.toml`); `None` without the
     /// file, when nobody fletches.
-    pub fn fletch(&self) -> Option<&FletchRules> {
-        self.fletch.as_ref()
+    pub fn fletch(&self) -> &FletchRules {
+        &self.fletch
     }
 
     /// The numbers of salvaging an item for its materials (`data/rules/salvage.toml`); `None`
     /// without the file, when nobody salvages.
-    pub fn salvage(&self) -> Option<&SalvageRules> {
-        self.salvage.as_ref()
+    pub fn salvage(&self) -> &SalvageRules {
+        &self.salvage
     }
 
     /// The numbers of mending in the field and of the field forge (`data/rules/mend.toml`);
     /// `None` without the file, when nobody does either.
-    pub fn mend(&self) -> Option<&MendRules> {
-        self.mend.as_ref()
+    pub fn mend(&self) -> &MendRules {
+        &self.mend
     }
 
     /// The seals' marks and terrains (`data/seals.toml`); `None` without the file.
-    pub fn seals(&self) -> Option<&SealRules> {
-        self.seals.as_ref()
+    pub fn seals(&self) -> &SealRules {
+        &self.seals
     }
 
     /// The traps one trained in Disable device rigs (`data/rigs.toml`); `None` without the file,
     /// when nobody rigs.
-    pub fn rigs(&self) -> Option<&RigRules> {
-        self.rigs.as_ref()
+    pub fn rigs(&self) -> &RigRules {
+        &self.rigs
     }
 
     /// What foraging in the wild gives (`data/forage.toml`); `None` without
     /// the file, when nobody forages.
-    pub fn forage(&self) -> Option<&ForageRules> {
-        self.forage.as_ref()
+    pub fn forage(&self) -> &ForageRules {
+        &self.forage
     }
 
     /// The lands of the local areas: each land's generator and numbers (`data/lands.toml`, else
@@ -87,14 +87,14 @@ impl Content {
 
     /// What the glowing fungus gives a gatherer (Herbalism; `data/herbs.toml`);
     /// `None` without the file, when nobody gathers.
-    pub fn herbs(&self) -> Option<&HerbRules> {
-        self.herbs.as_ref()
+    pub fn herbs(&self) -> &HerbRules {
+        &self.herbs
     }
 
     /// What a wall a miner digs through gives (`data/mining.toml`); `None`
     /// without the file, when nothing is mined.
-    pub fn mining(&self) -> Option<&MiningRules> {
-        self.mining.as_ref()
+    pub fn mining(&self) -> &MiningRules {
+        &self.mining
     }
 
     /// The penalties of shots by distance (`data/ranged.toml`); none
@@ -105,67 +105,67 @@ impl Content {
 
     /// The numbers of feinting (Bluff; `data/rules/feint.toml`); `None` without
     /// the file, when nobody feints.
-    pub fn feint(&self) -> Option<&FeintRules> {
-        self.feint.as_ref()
+    pub fn feint(&self) -> &FeintRules {
+        &self.feint
     }
 
     /// The numbers of smoking a pipe (`data/rules/pipe.toml`); `None` without the file, when
     /// nobody smokes.
-    pub fn pipe(&self) -> Option<&super::PipeRules> {
-        self.pipe.as_ref()
+    pub fn pipe(&self) -> &super::PipeRules {
+        &self.pipe
     }
 
     /// The numbers of involuntary rage (`data/rules/rage.toml`); `None` without the file, when
     /// no hit provokes a rage.
-    pub fn rage_rules(&self) -> Option<&super::RageRules> {
-        self.rage.as_ref()
+    pub fn rage_rules(&self) -> &super::RageRules {
+        &self.rage
     }
 
     /// Fire on the ground (`data/rules/fire.toml`); `None` without the file, when nothing
     /// catches fire.
-    pub fn fire(&self) -> Option<&FireRules> {
-        self.fire.as_ref()
+    pub fn fire(&self) -> &FireRules {
+        &self.fire
     }
 
     /// How much blood a big hit and a kill spill (`data/rules/blood.toml`); `None` without the
     /// file, when nothing bleeds.
-    pub fn blood(&self) -> Option<&BloodRules> {
-        self.blood.as_ref()
+    pub fn blood(&self) -> &BloodRules {
+        &self.blood
     }
 
     /// How much char fire leaves where it burns (`data/rules/char.toml`); `None` without the
     /// file, when nothing chars.
-    pub fn scorch(&self) -> Option<&CharRules> {
-        self.scorch.as_ref()
+    pub fn scorch(&self) -> &CharRules {
+        &self.scorch
     }
 
     /// What an aristocrat's stipend grows by (Stipend;
     /// `data/rules/stipend.toml`); `None` without the file, when it never grows.
-    pub fn stipend(&self) -> Option<&StipendRules> {
-        self.stipend.as_ref()
+    pub fn stipend(&self) -> &StipendRules {
+        &self.stipend
     }
 
     /// What investing pays and costs (`data/rules/invest.toml`); `None` without the file, when no one invests.
-    pub fn invest(&self) -> Option<&InvestRules> {
-        self.invest.as_ref()
+    pub fn invest(&self) -> &InvestRules {
+        &self.invest
     }
 
     /// What a craftsperson's patron pays (Patron;
     /// `data/rules/patron.toml`); `None` without the file, when no one commissions work.
-    pub fn patron(&self) -> Option<&PatronRules> {
-        self.patron.as_ref()
+    pub fn patron(&self) -> &PatronRules {
+        &self.patron
     }
 
     /// What magic adds to an item's worth (`data/rules/magic_worth.toml`);
     /// `None` without the file, when magic adds nothing.
-    pub fn magic_worth(&self) -> Option<&MagicWorth> {
-        self.magic_worth.as_ref()
+    pub fn magic_worth(&self) -> &MagicWorth {
+        &self.magic_worth
     }
 
     /// How shops restock as the player gains levels (`data/rules/restock.toml`); `None` without
     /// the file, when no shop restocks.
-    pub fn restock(&self) -> Option<&RestockRules> {
-        self.restock.as_ref()
+    pub fn restock(&self) -> &RestockRules {
+        &self.restock
     }
 
     /// The songs, Music's uses (`data/rules/songs.toml`; `content/song.rs`): none without the
@@ -176,31 +176,31 @@ impl Content {
 
     /// The numbers of intimidating (Intimidate; `data/rules/intimidate.toml`);
     /// `None` without the file, when nobody intimidates.
-    pub fn intimidate(&self) -> Option<&IntimidateRules> {
-        self.intimidate.as_ref()
+    pub fn intimidate(&self) -> &IntimidateRules {
+        &self.intimidate
     }
 
     /// The numbers of marking (Survival's Mark; `data/rules/mark.toml`); `None` without the
     /// file, when nobody marks.
-    pub fn mark(&self) -> Option<&MarkingRules> {
-        self.mark.as_ref()
+    pub fn mark(&self) -> &MarkingRules {
+        &self.mark
     }
 
     /// The two laws (`data/rules/laws.toml`); `None` without the file, when nothing is counted.
-    pub fn laws(&self) -> Option<&LawRules> {
-        self.laws.as_ref()
+    pub fn laws(&self) -> &LawRules {
+        &self.laws
     }
 
     /// The ratfolk craving (`data/rules/craving.toml`); `None` without the file, when no race
     /// craves.
-    pub fn craving(&self) -> Option<&CravingRules> {
-        self.craving.as_ref()
+    pub fn craving(&self) -> &CravingRules {
+        &self.craving
     }
 
     /// The dwarves' oath table (`data/rules/oaths.toml`); `None` without the file, when there
     /// are no oath kills.
-    pub fn oaths(&self) -> Option<&OathRules> {
-        self.oaths.as_ref()
+    pub fn oaths(&self) -> &OathRules {
+        &self.oaths
     }
 
     /// What area spells do to the items lying in them (`data/ruin.toml`); no rows without the file.
@@ -210,20 +210,20 @@ impl Content {
 
     /// The numbers of swimming in deep water (Swim; `data/rules/swim.toml`);
     /// `None` without the file, when nobody swims.
-    pub fn swim(&self) -> Option<&SwimRules> {
-        self.swim.as_ref()
+    pub fn swim(&self) -> &SwimRules {
+        &self.swim
     }
 
     /// The webs' catch and burning (`data/rules/webs.toml`); `None` without the file, when no
     /// web catches or burns.
-    pub fn webs(&self) -> Option<&WebRules> {
-        self.webs.as_ref()
+    pub fn webs(&self) -> &WebRules {
+        &self.webs
     }
 
     /// The priest's prayer (`data/prayer.toml`); `None` without the
     /// file, when every prayer is refused.
-    pub fn prayer(&self) -> Option<&PrayerRules> {
-        self.prayer.as_ref()
+    pub fn prayer(&self) -> &PrayerRules {
+        &self.prayer
     }
 
     /// The divine wrath table (`data/outcomes/divine_wrath.toml`): the one source of divine
@@ -234,20 +234,20 @@ impl Content {
 
     /// The constants of the ally core (`data/allies.toml`); `None` without the
     /// file, when no ally can be made.
-    pub fn allies(&self) -> Option<&AllyRules> {
-        self.allies.as_ref()
+    pub fn allies(&self) -> &AllyRules {
+        &self.allies
     }
 
     /// The animal companion's data (`data/companions.toml`); `None` without
     /// the file, when no companion can be made.
-    pub fn companions(&self) -> Option<&CompanionRules> {
-        self.companions.as_ref()
+    pub fn companions(&self) -> &CompanionRules {
+        &self.companions
     }
 
     /// The familiar's data (`data/familiars.toml`); `None` without
     /// the file, when no familiar can be made.
-    pub fn familiars(&self) -> Option<&FamiliarRules> {
-        self.familiars.as_ref()
+    pub fn familiars(&self) -> &FamiliarRules {
+        &self.familiars
     }
 
     /// The rules of stat training (`data/stats.toml`, else
@@ -293,7 +293,7 @@ impl Content {
 
     /// How the player hungers, `data/hunger.toml`; `None` without the file:
     /// nobody hungers, nothing is eaten, and food does not rot.
-    pub fn hunger(&self) -> Option<&HungerDef> {
-        self.hunger.as_ref()
+    pub fn hunger(&self) -> &HungerDef {
+        &self.hunger
     }
 }

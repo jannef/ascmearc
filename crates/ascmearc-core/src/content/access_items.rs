@@ -186,8 +186,8 @@ impl Content {
 
     /// Gem sizes, cuts, and ornaments (`data/gems.toml`); `None` without the
     /// file: no gems are found or set.
-    pub fn gems(&self) -> Option<&Gems> {
-        self.gems.as_ref()
+    pub fn gems(&self) -> &Gems {
+        &self.gems
     }
 
     /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
@@ -268,23 +268,23 @@ impl Content {
     }
 
     /// Unidentified scrolls' labels (`data/scroll_labels.toml`), if scrolls have them.
-    pub fn scroll_labels(&self) -> Option<&ScrollLabelDef> {
-        self.scroll_labels.as_ref()
+    pub fn scroll_labels(&self) -> &ScrollLabelDef {
+        &self.scroll_labels
     }
 
     /// Unidentified wands' labels (`data/wand_labels.toml`), if wands have them.
-    pub fn wand_labels(&self) -> Option<&ScrollLabelDef> {
-        self.wand_labels.as_ref()
+    pub fn wand_labels(&self) -> &ScrollLabelDef {
+        &self.wand_labels
     }
 
     /// Unidentified rods' labels (`data/rod_labels.toml`), if rods have them.
-    pub fn rod_labels(&self) -> Option<&ScrollLabelDef> {
-        self.rod_labels.as_ref()
+    pub fn rod_labels(&self) -> &ScrollLabelDef {
+        &self.rod_labels
     }
 
     /// Unidentified potions' labels (`data/potion_labels.toml`), if potions have them.
-    pub fn potion_labels(&self) -> Option<&ScrollLabelDef> {
-        self.potion_labels.as_ref()
+    pub fn potion_labels(&self) -> &ScrollLabelDef {
+        &self.potion_labels
     }
 
     /// The scroll of `spell`: the first object, by id, whose `read` casts it

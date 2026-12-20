@@ -1060,16 +1060,13 @@ impl SpellData {
 /// Reads `data/spells.toml` and the spells of `data/spells/` (`files`, in path order, the cost
 /// table's own file left out): none without the cost table, and a spell without it is an error.
 pub(super) fn parse<'a>(
-    rules: Option<(&str, &str)>,
+    (path, text): (&str, &str),
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<(Option<SpellRules>, Vec<SpellData>), ContentError> {
-    let rules = match rules {
-        Some((path, text)) => Some(SpellRules {
-            types: super::spell_type::parse(path, text, content)?,
-            ..SpellRules::parse(path, text)?
-        }),
-        None => None,
+) -> Result<(SpellRules, Vec<SpellData>), ContentError> {
+    let rules = SpellRules {
+        types: super::spell_type::parse(path, text, content)?,
+        ..SpellRules::parse(path, text)?
     };
     let mut list = Vec::new();
     let mut seen: BTreeMap<String, &str> = BTreeMap::new();
@@ -1077,9 +1074,6 @@ pub(super) fn parse<'a>(
         let err = |m: String| ContentError::new(file, m);
         let parsed: SpellFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         for spec in parsed.spell {
-            let Some(rules) = &rules else {
-                return Err(err("spells need data/spells.toml".into()));
-            };
             if let Some(first) = seen.insert(spec.id.clone(), file) {
                 return Err(duplicate_id("spell", &spec.id, file, first));
             }

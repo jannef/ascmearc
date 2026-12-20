@@ -29,6 +29,15 @@ fn a_file_no_loader_reads_is_refused() {
 }
 
 #[test]
+fn a_missing_rules_file_is_refused_by_name() {
+    for path in ["data/rules/steal.toml", "data/lands.toml", "data/sky.toml"] {
+        let mut files = ContentFiles::builtin();
+        files.remove(path);
+        assert_eq!(load_err(&files), format!("{path}: file is missing"));
+    }
+}
+
+#[test]
 fn a_required_id_missing_from_its_table_is_refused() {
     let mut files = ContentFiles::builtin();
     let terrain = files.table_text("terrain");

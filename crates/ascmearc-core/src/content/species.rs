@@ -98,10 +98,7 @@ impl Content {
 
     /// Derives every creature type's table from `data/rules/polymorph.toml`, once the creatures,
     /// the vision profiles, and the talents are known: `None` for a type with a race.
-    pub(super) fn load_species(&mut self, text: Option<&str>) -> Result<(), ContentError> {
-        let Some(text) = text else {
-            return Ok(());
-        };
+    pub(super) fn load_species(&mut self, text: &str) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(PATH, m);
         let file: PolymorphFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         self.load_blocks(&file.beast, &file.temporary)?;
@@ -125,7 +122,7 @@ impl Content {
             .map(|c| c.race.is_none().then(|| self.derive(&rules, c)))
             .collect();
         self.species = tables;
-        self.species_rules = Some(rules);
+        self.species_rules = rules.into();
         Ok(())
     }
 

@@ -9,8 +9,8 @@ use super::{
 
 impl Content {
     /// The spells' cost table (`data/spells.toml`): none without the file.
-    pub fn spell_rules(&self) -> Option<&SpellRules> {
-        self.spell_rules.as_ref()
+    pub fn spell_rules(&self) -> &SpellRules {
+        &self.spell_rules
     }
 
     /// What every spell of damage type `kind` does beyond its damage (`[types]` in
@@ -21,26 +21,26 @@ impl Content {
 
     /// The study check and its time (`data/study.toml`): none without it,
     /// and then nothing can be studied.
-    pub fn study_rules(&self) -> Option<&StudyRules> {
-        self.study.as_ref()
+    pub fn study_rules(&self) -> &StudyRules {
+        &self.study
     }
 
     /// The check of reading a scroll (`data/rules/decipher.toml`): none without
     /// it, and then every scroll simply reads.
-    pub fn decipher(&self) -> Option<&DecipherRules> {
-        self.decipher.as_ref()
+    pub fn decipher(&self) -> &DecipherRules {
+        &self.decipher
     }
 
     /// The magic crystals' colours (`data/crystals.toml`): none without it, and then no crystal
     /// is caught or consumed.
-    pub fn crystals(&self) -> Option<&Crystals> {
-        self.crystals.as_ref()
+    pub fn crystals(&self) -> &Crystals {
+        &self.crystals
     }
 
     /// Enchanting's numbers (`data/rules/enchanting.toml`): none without it, and then salvage makes
     /// no affix checks.
-    pub fn enchanting(&self) -> Option<&EnchantingRules> {
-        self.enchanting.as_ref()
+    pub fn enchanting(&self) -> &EnchantingRules {
+        &self.enchanting
     }
 
     /// What a failed study may bring (`data/mishaps/`), in path order.
@@ -50,8 +50,8 @@ impl Content {
 
     /// The Spellcraft check every cast makes (`data/miscast.toml`): none without it, and then no
     /// cast miscasts.
-    pub fn miscast_rules(&self) -> Option<&MiscastRules> {
-        self.miscast.as_ref()
+    pub fn miscast_rules(&self) -> &MiscastRules {
+        &self.miscast
     }
 
     /// The miscast table (`data/miscasts/`), ordered by its totals.
@@ -119,14 +119,14 @@ impl Content {
 
     /// The scene behind the main menu (`data/title.toml`; none without the file). Presentation
     /// only.
-    pub fn title(&self) -> Option<&TitleScene> {
-        self.title.as_ref()
+    pub fn title(&self) -> &TitleScene {
+        &self.title
     }
 
     /// How often a window draws, by the graphics quality (`data/pace.toml`; none without the
     /// file). Presentation only.
-    pub fn pace(&self) -> Option<&FramePace> {
-        self.pace.as_ref()
+    pub fn pace(&self) -> &FramePace {
+        &self.pace
     }
 
     /// How the whole map view sways while the player reels or is under water (`data/sway.toml`;
@@ -149,8 +149,8 @@ impl Content {
 
     /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`; whole cells
     /// at the turn's end without the file). Presentation only.
-    pub fn fire_look(&self) -> Option<&FireLook> {
-        self.fire_look.as_ref()
+    pub fn fire_look(&self) -> &FireLook {
+        &self.fire_look
     }
 
     /// The spell effect with id `id`.

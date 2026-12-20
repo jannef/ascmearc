@@ -475,14 +475,11 @@ pub(super) fn resolve_seasons(
 /// `element`) is in the horoscope. Without a horoscope a talent that asks for a sign is never
 /// taken; without talents, nothing is granted.
 pub(super) fn check_talents(
-    horoscope: Option<&Horoscope>,
+    h: &Horoscope,
     talents: &TalentBook,
 ) -> Result<(), ContentError> {
     let file = "data/horoscope.toml";
     let err = |m: String| ContentError::new(file, m);
-    let Some(h) = horoscope else {
-        return Ok(());
-    };
     // Content without the `stars` tree (a fixture's talents) grants nothing.
     if talents.tree_id("stars").is_none() {
         return Ok(());
