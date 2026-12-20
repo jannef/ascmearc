@@ -69,7 +69,7 @@ fn a_caught_cell_burns_in_flame_dabs() {
         dabs(&game, &mut fire, 10.0, &effects).is_empty(),
         "not played yet"
     );
-    let look = game.world.content().fire_look().cloned().expect("the look");
+    let look = game.world.content().fire_look().clone();
     // Turns played to their end: the grass at (14, 5) is aflame all over.
     let mut now = 20.0;
     let mut most = 0;
@@ -132,7 +132,7 @@ fn a_dab_burns_between_its_moments() {
     let effects = Settings::default().effective_effects(false);
     let (game, mut fire) = alight(&effects);
     let content = game.world.content();
-    let look = content.fire_look().expect("the look");
+    let look = content.fire_look();
     let cell = (fire.flaming())
         .find(|c| c.p == Pos::new(14, 5))
         .expect("burning");

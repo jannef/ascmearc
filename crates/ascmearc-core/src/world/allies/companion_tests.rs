@@ -283,10 +283,7 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
     let told = (story.iter())
         .find(|t| t.chapter == "companion")
         .expect("the companion chapter");
-    let chapter = (content
-        .background()
-        .chapter("ascmearc", "companion"))
-    .unwrap();
+    let chapter = (content.background().chapter("ascmearc", "companion")).unwrap();
     let line = chapter.line(&told.line).expect("a line of the chapter");
     assert!(
         line.only && line.when.companion == [beast.creature],

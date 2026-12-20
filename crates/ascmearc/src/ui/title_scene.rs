@@ -97,32 +97,25 @@ pub(super) fn kinds(rows: &mut [KindRow], dab: f32) {
 /// screen moves, at `quality` with `effects`: the frame `pace`'s `frames` rounded up to a
 /// whole number of frames a dab moment, so that they are evenly spaced and the dabs are
 /// painted again at one of them (the wash's moments are among the dabs'; between two only the
-/// particles move), or its `still` when nothing in the scene moves (reduced effects). Without
-/// a frame pace, at the dabs' moments, and none while nothing moves. None without a scene:
-/// nothing on the layers moves.
+/// particles move), or its `still` when nothing in the scene moves (reduced effects).
 pub(crate) fn frame_rate(
-    scene: Option<&TitleScene>,
-    pace: Option<&FramePace>,
+    scene: &TitleScene,
+    pace: &FramePace,
     quality: GraphicsQuality,
     effects: &Effects,
-) -> Option<f32> {
-    let dabs = scene?.pace.dabs(quality);
+) -> f32 {
+    let dabs = scene.pace.dabs(quality);
     let moves = effects.motion || effects.flicker || effects.glyph_animation;
     if !(moves || effects.particles) {
-        return pace.map(|p| p.still);
+        return pace.still;
     }
-    let frames = pace.map_or(dabs, |p| p.frames(quality));
-    Some(dabs * (frames / dabs).ceil().max(1.0))
+    dabs * (pace.frames(quality) / dabs).ceil().max(1.0)
 }
 
 /// The seconds of visual time from `time` to the scene's next frame, drawn `rate` times a
-/// second ([`frame_rate`]); none to come without a rate. The client's frames need come no
-/// oftener (`Frame::wait`).
-pub(super) fn still_for(time: f32, rate: Option<f32>) -> f32 {
-    match rate {
-        Some(rate) => ((time * rate).floor() + 1.0) / rate - time,
-        None => f32::INFINITY,
-    }
+/// second ([`frame_rate`]). The client's frames need come no oftener (`Frame::wait`).
+pub(super) fn still_for(time: f32, rate: f32) -> f32 {
+    ((time * rate).floor() + 1.0) / rate - time
 }
 
 /// The moment of `time` at `rate` moments a second; 0 when nothing `moves`.
@@ -152,9 +145,7 @@ pub(super) fn present(
     cover: Option<&Cover>,
 ) -> bool {
     let (layout, effects, visual) = (shared.layout, shared.effects, shared.visual);
-    let Some(scene) = content.0.title() else {
-        return false;
-    };
+    let scene = content.0.title();
     if layout.cell.min_element() == 0 {
         return false;
     }
@@ -452,12 +443,12 @@ mod tests {
 
     fn shipped() -> TitleScene {
         let content = ascmearc_assets::content().expect("the content");
-        content.title().expect("the scene").clone()
+        content.title().clone()
     }
 
     fn shipped_pace() -> FramePace {
         let content = ascmearc_assets::content().expect("the content");
-        *content.pace().expect("the frame pace")
+        *content.pace()
     }
 
     /// The shipped scene with its `low` dabs set to `dabs`, and a frame pace whose `low` frames
@@ -486,8 +477,8 @@ mod tests {
             (60.0, 60.0, 60.0),
         ] {
             let (scene, pace) = scene(dabs, frames);
-            let got = frame_rate(Some(&scene), Some(&pace), GraphicsQuality::Low, &on);
-            assert_eq!(got, Some(rate), "{dabs}/{frames}");
+            let got = frame_rate(&scene, &pace, GraphicsQuality::Low, &on);
+            assert_eq!(got, rate, "{dabs}/{frames}");
             let step = 1.0 / rate;
             for k in 0..40 {
                 let at = k as f32 * step + 0.3 * step;
@@ -500,25 +491,18 @@ mod tests {
     }
 
     // The pace follows the graphics quality; with nothing in the scene moving (reduced
-    // effects) it is the frame pace's `still` at any quality; without a scene, no frame is
-    // due. Without a frame pace the scene is drawn at its dabs' moments, and not while still.
+    // effects) it is the frame pace's `still` at any quality.
     #[test]
     fn the_pace_follows_the_quality_and_reduced_effects_drop_it_to_still() {
         let (scene, pace) = (shipped(), shipped_pace());
         let on = Settings::default().effective_effects(false);
-        let rate = |q| frame_rate(Some(&scene), Some(&pace), q, &on).unwrap();
+        let rate = |q| frame_rate(&scene, &pace, q, &on);
         let rates = GraphicsQuality::ALL.map(rate);
         assert!(rates[0] <= rates[1] && rates[1] <= rates[2], "{rates:?}");
         let reduced = Settings::default().effective_effects(true);
         for quality in GraphicsQuality::ALL {
-            let rate = frame_rate(Some(&scene), Some(&pace), quality, &reduced);
-            assert_eq!(rate, Some(pace.still), "{quality:?}");
-            let dabs = scene.pace.dabs(quality);
-            assert_eq!(frame_rate(Some(&scene), None, quality, &on), Some(dabs));
-            assert_eq!(frame_rate(Some(&scene), None, quality, &reduced), None);
+            let rate = frame_rate(&scene, &pace, quality, &reduced);
+            assert_eq!(rate, pace.still, "{quality:?}");
         }
-        let max = GraphicsQuality::Max;
-        assert_eq!(frame_rate(None, Some(&pace), max, &on), None);
-        assert_eq!(still_for(1.0, None), f32::INFINITY);
     }
 }

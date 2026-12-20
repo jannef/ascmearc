@@ -276,7 +276,9 @@ fn sickened(w: &World) -> bool {
 
 fn sickness(w: &World) -> crate::content::StatusId {
     let sickness = w.content().hunger().sickness.as_deref();
-    w.content().status_id(sickness.expect("a sickness")).expect("a status")
+    w.content()
+        .status_id(sickness.expect("a sickness"))
+        .expect("a status")
 }
 
 #[test]

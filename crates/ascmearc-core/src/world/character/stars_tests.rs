@@ -103,11 +103,7 @@ fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
     assert_eq!(s.character.born, again.character.born);
     assert_eq!(
         s.character.sign,
-        Some(
-            BUILTIN
-                .horoscope()
-                .sign_of_year(s.character.born.year)
-        )
+        Some(BUILTIN.horoscope().sign_of_year(s.character.born.year))
     );
 }
 

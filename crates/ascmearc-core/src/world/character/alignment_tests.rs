@@ -198,9 +198,7 @@ fn set_score(w: &mut World, value: i32) {
 /// What the player's birth animal added to their starting score.
 fn nudge(w: &World) -> i32 {
     let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
-    w.content()
-        .horoscope()
-        .alignment(sign)
+    w.content().horoscope().alignment(sign)
 }
 
 fn band(w: &World) -> Band {

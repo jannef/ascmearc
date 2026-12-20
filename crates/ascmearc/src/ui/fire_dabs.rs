@@ -53,9 +53,10 @@ pub(super) fn emit(
     fire: &Fire,
     free: &mut FreeGlyphs,
 ) {
-    let Some(look) = content.fire_look().filter(|_| effects.motion) else {
+    if !effects.motion {
         return;
-    };
+    }
+    let look = content.fire_look();
     // The glyphs, at most 16 (checked at load), without allocating each frame.
     let mut glyphs = ['^'; 16];
     let mut count = 0;

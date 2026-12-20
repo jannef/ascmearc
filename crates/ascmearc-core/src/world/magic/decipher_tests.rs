@@ -277,10 +277,7 @@ fn decipher_scripts_points_are_on_the_check() {
     // untrained, fails untrained and is made at 55.
     let check_of = |reader: Reader| {
         let mut w = world(HASTE, reader, 0);
-        let difficulty = w
-            .content
-            .decipher()
-            .difficulty(Some(19));
+        let difficulty = w.content.decipher().difficulty(Some(19));
         let bare = w
             .state
             .player()

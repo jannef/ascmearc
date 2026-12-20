@@ -106,13 +106,10 @@ impl Gameplay<'_> {
     pub(super) fn rig_way(&mut self, rig: RigId, command: KeyCommand) -> Option<InputMode> {
         let game = self.game.as_ref()?;
         if let KeyCommand::Move(dir) = command {
-            let content = game.world.content();
-            if let Some(rules) = content.rigs() {
-                self.actions.write(PlayerAction(Action::Rig {
-                    rig: rules.rig(rig).id.clone(),
-                    dir: Some(dir),
-                }));
-            }
+            self.actions.write(PlayerAction(Action::Rig {
+                rig: game.world.content().rigs().rig(rig).id.clone(),
+                dir: Some(dir),
+            }));
         }
         Some(InputMode::Normal)
     }
