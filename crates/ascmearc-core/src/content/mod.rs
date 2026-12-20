@@ -1194,24 +1194,15 @@ impl Content {
         content.load_faiths(files)?;
         let path = "data/races.toml";
         if let Some(text) = files.get_optional(path) {
-            let has_vision = |id: &str| content.vision(id).is_some();
-            let size_index = |id: &str| content.size_index(id);
-            let skill_id = |id: &str| content.skill_id(id);
-            let weapons = &content.weapon_skills;
-            let resist = |m: &BTreeMap<String, i32>| content.resolve_per_kind("resist", m, false);
-            content.races = Races::parse(
-                path, text, has_vision, size_index, skill_id, weapons, resist,
-            )?;
+            content.races = Races::parse(path, text, &content)?;
         }
         let path = "data/names.toml";
         if let Some(text) = files.get_optional(path) {
-            content.names = Names::parse(path, text, |id| content.race(id).is_some())?;
+            content.names = Names::parse(path, text, &content)?;
         }
         // The class table: optional, so fixtures may go without.
         if files.table("classes").next().is_some() {
-            let skill_id = |id: &str| content.skill_id(id);
-            let table = files.table("classes");
-            content.classes = ClassDef::parse(table, skill_id, &content.weapon_skills)?;
+            content.classes = ClassDef::parse(files.table("classes"), &content)?;
             for class in &content.classes {
                 class.check_races(&content.races().list)?;
             }
@@ -1225,28 +1216,14 @@ impl Content {
         // Resources before talents, whose actives may cost them.
         let path = "data/resources.toml";
         if let Some(text) = files.get_optional(path) {
-            let status = |name: &str| {
-                let id = content.status_id(name)?;
-                Some((id, content.status(id).eases.is_some()))
-            };
-            content.resources = resource::parse(path, text, status)?;
+            content.resources = resource::parse(path, text, &content)?;
         }
         // The kinds of creature before the affixes, whose banes are made one per kind.
         content.foes = content.load_optional(files)?;
         // The affix table: optional, so loot without it is always normal. After lights, skills,
         // damage types, and resources, which its affixes name.
         if files.table("affixes").next().is_some() {
-            let skill: &dyn Fn(&str) -> Option<SkillId> = &|id| content.skill_id(id);
-            let damage: &dyn Fn(&str) -> Option<DamageTypeId> = &|id| content.damage_type_id(id);
-            let resource: &dyn Fn(&str) -> Option<ResourceId> = &|id| content.resource_id(id);
-            let lookups = affix::Lookups {
-                light: &|id| content.light_id(id),
-                skill: (!content.skills().is_empty()).then_some(skill),
-                damage_type: (!content.damage_types().is_empty()).then_some(damage),
-                resource: (!content.resources().is_empty()).then_some(resource),
-                foes: content.foe_kinds(),
-            };
-            content.affixes = affix::parse(files.table("affixes"), &lookups)?;
+            content.affixes = affix::parse(files.table("affixes"), &content)?;
         }
         // The loot sources, which name nothing: every item found or made reads its row.
         content.loot_sources = content.load_or_default(files)?;
@@ -1314,15 +1291,7 @@ impl Content {
         content.load_diseases(files)?;
         let table: Vec<_> = files.table("room_effects").collect();
         if !table.is_empty() {
-            let terrain = |name: &str| {
-                let id = content.terrain_id(name)?;
-                Some((id, content.terrain(id)))
-            };
-            let status = |name: &str| {
-                let id = content.status_id(name)?;
-                Some((id, content.status(id)))
-            };
-            content.room_effects = RoomEffects::parse_table(table, terrain, status)?;
+            content.room_effects = RoomEffects::parse_table(table, &content)?;
         }
         content.load_factions(files)?;
         content.room_effects.check_factions(&content.factions)?;

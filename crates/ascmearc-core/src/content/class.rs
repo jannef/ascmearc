@@ -18,7 +18,7 @@ use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::weapon_skill::Ranked;
 use super::{
-    ActionKind, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId, WeaponSkillTable,
+    ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId,
     duplicate_id,
 };
 use crate::dice::Dice;
@@ -227,12 +227,11 @@ pub struct ClassDef {
 
 impl ClassDef {
     /// Parses the class table (`data/classes/*.toml`, or a single `data/classes.toml`), given
-    /// as its files in path order: the classes in that order; `skill_id` says which skill a
-    /// skill id is, and `weapon_table` holds the weapon skills starting ranks may name.
+    /// as its files in path order: the classes in that order, naming the skills and weapon skills
+    /// of `content`.
     pub(super) fn parse<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
-        skill_id: impl Fn(&str) -> Option<SkillId>,
-        weapon_table: &WeaponSkillTable,
+        content: &Content,
     ) -> Result<Vec<Self>, ContentError> {
         let mut list: Vec<ClassDef> = Vec::new();
         let mut seen: BTreeMap<String, &str> = BTreeMap::new();
@@ -245,7 +244,7 @@ impl ClassDef {
                 if let Some(first) = seen.insert(spec.id.clone(), file) {
                     return Err(duplicate_id("class", &spec.id, file, first));
                 }
-                list.push(Self::resolve(file, spec, &skill_id, weapon_table)?);
+                list.push(Self::resolve(file, spec, content)?);
             }
         }
         if list.is_empty() {
@@ -258,9 +257,10 @@ impl ClassDef {
     fn resolve(
         file: &str,
         spec: ClassSpec,
-        skill_id: &impl Fn(&str) -> Option<SkillId>,
-        weapon_table: &WeaponSkillTable,
+        content: &Content,
     ) -> Result<Self, ContentError> {
+        let skill_id = &|id: &str| content.skill_id(id);
+        let weapon_table = &content.weapon_skills;
         let err = |m: String| ContentError::new(file, m);
         let id = &spec.id;
         let stats = adjustments(&spec.stats);
@@ -744,15 +744,12 @@ mod tests {
 
     const ONE: &str = "[[class]]\nid = \"wizard\"\nname = \"Wizard\"\ndescription = \"Books.\"\n";
 
-    /// Parses `text` with the built-in weapon skills and one skill, `spellcraft`.
     fn parse(text: &str) -> Result<Vec<ClassDef>, ContentError> {
-        let content = super::super::Content::builtin().expect("content");
-        let skill = |k: &str| match k {
-            "spellcraft" => Some(SkillId(0)),
-            "knowledge" => Some(SkillId(1)),
-            _ => None,
-        };
-        ClassDef::parse([("c", text)], skill, content.weapon_skills())
+        ClassDef::parse([("c", text)], &crate::test_support::builtin())
+    }
+
+    fn skill(id: &str) -> SkillId {
+        crate::test_support::builtin().skill_id(id).expect(id)
     }
 
     /// Skill scale slice 3 (#2840): `known_for` may name a weapon skill or style beside the
@@ -767,7 +764,7 @@ mod tests {
              styles = {{ sniper = 10 }}\nweapon_skill_choice = [{{ daggers = 10 }}, {{ slings = 10 }}]\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(wizard.known_for, [SkillId(0)]);
+        assert_eq!(wizard.known_for, [skill("spellcraft")]);
         assert_eq!(wizard.known_for_weapons, [id("staves")]);
         assert!(wizard.is_known_for_weapon(id("staves")));
         assert!(!wizard.is_known_for_weapon(id("daggers")));
@@ -793,9 +790,9 @@ mod tests {
              known_for = [\"spellcraft\"]\n"
         );
         let wizard = &parse(&text).expect("valid")[0];
-        assert_eq!(wizard.known_for.as_slice(), &[SkillId(0)][..]);
-        assert!(wizard.is_known_for(SkillId(0)) && !wizard.is_known_for(SkillId(1)));
-        assert!(wizard.trains(SkillId(1)));
+        assert_eq!(wizard.known_for.as_slice(), &[skill("spellcraft")][..]);
+        assert!(wizard.is_known_for(skill("spellcraft")) && !wizard.is_known_for(skill("knowledge")));
+        assert!(wizard.trains(skill("knowledge")));
         assert!(classes[0].optional_skills.is_empty(), "unless named");
         let text = format!(
             "{ONE}skills = {{ spellcraft = \"2d6+10\" }}\n\
@@ -804,7 +801,7 @@ mod tests {
         assert_eq!(
             parse(&text).expect("valid")[0].optional_skills,
             [OptionalSkill {
-                skill: SkillId(1),
+                skill: skill("knowledge"),
                 chance: 30,
                 dice: "2d4".parse().expect("dice"),
             }]
@@ -813,7 +810,7 @@ mod tests {
         let wizard = parse(&text).expect("valid");
         assert_eq!(
             wizard[0].skills,
-            [(SkillId(0), "2d6+10".parse().expect("dice"))]
+            [(skill("spellcraft"), "2d6+10".parse().expect("dice"))]
         );
         assert_eq!(classes[0].stats[Stat::Intelligence].to_string(), "2d2+1");
         assert_eq!(classes[0].stats[Stat::Toughness].to_string(), "-1d2");
@@ -844,16 +841,16 @@ mod tests {
             (format!("{ONE}{ONE}"), "duplicate class id `wizard`"),
             ("class = []\n".into(), "at least one class"),
             (
-                format!("{ONE}known_for = [\"necromancy\"]\n"),
-                "known_for: unknown skill `necromancy`",
+                format!("{ONE}known_for = [\"juggling\"]\n"),
+                "known_for: unknown skill `juggling`",
             ),
             (
-                format!("{ONE}optional_skills = {{ necromancy = {{ chance = 5, dice = 3 }} }}\n"),
-                "optional_skills: unknown skill `necromancy`",
+                format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 3 }} }}\n"),
+                "optional_skills: unknown skill `juggling`",
             ),
             (
-                format!("{ONE}skills = {{ necromancy = 5 }}\n"),
-                "class `wizard`: skills: unknown skill `necromancy`",
+                format!("{ONE}skills = {{ juggling = 5 }}\n"),
+                "class `wizard`: skills: unknown skill `juggling`",
             ),
             (
                 format!("{ONE}weapon_skills = {{ wands = 10 }}\n"),

@@ -45,7 +45,8 @@ use super::room_lore::{LootSpec, LoreNames, RoomLoot};
 use super::room_shrine::{Shrine, ShrineSpec};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
 use super::{
-    ContentError, ItemClassId, LightId, OutcomeTables, StatusDef, StatusId, TerrainDef, TerrainId,
+    Content, ContentError, ItemClassId, LightId, OutcomeTables, StatusId,
+    TerrainId,
 };
 use crate::alignment::Alignment;
 use crate::geom::Pos;
@@ -807,37 +808,27 @@ impl RoomEffects {
         Ok(())
     }
 
-    /// Parses one file's `text` as the whole table, with no statuses known (tests); `terrain`
-    /// resolves a floor's terrain id and definition.
+    /// Parses one file's `text` as the whole table, on the built-in content (tests).
     #[cfg(test)]
-    pub(super) fn parse<'t>(
-        file: &str,
-        text: &str,
-        terrain: impl Fn(&str) -> Option<(TerrainId, &'t TerrainDef)>,
-    ) -> Result<Self, ContentError> {
-        Self::parse_with(file, text, terrain, |_| None)
-    }
-
-    /// Parses one file's `text` as the whole table, with statuses (tests).
-    #[cfg(test)]
-    pub(super) fn parse_with<'t, 's>(
-        file: &str,
-        text: &str,
-        terrain: impl Fn(&str) -> Option<(TerrainId, &'t TerrainDef)>,
-        status: impl Fn(&str) -> Option<(StatusId, &'s StatusDef)>,
-    ) -> Result<Self, ContentError> {
-        Self::parse_table([(file, text)], terrain, status)
+    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
+        Self::parse_table([(file, text)], &crate::test_support::builtin())
     }
 
     /// Parses the room effect table (`data/room_effects.toml`, `chance` and `per_level`, then a
     /// file per effect in `data/room_effects/`; `ContentFiles::table`), the effects in the
-    /// table's order; `terrain` resolves a floor's terrain id and definition, `status` a status's
-    /// id and definition.
-    pub(super) fn parse_table<'a, 't, 's>(
+    /// table's order, naming the terrain and statuses of `content`.
+    pub(super) fn parse_table<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
-        terrain: impl Fn(&str) -> Option<(TerrainId, &'t TerrainDef)>,
-        status: impl Fn(&str) -> Option<(StatusId, &'s StatusDef)>,
+        content: &Content,
     ) -> Result<Self, ContentError> {
+        let terrain = |name: &str| {
+            let id = content.terrain_id(name)?;
+            Some((id, content.terrain(id)))
+        };
+        let status = |name: &str| {
+            let id = content.status_id(name)?;
+            Some((id, content.status(id)))
+        };
         let mut chance: Option<(&str, u8)> = None;
         let mut per_level: Option<(&str, u8)> = None;
         let mut specs: Vec<(&str, RoomEffectSpec)> = Vec::new();
@@ -1190,22 +1181,14 @@ impl SpecialRoom {
 mod tests {
     use super::*;
 
-    fn floor() -> TerrainDef {
-        crate::content::Content::builtin()
-            .expect("content")
-            .terrain_defs()[1]
-            .clone()
-    }
-
     const SHADOWED: &str = "[[effect]]\nid = \"shadowed\"\nname = \"shadowed room\"\nmark = \"s\"\n\
                             enter = \"Dark.\"\nlight = 30\n";
 
     #[test]
     fn effects_parse_with_their_defaults() {
-        let def = floor();
         let text = format!("chance = 7\n{SHADOWED}");
         let effects =
-            RoomEffects::parse("e.toml", &text, |_| Some((TerrainId(1), &def))).expect("valid");
+            RoomEffects::parse("e.toml", &text).expect("valid");
         assert_eq!((effects.chance, effects.per_level), (7, 1));
         let e = effects.get(RoomEffectId(0));
         assert_eq!((e.light, e.noise, e.regen), (30, 100, 100));
@@ -1218,18 +1201,17 @@ mod tests {
             Light::new(30, 60, 3, 15)
         );
         assert!(effects.generated());
-        let none = RoomEffects::parse("e.toml", SHADOWED, |_| None).expect("valid");
+        let none = RoomEffects::parse("e.toml", SHADOWED).expect("valid");
         assert!(!none.generated(), "no chance, no generated rooms");
     }
 
     #[test]
     fn bad_effects_are_refused() {
-        let def = floor();
         for (text, why) in [
             (format!("{SHADOWED}{SHADOWED}"), "duplicate effect id"),
             (
-                format!("{SHADOWED}floor = \"lava\"\n"),
-                "unknown terrain `lava`",
+                format!("{SHADOWED}floor = \"brimstone\"\n"),
+                "unknown terrain `brimstone`",
             ),
             (format!("{SHADOWED}color = 3\n"), "unknown field `color`"),
             (
@@ -1253,18 +1235,14 @@ mod tests {
                 "`glint` and `haze` are percents",
             ),
         ] {
-            let terrain = |name: &str| match name {
-                "floor" => Some((TerrainId(1), &def)),
-                _ => None,
-            };
-            let e = RoomEffects::parse("e.toml", &text, terrain).unwrap_err();
+            let e = RoomEffects::parse("e.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }
 
     #[test]
     fn the_draw_and_whole_level_fields_parse() {
-        let plain = RoomEffects::parse("e.toml", SHADOWED, |_| None).expect("valid");
+        let plain = RoomEffects::parse("e.toml", SHADOWED).expect("valid");
         let e = plain.get(RoomEffectId(0));
         assert_eq!((e.weight, e.level_chance, e.min_cells), (10, 0, 0));
         assert_eq!((&e.near, &e.pervade, e.max_cells), (&None, &None, None));
@@ -1274,7 +1252,7 @@ mod tests {
             "{SHADOWED}weight = 6\nnear = \"Near.\"\nlevel_chance = 5\npervade = \"All.\"\n\
              min_cells = 16\nmax_cells = 40\n"
         );
-        let full = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+        let full = RoomEffects::parse("e.toml", &text).expect("valid");
         let e = full.get(RoomEffectId(0));
         assert_eq!((e.weight, e.level_chance), (6, 5));
         assert_eq!(e.near.as_deref(), Some("Near."));
@@ -1291,7 +1269,7 @@ mod tests {
              [[effect]]\nid = \"b\"\nname = \"b\"\nmark = \"b\"\nenter = \"B.\"\nlight = 50\n\
              noise = 50\nmana_regen = 200\nglow = [5, 5, 0, 0]\nshunned = true\n"
         );
-        let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+        let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         let (a, b) = (effects.get(RoomEffectId(0)), effects.get(RoomEffectId(1)));
         let none = Here::default();
         assert!(none.is_none());
@@ -1316,11 +1294,7 @@ mod tests {
     #[test]
     fn a_status_parses_and_must_be_known() {
         let content = crate::test_support::builtin();
-        let lookup = |name: &str| {
-            let id = content.status_id(name)?;
-            Some((id, content.status(id)))
-        };
-        let parse = |text: &str| RoomEffects::parse_with("e.toml", text, |_| None, lookup);
+        let parse = |text: &str| RoomEffects::parse("e.toml", text);
         let plain = parse(SHADOWED).expect("valid");
         assert_eq!(plain.get(RoomEffectId(0)).status, None, "none by default");
         let ebbing = parse(&format!("{SHADOWED}status = \"ebbing\"\n")).expect("valid");
@@ -1363,9 +1337,9 @@ mod tests {
     #[test]
     fn mana_paces_parse_and_default() {
         let well = format!("{SHADOWED}mana_regen = 300\n");
-        let effects = RoomEffects::parse("e.toml", &well, |_| None).expect("valid");
+        let effects = RoomEffects::parse("e.toml", &well).expect("valid");
         assert_eq!(effects.get(RoomEffectId(0)).mana_regen, 300);
-        let plain = RoomEffects::parse("e.toml", SHADOWED, |_| None).expect("valid");
+        let plain = RoomEffects::parse("e.toml", SHADOWED).expect("valid");
         assert_eq!(plain.get(RoomEffectId(0)).mana_regen, 100, "the default");
     }
 }

@@ -10,7 +10,7 @@ fn effect(extra: &str) -> String {
 }
 
 fn parse(extra: &str) -> Result<RoomEffects, String> {
-    RoomEffects::parse("e.toml", &effect(extra), |_| None).map_err(|e| e.message)
+    RoomEffects::parse("e.toml", &effect(extra)).map_err(|e| e.message)
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn train_multiplies_the_room_and_the_level() {
         effect("train = { decipher_script = 200 }"),
         effect("train = { decipher_script = 150, stealth = 50 }").replace("\"x\"", "\"y\"")
     );
-    let mut effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+    let mut effects = RoomEffects::parse("e.toml", &text).expect("valid");
     let skill = |n: &str| match n {
         "decipher_script" => Some(SkillId(0)),
         "stealth" => Some(SkillId(1)),

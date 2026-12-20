@@ -16,7 +16,7 @@ fn effect(id: &str, mark: char, burden: i32) -> String {
 #[test]
 fn burden_parses_and_defaults_to_the_whole_limit() {
     let text = format!("{PLAIN}{}", effect("heavy", 'w', 50));
-    let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &text).expect("valid");
     let burden = |i: u8| effects.get(RoomEffectId(i)).burden;
     assert_eq!((burden(0), burden(1)), (100, 50));
 }
@@ -24,7 +24,7 @@ fn burden_parses_and_defaults_to_the_whole_limit() {
 #[test]
 fn burden_multiplies_the_room_and_the_level() {
     let text = format!("{}{}", effect("heavy", 'w', 50), effect("light", 'l', 200));
-    let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &text).expect("valid");
     let (heavy, light) = (effects.get(RoomEffectId(0)), effects.get(RoomEffectId(1)));
     assert_eq!(Here::default().burden(), 100);
     let room = Here {

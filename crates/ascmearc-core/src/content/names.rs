@@ -5,7 +5,7 @@
 //! Optional: without the file (or a race's list) there is no name to offer, and a character
 //! without one is `character::NAMELESS`. Names are flavour: not in the content fingerprint.
 
-use super::ContentError;
+use super::{Content, ContentError};
 use crate::character::check_name;
 use std::collections::BTreeMap;
 
@@ -16,17 +16,13 @@ pub struct Names {
 }
 
 impl Names {
-    /// Reads `text` (a list by race id); `is_race` tells known race ids.
-    pub(super) fn parse(
-        path: &str,
-        text: &str,
-        is_race: impl Fn(&str) -> bool,
-    ) -> Result<Self, ContentError> {
+    /// Reads `text` (a list by race id), each a race of `content`.
+    pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(path, m);
         let by_race: BTreeMap<String, Vec<String>> =
             toml::from_str(text).map_err(|e| err(e.to_string()))?;
         for (race, names) in &by_race {
-            if !is_race(race) {
+            if content.race(race).is_none() {
                 return Err(err(format!("unknown race `{race}`")));
             }
             for name in names {
@@ -53,7 +49,7 @@ mod tests {
     use super::*;
 
     fn parse(text: &str) -> Result<Names, ContentError> {
-        Names::parse("data/names.toml", text, |id| ["dwarf", "elf"].contains(&id))
+        Names::parse("data/names.toml", text, &crate::test_support::builtin())
     }
 
     #[test]

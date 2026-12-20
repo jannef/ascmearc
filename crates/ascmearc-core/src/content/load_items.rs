@@ -278,8 +278,7 @@ impl Content {
             return Ok(());
         };
         let err = |m: String| ContentError::new(path, m);
-        let size_index = |id: &str| self.size_index(id);
-        let def = HungerDef::parse(path, text, self.sizes.len(), size_index)?;
+        let def = HungerDef::parse(path, text, self)?;
         if let Some(corpses) = &def.corpses {
             self.resolve_corpse_gifts(corpses).map_err(err)?;
             let material =

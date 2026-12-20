@@ -11,7 +11,7 @@
 //!
 //! Without the file there are no diseases.
 
-use super::{ContentError, StatusId, TerrainId};
+use super::{Content, ContentError, StatusId, TerrainId};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
 use serde::Deserialize;
@@ -164,15 +164,16 @@ fn toughness() -> Stat {
     Stat::Toughness
 }
 
-/// Parses `data/diseases.toml`: the status diseases show as (`status`, resolved by
-/// `status_id`; required with any disease) and the diseases in file order (their `wading`
-/// terrain resolved by `terrain_id`).
+/// Parses `data/diseases.toml`: the status diseases show as (`status`, a status of `content`;
+/// required with any disease) and the diseases in file order (their `wading` terrain of
+/// `content`).
 pub(super) fn parse(
     file: &str,
     text: &str,
-    status_id: impl Fn(&str) -> Option<StatusId>,
-    terrain_id: impl Fn(&str) -> Option<TerrainId>,
+    content: &Content,
 ) -> Result<(Option<StatusId>, Vec<DiseaseDef>), ContentError> {
+    let status_id = |id: &str| content.status_id(id);
+    let terrain_id = |id: &str| content.terrain_id(id);
     let err = |m: String| ContentError::new(file, m);
     let parsed: DiseaseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     let status = match &parsed.status {
@@ -265,16 +266,8 @@ mod tests {
                          onset = \"You feel hot.\"\nsymptoms = [\"You shiver.\"]\n\
                          recovered = \"The fever breaks.\"\n";
 
-    fn statuses(id: &str) -> Option<StatusId> {
-        (id == "diseased").then_some(StatusId(2))
-    }
-
-    fn terrain(id: &str) -> Option<TerrainId> {
-        (id == "marsh").then_some(TerrainId(7))
-    }
-
     fn parsed(text: &str) -> Result<(Option<StatusId>, Vec<DiseaseDef>), ContentError> {
-        parse("diseases.toml", text, statuses, terrain)
+        parse("diseases.toml", text, &crate::test_support::builtin())
     }
 
     #[test]
@@ -287,7 +280,7 @@ mod tests {
              onset = \"a\"\nsymptoms = [\"b\", \"c\"]\nrecovered = \"d\"\n"
         );
         let (status, list) = parsed(&text).expect("valid");
-        assert_eq!(status, Some(StatusId(2)));
+        assert_eq!(status, Some(crate::test_support::builtin().status_id("diseased").expect("diseased")));
         let (fever, ague) = (&list[0], &list[1]);
         assert_eq!(
             (fever.check, fever.interval, fever.recovery, fever.kills),
@@ -307,7 +300,7 @@ mod tests {
         assert_eq!(
             ague.wading,
             Some(Wading {
-                terrain: vec![TerrainId(7)],
+                terrain: vec![crate::test_support::builtin().terrain_id("marsh").expect("marsh")],
                 per_hour: 4
             })
         );

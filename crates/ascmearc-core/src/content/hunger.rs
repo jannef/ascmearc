@@ -6,7 +6,7 @@
 //! creatures leave no corpses. The rules are in [`crate::hunger`], [`crate::rot`], and
 //! `world/health/hunger.rs`.
 
-use super::{ContentError, CorpseGifts};
+use super::{Content, ContentError, CorpseGifts};
 use crate::dice::Dice;
 use crate::hunger::Hunger;
 use crate::rot::Stage;
@@ -382,14 +382,10 @@ impl HungerDef {
         }
     }
 
-    /// Parses `data/hunger.toml`; `size_index` says where a size id is in
-    /// [`super::Content::sizes`], of which there are `sizes`.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        sizes: usize,
-        size_index: impl Fn(&str) -> Option<usize>,
-    ) -> Result<Self, ContentError> {
+    /// Parses `data/hunger.toml`, naming the sizes of `content`.
+    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
+        let sizes = content.sizes.len();
+        let size_index = |id: &str| content.size_index(id);
         let err = |m: String| ContentError::new(file, m);
         let parsed: HungerFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         // A point burned every 0 seconds would never let time pass.
@@ -491,10 +487,7 @@ mod tests {
     use super::*;
 
     fn parse(text: &str) -> Result<HungerDef, ContentError> {
-        let sizes = ["small", "medium"];
-        HungerDef::parse("hunger.toml", text, 2, |s| {
-            sizes.iter().position(|id| *id == s)
-        })
+        HungerDef::parse("hunger.toml", text, &crate::test_support::builtin())
     }
 
     fn builtin() -> String {

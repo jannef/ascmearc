@@ -9,11 +9,11 @@ fn effect(extra: &str) -> String {
 
 #[test]
 fn mirrors_parse_and_default_to_none() {
-    let plain = RoomEffects::parse("e.toml", &effect(""), |_| None).expect("valid");
+    let plain = RoomEffects::parse("e.toml", &effect("")).expect("valid");
     assert_eq!(plain.get(RoomEffectId(0)).mirrors, None);
     for n in [1, 2, 8] {
         let text = effect(&format!("mirrors = {{ images = {n} }}\n"));
-        let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+        let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         assert_eq!(
             effects.get(RoomEffectId(0)).mirrors.map(|m| m.images),
             Some(n)
@@ -24,8 +24,8 @@ fn mirrors_parse_and_default_to_none() {
 #[test]
 fn mirrors_over_a_whole_level_are_refused() {
     let text = effect("mirrors = { images = 2 }\nlevel_chance = 5\npervade = \"Glass.\"\n");
-    let e = RoomEffects::parse("e.toml", &text, |_| None).unwrap_err();
+    let e = RoomEffects::parse("e.toml", &text).unwrap_err();
     assert!(e.message.contains("holds mirrors"), "{}", e.message);
     let text = effect("mirrors = { images = 2, more = 1 }\n");
-    assert!(RoomEffects::parse("e.toml", &text, |_| None).is_err());
+    assert!(RoomEffects::parse("e.toml", &text).is_err());
 }

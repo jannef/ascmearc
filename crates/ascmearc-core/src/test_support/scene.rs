@@ -6,7 +6,7 @@ use crate::character::CharacterSpec;
 use crate::content::{Content, ContentFiles};
 use crate::world::World;
 use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex, OnceLock, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 #[derive(Clone, Debug)]
 enum Change {
@@ -19,6 +19,8 @@ enum Change {
 #[derive(Clone, Debug, Default)]
 pub(crate) struct Scene {
     map: String,
+    header: String,
+    start: String,
     legend: Vec<(char, String)>,
     changes: Vec<Change>,
     seed: Option<u64>,
@@ -37,8 +39,22 @@ pub(crate) fn scene(map: &str) -> Scene {
 }
 
 impl Scene {
+    /// A line of the level's header (`ambient = [0, 0, 0, 0]` for a dark one, `rooms`, `piles`):
+    /// an `ambient` here replaces the lit default.
+    pub(crate) fn level(mut self, line: &str) -> Self {
+        self.header += &format!("{line}\n");
+        self
+    }
+
+    /// A line of the scenario (`stats = { toughness = 40 }`): an `hp` here replaces 1000.
+    pub(crate) fn start(mut self, line: &str) -> Self {
+        self.start += &format!("{line}\n");
+        self
+    }
+
     /// What stands or lies on the floor at `glyph`, a legend entry's fields: `creature = "rat"`,
-    /// `objects = ["ration*2"]` (`docs/dev/content.md`). At `@` they join the player's.
+    /// `objects = ["ration*2"]` (`docs/dev/content.md`), on floor unless they name a `terrain`. At
+    /// `@` they join the player's.
     pub(crate) fn legend(mut self, glyph: char, fields: &str) -> Self {
         self.legend.push((glyph, fields.into()));
         self
@@ -63,9 +79,17 @@ impl Scene {
         self
     }
 
-    /// Nobody hungers: no `data/hunger.toml`.
+    /// Nobody hungers: a point of nutrition burns in no less than a century.
     pub(crate) fn without_hunger(self) -> Self {
-        self.without("data/hunger.toml")
+        self.edit("hunger", "burn_seconds = 60", "burn_seconds = 4294967295")
+    }
+
+    /// Nobody trains a stat by use: no `[[training.use]]` row.
+    pub(crate) fn without_stat_training(self) -> Self {
+        let stats = ContentFiles::builtin().table_text("stats");
+        let (uses, deeds) = stats.split_once("\n[[training.deed]]").expect("deeds");
+        let head = uses.split_once("\n[[training.use]]").expect("uses").0;
+        self.file("data/stats.toml", &format!("{head}\n[[training.deed]]{deeds}"))
     }
 
     /// The run's seed, in place of the scenario's.
@@ -99,34 +123,43 @@ impl Scene {
         if !self.map.is_empty() {
             let at = |glyph| (self.legend.iter()).filter(move |(g, _)| (*g == '@') == glyph);
             let own: String = at(true).map(|(_, f)| format!(", {f}")).collect();
+            let unless = |text: &str, key: &str, line: &'static str| {
+                if text.contains(key) { "" } else { line }
+            };
+            let lit = unless(&self.header, "ambient", "ambient = [255, 255, 255, 0]\n");
             let mut level = format!(
-                "name = \"Scene\"\nambient = [255, 255, 255, 0]\nmap = '''\n{}\n'''\n[legend]\n\
+                "name = \"Scene\"\n{lit}{}map = '''\n{}\n'''\n[legend]\n\
                  \"@\" = {{ terrain = \"floor\", spawn = \"player\"{own} }}\n",
-                self.map
+                self.header, self.map
             );
             for (glyph, fields) in at(false) {
-                level += &format!("\"{glyph}\" = {{ terrain = \"floor\", {fields} }}\n");
+                let floor = unless(fields, "terrain", "terrain = \"floor\", ");
+                level += &format!("\"{glyph}\" = {{ {floor}{fields} }}\n");
             }
             files.insert("levels/scene.toml", &level);
-            let scenario = "name = \"Scene\"\nstart_level = \"scene\"\nhp = 1000\n";
-            files.insert("scenarios/scene.toml", scenario);
+            let hp = unless(&self.start, "hp", "hp = 1000\n");
+            let scenario = format!("name = \"Scene\"\nstart_level = \"scene\"\n{hp}{}", self.start);
+            files.insert("scenarios/scene.toml", &scenario);
         }
         files
     }
 
-    /// The content, loaded once per test binary for each distinct level and set of changes.
+    /// The content, shared by every world of the same level and changes while one is alive: held
+    /// weakly, so the memory is bounded by the test threads, and a later test loads it again.
     pub(crate) fn content(&self) -> Arc<Content> {
-        type Loaded = BTreeMap<String, Arc<OnceLock<Arc<Content>>>>;
-        static LOADED: Mutex<Loaded> = Mutex::new(BTreeMap::new());
+        static LOADED: Mutex<BTreeMap<String, Weak<Content>>> = Mutex::new(BTreeMap::new());
         if self.map.is_empty() && self.changes.is_empty() {
             return builtin();
         }
-        let key = format!("{:?}", (&self.map, &self.legend, &self.changes));
-        let mut loaded = LOADED.lock().unwrap_or_else(PoisonError::into_inner);
-        let once = loaded.entry(key).or_default().clone();
-        drop(loaded);
-        let load = || Content::load(&self.files()).expect("the scene's content loads");
-        once.get_or_init(|| Arc::new(load())).clone()
+        let key = format!("{:?}", (&self.map, &self.header, &self.start, &self.legend));
+        let key = format!("{key}{:?}", self.changes);
+        let loaded = || LOADED.lock().unwrap_or_else(PoisonError::into_inner);
+        if let Some(content) = loaded().get(&key).and_then(Weak::upgrade) {
+            return content;
+        }
+        let content = Arc::new(Content::load(&self.files()).expect("the scene's content loads"));
+        loaded().insert(key, Arc::downgrade(&content));
+        content
     }
 
     /// A run of the scene.

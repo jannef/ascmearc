@@ -15,18 +15,18 @@ const HAUNT: &str = "haunt = { faction = \"undead\", every = \"1h\" }";
 
 #[test]
 fn haunt_parses_and_is_none_by_default() {
-    let effects = RoomEffects::parse("e.toml", &effect(HAUNT), |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &effect(HAUNT)).expect("valid");
     let h = effects.get(RoomEffectId(0)).haunt.clone().expect("haunt");
     assert_eq!(h.faction, "undead");
     assert_eq!(h.every, Duration::seconds(3600));
-    let plain = RoomEffects::parse("e.toml", &effect(""), |_| None).expect("valid");
+    let plain = RoomEffects::parse("e.toml", &effect("")).expect("valid");
     assert!(plain.get(RoomEffectId(0)).haunt.is_none());
 }
 
 #[test]
 fn haunt_needs_a_period() {
     let refused = |extra: &str| {
-        RoomEffects::parse("e.toml", &effect(extra), |_| None)
+        RoomEffects::parse("e.toml", &effect(extra))
             .unwrap_err()
             .message
     };
@@ -41,12 +41,12 @@ fn haunt_never_covers_a_whole_level() {
     let text = effect(&format!(
         "{HAUNT}\nlevel_chance = 5\npervade = \"All of it.\""
     ));
-    assert!(RoomEffects::parse("e.toml", &text, |_| None).is_err());
+    assert!(RoomEffects::parse("e.toml", &text).is_err());
 }
 
 #[test]
 fn here_reads_the_rooms_haunt_only() {
-    let effects = RoomEffects::parse("e.toml", &effect(HAUNT), |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &effect(HAUNT)).expect("valid");
     let def = effects.get(RoomEffectId(0));
     assert!(Here::default().haunt().is_none());
     let room = Here {

@@ -12,9 +12,7 @@ fn effect(extra: &str) -> String {
 }
 
 fn parse(extra: &str) -> Result<RoomEffects, String> {
-    let content = &*CONTENT;
-    let terrain = |name: &str| content.terrain_id(name).map(|id| (id, content.terrain(id)));
-    RoomEffects::parse("e.toml", &effect(extra), terrain).map_err(|e| e.message)
+    RoomEffects::parse("e.toml", &effect(extra)).map_err(|e| e.message)
 }
 
 #[test]

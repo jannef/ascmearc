@@ -18,7 +18,7 @@ fn the_fields_parse_and_are_none_by_default() {
     let text = effect(&format!(
         "secret_doors = \"all\"\narrive = \"Wealth.\"\n{TREASURE}"
     ));
-    let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &text).expect("valid");
     let e = effects.get(RoomEffectId(0));
     assert_eq!(e.secret_doors, Some(SecretDoors::All));
     assert_eq!(e.arrive.as_deref(), Some("Wealth."));
@@ -34,11 +34,11 @@ fn the_fields_parse_and_are_none_by_default() {
     );
     assert_eq!((coins.each, coins.chance), (2, 100));
     assert_eq!((gems.dice.to_string(), gems.chance), ("1d3".into(), 100));
-    let plain = RoomEffects::parse("e.toml", &effect(""), |_| None).expect("valid");
+    let plain = RoomEffects::parse("e.toml", &effect("")).expect("valid");
     let p = plain.get(RoomEffectId(0));
     assert!(p.secret_doors.is_none() && p.treasure.is_none() && p.arrive.is_none());
     assert!(p.sealed.is_none());
-    let sealed = RoomEffects::parse("e.toml", &effect("sealed = \"dig\""), |_| None).expect("ok");
+    let sealed = RoomEffects::parse("e.toml", &effect("sealed = \"dig\"")).expect("ok");
     assert_eq!(sealed.get(RoomEffectId(0)).sealed, Some(Sealed::Dig));
 }
 
@@ -70,7 +70,7 @@ fn bad_fields_are_refused() {
             "needs a `pervade` line",
         ),
     ] {
-        let e = RoomEffects::parse("e.toml", &effect(&extra), |_| None).unwrap_err();
+        let e = RoomEffects::parse("e.toml", &effect(&extra)).unwrap_err();
         assert!(e.message.contains(message), "{extra}: {}", e.message);
     }
 }
