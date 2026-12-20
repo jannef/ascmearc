@@ -99,7 +99,12 @@ try {
   await new Promise((r) => setTimeout(r, 300));
   result.afterEscape = state();
   window.waiting = true;
-  while (host.rate() === 0) await new Promise((r) => setTimeout(r, 20));
+  // The marker, not only the rate: Chromium fires `statechange` a task after `state` turns. Ten
+  // seconds at most, so a letter that never resumes it is reported as that.
+  const resumed = performance.now() + 10000;
+  while ((state() !== 'running' || host.rate() === 0) && performance.now() < resumed) {
+    await new Promise((r) => setTimeout(r, 20));
+  }
   result.afterKey = state();
   const sound = host.sound;
   const rate = host.rate();
