@@ -134,15 +134,16 @@ fn later_form_wins_until_it_ends() {
 fn reborn_whole_takes_back_own_body() {
     // A Firebird (fire, phoenix, day 10) rises from the ashes whole: every status burned away.
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w = World::with_character(FORMS.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: "phoenix".into(),
-        element: "fire".into(),
-    });
-    character.born.day = 10;
-    let mut w = World::from_state(FORMS.clone(), state).expect("restores");
+    let mut w =
+        World::with_character(FORMS.clone(), "showcase", Some(7), Some(&spec)).expect("world");
+    w.state.character.as_mut().expect("a character").born.day = 10;
+    crate::test_support::born_under(
+        &mut w,
+        Some(Sign {
+            animal: "phoenix".into(),
+            element: "fire".into(),
+        }),
+    );
     let own = w.state.player().creature;
     shape(&mut w, "bear_form");
     let kobold = kobold_at(&mut w, (1, 0), 10);

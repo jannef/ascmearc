@@ -43,7 +43,7 @@ pub(super) fn content() -> Result<Arc<Content>, String> {
     super::swim::insert(&mut files);
     super::hunger::insert(&mut files);
     // #2552's figures leave the thief's Skulk out (#2552): so does the fixture.
-    // A save's talents are granted afresh on load, so the class itself goes without it.
+    // The class's table gives it as the run starts, so the class itself goes without it.
     let skulk = "    { level = 1, talent = \"skulk\" },\n";
     let mut found = false;
     files.edit_table("classes", |text| {

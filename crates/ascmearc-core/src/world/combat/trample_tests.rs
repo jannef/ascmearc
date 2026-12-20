@@ -84,12 +84,10 @@ fn berserker(
     let spec: CharacterSpec = "human,berserker".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
     let content = content(map, steps);
-    let w = World::start_run(content.clone(), "wt_line", Some(7), Some(&spec), None, true)
+    let mut w = World::start_run(content.clone(), "wt_line", Some(7), Some(&spec), None, true)
         .expect("world");
     // Born under no sign, so a sign's gifts leave the rules as the tests set them.
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = crate::stats::Stats::new(
         crate::stats::PerStat::splat(14),
         crate::stats::PerStat::splat(40),

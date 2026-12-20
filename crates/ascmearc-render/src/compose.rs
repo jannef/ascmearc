@@ -44,7 +44,8 @@ impl<'a> Lit<'a> {
 pub(super) struct Compose {
     /// The compose pass's target, which the scene reads: one texel a cell.
     pub light: Texels,
-    /// What of it a full shadow of a glyph would take (`compose_sky`, `sky_shadow.wgsl`).
+    /// What of it a full shadow of a glyph would take (`compose_sky`, `sky_shadow.wgsl`), and
+    /// the share of the lights that shows.
     pub taken: Texels,
     pub flags: Texels,
     pub reach: Texels,

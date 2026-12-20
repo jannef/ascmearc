@@ -37,20 +37,22 @@ fn at(days: u64, hour: u32, minute: u32) -> GameTime {
 }
 
 /// A human warrior in the showcase born under the `element` `animal` on `month`/`day`, the
-/// clock at `time`; restored, so the gifts are granted as a load grants them.
+/// clock at `time`.
 fn born(content: &Arc<Content>, sign: (&str, &str), month: u32, day: u32, time: GameTime) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     let mut state = w.state().clone();
     let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: sign.1.into(),
-        element: sign.0.into(),
-    });
     (character.born.month, character.born.day) = (month, day);
     state.time = time;
-    World::from_state(content.clone(), state).expect("restores")
+    let mut w = World::from_state(content.clone(), state).expect("restores");
+    let sign = Sign {
+        animal: sign.1.into(),
+        element: sign.0.into(),
+    };
+    crate::test_support::born_under(&mut w, Some(sign));
+    w
 }
 
 /// How often the log has line `id`.

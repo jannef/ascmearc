@@ -38,11 +38,9 @@ pub(in crate::world) fn start(content: Arc<Content>, seed: u64) -> World {
     let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     // Not Keen ears: a Griffin (some seeds' sign) holds it from birth.
     let spec = spec.with_talents(vec!["deep_lungs".into(), "lean".into(), "pious".into()]);
-    let w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
+    let mut w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
         .expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     for spell in ["fireball", "frost", "scorching_ray", "ray_of_frost"]
         .into_iter()

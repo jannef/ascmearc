@@ -131,6 +131,7 @@ fn drawn_with(
         length: major,
         elevation: 45.0,
         disc: 0.5,
+        direct: 1.0,
     };
     let m = SOLID_MARGIN;
     let solid = [COLS + 2 * m, ROWS + 2 * m];
@@ -182,6 +183,26 @@ fn a_glyph_casts_its_inks_shape_away_from_the_sun_not_its_cells() {
     assert!(shaded + 40 < lit, "shaded {shaded}, beside {lit}");
     // Beside the shadow the light is as far from any caster.
     assert!(lit.abs_diff(red(&picture, 5, 25)) <= 2, "{lit}");
+}
+
+/// Under clouds the light comes from the wide sky, not from the sun's disc alone, and a shadow's
+/// edge softens (#3692): a cell from the bar, its shadow shades less just inside its edge and
+/// more just outside it under an overcast sky than under a clear one.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_shadows_edge_widens_under_clouds() {
+    let edge = |direct: f32| {
+        let more = |frame: &mut Frame| frame.light_params.sky.direct = direct;
+        let picture = drawn_with(&bar(), (BOTTOM, 4), [0.0, -2.0], more)?;
+        Some([red(&picture, 13, 25), red(&picture, 14, 25)])
+    };
+    let (Some([clear_in, clear_out]), Some([cloud_in, cloud_out])) = (edge(1.0), edge(0.3)) else {
+        return;
+    };
+    assert!(
+        cloud_in > clear_in && cloud_out < clear_out,
+        "inside {clear_in} to {cloud_in}, outside {clear_out} to {cloud_out}"
+    );
 }
 
 #[test]

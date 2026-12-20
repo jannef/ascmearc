@@ -242,7 +242,8 @@ pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 /// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
 /// them too, and alone the atlas's distance field; the solid field and the solid cells
 /// (`solid.rs`), the map's ambient occlusion; the snow on the cells; the sun's light a shadow
-/// takes (`compose_sky`, which shape light's sides leave out); the glyphs' shadows from the sky
+/// takes (`compose_sky`, which shape light's sides leave out, and the highlights' vertex stage
+/// reads for the lights that show); the glyphs' shadows from the sky
 /// (`sky_shadow.wgsl`).
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
@@ -266,7 +267,7 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, F),
     uints(19, F),
     texels(20, V),
-    texels(21, F),
+    texels(21, VF),
     texels(24, VF),
 ];
 

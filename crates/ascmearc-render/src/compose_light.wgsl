@@ -39,7 +39,8 @@ struct ComposeParams {
     // The sky's shadow line: the cells a step along it (away from the sun or the moon), 0, and
     // the sun's or the moon's height above the horizon (degrees).
     sky_shadow: vec4<f32>,
-    // The sun's or the moon's apparent diameter, in degrees: the penumbra's source.
+    // The sun's or the moon's apparent diameter, in degrees, over the share of its direct light
+    // the clouds let through: the penumbra's source, wider the more of the light the sky gives.
     sky_disc: f32,
 }
 
@@ -321,6 +322,16 @@ fn eased(t: vec2<i32>) -> vec3<f32> {
     return began + (vec3(1.0) - began) * (1.0 - (1.0 - x) * (1.0 - x));
 }
 
+// The steady light on light grid cell `t`: its base light and the sky's under the clouds, which
+// the darkening scales and the ease eases.
+fn steady_at(t: vec2<i32>) -> vec3<f32> {
+    var steady = textureLoad(light_base, t, 0).rgb;
+    if switched(SKY) {
+        steady += sky_shaded(t) * cloud(vec2<f32>(t) + 0.5 + compose_params.origin);
+    }
+    return steady * eased(t) * (compose_params.keep * compose_params.eyes);
+}
+
 @fragment
 fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
@@ -330,12 +341,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     }
     let centre = vec2<f32>(t) + 0.5;
     let ease = eased(t);
-    // The steady light, which the darkening scales and the ease eases.
-    var steady = textureLoad(light_base, t, 0).rgb;
-    if switched(SKY) {
-        steady += sky_shaded(t) * cloud(centre + compose_params.origin);
-    }
-    steady *= ease * (compose_params.keep * compose_params.eyes);
+    let steady = steady_at(t);
     // The lights' light, as much of it as shows over the steady (`adapted`), and each one's
     // intensity gain weighed by how much light it draws (x) with those weights (y).
     let shows = adapted(steady);
@@ -373,16 +379,22 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 
 // What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take (#3600,
 // `sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
-// (`sky_shaded`), under the clouds and eased and scaled as the steady light.
+// (`sky_shaded`), under the clouds and eased and scaled as the steady light. In alpha, the share
+// of the table's lights that shows over the steady light (`adapted`), which the painted
+// highlights rank the lights by (`sheen_way`).
 @fragment
 fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
-    if (flags_at(t).r & LIT) == 0u || !switched(SKY) {
+    if (flags_at(t).r & LIT) == 0u {
         return vec4(0.0);
+    }
+    let shows = adapted(steady_at(t));
+    if !switched(SKY) {
+        return vec4(0.0, 0.0, 0.0, shows);
     }
     let sky = textureLoad(light_sky, t, 0).rgb;
     let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
     let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * (1.0 - sky_hidden(t));
     let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
-    return vec4(taken * eased(t) * scale, 0.0);
+    return vec4(taken * eased(t) * scale, shows);
 }
