@@ -35,7 +35,7 @@ fi
 die() { echo "slot.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '5,10p' "$0" | sed 's/^# *//' >&2
+  sed -n '5,12p' "$0" | sed 's/^# *//' >&2
   exit 2
 }
 
@@ -57,7 +57,7 @@ slot_of() { # the slot SLUG holds, if any
 }
 
 kb() { du -sk "$1" 2>/dev/null | cut -f1; }
-free_gb() { df -k "$ROOT" | awk 'NR == 2 { print int($4 / 1048576) }'; }
+free_gb() { df -Pk "$ROOT" | awk 'NR == 2 { print int($4 / 1048576) }'; }
 gb() { awk -v k="${1:-0}" 'BEGIN { printf "%.1f", k / 1048576 }'; }
 
 incremental_kb() { # the size of every incremental/ dir under a target
