@@ -304,7 +304,7 @@ weight = 4000
 faction = "fg_vermin"
 stats = { toughness = 4 }
 attack = { damage = "1d2", name = "bite", verb = "bites" }
-corpse = false
+traits = ["no-corpse"]
 
 [[creature]]
 grades = false

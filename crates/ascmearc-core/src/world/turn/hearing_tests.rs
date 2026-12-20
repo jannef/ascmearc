@@ -63,7 +63,7 @@ map = '''
 /// The levels above as scenarios `hearing_closet` and `hearing_yard` on `creatures`, the player's
 /// steps 50 loud (and their ears `ears`, a line of the player's type).
 fn grounds_of(creatures: &str, ears: &str) -> Scene {
-    let player = "fg = \"#f4f4f4\"\nspeed = 1000\ntags = [\"breathing\", \"sapient\"]\n";
+    let player = "fg = \"#f4f4f4\"\nspeed = 1000\ntraits = [\"breathing\", \"sapient\"]\n";
     (scene("").file("data/creatures/hearing.toml", creatures))
         .edit(
             "creatures",

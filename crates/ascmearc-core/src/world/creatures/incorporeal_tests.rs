@@ -40,9 +40,8 @@ base_hp = 500
 faction = "incorporeal_undead"
 loot = 0
 attack = { damage = "1", name = "touch", verb = "touches" }
-traits = ["incorporeal"]
+traits = ["incorporeal", "no-corpse"]
 wall_defence = 4
-corpse = false
 
 [[creature]]
 id = "incorporeal_ghoul"
