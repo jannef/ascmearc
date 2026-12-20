@@ -1,4 +1,4 @@
-# Fennmynster, "the fen minster" (docs/design/campaign.md §7.1; the fields: data/dungeons.toml):
+# Fennmynster, "the fen minster" (the fields: data/dungeons.toml):
 # the cellars and crypts of the drowned minster in Micelfenn, the second of the Ascmearc's first
 # dungeons. Its way in on the overworld is hidden until a quest reveals it. Eight levels of
 # cellars and crypts built round a central room that holds the floor's altar, four corridors
@@ -70,7 +70,7 @@ from = 5
 altars = { evil = 1 }
 altar_faith = "dark"
 
-# The lower cellars (docs/design/monster-dread.md §8): the dread come oftener the deeper the
+# The lower cellars: the dread come oftener the deeper the
 # water stands, one draw in 75 here, one in 50 at the bottom (the default is one in 100).
 [[dungeon.levels]]
 from = 6

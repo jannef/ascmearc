@@ -1,4 +1,4 @@
-# Allies (docs/design/druid-and-summons.md §10, §14 Q10): the `allies` system's pickable for
+# Allies: the `allies` system's pickable for
 # every ally. Handle animal 20, not 40: the skill earns its marks from orders and allies' kills,
 # and 40 was too far to reach (the owner). It pays an ally's kill in full too (`ally_share`,
 # #2793), as the ranger's and the druid's Wild kinship does.

@@ -1,9 +1,8 @@
-//! Pieces of a material, and breaking an item into the parts it is made of (the design:
-//! docs/design/animated-objects.md §9.2).
+//! Pieces of a material, and breaking an item into the parts it is made of.
 //!
 //! A **piece** is the one generic object [`ID`] (`data/objects/piece.toml`), made of whatever
 //! material its main part carries, as the loose gem is made of its gem. It is the material stock
-//! salvage gives and recipes take (docs/design/professions.md §3): 500 g of steel, named by its
+//! salvage gives and recipes take: 500 g of steel, named by its
 //! group's form word in `data/stock.toml` ("a steel ingot", "3 hardwood billets", "a bolt of
 //! wool"; [`names`]), "a piece of glass" for a group without one. Its material colours it, weighs
 //! it (its `weight` % of the object's steel), and prices it (its `value` %), all through the
@@ -538,7 +537,7 @@ mod tests {
     #[test]
     fn an_items_stock_is_counted_by_weight() {
         let content = content();
-        // The design's table (docs/design/professions.md §3): a part's grams over one piece's.
+        // The design's table: a part's grams over one piece's.
         let main = |id: &str| {
             let def = content.object(content.object_id(id).expect(id));
             let part = &def.parts[0];

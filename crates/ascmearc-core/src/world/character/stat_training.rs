@@ -11,7 +11,7 @@
 //!   counts it by the race's `marks_percent` for the stat (humans' and half-orcs' 125: a mark
 //!   counts twice one time in four, a draw of the training stream per mark).
 //! - **The pile**: `Actor::stat_marks`, a signed sum per stat, is the whole state: no cap, no
-//!   decay, no daily counter (the design, `docs/design/stat-training.md` §4.5).
+//!   decay, no daily counter (the design).
 //! - **Checks** ([`World::settle`]): at every level gained ([`World::check_stats`], from
 //!   `World::level_up`, level by level, on the **levels** stream) and once a game day at 06:00
 //!   ([`World::daily_stat_check`], #562, a moment of `World::live`

@@ -486,7 +486,7 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.weather()
     }
 
-    /// Whether it snows (`docs/design/snow.md`): the rain or heavy rain of [`Self::weather`]
+    /// Whether it snows: the rain or heavy rain of [`Self::weather`]
     /// falling as snow in the cold. Known only under the open sky, as the weather is.
     pub fn snows(&self) -> bool {
         self.snapshot.snows()

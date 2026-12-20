@@ -1,5 +1,5 @@
-//! Working a metal item at an anvil (`docs/design/skill-uses.md` §6.7
-//! M0): [`Action::Temper`], the Temper ability of the abilities menu's *Here* group, offered
+//! Working a metal item at an anvil: [`Action::Temper`], the Temper ability of the abilities menu's
+//! *Here* group, offered
 //! beside an anvil. One action does it all; the item's state and its pure rules are
 //! `magic/worked.rs`, the numbers `data/rules/temper.toml`.
 //!
@@ -39,7 +39,7 @@
 //!   ([`Use::Temper`]), whatever came of it, and Strength may (the work driver's stat, #1790).
 //!   The anvil is never spent.
 //!
-//! **Whittle** (`docs/design/skill-uses.md` W3; [`Action::Whittle`]) is the same work on wood, with
+//! **Whittle** ([`Action::Whittle`]) is the same work on wood, with
 //! a knife, anywhere: [`Craft::Whittle`] against [`Craft::Temper`], on the same rules, numbers
 //! (`data/rules/temper.toml`), and item state, so one item has one state. The item's main part is
 //! of a wood (`group = "wood"`: bows, staves, clubs); the check is Woodcraft's stat (Dexterity),

@@ -681,8 +681,7 @@ host").
   frame with nothing overbright is the same picture with bloom and without (tested). The
   numbers are the look, and the owner reviews it (the goldens hold it). It is the costliest
   thing in a frame (`docs/perf.md`).
-- **The LOS mask** (`crates/ascmearc-render/src/sight.wgsl`; #2544, `docs/design/gpu-visual-light.md` §9 slice
-  2; the owner: only cells in sight get the visual effects, applied after anything that blurs):
+- **The LOS mask** (`crates/ascmearc-render/src/sight.wgsl`; #2544; the owner: only cells in sight get the visual effects, applied after anything that blurs):
   a map cell is in sight where the map's light flags (`Frame::light`, with its one-cell
   margin) have `LIT` (1) or `MARKED` (32: out of sight, but a running spell effect or a burning
   missile was seen over it this frame, `render/lighting.rs::VisualLight::mark`). Bloom's halos

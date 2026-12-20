@@ -69,7 +69,7 @@
 #                 it is held): unavailable while short, spent when used
 #   side          `"good"` or `"evil"`: held only while the holder leans to that side by the
 #                 sign of their alignment (1 or more good, -1 or less evil, exactly 0 neither;
-#                 never their faith; docs/design/faithless-priest-paladin.md): the paladin's
+#                 never their faith): the paladin's
 #                 holy powers good; taken, it stays taken, off the
 #                 talent list, the abilities menu, and `use:`, and a passive does nothing, while
 #                 the holder leans elsewhere

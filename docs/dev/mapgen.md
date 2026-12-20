@@ -14,7 +14,7 @@ walk, `None` with no draw when nothing weighs anything or the sum overflows a `u
 loaders of drawn tables refuse with `rng::weight_sum`; `magic::loot::pick_weighted` is it over
 `(item, weight)` pairs), `content/dungeon.rs` (branches in the `dungeons` table, each campaign's `data/dungeons/`: the Depths in
 `campaigns/showcase/data/dungeons/showcase.toml`; level ids
-`depths:N`), `content/vault.rs` (vault rules; authors write to `assets/vaults/README.toml`, which the loader skips, and docs/design/generic-vaults.md §7), and `mapgen/` (`rooms.rs`, `caves.rs`, `tunnels/` (below), `mines.rs`, `minster.rs`, `vault.rs`
+`depths:N`), `content/vault.rs` (vault rules; authors write to `assets/vaults/README.toml`, which the loader skips), and `mapgen/` (`rooms.rs`, `caves.rs`, `tunnels/` (below), `mines.rs`, `minster.rs`, `vault.rs`
 stamping, `connect.rs` flood fill / corridor digging / validation, `place.rs` the one placement
 step for blocking things, and the walks placement
 measures: `distances` (4-connected steps), `walks` (steps on foot, eight ways, a diagonal one
@@ -375,7 +375,7 @@ tunnels pass `is_open_area`). The grid is the growth's own, so the hidden caves'
 with it on a small grid round their start. Shown on the showcase's Depths 5; no branch of the
 game uses it yet.
 
-**Level outlines** (#3237, docs/design/generator-recipes.md §3; `mapgen/outline.rs`, tests
+**Level outlines** (#3237, `mapgen/outline.rs`, tests
 `mapgen/outline_tests.rs`): a `caves` floor grows inside a shape drawn once per level, before the
 first attempt, from `Rng::stream(seed, "outline/<level id>")` by the caves' `outline = { box,
 round }` weights (`content::Outline`; the loader refuses weights summing to 0). `box` is the
@@ -916,7 +916,7 @@ secret, `connect::validate`). Grundlēas gets its draws by `stray = 100` over th
 list and names only the rat as a `population`, which every other branch's strays already hold, so
 none of their lists move.
 
-**The Pits** (#1296; docs/design/miscasts-review.md §7): a branch with
+**The Pits** (#1296): a branch with
 `[dungeon.portal]` (`DungeonDef::portal`, `Portal`; exclusive with `endless` and `below`, its id,
 like every branch's, without `@`) exists only as instances. Hellegeat
 (`data/dungeons/hellegeat.toml`) is the one, shared: `campaign` `None`, so it is in every

@@ -1,7 +1,6 @@
 # The app icon
 
-"The ember" (#2294; the design and its four proposals are history in
-`docs/design/app-icon.md`): Fyrbeorg's crater up close, the flanks running out of the frame, lava
+"The ember" (#2294): Fyrbeorg's crater up close, the flanks running out of the frame, lava
 down the face, a short plume to the top left, drawn as a dense mosaic of the game's own glyphs.
 
 **One generator, no committed picture.** `crates/ascmearc-icon` draws the icon from

@@ -1,4 +1,4 @@
-# The people of Cēaptūn, the market town (docs/design/campaign.md §6; the fields:
+# The people of Cēaptūn, the market town (the fields:
 # data/dialogue.toml): the townsfolk (the `villager` type), and the town's unique characters,
 # each placed by the town's legend with `npc = "..."` and known by a proper `name`: Sister Hild of
 # the Mynster (who cures and mends for gold, §6.1), Godgifu of the Gæsthūs (rumours of the march:
@@ -6,7 +6,7 @@
 # 2026-10-27), Reeve Leofric, Factor Wulfrun (who
 # identifies what the player carries for gold, #432), Eadric the smith (the smithy's keeper, who
 # teaches Metalcraft for gold, #1394), and Wat One-Eye of the Gildhalle, the
-# guildmaster of the Weyfarers' Gilde (docs/design/adventurers-guild.md §4). Their
+# guildmaster of the Weyfarers' Gilde. Their
 # quests are in data/quests/ (§6.2).
 
 # The townsfolk: one-liners and mutters, no topics.

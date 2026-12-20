@@ -1,8 +1,7 @@
 # Special rooms
 
-Developer notes for special rooms (the second wave's design is
-`docs/design/special-rooms.md`; #3663 cut the rooms that only changed a rule while one stood
-inside). Every special-rooms change edits this file, not the generator notes.
+Developer notes for special rooms. Every special-rooms change edits this file, not the generator
+notes.
 
 ## Data
 
@@ -109,8 +108,7 @@ fixture branch favours teeming dens (`xtask/src/bench.rs`).
 
 ## Homes of animated things
 
-#487 (animated objects A5, `docs/design/animated-objects.md` §10.4): the armoury, a teeming den
-with two additions any den kind may use.
+#487 (animated objects A5): the armoury, a teeming den with two additions any den kind may use.
 
 - **A den's own population** (`swarm.population` → `Swarm::kinds`): `den::fill` draws its
   sleepers from `Content::candidates(kinds)` (no uniques, any faction) with no generic list (no
@@ -170,7 +168,7 @@ the inner cells; each cell taken once. Saved: `sealed` on `SpecialRoom`. The `ro
 
 ## Treasure rooms
 
-#617 (chests C5, docs/design/chests-and-treasure.md §6.1, §6.3–6.6). `mapgen/treasury.rs`:
+#617 (chests C5). `mapgen/treasury.rs`:
 
 - **Eligibility**: on a rooms level, `fits_room` (asked by `special::fill_rooms`): the room has a door, no staircase, nothing lying in it (the
   locked rooms' key), no locked door, and `aside`: the down staircase and every key outside a
@@ -384,7 +382,7 @@ out of the character screen's sign gifts; JSON adds `boon: true` only then.
 
 ## Forges and tempering
 
-#418, #1022, `docs/design/skill-uses.md` §6.7 M0. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
+#418, #1022. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
 `temper` action cost (1000 a turn), `data/rules/temper.toml` (`content::TemperRules`: `seconds = 600`,
 `difficulty = 13`, `per_attempt = 2`, `most = 3`, `most` at most `worked::GRADES`' length,
 `untrained = 4`), and

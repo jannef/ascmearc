@@ -91,10 +91,10 @@ pub struct MaterialDef {
     #[serde(default)]
     pub fit: Fits,
     /// How hard it is to work, a signed modifier on the check of every salvage and recipe that
-    /// works it (docs/design/professions.md §4; steel 0, the default; tin −3, adamantium +8).
+    /// works it (steel 0, the default; tin −3, adamantium +8).
     #[serde(default)]
     pub work: i32,
-    /// How well it holds magic (docs/design/enchanting.md §3): a term of the affix capacity of
+    /// How well it holds magic: a term of the affix capacity of
     /// an item whose main part is of it ([`crate::magic::capacity`]), −2 to +2; steel 0, the
     /// default; silver −2, mithril +2.
     #[serde(default)]

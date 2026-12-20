@@ -1,4 +1,4 @@
-//! The graveyard (#1137, design `docs/design/monster-dread.md` §9.5):
+//! The graveyard (#1137):
 //! `graveyard.toml` beside `settings.toml` in the config folder (portable mode's `ascmearc-data`
 //! too; the web build's `localStorage` key `ascmearc/graveyard.toml`), one `[[fallen]]` table a
 //! character who has died, and one `[[departed]]` table a character whose run ended by an ending

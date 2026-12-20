@@ -26,7 +26,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// The make a hand-made item is given in data (`quality = "masterwork"` on a unique, a level's
-/// `[[item]]`, the heirloom; docs/design/enchanting.md §4), as the forge's grades give it.
+/// `[[item]]`, the heirloom), as the forge's grades give it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Quality {

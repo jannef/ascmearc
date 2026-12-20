@@ -103,11 +103,11 @@ never = [
     "elixir_of_might", "elixir_of_presence", "elixir_of_vigour", "elixir_of_will",
     "elixir_of_wit", "flask_of_fire", "flask_of_frost", "flask_of_thunder", "pitch_fire",
     "trolls_blood",
-    # Herbs and essences: the alchemist's, and gathered or taken from the dead (recipes.md §8, §9).
+    # Herbs and essences: the alchemist's, and gathered or taken from the dead.
     "bog_myrtle", "comfrey", "essence_of_air", "essence_of_earth", "essence_of_fire",
     "essence_of_ice", "essence_of_lightning", "essence_of_water", "eyebright", "feverfew",
     "glowcap", "henbane", "mandrake", "moonwort", "vervain",
-    # Magic crystals and the rare materials: caught in salvage, never sold (enchanting.md §5, §9).
+    # Magic crystals and the rare materials: caught in salvage, never sold.
     "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
     "crystal_white", "heart_crystal", "soul_fetter",
     # Scrap: what salvage leaves of a material too little for stock, worth nothing (#1777).
@@ -136,7 +136,7 @@ never = [
     "elixir_of_might", "elixir_of_presence", "elixir_of_vigour", "elixir_of_will",
     "elixir_of_wit", "flask_of_fire", "flask_of_frost", "flask_of_thunder", "pitch_fire",
     "trolls_blood",
-    # Magic crystals and the rare materials: caught in salvage, never sold (enchanting.md §5, §9).
+    # Magic crystals and the rare materials: caught in salvage, never sold.
     "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
     "crystal_white", "heart_crystal", "soul_fetter",
     # Scrap: what salvage leaves of a material too little for stock, worth nothing (#1777).
@@ -183,7 +183,7 @@ stock = [
     "boots", "materials",
 ]
 never = [
-    # Magic crystals and the rare materials: caught in salvage, never sold (enchanting.md §5, §9).
+    # Magic crystals and the rare materials: caught in salvage, never sold.
     "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
     "crystal_white", "heart_crystal", "soul_fetter",
     # Scrap: what salvage leaves of a material too little for stock, worth nothing (#1777).
@@ -245,7 +245,7 @@ pays = 30
 
 # The alchemist sells potions, healing first, and the two common herbs; an
 # elixir (frequency 2 among the potions' hundreds) lies there very rarely. It buys potions and
-# materials: herbs, essences, and stock (docs/design/recipes.md §8).
+# materials: herbs, essences, and stock.
 [[shop]]
 id = "alchemist"
 name = "alchemist"

@@ -1,4 +1,4 @@
-# Wyrtholm, "the herb islet" (docs/design/adventurers-guild.md §8; the fields: data/dungeons.toml):
+# Wyrtholm, "the herb islet" (the fields: data/dungeons.toml):
 # a hummock of firm ground out in Micelfenn, and the caves the water has hollowed under it, where
 # Mother Sallow, the Fennhām Poisoner, has gone to ground. Its way in on the overworld is hidden
 # until Wat One-Eye's "Wanted" names her (the quest's variant reveals it); the other three lairs
@@ -29,7 +29,7 @@ population = [
     "mud_golem", "marsh_troll",
 ]
 # Its strays come only from what lives in the campaign's populations: its folk are the guild
-# design's table (docs/design/adventurers-guild.md §8.2).
+# design's table.
 stray_pool = "populations"
 # No one trades on the islet.
 shops = { chance = 0 }

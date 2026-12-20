@@ -26,7 +26,7 @@ random_scrolls = { count = "1d2", below_difficulty = 18 }
 # Call lightning and Flame and frost are spells paid in mana (the placeholders until the
 # spell system). Beast-friend is the Wayfarer talent, given (#790: a table names the pickable,
 # never a clone). Woodland stride (6) and Winter's friend (25) were cut by #791: outdoors only.
-# The calls (6, 25, 40; #839, docs/design/druid-and-summons.md §6) bring allies, one of each at
+# The calls (6, 25, 40; #839) bring allies, one of each at
 # once.
 abilities = [
     { level = 1, talent = "beast_friend" },

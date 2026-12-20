@@ -49,7 +49,7 @@ summoner's summons on its own level only; a hold (`hold.rs`) ends by itself if t
 behind and goes on if it came. A den's sleepers don't follow until woken, a shop's keeper never;
 `hostiles_here` reads the level, so the spawn cap moves with the follower. Hoards and curses keep no ids, so losing a guardian to the stairs changes nothing there.
 
-Auras, innate statuses, and cries (#1128, design `docs/design/monster-dread.md` §5.4, §9) live in
+Auras, innate statuses, and cries (#1128) live in
 `world/creatures/aura.rs`, whose module docs are the rules, with the data in `content/aura.rs`
 (`[creature.aura]`, `innate`, `cry`; `CreatureDef::{aura, innate, cry}`). Two lines in
 `ai.rs::creature_turn`: `aura_turn` as the turn starts (after the slumber and coarse-turn
@@ -60,7 +60,7 @@ status; its draws (a check's two per target, `aura/resist/<target>/<creature>`) 
 the bearer's turn. `content::aura_roster_tests` checks the rules every bearer's row keeps; the tribe files say
 whose is whose.
 
-Grades (#1135; `docs/design/monster-dread.md` §7.4) live in `grade.rs`, whose
+Grades (#1135) live in `grade.rs`, whose
 module docs are the rules: `grade::draw` is one line in `travel::make_creature`, after the court,
 on its own stream `grade/<actor id>` (`Rng::grade`), so adding or removing it moves no other
 draw. Per type: `grades` (default true; `CreatureSpec::resolve` forces it false for a unique, a
@@ -71,7 +71,7 @@ kept beast. Perception copies it to `SeenActor::grade`; look mode puts the word 
 the `actors` dump says `; grade WORD`, the JSON `grade`. The tests are `grade_tests.rs` (the
 draw's odds and determinism, the reads, the roster of the ungraded, saves and hash, the dumps).
 
-The unseen (#1132; `docs/design/monster-dread.md` §5.10, §5.11) live in `world/creatures/unseen.rs`, whose
+The unseen (#1132) live in `world/creatures/unseen.rs`, whose
 module docs are the rules, and `content/unseen.rs` (the data). Per type: `shadowy` (unseen on a
 cell dim to the player's eyes, `VisionProfile::dim`: under twice its threshold, darkvision or
 not, unless beside them), `invisible` (`invisible = true`, innate: the invisible stalker; or
@@ -214,7 +214,7 @@ roar in the hearing table. **Tests**: `world/creatures/breath_tests.rs`.
 Adding a dragon: `combat = "dragon"`, a `[creature.breath]` of its element with a burst effect
 of that element in `data/effects.toml`, `[[creature.attack]]`s, and the tag `dragon`.
 
-Warning signs (#1133, design `docs/design/monster-dread.md` §9 channels 3 and 4). **Data**:
+Warning signs (#1133). **Data**:
 `leavings = ["statue", "web", "acid_pit", "torn_cloth"]` (`content/leaving.rs`: `Leaving`, each
 laid as a fixed terrain or object, `Content::leaving`; the loader refuses a kind the content
 lacks) and `first_sight = "A basilisk. Do not meet its eyes."` on a type. **Rules**: the
@@ -230,7 +230,7 @@ sees or remembers (`PerceptionView::known_leavings`). **Wiki**: `creature_signs`
 (`creature-signs.md`, "Warning signs" in `creature-numbers.md`). **Tests**:
 `mapgen/leavings_tests.rs`, `world/creatures/first_sight_tests.rs`, `ui/look.rs`.
 
-Rooted (#1294, design `docs/design/miscasts-review.md` §6.2: a miscast's gates). **Data**:
+Rooted (#1294: a miscast's gates). **Data**:
 `rooted = true` (`CreatureDef::rooted`, default false). **Rules**: `world/creatures/rooted.rs`, one check
 in each place that moves an actor: `World::rooted_plan` in `ai.rs::creature_turn` after the
 fear and the hold (a `Step`, `Patrol`, or `Blink` is a `Wait`; it still strikes, shoots,
@@ -245,8 +245,7 @@ rooted ally stays behind). **Dump**: the dev `actors` layer adds `; rooted`. **T
 rooted gate that summons to its cap, a rooted shrub that never gives way, never driven or
 teleported, never a stair follower beside a wolf that is).
 
-Gazes and averted eyes (#1125, design
-`docs/design/monster-dread.md` §5.1). **Data**: `[creature.gaze]` (`content/gaze.rs`:
+Gazes and averted eyes (#1125). **Data**: `[creature.gaze]` (`content/gaze.rs`:
 `GazeSpec` resolved in the creature loop into `CreatureDef::gaze: Option<Gaze>`; `range` 1 to 8,
 `chance` (default 100), `cooldown` 6 to 600 s (default 12, the `gaze` status's
 `ceil(cooldown / eases)` degrees), `averted`, `glance` (only with `averted`, default 25), and
@@ -266,7 +265,7 @@ all); `World::avert_news` notes it beginning and ending. Status bar "Averted"; d
 `averted`, JSON `averted`; the cooldown shows among `actors`' effects. Nothing is `averted` until
 D2's basilisk. **Tests**: `world/creatures/gaze_tests.rs`, and `content/gaze.rs`'s roster of the moved
 riders (`MOVED`). Keep the rider generic: D2's stiffening is a status rider like any.
-Bursts: vortices and death throes (the dread design `docs/design/monster-dread.md` §5.3, #1127).
+Bursts: vortices and death throes (#1127).
 **Data**: `[creature.burst]` (`content/burst.rs`: `BurstSpec` resolved in the creature loop into
 `CreatureDef::burst: Option<CreatureBurst>`: `damage`, `damage_type`, `radius`, `when`
 (`BurstWhen::Touches`, a vortex; `Dies`, death throes), `effect` (a burst effect, checked by
@@ -288,7 +287,7 @@ in `fallen`. **Wiki**: `creature_bursts` (`creature-bursts.md`, "Bursts" in
 `creature-numbers.md`), the creatures table's "bursts beside you" / "bursts when it dies", the
 attacks table's vortex row. **Tests**: `world/creatures/creature_burst_tests.rs`; the elementals' roster
 test pins every line's burst and the earth line's throw.
-Theft and the blink (docs/design/monster-dread.md §5.6, #1130). **Data**: `steals = { what,
+Theft and the blink (#1130). **Data**: `steals = { what,
 hand, cooldown }` and `blinks = { range, cooldown }` on a type (`content/theft.rs`:
 `StealsSpec` and `BlinksSpec`, resolved in the creature loop into `CreatureDef::steals:
 Option<Steals>` and `CreatureDef::blinks: Option<Blinks>` with their cooldown statuses' degrees,
@@ -364,7 +363,7 @@ rounded down): the drow priestesses' and the duergar priest's `heavy_armour` (ch
 hobgoblin warcaster's `light_armour` (studded leather). The deathless king's iron helm (3 %) is
 left without one.
 
-Natural Protection by body and level (#563, `docs/design/combat-progression.md` §8, #2584): data
+Natural Protection by body and level (#563, #2584): data
 only. Every type's `natural.protection` is the body's at its level, the hide's `body` (`none`,
 `hide`, the default, `bony`, `armoured`; `content::BodyKind`) picking the rule, whose numbers are
 `data/rules/tuning.toml` `[body]` (`content::BodyRules`): none 0, hide (L − 10) ÷ 8, bony L ÷ 6,
@@ -501,7 +500,7 @@ places that mean what they draw: a vault's monster pools, teeming dens, hoards' 
 and overworld encounters (wildlife belongs outdoors). Tests:
 `mapgen::neutral_share_tests` (the share over every branch floor and many seeds; the ignored
 `print_neutral_shares` prints the per-branch table), `content::danger::tests` (the bounds).
-Dread (docs/design/monster-dread.md §8, #1124): `CreatureDef::dread` (`dread = true`, default
+Dread (#1124): `CreatureDef::dread` (`dread = true`, default
 false) marks the types to dread, flagged for every type §6 sorts as dread (the gimmicks come in
 later slices); a rarity tier is still the type's own. `danger::draw` rolls first, when
 `Odds::dread_one_in` is above 0, one `below(dread_one_in)`: 0 makes the draw among the dread
@@ -523,7 +522,8 @@ branch's odds. Tests: `content::danger::tests` (the roll, the fallbacks, determi
 `world::creatures::spawn_tests::a_dread_draw_brings_the_dread_kind` (and the other side, the
 spawn stream rigged for its first draw),
 `draw_odds_take_the_most_specific_dread_one_in`.
-Splitting and dying into (docs/design/monster-dread.md §5.5, #1129): `CreatureDef::splits` (`content::Splits`: damage types, `least`) and `dies_into`
+Splitting and dying into (#1129): `CreatureDef::splits` (`content::Splits`: damage types, `least`)
+and `dies_into`
 (`content::DiesInto`: pool, count, spread), resolved in `Content::load_splits`
 (`content/split.rs`, after `load_summons`). The rules are `world/creatures/split.rs`: `World::split`, one
 line in `fight.rs::resolve` after a blow that left the target alive; `World::dies_into`, one
@@ -693,7 +693,7 @@ eyes" in `creature-bodies.md`). Tests: `content/mind_and_eyes.rs`, `intimidate_t
 
 ## Variance by role
 
-The variance pass (#1134, `docs/design/monster-dread.md` §7.2) spread a level's monsters by
+The variance pass (#1134) spread a level's monsters by
 role on #1097's `to_hit = L/4`. The shipped types were written to these rules; since #1205 no
 test holds the data to them (the data author decides):
 - **to-hit** of the natural attack: a striker (quick, assassin) `L/4 + L/8` (at most the data's
@@ -731,7 +731,7 @@ test holds the data to them (the data author decides):
 
 ## Creature waves
 
-The campaign's creature waves (docs/design/campaign.md §10.1; #333 the barrow wave, #334 the fen
+The campaign's creature waves (#333 the barrow wave, #334 the fen
 wave, #335 the delf wave): content only, on the fields above. A wave adds
 - one file per type: the common ones in `data/creatures/` (shared), the campaign's own people and
   bosses in `campaigns/<id>/data/creatures/` (numbered after the shared block, only that
@@ -757,8 +757,8 @@ spell's `berserk_faction` is read at the cast (none: it rises serving) and check
 data by a test rather than at load.
 
 **`hostile_to_others`** (`content/faction.rs`, beside `hostile_to_all`): a faction with it
-(`loosed`, what a miscast lets through: the fiends the gates call, #1293,
-`docs/design/miscasts-review.md` §6.1) fills its row and column of the hostility matrix **but not
+(`loosed`, what a miscast lets through: the fiends the gates call, #1293) fills its row and column
+of the hostility matrix **but not
 its own diagonal**: the loosed are neutral to each other and hostile to every other faction, the
 player's, the demons', and the berserk included, but a `friendly_to_all` one (the gates). `FactionDef::hates_everyone` is either flag:
 `has_enemies` and the wiki's table treat the two alike (being on the loosed's list is no quarrel

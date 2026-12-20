@@ -1,7 +1,6 @@
 # Campaigns
 
-Developer notes for campaigns, the seam between worlds (#325, design `docs/design/campaign.md`
-§3). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
+Developer notes for campaigns, the seam between worlds (#325). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
 spec/06-content.md (scenarios, saves).
 
 ## What is a campaign's
@@ -336,7 +335,7 @@ move:E descend`). Tests: `world/campaigns/lictun_tests.rs` and `lictun_mausoleum
 
 ## The steadings, the Ascmearc's lone farms (#2706)
 
-Four of the design's reserved "farms and hamlets" (`campaign.md` §5.5) are steadings
+Four of the reserved "farms and hamlets" are steadings
 (`docs/dev/overworld.md`, `mapgen/local/steading.rs`): Hwætestede (12, 19), Æppelstede (30, 36),
 Berewīc (52, 29), and Ēastede (46, 44), legend `H`, `A`, `B`, `J` (terrain `steading`, `⌂`).
 Each leads into its own square, generated with a farm: a house, one or two outbuildings, a yard,

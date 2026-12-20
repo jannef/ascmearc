@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The ward-stone (#1823; docs/dev/towers.md "Drȳtorr"): a waist-high stone cut with a wizard's

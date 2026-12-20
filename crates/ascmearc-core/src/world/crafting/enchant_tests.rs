@@ -1,4 +1,4 @@
-//! Enchanting's recipes (docs/design/enchanting.md §7, §8; `world/crafting/enchant.rs`): Kindle, Quicken,
+//! Enchanting's recipes (`world/crafting/enchant.rs`): Kindle, Quicken,
 //! Recast, Imbue, Ennoble, and Unbind made, failed, and warped; the colour rule and `Magic::check` on every result; the
 //! reach and the item level; a whole stack of arrows at once; the wizard's steps, the plan, and
 //! the rows' lacks; every refusal with no time; the hour and the mark; and a replay.

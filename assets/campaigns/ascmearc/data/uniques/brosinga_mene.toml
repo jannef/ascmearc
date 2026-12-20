@@ -1,6 +1,6 @@
 # The Brosinga mene (Beowulf 1199: "the Brosings' necklace", the finest neck-ring under heaven):
 # one of the pedlar's three, found only in his offer and very rarely (data/dialogue/road.toml's
-# `[dialogue.offer]`; #808, docs/design/overworld-encounters.md §15 Q7). After ADOM's black
+# `[dialogue.offer]`; #808). After ADOM's black
 # torc: fire and frost turned, a quicker step, a harder skin, and no venom that takes. The
 # whole body's ward, for anyone.
 [[unique]]

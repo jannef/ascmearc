@@ -401,7 +401,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
    cloak's, is separate), and it is not in the content fingerprint.
 
-   **Altar halo** (#2194; `docs/design/prayer.md` §6.1): a living altar's glyph has the same
+   **Altar halo** (#2194): a living altar's glyph has the same
    halo, in its glow light's colour, so its faith (each its own colour) or an old altar's grey
    reads at a glance up close, where the cast light is drowned by the player's lantern and
    the terrain's own `glow` blooms every altar gold alike. `ui/altar_halo.rs::emit` (after
@@ -473,7 +473,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 3. **UI console**: the same console material over the whole window; unwritten cells are
    transparent.
 
-**The title scene** (`docs/design/title-scene.md`; `assets/data/title.toml`, whose header has
+**The title scene** (`assets/data/title.toml`, whose header has
 every field): while there is no run, the map's layers are free, and the painting behind the
 main menu and the screens opened from it is drawn on them: a night skyline seen from the side
 (Grægweall under the moon, Cēaptūn's lights on the shore, Fyrbeorg smoking in the east), made
@@ -579,7 +579,7 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   fingerprint), `render/title/tests.rs` (any size painted and the same every time, the grain
   at small windows, still without motion, the skyline at the bottom, the flashes).
 
-**The death scene** (#2391; `docs/design/death-scene.md`; `[death]` in `assets/data/title.toml`,
+**The death scene** (#2391; `[death]` in `assets/data/title.toml`,
 whose header has every field): behind the death screen the world where the run ended drains of
 colour, turns to an old map drawn on parchment, and burns away, from where the player died
 outwards, into the title scene's night. `Client::frame` calls `MapPresentation::present_death` while the death screen is
@@ -684,7 +684,7 @@ feature is the map console's burn mask (`Frame::burn`, below).
   field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
   the engine's `crates/ascmearc-render/src/burn_tests.rs`.
 
-**Fire transitions** (#2463; `docs/design/fire-transitions.md`; `assets/data/fire_look.toml`,
+**Fire transitions** (#2463; `assets/data/fire_look.toml`,
 whose header has every field, `content/fire_look.rs`): fire on the ground (docs/dev/fire.md)
 plays out finer than a cell, a little behind the game, by the burn mask's map mode
 (`BurnMode::Map`; `Frame::burn`, `docs/dev/client.md` "The frame"). Display only, from the

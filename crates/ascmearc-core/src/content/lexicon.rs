@@ -1,4 +1,4 @@
-//! The content as English's lexicon (`docs/design/localization.md` §6.3; `docs/dev/localization.md`
+//! The content as English's lexicon (`docs/dev/localization.md`
 //! "Phrases"): a phrase names a thing by a lexicon id, `<kind>:<id>`, and English reads the word
 //! from the content where `name` and `plural` stay. Another language overlays the same ids from its
 //! own lexicon files.

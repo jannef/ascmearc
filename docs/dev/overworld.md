@@ -298,7 +298,7 @@ the corners, mountains), and `mapgen/seeds_tests.rs`'s ignored
 seeds. Overworld terrain picks its land with `landscape` in
 `data/terrain/`; outdoor vaults are vault files with `kind = "outdoor"` (nine: Burnt Steading,
 Drowned Mill, Fairy Ring, Hermit's Hut, Hoar-stone, Old Battle, Ruined chapel, Ruined tower, Stone
-circle; `docs/design/generic-vaults.md` §4; and farmland's Barn and Byre, and the steading's
+circle; and farmland's Barn and Byre, and the steading's
 Farmhouse). A vault's `steading` (`"house"`, `"outbuilding"`) makes it a part a steading builds
 with (the Burnt Steading a house, the Barn and the Byre outbuildings); `ruin = false`, only on
 such a part, keeps it out of the ruins (the Farmhouse). The generator joins what it cannot walk to, so a ruin

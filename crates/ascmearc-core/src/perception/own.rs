@@ -101,7 +101,7 @@ pub struct OwnTalent {
     pub boon: bool,
     /// The background story gave it: "(story)", "(story, flaw)".
     pub story: bool,
-    /// A profane gift, of this kind (docs/design/profane-gifts.md §11): "(profane)", "(profane,
+    /// A profane gift, of this kind: "(profane)", "(profane,
     /// bane)" in the dump; never an altar's or a story's.
     pub profane: Option<crate::content::GiftKind>,
     /// A row of the ratfolk craving gave it (docs/dev/craving.md): "(craving)"; never an

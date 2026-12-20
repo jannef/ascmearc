@@ -1,5 +1,5 @@
-# Miscasts (#1271, #1288; "Miscasts"; `world/magic/miscast.rs`; the miscasts design
-# docs/design/miscasts-review.md; fizzles, #2819): every spell cast with the caster's own mana,
+# Miscasts (#1271, #1288; "Miscasts"; `world/magic/miscast.rs`; fizzles, #2819): every spell cast
+# with the caster's own mana,
 # the player's or a creature's, makes a Spellcraft check as it is paid, before it goes off.
 # Scrolls, wands, and flasks make none: their magic is the item's.
 #

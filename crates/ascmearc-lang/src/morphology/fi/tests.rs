@@ -1,4 +1,4 @@
-//! The `fi` module against the design's examples (`docs/design/localization.md` §7.3, §8, §15):
+//! The `fi` module against the design's examples:
 //! phrases, counts, owners, and the form names. The words' own forms are checked against
 //! Wiktionary in the `ascmearc-fi` crate (its `tests/oracle.rs`); where a phrase's words are
 //! compared here, they are compared with that crate's forms.

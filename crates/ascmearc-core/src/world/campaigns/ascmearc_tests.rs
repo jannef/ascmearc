@@ -1,4 +1,4 @@
-//! The Ascmearc's overworld (#332; docs/design/campaign.md §5): the campaign and its map, its
+//! The Ascmearc's overworld (#332): the campaign and its map, its
 //! regions, the start on Beorggeat (the way out, which ends the run) with its arrival line, the town five
 //! road cells east, the named locations, the two hidden entrances (nothing of them reaches
 //! perception before a reveal), the rivers crossed only at the bridge and the ford, the travel

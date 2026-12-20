@@ -1,5 +1,5 @@
-//! Worship (`world/faith/worship.rs`; the design `docs/design/sacrifice.md` §2.1 step 3, §2.5,
-//! its K1 tests): the order (an ailment the standing can mend is the prayer, nothing to mend is
+//! Worship (`world/faith/worship.rs`): the order (an ailment the standing can mend is the prayer,
+//! nothing to mend is
 //! worship), worship at 99, at 100, twice in a day and again after the dawn, from below 0 and
 //! from the bottom, nothing taken and no strain; nothing changed away from an altar, at the
 //! other side's or an old one; the Big Ones at both sides' altars; what Pray says; saves.

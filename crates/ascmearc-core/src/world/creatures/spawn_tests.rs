@@ -855,7 +855,7 @@ fn a_spawn_rolls_its_gear_from_its_own_stream() {
     );
 }
 
-/// A dread shade of the haunt's danger (docs/design/monster-dread.md §8).
+/// A dread shade of the haunt's danger.
 const SHADE: &str = r##"[[creature]]
 id = "zz_shade"
 name = "test shade"

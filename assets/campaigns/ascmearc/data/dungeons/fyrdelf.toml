@@ -1,4 +1,4 @@
-# Fyrdelf, "the fire delving" (docs/design/campaign.md §7.1; the fields: data/dungeons.toml): the
+# Fyrdelf, "the fire delving" (the fields: data/dungeons.toml): the
 # duergar's mine under the hills of Ascdūn, below the volcano, the deepest of the Ascmearc's
 # first dungeons. Its way in on the overworld is hidden until a quest reveals it. A worked mine
 # all the way down (the `mines` generator, #1836): four levels of galleries, then eight of the deep
@@ -97,7 +97,7 @@ to = 4
 vaults = ["foremans_cabin"]
 
 # The deep workings: wider, warmer with every level nearer the volcano's heart, and the dread
-# oftener (docs/design/monster-dread.md §8; the galleries keep the default, one draw in 100):
+# oftener (the galleries keep the default, one draw in 100):
 # one draw in 75 on 5 to 8, 60 on 9 and 10, 50 on 11, 40 at the drake's hoard.
 # The first of them: Alberich's delving, where a dwarven miser teaches Mining for gold (#1391).
 [[dungeon.levels]]

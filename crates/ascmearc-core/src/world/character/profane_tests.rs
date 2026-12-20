@@ -1,4 +1,4 @@
-//! The profane gifts' machinery (docs/design/profane-gifts.md §7.3, §7.4; `world/character/profane.rs`):
+//! The profane gifts' machinery (`world/character/profane.rs`):
 //! bestowing a gift, rescinding one, the three relations, the races barred, and a save.
 
 use crate::action::Action;

@@ -1,6 +1,6 @@
 # Localization: the `ascmearc-lang` crate
 
-The design is `docs/design/localization.md` (approved 2026-11-20, #1883; the slices are tracked
+The design was approved 2026-11-20 (#1883; the slices are tracked
 in #1882). This topic describes what is built. **Built so far: L1**, the crate and the model
 (#1884); **L2**, the log of entries (#1885): core logs messages, not English, the app and the
 dumps render them; **L3**, phrases (#1886): a thing or a creature a line names is a `Phrase`
@@ -384,7 +384,7 @@ helpers (`test_support`: `said`, `texts`, `last`, …) read `World::messages()`;
 
 ## Phrases (L3)
 
-A role that names a thing or a creature holds a `Phrase` (`docs/design/localization.md` §5),
+A role that names a thing or a creature holds a `Phrase`,
 built **by value at the `say` site from what the player perceives**: never an actor or stack id
 resolved later, so a line reads the same after the creature dies, the item is gone, or it is
 identified (`scroll_label_tests.rs::a_line_names_a_scroll_as_it_was_seen_then`). Proper names
@@ -2023,7 +2023,7 @@ cannot change that content mod's fingerprint. An empty mod is a text mod (it cha
 
 ## Next
 
-Localization is built (#1882; `docs/design/localization.md` is history). What a language says is
+Localization is built (#1882). What a language says is
 in `assets/lang/<code>/`; English added or reworded is translated into Finnish in the same PR
 (CI's `--strict fi`). The words the owner, a native speaker, has yet to review are listed in
 "For the owner (a native speaker) to check" and in each slice's PR. The rules this builds are

@@ -1,5 +1,5 @@
-//! Sacrifice (`world/faith/sacrifice.rs`; the design `docs/design/sacrifice.md` §2.1 step 1,
-//! §2.2, its K2 tests): the order (an offering beats an ailment and worship), each row key and a
+//! Sacrifice (`world/faith/sacrifice.rs`): the order (an offering beats an ailment and worship),
+//! each row key and a
 //! faith's row over its side's, the worth of gold, copper, and a stack, piety stopped at the
 //! play range and the strain at 0, unwanted, unique, and quest things left, nothing taken at
 //! the other side's or an old altar, the Big Ones at both sides' altars, what Pray says.

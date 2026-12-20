@@ -197,19 +197,19 @@ from = "was swim_deep_tests::the_untrained_fail_far_more_often (#2949); measured
 range = [12, 34]
 from = "was swim_deep_tests::each_level_of_burden_makes_a_stroke_much_harder (#2949): unburdened ahead by over 60 of 300; measured 22.5 (2026-12-05, 200 seeds); the bands keep that lead"
 
-# The hunger probes: actions on the reference mix (docs/design/body-mass.md §5, §10), a level-1
+# The hunger probes: actions on the reference mix, a level-1
 # warrior as rolled; targets ±15 %.
 [hunger_hungry_human]
 range = [5950, 8050]
-from = "body-mass.md §5: a new human Hungry after about 7,000 actions"
+from = "a new human Hungry after about 7,000 actions"
 
 [hunger_bread_human]
 range = [2125, 2875]
-from = "body-mass.md §5: a loaf of bread lasts about 2,500 actions"
+from = "a loaf of bread lasts about 2,500 actions"
 
 [hunger_hungry_halfling]
 range = [5500, 7450]
-from = "body-mass.md §5, §7 option A: a halfling Hungry after about 6,470 actions"
+from = "a halfling Hungry after about 6,470 actions"
 
 # Reading a scroll of haste (level 11): a level-1 human making it out, % (`decipher.rs`).
 
@@ -673,7 +673,7 @@ range = [7.2, 8]
 from = "measured, #3358 (no automatic roll, marks and values 0 to 255)"
 
 # The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
-# Helsinki's climate, #3394) ± a band for the seeds' scatter (docs/design/snow.md §3, "As built").
+# Helsinki's climate, #3394) ± a band for the seeds' scatter.
 
 [snow_depth_darkening_15]
 range = [0, 3]

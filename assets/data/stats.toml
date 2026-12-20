@@ -1,4 +1,4 @@
-# Stat training (the design is docs/design/stat-training.md): using your stats
+# Stat training: using your stats
 # earns them training marks, a signed pile per stat, and at every level you gain and every day at
 # 06:00 each stat gets one check to move by a point. Nothing here is shown in the game: a rise
 # says "You feel stronger." and nothing of why.
@@ -37,8 +37,7 @@
 # check's (stock.toml's and recipes.toml's professions: Strength for metal, Dexterity for wood,
 # bone, hide, sinew, stone, resin, and gems, Intelligence for a brew, Willpower for enchanting;
 # Temper Strength, Whittle Dexterity, a rig Dexterity, Make do and mend its material's, making
-# out a scroll Intelligence, a field forge Strength). The chances are first guesses
-# (docs/design/stat-training.md §5).
+# out a scroll Intelligence, a field forge Strength). The chances are first guesses.
 
 [training]
 price_base = 20
@@ -433,7 +432,7 @@ stat = "presence"
 on = "bloated"
 chance = 5
 
-# Deeds that cost marks (docs/design/stat-training.md §7): few, and deliberate, one lever per stat
+# Deeds that cost marks: few, and deliberate, one lever per stat
 # for a player who wants one lower. Each `[[training.deed]]` takes from its stat, each time the
 # player does the thing `on` names, either a mark with `chance` percent (1 to 100, a draw of the
 # training stream) or `marks` at once (no draw); exactly one of the two. A pile pushed within

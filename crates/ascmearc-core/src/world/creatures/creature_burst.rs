@@ -1,4 +1,4 @@
-//! Creatures' bursts (the dread design `docs/design/monster-dread.md` §5.3, #1127): a creature
+//! Creatures' bursts (#1127): a creature
 //! with `[creature.burst]` in its type (`content/burst.rs`) goes off in a burst of its element.
 //! Enemy and ally alike; no player ability.
 //!

@@ -1,4 +1,4 @@
-//! Chests (docs/design/chests-and-treasure.md §3, §9; `world/fixtures/chest.rs`): a
+//! Chests (`world/fixtures/chest.rs`): a
 //! coffer opens on a bump and on `open`; a locked one refuses without a key and opens with a
 //! skeleton key or Pick lock (Knock: `knock_tests.rs`); kicks smash it (half the stacks, never
 //! coins or gems; Lockbreaker's quarter; a kick that holds changes nothing); a blast blows a
