@@ -56,6 +56,19 @@ fn a_blow_on_a_sleeper_says_so_once() {
 }
 
 #[test]
+fn a_sleeper_struck_in_an_earlier_action_wakes_in_its_own_line() {
+    // The attack that found it asleep is over: its waking is no news of that attack.
+    let mut w = world(120);
+    let id = goblin(&w, 2);
+    lull(&mut w, id);
+    strike(&mut w);
+    lull(&mut w, id);
+    let before = w.messages().len();
+    w.wake(id);
+    assert_eq!(texts(&w)[before..], ["The goblin wakes up."]);
+}
+
+#[test]
 fn a_blow_that_catches_the_awake_unawares_says_so_in_its_own_line() {
     // The goblin has not noticed the player: no check, no other line.
     let mut w = world(120);

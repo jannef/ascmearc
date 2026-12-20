@@ -273,36 +273,36 @@ fn a_band_crossed_says_its_line_once() {
     // line is `gifts_tests.rs`'s).
     let mynster = faith(&w, "mynster");
     w.give_gifts(mynster, Standing::Chosen);
-    w.notes.clear();
+    w.action.notes.clear();
     w.player_did(Deed::Consecrated);
     let english = |w: &World| -> Vec<String> {
-        (w.notes.iter())
+        (w.action.notes.iter())
             .map(|m| crate::test_support::english_of(w.content(), m))
             .collect()
     };
     assert_eq!(english(&w), ["The Light is with you."]);
-    w.notes.clear();
+    w.action.notes.clear();
     w.player_did(Deed::Consecrated);
     assert!(english(&w).is_empty(), "no crossing, nothing said");
     // A faith that says nothing of its own says the band's line.
     let mut w = warrior_of("spark");
     set(&mut w, "spark", 0);
-    w.notes.clear();
+    w.action.notes.clear();
     w.player_did(Deed::KilledPeaceful);
     assert_eq!(score(&w, "spark"), Some(-10));
     assert_eq!(english(&w), ["The Spark in you is dim."]);
     // The new bands say the band's lines, rising and falling.
     let mut w = warrior_of("spark");
     set(&mut w, "spark", 745);
-    w.notes.clear();
+    w.action.notes.clear();
     w.player_did(Deed::Consecrated);
     assert_eq!(english(&w), ["You feel your god's blessing upon you."]);
     // Falling into Favoured, the Spark says its own word.
-    w.notes.clear();
+    w.action.notes.clear();
     w.player_did(Deed::KilledPeaceful);
     assert_eq!(english(&w), ["The Spark burns bright in you."]);
     set(&mut w, "spark", 1755);
-    w.notes.clear();
+    w.action.notes.clear();
     w.player_did(Deed::KilledPeaceful);
     assert_eq!(english(&w), ["You feel your god's regard dim."]);
 }

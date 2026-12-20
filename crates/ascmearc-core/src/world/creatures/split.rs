@@ -113,7 +113,7 @@ impl World {
             true => msg::creatures::SPLITS_FIRST,
             false => msg::creatures::SPLITS,
         };
-        self.news.push(Msg::new(line).role("who", who));
+        self.action.news.push(Msg::new(line).role("who", who));
     }
 
     /// Creature `id`, dying, lets out what its type's `dies_into` says (module docs). Returns

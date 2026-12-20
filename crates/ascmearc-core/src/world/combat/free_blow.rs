@@ -378,14 +378,14 @@ impl World {
         let turn =
             |p: Pos| Dir::toward(me.pos, p).and_then(|d| Dir::ALL.iter().position(|&a| a == d));
         let onward = |d: Dir| Dir::ALL.iter().position(|&a| a == d);
-        let trampled = striker == self.state.player && self.chain.onward.is_some();
+        let trampled = striker == self.state.player && self.action.chain.onward.is_some();
         let start = match self.actor_or_fallen(fallen) {
             // A trample step carried the striker off (a floor giving way): no cleave from where
             // they landed (`trample.rs`).
             Some(a) if trampled && (a.level != me.level || a.pos.chebyshev(me.pos) > 1) => {
                 return None;
             }
-            Some(a) if a.pos == me.pos => self.chain.onward.and_then(onward),
+            Some(a) if a.pos == me.pos => self.action.chain.onward.and_then(onward),
             Some(a) => turn(a.pos),
             None => None,
         }
@@ -500,12 +500,12 @@ impl World {
         if !blow.kind.out_of_turn() {
             return self.player_blow(at, seen, Some(blow), events);
         }
-        let earlier = std::mem::take(&mut self.news);
-        self.held = Some(Vec::new());
+        let earlier = std::mem::take(&mut self.action.news);
+        self.action.held = Some(Vec::new());
         let struck = self.player_blow(at, seen, Some(blow), events);
-        let held = self.held.take().unwrap_or_default();
-        self.news = earlier;
-        self.news.extend(held);
+        let held = self.action.held.take().unwrap_or_default();
+        self.action.news = earlier;
+        self.action.news.extend(held);
         struck
     }
 }

@@ -454,9 +454,11 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
     ));
     assert_eq!(w.messages().len(), before, "nothing said yet");
     assert!(
-        spoken(&w, &w.news).iter().any(|m| m.contains("kobold")),
+        spoken(&w, &w.action.news)
+            .iter()
+            .any(|m| m.contains("kobold")),
         "{:?}",
-        w.news
+        w.action.news
     );
     w.say_news();
     assert!(said(&w).iter().any(|m| m.starts_with("You hit the kobold")));

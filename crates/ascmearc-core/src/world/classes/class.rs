@@ -196,9 +196,9 @@ impl World {
                 }
                 let gain =
                     Msg::new(msg::classes::GAIN_TALENT).role("talent", content.talent_phrase(id));
-                self.news.push(gain);
+                self.action.news.push(gain);
                 let handed = data_line::handed_news(def).map(|(key, _)| data_line::said(key));
-                self.news.extend(handed);
+                self.action.news.extend(handed);
             }
         }
     }

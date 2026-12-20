@@ -31,7 +31,7 @@ fn town() -> World {
 /// What the player has been told, and what is still to be told this turn.
 fn said(world: &World) -> Vec<String> {
     (world.messages().iter().map(|m| m.text.clone()))
-        .chain(spoken(world, &world.news))
+        .chain(spoken(world, &world.action.news))
         .collect()
 }
 

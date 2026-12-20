@@ -46,7 +46,9 @@ impl World {
             return blow;
         }
         if target == self.state.player {
-            self.news.push(crate::lang::data_line(Arg::said(key)));
+            self.action
+                .news
+                .push(crate::lang::data_line(Arg::said(key)));
         }
         Blow::missed(Some(Category::Armour))
     }

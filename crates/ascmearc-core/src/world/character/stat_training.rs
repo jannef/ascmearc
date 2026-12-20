@@ -286,7 +286,7 @@ impl World {
     /// from the levels stream whatever the marks, none without training rules.
     pub(super) fn check_stats(&mut self) {
         for moved in self.settle(Check::Level) {
-            self.news.push(moved.news().into());
+            self.action.news.push(moved.news().into());
         }
     }
 

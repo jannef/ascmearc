@@ -468,7 +468,7 @@ impl World {
                         break;
                     }
                     // Caught (Diamond soul, `ascetic.rs`): it falls here.
-                    if std::mem::take(&mut self.caught) {
+                    if std::mem::take(&mut self.blow.caught) {
                         break;
                     }
                 }
@@ -476,7 +476,7 @@ impl World {
                 None => {}
             }
         }
-        self.caught = false;
+        self.blow.caught = false;
         let end = path.last().copied().unwrap_or(from);
         let broke = dummy.is_none()
             && struck

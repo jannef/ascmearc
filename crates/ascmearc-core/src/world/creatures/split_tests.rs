@@ -70,7 +70,7 @@ fn kind(w: &World, id: &str) -> Option<crate::content::DamageTypeId> {
 
 /// Says the news as an action would.
 fn flush(w: &mut World) {
-    for line in std::mem::take(&mut w.news) {
+    for line in std::mem::take(&mut w.action.news) {
         w.say(line);
     }
 }
