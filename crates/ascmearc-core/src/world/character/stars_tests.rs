@@ -114,13 +114,20 @@ fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
 
 #[test]
 fn a_load_holds_the_gifts_as_saved() {
-    let w = born_under("roc", "earth", 9);
-    let talents = |w: &World| w.state.player().rare().talents.clone();
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
+    // The race's grant (a human's), the sign's gifts, and a boon (any flaw not held).
+    let mut w = born_under("roc", "earth", 9);
+    let content = w.content().clone();
+    let (_, flaw) = (content.talents().by_tree())
+        .find(|(_, d)| d.flaw && !w.state.player().rare().talents.has(&d.id))
+        .expect("a flaw");
+    assert!(w.bestow(w.state.player, &flaw.id, None));
+    let talents = |w: &World| {
+        let me = w.state.player();
+        (me.rare().talents.clone(), me.rare().boons.clone(), mods(w))
+    };
+    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
     assert_eq!(talents(&loaded), talents(&w));
     // A gift gone from the saved run stays gone: a load grants nothing.
-    let mut w = w;
-    let content = w.content().clone();
     let slotted = w.state.player().slotted(&content);
     (w.edit_player().rare().talents).forget(&content, slotted, "stone_hide");
     let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");

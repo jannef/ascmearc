@@ -1325,12 +1325,9 @@ impl World {
             )));
         }
         // What is derived and never saved, made afresh from what was read back, once it is
-        // known to fit the content: each level's room index and what is derived of each actor.
+        // known to fit the content: each level's room index (each actor's in `assemble`).
         for level in state.levels.values_mut() {
             level.index_rooms();
-        }
-        for actor in state.actors.values_mut() {
-            actor.rebuild(&content);
         }
         // A named character is one actor a run, so no quest picks between two (#3254); an
         // encounter's voice is many actors'.
