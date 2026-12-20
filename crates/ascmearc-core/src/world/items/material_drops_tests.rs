@@ -49,12 +49,12 @@ carry = 100
 drops = 500
 "#;
 
-/// A fixture creature `id` of `size` carrying `tags`, with `extra` lines (its own rows, `corpse`,
+/// A fixture creature `id` of `size` with the traits `tags`, with `extra` lines (its own rows,
 /// `drops_from_tags`).
 fn creature(id: &str, size: &str, tags: &str, extra: &str) -> String {
     format!(
         "[[creature]]\nid = \"{id}\"\nlevel = 1\nname = \"{id}\"\nglyph = \"z\"\n\
-         fg = \"#ddddcc\"\nfaction = \"vermin\"\ntags = [{tags}]\nweight = 2000\n\
+         fg = \"#ddddcc\"\nfaction = \"vermin\"\ntraits = [{tags}]\nweight = 2000\n\
          stray = false\nsize = \"{size}\"\n{extra}\n"
     )
 }
@@ -79,6 +79,10 @@ fn fixture(tags: &[(&str, String)], creatures: &[String]) -> Arc<Content> {
     files.replace_in_table("hunger", medium, &format!("{medium}{corpses}"));
     for (tag, text) in tags {
         files.insert(&format!("data/drops/{tag}.toml"), text);
+        if tag.starts_with("zz_") {
+            let it = format!("[[trait]]\nid = \"{tag}\"\n");
+            files.insert(&format!("data/traits/{tag}.toml"), &it);
+        }
     }
     if !creatures.is_empty() {
         files.insert("data/creatures/zz_drops.toml", &creatures.concat());
@@ -146,13 +150,9 @@ fn drops_from_tags_false_keeps_only_the_creatures_own_rows() {
 fn an_animated_type_takes_no_tag_rows() {
     // A bodiless file of a tag every animated type carries, so neither the corpse nor the file
     // keeps its rows out: only being animated does.
-    let builtin = builtin();
-    let animated = (builtin.creature_defs().iter())
-        .find(|c| c.animated.is_some())
-        .expect("an animated type");
-    let carried = animated.tags[0].clone();
+    let carried = "animated";
     let file = format!("bodiless = true\n{}", row("material = \"flint\"", "1", 30));
-    let content = fixture(&[(carried.as_str(), file)], &[]);
+    let content = fixture(&[(carried, file)], &[]);
     let loaded = (content.tag_drops().iter())
         .find(|t| t.tag == carried)
         .expect("the fixture file");
@@ -163,7 +163,7 @@ fn an_animated_type_takes_no_tag_rows() {
         .filter(|c| c.animated.is_some())
     {
         assert!(
-            !def.drops.iter().any(|r| r.from == tag(&carried)),
+            !def.drops.iter().any(|r| r.from == tag(carried)),
             "{}",
             def.id
         );
@@ -180,8 +180,8 @@ fn a_creature_without_a_corpse_takes_only_bodiless_files_rows() {
         &[creature(
             "zz_spirit",
             "zz_whole",
-            "\"zz_early\", \"zz_ghostly\", \"zz_late\"",
-            "corpse = false",
+            "\"zz_early\", \"zz_ghostly\", \"zz_late\", \"no-corpse\"",
+            "",
         )],
     );
     assert_eq!(summary(&content, "zz_spirit"), [(tag("zz_ghostly"), 400)]);
@@ -194,8 +194,8 @@ fn a_creature_without_a_corpse_and_no_bodiless_file_drops_nothing() {
         &[creature(
             "zz_wisp",
             "zz_whole",
-            "\"zz_early\", \"zz_late\"",
-            "corpse = false",
+            "\"zz_early\", \"zz_late\", \"no-corpse\"",
+            "",
         )],
     );
     assert_eq!(summary(&content, "zz_wisp"), []);
@@ -263,7 +263,7 @@ fn only_skeletons_drop_bone() {
     assert!(rows(&content, "rat").is_empty(), "a rat leaves nothing");
     for (i, creature) in content.creature_defs().iter().enumerate() {
         let bone = (creature.drops.iter()).any(|r| material(&content, r) == "bone");
-        let skeleton = content.has_tag(CreatureId(i as u16), "skeleton");
+        let skeleton = content.kind_is(CreatureId(i as u16), "skeleton");
         assert_eq!(bone, skeleton, "{}", creature.id);
     }
 }
@@ -347,7 +347,7 @@ name = "bone heap"
 glyph = "b"
 fg = "#ddddcc"
 faction = "vermin"
-tags = ["kobold"]
+traits = ["kobold"]
 weight = 2000
 stray = false
 drops_from_tags = false
@@ -412,10 +412,7 @@ fn the_loader_refuses_what_would_drop_nothing_or_the_wrong_thing() {
     let both = format!("{bone}\nobject = \"henbane\"");
     assert!(refused(at, &row(&both, "1", 50)).contains("one of them"));
     let typo = refused("data/drops/beasts.toml", &row(bone, "1", 50));
-    assert!(
-        typo.contains("no creature carries the tag `beasts`"),
-        "{typo}"
-    );
+    assert!(typo.contains("no trait `beasts`"), "{typo}");
     let own = BONES.replace("\"bone\"\ncount = \"2\"", "\"ruby\"\ncount = \"2\"");
     assert!(refused("data/creatures/zz_bones.toml", &own).contains("zz_bones"));
 }

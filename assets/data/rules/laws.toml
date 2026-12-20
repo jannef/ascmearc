@@ -5,8 +5,8 @@
 #
 # [summon]  a creature that comes by the player's own act (their summoning spell, a scroll or
 #           item that casts one, the backfire or miscast of their spell, a scroll that calls a
-#           creature as they learn from it, an altar outcome they trigger) and carries `tag`
-# [eat]     a corpse the player eats (fresh or rotten) whose creature carries `tag`
+#           creature as they learn from it, an altar outcome they trigger) and has the trait `tag`
+# [eat]     a corpse the player eats (fresh or rotten) whose creature has the trait `tag`
 #           (data/creatures/README.toml: the sapient kinds)
 
 [summon]

@@ -4,7 +4,7 @@
 //! (#1820) teaches Spellcraft up to its cap, and is a sapient eaten.
 
 use crate::action::Meal;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::test_support::{run, said};
 use crate::world::*;
 
@@ -147,7 +147,7 @@ fn every_creature_with_a_race_is_sapient() {
     let content = crate::test_support::builtin();
     for def in content.creature_defs() {
         if def.race.is_some() {
-            assert!(def.tags.iter().any(|t| t == "sapient"), "{}", def.id);
+            assert!(def.traits.has(Trait::Sapient), "{}", def.id);
         }
     }
 }

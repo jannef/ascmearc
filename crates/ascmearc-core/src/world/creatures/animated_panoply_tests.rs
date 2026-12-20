@@ -5,7 +5,7 @@
 //! wield, which work for them as for anyone; and Appraiser's eye, which tells a magic one.
 
 use crate::action::AttackKind;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::damage::Damage;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
@@ -167,7 +167,7 @@ fn the_numbers_follow_the_hollow_and_standard_roles() {
     // the hollow.
     for c in ["animated_armour_20", "animated_panoply_40"] {
         let d = def(c);
-        assert!(d.opens_doors, "{c}");
+        assert!(d.traits.has(Trait::OpensDoors), "{c}");
         assert_eq!(
             (d.glyph, d.footsteps, d.death_verb()),
             ('A', 60, "collapses with a clang")

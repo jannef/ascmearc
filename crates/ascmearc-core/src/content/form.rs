@@ -8,9 +8,6 @@ use super::action::ActionKind;
 use super::{Content, ContentError};
 use serde::Deserialize;
 
-/// The tag a body's type carries to be a person's, not a beast's (`[beast]`).
-pub const SAPIENT: &str = "sapient";
-
 /// `[beast]` or `[temporary]` of `data/rules/polymorph.toml` as written.
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -23,7 +20,7 @@ const PATH: &str = "data/rules/polymorph.toml";
 
 impl Content {
     /// The actions a beast's body cannot take (`[beast] blocks`): a body whose type is not
-    /// [`SAPIENT`]. None without `data/rules/polymorph.toml`.
+    /// `sapient`. None without `data/rules/polymorph.toml`.
     pub fn beast_blocks(&self) -> &[ActionKind] {
         &self.beast_blocks
     }
@@ -46,7 +43,7 @@ impl Content {
     }
 
     /// Resolves each status's `form` to its creature type, once the creatures are known; a
-    /// form's `blocks` never hold `stairs`.
+    /// form's `blocks` never hold `stairs`, and its type is never `rooted`.
     pub(super) fn resolve_forms(&mut self) -> Result<(), ContentError> {
         let mut forms = Vec::new();
         for (i, def) in self.statuses.iter().enumerate() {
@@ -59,6 +56,10 @@ impl Content {
                 .ok_or_else(|| err(format!("form: unknown creature `{name}`")))?;
             if def.blocks.contains(&ActionKind::Stairs) {
                 return Err(err(never_stairs()));
+            }
+            // A form's bearer may be the player, whom the rules of the rooted never weigh.
+            if self.kind_has(creature, super::Trait::Rooted) {
+                return Err(err(format!("form: `{name}` is `rooted`")));
             }
             forms.push((i, creature));
         }

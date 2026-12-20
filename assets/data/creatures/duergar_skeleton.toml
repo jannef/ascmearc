@@ -11,7 +11,7 @@ glyph = "z"
 shine = 0.25
 fg = "#a0a4a8"
 faction = "undead"
-tags = ["undead", "skeleton"]
+traits = ["undead", "skeleton", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -24,7 +24,6 @@ attack = { damage = "3d6", damage_type = "slashing", name = "claw", verb = "claw
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
 weapon_skills = { maces = 40, duelist = 10 }
-corpse = false
 blood = "none"
 # Its gear: the hammer and helm it died in.
 [[creature.gear]]

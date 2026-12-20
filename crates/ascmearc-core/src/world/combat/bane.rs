@@ -18,16 +18,16 @@ use crate::content::Power;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// `profile` against `target`: with every bane it carries whose tag `target`'s type carries.
+    /// `profile` against `target`: with every bane it carries for a trait `target` has.
     pub(in crate::world) fn baned(&self, target: ActorId, mut profile: Profile) -> Profile {
         if profile.banes.is_empty() {
             return profile;
         }
-        let Some(creature) = self.state.actors.get(&target).map(|a| a.creature) else {
+        let Some(them) = self.state.actors.get(&target) else {
             return profile;
         };
         let more: i32 = (profile.banes.iter())
-            .filter(|(tag, _)| self.content.has_tag(creature, tag))
+            .filter(|(tag, _)| them.is_named(&self.content, tag))
             .map(|(_, value)| value)
             .sum();
         profile.to_hit += more;

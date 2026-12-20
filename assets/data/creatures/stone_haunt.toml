@@ -11,7 +11,8 @@ name = "stone haunt"
 glyph = "G"
 fg = "#a8a49c"
 faction = "undead"
-tags = ["undead", "spirit"]
+traits = ["undead", "spirit", "incorporeal", "no-corpse"]
+wall_defence = 4
 alignment = "evil"
 vision = "darkvision"
 sight = 8
@@ -20,8 +21,6 @@ weight = 500
 stats = { strength = 8, dexterity = 13, toughness = 7, intelligence = 6, willpower = 16, presence = 12 }
 base_hp = 4
 attack = { damage = "1d4", damage_type = "cold", name = "touch", verb = "touches" }
-incorporeal = { wall_defence = 4 }
 resist = { cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

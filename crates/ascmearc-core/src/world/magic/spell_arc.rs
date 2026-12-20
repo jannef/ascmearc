@@ -15,7 +15,7 @@
 //!   it (ties: the one harmed first is where the flash comes from). One struck so carries it no
 //!   further (a line of waders would carry it past the reach), but arcs at what it took; one an
 //!   arc struck conducts alone, at the harm it took. Ice and dry ground carry nothing, and a
-//!   flyer (`world/creatures/flight.rs`) is above the water: the water never strikes one, and
+//!   flyer is above the water: the water never strikes one, and
 //!   one struck over it starts nothing in it.
 //! - **Arcing** ([`World::arc_from`]): the creature harmed strikes the nearest beside it not yet
 //!   struck, at the harm it was struck with, ties by actor id, by the type's chance, or Conductor's, or for certain while the
@@ -35,7 +35,7 @@
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::{ARC_REACH, DamageTypeId, Shape, SpellData};
+use crate::content::{ARC_REACH, DamageTypeId, Shape, SpellData, Trait};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::rng::draw;
@@ -113,9 +113,9 @@ impl World {
         };
         // The cast's own blows: they conduct together, from all their cells at once.
         let own = made.len();
-        // A flyer (`world/creatures/flight.rs`) is above the water: it carries nothing into it.
+        // A flyer is above the water: it carries nothing into it.
         let cells: Vec<Pos> = (made.iter().filter_map(harmed))
-            .filter(|&(who, _)| !self.flies(who))
+            .filter(|&(who, _)| !self.has_trait(who, Trait::Airborne))
             .map(|(_, to)| to)
             .collect();
         self.conduct((cells.as_slice(), rolled), &mut spread, made);
@@ -127,7 +127,7 @@ impl World {
                 continue;
             };
             let harm = spread.carried.get(&who).copied().unwrap_or(rolled);
-            if next > own && !spread.wet.contains(&who) && !self.flies(who) {
+            if next > own && !spread.wet.contains(&who) && !self.has_trait(who, Trait::Airborne) {
                 self.conduct((&[cell][..], harm), &mut spread, made);
             }
             self.arc_from((cell, harm), &mut spread, made);
@@ -153,8 +153,8 @@ impl World {
         let near = self.state.in_focus(&self.state.current_level);
         let waders: Vec<(ActorId, Pos, i32)> = (self.state.actors.of(&near))
             .filter(|a| !a.in_retinue() && !spread.struck.contains(&a.id))
-            // A flyer over the water is not in it (`world/creatures/flight.rs`).
-            .filter(|a| !self.flies(a.id))
+            // A flyer over the water is not in it.
+            .filter(|a| !self.has_trait(a.id, Trait::Airborne))
             .filter_map(|a| {
                 (water.get(&a.pos))
                     .map(|&(cost, from)| (a.id, cells[from], carried(harm, cost, reach)))

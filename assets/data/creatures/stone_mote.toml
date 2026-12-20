@@ -11,7 +11,7 @@ shine = 0.2
 fg = "#9a8a70"
 speed = 1000
 faction = "elemental"
-tags = ["elemental", "earth"]
+traits = ["elemental", "earth", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -24,7 +24,6 @@ base_hp = 0
 natural = { protection = 1, name = "stone body", body = "armoured" }
 resist = { slashing = 25, piercing = 50 }
 immune = ["electricity", "poison"]
-corpse = false
 blood = "none"
 # A vortex (the dread design §5.3): beside its target it bursts instead of attacking, and is
 # gone; killed from afar it goes out quietly.

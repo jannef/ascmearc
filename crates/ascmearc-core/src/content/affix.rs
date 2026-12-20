@@ -1042,7 +1042,7 @@ impl AffixSpec {
         Ok((kinds.iter())
             .map(|tag| AffixDef {
                 id: template.id.replace(TAG, &tag.replace('-', "_")),
-                name: template.name.replace(TAG, &super::tag::spoken(tag)),
+                name: template.name.replace(TAG, &super::spoken(tag)),
                 weight: share,
                 tag: Some(tag.clone()),
                 ..template.clone()

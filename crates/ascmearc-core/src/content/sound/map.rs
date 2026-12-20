@@ -532,7 +532,9 @@ fn resolve(
             Key::Terrain => (content.terrain_id(name).map(|id| u32::from(id.0)))
                 .into_iter()
                 .collect(),
-            Key::Creature => content.tagged(name).map(|id| u32::from(id.0)).collect(),
+            Key::Creature => (content.kinds_in(name, None))
+                .map(|id| u32::from(id.0))
+                .collect(),
             Key::Damage => (content.damage_type_id(name).map(|id| u32::from(id.0)))
                 .into_iter()
                 .collect(),
@@ -689,10 +691,10 @@ impl SoundMap {
     }
 
     /// The value of a happening's [`Key::Creature`] for `actor`: the map's creature tags it
-    /// shows, a bit each, asked of [`SeenActor::has_tag`].
+    /// shows, a bit each, asked of [`SeenActor::is`].
     pub fn creature(&self, content: &Content, actor: &SeenActor) -> u32 {
         (self.tags.iter().enumerate())
-            .filter(|(_, tag)| actor.has_tag(content, tag))
+            .filter(|(_, tag)| content.trait_id(tag).is_some_and(|t| actor.is(content, t)))
             .fold(0, |bits, (place, _)| bits | 1 << place)
     }
 

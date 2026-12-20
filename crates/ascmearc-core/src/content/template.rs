@@ -19,8 +19,8 @@ pub struct TemplateDef {
     /// The talent it is (name, description, effects).
     pub talent: TalentId,
     pub id: String,
-    /// The tags a body must carry, every one, to take it (none: any body).
-    pub needs: Vec<String>,
+    /// The traits its bearer must have, every one, to take it (none: anyone).
+    pub needs: Vec<super::TraitId>,
     /// Its one-time pull on the holder's alignment as it is taken (good if positive; 0: none).
     pub alignment: i32,
     /// Said as it takes, if anything.
@@ -113,9 +113,10 @@ pub(super) fn parse<'a>(
         if book.id(&spec.id).is_some() {
             return Err(err("its id is a talent's already".into()));
         }
-        if let Some(m) = spec.needs.iter().find_map(|t| super::tag::check(t).err()) {
-            return Err(err(m));
-        }
+        let needs = (spec.needs.iter())
+            .map(|t| content.declared("needs", t))
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(err)?;
         for effect in &spec.effects {
             effect.check(content, None).map_err(err)?;
         }
@@ -142,7 +143,7 @@ pub(super) fn parse<'a>(
         table.templates.push(TemplateDef {
             talent,
             id: spec.id.clone(),
-            needs: spec.needs.clone(),
+            needs,
             alignment: spec.alignment,
             line: spec.line.clone(),
             undone: spec.undone.clone(),

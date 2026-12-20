@@ -732,20 +732,12 @@ fn a_rise_at_six_stops_a_rest() {
 }
 
 #[test]
-fn the_next_check_is_saved_scheduled_on_load_and_absent_without_the_data() {
+fn the_next_check_is_saved_and_absent_without_the_data() {
     let w = daily_world();
     let json = serde_json::to_string(&w.state).expect("json");
     assert!(json.contains("next_stat_check"));
     let restored: WorldState = serde_json::from_str(&json).expect("state");
     assert_eq!(restored.next_stat_check, w.state.next_stat_check);
-    // A save from before the check: the next 06:00 is scheduled on load.
-    let mut old = w.state.as_ref().clone();
-    old.next_stat_check = None;
-    let loaded = World::from_state(w.content.clone(), old).expect("loads");
-    assert_eq!(
-        loaded.state.next_stat_check,
-        Some(w.state.time.next_at(DAWN))
-    );
     // Without stats.toml nothing is scheduled, saved, or drawn.
     let mut files = ContentFiles::builtin();
     files.remove("data/stats.toml");

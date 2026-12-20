@@ -13,7 +13,7 @@ facets = 3
 fg = "#40c8e0"
 speed = 900
 faction = "elemental"
-tags = ["elemental", "ice"]
+traits = ["elemental", "ice", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 10
@@ -25,7 +25,6 @@ base_hp = 214
 natural = { defence = 2, protection = 9, name = "ice", body = "armoured" }
 resist = { piercing = 25, fire = -50 }
 immune = ["cold", "poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "4d8"

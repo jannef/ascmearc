@@ -11,7 +11,7 @@ glyph = "k"
 fg = "#b080d8"
 speed = 800
 faction = "kobolds"
-tags = ["kobold", "caster", "sapient", "breathing"]
+traits = ["kobold", "caster", "sapient", "breathing", "opens-doors"]
 # Its grades: the lesser and the greater.
 grade_words = ["scrawny", "big"]
 alignment = "evil"
@@ -20,7 +20,6 @@ combat = "caster"
 range = 5
 spells = ["mend", "spark"]
 mana = 2
-opens_doors = true
 footsteps = 60
 ears = 1
 weight = 18000

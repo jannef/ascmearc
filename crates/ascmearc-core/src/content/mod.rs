@@ -142,7 +142,6 @@ mod mend;
 pub mod mimic;
 #[cfg(test)]
 mod mimic_roster_tests;
-mod mind_and_eyes;
 mod mining;
 mod miscast;
 mod mods;
@@ -228,7 +227,6 @@ mod size;
 mod skill;
 mod sky;
 mod slot;
-mod smite;
 mod somatic;
 mod song;
 pub mod sound;
@@ -258,7 +256,6 @@ mod summoner_roster_tests;
 mod surprise;
 mod sway;
 mod swim;
-mod tag;
 mod talent;
 mod temper;
 mod template;
@@ -276,6 +273,7 @@ pub(crate) mod tower;
 #[cfg(test)]
 mod tower_tests;
 mod town;
+mod traits;
 mod trap;
 mod tuning;
 mod unique;
@@ -341,8 +339,8 @@ pub use craving::{
 };
 pub use creature::{
     BodyKind, Budge, Combat, CorpseGifts, Corrodes, CorrodesWhat, CreatureDef, CreatureId,
-    DEFAULT_SIGHT, Disarms, Hide, Incorporeal, NORMAL_SPEED, NaturalAttack, OnEat, SkillGift,
-    is_proper, possessive, the, the_start,
+    DEFAULT_SIGHT, Disarms, Hide, NORMAL_SPEED, NaturalAttack, OnEat, SkillGift, is_proper,
+    possessive, the, the_start,
 };
 pub use creature_rarity::{COMMON, CreatureRarity};
 pub use creature_spells::{DEFAULT_AREA_COOLDOWN, harms_an_area};
@@ -390,7 +388,6 @@ pub use flow::{FLOW_SPEEDS, Flow};
 pub use foes::FoeRules;
 pub use folk::{FarmPart, Folk};
 pub use forage::{ForageGround, ForageRules};
-pub use form::SAPIENT;
 pub use gaze::Gaze;
 pub use gear::{Gear, GearLine, RACIAL_CHANCE};
 pub use gear_condition::{GearConditions, ItemLevelRow, Odds, PER_MILLE, TribeOdds};
@@ -438,7 +435,6 @@ pub use material::{
     ANY, Fit, Fits, Found, ItemHarm, MaterialDef, MaterialId, ODD, POOR, Resists, VERY_RARE,
 };
 pub use mend::MendRules;
-pub use mind_and_eyes::MindEyesRules;
 pub use mining::{Mined, MiningBand, MiningFind, MiningRules, Vein, Veins};
 pub use miscast::{BackfireDice, Miscast, MiscastRules, WHO as MISCAST_WHO};
 pub use mods::{ModStamp, describe as describe_mods, is_text_path, merges_by_id};
@@ -522,7 +518,6 @@ pub use sky::{
     IndoorLight, MOON_DISTANCE, MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef,
 };
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
-pub use smite::SmiteRules;
 pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
 pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
@@ -556,7 +551,6 @@ pub use summon::Summon;
 pub use surprise::{HeardRules, NoticeRules, SurpriseRules};
 pub use sway::{Reel, SwayMotion, ViewSway, Waver};
 pub use swim::SwimRules;
-pub use tag::{TAG_TARGET, spoken};
 pub use talent::{
     AnyWeaponSkill, Choice, FreeBlowTrigger, Need, Needs, ResourceCost, SongOn, SystemDef,
     SystemId, TalentActive, TalentBook, TalentDef, TalentEffect, TalentId, TreeDef, TreeId,
@@ -576,6 +570,7 @@ pub use title::{
 };
 pub use tower::Tower;
 pub use town::{InvestShare, TownDef, TownRestock, TownServant};
+pub use traits::{TRAIT_TARGET, Trait, TraitDef, TraitId, TraitSet, Traits, spoken};
 pub use trap::{Trap, TrapAvoid, TrapDef, TrapDisarm, TrapEffect, TrapHarm, TrapId, TrapNoise};
 pub use tuning::{BodyRule, BodyRules, SkillBar, Tuning};
 pub use unique::{
@@ -583,8 +578,8 @@ pub use unique::{
     Uniques, WeaponGrowth,
 };
 pub use unique_parley::Parley;
+pub use unseen::Fading;
 pub(crate) use unseen::fading;
-pub use unseen::{Fading, Invisible};
 pub use vault::{DangerRange, SteadingPart, Vault};
 pub use vault_turn::Turn;
 pub use vision::VisionProfile;
@@ -763,8 +758,6 @@ pub struct Content {
     trap_disarm: TrapDisarm,
     /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
     trap_harm: TrapHarm,
-    /// The tags that take a mind or eyes away (`data/rules/mind_and_eyes.toml`).
-    mind_and_eyes: MindEyesRules,
     /// The numbers of searching for hidden features (`data/rules/search.toml`).
     search: SearchRules,
     /// The numbers of working an item at an anvil (`data/rules/temper.toml`).
@@ -788,9 +781,6 @@ pub struct Content {
     /// The numbers of being caught unawares (`data/surprise.toml`); none without the file, when
     /// nothing is a sneak attack.
     surprise: Option<SurpriseRules>,
-    /// What holy wrath falls hardest on, and the pool a sin empties (`data/rules/smite.toml`); none
-    /// without the file, when nothing is unholy.
-    smite: Option<SmiteRules>,
     /// The campaigns' encounter tables (`campaigns/<id>/data/encounters/`), by campaign and id.
     encounter_tables: Vec<EncounterTable>,
     /// How arrows and bolts are made (`data/fletch.toml`); without it
@@ -916,6 +906,8 @@ pub struct Content {
     creature_rarities: Vec<CreatureRarity>,
     /// The campaigns, in [`ContentFiles::campaign_order`].
     campaigns: Vec<CampaignDef>,
+    /// The declared creature traits (`data/traits/`).
+    traits: Traits,
     levels: BTreeMap<String, LevelTemplate>,
     /// The campaign of each hand-made level: `None` for one outside every campaign.
     level_campaigns: BTreeMap<String, Option<String>>,
@@ -1119,6 +1111,7 @@ impl Content {
             ..Content::default()
         };
         content.campaigns = campaign::parse(files)?;
+        content.traits = Traits::load(files)?;
         content.load_plurals(files)?;
         content.load_english(files)?;
         content.load_languages(files)?;
@@ -1389,10 +1382,8 @@ impl Content {
         talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;
         talent::check_trades(&content).map_err(|m| ContentError::new("data/talents", m))?;
         talent::check_slots(&content).map_err(|m| ContentError::new("data/talents", m))?;
-        talent::check_kin(&content).map_err(|m| ContentError::new("data/talents", m))?;
         // The species tables after the creatures and the talents their kin names.
         content.load_species(files.get_optional("data/rules/polymorph.toml"))?;
-        foes::check_carried(&content)?;
         spell_def::check_effects(&content).map_err(|m| ContentError::new("data/spells", m))?;
         breath::check_effects(&content)?;
         burst::check_effects(&content)?;
@@ -1415,13 +1406,11 @@ impl Content {
         }
         content.decipher = content.load_optional(files)?;
         content.encounters = content.load_or_default(files)?;
-        content.mind_and_eyes = content.load_or_default(files)?;
         content.search = content.load_or_default(files)?;
         content.temper = content.load_or_default(files)?;
         content.gear_condition = content.load_or_default(files)?;
         content.steal = content.load_optional(files)?;
         content.surprise = content.load_optional(files)?;
-        content.smite = content.load_optional(files)?;
         content.fletch = content.load_optional(files)?;
         content.salvage = content.load_optional(files)?;
         content.mend = content.load_optional(files)?;

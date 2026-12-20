@@ -16,11 +16,10 @@ glyph = "0"
 fg = "#9aa8d0"
 glow = 0.2
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "rooted", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
-rooted = true
 budge = "never"
 ears = 2
 weight = 400000
@@ -29,7 +28,6 @@ base_hp = 25
 natural = { defence = 0, protection = 2, name = "stone", body = "armoured" }
 resist = { slashing = 25, piercing = 50 }
 immune = ["poison", "diseased", "bleeding", "electricity"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "1d8"

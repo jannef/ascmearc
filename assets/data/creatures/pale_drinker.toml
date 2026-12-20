@@ -12,7 +12,7 @@ name = "pale drinker"
 glyph = "G"
 fg = "#8c8fa8"
 faction = "undead"
-tags = ["undead"]
+traits = ["undead", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -22,7 +22,6 @@ stats = { strength = 10, dexterity = 15, toughness = 12, intelligence = 8, willp
 base_hp = 12
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 
 [creature.attack]

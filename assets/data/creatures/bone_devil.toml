@@ -10,11 +10,10 @@ glyph = "U"
 fg = "#d8c8a8"
 speed = 1050
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-opens_doors = true
 footsteps = 50
 ears = 1
 weight = 140000
@@ -23,7 +22,6 @@ base_hp = 80
 natural = { defence = 2, protection = 2, name = "bony hide", body = "bony" }
 resist = { cold = 50 }
 immune = ["fire", "poison"]
-corpse = false
 blood = "none"
 [creature.aura]
 status = "frightened"

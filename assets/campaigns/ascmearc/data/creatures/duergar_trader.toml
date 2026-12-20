@@ -10,7 +10,7 @@ id = "duergar_trader"
 level = 18
 xp = 400
 name = "duergar trader"
-tags = ["sapient", "breathing"]
+traits = ["sapient", "breathing", "opens-doors"]
 glyph = "h"
 fg = "#c8a070"
 speed = 1100
@@ -23,7 +23,6 @@ vision = "darkvision"
 # It keeps to its post by the door: it does not swap places with you there.
 budge = "off_post"
 sight = 12
-opens_doors = true
 footsteps = 60
 ears = 2
 weight = 70000

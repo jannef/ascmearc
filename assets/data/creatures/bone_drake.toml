@@ -11,7 +11,7 @@ glyph = "D"
 shine = 0.3
 fg = "#d0d8e0"
 faction = "undead"
-tags = ["undead", "skeleton"]
+traits = ["undead", "skeleton", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -24,5 +24,4 @@ natural = { defence = 1, protection = 4, name = "bones", body = "bony" }
 attack = { damage = "3d10", damage_type = "slashing", name = "claws", verb = "claws", to_hit = 3, threat = 24, crit = 3 }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

@@ -1,0 +1,4 @@
+[[trait]]
+id = "incorporeal"
+means = "Its body is not solid: it passes through walls and shut doors and may stand inside them."
+implies = ["weightless", "web-proof", "no-vitals"]

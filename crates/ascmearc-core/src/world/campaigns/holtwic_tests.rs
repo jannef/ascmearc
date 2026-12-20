@@ -222,7 +222,7 @@ fn aelfhams_bottom_floor_holds_one_moss_bed() {
 fn aelfhams_bottom_floor_holds_only_the_fey() {
     let bottom = aelfham_floor(aelfham().depth);
     for creature in &bottom.creatures {
-        assert!(CONTENT.has_tag(creature.creature, "fey"));
+        assert!(CONTENT.kind_is(creature.creature, "fey"));
     }
 }
 

@@ -40,7 +40,7 @@ use crate::action::{Event, MissileEnd};
 use crate::check::check;
 use crate::combat::{self, Blow, Profile, Strike};
 use crate::content::StatUse;
-use crate::content::{ActionKind, Bolt, Effect, ObjectId, TrapEffect, TrapId};
+use crate::content::{ActionKind, Bolt, Effect, ObjectId, Trait, TrapEffect, TrapId};
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
@@ -61,7 +61,7 @@ const OVERSHOOT: usize = 8;
 impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
     /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
-    /// stepper flies over it (`flight.rs`). Returns the energy a pit's climb costs on top of the
+    /// stepper is weightless. Returns the energy a pit's climb costs on top of the
     /// step.
     pub(in crate::world) fn step_onto_trap(
         &mut self,
@@ -71,9 +71,10 @@ impl World {
     ) -> i64 {
         let level = self.state.current();
         let fixture = level.is_door(&self.content, at) || level.is_shut_chest(&self.content, at);
-        // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and a flyer's, that
-        // never touch it (`flight.rs`), before Light step's draws.
-        let spared = fixture || self.flies(victim) || self.treads_safely(at, victim);
+        // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and the weightless,
+        // who press on nothing, before Light step's draws.
+        let spared =
+            fixture || self.has_trait(victim, Trait::Weightless) || self.treads_safely(at, victim);
         if spared || self.steps_lightly(at, victim) {
             0
         } else {

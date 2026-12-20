@@ -40,7 +40,8 @@ base_hp = 500
 faction = "incorporeal_undead"
 loot = 0
 attack = { damage = "1", name = "touch", verb = "touches" }
-incorporeal = { wall_defence = 4 }
+traits = ["incorporeal"]
+wall_defence = 4
 corpse = false
 
 [[creature]]
@@ -51,7 +52,7 @@ fg = "#80a080"
 weight = 50000
 base_hp = 500
 faction = "incorporeal_undead"
-opens_doors = true
+traits = ["opens-doors"]
 "##;
 
 const OBJECTS: &str = r##"

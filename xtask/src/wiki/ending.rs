@@ -3,7 +3,7 @@
 
 use super::order;
 use super::util::table_text;
-use ascmearc_core::content::{Content, EndingDef};
+use ascmearc_core::content::{Content, EndingDef, Trait};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -56,7 +56,7 @@ fn needs(content: &Content, e: &EndingDef) -> String {
             .map(|id| {
                 let creature = content.creature_id(id).map(|c| content.creature(c));
                 let name = creature.map_or(id.as_str(), |c| c.name.as_str());
-                let undead = creature.is_some_and(|c| c.tags.iter().any(|t| t == "undead"));
+                let undead = creature.is_some_and(|c| c.traits.has(Trait::Undead));
                 let state = match (undead, slain) {
                     (true, true) => "laid to rest",
                     (true, false) => "still in his hall",

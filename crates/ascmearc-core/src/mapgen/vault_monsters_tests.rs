@@ -100,7 +100,7 @@ fn a_tag_pool_draws_only_its_tribe_never_a_unique_at_the_floor_s_danger() {
     for level in &floors {
         for spawn in drawn(level) {
             let def = content.creature(spawn.creature);
-            assert!(def.tags.iter().any(|t| t == "goblin"), "{}", def.id);
+            assert!(content.kind_is(spawn.creature, "goblin"), "{}", def.id);
             assert!(!def.unique, "{}", def.id);
             // At the danger, or an exploding step deeper as any draw may be.
             assert!(def.level <= 5 + 6, "{} at danger 5", def.id);

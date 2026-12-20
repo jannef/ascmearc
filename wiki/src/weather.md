@@ -83,7 +83,8 @@ Deeper snow is slower to walk through:
 
 This counts as rough ground: the [Balance](skills.md#skill-balance) skill takes away part of the
 extra time, and walking through it trains Balance. On the overworld, deep snow makes a journey
-take longer in the same way, and Survival shortens it as usual. Creatures wade through it too.
+take longer in the same way, and Survival shortens it as usual. Creatures wade through it too,
+except the [weightless](creature-traits.md#trait-weightless): those that fly and the incorporeal.
 
 > **Example: a day of heavy snow.** Heavy snow falls all day on bare ground, well below freezing.
 > It brings 14.4 mm of water: 14.4 cm of snow as it falls. It settles as it lies, so by the end

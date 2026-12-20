@@ -11,15 +11,14 @@ rarity = "very_rare"
 loot = 100
 unique = true
 name = "demilich"
-flies = true
 glyph = "L"
 shine = 0.45
 facets = 2
 fg = "#e8fff0"
 speed = 1200
 faction = "undead"
-tags = ["undead", "caster"]
-mind = true
+traits = ["undead", "caster", "airborne", "no-corpse"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 16
@@ -35,7 +34,6 @@ skills = { concentration = 220, spellcraft = 225 }
 natural = { defence = 6, protection = 11, name = "skull", body = "bony" }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.aura]
 status = "frightened"

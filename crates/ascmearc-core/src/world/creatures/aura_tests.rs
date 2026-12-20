@@ -45,7 +45,7 @@ glyph = "W"
 fg = "#6a7a90"
 weight = 100
 faction = "aura_undead"
-lurks = true
+traits = ["lurker"]
 base_hp = 1000
 [creature.aura]
 {aura}
@@ -57,7 +57,7 @@ glyph = "S"
 fg = "#e06020"
 weight = 1000
 faction = "aura_undead"
-lurks = true
+traits = ["lurker"]
 innate = ["cloaked"]
 
 [[creature]]
@@ -67,7 +67,7 @@ glyph = "s"
 fg = "#60a040"
 weight = 1000
 faction = "aura_wild"
-lurks = true
+traits = ["lurker"]
 speed = {speed}
 cry = { kind = "hiss", loudness = 75, every = 6 }
 "##;

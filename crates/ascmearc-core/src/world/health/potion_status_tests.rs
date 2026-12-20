@@ -3,7 +3,7 @@
 //! Cauldron-wise; the content checks of `vision` and `resist` on statuses; the helpful draughts
 //! of kind `status` (the potions wave 2 design §4.1) and their checks.
 
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::stats::Stat;
 use crate::test_support::{run, said};
 use crate::world::*;
@@ -274,11 +274,11 @@ fn each_helpful_draught_lends_its_status_marks_and_wears_off() {
 #[test]
 fn the_unseen_and_sea_legs_do_what_their_statuses_do() {
     let mut w = world("[\"potion_of_the_unseen\", \"potion_of_sea_legs\"]");
-    assert!(!w.state.player().effects.unseen(&w.content));
-    assert!(!w.state.player().wades_free(&w.content));
+    assert!(!w.state.player().is(Trait::Invisible));
+    assert!(!w.state.player().is(Trait::WadesFree));
     run(&mut w, "eat:a eat:a");
-    assert!(w.state.player().effects.unseen(&w.content));
-    assert!(w.state.player().wades_free(&w.content));
+    assert!(w.state.player().is(Trait::Invisible));
+    assert!(w.state.player().is(Trait::WadesFree));
 }
 
 #[test]

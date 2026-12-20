@@ -2,7 +2,7 @@
 [[creature]]
 id = "bard"
 name = "wandering bard"
-tags = ["sapient", "breathing"]
+traits = ["sapient", "breathing"]
 glyph = "@"
 fg = "#d7a8e6"
 faction = "peaceful"

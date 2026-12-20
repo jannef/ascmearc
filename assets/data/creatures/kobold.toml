@@ -14,12 +14,11 @@ light = "torch"
 # It drops its torch where it dies, burning for a while.
 torch = "burning_torch"
 faction = "kobolds"
-tags = ["kobold", "sapient", "breathing"]
+traits = ["kobold", "sapient", "breathing", "opens-doors"]
 # Its grades: the lesser and the greater.
 grade_words = ["scrawny", "big"]
 alignment = "evil"
 vision = "darkvision"
-opens_doors = true
 # Clumsy and loud, and not the best listener.
 footsteps = 80
 ears = -2

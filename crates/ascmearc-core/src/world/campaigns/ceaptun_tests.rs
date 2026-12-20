@@ -309,8 +309,8 @@ fn the_town_animals_are_never_a_quests_kill() {
             }
         }
         for candidate in def.candidates(&CONTENT, &|_| true) {
-            let members: Vec<_> = match candidate.target.strip_prefix("tag:") {
-                Some(tag) => CONTENT.tagged_in(tag, def.campaign.as_deref()).collect(),
+            let members: Vec<_> = match candidate.target.strip_prefix("trait:") {
+                Some(tag) => CONTENT.kinds_in(tag, def.campaign.as_deref()).collect(),
                 None => CONTENT.creature_id(&candidate.target).into_iter().collect(),
             };
             for a in &animals {

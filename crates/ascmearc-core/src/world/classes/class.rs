@@ -1,8 +1,7 @@
 //! Class abilities in the world (`data/classes/`'s level tables). A
 //! class gives the talents its table names as the player reaches their levels: at creation
 //! (level 1's), as each level comes ([`World::level_up`] calls [`World::grant_class`] with its
-//! news), and again when a run is restored, so a table that grew reaches saved characters (never
-//! taking anything away). A given talent is held like a picked one, so every rule reads it through
+//! news). A given talent is held like a picked one, so every rule reads it through
 //! `Actor::talent_mods`; what it hands out once (hit points by level, a stat gift, weapon ranks,
 //! skills taken up) is handed out as it is given ([`hand_out`]). A talent already held (a pickable the
 //! table names, which the player picked before their class gave it) is not given again: the
@@ -44,9 +43,8 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
 
 /// `actor` holds each of `resources` it does not hold yet, at its `start` (capped at its maximum
 /// at character `level`); one it holds keeps its value. What a talent grants is held from the
-/// moment the talent is: as it is taken or given ([`hand_out`]), and again when a run is restored
-/// ([`World::grant_class`]); a song's pool likewise (`world/skills/song.rs`). Says nothing: the
-/// talent's news does.
+/// moment the talent is taken or given ([`hand_out`]); a song's pool likewise
+/// (`world/skills/song.rs`). Says nothing: the talent's news does.
 pub(in crate::world) fn hold(
     content: &Content,
     actor: &mut Actor,
@@ -128,7 +126,7 @@ pub(in crate::world) fn grant(
 
 /// Whether `talent` is a raced row of `class` and `actor` holds another raced row of its level:
 /// one raced row a level, so a race changed by polymorph brings no other race's row on a
-/// level-up or a restore (#3113).
+/// level-up (#3113).
 fn other_raced(class: &ClassDef, actor: &Actor, talent: &str) -> bool {
     let level = |t: &str| {
         (class.abilities.iter())
@@ -185,15 +183,6 @@ impl World {
         );
         // A town helper the ability brings, in a town made already (a patron, `stipend.rs`).
         super::stipend::place_given(&mut self.state, &content, &given);
-        // A run restored keeps what its talents grant.
-        let grants = self
-            .state
-            .player()
-            .talent_mods(&content)
-            .into_owned()
-            .resource
-            .grants;
-        hold(&content, self.player_mut(), &grants, level);
         for &id in &given {
             // Jack of all trades: the skills it takes up, from the levels stream.
             self.take_up_skills(content.talents().get(id).effects.iter().cloned());

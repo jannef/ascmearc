@@ -11,7 +11,7 @@ fg = "#ff8c2a"
 light = "lava"
 glow = 0.35
 faction = "elemental"
-tags = ["elemental", "fire"]
+traits = ["elemental", "fire", "no-corpse"]
 alignment = "neutral"
 vision = "normal"
 sight = 10
@@ -22,7 +22,6 @@ stats = { strength = 15, dexterity = 12, toughness = 16, intelligence = 2, willp
 base_hp = 23
 resist = { cold = -50 }
 immune = ["fire", "poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "2d6"

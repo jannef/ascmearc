@@ -160,11 +160,11 @@ impl Particles {
             let Some(tag) = &placement.tag else {
                 continue;
             };
-            if !(content.creature_defs().iter()).any(|c| c.tags.contains(tag)) {
+            if content.trait_id(tag).is_none() {
                 return Err(ContentError::new(
                     file,
                     format!(
-                        "placement: `{}`: no creature has the tag `{tag}`",
+                        "placement: `{}`: no trait `{tag}` in data/traits/",
                         placement.name
                     ),
                 ));

@@ -75,7 +75,7 @@ overlay), so none depends on the embedded copy:
   an error naming both.
 - **The ids the engine names** (`content/required.rs`) resolve, while their feature is loaded.
 - `data/gear_condition.toml`'s `[kinds]` keys are material groups and its tribes' tags creature
-  tags.
+  traits.
 - Level and vault legends: a `ground` must be plain ground on a feature or door; `swim` never on
   walkable, solid, or special terrain; running water needs a flow on every cell; a vault's
   `danger` range only on a random vault; loot cell names are item classes or groups; a vault's

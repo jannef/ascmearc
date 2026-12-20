@@ -1,6 +1,6 @@
 //! Healing harms the undead (#1278): a healing spell
 //! (a `heal` that does not feed on a corpse, `World::cast_heal`: Cure wounds, Mend, and
-//! Benison, never Grave feast) that lands on a creature tagged [`UNDEAD`] does its roll as
+//! Benison, never Grave feast) that lands on an `undead` creature does its roll as
 //! harm instead of hit points back.
 //!
 //! - **The touch** (Cure wounds, Mend; `cast_heal`): aimed at an undead beside the caster, it is
@@ -15,7 +15,7 @@
 //!
 //! Scrolls and wands of a healing spell cast through the same path; a miscast follows a cast
 //! paid in mana as any other (`miscast.rs`). Creature healers never heal an undead, and an undead
-//! creature never casts a heal (`creature_cast.rs`, [`World::heal_hurts`]). No player race is
+//! creature never casts a heal (`creature_cast.rs`). No player race is
 //! undead. Determinism: the attack roll and the dice, as Cause wounds' draw them.
 
 use crate::action::Event;
@@ -24,10 +24,7 @@ use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::world::magic::cast::Cast;
 use crate::world::magic::spell::Caster;
-use crate::world::{Actor, ActorId, World};
-
-/// The tag of the creatures a heal harms.
-pub const UNDEAD: &str = "undead";
+use crate::world::{ActorId, World};
 
 /// What a heal is as it harms the undead: `def` as a damage spell of the `fire` type, said as
 /// "the light of mending sears".
@@ -42,16 +39,6 @@ pub(super) fn harm_of(def: &SpellData, content: &Content) -> SpellData {
 }
 
 impl World {
-    /// Whether actor `a` is undead: a heal harms it.
-    pub(in crate::world) fn is_undead(&self, a: &Actor) -> bool {
-        self.content.has_tag(a.creature, UNDEAD)
-    }
-
-    /// Whether a heal would harm actor `id` (gone: no).
-    pub(in crate::world) fn heal_hurts(&self, id: ActorId) -> bool {
-        (self.state.actors.get(&id)).is_some_and(|a| self.is_undead(a))
-    }
-
     /// The player's healing touch `cast` on the undead at `at`, beside them: an attack with the
     /// heal's roll as fire (module docs). Whether it went off.
     pub(in crate::world) fn heal_sears(

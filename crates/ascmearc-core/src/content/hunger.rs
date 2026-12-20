@@ -310,10 +310,11 @@ pub struct Corpses {
 }
 
 impl Corpses {
-    /// What a creature of `tags` gives the stats by its tags alone: the largest per stat.
-    pub fn gifts_of(&self, tags: &[String]) -> CorpseGifts {
+    /// What a creature gives the stats by its traits alone (`has` says whether it has one):
+    /// the largest per stat.
+    pub fn gifts_of(&self, has: impl Fn(&str) -> bool) -> CorpseGifts {
         let mut gifts = CorpseGifts::default();
-        for gift in tags.iter().filter_map(|t| self.by_tag.get(t)) {
+        for (_, gift) in self.by_tag.iter().filter(|(t, _)| has(t)) {
             gifts.merge(gift);
         }
         gifts

@@ -143,7 +143,7 @@ fn a_drow_priestess_calls_forth_demons() {
     let w = calling();
     for a in called(&w) {
         let def = w.content().creature(a.creature);
-        assert!(def.tags.iter().any(|t| t == "demon"), "{}", def.id);
+        assert!(w.content().kind_is(a.creature, "demon"), "{}", def.id);
     }
 }
 

@@ -35,7 +35,7 @@ glyph = "s"
 fg = "#e0e0d0"
 weight = 20000
 faction = "summon_undead"
-tags = ["summon_dead"]
+traits = ["summon_dead"]
 level = 3
 xp = 25
 speed = 100
@@ -47,7 +47,7 @@ glyph = "S"
 fg = "#e0e0d0"
 weight = 20000
 faction = "summon_undead"
-tags = ["summon_dead"]
+traits = ["summon_dead"]
 level = 9
 unique = true
 
@@ -58,7 +58,7 @@ glyph = "N"
 fg = "#7ab05a"
 weight = 70000
 faction = "summon_cult"
-tags = ["summoner"]
+traits = ["summoner"]
 sight = 20
 base_hp = 1000
 mana = {mana}
@@ -77,6 +77,7 @@ fn hall(summon: &str, mana: u16, map: &str) -> Scene {
     (scene(map).legend('N', "creature = \"summon_summoner\""))
         .file("data/factions/summon.toml", FACTIONS)
         .file("data/status/zz-summon.toml", STATUS)
+        .file("data/traits/zz_summon_dead.toml", "[[trait]]\nid = \"summon_dead\"\n")
         .file("data/creatures/summon.toml", &creatures)
         .without_hunger()
 }

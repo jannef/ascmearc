@@ -112,7 +112,7 @@ fn tagged(content: &Content, names: &[String]) -> Result<Vec<CreatureId>, String
         (0..content.creature_defs().len())
             .map(|i| CreatureId(i as u16))
             .filter(|&c| content.may_stray(c) && !content.is_mimic(c))
-            .filter(|&c| content.creature(c).tags.iter().any(|t| t == tag))
+            .filter(|&c| content.kind_is(c, tag))
             .collect()
     };
     let mut types = std::collections::BTreeSet::new();

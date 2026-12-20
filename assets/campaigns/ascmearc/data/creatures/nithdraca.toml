@@ -21,7 +21,7 @@ glyph = "D"
 fg = "#e04a20"
 speed = 1100
 faction = "layer_keepers"
-tags = ["dragon", "summoner", "breathing"]
+traits = ["dragon", "summoner", "breathing", "everlasting"]
 alignment = "evil"
 vision = "darkvision"
 sight = 16
@@ -37,7 +37,6 @@ skills = { spot = 100 }
 natural = { defence = 5, protection = 16, name = "scales", body = "bony" }
 resist = { poison = 50, cold = -25 }
 immune = ["fire"]
-everlasting = true
 # A profane corpse: its signature, sure, and three draws.
 on_eat = { message = "Dark meat, still smouldering, that blisters the tongue.", gives = "hate_wyrms_heart", profane = { rolls = 3, tiers = { greater = 20, dire = 80 } } }
 blood = "#d06020"

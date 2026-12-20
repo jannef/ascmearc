@@ -7,9 +7,11 @@ impl Content {
     /// `data/status/`, in path order (`NNN-<id>.toml`: the number keeps their order).
     pub(super) fn load_statuses(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/status/";
-        let (healing, list) = status::parse_table(files.table("status"), self)?;
-        for (i, def) in list.iter().enumerate() {
+        let (healing, mut list) = status::parse_table(files.table("status"), self)?;
+        for (i, def) in list.iter_mut().enumerate() {
             let id = u16::try_from(i).map_err(|_| ContentError::new(path, "too many statuses"))?;
+            def.grants = (self.traits.granted(&def.grants_spec))
+                .map_err(|m| ContentError::new(path, format!("status `{}`: {m}", def.id)))?;
             self.status_ids.insert(def.id.clone(), StatusId(id));
         }
         self.healing = healing;

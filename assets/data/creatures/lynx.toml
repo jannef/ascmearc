@@ -11,7 +11,7 @@ glyph = "f"
 fg = "#c8b08a"
 speed = 1300
 faction = "wildlife"
-tags = ["beast", "breathing"]
+traits = ["beast", "breathing", "tameable"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 12
@@ -20,7 +20,6 @@ ears = -7
 weight = 20000
 stats = { strength = 12, dexterity = 16, toughness = 6, intelligence = 3, willpower = 11, presence = 5 }
 base_hp = 1
-tameable = true
 depart = "melts back into the trees"
 on_eat = { message = "Lean cat meat, sour and stringy." }
 [creature.attack]

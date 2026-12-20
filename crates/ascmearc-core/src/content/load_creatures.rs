@@ -3,8 +3,8 @@
 use super::aura::touch_key;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
-    GlyphAnim, MEDIUM, PLAYER_FACTION, animated, aura, campaign, creature, creature_spells, drops,
-    duplicate_id, faction, gear, load_table, mimic, summon, tag, validate::check_effects,
+    GlyphAnim, MEDIUM, PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells,
+    drops, duplicate_id, faction, gear, load_table, mimic, summon, unseen, validate::check_effects,
     weapon_skill,
 };
 use crate::dice::Dice;
@@ -40,9 +40,16 @@ impl Content {
         for (i, (path, mut spec)) in specs.into_iter().enumerate() {
             let err = |m: String| ContentError::new(path, m);
             let id = CreatureId(u16::try_from(i).map_err(|_| err("too many creatures".into()))?);
-            for t in &spec.tags {
-                tag::check(t).map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            let traits = (self.traits.of_kind(&spec.traits, &spec.lacks))
+                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
+            if spec.wall_defence != 0 && !traits.has(Trait::Incorporeal) {
+                return Err(err(format!(
+                    "creature `{}`: `wall_defence` is an `incorporeal` type's",
+                    spec.id
+                )));
             }
+            let (no_corpse, everlasting) =
+                (traits.has(Trait::NoCorpse), traits.has(Trait::Everlasting));
             if spec.plural.is_none() {
                 spec.plural = Some(self.plural(&spec.name));
             }
@@ -172,10 +179,9 @@ impl Content {
                 .map(|s| s.resolve(self))
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let invisible = (spec.invisible.map(|i| i.resolve(self)))
+            let fades = (spec.fades.map(|f| unseen::fading(self, f.cooldown)))
                 .transpose()
-                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?
-                .flatten();
+                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let mut throw = (spec.throw.clone())
                 .map(|t| {
                     let kinds = self.resolve_kinds(t.damage_type.as_ref())?;
@@ -240,7 +246,8 @@ impl Content {
                 steals,
                 blinks,
                 spins,
-                invisible,
+                traits,
+                fades,
                 weapon_skills,
                 resist,
                 immune,
@@ -271,14 +278,14 @@ impl Content {
                     .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             }
             // A creature without a corpse is never eaten: its `on_eat` would be lost.
-            if spec.on_eat.is_some() && (!spec.corpse || spec.id == "player") {
+            if spec.on_eat.is_some() && (no_corpse || spec.id == "player") {
                 return Err(err(format!(
                     "creature `{}`: `on_eat` is for creatures that leave a corpse",
                     spec.id
                 )));
             }
             // An everlasting corpse is a unique's, and there must be one to keep.
-            if spec.everlasting && (!spec.corpse || !spec.unique || spec.id == "player") {
+            if everlasting && (no_corpse || !spec.unique || spec.id == "player") {
                 return Err(err(format!(
                     "creature `{}`: `everlasting` is for a unique creature that leaves a corpse",
                     spec.id
@@ -290,7 +297,7 @@ impl Content {
                 (spec.on_eat.as_ref()).filter(|e| e.gives.is_some() || e.profane.is_some())
             {
                 let err = |m: &str| err(format!("creature `{}`: on_eat: {m}", spec.id));
-                if on_eat.gives.is_none() || on_eat.profane.is_none() || !spec.everlasting {
+                if on_eat.gives.is_none() || on_eat.profane.is_none() || !everlasting {
                     return Err(err("`gives`, `profane`, and `everlasting` go together"));
                 }
                 if on_eat.vomit > 0 {

@@ -166,10 +166,15 @@ pub(super) struct CreatureSpec {
     /// courts).
     #[serde(default)]
     pub factions: BTreeMap<String, u32>,
-    /// Its tags: plain singular words a quest or a rule may ask for
-    /// (`["goblin", "archer"]`); nothing declares them.
+    /// Its traits, ids in `data/traits/` (`["goblin", "archer", "opens-doors"]`): what it is.
     #[serde(default)]
-    pub tags: Vec<String>,
+    pub traits: Vec<String>,
+    /// Traits its own would imply that it lacks all the same (a ghost's `mindless`).
+    #[serde(default)]
+    pub lacks: Vec<String>,
+    /// An `incorporeal` type's Defence inside solid terrain.
+    #[serde(default)]
+    pub wall_defence: i32,
     /// Where it stands between good and evil; neutral by default.
     #[serde(default)]
     pub alignment: Alignment,
@@ -192,37 +197,11 @@ pub(super) struct CreatureSpec {
     /// A caster's cooldown on its harmful area spells, in seconds (`creature_spells.rs`;
     /// default [`super::creature_spells::DEFAULT_AREA_COOLDOWN`]).
     pub area_cooldown: Option<u32>,
-    /// Whether it opens closed doors in its way.
-    #[serde(default)]
-    pub opens_doors: bool,
-    /// Whether it swims: it goes into deep water, and always makes its Swim checks.
-    #[serde(default)]
-    pub swims: bool,
-    /// Whether it lurks: waits where it stands for a hostile it sees to come beside it.
-    #[serde(default)]
-    pub lurks: bool,
-    /// Whether it hunts the player by scent: with no hostile in sight, it goes to where the
-    /// player is (the invisible stalker; docs/dev/creatures.md "The unseen").
-    #[serde(default)]
-    pub hunts: bool,
-    /// Whether it is shadowy: unseen by the player on a dim cell (docs/dev/creatures.md "The
-    /// unseen").
-    #[serde(default)]
-    pub shadowy: bool,
-    /// Whether it is invisible: `invisible = true`, never seen, or `[creature.invisible]`, it
-    /// fades on a cooldown (docs/dev/creatures.md "The unseen").
-    pub invisible: Option<super::unseen::InvisibleSpec>,
+    /// Its fading from sight on a cooldown (docs/dev/creatures.md "The unseen").
+    pub fades: Option<super::unseen::FadeSpec>,
     /// Whether it lets the player swap places with it.
     #[serde(default)]
     pub budge: Budge,
-    /// Whether it is rooted: it never moves (docs/dev/creatures.md "Gimmicks").
-    #[serde(default)]
-    pub rooted: bool,
-    /// Whether it flies, floats, or drifts above the ground: no rule that needs a foot on the
-    /// ground or the water reaches it (ice, traps, deep water, webs, snow, fire on the ground;
-    /// `world/creatures/flight.rs`).
-    #[serde(default)]
-    pub flies: bool,
     /// What its attacks cost, in energy; none: the attack's cost in `data/actions.toml`.
     pub attack_cost: Option<u32>,
     /// Light preset the creature carries.
@@ -324,24 +303,9 @@ pub(super) struct CreatureSpec {
     pub spins: Option<SpinsSpec>,
     /// Its natural armour: hide, shell, or scales.
     pub natural: Option<Hide>,
-    /// Whether it passes through solid terrain, and its Defence inside it.
-    pub incorporeal: Option<Incorporeal>,
-    /// Whether it has vitals to find; `vitals = false`: the critical and sneak multipliers
-    /// against it are less, as against the incorporeal, the animated, and the types
-    /// `surprise.toml`'s `no_vitals` tags name by rule.
-    #[serde(default = "super::de::yes")]
-    pub vitals: bool,
     /// Added to its sneak multiplier (`sneak = 1`; default 0; thief design §8.4).
     #[serde(default)]
     pub sneak: u32,
-    /// Whether it has a mind (fear, feints, charms), whatever its tags say; left out, the rules
-    /// decide (`data/rules/mind_and_eyes.toml`, [`super::Content::has_mind`]).
-    #[serde(default)]
-    pub mind: Option<bool>,
-    /// Whether it has eyes (gazes, flashes, invisibility), whatever its tags say; left out, the
-    /// rules decide ([`super::Content::has_eyes`]).
-    #[serde(default)]
-    pub eyes: Option<bool>,
     /// What it resists, in percent per damage type: `resist = { acid
     /// = 50 }`, negative a vulnerability; any amount, of which at most 75 counts (an immunity is
     /// `immune`, #1620). Never its number; Knowledge tells it in words (#1030).
@@ -352,13 +316,6 @@ pub(super) struct CreatureSpec {
     /// Its disarming blow (#1166; `world/combat/knock_away.rs`): a hit that may knock the player's
     /// weapon from their hand.
     pub disarms: Option<Disarms>,
-    /// Whether it leaves a corpse when it dies (with `data/hunger.toml`).
-    #[serde(default = "super::de::yes")]
-    pub corpse: bool,
-    /// Whether its corpse never rots: a unique's alone, and
-    /// only one that leaves a corpse; it always leaves it, never glass or a statue.
-    #[serde(default)]
-    pub everlasting: bool,
     /// What eating its corpse does, beyond feeding the eater.
     pub on_eat: Option<OnEat>,
     /// The colour of its blood (`"#rrggbb"`), or `"none"` for a bloodless creature; none:
@@ -374,9 +331,6 @@ pub(super) struct CreatureSpec {
     /// The words of its departure, an ally whose time has run out ("The wolf slips back into
     /// the dark."; `docs/dev/creatures.md`); none: "fades away".
     pub depart: Option<String>,
-    /// Whether it may be tamed and kept as a companion (`docs/dev/creatures.md`).
-    #[serde(default)]
-    pub tameable: bool,
     /// What it teaches as a target dummy, which
     /// makes it one: it never acts, never dies, and earns no one anything (`world/combat/dummy.rs`).
     pub training: Option<super::DummyTraining>,
@@ -389,7 +343,7 @@ pub(super) struct CreatureSpec {
     #[serde(default = "super::de::yes")]
     pub grades: bool,
     /// The words for its lesser and its greater grade, in that order (`["scrawny", "big"]`);
-    /// none: its tags' ([`crate::grade::TAG_WORDS`]), else "small" and "big".
+    /// none: an undead's ([`crate::grade::UNDEAD_WORDS`]), else "small" and "big".
     pub grade_words: Option<[String; 2]>,
     /// Its values in weapon skills, by skill id.
     #[serde(default)]
@@ -436,7 +390,6 @@ impl Default for CreatureSpec {
             size: None,
             faction: None,
             factions: BTreeMap::new(),
-            tags: Vec::new(),
             alignment: Alignment::default(),
             race: None,
             vision: normal_vision(),
@@ -445,15 +398,11 @@ impl Default for CreatureSpec {
             range: None,
             spells: Vec::new(),
             area_cooldown: None,
-            opens_doors: false,
-            swims: false,
-            lurks: false,
-            hunts: false,
-            shadowy: false,
-            invisible: None,
+            traits: Vec::new(),
+            lacks: Vec::new(),
+            wall_defence: 0,
+            fades: None,
             budge: Budge::default(),
-            rooted: false,
-            flies: false,
             attack_cost: None,
             light: None,
             footsteps: 0,
@@ -491,22 +440,15 @@ impl Default for CreatureSpec {
             blinks: None,
             spins: None,
             natural: None,
-            incorporeal: None,
-            vitals: true,
             sneak: 0,
-            mind: None,
-            eyes: None,
             resist: BTreeMap::new(),
             corrodes: None,
             disarms: None,
-            corpse: true,
-            everlasting: false,
             on_eat: None,
             blood: None,
             immune: Vec::new(),
             dies: None,
             depart: None,
-            tameable: false,
             training: None,
             nose: None,
             grades: true,
@@ -738,17 +680,6 @@ pub enum BodyKind {
     Armoured,
 }
 
-/// An incorporeal creature's nature: `incorporeal = {
-/// wall_defence = 4 }`. It passes through solid terrain (neither walkable nor transparent: walls,
-/// rock, closed doors) off the level's edge, and may stand inside it, where it is harder to hit.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Incorporeal {
-    /// Its bonus to Defence while inside solid terrain (the Wall category).
-    #[serde(default)]
-    pub wall_defence: i32,
-}
-
 /// What a creature type's `blood` says: its colour, or `None` for `"none"` (bloodless); dark
 /// red when it says nothing.
 pub(super) fn blood(spec: Option<&str>) -> Result<Option<Rgb>, String> {
@@ -816,7 +747,8 @@ pub(super) struct Resolved {
     pub steals: Option<Steals>,
     pub blinks: Option<Blinks>,
     pub spins: Option<Spins>,
-    pub invisible: Option<super::Invisible>,
+    pub traits: super::TraitSet,
+    pub fades: Option<super::Fading>,
     pub weapon_skills: WeaponSkills,
     pub resist: Vec<(DamageTypeId, i32)>,
     pub immune: Vec<StatusId>,
@@ -847,7 +779,8 @@ pub(super) fn immunities(
 
 impl CreatureSpec {
     pub(super) fn resolve(self, r: Resolved) -> CreatureDef {
-        let grade_words = crate::grade::words(self.grade_words.clone(), &self.tags);
+        let undead = r.traits.has(super::Trait::Undead);
+        let grade_words = crate::grade::words(self.grade_words.clone(), undead);
         CreatureDef {
             // The loader fills it from the plural dictionary when content gives none.
             plural: self.plural.unwrap_or_else(|| format!("{}s", self.name)),
@@ -860,7 +793,6 @@ impl CreatureSpec {
             size: r.size,
             faction: r.faction,
             factions: r.factions,
-            tags: self.tags,
             alignment: self.alignment,
             race: self.race,
             vision: r.vision,
@@ -869,15 +801,10 @@ impl CreatureSpec {
             range: self.range.unwrap_or(1),
             spells: r.spells,
             area_cooldown: r.area_cooldown,
-            opens_doors: self.opens_doors,
-            swims: self.swims,
-            lurks: self.lurks,
-            hunts: self.hunts,
-            shadowy: self.shadowy,
-            invisible: r.invisible,
+            traits: r.traits,
+            wall_defence: self.wall_defence,
+            fades: r.fades,
             budge: self.budge,
-            rooted: self.rooted,
-            flies: self.flies,
             attack_cost: self.attack_cost,
             light: r.light,
             footsteps: self.footsteps,
@@ -920,23 +847,16 @@ impl CreatureSpec {
             blinks: r.blinks,
             spins: r.spins,
             natural: self.natural,
-            incorporeal: self.incorporeal,
-            vitals: self.vitals,
             sneak: self.sneak,
-            mind: self.mind,
-            eyes: self.eyes,
             resist: r.resist,
             immune_kinds: r.immune_kinds,
             corrodes: self.corrodes,
             disarms: self.disarms,
-            corpse: self.corpse,
-            everlasting: self.everlasting,
             on_eat: self.on_eat,
             blood: r.blood,
             immune: r.immune,
             dies: self.dies,
             depart: self.depart,
-            tameable: self.tameable,
             training: self.training,
             nose: self.nose,
             grades: self.grades && !self.unique && self.mimic.is_none(),
@@ -1008,9 +928,11 @@ pub struct CreatureDef {
     /// The factions each of its creatures draws one of when it is made, by weight, in id order
     /// (`world/creatures/court.rs`); empty for a type of one faction.
     pub factions: Vec<(FactionId, u32)>,
-    /// Its tags, as written: a kill quest's `tag:goblin` counts every type
-    /// that carries `goblin`. Rules only; the player never sees them.
-    pub tags: Vec<String>,
+    /// Gameplay: its traits (`content/traits.rs`): its file's, with all they imply, less what it
+    /// `lacks`. Rules only; the player never sees them (the wiki states them).
+    pub traits: super::TraitSet,
+    /// Gameplay: an `incorporeal` type's Defence inside solid terrain (the Wall category).
+    pub wall_defence: i32,
     /// Gameplay: where it stands between good and evil, unless a level
     /// placed it elsewhere ([`crate::world::Actor::nature`]). Never shown to the player.
     pub alignment: Alignment,
@@ -1034,35 +956,11 @@ pub struct CreatureDef {
     /// degrees of it a cast gives (`content/creature_spells.rs`); `None` without spells. Rules
     /// only.
     pub area_cooldown: Option<(u32, StatusId, u16)>,
-    /// Whether it opens closed doors in its way.
-    pub opens_doors: bool,
-    /// Gameplay: whether it swims: deep water is open to its steps and paths, as ground is
-    /// (`world/levels/swim.rs`). Rules only.
-    pub swims: bool,
-    /// Whether it lurks (`ai.rs::fight`): a hostile it sees, it
-    /// waits for where it stands until the hostile is beside it or it has been harmed. Rules only.
-    pub lurks: bool,
-    /// Gameplay: whether it hunts the player by scent: with no hostile in sight it goes to the
-    /// player's cell, wherever they are on its level, and never idles (`world/creatures/unseen.rs`).
-    /// Rules only.
-    pub hunts: bool,
-    /// Gameplay: whether it is shadowy (docs/dev/creatures.md "The unseen"): on a cell dim to
-    /// the player's eyes it is not in their perception, unless beside them. Rules only (the wiki
-    /// states it).
-    pub shadowy: bool,
-    /// Gameplay: whether it is invisible, innately or by a fading on a cooldown
-    /// (docs/dev/creatures.md "The unseen"). Rules only (the wiki states it).
-    pub invisible: Option<super::Invisible>,
+    /// Gameplay: its fading from sight on a cooldown (docs/dev/creatures.md "The unseen").
+    /// Rules only (the wiki states it).
+    pub fades: Option<super::Fading>,
     /// Gameplay: whether the player may swap places with it when it is not hostile.
     pub budge: Budge,
-    /// Gameplay: whether it is rooted (docs/dev/creatures.md "Gimmicks", `world/creatures/rooted.rs`): it
-    /// never steps, never gives way, is never driven or swapped, and never follows on stairs (a
-    /// teleport moves it all the same); it still strikes, shoots, casts, and summons from where it
-    /// stands.
-    pub rooted: bool,
-    /// Gameplay: whether it flies, floats, or drifts above the ground: no rule that needs a foot
-    /// on the ground or the water reaches it (`world/creatures/flight.rs`).
-    pub flies: bool,
     /// What its attacks (melee, shooting, or casting) cost in energy, if its type says
     /// ([`super::Content::action_cost`]); `None`: the cost of the attack in `data/actions.toml`.
     /// Rules only.
@@ -1184,24 +1082,9 @@ pub struct CreatureDef {
     pub spins: Option<Spins>,
     /// Gameplay: its natural armour, if any.
     pub natural: Option<Hide>,
-    /// Gameplay: whether it passes through solid terrain and stands inside it, and its Defence
-    /// there; `None`: it does not. Rules only (the wiki
-    /// states it).
-    pub incorporeal: Option<Incorporeal>,
-    /// Gameplay: whether its type says it has vitals (`vitals = false` says not); whether it
-    /// has them is [`super::Content::has_vitals`], which adds the rules' kinds. Rules only (the
-    /// wiki states it).
-    pub vitals: bool,
     /// Gameplay: what it adds to its sneak multiplier (`sneak`; `world/combat/ambush.rs`).
     /// Rules only (the wiki states it).
     pub sneak: u32,
-    /// Gameplay: whether its type says it has a mind (`mind`), else `None`; whether it has one
-    /// is [`super::Content::has_mind`], which adds the rules' tags. Rules only (the wiki states
-    /// it).
-    pub mind: Option<bool>,
-    /// Gameplay: whether its type says it has eyes (`eyes`), else `None`; whether it has them is
-    /// [`super::Content::has_eyes`]. Rules only (the wiki states it).
-    pub eyes: Option<bool>,
     /// Gameplay: what it resists, in percent per damage type, negative
     /// a vulnerability; added to every other source, of which at most 75 counts
     /// (`damage::effective`). The player learns it by play, or in words by Knowledge
@@ -1216,13 +1099,6 @@ pub struct CreatureDef {
     /// Gameplay: its disarming blow (`world/combat/knock_away.rs`): a melee hit on the player may
     /// knock their main-hand weapon onto a cell beside them. Rules only (the wiki states it).
     pub disarms: Option<Disarms>,
-    /// Gameplay: whether it leaves a corpse when it dies (only with
-    /// `data/hunger.toml`, which says how corpses rot and feed).
-    pub corpse: bool,
-    /// Gameplay: whether its corpse never rots (its `Food` keeps and lasts for ever) and its
-    /// death always lays it: no crystal spell turns it to glass, no petrifying death to stone.
-    /// A unique's alone, with `corpse` (the loader's check).
-    pub everlasting: bool,
     /// Gameplay: what eating its fresh corpse does, beyond feeding the eater. Hidden from the
     /// player until they try.
     pub on_eat: Option<OnEat>,
@@ -1236,9 +1112,6 @@ pub struct CreatureDef {
     pub immune: Vec<StatusId>,
     /// Presentation-only: the verb of its death line ("splinters"); `None`: "dies".
     pub dies: Option<String>,
-    /// Gameplay: whether it may be tamed and kept as a companion (the ranger's
-    /// starting beast is drawn from the `tameable` types; `world/allies/companion.rs`).
-    pub tameable: bool,
     /// Gameplay: what it teaches as a target dummy, which makes it one (`world/combat/dummy.rs`).
     pub training: Option<super::DummyTraining>,
     /// Gameplay: whether one of it may be made greater or lesser than its kind ([`crate::grade`]):
@@ -1246,7 +1119,7 @@ pub struct CreatureDef {
     /// blades), or one whose file says `grades = false` (the people).
     pub grades: bool,
     /// Presentation-only: the words of its lesser and greater grade in look mode ("scrawny",
-    /// "big"): its file's, else its tags' default, else "small" and "big".
+    /// "big"): its file's, else an undead's, else "small" and "big".
     pub grade_words: [String; 2],
     /// Gameplay: its nose, in cells: a companion of this type smells a hostile of its master's
     /// within so many cells (Chebyshev), however dark and through a closed door (`docs/dev/creatures.md`);

@@ -51,7 +51,8 @@ fg = "#a0a0a0"
 weight = 500
 faction = "sh_wildlife"
 base_hp = 1000
-incorporeal = { wall_defence = 4 }
+traits = ["incorporeal"]
+wall_defence = 4
 
 [[creature]]
 id = "sh_watcher"

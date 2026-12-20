@@ -87,7 +87,7 @@ fg = "#a08040"
 weight = 50000
 faction = "gaze_wild"
 base_hp = 1000
-eyes = false
+traits = ["eyeless"]
 "##;
 
 /// The starer's gaze: sure, a degree of Transfixed, within 4.
@@ -229,7 +229,7 @@ fn a_gaze_at_a_creature_needs_its_eyes_too() {
         "{:?}",
         said(&w)
     );
-    // No eyes to meet: a golem (`eyes = false`) is never gazed at.
+    // No eyes to meet: a golem (`eyeless`) is never gazed at.
     let map = "##############\n#@.......Vg..#\n##############\n";
     let mut w = world_with(STARE, map);
     run(&mut w, "wait");

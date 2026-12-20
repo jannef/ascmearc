@@ -4,6 +4,7 @@
 use super::class_active_tests::{at_normal_speed, beside, reach, world};
 use crate::action::parse_actions;
 use crate::combat::{Blow, Strike};
+use crate::content::Trait;
 use crate::replay::Replay;
 use crate::test_support::{Rolled, builtin, draws, peek, rig_blow};
 use crate::world::*;
@@ -57,7 +58,7 @@ fn holy_wrath_adds_its_die_to_a_hit_on_the_unholy() {
     let mut w = world("paladin");
     reach(&mut w, 40);
     let draugr = foe(&mut w, "draugr", 500);
-    assert!(w.content().unholy(w.state.actors[&draugr].creature));
+    assert!(w.has_trait(draugr, Trait::Unholy));
     let die = wrath_die(&w, draugr);
     assert_eq!(wrath_on(&mut w, draugr, 1), [die]);
 }
@@ -67,7 +68,7 @@ fn at_a_goblin(level: u8) -> (World, ActorId) {
     let mut w = world("paladin");
     reach(&mut w, level);
     let goblin = foe(&mut w, "goblin", 500);
-    assert!(!w.content().unholy(w.state.actors[&goblin].creature));
+    assert!(!w.has_trait(goblin, Trait::Unholy));
     (w, goblin)
 }
 
