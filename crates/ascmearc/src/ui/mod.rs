@@ -144,9 +144,10 @@ use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::{Clock, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::ability::Ability;
+use ascmearc_core::blood::Stain;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, data_line};
+use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, ZoneKind, data_line};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::object::Stack;
@@ -461,7 +462,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// pile, in place of the terrain's glyph (over its background, lit like terrain): a known trap
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
 /// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
-/// the ground below it instead ([`below_cell`], docs/dev/world.md). Creatures are on the free-glyph
+/// the ground below it instead ([`below_facts`], docs/dev/world.md). Creatures are on the free-glyph
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
 /// slide starts from or passes through keeps an object or a trap lying there (#2277: a corpse
 /// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
@@ -595,86 +596,33 @@ fn draw_map(
             let chest = view.chest_at(p);
             let band = chest.and_then(|c| content.chests().bands.get(c.band));
             let trap = (view.trap(p).filter(|_| chest.is_none())).map(|t| content.trap(t));
-            let stain = view.blood(p).filter(|_| show_blood);
-            let snow = snow_def.map_or(0, |_| view.snow(p));
-            let char = view.scorch(p).filter(|_| show_blood);
-            let zone = view.zone_at(p);
-            // A seal gate or stone in its mark's colour (`content/seal.rs`).
-            let mark = view.seal_mark(p).map(|m| m.fg);
-            let glyph = |t| {
-                let def = content.terrain(t);
-                let (ch, fg) = match (trap, top) {
-                    (Some(trap), _) => (trap.glyph, trap.fg),
-                    // Known stairs keep their glyph over a pile, in the top object's colour.
-                    (None, Some((_, fg))) if def.stairs.is_some() => (def.glyph_at(p), fg),
-                    (None, Some(o)) => o,
-                    (None, None) => (
-                        def.glyph_at(p),
-                        band.map(|b| b.fg).or(mark).unwrap_or_else(|| {
-                            // A deciduous plant takes its prototype's colour of the hour.
-                            let fg = view.leaf_colour(p, t).unwrap_or(def.fg);
-                            ground_tint::tinted(fg, def.tint, p)
-                        }),
-                    ),
-                };
-                // An object or a trap lies in the blood: only the background takes it.
-                let over = top.is_some() || trap.is_some();
-                // An object or a trap keeps its glyph whole in the snow, as do the terrains
-                // the player acts on or finds the way by (`snow.rs`).
-                let keep = over || snow::left_whole(def);
-                // Char first, the blood over it (`scorch.rs`).
-                let wall = !def.transparent;
-                // A feature draws over the ground it stands on, varied as that ground's.
-                let tint = match def.ground {
-                    Some(_) => view.ground(p).map_or(0.0, |g| content.terrain(g).tint),
-                    None => def.tint,
-                };
-                let mut bg = ground_tint::tinted(view.bg(p, t), tint, p);
-                // Char and blood show on the snow: on the snow's colour, which the shader then
-                // leaves alone.
-                let mut snowed = snow::bytes(snow, def.snow_hides, keep);
-                if let Some(def) =
-                    snow_def.filter(|_| snow > 0 && (char.is_some() || stain.is_some()))
-                {
-                    (bg, snowed[0]) = (def.color, 0);
-                }
-                let (fg, bg) = match char {
-                    Some(char) => scorch::charred((fg, bg), char, wall, over),
-                    None => (fg, bg),
-                };
-                let (fg, bg) = match stain {
-                    Some(stain) => blood::stained((fg, bg), stain, view.time(), wall, over),
-                    None => (fg, bg),
-                };
-                let bg = zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
-                (ch, fg, bg, snowed)
+            let below = view.below(p);
+            let facts = match (below, seen) {
+                (Some(below), _) => below_facts(view, p, below),
+                (None, CellView::Unknown) => continue,
+                (None, CellView::Visible(t) | CellView::Remembered(t)) => Facts {
+                    terrain: t,
+                    remembered: matches!(seen, CellView::Remembered(_)),
+                    over: trap.map(|trap| (trap.glyph, trap.fg)),
+                    top,
+                    // A seal gate or stone in its mark's colour (`content/seal.rs`).
+                    own: band.map(|b| b.fg).or(view.seal_mark(p).map(|m| m.fg)),
+                    ground: view.ground(p),
+                    bg: view.bg(p, t),
+                    snow: view.snow(p),
+                    char: view.scorch(p).filter(|_| show_blood),
+                    stain: view.blood(p).filter(|_| show_blood),
+                    zone: view.zone_at(p),
+                },
             };
-            // Over the air, the ground below in its place: lit as the air cell is, blurred by
-            // its depth (`Console::set_blur`).
-            if let Some(below) = view.below(p) {
-                grid.console.put(sx, sy, below_cell(view, p, below));
+            let (cell, snowed) = compose(view, p, &facts);
+            grid.console.put(sx, sy, cell);
+            grid.console.set_snow(sx, sy, snowed);
+            // The ground below, blurred by its depth (`Console::set_blur`), never animated.
+            if below.is_some() {
                 grid.console.set_blur(sx, sy, storey);
                 continue;
             }
-            let cell = match seen {
-                CellView::Unknown => continue,
-                CellView::Remembered(t) => {
-                    let (ch, fg, bg, snowed) = glyph(t);
-                    let cell = Cell {
-                        ch,
-                        fg: remembered(fg),
-                        bg: remembered(bg),
-                    };
-                    (cell, snowed)
-                }
-                CellView::Visible(t) => {
-                    let (ch, fg, bg, snowed) = glyph(t);
-                    (Cell { ch, fg, bg }, snowed)
-                }
-            };
-            let (cell, snowed) = cell;
-            grid.console.put(sx, sy, cell);
-            grid.console.set_snow(sx, sy, snowed);
             if key.light_fx
                 && let CellView::Visible(t) = seen
             {
@@ -810,36 +758,108 @@ fn shown_top<'a>(pile: &'a [Stack], p: Pos, left: &[(Pos, ObjectId)]) -> Option<
         })
 }
 
-/// The ground below an air cell as the map draws it (docs/dev/world.md): seen now, the creature
-/// standing there as it stood, else the top of the pile there (known stairs keep their glyph
-/// over a pile, as on the ground), else its terrain, over that terrain's background (a feature's
-/// ground's, `PerceptionView::below_bg`), in base
-/// colours (the shader lights it as the air cell is lit); remembered, its terrain dimmed like any
-/// remembered cell. Never animated; `draw_map` blurs it by the storey (`Console::set_blur`).
-fn below_cell(view: &PerceptionView<'_>, p: Pos, below: BelowView<'_>) -> Cell {
+/// What the map draws one cell from ([`compose`]): a cell here, or the ground far below an air
+/// cell ([`below_facts`]), so both are drawn alike.
+struct Facts<'a> {
+    terrain: TerrainId,
+    /// Remembered, not seen now: dimmed ([`remembered`]).
+    remembered: bool,
+    /// What is drawn over all else, its glyph and colour: a known trap, a creature far below.
+    over: Option<(char, Rgb)>,
+    /// The top of the pile lying there.
+    top: Option<(char, Rgb)>,
+    /// The terrain's own colour there: a chest's band's, a seal's mark's.
+    own: Option<Rgb>,
+    /// The ground a feature stands on, which varies its background as that ground's.
+    ground: Option<TerrainId>,
+    /// The background, fully lit (`PerceptionView::bg`).
+    bg: Rgb,
+    /// The snow, in mm.
+    snow: u32,
+    char: Option<&'a Stain>,
+    stain: Option<&'a Stain>,
+    zone: Option<ZoneKind>,
+}
+
+/// The ground far below the air cell at `p` (docs/dev/world.md): seen now, the creature
+/// standing there as it stood, the top of the pile, and the snow; remembered, its terrain.
+fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> Facts<'a> {
     let content = view.content();
-    match below {
-        BelowView::Visible(cell) => {
-            let def = content.terrain(cell.terrain);
-            let (ch, fg) = match (&cell.actor, &cell.pile) {
-                (Some(actor), _) => (actor.glyph(content), actor.fg(content)),
-                (None, Some(top)) if def.stairs.is_none() => {
-                    (content.object(top.object).glyph, view.lore().fg(top))
-                }
-                _ => (def.glyph_at(p), def.fg),
-            };
-            let bg = view.below_bg(p, below);
-            Cell { ch, fg, bg }
-        }
-        BelowView::Remembered(t) => {
-            let def = content.terrain(t);
-            Cell {
-                ch: def.glyph_at(p),
-                fg: remembered(def.fg),
-                bg: remembered(view.below_bg(p, below)),
-            }
-        }
+    let (over, top) = match below {
+        BelowView::Visible(cell) => (
+            (cell.actor).map(|a| (a.glyph(content), a.fg(content))),
+            (cell.pile.as_ref()).map(|s| (content.object(s.object).glyph, view.lore().fg(s))),
+        ),
+        BelowView::Remembered(_) => (None, None),
+    };
+    Facts {
+        terrain: below.terrain(),
+        remembered: matches!(below, BelowView::Remembered(_)),
+        over,
+        top,
+        own: None,
+        ground: view.below_ground(p, below),
+        bg: view.below_bg(p, below),
+        snow: view.below_snow(p, below),
+        char: None,
+        stain: None,
+        zone: None,
     }
+}
+
+/// The cell `f` draws at `p` in base colours (the shader lights it), with its snow for the
+/// shader (`snow.rs`): the glyph of what is over all, else of the pile (known stairs keep
+/// theirs, in its colour), else of the terrain; char and then blood over the snow
+/// ([`scorch::charred`], [`blood::stained`]), the zone's tint, and a remembered cell dimmed.
+fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 2]) {
+    let content = view.content();
+    let def = content.terrain(f.terrain);
+    let (ch, fg) = match (f.over, f.top) {
+        (Some(over), _) => over,
+        (None, Some((_, fg))) if def.stairs.is_some() => (def.glyph_at(p), fg),
+        (None, Some(top)) => top,
+        (None, None) => (
+            def.glyph_at(p),
+            f.own.unwrap_or_else(|| {
+                // A deciduous plant takes its prototype's colour of the hour.
+                let fg = view.leaf_colour(p, f.terrain).unwrap_or(def.fg);
+                ground_tint::tinted(fg, def.tint, p)
+            }),
+        ),
+    };
+    // What lies over the terrain lies in the blood: only the background takes it.
+    let over = f.over.is_some() || f.top.is_some();
+    // It keeps its glyph whole in the snow, as do the terrains the player acts on or finds the
+    // way by (`snow.rs`).
+    let keep = over || snow::left_whole(def);
+    let wall = !def.transparent;
+    // A feature draws over the ground it stands on, varied as that ground's.
+    let tint = match def.ground {
+        Some(_) => f.ground.map_or(0.0, |g| content.terrain(g).tint),
+        None => def.tint,
+    };
+    let mut bg = ground_tint::tinted(f.bg, tint, p);
+    let snow_def = content.climate().snow();
+    let snow = snow_def.map_or(0, |_| f.snow);
+    // Char and blood show on the snow: on the snow's colour, which the shader then leaves alone.
+    let mut snowed = snow::bytes(snow, def.snow_hides, keep);
+    if let Some(def) = snow_def.filter(|_| snow > 0 && (f.char.is_some() || f.stain.is_some())) {
+        (bg, snowed[0]) = (def.color, 0);
+    }
+    let (fg, bg) = match f.char {
+        Some(char) => scorch::charred((fg, bg), char, wall, over),
+        None => (fg, bg),
+    };
+    let (fg, bg) = match f.stain {
+        Some(stain) => blood::stained((fg, bg), stain, view.time(), wall, over),
+        None => (fg, bg),
+    };
+    let bg = f.zone.map_or(bg, |kind| zone_tint::tinted(bg, kind));
+    let (fg, bg) = match f.remembered {
+        true => (remembered(fg), remembered(bg)),
+        false => (fg, bg),
+    };
+    (Cell { ch, fg, bg }, snowed)
 }
 
 /// Remembered terrain: dim and desaturated, so it never reads as "in view" (visible terrain in
@@ -1316,6 +1336,21 @@ mod tests {
     use ascmearc_core::content::Content;
     use ascmearc_core::{Action, Dir, Positions, World};
     use std::sync::Arc;
+
+    /// The map's key for a level drawn whole from its corner, with nothing in motion.
+    fn key(w: i32, h: i32) -> MapKey {
+        MapKey {
+            level_origin: IVec2::ZERO,
+            area: Rect2 { x: 0, y: 0, w, h },
+            covered: Vec::new(),
+            arriving: Vec::new(),
+            left: Vec::new(),
+            dying: Vec::new(),
+            path: Vec::new(),
+            fire: Vec::new(),
+            light_fx: false,
+        }
+    }
 
     #[test]
     fn the_status_bar_shows_the_burden_after_the_hit_points_and_mana_and_keeps_it_late() {
@@ -1896,6 +1931,36 @@ mod tests {
         assert_eq!(map_area(80, MESSAGE_ROWS + STATUS_ROWS), None);
     }
 
+    /// The ground far below an air cell is drawn by the map's one composer, its snow with it:
+    /// the showcase's tower in midwinter, looked down from its top (#3649).
+    #[test]
+    fn the_ground_far_below_shows_its_snow() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "campaigns/showcase/scenarios/tower.toml",
+            "name = \"T\"\nstart_level = \"clearing\"\nstart_date = [1444, 1, 15]\nstart_time = \"10:00\"\n",
+        );
+        let content = Arc::new(Content::load(&files).expect("content"));
+        let mut world = World::new(content, "tower", None).expect("a run");
+        world.apply(&Action::Ascend);
+        let view = world.perception();
+        let (w, h) = (view.width(), view.height());
+        let mut grid = MapGrid::default();
+        grid.console.resize(w as u32, h as u32);
+        let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
+        draw_map(&mut grid, &view, &anims, &key(w, h), true, false);
+        let depths: Vec<u8> = (0..w * h)
+            .filter(|&i| match view.below(Pos::new(i % w, i / w)) {
+                Some(BelowView::Visible(cell)) => view.content().terrain(cell.terrain).snow > 0,
+                _ => false,
+            })
+            .map(|i| grid.console.snow()[i as usize][0])
+            .collect();
+        assert!(view.snow_pack().is_some_and(|mm| mm > 0), "midwinter snow");
+        assert!(!depths.is_empty(), "snowy ground seen far below");
+        assert!(depths.iter().all(|&d| d > 0), "{depths:?}");
+    }
+
     /// Water and an altar on both sides of a door; the player looks, then closes the door.
     fn pool_world() -> World {
         let mut files = ascmearc_assets::files();
@@ -1925,20 +1990,8 @@ mod tests {
         grid.console.resize(7, 3);
         let player = view.viewer();
         let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 7,
-                h: 3,
-            },
             covered: vec![player],
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
+            ..key(7, 3)
         };
         draw_map(&mut grid, &view, &anims, &key, true, false);
 
@@ -2011,20 +2064,8 @@ mod tests {
         let stairs = content.terrain(content.terrain_id("stairs_down").unwrap());
         let (pile, bare, stairs_at) = (Pos::new(1, 1), Pos::new(2, 1), Pos::new(5, 1));
         let done = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 7,
-                h: 3,
-            },
             covered: vec![view.viewer()],
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
+            ..key(7, 3)
         };
         let running = MapKey {
             left: vec![(pile, dagger)],
@@ -2070,22 +2111,7 @@ mod tests {
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
         let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 7,
-                h: 6,
-            },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
+        let key = key(7, 6);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(7, 6);
@@ -2136,22 +2162,7 @@ mod tests {
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
         let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 9,
-                h: 3,
-            },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
+        let key = key(9, 3);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
             grid.console.resize(9, 3);
@@ -2201,20 +2212,8 @@ mod tests {
             let view = world.perception();
             let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
             let key = MapKey {
-                level_origin: IVec2::ZERO,
-                area: Rect2 {
-                    x: 0,
-                    y: 0,
-                    w: 7,
-                    h: 3,
-                },
-                covered: Vec::new(),
-                arriving: Vec::new(),
-                left: Vec::new(),
-                dying: Vec::new(),
-                path: Vec::new(),
-                fire: Vec::new(),
                 light_fx,
+                ..key(7, 3)
             };
             let mut grid = MapGrid::default();
             grid.console.resize(7, 3);
@@ -2271,22 +2270,7 @@ mod tests {
             true,
             Default::default(),
         );
-        let key = MapKey {
-            level_origin: IVec2::ZERO,
-            area: Rect2 {
-                x: 0,
-                y: 0,
-                w: 9,
-                h: 3,
-            },
-            covered: Vec::new(),
-            arriving: Vec::new(),
-            left: Vec::new(),
-            dying: Vec::new(),
-            path: Vec::new(),
-            fire: Vec::new(),
-            light_fx: false,
-        };
+        let key = key(9, 3);
         let mut grid = MapGrid::default();
         grid.console.resize(9, 3);
         let view = world.perception();
