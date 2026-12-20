@@ -411,3 +411,52 @@ fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
         "the outskirts' chunk came back changed"
     );
 }
+
+/// Mylenburna's squares on the map either side of Cēaptūn's: the one that runs into the town's
+/// square, and the one the town's square runs on into.
+const BROOK: [Chunk; 2] = [Chunk::new(19, 27), Chunk::new(19, 29)];
+
+/// Cēaptūn's mill race is Mylenburna's course through the town (#3602), for every seed (the
+/// course is held to the race's ends whatever the winding): the race's water (or its ice, in the
+/// winter the run starts in) runs on, unbroken, into the brook's squares upstream and
+/// downstream.
+#[test]
+fn ceaptuns_race_runs_on_as_its_brook() {
+    for seed in 1..=8 {
+        let mut w = world("ascmearc");
+        w.reseed(seed);
+        race_runs_on(&ascmearc_at(w, CEAPTUN), seed);
+    }
+}
+
+/// [`ceaptuns_race_runs_on_as_its_brook`] for the run `w` made with `seed`.
+fn race_runs_on(w: &World, seed: u64) {
+    let level = w.state.current();
+    let (town, _) = ceaptun(w);
+    let race = (town.terrain.iter())
+        .find(|(_, t)| w.content.terrain(**t).id == "running_water")
+        .map(|(p, _)| in_town(w, p))
+        .expect("the race");
+    let wet = |p: Pos| {
+        (level.terrain.get(p)).is_some_and(|t| {
+            let id = w.content.terrain(*t).id.as_str();
+            id.ends_with("water") || id.ends_with("ice") || id == "bridge"
+        })
+    };
+    let mut seen = std::collections::BTreeSet::from([race]);
+    let mut queue = vec![race];
+    while let Some(p) = queue.pop() {
+        for d in Dir::ALL {
+            let q = p.step(d);
+            if wet(q) && seen.insert(q) {
+                queue.push(q);
+            }
+        }
+    }
+    for brook in BROOK {
+        assert!(
+            seen.iter().any(|p| Chunk::of(*p) == brook),
+            "seed {seed}: the race's water does not run on into the brook's square {brook:?}"
+        );
+    }
+}
