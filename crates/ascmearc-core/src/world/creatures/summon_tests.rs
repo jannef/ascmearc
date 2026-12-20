@@ -77,7 +77,10 @@ fn hall(summon: &str, mana: u16, map: &str) -> Scene {
     (scene(map).legend('N', "creature = \"summon_summoner\""))
         .file("data/factions/summon.toml", FACTIONS)
         .file("data/status/zz-summon.toml", STATUS)
-        .file("data/traits/zz_summon_dead.toml", "[[trait]]\nid = \"summon_dead\"\n")
+        .file(
+            "data/traits/zz_summon_dead.toml",
+            "[[trait]]\nid = \"summon_dead\"\n",
+        )
         .file("data/creatures/summon.toml", &creatures)
         .without_hunger()
 }
