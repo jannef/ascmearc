@@ -9,7 +9,7 @@ use crate::test_support::last_text as last;
 use crate::world::*;
 
 /// The built-in content with `map`, lit: the player at `@`, a kobold at `k`, fences
-/// (transparent, not walkable) at `F`, an alarm trap the player knows of at `^` and a hidden one
+/// (transparent, not walkable) at `F`, a secret door at `S`, an alarm trap the player knows of at `^` and a hidden one
 /// at `_`, stairs at `<` and `>` (to a level of their own).
 fn world(map: &str) -> World {
     let mut files = ContentFiles::builtin();
@@ -17,6 +17,7 @@ fn world(map: &str) -> World {
                   \"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
                   \"k\" = { terrain = \"floor\", creature = \"kobold\" }\n\
                   \"F\" = \"fence\"\n\
+                  \"S\" = { terrain = \"door_closed\", secret = true }\n\
                   \"^\" = { terrain = \"floor\", trap = \"alarm\", known = true }\n\
                   \"_\" = { terrain = \"floor\", trap = \"alarm\" }\n\
                   \">\" = { terrain = \"stairs_down\", to = \"test_below\" }\n\
@@ -112,7 +113,7 @@ fn stairs_seen_but_with_no_known_way_there_are_refused() {
     let map = "\
 ##########
 #@...F>..#
-#....F...#
+#....S...#
 ##########
 ";
     let mut w = world(map);

@@ -121,7 +121,8 @@ impl Plan {
     pub(super) fn of(canvas: &Canvas, boxes: &[Bounds]) -> Plan {
         let (w, h) = (canvas.width(), canvas.height());
         let inside = |p: Pos| boxes.iter().any(|b| b.contains(p));
-        let ground = |p: Pos| canvas.is_passable(p) || canvas.secrets.contains_key(&p);
+        let ways = canvas.ways();
+        let ground = |p: Pos| ways.passable(p);
         let stairs = |cells: &[Pos], at: Option<Pos>| at.is_some_and(|s| cells.contains(&s));
         let mut rooms: Vec<Room> = (boxes.iter())
             .map(|b| {

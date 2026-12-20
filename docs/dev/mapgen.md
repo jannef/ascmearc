@@ -43,8 +43,9 @@ step, as animated GIFs: [mapgen-gifs/](mapgen-gifs/README.md).
 - *Far* means far to walk (`walks`, eight ways), never a straight line.
 - Each step after the first lays things only where nothing earlier lies, stands, or is trapped,
   and never turns a cell with something on it into terrain that cannot hold it.
-- A hand-made level has no check at load, so a test checks every shipped one: from its arrival,
-  the flood an arrival's free cell is found in (`travel.rs::walk_from`) reaches each of its
+- **What the player reaches is asked of one definition**, a level's ways (`connect::Ways`):
+  validation, placement, and the loader count them alike. A hand-made level, a mod's too, is
+  checked at load (`level.rs::check_ways_out`): from its arrival, its ways reach each of its
   stairs and hidden locations.
 - The insta snapshots (`src/mapgen/snapshots/`, `src/mapgen/local/snapshots/`) hold terrain and
   stairs only, not what is put on them. A changed layout: review the maps in the diff, then

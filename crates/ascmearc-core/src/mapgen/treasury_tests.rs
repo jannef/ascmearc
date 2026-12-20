@@ -205,18 +205,11 @@ fn great() -> Content {
     Content::load(&files).expect("fixture content")
 }
 
-/// The cells reached from `level`'s up staircase through walkable cells, closed doors, and
-/// secret doors (4-connected), as `connect::validate` reaches them.
+/// The cells reached from `level`'s up staircase, as `connect::validate` reaches them.
 fn reached(level: &LevelTemplate, content: &Content) -> Grid<bool> {
-    let up = level.player_start.expect("a start");
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || level.terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    connect::flood(level.terrain.width(), level.terrain.height(), up, passable)
+    level
+        .ways(content)
+        .reached(level.player_start.expect("a start"))
 }
 
 /// A greater treasure room of `id`, with its level.
