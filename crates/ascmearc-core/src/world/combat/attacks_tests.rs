@@ -9,7 +9,8 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 // Without background stories: the kit's weapons alone.
-static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| crate::test_support::scene("").without_stories().content());
+static BUILTIN: LazyLock<Arc<Content>> =
+    LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
 fn start(character: &str, actions: &str) -> World {
     let spec: CharacterSpec = character.parse().expect("a character");

@@ -2,7 +2,6 @@
 //! clouds dimming the sun, the sky, and the moon, rain shortening overworld sight, messages when
 //! it changes, rests woken by rain, and the dev override in replays and saves.
 
-use crate::test_support::{Scene, scene};
 use super::light_tests::check_invariants;
 use crate::action::parse_actions;
 use crate::content::Climate;
@@ -11,6 +10,7 @@ use crate::light::Sun;
 use crate::perception::Emitter;
 use crate::replay::Replay;
 use crate::test_support::{CONTENT, texts, world};
+use crate::test_support::{Scene, scene};
 use crate::weather::{Clouds, Weather, weather_at};
 use crate::world::*;
 

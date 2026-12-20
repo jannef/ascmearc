@@ -676,10 +676,10 @@ impl FromStr for CharacterSpec {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::scene;
     use crate::content::ContentFiles;
     use crate::dice::Dice;
     use crate::skills::SkillId;
+    use crate::test_support::scene;
     use std::collections::BTreeSet;
 
     fn content() -> Content {

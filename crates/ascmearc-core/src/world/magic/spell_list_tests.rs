@@ -3,10 +3,10 @@
 //! and Haste; the list's content checks (one scroll a spell, the classes' guaranteed spells,
 //! mana for everyone).
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ActionKind, Reading, SpellPurpose, TalentEffect};
 use crate::talent::MagicEffect;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run, said};
 use crate::world::*;
 

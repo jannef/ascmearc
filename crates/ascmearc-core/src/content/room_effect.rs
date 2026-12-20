@@ -44,10 +44,7 @@ use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, LoreNames, RoomLoot};
 use super::room_shrine::{Shrine, ShrineSpec};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
-use super::{
-    Content, ContentError, ItemClassId, LightId, OutcomeTables, StatusId,
-    TerrainId,
-};
+use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, StatusId, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::light::Light;
@@ -898,7 +895,7 @@ impl RoomEffects {
                 None => None,
             };
             let shrine = (spec.shrine.as_ref())
-                .map(|s| Shrine::parse(s, spec.sides.is_some(), &status))
+                .map(|s| Shrine::parse(s, spec.sides.is_some(), status))
                 .transpose()
                 .map_err(bad)?;
             let status = match &spec.status {
@@ -1187,8 +1184,7 @@ mod tests {
     #[test]
     fn effects_parse_with_their_defaults() {
         let text = format!("chance = 7\n{SHADOWED}");
-        let effects =
-            RoomEffects::parse("e.toml", &text).expect("valid");
+        let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         assert_eq!((effects.chance, effects.per_level), (7, 1));
         let e = effects.get(RoomEffectId(0));
         assert_eq!((e.light, e.noise, e.regen), (30, 100, 100));

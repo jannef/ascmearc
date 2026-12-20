@@ -205,9 +205,13 @@ const BELLS: &str = "[[terrain]]\nid = \"test_bells\"\nname = \"bluebells\"\nann
 
 fn row_world() -> World {
     // Webs hold nobody: the catch's difficulty out of reach below any modifier.
-    let mut files = (crate::test_support::scene("").edit("rules/webs", "difficulty = 12", "difficulty = -1000"))
-        .file("data/terrain/999-test_bells.toml", BELLS)
-        .files();
+    let mut files = (crate::test_support::scene("").edit(
+        "rules/webs",
+        "difficulty = 12",
+        "difficulty = -1000",
+    ))
+    .file("data/terrain/999-test_bells.toml", BELLS)
+    .files();
     files.insert(
         "levels/test_row.toml",
         &format!(

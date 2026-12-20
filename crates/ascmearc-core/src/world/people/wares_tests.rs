@@ -3,11 +3,11 @@
 //! without the gold, sold once; the three uniques by a forced chance, each once a run; the load
 //! checks; a save and a replay.
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, Rarity};
 use crate::replay::Replay;
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::world::*;
 use std::sync::LazyLock;
 

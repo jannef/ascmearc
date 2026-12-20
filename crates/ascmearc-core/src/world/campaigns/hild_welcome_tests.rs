@@ -2,11 +2,11 @@
 //! then on, the first time the player is given any of her quests (the shared `once` key
 //! `hild_welcome`); never again, and a save keeps the key.
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::object::Stack;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -14,8 +14,7 @@ use std::sync::LazyLock;
 const HILD: Pos = Pos::new(27, 25);
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().content());
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 fn town() -> World {
     let mut w = World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn");

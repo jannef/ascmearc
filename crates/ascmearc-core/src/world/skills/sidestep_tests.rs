@@ -3,13 +3,13 @@
 //! the trap's difficulty (#2582), and what Dodging adds to it (#2829); a hidden trap, a step the player did not choose, and creatures keep the old
 //! rules; an avoided trap stays, trains Dodge, and replays.
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, TrapAvoid};
 use crate::replay::Replay;
 use crate::skills::{SkillId, Use};
 use crate::test_support::draws;
 use crate::test_support::last;
+use crate::test_support::scene;
 use crate::world::*;
 
 /// A lit hall on the built-in content, the player at `@` with `stats` (a scenario's TOML, no

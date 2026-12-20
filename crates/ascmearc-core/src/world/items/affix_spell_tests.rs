@@ -6,12 +6,12 @@
 //! `spell_threat` in [`Actor::spell_threat`]. The tests bring fixture affixes with ranges of
 //! their own, as `world/creatures/unique_tests.rs` brings its own unique.
 
-use crate::test_support::scene;
 use crate::combat::{DEFAULT_THREAT, Strike, THREATS};
 use crate::content::Grip;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
 use crate::test_support::run;
+use crate::test_support::scene;
 use crate::world::magic::cast_tests::{cast_at, scores};
 use crate::world::magic::caster_tests::{kobold, reach, sp, world_with};
 use crate::world::*;

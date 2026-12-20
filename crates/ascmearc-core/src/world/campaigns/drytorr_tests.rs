@@ -4,11 +4,11 @@
 //! Wynflæd's word about him as she hands in her first quest, her second (a sprig of rowan,
 //! carried up to him: experience), and a short replay from Holtwīc to the top and the hand-in.
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::QuestKind;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;

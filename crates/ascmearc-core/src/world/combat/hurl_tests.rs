@@ -250,7 +250,9 @@ fn throwing_fights_replay_exactly() {
 fn a_throw_needs_a_known_object() {
     let bad = |from: &str, to: &str| {
         let creatures = CREATURES.replacen(from, to, 1);
-        range("#@#").file("data/creatures/zz_hurl.toml", &creatures).refusal()
+        range("#@#")
+            .file("data/creatures/zz_hurl.toml", &creatures)
+            .refusal()
     };
     let err = bad("object = \"hurl_boulder\"", "object = \"pebble\"");
     assert!(err.contains("throw: unknown object `pebble`"), "{err}");

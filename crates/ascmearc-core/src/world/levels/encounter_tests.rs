@@ -4,12 +4,12 @@
 //! built-in content with a table in the showcase campaign: kobolds (hostile), deer (wildlife),
 //! and the hermit (peaceful).
 
-use crate::test_support::scene;
 use crate::action::{Action, parse_actions};
 use crate::content::{LevelKind, local_area_id};
 use crate::messages::{english_arg, english_msg};
 use crate::replay::Replay;
 use crate::test_support::draws;
+use crate::test_support::scene;
 use crate::test_support::{builtin, last_text as last, run as act};
 use crate::world::*;
 

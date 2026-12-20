@@ -45,11 +45,14 @@ const VICTIM: &str =
 
 /// The crypt of `map` (`G` a drinker, `l` a leech), the player with `scenario`'s lines.
 fn world_on(map: &str, scenario: &str, seed: u64) -> World {
-    (scene(map.trim_end()).without_hunger().start(scenario).seed(seed))
-        .legend('G', "creature = \"drain_drinker\"")
-        .legend('l', "creature = \"drain_leech\"")
-        .file("data/creatures/zz_drain.toml", CREATURES)
-        .world()
+    (scene(map.trim_end())
+        .without_hunger()
+        .start(scenario)
+        .seed(seed))
+    .legend('G', "creature = \"drain_drinker\"")
+    .legend('l', "creature = \"drain_leech\"")
+    .file("data/creatures/zz_drain.toml", CREATURES)
+    .world()
 }
 
 const HIT: Blow = Blow {

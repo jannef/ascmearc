@@ -280,7 +280,14 @@ mod tests {
              onset = \"a\"\nsymptoms = [\"b\", \"c\"]\nrecovered = \"d\"\n"
         );
         let (status, list) = parsed(&text).expect("valid");
-        assert_eq!(status, Some(crate::test_support::builtin().status_id("diseased").expect("diseased")));
+        assert_eq!(
+            status,
+            Some(
+                crate::test_support::builtin()
+                    .status_id("diseased")
+                    .expect("diseased")
+            )
+        );
         let (fever, ague) = (&list[0], &list[1]);
         assert_eq!(
             (fever.check, fever.interval, fever.recovery, fever.kills),
@@ -300,7 +307,11 @@ mod tests {
         assert_eq!(
             ague.wading,
             Some(Wading {
-                terrain: vec![crate::test_support::builtin().terrain_id("marsh").expect("marsh")],
+                terrain: vec![
+                    crate::test_support::builtin()
+                        .terrain_id("marsh")
+                        .expect("marsh")
+                ],
                 per_hour: 4
             })
         );

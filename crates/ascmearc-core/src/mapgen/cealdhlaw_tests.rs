@@ -3,18 +3,18 @@
 //! and the barrow chamber, a campaign vault stamped on its second floor for certain, with the
 //! silver chalice of Sister Hild's quest on its plinth.
 
-use crate::test_support::scene;
 use super::tests::describe_in;
 use super::*;
 use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::stand_at;
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
-    // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
+// Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
 static CONTENT: LazyLock<Arc<Content>> =
     LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 

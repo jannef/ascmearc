@@ -3,9 +3,9 @@
 //! the dead are never there and the departed never in a grave; a victory is never a statue; the
 //! six lines of words cycle; and all of it is out of the state hash and kept by a save.
 
-use crate::test_support::scene;
 use crate::content::Burial;
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::world::*;
 use std::sync::LazyLock;
 

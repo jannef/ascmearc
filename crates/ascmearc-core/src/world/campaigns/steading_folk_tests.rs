@@ -1,8 +1,8 @@
 //! The folk of the Ascmearc's steadings (#3391): entering a steading finds its household at home,
 //! at peace; they keep to the farm through a day; and they speak their own words.
 
-use crate::test_support::scene;
 use crate::content::Stance;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;

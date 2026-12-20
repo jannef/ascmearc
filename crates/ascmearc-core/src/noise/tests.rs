@@ -1,8 +1,8 @@
 use super::*;
 use crate::content::ContentFiles;
-use std::sync::Arc;
 use crate::test_support::scene;
 use crate::world::ActorKind;
+use std::sync::Arc;
 
 // A pane of glass (#2480): no built-in terrain has `blocks_sound`, a mod's may.
 const GLASS: &str = r##"
@@ -282,7 +282,11 @@ fn an_action_s_noise_comes_from_the_actor_and_the_terrain() {
 
 #[test]
 fn noise_fields_are_validated() {
-    let with = |glass: &str| Content::load(&files(glass)).map(|_| ()).map_err(|e| e.message);
+    let with = |glass: &str| {
+        Content::load(&files(glass))
+            .map(|_| ())
+            .map_err(|e| e.message)
+    };
     assert_eq!(with(GLASS), Ok(()));
     let err = with(&GLASS.replace("blocks_sound = true", "toggle_noise = 5")).unwrap_err();
     assert!(

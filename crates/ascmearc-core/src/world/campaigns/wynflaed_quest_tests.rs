@@ -5,10 +5,10 @@
 //! and the wise-woman pays. Made once only; her death closes nothing of the chain after it
 //! (#2666); the load checks of `waits`; a replay.
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{CombatStance, ContentFiles};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;

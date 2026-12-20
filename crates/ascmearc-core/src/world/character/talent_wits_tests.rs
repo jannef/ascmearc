@@ -2,7 +2,6 @@
 //! names; Skill focus raises the chosen trained skill, past 100 too; Treasure hunter's
 //! prerequisite is either of two.
 
-use crate::test_support::scene;
 use crate::action::Meal;
 use crate::burden::Burden;
 use crate::character::CharacterSpec;
@@ -15,6 +14,7 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
 use crate::talent::{self, Candidate};
+use crate::test_support::scene;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;

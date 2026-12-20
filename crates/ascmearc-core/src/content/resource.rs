@@ -333,7 +333,10 @@ mod tests {
     fn a_resource_may_bring_a_status_that_lasts_while_it_is_held() {
         let with = |status: &str| format!("{RAGE}status = \"{status}\"\n");
         let list = parse("r.toml", &with("raging")).expect("parses");
-        assert_eq!(list[0].status, crate::test_support::builtin().status_id("raging"));
+        assert_eq!(
+            list[0].status,
+            crate::test_support::builtin().status_id("raging")
+        );
         let bad = |status: &str| {
             parse("r.toml", &with(status))
                 .expect_err(status)

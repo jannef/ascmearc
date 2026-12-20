@@ -18,8 +18,7 @@ use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::weapon_skill::Ranked;
 use super::{
-    ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId,
-    duplicate_id,
+    ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId, duplicate_id,
 };
 use crate::dice::Dice;
 use crate::skills::{self, SkillId};
@@ -254,11 +253,7 @@ impl ClassDef {
     }
 
     /// One class of `file`, checked.
-    fn resolve(
-        file: &str,
-        spec: ClassSpec,
-        content: &Content,
-    ) -> Result<Self, ContentError> {
+    fn resolve(file: &str, spec: ClassSpec, content: &Content) -> Result<Self, ContentError> {
         let skill_id = &|id: &str| content.skill_id(id);
         let weapon_table = &content.weapon_skills;
         let err = |m: String| ContentError::new(file, m);
@@ -791,7 +786,9 @@ mod tests {
         );
         let wizard = &parse(&text).expect("valid")[0];
         assert_eq!(wizard.known_for.as_slice(), &[skill("spellcraft")][..]);
-        assert!(wizard.is_known_for(skill("spellcraft")) && !wizard.is_known_for(skill("knowledge")));
+        assert!(
+            wizard.is_known_for(skill("spellcraft")) && !wizard.is_known_for(skill("knowledge"))
+        );
         assert!(wizard.trains(skill("knowledge")));
         assert!(classes[0].optional_skills.is_empty(), "unless named");
         let text = format!(

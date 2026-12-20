@@ -131,21 +131,30 @@ impl Scene {
         self.without_rows("encounters", "data/encounters.toml")
     }
 
-    /// No star sign moves a stat: the horoscope's animals and elements without their `stats`.
-    pub(crate) fn without_sign_stats(self) -> Self {
+    /// No star sign does anything: the horoscope's animals and elements, and its lucky days,
+    /// move no stat, grant no gift, and nudge no alignment.
+    pub(crate) fn without_star_signs(self) -> Self {
         let horoscope = ContentFiles::builtin().table_text("horoscope");
-        let lines = horoscope.lines().filter(|l| !l.starts_with("stats = "));
+        let lines = (horoscope.lines()).filter_map(|line| match line.split_once(" = ") {
+            Some(("stats" | "alignment", _)) => None,
+            Some(("grants", _)) => Some("grants = []"),
+            _ => Some(line),
+        });
         self.file("data/horoscope.toml", &lines.collect::<Vec<_>>().join("\n"))
     }
 
     /// Nobody has a background story: no chapter and no epilogue (the settings stay).
     pub(crate) fn without_stories(self) -> Self {
-        self.without_rows("background", "data/background.toml").without_rows("epilogue", "")
+        self.without_rows("background", "data/background.toml")
+            .without_rows("epilogue", "")
     }
 
     /// Every file of table `name` but `rules` left out.
     fn without_rows(mut self, name: &str, rules: &str) -> Self {
-        for (path, _) in ContentFiles::builtin().table(name).filter(|(p, _)| *p != rules) {
+        for (path, _) in ContentFiles::builtin()
+            .table(name)
+            .filter(|(p, _)| *p != rules)
+        {
             self = self.without(path);
         }
         self

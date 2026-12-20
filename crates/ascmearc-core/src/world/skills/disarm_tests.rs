@@ -3,7 +3,6 @@
 //! badly; a door's trap too; the untrained and the traps nobody knows of are refused for free;
 //! the abilities menu lists it; every try takes its time, may train the skill, and replays.
 
-use crate::test_support::scene;
 use super::search::Hidden;
 use crate::ability::{Ability, OwnAbility};
 use crate::action::parse_actions;
@@ -12,6 +11,7 @@ use crate::replay::Replay;
 use crate::skills::{Effect, SkillId};
 use crate::stats::Stat;
 use crate::test_support::draws;
+use crate::test_support::scene;
 use crate::test_support::{run, said as texts};
 use crate::time::Duration;
 use crate::world::*;

@@ -181,16 +181,28 @@ map = '''
 /// The built-in content with this file's: the levels `burden_<name>` and the scenarios of the
 /// yard, the wilds, and the hall.
 fn files() -> Scene {
-    let mut files = (scene("").without_hunger().without_encounters().without_weather().without_stories())
-        .without_sign_stats()
-        .file("data/terrain/zz_burden.toml", TERRAIN)
-        .file("data/creatures/zz_burden.toml", CREATURES)
-        .file("data/objects/zz_burden.toml", OBJECTS)
-        // With a female character (Dexterity +1) and the bare commoner: a human St 10 To 10, a
-        // dwarf St 14 To 16 (Dexterity 18), a halfling St 8 To 12.
-        .edit("races", DWARF, "stats = { strength = 4, dexterity = 7, toughness = 6 }")
-        .edit("races", HALFLING, "stats = { strength = -2, toughness = 2 }")
-        .file("data/classes/zz_burden.toml", CLASSES);
+    let mut files = (scene("")
+        .without_hunger()
+        .without_encounters()
+        .without_weather()
+        .without_stories())
+    .without_star_signs()
+    .file("data/terrain/zz_burden.toml", TERRAIN)
+    .file("data/creatures/zz_burden.toml", CREATURES)
+    .file("data/objects/zz_burden.toml", OBJECTS)
+    // With a female character (Dexterity +1) and the bare commoner: a human St 10 To 10, a
+    // dwarf St 14 To 16 (Dexterity 18), a halfling St 8 To 12.
+    .edit(
+        "races",
+        DWARF,
+        "stats = { strength = 4, dexterity = 7, toughness = 6 }",
+    )
+    .edit(
+        "races",
+        HALFLING,
+        "stats = { strength = -2, toughness = 2 }",
+    )
+    .file("data/classes/zz_burden.toml", CLASSES);
     for (name, level) in [
         ("yard", YARD),
         ("cellar", CELLAR),
@@ -226,8 +238,7 @@ fn world(scenario: &str) -> World {
 
 /// A run of `burden_<scenario>` as a `race` commoner.
 fn as_character(scenario: &str, race: &str) -> World {
-    (files().character(&format!("{race},burden_commoner")))
-        .world_of(&format!("burden_{scenario}"))
+    (files().character(&format!("{race},burden_commoner"))).world_of(&format!("burden_{scenario}"))
 }
 
 /// Actor `id` carries `kg` kilograms of ingots and nothing else.
@@ -280,7 +291,6 @@ fn limits_follow_strength_toughness_and_size() {
     ] {
         let w = as_character("yard", spec);
         let load = w.perception().own_load();
-        eprintln!("DEBUG {spec} {:?}", w.state().player().stats);
         assert_eq!(
             (load.limit, load.ignores_burdened),
             (limit, ignores),
@@ -568,9 +578,7 @@ fn dwarves_shrug_off_burdened_but_not_strained() {
         (load.burden(), load.penalty()),
         (Burden::Burdened, Burden::Unburdened)
     );
-    let outs = run(&mut w, "wait move:E move:W");
-    eprintln!("DEBUG {:?} {:?}", outs.iter().map(|o| o.elapsed.as_seconds()).collect::<Vec<_>>(), texts(&w));
-    assert_eq!(total(&outs), 18, "not slowed");
+    assert_eq!(took(&mut w, "wait move:E move:W"), 18, "not slowed");
     assert_eq!(dv(&w), 13, "Dexterity not capped");
     carry(&mut w, player, 50);
     assert_eq!(burden(&w), Burden::Strained);

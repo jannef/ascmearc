@@ -4,11 +4,11 @@
 //! way down opening once a level is full, the crypts filled in turn, all out of the state hash and
 //! kept by a save, and a replay verified without the graveyard.
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{Burial, Stance};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;

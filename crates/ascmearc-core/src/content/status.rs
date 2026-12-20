@@ -1120,8 +1120,7 @@ mod tests {
              [[status]]\nid = \"poisoned\"\nname = \"Poisoned\"\nmax = 10\nstacking = \"refresh\"\n\
              penalty = {{ from = 4, strength = -1, dexterity = -1 }}\n"
         );
-        let (healing, list) =
-            parse("status.toml", &text).expect("valid");
+        let (healing, list) = parse("status.toml", &text).expect("valid");
         assert_eq!(healing.resting, 300);
         assert_eq!(list.len(), 2);
         let (bleeding, poison) = (&list[0], &list[1]);
@@ -1148,8 +1147,7 @@ mod tests {
             (-1, -1, 0)
         );
         // Without statuses: none, and resting heals twice as fast.
-        let (healing, list) =
-            parse("status.toml", "").expect("empty is valid");
+        let (healing, list) = parse("status.toml", "").expect("empty is valid");
         assert_eq!((healing, list.len()), (Healing::default(), 0));
         assert_eq!(Healing::default().resting, 200);
     }
@@ -1386,8 +1384,7 @@ mod tests {
                  hold = {{ difficulty = 13, turns = \"3d4\" }}\n"
             )
         };
-        let (_, list) =
-            parse("status.toml", &held(12)).expect("valid");
+        let (_, list) = parse("status.toml", &held(12)).expect("valid");
         let hold = list[0].hold.expect("a hold");
         assert_eq!((hold.check, hold.difficulty), (Stat::Strength, 13));
         assert_eq!((hold.turns.min(), hold.turns.max()), (3, 12));
@@ -1462,12 +1459,10 @@ mod tests {
             "[healing]\nresting = 200\nmana_resting = 400\n{BLEEDING}mana_regen = 50\n\
              mana_damage = 2\n"
         );
-        let (healing, list) =
-            parse("status.toml", &text).expect("valid");
+        let (healing, list) = parse("status.toml", &text).expect("valid");
         assert_eq!((healing.mana_resting, list[0].mana_regen), (400, 50));
         assert_eq!(list[0].mana_damage, 2);
-        let (healing, list) =
-            parse("status.toml", BLEEDING).expect("valid");
+        let (healing, list) = parse("status.toml", BLEEDING).expect("valid");
         assert_eq!(healing.mana_resting, 200, "twice as fast resting");
         assert_eq!(
             (list[0].mana_regen, list[0].mana_damage),

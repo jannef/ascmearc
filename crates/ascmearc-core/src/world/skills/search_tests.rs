@@ -2,7 +2,6 @@
 //! hidden traps found and known, the active and the passive check, who notices in passing, what
 //! draws from the gameplay stream, searching for a while, and saves and replays.
 
-use crate::test_support::scene;
 use super::search::{Hidden, Look};
 use crate::action::parse_actions;
 use crate::combat;
@@ -10,6 +9,7 @@ use crate::content::{ContentFiles, TerrainId};
 use crate::perception::CellView;
 use crate::replay::Replay;
 use crate::test_support::draws;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run, said as texts};
 use crate::world::*;
 

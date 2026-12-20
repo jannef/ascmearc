@@ -154,6 +154,7 @@
 //! is a size its generator does not build, a hidden location on more than one depth, or a tower
 //! plan with what a tower has not.
 
+use super::Content;
 use super::ContentError;
 use super::altar::AltarWeights;
 use super::creature::CreatureId;
@@ -164,7 +165,6 @@ use super::dread::{DreadCurve, DreadCurveSpec};
 use super::faith::FaithId;
 use super::generator::{GeneratorDefaults, GeneratorKind, GeneratorSpec};
 use super::level::{HiddenLocation, HiddenSpec};
-use super::Content;
 use super::object::ObjectId;
 use super::room_effect::{RoomEffectDef, RoomEffectId, RoomEffects};
 use super::seal::SealScope;
@@ -1077,7 +1077,9 @@ impl DungeonDef {
 /// known. What the content alone can tell (unique, the lair's marks) `Content` checks.
 /// A creature's id and level by name.
 fn creature_of(content: &Content, name: &str) -> Option<(CreatureId, u8)> {
-    content.creature_id(name).map(|c| (c, content.creature(c).level))
+    content
+        .creature_id(name)
+        .map(|c| (c, content.creature(c).level))
 }
 
 fn resolve_bosses(
@@ -1222,9 +1224,13 @@ impl LevelSpec {
             stray_pool: self.stray_pool,
             spawn: self.spawn.clone(),
         }
-        .resolve(true, &creatures, &creature_id, content.draw_odds)?;
+        .resolve(true, &creatures, creature_id, content.draw_odds)?;
         let traps = (self.traps.iter().flatten())
-            .map(|t| content.trap_id(t).ok_or_else(|| format!("unknown trap `{t}`")))
+            .map(|t| {
+                content
+                    .trap_id(t)
+                    .ok_or_else(|| format!("unknown trap `{t}`"))
+            })
             .collect::<Result<Vec<_>, _>>()?;
         let traps_per_level = self.traps_per_level.unwrap_or(TRAPS_PER_LEVEL);
         // Each `[least, most]` is a range a draw is made in: never empty.
@@ -1252,7 +1258,8 @@ impl LevelSpec {
         }
         let key = match &self.key {
             Some(k) => Some(
-                (content.object_id(k)).filter(|o| content.object(*o).key.is_some())
+                (content.object_id(k))
+                    .filter(|o| content.object(*o).key.is_some())
                     .ok_or_else(|| format!("`key = \"{k}\"` is no key (objects.toml)"))?,
             ),
             None => None,
@@ -1571,7 +1578,9 @@ impl DungeonFile {
                 (None, None) => &[],
             };
             let deepest = spec.endless.is_none().then_some(depth_of);
-            let bosses = resolve_bosses(&id, rows, deepest, &|name: &str| creature_of(content, name)).map_err(err)?;
+            let bosses =
+                resolve_bosses(&id, rows, deepest, |name: &str| creature_of(content, name))
+                    .map_err(err)?;
             let dread = (spec.endless.as_mut())
                 .and_then(|e| e.dread.take())
                 .map(DreadCurveSpec::resolve)
@@ -1730,7 +1739,9 @@ mod tests {
             ("room_effects = { odds = 3 }\n", "unknown field"),
             ("shops = { chance = 0 }\n", "shops.toml"),
         ] {
-            let e = resolve_on(&branch("a", 4, bad), &shopless).unwrap_err().message;
+            let e = resolve_on(&branch("a", 4, bad), &shopless)
+                .unwrap_err()
+                .message;
             assert!(e.contains(says), "{bad}: {e}");
         }
     }
@@ -1934,11 +1945,7 @@ mod tests {
         assert_eq!(d.plan(4).map(|p| p.width), Some(80));
         assert!(d.plan(5).is_none() && d.plan(0).is_none());
         assert_eq!(d.level_id(2), "d:2");
-        assert_eq!(
-            d.plan(1).unwrap().creatures,
-            [rat()],
-            "the template's"
-        );
+        assert_eq!(d.plan(1).unwrap().creatures, [rat()], "the template's");
         assert_eq!(d.plan(3).unwrap().creatures, [rat()], "layered");
     }
 
@@ -2124,10 +2131,7 @@ mod tests {
         let at = |depth| defs[0].plan(depth).unwrap().danger.unwrap().at(depth, 1);
         assert_eq!((at(1), at(2), at(3)), (2, 3, 9));
         // The population defaults to the patrols.
-        assert_eq!(
-            defs[0].spawning.as_ref().unwrap().population,
-            [rat()]
-        );
+        assert_eq!(defs[0].spawning.as_ref().unwrap().population, [rat()]);
         // A row's population is its depths' own; the template's stays the branch's.
         let own = resolve(&branch(
             "d",

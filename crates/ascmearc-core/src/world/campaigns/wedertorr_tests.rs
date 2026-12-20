@@ -5,11 +5,11 @@
 //! Concentration, a wand, gold) and her parting; her corpse's Spellcraft; her household, which
 //! never strays; and a short replay up her last stair, siding with her.
 
-use crate::test_support::scene;
 use crate::action::{Action, Event, Meal, parse_actions};
 use crate::content::Stance;
 use crate::object::Stack;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run as act, texts};
 use crate::world::people::quarrel::Side;
 use crate::world::*;

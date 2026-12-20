@@ -522,9 +522,9 @@ impl Races {
             let size_id = spec.size.as_deref().unwrap_or(super::MEDIUM);
             let size = size_index(size_id)
                 .ok_or_else(|| err(format!("race `{id}`: unknown size `{size_id}`")))?;
-            let skills = skills::grants(&spec.skills, &skill_id)
+            let skills = skills::grants(&spec.skills, skill_id)
                 .map_err(|m| err(format!("race `{id}`: skills: {m}")))?;
-            let optional_skills = super::skill::optional_skills(&spec.optional_skills, &skill_id)
+            let optional_skills = super::skill::optional_skills(&spec.optional_skills, skill_id)
                 .map_err(|m| err(format!("race `{id}`: optional_skills: {m}")))?;
             // The top keeps every level's threshold within the experience counter.
             if spec.experience > *FACTORS.end() {

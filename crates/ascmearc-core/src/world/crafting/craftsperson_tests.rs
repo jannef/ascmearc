@@ -7,7 +7,8 @@ use crate::world::pick_text;
 use crate::world::*;
 use std::sync::LazyLock;
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| crate::test_support::scene("").without_stories().content());
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
 fn draft(character: &str) -> World {
     let spec: CharacterSpec = character.parse().expect("a character");

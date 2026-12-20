@@ -247,11 +247,12 @@ fn struck_by_the_brute() -> World {
     crate::test_support::rig_trial(&mut w, wait, |_, events| {
         let hits: Vec<_> = (events.iter())
             .filter_map(|e| match e {
-                Event::Attacked { attacker, target, strike: Some(hit @ Strike::Hit { .. }), .. }
-                    if *attacker == brute && *target == player =>
-                {
-                    Some(*hit)
-                }
+                Event::Attacked {
+                    attacker,
+                    target,
+                    strike: Some(hit @ Strike::Hit { .. }),
+                    ..
+                } if *attacker == brute && *target == player => Some(*hit),
                 _ => None,
             })
             .collect();
@@ -752,7 +753,9 @@ fn status_effects_are_saved_and_in_the_state_hash() {
     *effects = Default::default();
     effects.add(StatusId(0), w.content().status(StatusId(0)), 1, None);
     let unknown = u16::try_from(w.content().status_defs().len()).expect("a status id");
-    effects.iter_mut().for_each(|e| e.status = StatusId(unknown));
+    effects
+        .iter_mut()
+        .for_each(|e| e.status = StatusId(unknown));
     assert!(matches!(
         World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))

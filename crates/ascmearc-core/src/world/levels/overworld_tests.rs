@@ -1,7 +1,6 @@
 //! The overworld: travel time per terrain, impassable terrain, locations, the walk come down
 //! onto with `>` and left with `<`, sight by daylight and moonlight, saves, and replays.
 
-use crate::test_support::{Scene, scene};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{ContentFiles, LevelKind, SURFACE};
 use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
@@ -10,6 +9,7 @@ use crate::grid::Grid;
 use crate::perception::Emitter;
 use crate::replay::Replay;
 use crate::test_support::last_text as last_message;
+use crate::test_support::{Scene, scene};
 use crate::world::turn::light_tests::check_invariants;
 use crate::world::*;
 use std::collections::VecDeque;

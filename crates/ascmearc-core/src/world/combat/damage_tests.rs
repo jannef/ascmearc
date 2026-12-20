@@ -5,13 +5,13 @@
 //! resistance as a dose, the plunge is cold, spells and traps are typed, and fights with
 //! resistances replay.
 
-use crate::test_support::scene;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DamageTypeId};
 use crate::damage::{Damage, IMMUNE, MAX_RESISTANCE, ResistanceWord};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::object::Stack;
+use crate::test_support::scene;
 use crate::test_support::{Rolled, rig_blow, said};
 use crate::world::*;
 use std::sync::LazyLock;

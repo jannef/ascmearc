@@ -4,18 +4,18 @@
 //! gallery floor, the drake's hoard at the bottom, each stamped there for certain and nowhere
 //! else.
 
-use crate::test_support::scene;
 use super::tests::describe;
 use super::*;
 use crate::World;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{rig_level, stand_at};
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
-    // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
+// Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
 static CONTENT: LazyLock<Arc<Content>> =
     LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 

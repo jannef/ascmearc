@@ -2,11 +2,11 @@
 //! reader, whose kills are theirs; the scroll of identify; refusals that keep the scroll; deaths
 //! by one's own scroll; loot; saves and replays.
 
-use crate::test_support::scene;
 use crate::action::{ReadTarget, SpellShape, parse_actions};
 use crate::content::{ContentFiles, Reading, SpellPurpose};
 use crate::magic::{Affix, LootGrade, Magic, Rarity};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run, said as texts};
 use crate::world::creatures::fixture_factions::make_peace;
 use crate::world::*;

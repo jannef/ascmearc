@@ -434,7 +434,7 @@ impl HungerDef {
             return Err(err("[freshness]: `most` must be 0 to 100".into()));
         }
         let corpses = (parsed.corpses)
-            .map(|c| Corpses::resolve(c, sizes, &size_index))
+            .map(|c| Corpses::resolve(c, sizes, size_index))
             .transpose()
             .map_err(|m| err(format!("corpses: {m}")))?;
         Ok(Self {

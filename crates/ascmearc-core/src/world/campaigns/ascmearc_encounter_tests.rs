@@ -5,12 +5,12 @@
 //! brings a branch's folk, and the tables that change as the run goes on (a quest's variant, a
 //! quest under way, the days gone by).
 
-use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{EntryStance, Landscape, local_area_id};
 use crate::daylight::{self, DayPhase};
 use crate::replay::Replay;
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -19,8 +19,7 @@ const ROAD: Pos = Pos::new(19, 28);
 const WALK_TO_ROAD: &str = "move:E*7";
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().content());
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 fn start() -> World {
     World::new(CONTENT.clone(), "ascmearc", None).expect("a run of the Ascmearc")

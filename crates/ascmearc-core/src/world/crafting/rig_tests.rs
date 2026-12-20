@@ -3,13 +3,13 @@
 //! the wall rule, the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own
 //! trap, the menu, saves and replays.
 
-use crate::test_support::scene;
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::{ClassActive, ContentFiles, Trap};
 use crate::object::Stack;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{Rolled, builtin, rig, run, said as texts};
 use crate::world::*;
 

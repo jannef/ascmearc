@@ -3,7 +3,6 @@
 //! once, building from events, spending, abilities' costs, what the player is shown, saves,
 //! and replays.
 
-use crate::test_support::scene;
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::action::{Rest, parse_actions};
@@ -11,6 +10,7 @@ use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::{Build, ClassActive, ContentFiles, ResourceId};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{Rolled, last, rig_blow, run};
 use crate::time::Duration;
 use crate::world::*;

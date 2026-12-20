@@ -42,7 +42,8 @@ static PONDED: LazyLock<Arc<Content>> = LazyLock::new(|| {
 });
 
 // Without background stories: the kit's weapons alone.
-static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| crate::test_support::scene("").without_stories().content());
+static BUILTIN: LazyLock<Arc<Content>> =
+    LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
 fn showcase(seed: u64) -> World {
     let mut w = World::new(BUILTIN.clone(), "showcase", Some(seed)).expect("world");

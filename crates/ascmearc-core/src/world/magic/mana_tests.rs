@@ -2,10 +2,10 @@
 //! however time is cut and changed by resting, statuses, diseases, rooms, and starving (and by
 //! nothing else), the maximum falling, spending, levels, saves, and replays.
 
-use crate::test_support::{Scene, scene};
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
+use crate::test_support::{Scene, scene};
 use crate::test_support::{builtin, run};
 use crate::world::*;
 

@@ -255,13 +255,13 @@ pub fn starting_pack(content: &Content, scenario: &ScenarioDef, kit: Option<&Pac
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::scene;
     use crate::burden::{self, Burden};
     use crate::character::{CharacterSpec, Start};
     use crate::content::{ClassDef, ContentFiles, KitItem, Rarity, TalentEffect};
     use crate::replay::Replay;
     use crate::stats::{AVERAGE, SCORES, Stat};
     use crate::talent::FortuneEffect;
+    use crate::test_support::scene;
     use crate::world::World;
     use std::sync::Arc;
 

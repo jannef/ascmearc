@@ -2,8 +2,8 @@
 //! and greets a player whose faith the dark powers answer coldly at any band, while one of any
 //! church of the Light is welcome; her services are the same for everyone.
 
-use crate::test_support::scene;
 use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -18,8 +18,7 @@ const COLD: [&str; 2] = [
 ];
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| scene("").without_hunger().content());
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 /// A run in Cēaptūn beside Sister Hild, the player of `faith` (`None`: no faith).
 fn town(faith: Option<&str>) -> World {

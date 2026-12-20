@@ -7,7 +7,9 @@ use crate::character::CharacterSpec;
 use crate::content::StairsDir;
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, Scene, rig_blow, rig_trial, run, said, scene};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, rig_blow, rig_trial, run, said, scene,
+};
 use crate::world::*;
 
 const FACTIONS: &str = r##"

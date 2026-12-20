@@ -6,13 +6,13 @@
 //! at once (`World::keep_resources_within_max`). No shipped file has these affixes yet, so the
 //! tests bring their own.
 
-use crate::test_support::scene;
 use crate::character::CharacterSpec;
 use crate::content::ResourceId;
 use crate::dump::{self, Layer};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::{PerStat, Stats};
 use crate::test_support::run;
+use crate::test_support::scene;
 use crate::world::classes::class_active_tests::beside;
 use crate::world::*;
 

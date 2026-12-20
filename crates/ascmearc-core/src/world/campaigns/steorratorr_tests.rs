@@ -6,11 +6,11 @@
 //! household, which never strays; and two short replays, up his last stair to his side and to
 //! his refusal.
 
-use crate::test_support::scene;
 use crate::action::{Action, Event, Meal, parse_actions};
 use crate::content::Stance;
 use crate::object::Stack;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run as act, texts};
 use crate::world::people::quarrel::Side;
 use crate::world::*;

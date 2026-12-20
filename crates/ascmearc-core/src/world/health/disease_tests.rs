@@ -496,9 +496,12 @@ const BITE: Blow = Blow {
 
 /// The biter beside the player (Toughness 10), its bite carrying fever (12) at 100 %.
 fn beside_the_biter() -> World {
-    (sickroom("#####\n#@b.#\n#####\n", "stats = { toughness = 10 }\nhp = 1000"))
-        .seed(1)
-        .world()
+    (sickroom(
+        "#####\n#@b.#\n#####\n",
+        "stats = { toughness = 10 }\nhp = 1000",
+    ))
+    .seed(1)
+    .world()
 }
 
 /// The biter's bite lands on the player.
@@ -697,7 +700,9 @@ fn diseases_and_stat_damage_replay() {
     let mut w = world_on(ALONE, WEAK_WILLED);
     let content = w.content().clone();
     let mut replay = Replay::new(&w);
-    for action in parse_actions("infect:sick_ache infect:sick_fever rest:24h rest:24h wait*3").expect("ok") {
+    for action in
+        parse_actions("infect:sick_ache infect:sick_fever rest:24h rest:24h wait*3").expect("ok")
+    {
         w.apply(&action);
         replay.push(&action, &w);
     }

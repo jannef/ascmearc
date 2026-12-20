@@ -24,7 +24,11 @@ faction = "vermin"
 /// cells east and back (`far`). Nearby: the same with the rat five cells from the player on a
 /// short round, within its sight all along.
 fn hall(scenario: &str) -> World {
-    let (rat, route) = if scenario == "far" { (40, "E30 W30") } else { (6, "E2 W2") };
+    let (rat, route) = if scenario == "far" {
+        (40, "E30 W30")
+    } else {
+        (6, "E2 W2")
+    };
     let row = format!("#@#{}r{}#", ".".repeat(rat - 3), ".".repeat(86 - rat));
     let wall = "#".repeat(row.len());
     let rat = format!("creature = \"stride_rat\", route = \"{route}\"");

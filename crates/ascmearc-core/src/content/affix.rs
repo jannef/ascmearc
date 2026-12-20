@@ -1544,7 +1544,10 @@ tiers = [{ level = 1, min = 1, max = 2 }]
             )
         };
         // The kinds of creature cut to three.
-        let foes = crate::content::ContentFiles::builtin().get("data/rules/foes.toml").expect("foes").to_owned();
+        let foes = crate::content::ContentFiles::builtin()
+            .get("data/rules/foes.toml")
+            .expect("foes")
+            .to_owned();
         let (head, kinds) = foes.split_once("kinds = [").expect("kinds");
         let tail = kinds.split_once(']').expect("their end").1;
         let three = format!("{head}kinds = [\"orc\", \"undead\", \"marsh-thing\"]{tail}");
