@@ -224,19 +224,15 @@ from = "was decipher_tests::decipher_scripts_points_are_on_the_check (#2937): tr
 # Special rooms: a generated Dēopgang floor with one, % (`special_rooms.rs`).
 
 [special_room_deopgang_rooms]
-range = [45, 75]
-from = "was mapgen::tests::special_rooms_come_about_three_levels_in_five (#2942): 50 to 70 %; the design target, data/room_effects.toml's (about three levels in five), ± 15; measured 56.5 (2026-12-05, 200 seeds)"
+range = [25, 42]
+from = "#3663: one floor in three (data/room_effects.toml's `chance = 33`, `per_level = 1`), a band for the scatter; measured 34.0 (2026-12-20, 400 seeds)"
 
 [special_room_deopgang_caves]
-range = [60, 88]
-from = "was mapgen::tests::special_rooms_come_about_three_levels_in_five (#2942): caves levels get them too; measured 74.5 (2026-12-05, 200 seeds), a band for the scatter"
+range = [25, 42]
+from = "#3663: one floor in three, as the rooms floors; measured 35.8 (2026-12-20, 400 seeds)"
 
-# The fixtures: a level-1 human warrior's step, kick, or prayer at one, %
+# The fixtures: a level-1 human warrior's kick or prayer at one, %
 # (`fixtures.rs`; the rules are core's `world/fixtures` tests).
-
-[fixture_unstable_step_warrior1]
-range = [3, 20]
-from = "the unstable room's warp, 10 % a step (room_effects 140-unstable); measured 15.0 (2026-12-05, 200 seeds; 9.9 over 1000)"
 
 [fixture_door_kick_warrior1]
 range = [45, 75]

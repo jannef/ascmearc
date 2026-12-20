@@ -84,7 +84,7 @@ Rules:
 
 Chokepoints:
 - `WorldState::temperature_at` is the one place a cell's temperature is decided (its place's,
-  `WorldState::temperature_of` a record's, plus a hot or cold room's warmth); `weather::blend` is
+  `WorldState::temperature_of` a record's, plus a room's warmth, today only the hearth's); `weather::blend` is
   the one place the hour-long weather transition is decided.
 - `World::tread`: every step onto ice (player and creatures alike). `World::fall_in` is the one
   place of a plunge, walked or by a burst; the plunge never takes the last hit point.
@@ -265,6 +265,9 @@ burning field's cost a turn.
   `effect` is held to the same.
 - Generation (`mapgen/special.rs`) runs last, from the level's map stream, so levels without a
   special room keep their terrain. Adding a feature changes what existing seeds draw.
+- A floor makes a special room by its odds' `chance` (one in three by default), at most
+  `per_level`: the kind is drawn first, then tried in every room in a drawn order until one fits.
+  A castle's role rooms count toward the same budget.
 - A room is added and removed only through `LevelState::add_room` and `remove_room`, which keep
   the room index (never saved or hashed; debug builds check it before each action).
 - **The one question**: `LevelState::effects_at` returns a `Here { room, level }`, and every reader
@@ -285,20 +288,11 @@ Each effect does its work at one hook, one line where the rule happens:
 
 | Effect | Hook |
 |---|---|
-| a status while inside | `World::dwell`, from `World::pass_time` (every stretch) |
-| temperature | `WorldState::temperature_at` |
-| burden (heavy hall) | `WorldState::load`; never stepped into Overloaded, always out |
+| temperature (the hearth) | `WorldState::temperature_at` |
 | tempting hoard | `World::lift_in_hoard`, one line in the pick-up |
 | cursed room | `World::curse_corpse` at a death, `World::rise_tick` at the end of the turn |
-| haunted room | `World::haunt_tick`, stateless by the clock |
-| mirrors | `WorldState::images` (no stream); `World::meets_glass`, `World::aim_at` |
-| unstable room | `World::warp_step` after every step; no draw on any other cell |
-| training (scriptorium) | `World::train` |
 | altar, spring | `World::befall` of the outcome table |
 | what is told | `World::glimpse_rooms`, `World::announce_feature` |
-
-Creatures' sight and AI read ground truth and never see images; anything that looks up a
-perceived id must expect images to be missing.
 
 ### Treasure rooms
 

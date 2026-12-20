@@ -131,16 +131,6 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
-    /// The percent of all light a special room keeps at a visible cell (a shadowed room's
-    /// darkness, which the player sees; 100 elsewhere), for light that presentation adds of its
-    /// own (a burning missile in flight); `None` for cells not in view.
-    pub fn light_kept(&self, p: Pos) -> Option<u16> {
-        if !self.snapshot.is_visible(p) {
-            return None;
-        }
-        Some(self.level.effects_at(self.content, p).light())
-    }
-
     /// Where the stairs or location at `p` lead, by name (keys of data, `Content::level_name_arg`)
     /// — only for cells the player sees or remembers (the staircase itself is known; its
     /// destination is public knowledge).
@@ -1696,8 +1686,7 @@ impl<'a> PerceptionView<'a> {
     /// What the player carries against what they can: their burden, and the
     /// weights at which it changes, which follow from scores they know.
     pub fn own_load(&self) -> Load {
-        let room = (self.level.effects_at(self.content, self.player.pos)).burden();
-        burden::load(self.player, self.own_race(), self.content, room)
+        burden::load(self.player, self.own_race(), self.content)
     }
 
     /// The player's combat stance: only its name is ever shown.

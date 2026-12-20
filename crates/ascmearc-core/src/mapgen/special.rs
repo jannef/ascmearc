@@ -1,17 +1,15 @@
 //! Special rooms in generated levels (`docs/dev/world.md`).
 //!
-//! Each room of a rooms level (but the arrival room and vaults), and each of [`CAVE_CHAMBERS`]
-//! chambers a cave level tries, is special with the branch's `chance` (its `room_effects` table,
-//! else the shared one: `Canvas::room_odds`), until the level has `per_level` of them. Its effect
-//! is then drawn ([`draw`]) among those the room is eligible for and the branch does not ban:
-//! a favoured effect by its fixed share, the rest by their own `weight`. An effect with a
-//! `level_chance` covers the whole level instead with that chance (one more draw; the room
-//! stays plain, and it counts toward `per_level`). A rooms level's special room is the room with
-//! its walls and doors; a cave's is a blob of its floor ([`chamber`]) with the rock around it.
-//! The effect's floor, if it has one (a flooded room's shallow water), is laid over the plain
-//! floor in it (doorways too). A room whose effect creatures shun (a sanctuary), or a teeming den,
-//! is never one a creature patrols through. Both generators decide this last, from the same
-//! stream, so a level without a special room is exactly what it would be without them.
+//! A floor makes a special room with the branch's `chance` (its `room_effects` table, else the
+//! shared one: `Canvas::room_odds`), and again for each further one up to `per_level`
+//! ([`budget`]); a castle's roles count toward it. Each is drawn kind first ([`draw`]: a
+//! favoured effect by its fixed share, the rest by their own `weight`, among those the branch does
+//! not ban and the floor allows), then tried in the floor's spots in a drawn order until one makes
+//! it ([`fill`]); a kind made nowhere is set aside and another drawn. A rooms level's special room
+//! is the room with its walls and doors; a cave's is a blob of its floor ([`chamber`]) with the
+//! rock around it. A room whose effect creatures shun (a sanctuary), or a teeming den, is never
+//! one a creature patrols through. Every generator decides this last, from the same stream, so a
+//! level without a special room is exactly what it would be without them.
 
 use super::Canvas;
 use crate::alignment::Alignment;
@@ -23,7 +21,7 @@ use crate::rng::Rng;
 use std::collections::VecDeque;
 
 /// Chambers a cave level tries for a special room: about as many as a rooms level has rooms.
-pub(super) const CAVE_CHAMBERS: usize = 8;
+const CAVE_CHAMBERS: usize = 8;
 /// A cave chamber is the floor within this squared distance of its middle (radius 5)...
 const CHAMBER_R2: i32 = 30;
 /// ...and has at least this many cells, else there is no room for one there.
@@ -32,15 +30,78 @@ const MIN_CHAMBER: usize = 12;
 /// never arrives inside one.
 const AWAY: i32 = 10;
 
-/// Rolls whether the next room or chamber is special: false when the level has as many special
-/// rooms as it may get (one covering the level counts), or the roll fails.
-pub(super) fn roll(canvas: &Canvas, rng: &mut Rng) -> bool {
+/// How many special rooms this floor makes: one with the odds' `chance`, another with it again,
+/// and so on up to `per_level`.
+pub(super) fn budget(canvas: &Canvas, rng: &mut Rng) -> usize {
     let odds = canvas.room_odds;
-    let taken = canvas.rooms.len() + usize::from(canvas.pervading.is_some());
     if !odds.generated() || canvas.content.room_effects().defs().is_empty() {
-        return false;
+        return 0;
     }
-    taken < usize::from(odds.per_level) && rng.chance(u32::from(odds.chance))
+    (0..odds.per_level)
+        .take_while(|_| rng.chance(u32::from(odds.chance)))
+        .count()
+}
+
+/// The special rooms this floor holds that count toward its budget: all but a hidden cave, made
+/// by its own step.
+pub(super) fn taken(canvas: &Canvas) -> usize {
+    let effects = canvas.content.room_effects();
+    (canvas.rooms.iter())
+        .filter(|r| effects.get(r.effect).cave.is_none())
+        .count()
+}
+
+/// Makes special rooms until the floor holds `budget` (module docs): each kind drawn among those
+/// the floor allows ([`allowed`]), then `make_at` tried at each of `spots` spots in a drawn order
+/// until it makes one; a kind made at none is set aside.
+pub(super) fn fill(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (budget, spots): (usize, usize),
+    mut make_at: impl FnMut(&mut Canvas, &mut Rng, RoomEffectId, usize) -> bool,
+) {
+    let content = canvas.content;
+    let mut failed: Vec<&str> = Vec::new();
+    while taken(canvas) < budget {
+        let open = |e: &RoomEffectDef| !failed.contains(&e.id.as_str()) && allowed(canvas, e);
+        let Some(id) = draw(content.room_effects(), canvas.room_odds, rng, open) else {
+            return;
+        };
+        let mut order: Vec<usize> = (0..spots).collect();
+        rng.shuffle(&mut order);
+        if !order.into_iter().any(|i| make_at(canvas, rng, id, i)) {
+            failed.push(&content.room_effect(id).id);
+        }
+    }
+}
+
+/// A room of a rooms, castle, minster, or mines floor that may be made special: its box with
+/// its walls and doors, its doors, and its walkable cells.
+pub(super) struct Spot {
+    pub(super) min: Pos,
+    pub(super) max: Pos,
+    pub(super) doors: Vec<Pos>,
+    pub(super) cells: usize,
+}
+
+/// [`fill`] over the rooms `spots`: an effect with `secret_doors` only in a room it can seal, a
+/// sealed one in a box of its own stamped into the rock (`treasury.rs`), not a room.
+pub(super) fn fill_rooms(canvas: &mut Canvas, rng: &mut Rng, budget: usize, spots: &[Spot]) {
+    fill(
+        canvas,
+        rng,
+        (budget, spots.len()),
+        |canvas, rng, effect, i| {
+            let (e, s) = (canvas.content.room_effect(effect), &spots[i]);
+            if e.sealed.is_some() {
+                return super::treasury::stamp(canvas, rng, effect);
+            }
+            e.eligible(s.cells)
+                && (e.secret_doors.is_none()
+                    || super::treasury::fits_room(canvas, (s.min, s.max), &s.doors))
+                && place(canvas, rng, SpecialRoom::rect(effect, s.min, s.max))
+        },
+    );
 }
 
 /// Draws the effect of a special room among the effects not banned that `eligible` allows: by
@@ -80,64 +141,20 @@ pub(crate) fn draw(
     rng.weighted(pool, |&(_, w)| w).map(|&(id, _)| id)
 }
 
-/// The effect of a special room of `cells` floor cells on this level, drawn ([`draw`]) among
-/// those it is eligible for; and whether it covers the whole level instead (its `level_chance`,
-/// one more draw, only for an effect that has one and while no effect covers the level yet).
-///
-/// `fits` is what the generator asks besides: an effect with `secret_doors` needs a room it can
-/// seal, or a box in a cave's rock, and a sealed one a box in the rock with its breach beside a
-/// cell reached from the up staircase (`treasury.rs`).
-pub(super) fn pick(
-    canvas: &Canvas,
-    rng: &mut Rng,
-    cells: usize,
-    fits: impl Fn(&RoomEffectDef) -> bool,
-) -> Option<(RoomEffectId, bool)> {
-    let effects = canvas.content.room_effects();
-    let id = draw(effects, canvas.room_odds, rng, |e| {
-        suits(canvas, e, cells) && fits(e)
-    })?;
-    let chance = effects.get(id).level_chance;
-    let whole = chance > 0 && canvas.pervading.is_none() && rng.chance(u32::from(chance));
-    Some((id, whole))
+/// Whether this floor allows effect `e` anywhere: for a den with a population of its own, folk
+/// of it to fill it (`den::peopled`).
+pub(super) fn allowed(canvas: &Canvas, e: &RoomEffectDef) -> bool {
+    (e.swarm.as_ref()).is_none_or(|s| super::den::peopled(canvas.content, s, canvas.least))
 }
 
-/// Whether effect `e` may make a room of `cells` floor cells on this level special: its own
-/// rules (`RoomEffectDef::eligible`) and, for a teeming den, folk of the level to fill it.
-pub(super) fn suits(canvas: &Canvas, e: &RoomEffectDef, cells: usize) -> bool {
-    let peopled = (e.swarm.as_ref())
-        .is_none_or(|s| super::den::peopled(canvas.content, s, canvas.population, canvas.least));
-    e.eligible(cells) && peopled
-}
-
-/// Makes `room` special as [`pick`] decided: it covers the level when `whole`, else it is
-/// [`make`], with its side drawn first if its effect has `sides` (one more draw, only for such an
-/// effect: an altar room's altar, its kind and faith, by the level's altar weights,
-/// `Canvas::altar_odds` ([`roll_altar`]); a shrine's good or evil, one to one), and
-/// its dressing stood along its walls after if it has `dressing` (`dress.rs`; more draws, only for
-/// such an effect).
-pub(super) fn place(
-    canvas: &mut Canvas,
-    rng: &mut Rng,
-    mut room: SpecialRoom,
-    whole: bool,
-) -> bool {
-    if whole {
-        canvas.pervading = Some(room.effect);
-        return true;
-    }
+/// Makes `room` special ([`make`]), its altar drawn first if its effect has `sides` (one more
+/// draw, only for such an effect: an altar room's altar, its kind and faith, by the level's altar
+/// weights, `Canvas::altar_odds` ([`roll_altar`])), and its dressing stood along its walls after
+/// if it has `dressing` (`dress.rs`; more draws, only for such an effect).
+pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, room: SpecialRoom) -> bool {
     let effect = canvas.content.room_effect(room.effect);
-    if effect.shrine.is_some() {
-        // A shrine of a side is good or evil, one to one.
-        room.side = Some(match rng.below(2) {
-            0 => Alignment::Good,
-            _ => Alignment::Evil,
-        });
-    }
-    // An altar room's altar: its kind and faith in one draw (`Content::altar_table`).
-    let altar =
-        (effect.sides.is_some() && effect.shrine.is_none()).then(|| roll_altar(canvas, rng));
-    let dressing = canvas.content.room_effect(room.effect).dressing;
+    let altar = effect.sides.is_some().then(|| roll_altar(canvas, rng));
+    let dressing = effect.dressing;
     if !make(canvas, room, altar) {
         return false;
     }
@@ -149,33 +166,7 @@ pub(super) fn place(
     true
 }
 
-/// Makes the room from `min` to `max` (its walls included) special, once [`roll`] said it is:
-/// [`pick`]s its effect among those that fit it, `floor` walkable cells with `doors`, and
-/// [`place`]s it. A sealed room (a greater treasure room) is a box of its own in the rock, not
-/// this room (`treasury.rs`).
-pub(super) fn try_room(
-    canvas: &mut Canvas,
-    rng: &mut Rng,
-    (min, max): (Pos, Pos),
-    floor: usize,
-    doors: &[Pos],
-) {
-    let sealable = |e: &RoomEffectDef| {
-        (e.secret_doors.is_none() || super::treasury::fits_room(canvas, (min, max), doors))
-            && (e.sealed.is_none() || super::treasury::fits_box(canvas, e))
-    };
-    let Some((effect, whole)) = pick(canvas, rng, floor, sealable) else {
-        return;
-    };
-    if canvas.content.room_effect(effect).sealed.is_some() {
-        super::treasury::stamp(canvas, rng, effect);
-        return;
-    }
-    place(canvas, rng, SpecialRoom::rect(effect, min, max), whole);
-}
-
-/// Makes `room` special, laying its effect's floor over the plain floor in it: unless it
-/// overlaps another special room, or creatures shun it (or it is a teeming den, a tempting hoard,
+/// Makes `room` special: unless it overlaps another special room, or creatures shun it (or it is a teeming den, a tempting hoard,
 /// or a room with secret doors) and one patrols through it. Its altar, if its feature is one, is
 /// `altar` (an old altar without one). Returns whether it did.
 pub(super) fn make(canvas: &mut Canvas, room: SpecialRoom, altar: Option<Altar>) -> bool {
@@ -210,14 +201,6 @@ pub(super) fn make(canvas: &mut Canvas, room: SpecialRoom, altar: Option<Altar>)
         },
         None => None,
     };
-    if let Some(floor) = effect.floor {
-        let cells: Vec<Pos> = (room.cells().into_iter())
-            .filter(|&p| canvas.get(p) == canvas.pal.floor && !canvas.is_stamped(p))
-            .collect();
-        for p in cells {
-            canvas.set(p, floor);
-        }
-    }
     if let Some((at, terrain)) = feature {
         canvas.set(at, terrain);
         // An altar's side is its record's, not the room's.
@@ -305,45 +288,43 @@ pub(super) fn joined(cells: &[Pos], without: Pos) -> bool {
     found.len() == open.len()
 }
 
-/// A cave's special room: a few of its chambers may be special (see the module docs).
+/// A cave's special rooms (module docs): each tried at [`CAVE_CHAMBERS`] chambers about middles
+/// drawn among the free floor away from the arrival `up`, a room with secret doors, or a sealed
+/// one, in a box of its own stamped into the rock (`treasury.rs`).
 pub(super) fn cave_rooms(canvas: &mut Canvas, rng: &mut Rng, up: Pos) {
-    for _ in 0..CAVE_CHAMBERS {
-        if !roll(canvas, rng) {
-            continue;
-        }
-        let middles: Vec<Pos> = (canvas.cells())
-            .filter(|p| canvas.is_free_floor(*p) && p.chebyshev(up) > AWAY)
-            .filter(|p| !canvas.rooms.iter().any(|r| r.contains(*p)))
-            .collect();
-        let Some(&middle) = rng.pick(&middles) else {
-            continue;
-        };
-        let floor = chamber(canvas, middle);
-        if floor.len() < MIN_CHAMBER {
-            continue;
-        }
-        // A room with secret doors, or a sealed one, is a box of its own in the rock, not the
-        // chamber (`treasury.rs`).
-        let boxes = |e: &RoomEffectDef| e.secret_doors.is_some() || e.sealed.is_some();
-        let boxed = |e: &RoomEffectDef| !boxes(e) || super::treasury::fits_box(canvas, e);
-        let Some((effect, whole)) = pick(canvas, rng, floor.len(), boxed) else {
-            continue;
-        };
-        if boxes(canvas.content.room_effect(effect)) {
-            super::treasury::stamp(canvas, rng, effect);
-            continue;
-        }
-        // The rock around the floor belongs to it too, so its walls look as its floor does.
-        let mut cells = floor.clone();
-        for &p in &floor {
-            for q in Dir::ALL.map(|d| p.step(d)) {
-                if canvas.terrain.in_bounds(q) && !canvas.is_walkable(q) {
-                    cells.push(q);
+    let budget = budget(canvas, rng);
+    fill(
+        canvas,
+        rng,
+        (budget, CAVE_CHAMBERS),
+        |canvas, rng, effect, _| {
+            let e = canvas.content.room_effect(effect);
+            if e.secret_doors.is_some() || e.sealed.is_some() {
+                return super::treasury::stamp(canvas, rng, effect);
+            }
+            let middles: Vec<Pos> = (canvas.cells())
+                .filter(|p| canvas.is_free_floor(*p) && p.chebyshev(up) > AWAY)
+                .filter(|p| !canvas.rooms.iter().any(|r| r.contains(*p)))
+                .collect();
+            let Some(&middle) = rng.pick(&middles) else {
+                return false;
+            };
+            let floor = chamber(canvas, middle);
+            if floor.len() < MIN_CHAMBER || !e.eligible(floor.len()) {
+                return false;
+            }
+            // The rock around the floor belongs to it too, so its walls look as its floor does.
+            let mut cells = floor.clone();
+            for &p in &floor {
+                for q in Dir::ALL.map(|d| p.step(d)) {
+                    if canvas.terrain.in_bounds(q) && !canvas.is_walkable(q) {
+                        cells.push(q);
+                    }
                 }
             }
-        }
-        place(canvas, rng, SpecialRoom::blob(effect, cells), whole);
-    }
+            place(canvas, rng, SpecialRoom::blob(effect, cells))
+        },
+    );
 }
 
 /// The walkable cells (vaults left out) reachable from `middle` without leaving the circle of

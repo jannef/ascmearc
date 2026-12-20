@@ -584,13 +584,6 @@ impl LevelState {
         Here { room, level }
     }
 
-    /// `light` at `p` as the special rooms there leave it: a shadowed room keeps only part of it.
-    /// Every part of a cell's light goes through this: its base light and each source's
-    /// contribution, so they still add up to the whole.
-    pub(crate) fn room_shade(&self, content: &Content, p: Pos, light: Light) -> Light {
-        self.effects_at(content, p).shade(light)
-    }
-
     /// The glow the special rooms add at `p` (a sanctuary's), lighting it like ambient light.
     pub(crate) fn room_glow(&self, content: &Content, p: Pos) -> Light {
         self.effects_at(content, p).glow()

@@ -1,6 +1,6 @@
 //! Consecrate (#408; a spell since #3120, `data/spells/consecrate.toml`, cast by `rite.rs`),
 //! `use:consecrate`. Standing inside an unholy special room
-//! ([`crate::content::RoomEffectDef::unholy`]: a cursed, a draining, or a haunted room), or anywhere on a
+//! ([`crate::content::RoomEffectDef::unholy`]: a cursed room), or anywhere on a
 //! level an unholy effect covers whole, the caster prays for the spell's casts. Done, the room
 //! becomes a plain room for good (it leaves the level's special rooms), or the whole level's
 //! effect is gone; the risings that no longer lie under a curse are dropped, and it is the

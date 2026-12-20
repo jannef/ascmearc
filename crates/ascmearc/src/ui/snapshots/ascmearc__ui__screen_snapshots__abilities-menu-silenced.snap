@@ -11,12 +11,12 @@ expression: shown
        │   b  Pray                you have no god yet                                       │
        │ Spells                                                                             │
        │   c  Evil eye S          4 mana, aimed                                             │
-       │   d  Grave breath VS     2d7 necrotic, bites the wounded, 6 mana: you are silenced │
+       │   d  Grave breath VS     2d6 necrotic, bites the wounded, 6 mana: you are silenced │
        │   e  Call familiar VS    6 mana: you are silenced                                  │
        │   f  Hex of weakness VS  4 mana: you are silenced                                  │
-       │   g  Cause wounds VS     4d7 necrotic, bites the wounded, 3 mana: you are silenced │
-       │   h  Grave feast VSM     2d7 healed, 4 mana: you are silenced                      │
-       │   i  Flay VS             2d5 necrotic, bites the wounded, 8 mana: you are silenced │
+       │   g  Cause wounds VS     4d6 necrotic, bites the wounded, 3 mana: you are silenced │
+       │   h  Grave feast VSM     2d6 healed, 4 mana: you are silenced                      │
+       │   i  Flay VS             2d4 necrotic, bites the wounded, 8 mana: you are silenced │
        │ Skills                                                                             │
        │   j  Alchemy…                                                                      │
        │   k  Throw your voice    you are silenced                                          │

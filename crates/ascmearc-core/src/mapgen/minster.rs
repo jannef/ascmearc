@@ -1382,21 +1382,20 @@ fn lock_stores(
     }
 }
 
-/// Side rooms but the arrival room may be special, each with the branch's chance, as on a rooms
-/// floor: the room with its walls and doors.
+/// Side rooms but the arrival room may be special, as on a rooms floor: the room with its walls
+/// and doors.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, plan: &Plan, up_room: usize) {
-    for (i, room) in plan.rooms.iter().enumerate() {
-        if room.kind.is_core() || i == up_room {
-            continue;
-        }
-        if !special::roll(canvas, rng) {
-            continue;
-        }
-        let (min, max) = (room.min.step(Dir::NW), room.max.step(Dir::SE));
-        let floor = room.cells().filter(|p| canvas.is_walkable(*p)).count();
-        let doors: Vec<Pos> = room.doors.iter().map(|&(p, _)| p).collect();
-        special::try_room(canvas, rng, (min, max), floor, &doors);
-    }
+    let budget = special::budget(canvas, rng);
+    let spots: Vec<special::Spot> = (plan.rooms.iter().enumerate())
+        .filter(|&(i, room)| !room.kind.is_core() && i != up_room)
+        .map(|(_, room)| special::Spot {
+            min: room.min.step(Dir::NW),
+            max: room.max.step(Dir::SE),
+            doors: room.doors.iter().map(|&(p, _)| p).collect(),
+            cells: room.cells().filter(|p| canvas.is_walkable(*p)).count(),
+        })
+        .collect();
+    special::fill_rooms(canvas, rng, budget, &spots);
 }
 
 #[cfg(test)]

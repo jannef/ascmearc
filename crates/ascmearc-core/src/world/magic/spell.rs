@@ -259,14 +259,12 @@ impl World {
     }
 
     /// `noise` (a trap's going off, a scroll's spell) on cell `at` of the current level: no actor
-    /// made it, so everyone in earshot hears it. A special room scales it like every noise made
-    /// inside it.
+    /// made it, so everyone in earshot hears it.
     pub(in crate::world) fn sound_at(&mut self, noise: Option<TrapNoise>, at: Pos) {
         let Some(sound) = noise else {
             return;
         };
-        let percent = self.state.current().effects_at(&self.content, at).noise();
-        let loudness = u32::from(sound.loudness) * percent / 100;
+        let loudness = u32::from(sound.loudness);
         let noise = Noise {
             kind: sound.sound,
             at,

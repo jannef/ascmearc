@@ -1,11 +1,11 @@
-# A healing spring: clear water in an old stone basin. Drink beside it, as often as one likes;
-# data/outcomes/spring.toml has what a drink draws, mostly good, sometimes foul.
+# A healing spring: clear water in an old stone basin. Drink beside it until it runs dry;
+# data/outcomes/spring.toml has what a drink draws, mostly good, sometimes foul, now and then great.
 [[effect]]
 id = "spring"
 name = "spring"
 mark = "~"
 enter = "Clear water wells up in an old stone basin."
-weight = 4
+weight = 10
 min_cells = 9
 feature = "spring"
 offers = { drink = "spring" }

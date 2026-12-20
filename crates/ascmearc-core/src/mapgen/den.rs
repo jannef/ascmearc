@@ -17,16 +17,8 @@
 //! of the room drawn anew; the items, the coins, and the gems each from a generator of their own
 //! seeded by one fork of the loot stream ([`Rng::fork`]).
 //!
-//! A den kind may name `swarm.factions` (a beast den's `wildlife`, `vermin`, and `marsh`): its
-//! sleepers are then drawn only among the types of those factions, hostile or not, and the kind
-//! is eligible only on a branch whose own population holds one ([`peopled`], asked by
-//! `special::pick`). Its hoard may be `corpses` instead of items: per piece, a fresh corpse of a
-//! type drawn from the branch's population at large (its prey, any faction, by the same draw;
-//! a type that leaves none leaves nothing) and a pile of bones, each on a cell drawn anew, then
-//! its `swarm.purse` if it names one (a fork drawn after the corpses; a beast den names none).
-//!
 //! The sleepers come from the level's own stream [`Rng::swarm`] (`swarm/<level id>`), drawn
-//! after its population, and the hoards (items or corpses, and their cells) from the level's loot
+//! after its population, and the hoards (and their cells) from the level's loot
 //! stream ([`super::Loot`], `loot/<level id>`), going on after its floor loot and before the
 //! tempting hoards' (`hoard.rs`), so the rest of the level is the same with or without a den; a
 //! rare item of a hoard may be a unique of the drop pool, none the level has laid already. The
@@ -35,10 +27,9 @@
 
 use super::{Loot, Palette, Visit};
 use crate::content::danger::{self, Candidate, Spawning};
-use crate::content::{Content, CreatureId, CreatureSpawn, Hoard, LevelTemplate, Stance, Swarm};
+use crate::content::{Content, CreatureId, CreatureSpawn, LevelTemplate, Stance, Swarm};
 use crate::geom::Pos;
 use crate::magic::loot::{Origin, Spec};
-use crate::object::{Stack, add_to_pile};
 use crate::rng::Rng;
 use crate::wealth::{PurseSpec, Source};
 
@@ -64,10 +55,7 @@ pub(super) fn fill(
     let all_generic = plain(content, content.candidates(&spawning.generic, &none));
     for (i, swarm) in dens {
         let (own, generic) = if swarm.kinds.is_empty() {
-            (
-                sleepers(content, swarm, &all_own),
-                sleepers(content, swarm, &all_generic),
-            )
+            (hostile(content, &all_own), hostile(content, &all_generic))
         } else {
             (
                 plain(content, content.candidates(&swarm.kinds, &none)),
@@ -105,26 +93,11 @@ pub(super) fn fill(
         if placed == 0 || floor.is_empty() {
             continue;
         }
-        if swarm.hoard == Hoard::Corpses {
-            let prey = (all_own.as_slice(), all_generic.as_slice());
-            corpses(
-                template,
-                content,
-                &mut loot.rng,
-                &floor,
-                (swarm.hoard(placed), prey, danger, spawning),
-            );
-        }
         let level = template.item_level.saturating_add(swarm.loot_level);
         // The hoard from the loot stream, never the sleepers'.
         let Loot { rng: hoard, taken } = &mut *loot;
-        if swarm.hoard == Hoard::Corpses && swarm.purse.is_none() {
-            continue;
-        }
-        let spec = (swarm.hoard == Hoard::Items).then(|| {
-            Spec::new(Origin::Den, level)
-                .count(u32::try_from(swarm.hoard(placed)).unwrap_or(u32::MAX))
-        });
+        let spec = Spec::new(Origin::Den, level)
+            .count(u32::try_from(swarm.hoard(placed)).unwrap_or(u32::MAX));
         let purse = PurseSpec::of(content, Source::Den, level, swarm.purse.as_ref());
         let fork = hoard.fork();
         let finds = (&visit.finder, taken);
@@ -133,7 +106,7 @@ pub(super) fn fill(
             content,
             finds,
             (fork, &floor),
-            spec.as_ref(),
+            Some(&spec),
             &purse,
         );
     }
@@ -146,47 +119,24 @@ fn plain(content: &Content, candidates: Vec<Candidate>) -> Vec<Candidate> {
         .collect()
 }
 
-/// The candidates of `candidates` (no uniques) that may sleep in a den of `swarm`: those of its
-/// `factions` if it names any, else those hostile to the player.
-fn sleepers(content: &Content, swarm: &Swarm, candidates: &[Candidate]) -> Vec<Candidate> {
+/// The candidates of `candidates` hostile to the player.
+fn hostile(content: &Content, candidates: &[Candidate]) -> Vec<Candidate> {
     let player = content.ids().player;
     (candidates.iter().copied())
-        .filter(|&(c, ..)| {
-            if swarm.factions.is_empty() {
-                player.is_some_and(|p| content.stance(c, p) == Stance::Hostile)
-            } else {
-                of_factions(content, swarm, c)
-            }
-        })
+        .filter(|&(c, ..)| player.is_some_and(|p| content.stance(c, p) == Stance::Hostile))
         .collect()
 }
 
-/// Whether type `c` is of one of `swarm`'s factions.
-fn of_factions(content: &Content, swarm: &Swarm, c: CreatureId) -> bool {
-    let faction = content.creature(c).faction;
-    (swarm.factions.iter()).any(|name| faction.is_some() && content.factions().id(name) == faction)
-}
-
-/// Whether a den of `swarm` may be made on a level whose branch's own population is
-/// `population` and whose least danger is `least`: for one with a population of its own (an
-/// armoury's), when a type of it weighs something in a draw at `least` made [`deeper`]; else
-/// always for one that names no factions, else when a type of the population that is not unique
-/// is of one of them.
-pub(super) fn peopled(
-    content: &Content,
-    swarm: &Swarm,
-    population: &[CreatureId],
-    least: u8,
-) -> bool {
-    if !swarm.kinds.is_empty() {
-        let at = deeper(least, swarm);
-        let none = Default::default();
-        return (content.candidates(&swarm.kinds, &none).into_iter())
-            .any(|c| danger::weighs(c, at));
+/// Whether a den of `swarm` may be made on a floor whose least danger is `least`: always, but for
+/// one with a population of its own (an armoury's), only when a type of it weighs something in a
+/// draw at `least` made [`deeper`].
+pub(super) fn peopled(content: &Content, swarm: &Swarm, least: u8) -> bool {
+    if swarm.kinds.is_empty() {
+        return true;
     }
-    swarm.factions.is_empty()
-        || (population.iter())
-            .any(|&c| !content.creature(c).unique && of_factions(content, swarm, c))
+    let at = deeper(least, swarm);
+    let none = Default::default();
+    (content.candidates(&swarm.kinds, &none).into_iter()).any(|c| danger::weighs(c, at))
 }
 
 /// The danger a den of `swarm` draws its sleepers at on a floor of `danger`: its `danger` deeper
@@ -196,44 +146,6 @@ fn deeper(danger: u8, swarm: &Swarm) -> u8 {
         return 0;
     }
     danger.saturating_add(swarm.danger).min(danger::MAX_DANGER)
-}
-
-/// A den's corpse hoard (`hoard = "corpses"`) of `pieces` pieces ([`Swarm::hoard`]) on
-/// `floor`: per piece, a fresh corpse of prey drawn from `prey` (the branch's population and
-/// strays, any faction) and a pile of bones, each on a floor cell drawn anew.
-fn corpses(
-    template: &mut LevelTemplate,
-    content: &Content,
-    rng: &mut Rng,
-    floor: &[Pos],
-    (pieces, (own, generic), danger, spawning): (
-        usize,
-        (&[Candidate], &[Candidate]),
-        u8,
-        &Spawning,
-    ),
-) {
-    let bones = content.ids().bones;
-    for _ in 0..pieces {
-        let kill = danger::draw(rng, own, generic, danger, &spawning.odds);
-        if let Some(corpse) = kill.and_then(|c| content.corpse_of(c)) {
-            let p = floor[rng.index(floor.len())];
-            // Made when the level is first entered (`rot::made_at`): fresh then.
-            add_to_pile(
-                template.objects.entry(p).or_default(),
-                &[Stack::one(corpse)],
-                content,
-            );
-        }
-        if let Some(bones) = bones {
-            let p = floor[rng.index(floor.len())];
-            add_to_pile(
-                template.objects.entry(p).or_default(),
-                &[Stack::one(bones)],
-                content,
-            );
-        }
-    }
 }
 
 /// What a den is drawn from.

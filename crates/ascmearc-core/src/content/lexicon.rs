@@ -17,7 +17,7 @@
 //! | `altar:<kind>` | an altar kind's `name`, `good`, `unaligned`, `evil`, or `crude` ("hallowed altar", `data/altars.toml`) |
 //! | `faith:<id>` | its `name` as written, a proper name with its own article ("the Mynster"), and its `label` the same |
 //! | `resource:<id>` | its `name` in lower case ("rage") |
-//! | `room:<id>` | a special room's `name` ("echoing hall", `data/room_effects/`) |
+//! | `room:<id>` | a special room's `name` ("teeming den", `data/room_effects/`) |
 //! | `skill:<id>` | its `name` in lower case ("open lock") |
 //! | `status:<id>` | its `name` in lower case ("hasted") |
 //! | `tag:<tag>` | a creature tag as the player reads it, its hyphens spaces ([`super::tag::spoken`]: "marsh thing") |
@@ -468,7 +468,7 @@ mod tests {
         assert_eq!(word("sign:fire.manticore").base, "Fire Manticore");
         assert_eq!(word("class:warrior").base, "warrior");
         assert_eq!(word("stance:aggressive").base, "aggressive");
-        assert_eq!(word("room:echoing").base, "echoing hall");
+        assert_eq!(word("room:sanctuary").base, "sanctuary");
         assert!(word("word:flames").many, "a plural noun");
         assert!(word("disease:the_shakes").many, "the data says so");
         assert_eq!(word("disease:the_shakes").base, "the shakes");

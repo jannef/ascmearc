@@ -21,7 +21,6 @@ use crate::content::ActionKind;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::rng::draw;
 use crate::time::Duration;
 use crate::world::turn::rest::Ended;
 use crate::world::{Spent, World};
@@ -84,15 +83,7 @@ impl World {
             self.befall(outcome, altar, events);
         }
         // Blown apart (or otherwise changed), nothing is left to spend.
-        if self.state.current().terrain_at(altar) != terrain || self.state.death.is_some() {
-            return;
-        }
-        if let Some(spent) = table.spent
-            && table.exhaust > 0
-            && draw!(self, "pray/exhaust/{},{}", altar.x, altar.y).chance(u32::from(table.exhaust))
-        {
-            self.state.current_mut().lights.remove(&altar);
-            self.set_terrain(altar, spent);
+        if self.wear_out(("pray", altar), table, terrain) {
             self.say(msg::fixtures::ALTAR_GUTTERS);
         }
     }

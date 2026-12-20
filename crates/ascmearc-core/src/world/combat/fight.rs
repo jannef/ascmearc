@@ -1479,7 +1479,7 @@ impl World {
             self.partner_dies(id);
             // A patron's open commission is off (`patron.rs`).
             self.patron_dies(id);
-            let lines = self.creature_dies(id, credited, stoned);
+            let lines = self.creature_dies(id, stoned);
             self.news
                 .splice(earned..earned, lines.into_iter().chain(crawled));
             // Death throes go off where it died (`creature_burst.rs`), after what crawled out.
@@ -1491,9 +1491,9 @@ impl World {
     /// too) falls on its cell, on top of what lies there, in the order it carried them, and its
     /// corpse on top of that; `stoned`, it is a statue instead (`statue.rs`);
     /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`).
-    /// `by_player`: the player killed it. Returns the lines for an animated thing's components that
+    /// Returns the lines for an animated thing's components that
     /// broke as they fell, if the player saw it ([`World::break_lines`]).
-    fn creature_dies(&mut self, id: ActorId, by_player: bool, stoned: bool) -> Vec<Msg> {
+    fn creature_dies(&mut self, id: ActorId, stoned: bool) -> Vec<Msg> {
         let Some(mut actor) = self.state.actors.remove(&id) else {
             return Vec::new();
         };
@@ -1547,7 +1547,7 @@ impl World {
         if !stoned && !glassed {
             self.leave_corpse(&actor);
             // In a cursed room the dead rise (`curse.rs`).
-            lines.extend(self.curse_corpse(&actor, by_player));
+            lines.extend(self.curse_corpse(&actor));
         }
         // Its torch falls burning (`torch.rs`).
         self.drop_torch(&actor);

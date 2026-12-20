@@ -93,7 +93,12 @@ which is the path reduced effects take, to the byte.
 - **Flat light** (the lowest graphics quality): each cell's light as the game has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls
   read as 3D, each face lit by its own open neighbour (the owner, 2026-12-02); a lit object is
-  tilted toward its brighter side, the whole glyph at once.
+  tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
+  shadow takes: that comes from the sky, never from the next cell, so a thing in shadow beside a
+  sunlit cell is lit alike on both sides.
+- **The console's fragment stage binds 16 sampled textures**, the default limit of WebGPU and
+  WebGL2: another texture there needs one of them moved to the vertex stage or packed into
+  another.
 - **Sun and moon shadows**: whole cells from the game; the GPU draws the penumbra from the
   disc and the depth from the body's height. A thing with a shape (`shadow = "glyph"`, the
   default for a feature) casts its glyph's shadow, not its cell's. A creature, an item, and a
@@ -159,8 +164,6 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 - **Air that glows** (`ui/air_glow.rs`, `data/air_glow.toml`): only what is airborne; a wall
   stops it and holds none. The sun, the moons, and the ambient light light no air. Behind
   `glow`; none at Low.
-- **Rooms you can feel** (`ui/room_fx.rs`): a glint is the cell's light times its strength, so a
-  cell in the dark never glints.
 - **Depth blur** (`docs/design/wizard-tower.md` §6): cells seen from storeys up; behind
   `distortion`; free glyphs are never blurred.
 - **Post** (`render/post.rs`): with `glow` off the scene is pixel-identical to no effects. The

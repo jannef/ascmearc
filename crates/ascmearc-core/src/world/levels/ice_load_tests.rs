@@ -371,25 +371,25 @@ fn a_creature_on_lake_ice_stored_in_winter_and_loaded_in_summer_can_swim_out() {
 }
 
 #[test]
-fn water_in_a_cold_room_gets_the_rooms_ice_as_its_square_loads() {
+fn water_in_a_warm_room_gets_the_rooms_ice_as_its_square_loads() {
     // One kind of water at two warmths in one square (#3416: its ice is worked out once per
-    // water and warmth, not per cell): the half of the pond in a cold room freezes as that room
+    // water and warmth, not per cell): the half of the pond in a warm room freezes as that room
     // leaves it, the half under the open sky as the sky does.
     let mut w = walk();
     let home = anchor(&w);
-    let [cold_a, cold_b, open_a, open_b] = pond(home);
+    let [warm_a, warm_b, open_a, open_b] = pond(home);
     water(&mut w, &pond(home));
     run(&mut w, WINTER);
     let content = w.content.clone();
-    let cold = content.room_effects().id("cold").expect("a cold room");
-    let room = crate::content::SpecialRoom::rect(cold, cold_a, cold_b);
+    let hearth = content.room_effects().id("hearth").expect("a warm room");
+    let room = crate::content::SpecialRoom::rect(hearth, warm_a, warm_b);
     w.state.current_mut().add_room(room);
     w.let_ice_go(crate::content::SURFACE, home);
     w.ice_as_weather_left_it(crate::content::SURFACE, home);
-    let ice = [cold_a, cold_b, open_a, open_b].map(|p| um(&w, p));
+    let ice = [warm_a, warm_b, open_a, open_b].map(|p| um(&w, p));
     assert_eq!((ice[0], ice[2]), (ice[1], ice[3]), "{ice:?}");
     assert!(
-        ice[0] > ice[2],
-        "the cold room's water froze thicker: {ice:?}"
+        ice[0] < ice[2],
+        "the warm room's water froze thinner: {ice:?}"
     );
 }

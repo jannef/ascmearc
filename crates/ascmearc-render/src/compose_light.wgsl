@@ -359,12 +359,8 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
             let mods = textureLoad(light_mods, vec2<i32>(i32(i), 0), 0);
             var lit = light.color.rgb * mods.rgb
                 * (falloff * light_way(light.place.xy, centre, free) * shows);
-            if free {
-                lit *= shares.a;
-            } else if (light.kind.y & BRIGHT) != 0u {
-                lit *= shares.rgb;
-            } else {
-                lit *= shares.rgb * ease;
+            if !free {
+                lit *= shares.rgb * select(ease, vec3(1.0), (light.kind.y & BRIGHT) != 0u);
             }
             lights += lit;
             weight += vec2(mods.a, 1.0) * (lit.r + lit.g + lit.b);

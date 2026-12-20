@@ -1,6 +1,6 @@
 //! Healing springs (the design's §9.10; `world/fixtures/drink.rs`): Drink is
 //! listed only beside a spring, a drink takes ten seconds, a broken one gives nothing, each
-//! outcome's hook, the shares of the draw, and a spring that never runs dry.
+//! outcome's hook, the shares of the draw, and a spring running dry.
 
 use crate::ability::Ability;
 use crate::content::{ContentFiles, OutcomeDef, OutcomeKind, OutcomeTable};
@@ -104,8 +104,7 @@ fn a_drink_takes_ten_seconds_and_a_broken_one_gives_nothing() {
     let lines: Vec<String> = (table(&w).outcomes.iter())
         .flat_map(|o| o.messages.clone())
         .collect();
-    let last = w.messages().iter().last().expect("a line").text.clone();
-    assert!(lines.contains(&last), "an outcome's line: {last}");
+    assert!(lines.iter().any(|l| said(&w, l)), "an outcome's line");
     // Broken by the kobold beside the player, who attacks.
     let mut w = world(true);
     let start = w.state.time;
@@ -176,16 +175,42 @@ fn the_kind_is_drawn_by_the_springs_kind_weights() {
     }
 }
 
+/// The player drinks, the answer rigged to be of the kind "nothing" and the spring's
+/// exhaustion draw to `drawn`.
+fn drink_drawing(w: &mut World, drawn: u32) {
+    let table = table(w);
+    let nothing = table.kinds[..OutcomeKind::Nothing as usize]
+        .iter()
+        .sum::<u32>();
+    let total: u32 = table.kinds.iter().sum();
+    let end = w.state.time.seconds() + u64::from(table.seconds);
+    let exhaust = format!("drink/exhaust/{},{}", SPRING.x, SPRING.y);
+    crate::test_support::rig_all_at(
+        w,
+        end,
+        ["outcome/kind/player", &exhaust],
+        |[mut k, mut e]| k.below(total) == nothing && e.below(100) == drawn,
+    );
+    w.apply(&Action::Drink);
+}
+
 #[test]
-fn a_spring_never_runs_dry() {
+fn a_drink_runs_the_spring_dry_on_a_draw_under_its_exhaust() {
     let mut w = world(false);
-    let spring = w.state.current().terrain_at(SPRING);
-    for _ in 0..30 {
-        w.apply(&Action::Drink);
-        w.player_mut().rare_mut().diseases = Default::default();
-        assert_eq!(w.state.current().terrain_at(SPRING), spring);
-    }
-    assert_eq!(here(&w), vec![Ability::Drink]);
+    let exhaust = u32::from(table(&w).exhaust);
+    drink_drawing(&mut w, exhaust);
+    assert_eq!(
+        here(&w),
+        vec![Ability::Drink],
+        "at the exhaust, it flows on"
+    );
+    drink_drawing(&mut w, exhaust - 1);
+    assert_eq!(w.state.current().terrain_at(SPRING), table(&w).spent);
+    assert!(said(
+        &w,
+        "The water sinks into the stone, and the basin runs dry."
+    ));
+    assert!(here(&w).is_empty());
 }
 
 #[test]
