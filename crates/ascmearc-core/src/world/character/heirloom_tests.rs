@@ -51,7 +51,7 @@ fn gold(world: &World) -> u32 {
 }
 
 fn gems(world: &World) -> usize {
-    let gem = CONTENT.gems().expect("gems").object;
+    let gem = CONTENT.gems().object;
     (world.state().player().inventory.iter())
         .filter(|s| s.object == gem)
         .count()

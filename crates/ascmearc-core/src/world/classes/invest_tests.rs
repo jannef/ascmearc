@@ -176,7 +176,7 @@ fn more_than_is_carried_or_held_is_refused_with_no_time() {
 
 #[test]
 fn every_week_takes_its_return_and_a_long_rest_catches_up() {
-    let rules = CONTENT.invest().expect("rules").clone();
+    let rules = CONTENT.invest().clone();
     let mut w = at_the_desk();
     act(&mut w, "ask:E:invest_1000");
     let start = w.state.fund.clone();
@@ -222,7 +222,7 @@ fn every_week_takes_its_return_and_a_long_rest_catches_up() {
 
 #[test]
 fn quests_of_the_town_and_fire_in_the_deep_raise_the_return() {
-    let rules = CONTENT.invest().expect("rules").clone();
+    let rules = CONTENT.invest().clone();
     let mut w = at_the_desk();
     assert_eq!(w.invest_bonus(), 0);
     // Two of Cēaptūn's people's quests, one from Holtwīc's wise-woman: only the town's count.

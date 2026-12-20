@@ -543,7 +543,7 @@ mod tests {
     use crate::test_support::builtin as content;
 
     fn rules() -> PietyRules {
-        content().piety().expect("data/piety.toml").clone()
+        content().piety().clone()
     }
 
     fn parse(text: &str) -> Result<PietyRules, ContentError> {

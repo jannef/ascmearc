@@ -33,7 +33,7 @@ fn line(body: &str) -> String {
 
 #[test]
 fn the_built_in_stories_load_with_every_effect_kind_and_tier() {
-    let b = CONTENT.background().expect("background stories");
+    let b = CONTENT.background();
     let shared: Vec<&str> = (b.chapters.iter())
         .filter(|c| c.campaign.is_none())
         .map(|c| c.id.as_str())
@@ -74,7 +74,7 @@ fn the_built_in_stories_load_with_every_effect_kind_and_tier() {
 fn no_story_teaches_bluff() {
     // The thief design's Bluff access (#2649): the two lines that gave it give what their text
     // names instead.
-    let b = CONTENT.background().expect("background stories");
+    let b = CONTENT.background();
     let bluff = CONTENT.skill_id("bluff").expect("the skill");
     for line in b.chapters.iter().flat_map(|c| &c.lines) {
         let teaches = |e: &Effect| matches!(e, Effect::Skill(id, _) if *id == bluff);
@@ -85,7 +85,7 @@ fn no_story_teaches_bluff() {
 #[test]
 fn texts_hide_the_numbers() {
     // Words only (design §8.3): no stat's name, no number, nothing of how a story is drawn.
-    let b = CONTENT.background().expect("background stories");
+    let b = CONTENT.background();
     let banned = [
         "seed",
         "rare",
@@ -223,7 +223,7 @@ fn chapters_are_checked_together() {
     let err = with(&[("data/background/99-again.toml", &chapter("youth", ""))]).expect_err("twice");
     assert!(err.contains("used twice"), "{err}");
     // Two campaigns may each have their own `road`.
-    let roads = (CONTENT.background().expect("stories").chapters.iter())
+    let roads = (CONTENT.background().chapters.iter())
         .filter(|c| c.id == "road")
         .count();
     assert_eq!(roads, 2);
@@ -237,7 +237,7 @@ fn chapters_are_checked_together() {
 
 #[test]
 fn worth_follows_the_points() {
-    let b = CONTENT.background().expect("stories");
+    let b = CONTENT.background();
     let p = b.points;
     let gold = |text: &str| Effect::Gold(text.parse().expect("dice")).worth(&p);
     assert_eq!(gold("4d6+10"), (1, 0)); // a mean of 24
@@ -264,7 +264,7 @@ fn with_epilogue(head: &str, lines: &str) -> Result<Content, String> {
 
 #[test]
 fn the_epilogue_is_a_second_chapter_list() {
-    let b = CONTENT.background().expect("stories");
+    let b = CONTENT.background();
     assert!(b.chapters_for("showcase").all(|c| !c.epilogue));
     let crossing = b
         .epilogue_chapter("showcase", "crossing")
@@ -310,7 +310,7 @@ fn epilogue_lines_are_refused_what_the_opening_has() {
     let deeds = "when = { outcome = \"victory\", ending = [\"stonebiters_road\"], \
                  slain = [\"quarrel_maker\"], faith = [\"mynster\"] }";
     let content = with_epilogue(deeds, &line("when = { outcome = \"loss\" }")).expect("valid");
-    let b = content.background().expect("stories");
+    let b = content.background();
     let test = b.epilogue_chapter("showcase", "test").expect("the chapter");
     assert_eq!(test.when.deeds.faith, ["mynster"]);
     let head = format!("[chapter]\nid = \"t\"\nname = \"T\"\nparagraph = 4\n{deeds}\n");

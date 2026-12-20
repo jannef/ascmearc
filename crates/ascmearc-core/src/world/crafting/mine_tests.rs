@@ -88,7 +88,7 @@ fn rig_strike(
     wanted: impl Fn(&Mined) -> bool,
 ) {
     let content = w.content.clone();
-    let rules = content.mining().expect("mining.toml");
+    let rules = content.mining();
     let hardness = content.terrain(wall).breaks.expect("it breaks").hardness;
     let band = *rules.band(hardness).expect("a band");
     let natural = natural_for(
@@ -123,7 +123,7 @@ fn found(w: &World, at: Pos) -> Vec<Stack> {
 
 /// The metal of an ore stack.
 fn metal(w: &World, s: &Stack) -> String {
-    let rules = w.content.mining().expect("mining.toml");
+    let rules = w.content.mining();
     assert_eq!(s.object, rules.ore);
     let m = s.parts(&w.content)[0].material;
     w.content.material(m).id.clone()
@@ -182,7 +182,7 @@ fn a_failed_check_breaks_nothing_out_and_says_nothing() {
 /// One lump more for each `more_every` of the margin, at most `most`.
 #[test]
 fn bigger_margins_break_out_more_lumps_up_to_the_most() {
-    let rules = builtin().mining().expect("mining").clone();
+    let rules = builtin().mining().clone();
     assert_eq!((rules.more_every, rules.most), (6, 3));
     for (margin, lumps) in [(5, 1), (6, 2), (11, 2), (12, 3), (13, 3)] {
         let mut w = shallow(Some(200));
@@ -221,7 +221,7 @@ fn a_hand_made_level_gives_nothing() {
 #[test]
 fn a_branch_s_ores_leave_out_the_others() {
     let content = builtin();
-    let rules = content.mining().expect("mining");
+    let rules = content.mining();
     let copper = content.material_id("copper").expect("copper");
     let table = rules.at(5, Some(&[copper]));
     let ores: Vec<_> = (table.iter())
@@ -255,7 +255,7 @@ fn deep_rock_gives_mithril_ore_named_by_its_metal() {
 #[test]
 fn mithril_and_adamantium_lie_deeper_than_any_bounded_branch() {
     let content = builtin();
-    let rules = content.mining().expect("mining.toml");
+    let rules = content.mining();
     let first = |name: &str| {
         let m = content.material_id(name).expect(name);
         rules
@@ -457,7 +457,7 @@ fn forge(seed: u64) -> World {
 }
 
 fn copper_ore(w: &World, count: u32) -> Stack {
-    let rules = w.content.mining().expect("mining");
+    let rules = w.content.mining();
     let copper = w.content.material_id("copper").expect("copper");
     super::mine::ore(&w.content, rules, copper, count)
 }
@@ -467,7 +467,7 @@ fn copper_ore(w: &World, count: u32) -> Stack {
 #[test]
 fn the_ore_says_its_metal_iron_too() {
     let w = forge(1);
-    let rules = w.content.mining().expect("mining");
+    let rules = w.content.mining();
     let iron = w.content.material_id("iron").expect("iron");
     let iron = super::mine::ore(&w.content, rules, iron, 1);
     let copper = copper_ore(&w, 1);

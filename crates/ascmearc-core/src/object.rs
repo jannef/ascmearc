@@ -1029,7 +1029,7 @@ mod tests {
 
     /// A loose gem of the plain size and cut.
     fn gem(content: &Content, gem: &str) -> Stack {
-        let gems = content.gems().expect("gems");
+        let gems = content.gems();
         let material = content.material_id(gem).expect(gem);
         let part = ItemPart::gem(content, None, material, gems.plain());
         Stack::one(gems.object).with_parts(vec![part])

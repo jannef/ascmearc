@@ -109,7 +109,7 @@ fn it_hushes_whoever_stands_within_two_cells() {
 #[test]
 fn worn_the_strain_passes_twice_as_fast() {
     let content = crate::test_support::builtin();
-    let rules = CONTENT.prayer().expect("the prayer's rules");
+    let rules = CONTENT.prayer();
     let per_point = rules.decay;
     let strained = |worn: bool| {
         let mut w = world(worn);

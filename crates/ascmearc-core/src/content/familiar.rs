@@ -280,7 +280,7 @@ mod tests {
     #[test]
     fn the_shipped_file_loads_and_every_race_has_a_first_tier_list() {
         let content = crate::test_support::builtin();
-        let rules = content.familiars().expect("familiars.toml");
+        let rules = content.familiars();
         let first = rules.tier(1).expect("tier 1");
         for race in &content.races().list {
             let list = first
@@ -293,7 +293,7 @@ mod tests {
     #[test]
     fn the_lift_stops_at_the_last_graded_rung() {
         let content = crate::test_support::builtin();
-        let rules = content.familiars().expect("familiars.toml");
+        let rules = content.familiars();
         let last = usize::from(rules.graded_rungs);
         assert!(rules.lift(1) > rules.lift(0));
         assert_eq!(rules.lift(last + 1), rules.lift(last));

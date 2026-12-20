@@ -103,7 +103,7 @@ mod tests {
     #[test]
     fn the_quality_climbs_slowly() {
         let content = crate::test_support::builtin();
-        let rules = content.restock().expect("shops restock");
+        let rules = content.restock();
         // A town's shops lag the ladder (#2004): 12 at 20, 24 at 40,
         // 36 at 60, never its top.
         assert_eq!(rules.item_level(1, 0, 0), 1);
@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn a_stake_raises_it_by_steps_up_to_a_cap() {
         let content = crate::test_support::builtin();
-        let rules = content.restock().expect("shops restock");
+        let rules = content.restock();
         assert_eq!(rules.invest_bonus(0), 0);
         assert_eq!(rules.invest_bonus(rules.invest.per - 1), 0);
         assert_eq!(rules.invest_bonus(rules.invest.per), rules.invest.step);

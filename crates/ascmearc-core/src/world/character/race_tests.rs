@@ -318,7 +318,7 @@ fn the_evil_races_start_callous_or_evil_with_a_neutral_class() {
         let w = World::with_character(CONTENT.clone(), "racetest", Some(1), Some(&spec))
             .expect("world");
         let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
-        let nudge = CONTENT.horoscope().expect("a horoscope").alignment(sign);
+        let nudge = CONTENT.horoscope().alignment(sign);
         let mut theirs = w.state().player().clone();
         let score = theirs.rare().alignment.expect("a score").value();
         theirs.rare_mut().alignment = Some(crate::alignment::Score::new(score - nudge));

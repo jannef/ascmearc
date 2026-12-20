@@ -651,7 +651,7 @@ mod tests {
     fn each_standing_holds_its_bands_uses_answers_and_name() {
         let content = crate::test_support::builtin();
         use PrayerUse::*;
-        let rules = content.prayer().expect("rules");
+        let rules = content.prayer();
         let held = |s| rules.held(s).expect("held");
         let uses = |s| held(s).uses.into_iter().collect::<Vec<_>>();
         assert_eq!(uses(Standing::Heard), [Wounds]);
@@ -680,7 +680,7 @@ mod tests {
     #[test]
     fn the_strain_after_the_prayer_picks_the_tier() {
         let rules = crate::test_support::builtin();
-        let tiers = rules.prayer().expect("rules").wrath;
+        let tiers = rules.prayer().wrath;
         let (moderate, great) = (tiers.moderate, tiers.great);
         assert_eq!(
             [0, moderate - 1, moderate, great - 1, great, 2000].map(|s| tiers.tier(s)),

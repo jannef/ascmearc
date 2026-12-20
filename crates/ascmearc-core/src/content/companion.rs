@@ -167,7 +167,7 @@ mod tests {
     #[test]
     fn the_shipped_file_loads_and_every_race_has_a_list() {
         let content = crate::test_support::builtin();
-        let rules = content.companions().expect("companions.toml");
+        let rules = content.companions();
         for race in &content.races().list {
             let list = rules
                 .start

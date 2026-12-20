@@ -99,7 +99,7 @@ fn a_gestured_spells_miscast_difficulty_rises_a_point_per_ten_percent() {
         let id = content.spell_id("spark").expect("spark");
         (w.state.player()).cast_difficulty(&content, (id, content.spell(id)))
     };
-    let bare = spark(&w).expect("the miscast rules are in");
+    let bare = spark(&w);
     // Plate armour, 22 kg: 44 %, four points.
     wear(&mut w, "body", piece(&content, "plate_armour"));
     assert_eq!(spark(&w), Some(bare + 4));
@@ -134,7 +134,7 @@ fn a_buckler_alone_raises_sparks_cost() {
     wear(&mut w, "off_hand", piece(&content, "buckler"));
     let me = w.state.player();
     assert_eq!(me.spell_hindrance(&content, spell(&w, "spark")), 3);
-    let rules = content.spell_rules().expect("the cost table");
+    let rules = content.spell_rules();
     let fireball = spell(&w, "fireball");
     assert!(me.spell_cost(&content, fireball) > rules.mana(fireball, 0));
 }

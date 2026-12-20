@@ -47,7 +47,6 @@ fn each_gate_is_opened_by_its_one_unprotected_miscast_row() {
     let content = builtin();
     let safe_below = content
         .miscast_rules()
-        .expect("the miscast rules")
         .safe_below;
     for gate in content.kinds_in("gate", None) {
         let id = &content.creature(gate).id;

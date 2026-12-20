@@ -59,7 +59,7 @@ pub(super) fn describe_in(content: &Content, level: &LevelTemplate) -> String {
         );
     }
     for shop in &level.shops {
-        let def = content.shops().expect("shops").get(shop.kind);
+        let def = content.shops().get(shop.kind);
         let _ = writeln!(
             out,
             "shop {} kept by {} at {}-{}, post {}",
@@ -551,7 +551,7 @@ fn shop_canvas<'c>((rooms, odds): (&'c RoomOdds, &'c ShopOdds)) -> (Canvas<'c>, 
 }
 
 fn shared_shop_odds() -> ShopOdds {
-    ShopOdds::shared(CONTENT.shops().expect("shops"))
+    ShopOdds::shared(CONTENT.shops())
 }
 
 #[test]
@@ -583,7 +583,7 @@ fn a_shops_kind_is_the_one_of_the_odds_its_draw_names() {
 /// Every kind generated levels draw is in the shared odds; a town's own never is (#1248).
 #[test]
 fn the_shared_shop_odds_draw_every_generated_kind_and_no_other() {
-    let shops = CONTENT.shops().expect("shops");
+    let shops = CONTENT.shops();
     let kinds = shared_shop_odds().kinds;
     for i in 0..shops.defs().len() {
         let id = crate::content::ShopId(i as u8);
@@ -609,7 +609,7 @@ fn with_a_shop() -> (LevelTemplate, ShopPlan) {
 #[test]
 fn a_shops_keeper_stands_by_its_one_door() {
     let (level, shop) = with_a_shop();
-    let shops = CONTENT.shops().expect("shops");
+    let shops = CONTENT.shops();
     let keeper = (level.creatures.iter())
         .find(|c| c.pos == shop.post)
         .expect("a keeper at the post");
@@ -636,7 +636,7 @@ fn a_shops_keeper_stands_by_its_one_door() {
 #[test]
 fn a_shops_floor_holds_goods_of_its_kind_and_no_one_else() {
     let (level, shop) = with_a_shop();
-    let shops = CONTENT.shops().expect("shops");
+    let shops = CONTENT.shops();
     let goods: Vec<&Stack> = (level.objects.iter())
         .filter(|(p, _)| shop.contains(**p))
         .flat_map(|(_, pile)| pile)
@@ -759,7 +759,7 @@ fn traders_floor() -> LevelTemplate {
 /// A branch's own `shops`: its kind, its keepers' names and creature.
 #[test]
 fn a_branch_with_traders_keeps_its_own_shops() {
-    let shops = FIXTURE.shops().expect("shops");
+    let shops = FIXTURE.shops();
     let store = shops.id("general_store").expect("general store");
     let kobold = FIXTURE.creature_id("kobold").expect("kobold");
     let level = traders_floor();
@@ -784,7 +784,7 @@ fn a_branch_whose_room_chance_is_nought_has_no_special_room() {
 fn branches_without_tables_read_the_shared_odds() {
     let depths = CONTENT.dungeon("depths").expect("the Depths");
     let shared_rooms = crate::content::RoomOdds::shared(CONTENT.room_effects());
-    let shared_shops = crate::content::ShopOdds::shared(CONTENT.shops().expect("shops"));
+    let shared_shops = crate::content::ShopOdds::shared(CONTENT.shops());
     for depth in 1..=depths.depth {
         assert_eq!(depths.room_odds(depth), Some(&shared_rooms));
         assert_eq!(depths.shop_odds(depth), Some(&shared_shops));

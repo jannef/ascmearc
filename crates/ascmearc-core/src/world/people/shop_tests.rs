@@ -82,7 +82,7 @@ fn said(w: &World, text: &str) -> bool {
 }
 
 fn shops(w: &World) -> &Shops {
-    w.content().shops().expect("shops")
+    w.content().shops()
 }
 
 fn shop(w: &World) -> &Shop {

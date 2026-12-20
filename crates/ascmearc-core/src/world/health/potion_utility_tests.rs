@@ -61,7 +61,7 @@ fn sustenance_feeds_a_meals_worth_never_into_bloated() {
     );
     assert_eq!(w.state.player().rare().stat_marks[Stat::Toughness], 15);
     // Near Bloated it stops below it.
-    let bloated = w.content.hunger().expect("hunger").states.bloated;
+    let bloated = w.content.hunger().states.bloated;
     set_nutrition(&mut w, bloated - 200);
     run(&mut w, "eat:a");
     assert_eq!(nutrition(&w), bloated - 1);

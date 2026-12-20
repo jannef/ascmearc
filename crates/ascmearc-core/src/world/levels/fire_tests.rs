@@ -403,7 +403,7 @@ fn the_player_sees_a_blaze_in_sight_and_nothing_of_one_out_of_it() {
 #[test]
 fn a_burn_out_soots_what_it_stood_beside() {
     let mut w = hall();
-    let rules = w.content().fire().expect("fire rules");
+    let rules = w.content().fire();
     let (soot, burnt) = (rules.soot, rules.burnt);
     // Two grass cells under the north wall; the pond (x 5 to 7, y 2 to 4) beside the first.
     let (a, b) = (cell(8, 1), cell(9, 1));

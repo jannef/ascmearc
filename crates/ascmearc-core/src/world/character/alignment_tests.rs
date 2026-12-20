@@ -200,12 +200,11 @@ fn nudge(w: &World) -> i32 {
     let sign = (w.character().and_then(|c| c.sign.as_ref())).expect("a sign");
     w.content()
         .horoscope()
-        .expect("a horoscope")
         .alignment(sign)
 }
 
 fn band(w: &World) -> Band {
-    w.perception().own_alignment().expect("alignment rules")
+    w.perception().own_alignment()
 }
 
 fn said(w: &World, text: &str) -> bool {
@@ -250,7 +249,7 @@ fn parts(content: &Content, spec: &str) -> i32 {
 #[test]
 fn characters_start_in_their_race_class_and_sign_band() {
     let content = builtin();
-    let rules = content.alignment().expect("alignment rules");
+    let rules = content.alignment();
     let start = |spec: &str| {
         let spec: CharacterSpec = spec.parse().expect("spec");
         let w =
@@ -282,9 +281,9 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
     // no birth animal starts a paladin outside them, whatever their race, unless the race itself
     // starts on the evil side.
     let content = builtin();
-    let rules = content.alignment().expect("alignment rules");
+    let rules = content.alignment();
     let paladin = content.class("paladin").expect("paladin").alignment;
-    let horoscope = content.horoscope().expect("a horoscope");
+    let horoscope = content.horoscope();
     let worst = horoscope.animals.iter().map(|a| a.alignment).min();
     let worst = worst.expect("animals");
     for active in [ClassActive::LayOnHands, ClassActive::Smite] {
@@ -303,7 +302,7 @@ fn a_paladin_of_a_race_not_evil_starts_good_under_any_star() {
 #[test]
 fn a_start_is_the_race_and_class_part_and_the_birth_animals_nudge() {
     let content = builtin();
-    let horoscope = content.horoscope().expect("a horoscope");
+    let horoscope = content.horoscope();
     let today = content.scenario("showcase").expect("showcase").start;
     for spec in ["human,warrior", "human,paladin"] {
         let theirs = parts(&content, spec);

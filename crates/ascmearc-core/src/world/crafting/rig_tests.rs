@@ -111,7 +111,7 @@ fn count_of(world: &World, object: &str) -> u32 {
 /// the edge, -1: failed at it, `-snaps_by`: sprung on the rigger).
 fn rig_check(w: &mut World, rig: &str, margin: i32) {
     let content = w.content.clone();
-    let rules = content.rigs().expect("rigs.toml");
+    let rules = content.rigs();
     let def = rules.rig(rules.id(rig).expect(rig));
     let time = (w.perception().rigs().into_iter())
         .find(|r| r.id == rig)
@@ -310,7 +310,7 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
     billet(&mut w);
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;
-    let snaps_by = w.content.rigs().expect("rigs").snaps_by;
+    let snaps_by = w.content.rigs().snaps_by;
     rig_check(&mut w, "stakes", -snaps_by);
     run(&mut w, "rig:stakes:E");
     assert!(said_line(&w, "A stake springs loose as you set it!"));
@@ -574,7 +574,7 @@ fn rigging_replays() {
 #[test]
 fn a_rigs_own_difficulty_overrides_the_files() {
     let content = builtin();
-    let rules = content.rigs().expect("rigs.toml");
+    let rules = content.rigs();
     let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
     assert_eq!(rules.difficulty(tripwire), rules.difficulty);
     let mut own = tripwire.clone();
@@ -612,7 +612,7 @@ fn a_rig_may_name_its_own_difficulty() {
         text.replace("seconds = 300\n", "seconds = 300\ndifficulty = 14\n")
     });
     let content = Content::load(&files).expect("loads");
-    let rules = content.rigs().expect("rigs");
+    let rules = content.rigs();
     let tripwire = rules.rig(rules.id("tripwire").expect("tripwire"));
     assert_eq!(rules.difficulty(tripwire), 14);
     let mut files = ContentFiles::builtin();

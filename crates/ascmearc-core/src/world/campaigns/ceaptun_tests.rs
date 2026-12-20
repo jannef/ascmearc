@@ -88,7 +88,7 @@ fn the_town_is_come_down_into_from_its_map_cell_and_left_by_the_quick_leave() {
 #[test]
 fn two_shops_lay_out_only_what_they_trade() {
     let w = town();
-    let shops = CONTENT.shops().expect("shops");
+    let shops = CONTENT.shops();
     let level = w.state.current();
     let kinds: Vec<&str> = (level.shops.iter())
         .map(|s| shops.get(s.kind).id.as_str())
@@ -533,7 +533,7 @@ fn eadric_the_smith_teaches_metalcraft_for_two_thousand_gold() {
     let shop = (w.state.current().shops.iter())
         .find(|s| s.keeper == eadric)
         .expect("he keeps the smithy");
-    assert_eq!(CONTENT.shops().expect("shops").get(shop.kind).id, "smithy");
+    assert_eq!(CONTENT.shops().get(shop.kind).id, "smithy");
     let listed: Vec<(String, Option<u32>)> = (w.topics(eadric).into_iter())
         .map(|t| (t.id, t.price))
         .collect();

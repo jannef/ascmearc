@@ -131,7 +131,7 @@ mod tests {
     #[test]
     fn the_wild_gives_food_by_landscape() {
         let content = crate::test_support::builtin();
-        let rules = content.forage().expect("foraging is in the game");
+        let rules = content.forage();
         // Every land landscape has a row; roads and water none.
         for landscape in [
             Landscape::Plains,

@@ -77,7 +77,7 @@ fn scribe_rigged(w: &mut World, spell: &str, wanted: impl Fn(Checked) -> bool) {
 
 /// The study rules' `spoil_by`: a check failed by this much spoils the blank.
 fn spoil_by(w: &World) -> i32 {
-    w.content.study_rules().expect("rules").scribe.spoil_by
+    w.content.study_rules().scribe.spoil_by
 }
 
 #[test]
@@ -119,7 +119,7 @@ fn a_badly_failed_scribing_check_spoils_the_blank() {
 #[test]
 fn the_price_is_the_rules_times_a_cast_of_the_spell() {
     let w = world();
-    let times = i32::from(w.content.study_rules().expect("rules").scribe.mana_times);
+    let times = i32::from(w.content.study_rules().scribe.mana_times);
     let me = w.state.player();
     for spell in ["fireball", "magic_missile", "identify"] {
         let def = w.content.spell(sp(spell));

@@ -167,7 +167,7 @@ fn a_grade_alone_rolls_as_it_always_did() {
             let mut plain = stream.fork().items();
             let mut celled = Rng::stream(seed, "pool");
             let none = Finder::NONE;
-            let gem = c.gems().expect("gems").object;
+            let gem = c.gems().object;
             let rolled = LootCell::from(grade).roll(
                 &c,
                 &mut celled,

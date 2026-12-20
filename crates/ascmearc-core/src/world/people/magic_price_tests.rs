@@ -39,7 +39,7 @@ fn apply(w: &mut World, actions: &str) {
 }
 
 fn shops(w: &World) -> &Shops {
-    w.content().shops().expect("shops")
+    w.content().shops()
 }
 
 fn shop(w: &World) -> &Shop {
@@ -75,7 +75,7 @@ fn a_unique_is_priced_by_its_own_item_level_not_its_tiers() {
     // Its values are set by hand (`id=value`), so its affixes' tiers say nothing of its worth:
     // each identified affix adds the gold of the unique's own item level (#2048).
     let c = content();
-    let rules = *c.magic_worth().expect("magic is worth something");
+    let rules = *c.magic_worth();
     assert!(c.uniques().next().is_some(), "some unique to price");
     for unique in c.uniques() {
         let mut stack = unique.stack.clone();

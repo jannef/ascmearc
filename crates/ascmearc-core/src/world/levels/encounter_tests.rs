@@ -791,7 +791,7 @@ fn needed() -> i32 {
     let w = talker(1, 16, Some(50));
     let content = w.content().clone();
     let me = w.state.player();
-    let difficulty = content.feint().expect("rules").talk_past_difficulty
+    let difficulty = content.feint().talk_past_difficulty
         + me.check_modifier(&content, crate::stats::Stat::Presence)
         + me.skill_effect(&content, crate::skills::Effect::TalkPast);
     let kobold = content.creature(content.creature_id("kobold").expect("kobold"));
@@ -838,7 +838,7 @@ fn a_party_talked_past_is_peace_made() {
     let (w, hearth) = devout_bluff(crate::combat::FUMBLE);
     let piety = w.state.progress.piety.get(&hearth).map(|p| p.value());
     let alignment = w.state.player().rare().alignment.map(|s| s.value());
-    let peace = w.content().alignment().expect("rules").shift.make_peace;
+    let peace = w.content().alignment().shift.make_peace;
     assert_eq!((piety, alignment), (Some(8), Some(peace)));
 }
 

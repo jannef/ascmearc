@@ -81,7 +81,7 @@ mod tests {
     #[test]
     fn war_crys_degrees_are_the_ladders_top_rung() {
         let content = crate::test_support::builtin();
-        let rules = content.intimidate().expect("intimidating is in the game");
+        let rules = content.intimidate();
         // War cry's degrees are the top rung's.
         let cry = (content
             .class_active(crate::content::ClassActive::WarCry)

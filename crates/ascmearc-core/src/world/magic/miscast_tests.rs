@@ -117,7 +117,7 @@ fn a_bonus_in_reach_never_miscasts_and_a_miscast_rolls_at_least_the_die() {
 #[test]
 fn the_miss_carries_the_total() {
     let (mut w, _) = wizard(content(1, None));
-    let rules = *w.content.miscast_rules().expect("rules");
+    let rules = *w.content.miscast_rules();
     assert_eq!(rules.per_margin, 5);
     // A miss of 10 lands from 52 to 74: the edge of the protected half, below 75.
     for _ in 0..200 {
@@ -142,11 +142,11 @@ fn each_rank_above_the_first_eases_the_check() {
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(10));
-    let first = (w.state.player().cast_difficulty(&content, (spark, def))).expect("rules");
+    let first = (w.state.player().cast_difficulty(&content, (spark, def)));
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(50));
-    let fifth = (w.state.player().cast_difficulty(&content, (spark, def))).expect("rules");
+    let fifth = (w.state.player().cast_difficulty(&content, (spark, def)));
     assert_eq!(first - fifth, 4, "four tens above 10, four easier");
     // A creature's spells are value 10.
     let k = kobold(&mut w, 2, 10);
@@ -198,7 +198,7 @@ fn a_protected_harm_never_kills() {
     let me = w.state.player().clone();
     let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
     let blast = entry(&c, "blast");
-    assert!(c.miscast_rules().expect("rules").protects(&blast));
+    assert!(c.miscast_rules().protects(&blast));
     // At 1 hit point it takes nothing; at 5 it is left at 1 at the least.
     for _ in 0..30 {
         w.player_mut().hp = 1;
@@ -221,7 +221,7 @@ fn an_unprotected_harm_can_kill() {
     let me = w.state.player().clone();
     let cast = super::cast::Cast::by_creature(&me, &c, (spell, c.spell(spell)));
     let rend = entry(&c, "rend");
-    assert!(!c.miscast_rules().expect("rules").protects(&rend));
+    assert!(!c.miscast_rules().protects(&rend));
     w.player_mut().hp = 1;
     w.miscast(player, &cast, Aim::Player(None), &rend, &mut Vec::new());
     assert!(w.state.death.is_some(), "rend kills at 1 hit point");

@@ -42,7 +42,7 @@ fn each_line_is_english_by_its_key_and_reads_as_the_data_writes_it() {
 fn the_characters_lines_read_as_the_data_writes_them() {
     let content = &CONTENT;
     let said = |key: String| said_text(content, key);
-    let rules = content.alignment().expect("alignment");
+    let rules = content.alignment();
     for def in rules.bands() {
         if let Some(rise) = &def.rise {
             assert_eq!(&said(alignment_band(def.band, true)), rise);
@@ -51,14 +51,14 @@ fn the_characters_lines_read_as_the_data_writes_them() {
             assert_eq!(&said(alignment_band(def.band, false)), fall);
         }
     }
-    let rules = content.craving().expect("craving");
+    let rules = content.craving();
     assert_eq!(said(craving("first")), rules.first);
     for row in &rules.thresholds {
         assert_eq!(said(craving_threshold(content, row.talent)), row.message);
     }
-    let laws = content.laws().expect("laws");
+    let laws = content.laws();
     assert_eq!(said(law_first("summon")), laws.summon.first);
-    for band in &content.oaths().expect("oaths").bands {
+    for band in &content.oaths().bands {
         assert_eq!(said(oath_band(content, band.talent)), band.message);
     }
     for gift in content.profane().iter() {
@@ -129,7 +129,7 @@ fn the_fixtures_and_items_lines_read_as_the_data_writes_them() {
 #[test]
 fn a_rigs_lines_read_as_the_data_writes_them() {
     let content = &CONTENT;
-    let rules = content.rigs().expect("rigs.toml");
+    let rules = content.rigs();
     for (_, def) in rules.iter() {
         assert_eq!(said_text(content, rig(&def.id, false)), def.made);
         assert_eq!(said_text(content, rig(&def.id, true)), def.snaps);
@@ -169,7 +169,7 @@ fn the_prayers_words_read_as_the_data_writes_them() {
     use crate::content::{Face, PrayerUse};
     let content = &CONTENT;
     let said = |key: String| said_text(content, key);
-    let rules = content.prayer().expect("prayer");
+    let rules = content.prayer();
     for face in [Face::Holy, Face::Dark] {
         let words = rules.words(face);
         assert_eq!(said(prayer_words(face, "pray")), words.pray);

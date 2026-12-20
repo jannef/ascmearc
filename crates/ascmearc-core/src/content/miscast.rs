@@ -371,7 +371,7 @@ mod tests {
     #[test]
     fn the_backfire_faction_is_a_known_one() {
         let c = crate::test_support::builtin();
-        let rules = c.miscast_rules().expect("rules");
+        let rules = c.miscast_rules();
         assert!(rules.backfire_faction.is_some(), "the built-in names one");
         let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\n\

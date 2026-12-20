@@ -618,7 +618,7 @@ mod tests {
     #[test]
     fn a_tin_dagger_with_a_ruby_pommel_breaks_into_tin_and_its_ruby() {
         let content = content();
-        let gems = content.gems().expect("gems");
+        let gems = content.gems();
         let cutting = Cutting {
             size: gems.size_id("large").expect("large"),
             cut: gems.cut_id("fine").expect("fine"),

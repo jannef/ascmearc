@@ -675,7 +675,7 @@ mod tests {
     #[test]
     fn the_shipped_scene_loads_with_its_sky_its_land_and_its_particles() {
         let content = Content::builtin().unwrap();
-        let scene = content.title().expect("the scene");
+        let scene = content.title();
         assert!(!scene.clouds.is_empty() && !scene.ridges.is_empty());
         assert!(!scene.features.is_empty() && !scene.lights.is_empty());
         assert!(scene.fields.len() + scene.emitters.len() > 0);
@@ -769,7 +769,7 @@ mod tests {
         let shipped = shipped();
         let cut = &shipped[..shipped.find("\n[death]").expect("a [death] table")];
         let content = load_with(cut).unwrap();
-        assert!(content.title().unwrap().death.is_none());
+        assert!(content.title().death.is_none());
     }
 
     #[test]

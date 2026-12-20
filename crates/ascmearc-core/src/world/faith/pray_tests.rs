@@ -55,7 +55,7 @@ pub(super) fn full_hp(w: &World) -> bool {
 }
 
 fn hungry(w: &mut World) {
-    let hungry = w.content().hunger().expect("hunger").states.hungry;
+    let hungry = w.content().hunger().states.hungry;
     if let Some(s) = w.edit_player().satiation() {
         s.nutrition = hungry;
     }
@@ -301,7 +301,7 @@ fn exalted_answers_two_and_chosen_all_and_every_pool() {
 
 #[test]
 fn the_strain_passes_by_the_clock_however_it_is_cut() {
-    let rules = BUILTIN.prayer().expect("rules");
+    let rules = BUILTIN.prayer();
     let at = crate::time::GameTime::from_seconds(1000);
     let s = Strain {
         value: 180,

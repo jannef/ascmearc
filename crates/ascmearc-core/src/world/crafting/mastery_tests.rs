@@ -193,7 +193,7 @@ fn every_grade_comes_four_sooner() {
 #[test]
 fn every_cut_comes_four_sooner() {
     let master = world(&["masters_hand"]);
-    let gems = master.content.gems().expect("gems");
+    let gems = master.content.gems();
     let step = master.content.recipes().settings().cut_step;
     let eased = |m| super::mastery::graded_margin(&master.content, master.state.player(), m);
     let band = |m| cut_band(gems, step, 12, m);

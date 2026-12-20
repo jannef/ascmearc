@@ -879,7 +879,7 @@ mod tests {
     #[test]
     fn rolled_scores_stay_within_what_the_dice_allow() {
         let content = content();
-        let h = content.horoscope().expect("a horoscope");
+        let h = content.horoscope();
         for seed in 0..40 {
             let s = start(&content, "half_orc,berserker", seed);
             let race = content.race("half_orc").expect("race");
@@ -1011,7 +1011,7 @@ mod tests {
     #[test]
     fn the_sign_follows_the_birth_year_and_changes_on_the_first_of_frostmere() {
         let content = content();
-        let h = content.horoscope().expect("a horoscope");
+        let h = content.horoscope();
         assert_eq!(h.anchor_year, 1);
         assert_eq!(h.great_cycle(), 60);
         let name = |year| h.name(&h.sign_of_year(year));

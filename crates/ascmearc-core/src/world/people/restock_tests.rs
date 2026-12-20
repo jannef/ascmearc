@@ -33,7 +33,7 @@ fn town() -> World {
 }
 
 fn shops(w: &World) -> &Shops {
-    w.content().shops().expect("shops")
+    w.content().shops()
 }
 
 /// Brings the player to level `level`.
@@ -203,7 +203,7 @@ fn a_town_shop_sheds_what_it_has_outgrown() {
     let made_at = rules.item_level(50, 0, bonus(&w, "ceaptun"));
     assert!(made_at >= 30, "{made_at}");
     let c = w.content().clone();
-    let shops = c.shops().expect("shops");
+    let shops = c.shops();
     let state = &w.state.levels["ceaptun"];
     let mut seen = 0;
     for shop in &state.shops {

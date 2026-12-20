@@ -113,7 +113,7 @@ fn reading(reader: Reader, made: bool) -> World {
 #[test]
 fn the_numbers_are_the_designs() {
     let w = world("", UNTRAINED, 0);
-    let rules = w.content.decipher().expect("the file ships");
+    let rules = w.content.decipher();
     let table = [
         (8, 10, [75, 93, 100]),
         (12, 11, [69, 90, 99]),
@@ -280,7 +280,6 @@ fn decipher_scripts_points_are_on_the_check() {
         let difficulty = w
             .content
             .decipher()
-            .expect("the file ships")
             .difficulty(Some(19));
         let bare = w
             .state

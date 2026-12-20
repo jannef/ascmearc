@@ -62,7 +62,7 @@ fn mods(w: &World) -> crate::talent::TalentMods {
 
 #[test]
 fn the_five_lucky_days_are_pinned() {
-    let h = BUILTIN.horoscope().expect("a horoscope");
+    let h = BUILTIN.horoscope();
     let days: Vec<(&str, &str, u32, &str)> = (h.lucky.iter())
         .map(|l| {
             (
@@ -106,7 +106,6 @@ fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
         Some(
             BUILTIN
                 .horoscope()
-                .expect("h")
                 .sign_of_year(s.character.born.year)
         )
     );
@@ -249,7 +248,7 @@ fn heedless_and_always_a_way_move_every_search_check() {
 
 #[test]
 fn the_unloved_get_worse_prices() {
-    let shops = BUILTIN.shops().expect("shops");
+    let shops = BUILTIN.shops();
     let plain = born_under("hydra", "fire", 5);
     let base = favour(&BUILTIN, shops, player(&plain));
     for animal in ["manticore", "barghest"] {

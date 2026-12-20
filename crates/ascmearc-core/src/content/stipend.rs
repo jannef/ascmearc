@@ -84,7 +84,7 @@ mod tests {
     #[test]
     fn the_stipend_keeps_potions_scrolls_and_gems() {
         let content = crate::test_support::builtin();
-        let rules = content.stipend().expect("the stipend is in the game");
+        let rules = content.stipend();
         assert!(rules.purse.coins.is_some_and(|c| c.dice.min() > 0) && rules.finder.rarity > 0);
     }
 

@@ -282,7 +282,7 @@ fn peace_made_is_a_little_good() {
     let mut w = world(1);
     w.player_mut().rare_mut().alignment = Some(crate::alignment::Score::new(0));
     w.player_did(crate::world::character::alignment::Deed::MadePeace);
-    let made = w.content().alignment().expect("rules").shift.make_peace;
+    let made = w.content().alignment().shift.make_peace;
     assert!(made > 0);
     assert_eq!(
         w.state.player().rare().alignment,

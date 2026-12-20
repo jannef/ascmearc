@@ -665,7 +665,7 @@ mod tests {
                         more * Stack::one(coin).weight(&CONTENT)
                     }
                     TalentEffect::Fortune(FortuneEffect::StartingGems { max, .. }) => {
-                        let gem = CONTENT.gems().expect("gems").object;
+                        let gem = CONTENT.gems().object;
                         u64::from(*max) * Stack::one(gem).weight(&CONTENT)
                     }
                     TalentEffect::Fortune(FortuneEffect::Heirloom {

@@ -167,8 +167,8 @@ fn landed_nobles_gold_percent_raises_the_gold_of_the_same_roll() {
     let landed = landed_mods();
     let mut unpaid = landed.clone();
     unpaid.fortune.stipend_gold_percent = 0;
-    let (a, _) = super::stipend::of_level(content, 7, 10, &unpaid).expect("rules");
-    let (b, _) = super::stipend::of_level(content, 7, 10, &landed).expect("rules");
+    let (a, _) = super::stipend::of_level(content, 7, 10, &unpaid);
+    let (b, _) = super::stipend::of_level(content, 7, 10, &landed);
     let percent = u32::try_from(landed.fortune.stipend_gold_percent).expect("a percent");
     assert!(percent > 0);
     assert_eq!(b, a * (100 + percent) / 100);

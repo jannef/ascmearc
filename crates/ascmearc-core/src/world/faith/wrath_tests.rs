@@ -69,7 +69,7 @@ fn before_the_fourth() -> (World, i32, OutcomeDef) {
     assert_eq!(w.state.progress.wrath, 0, "three are free of wrath");
     let found = w.strain_now();
     assert!(found > 200, "{found}");
-    let tier = BUILTIN.prayer().expect("rules").wrath.tier(found + 100);
+    let tier = BUILTIN.prayer().wrath.tier(found + 100);
     let outcome = next_wrath(&w, tier);
     hurt(&mut w);
     let before = piety(&w);

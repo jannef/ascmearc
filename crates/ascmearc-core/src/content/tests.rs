@@ -664,7 +664,7 @@ fn builtin_races_classes_and_signs_are_named_and_described() {
     for class in content.classes() {
         assert!(!class.description.is_empty() && !class.name.is_empty());
     }
-    let h = content.horoscope().expect("a horoscope");
+    let h = content.horoscope();
     for part in h.animals.iter().chain(&h.elements) {
         assert!(
             !part.description.is_empty() && !part.name.is_empty(),

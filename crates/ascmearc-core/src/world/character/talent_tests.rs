@@ -307,7 +307,7 @@ fn each_talent_changes_the_rule_it_names() {
     assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
     take(&mut w, 21, "lean");
     assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, -15));
-    let activity = w.content().hunger().expect("hunger").activity;
+    let activity = w.content().hunger().activity;
     w.exert(crate::content::Activity::Fight);
     assert_eq!(w.exertion, activity.of(crate::content::Activity::Walk));
 

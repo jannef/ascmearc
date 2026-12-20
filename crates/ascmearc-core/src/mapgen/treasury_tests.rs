@@ -182,7 +182,7 @@ fn a_treasure_room_holds_as_many_chests_as_its_dice_roll() {
 fn a_treasure_rooms_gold_and_gems_are_within_their_dice() {
     let content = content(true);
     let gold = content.object_id("gold_coin").expect("gold");
-    let gems = content.gems().expect("gems").object;
+    let gems = content.gems().object;
     let (level, plain, room) = with_and_without(None);
     let cells = room.cells();
     let coins = count_in(&level, &cells, gold) - count_in(&plain, &cells, gold);
@@ -296,7 +296,7 @@ fn a_greater_treasure_room_holds_nothing_but_its_treasure() {
 fn a_greater_treasure_room_holds_more() {
     let content = great();
     let gold = content.object_id("gold_coin").expect("gold");
-    let gems = content.gems().expect("gems").object;
+    let gems = content.gems().object;
     let (level, room) = great_room(&content, "depths:2");
     let cells = room.cells();
     let chests = (cells.iter())

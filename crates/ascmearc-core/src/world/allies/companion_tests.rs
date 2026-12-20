@@ -179,7 +179,7 @@ fn allies(w: &World) -> Vec<&Actor> {
 #[test]
 fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameable() {
     let content = &*BUILTIN;
-    let rules = content.companions().expect("companions.toml");
+    let rules = content.companions();
     assert!((rules.start.rare.iter()).all(|&b| content.creature(b).traits.has(Trait::Tameable)));
     for race in &content.races().list {
         let list = rules
@@ -200,7 +200,7 @@ fn every_races_list_holds_one_to_three_tameable_beasts_and_the_rares_are_tameabl
 /// (below the rare odds or not), with the race's list and the rares.
 fn drawn(rare: bool) -> Vec<(String, CreatureId, Vec<CreatureId>, Vec<CreatureId>)> {
     let content = &*BUILTIN;
-    let rules = content.companions().expect("companions.toml");
+    let rules = content.companions();
     let odds = rules.start.rare_per_mille;
     (content.races().list.iter())
         .map(|race| {
@@ -246,7 +246,7 @@ fn the_same_seed_draws_the_same_beast_and_name() {
 #[test]
 fn a_companions_name_is_one_of_the_names() {
     let content = &*BUILTIN;
-    let names = &content.companions().unwrap().names;
+    let names = &content.companions().names;
     assert!(names.contains(&super::name_for(content, 7, ActorId(1))));
 }
 
@@ -255,7 +255,7 @@ fn a_companions_name_is_one_of_the_names() {
 #[test]
 fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither() {
     let content = &*BUILTIN;
-    let rules = content.companions().unwrap();
+    let rules = content.companions();
     let w = kitted("human,ranger", 7);
     let (beast, data) = companion_of(&w);
     let kind = content.creature(beast.creature);
@@ -285,7 +285,6 @@ fn a_ranger_begins_with_a_named_beast_and_its_story_and_a_warrior_with_neither()
         .expect("the companion chapter");
     let chapter = (content
         .background()
-        .unwrap()
         .chapter("ascmearc", "companion"))
     .unwrap();
     let line = chapter.line(&told.line).expect("a line of the chapter");
@@ -368,7 +367,7 @@ fn the_scenarios_rangers_have_their_beasts_and_a_restored_run_makes_none() {
 #[test]
 fn the_companion_grows_with_its_masters_level() {
     let content = &*BUILTIN;
-    let growth = content.companions().unwrap().growth;
+    let growth = content.companions().growth;
     let mut w = kitted("human,ranger", 7);
     crate::test_support::ungrade(&mut w);
     let (beast, data) = companion_of(&w);
@@ -502,8 +501,8 @@ fn a_kept_beasts_protection_is_its_bodys_in_data() {
         .filter(|c| c.traits.has(Trait::Tameable))
         .filter_map(|c| content.creature_id(&c.id))
         .collect();
-    kept.extend(content.familiars().unwrap().every_kind());
-    kept.extend(content.companions().unwrap().start.every_start());
+    kept.extend(content.familiars().every_kind());
+    kept.extend(content.companions().start.every_start());
     kept.sort();
     kept.dedup();
     let w = kitted("human,ranger", 7);

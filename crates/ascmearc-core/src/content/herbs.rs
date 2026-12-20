@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn every_herb_is_a_stackable_material() {
         let content = crate::test_support::builtin();
-        let rules = content.herbs().expect("herbs.toml");
+        let rules = content.herbs();
         // Every herb is a known stackable material.
         for herb in &rules.herbs {
             assert!(content.object(herb.object).stackable);

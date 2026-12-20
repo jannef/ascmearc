@@ -88,7 +88,7 @@ fn a_certain_or_impossible_chance_draws_nothing() {
 
 #[test]
 fn coins_come_before_gems_a_stack_a_heap_and_one_a_gem() {
-    let gems = CONTENT.gems().expect("gems").object;
+    let gems = CONTENT.gems().object;
     let coin = currency(&CONTENT).expect("a currency");
     let both = Purse {
         coins: Some(Coins {
@@ -116,7 +116,7 @@ fn a_kind_asked_alone_comes_certainly_and_the_other_never() {
             dice: Dice::fixed(1),
         }),
     };
-    let gem = CONTENT.gems().expect("gems").object;
+    let gem = CONTENT.gems().object;
     for seed in 0..20 {
         let only = |kind| spec(rare).only(kind);
         let coins = purse(&CONTENT, &only(Kind::Coins), &NONE, fork(seed));
@@ -258,7 +258,7 @@ fn with(coins: i32, gems: i32) -> Finder {
 /// gem for gem.
 #[test]
 fn a_finder_field_changes_only_its_own_kind() {
-    let gem = CONTENT.gems().expect("gems").object;
+    let gem = CONTENT.gems().object;
     let roll = |p: Purse, finder: Finder, seed| -> (Vec<Stack>, Vec<Stack>) {
         (purse(&CONTENT, &spec(p), &finder, fork(seed)).into_iter()).partition(|s| s.object != gem)
     };
