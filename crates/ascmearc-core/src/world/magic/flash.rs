@@ -52,6 +52,7 @@ impl World {
         let cells = std::iter::once(&origin).chain(cells);
         for &p in cells.filter(|p| focus.is_none_or(|f| f.contains(**p))) {
             level.flashes.entry(p).or_insert(light);
+            self.perceivable += 1;
         }
     }
 

@@ -272,7 +272,7 @@ impl World {
         };
         self.state.actors.set_ally(&self.content, id, Some(ally));
         // A rest perceives after the turn something appeared.
-        self.spawned += 1;
+        self.perceivable += 1;
         id
     }
 

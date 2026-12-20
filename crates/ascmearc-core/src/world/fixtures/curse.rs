@@ -200,7 +200,7 @@ impl World {
         };
         let risen = travel::make_creature(&mut self.state, &content, &id, &spawn);
         // A newcomer: a rest looks up at once.
-        self.spawned += 1;
+        self.perceivable += 1;
         let seen =
             self.perception.sees_actors_at(rising.pos) || self.perception.sees_actors_at(spawn.pos);
         if seen {

@@ -321,6 +321,7 @@ impl World {
                 seen: false,
             };
             self.player_mut().heard.push(beat);
+            self.perceivable += 1;
         }
     }
 }

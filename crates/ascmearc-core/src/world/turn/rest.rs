@@ -2,7 +2,7 @@
 //! loop of a long action ([`World::keep_at`]) that resting, eating, and digging share.
 //! `world/mod.rs` has only the dispatch line.
 
-use crate::action::{DiseaseNews, Event, MAX_REST, Rest};
+use crate::action::{Event, MAX_REST, Rest};
 use crate::content::{ActionKind, LevelKind, StatUse};
 use crate::geom::Pos;
 use crate::lang::Msg;
@@ -134,12 +134,10 @@ impl World {
     /// ([`World::stirs`]), in which the player sees a spell's flash within [`World::stop_within`]
     /// (it lasts only until their next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
     /// attack on the player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
-    /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which the
-    /// player heard nothing, in which nothing happened that perception would stop the action for
-    /// ([`World::may_stop`]: a hostile in view farther off may shoot or cast meanwhile), in which
-    /// the weather the player sees did not change, in
-    /// which none of the player's diseases showed or went badly (news that stops a rest), in
-    /// which no spell flashed (`world/magic/flash.rs`), and in which no trap went off (a teleport moves a creature farther than its steps) pass
+    /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which
+    /// nothing the player could perceive changed (`World::perceivable`), nothing happened that
+    /// perception would stop the action for ([`World::may_stop`]: a hostile in view farther off
+    /// may shoot or cast meanwhile), and the weather the player sees did not turn, pass
     /// without perception, which cannot change the outcome; only the last turn's events are
     /// kept, and the player's status effects beginning and ending in the others, their
     /// resources ending, and their diseases' news (so they are said).
@@ -199,8 +197,7 @@ impl World {
         events.clear();
         keep.last_stretch = self.state.turn + 1;
         let unseen_until = self.state.time + self.out_of_view_for();
-        let (sprung, spawned) = (self.sprung, self.spawned);
-        let mut stood = self.player_pos();
+        let perceivable = self.perceivable;
         loop {
             events.retain(|e| {
                 matches!(
@@ -219,32 +216,13 @@ impl World {
             }
             self.run_turn(price, events);
             keep.turns += 1;
-            let done = !more(self) || self.said != said || !alive(self);
-            // Something heard may be news (or someone muttering): perception says. So does a
-            // disease showing or going badly (news that stops a rest), and a trap going off
-            // (a teleport moves someone farther than its steps).
-            let heard = !self.state.player().heard.is_empty();
-            let ill = events.iter().any(
-                |e| matches!(e, Event::Disease { news, .. } if *news != DiseaseNews::Recovered),
-            );
-            let trapped = self.sprung != sprung;
-            // A step taken (a run's, `run.rs`) changes what is seen and what is near.
-            let moved = self.player_pos() != std::mem::replace(&mut stood, self.player_pos());
-            // A creature that came may walk into view sooner than the others could.
-            let newcomer = self.spawned != spawned;
-            // A flash lasts only until the next turn: perception sees it now (`flash.rs`).
-            let flashed = !self.state.current().flashes.is_empty();
             // Within the stretch, a hostile in view but not yet close may shoot or cast, or a
             // fight be seen near: what perception would stop the action for is looked at.
-            let happened = events.iter().any(|e| self.may_stop(e));
-            if done
-                || heard
-                || ill
-                || trapped
-                || moved
-                || newcomer
-                || happened
-                || flashed
+            if !more(self)
+                || self.said != said
+                || !alive(self)
+                || self.perceivable != perceivable
+                || events.iter().any(|e| self.may_stop(e))
                 || self.weather_turned()
             {
                 break;

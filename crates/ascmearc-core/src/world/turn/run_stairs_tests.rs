@@ -163,6 +163,11 @@ fn up(w: &mut World) -> Outcome {
     w.apply(&Action::RunToStairs(StairsDir::Up))
 }
 
+/// Whether a trap went off in what `outcome` perceived.
+fn sprang(outcome: &Outcome) -> bool {
+    (outcome.events.iter()).any(|e| matches!(e, Event::TrapSprung { .. }))
+}
+
 #[test]
 fn the_run_opens_a_closed_door_in_the_way_and_goes_on() {
     // The stairs up seen through the fence; the only way there is the door.
@@ -197,9 +202,9 @@ fn a_longer_walk_round_a_known_trap_is_taken_over_one_across_it() {
 ############
 ",
     );
-    up(&mut w);
+    let outcome = up(&mut w);
     assert_eq!(w.player_pos(), Pos::new(10, 1), "on the stairs");
-    assert_eq!(w.sprung, 0, "the trap left alone");
+    assert!(!sprang(&outcome), "the trap left alone");
 }
 
 #[test]
@@ -215,7 +220,7 @@ fn a_known_trap_on_the_only_walk_stops_the_run_beside_it() {
     assert!(outcome.took_turn);
     assert_eq!(w.player_pos(), Pos::new(3, 1), "beside the trap");
     assert_eq!(last(&w), "A trap lies in the way.");
-    assert_eq!(w.sprung, 0);
+    assert!(!sprang(&outcome));
     // Pressed again beside it: said again, and no time passes.
     let turn = w.state.turn;
     up(&mut w);
@@ -239,8 +244,10 @@ fn a_trap_the_player_does_not_know_of_is_no_reason_to_walk_round() {
 ############
 ",
     );
-    up(&mut w);
-    assert!(w.sprung > 0, "the straight walk, over the hidden trap");
+    assert!(
+        sprang(&up(&mut w)),
+        "the straight walk, over the hidden trap"
+    );
 }
 
 /// The world-sized fixture with five chunks loaded in a row, two either side of the player's
