@@ -14,7 +14,7 @@
 //!   darkvision's glow, the lights past the slots);
 //! - the flags: [`LIT`] on visible cells, [`OPAQUE`] on walls ([`IN_WALL`] on a wall torch in
 //!   one), [`OCCUPIED`] on cells with a glyph of their own (the glow layer's shader reads it
-//!   too), [`CASTER`] on the cells of the creatures the player has noticed, and [`MARKED`] on
+//!   too), [`CASTER`] on the creatures' cells, those not shown too, and [`MARKED`] on
 //!   cells out of sight a running effect was seen over (the LOS mask's, [`VisualLight::mark`]);
 //!   the colour saturation (green, [`saturation_byte`]); and the field light (blue and alpha,
 //!   [`frontend::field_light_bytes`]): the level a particle field's light range is tested
@@ -93,7 +93,7 @@ pub const IN_WALL: u8 = 16;
 /// over this frame, in the dark ([`VisualLight::mark`]): the LOS mask (the engine's
 /// `sight.wgsl`) lets bloom's halos and the glow over it as over a [`LIT`] cell.
 pub const MARKED: u8 = 32;
-/// Cell flag: a creature the player has noticed stands there, and shades the light behind it
+/// Cell flag: a creature stands there, shown or not (`PerceptionView::unseen_casters`), and shades the light behind it
 /// (`light_table.wgsl`'s `CASTER`). Never set with reduced effects.
 pub const CASTER: u8 = 64;
 
@@ -358,8 +358,9 @@ impl VisualLight {
             }
         }
         if setup.shadows {
-            for actor in view.actors() {
-                if let Some(i) = index(actor.pos) {
+            let unseen = view.unseen_casters().iter().map(|c| c.pos);
+            for p in view.actors().iter().map(|a| a.pos).chain(unseen) {
+                if let Some(i) = index(p) {
                     flags[i] |= CASTER;
                 }
             }
@@ -1325,13 +1326,14 @@ mod tests {
         assert!((0..n).all(|i| words(sky, i)[3] == 0));
     }
 
-    /// Only the creatures the player has noticed cast shadows: the snapshot's actors' cells are
-    /// flagged, and no other; with creature shadows off (reduced effects) none is, and the
-    /// frame's parameters carry none.
+    /// The creatures cast shadows, those seen and those not shown alike (the snapshot's actors'
+    /// and unseen casters' cells are flagged, and no other); with creature shadows off (reduced
+    /// effects) none is, and the frame's parameters carry none.
     #[test]
-    fn only_noticed_creatures_cast_shadows_and_none_when_they_are_off() {
-        let rat = ascmearc_core::action::parse_actions("goto:13,13 summon:rat@7,16").expect("ok");
-        let world = showcase(&rat);
+    fn creatures_seen_or_not_cast_shadows_and_none_when_they_are_off() {
+        // A rat in the room, and one out of sight behind its door.
+        let rats = "goto:13,13 summon:rat@7,16 summon:rat@7,10";
+        let world = showcase(&ascmearc_core::action::parse_actions(rats).expect("ok"));
         let view = world.perception();
         let setup = Setup {
             shadows: true,
@@ -1342,11 +1344,16 @@ mod tests {
             .flat_map(|y| (0..view.width()).map(move |x| Pos::new(x, y)))
             .filter(|p| light.flags_of(IVec2::new(p.x, p.y)) & CASTER != 0)
             .collect();
-        let mut noticed: Vec<Pos> = view.actors().iter().map(|a| a.pos).collect();
+        let unseen = view.unseen_casters().iter().map(|c| c.pos);
+        let mut creatures: Vec<Pos> = view.actors().iter().map(|a| a.pos).chain(unseen).collect();
         casters.sort();
-        noticed.sort();
-        assert_eq!(casters, noticed);
-        assert!(noticed.contains(&Pos::new(7, 16)), "the rat: {noticed:?}");
+        creatures.sort();
+        assert_eq!(casters, creatures);
+        assert!(
+            creatures.contains(&Pos::new(7, 16)),
+            "the rat: {creatures:?}"
+        );
+        assert!(creatures.contains(&Pos::new(7, 10)), "the rat not shown");
         let moment = Moment {
             transients: &Transients::default(),
             spells: &SpellLights::default(),

@@ -657,3 +657,38 @@ fn a_reload_of_the_turn_a_light_carrier_is_forgotten_perceives_the_same() {
         "the reloaded snapshot differs from the live one"
     );
 }
+
+#[test]
+fn a_creature_not_shown_casts_its_shadow_on_what_the_player_sees_but_the_invisible_none() {
+    // A hall walled across: the player sees up to the wall at x 8 and not past it.
+    let mut w = world_in(
+        100,
+        "##############\n#@......#...k#\n##############\n",
+        false,
+    );
+    let k = kobold(&w);
+    let glyph = w.content.creature(w.state.actors[&k].creature).glyph;
+    let casters = |w: &mut World, x: i32| {
+        put(w, k, x);
+        w.player_mut().noticed.clear();
+        w.look_again();
+        assert!(!shown(w, k));
+        (w.perception().unseen_casters().iter())
+            .map(|c| (c.pos.x, c.glyph))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(casters(&mut w, 7), [(7, glyph)], "unnoticed in view");
+    assert_eq!(
+        casters(&mut w, 9),
+        [(9, glyph)],
+        "out of sight beside the wall seen"
+    );
+    assert_eq!(casters(&mut w, 12), [], "too far from any cell seen");
+    let invisible = w.content.status_id("invisible").expect("invisible");
+    let def = w.content.status(invisible).clone();
+    w.edit_actor(k)
+        .expect("the kobold")
+        .effects
+        .add(invisible, &def, 50, None);
+    assert_eq!(casters(&mut w, 7), [], "invisible");
+}

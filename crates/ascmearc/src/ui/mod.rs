@@ -690,11 +690,12 @@ fn draw_map(
     }
 }
 
-/// The creatures' shadows (#3519, #3600): each creature the player has noticed casts its
-/// drop shadow where its glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into
-/// [`MapGrid::solid`]'s creature bytes and glyphs, marked changed only when they moved. A caster
-/// out of sight (`PerceptionView::hidden_casters`), which the grid does not draw, gives its glyph
-/// there too, for its sky shadow's shape. None without the corner shadows.
+/// The creatures' shadows (#3519, #3600): each creature seen casts its drop shadow where its
+/// glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into [`MapGrid::solid`]'s
+/// creature bytes and glyphs, marked changed only when they moved; one not shown
+/// (`PerceptionView::unseen_casters`) where it stands. A caster out of sight
+/// (`PerceptionView::hidden_casters`), which the grid does not draw, gives its glyph there too,
+/// for its sky shadow's shape. None without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -718,15 +719,19 @@ fn place_creature_shadows(
                 glyphs[(y * w + x) as usize] = atlas.glyph(c.glyph);
             }
         }
-        for actor in view.actors() {
-            let at = motion.actor_pos(actor.id, actor.pos, time);
+        let content = view.content();
+        let seen =
+            (view.actors().iter()).map(|a| (motion.actor_pos(a.id, a.pos, time), a.glyph(content)));
+        let unseen = (view.unseen_casters().iter())
+            .map(|c| (glam::Vec2::new(c.pos.x as f32, c.pos.y as f32), c.glyph));
+        for (at, glyph) in seen.chain(unseen) {
             let home = at.round();
             let [x, y] = (home.as_ivec2() - corner).to_array();
             if (0..w).contains(&x) && (0..h).contains(&y) {
                 let offset = (at - home).to_array();
                 let i = (y * w + x) as usize;
                 creatures[i] = crate::frontend::creature_byte(offset);
-                glyphs[i] = atlas.glyph(actor.glyph(view.content()));
+                glyphs[i] = atlas.glyph(glyph);
             }
         }
     }
