@@ -3,89 +3,29 @@
 //! clear line, and between breaths closes in and strikes with each of its natural attacks.
 
 use crate::action::{AttackKind, Event, parse_actions};
-use crate::content::ContentFiles;
-use crate::test_support::said;
+use crate::test_support::{said, scene};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "fire"
+id = "breath_fire"
 name = "fire things"
 hostile = ["player"]
 
 [[faction]]
-id = "wild"
+id = "breath_wild"
 name = "wildlife"
-"##;
-
-const STATUS: &str = r##"
-[[status]]
-id = "breath"
-name = "Breath spent"
-max = 100
-stacking = "refresh"
-eases = 6
-"##;
-
-const DAMAGE: &str = r##"
-[[type]]
-id = "slashing"
-name = "slashing"
-verb = "slashes"
-you = "slash"
-physical = true
-
-[[type]]
-id = "piercing"
-name = "piercing"
-verb = "pierces"
-you = "pierce"
-physical = true
-
-[[type]]
-id = "fire"
-name = "fire"
-verb = "burns"
-you = "burn"
 "##;
 
 /// `{breath}` is the wyrm's `[creature.breath]` body, `{combat}` its combat.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "wyrm"
+id = "breath_wyrm"
 name = "wyrm"
 glyph = "D"
 fg = "#e0402a"
 weight = 700000
-faction = "fire"
+faction = "breath_fire"
 sight = 20
 base_hp = 1000
 level = 10
@@ -113,35 +53,23 @@ verb = "bites"
 to_hit = 20
 
 [[creature]]
-id = "salamander"
+id = "breath_salamander"
 name = "salamander"
 glyph = "s"
 fg = "#e08020"
 weight = 5000
-faction = "wild"
+faction = "breath_wild"
 base_hp = 1000
 immune = ["fire"]
 
 [[creature]]
-id = "deer"
+id = "breath_deer"
 name = "deer"
 glyph = "d"
 fg = "#a08040"
 weight = 50000
-faction = "wild"
+faction = "breath_wild"
 base_hp = 1000
-"##;
-
-const ACTIONS: &str = "melee = 1000\ncast = 1000\nwait = 1000\nstep = 1000\n";
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"D" = { terrain = "floor", creature = "wyrm" }
-"s" = { terrain = "floor", creature = "salamander" }
-"d" = { terrain = "floor", creature = "deer" }
 "##;
 
 /// A long lit hall: the player at the west end, the wyrm six cells east.
@@ -150,41 +78,23 @@ const HALL: &str = "############\n#@.....D...#\n#..........#\n#..........#\n####
 const FIRE: &str = "damage = \"20\"\ndamage_type = \"fire\"\nlength = 7\ncooldown = 36\n\
 effect = \"dragon_fire\"\nnoun = \"fire\"\nverb = \"breathes fire\"";
 
-fn files(breath: &str, combat: &str, map: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
+/// A lit hall of `map` (`D` the wyrm, `s` a salamander, `d` a deer), the wyrm's breath
+/// `breath` and its combat `combat`.
+fn lair(breath: &str, combat: &str, map: &str) -> crate::test_support::Scene {
     let creatures = CREATURES
         .replace("{breath}", breath)
         .replace("{combat}", combat);
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/status.toml", STATUS),
-        ("data/damage_types.toml", DAMAGE),
-        ("data/creatures.toml", creatures.as_str()),
-        ("data/actions.toml", ACTIONS),
-        ("data/legend.toml", LEGEND),
-    ] {
-        files.insert(path, text);
+    let mut lair = scene(map);
+    for (glyph, kind) in [('D', "wyrm"), ('s', "salamander"), ('d', "deer")] {
+        lair = lair.legend(glyph, &format!("creature = \"breath_{kind}\""));
     }
-    files.insert(
-        "levels/hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
-    );
-    files
+    (lair.file("data/factions/breath.toml", FACTIONS))
+        .file("data/creatures/breath.toml", &creatures)
+        .without_hunger()
 }
 
 fn world_with(map: &str) -> World {
-    let files = files(FIRE, "dragon", map);
-    let content = Arc::new(Content::load(&files).expect("valid content"));
-    World::new(content, "hall", None).expect("world")
+    lair(FIRE, "dragon", map).world()
 }
 
 fn run(world: &mut World, actions: &str) -> Vec<Event> {
@@ -197,7 +107,10 @@ fn run(world: &mut World, actions: &str) -> Vec<Event> {
 
 /// The first actor of creature type `kind`.
 fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
-    let id = w.content().creature_id(kind).expect("a type");
+    let id = w
+        .content()
+        .creature_id(&format!("breath_{kind}"))
+        .expect("a type");
     (w.state.actors.values())
         .find(|a| a.creature == id)
         .expect("the creature")
@@ -351,13 +264,7 @@ fn walls_and_the_shared_cone_bound_the_breath() {
 
 #[test]
 fn only_a_dragon_has_a_breath() {
-    let refused = |breath: &str, combat: &str| {
-        let files = files(breath, combat, HALL);
-        Content::load(&files)
-            .err()
-            .map(|e| e.to_string())
-            .unwrap_or_default()
-    };
+    let refused = |breath: &str, combat: &str| lair(breath, combat, HALL).refusal();
     let melee = refused(FIRE, "melee");
     assert!(
         melee.contains("only a `combat = \"dragon\"` creature has a breath"),
@@ -366,11 +273,11 @@ fn only_a_dragon_has_a_breath() {
     let element = FIRE.replace("damage_type = \"fire\"", "damage_type = \"frost\"");
     assert!(refused(&element, "dragon").contains("unknown damage type `frost`"));
     // A dragon without the table loads: it has no breath to use.
-    let mut files = files(FIRE, "dragon", HALL);
     let bare =
         (CREATURES.replace("[creature.breath]\n{breath}\n", "")).replace("{combat}", "dragon");
-    files.insert("data/creatures.toml", &bare);
-    Content::load(&files).expect("a dragon without a breath");
+    lair(FIRE, "dragon", HALL)
+        .file("data/creatures/breath.toml", &bare)
+        .content();
 }
 
 #[test]

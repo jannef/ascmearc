@@ -5,6 +5,7 @@
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::replay::Replay;
+use crate::test_support::{Scene, scene};
 use crate::test_support::{builtin, run};
 use crate::world::*;
 
@@ -120,10 +121,10 @@ fn status_text() -> String {
     out
 }
 
-/// The built-in content with the statuses, disease, experience, and room above, and a scenario
+/// The files of `scene` with the statuses, disease, experience, and room above, and a scenario
 /// "hall" without a character with `scenario`'s lines; `extra` files added or replaced.
-fn files(scenario: &str, extra: &[(&str, &str)]) -> ContentFiles {
-    let mut files = ContentFiles::builtin();
+fn files(scene: Scene, scenario: &str, extra: &[(&str, &str)]) -> ContentFiles {
+    let mut files = scene.files();
     files.replace_table("status", &status_text());
     let diseases = include_str!("../../../../../assets/data/diseases.toml");
     files.insert("data/diseases.toml", &format!("{diseases}\n{FOG}"));
@@ -142,13 +143,12 @@ fn files(scenario: &str, extra: &[(&str, &str)]) -> ContentFiles {
 }
 
 fn content_with(scenario: &str, extra: &[(&str, &str)]) -> Arc<Content> {
-    Arc::new(Content::load(&files(scenario, extra)).expect("test content is valid"))
+    Arc::new(Content::load(&files(scene(""), scenario, extra)).expect("test content is valid"))
 }
 
 /// A world of `scenario` where nobody hungers, for rests of days.
 fn unfed_world(scenario: &str) -> World {
-    let mut files = files(scenario, &[]);
-    files.remove("data/hunger.toml");
+    let files = files(scene("").without_hunger(), scenario, &[]);
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     World::new(content, "hall", None).expect("world")
 }

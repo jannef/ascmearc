@@ -261,6 +261,7 @@ mod tests {
     use crate::replay::Replay;
     use crate::stats::{AVERAGE, SCORES, Stat};
     use crate::talent::FortuneEffect;
+    use crate::test_support::scene;
     use crate::world::World;
     use std::sync::Arc;
 
@@ -985,8 +986,7 @@ mod tests {
         // The world's ranger with a scenario's food on top.
         // Without background stories: the kit and the pack alone (a story's things come on top,
         // `world/character/background_tests.rs`).
-        let mut files = ContentFiles::builtin();
-        files.remove("data/background.toml");
+        let mut files = scene("").without_stories().files();
         let world = include_str!("../../../assets/campaigns/showcase/scenarios/world.toml");
         files.insert(
             "scenarios/packed.toml",

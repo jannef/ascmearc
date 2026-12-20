@@ -3,22 +3,15 @@
 
 use super::*;
 
-fn content() -> Content {
-    Content::builtin().expect("content")
-}
-
 #[test]
 fn an_effect_offers_exactly_one_ability() {
-    let content = content();
-    let anvil = content.terrain_id("anvil").expect("anvil");
-    let def = content.terrain(anvil).clone();
     let room = |offers: &str| {
         format!(
             "[[effect]]\nid = \"x\"\nname = \"x\"\nmark = \"x\"\nenter = \"X.\"\n\
              feature = \"anvil\"\noffers = {offers}\n"
         )
     };
-    let parse = |text: &str| RoomEffects::parse("e.toml", text, |_| Some((anvil, &def)));
+    let parse = |text: &str| RoomEffects::parse("e.toml", text);
     let ok = parse(&room("{ temper = true }")).expect("one offer");
     assert_eq!(ok.defs()[0].offers, Some((Offer::Temper, None)));
     let both = parse(&room("{ pray = \"dead_altar\", temper = true }"));

@@ -5,9 +5,10 @@
 //! kept by a save, and a replay verified without the graveyard.
 
 use crate::action::parse_actions;
-use crate::content::{Burial, ContentFiles, Stance};
+use crate::content::{Burial, Stance};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -40,12 +41,8 @@ const CHAIN: [&str; 21] = [
 ];
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// A run of the Ascmearc on the yard's cell (put there, no time passing).
 fn on_the_cell() -> World {

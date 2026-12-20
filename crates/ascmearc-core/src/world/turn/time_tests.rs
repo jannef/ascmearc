@@ -2,89 +2,25 @@
 //! skipping. What actions cost and how speed scales it: `cost_tests.rs`.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::{last_text as last_message, run};
+use crate::test_support::{Scene, last_text as last_message, run, scene};
 use crate::world::*;
 
+/// A pool to wade through.
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "water"
+id = "time_water"
 name = "shallow water"
 glyph = "~"
 fg = "#4060c0"
 move_cost = 200
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
 "##;
 
+/// Giant rats are hostile to the player (only a hostile stops a rest); rats
+/// are neutral.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-faction = "player"
-
-[[creature]]
-id = "rat"
+id = "time_rat"
 name = "rat"
 glyph = "r"
 fg = "#806040"
@@ -92,7 +28,7 @@ weight = 4000
 faction = "wildlife"
 
 [[creature]]
-id = "giant_rat"
+id = "time_giant_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
@@ -100,37 +36,11 @@ weight = 4000
 faction = "vermin"
 "##;
 
-/// Giant rats are hostile to the player (only a hostile stops a rest); rats
-/// are neutral.
-const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "wildlife"
-name = "wildlife"
-
-[[faction]]
-id = "vermin"
-name = "vermin"
-hostile = ["player"]
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"~" = "water"
-"+" = "door_closed"
-"'" = "door_open"
-"##;
-
 // A room with a pool, a door in its east wall, and stairs down to a cellar. Below the room, out
 // of sight, a rat walks up a corridor into the room and back.
 const CAMP: &str = r##"
 name = "Camp"
+ambient = [255, 255, 255, 0]
 map = '''
 ##########
 #@.~...>.#
@@ -145,58 +55,57 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat", route = "N6 S6" }
-">" = { terrain = "stairs_down", to = "cellar" }
+"~" = "time_water"
+"r" = { terrain = "floor", creature = "time_rat", route = "N6 S6" }
+">" = { terrain = "stairs_down", to = "time_cellar" }
 "##;
 
 const CELLAR: &str = r##"
 name = "Cellar"
+ambient = [255, 255, 255, 0]
 map = '''
 #####
 #<..#
 #####
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "camp" }
+"<" = { terrain = "stairs_up", to = "time_camp" }
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("levels/camp.toml", CAMP);
-    files.insert("levels/cellar.toml", CELLAR);
+/// The levels above as scenarios `time_camp` and `time_hall` on the fixture definitions.
+fn grounds() -> Scene {
     // A hall far longer than the view range; a giant rat starts 94 cells from the player and
     // walks to 4 cells from them.
     let row = format!("#@{}r{}#", ".".repeat(93), ".".repeat(5));
     let wall = "#".repeat(row.len());
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nmap = '''\n{wall}\n{row}\n{wall}\n'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"giant_rat\", route = \"W90 E90\" }}\n"
-        ),
+    let hall = format!(
+        "name = \"Hall\"\nambient = [255, 255, 255, 0]\n\
+         map = '''\n{wall}\n{row}\n{wall}\n'''\n[legend]\n\
+         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+         \"r\" = {{ terrain = \"floor\", creature = \"time_giant_rat\", route = \"W90 E90\" }}\n"
     );
-    files.insert(
-        "scenarios/camp.toml",
-        "name = \"Camp\"\nstart_level = \"camp\"\nstart_date = [1, 4, 12]\nstart_time = \"14:30\"\n",
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\n",
-    );
-    files
+    (scene("").file("data/terrain/zz-time.toml", TERRAIN))
+        .file("data/creatures/time.toml", CREATURES)
+        .file("levels/time_camp.toml", CAMP)
+        .file("levels/time_cellar.toml", CELLAR)
+        .file("levels/time_hall.toml", &hall)
+        .file(
+            "scenarios/time_camp.toml",
+            "name = \"Camp\"\nstart_level = \"time_camp\"\nstart_date = [1, 4, 12]\n\
+             start_time = \"14:30\"\n",
+        )
+        .file(
+            "scenarios/time_hall.toml",
+            "name = \"Hall\"\nstart_level = \"time_hall\"\n",
+        )
+        .without_noticing()
+        .without_stat_training()
+        .without_hunger()
 }
 
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files()).expect("test content is valid"))
-}
-
-fn world(scenario: &str) -> World {
-    World::new(content(), scenario, None).expect("world")
+/// The start of scenario `time_<name>` of [`grounds`].
+fn world_at(name: &str) -> World {
+    grounds().world_of(&format!("time_{name}"))
 }
 
 /// A time on the camp scenario's start month (Rainmoon, year 1).
@@ -220,13 +129,13 @@ fn waits_until_a_creature_shows(world: &mut World) -> u64 {
 
 #[test]
 fn the_clock_starts_at_the_scenario_start() {
-    assert_eq!(world("camp").time(), at(12, 14, 30));
-    assert_eq!(world("hall").time().to_string(), "1444-11-11 08:00:00");
+    assert_eq!(world_at("camp").time(), at(12, 14, 30));
+    assert_eq!(world_at("hall").time().to_string(), "1444-11-11 08:00:00");
 }
 
 #[test]
 fn actions_take_six_seconds_and_steps_the_terrain_move_cost() {
-    let mut w = world("camp");
+    let mut w = world_at("camp");
     let out = run(&mut w, "move:E move:E move:E wait");
     let elapsed: Vec<_> = out.iter().map(|o| o.elapsed).collect();
     // Floor, shallow water (twice as long), floor, a wait.
@@ -238,7 +147,7 @@ fn actions_take_six_seconds_and_steps_the_terrain_move_cost() {
 
 #[test]
 fn refused_and_free_actions_take_no_time() {
-    let mut w = world("camp");
+    let mut w = world_at("camp");
     for out in run(
         &mut w,
         "move:N open:W close:W ascend use_tool vision:normal",
@@ -251,22 +160,22 @@ fn refused_and_free_actions_take_no_time() {
 
 #[test]
 fn doors_and_stairs_take_a_normal_action_on_any_level() {
-    let mut w = world("camp");
+    let mut w = world_at("camp");
     run(&mut w, &format!("move:SE {}", "move:E ".repeat(6))); // (8, 2), west of the door
     let out = run(&mut w, "move:E close:E open:E");
     assert_eq!(w.player_pos(), Pos::new(8, 2), "bumping the door opens it");
     assert!(out.iter().all(|o| o.elapsed == secs(6)));
 
-    let mut w = world("camp");
+    let mut w = world_at("camp");
     run(&mut w, &"move:E ".repeat(6)); // onto the stairs at (7, 1)
     let out = run(&mut w, "descend wait move:E move:W ascend");
     assert!(out.iter().all(|o| o.elapsed == secs(6)));
-    assert_eq!(w.state().current_level, "camp");
+    assert_eq!(w.state().current_level, "time_camp");
 }
 
 #[test]
 fn resting_passes_turns_until_the_goal() {
-    let mut w = world("camp");
+    let mut w = world_at("camp");
     run(&mut w, &"move:E ".repeat(6));
     run(&mut w, "descend"); // The cellar: no creatures.
     let (turn, time) = (w.turn(), w.time());
@@ -303,17 +212,20 @@ fn resting_passes_turns_until_the_goal() {
 fn resting_stops_on_the_turn_a_creature_comes_into_view() {
     // In the hall the rat is far enough away for turns to pass between perceptions; the rest
     // must still stop on the very turn it comes into view.
-    assert_eq!(world("hall").out_of_view_for(), secs(6 * (94 - 6)));
+    assert_eq!(world_at("hall").out_of_view_for(), secs(6 * (94 - 6)));
     // The camp's rat is neutral: it never stops a rest.
-    assert_eq!(world("camp").out_of_view_for(), Duration::seconds(u64::MAX));
-    let mut camp = world("camp");
+    assert_eq!(
+        world_at("camp").out_of_view_for(),
+        Duration::seconds(u64::MAX)
+    );
+    let mut camp = world_at("camp");
     let out = camp.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(out.elapsed, Duration::hours(1), "{}", last_message(&camp));
-    let mut waited = world("hall");
+    let mut waited = world_at("hall");
     let turns = waits_until_a_creature_shows(&mut waited);
     assert!(turns > 1, "the rat starts out of view");
 
-    let mut rested = world("hall");
+    let mut rested = world_at("hall");
     let out = rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(rested.turn(), turns);
     assert_eq!(out.elapsed, secs(6 * turns));
@@ -331,7 +243,7 @@ fn resting_stops_on_the_turn_a_creature_comes_into_view() {
 
 #[test]
 fn skipping_time_moves_only_the_clock() {
-    let mut w = world("camp");
+    let mut w = world_at("camp");
     let before = w.state().clone();
     let out = w.apply(&Action::SkipTime(Duration::hours(1)));
     assert!(!out.took_turn);
@@ -345,18 +257,18 @@ fn skipping_time_moves_only_the_clock() {
 #[test]
 fn time_is_part_of_the_state_and_replays_reproduce_it() {
     let actions = "move:E move:E rest:1h skip:2h move:E rest:dawn wait";
-    let mut a = world("camp");
+    let mut a = world_at("camp");
     let mut replay = Replay::new(&a);
     for action in parse_actions(actions).expect("actions") {
         a.apply(&action);
         replay.push(&action, &a);
     }
-    let played = replay.run(content()).expect("replay verifies");
+    let played = replay.run(a.content().clone()).expect("replay verifies");
     assert_eq!(played.time(), a.time());
     assert_eq!(played.state(), a.state());
 
     // The state hash covers the clock.
-    let mut b = World::from_state(content(), a.state().clone()).expect("restores");
+    let mut b = World::from_state(a.content().clone(), a.state().clone()).expect("restores");
     assert_eq!(b.time(), a.time());
     let mut state = a.state().clone();
     state.time += secs(1);
@@ -368,38 +280,24 @@ fn time_is_part_of_the_state_and_replays_reproduce_it() {
 
 #[test]
 fn move_costs_are_validated_and_levels_set_no_turn_length() {
-    let with = |path: &str, from: &str, to: &str| {
-        let mut files = files();
-        let text = match path {
-            "data/terrain.toml" => TERRAIN,
-            _ => CELLAR,
-        };
-        files.insert(path, &text.replace(from, to));
-        Content::load(&files)
-    };
     // Six seconds is the one base: a level cannot have turns of its own any more.
-    let err = with(
-        "levels/cellar.toml",
-        "name = \"Cellar\"",
-        "name = \"Cellar\"\nturn_seconds = 10",
-    )
-    .unwrap_err();
-    assert!(
-        err.message.contains("unknown field `turn_seconds`"),
-        "{}",
-        err.message
-    );
+    let cellar = CELLAR.replace("name = \"Cellar\"", "name = \"Cellar\"\nturn_seconds = 10");
+    let err = grounds().file("levels/time_cellar.toml", &cellar).refusal();
+    assert!(err.contains("unknown field `turn_seconds`"), "{err}");
 }
 
 #[test]
 fn rests_to_dawn_and_dusk_end_at_the_sun_from_any_start() {
     // From each start through the day, and a second either side of the crossing itself, a rest
     // nothing stops ends at the sun's next rising or setting and says so (#3605), on the
-    // equator and under the built-in sky (#3706).
-    let mut north = files();
-    north.insert("data/sky.toml", &ContentFiles::builtin().table_text("sky"));
-    for content in [content(), Arc::new(Content::load(&north).expect("valid"))] {
-        let sky = content.sky().clone();
+    // equator of an untilted world and under the built-in sky (#3706).
+    let equator = grounds().edit(
+        "sky",
+        "latitude = 60.17\ntilt = 23.44",
+        "latitude = 0.0\ntilt = 0.0",
+    );
+    for camp in [equator, grounds()] {
+        let sky = camp.world_of("time_camp").content().sky().clone();
         for hours in [0, 2, 5, 7, 10, 12, 15, 17, 20, 23] {
             for (goal, said) in [
                 (Rest::Dawn, "You rest until dawn."),
@@ -410,7 +308,7 @@ fn rests_to_dawn_and_dusk_end_at_the_sun_from_any_start() {
                     _ => crate::light::Sun::next_set(w.time(), &sky),
                 };
                 for nudge in [None, Some(-1), Some(0)] {
-                    let mut w = World::new(content.clone(), "camp", None).expect("world");
+                    let mut w = camp.world_of("time_camp");
                     run(&mut w, &"move:E ".repeat(6));
                     run(&mut w, "descend"); // The cellar: no creatures.
                     w.apply(&Action::SkipTime(Duration::hours(hours)));

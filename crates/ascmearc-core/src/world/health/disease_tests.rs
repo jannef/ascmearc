@@ -10,29 +10,14 @@ use crate::combat::{Blow, Strike};
 use crate::content::{ContentFiles, DiseaseId, StatusId};
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{builtin, run, said as messages};
+use crate::test_support::{Scene, builtin, run, said as messages, scene};
 use crate::test_support::{draws, peek};
 use crate::time::DAY;
 use crate::world::*;
 
-const TERRAIN: &str = r##"
+const MARSH: &str = r##"
 [[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "marsh"
+id = "sick_marsh"
 name = "marsh"
 glyph = '"'
 fg = "#608060"
@@ -41,73 +26,53 @@ move_cost = 150
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
+id = "sick_vermin"
 name = "vermin"
 hostile = ["player"]
 
 [[faction]]
-id = "tame"
+id = "sick_tame"
 name = "tame"
 "##;
 
 // The rat is frail and cannot fight back; the biter's bite always exposes its target to fever.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "rat"
+id = "sick_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
 weight = 4000
-faction = "vermin"
+faction = "sick_vermin"
 stats = { toughness = 4, willpower = 1 }
 level = 1
 xp = 5
 
 [[creature]]
-id = "biter"
+id = "sick_biter"
 name = "biter"
 glyph = "b"
 fg = "#60a040"
 weight = 3000
-faction = "vermin"
-attack = { damage = "1d2", name = "bite", verb = "bites", on_hit = [{ disease = "fever", chance = 100 }] }
+faction = "sick_vermin"
+attack = { damage = "1d2", name = "bite", verb = "bites", on_hit = [{ disease = "sick_fever", chance = 100 }] }
 "##;
 
-const STATUS: &str = r##"
+// Bleeding that only stops healing.
+const BLEEDING: &str = r##"
 [[status]]
 id = "bleeding"
 name = "Bleeding"
 max = 5
 regen = 0
-
-[[status]]
-id = "diseased"
-name = "Diseased"
-max = 1
-regen = 50
-dies = "succumbs to disease"
-death = "Died of disease"
 "##;
 
 // Fever is fought with Toughness and incubates two days; the others are fought with Willpower
 // (so their damage does not change their checks) and incubate a day. Ache, rot, pox, and
 // plague are all but sure to win against the scenario's Willpower 1 (only a natural 24 loses).
 const DISEASES: &str = r##"
-status = "diseased"
-
 [[disease]]
-id = "fever"
+id = "sick_fever"
 name = "fever"
 difficulty = 12
 incubation = 2
@@ -118,7 +83,7 @@ symptoms = ["You burn with fever.", "You shiver."]
 recovered = "The fever breaks."
 
 [[disease]]
-id = "ache"
+id = "sick_ache"
 name = "ache"
 difficulty = 50
 check = "willpower"
@@ -130,19 +95,19 @@ symptoms = ["Your bones ache."]
 recovered = "The ache is gone."
 
 [[disease]]
-id = "ague"
+id = "sick_ague"
 name = "marsh ague"
 difficulty = 13
 incubation = 1
 damage = { strength = 1 }
 regen = 25
-wading = { terrain = ["marsh"], per_hour = 100 }
+wading = { terrain = ["sick_marsh"], per_hour = 100 }
 onset = "You feel a chill."
 symptoms = ["You shiver."]
 recovered = "The ague leaves you."
 
 [[disease]]
-id = "rot"
+id = "sick_rot"
 name = "rot"
 difficulty = 50
 check = "willpower"
@@ -156,7 +121,7 @@ symptoms = ["Your flesh rots."]
 recovered = "The rot is gone."
 
 [[disease]]
-id = "pox"
+id = "sick_pox"
 name = "pox"
 difficulty = 50
 check = "willpower"
@@ -168,7 +133,7 @@ symptoms = ["More spots."]
 recovered = "No spots."
 
 [[disease]]
-id = "plague"
+id = "sick_plague"
 name = "plague"
 difficulty = 50
 check = "willpower"
@@ -181,60 +146,36 @@ symptoms = ["More buboes."]
 recovered = "No buboes."
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"~" = "marsh"
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"b" = { terrain = "floor", creature = "biter" }
-"t" = { terrain = "floor", creature = "rat", faction = "tame" }
-"##;
-
 /// A room to oneself, with marsh to the east.
 const ALONE: &str = "######\n#@.~~#\n######\n";
 
 /// Willpower 1 (only a natural 24 wins a check against 50), Toughness 10, 30 more hit points.
 const WEAK_WILLED: &str = "stats = { willpower = 1 }\nhp = 30";
 
-fn files(map: &str, scenario: &str, extra: &[(&str, &str)]) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/status.toml", STATUS),
-        ("data/diseases.toml", DISEASES),
-        ("data/legend.toml", LEGEND),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/sick.toml",
-        &format!("name = \"Sickroom\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/sick.toml",
-        &format!("name = \"Sick\"\nstart_level = \"sick\"\n{scenario}\n"),
-    );
-    for (path, text) in extra {
-        files.insert(path, text);
-    }
-    files
-}
-
-fn world_with(map: &str, scenario: &str, extra: &[(&str, &str)], seed: Option<u64>) -> World {
-    let content = Content::load(&files(map, scenario, extra)).expect("test content is valid");
-    World::new(Arc::new(content), "sick", seed).expect("world")
+/// A lit sickroom of `map` (`~` marsh, `r` a rat, `b` a biter, `t` a tame rat) and the player
+/// with `scenario`'s lines; the built-in diseases beside this file's, none of them caught from
+/// rotten food.
+fn sickroom(map: &str, scenario: &str) -> Scene {
+    let builtin = ContentFiles::builtin().table_text("diseases");
+    let diseases = builtin.replace("caught = [\"rotten_food\"]\n", "");
+    (scene(map.trim_end()).without_hunger().start(scenario))
+        .legend('~', "terrain = \"sick_marsh\"")
+        .legend('r', "creature = \"sick_rat\"")
+        .legend('b', "creature = \"sick_biter\"")
+        .legend('t', "creature = \"sick_rat\", faction = \"sick_tame\"")
+        .file("data/terrain/zz_sick.toml", MARSH)
+        .file("data/factions/zz_sick.toml", FACTIONS)
+        .file("data/creatures/zz_sick.toml", CREATURES)
+        .file("data/status/010-bleeding.toml", BLEEDING)
+        .file("data/diseases.toml", &format!("{diseases}\n{DISEASES}"))
 }
 
 fn world_on(map: &str, scenario: &str) -> World {
-    world_with(map, scenario, &[], None)
+    sickroom(map, scenario).world()
 }
 
 fn disease(w: &World, id: &str) -> DiseaseId {
-    w.content().disease_id(id).expect(id)
+    w.content().disease_id(&format!("sick_{id}")).expect(id)
 }
 
 fn diseased(w: &World) -> StatusId {
@@ -281,7 +222,7 @@ fn a_disease_incubates_unseen_then_shows_as_diseased_and_is_named_after_a_progre
     let mut w = world_on(ALONE, "stats = { toughness = 40 }\nhp = 30");
     let start = w.time();
     let rng = draws(&w);
-    run(&mut w, "infect:fever");
+    run(&mut w, "infect:sick_fever");
     assert_eq!(draws(&w), rng + 1, "the incubation's one draw");
     assert_eq!(
         messages(&w).last().map(String::as_str),
@@ -342,7 +283,7 @@ fn failed_checks_damage_stats_and_toughness_lowers_the_most_hit_points() {
     let mut w = world_on(ALONE, WEAK_WILLED);
     let (hp, max) = w.perception().own_hp();
     assert_eq!((hp, max), (40, 40));
-    run(&mut w, "infect:ache");
+    run(&mut w, "infect:sick_ache");
     rest_day(&mut w);
     assert!(shows_diseased(&w), "a day: it shows");
     let out = rest_day(&mut w);
@@ -385,7 +326,7 @@ fn stat_damage_never_kills_and_leaves_every_score_at_least_one() {
         ALONE,
         "stats = { willpower = 1, toughness = 3, dexterity = 2 }\nhp = 5",
     );
-    run(&mut w, "infect:ache");
+    run(&mut w, "infect:sick_ache");
     for _ in 0..5 {
         rest_day(&mut w);
     }
@@ -397,7 +338,7 @@ fn stat_damage_never_kills_and_leaves_every_score_at_least_one() {
     assert_eq!(w.perception().own_hp().1, 6, "Toughness 1 and 5 more");
     // Hit point damage stops at the last one too, unless the disease kills.
     let mut w = world_on(ALONE, WEAK_WILLED);
-    run(&mut w, "infect:pox");
+    run(&mut w, "infect:sick_pox");
     rest_day(&mut w);
     // Three hit points left, and no healing (bleeding) until the progression.
     let player = w.player_id();
@@ -411,7 +352,7 @@ fn stat_damage_never_kills_and_leaves_every_score_at_least_one() {
 #[test]
 fn a_disease_that_kills_kills_at_toughness_zero_or_the_last_hit_point() {
     let mut w = world_on(ALONE, WEAK_WILLED);
-    run(&mut w, "infect:rot");
+    run(&mut w, "infect:sick_rot");
     rest_day(&mut w);
     // Three Toughness a day: 7, 4, 1, and then none left.
     for (day, toughness) in [(1, 7), (2, 4), (3, 1)] {
@@ -437,7 +378,7 @@ fn a_disease_that_kills_kills_at_toughness_zero_or_the_last_hit_point() {
     assert!(!w.content().disease(disease(&w, "rot")).recovers());
     // Hit point damage that kills.
     let mut w = world_on(ALONE, WEAK_WILLED);
-    run(&mut w, "infect:plague");
+    run(&mut w, "infect:sick_plague");
     rest_day(&mut w);
     let player = w.player_id();
     w.state.actors.get_mut(&player).expect("player").hp = 3;
@@ -450,8 +391,8 @@ fn a_disease_that_kills_kills_at_toughness_zero_or_the_last_hit_point() {
 fn checks_won_in_a_row_shake_a_disease_off_and_a_loss_starts_the_count_over() {
     // Ague against an average Toughness: about half the checks are won. Mirror the draws.
     for seed in 1..=6 {
-        let mut w = world_with(ALONE, "hp = 30", &[], Some(seed));
-        run(&mut w, "infect:ague");
+        let mut w = sickroom(ALONE, "hp = 30").seed(seed).world();
+        run(&mut w, "infect:sick_ague");
         rest_day(&mut w);
         assert!(shows_diseased(&w), "seed {seed}");
         // A check a day: a loss starts the streak over, two wins in a row end it.
@@ -474,7 +415,7 @@ fn checks_won_in_a_row_shake_a_disease_off_and_a_loss_starts_the_count_over() {
 #[test]
 fn stat_damage_mends_a_point_a_day_once_no_disease_shows() {
     let mut w = world_on(ALONE, WEAK_WILLED);
-    run(&mut w, "infect:ache");
+    run(&mut w, "infect:sick_ache");
     rest_day(&mut w);
     rest_day(&mut w);
     rest_day(&mut w);
@@ -529,7 +470,7 @@ fn stat_damage_mends_a_point_a_day_once_no_disease_shows() {
 fn diseases_slow_healing_once_they_show() {
     let mut w = world_on(ALONE, WEAK_WILLED);
     let player = w.player_id();
-    run(&mut w, "infect:ague");
+    run(&mut w, "infect:sick_ague");
     assert_eq!(w.healing_rate(player), 100, "incubating");
     rest_day(&mut w);
     assert_eq!(
@@ -537,11 +478,11 @@ fn diseases_slow_healing_once_they_show() {
         25,
         "ague: slower than Diseased's half"
     );
-    run(&mut w, "infect:pox");
+    run(&mut w, "infect:sick_pox");
     rest_day(&mut w);
     assert_eq!(w.healing_rate(player), 25, "the slowest counts");
     let mut w = world_on(ALONE, WEAK_WILLED);
-    run(&mut w, "infect:pox");
+    run(&mut w, "infect:sick_pox");
     rest_day(&mut w);
     assert_eq!(w.healing_rate(player), 50, "Diseased: half");
 }
@@ -555,12 +496,12 @@ const BITE: Blow = Blow {
 
 /// The biter beside the player (Toughness 10), its bite carrying fever (12) at 100 %.
 fn beside_the_biter() -> World {
-    world_with(
+    (sickroom(
         "#####\n#@b.#\n#####\n",
         "stats = { toughness = 10 }\nhp = 1000",
-        &[],
-        Some(1),
-    )
+    ))
+    .seed(1)
+    .world()
 }
 
 /// The biter's bite lands on the player.
@@ -615,7 +556,7 @@ fn a_bite_draws_its_check_and_on_a_failure_the_incubation() {
 #[test]
 fn a_bite_on_one_who_carries_the_disease_draws_nothing() {
     let mut w = beside_the_biter();
-    run(&mut w, "infect:fever");
+    run(&mut w, "infect:sick_fever");
     let rng = draws(&w);
     bitten(&mut w);
     assert_eq!(draws(&w), rng);
@@ -625,7 +566,7 @@ fn a_bite_on_one_who_carries_the_disease_draws_nothing() {
 fn wading_through_marsh_may_give_a_disease_by_the_hours_spent_there() {
     // A sure thing for a step of an hour: no draw for the chance, then the check.
     let mut w = world_on(ALONE, "hp = 30");
-    let marsh = w.content().terrain_id("marsh").expect("marsh");
+    let marsh = w.content().terrain_id("sick_marsh").expect("marsh");
     let before = draws(&w);
     let resisted = check(&mut peek(&w, "disease/expose/player"), 0, 13);
     w.wade(marsh, 3600);
@@ -661,7 +602,7 @@ fn wading_through_marsh_may_give_a_disease_by_the_hours_spent_there() {
         before + 1 + u64::from(exposed),
         "marsh: 9 s of it"
     );
-    run(&mut w, "infect:ague");
+    run(&mut w, "infect:sick_ague");
     let rng = draws(&w);
     run(&mut w, "move:E");
     assert_eq!(draws(&w), rng, "it carries it already");
@@ -683,10 +624,8 @@ fn rotten_food_exposes_the_eater_to_what_it_carries() {
 
 #[test]
 fn a_creature_killed_by_a_disease_the_player_gave_it_is_their_kill() {
-    let experience = include_str!("../../../../../assets/data/experience.toml");
     let rot = |by: Option<ActorId>| {
-        let extra = [("data/experience.toml", experience)];
-        let mut w = world_with("######\n#@..t#\n######\n", "hp = 1000", &extra, None);
+        let mut w = world_on("######\n#@..t#\n######\n", "hp = 1000");
         let rat = ActorId(1);
         let rot = disease(&w, "rot");
         assert!(w.infect(rat, rot, by));
@@ -709,15 +648,13 @@ fn a_creature_killed_by_a_disease_the_player_gave_it_is_their_kill() {
 #[test]
 fn time_cut_up_differently_ends_the_same() {
     // A day's rests against minute-long waits: the same draws at the same moments.
-    let mut rested = world_with(ALONE, "hp = 30", &[], Some(3));
-    let mut waited = world_with(
-        ALONE,
-        "hp = 30",
-        &[("data/actions.toml", "wait = 10000\nsearch = 10000\n")],
-        Some(3),
-    );
+    let mut rested = sickroom(ALONE, "hp = 30").seed(3).world();
+    let mut waited = (sickroom(ALONE, "hp = 30").seed(3))
+        .edit("actions", "wait = 1000", "wait = 10000")
+        .edit("actions", "search = 1000", "search = 10000")
+        .world();
     for w in [&mut rested, &mut waited] {
-        run(w, "infect:fever infect:ague");
+        run(w, "infect:sick_fever infect:sick_ague");
     }
     for _ in 0..4 {
         rest_day(&mut rested);
@@ -743,7 +680,7 @@ fn the_dev_infection_names_a_disease_and_the_umbrella_cannot_be_afflicted() {
         messages(&w).last().map(String::as_str),
         Some("There is no disease `smallpox`.")
     );
-    run(&mut w, "infect:fever infect:fever");
+    run(&mut w, "infect:sick_fever infect:sick_fever");
     assert_eq!(
         messages(&w).last().map(String::as_str),
         Some("You carry fever already (dev).")
@@ -760,10 +697,12 @@ fn the_dev_infection_names_a_disease_and_the_umbrella_cannot_be_afflicted() {
 
 #[test]
 fn diseases_and_stat_damage_replay() {
-    let content = Arc::new(Content::load(&files(ALONE, WEAK_WILLED, &[])).expect("content"));
-    let mut w = World::new(content.clone(), "sick", None).expect("world");
+    let mut w = world_on(ALONE, WEAK_WILLED);
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
-    for action in parse_actions("infect:ache infect:fever rest:24h rest:24h wait*3").expect("ok") {
+    for action in
+        parse_actions("infect:sick_ache infect:sick_fever rest:24h rest:24h wait*3").expect("ok")
+    {
         w.apply(&action);
         replay.push(&action, &w);
     }
@@ -780,7 +719,7 @@ fn diseases_and_stat_damage_replay() {
 fn aching() -> World {
     let mut w = world_on(ALONE, WEAK_WILLED);
     let content = w.content.clone();
-    run(&mut w, "infect:ache");
+    run(&mut w, "infect:sick_ache");
     let ache = disease(&w, "ache");
     let player = w.player_id();
     let strength = w.state.player().stats.score(Stat::Strength);

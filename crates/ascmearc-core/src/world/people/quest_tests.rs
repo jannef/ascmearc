@@ -4,49 +4,11 @@
 //! quests.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, texts};
+use crate::test_support::{Scene, builtin, run, scene, texts};
 use crate::world::*;
 
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
-"##;
-
 const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
 [[faction]]
 id = "folk"
 name = "folk"
@@ -64,13 +26,6 @@ hostile = ["pests"]
 
 // The pup dies of a scratch; the hunter kills pups.
 const CREATURES: &str = r##"
-[[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
 [[creature]]
 id = "elder"
 name = "elder"
@@ -109,23 +64,10 @@ stats = { strength = 30, dexterity = 20 }
 attack = { damage = "1d10", name = "claw", verb = "claws" }
 "##;
 
-const MATERIALS: &str = r##"
-[[material]]
-id = "plant"
-name = "plant"
-
-[[material]]
-id = "paper"
-name = "paper"
-
-[[material]]
-id = "gold"
-name = "gold"
-"##;
-
+// The apple and the rock under ids of their own beside the built-in ones.
 const OBJECTS: &str = r##"
 [[object]]
-id = "apple"
+id = "qt_apple"
 name = "apple"
 glyph = "%"
 fg = "#d84838"
@@ -146,28 +88,17 @@ weight = 20
 value = 0
 
 [[object]]
-id = "gold_coin"
-name = "gold coin"
-glyph = "$"
-fg = "#f0c040"
-class = "coins"
-materials = ["gold"]
-weight = 10
-value = 0
-stackable = true
-
-[[object]]
 id = "charm"
 name = "charm"
 glyph = '"'
 fg = "#c0c0ff"
-class = "amulets"
-materials = ["gold"]
+class = "miscellaneous"
+materials = ["bone"]
 weight = 10
 value = 0
 
 [[object]]
-id = "rock"
+id = "qt_rock"
 name = "rock"
 glyph = "*"
 fg = "#808080"
@@ -234,11 +165,11 @@ reminder = "The crone is waiting."
 done = "From the elder? Thank you, dear."
 
 [[quest]]
-id = "apples"
+id = "crones_apples"
 name = "Apples"
 giver = "crone"
 type = "bring"
-target = "apple"
+target = "qt_apple"
 count = 2
 reward = { items = ["charm"], xp = 5 }
 repeatable = true
@@ -250,15 +181,13 @@ done = "Lovely apples."
 
 const LEGEND: &str = r##"
 [legend]
-"." = "floor"
-"#" = "wall"
 "@" = { terrain = "floor", spawn = "player" }
 "E" = { terrain = "floor", creature = "elder" }
 "C" = { terrain = "floor", creature = "crone" }
 "p" = { terrain = "floor", creature = "pup" }
 "h" = { terrain = "floor", creature = "hunter" }
-"a" = { terrain = "floor", objects = ["apple"] }
-"r" = { terrain = "floor", objects = ["rock*26"] }
+"a" = { terrain = "floor", objects = ["qt_apple"] }
+"r" = { terrain = "floor", objects = ["qt_rock*26"] }
 ">" = { terrain = "stairs_down", to = "cellar" }
 "<" = { terrain = "stairs_up", to = "yard" }
 "##;
@@ -279,48 +208,30 @@ const CELLAR: &str = "\
 #####
 ";
 
-/// Content with `quests` (the fixture's by default), and the yard on `map`.
-fn files_with(map: &str, quests: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/materials.toml", MATERIALS),
-        ("data/objects.toml", OBJECTS),
-        ("data/dialogue.toml", DIALOGUE),
-        ("data/quests.toml", quests),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/experience.toml",
-            include_str!("../../../../../assets/data/experience.toml"),
-        ),
-        (
-            "data/vision.toml",
-            "[[vision]]\nid = \"normal\"\nname = \"Normal\"\nthreshold = 40\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
+/// The built-in content with `quests` (the fixture's by default) and the yard on `map`: the
+/// scenario `yard`.
+fn yard_with(map: &str, quests: &str) -> Scene {
     let level = |name: &str, map: &str| {
-        format!("name = \"{name}\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n")
+        format!("name = \"{name}\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{LEGEND}")
     };
-    files.insert("levels/yard.toml", &level("the Yard", map));
-    files.insert("levels/cellar.toml", &level("the Cellar", CELLAR));
-    files.insert(
-        "scenarios/yard.toml",
-        "name = \"Yard\"\nstart_level = \"yard\"\nhp = 30\nstats = { strength = 30 }\n",
-    );
-    files
+    (scene("").without_hunger())
+        .without_noticing()
+        .without_hearing_checks()
+        .file("data/factions/zz_qt.toml", FACTIONS)
+        .file("data/creatures/zz_qt.toml", CREATURES)
+        .file("data/objects/zz_qt.toml", OBJECTS)
+        .file("data/dialogue/zz_qt.toml", DIALOGUE)
+        .file("data/quests/zz_qt.toml", quests)
+        .file("levels/yard.toml", &level("the Yard", map))
+        .file("levels/cellar.toml", &level("the Cellar", CELLAR))
+        .file(
+            "scenarios/yard.toml",
+            "name = \"Yard\"\nstart_level = \"yard\"\nhp = 30\nstats = { strength = 30 }\n",
+        )
 }
 
 fn world_on(map: &str) -> World {
-    let content = Content::load(&files_with(map, QUESTS)).expect("test content is valid");
-    World::new(Arc::new(content), "yard", None).expect("world")
+    yard_with(map, QUESTS).world_of("yard")
 }
 
 fn ask(world: &mut World, dir: Dir, topic: &str) -> Outcome {
@@ -537,21 +448,15 @@ fn a_done_quest_is_not_offered_again_and_opens_what_requires_it() {
 #[test]
 fn a_talent_makes_a_quest_pay_more_gold() {
     // The yard with one talent: a quarter more gold, the experience as it is.
-    let mut files = files_with("#########\n#E@pp...#\n#########\n", QUESTS);
-    files.insert(
-        "data/talents.toml",
-        "[[tree]]\nid = \"class\"\nname = \"Class\"\ndescription = \"d\"\nclass = true\n\
-         [[system]]\nid = \"talk\"\nname = \"Talk\"\n",
-    );
-    files.insert(
-        "data/talents/patron.toml",
-        "[[talent]]\nid = \"patron\"\nname = \"Patron\"\ntree = \"class\"\ngranted = true\n\
-         description = \"d\"\nsystems = [\"talk\"]\neffects = [\
-         { kind = \"quest_gold_percent\", value = 25 }]\n",
-    );
-    let content = Content::load(&files).expect("test content is valid");
-    let mut w = World::new(Arc::new(content), "yard", None).expect("world");
-    w.player_takes("patron", None);
+    let mut w = (yard_with("#########\n#E@pp...#\n#########\n", QUESTS))
+        .file(
+            "data/talents/zz_qt_patron.toml",
+            "[[talent]]\nid = \"qt_patron\"\nname = \"Patron\"\ntree = \"class\"\n\
+             granted = true\ndescription = \"d\"\nsystems = [\"talk\"]\neffects = [\
+             { kind = \"quest_gold_percent\", value = 25 }]\n",
+        )
+        .world_of("yard");
+    w.player_takes("qt_patron", None);
     take(&mut w, Dir::W, "pups");
     kill(&mut w, "pup", 2);
     let xp = w.player_xp();
@@ -683,8 +588,7 @@ fn a_quest_requiring_a_list_waits_for_all_of_them() {
         "giver = \"elder\"\nrequires = [\"pups\", \"cellar\"]\ntype = \"deliver\"",
         1,
     );
-    let content = Content::load(&files_with(YARD, &quests)).expect("valid");
-    let mut w = World::new(Arc::new(content), "yard", None).expect("world");
+    let mut w = yard_with(YARD, &quests).world_of("yard");
     let done = |w: &mut World, ids: &[&str]| {
         let records: Vec<String> = (ids.iter())
             .map(|q| format!(r#""{q}": {{"stage": "done", "completed": 1}}"#))
@@ -710,8 +614,7 @@ fn a_quest_with_a_min_level_is_listed_but_refused_until_the_player_reaches_it() 
         "requires = \"pups\"\nmin_level = 3\nearly = \"Not yet, dear.\"",
         1,
     );
-    let content = Content::load(&files_with(YARD, &quests)).expect("valid");
-    let mut w = World::new(Arc::new(content), "yard", None).expect("world");
+    let mut w = yard_with(YARD, &quests).world_of("yard");
     w.state.quests =
         crate::test_support::quests(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#);
     w.state.quests.rebuild(&w.content);
@@ -729,14 +632,14 @@ fn a_quest_with_a_min_level_is_listed_but_refused_until_the_player_reaches_it() 
 #[test]
 fn a_bring_quest_takes_from_the_pack_and_repeats() {
     let mut w = world_on(YARD);
-    take(&mut w, Dir::E, "apples");
+    take(&mut w, Dir::E, "crones_apples");
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
         "You carry 0 / 2."
     );
     // The reminder until the player carries enough; it changes nothing.
     let before = quiet_state(&w);
-    ask(&mut w, Dir::E, "quest-apples");
+    ask(&mut w, Dir::E, "quest-crones_apples");
     assert_eq!(last(&w, 1), ["The crone says: \"My apples?\""]);
     assert!(quiet_state(&w) == before);
     // Picking them up is progress.
@@ -744,9 +647,9 @@ fn a_bring_quest_takes_from_the_pack_and_repeats() {
     assert_eq!(last(&w, 1), ["Quest updated: 1 / 2 apples."]);
     run(&mut w, "move:E pickup move:E pickup");
     assert!(texts(&w).contains(&"Quest updated: 2 / 2 apples. Return to the crone.".to_string()));
-    assert_eq!(carried(&w, "apple"), 3);
+    assert_eq!(carried(&w, "qt_apple"), 3);
     put_player(&mut w, Pos::new(2, 1));
-    ask(&mut w, Dir::E, "quest-apples");
+    ask(&mut w, Dir::E, "quest-crones_apples");
     assert_eq!(
         last(&w, 5),
         [
@@ -757,18 +660,18 @@ fn a_bring_quest_takes_from_the_pack_and_repeats() {
             "You gain 5 experience.",
         ]
     );
-    assert_eq!(carried(&w, "apple"), 1, "only two were taken");
+    assert_eq!(carried(&w, "qt_apple"), 1, "only two were taken");
     assert_eq!(carried(&w, "charm"), 1);
     // Repeatable: offered again, and the log keeps it among the done ones meanwhile.
-    assert_eq!(topics_of(&w, "crone"), ["quest-apples"]);
+    assert_eq!(topics_of(&w, "crone"), ["quest-crones_apples"]);
     let log = crate::test_support::quest_log(&w);
     assert_eq!((log[0].name.as_str(), log[0].active), ("Apples", false));
-    take(&mut w, Dir::E, "apples");
+    take(&mut w, Dir::E, "crones_apples");
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
         "You carry 1 / 2."
     );
-    let record = w.quests().record("apples").cloned().expect("record");
+    let record = w.quests().record("crones_apples").cloned().expect("record");
     assert_eq!((record.stage, record.completed), (Stage::Active, 1));
 }
 
@@ -776,7 +679,7 @@ fn a_bring_quest_takes_from_the_pack_and_repeats() {
 fn a_delivery_is_blocked_while_the_item_is_lost_and_handed_in_to_the_recipient() {
     let mut w = world_on(YARD);
     // The crone takes nothing yet: there is nothing to hand her.
-    assert_eq!(topics_of(&w, "crone"), ["quest-apples"]);
+    assert_eq!(topics_of(&w, "crone"), ["quest-crones_apples"]);
     take(&mut w, Dir::W, "parcel");
     assert_eq!(
         last(&w, 2),
@@ -786,14 +689,17 @@ fn a_delivery_is_blocked_while_the_item_is_lost_and_handed_in_to_the_recipient()
         ]
     );
     assert_eq!(carried(&w, "letter"), 1);
-    assert_eq!(topics_of(&w, "crone"), ["quest-parcel", "quest-apples"]);
+    assert_eq!(
+        topics_of(&w, "crone"),
+        ["quest-parcel", "quest-crones_apples"]
+    );
     // The elder only reminds.
     ask(&mut w, Dir::W, "quest-parcel");
     assert_eq!(last(&w, 1), ["The elder says: \"The crone is waiting.\""]);
     // Dropped, it cannot be handed in; picked up again, it can.
     run(&mut w, "drop");
     assert_eq!(carried(&w, "letter"), 0);
-    assert_eq!(topics_of(&w, "crone"), ["quest-apples"]);
+    assert_eq!(topics_of(&w, "crone"), ["quest-crones_apples"]);
     assert_eq!(
         crate::test_support::quest_log(&w)[0].status,
         "You no longer carry the letter."
@@ -848,8 +754,8 @@ fn any_number_of_quests_may_be_active_and_none_is_given_up() {
     let mut w = world_on(YARD);
     take(&mut w, Dir::W, "pups");
     take(&mut w, Dir::W, "parcel");
-    take(&mut w, Dir::E, "apples");
-    for quest in ["pups", "parcel", "apples"] {
+    take(&mut w, Dir::E, "crones_apples");
+    for quest in ["pups", "parcel", "crones_apples"] {
         assert_eq!(stage(&w, quest), Some(Stage::Active), "{quest}");
     }
     assert_eq!(crate::test_support::quest_log(&w).len(), 3);
@@ -860,10 +766,10 @@ fn any_number_of_quests_may_be_active_and_none_is_given_up() {
 fn the_quest_log_lists_active_quests_then_done_ones() {
     let mut w = world_on(YARD);
     assert!(crate::test_support::quest_log(&w).is_empty());
-    take(&mut w, Dir::E, "apples");
+    take(&mut w, Dir::E, "crones_apples");
     take(&mut w, Dir::W, "parcel");
     run(&mut w, "move:S pickup move:W pickup move:NE");
-    ask(&mut w, Dir::E, "quest-apples");
+    ask(&mut w, Dir::E, "quest-crones_apples");
     let log = crate::test_support::quest_log(&w);
     let rows: Vec<(&str, bool, &str, &str)> = (log.iter())
         .map(|q| {
@@ -947,11 +853,8 @@ fn a_save_naming_a_quest_the_content_lacks_is_refused() {
 #[test]
 fn quest_files_are_validated() {
     let bad = |quests: &str, expect: &str| {
-        let err = Content::load(&files_with(YARD, quests)).expect_err(quests);
-        assert!(
-            err.to_string().contains(expect),
-            "{err} (expected {expect:?})"
-        );
+        let err = yard_with(YARD, quests).refusal();
+        assert!(err.contains(expect), "{err} (expected {expect:?})");
     };
     let quest = |body: &str| {
         format!(

@@ -21,18 +21,18 @@ fn temperature_parses_and_defaults_to_none() {
         effect("hot", 'h', 25),
         effect("cold", 'c', -25)
     );
-    let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &text).expect("valid");
     let degrees = |i: u8| effects.get(RoomEffectId(i)).temperature;
     assert_eq!((degrees(0), degrees(1), degrees(2)), (0, 25, -25));
     // Beyond what the field holds at all.
-    let e = RoomEffects::parse("e.toml", &effect("x", 'x', 300), |_| None).unwrap_err();
+    let e = RoomEffects::parse("e.toml", &effect("x", 'x', 300)).unwrap_err();
     assert!(e.message.contains("temperature"), "{}", e.message);
 }
 
 #[test]
 fn warmth_adds_the_room_and_the_level() {
     let text = format!("{}{}", effect("hot", 'h', 25), effect("cold", 'c', -10));
-    let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+    let effects = RoomEffects::parse("e.toml", &text).expect("valid");
     let (hot, cold) = (effects.get(RoomEffectId(0)), effects.get(RoomEffectId(1)));
     assert_eq!(Here::default().warmth(), Temperature::ZERO);
     let room = Here {

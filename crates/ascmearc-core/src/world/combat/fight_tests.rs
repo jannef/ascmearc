@@ -4,10 +4,10 @@
 use super::fight::{End, Guard, Words, attack_message, death_message, word};
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Category, Health, Strike};
-use crate::content::{ContentFiles, Role};
+use crate::content::Role;
 use crate::lang::{Msg, Person, Phrase};
 use crate::replay::Replay;
-use crate::test_support::{builtin, english_of, run, said as messages};
+use crate::test_support::{Scene, builtin, english_of, run, said as messages, scene};
 use crate::world::*;
 
 #[test]
@@ -280,111 +280,70 @@ fn text(msg: Option<Msg>) -> String {
     msg.map(|m| english_of(&builtin(), &m)).unwrap_or_default()
 }
 
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
+id = "fg_vermin"
 name = "vermin"
 hostile = ["player"]
 
 [[faction]]
-id = "kobolds"
+id = "fg_kobolds"
 name = "kobolds"
-hostile = ["player", "vermin"]
+hostile = ["player", "fg_vermin"]
 "##;
 
-// The rat is frail and slow to anger; the brute hits hard and often; the turtle is all shell.
+// The rat is frail and slow to anger (and leaves no corpse); the brute hits hard and often; the turtle is all shell.
 const CREATURES: &str = r##"
 [[creature]]
 grades = false
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-grades = false
-id = "rat"
+id = "fg_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
 weight = 4000
-faction = "vermin"
+faction = "fg_vermin"
 stats = { toughness = 4 }
 attack = { damage = "1d2", name = "bite", verb = "bites" }
+traits = ["no-corpse"]
 
 [[creature]]
 grades = false
-id = "brute"
+id = "fg_brute"
 name = "kobold brute"
 glyph = "k"
 fg = "#60a040"
 weight = 30000
-faction = "kobolds"
+faction = "fg_kobolds"
 stats = { strength = 30, toughness = 20 }
 base_hp = 20
 
 [[creature]]
 grades = false
-id = "turtle"
+id = "fg_turtle"
 name = "turtle"
 glyph = "t"
 fg = "#60a040"
 weight = 30000
-faction = "vermin"
+faction = "fg_vermin"
 natural = { defence = 15, name = "shell" }
 base_hp = 1000
 
 [[creature]]
 grades = false
-id = "lurker"
+id = "fg_lurker"
 name = "lurker"
 glyph = "l"
 fg = "#60a040"
 weight = 30000
-faction = "kobolds"
+faction = "fg_kobolds"
 vision = "darkvision"
 stats = { strength = 30, toughness = 20 }
 base_hp = 20
 "##;
 
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-
-[[vision]]
-id = "darkvision"
-name = "Darkvision"
-threshold = 40
-darkvision = 3
-"##;
-
 const OBJECTS: &str = r##"
 [[object]]
-id = "sword"
+id = "fg_sword"
 name = "sword"
 glyph = ")"
 fg = "#c0c0c0"
@@ -397,7 +356,7 @@ damage = "1d8"
 threat = 20
 
 [[object]]
-id = "mail"
+id = "fg_mail"
 name = "mail shirt"
 glyph = "["
 fg = "#c0c0c0"
@@ -406,11 +365,12 @@ materials = ["steel"]
 weight = 9000
 value = 0
 slot = "body"
+armour_skill = "light_armour"
 armour = 5
 max_dex = 1
 
 [[object]]
-id = "buckler"
+id = "fg_buckler"
 name = "buckler"
 glyph = "["
 fg = "#c0c0c0"
@@ -419,10 +379,11 @@ materials = ["steel"]
 weight = 2000
 value = 0
 slot = "off_hand"
+armour_skill = "light_armour"
 shield = 2
 
 [[object]]
-id = "staff"
+id = "fg_staff"
 name = "staff"
 glyph = ")"
 fg = "#c0c0c0"
@@ -435,7 +396,7 @@ damage = "1d6"
 parry = 3
 
 [[object]]
-id = "bow"
+id = "fg_bow"
 name = "bow"
 glyph = "}"
 fg = "#c0c0c0"
@@ -451,7 +412,7 @@ strength = 14
 range = 8
 
 [[object]]
-id = "arrow"
+id = "fg_arrow"
 name = "arrow"
 glyph = "/"
 fg = "#c0c0c0"
@@ -464,7 +425,7 @@ slot = "missiles"
 ammo = "arrow"
 
 [[object]]
-id = "coin"
+id = "fg_coin"
 name = "coin"
 glyph = "$"
 fg = "#f0c040"
@@ -475,41 +436,8 @@ value = 0
 stackable = true
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "body"
-name = "Body"
-action = "body_armor"
-mark = "being worn"
-
-[[slot]]
-id = "main_hand"
-name = "Main hand"
-action = "wield"
-mark = "wielded"
-hand = true
-
-[[slot]]
-id = "off_hand"
-name = "Off hand"
-action = "wield"
-mark = "in off hand"
-hand = true
-
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
-// Distinct numbers, so the tests do not follow the tuned file.
+// Distinct numbers, so the tests do not follow the tuned file; and the martial stances the
+// shipped styles are fought in, plain.
 const STANCES: &str = r##"
 [[stance]]
 id = "aggressive"
@@ -547,60 +475,59 @@ name = "Frenzy"
 to_hit = 2
 damage = 4
 dodge = -6
+
+[[stance]]
+id = "river"
+name = "River stance"
+
+[[stance]]
+id = "serpent"
+name = "Serpent stance"
+
+[[stance]]
+id = "stone"
+name = "Stone stance"
+
+[[stance]]
+id = "wind"
+name = "Wind stance"
 "##;
 
 const LEGEND: &str = r##"
 [legend]
-"." = "floor"
-"#" = "wall"
 "@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat", carry = ["coin*7", "sword"], wield = "sword" }
-"k" = { terrain = "floor", creature = "brute" }
-"t" = { terrain = "floor", creature = "turtle" }
-"l" = { terrain = "floor", creature = "lurker" }
+"r" = { terrain = "floor", creature = "fg_rat", carry = ["fg_coin*7", "fg_sword"], wield = "fg_sword" }
+"k" = { terrain = "floor", creature = "fg_brute" }
+"t" = { terrain = "floor", creature = "fg_turtle" }
+"l" = { terrain = "floor", creature = "fg_lurker" }
 "##;
 
-/// The test content's files, with a level and a scenario named "fight": the level on `map`
-/// with `level` header lines, the scenario with `scenario` lines.
-fn files(map: &str, level: &str, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        ("data/vision.toml", VISION),
-        ("data/stances.toml", STANCES),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
-        ),
-        ("data/legend.toml", LEGEND),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
+/// The built-in content with the fixtures above, a level and a scenario named "fight": the
+/// level on `map` with `level` header lines (and `legend` lines), the scenario with `scenario`
+/// lines.
+fn pit(map: &str, level: &str, scenario: &str, legend: &str) -> Scene {
+    (scene("")
+        .without_hunger()
+        .without_noticing()
+        .without_hearing_checks())
+    .file("data/factions/zz_fg.toml", FACTIONS)
+    .file("data/creatures/zz_fg.toml", CREATURES)
+    .file("data/objects/zz_fg.toml", OBJECTS)
+    .file("data/stances.toml", STANCES)
+    .file(
         "levels/fight.toml",
-        &format!("name = \"The Pit\"\n{level}\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
+        &format!("name = \"The Pit\"\n{level}\nmap = '''\n{map}'''\n{LEGEND}{legend}"),
+    )
+    .file(
         "scenarios/fight.toml",
         &format!("name = \"Fight\"\nstart_level = \"fight\"\n{scenario}\n"),
-    );
-    files
+    )
 }
 
 /// A test world on `map`, fully lit; the scenario has `extra` lines (the player's `hp` beyond
 /// their Toughness, their stats).
 fn world_on(map: &str, extra: &str) -> World {
-    let files = files(map, "ambient = [255, 255, 255, 0]", extra);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "fight", None).expect("world")
+    (pit(map, "ambient = [255, 255, 255, 0]", extra, "")).world_of("fight")
 }
 
 fn actor(world: &World, id: u32) -> Option<&Actor> {
@@ -655,7 +582,7 @@ fn defence_stacks_by_category_and_armour_caps_dexterity() {
     let player = w.state.player;
     let me = w.state.actors.get_mut(&player).expect("player");
     me.edit(&content).inventory.set_stacks(
-        ["mail", "buckler", "staff"]
+        ["fg_mail", "fg_buckler", "fg_staff"]
             .iter()
             .map(|o| crate::object::Stack::one(id(o)))
             .collect(),
@@ -861,7 +788,7 @@ fn the_players_death_is_recorded_with_its_place_time_and_killer() {
     assert_eq!(crate::test_support::place_text(&w, &death.place), "The Pit");
     assert_eq!(death.turn, w.turn());
     assert_eq!(death.time, w.time());
-    let brute = w.content().creature_id("brute");
+    let brute = w.content().creature_id("fg_brute");
     assert_eq!(death.by, brute, "seen");
     assert!(out.events.contains(&Event::Died {
         actor: w.player_id(),
@@ -895,13 +822,13 @@ fn a_save_of_a_dead_run_loads_dead() {
 #[test]
 fn something_unseen_kills_the_player_in_the_dark() {
     // A lurker with darkvision next to the player in the dark: the death names no killer.
-    let files = files(
+    let mut w = pit(
         "#####\n#@l.#\n#####\n",
         "ambient = [0, 0, 0, 0]",
         "hp = 0\nstats = { toughness = 1 }",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "fight", None).expect("world");
+        "",
+    )
+    .world_of("fight");
     let player = w.state.player;
     rig_blow(&mut w, (ActorId(1), player), 6, 24);
     let last = w.apply(&Action::Wait);
@@ -960,55 +887,28 @@ fn a_fight_saved_midway_goes_on_the_same() {
 /// The archer test world on `map` (`a`: a kobold archer with a bow and 9 arrows ready, `b`:
 /// with the bow alone), the player with hit points to spare.
 fn archery(map: &str) -> World {
-    let legend = "\"a\" = { terrain = \"floor\", creature = \"archer\", carry = [\"bow\", \
-                  \"arrow*9\"], wield = [\"bow\", \"arrow\"] }\n\"b\" = { terrain = \"floor\", \
-                  creature = \"archer\", carry = [\"bow\"], wield = \"bow\" }\n";
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    let creatures = format!(
-        "{CREATURES}\n[[creature]]\nid = \"archer\"\nname = \"kobold archer\"\nglyph = \"k\"\n\
-         fg = \"#a0a040\"\nweight = 20000\nfaction = \"kobolds\"\ncombat = \"ranged\"\n\
-         range = 6\nstats = {{ strength = 8, dexterity = 16 }}\n"
-    );
-    let level = format!("name = \"S\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n");
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", creatures.as_str()),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        ("data/vision.toml", VISION),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
-        ),
-        ("data/legend.toml", &format!("{LEGEND}{legend}")),
-        ("levels/shot.toml", level.as_str()),
-        (
-            "scenarios/shot.toml",
-            "name = \"S\"\nstart_level = \"shot\"\nhp = 1000\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    let content = Arc::new(Content::load(&files).expect("content"));
-    World::new(content, "shot", None).expect("world")
+    let legend = "\"a\" = { terrain = \"floor\", creature = \"fg_archer\", carry = [\"fg_bow\", \
+                  \"fg_arrow*9\"], wield = [\"fg_bow\", \"fg_arrow\"] }\n\"b\" = { terrain = \
+                  \"floor\", creature = \"fg_archer\", carry = [\"fg_bow\"], wield = \"fg_bow\" }\n";
+    let archer = "[[creature]]\nid = \"fg_archer\"\nname = \"kobold archer\"\nglyph = \"k\"\n\
+                  fg = \"#a0a040\"\nweight = 20000\nfaction = \"fg_kobolds\"\ncombat = \"ranged\"\n\
+                  range = 6\nstats = { strength = 8, dexterity = 16 }\n";
+    (pit(map, "ambient = [255, 255, 255, 0]", "hp = 1000", legend))
+        .file("data/creatures/zz_fg_archer.toml", archer)
+        .world_of("fight")
 }
 
 /// The archer across the room from the player, its next shot rigged to roll `natural`.
 fn shot_at(natural: i32) -> World {
     let mut w = archery("#######\n#@...a#\n#######\n");
     let player = w.state.player;
-    rig_blow(&mut w, (ActorId(1), player), 6, natural);
+    rig_blow(&mut w, (ActorId(1), player), 0, natural);
     w
 }
 
 /// The shots the archer loosed in `out`.
 fn shots(w: &World, out: &Outcome) -> Vec<Option<Strike>> {
-    let arrow = w.content().object_id("arrow");
+    let arrow = w.content().object_id("fg_arrow");
     (out.events.iter())
         .filter_map(|e| match *e {
             Event::Attacked {
@@ -1045,7 +945,7 @@ fn a_creature_with_a_bow_ready_shoots_and_its_arrow_comes_down_at_the_target() {
         let shot = shots(&w, &out);
         assert_eq!(shot.len(), 1, "one shot");
         assert_eq!(shot[0].is_some_and(Strike::is_hit), natural == 24);
-        let arrow = w.content().object_id("arrow").expect("arrow");
+        let arrow = w.content().object_id("fg_arrow").expect("arrow");
         let (level, _) = w.ground_truth();
         assert_eq!(level.objects_at(Pos::new(1, 1)), [Stack::new(arrow, 1)]);
     }
@@ -1118,7 +1018,7 @@ fn each_stance_changes_to_hit_damage_and_defence_as_its_data_says() {
 fn stance_parry_counts_only_when_it_beats_the_weapons() {
     let mut w = world_on("#####\n#@..#\n#####\n", "");
     let content = w.content().clone();
-    let staff = content.object_id("staff").expect("staff");
+    let staff = content.object_id("fg_staff").expect("staff");
     let slot = content.slot_id("main_hand").expect("slot");
     let me = w.state.actors.get_mut(&ActorId(0)).expect("player");
     me.edit(&content)
@@ -1210,18 +1110,16 @@ fn a_cowards_flight_is_cheaper_and_quieter_only_away_from_adjacent_hostiles() {
 #[test]
 fn a_cowards_flight_makes_half_the_noise() {
     let loudness = |stance, fleeing| {
-        // Footsteps are silent in the test creatures: give the player some, and the brute ears.
-        let creatures = CREATURES
-            .replace("weight = 70000", "weight = 70000\nfootsteps = 100")
-            .replace("base_hp = 20\n", "base_hp = 20\nears = 1\n");
-        let mut files = files(
+        // The built-in player's footsteps, and ears for the brute.
+        let creatures = CREATURES.replace("base_hp = 20\n", "base_hp = 20\nears = 1\n");
+        let mut w = (pit(
             "#######\n#.....#\n#..@k.#\n#.....#\n#######\n",
             "ambient = [255, 255, 255, 0]",
             "",
-        );
-        files.insert("data/creatures.toml", &creatures);
-        let content = Arc::new(Content::load(&files).expect("test content is valid"));
-        let mut w = World::new(content, "fight", None).expect("world");
+            "",
+        ))
+        .file("data/creatures/zz_fg.toml", &creatures)
+        .world_of("fight");
         take(&mut w, stance);
         let to = Pos::new(2, 2);
         w.state.actors.get_mut(&ActorId(0)).expect("player").pos = to;

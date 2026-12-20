@@ -2,72 +2,22 @@
 //! and its `every`; innate statuses refreshed and kept out of the look line; a cry heard by the
 //! hearing rules, through a door and at Listen's threshold, and drawn on the crier's turn only.
 
-use crate::content::ContentFiles;
 use crate::noise::SoundKind;
-use crate::test_support::texts;
+use crate::test_support::{scene, texts};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-toggle_noise = 60
-muffle = 30
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-toggle_noise = 70
-"##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "undead"
+id = "aura_undead"
 name = "undead"
 hostile = ["player"]
 
 [[faction]]
-id = "wild"
+id = "aura_wild"
 name = "wildlife"
 "##;
 
 const STATUS: &str = r##"
-[[status]]
-id = "aura"
-name = "Aura spent"
-max = 100
-stacking = "refresh"
-eases = 6
-
 [[status]]
 id = "chilled"
 name = "Chilled"
@@ -89,56 +39,37 @@ eases = 60
 /// `{aura}` is the haunt's `[creature.aura]` body, `{speed}` the crier's speed.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-ears = 1
-
-[[creature]]
-id = "haunt"
+id = "aura_haunt"
 name = "wraith"
 glyph = "W"
 fg = "#6a7a90"
 weight = 100
-faction = "undead"
+faction = "aura_undead"
 traits = ["lurker"]
 base_hp = 1000
 [creature.aura]
 {aura}
 
 [[creature]]
-id = "salamander"
+id = "aura_salamander"
 name = "salamander"
 glyph = "S"
 fg = "#e06020"
 weight = 1000
-faction = "undead"
+faction = "aura_undead"
 traits = ["lurker"]
 innate = ["cloaked"]
 
 [[creature]]
-id = "crier"
+id = "aura_crier"
 name = "snake"
 glyph = "s"
 fg = "#60a040"
 weight = 1000
-faction = "wild"
+faction = "aura_wild"
 traits = ["lurker"]
 speed = {speed}
 cry = { kind = "hiss", loudness = 75, every = 6 }
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"+" = "door_closed"
-"@" = { terrain = "floor", spawn = "player" }
-"W" = { terrain = "floor", creature = "haunt" }
-"S" = { terrain = "floor", creature = "salamander" }
-"s" = { terrain = "floor", creature = "crier" }
 "##;
 
 /// The wraith two cells east of the player, in plain sight.
@@ -151,35 +82,25 @@ const SIGHT: &str =
 const HEARD: &str = "status = \"chilled\"\nradius = 3\nheard = true\nloudness = 100\n\
                      touch = \"{subject:The} wails.\"\nunseen = \"A wail rises through the walls.\"";
 
-fn files(aura: &str, speed: u32, map: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert_builtin_table("traits");
+/// A lit hall of `map` (`+` a closed door, `W` the haunt, `S` the salamander, `s` the crier at
+/// `speed`), the haunt's aura `aura`.
+fn hall(aura: &str, speed: u32, map: &str) -> World {
     let creatures = CREATURES
         .replace("{aura}", aura)
         .replace("{speed}", &speed.to_string());
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/status.toml", STATUS),
-        ("data/creatures.toml", creatures.as_str()),
-        ("data/legend.toml", LEGEND),
-    ] {
-        files.insert(path, text);
+    let mut hall = scene(map).legend('+', "terrain = \"door_closed\"");
+    for (glyph, kind) in [('W', "haunt"), ('S', "salamander"), ('s', "crier")] {
+        hall = hall.legend(glyph, &format!("creature = \"aura_{kind}\""));
     }
-    files.insert(
-        "levels/hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
-    );
-    files
+    (hall.file("data/factions/aura.toml", FACTIONS))
+        .file("data/status/zz-aura.toml", STATUS)
+        .file("data/creatures/aura.toml", &creatures)
+        .without_hunger()
+        .world()
 }
 
 fn world_with(aura: &str, map: &str) -> World {
-    let content = Arc::new(Content::load(&files(aura, 1000, map)).expect("valid content"));
-    World::new(content, "hall", None).expect("world")
+    hall(aura, 1000, map)
 }
 
 fn status(w: &World, id: &str) -> StatusId {
@@ -187,7 +108,10 @@ fn status(w: &World, id: &str) -> StatusId {
 }
 
 fn first_of<'w>(w: &'w World, kind: &str) -> &'w Actor {
-    let id = w.content().creature_id(kind).expect("a type");
+    let id = w
+        .content()
+        .creature_id(&format!("aura_{kind}"))
+        .expect("a type");
     (w.state.actors.values())
         .find(|a| a.creature == id)
         .expect("one of it")
@@ -320,9 +244,7 @@ fn innate_statuses_come_back_each_turn_and_never_show() {
 /// A world with the snake (at `speed`) behind a closed door: its hiss 75 loud there comes to
 /// the player at 5 (this content has no hearing check: whatever arrives is heard loud).
 fn snake_behind_a_door(speed: u32) -> World {
-    let map = "#######\n#@+..s#\n#######\n";
-    let content = Arc::new(Content::load(&files(SIGHT, speed, map)).expect("content"));
-    World::new(content, "hall", None).expect("world")
+    hall(SIGHT, speed, "#######\n#@+..s#\n#######\n")
 }
 
 fn hears_a_hiss(w: &World) -> bool {

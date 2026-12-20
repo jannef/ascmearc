@@ -6,7 +6,7 @@ use super::{Content, ContentFiles, ItemClassId, RoomEffectId, RoomEffects};
 fn parse(extra: &str) -> Result<RoomEffects, String> {
     let text =
         format!("[[effect]]\nid = \"x\"\nname = \"x\"\nmark = \"x\"\nenter = \"In.\"\n{extra}\n");
-    RoomEffects::parse("e.toml", &text, |_| None).map_err(|e| e.message)
+    RoomEffects::parse("e.toml", &text).map_err(|e| e.message)
 }
 
 #[test]

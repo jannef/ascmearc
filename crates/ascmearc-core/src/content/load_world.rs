@@ -4,7 +4,7 @@ use super::terrain::{Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
-    duplicate_id, level, load_table, terrain, validate::check_effects,
+    duplicate_id, load_table, terrain, validate::check_effects,
 };
 use crate::noise::MAX_LOUDNESS;
 
@@ -427,27 +427,7 @@ impl Content {
                     "`[defaults]` belongs in data/dungeons.toml only",
                 ));
             }
-            let generators = (self.generators.as_ref()).ok_or_else(|| {
-                ContentError::new(path, "dungeon branches need data/generators.toml")
-            })?;
-            let look = dungeon::Lookups {
-                creature_id: |name: &str| {
-                    (self.creature_id(name)).map(|c| (c, self.creature(c).level))
-                },
-                key_id: |name: &str| {
-                    self.object_id(name)
-                        .filter(|o| self.object(*o).key.is_some())
-                },
-                trap_id: |name: &str| self.trap_id(name),
-                hidden: |spec: &level::HiddenSpec| level::parse_generated_hidden(spec, self),
-                rooms: &self.room_effects,
-                shops: self.shops.as_ref(),
-                defaults: self.draw_odds,
-                generators,
-                altars: self.altars.weights,
-                faiths: &self.faiths,
-            };
-            let resolved = parsed.resolve(path, &look)?;
+            let resolved = parsed.resolve(path, self)?;
             for mut def in resolved {
                 if let Some(first) = seen.insert(def.id.clone(), path) {
                     return Err(duplicate_id("dungeon", &def.id, path, first));

@@ -154,6 +154,7 @@
 //! is a size its generator does not build, a hidden location on more than one depth, or a tower
 //! plan with what a tower has not.
 
+use super::Content;
 use super::ContentError;
 use super::altar::AltarWeights;
 use super::creature::CreatureId;
@@ -161,7 +162,7 @@ use super::danger::{
     CountSpec, DangerRule, DangerSpec, Odds, OddsSpec, SpawnSpec, Spawning, SpawningSpec, StrayPool,
 };
 use super::dread::{DreadCurve, DreadCurveSpec};
-use super::faith::{FaithId, Faiths};
+use super::faith::FaithId;
 use super::generator::{GeneratorDefaults, GeneratorKind, GeneratorSpec};
 use super::level::{HiddenLocation, HiddenSpec};
 use super::object::ObjectId;
@@ -1065,6 +1066,13 @@ impl DungeonDef {
     }
 }
 
+/// A creature's id and level by name.
+fn creature_of(content: &Content, name: &str) -> Option<(CreatureId, u8)> {
+    content
+        .creature_id(name)
+        .map(|c| (c, content.creature(c).level))
+}
+
 /// An endless branch's `[[dungeon.endless.boss]]` rows, or a portal branch's `boss`, by depth:
 /// each depth once and one the branch has (`deepest`: none for an endless branch), each creature
 /// known. What the content alone can tell (unique, the lair's marks) `Content` checks.
@@ -1135,28 +1143,6 @@ pub fn parse_branch_level(id: &str) -> Option<(&str, u32)> {
     (depth >= 1).then_some((branch, depth))
 }
 
-/// What [`DungeonFile::resolve`] resolves names with: the lookups and the shared tables.
-pub(super) struct Lookups<'a, C, K, T, H> {
-    /// A creature's id and level by name.
-    pub creature_id: C,
-    /// A key's (an object that opens a lock) id by name.
-    pub key_id: K,
-    /// A trap's id by name.
-    pub trap_id: T,
-    /// A level's hidden location (`level.rs::parse_generated_hidden`).
-    pub hidden: H,
-    /// The shared special-room and shop odds a level's own tables fall back to.
-    pub rooms: &'a RoomEffects,
-    pub shops: Option<&'a Shops>,
-    /// `data/dungeons.toml`'s `[defaults]`.
-    pub defaults: Option<Odds>,
-    /// `data/generators.toml`.
-    pub generators: &'a GeneratorDefaults,
-    /// `data/altars.toml`'s weights, and the faiths an `altar_faith` names.
-    pub altars: AltarWeights,
-    pub faiths: &'a Faiths,
-}
-
 /// What a depth's plan is resolved for: its generator's place among the branch's floors of that
 /// kind (`(along, span)`), and whether it is a tower's or a Pit's.
 struct Place {
@@ -1184,17 +1170,13 @@ impl LevelSpec {
     }
 
     /// The plan of one depth from these (layered) fields.
-    fn resolve<C, K, T, H>(
+    fn resolve(
         &self,
         at: Place,
-        look: &Lookups<'_, C, K, T, H>,
-    ) -> Result<LevelPlan, String>
-    where
-        C: Fn(&str) -> Option<(CreatureId, u8)>,
-        K: Fn(&str) -> Option<ObjectId>,
-        T: Fn(&str) -> Option<TrapId>,
-        H: Fn(&HiddenSpec) -> Result<HiddenLocation, String>,
-    {
+        content: &Content,
+        generators: &GeneratorDefaults,
+    ) -> Result<LevelPlan, String> {
+        let creature_id = |name: &str| creature_of(content, name);
         let generator = self.generator.as_ref().ok_or("needs a `generator`")?;
         if (generator.kind() == GeneratorKind::Tower) != at.tower {
             return Err(if at.tower {
@@ -1217,7 +1199,7 @@ impl LevelSpec {
         generator.kind().check_size(size)?;
         let creatures = (self.creatures.iter().flatten())
             .map(|c| {
-                (look.creature_id)(c)
+                creature_id(c)
                     .map(|(c, _)| c)
                     .ok_or_else(|| format!("unknown creature `{c}`"))
             })
@@ -1236,9 +1218,13 @@ impl LevelSpec {
             stray_pool: self.stray_pool,
             spawn: self.spawn.clone(),
         }
-        .resolve(true, &creatures, &look.creature_id, look.defaults)?;
+        .resolve(true, &creatures, creature_id, content.draw_odds)?;
         let traps = (self.traps.iter().flatten())
-            .map(|t| (look.trap_id)(t).ok_or_else(|| format!("unknown trap `{t}`")))
+            .map(|t| {
+                content
+                    .trap_id(t)
+                    .ok_or_else(|| format!("unknown trap `{t}`"))
+            })
             .collect::<Result<Vec<_>, _>>()?;
         let traps_per_level = self.traps_per_level.unwrap_or(TRAPS_PER_LEVEL);
         // Each `[least, most]` is a range a draw is made in: never empty.
@@ -1266,34 +1252,35 @@ impl LevelSpec {
         }
         let key = match &self.key {
             Some(k) => Some(
-                (look.key_id)(k)
+                (content.object_id(k))
+                    .filter(|o| content.object(*o).key.is_some())
                     .ok_or_else(|| format!("`key = \"{k}\"` is no key (objects.toml)"))?,
             ),
             None => None,
         };
         let room_odds = (self.room_effects.clone().unwrap_or_default())
-            .resolve(look.rooms)
+            .resolve(&content.room_effects)
             .map_err(|m| format!("room_effects: {m}"))?;
-        let shop_odds = match look.shops {
+        let shop_odds = match &content.shops {
             Some(shops) => Some(
                 (self.shops.clone().unwrap_or_default())
-                    .resolve(shops, |name| (look.creature_id)(name).map(|(id, _)| id))
+                    .resolve(shops, |name| content.creature_id(name))
                     .map_err(|m| format!("shops: {m}"))?,
             ),
             None if self.shops.is_some() => return Err("`shops` needs data/shops.toml".into()),
             None => None,
         };
         let hidden = match &self.hidden {
-            Some(h) => Some((look.hidden)(h)?),
+            Some(h) => Some(super::level::parse_generated_hidden(h, content)?),
             None => None,
         };
-        let altars = self.altars.unwrap_or(look.altars);
+        let altars = self.altars.unwrap_or(content.altars.weights);
         altars.check()?;
         let altar_faith = match &self.altar_faith {
             Some(name) => {
-                let id = (look.faiths.id(name))
+                let id = (content.faiths.id(name))
                     .ok_or_else(|| format!("`altar_faith`: unknown faith `{name}`"))?;
-                let side = look
+                let side = content
                     .faiths
                     .get(id)
                     .side
@@ -1317,7 +1304,7 @@ impl LevelSpec {
             Some((rule, s)) => (Some(rule), Some(s)),
             None => (None, None),
         };
-        let generator = generator.resolve(look.generators, at.place);
+        let generator = generator.resolve(generators, at.place);
         generator.check()?;
         Ok(LevelPlan {
             generator,
@@ -1357,19 +1344,16 @@ impl LevelSpec {
 }
 
 impl DungeonFile {
-    /// Validates every branch with `look`'s lookups and tables.
-    pub(super) fn resolve<C, K, T, H>(
+    /// Validates every branch against `content`: its creatures, keys, traps, hidden locations,
+    /// faiths, and the shared tables (room effects, shops, odds, generators, altars).
+    pub(super) fn resolve(
         self,
         file: &str,
-        look: &Lookups<'_, C, K, T, H>,
-    ) -> Result<Vec<DungeonDef>, ContentError>
-    where
-        C: Fn(&str) -> Option<(CreatureId, u8)>,
-        K: Fn(&str) -> Option<ObjectId>,
-        T: Fn(&str) -> Option<TrapId>,
-        H: Fn(&HiddenSpec) -> Result<HiddenLocation, String>,
-    {
+        content: &Content,
+    ) -> Result<Vec<DungeonDef>, ContentError> {
         let err = |m: String| ContentError::new(file, m);
+        let generators = (content.generators.as_ref())
+            .ok_or_else(|| err("dungeon branches need data/generators.toml".into()))?;
         let mut defs: Vec<DungeonDef> = Vec::new();
         for mut spec in self.dungeon {
             let id = spec.id;
@@ -1521,7 +1505,7 @@ impl DungeonFile {
                     tower: tower.is_some(),
                 };
                 let plan = level
-                    .resolve(where_, look)
+                    .resolve(where_, content, generators)
                     .map_err(|m| at(format!("{}: {m}", floors(i))))?;
                 // A floor's danger is its loot's item level, which never falls back to the depth.
                 if plan.danger.is_none() {
@@ -1548,7 +1532,8 @@ impl DungeonFile {
                             place: (0, 0),
                             tower: false,
                         },
-                        look,
+                        content,
+                        generators,
                     )
                     .map_err(|m| at(format!("caves_level: {m}")))?,
                 ),
@@ -1587,7 +1572,9 @@ impl DungeonFile {
                 (None, None) => &[],
             };
             let deepest = spec.endless.is_none().then_some(depth_of);
-            let bosses = resolve_bosses(&id, rows, deepest, &look.creature_id).map_err(err)?;
+            let bosses =
+                resolve_bosses(&id, rows, deepest, |name: &str| creature_of(content, name))
+                    .map_err(err)?;
             let dread = (spec.endless.as_mut())
                 .and_then(|e| e.dread.take())
                 .map(DreadCurveSpec::resolve)
@@ -1603,7 +1590,8 @@ impl DungeonFile {
                                 place: (0, 0),
                                 tower: tower.is_some(),
                             },
-                            look,
+                            content,
+                            generators,
                         )
                         .map_err(|m| at(format!("[dungeon.level]: {m}")))?
                         .spawning
@@ -1641,53 +1629,25 @@ impl DungeonFile {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    fn generators() -> GeneratorDefaults {
-        let files = super::super::ContentFiles::builtin();
-        GeneratorDefaults::parse(files.get("data/generators.toml").expect("the file"))
-            .expect("parses")
-    }
+    use crate::test_support::builtin;
 
     fn resolve(text: &str) -> Result<Vec<DungeonDef>, ContentError> {
-        let file: DungeonFile =
-            toml::from_str(text).map_err(|e| ContentError::new("d", e.to_string()))?;
-        let rooms = rooms();
-        let generators = generators();
-        let look = Lookups {
-            creature_id: |c: &str| (c == "rat").then_some((CreatureId(1), 1)),
-            key_id: |k: &str| (k == "key").then_some(ObjectId(2)),
-            trap_id: |t: &str| (t == "pit").then_some(TrapId(0)),
-            hidden: |_: &HiddenSpec| Err("no hidden locations here".into()),
-            rooms: &rooms,
-            shops: None,
-            defaults: Some(Odds {
-                stray: 5,
-                above_danger: 5,
-                deeper: 5,
-                dread_one_in: 100,
-                neutral: 100,
-            }),
-            generators: &generators,
-            altars: AltarWeights::default(),
-            faiths: &Faiths::default(),
-        };
-        file.resolve("d", &look)
+        resolve_on(text, &builtin())
     }
 
-    /// Three effects, a 7 % chance, one a level.
-    fn rooms() -> RoomEffects {
-        let effect = |id: &str, mark: char| {
-            format!(
-                "[[effect]]\nid = \"{id}\"\nname = \"{id}\"\nmark = \"{mark}\"\nenter = \"In.\"\n"
-            )
-        };
-        let text = format!(
-            "chance = 7\nper_level = 1\n{}{}{}",
-            effect("hushed", 'h'),
-            effect("shadowed", 's'),
-            effect("echoing", 'e')
-        );
-        RoomEffects::parse("r", &text, |_| None).expect("room effects")
+    fn resolve_on(text: &str, content: &Content) -> Result<Vec<DungeonDef>, ContentError> {
+        let file: DungeonFile =
+            toml::from_str(text).map_err(|e| ContentError::new("d", e.to_string()))?;
+        file.resolve("d", content)
+    }
+
+    /// Room effect `id` of the built-in content.
+    fn effect(id: &str) -> RoomEffectId {
+        builtin().room_effects().id(id).expect(id)
+    }
+
+    fn rat() -> CreatureId {
+        builtin().creature_id("rat").expect("rat")
     }
 
     /// A rooms branch of `depth` levels: its branch fields and a `[dungeon.level]` with `more`
@@ -1711,19 +1671,23 @@ mod tests {
         for depth in 1..=4 {
             assert_eq!(
                 shared[0].room_odds(depth),
-                Some(&RoomOdds::shared(&rooms())),
+                Some(&RoomOdds::shared(builtin().room_effects())),
                 "no table: the shared odds"
             );
         }
         assert_eq!(shared[0].room_odds(5), None);
+        // The built-in content without its shops.
+        let mut shopless = Content::builtin().expect("content");
+        shopless.shops = None;
+        let shared = resolve_on(&branch("a", 4, ""), &shopless).unwrap();
         assert_eq!(shared[0].shop_odds(1), None, "no shops.toml");
         let own = resolve(&branch(
             "a",
             4,
-            "room_effects = { chance = 25, per_level = 2, favoured = { echoing = 40 }, \
-             banned = [\"hushed\"] }\n\
-             [[dungeon.levels]]\nfrom = 3\nto = 4\nroom_effects = { favoured = { shadowed = 30, \
-             hushed = 20 }, banned = [] }\n",
+            "room_effects = { chance = 25, per_level = 2, favoured = { spring = 40 }, \
+             banned = [\"forge\"] }\n\
+             [[dungeon.levels]]\nfrom = 3\nto = 4\nroom_effects = { favoured = { altar = 30, \
+             forge = 20 }, banned = [] }\n",
         ))
         .unwrap();
         let odds = |depth| own[0].room_odds(depth).cloned().unwrap();
@@ -1732,8 +1696,8 @@ mod tests {
             RoomOdds {
                 chance: 25,
                 per_level: 2,
-                favoured: vec![(RoomEffectId(2), 40)],
-                banned: vec![RoomEffectId(0)],
+                favoured: vec![(effect("spring"), 40)],
+                banned: vec![effect("forge")],
             }
         );
         // A depth's table overrides the template's field by field; favoured in effect order.
@@ -1742,12 +1706,16 @@ mod tests {
             RoomOdds {
                 chance: 25,
                 per_level: 2,
-                favoured: vec![(RoomEffectId(0), 20), (RoomEffectId(1), 30)],
+                favoured: {
+                    let mut both = vec![(effect("forge"), 20), (effect("altar"), 30)];
+                    both.sort();
+                    both
+                },
                 banned: vec![],
             }
         );
-        assert_eq!(odds(3).share(RoomEffectId(1)), Some(30));
-        assert!(odds(1).bans(RoomEffectId(0)) && !odds(1).bans(RoomEffectId(2)));
+        assert_eq!(odds(3).share(effect("altar")), Some(30));
+        assert!(odds(1).bans(effect("forge")) && !odds(1).bans(effect("spring")));
         let only_chance = resolve(&branch("a", 4, "room_effects = { chance = 40 }\n")).unwrap();
         let odds = only_chance[0].room_odds(2).unwrap();
         assert_eq!((odds.chance, odds.per_level), (40, 1));
@@ -1759,13 +1727,15 @@ mod tests {
             ),
             ("room_effects = { banned = [\"lava\"] }\n", "unknown effect"),
             (
-                "room_effects = { effects = [\"hushed\"] }\n",
+                "room_effects = { effects = [\"forge\"] }\n",
                 "unknown field",
             ),
             ("room_effects = { odds = 3 }\n", "unknown field"),
             ("shops = { chance = 0 }\n", "shops.toml"),
         ] {
-            let e = resolve(&branch("a", 4, bad)).unwrap_err().message;
+            let e = resolve_on(&branch("a", 4, bad), &shopless)
+                .unwrap_err()
+                .message;
             assert!(e.contains(says), "{bad}: {e}");
         }
     }
@@ -1815,7 +1785,7 @@ mod tests {
         let plan = pits[0].plan(2).unwrap();
         assert_eq!(
             (plan.traps.as_slice(), plan.traps_per_level),
-            ([TrapId(0)].as_slice(), [2, 4])
+            ([builtin().trap_id("pit").expect("pit")].as_slice(), [2, 4])
         );
         let more = resolve(&branch(
             "a",
@@ -1969,12 +1939,8 @@ mod tests {
         assert_eq!(d.plan(4).map(|p| p.width), Some(80));
         assert!(d.plan(5).is_none() && d.plan(0).is_none());
         assert_eq!(d.level_id(2), "d:2");
-        assert_eq!(
-            d.plan(1).unwrap().creatures,
-            [CreatureId(1)],
-            "the template's"
-        );
-        assert_eq!(d.plan(3).unwrap().creatures, [CreatureId(1)], "layered");
+        assert_eq!(d.plan(1).unwrap().creatures, [rat()], "the template's");
+        assert_eq!(d.plan(3).unwrap().creatures, [rat()], "layered");
     }
 
     #[test]
@@ -2130,7 +2096,7 @@ mod tests {
             (caves.generator.kind(), caves.width, caves.height),
             (GeneratorKind::Caves, 100, 40)
         );
-        assert_eq!(caves.creatures, [CreatureId(1)]);
+        assert_eq!(caves.creatures, [rat()]);
         assert_eq!(defs[0].endless.map(|e| e.caves), Some(20));
         for bad in [
             text.replace("danger = 1\n", ""),
@@ -2159,10 +2125,7 @@ mod tests {
         let at = |depth| defs[0].plan(depth).unwrap().danger.unwrap().at(depth, 1);
         assert_eq!((at(1), at(2), at(3)), (2, 3, 9));
         // The population defaults to the patrols.
-        assert_eq!(
-            defs[0].spawning.as_ref().unwrap().population,
-            [CreatureId(1)]
-        );
+        assert_eq!(defs[0].spawning.as_ref().unwrap().population, [rat()]);
         // A row's population is its depths' own; the template's stays the branch's.
         let own = resolve(&branch(
             "d",
@@ -2199,11 +2162,11 @@ mod tests {
         assert!(resolve(&branch("a", 2, "creatures = [\"dragon\"]\n")).is_err());
         assert!(resolve(&branch("a", 2, "key = \"dagger\"\n")).is_err());
         assert_eq!(
-            resolve(&branch("a", 2, "key = \"key\"\n")).unwrap()[0]
+            resolve(&branch("a", 2, "key = \"iron_key\"\n")).unwrap()[0]
                 .plan(1)
                 .unwrap()
                 .key,
-            Some(ObjectId(2))
+            builtin().object_id("iron_key")
         );
         let tiny = "[[dungeon]]\nid = \"a\"\ndepth = 2\n[dungeon.level]\n\
                     generator = { kind = \"caves\" }\nsize = [80, 21]\n";

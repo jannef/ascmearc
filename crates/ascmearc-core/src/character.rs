@@ -679,6 +679,7 @@ mod tests {
     use crate::content::ContentFiles;
     use crate::dice::Dice;
     use crate::skills::SkillId;
+    use crate::test_support::scene;
     use std::collections::BTreeSet;
 
     fn content() -> Content {
@@ -716,7 +717,8 @@ mod tests {
     /// The builtin content plus a race `giant` and a class `brute` with fixed adjustments, and a
     /// horoscope of one animal and one element; `horoscope: false` leaves the horoscope out.
     fn fixed_content(horoscope: bool) -> Content {
-        let mut files = ContentFiles::builtin();
+        // The stories' lines name the builtin animals and elements too.
+        let mut files = scene("").without_stories().files();
         let races = include_str!("../../../assets/data/races.toml");
         files.insert(
             "data/races.toml",
@@ -756,8 +758,6 @@ mod tests {
         } else {
             files.remove("data/horoscope.toml");
         }
-        // The stories' lines name the builtin animals and elements too.
-        files.remove("data/background.toml");
         Content::load(&files).expect("valid content")
     }
 
@@ -1245,11 +1245,10 @@ mod tests {
 
     /// The built-in content without skills: no skills file, and no race or class training any.
     fn skill_free_content() -> Content {
-        let mut files = ContentFiles::builtin();
+        let mut files = scene("").without_stories().files();
         files.remove("data/skills.toml");
         files.remove("data/skills/");
         // Background stories start skills.
-        files.remove("data/background.toml");
         // Mining names its skill.
         files.remove("data/mining.toml");
         // Gathering herbs names its skill.

@@ -8,6 +8,7 @@ use crate::action::parse_actions;
 use crate::content::{ContentFiles, LevelTemplate};
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::weather::Weather;
 use crate::world::*;
@@ -57,11 +58,7 @@ const LAIRS: [(&str, Pos); 4] = [
 ];
 
 /// Built-in content with nobody hungering (the journeys here take days).
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 fn overworld() -> &'static LevelTemplate {
     CONTENT

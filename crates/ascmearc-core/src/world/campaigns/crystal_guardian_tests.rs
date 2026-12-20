@@ -7,6 +7,7 @@
 
 use crate::content::{ContentFiles, StairsDir};
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::test_support::spoken;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -21,11 +22,7 @@ const POST: Pos = Pos::new(67, 4);
 const BOTTOM: &str = "meynbew:4";
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 fn town() -> World {
     World::new(CONTENT.clone(), "gimmwic", None).expect("a run in Gimmwīc")

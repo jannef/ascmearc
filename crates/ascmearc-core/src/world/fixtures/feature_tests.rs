@@ -204,9 +204,14 @@ const BELLS: &str = "[[terrain]]\nid = \"test_bells\"\nname = \"bluebells\"\nann
                      noun = \"plural\"\nglyph = 'b'\nfg = \"#6060ff\"\n";
 
 fn row_world() -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/terrain/999-test_bells.toml", BELLS);
-    files.remove("data/rules/webs.toml");
+    // Webs hold nobody: the catch's difficulty out of reach below any modifier.
+    let mut files = (crate::test_support::scene("").edit(
+        "rules/webs",
+        "difficulty = 12",
+        "difficulty = -1000",
+    ))
+    .file("data/terrain/999-test_bells.toml", BELLS)
+    .files();
     files.insert(
         "levels/test_row.toml",
         &format!(

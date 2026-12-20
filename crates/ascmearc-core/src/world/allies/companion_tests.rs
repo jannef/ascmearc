@@ -6,11 +6,10 @@ use super::*;
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::combat::Category;
-use crate::content::{Content, ContentFiles, Stance, Trait};
+use crate::content::{Content, Stance, Trait};
 use crate::replay::Replay;
-use crate::test_support::{CONTENT as BUILTIN, run, said};
+use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
 use crate::world::{Order, stance_between};
-use std::sync::Arc;
 
 fn spec(text: &str) -> CharacterSpec {
     text.parse().expect("a character")
@@ -40,69 +39,14 @@ fn companion_of(w: &World) -> (&Actor, &CompanionData) {
 
 // ---- the fixture: a lit hall with a door, a dark hall, and the floor below --------------------
 
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#c08040"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#c08040"
-closes_to = "door_closed"
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
-"##;
-
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "kobolds"
+id = "cp_kobolds"
 name = "kobolds"
 hostile = ["player"]
 
 [[faction]]
-id = "wildlife"
+id = "cp_wildlife"
 name = "wildlife"
 animal = true
 "##;
@@ -111,19 +55,12 @@ animal = true
 /// never opens a door.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "kobold"
+id = "cp_kobold"
 name = "kobold"
 glyph = "k"
 fg = "#c08040"
 weight = 30000
-faction = "kobolds"
+faction = "cp_kobolds"
 stats = { strength = 3, dexterity = 3, toughness = 3 }
 base_hp = 1
 level = 2
@@ -131,12 +68,12 @@ xp = 20
 attack = { damage = "1d2", name = "claw", verb = "claws" }
 
 [[creature]]
-id = "hound"
+id = "cp_hound"
 name = "hound"
 glyph = "d"
 fg = "#a0a0a0"
 weight = 25000
-faction = "wildlife"
+faction = "cp_wildlife"
 stats = { strength = 30, dexterity = 30 }
 base_hp = 12
 level = 1
@@ -147,13 +84,13 @@ nose = 6
 attack = { damage = "1d4", name = "bite", verb = "bites" }
 
 [[creature]]
-id = "lynx"
+id = "cp_lynx"
 name = "lynx"
 plural = "lynxes"
 glyph = "f"
 fg = "#c0a060"
 weight = 20000
-faction = "wildlife"
+faction = "cp_wildlife"
 stats = { strength = 30, dexterity = 30 }
 base_hp = 12
 level = 2
@@ -165,37 +102,20 @@ attack = { damage = "1d6", name = "claws", verb = "claws" }
 
 /// A lit hall parted by a wall with a closed door in it, six cells east of where an ally is
 /// made, a kobold just behind the door, stairs down at the far end.
-const DOOR: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+const DOOR: &str = "
 ####################
 #@.....+k..........#
 #......#...........#
 #......#..........>#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
+####################";
 
 /// A lit hall with nothing in it but the stairs.
-const EMPTY: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+const EMPTY: &str = "
 ####################
 #@.................#
 #..................#
 #.................>#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
+####################";
 
 const BELOW: &str = r##"
 name = "Below"
@@ -208,40 +128,24 @@ map = '''
 ##########
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "hall" }
+"<" = { terrain = "stairs_up", to = "scene" }
 "##;
 
-const ALLIES: &str = include_str!("../../../../../assets/data/allies.toml");
-const EXPERIENCE: &str = include_str!("../../../../../assets/data/experience.toml");
-
-fn fixture(hall: &str) -> World {
-    let mut files = ContentFiles::default();
-    files.insert_builtin_table("traits");
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/experience.toml", EXPERIENCE),
-        ("data/allies.toml", ALLIES),
-        (
-            "data/legend.toml",
-            "[legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n\"+\" = \"door_closed\"\n",
-        ),
-        ("levels/hall.toml", hall),
-        ("levels/below.toml", BELOW),
-        (
-            "scenarios/hall.toml",
-            "name = \"Hall\"\nstart_level = \"hall\"\nhp = 100\nstats = { strength = 30, dexterity = 30 }\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    let content = Arc::new(Content::load(&files).expect("valid content"));
-    World::new(content, "hall", None).expect("world")
+/// The hall on `map` (`+` a closed door, `>` the stairs down to the lit floor below); the player
+/// strong and sure, with a hundred hit points.
+fn fixture(map: &str) -> World {
+    (scene(map).without_hunger())
+        .without_noticing()
+        .without_hearing_checks()
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('k', "creature = \"cp_kobold\"")
+        .legend('>', "terrain = \"stairs_down\", to = \"cp_below\"")
+        .start("hp = 100")
+        .start("stats = { strength = 30, dexterity = 30 }")
+        .file("data/factions/zz_cp.toml", FACTIONS)
+        .file("data/creatures/zz_cp.toml", CREATURES)
+        .file("levels/cp_below.toml", BELOW)
+        .world()
 }
 
 /// The dev `ally:` makes a summon; the fixture has no classes to bring a companion, so the one
@@ -621,13 +525,13 @@ fn a_kept_beasts_protection_is_its_bodys_in_data() {
 /// put on the stairs at the east end and gone down: the world and Snel.
 fn gone_down_from_afar() -> (World, ActorId) {
     let mut w = fixture(EMPTY);
-    run(&mut w, "ally:hound ally:lynx order:stay");
-    let snel = adopt(&mut w, "hound", "Snel");
+    run(&mut w, "ally:cp_hound ally:cp_lynx order:stay");
+    let snel = adopt(&mut w, "cp_hound", "Snel");
     run(&mut w, "goto:18,3");
     let me = w.state.player().pos;
     assert!(allies(&w).iter().all(|a| a.pos.chebyshev(me) > 3));
     run(&mut w, "descend");
-    assert_eq!(w.state.current_level, "below");
+    assert_eq!(w.state.current_level, "cp_below");
     (w, snel)
 }
 
@@ -635,7 +539,7 @@ fn gone_down_from_afar() -> (World, ActorId) {
 fn a_companion_comes_along_from_anywhere() {
     let (w, snel) = gone_down_from_afar();
     let beast = &w.state.actors[&snel];
-    assert_eq!(beast.level, "below");
+    assert_eq!(beast.level, "cp_below");
     assert!(beast.pos.chebyshev(w.state.player().pos) <= 2);
     assert_eq!(beast.rare().ally.as_ref().unwrap().order, Order::Follow);
     assert!(said(&w).contains(&"Snel comes with you.".to_string()));
@@ -648,7 +552,7 @@ fn a_summon_far_off_is_left_behind() {
     let lynx = (allies(&w).into_iter())
         .find(|a| a.id != snel)
         .expect("the lynx");
-    assert_eq!(lynx.level, "hall", "a summon far off stays");
+    assert_eq!(lynx.level, "scene", "a summon far off stays");
     assert!(said(&w).contains(&"Your lynx is left behind.".to_string()));
 }
 
@@ -735,12 +639,12 @@ fn hostile(s: &WorldState, c: &Content, _: &Actor, a: &Actor) -> bool {
 #[test]
 fn the_nose_finds_a_hostile_through_a_closed_door_that_the_eyes_do_not() {
     let mut w = fixture(DOOR);
-    run(&mut w, "ally:hound ally:lynx");
+    run(&mut w, "ally:cp_hound ally:cp_lynx");
     let kobold = (w.state.actors.values())
-        .find(|a| w.content().creature(a.creature).id == "kobold")
+        .find(|a| w.content().creature(a.creature).id == "cp_kobold")
         .map(|a| (a.id, a.pos))
         .expect("the kobold");
-    let hound = adopt(&mut w, "hound", "Snel");
+    let hound = adopt(&mut w, "cp_hound", "Snel");
     let lynx = (allies(&w).into_iter()).find(|a| a.id != hound).unwrap().id;
     // The door stops every eye; the hound's nose reaches six cells, the lynx has none.
     assert_eq!(w.nearest_in_sight(hound, &hostile), None);
@@ -763,23 +667,14 @@ fn the_nose_finds_a_hostile_through_a_closed_door_that_the_eyes_do_not() {
 #[test]
 fn a_hostile_beyond_the_nose_is_not_smelled() {
     // The kobold ten cells from where the hound stands: farther than its nose reaches.
-    const FAR: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+    const FAR: &str = "
 ####################
 #@.....+....k......#
 #......#...........#
 #......#..........>#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
+####################";
     let mut w = fixture(FAR);
-    run(&mut w, "ally:hound");
+    run(&mut w, "ally:cp_hound");
     let hound = allies(&w)[0].id;
     assert_eq!(w.smelled(hound, &hostile), None);
     run(&mut w, "wait*3");
@@ -792,8 +687,8 @@ map = '''
 #[test]
 fn the_words_say_the_companions_name() {
     let mut w = fixture(DOOR);
-    run(&mut w, "ally:hound ally:lynx");
-    adopt(&mut w, "hound", "Snel");
+    run(&mut w, "ally:cp_hound ally:cp_lynx");
+    adopt(&mut w, "cp_hound", "Snel");
     run(&mut w, "order:follow");
     assert_eq!(said(&w).last().unwrap(), "Snel and your lynx come to heel.");
     run(&mut w, "order:stay");
@@ -806,8 +701,8 @@ fn the_words_say_the_companions_name() {
     // Alone with the player (no lynx to get there first), Snel kills the kobold in its own name
     // once the player opens the door.
     let mut w = fixture(DOOR);
-    run(&mut w, "ally:hound");
-    adopt(&mut w, "hound", "Snel");
+    run(&mut w, "ally:cp_hound");
+    adopt(&mut w, "cp_hound", "Snel");
     run(&mut w, "move:E*5 open:E wait*8");
     let said = said(&w);
     assert!(

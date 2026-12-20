@@ -2,57 +2,22 @@
 //! levels and the retinue, the clock, experience, Beast-bond, saves, and replays.
 
 use crate::action::{Command, parse_actions};
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::noise::SoundKind;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last as last_said, plain_marks, rigged_stream, run, said};
+use crate::test_support::{
+    Scene, builtin, last as last_said, plain_marks, rigged_stream, run, said, scene,
+};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
-"##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "kobolds"
+id = "al_kobolds"
 name = "kobolds"
 hostile = ["player"]
 
 [[faction]]
-id = "wildlife"
+id = "al_wildlife"
 name = "wildlife"
 animal = true
 "##;
@@ -60,19 +25,12 @@ animal = true
 /// A wolf that hits hard and surely, a kobold of one hit point, and a deer nobody fights.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "kobold"
+id = "al_kobold"
 name = "kobold"
 glyph = "k"
 fg = "#c08040"
 weight = 30000
-faction = "kobolds"
+faction = "al_kobolds"
 stats = { strength = 3, dexterity = 3, toughness = 3 }
 ears = -2
 base_hp = 1
@@ -81,13 +39,13 @@ xp = 20
 attack = { damage = "1d2", name = "claw", verb = "claws" }
 
 [[creature]]
-id = "wolf"
+id = "al_wolf"
 name = "wolf"
 plural = "wolves"
 glyph = "d"
 fg = "#a0a0a0"
 weight = 40000
-faction = "wildlife"
+faction = "al_wildlife"
 stats = { strength = 30, dexterity = 30 }
 base_hp = 16
 level = 4
@@ -96,71 +54,44 @@ speed = 1000
 attack = { damage = "1d6", name = "bite", verb = "bites" }
 
 [[creature]]
-id = "deer"
+id = "al_deer"
 name = "deer"
 plural = "deer"
 glyph = "q"
 fg = "#c0a060"
 weight = 60000
-faction = "wildlife"
+faction = "al_wildlife"
 base_hp = 10
 level = 1
 xp = 15
 "##;
 
 /// A lit hall: the player at the west end, stairs down at its east end.
-const HALL: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+const HALL: &str = "
 ####################
 #@.................#
 #..................#
 #..................#
 #.................>#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
+####################";
 
 /// The hall with a kobold and a deer a few cells east of the player.
-const FOES: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+const FOES: &str = "
 ####################
 #@.....k...........#
 #..................#
 #......q...........#
 #.................>#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-"q" = { terrain = "floor", creature = "deer" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
+####################";
 
 /// The hall with a kobold three cells from the player, within a shout's reach: it hears.
-const LISTENER: &str = r##"
-name = "Hall"
-ambient = [255, 255, 255, 0]
-map = '''
+const LISTENER: &str = "
 ####################
 #@..k..............#
 #..................#
 #..................#
 #.................>#
-####################
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"k" = { terrain = "floor", creature = "kobold" }
-">" = { terrain = "stairs_down", to = "below" }
-"##;
+####################";
 
 const BELOW: &str = r##"
 name = "Below"
@@ -173,45 +104,36 @@ map = '''
 ##########
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "hall" }
+"<" = { terrain = "stairs_up", to = "scene" }
 "##;
 
 const ALLIES: &str = include_str!("../../../../../assets/data/allies.toml");
-const EXPERIENCE: &str = include_str!("../../../../../assets/data/experience.toml");
 
-fn files(hall: &str, allies: Option<&str>) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/experience.toml", EXPERIENCE),
-        (
-            "data/legend.toml",
-            "[legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n",
-        ),
-        ("levels/hall.toml", hall),
-        ("levels/below.toml", BELOW),
-        (
-            "scenarios/hall.toml",
-            "name = \"Hall\"\nstart_level = \"hall\"\nhp = 100\nstats = { strength = 30, dexterity = 30 }\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    if let Some(allies) = allies {
-        files.insert("data/allies.toml", allies);
-    }
-    files
+/// The hall on `map`, its stairs down to the lit floor below; `k` and `q` are `kobold` and
+/// `deer`.
+fn hall(map: &str, kobold: &str, deer: &str) -> Scene {
+    (scene(map))
+        .legend('k', &format!("creature = \"{kobold}\""))
+        .legend('q', &format!("creature = \"{deer}\""))
+        .legend('>', "terrain = \"stairs_down\", to = \"al_below\"")
+        .file("levels/al_below.toml", BELOW)
 }
 
-fn world_of(hall: &str, allies: Option<&str>) -> World {
-    let content = Arc::new(Content::load(&files(hall, allies)).expect("valid content"));
-    World::new(content, "hall", None).expect("world")
+/// The hall on `map` with the fixtures above, under `allies.toml` `allies` (none without); the
+/// player strong and sure, with a hundred hit points.
+fn world_of(map: &str, allies: Option<&str>) -> World {
+    let hall = (hall(map, "al_kobold", "al_deer").without_hunger())
+        .without_noticing()
+        .without_hearing_checks()
+        .start("hp = 100")
+        .start("stats = { strength = 30, dexterity = 30 }")
+        .file("data/factions/zz_al.toml", FACTIONS)
+        .file("data/creatures/zz_al.toml", CREATURES);
+    match allies {
+        Some(allies) => hall.file("data/allies.toml", allies),
+        None => hall.without("data/allies.toml"),
+    }
+    .world()
 }
 
 fn world() -> World {
@@ -252,7 +174,7 @@ fn killed_by(w: &mut World, victim: ActorId, by: ActorId) {
 fn the_dev_action_makes_followers_on_the_players_side() {
     let mut w = world();
     let (turn, time) = (w.turn(), w.time());
-    run(&mut w, "ally:wolf:2");
+    run(&mut w, "ally:al_wolf:2");
     let pack = allies(&w);
     assert_eq!(pack.len(), 2);
     let player = w.state.player;
@@ -282,7 +204,7 @@ fn the_dev_action_makes_followers_on_the_players_side() {
 #[test]
 fn the_dev_action_is_refused_where_it_cannot_make_one() {
     let mut w = world_of(HALL, None);
-    run(&mut w, "ally:wolf");
+    run(&mut w, "ally:al_wolf");
     assert!(allies(&w).is_empty());
     assert_eq!(last_said(&w), "This world knows no allies.");
     let mut w = world();
@@ -291,7 +213,7 @@ fn the_dev_action_is_refused_where_it_cannot_make_one() {
     run(&mut w, "ally:player");
     assert_eq!(last_said(&w), "There is no creature `player`.");
     // The cap: eight at most on one level (from the middle of the room, where there is room).
-    run(&mut w, "move:E*8 move:S*2 ally:wolf:8 ally:wolf");
+    run(&mut w, "move:E*8 move:S*2 ally:al_wolf:8 ally:al_wolf");
     assert_eq!(allies(&w).len(), 8);
     assert_eq!(last_said(&w), "You cannot lead more than this.");
 }
@@ -299,7 +221,7 @@ fn the_dev_action_is_refused_where_it_cannot_make_one() {
 #[test]
 fn an_ally_follows_within_heel_of_its_master() {
     let mut w = world();
-    run(&mut w, "ally:wolf move:E*12");
+    run(&mut w, "ally:al_wolf move:E*12");
     let me = w.state.player().pos;
     let wolf = allies(&w)[0];
     assert!(
@@ -316,10 +238,10 @@ fn an_ally_follows_within_heel_of_its_master() {
 /// The hall with the kobold and the deer, a wolf of the player's put between the two.
 fn wolf_between() -> (World, ActorId, ActorId, ActorId) {
     let mut w = world_of(FOES, Some(ALLIES));
-    run(&mut w, "ally:wolf");
+    run(&mut w, "ally:al_wolf");
     let (kobold, deer) = (
-        first_of(&w, "kobold").expect("a kobold").id,
-        first_of(&w, "deer").expect("a deer").id,
+        first_of(&w, "al_kobold").expect("a kobold").id,
+        first_of(&w, "al_deer").expect("a deer").id,
     );
     let wolf = the_ally(&w);
     w.state.actors.get_mut(&wolf).expect("there").pos = Pos::new(7, 2);
@@ -346,8 +268,8 @@ fn an_ally_spares_what_its_master_is_not_hostile_to() {
 /// player's own hand (`by_ally` false) or a wolf's of theirs, under `allies.toml` `allies`.
 fn paid_for_the_kobold(allies: &str, by_ally: bool) -> (i64, u32) {
     let mut w = world_of(FOES, Some(allies));
-    run(&mut w, "ally:wolf");
-    let kobold = first_of(&w, "kobold").expect("a kobold").id;
+    run(&mut w, "ally:al_wolf");
+    let kobold = first_of(&w, "al_kobold").expect("a kobold").id;
     let by = if by_ally {
         the_ally(&w)
     } else {
@@ -356,7 +278,7 @@ fn paid_for_the_kobold(allies: &str, by_ally: bool) -> (i64, u32) {
     killed_by(&mut w, kobold, by);
     (
         i64::from(w.state.experience),
-        w.state.quests.killed("kobold"),
+        w.state.quests.killed("al_kobold"),
     )
 }
 
@@ -384,16 +306,7 @@ fn an_allys_kill_tallies_the_quest_log_in_full() {
 
 /// A run of the built-in content in the hall with the kobold and the deer, as `character`.
 fn built_in_as(character: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/hall.toml", FOES);
-    files.insert("levels/below.toml", BELOW);
-    files.insert(
-        "scenarios/hall.toml",
-        "name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("valid content"));
-    let spec = character.parse().expect("a character");
-    World::with_character(content, "hall", None, Some(&spec)).expect("world")
+    hall(FOES, "kobold", "deer").character(character).world()
 }
 
 #[test]
@@ -466,9 +379,9 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
     let mut w = world_of(LISTENER, Some(ALLIES));
     run(&mut w, "order:follow");
     assert_eq!(last_said(&w), "You have no one to call.");
-    let kobold = first_of(&w, "kobold").expect("a kobold").id;
+    let kobold = first_of(&w, "al_kobold").expect("a kobold").id;
     assert!(w.state.actors[&kobold].heard.is_empty(), "no noise");
-    run(&mut w, "ally:wolf:2");
+    run(&mut w, "ally:al_wolf:2");
     let (turn, time) = (w.turn(), w.time());
     run(&mut w, "order:stay");
     assert_eq!((w.turn(), w.time()), (turn, time), "an order takes no time");
@@ -512,7 +425,7 @@ fn orders_take_no_time_make_a_voice_and_are_refused_without_allies() {
 #[test]
 fn a_holding_ally_holds_its_post() {
     let mut w = world();
-    run(&mut w, "ally:wolf order:stay");
+    run(&mut w, "ally:al_wolf order:stay");
     let post = allies(&w)[0].pos;
     run(&mut w, "goto:9,1 wait*3");
     assert_eq!(allies(&w)[0].pos, post, "it holds its post");
@@ -521,7 +434,7 @@ fn a_holding_ally_holds_its_post() {
 /// A wolf set on the hall's far corner, twenty waits on.
 fn set_on_the_far_corner() -> World {
     let mut w = world();
-    run(&mut w, "ally:wolf order:hunt:17,4 wait*20");
+    run(&mut w, "ally:al_wolf order:hunt:17,4 wait*20");
     w
 }
 
@@ -552,8 +465,8 @@ fn a_set_on_ally_comes_back_to_heel() {
 #[test]
 fn a_set_on_ally_is_told_on_whom() {
     let mut w = world_of(FOES, Some(ALLIES));
-    let kobold = first_of(&w, "kobold").expect("a kobold").pos;
-    run(&mut w, "ally:wolf");
+    let kobold = first_of(&w, "al_kobold").expect("a kobold").pos;
+    run(&mut w, "ally:al_wolf");
     w.apply(&Action::Order(Command::SetOn(kobold)));
     assert_eq!(last_said(&w), "You set your wolf on the kobold.");
 }
@@ -562,9 +475,9 @@ fn a_set_on_ally_is_told_on_whom() {
 fn a_set_on_ally_fights_what_is_near_the_cell_it_was_sent_to() {
     // The going there is the subject; the fight is its first blow, landed or not.
     let mut w = world_of(FOES, Some(ALLIES));
-    let kobold = first_of(&w, "kobold").expect("a kobold");
+    let kobold = first_of(&w, "al_kobold").expect("a kobold");
     let (id, at) = (kobold.id, kobold.pos);
-    run(&mut w, "ally:wolf");
+    run(&mut w, "ally:al_wolf");
     let wolf = the_ally(&w);
     w.apply(&Action::Order(Command::SetOn(at)));
     let outs = run(&mut w, "wait*12");
@@ -575,7 +488,7 @@ fn a_set_on_ally_fights_what_is_near_the_cell_it_was_sent_to() {
 /// on the stairs and gone down: the world and the holder.
 fn gone_down_with_one() -> (World, ActorId) {
     let mut w = world();
-    run(&mut w, "ally:wolf order:stay ally:wolf goto:18,4");
+    run(&mut w, "ally:al_wolf order:stay ally:al_wolf goto:18,4");
     let held = (allies(&w).iter())
         .find(|a| matches!(a.rare().ally.as_ref().unwrap().order, Order::Stay { .. }))
         .map(|a| a.id)
@@ -586,7 +499,7 @@ fn gone_down_with_one() -> (World, ActorId) {
         .expect("the follower");
     w.state.actors.get_mut(&follower).expect("there").pos = Pos::new(17, 4);
     run(&mut w, "descend");
-    assert_eq!(w.state.current_level, "below");
+    assert_eq!(w.state.current_level, "al_below");
     (w, held)
 }
 
@@ -595,7 +508,7 @@ fn an_ally_beside_the_player_comes_along() {
     let (w, _) = gone_down_with_one();
     let came: Vec<&Actor> = allies(&w)
         .into_iter()
-        .filter(|a| a.level == "below")
+        .filter(|a| a.level == "al_below")
         .collect();
     assert_eq!(came.len(), 1);
     let me = w.state.player().pos;
@@ -607,7 +520,7 @@ fn an_ally_beside_the_player_comes_along() {
 #[test]
 fn a_holding_ally_is_left_behind_and_said_to_be() {
     let (w, held) = gone_down_with_one();
-    assert_eq!(w.state.actors[&held].level, "hall", "the holder stays");
+    assert_eq!(w.state.actors[&held].level, "scene", "the holder stays");
     assert!(
         said(&w).iter().any(|m| m == "Your wolf is left behind."),
         "the holder was in view: {:?}",
@@ -620,15 +533,15 @@ fn back_up_the_follower_comes_again_and_the_holder_is_where_it_was() {
     let (mut w, held) = gone_down_with_one();
     let post = w.state.actors[&held].pos;
     run(&mut w, "ascend");
-    assert_eq!(w.state.current_level, "hall");
-    assert!(allies(&w).iter().all(|a| a.level == "hall"));
+    assert_eq!(w.state.current_level, "scene");
+    assert!(allies(&w).iter().all(|a| a.level == "scene"));
     assert_eq!(w.state.actors[&held].pos, post, "frozen meanwhile");
 }
 
 #[test]
 fn a_summons_time_is_set_by_the_clock() {
     let mut w = world();
-    run(&mut w, "ally:wolf:1:1m");
+    run(&mut w, "ally:al_wolf:1:1m");
     let until = allies(&w)[0]
         .rare()
         .ally
@@ -643,14 +556,14 @@ fn a_summons_time_is_set_by_the_clock() {
 fn a_summons_stays_until_its_time() {
     // The waiting is the subject.
     let mut w = world();
-    run(&mut w, "ally:wolf:1:1m wait*5");
+    run(&mut w, "ally:al_wolf:1:1m wait*5");
     assert_eq!(allies(&w).len(), 1, "half a minute in, it is still here");
 }
 
 #[test]
 fn a_summons_fades_away_at_its_time_and_leaves_nothing() {
     let mut w = world();
-    run(&mut w, "ally:wolf:1:1m wait*15");
+    run(&mut w, "ally:al_wolf:1:1m wait*15");
     assert!(allies(&w).is_empty(), "a minute in, it is gone");
     assert_eq!(last_said(&w), "The wolf fades away.");
     assert!(w.state.current().objects_at(Pos::new(2, 1)).is_empty());
@@ -659,7 +572,7 @@ fn a_summons_fades_away_at_its_time_and_leaves_nothing() {
 #[test]
 fn a_summons_left_behind_keeps_its_time_and_goes_silently() {
     let mut w = world();
-    run(&mut w, "ally:wolf:1:5m order:stay goto:18,4 descend");
+    run(&mut w, "ally:al_wolf:1:5m order:stay goto:18,4 descend");
     assert_eq!(allies(&w).len(), 1, "still there, frozen");
     run(&mut w, "wait*60 ascend");
     assert!(allies(&w).is_empty());
@@ -669,7 +582,7 @@ fn a_summons_left_behind_keeps_its_time_and_goes_silently() {
 #[test]
 fn allies_never_disturb_a_rest() {
     let mut w = world();
-    run(&mut w, "ally:wolf:2");
+    run(&mut w, "ally:al_wolf:2");
     let time = w.time();
     run(&mut w, "rest:10m");
     assert_eq!(w.time(), time + Duration::minutes(10), "{:?}", said(&w));
@@ -678,7 +591,7 @@ fn allies_never_disturb_a_rest() {
 #[test]
 fn an_ally_survives_a_save_as_it_was() {
     let mut w = world();
-    run(&mut w, "ally:wolf:1:30m ally:wolf order:stay");
+    run(&mut w, "ally:al_wolf:1:30m ally:al_wolf order:stay");
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state_hash(), w.state_hash());
@@ -881,7 +794,7 @@ fn the_retinue_survives_a_save() {
 /// The hall with a timed wolf and another, both told to hold.
 fn two_holding() -> World {
     let mut w = world();
-    run(&mut w, "ally:wolf:1:30m ally:wolf order:stay");
+    run(&mut w, "ally:al_wolf:1:30m ally:al_wolf order:stay");
     w
 }
 
@@ -910,7 +823,7 @@ fn the_json_dump_tells_the_allies() {
     let json = crate::dump::json(&w, &[], false);
     let listed = json["allies"].as_array().expect("allies");
     assert_eq!(listed.len(), 2);
-    assert_eq!(listed[0]["creature"], "wolf");
+    assert_eq!(listed[0]["creature"], "al_wolf");
     assert_eq!(listed[0]["order"], "stay");
     assert_eq!(listed[0]["lasts"], 30);
     assert_eq!(listed[0]["here"], true);
@@ -950,7 +863,7 @@ fn with_no_ally_at_all_the_orders_are_absent() {
 fn a_run_with_allies_replays_without_divergence() {
     let mut w = world_of(FOES, Some(ALLIES));
     let mut replay = Replay::new(&w);
-    let actions = "ally:wolf:2:5m order:stay wait*3 order:hunt:7,1 wait*8 order:follow \
+    let actions = "ally:al_wolf:2:5m order:stay wait*3 order:hunt:7,1 wait*8 order:follow \
                    move:E*17 move:S*3 descend wait*3 ascend wait*40";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
