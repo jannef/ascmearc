@@ -1,36 +1,33 @@
-//! Bloom, the engine's own (`bloom.wgsl`; #2227): with [`Post::bloom`](ascmearc_engine::Post)
-//! the scene is drawn into an HDR texture, and what it has brighter than [`BLOOM_THRESHOLD`]
-//! is taken at half the size, blurred twice, and added back on top: a tight halo close about
-//! the glow ([`BLOOM_SIGMA`], [`BLOOM_GAIN`]) at half the size, and a wide, fainter one
+//! Bloom, the engine's own (`bloom.wgsl`): with [`Post::bloom`](ascmearc_engine::Post) the scene is
+//! drawn into an HDR texture, and what it has brighter than [`BLOOM_THRESHOLD`] is taken at half
+//! the size, blurred twice, and added back on top: a tight halo close about the glow
+//! ([`BLOOM_SIGMA`], [`BLOOM_GAIN`]) at half the size, and a wide, fainter one
 //! ([`BLOOM_WIDE_SIGMA`], [`BLOOM_WIDE_GAIN`]) at a quarter. Each blur is a Gaussian across and
-//! then down, its taps taken in linear-filtered pairs. Nothing is tonemapped:
-//! every colour within display range stays exactly as it was drawn, and only what glows gains
-//! a halo.
+//! then down, its taps taken in linear-filtered pairs. Nothing is tonemapped: every colour within
+//! display range stays exactly as it was drawn, and only what glows gains a halo.
 //!
-//! The halos are added in the **screen pass** (`composite`), one fixed pass from the scene to
-//! the screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos,
-//! all of it read where the warp ([`Post::warp`](ascmearc_engine::Post)) moves it. The halos
-//! show only over the map's cells in sight and off the map: the LOS mask (`sight.wgsl`, #2544),
-//! applied there, after everything that blurs, so no halo reaches a cell the player does not
-//! see.
-//! Each term is neutral when nothing glows (an exposure of exactly 1, halos of 0), so such a
-//! frame is the same picture as without bloom. The UI is not in the scene: it is drawn over
-//! the screen, in the same format the scene was, so neither term touches it, and the screen
-//! then goes to the output (`screen.rs`, whose texture it is).
+//! The halos are added in the **screen pass** (`composite`), one fixed pass from the scene to the
+//! screen: the scene times the exposure ([`exposure`](super::exposure)), then the halos, all of it
+//! read where the warp ([`Post::warp`](ascmearc_engine::Post)) moves it. The halos show only over
+//! the map's cells in sight and off the map: the LOS mask (`sight.wgsl`), applied there, after
+//! everything that blurs, so no halo reaches a cell the player does not see. Each term is neutral
+//! when nothing glows (an exposure of exactly 1, halos of 0), so such a frame is the same picture
+//! as without bloom. The UI is not in the scene: it is drawn over the screen, in the same format
+//! the scene was, so neither term touches it, and the screen then goes to the output (`screen.rs`,
+//! whose texture it is).
 //!
-//! Two halos and not one (#2255): a thin, very bright line (a lightning bolt) lights the wide
-//! one only a little, its light spread thin over a broad blur, so it keeps a crisp core with a
-//! close, faint glow; a broad glow (a fireball) fills the wide one and gets a soft surround.
-//! One Gaussian wide enough for the fireball washed a band of grey about the bolt.
+//! Two halos and not one: a thin, very bright line (a lightning bolt) lights the wide one only a
+//! little, its light spread thin over a broad blur, so it keeps a crisp core with a close, faint
+//! glow; a broad glow (a fireball) fills the wide one and gets a soft surround. One Gaussian wide
+//! enough for the fireball washed a band of grey about the bolt.
 //!
-//! Cheap (#2259): the wide halo is smooth, so a quarter of the size loses nothing one could see,
-//! and blurs a quarter of the texels with half the reach; paired taps halve every blur's
-//! samples. A cell of up to [`BLOOM_FULL_REACH_CELL`] pixels keeps both blurs' whole
-//! [`BLOOM_REACH`].
+//! Cheap: the wide halo is smooth, so a quarter of the size loses nothing one could see, and blurs
+//! a quarter of the texels with half the reach; paired taps halve every blur's samples. A cell of
+//! up to [`BLOOM_FULL_REACH_CELL`] pixels keeps both blurs' whole [`BLOOM_REACH`].
 //!
-//! It is not the usual chain of ever smaller targets, though two halos of two sizes are a short
-//! sum of the kind that chain makes. Both are tied to the cell, so the halo is as large on any display, and kept faint ("effects stay
-//! subtle").
+//! It is not the usual chain of ever smaller targets, though two halos of two sizes are a short sum
+//! of the kind that chain makes. Both are tied to the cell, so the halo is as large on any display,
+//! and kept faint ("effects stay subtle").
 
 use super::bytes;
 use super::gpu::Gpu;
@@ -417,7 +414,7 @@ mod tests {
     }
 
     /// Up to a cell of [`BLOOM_FULL_REACH_CELL`] pixels both blurs reach their whole
-    /// [`BLOOM_REACH`]: the halo is not cut short into a faint edge (#2259).
+    /// [`BLOOM_REACH`]: the halo is not cut short into a faint edge.
     #[test]
     fn the_blurs_reach_their_whole_gaussian_at_tall_cells() {
         for (sigma, scale) in [(BLOOM_SIGMA, TIGHT_SCALE), (BLOOM_WIDE_SIGMA, WIDE_SCALE)] {
@@ -429,8 +426,8 @@ mod tests {
         }
     }
 
-    /// The tight halo is the tighter, and the two together stay faint (#2255: the owner found
-    /// one strong, wide halo rough on the lightning bolt).
+    /// The tight halo is the tighter, and the two together stay faint: one strong, wide halo
+    /// is rough on the lightning bolt.
     #[test]
     fn the_tight_halo_is_tighter_and_both_are_faint() {
         const { assert!(BLOOM_SIGMA < BLOOM_WIDE_SIGMA) };

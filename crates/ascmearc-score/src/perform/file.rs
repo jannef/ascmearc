@@ -212,7 +212,7 @@ pub struct Defaults {
 pub struct PieceTable {
     /// The `X:` number in the `.abc`; may be left out when there is one tune.
     pub tune: Option<Spanned<u32>>,
-    /// dB, the piece's trim, −24 to 12: on top of whatever level the player brings it to.
+    /// dB, the piece's trim: on top of whatever level the player brings it to.
     pub gain: Option<Spanned<Fixed>>,
 }
 

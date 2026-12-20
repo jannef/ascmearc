@@ -97,8 +97,8 @@ impl AllPass {
     }
 }
 
-/// The combs' delays at `size` 1, in seconds: mutually unrelated, 25 to 37 ms (Moorer's and
-/// Freeverb's neighbourhood).
+/// The combs' delays at `size` 1, in seconds: mutually unrelated, in Moorer's and Freeverb's
+/// neighbourhood.
 const COMBS: [f64; 6] = [0.02531, 0.02694, 0.02896, 0.03075, 0.03381, 0.03667];
 /// The all-passes' delays at `size` 1, in seconds.
 const ALLPASSES: [f64; 3] = [0.01261, 0.00773, 0.00510];

@@ -188,7 +188,7 @@ fn the_first_sounds_render_to_the_same_bits() {
         for slot in 0..sound.variations {
             let rendering = render(&sound, 48000, slot, &mix).expect("the sound renders");
             // The window the rendering was made equal over is its own length's, which a slot's
-            // draw of `jitter.time` stretches: the rendering is that and the 5 ms tail.
+            // draw of `jitter.time` stretches: the rendering is that and the tail.
             let seconds = rendering.samples.len() as f64 / 48000.0 - ascmearc_synth::voice::TAIL;
             let stats = Stats::of(&rendering.samples, 48000, mix.window_for(seconds));
             writeln!(

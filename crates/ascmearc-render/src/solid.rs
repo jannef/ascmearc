@@ -1,10 +1,10 @@
-//! The solid field (#3418, `solid.wgsl`): how much of the solid lies about each point of the
-//! map and how thick the air is there (#3420), made on the GPU from the map's solid cells and
-//! their air ([`Solid`]), which the client sends when they change. One draw of one triangle before the scene's pass, and only on a frame the cells or the
-//! cell's shape changed: a still scene, or one whose cells only scroll their light, costs
-//! nothing. The console's ambient occlusion and fog read it (`console.wgsl`'s `occlusion_at`,
-//! `air_at`), and the cells themselves, so a solid cell shades none of itself and holds no air,
-//! and what casts shadows there (`sky_shadow.wgsl`).
+//! The solid field (`solid.wgsl`): how much of the solid lies about each point of the map and how
+//! thick the air is there, made on the GPU from the map's solid cells and their air ([`Solid`]),
+//! which the client sends when they change. One draw of one triangle before the scene's pass, and
+//! only on a frame the cells or the cell's shape changed: a still scene, or one whose cells only
+//! scroll their light, costs nothing. The console's ambient occlusion and fog read it
+//! (`console.wgsl`'s `occlusion_at`, `air_at`), and the cells themselves, so a solid cell shades
+//! none of itself and holds no air, and what casts shadows there (`sky_shadow.wgsl`).
 
 use super::bytes;
 use super::gpu::Gpu;

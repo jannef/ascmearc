@@ -1,5 +1,5 @@
-// The glyph atlas's signed distance field (`Atlas::sdf`, `frontend/layers.rs`), read the same
-// way by the free glyphs (`free_glyph.wgsl`, morphs) and the painted highlights (`shape.wgsl`'s
+// The glyph atlas's signed distance field (`Atlas::sdf`, `frontend/layers.rs`), read the same way
+// by the free glyphs (`free_glyph.wgsl`, morphs) and the painted highlights (`shape.wgsl`'s
 // `sheen_spots`, on the consoles and the free glyphs): joined before both. Each binds the field
 // itself and passes it in.
 

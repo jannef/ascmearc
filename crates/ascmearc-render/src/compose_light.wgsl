@@ -1,4 +1,4 @@
-// The compose pass (#2544): the map's light made on the GPU from the game's light as the client
+// The compose pass: the map's light made on the GPU from the game's light as the client
 // sends it about once a turn (`Light` in `frontend/layers.rs`) and what moves with time. Two
 // draws of one triangle, each only on a frame something in it changed (`compose.rs`):
 //
@@ -296,10 +296,9 @@ fn sky_height() -> f32 {
 }
 
 // The sky's light on light grid cell `t` in the terrain's shadows: the share of the disc hidden
-// takes the beam, and a low sun gives a weaker shadow. A beam at height h lights the ground by
-// sin h against the sky's diffuse light (`DIFFUSE`), so a shadow takes at most
-// sin h / (sin h + DIFFUSE) of the light (0.55 at 7°, 0.89 at 53°); the light it keeps is grey,
-// under the sky's own blue in the base light.
+// takes the beam, and a low sun gives a weaker shadow. A beam at height h lights the ground by sin
+// h against the sky's diffuse light (`DIFFUSE`), so a shadow takes at most sin h / (sin h +
+// DIFFUSE) of the light; the light it keeps is grey, under the sky's own blue in the base light.
 fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
     let sky = textureLoad(light_sky, t, 0).rgb;
     let hidden = sky_hidden(t);
@@ -377,8 +376,8 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4(steady + lights, gain);
 }
 
-// What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take (#3600,
-// `sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
+// What of `compose`'s light on light grid cell `t` a full shadow of a glyph would take
+// (`sky_shadow.wgsl`): the sky's light where the terrain leaves it, less the grey a shadow keeps
 // (`sky_shaded`), under the clouds and eased and scaled as the steady light. In alpha, the share
 // of the table's lights that shows over the steady light (`adapted`), which the painted
 // highlights rank the lights by (`sheen_way`).

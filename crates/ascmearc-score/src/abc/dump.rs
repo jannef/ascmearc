@@ -15,7 +15,7 @@ use alloc::vec::Vec;
 /// The whole file, one line a field, directive, or line of music.
 pub fn dump(file: &AbcFile) -> String {
     let mut out = String::new();
-    // A strict file says nothing of it, so the strict cases' trees read as before.
+    // A strict file says nothing of it, so the strict cases' trees do not show it.
     if file.reading == Reading::Loose {
         out.push_str("loose\n");
     }

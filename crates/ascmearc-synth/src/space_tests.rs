@@ -1,7 +1,7 @@
 //! Space and stereo against their definitions (docs/design/audio.md §4.9, §8.2): the echo and
-//! its spread, the room and its width, a layer's pan, the LFE feed, and the trim; music's hall
-//! (#2452): its rears the wide room's answer, apart, falling in its decay, quiet by its tail, and
-//! cleared to silence.
+//! its spread, the room and its width, a layer's pan, the LFE feed, and the trim; music's hall:
+//! its rears the wide room's answer, apart, falling in its decay, quiet by its tail, and cleared
+//! to silence.
 
 use crate::filter::flush;
 use crate::loudness::{self, Loudness};
@@ -387,8 +387,8 @@ fn untrimmed(sound: &Sound, rate: u32, mix: &Loudness) -> Rendering {
     }
 }
 
-/// The trim cuts only what is under its level, 5 ms after the last sample above it, and fades
-/// those 5 ms by the raised cosine to an exact zero, in every plane.
+/// The trim cuts only what is under its level, `TAIL` after the last sample above it, faded by
+/// the raised cosine to an exact zero, in every plane.
 #[test]
 fn the_trim_cuts_only_the_silent_end() {
     let mix = Loudness::DEFAULT;

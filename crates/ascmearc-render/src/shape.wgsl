@@ -1,8 +1,8 @@
-// Shape light (#2293): a lit glyph lit from its sides, the half toward a brighter side a touch
-// brighter, and the half away from it a touch darker unless its own side is lit too. Joined
-// before the console (`console.wgsl`, the map's glyphs) and the free glyphs (`free_glyph.wgsl`,
-// the creatures and the scenes' dabs), so a glyph is lit the same in either: the one function
-// both call. The painted highlights below are joined the same way; `sdf.wgsl` comes before it.
+// Shape light: a lit glyph lit from its sides, the half toward a brighter side a touch brighter,
+// and the half away from it a touch darker unless its own side is lit too. Joined before the
+// console (`console.wgsl`, the map's glyphs) and the free glyphs (`free_glyph.wgsl`, the creatures
+// and the scenes' dabs), so a glyph is lit the same in either: the one function both call. The
+// painted highlights below are joined the same way; `sdf.wgsl` comes before it.
 
 // How much brighter the ink is at a point than its light alone makes it, as a factor: `sides`
 // how much brighter the light is on the glyph's left, right, top, and bottom than on it (each 0
@@ -33,9 +33,9 @@ fn shape_lit(color: vec3<f32>, gain: f32) -> vec3<f32> {
     return shaped / max(max(shaped.r, max(shaped.g, shaped.b)), 1.0);
 }
 
-// Painted highlights (#3419, #3524): a few small bright points on a shiny thing's ink where it
-// catches the light, as a miniature painter paints non-metallic metal. The numbers named
-// `look.*` are the data's (`data/highlights.toml`, `SheenLook` in `light_table.wgsl`).
+// Painted highlights: a few small bright points on a shiny thing's ink where it catches the light,
+// as a miniature painter paints non-metallic metal. The numbers named `look.*` are the data's
+// (`data/highlights.toml`, `SheenLook` in `light_table.wgsl`).
 //
 // **The lights** (`sheen_way`) are the strongest few (`SHEEN_LIGHTS`) of the table's point
 // lights that light the thing's cell, and the sun or the moon where the cell is under the open
@@ -89,12 +89,11 @@ struct Sheen {
     along: vec2<f32>,
 }
 
-// The ways the light comes from at `at` (console cells), the strongest first: toward each of
-// the strongest lights there (xy) and how much of it there is (z, 0 to 1; 0 for none), a point
-// light's as much as shows over the steady light (`compose_sky`'s alpha, #3692). A light
-// of the cells' reach where the cell's names it, a free one where its way is clear, none on its
-// own cell; the sun or the moon (the sky's shadow step, backwards) by the sky's light on the
-// cell.
+// The ways the light comes from at `at` (console cells), the strongest first: toward each of the
+// strongest lights there (xy) and how much of it there is (z, 0 to 1; 0 for none), a point light's
+// as much as shows over the steady light (`compose_sky`'s alpha). A light of the cells' reach where
+// the cell's names it, a free one where its way is clear, none on its own cell; the sun or the moon
+// (the sky's shadow step, backwards) by the sky's light on the cell.
 fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
     let p = at + vec2(f32(MARGIN));
     let t = vec2<i32>(floor(p));
@@ -189,9 +188,9 @@ fn sheen_spots(
         let span = 2.0 * look.bend * cell.x;
         let fore = sdf_outside(field, field_sampler, slot, sdf_cell, scale, edge + reach);
         let back = sdf_outside(field, field_sampler, slot, sdf_cell, scale, edge - reach);
-        // A bend leaves the edge's line alike both ways, and a gleam runs along it; a corner or
-        // an end leaves it more, or one way only, and takes a point. Half a pixel in, so the
-        // spot sits on the ink.
+        // A bend leaves the edge's line alike both ways, and a gleam runs along it; a corner or an
+        // end leaves it more, or one way only, and takes a point. Half a pixel in, so the spot sits
+        // on the ink.
         let even = clamp(2.0 * min(fore, back) / span, 0.0, 1.0);
         let bend = smoothstep(look.turn.x, look.turn.y, even) * (1.0 - smoothstep(look.turn.z, look.turn.w, even));
         let corner = smoothstep(look.turn.z, look.turn.w, clamp((fore + back) / span, 0.0, 1.0)) * (1.0 - bend);

@@ -1,4 +1,4 @@
-// The map console's burn mask (`Burn` in `frontend/layers.rs`; #2400, #2421), joined into the
+// The map console's burn mask (`Burn` in `frontend/layers.rs`), joined into the
 // console's module: `console.wgsl` asks `burn_stage` first, draws the stage's colour in place of
 // the cell where it says so, and tints the cell where it scorches. It uses `cell_hash` and
 // `hash_phase` from there.
@@ -11,15 +11,14 @@
 // front is ragged within a texel. From the time since that moment each pixel picks its own
 // stage: scorching, burning, char, ash crumbling away (by a second noise), and what is left.
 //
-// That is the death scene's mode. The map's (`mode` 1, `BurnMode::Map`; #2463) burns fire on
-// the ground: the field is a texel a cell of the map console (`MapTexel`: when it catches, when
-// it burns out, its look plus 1 (0 for none, -1 for none beside the fire), and its hold and
-// release in eighths of a second, `hold + 2048 × release`), and
-// `burn_map` draws it. A pixel of a cell far from the fire returns at once, after one texture
-// load; one in the fire is drawn, before the
-// light, toward its look's char (scorching, or soot), toward its look's paint (caught, until its
-// cell holds and the console's burning cell shows; again from its release, when the console
-// shows what the fire left), and gives off its look's hot colour at the front and as it cools.
+// That is the death scene's mode. The map's (`BurnMode::Map`) burns fire on the ground: the field
+// is a texel a cell of the map console (`MapTexel`: when it catches, when it burns out, its look
+// plus 1 (0 for none, -1 for none beside the fire), and its hold and release in eighths of a
+// second, `hold + 2048 × release`), and `burn_map` draws it. A pixel of a cell far from the fire
+// returns at once, after one texture load; one in the fire is drawn, before the light, toward its
+// look's char (scorching, or soot), toward its look's paint (caught, until its cell holds and the
+// console's burning cell shows; again from its release, when the console shows what the fire left),
+// and gives off its look's hot colour at the front and as it cools.
 
 struct BurnParams {
     // Framebuffer position of texel (0, 0)'s top-left corner, and a texel's size in pixels.
@@ -95,9 +94,9 @@ const BURN_DEEP: f32 = 3.0;
 // How far the glyph has sunk into its background at the scorching's end.
 const BURN_SINK: f32 = 0.9;
 
-// Whether the map's fire skips the work that cannot change a pixel (#2507): the burn-out's
-// warp while no texel it reads can burn out yet (`burn_out_at`), the overhang's noise while no
-// neighbour is more painted (`burn_painted`). The tests turn it off to hold the pictures equal.
+// Whether the map's fire skips the work that cannot change a pixel: the burn-out's warp
+// while no texel it reads can burn out yet (`burn_out_at`), the overhang's noise while no neighbour
+// is more painted (`burn_painted`). The tests turn it off to hold the pictures equal.
 const BURN_SKIP: bool = true;
 
 // How much later than its burn-out's least a pixel's slow fade must still lie for
@@ -221,26 +220,24 @@ fn burn_moments(p: vec2<f32>) -> vec2<f32> {
     return mix(top, bottom, f.y);
 }
 
-// When a pixel of the fire at `p` (noise piece `piece`) burns out, frayed, its cell burning
-// out at `out` (#2499): read between the texels' centres as `burn_moments` does, with two
-// changes so that no burn-out front lies straight along the cells, and a third so that none is
-// left behind. A texel outside the fire
-// (soot, or a cell beside it) burns out with the cell: its own moment, later than every fire
-// beside it, is none of the cell's, and would keep the pixels by it burning long after the
-// rest. And the place read is moved by a noise, up to `edge` texels (at most half) either way:
-// between two cells whose burn-outs lie far apart (grass beside a slow burner) the moment
-// changes slowly across them, and the front, frayed by `fray` seconds only, would creep
-// straight along the cells. Moved, it wanders as far as the fire's edge does. And no texel is
-// read more than `apart` later than the cell the place moved to (#2602): between grass and a
-// tree, which burns five times as long, the grass's pixels would burn on long after the grass
-// had burnt out, halfway to the tree's burn-out, a front left in the burnt ground; where the
-// two meet wanders with the place moved. A pixel burning out before its cell's release lies
-// painted, dark, until it, so no moment here is too early.
+// When a pixel of the fire at `p` (noise piece `piece`) burns out, frayed, its cell burning out at
+// `out`: read between the texels' centres as `burn_moments` does, with two changes so that no
+// burn-out front lies straight along the cells, and a third so that none is left behind. A texel
+// outside the fire (soot, or a cell beside it) burns out with the cell: its own moment, later than
+// every fire beside it, is none of the cell's, and would keep the pixels by it burning long after
+// the rest. And the place read is moved by a noise, up to `edge` texels (at most half) either way:
+// between two cells whose burn-outs lie far apart (grass beside a slow burner) the moment changes
+// slowly across them, and the front, frayed by `fray` seconds only, would creep straight along the
+// cells. Moved, it wanders as far as the fire's edge does. And no texel is read more than `apart`
+// later than the cell the place moved to: between grass and a tree, which burns far longer, the
+// grass's pixels would burn on long after the grass had burnt out, halfway to the tree's burn-out,
+// a front left in the burnt ground; where the two meet wanders with the place moved. A pixel
+// burning out before its cell's release lies painted, dark, until it, so no moment here is too
+// early.
 //
-// The place moved stays within the texels about the cell, so while the soonest of them, frayed
-// as early as it goes, still lies `settle` (and a margin) ahead, the pixel's flame has not
-// begun to die down and nothing here can show: that soonest moment stands for it, without the
-// noises (#2507).
+// The place moved stays within the texels about the cell, so while the soonest of them, frayed as
+// early as it goes, still lies `settle` (and a margin) ahead, the pixel's flame has not begun to
+// die down and nothing here can show: that soonest moment stands for it, without the noises.
 fn burn_out_at(p: vec2<f32>, piece: vec2<f32>, out: f32) -> f32 {
     if BURN_SKIP {
         let cell = vec2<i32>(floor(p));
@@ -256,8 +253,8 @@ fn burn_out_at(p: vec2<f32>, piece: vec2<f32>, out: f32) -> f32 {
         burn_spread(burn_noise(piece + vec2(37.1, 5.9))),
         burn_spread(burn_noise(piece + vec2(9.7, 61.3))),
     ) * min(burn.edge, 0.5);
-    // No neighbour's burn-out is read more than `apart` later than the cell the place moved
-    // to (#2602): grass beside a tree burns out with the grass, not halfway to the tree's.
+    // No neighbour's burn-out is read more than `apart` later than the cell the place moved to:
+    // grass beside a tree burns out with the grass, not halfway to the tree's.
     let latest = burn_fired(burn_texel(vec2<i32>(floor(p + warp))), out) + burn.apart;
     let c = p + warp - vec2(0.5);
     let base = vec2<i32>(floor(c));
@@ -511,18 +508,17 @@ fn burn_cover(t: vec4<f32>, n: f32, cooled: bool) -> f32 {
     return max(mix(1.0, burn.body, gone), back);
 }
 
-// The paint's cover at a caught pixel at `place` of burning texel `own` (#2499). Each cell
-// thins and gives way at its own hold and release, as the console swaps it whole; alone that
-// would step on the cells' line between two burning cells at different stages, and the
-// console's burning cell would show through up to the line beside a cell outside the fire
-// (straight edges). So the more painted of two burning cells overhangs the other by a noise's
-// depth, from none to `edge` texels (at most half; #2507): on the line itself both sides
-// mostly take the more painted one's cover, and no edge follows the cells. A cell outside the
-// fire (soot, or beside it) counts as painted all over while this one is thinned: the fire
-// meets it painted, as the edge's noise lays it, and the console's cell shows only further in.
-// Once released or burnt out, it counts for nothing, so nothing is left at the end. Where no
-// neighbour in reach is more painted, the overhang cannot change the cover, and its noise is
-// skipped.
+// The paint's cover at a caught pixel at `place` of burning texel `own`. Each cell thins and gives
+// way at its own hold and release, as the console swaps it whole; alone that would step on the
+// cells' line between two burning cells at different stages, and the console's burning cell would
+// show through up to the line beside a cell outside the fire (straight edges). So the more painted
+// of two burning cells overhangs the other by a noise's depth, from none to `edge` texels (at most
+// half): on the line itself both sides mostly take the more painted one's cover, and no edge
+// follows the cells. A cell outside the fire (soot, or beside it) counts as painted all over while
+// this one is thinned: the fire meets it painted, as the edge's noise lays it, and the console's
+// cell shows only further in. Once released or burnt out, it counts for nothing, so nothing is left
+// at the end. Where no neighbour in reach is more painted, the overhang cannot change the cover,
+// and its noise is skipped.
 fn burn_painted(
     place: vec2<f32>,
     piece: vec2<f32>,

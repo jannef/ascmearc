@@ -1,8 +1,8 @@
 //! Ctrl+C in a terminal (SIGINT; Ctrl+C and Ctrl+Break in a Windows console), SIGTERM, and
-//! SIGHUP (the terminal that started the game closed, an SSH dropped) as requests to close: the handlers only raise a flag, which the loop turns into
-//! [`InputEvent::CloseRequested`](ascmearc_engine::InputEvent), so the client saves and answers
-//! with `Frame::quit`, as for the window's close button. The process then ends with the
-//! shells' exit code for the signal ([`Interrupt::code`]).
+//! SIGHUP (the terminal closed, an SSH dropped) as requests to close: the handlers only raise a
+//! flag, which the loop turns into [`InputEvent::CloseRequested`](ascmearc_engine::InputEvent),
+//! so the client saves and answers with `Frame::quit`. The process then ends with the shells'
+//! exit code for the signal ([`Interrupt::code`]).
 //!
 //! A second SIGINT or SIGTERM ends the process at once, with that code, for a client that does
 //! not answer the first. A second SIGHUP does not: a hangup may send it twice (the terminal, then

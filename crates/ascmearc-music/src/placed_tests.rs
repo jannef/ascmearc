@@ -1,4 +1,4 @@
-//! A piece placed in the world (#2457; docs/dev/music.md "A piece placed in the world"): a
+//! A piece placed in the world (docs/dev/music.md "A piece placed in the world"): a
 //! performance joined in the middle by the time since its start ([`Cursor::at`] folding a mark
 //! past the first part into its pass, `Origins::pass_of`), and the stream's balance and muffle
 //! ([`MusicStream::set_pan`], [`MusicStream::set_muffle`]), which leave a stream never placed untouched.

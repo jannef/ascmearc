@@ -2,7 +2,7 @@
 //! and brown at every rate, the levels, and a clocked noise's band-limited steps
 //! (docs/design/audio.md §8.2). Each is held to its formula; what a rendering of a random noise
 //! measures (its level, its octaves, its start) is the balance probes' (`noise_*`,
-//! docs/dev/balance.md; #2931).
+//! docs/dev/balance.md).
 
 use core::f64::consts::FRAC_1_SQRT_2;
 

@@ -104,7 +104,7 @@ struct Maker {
     /// For the long rendering: every buffer this many seconds.
     seconds: Option<u32>,
     current: Option<(Buffer, usize)>,
-    /// Its every step panics (#3242).
+    /// Its every step panics.
     boom: bool,
 }
 
@@ -215,7 +215,7 @@ struct World {
     /// Every configuration opened, in order.
     opened: Vec<Config>,
     /// The set-up thread's looks at the default output, and its asks for the configuration to
-    /// open: what a test waits on instead of the clock (#2931).
+    /// open: what a test waits on instead of the clock.
     looks: u32,
     asks: u32,
     /// The looks made by each opening, in order.
@@ -228,7 +228,7 @@ struct World {
     keep: bool,
     kept: Vec<Callback>,
     /// Mix the blocks without `assert_no_alloc`: for a panic on the audio thread, which
-    /// allocates (#3242).
+    /// allocates.
     loose: bool,
 }
 

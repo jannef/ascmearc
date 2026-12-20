@@ -1,8 +1,8 @@
 //! The host with no window: the client's frames are taken by a renderer that draws into an
-//! [`Offscreen`], and those that ask for it
-//! ([`Frame::capture`](ascmearc_engine::Frame::capture)) are saved as PNGs; the last one asked
-//! for ends the run (`--capture`'s one, `--clip`'s frames). No winit, no surface, no display: the picture is the same whatever the
-//! screen, the window manager, or a locked session, locally and in CI.
+//! [`Offscreen`], and those that ask for it ([`Frame::capture`](ascmearc_engine::Frame::capture))
+//! are saved as PNGs; the last one asked for ends the run (`--capture`'s one, `--clip`'s
+//! frames). No winit, no surface, no display: the picture is the same whatever the screen, the
+//! window manager, or a locked session, locally and in CI.
 
 use super::interrupt::Interrupt;
 use super::pump::Pump;
@@ -82,10 +82,9 @@ fn drive(
             renderer.draw(target.view(), target.size());
         }
         // Sends what the frame uploaded with it when it was not drawn (wgpu keeps an upload
-        // until a submission takes it: a long run grew by the frames' uploads, #3295), then
-        // waits for the turn before's work, so that no more than a frame runs ahead of the GPU
-        // and the finished frames' uploads and commands are freed. An error is a lost device,
-        // which the loop's next turn sees.
+        // until a submission takes it), then waits for the turn before's work, so that no
+        // more than a frame runs ahead of the GPU and the finished frames' uploads and commands
+        // are freed. An error is a lost device, which the loop's next turn sees.
         let submitted = gpu.queue.submit([]);
         if let Some(before) = submitted.and_then(|index| previous.replace(index)) {
             let _ = gpu.device.poll(wgpu::PollType::Wait {
@@ -358,7 +357,7 @@ mod tests {
 
     /// A long run holds no more at its end than early on, whether it draws every frame or
     /// only the one it saves: what the GPU has finished is freed, and the uploads of the frames
-    /// nobody sees are not kept (#3295: they were, and a run grew by about 160 MB a second).
+    /// nobody sees are not kept.
     #[test]
     #[ignore = "renders a frame: run locally with --ignored"]
     fn a_long_run_holds_no_more_at_its_end_than_early_on() {
@@ -388,8 +387,7 @@ mod tests {
     }
 
     /// No frame runs more than one ahead of the GPU, whether the run draws every frame or only
-    /// the one it saves: the work given before a frame is done by the frame after it (#3295:
-    /// the frames piled up on the GPU, 1.25 GB resident).
+    /// the one it saves: the work given before a frame is done by the frame after it.
     #[test]
     #[ignore = "renders a frame: run locally with --ignored"]
     fn no_frame_runs_more_than_one_ahead_of_the_gpu() {

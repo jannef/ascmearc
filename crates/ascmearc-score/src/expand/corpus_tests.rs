@@ -200,8 +200,8 @@ fn our_notes_are_abcjs_notes_but_for_the_listed_differences() {
             _ => {}
         }
     };
-    // The game's own pieces are compared by the game's tests (`xtask/src/abc_oracle.rs`): the
-    // crate's tests read nothing outside it (#2444).
+    // The game's own pieces are compared by `xtask/src/abc_oracle.rs`: the crate's tests read
+    // nothing outside it.
     for case in &all {
         check(name(case), &read(case), &beside(case, "abcjs.json"));
     }

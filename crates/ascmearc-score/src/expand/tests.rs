@@ -289,7 +289,7 @@ fn bar_rests_need_a_meter_and_a_bar_of_their_own() {
     assert_eq!(numbers, vec![1, 2, 3, 4]);
 }
 
-/// The proptest's find (#3082): a meter change between a bar rest and its bar line failed by a
+/// The proptest's find: a meter change between a bar rest and its bar line failed by a
 /// panic; it fails in place, at the field, as any meter change inside a bar does.
 #[test]
 fn a_meter_change_after_a_bar_rest_fails_in_place() {

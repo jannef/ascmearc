@@ -1,5 +1,5 @@
-//! The solid field (`solid.wgsl`, #3418, #3420, #3519) on a real device: the share of the solid
-//! about each texel and the air there, read back from its target; the walls' edges, drawn.
+//! The solid field (`solid.wgsl`) on a real device: the share of the solid about each texel and the
+//! air there, read back from its target; the walls' edges, drawn.
 
 use super::solid::SOLID_TEXELS;
 use super::test_gpu::shared;

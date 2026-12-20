@@ -143,7 +143,7 @@ fn light_falloff(light: PointLight, p: vec2<f32>) -> f32 {
 }
 
 // The share of a point light's light that shows over `steady`, the cell's light without the
-// table's (#3643): eyes take in what the day already lights, so a lamp lights the dark nearly
+// table's: eyes take in what the day already lights, so a lamp lights the dark nearly
 // whole, about half of it at dusk, a faint warmth at an overcast noon, and none in full light,
 // never a white blob on noon snow. The headroom to full light, squared.
 fn adapted(steady: vec3<f32>) -> f32 {

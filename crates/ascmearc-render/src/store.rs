@@ -174,9 +174,9 @@ impl Uniform {
 }
 
 /// How many frames in a row a [`Growing`] buffer's use stays at most a quarter of its size before
-/// it shrinks to fit: some seconds at the frame pace (#3335), so a list that is small for a
-/// moment (the title's dabs before they rise) keeps its room, and one that stays small (a run's
-/// free glyphs after the title's ~14,500 dabs) gives the rest back.
+/// it shrinks to fit: some seconds at the frame pace, so a list that is small for a moment (the
+/// title's dabs before they rise) keeps its room, and one that stays small (a run's free glyphs
+/// after the title's dabs) gives the rest back.
 const SHRINK_AFTER: u32 = 300;
 
 /// A buffer that grows to hold what it is given, and shrinks to fit when its use stays at most a

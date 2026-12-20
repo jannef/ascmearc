@@ -7,7 +7,7 @@
 //!   the very bits a pool of 128 does; the player of that pool holds, after each note is let
 //!   in, every voice the timed score places there, so no voice gives way and none is dropped;
 //!   and one of a voice fewer holds fewer wherever the peak is more than a voice's last sample,
-//!   so somebody gives way (counted, not listened for: #2384, #2389).
+//!   so somebody gives way (counted, not listened for).
 //! - **Damaged bytes**: arbitrary bytes, and a packed piece and a timed score with bytes
 //!   changed, are read, timed, and played without a panic; whatever is accepted plays finite
 //!   samples and no subnormal one.
@@ -240,16 +240,16 @@ proptest! {
         let all = with(128);
         prop_assert!(exact == all);
         // And the peak is exact, as the pool counts it: no ear can be the judge, since a voice
-        // that gives way may have nothing left to hear (its tail's last sample, exactly zero,
-        // #2384; or a tail whose envelope has ended and whose residue, a few 10⁻⁸ under the
-        // steal's fall, changes no bit of the sum, #2389). The player is asked instead, just
+        // that gives way may have nothing left to hear (its tail's last sample, exactly zero; or
+        // a tail whose envelope has ended and whose residue, a few 10⁻⁸ under the steal's fall,
+        // changes no bit of the sum). The player is asked instead, just
         // after each note is let in: a pool of the exact peak holds every voice the timed score
         // places there (nobody gives way, nobody is dropped), and a pool of one voice fewer
         // holds fewer wherever the count reaches the peak (somebody gave way). A voice is let go
         // once its last sample is made, so the count there is of lives a sample shorter.
         // Their most is the build's count of those lives, exactly, when the three passes hold
         // a turn of each length (a pass that is not whole turns at q or q + 1, the q one
-        // maybe only many passes in: #2389's second seed); never more.
+        // maybe only many passes in); never more.
         let shorter: Vec<(i64, u64, u16)> = (0..timed.notes())
             .map(|k| (timed.at(k), timed.life(k) - 1, 1))
             .collect();

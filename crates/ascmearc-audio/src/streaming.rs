@@ -12,8 +12,8 @@
 //!   and is passed on, for whatever the slot sounds.
 //! - **Building is in steps**, between two looks at the set-up thread's channel: the piece a
 //!   slot waits for first, then every other loaded piece, and only then the effects' buffers
-//!   (the set-up thread makes a [`Streaming::step`] before it renders one). One piece is built at a
-//!   time, to its end.
+//!   (the set-up thread makes a [`Streaming::step`] before it renders one). One piece is built
+//!   at a time, to its end.
 //! - **The shadow** of a slot is its piece, the serial of its current stream, its bus, the gain
 //!   last asked for, its controls, and whether it plays (a stopped, ended, or refused stream's
 //!   slot does not). It is updated when a command is made into a supply, so it already holds
@@ -30,14 +30,12 @@
 //!   anything else is built or rendered. At the same rate the makers keep what they built, so
 //!   nothing is built again. **A `Play` for a slot still waiting to be resumed** takes the
 //!   resume's place: the old piece is not started again, nor built first for it.
-//! - **Streams out and not back are capped** at [`OUT`], so that the garbage ring
-//!   (`TABLE + REFUSALS + 2 × STREAMS + 1`) can always take everything the audio side may hand
-//!   back with the buffers: a start past the cap waits here until one comes back.
+//! - **Streams out and not back are capped** at [`OUT`], so that the garbage ring can always
+//!   take everything the audio side may hand back: a start past the cap waits here.
 //! - **Rendered ahead** (`ahead.rs`): with the mix file's `[music.ahead].lead` above 0, every
 //!   stream a maker gives is wrapped in a reader of a ring that a render thread keeps that far
 //!   ahead, and the makers are told how many threads their streams may use
-//!   ([`StreamMaker::threads`]: the cores less `spare_cores`, at most `most_threads`, at least
-//!   1). A ring that ran dry is a line in the log, at most one a second.
+//!   ([`StreamMaker::threads`]). A ring that ran dry is a line in the log, at most one a second.
 
 use super::ahead::{Ahead, LEAD_MAX};
 use super::callback::{Samples, Streamed};

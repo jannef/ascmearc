@@ -1,7 +1,7 @@
 //! The limiter: the last thing the mix passes (docs/design/audio.md §6.4). A look-ahead peak
-//! limiter on what the device will be given (the layout's one, two, or three channels: the
-//! mixer's `Limiter<3>`, a channel the layout leaves out being zero), every channel by one
-//! gain, so a peak on one side or in the feed never moves the picture.
+//! limiter on what the device will be given (the layout's fold: the mixer's `Limiter<INNER>`,
+//! a channel the layout leaves out being zero), every channel by one gain, so a peak on one
+//! side or in the feed never moves the picture.
 //!
 //! **What it promises**, each held by a test (`limiter_tests.rs`):
 //!

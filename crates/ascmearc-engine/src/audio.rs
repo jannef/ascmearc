@@ -212,7 +212,7 @@ pub trait BufferMaker: Send {
 /// audio is made; it never rides in a frame. The mixer holds it in a slot, under a gain of the
 /// slot's own, on a bus.
 pub trait Stream: Send {
-    /// Whether its frames carry a rear pair (#2452: music's hall): four samples a frame, the
+    /// Whether its frames carry a rear pair (music's hall): four samples a frame, the
     /// front's left and right and then the rear's, for the mixer's rear plane (the surrounds,
     /// or folded into the ears: `audio/layout.rs`). Else two, the front's. The same for the
     /// stream's whole life; none by default.

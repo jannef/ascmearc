@@ -559,7 +559,7 @@ pub mod range {
 }
 
 impl Loudness {
-    /// Starting numbers: a reference of −18 LUFS, a ceiling of −6 dB.
+    /// The starting numbers.
     pub const DEFAULT: Loudness = Loudness {
         reference: -18.0,
         ceiling: -6.0,

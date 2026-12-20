@@ -662,9 +662,8 @@ proptest! {
     }
 }
 
-/// The case `a_voice_keeps_its_promises` once shrank to (#2326: a voice wrote subnormals), kept
-/// by hand: its saved seed stopped drawing it when the strategy lost the mixer's fields (#2427).
-/// A quiet low sine through a low-pass at its floor, hard right, at an odd rate.
+/// A case of `a_voice_keeps_its_promises` that wrote subnormals, kept by hand: a quiet low sine
+/// through a low-pass at its floor, hard right, at an odd rate.
 #[test]
 fn a_quiet_low_pass_rings_down_with_no_subnormal() {
     let mut layer = Layer::new(Wave::Sine);

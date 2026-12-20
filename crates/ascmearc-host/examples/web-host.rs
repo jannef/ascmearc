@@ -2,8 +2,7 @@
 //! client: four cells over the whole canvas (red and green above blue and white), laid out
 //! anew whenever the canvas changes size. It logs every input event it is given to the
 //! browser's console, turns the colours one cell on with every key pressed, and quits when
-//! asked to close. The first look at the host in a browser, before the client runs on it
-//! (#2227), and what `cargo xtask engine-web-smoke` loads in headless Chromium.
+//! asked to close: what `cargo xtask engine-web-smoke` loads in headless Chromium.
 //!
 //! ```sh
 //! cargo xtask engine-web          # builds it into target/engine-web/
@@ -105,7 +104,7 @@ mod page {
                 },
                 quit,
                 // A still picture, changed only by input: no frame sooner than the host must
-                // make one (software rendering draws each slowly; #2547).
+                // make one (software rendering draws each slowly).
                 wait: std::time::Duration::from_secs(1),
                 ..Frame::default()
             }

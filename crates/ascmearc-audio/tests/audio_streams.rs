@@ -16,7 +16,7 @@
 //! - at the set-up thread's end, a start still on the supply ring of an audio side that has
 //!   not let go, or a stream its mixer still holds, is never freed by that side;
 //! - a stream that panics on the audio thread ends the sound for the run: the device is closed
-//!   and the host told (#3242).
+//!   and the host told.
 //!
 //! Every stream, and every timed score, is dropped on the set-up thread (a drop probe records
 //! the thread); a drop on the fake audio thread would allocate under `assert_no_alloc`.
@@ -58,8 +58,8 @@ fn value(at: u64) -> f32 {
     ((at % 997) as f32 + 1.0) * 1e-4
 }
 
-/// The frames of a batch the render thread renders ahead at 48 kHz (5 ms, `audio/ahead.rs`;
-/// private there, so the test checks it against the frames its stream is asked for, [`Live::batch`]).
+/// The frames of a batch the render thread renders ahead at 48 kHz (`audio/ahead.rs`, private
+/// there: checked against the frames its stream is asked for, [`Live::batch`]).
 const BATCH: u64 = 240;
 
 /// How long a stream's render stalls at its [`Live::stall`].
@@ -82,7 +82,7 @@ struct Live {
     /// The last control set, and its value's bits.
     control: AtomicU32,
     set: AtomicU32,
-    /// Its next render panics (#3242).
+    /// Its next render panics.
     boom: AtomicBool,
 }
 
@@ -340,10 +340,10 @@ fn all_on_the_set_up_thread(record: &Record) {
 
 // ---------------------------------------------------------------------------------------------
 
-/// #3242: a stream that panics on the audio thread is caught in the callback, whose block is
+/// A stream that panics on the audio thread is caught in the callback, whose block is
 /// silence; the set-up thread sees the mixer lost at its next wake, closes the device, and
-/// tells the host the sound has stopped, with error lines for the log. The panicking block is mixed without
-/// `assert_no_alloc`: a panic allocates.
+/// tells the host the sound has stopped, with error lines for the log. The panicking block is
+/// mixed without `assert_no_alloc`: a panic allocates.
 #[test]
 fn a_panic_in_the_mixer_tells_the_host_the_sound_has_stopped() {
     let fake = Fake::new(Some(device("speakers", 48000, 2)));
@@ -359,7 +359,7 @@ fn a_panic_in_the_mixer_tells_the_host_the_sound_has_stopped() {
         host.events.contains(&InputEvent::AudioStopped)
     });
     assert!(fake.pull(256).is_none(), "the device is closed");
-    // #3251: both lines stand out in the log, at the error level.
+    // Both lines stand out in the log, at the error level.
     for line in ["mixer panicked", "sound has stopped"] {
         assert!(
             host.errors.iter().any(|error| error.contains(line)),
@@ -434,7 +434,7 @@ fn a_piece_plays_on_with_the_games_thread_away() {
 }
 
 /// §15.4: a `Stop` is taken within a step of a ten-second buffer's rendering, not after it.
-// Timed (#2931): how many steps go by before the stop is taken depends on how the threads are
+// Timed: how many steps go by before the stop is taken depends on how the threads are
 // scheduled. CI runs none; run it with `--ignored` after changing the set-up thread.
 #[test]
 #[ignore = "local only: decided by thread timing"]
@@ -763,9 +763,9 @@ fn at_the_end_a_stream_the_mixer_holds_is_never_freed_by_the_audio_side() {
     );
 }
 
-/// Rendered ahead (#2451; `audio/ahead.rs`), with a lead: a piece played for a second, each
-/// block pulled once the render has made it, while its stream renders on the render thread and
-/// the audio thread, which pulls under `assert_no_alloc`, only reads. The fake, the host, the
+/// Rendered ahead (`audio/ahead.rs`), with a lead: a piece played for a second, each block
+/// pulled once the render has made it, while its stream renders on the render thread and the
+/// audio thread, which pulls under `assert_no_alloc`, only reads. The fake, the host, the
 /// record, the stream, what was heard, and the frames heard.
 struct AheadRun {
     fake: Fake,
@@ -813,7 +813,7 @@ fn rendered_ahead() -> AheadRun {
     live.stall.store(9600, Ordering::SeqCst);
     // A second, each block pulled once the render has made it: no ring runs dry. The stream
     // counts a batch as it renders it, and the render thread puts the batch in the ring after:
-    // what it has counted is in the ring only up to the batch before its last (#2515).
+    // what it has counted is in the ring only up to the batch before its last.
     let mut heard = 256;
     while heard < 48000 {
         eventually("the render ahead of the pull", || {
@@ -897,8 +897,8 @@ fn rendered_ahead_and_changed() -> AheadRun {
     ahead
 }
 
-/// The slot resumes from the batch (5 ms) the last frame heard was in, though the render was a
-/// lead past it.
+/// The slot resumes from the batch the last frame heard was in, though the render was a lead
+/// past it.
 #[test]
 fn rendered_ahead_a_device_change_resumes_from_the_batch_heard_last() {
     let AheadRun { record, heard, .. } = rendered_ahead_and_changed();

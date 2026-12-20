@@ -7,13 +7,13 @@
 //!
 //! For wasm32 it is the mixer alone (the web's audio module, `crates/ascmearc-worklet`): plain
 //! Rust with no platform in it, `libm` for the pan and nothing else; **the mixer opens no
-//! device and starts no thread**. An output (the desktop's
-//! callback, the web's worklet: one source for both) owns a [`Mixer`] on its audio thread, a
-//! [`Feed`] on the host's, and rings between them and the set-up thread.
+//! device and starts no thread**. An output (the desktop's callback, the web's worklet: one
+//! source for both) owns a [`Mixer`] on its audio thread, a [`Feed`] on the host's, and rings
+//! between them and the set-up thread.
 //!
 //! - [`feed`]: a frame's `Audio` → commands, on the host's thread: forwarding, nothing else.
-//! - [`mix`]: the mixer: commands, buffers, forgets, and streams in; the device's frames, garbage, and
-//!   misses out; nothing a real-time thread may not do.
+//! - [`mix`]: the mixer: commands, buffers, forgets, and streams in; the device's frames,
+//!   garbage, and misses out; nothing a real-time thread may not do.
 //! - [`layout`]: the device's channels: mono, stereo, 2.1, quad, 5.0, 5.1, 7.0, 7.1, what the
 //!   system says they are, and the Speakers setting.
 //! - [`pool`]: the voices' places and the rule of who gives way ([`pool::decide`]).
