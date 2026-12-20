@@ -120,6 +120,11 @@ fn reds(gpu: &Gpu, row: &Row, params: &LightParams, time: f32) -> Vec<f32> {
     light(gpu, &renderer).iter().map(|c| c[0]).collect()
 }
 
+/// What shows of a table's light over a grey steady light `steady` (`adapted`).
+fn shows(steady: f32) -> f32 {
+    (1.0 - steady).max(0.0).powi(2)
+}
+
 /// Equal to within what the lights' modulation holds (half floats: a part in two thousand).
 fn near(a: f32, b: f32) -> bool {
     (a - b).abs() <= 1e-3 * (1.0 + b.abs())
@@ -142,21 +147,25 @@ fn one(light: PointLight) -> LightParams {
 }
 
 /// A cell's light is its base light and the table's lights its reach names, each its colour
-/// times its falloff at the cell's centre; a cell out of sight has none; the gain is 1.
+/// times its falloff at the cell's centre and the headroom its base leaves to full light,
+/// squared (#3643: none over full light); a cell out of sight has none; the gain is 1.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_cell_is_its_base_light_and_the_lights_its_reach_names() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
-    let mut row = Row::dark(4);
-    row.base = vec![0.25, 0.0, 0.5, 9.0];
-    row.reach = vec![1, 1, 0, 1];
+    let mut row = Row::dark(5);
+    row.base = vec![0.25, 0.0, 0.5, 9.0, 1.0];
+    row.reach = vec![1, 1, 0, 1, 1];
     row.flags[3] = 0;
     let renderer = made(&gpu, &row, &one(lamp(0, 2.0)), 0.0);
     let cells = light(&gpu, &renderer);
     let reds: Vec<f32> = cells.iter().map(|c| c[0]).collect();
-    assert_near(&reds, &[2.25, 2.0 * falloff(1.0), 0.5, 0.0]);
+    assert_near(
+        &reds,
+        &[0.25 + 2.0 * shows(0.25), 2.0 * falloff(1.0), 0.5, 0.0, 1.0],
+    );
     assert!(cells.iter().all(|c| near(c[3], 1.0)), "{cells:?}");
 }
 
@@ -459,12 +468,14 @@ fn light_that_rose_eases_in_from_its_share() {
         }),
         ..LightParams::default()
     };
-    // The first cell's steady light (its base and the lamp), and the flash on it.
-    let (steady, bright) = (1.4, falloff(1.0));
-    let full = [steady + bright, 0.4 + falloff(1.0) + 1.0];
+    // The first cell's base and lamp, which ease, and the flash on it, which does not; each
+    // light as much as shows over the eased base.
+    let bright = falloff(1.0);
     let share = |x: f32| 0.25 + 0.75 * (1.0 - (1.0 - x) * (1.0 - x));
+    let second = 0.4 + (falloff(1.0) + 1.0) * shows(0.4);
     for (time, x) in [(1.0, 0.0), (1.05, 0.25), (1.1, 0.5), (1.2, 1.0), (9.0, 1.0)] {
-        let wanted = [steady * share(x) + bright, full[1]];
+        let base = 0.4 * share(x);
+        let wanted = [base + (share(x) + bright) * shows(base), second];
         let got = reds(&gpu, &row, &params, time);
         for (a, b) in got.iter().zip(wanted) {
             assert!(
@@ -499,18 +510,19 @@ fn the_darkening_spares_bright_lights_and_fades_scale_their_own() {
         eyes: 0.8,
         ..LightParams::default()
     };
+    let base = 0.5 * 0.25 * 0.8;
     assert_near(
         &reds(&gpu, &row, &params, 0.0),
         &[
-            (0.5 + 2.0) * 0.25 * 0.8,
-            0.5 * 0.25 * 0.8 + 4.0 * 0.5 * 0.8,
-            0.5 * 0.25 * 0.8,
+            base + 2.0 * 0.25 * 0.8 * shows(base),
+            base + 4.0 * 0.5 * 0.8 * shows(base),
+            base,
         ],
     );
     // A light not shown yet (held back until what gives it arrives) lights nothing.
     let mut held = params.clone();
     held.lights[0].fade = 0.0;
-    assert!(near(reds(&gpu, &row, &held, 0.0)[0], 0.5 * 0.25 * 0.8));
+    assert!(near(reds(&gpu, &row, &held, 0.0)[0], base));
 }
 
 /// A free light (no reach names it) lights every lit cell it has a straight way to: a wall
@@ -562,7 +574,7 @@ fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
     };
     assert_near(
         &reds(&gpu, &row, &params, 0.0),
-        &[0.1, 0.1, 0.1 + falloff(2.0)],
+        &[0.1, 0.1, 0.1 + falloff(2.0) * shows(0.1)],
     );
 }
 
