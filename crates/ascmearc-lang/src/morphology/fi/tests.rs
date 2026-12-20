@@ -1,7 +1,6 @@
-//! The `fi` module against the design's examples:
-//! phrases, counts, owners, and the form names. The words' own forms are checked against
-//! Wiktionary in the `ascmearc-fi` crate (its `tests/oracle.rs`); where a phrase's words are
-//! compared here, they are compared with that crate's forms.
+//! The `fi` module: phrases, counts, owners, and the form names. The words' own forms are
+//! checked against Wiktionary in the `ascmearc-fi` crate (its `tests/oracle.rs`); where a
+//! phrase's words are compared here, they are compared with that crate's forms.
 
 use super::{CASES, Fi, Harmony, POSSESSIVES, case_name};
 use crate::lexicon::{LexWord, MapLexicon, NoLexicon};
@@ -271,10 +270,9 @@ fn creatures_names_and_the_player() {
     );
 }
 
-/// The total object (`acc`, owner review 1, #2072): one thing in the genitive, several as the
-/// plural nominative, or counted (`counted_acc`, owner review 2, #2073) as the nominative
-/// numeral and the partitive (never "kolmen nuolen"), a plural word in the nominative, and the
-/// player as `sinut`.
+/// The total object (`acc`): one thing in the genitive, several as the plural nominative, or
+/// counted (`counted_acc`) as the nominative numeral and the partitive (never "kolmen nuolen"),
+/// a plural word in the nominative, and the player as `sinut`.
 #[test]
 fn a_total_object_is_the_genitive_for_one_and_the_numeral_with_the_partitive_for_several() {
     let arrow = Phrase::id("object:arrow");
@@ -341,11 +339,11 @@ fn a_total_object_is_the_genitive_for_one_and_the_numeral_with_the_partitive_for
     assert_eq!(fi.phrase(&you, "acc", &NoLexicon, &stadi), Ok("sut".into()));
 }
 
-/// A count appears only where English shows one (owner review 2, #2073): a plain case says
-/// several in the plural with no numeral, as `{who:the}` does ("the fetches"), and the
-/// `counted_` forms say the numeral, as `{what:a}` does ("6 fetches"); an owner of several is a
-/// plural genitive ("the stools' Radiant"); a word with no singular is plural for a template's
-/// `number` variants, so its verb agrees.
+/// A count appears only where English shows one: a plain case says several in the plural with no
+/// numeral, as `{who:the}` does ("the fetches"), and the `counted_` forms say the numeral, as
+/// `{what:a}` does ("6 fetches"); an owner of several is a plural genitive ("the stools'
+/// Radiant"); a word with no singular is plural for a template's `number` variants, so its verb
+/// agrees.
 #[test]
 fn a_count_shows_only_where_the_template_asks() {
     let fetches = Phrase::id("creature:troll").count(6);
@@ -386,7 +384,7 @@ fn a_count_shows_only_where_the_template_asks() {
     assert!(!fi.plural(&you.clone().count(3), &lex), "the player");
 }
 
-/// Place names inflect as names (owner review 1, #2072): the illative, not "paikkaan X".
+/// Place names inflect as names: the illative, not "paikkaan X".
 #[test]
 fn place_names_take_their_cases() {
     let lex = MapLexicon::default()
@@ -411,7 +409,7 @@ fn place_names_take_their_cases() {
         fi.phrase(&Phrase::id(id), f, &lex, &reg)
             .unwrap_or_else(|e| panic!("{f}: {e}"))
     };
-    // The local case (owner review 3): the adessive unless the entry says `loc = "ine"`.
+    // The local case: the adessive unless the entry says `loc = "ine"`.
     assert_eq!(form("terrain:anvil", "loc"), "alasimella");
     assert_eq!(form("terrain:mountain_pass", "loc"), "vuorisolassa");
     assert_eq!(form("terrain:mountain_pass", "ade"), "vuorisolalla");
@@ -575,7 +573,7 @@ fn notes_and_plural_only_words() {
 }
 
 /// English's `many` is plural in meaning only: uncounted the plural, counted as any noun, the
-/// singular partitive after a nominative numeral and agreement in the other cases (#1906).
+/// singular partitive after a nominative numeral and agreement in the other cases.
 #[test]
 fn a_word_plural_in_meaning_is_counted_as_any_noun() {
     let flames = Phrase::id("word:flames");
@@ -615,7 +613,7 @@ fn a_word_plural_in_meaning_is_counted_as_any_noun() {
 }
 
 /// A word with no singular (`plural_only`) is plural in every case and counted with the plural
-/// numeral, numeral and noun agreeing in every case, nominative included (#1906).
+/// numeral, numeral and noun agreeing in every case, nominative included.
 #[test]
 fn a_word_with_no_singular_takes_the_plural_numeral() {
     let scissors = Phrase::id("object:scissors");
@@ -726,14 +724,14 @@ fn harmony_compounds_and_agreement() {
     assert_eq!(form(&two, "pl_gen"), "pitkien miekkojen");
 }
 
-/// The classes the grammar hunt (owner review 4) corrected in the lexicon, each at the form
-/// that showed the slip: a two-syllable *-a* word is class 9 with **a, e, i** in its first
-/// syllable (*vanhoja*) and class 10 with **o, u** (*kuivia*, *puuskia*); an agent noun in
-/// *-aja/-äjä* is class 10 (*virittäjiä*), one in *-ija/-ijä* class 12 (*itkijöitä*); class 34
-/// gradates backward only when marked (*Hautaamattoman*); a participle attribute agrees with its
-/// head when classed (*ottaneen naisen*); *sormi* is class 7 (*sormea*), *elämä* class 10
-/// (*elämiä*); and a long-vowel lemma of two syllables is class 17 (*keruuseen*), class 18 being
-/// the one-syllable *maa* and refused for it.
+/// The class choices a lexicon entry easily gets wrong, each at the form that shows the slip: a
+/// two-syllable *-a* word is class 9 with **a, e, i** in its first syllable (*vanhoja*) and
+/// class 10 with **o, u** (*kuivia*, *puuskia*); an agent noun in *-aja/-äjä* is class 10
+/// (*virittäjiä*), one in *-ija/-ijä* class 12 (*itkijöitä*); class 34 gradates backward only
+/// when marked (*Hautaamattoman*); a participle attribute agrees with its head when classed
+/// (*ottaneen naisen*); *sormi* is class 7 (*sormea*), *elämä* class 10 (*elämiä*); and a
+/// long-vowel lemma of two syllables is class 17 (*keruuseen*), class 18 being the one-syllable
+/// *maa* and refused for it.
 #[test]
 fn the_grammar_hunts_classes() {
     let lex = MapLexicon::default()
@@ -848,7 +846,7 @@ fn refused_entries_render_as_written_and_say_why() {
     );
 }
 
-/// #2038: a `|` with nothing on one side is no compound boundary: the entry is refused and
+/// A `|` with nothing on one side is no compound boundary: the entry is refused and
 /// renders as written, bars and all, in every form; never empty, never a panic.
 #[test]
 fn an_empty_compound_part_is_refused_and_written_as_is() {

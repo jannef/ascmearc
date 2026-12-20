@@ -11,8 +11,8 @@ use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
-/// The classes this module inflects. Not here: 31 (`kaksi`), 36 (`sisin`), 37 (`vasen`), 45
-/// (`kahdeksas`), and 46 (`tuhat`); a word of those is refused with "not implemented".
+/// The classes this module inflects. A Kotus class missing here (the crate docs name them) is
+/// refused with "not implemented".
 pub(crate) static SPECS: &[Spec] = &[
     spec(
         1,

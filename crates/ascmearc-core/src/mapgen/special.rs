@@ -254,7 +254,6 @@ fn feature_cell(canvas: &Canvas, room: &SpecialRoom, terrain: TerrainId) -> Opti
     };
     let mut free: Vec<Pos> = (cells.iter().copied())
         .filter(|&p| canvas.is_free_floor(p) && !walked.contains(&p))
-        .filter(|p| !canvas.traps.contains_key(p) && !canvas.objects.contains_key(p))
         .filter(|&p| !by_door(p))
         .collect();
     free.sort_by_key(|p| (p.dist2(middle), *p));

@@ -26,6 +26,7 @@
 //!   `purse` at the floor's item level for the finder ([`crate::wealth::purse_placed`]: each
 //!   heap's and each gem's cell drawn before it, on its kind's generator).
 
+use super::place::Thing;
 use super::{Canvas, Palette, connect};
 use crate::chest::ChestState;
 use crate::content::{
@@ -251,7 +252,7 @@ pub(super) fn fill(
     template: &mut LevelTemplate,
     content: &Content,
     (seed, visit, taken): (u64, &super::Visit, &mut BTreeSet<String>),
-    (pal, plan, stamped): (Palette, &LevelPlan, &Grid<bool>),
+    (plan, stamped): (&LevelPlan, &Grid<bool>),
 ) {
     let rooms: Vec<(usize, crate::content::Treasury)> = (template.rooms.iter().enumerate())
         .filter(|(_, r)| content.room_effect(r.effect).cave.is_none())
@@ -264,7 +265,7 @@ pub(super) fn fill(
     let traps = fixture_traps(content, plan);
     for (i, treasure) in rooms {
         let room = template.rooms[i].clone();
-        let free = floor(template, &room, pal);
+        let free = floor(template, &room);
         let hoard = (&traps[..], visit, &mut *taken);
         lay(
             template,
@@ -305,10 +306,7 @@ pub(super) fn lay(
         let walkable: Vec<Pos> = (room.cells().into_iter())
             .filter(|&p| content.terrain(template.terrain[p]).walkable)
             .collect();
-        // A chest never goes where something already lies (the level's loot): its terrain
-        // is not walkable, so the pile would lie on a wall.
         let fits: Vec<Pos> = (free.iter().copied())
-            .filter(|p| !template.objects.contains_key(p))
             .filter(|&p| !by_door(template, content, room, p))
             .filter(|&p| super::special::joined(&walkable, p))
             .collect();
@@ -336,17 +334,10 @@ pub(super) fn lay(
     }
 }
 
-/// The plain floor cells of `room` where treasure may lie: no stairs, light, trap, lock, chest,
-/// or creature (a floor chest's mimic). In row order.
-pub(super) fn floor(template: &LevelTemplate, room: &SpecialRoom, pal: Palette) -> Vec<Pos> {
+/// The cells of `room` where treasure may lie ([`LevelTemplate::free_for`]), in row order.
+pub(super) fn floor(template: &LevelTemplate, room: &SpecialRoom) -> Vec<Pos> {
     (room.cells().into_iter())
-        .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
-        .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))
-        .filter(|p| !template.lights.contains_key(p))
-        .filter(|p| !template.traps.contains_key(p))
-        .filter(|p| !template.locks.contains_key(p))
-        .filter(|p| !template.chests.contains_key(p))
-        .filter(|&p| !template.creatures.iter().any(|c| c.pos == p))
+        .filter(|&p| template.free_for(Thing::Laid, p))
         .collect()
 }
 

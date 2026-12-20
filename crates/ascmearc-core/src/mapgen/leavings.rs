@@ -4,14 +4,14 @@
 //! it, so a room with three statues is a room with a basilisk.
 //!
 //! Drawn from the level's population stream, after its draws ([`super::population::populate`]),
-//! so nothing drawn before moves. A leaving goes on plain floor (the palette's) that nothing else
-//! claims: no creature or the walk it keeps, no object, trap, light, lock, chest, shop, or room
-//! kept clear of the population. A statue (solid) stands only where all eight cells about it are
+//! so nothing drawn before moves. A leaving goes where it lies alone
+//! ([`LevelTemplate::free_for`]), off the walk a creature keeps and any room kept clear of the
+//! population. A statue (solid) stands only where all eight cells about it are
 //! open ground, so it never cuts a way; it is a nobody of the floor's own population (not unique,
 //! not dread, with a body), holding nothing, and through the placement step (`place.rs`). Torn
 //! cloth lies on its cell.
 
-use super::Palette;
+use super::place::Thing;
 use crate::content::{
     Content, CreatureId, CreatureSpawn, Laid, Leaving, LevelTemplate, Spawning, Trait,
 };
@@ -30,7 +30,7 @@ pub(super) fn lay(
     template: &mut LevelTemplate,
     content: &Content,
     rng: &mut Rng,
-    (pal, spawning, stamped): (Palette, &Spawning, &Grid<bool>),
+    (spawning, stamped): (&Spawning, &Grid<bool>),
     placed: &[CreatureSpawn],
 ) {
     if placed
@@ -62,7 +62,7 @@ pub(super) fn lay(
             let on_vault = |p: &Pos| stamped.get(*p).copied().unwrap_or(false);
             cells.retain(|p| matches!(laid, Laid::Object(_)) || !on_vault(p));
             for _ in 0..count {
-                cells.retain(|&p| fits(template, content, pal, &claimed, leaving, p));
+                cells.retain(|&p| fits(template, content, &claimed, leaving, p));
                 if cells.is_empty() {
                     break;
                 }
@@ -75,7 +75,7 @@ pub(super) fn lay(
                         stamped,
                     };
                     let may = |q: Pos| {
-                        cells.contains(&q) && fits(template, content, pal, &claimed, leaving, q)
+                        cells.contains(&q) && fits(template, content, &claimed, leaving, q)
                     };
                     let Some(at) = super::place::blocking(&level, p, may) else {
                         continue;
@@ -139,7 +139,6 @@ fn near(template: &LevelTemplate, at: Pos) -> Vec<Pos> {
 fn fits(
     template: &LevelTemplate,
     content: &Content,
-    pal: Palette,
     claimed: &BTreeSet<Pos>,
     leaving: Leaving,
     p: Pos,
@@ -152,15 +151,7 @@ fn fits(
                 || effect.hoard.is_some()
                 || effect.treasure.is_some())
     });
-    let plain = template.terrain.get(p) == Some(&pal.floor)
-        && !claimed.contains(&p)
-        && !template.objects.contains_key(&p)
-        && !template.traps.contains_key(&p)
-        && !template.lights.contains_key(&p)
-        && !template.locks.contains_key(&p)
-        && !template.chests.contains_key(&p)
-        && !template.shops.iter().any(|s| s.contains(p))
-        && !kept_clear;
+    let plain = template.free_for(Thing::Laid, p) && !claimed.contains(&p) && !kept_clear;
     plain
         && (leaving != Leaving::Statue
             || Dir::ALL.iter().all(|&d| {

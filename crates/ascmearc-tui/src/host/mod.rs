@@ -2,10 +2,9 @@
 //! engine's seam drawn as character cells, on the loop every host shares (`ascmearc_pump`). It
 //! names the seam (`ascmearc_engine`), the loop, and crossterm, and nothing of the client (the
 //! test below keeps it so); the engine's window host and its renderer are not among its
-//! dependencies. Whatever it cannot read from a frame is a place
-//! where the seam assumes a GPU.
+//! dependencies. Whatever it cannot read from a frame is a place where the seam assumes a GPU.
 //!
-//! The design's slices: the UI console and the map (`compose.rs`), and the sound, the engine's
+//! It draws the UI console and the map (`compose.rs`), and plays the sound with the engine's
 //! (`ascmearc_audio::sound`, as the window's) on the machine the game runs on.
 
 mod chars;

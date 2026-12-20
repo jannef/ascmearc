@@ -84,7 +84,6 @@ pub(super) fn place(canvas: &mut Canvas, rng: &mut Rng, candidates: &[Candidate]
     let goods = shops.goods(content, kind, made_at);
     let mut cells: Vec<Pos> = (room.cells())
         .filter(|&p| p != front && p != post && canvas.is_free_floor(p))
-        .filter(|p| !canvas.objects.contains_key(p))
         .collect();
     rng.shuffle(&mut cells);
     let (least, most) = shops.get(kind).items;
