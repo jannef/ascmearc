@@ -4,7 +4,7 @@
 //! hundred: no rock was left big enough to hold the vault on any of the 16 attempts.
 
 use super::*;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, scene};
 
 /// The levels of every branch (`bottom`: only each branch's last), each with the campaign whose
 /// run reaches it.
@@ -43,16 +43,33 @@ fn failures(levels: &[(String, String)], seeds: std::ops::Range<u64>) -> Vec<Str
     failed
 }
 
-/// Floors whose every attempt with their own generator once failed, made now: Fyrdelf's bottom
-/// (#582: no rock was left for the drake's hoard; caves now make room for it), and its fourth
-/// (#3647: no haulage reached a lode on any attempt; the last attempt, an open cave, makes it).
+/// Floors whose every attempt with their own generator once failed, made by it now: Fyrdelf's
+/// bottom (#582: no rock was left for the drake's hoard; caves now make room for it), and its
+/// fourth (#3733: the lodes drawn before one covered all of it, so no haulage had a lode to reach;
+/// the site now counts a lode's cells as the floor does).
 #[test]
 fn floors_that_failed_every_attempt_generate() {
     let made = |id: &str, seed| generate(&CONTENT, ("ascmearc", seed), id, Some("ascmearc"));
     let level = made("fyrdelf:12", 0).expect("the bottom generates");
     let drake = CONTENT.creature_id("fire_drake").expect("the drake");
     assert!(level.creatures.iter().any(|c| c.creature == drake));
-    assert_eq!(made("fyrdelf:4", 1437).err(), None);
+    let at = ("ascmearc", 1437);
+    let (level, effort) = generate_measured(&CONTENT, at, "fyrdelf:4", Default::default());
+    assert!(level.is_ok());
+    assert!(effort.attempts <= MAX_ATTEMPTS, "{effort:?}");
+}
+
+/// A floor its own generator can never make is made by the last attempt (#3647): a mines station
+/// wider than the floor leaves no site to draw.
+#[test]
+fn a_floor_no_attempt_can_make_is_made_by_the_last() {
+    let content = scene("")
+        .edit("generators", "station = [7, 5]", "station = [999, 5]")
+        .content();
+    let (level, effort) =
+        generate_measured(&content, ("ascmearc", 1), "fyrdelf:4", Default::default());
+    assert!(level.is_ok());
+    assert_eq!(effort.attempts, MAX_ATTEMPTS + 1);
 }
 
 // The default run sweeps a few dozen seeds; the long sweeps below are `#[ignore]`d and run weekly
