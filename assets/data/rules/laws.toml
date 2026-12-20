@@ -1,7 +1,7 @@
-# The two laws (`world/character/laws.rs`; docs/dev/character.md "Alignment and the two laws"; #1764): the
+# The two laws (`world/character/laws.rs`; docs/dev/character.md "Alignment and the two laws"): the
 # First Law, never to call up a fiend; the Second Law, never to eat the flesh of a thinking,
-# speaking creature. The game counts each time the player breaks one and says `first` the first
-# time only (no other effect yet).
+# speaking creature. The game counts each time the player breaks one and says `first` the first time
+# only (no other effect yet).
 #
 # [summon]  a creature that comes by the player's own act (their summoning spell, a scroll or
 #           item that casts one, the backfire or miscast of their spell, a scroll that calls a

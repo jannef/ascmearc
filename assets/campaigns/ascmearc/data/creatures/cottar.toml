@@ -1,6 +1,6 @@
-# The cottars of Holtwīc (#1140), the village at the end of the north road: smallholders who
-# farm the fields at the edge of the holly wood. Peaceful; they talk, and mutter to themselves now
-# and then (campaigns/ascmearc/data/dialogue/holtwic.toml).
+# The cottars of Holtwīc, the village at the end of the north road: smallholders who farm the fields
+# at the edge of the holly wood. Peaceful; they talk, and mutter to themselves now and then
+# (campaigns/ascmearc/data/dialogue/holtwic.toml).
 [[creature]]
 id = "cottar"
 name = "cottar"

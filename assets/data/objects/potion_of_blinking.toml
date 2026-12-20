@@ -1,6 +1,6 @@
-# A potion of blinking (the potions wave 2 design §4.2): the drinker is
-# elsewhere on the level at once (a teleport, world/magic/teleport.rs). No marks: it is a gamble
-# one chooses. The unseen and the unplaced are opal.
+# A potion of blinking: the drinker is elsewhere on the level at once (a teleport,
+# world/magic/teleport.rs). No marks: it is a gamble one chooses. The unseen and the unplaced are
+# opal.
 [[object]]
 id = "potion_of_blinking"
 name = "potion of blinking"

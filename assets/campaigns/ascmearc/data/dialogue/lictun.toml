@@ -1,7 +1,6 @@
-# The sexton of Līctūn, Cēaptūn's churchyard (#1258; the fields: data/dialogue.toml): Old Dudda,
-# placed by the churchyard's legend with `npc = "dudda"`, on his rounds of the stones. He talks
-# as the commoners of the march do, grim and dry: one-liners and mutters, no topics, no quest,
-# no service.
+# The sexton of Līctūn, Cēaptūn's churchyard (the fields: data/dialogue.toml): Old Dudda, placed by
+# the churchyard's legend with `npc = "dudda"`, on his rounds of the stones. He talks as the
+# commoners of the march do, grim and dry: one-liners and mutters, no topics, no quest, no service.
 [[dialogue]]
 npc = "dudda"
 name = "Old Dudda"

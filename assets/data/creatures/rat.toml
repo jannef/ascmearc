@@ -24,7 +24,7 @@ nose = 4
 on_eat = { message = "Gamey and stringy, but it stays down." }
 
 # Its bite is filthy: once in a long while it gives filth fever (unless resisted). A starter's
-# rider is rare (#1200).
+# rider is rare.
 [creature.attack]
 damage = "1d4"
 damage_type = "piercing"

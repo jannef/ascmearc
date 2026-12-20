@@ -1,7 +1,6 @@
-# A vial of nightmares (the potions wave 2 design §4.4): thrown, it
-# shatters into the Fear spell's dread where it breaks; drunk, dread floods the drinker. Dread
-# is indigo. Both are the fear rule's (#2633): a Willpower check against the spell's
-# difficulty thrown, against `difficulty` drunk.
+# A vial of nightmares: thrown, it shatters into the Fear spell's dread where it breaks; drunk,
+# dread floods the drinker. Dread is indigo. Both are the fear rule's: a Willpower check against the
+# spell's difficulty thrown, against `difficulty` drunk.
 [[object]]
 id = "vial_of_nightmares"
 name = "vial of nightmares"

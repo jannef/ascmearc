@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 6). The ghost of a dragon: a vast pale shape of mist and cold that
-# sends the living running, and whose bite takes the life out of them, for good unless the body
-# holds on (a temple's mending gives it back). It drifts through walls and doors; blades and clubs
-# pass half through it. Not yet in any dungeon's population.
+# The undead roster (batch 6). The ghost of a dragon: a vast pale shape of mist and cold that sends
+# the living running, and whose bite takes the life out of them, for good unless the body holds on
+# (a temple's mending gives it back). It drifts through walls and doors; blades and clubs pass half
+# through it. Not yet in any dungeon's population.
 [[creature]]
 id = "ghost_dragon"
 level = 68

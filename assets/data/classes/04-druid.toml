@@ -9,7 +9,7 @@ optional_skills = { alchemy = { chance = 25, dice = "2d4" }, spot = { chance = 2
 weapon_skills = { staves = 20, slings = 10 }
 styles = { staff_fighter = 10, sniper = 10 }
 # Staff and sling, a stone pouch, and the forest's gifts: a healing root, windfall apples, and
-# glowcaps for Call of the wild's first casts (its material, #2825).
+# glowcaps for Call of the wild's first casts (its material).
 kit = [
     { wield = "quarterstaff" },
     { wield = "sling" },
@@ -20,14 +20,13 @@ kit = [
     "glowcap*3",
     "gold_coin*3",
 ]
-# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+# Spell scrolls more, each a random spell below difficulty 18.
 random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table.
 # Call lightning and Flame and frost are spells paid in mana (the placeholders until the
-# spell system). Beast-friend is the Wayfarer talent, given (#790: a table names the pickable,
-# never a clone). Woodland stride (6) and Winter's friend (25) were cut by #791: outdoors only.
-# The calls (6, 25, 40; #839) bring allies, one of each at
-# once.
+# spell system). Beast-friend is the Wayfarer talent, given (a table names the pickable, never a
+# clone). Woodland stride (6) and Winter's friend (25) were cut: outdoors only. The calls
+# (6, 25, 40) bring allies, one of each at once.
 abilities = [
     { level = 1, talent = "beast_friend" },
     { level = 1, talent = "wild_kinship" },

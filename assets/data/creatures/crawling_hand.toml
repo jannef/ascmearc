@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). A severed hand that will not lie still: it drags itself
-# along on its fingers and claws at ankles. Bone and dried sinew, so arrows find little to hit
-# and a club cracks it; bloodless, and it leaves nothing behind.
+# The undead roster (batch 1). A severed hand that will not lie still: it drags itself along on its
+# fingers and claws at ankles. Bone and dried sinew, so arrows find little to hit and a club cracks
+# it; bloodless, and it leaves nothing behind.
 [[creature]]
 id = "crawling_hand"
 level = 1

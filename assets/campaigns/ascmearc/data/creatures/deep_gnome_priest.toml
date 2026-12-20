@@ -1,9 +1,9 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# A priest of the Glimmering, Gimmwīc's temple (#1434; docs/dev/creatures.md): Mother
-# Senara (her npc dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who cures and mends
-# for gold, as Cēaptūn's Sister Hild does. Only the town's legend places her. Peaceful.
+# A priest of the Glimmering, Gimmwīc's temple (docs/dev/creatures.md): Mother Senara (her npc
+# dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who cures and mends for gold, as
+# Cēaptūn's Sister Hild does. Only the town's legend places her. Peaceful.
 [[creature]]
 id = "deep_gnome_priest"
 name = "deep-gnome priest"

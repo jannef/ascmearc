@@ -226,7 +226,7 @@ text = "Language"
 [language_help]
 text = "The language the game is shown in."
 
-# The lighting row (#2243): how the map's light is drawn.
+# The lighting row: how the map's light is drawn.
 [lighting]
 text = "Lighting"
 
@@ -266,7 +266,7 @@ text = "Off (preset)"
 [on]
 text = "On"
 
-# The pages (#2474), each with the help under it on the list.
+# The pages, each with the help under it on the list.
 [page_controls]
 text = "Controls"
 

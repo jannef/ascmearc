@@ -1,6 +1,6 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the wood's
-# cat, soft-footed and sharp-eared, a companion of the elves' and half-elves' (#916). It hunts
-# by eye and ear, not by nose. Wildlife: it fights no one unless it is someone's.
+# cat, soft-footed and sharp-eared, a companion of the elves' and half-elves'. It hunts by eye and
+# ear, not by nose. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "lynx"
 level = 2

@@ -1,6 +1,6 @@
-# The troll tribe (#456). A troll with two heads that never agree on anything but dinner: one
-# watches while the other bites, so it is hard to sneak by and quick to bite again, and its bites
-# leave wounds that bleed. Its wounds close as you watch, and fire hurts it more than steel.
+# The troll tribe. A troll with two heads that never agree on anything but dinner: one watches while
+# the other bites, so it is hard to sneak by and quick to bite again, and its bites leave wounds
+# that bleed. Its wounds close as you watch, and fire hurts it more than steel.
 [[creature]]
 id = "two_headed_troll"
 level = 30

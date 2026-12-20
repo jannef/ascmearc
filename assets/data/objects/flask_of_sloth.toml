@@ -1,6 +1,5 @@
-# A flask of sloth (the potions wave 2 design §4.4): thrown, it
-# casts the Curse of sloth on whoever stands where it shatters; drunk, everything slows. Hexes
-# are indigo.
+# A flask of sloth: thrown, it casts the Curse of sloth on whoever stands where it shatters; drunk,
+# everything slows. Hexes are indigo.
 [[object]]
 id = "flask_of_sloth"
 name = "flask of sloth"

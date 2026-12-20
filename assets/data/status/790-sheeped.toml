@@ -1,6 +1,6 @@
-# Sheep's hex (spells/sheep.toml; #3022): a sheep's body for a while. The
-# form melds everything carried and gives the sheep's table in place of its sufferer's own
-# (`world/health/form.rs`); its faction and side stay its own.
+# Sheep's hex (spells/sheep.toml): a sheep's body for a while. The form melds everything carried and
+# gives the sheep's table in place of its sufferer's own (`world/health/form.rs`); its faction and
+# side stay its own.
 [[status]]
 id = "sheeped"
 name = "Sheep-shaped"

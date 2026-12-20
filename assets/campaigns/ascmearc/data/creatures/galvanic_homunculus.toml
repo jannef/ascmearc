@@ -1,10 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Wedertorr's servants (#1786; docs/dev/world.md "A tower's household"): a little man of wax,
-# copper wire, and a jar of stormwater for a heart, made by Mistress Ælfswīð to run her errands
-# and to keep callers off her stair. It skitters, and its touch jolts. Met only on the tower's
-# trap floors (data/dungeons/wedertorr_tower.toml): never a stray.
+# Wedertorr's servants (docs/dev/world.md "A tower's household"): a little man of wax, copper wire,
+# and a jar of stormwater for a heart, made by Mistress Ælfswīð to run her errands and to keep
+# callers off her stair. It skitters, and its touch jolts. Met only on the tower's trap floors
+# (data/dungeons/wedertorr_tower.toml): never a stray.
 [[creature]]
 id = "galvanic_homunculus"
 level = 8

@@ -1,9 +1,9 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The outlaws (#424): a footpad, the Victorian word for a
-# robber on foot, as the commons say it. Hired blades who run with the four wanted criminals in
-# their lairs: a short sword and a leather jerkin, and a light step for the road at night.
+# The outlaws: a footpad, the Victorian word for a robber on foot, as the commons say it. Hired
+# blades who run with the four wanted criminals in their lairs: a short sword and a leather jerkin,
+# and a light step for the road at night.
 [[creature]]
 id = "footpad"
 level = 6

@@ -1,11 +1,10 @@
-# Ūtgang, "the way out" (#1117; the fields: data/dungeons.toml): the duergar's old air-shaft
-# workings, cut from the drake's deep up through the volcano's flank to let the heat out. Three
-# floors of one hewn shaft each (`passage`, #1839): a single winding way from stair to stair,
-# turning at right angles, opening into a hewn hall here and there, with dead-end side cuts and
-# no second route; no caverns. Its stairs up from the bottom of Fyrdelf (`below`) stand near
-# the drake's hoard; its top floor climbs out on the slopes of Fyrbeorg, at a place hidden on the
-# overworld until the player first comes out there, and from then on it is a
-# quick way back down to the drake.
+# Ūtgang, "the way out" (the fields: data/dungeons.toml): the duergar's old air-shaft workings, cut
+# from the drake's deep up through the volcano's flank to let the heat out. Three floors of one hewn
+# shaft each (`passage`): a single winding way from stair to stair, turning at right angles, opening
+# into a hewn hall here and there, with dead-end side cuts and no second route; no caverns. Its
+# stairs up from the bottom of Fyrdelf (`below`) stand near the drake's hoard; its top floor climbs
+# out on the slopes of Fyrbeorg, at a place hidden on the overworld until the player first comes out
+# there, and from then on it is a quick way back down to the drake.
 
 [[dungeon]]
 id = "utgang"
@@ -21,7 +20,7 @@ traps = ["arrow", "spear", "fireball", "lightning_bolt", "alarm"]
 # Orc country: its altars old or unhallowed, never hallowed.
 altars = { unaligned = 1, evil = 1 }
 # As Fyrdelf's deep workings: few secret doors; hidden things and locks only a little harder
-# than their own difficulty, as they were when depth set it (#2094).
+# than their own difficulty, as they were when depth set it.
 secret_doors = [0, 2]
 hidden_danger_percent = 10
 locks_danger_percent = 15
@@ -34,7 +33,7 @@ shops = { chance = 0 }
 # workings (13 to 15 on 9 to 11) and the surface. The deep workings' folk, without the shallow
 # galleries' fillers (bats, kobolds, centipedes, motes) and with nothing above level 17.
 # The volcano's flank: the veins the heat brought up, the duergar's iron long worked out
-# (#1389, data/mining.toml).
+# (data/mining.toml).
 ores = ["copper", "zinc", "silver", "gold"]
 danger = 13
 population = [

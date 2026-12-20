@@ -1,11 +1,11 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The fifth layer boss of Grundlēas (#1118): Grundwyrgen (Old
-# English, "the she-wolf of the deep"), the Mere-Wife, who keeps a black mere at the bottom of
-# the fiftieth floor and drags down what comes to it. Once a run (`unique`), in no population:
-# only her mere places her. Her fight is the grip: no breath and no calling, only strength, a
-# hide that turns blades, and claws that seize and hold whoever she strikes.
+# The fifth layer boss of Grundlēas: Grundwyrgen (Old English, "the she-wolf of the deep"), the
+# Mere-Wife, who keeps a black mere at the bottom of the fiftieth floor and drags down what comes to
+# it. Once a run (`unique`), in no population: only her mere places her. Her fight is the grip: no
+# breath and no calling, only strength, a hide that turns blades, and claws that seize and hold
+# whoever she strikes.
 [[creature]]
 id = "grundwyrgen"
 level = 51

@@ -1,7 +1,7 @@
-# Grave breath (the first spell list; #979): the witch's first harm, a short
-# fan of the grave's cold breath; her Burning hands, in necromancy's own damage and on her
-# Willpower. No hit roll and a little area: the first thing she has that hurts at all. Priced as
-# Burning hands is, by the cost table at the mana floor (6; #1264).
+# Grave breath (the first spell list): the witch's first harm, a short fan of the grave's cold
+# breath; her Burning hands, in necromancy's own damage and on her Willpower. No hit roll and a
+# little area: the first thing she has that hurts at all. Priced as Burning hands is, by the cost
+# table at the mana floor (6).
 [[spell]]
 id = "grave_breath"
 name = "Grave breath"

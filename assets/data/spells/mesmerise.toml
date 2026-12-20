@@ -1,5 +1,4 @@
-# Mesmerise (the spell types design §7 entry 19): the Transfixing stare's status for anyone who
-# learns the trick.
+# Mesmerise: the Transfixing stare's status for anyone who learns the trick.
 [[spell]]
 id = "mesmerise"
 name = "Mesmerise"

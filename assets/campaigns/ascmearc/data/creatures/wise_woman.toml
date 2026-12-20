@@ -1,5 +1,5 @@
-# The wise-woman of Holtwīc (#1140): Gammer Wynflæd, who knows herbs and the old ways and the
-# holly wood's queer places (her npc dialogue, campaigns/ascmearc/data/dialogue/holtwic.toml).
+# The wise-woman of Holtwīc: Gammer Wynflæd, who knows herbs and the old ways and the holly wood's
+# queer places (her npc dialogue, campaigns/ascmearc/data/dialogue/holtwic.toml).
 [[creature]]
 id = "wise_woman"
 name = "wise-woman"

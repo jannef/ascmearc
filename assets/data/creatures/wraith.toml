@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 2). The dead who would not let go of life and hate it in others:
-# a dark shape that drifts through walls and doors, and its cold touch drinks the living's
-# Toughness, for good unless the body holds on (a temple's mending gives it back). Blades and
-# clubs pass half through it, and it leaves nothing behind.
+# The undead roster (batch 2). The dead who would not let go of life and hate it in others: a dark
+# shape that drifts through walls and doors, and its cold touch drinks the living's Toughness, for
+# good unless the body holds on (a temple's mending gives it back). Blades and clubs pass half
+# through it, and it leaves nothing behind.
 [[creature]]
 id = "wraith"
 level = 11

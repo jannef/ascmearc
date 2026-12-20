@@ -5,7 +5,7 @@
 # spell then calls nothing.
 
 # What a familiar is called: the names the English witch trials recorded (Chelmsford 1566, St
-# Osyth 1582, Pendle 1612, Hopkins 1647; #378 may rename), one drawn on the stream
+# Osyth 1582, Pendle 1612, Hopkins 1647), one drawn on the stream
 # `companion/name/<actor id>`, as a companion's name is.
 names = ["Tibb", "Fancie", "Dandy", "Tyffin", "Pigin", "Tittey", "Suckin", "Robbin", "Jarmara", "Holt", "Newes", "Elemauzer", "Pyewacket", "Greedigut", "Sathan"]
 
@@ -13,15 +13,15 @@ names = ["Tibb", "Fancie", "Dandy", "Tyffin", "Pigin", "Tittey", "Suckin", "Robb
 # would cast it now, with its master as the giver (`world/allies/familiar.rs::familiar_touch`).
 touch = "evil_eye"
 
-# How far a familiar's nose reaches for its master once it shares its senses (a tier's `senses`,
-# #932), when its kind's own `nose` reaches less or it has none: most of the old craft's beasts
-# hunt by eye, and this gives them no scent of their own to hunt by.
+# How far a familiar's nose reaches for its master once it shares its senses (a tier's `senses`),
+# when its kind's own `nose` reaches less or it has none: most of the old craft's beasts hunt by
+# eye, and this gives them no scent of their own to hunt by.
 nose = 6
 
-# How a familiar spell's rung lifts the familiar it calls (#3105; a spell's `[spell.grows] count`
-# ladder, read at the cast, `world/magic/familiar_spell.rs`): `rung_grade` grades above the grade
-# its master's level gives, for each rung up to `graded_rungs`. The lift is kept on the familiar,
-# so it stands that far above its master's grade as she levels.
+# How a familiar spell's rung lifts the familiar it calls (a spell's `[spell.grows] count` ladder,
+# read at the cast, `world/magic/familiar_spell.rs`): `rung_grade` grades above the grade its
+# master's level gives, for each rung up to `graded_rungs`. The lift is kept on the familiar, so it
+# stands that far above its master's grade as she levels.
 rung_grade = 2
 graded_rungs = 2
 
@@ -49,10 +49,9 @@ evil = "infernal"
 #   tithe = N       while it lives, a creature dying under its master's hex pays her its level / N
 #                   in mana, at least 1, to her maximum (`world/magic/malison.rs`)
 #
-# Tier 1, Call familiar: the race lists (the owner, #907 Q2). Every race of races.toml has one to
-# three beasts here: the old craft's cat, toad, raven, hare, and bat, and the small beasts the
-# ranger's lists already give a race where they fit a witch. One is drawn from the caster's
-# race's list.
+# Tier 1, Call familiar: the race lists. Every race of races.toml has one to three beasts here: the
+# old craft's cat, toad, raven, hare, and bat, and the small beasts the ranger's lists already give
+# a race where they fit a witch. One is drawn from the caster's race's list.
 [[tier]]
 [tier.by_race]
 human = ["cat", "toad", "hare"]

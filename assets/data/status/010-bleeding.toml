@@ -1,5 +1,5 @@
 # Wounds bleed: a hit point every 40 seconds for each degree, easing a degree a minute. A
-# bandage stops it, and so does any heal of hit points by magic (`magical_healing`, #1741).
+# bandage stops it, and so does any heal of hit points by magic (`magical_healing`).
 [[status]]
 id = "bleeding"
 name = "Bleeding"
@@ -19,5 +19,5 @@ start = "You are bleeding."
 end = "The bleeding stops."
 dies = "bleeds to death"
 death = "Bled to death"
-# A creature's rider of it is resisted by Toughness (#2581): a hardy body clots the cut.
+# A creature's rider of it is resisted by Toughness: a hardy body clots the cut.
 rider_check = { check = "toughness", difficulty = 15, levels = 6 }

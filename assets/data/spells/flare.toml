@@ -1,6 +1,5 @@
-# Flare (the potions wave 2 design §9.3): the cantrip: a white flash where it is aimed that stuns
-# everyone it reaches with eyes to see it (`only_sighted`: the eyeless take nothing). The flask of
-# brilliance throws it. Scroll only.
+# Flare: the cantrip: a white flash where it is aimed that stuns everyone it reaches with eyes to
+# see it (`only_sighted`: the eyeless take nothing). The flask of brilliance throws it. Scroll only.
 [[spell]]
 id = "flare"
 name = "Flare"

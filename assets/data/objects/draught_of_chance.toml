@@ -1,6 +1,5 @@
-# A draught of chance (the potions wave 2 design §4.3): a gamble, one outcome
-# drawn from data/outcomes/draught_of_chance.toml when drunk: mostly good, sometimes nothing,
-# sometimes a sickness. Gambles are iridescent.
+# A draught of chance: a gamble, one outcome drawn from data/outcomes/draught_of_chance.toml when
+# drunk: mostly good, sometimes nothing, sometimes a sickness. Gambles are iridescent.
 [[object]]
 id = "draught_of_chance"
 name = "draught of chance"

@@ -1,11 +1,11 @@
-# Meyn Bew, "the living stones" in the deep gnomes' Cornish (#1446; the fields:
-# data/dungeons.toml): a pocket of the elemental plane of earth that Ysella the Binder opens
-# from Gimmwīc's garden (levels/gimmwic.toml's hidden `meyn_bew`, revealed as her quest is given).
-# Four floors of halls and passages cut by no one, where the rock is more alive than not: crystal
-# grows in the rooms and glows in the dark, and what lives here is of the earth (its elementals,
-# and the stone-kin of the deep). Its first floor's `<` climbs back out through the portal. At
-# the bottom, the crystal hollow (vaults/crystal_hollow.toml), where the crystal guardian waits
-# for the quest that made it (world/people/lure.rs).
+# Meyn Bew, "the living stones" in the deep gnomes' Cornish (the fields: data/dungeons.toml): a
+# pocket of the elemental plane of earth that Ysella the Binder opens from Gimmwīc's garden
+# (levels/gimmwic.toml's hidden `meyn_bew`, revealed as her quest is given). Four floors of halls
+# and passages cut by no one, where the rock is more alive than not: crystal grows in the rooms and
+# glows in the dark, and what lives here is of the earth (its elementals, and the stone-kin of the
+# deep). Its first floor's `<` climbs back out through the portal. At the bottom, the crystal hollow
+# (vaults/crystal_hollow.toml), where the crystal guardian waits for the quest that made it
+# (world/people/lure.rs).
 
 [[dungeon]]
 id = "meynbew"

@@ -1,6 +1,6 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). The tribe's eldest shaman,
-# who speaks for its dark gods: curses from farther off (announced only, as every creature
-# caster's), a staff (its racial weapon), and a bone amulet that is often more than it seems.
+# The orc tribe (content::orc_roster_tests checks the numbers). The tribe's eldest shaman, who
+# speaks for its dark gods: curses from farther off (announced only, as every creature caster's), a
+# staff (its racial weapon), and a bone amulet that is often more than it seems.
 [[creature]]
 id = "orc_high_shaman"
 level = 24

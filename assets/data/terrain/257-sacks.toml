@@ -1,4 +1,4 @@
-# Sacks of grain (#3220, Cēaptūn's granary): scenery the player cannot pass but sees over.
+# Sacks of grain (Cēaptūn's granary): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "sacks"
 name = "sacks"

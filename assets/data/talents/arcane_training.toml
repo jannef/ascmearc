@@ -1,6 +1,6 @@
-# Arcane training (the learning design §5.2; #988): the wizard's class ability, ten
-# points deeper in Decipher script, the skill spells are learned by (#1270; a bonus alone never
-# trains it), and a quarter more training marks in every school's skill (#3114).
+# Arcane training (the learning design §5.2): the wizard's class ability, ten points deeper in
+# Decipher script, the skill spells are learned by (a bonus alone never trains it), and a quarter
+# more training marks in every school's skill.
 [[talent]]
 id = "arcane_training"
 name = "Arcane training"

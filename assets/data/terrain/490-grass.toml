@@ -15,9 +15,9 @@ tint = 0.1
 # Soft underfoot.
 step_noise = 70
 
-# The leaves' year (`[terrain.seasons]` on `tree`, #3543) holds the grass too: green from the
-# mouse-ear on, yellowing through the ruska, withered from the leaves' fall until the spring's
-# buds are out. A phase written as fields is the grass with those fields changed.
+# The leaves' year (`[terrain.seasons]` on `tree`) holds the grass too: green from the mouse-ear on,
+# yellowing through the ruska, withered from the leaves' fall until the spring's buds are out. A
+# phase written as fields is the grass with those fields changed.
 [terrain.seasons]
 bare = { id = "withered_grass", name = "withered grass", fg = "#a89a68", bg = "#2a2614" }
 buds = "withered_grass"

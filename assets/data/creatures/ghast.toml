@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). A ghoul grown old in the eating of the dead: quicker and
-# keener than a barrow ghoul, and its claws hold fast what they catch and carry the filth of what
-# it eats. It opens doors.
+# The undead roster (batch 1). A ghoul grown old in the eating of the dead: quicker and keener than
+# a barrow ghoul, and its claws hold fast what they catch and carry the filth of what it eats. It
+# opens doors.
 [[creature]]
 id = "ghast"
 level = 7

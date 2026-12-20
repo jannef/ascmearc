@@ -1,6 +1,6 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# A wizard of a drow house, robed in a dark cloak and hung with charms: spells from
-# afar (announced only, as every creature caster's) and a poisoned dagger.
+# The drow (content::drow_roster_tests checks the numbers). A wizard of a drow house, robed in a
+# dark cloak and hung with charms: spells from afar (announced only, as every creature caster's) and
+# a poisoned dagger.
 [[creature]]
 id = "drow_mage"
 level = 22

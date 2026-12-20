@@ -1,13 +1,13 @@
-# Ysella the Binder's quest (#1446; the fields: data/quests.toml): the Ascmearc's lure quest.
-# Gimmwīc's binder wants a crystal guardian for the town's gem trade, and the only one to be had
-# keeps the hollow at the bottom of Meyn Bew, a pocket of the plane of earth under the town.
-# Asked, she opens the crystal portal beside her (the reveal of the town's hidden `meyn_bew`), and
-# the guardian is made on the crystal hollow's bed (`waits`, world/people/lure.rs). It follows whoever
-# stands beside it as they take the stairs, so the player leads it up four floors and out through
-# the portal; in Gimmwīc, with Ysella there, she binds it (`[quest.binding]`): for good at
-# peace, glowing with its binding, it walks to Kerensa's Stones and keeps to the corner by her
-# counter, and Jewelcraft's Cut and Set go better anywhere in the town while it stands there.
-# Killed unbound, it forms again in the hollow the next time the player comes down to it.
+# Ysella the Binder's quest (the fields: data/quests.toml): the Ascmearc's lure quest. Gimmwīc's
+# binder wants a crystal guardian for the town's gem trade, and the only one to be had keeps the
+# hollow at the bottom of Meyn Bew, a pocket of the plane of earth under the town. Asked, she opens
+# the crystal portal beside her (the reveal of the town's hidden `meyn_bew`), and the guardian is
+# made on the crystal hollow's bed (`waits`, world/people/lure.rs). It follows whoever stands beside
+# it as they take the stairs, so the player leads it up four floors and out through the portal; in
+# Gimmwīc, with Ysella there, she binds it (`[quest.binding]`): for good at peace, glowing with its
+# binding, it walks to Kerensa's Stones and keeps to the corner by her counter, and Jewelcraft's Cut
+# and Set go better anywhere in the town while it stands there. Killed unbound, it forms again in
+# the hollow the next time the player comes down to it.
 
 [[quest]]
 id = "crystal_guardian"

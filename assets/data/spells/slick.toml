@@ -1,5 +1,5 @@
-# Slick (the spell types design §7 entry 15, §7 "Zones"; #1000): ground turned slick where it is
-# aimed: a charge laid at a doorway becomes a stumble. The player slips too. Scroll only.
+# Slick (the spell types design §7 entry 15, §7 "Zones"): ground turned slick where it is aimed: a
+# charge laid at a doorway becomes a stumble. The player slips too. Scroll only.
 [[spell]]
 id = "slick"
 name = "Slick"

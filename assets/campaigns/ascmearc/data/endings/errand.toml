@@ -1,6 +1,6 @@
-# The Ascmearc's errand (#2645): why the player came, the quest log's
-# first entry while the run lasts. No quest: nobody gave it, and nothing that counts quests counts
-# it. The field reference is assets/data/endings.toml.
+# The Ascmearc's errand: why the player came, the quest log's first entry while the run lasts. No
+# quest: nobody gave it, and nothing that counts quests counts it. The field reference is
+# assets/data/endings.toml.
 
 [errand]
 carries = "unique:ducal_ring"

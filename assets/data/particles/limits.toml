@@ -4,7 +4,7 @@
 # gigabytes.
 #
 # These numbers are provisional: the measurement of the engine's particle pipeline sets the ones
-# that ship (#2268).
+# that ship.
 
 [limits]
 # What the content may ask for. Checked at load; the same on every machine and setting.

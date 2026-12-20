@@ -1,4 +1,4 @@
-# Involuntary rage (the rage design §4, #2998; world/classes/rage.rs, `World::rage_provoked`).
+# Involuntary rage (the rage design §4; world/classes/rage.rs, `World::rage_provoked`).
 #
 # Whoever can rage (holds the Rage ability, from any source) and loses at least 1/big_share of
 # their maximum hit points to one harm by another (a blow, a shot, a throw, a spell, a trap

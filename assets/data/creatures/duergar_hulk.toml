@@ -1,6 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). A duergar the delf's dark
-# craft has swollen to twice its height and kept so: slow-witted, grey-hided, and swinging a maul
-# (its racial weapon) as a common duergar swings a hammer.
+# The duergar (content::duergar_roster_tests checks the numbers). A duergar the delf's dark craft
+# has swollen to twice its height and kept so: slow-witted, grey-hided, and swinging a maul (its
+# racial weapon) as a common duergar swings a hammer.
 [[creature]]
 id = "duergar_hulk"
 level = 22

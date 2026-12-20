@@ -1,4 +1,5 @@
-# Not in #194's table: the jade amulet is made of it, so another material names it well ("a gold amulet", not "a gold jade amulet"). Jewellery only: no weapon, no armour.
+# Not in the table: the jade amulet is made of it, so another material names it well ("a gold
+# amulet", not "a gold jade amulet"). Jewellery only: no weapon, no armour.
 [[material]]
 id = "jade"
 name = "jade"

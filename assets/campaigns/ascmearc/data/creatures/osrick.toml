@@ -1,11 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (#424): Brother Osrick, the Resurrection
-# Man, a brother of the Mynster cast out for robbing graves and selling the dead to anatomists,
-# then for raising them. Once a run (`unique`), in no population: only his lair's pinned vault
-# on Bānfeld's fourth floor places him. He wears the Unhalwed Bedes, through which he sees in the
-# dark, and fights with a mace.
+# The wanted: Brother Osrick, the Resurrection Man, a brother of the Mynster cast out for robbing
+# graves and selling the dead to anatomists, then for raising them. Once a run (`unique`), in no
+# population: only his lair's pinned vault on Bānfeld's fourth floor places him. He wears the
+# Unhalwed Bedes, through which he sees in the dark, and fights with a mace.
 [[creature]]
 id = "osrick"
 level = 12

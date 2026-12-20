@@ -1,8 +1,7 @@
-# The undead roster (#383, batch 5). The bean nighe of the Highland tales, a spirit that scrubs
-# the shrouds of those about to die at the water's edge: the sight of her sends the living
-# running, and her touch takes the bearing out of them, for good unless the will holds (a temple's
-# mending gives it back). She drifts through walls and doors. Not yet in any dungeon's
-# population.
+# The undead roster (batch 5). The bean nighe of the Highland tales, a spirit that scrubs the
+# shrouds of those about to die at the water's edge: the sight of her sends the living running, and
+# her touch takes the bearing out of them, for good unless the will holds (a temple's mending gives
+# it back). She drifts through walls and doors. Not yet in any dungeon's population.
 [[creature]]
 id = "washer_at_the_ford"
 level = 48

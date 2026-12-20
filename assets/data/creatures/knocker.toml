@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 2). The spirit of a miner who died in the delf, still knocking at
-# the rock: it passes through the galleries' walls, and its blows are a hammer's. Blades and clubs
-# pass half through it, and it leaves nothing behind.
+# The undead roster (batch 2). The spirit of a miner who died in the delf, still knocking at the
+# rock: it passes through the galleries' walls, and its blows are a hammer's. Blades and clubs pass
+# half through it, and it leaves nothing behind.
 [[creature]]
 id = "knocker"
 level = 13

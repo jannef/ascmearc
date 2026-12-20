@@ -1,7 +1,7 @@
-# Breath in the cold (docs/design/fx-eye-candy.md 4.12, #2258): in freezing air, the player and
-# every creature in sight near them with the `breathing` tag puff a faint pale speck now and
-# then, each on its own beat. Which creatures breathe is that tag in data/creatures/ (the undead,
-# constructs, elementals, and spirits do not). README.toml has the fields.
+# Breath in the cold (docs/design/fx-eye-candy.md 4.12): in freezing air, the player and every
+# creature in sight near them with the `breathing` tag puff a faint pale speck now and then, each on
+# its own beat. Which creatures breathe is that tag in data/creatures/ (the undead, constructs,
+# elementals, and spirits do not). README.toml has the fields.
 
 [[particle]]
 id = "breath"

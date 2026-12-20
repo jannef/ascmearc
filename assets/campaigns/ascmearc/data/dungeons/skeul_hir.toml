@@ -1,10 +1,10 @@
-# The Skeul Hir, "the long stair" in the deep gnomes' Cornish (#1760, #1840; the fields:
-# data/dungeons.toml): the gnomes' old way from Gimmwīc up through the rock to the mountain's
-# foot, cut long ago and long forgotten. One floor of one hewn way (`passage`, #1839): a single
-# winding climb from stair to stair, turning at right angles, opening into a hewn hall here and
-# there, with dead-end side cuts and no second route. Both ends are hidden until Headman Peran
-# gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`): Gimmwīc's arrival cave keeps
-# the bottom (levels/gimmwic.toml's `H`, this floor's `bottom`), Lytelscræf 2 the top
+# The Skeul Hir, "the long stair" in the deep gnomes' Cornish (the fields: data/dungeons.toml): the
+# gnomes' old way from Gimmwīc up through the rock to the mountain's foot, cut long ago and long
+# forgotten. One floor of one hewn way (`passage`): a single winding climb from stair to stair,
+# turning at right angles, opening into a hewn hall here and there, with dead-end side cuts and no
+# second route. Both ends are hidden until Headman Peran gives the moot's answer
+# (data/quests/wulfrun.toml `gnome_reply`): Gimmwīc's arrival cave keeps the bottom
+# (levels/gimmwic.toml's `H`, this floor's `bottom`), Lytelscræf 2 the top
 # (data/dungeons/lytelscraef.toml's `hidden`, this floor's `above`), and the one reveal opens both.
 #
 # The stair-cutters left more than the stair: their waystation halfway up, Powesva an Skeul
@@ -27,8 +27,8 @@ size = [120, 30]
 # The gnomes hide their ways and guard them: Dēopgang's gallery traps, few secret doors.
 traps = ["arrow", "spear", "pit", "alarm"]
 secret_doors = [0, 1]
-# Rewarding (#1840): about twice Ūtgang's loot, a chest or two for certain, and random vaults
-# beside the waystation (only vaults with one entrance, so no vault opens a second route).
+# Rewarding: about twice Ūtgang's loot, a chest or two for certain, and random vaults beside the
+# waystation (only vaults with one entrance, so no vault opens a second route).
 loot = [6, 10]
 purse = { gems = { chance = 40 } }
 chests = { chance = 100, count = [1, 2] }

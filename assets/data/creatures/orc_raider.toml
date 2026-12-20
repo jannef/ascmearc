@@ -1,5 +1,5 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). The quick ones a war band
-# sends ahead to raid: a battle axe (its racial weapon), studded leather now and then.
+# The orc tribe (content::orc_roster_tests checks the numbers). The quick ones a war band sends
+# ahead to raid: a battle axe (its racial weapon), studded leather now and then.
 [[creature]]
 id = "orc_raider"
 level = 9

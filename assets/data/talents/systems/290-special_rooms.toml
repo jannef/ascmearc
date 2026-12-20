@@ -1,5 +1,5 @@
-# Special rooms (#402): rooms that ask the player for a choice or hold a rare reward; the
-# altars' prayer (#406) among them.
+# Special rooms: rooms that ask the player for a choice or hold a rare reward; the altars' prayer
+# among them.
 [[system]]
 id = "special_rooms"
 name = "Special rooms and prayer"

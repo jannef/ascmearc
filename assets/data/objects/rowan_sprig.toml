@@ -1,6 +1,6 @@
-# The rowan sprig (Gammer Wynflæd's "A sprig of rowan", in the Ascmearc; #1784): the wise-woman's
-# token for Master Ordgar of Drȳtorr, a sprig tied with red thread. A quest object she hands over
-# as she gives the quest, never traded.
+# The rowan sprig (Gammer Wynflæd's "A sprig of rowan", in the Ascmearc): the wise-woman's token for
+# Master Ordgar of Drȳtorr, a sprig tied with red thread. A quest object she hands over as she gives
+# the quest, never traded.
 [[object]]
 id = "rowan_sprig"
 name = "sprig of rowan"

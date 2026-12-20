@@ -1,8 +1,7 @@
-# Vault of the Ascmearc (#792): the kobolds' cache at the bottom of Lytelscræf. A dry nook where
-# the cave's kobolds keep what they pick up off the road below Beorggeat: an old chest, a few
-# coins dropped beside it, and two of them on their heap. Lytelscræf names it for its third
-# floor (`vaults` in its `[[dungeon.levels]]`), so it is stamped there for certain and nowhere
-# else.
+# Vault of the Ascmearc: the kobolds' cache at the bottom of Lytelscræf. A dry nook where the cave's
+# kobolds keep what they pick up off the road below Beorggeat: an old chest, a few coins dropped
+# beside it, and two of them on their heap. Lytelscræf names it for its third floor (`vaults` in its
+# `[[dungeon.levels]]`), so it is stamped there for certain and nowhere else.
 name = "Kobolds' cache"
 map = '''
 #########

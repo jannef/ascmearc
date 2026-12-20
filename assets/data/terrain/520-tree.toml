@@ -1,8 +1,8 @@
-# A leafy tree and its year (`[leaves]` in weather.toml, #3543): the tree in leaf is `tree`, what
-# the generators place; under the open sky it shows the terrain of its phase of the year, in a
-# colour moving from each phase's `fg` (and `colours`) toward the next one's. Bare,
-# budding, and leafing (mouse-ear) trees and half-bare ones let sight through and cast their
-# boughs' shadow; in full leaf, fresh, summer, or autumn, they block sight.
+# A leafy tree and its year (`[leaves]` in weather.toml): the tree in leaf is `tree`, what the
+# generators place; under the open sky it shows the terrain of its phase of the year, in a colour
+# moving from each phase's `fg` (and `colours`) toward the next one's. Bare, budding, and leafing
+# (mouse-ear) trees and half-bare ones let sight through and cast their boughs' shadow; in full
+# leaf, fresh, summer, or autumn, they block sight.
 [[terrain]]
 id = "tree"
 name = "tree"

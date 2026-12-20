@@ -1,5 +1,5 @@
-# The undead roster (#383, batch 1). An ogre the delf's dead raised: as slow as any zombie, but
-# its fists still carry an ogre's weight, and grave rot with them.
+# The undead roster (batch 1). An ogre the delf's dead raised: as slow as any zombie, but its fists
+# still carry an ogre's weight, and grave rot with them.
 [[creature]]
 id = "ogre_zombie"
 level = 9

@@ -1,7 +1,7 @@
-# Drips (docs/design/fx-eye-candy.md 4.14, #2268): under a dungeon's ceiling, now and then a drop
-# falls half a cell into a pool or a flooded floor the player sees, and where it lands a small
-# ring spreads and fades. One `then` step: the ring is born where and when its drop dies. Off with
-# the `particles` switch (and so with reduced effects). README.toml has the fields.
+# Drips (docs/design/fx-eye-candy.md 4.14): under a dungeon's ceiling, now and then a drop falls
+# half a cell into a pool or a flooded floor the player sees, and where it lands a small ring
+# spreads and fades. One `then` step: the ring is born where and when its drop dies. Off with the
+# `particles` switch (and so with reduced effects). README.toml has the fields.
 
 [[particle]]
 id = "drip"

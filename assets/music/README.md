@@ -7,7 +7,7 @@ plays where. `fixture.abc` is our own, a few bars that keep the loader honest.
 
 ## The rule: public domain only, our own transcription
 
-Owner, 2026-12-01 (#2303):
+Owner, 2026-12-01:
 
 - Only original compositions and public-domain works.
 - A public-domain work is transcribed **by us from an old score**: a first edition or another
@@ -101,7 +101,7 @@ set against the parts that play the same notes.
 
 ## `wagner_death.abc`
 
-The death scene's music (#2391, #2392): Richard Wagner (1813-1883), the opening of the
+The death scene's music: Richard Wagner (1813-1883), the opening of the
 Todesverkündigung from *Die Walküre* (WWV 86B, act 2, scene 4: the Fate motif on the Wagner tubas
 and the Death-announcement motif on the trumpet, bass trumpet and trombones), a bridge of ours,
 and the close of *Götterdämmerung* (WWV 86D, act 3, scene 3, from "Etwas zurückhaltend", where
@@ -154,12 +154,12 @@ modern edition was consulted.
   fermatas over rests inside a bar a whole-note fermata already holds) are the header's
   performance notes.
 
-**Performance.** `wagner_death.toml` (#2304, M4b): each voice's patch, looped from bar 16 with
+**Performance.** `wagner_death.toml`: each voice's patch, looped from bar 16 with
 3 s of rest; its header reads each of the score's performance notes.
 
 ## `tavern_set.abc`
 
-The tavern's set (#2457): what the organist of Godgifu's Gæsthūs plays on a portative organ, three
+The tavern's set: what the organist of Godgifu's Gæsthūs plays on a portative organ, three
 anonymous medieval pieces in one tune of three voices, played one after another and round again.
 
 | Bars | What | Source |

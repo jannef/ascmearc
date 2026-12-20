@@ -1,5 +1,5 @@
-# A potion of the salamander (id `potion_of_warmth`, kept; #2588): fire resisted for half an hour, as gear resists it.
-# Resistance potions are teal.
+# A potion of the salamander (id `potion_of_warmth`, kept): fire resisted for half an hour, as gear
+# resists it. Resistance potions are teal.
 [[object]]
 id = "potion_of_warmth"
 name = "potion of the salamander"

@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 6). A dragon that made itself a lich: bare bones lit green from
-# within, whose bite dims the wits of the living for good unless the will holds (a temple's mending
-# gives it back). Cold does it little harm, and it keeps things worth taking; its spells are as yet
-# unspoken, and it fights in melee. Not yet in any dungeon's population.
+# The undead roster (batch 6). A dragon that made itself a lich: bare bones lit green from within,
+# whose bite dims the wits of the living for good unless the will holds (a temple's mending gives it
+# back). Cold does it little harm, and it keeps things worth taking; its spells are as yet unspoken,
+# and it fights in melee. Not yet in any dungeon's population.
 [[creature]]
 id = "lich_drake"
 level = 64

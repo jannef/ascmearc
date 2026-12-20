@@ -1,5 +1,5 @@
-# A stone coffin standing open (#1682, Līctūn's crypts): solid, seen past, and
-# empty. One of the run's dead laid there lids it (`burial`), the same in every rule.
+# A stone coffin standing open (Līctūn's crypts): solid, seen past, and empty. One of the run's dead
+# laid there lids it (`burial`), the same in every rule.
 [[terrain]]
 id = "open_sarcophagus"
 name = "open sarcophagus"

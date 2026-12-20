@@ -114,7 +114,7 @@ symptoms = [
 recovered = "The ague leaves you."
 
 # Like mummy rot: it never goes by itself, and it kills, unless cured (an angelica root). From
-# rotten corpses for now (#137); later the undead.
+# rotten corpses for now; later the undead.
 [[disease]]
 id = "grave_rot"
 name = "grave rot"
@@ -152,8 +152,8 @@ symptoms = [
 ]
 recovered = "The dryness leaves your flesh."
 
-# From the fists of wormhosts (#383): green worms that burrow inward. Quick, hard to shake off,
-# and it kills, unless cured.
+# From the fists of wormhosts: green worms that burrow inward. Quick, hard to shake off, and it
+# kills, unless cured.
 [[disease]]
 id = "burrowing_worms"
 name = "burrowing worms"

@@ -1,6 +1,5 @@
-# Walled, Shield wall's (a weapon active, #564): the shield set and the bearer behind it, Shield
-# +3 to Defence on top of the shield's own, every attack a quarter slower; five degrees, a degree
-# a turn.
+# Walled, Shield wall's (a weapon active): the shield set and the bearer behind it, Shield +3 to
+# Defence on top of the shield's own, every attack a quarter slower; five degrees, a degree a turn.
 [[status]]
 id = "walled"
 name = "Walled"

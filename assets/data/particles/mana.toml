@@ -1,7 +1,7 @@
-# Gathering mana (docs/design/fx-eye-candy.md 4.15, #2258): as a creature the player sees casts a
-# spell, a few specks in its school's colour (data/spell_glow.toml, given by the code: the kind's
-# colour is white) start about a cell away and are drawn into the caster, one after another, in a
-# slight spiral. A brief flourish under the spell's own show, never a lasting mark. Off with the
+# Gathering mana (docs/design/fx-eye-candy.md 4.15): as a creature the player sees casts a spell, a
+# few specks in its school's colour (data/spell_glow.toml, given by the code: the kind's colour is
+# white) start about a cell away and are drawn into the caster, one after another, in a slight
+# spiral. A brief flourish under the spell's own show, never a lasting mark. Off with the
 # `particles` switch (and so with reduced effects). README.toml has the fields.
 
 [[particle]]

@@ -1,8 +1,8 @@
 # Rigs (the craftsperson design §7.6; docs/dev/world.md): the
-# traps anyone trained in `skill` (Disable device: thieves, kobolds, anyone who trains it; #3125)
-# rigs on a cell beside them, from the abilities menu's Skill group through the rig list and a
-# direction (`rig:tripwire:E`; the rules are `world/crafting/rig.rs`).
-# The file is optional: without it nobody rigs.
+# traps anyone trained in `skill` (Disable device: thieves, kobolds, anyone who trains it) rigs on a
+# cell beside them, from the abilities menu's Skill group through the rig list and a direction
+# (`rig:tripwire:E`; the rules are `world/crafting/rig.rs`). The file is optional: without it nobody
+# rigs.
 #
 # The cell is beside the rigger on a level (never the overworld): walkable floor with nobody on
 # it, and no trap, chest, door, stairs, shop floor, water, ice, or glowing fungus. The work takes

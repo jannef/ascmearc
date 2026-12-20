@@ -1,5 +1,5 @@
-# Grave feast (the spell types design §7 entry 30): what life is left in a corpse beside the caster,
-# in hit points and mana. The stage of the corpse is not read: a rotten one feeds as a fresh one.
+# Grave feast: what life is left in a corpse beside the caster, in hit points and mana. The stage of
+# the corpse is not read: a rotten one feeds as a fresh one.
 [[spell]]
 id = "grave_feast"
 name = "Grave feast"

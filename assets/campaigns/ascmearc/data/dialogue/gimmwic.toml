@@ -1,11 +1,11 @@
-# The people of Gimmwīc, the deep gnomes' town at the bottom of Dēopgang (#1434; the fields:
+# The people of Gimmwīc, the deep gnomes' town at the bottom of Dēopgang (the fields:
 # data/dialogue.toml; levels/gimmwic.toml places them). Deep gnomes speak the Cornish of the deep
 # (docs/dev/creatures.md "Speech by race and station"): "my 'ansum", "my lover", "dreckly" (later,
 # some day), "proper job" (well done), "where's it to?" (where is it?), "wasson?" (what's going
 # on?), "'ee" (you), "'un" (him, it), "emmet" (an outsider: anyone from up top), "teasy" (cross),
-# "giss on" (get away with you), "crib" (a bite to eat); never the Scouse of the gnomes
-# up top. They are makers before they are anything else: gem-cutters, smiths, and setters, and
-# their talk turns to the work.
+# "giss on" (get away with you), "crib" (a bite to eat); never the Scouse of the gnomes up top. They
+# are makers before they are anything else: gem-cutters, smiths, and setters, and their talk turns
+# to the work.
 #
 # The townsfolk (the `deep_gnome` type): one-liners and mutters, no topics.
 [[dialogue]]
@@ -36,9 +36,9 @@ mutter = { chance = 2, lines = [
     "Dreckly. I'll do 'un dreckly.",
 ] }
 
-# The town's trade (#1735; data/towns/gimmwic.toml `[town.restock]`): hard times while nothing
-# raises the shops' restocking, better times once anything does (the letter from up top delivered,
-# and with it a share of a merchant's stake).
+# The town's trade (data/towns/gimmwic.toml `[town.restock]`): hard times while nothing raises the
+# shops' restocking, better times once anything does (the letter from up top delivered, and with it
+# a share of a merchant's stake).
 [dialogue.economy]
 hard = [
     "Stock's thin at Jory's, my 'ansum. Nothin' comes down, nothin' goes up.",
@@ -155,7 +155,7 @@ does = "identify"
 reply = "There. Every article looked at proper. Now 'ee know what 'ee're carryin', which is more'n most emmets."
 nothing = "'Ee know all 'ee carry already, my lover. I shan't charge 'ee for sayin' so."
 
-# Once the crystal guardian is bound and stands in her shop (#1446, Ysella's quest).
+# Once the crystal guardian is bound and stands in her shop (Ysella's quest).
 [[dialogue.after]]
 quest = "crystal_guardian"
 lines = [
@@ -213,7 +213,7 @@ temple = true
 reply = "There. Whole again, as 'ee was made."
 nothing = "'Ee're whole, child. Go with the light."
 
-# Freeing what a curse holds on the player (#1754, world/items/curse.rs), as Sister Hild does.
+# Freeing what a curse holds on the player (world/items/curse.rs), as Sister Hild does.
 [[dialogue.service]]
 id = "decurse"
 name = "Freedom from a curse"
@@ -223,8 +223,8 @@ temple = true
 reply = "There. 'Tis let go of 'ee. Leave 'un where 'un lies, child: 'tis cursed still."
 nothing = "Nothin' cursed clings to 'ee, child."
 
-# Ysella the Binder (#1446), who keeps to the garden at the town's east edge: she binds the deep's
-# crystal to the gnomes' work, and gives the quest for the crystal guardian of Meyn Bew
+# Ysella the Binder, who keeps to the garden at the town's east edge: she binds the deep's crystal
+# to the gnomes' work, and gives the quest for the crystal guardian of Meyn Bew
 # (data/quests/ysella.toml), opening the crystal portal beside her as she gives it.
 [[dialogue]]
 npc = "ysella"
@@ -257,7 +257,7 @@ id = "meyn_bew"
 name = "Meyn Bew"
 reply = "Meyn Bew, the livin' stones. A pocket o' the deep where the rock's more alive than not, like a bubble in glass. I can open the way, if there's call to. What's in there don't love visitors, mind. It's all crystal, an' crystal's got a long memory."
 
-# Once the crystal guardian is bound (#1446): her own lines about it.
+# Once the crystal guardian is bound: her own lines about it.
 [[dialogue.after]]
 quest = "crystal_guardian"
 lines = [
@@ -266,8 +266,8 @@ lines = [
     "Stones cut in town come out finer now. 'E sings 'em true.",
 ]
 
-# The crystal guardian of Meyn Bew (#1446): no words, only its note. Hostile, it is in no mood to
-# talk; calm (in its hollow before it sees anyone, or bound in Kerensa's Stones), it hums.
+# The crystal guardian of Meyn Bew: no words, only its note. Hostile, it is in no mood to talk; calm
+# (in its hollow before it sees anyone, or bound in Kerensa's Stones), it hums.
 [[dialogue]]
 creature = "crystal_guardian"
 lines = [
@@ -321,10 +321,10 @@ train = { skill = "jewelcraft", value = 5 }
 reply = "Right. 'Old 'un in the clamp, so. Find the grain. Small cuts, my 'ansum, small cuts, an' look after every one. There. 'Ee'll ruin a few afore 'ee make one. Everyone does."
 nothing = "'Ee can cut a stone already, emmet. I'm not teachin' 'ee twice."
 
-# Morwenna, the crystal-reader of the cutting floor (#1428): she reads the magic crystals that
-# salvage catches (docs/dev/items.md) and rotates hints of what each binds, in words, never
-# numbers: every colour's families (data/crystals.toml), the heart-crystal, the soul-fetter, and
-# what consuming one does. No topics, no services.
+# Morwenna, the crystal-reader of the cutting floor: she reads the magic crystals that salvage
+# catches (docs/dev/items.md) and rotates hints of what each binds, in words, never numbers: every
+# colour's families (data/crystals.toml), the heart-crystal, the soul-fetter, and what consuming one
+# does. No topics, no services.
 [[dialogue]]
 npc = "morwenna"
 register = "cornish"

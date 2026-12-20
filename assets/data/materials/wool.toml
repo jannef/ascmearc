@@ -1,4 +1,5 @@
-# Not in #194's table: the wool cloak is made of it, so another material names it well ("a fur cloak", not "a fur wool cloak"). No weapon.
+# Not in the table: the wool cloak is made of it, so another material names it well ("a fur cloak",
+# not "a fur wool cloak"). No weapon.
 [[material]]
 id = "wool"
 name = "wool"

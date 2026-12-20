@@ -6,11 +6,11 @@
 # ability makes them, capped at rules/temper.toml's `most`), or else as made. A fixed kit (a level
 # file's placed gear) is never rolled and stays as made. Dropped, a piece keeps its condition.
 #
-# Finds of a higher item level are better made (#1436): from an item level on, an item-level row
-# adds its chances of Fine, Marvellous, and Masterwork to every source's arms and armour, so the
-# affix-capacity trim (docs/dev/items.md) leaves them more of their affixes. Loot (floor loot, chests,
-# hoards, dens, room loot) is otherwise always as made, never damaged; creature gear adds the row
-# of its level's item level to its tribe's odds, damaged giving way. The same row adds its
+# Finds of a higher item level are better made: from an item level on, an item-level row adds its
+# chances of Fine, Marvellous, and Masterwork to every source's arms and armour, so the
+# affix-capacity trim (docs/dev/items.md) leaves them more of their affixes. Loot (floor loot,
+# chests, hoards, dens, room loot) is otherwise always as made, never damaged; creature gear adds
+# the row of its level's item level to its tribe's odds, damaged giving way. The same row adds its
 # `ornament` percent to loot's chance of a set gem (gems.toml `[[ornament]]`).
 #
 # Chances are in per mille (1000 = always); each table's four add up to at most 1000.
@@ -108,8 +108,7 @@ marvellous = 300
 masterwork = 150
 ornament = 18
 
-# The ladders' top (#2004): Fine gives way as Marvellous and Masterwork
-# grow. Past 40 this row holds.
+# The ladders' top: Fine gives way as Marvellous and Masterwork grow. Past 40 this row holds.
 [[item_level]]
 level = 40
 fine = 280

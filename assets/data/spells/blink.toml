@@ -1,5 +1,5 @@
-# Blink (the spell types design §7 entry 31): a few cells away, drawn; held, webbed, and pinned block
-# a step, not a cast, and the blink, a teleport, ends them (the owner, Q11; world/magic/teleport.rs).
+# Blink: a few cells away, drawn; held, webbed, and pinned block a step, not a cast, and the blink,
+# a teleport, ends them (world/magic/teleport.rs).
 [[spell]]
 id = "blink"
 name = "Blink"

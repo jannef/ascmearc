@@ -1,7 +1,7 @@
 # Phantasm (the bard design §4.2): a figment only its target sees, the storytellers' first
 # spell. Illusion: Fear's fleeing on one foe, a gesture only, so it is cast while Silenced. Its
-# fright is the fear rule's (#2633): the mindless pay it no heed, and everyone else makes a
-# Willpower check against `difficulty`, 13 where Fear's burst is 17: one foe, one degree.
+# fright is the fear rule's: the mindless pay it no heed, and everyone else makes a Willpower check
+# against `difficulty`, 13 where Fear's burst is 17: one foe, one degree.
 [[spell]]
 id = "phantasm"
 name = "Phantasm"

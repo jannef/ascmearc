@@ -1,9 +1,9 @@
-# Altars (content/altar.rs; docs/dev/character.md "Faiths, altars, and the rite", #2808): every altar but an old one belongs
-# to one faith, and its kind, seen by its glow and named by its words, follows the faith's side: a
-# hallowed altar (good) is a goodly faith's, an unhallowed one (evil) a wicked faith's, a crude one
-# a faith's of no side (the Big Ones, the Frogs Beyond). An old altar (unaligned) is no living
-# faith's: the old gods' gamble. A faith's altar glows and reads as that faith's (data/faiths/:
-# `glow`, `altar_description`).
+# Altars (content/altar.rs; docs/dev/character.md "Faiths, altars, and the rite"): every altar but
+# an old one belongs to one faith, and its kind, seen by its glow and named by its words, follows
+# the faith's side: a hallowed altar (good) is a goodly faith's, an unhallowed one (evil) a wicked
+# faith's, a crude one a faith's of no side (the Big Ones, the Frogs Beyond). An old altar
+# (unaligned) is no living faith's: the old gods' gamble. A faith's altar glows and reads as that
+# faith's (data/faiths/: `glow`, `altar_description`).
 #
 # A generated altar draws its kind by the weights below (a dungeon level's `altars` sets its own),
 # then its faith among the faiths of that kind by their `altar_weight` (data/faiths/; a dungeon
@@ -21,7 +21,7 @@
 #                   terrain's own)
 #     face          who answers a prayer at it for a faith with no face of its own (the Big Ones at
 #                   their altar), "holy", "dark", or "alien" (the crude altar's: neither holy nor
-#                   dark, a wordless hum, #2887); none on an old altar
+#                   dark, a wordless hum); none on an old altar
 #
 # A prayer at a living altar of the player's own faith is their own god's, at half price; at one
 # of the other side it is heresy (prayer.toml); at another faith's it is refused; at an old one,

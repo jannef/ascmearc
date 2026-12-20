@@ -1,5 +1,5 @@
-# A wall of bones (#1682, Līctūn's ossuary): skulls and long bones stacked in courses against the
-# rock, as old crypts were cleared to make room. Breaks like any wall.
+# A wall of bones (Līctūn's ossuary): skulls and long bones stacked in courses against the rock, as
+# old crypts were cleared to make room. Breaks like any wall.
 [[terrain]]
 id = "bone_wall"
 form = "wall"

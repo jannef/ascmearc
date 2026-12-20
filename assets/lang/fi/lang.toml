@@ -1,4 +1,4 @@
-# Finnish (docs/dev/localization.md "The `fi` module"; the registers: #1896, owner 2026-11-20).
+# Finnish (docs/dev/localization.md "The `fi` module"; the registers).
 # What Finnish lacks reads in English: the chain is Finnish, then English.
 name = "suomi"
 code = "fi"
@@ -8,7 +8,7 @@ fallback = "en"
 # The registers: Finnish dialects, each a table of overrides for the words the renderer inserts
 # into a spoken line (the second-person pronoun in its cases, a number word), never for the
 # authored text, which carries the dialect itself (docs/dev/localization.md "Registers"). Who
-# speaks which (#1896's table): the rich speak the written standard, uncompromising (`posh`, the
+# speaks which (the table): the rich speak the written standard, uncompromising (`posh`, the
 # name the data gives them); commoners Stadin slangi; dwarves Ostrobothnian; elves the Turku
 # dialect; halflings and gnomes Savo; goblins, kobolds, and ratfolk Rauma, laid on thick but
 # followable; drow the Old Literary Finnish of Agricola's day; the deep gnomes Karelian
@@ -19,13 +19,13 @@ fallback = "en"
 # Kirjakieli: standard written Finnish, no colloquialisms.
 [registers.posh]
 
-# Stadin slangi, the old slang of 1920–1950s Helsinki (vanha stadin slangi; #2088), not today's
-# clipped speech: its Swedish and Russian loans used where they fall naturally, never one in every
-# line (diggaa, snadi, kundi, flikka, bonjaa, tsiigaa, dallaa, mesta, lafka, fyrkka, duuni,
-# stidi, pämppää, tyyris, fiini, kliffa, faija, mutsi, skidi), and full case endings ("siltä",
-# "siinä", "Mynsteristä", not "silt", "siin", "Mynsterist"); mä/sä stay. Old slang is the
-# baseline and each speaker varies inside it: some heavy with loans, some plain, each with pet
-# words of their own (docs/dev/localization.md "Stadin slangi").
+# Stadin slangi, the old slang of 1920–1950s Helsinki (vanha stadin slangi), not today's clipped
+# speech: its Swedish and Russian loans used where they fall naturally, never one in every line
+# (diggaa, snadi, kundi, flikka, bonjaa, tsiigaa, dallaa, mesta, lafka, fyrkka, duuni, stidi,
+# pämppää, tyyris, fiini, kliffa, faija, mutsi, skidi), and full case endings ("siltä", "siinä",
+# "Mynsteristä", not "silt", "siin", "Mynsterist"); mä/sä stay. Old slang is the baseline and each
+# speaker varies inside it: some heavy with loans, some plain, each with pet words of their own
+# (docs/dev/localization.md "Stadin slangi").
 [registers.stadi]
 "sinä" = "sä"
 "sinun" = "sun"

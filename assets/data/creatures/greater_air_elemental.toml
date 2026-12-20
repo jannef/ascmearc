@@ -1,5 +1,5 @@
-# The elemental roster (#453): the air line's greater rung. A storm wind that walks the deep
-# halls, tearing at everything in its way.
+# The elemental roster: the air line's greater rung. A storm wind that walks the deep halls, tearing
+# at everything in its way.
 [[creature]]
 id = "greater_air_elemental"
 level = 31

@@ -1,4 +1,4 @@
-# Awareness (#681): who has seen whom, and being caught unawares (surprise.toml).
+# Awareness: who has seen whom, and being caught unawares (surprise.toml).
 [[system]]
 id = "awareness"
 name = "Creature sight and awareness"

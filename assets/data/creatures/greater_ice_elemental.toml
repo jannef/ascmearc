@@ -1,5 +1,5 @@
-# The elemental roster (#453): the ice line's greater rung. A great block of blue ice that
-# walks: the air freezes about it.
+# The elemental roster: the ice line's greater rung. A great block of blue ice that walks: the air
+# freezes about it.
 [[creature]]
 id = "greater_ice_elemental"
 level = 33

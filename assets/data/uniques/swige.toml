@@ -1,15 +1,15 @@
-# Swīge (#2112, "silence"): a jade amulet for the drop pool (#2103; placed nowhere else but the
-# test world's quarry), item level 32, the priest's vow of silence. While it is worn, nobody
-# within two cells of its wearer (a 5×5 square, the wearer too, allies and foes alike) casts a
-# spell or reads a scroll (`silence`, `world/magic/hush.rs`); prayer, wands, rods, and abilities
-# that are no spells work in it. Its wearer's prayer strain passes twice as fast (`strain_decay`,
-# `world/faith/pray.rs`). +4 Defence (of Warding's Deflection, past its ladder), +6
-# Willpower, and mana back 30% faster, for the spells cast with it off. No power: its rules are
-# fields. Every value set by hand (docs/dev/items.md "Unique items").
+# Swīge ("silence"): a jade amulet for the drop pool (placed nowhere else but the test world's
+# quarry), item level 32, the priest's vow of silence. While it is worn, nobody within two cells of
+# its wearer (a 5×5 square, the wearer too, allies and foes alike) casts a spell or reads a scroll
+# (`silence`, `world/magic/hush.rs`); prayer, wands, rods, and abilities that are no spells work in
+# it. Its wearer's prayer strain passes twice as fast (`strain_decay`, `world/faith/pray.rs`). +4
+# Defence (of Warding's Deflection, past its ladder), +6 Willpower, and mana back 30% faster, for
+# the spells cast with it off. No power: its rules are fields. Every value set by hand
+# (docs/dev/items.md "Unique items").
 [[unique]]
 id = "swige"
 name = "Swīge"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (docs/dev/items.md "The drop pool").
 pool = true
 object = "jade_amulet"
 affixes = ["of_warding=4", "of_the_sage=6", "of_clarity=30"]

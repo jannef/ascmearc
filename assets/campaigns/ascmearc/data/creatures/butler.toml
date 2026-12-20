@@ -1,4 +1,4 @@
-# An aristocrat's own butler (#1405, #3546; world/classes/stipend.rs): waits at Cēaptūn's Gæsthūs in an
+# An aristocrat's own butler (world/classes/stipend.rs): waits at Cēaptūn's Gæsthūs in an
 # aristocrat's run only, of the aristocrat's own race (its words, by race, are in
 # data/dialogue/servants.toml; data/towns/ceaptun.toml places it). Peaceful; holds the family's
 # stipend and hands it over when spoken to.

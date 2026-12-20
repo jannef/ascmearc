@@ -1,5 +1,5 @@
-# The elemental roster (#453): the lightning line's lesser rung. A flickering bolt that keeps
-# its shape: quick, it lights the dark blue, and its touch jolts a man off his stride.
+# The elemental roster: the lightning line's lesser rung. A flickering bolt that keeps its shape:
+# quick, it lights the dark blue, and its touch jolts a man off his stride.
 [[creature]]
 id = "lesser_lightning_elemental"
 level = 15

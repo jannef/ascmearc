@@ -1,11 +1,11 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (#424): Black Wystan, the Gentleman of the
-# Road, highwayman of the Fennhām road, famous for his manners, who killed a carter for his
-# boots. A commoner who apes the gentry. Once a run (`unique`), in no population: only his
-# lair's pinned vault on Wulfeshol's fourth floor places him. He shoots from afar with High Toby,
-# whose arrows put fear in what they strike, and keeps a short sword for close work.
+# The wanted: Black Wystan, the Gentleman of the Road, highwayman of the Fennhām road, famous for
+# his manners, who killed a carter for his boots. A commoner who apes the gentry. Once a run
+# (`unique`), in no population: only his lair's pinned vault on Wulfeshol's fourth floor places him.
+# He shoots from afar with High Toby, whose arrows put fear in what they strike, and keeps a short
+# sword for close work.
 [[creature]]
 id = "wystan"
 level = 12

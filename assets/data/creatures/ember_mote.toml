@@ -1,6 +1,6 @@
-# The elemental roster (#453): the fire line's mote rung. A coal-sized flame that drifts about
-# the hot places of the deep: it lights a little, singes what it touches, and goes out when struck
-# hard enough.
+# The elemental roster: the fire line's mote rung. A coal-sized flame that drifts about the hot
+# places of the deep: it lights a little, singes what it touches, and goes out when struck hard
+# enough.
 [[creature]]
 id = "ember_mote"
 level = 2

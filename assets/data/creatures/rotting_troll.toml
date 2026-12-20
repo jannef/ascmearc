@@ -1,6 +1,5 @@
-# The undead roster (#383, batch 2). A troll that died and rose without healing: as slow as any
-# zombie but with a troll's claws, carrying grave rot, and its rotten hide takes fire all too
-# well.
+# The undead roster (batch 2). A troll that died and rose without healing: as slow as any zombie but
+# with a troll's claws, carrying grave rot, and its rotten hide takes fire all too well.
 [[creature]]
 id = "rotting_troll"
 level = 17

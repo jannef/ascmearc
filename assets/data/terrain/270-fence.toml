@@ -1,4 +1,4 @@
-# A wooden fence (#1248, Holtwīc's chicken pen): it stops a step, never sight or sound.
+# A wooden fence (Holtwīc's chicken pen): it stops a step, never sight or sound.
 [[terrain]]
 id = "fence"
 name = "fence"

@@ -1,6 +1,6 @@
-# A steading's farmhouse (#2706; #2640): a kitchen with its table
-# and barrel, a bedchamber behind, the door on the yard. Who lives here is the campaign's content
-# (the overworld legend's `folk`). Stamped only at a steading (`ruin = false`), never as a ruin.
+# A steading's farmhouse: a kitchen with its table and barrel, a bedchamber behind, the door on the
+# yard. Who lives here is the campaign's content (the overworld legend's `folk`). Stamped only at a
+# steading (`ruin = false`), never as a ruin.
 name = "The Farmhouse"
 kind = "outdoor"
 steading = "house"

@@ -1,5 +1,5 @@
-# The app icon, "the ember" (#2294, `crates/ascmearc-icon/src/lib.rs`): Fyrbeorg's crater up close, as a mosaic of
-# JuliaMono glyphs. `crates/ascmearc-icon` draws it from these numbers for every size and
+# The app icon, "the ember" (`crates/ascmearc-icon/src/lib.rs`): Fyrbeorg's crater up close, as a
+# mosaic of JuliaMono glyphs. `crates/ascmearc-icon` draws it from these numbers for every size and
 # platform; no picture of it is committed. After a change, look at `cargo xtask icon`'s sheet.
 #
 # Places and lengths are shares of the square's side (x to the right, y down), in the full view:

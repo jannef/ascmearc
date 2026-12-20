@@ -1,7 +1,7 @@
-# Ash falling on the overworld (#2290): the march's ash, as the title scene's (`title_ash`) falls
-# on its painting, coming down over the whole map wherever the player sees under the sky, by
-# day and by night, in any weather. README.toml has the fields. Map scale: a cell is a mile, so
-# it is slow and sparse; each fleck takes the light where it falls.
+# Ash falling on the overworld: the march's ash, as the title scene's (`title_ash`) falls on its
+# painting, coming down over the whole map wherever the player sees under the sky, by day and by
+# night, in any weather. README.toml has the fields. Map scale: a cell is a mile, so it is slow and
+# sparse; each fleck takes the light where it falls.
 
 [[particle]]
 id = "ash_fall"

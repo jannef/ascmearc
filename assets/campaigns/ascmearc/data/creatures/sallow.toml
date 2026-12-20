@@ -1,11 +1,11 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (#424): Mother Sallow, the Fennhām
-# Poisoner, the herb-wife who sold death to heirs (three dead at one wedding feast). A commoner;
-# her name is a byname. Once a run (`unique`), in no population: only her lair's pinned vault on
-# Wyrtholm's fourth floor places her. Quick and quiet, she wields Widowmaker, whose every cut
-# poisons; poison cannot touch her. Her name is a proper name: messages say it without "the".
+# The wanted: Mother Sallow, the Fennhām Poisoner, the herb-wife who sold death to heirs (three dead
+# at one wedding feast). A commoner; her name is a byname. Once a run (`unique`), in no population:
+# only her lair's pinned vault on Wyrtholm's fourth floor places her. Quick and quiet, she wields
+# Widowmaker, whose every cut poisons; poison cannot touch her. Her name is a proper name: messages
+# say it without "the".
 [[creature]]
 id = "sallow"
 level = 12

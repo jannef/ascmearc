@@ -20,8 +20,8 @@ stats = { strength = 14, dexterity = 12, toughness = 13, intelligence = 10, will
 base_hp = 7
 on_eat = { message = "This goblin meat is rank!", vomit = 40 }
 # Twin Blades: a chief with the short sword beside the club fights with both, and a weapon in each
-# hand untrained costs more than two blows (#2834 §9); at 70 the pair takes about the time its
-# two penalised blows did before, at milder penalties.
+# hand untrained costs more than two blows; at 70 the pair takes about the time its two penalised
+# blows did before, at milder penalties.
 weapon_skills = { maces = 20, short_blades = 10, twin_blades = 70 }
 racial_weapon = "club"
 [[creature.gear]]

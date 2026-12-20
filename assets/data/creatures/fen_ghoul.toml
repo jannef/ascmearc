@@ -1,5 +1,5 @@
-# The undead roster (#383, batch 2). A ghoul of the fen that hunts in the water and the reeds:
-# quick, and its claws hold fast what they catch and carry the marsh ague. It opens doors.
+# The undead roster (batch 2). A ghoul of the fen that hunts in the water and the reeds: quick, and
+# its claws hold fast what they catch and carry the marsh ague. It opens doors.
 [[creature]]
 id = "fen_ghoul"
 level = 11

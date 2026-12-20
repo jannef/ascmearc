@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). A noisy spirit that cannot rest: it bangs and batters, darts
-# through walls and doors, and is gone before a blow lands. Blades and clubs pass half through
-# it, cold hardly touches it, and it leaves nothing behind.
+# The undead roster (batch 1). A noisy spirit that cannot rest: it bangs and batters, darts through
+# walls and doors, and is gone before a blow lands. Blades and clubs pass half through it, cold
+# hardly touches it, and it leaves nothing behind.
 [[creature]]
 id = "poltergeist"
 level = 6

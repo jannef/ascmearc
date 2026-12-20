@@ -1,8 +1,8 @@
-# Investing (#1407, #3041; crates/ascmearc-core/src/content/invest.rs, world/classes/invest.rs).
-# A holder of the merchant's Invest (data/talents/invest.toml; the merchant's own, #3101) may put
-# gold with a business partner (whoever speaks a dialogue with `[dialogue.partner]`
-# words: Factor Wulfrun, in Cēaptūn) and take it out again. It works like a mutual fund: every game week
-# the stake rises or falls by a random return, wherever the player is.
+# Investing (crates/ascmearc-core/src/content/invest.rs, world/classes/invest.rs). A holder of the
+# merchant's Invest (data/talents/invest.toml; the merchant's own) may put gold with a business
+# partner (whoever speaks a dialogue with `[dialogue.partner]` words: Factor Wulfrun, in Cēaptūn)
+# and take it out again. It works like a mutual fund: every game week the stake rises or falls by a
+# random return, wherever the player is.
 #
 # Fields:
 #   fees    invest: percent of the gold put in that the partner keeps; withdraw: percent of the

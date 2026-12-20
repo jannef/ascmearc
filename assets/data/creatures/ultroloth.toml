@@ -1,6 +1,7 @@
-# The yugoloths (#446): mercenary fiends of the lower planes. The ultroloth is their commander: a
-# grey figure with a nearly featureless face and enormous eyes whose shifting colours hold those
-# who meet them fast, or send them running. Its gaze is its own, met at a few cells (#1125). Not yet in any dungeon's population: no danger window reaches it.
+# The yugoloths: mercenary fiends of the lower planes. The ultroloth is their commander: a grey
+# figure with a nearly featureless face and enormous eyes whose shifting colours hold those who meet
+# them fast, or send them running. Its gaze is its own, met at a few cells. Not yet in any dungeon's
+# population: no danger window reaches it.
 [[creature]]
 id = "ultroloth"
 level = 58
@@ -23,7 +24,7 @@ ears = -3
 weight = 75000
 stats = { strength = 34, dexterity = 24, toughness = 35, intelligence = 34, willpower = 36, presence = 34 }
 base_hp = 145
-# A hit may knock the player's weapon from their hand (#1166; a commander of ten thousand duels).
+# A hit may knock the player's weapon from their hand (a commander of ten thousand duels).
 disarms = { chance = 20, difficulty = 24 }
 natural = { defence = 4, protection = 6, name = "grey hide" }
 resist = { fire = 50, cold = 50, electricity = 50 }

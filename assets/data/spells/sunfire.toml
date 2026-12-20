@@ -1,5 +1,5 @@
-# Sunfire (the spell types design §7 entry 9): the biggest burst, the fire type over a radius of
-# three, and no blast: it burns, it does not dig.
+# Sunfire: the biggest burst, the fire type over a radius of three, and no blast: it burns, it does
+# not dig.
 [[spell]]
 id = "sunfire"
 name = "Sunfire"

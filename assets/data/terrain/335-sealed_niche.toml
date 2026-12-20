@@ -1,5 +1,5 @@
-# A niche in a crypt's wall closed with a slab (#1682): a grave, its name cut in
-# the slab, which look mode reads.
+# A niche in a crypt's wall closed with a slab: a grave, its name cut in the slab, which look mode
+# reads.
 [[terrain]]
 id = "sealed_niche"
 form = "wall"

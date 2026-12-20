@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A blink dog: a clever, golden-furred hound of the fey that blinks from place to place: with
-# its way to its prey blocked, it is suddenly beside it (`blinks`, #1130). Most run with the
+# The fey roster. A blink dog: a clever, golden-furred hound of the fey that blinks from place to
+# place: with its way to its prey blocked, it is suddenly beside it (`blinks`). Most run with the
 # Seelie court.
 [[creature]]
 id = "blink_dog"

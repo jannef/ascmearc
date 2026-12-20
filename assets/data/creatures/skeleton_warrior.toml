@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). The bones of a warrior laid in the barrow with sword or spear
-# and shield, still keeping the drill it knew: steadier and harder to put down than a common
-# skeleton. Arrows slip between its ribs, a club shatters it; bloodless, and it leaves no corpse.
+# The undead roster (batch 1). The bones of a warrior laid in the barrow with sword or spear and
+# shield, still keeping the drill it knew: steadier and harder to put down than a common skeleton.
+# Arrows slip between its ribs, a club shatters it; bloodless, and it leaves no corpse.
 [[creature]]
 id = "skeleton_warrior"
 level = 7

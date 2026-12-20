@@ -1,7 +1,7 @@
-# The leftover fiends (#450). A coal-black steed with a mane and hooves of fire that carries
-# fiends and hags across the worlds: quick, and its burning mane lights the way. Its hooves strike
-# with fire, which cannot hurt it. Its smoke, its breath, and its stride between the worlds wait
-# for mechanics of their own.
+# The leftover fiends. A coal-black steed with a mane and hooves of fire that carries fiends and
+# hags across the worlds: quick, and its burning mane lights the way. Its hooves strike with fire,
+# which cannot hurt it. Its smoke, its breath, and its stride between the worlds wait for mechanics
+# of their own.
 [[creature]]
 id = "nightmare"
 level = 21

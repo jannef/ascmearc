@@ -1,5 +1,5 @@
-# Why an ability cannot be used now (`ability.rs`, `Unavailable::reason`; #1997): a clause the
-# abilities menu shows beside the greyed-out row, and a refusal says in its `reason` (`You cannot:
+# Why an ability cannot be used now (`ability.rs`, `Unavailable::reason`): a clause the abilities
+# menu shows beside the greyed-out row, and a refusal says in its `reason` (`You cannot:
 # {reason:bare}.`). Lower case: the line it stands in capitalizes it where it begins one. Ids
 # alphabetical (`docs/dev/localization.md` "Literal lines").
 #
@@ -7,7 +7,7 @@
 # (`skill:<id>`), `name` a resource's (`resource:<id>`); `words` a resource's `lacking`, a line of
 # data (`resources:resource.<id>.lacking`, "you have not the rage for it").
 
-# Pray and the faith-bound gifts (Smite, Lay on hands, ...) without a faith (#2810).
+# Pray and the faith-bound gifts (Smite, Lay on hands, ...) without a faith.
 faithless = "you have no god yet"
 fires_by_itself = "fires by itself"
 have_companion = "you already have a companion"

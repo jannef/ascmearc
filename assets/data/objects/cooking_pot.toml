@@ -1,5 +1,5 @@
 # A heavy iron cooking pot.
-# Household goods (#483): what an animated household thing (data/animated/) is made of.
+# Household goods: what an animated household thing (data/animated/) is made of.
 [[object]]
 id = "cooking_pot"
 name = "cooking pot"

@@ -1,5 +1,5 @@
-# The giant tribe (#457): grey, quiet giants of the deep halls, who throw stones for sport. Their
-# throws are the tribe's signature: farther, surer, and quicker than any other giant's.
+# The giant tribe: grey, quiet giants of the deep halls, who throw stones for sport. Their throws
+# are the tribe's signature: farther, surer, and quicker than any other giant's.
 [[creature]]
 id = "stone_giant"
 level = 24

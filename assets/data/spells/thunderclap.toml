@@ -1,5 +1,5 @@
-# Thunderclap (the spell types design §7 entry 6): a burst about the caster (`range = 0`: no aim).
-# Their cell is in it, so they are hit and Stunned too (the owner, Q14), and the level hears it.
+# Thunderclap: a burst about the caster (`range = 0`: no aim). Their cell is in it, so they are hit
+# and Stunned too , and the level hears it.
 [[spell]]
 id = "thunderclap"
 name = "Thunderclap"

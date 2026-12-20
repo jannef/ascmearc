@@ -1,11 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (#424): Sergeant Herrick, the Deserter, a
-# sergeant of the fort who killed his captain and ran, and now sells his axe to goblins. A
-# commoner. Once a run (`unique`), in no population: only his lair's pinned vault on
-# Brocenburg's fourth floor places him. A great axe (half the time a magic one) and the
-# Turncoat, his mail, which Frightened never takes.
+# The wanted: Sergeant Herrick, the Deserter, a sergeant of the fort who killed his captain and ran,
+# and now sells his axe to goblins. A commoner. Once a run (`unique`), in no population: only his
+# lair's pinned vault on Brocenburg's fourth floor places him. A great axe (half the time a magic
+# one) and the Turncoat, his mail, which Frightened never takes.
 [[creature]]
 id = "herrick"
 level = 12

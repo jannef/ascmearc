@@ -1,5 +1,5 @@
-# The elemental roster (#453): the earth line's lesser rung. A heap of stone and clay in a rough
-# shape: slow and heavy, its fists can knock a man off his feet, and blades turn on it.
+# The elemental roster: the earth line's lesser rung. A heap of stone and clay in a rough shape:
+# slow and heavy, its fists can knock a man off his feet, and blades turn on it.
 [[creature]]
 id = "lesser_earth_elemental"
 level = 6

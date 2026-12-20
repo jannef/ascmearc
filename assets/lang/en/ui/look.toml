@@ -162,7 +162,7 @@ text = "You remember {trap:a} here, on {ground:bare}."
 [resistant_to]
 text = "resistant to {kinds:and}"
 
-# A called beast of the player's that the Root power holds past its time (Wyrtruma, #2113).
+# A called beast of the player's that the Root power holds past its time (Wyrtruma).
 [rooted]
 text = "rooted"
 

@@ -1,7 +1,6 @@
-# The yugoloths (#446): mercenary fiends of the lower planes. The canoloth is their watchdog: squat,
+# The yugoloths: mercenary fiends of the lower planes. The canoloth is their watchdog: squat,
 # doglike, eyeless and armoured in hide, it hears what it cannot see and lashes its long barbed
-# tongue out to catch an intruder and drag it in, tearing as it goes. It lives in Hellegeat's Pits
-# (#1296).
+# tongue out to catch an intruder and drag it in, tearing as it goes. It lives in Hellegeat's Pits.
 [[creature]]
 id = "canoloth"
 level = 29

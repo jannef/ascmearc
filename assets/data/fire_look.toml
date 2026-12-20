@@ -38,7 +38,7 @@
 # flame       how strongly the flames show where a place has caught (0 to 1): their dabs'
 #             opacity at the full. The flames are dabs, small flame glyphs in the colours of the
 #             burning terrain's `flames` effect, flickering and leaping a little, each at its own
-#             place in the cell and its own moment on the front (#2604); they come in as it
+#             place in the cell and its own moment on the front; they come in as it
 #             catches, thin to `body` once the cell has caught all over and its burning look shows,
 #             come back as it burns out, and die down over the `settle` before its burn-out
 # body        how much of the paint and the flames stays over a cell while it burns all over (its

@@ -1,6 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). A crossbowman of the
-# delf's watch: a crossbow (its racial weapon, slow to load and hard-hitting) and a case of
-# bolts, studded leather, and a hand axe for the last few steps.
+# The duergar (content::duergar_roster_tests checks the numbers). A crossbowman of the delf's watch:
+# a crossbow (its racial weapon, slow to load and hard-hitting) and a case of bolts, studded
+# leather, and a hand axe for the last few steps.
 [[creature]]
 id = "duergar_crossbowman"
 level = 15

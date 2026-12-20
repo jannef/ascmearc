@@ -1,6 +1,6 @@
-# The troll tribe (#456). A troll of the glaciers, pale blue and rimed with frost: cold hardly
-# touches it, and its icy claws numb what they rake. Its wounds close as you watch, and fire
-# hurts it more than steel.
+# The troll tribe. A troll of the glaciers, pale blue and rimed with frost: cold hardly touches it,
+# and its icy claws numb what they rake. Its wounds close as you watch, and fire hurts it more than
+# steel.
 [[creature]]
 id = "ice_troll"
 level = 24

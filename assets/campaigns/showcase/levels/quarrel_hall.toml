@@ -1,6 +1,6 @@
-# The quarrel hall (#1785; docs/dev/world.md "The quarrel"; `--scenario quarrel`): the test
-# quarrel's ground. The scholar who gives it stands east of the player's start; the west stair
-# climbs to the storm-caller's top, the east stair to the maker's.
+# The quarrel hall (docs/dev/world.md "The quarrel"; `--scenario quarrel`): the test quarrel's
+# ground. The scholar who gives it stands east of the player's start; the west stair climbs to the
+# storm-caller's top, the east stair to the maker's.
 name = "The Quarrel Hall"
 ambient = [200, 200, 200, 0]
 map = '''

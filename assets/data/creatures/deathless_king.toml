@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 6). An undying lord of a forgotten realm, a lich with a crown: a
-# caster (its spells announced until magic is designed) whose cold touch breaks the will of the
-# living for good unless it holds (a temple's mending gives it back). He keeps things worth taking,
-# opens doors, bleeds nothing, and leaves only dust. Not yet in any dungeon's population.
+# The undead roster (batch 6). An undying lord of a forgotten realm, a lich with a crown: a caster
+# (its spells announced until magic is designed) whose cold touch breaks the will of the living for
+# good unless it holds (a temple's mending gives it back). He keeps things worth taking, opens
+# doors, bleeds nothing, and leaves only dust. Not yet in any dungeon's population.
 [[creature]]
 id = "deathless_king"
 level = 66
