@@ -45,6 +45,7 @@
 //! `[[quest.variant]]`s ([`super::quest_roll`]), its texts naming the roll through placeholders.
 
 use super::creature::CreatureId;
+use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
@@ -138,7 +139,7 @@ struct QuestSpec {
     accept: Option<String>,
     reminder: Option<String>,
     done: Option<String>,
-    requires: Option<super::level::OneOrMany>,
+    requires: Option<OneOrMany<String>>,
     requires_alignment: Option<Requirement>,
     min_level: Option<u8>,
     early: Option<String>,
@@ -146,7 +147,7 @@ struct QuestSpec {
     alignment: i32,
     #[serde(default)]
     repeatable: bool,
-    reveals: Option<Reveals>,
+    reveals: Option<OneOrMany<RevealSpec>>,
     #[serde(rename = "where")]
     where_: Option<String>,
     #[serde(default)]
@@ -156,23 +157,6 @@ struct QuestSpec {
     parting: Option<super::quarrel::PartingSpec>,
     hoard: Option<super::quarrel::HoardSpec>,
     feud: Option<String>,
-}
-
-/// A quest's `reveals`: one location, or a list of them.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Reveals {
-    One(RevealSpec),
-    Many(Vec<RevealSpec>),
-}
-
-impl Reveals {
-    fn into_vec(self) -> Vec<RevealSpec> {
-        match self {
-            Reveals::One(r) => vec![r],
-            Reveals::Many(rs) => rs,
-        }
-    }
 }
 
 /// An escort quest's `waits = { creature = "cottar", level = "aelfham:3", at = "the moss bed" }`;
@@ -1001,11 +985,7 @@ fn resolve(
         ));
     }
     let mut requires = Vec::new();
-    for id in spec
-        .requires
-        .as_ref()
-        .map_or(&[][..], super::level::OneOrMany::ids)
-    {
+    for id in spec.requires.as_ref().map_or(&[][..], OneOrMany::as_slice) {
         let quest = (before.iter().position(|q| q.id == *id))
             .map(|i| QuestId(i as u16))
             .ok_or_else(|| format!("`requires`: no quest `{id}` before this one"))?;
@@ -1013,7 +993,7 @@ fn resolve(
     }
     let reveals = (spec
         .reveals
-        .map_or_else(Vec::new, Reveals::into_vec)
+        .map_or_else(Vec::new, OneOrMany::into_vec)
         .into_iter())
     .map(|r| reveal(content, owner, r))
     .collect::<Result<Vec<_>, _>>()?;

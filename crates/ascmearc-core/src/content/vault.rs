@@ -39,7 +39,7 @@
 
 use super::dungeon::{DungeonDef, parse_branch_level};
 use super::level::{LevelKind, LevelTemplate};
-use super::{Content, ContentError, TerrainId};
+use super::{Content, TerrainId};
 use crate::geom::{Dir, Pos};
 use serde::Deserialize;
 
@@ -111,70 +111,17 @@ pub enum SteadingPart {
     Outbuilding,
 }
 
-/// The vault-only fields of a vault file (the level-file parser reads the rest and ignores them).
-#[derive(Deserialize)]
-struct VaultFields {
-    #[serde(default)]
-    dungeons: Vec<String>,
-    #[serde(default)]
-    lands: Vec<super::Landscape>,
-    steading: Option<SteadingPart>,
-    ruin: Option<bool>,
-    turns: Option<bool>,
-    /// A vault's `{ from, to }`, or a level's danger rule (the level parser reads that one).
-    danger: Option<toml::Value>,
-}
-
-/// The `dungeons` a vault file (or a level file, which may not give it) names.
-pub(super) fn parse_dungeons(path: &str, text: &str) -> Result<Vec<String>, ContentError> {
-    Ok(parse_fields(path, text)?.dungeons)
-}
-
-/// The `lands` a vault file (or a level file, which may not give it) names.
-pub(super) fn parse_lands(path: &str, text: &str) -> Result<Vec<super::Landscape>, ContentError> {
-    Ok(parse_fields(path, text)?.lands)
-}
-
-/// The `steading` part and the `ruin` a vault file (or a level file, which may give neither)
-/// says.
-pub(super) fn parse_steading(
-    path: &str,
-    text: &str,
-) -> Result<(Option<SteadingPart>, Option<bool>), ContentError> {
-    let fields = parse_fields(path, text)?;
-    Ok((fields.steading, fields.ruin))
-}
-
-/// The `turns` a vault file (or a level file, which may not give it) says.
-pub(super) fn parse_turns(path: &str, text: &str) -> Result<Option<bool>, ContentError> {
-    Ok(parse_fields(path, text)?.turns)
-}
-
-/// The `danger = { from, to }` a vault file (or a level file, which may not give it) says; `None`
-/// for none, or for a level's own `danger` rule (`danger = 3`, `{ base = 2, per_depth = 1 }`,
-/// told apart by its keys; the level parser reads and checks it). Any other table is a range,
-/// and one that is no good (`{ form = 8 }`, `{ from = 300 }`) is refused (#1588).
-pub(super) fn parse_danger(path: &str, text: &str) -> Result<Option<DangerRange>, ContentError> {
-    let Some(value) = parse_fields(path, text)?.danger else {
-        return Ok(None);
-    };
-    let rule = match &value {
-        toml::Value::Table(table) => {
-            !table.is_empty()
-                && (table.keys()).all(|k| ["base", "per_depth", "player"].contains(&k.as_str()))
-        }
-        _ => true,
-    };
-    if rule {
-        return Ok(None);
-    }
-    let range = DangerRange::deserialize(value)
-        .map_err(|e| ContentError::new(path, format!("`danger`: {}", e.message())))?;
-    Ok(Some(range).filter(DangerRange::is_given))
-}
-
-fn parse_fields(path: &str, text: &str) -> Result<VaultFields, ContentError> {
-    toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))
+/// The vault-only fields of a level-format file, as `level::parse_level` reads them: refused on
+/// a level (`Content::load_files`), copied onto a [`Vault`].
+#[derive(Debug, Default)]
+pub(super) struct VaultFields {
+    pub dungeons: Vec<String>,
+    pub lands: Vec<super::Landscape>,
+    pub steading: Option<SteadingPart>,
+    pub ruin: Option<bool>,
+    pub turns: Option<bool>,
+    /// A given `danger = { from, to }`; `None` for none or for a level's danger rule.
+    pub danger: Option<DangerRange>,
 }
 
 impl Vault {

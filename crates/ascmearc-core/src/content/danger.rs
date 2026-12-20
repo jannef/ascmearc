@@ -152,16 +152,12 @@ pub struct Odds {
     /// neutral animals, #1195) in a draw of a floor's population or of a timed spawn
     /// ([`super::Content::draw_candidates`]); 100 (the default without the field) leaves them
     /// as they are, 0 draws none.
-    #[serde(default = "neutral")]
+    #[serde(default = "super::de::n_u8::<100>")]
     pub neutral: u8,
 }
 
 fn dread_one_in() -> u16 {
     DREAD_ONE_IN
-}
-
-fn neutral() -> u8 {
-    100
 }
 
 impl Odds {

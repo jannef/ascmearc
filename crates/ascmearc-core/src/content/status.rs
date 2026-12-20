@@ -471,12 +471,8 @@ pub struct Healing {
     /// How fast hit points come back while the player rests, in percent of normal.
     pub resting: u16,
     /// How fast mana comes back while the player rests, in percent of normal (default 200).
-    #[serde(default = "twice")]
+    #[serde(default = "super::de::n_u16::<200>")]
     pub mana_resting: u16,
-}
-
-fn twice() -> u16 {
-    200
 }
 
 impl Default for Healing {
@@ -510,18 +506,18 @@ struct StatusSpec {
     #[serde(default)]
     damage: u16,
     eases: Option<u32>,
-    #[serde(default = "normal_regen")]
+    #[serde(default = "super::de::n_u16::<100>")]
     regen: u16,
-    #[serde(default = "normal_regen")]
+    #[serde(default = "super::de::n_u16::<100>")]
     mana_regen: u16,
     #[serde(default)]
     mana_damage: u16,
     penalty: Option<PenaltySpec>,
     #[serde(default)]
     combat: CombatBonus,
-    #[serde(default = "normal_cost")]
+    #[serde(default = "super::de::n_u32::<100>")]
     cost: u32,
-    #[serde(default = "normal_cost")]
+    #[serde(default = "super::de::n_u32::<100>")]
     attack_cost: u32,
     #[serde(default)]
     blocks: Vec<String>,
@@ -589,14 +585,6 @@ struct StatusSpec {
 struct RiderSpec {
     damage: Dice,
     damage_type: String,
-}
-
-fn normal_regen() -> u16 {
-    100
-}
-
-fn normal_cost() -> u32 {
-    100
 }
 
 /// `{ from = 4, strength = -1 }`: every key but `from` is a stat.

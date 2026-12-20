@@ -61,7 +61,7 @@ pub enum SignEffect {
         cures: Vec<String>,
         diseases: u8,
         cooldown: String,
-        #[serde(default = "super::one_degree")]
+        #[serde(default = "crate::content::de::n_u16::<1>")]
         degrees: u16,
     },
     /// Horn's grace also gives back `per_level` hit points per character level, and leaves
@@ -75,7 +75,7 @@ pub enum SignEffect {
         status: String,
         severity: u16,
         cooldown: String,
-        #[serde(default = "super::one_degree")]
+        #[serde(default = "crate::content::de::n_u16::<1>")]
         degrees: u16,
     },
     /// The Transfixing stare leaves `severity` degrees of its status and `degrees` of its

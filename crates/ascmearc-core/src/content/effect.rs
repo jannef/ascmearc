@@ -114,7 +114,7 @@ pub struct EffectDef {
     pub id: String,
     pub shape: EffectShape,
     /// Bursts: the radius of the dev action's burst (traps and spells give their own).
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_i32::<1>")]
     pub radius: i32,
     /// Cells per second: a burst's projectile flying from its origin to its center, a bolt
     /// drawing out along its path.
@@ -178,10 +178,6 @@ pub struct EffectDef {
     /// (`data/particles/`).
     #[serde(default)]
     pub particles: Vec<Placement>,
-}
-
-fn one() -> i32 {
-    1
 }
 
 impl EffectDef {

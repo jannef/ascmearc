@@ -24,10 +24,6 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 
-fn normal_experience() -> u16 {
-    100
-}
-
 /// A race's growth percents ([`RaceDef::potential_percent`], [`RaceDef::marks_percent`],
 /// [`RaceDef::skill_marks_percent`]): at most ten times, never nothing.
 pub const GROWTH: RangeInclusive<u16> = 1..=1000;
@@ -151,7 +147,7 @@ struct RaceSpec {
     talents: Vec<String>,
     #[serde(default)]
     tags: Vec<String>,
-    #[serde(default = "normal_experience")]
+    #[serde(default = "super::de::n_u16::<100>")]
     experience: u16,
     #[serde(default)]
     weapon_skills: BTreeMap<String, Dice>,
