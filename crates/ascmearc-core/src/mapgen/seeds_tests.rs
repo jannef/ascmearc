@@ -56,7 +56,7 @@ fn floors_that_failed_every_attempt_generate() {
     let at = ("ascmearc", 1437);
     let (level, effort) = generate_measured(&CONTENT, at, "fyrdelf:4", Default::default());
     assert!(level.is_ok());
-    assert!(effort.attempts <= MAX_ATTEMPTS, "{} attempts", effort.attempts);
+    assert!(effort.attempts <= MAX_ATTEMPTS, "{effort:?}");
 }
 
 /// A floor its own generator can never make is made by the last attempt (#3647): a mines station
