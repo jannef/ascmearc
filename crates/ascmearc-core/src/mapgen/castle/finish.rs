@@ -225,16 +225,18 @@ pub(super) fn lock_rooms(
     }
 }
 
-/// The rooms of the ranges the roles left plain, boxes, may be special (as on a rooms floor)
-/// until the floor holds its `budget`: the room with its walls and doors.
+/// The boxes of the ranges with no role, or a role with no effect of its own (it keeps its role
+/// and furniture), may be special (as on a rooms floor) until the floor holds its `budget`: the
+/// room with its walls and doors.
 pub(super) fn special_rooms(
     canvas: &mut Canvas,
     rng: &mut Rng,
-    (floor, up_room): (&Floor, usize),
+    (floor, up_room, s): (&Floor, usize, &CastleSpec),
     budget: usize,
 ) {
     let spots: Vec<special::Spot> = (floor.rooms.iter().enumerate())
-        .filter(|&(i, room)| room.role.is_none() && i != up_room && plain(canvas, room))
+        .filter(|&(i, room)| i != up_room && plain(canvas, room))
+        .filter(|(_, room)| room.role.is_none_or(|k| s.roles[k].effect.is_none()))
         .map(|(i, room)| special::Spot {
             min: room.min.step(Dir::NW),
             max: room.max.step(Dir::SE),
@@ -249,10 +251,9 @@ pub(super) fn special_rooms(
     special::fill_rooms(canvas, rng, budget, &spots);
 }
 
-/// Whether `room` is a plain box of a range: no role, no special room over it.
+/// Whether `room` is a plain box of a range: no special room over it.
 fn plain(canvas: &Canvas, room: &Room) -> bool {
     matches!(room.kind, Kind::Range(_))
-        && room.role.is_none()
         && room.is_box()
         && !canvas.rooms.iter().any(|r| r.contains(room.min))
 }
@@ -260,7 +261,7 @@ fn plain(canvas: &Canvas, room: &Room) -> bool {
 /// A shop, rarely, in a plain room of a range with one door (`shop.rs`).
 pub(super) fn shops(canvas: &mut Canvas, rng: &mut Rng, floor: &Floor, up_room: usize) {
     let candidates: Vec<shop::Candidate> = (floor.rooms.iter().enumerate())
-        .filter(|&(i, r)| i != up_room && plain(canvas, r))
+        .filter(|&(i, r)| i != up_room && r.role.is_none() && plain(canvas, r))
         .filter_map(|(i, r)| {
             let doors = floor.doors(i);
             let &[(door, out)] = doors.as_slice() else {
