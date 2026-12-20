@@ -3,6 +3,7 @@
 //! the trap's difficulty (#2582), and what Dodging adds to it (#2829); a hidden trap, a step the player did not choose, and creatures keep the old
 //! rules; an avoided trap stays, trains Dodge, and replays.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, TrapAvoid};
 use crate::replay::Replay;
@@ -20,8 +21,7 @@ fn world(map: &str, stats: &str) -> World {
 
 /// [`world`] on the built-in content with `edit` made to its files.
 fn world_with(map: &str, stats: &str, edit: impl FnOnce(&mut ContentFiles)) -> World {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     edit(&mut files);
     let legend = r#"
 [legend]

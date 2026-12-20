@@ -8,7 +8,7 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 // Without background stories: what the heritage alone hands down.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(crate::background::storyless()));
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
 /// A kitted run of the showcase as `character` with `talents` named first, the creation picks
 /// left filled with the first talents offered outside the Heritage tree.

@@ -3,23 +3,19 @@
 //! flooded rooms and its lack of shops, the hidden way in in Micelfenn, and the sunken crypt its
 //! bottom names, stamped there for certain and nowhere else.
 
+use crate::test_support::scene;
 use super::*;
 use crate::World;
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::mapgen::shallows::laid;
 use crate::replay::Replay;
 use crate::test_support::stand_at;
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
     // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// Fennmynster's hidden way in on the Ascmearc.
 const MINSTER: Pos = Pos::new(70, 48);

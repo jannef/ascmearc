@@ -5,6 +5,7 @@
 //! `quest_roll`; a named monster's death counts at any hand and any time; the load checks of
 //! picks, variants, and placeholders; Quarry sense and Sworn foe.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, TrapId};
 use crate::dump::{self, Layer};
@@ -65,8 +66,7 @@ where = "Under the mountain."
 "#;
 
 fn content_with(quests: &str) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     files.insert("campaigns/ascmearc/data/quests/roll_test.toml", quests);
     Arc::new(Content::load(&files).expect("test content is valid"))
 }

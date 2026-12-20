@@ -66,13 +66,17 @@ fn own(material: &str, count: &str, chance: u32) -> String {
     )
 }
 
-/// The built-in content (no hunger rules) with the fixture sizes, the tag files `tags` (`(tag, text)`, each at
-/// `data/drops/<tag>.toml`), and the creatures `creatures` (one file, if any).
+/// The built-in content with the fixture sizes (each a medium corpse), the tag files `tags`
+/// (`(tag, text)`, each at `data/drops/<tag>.toml`), and the creatures `creatures` (one file, if
+/// any).
 fn fixture(tags: &[(&str, String)], creatures: &[String]) -> Arc<Content> {
     let mut files = ContentFiles::builtin();
-    // Without the hunger rules, which would want a corpse's numbers for every fixture size.
-    files.remove("data/hunger.toml");
     files.edit_table("sizes", |t| format!("{t}{SIZES}"));
+    let medium = "medium = { nutrition = 1000, turns = 6, keeps = \"8h\", lasts = \"36h\" }";
+    let corpses: String = ["zz_whole", "zz_third", "zz_sliver", "zz_vast"]
+        .map(|size| format!("\n{}", medium.replacen("medium", size, 1)))
+        .concat();
+    files.replace_in_table("hunger", medium, &format!("{medium}{corpses}"));
     for (tag, text) in tags {
         files.insert(&format!("data/drops/{tag}.toml"), text);
     }

@@ -2,19 +2,16 @@
 //! thin population of the campaign's weakest folk and nothing else, the kobolds' cache with its
 //! chest on the bottom floor for certain, and the way in two cells from Beorggeat.
 
+use crate::test_support::scene;
 use super::*;
 use crate::World;
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 /// Lytelscræf's way in on the Ascmearc, and Beorggeat beside it.
 const CAVE: Pos = Pos::new(14, 27);

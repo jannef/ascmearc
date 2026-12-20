@@ -1,7 +1,8 @@
 //! The folk of the Ascmearc's steadings (#3391): entering a steading finds its household at home,
 //! at peace; they keep to the farm through a day; and they speak their own words.
 
-use crate::content::{ContentFiles, Stance};
+use crate::test_support::scene;
+use crate::content::Stance;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -11,12 +12,8 @@ const HWAETESTEDE: Pos = Pos::new(12, 19);
 const HOUSEHOLD: [&str; 3] = ["eadwine", "eadgyth", "cola"];
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// A run of the Ascmearc gone down into Hwætestede's square.
 fn at_the_farm() -> World {

@@ -39,8 +39,8 @@ pub(crate) fn scene(map: &str) -> Scene {
 }
 
 impl Scene {
-    /// A line of the level's header (`ambient = [0, 0, 0, 0]` for a dark one, `rooms`, `piles`):
-    /// an `ambient` here replaces the lit default.
+    /// Lines of the level after its map (`ambient = [0, 0, 0, 0]` for a dark one, a `[[room]]`,
+    /// `[[pile]]`): an `ambient` here replaces the lit default.
     pub(crate) fn level(mut self, line: &str) -> Self {
         self.header += &format!("{line}\n");
         self
@@ -92,6 +92,43 @@ impl Scene {
         self.file("data/stats.toml", &format!("{head}\n[[training.deed]]{deeds}"))
     }
 
+    /// Every scroll reads: its check's difficulty out of reach below any modifier.
+    pub(crate) fn without_decipher(self) -> Self {
+        self.edit("rules/decipher", "base = 9", "base = -1000")
+    }
+
+    /// The sky always clear: every month's weather all `clear`.
+    pub(crate) fn without_weather(self) -> Self {
+        let weather = ContentFiles::builtin().table_text("weather");
+        let clear: Vec<String> = (weather.lines())
+            .map(|line| match line.split_once(" = ") {
+                Some(("clear", _)) => "clear = 100".into(),
+                Some((sky @ ("overcast" | "rain" | "heavy_rain"), _)) => format!("{sky} = 0"),
+                _ => line.into(),
+            })
+            .collect();
+        self.file("data/weather.toml", &clear.join("\n"))
+    }
+
+    /// Nobody is met on the overworld: every campaign's encounter tables left out (the rules
+    /// stay).
+    pub(crate) fn without_encounters(self) -> Self {
+        self.without_rows("encounters", "data/encounters.toml")
+    }
+
+    /// Nobody has a background story: no chapter and no epilogue (the settings stay).
+    pub(crate) fn without_stories(self) -> Self {
+        self.without_rows("background", "data/background.toml").without_rows("epilogue", "")
+    }
+
+    /// Every file of table `name` but `rules` left out.
+    fn without_rows(mut self, name: &str, rules: &str) -> Self {
+        for (path, _) in ContentFiles::builtin().table(name).filter(|(p, _)| *p != rules) {
+            self = self.without(path);
+        }
+        self
+    }
+
     /// The run's seed, in place of the scenario's.
     pub(crate) fn seed(mut self, seed: u64) -> Self {
         self.seed = Some(seed);
@@ -110,8 +147,8 @@ impl Scene {
         self
     }
 
-    /// The content's files, before the load.
-    fn files(&self) -> ContentFiles {
+    /// The content's files, before the load (for a test that builds more on them).
+    pub(crate) fn files(&self) -> ContentFiles {
         let mut files = ContentFiles::builtin();
         for change in &self.changes {
             match change {
@@ -128,9 +165,9 @@ impl Scene {
             };
             let lit = unless(&self.header, "ambient", "ambient = [255, 255, 255, 0]\n");
             let mut level = format!(
-                "name = \"Scene\"\n{lit}{}map = '''\n{}\n'''\n[legend]\n\
+                "name = \"Scene\"\n{lit}map = '''\n{}\n'''\n{}[legend]\n\
                  \"@\" = {{ terrain = \"floor\", spawn = \"player\"{own} }}\n",
-                self.header, self.map
+                self.map, self.header
             );
             for (glyph, fields) in at(false) {
                 let floor = unless(fields, "terrain", "terrain = \"floor\", ");

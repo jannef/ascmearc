@@ -2,6 +2,7 @@
 //! clouds dimming the sun, the sky, and the moon, rain shortening overworld sight, messages when
 //! it changes, rests woken by rain, and the dev override in replays and saves.
 
+use crate::test_support::{Scene, scene};
 use super::light_tests::check_invariants;
 use crate::action::parse_actions;
 use crate::content::Climate;
@@ -40,16 +41,16 @@ fn run(world: &mut World, text: &str) {
 /// The built-in files with a climate that never snows: the tests of the rain's news run in the
 /// courtyard, whose Darkening dawn is cold enough that its rain falls as snow (#3377; the snow's
 /// news is `the_snow_is_news_as_the_rain_is`).
-fn rainy_files() -> crate::content::ContentFiles {
+fn rainy_files(scene: Scene) -> crate::content::ContentFiles {
     let text = include_str!("../../../../../assets/data/weather.toml");
     let rain = &text[..text.find("\n[snow]\n").expect("a [snow] table")];
-    let mut files = crate::content::ContentFiles::builtin();
+    let mut files = scene.files();
     files.insert("data/weather.toml", rain);
     files
 }
 
 static RAINY: std::sync::LazyLock<std::sync::Arc<Content>> = std::sync::LazyLock::new(|| {
-    std::sync::Arc::new(Content::load(&rainy_files()).expect("content"))
+    std::sync::Arc::new(Content::load(&rainy_files(scene(""))).expect("content"))
 });
 
 /// Scenario `scenario` on [`RAINY`].
@@ -230,8 +231,7 @@ fn rain_shortens_sight_on_the_overworld() {
 fn each_change_of_weather_is_said_once() {
     // Four days and nights in the courtyard, resting a day at a time (rain wakes the player),
     // with no need to eat (four days without food would starve them).
-    let mut files = rainy_files();
-    files.remove("data/hunger.toml");
+    let files = rainy_files(scene("").without_hunger());
     let content = Arc::new(Content::load(&files).expect("content without hunger"));
     let mut w = World::new(content, "courtyard", None).expect("scenario starts");
     let start = w.time();

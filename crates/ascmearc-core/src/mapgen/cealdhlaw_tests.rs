@@ -3,6 +3,7 @@
 //! and the barrow chamber, a campaign vault stamped on its second floor for certain, with the
 //! silver chalice of Sister Hild's quest on its plinth.
 
+use crate::test_support::scene;
 use super::tests::describe_in;
 use super::*;
 use crate::World;
@@ -13,13 +14,9 @@ use crate::test_support::stand_at;
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
     // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// Cealdhlāw's way in on the Ascmearc.
 const BARROW: Pos = Pos::new(34, 25);

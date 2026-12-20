@@ -4,6 +4,7 @@
 //! said once), the scroll handed in (an unpaid one stays on the bill), the `stats` dump, a
 //! replay, and the guilds' load checks.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
@@ -16,11 +17,8 @@ use std::sync::LazyLock;
 const WAT: Pos = Pos::new(81, 27);
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 fn town() -> World {
     World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn")

@@ -3,6 +3,7 @@
 //! the fen minster is accepted, Fyrdelf as the lost shaft is, which waits for the barrow's
 //! heart); the chalice handed in; the branches' arrival lines; and a replay.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
@@ -19,11 +20,8 @@ const LEOFRIC: Pos = Pos::new(60, 26);
 const WULFRUN: Pos = Pos::new(72, 26);
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 fn town() -> World {
     World::new(CONTENT.clone(), "ceaptun", None).expect("a run in Cēaptūn")

@@ -10,7 +10,7 @@ use crate::world::*;
 use std::sync::LazyLock;
 
 // Without background stories: what the trades alone hand down.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(crate::background::storyless()));
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
 const TRADES: [&str; 7] = [
     "smith",

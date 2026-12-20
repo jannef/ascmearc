@@ -560,15 +560,6 @@ pub fn unknown_epilogue_line(content: &Content, campaign: &str, told: &[Told]) -
     told.iter().find(|t| !known(t)).map(Told::id)
 }
 
-/// The built-in content without background stories (tests of what a story would add to: the
-/// kits, the heirlooms, the attacks of a kitted run).
-#[cfg(test)]
-pub(crate) fn storyless() -> Content {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.remove("data/background.toml");
-    Content::load(&files).expect("built-in content without stories")
-}
-
 #[cfg(test)]
 #[path = "background_tests.rs"]
 mod tests;

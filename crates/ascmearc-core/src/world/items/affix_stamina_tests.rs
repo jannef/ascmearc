@@ -6,8 +6,9 @@
 //! at once (`World::keep_resources_within_max`). No shipped file has these affixes yet, so the
 //! tests bring their own.
 
+use crate::test_support::scene;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, ResourceId};
+use crate::content::ResourceId;
 use crate::dump::{self, Layer};
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::{PerStat, Stats};
@@ -54,10 +55,9 @@ tiers = [{ level = 1, min = 2, max = 8 }]
 "#;
 
 fn content() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
+    let mut files = scene("").without_stories().files();
     files.insert("data/affixes/zz_fixture.toml", AFFIXES);
     // No background story: its stat points and things would move the pools these tests read.
-    files.remove("data/background.toml");
     Arc::new(Content::load(&files).expect("fixture affixes are valid"))
 }
 

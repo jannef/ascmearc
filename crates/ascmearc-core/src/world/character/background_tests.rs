@@ -12,7 +12,7 @@ use std::sync::Arc;
 use std::sync::LazyLock;
 
 static STORYLESS: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(crate::background::storyless()));
+    LazyLock::new(|| crate::test_support::scene("").without_stories().content());
 
 /// The built-in content with its chapters replaced by `chapters` (`(file name, text)`).
 fn only_chapters(chapters: &[(&str, &str)]) -> Arc<Content> {

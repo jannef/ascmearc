@@ -3,11 +3,11 @@
 //! badly; a door's trap too; the untrained and the traps nobody knows of are refused for free;
 //! the abilities menu lists it; every try takes its time, may train the skill, and replays.
 
+use crate::test_support::scene;
 use super::search::Hidden;
 use crate::ability::{Ability, OwnAbility};
 use crate::action::parse_actions;
 use crate::check::{self, Checked};
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::skills::{Effect, SkillId};
 use crate::stats::Stat;
@@ -28,8 +28,7 @@ fn springs_short_by() -> i32 {
 /// `a` a known arrow trap, `h` a hidden one, `p` a known pit, `d` a closed door with a known arrow
 /// trap.
 fn world(map: &str, character: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     let legend = r#"
 [legend]
 "@" = { terrain = "floor", spawn = "player" }

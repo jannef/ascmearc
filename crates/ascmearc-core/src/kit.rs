@@ -255,6 +255,7 @@ pub fn starting_pack(content: &Content, scenario: &ScenarioDef, kit: Option<&Pac
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::scene;
     use crate::burden::{self, Burden};
     use crate::character::{CharacterSpec, Start};
     use crate::content::{ClassDef, ContentFiles, KitItem, Rarity, TalentEffect};
@@ -985,8 +986,7 @@ mod tests {
         // The world's ranger with a scenario's food on top.
         // Without background stories: the kit and the pack alone (a story's things come on top,
         // `world/character/background_tests.rs`).
-        let mut files = ContentFiles::builtin();
-        files.remove("data/background.toml");
+        let mut files = scene("").without_stories().files();
         let world = include_str!("../../../assets/campaigns/showcase/scenarios/world.toml");
         files.insert(
             "scenarios/packed.toml",

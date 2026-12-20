@@ -3,6 +3,7 @@
 //! without the gold, sold once; the three uniques by a forced chance, each once a run; the load
 //! checks; a save and a replay.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, Rarity};
 use crate::replay::Replay;
@@ -21,9 +22,7 @@ fn road_text(files: &ContentFiles) -> String {
 }
 
 fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files
+    scene("").without_hunger().files()
 }
 
 /// Built-in content with nobody hungering.

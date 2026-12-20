@@ -2,6 +2,7 @@
 //! hidden traps found and known, the active and the passive check, who notices in passing, what
 //! draws from the gameplay stream, searching for a while, and saves and replays.
 
+use crate::test_support::scene;
 use super::search::{Hidden, Look};
 use crate::action::parse_actions;
 use crate::combat;
@@ -16,9 +17,8 @@ use crate::world::*;
 /// a secret door anyone finds (difficulty 1: all but a natural 2), `H` one nobody does (50: only a
 /// natural 24), `T` timber wall (not stone), `t` a secret door in it, and `a` a hidden alarm trap.
 fn world(map: &str, character: &str) -> World {
-    let mut files = ContentFiles::builtin();
     // Long tests rest: nobody starves meanwhile.
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     let legend = r#"
 [legend]
 "@" = { terrain = "floor", spawn = "player" }

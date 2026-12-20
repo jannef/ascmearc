@@ -3,6 +3,7 @@
 //! the wall rule, the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own
 //! trap, the menu, saves and replays.
 
+use crate::test_support::scene;
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
 use crate::action::parse_actions;
@@ -31,8 +32,7 @@ fn world_as(map: &str, trained: bool, race: &str, class: &str) -> World {
 /// [`world_as`], the showcase gardener's quest asking for `asking` in place of apples when given
 /// (a fixed quest: its object is kept from the start, `untakeable.rs`).
 fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Option<&str>) -> World {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     if let Some(object) = asking {
         let target = format!("target = \"{object}\"");
         files.replace_in_table("quests", "target = \"apple\"", &target);

@@ -3,21 +3,17 @@
 //! the bottom (a snapshot of each bottom floor), their hidden ways in on reserved sites of the
 //! Ascmearc, and the descent from each once the dev reveal marks it.
 
+use crate::test_support::scene;
 use super::tests::describe;
 use super::*;
 use crate::World;
-use crate::content::ContentFiles;
 use crate::test_support::{run, stand_at};
 use std::sync::{Arc, LazyLock};
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
     // Nobody met on the way: the trips test the ways in (`ascmearc_encounter_tests`).
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// Each lair: its branch, name, criminal, and vault.
 struct Lair {

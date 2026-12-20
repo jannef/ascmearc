@@ -4,6 +4,7 @@
 //! perception before a reveal), the rivers crossed only at the bridge and the ford, the travel
 //! budget, and the legend's `name` and `note`.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, LevelTemplate};
 use crate::dump::{self, Layer};
@@ -57,11 +58,8 @@ const LAIRS: [(&str, Pos); 4] = [
 ];
 
 /// Built-in content with nobody hungering (the journeys here take days).
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 fn overworld() -> &'static LevelTemplate {
     CONTENT

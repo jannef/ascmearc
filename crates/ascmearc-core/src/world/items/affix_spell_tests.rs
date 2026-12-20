@@ -6,8 +6,9 @@
 //! `spell_threat` in [`Actor::spell_threat`]. The tests bring fixture affixes with ranges of
 //! their own, as `world/creatures/unique_tests.rs` brings its own unique.
 
+use crate::test_support::scene;
 use crate::combat::{DEFAULT_THREAT, Strike, THREATS};
-use crate::content::{ContentFiles, Grip};
+use crate::content::Grip;
 use crate::magic::{Affix, Magic, Rarity};
 use crate::stats::Stat;
 use crate::test_support::run;
@@ -84,9 +85,8 @@ const RAY: &str = "[[spell]]\ncomponents = [\"verbal\", \"somatic\"]\nid = \"arc
 
 /// The built-in content with the fixture affixes, and Arcane bolt as [`RAY`] when `ray`.
 fn content(ray: bool) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    // Reads without the check (`decipher_tests.rs` has it): these are about what a read does.
-    files.remove("data/rules/decipher.toml");
+    let mut files = scene("").without_decipher().files();
+    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
     files.insert("data/affixes/zz_spell_fixture.toml", AFFIXES);
     if ray {
         files.insert("data/spells/arcane_bolt.toml", RAY);

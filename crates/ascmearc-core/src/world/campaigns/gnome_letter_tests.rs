@@ -4,7 +4,7 @@
 //! Wulfrun takes back in Cēaptūn. Dēopgang is never hidden, so the letter reveals nothing; the
 //! answer opens the Skeul Hir, a shortcut home (`skeul_hir_tests.rs`).
 
-use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -12,12 +12,8 @@ use std::sync::LazyLock;
 const WULFRUN: Pos = Pos::new(72, 26);
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// The player's topics with whoever stands at `at` on the current level.
 fn topics(world: &World, at: Pos) -> Vec<String> {

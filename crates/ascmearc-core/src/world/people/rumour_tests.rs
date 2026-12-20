@@ -3,6 +3,7 @@
 //! route and not the whole region, idempotently, in no time; the hidden locations along the ways
 //! stay hidden; the memory layer shows the marks once the player is back on the map; a replay.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, TerrainId};
 use crate::dump::{self, Layer};
@@ -23,11 +24,8 @@ const ENDS: [(&str, Pos); 4] = [
     ("volcano", Pos::new(100, 16)),
 ];
 
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 /// The walk from the square across the north road and between the winners' pedestals to the
 /// Gæsthūs's door, in to Godgifu's north-west, and a chat with her.

@@ -5,6 +5,7 @@
 //! on it, it walks to Kerensa's Stones and stays, and Jewelcraft's checks in the town go better.
 //! Killed unbound, it forms again in the hollow. The load checks of a lure quest; a replay.
 
+use crate::test_support::scene;
 use crate::content::{ContentFiles, StairsDir};
 use crate::test_support::run as act;
 use crate::test_support::spoken;
@@ -21,11 +22,8 @@ const POST: Pos = Pos::new(67, 4);
 const BOTTOM: &str = "meynbew:4";
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 fn town() -> World {
     World::new(CONTENT.clone(), "gimmwic", None).expect("a run in Gimmwīc")

@@ -6,8 +6,9 @@
 //! household, which never strays; and two short replays, up his last stair to his side and to
 //! his refusal.
 
+use crate::test_support::scene;
 use crate::action::{Action, Event, Meal, parse_actions};
-use crate::content::{ContentFiles, Stance};
+use crate::content::Stance;
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::test_support::{builtin, run as act, texts};
@@ -29,12 +30,8 @@ const QUARREL: &str = "the_wizards_quarrel";
 const BRANCH: &str = "steorratorr_tower";
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 fn put_player(world: &mut World, at: Pos) {
     let id = world.state.player;

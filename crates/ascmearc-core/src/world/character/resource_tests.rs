@@ -3,6 +3,7 @@
 //! once, building from events, spending, abilities' costs, what the player is shown, saves,
 //! and replays.
 
+use crate::test_support::scene;
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
 use crate::action::{Rest, parse_actions};
@@ -53,7 +54,7 @@ const POISE: &str = "\n[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \
 /// The built-in content with the hall, the den, a scenario of each, Grit, and Poise; Rage costs 6
 /// Poise when `costly`.
 fn content(costly: bool) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
+    let mut files = scene("").without_hunger().files();
     // Stamina, held by everyone, held only once granted here: these are the granted pools.
     let resources =
         include_str!("../../../../../assets/data/resources.toml").replace("everyone = true\n", "");
@@ -68,7 +69,6 @@ fn content(costly: bool) -> Arc<Content> {
         "scenarios/den.toml",
         "name = \"Den\"\nstart_level = \"den\"\nhp = 1000\n",
     );
-    files.remove("data/hunger.toml");
     if costly {
         let rage = include_str!("../../../../../assets/data/talents/rage.toml");
         let costly = rage.replace(

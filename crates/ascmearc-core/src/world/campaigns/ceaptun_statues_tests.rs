@@ -7,8 +7,9 @@
 //! none below the fifth cellar, so past it the lowest scores are not shown; and all of it out of
 //! the state hash and kept by a save.
 
+use crate::test_support::scene;
 use crate::action::parse_actions;
-use crate::content::{Burial, ContentFiles};
+use crate::content::Burial;
 use crate::replay::Replay;
 use crate::test_support::run as act;
 use crate::world::*;
@@ -40,11 +41,8 @@ const LINES: [&str; 3] = [
 ];
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().content());
 
 /// A run in Cēaptūn given the graveyard's dead and departed.
 fn town_with(content: &Arc<Content>, fallen: Vec<Fallen>, departed: Vec<Departed>) -> World {
