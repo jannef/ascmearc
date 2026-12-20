@@ -86,7 +86,9 @@ stale files: it silently reverted #1796 and #1797, which shipped lost in two rel
 restored them. They judge only main's changes after the merge base: what the branch already
 has of main is its own to change, as a deliberate deletion is (#3681). So #1799's own shape, a
 commit of the branch copying stale files over main's work it already had, is left to the review
-and to `ops/agents/rules.md`'s "never move a commit onto a newer base by copying files". A failure is read, not overridden: a deliberate revert or
+and to `ops/agents/rules.md`'s "never move a commit onto a newer base by copying files", as is a
+merge resolution that changes a cleanly merged file (real merges do it rightly: a version bump,
+an import the merge left unused). A failure is read, not overridden: a deliberate revert or
 deletion says so in the PR, and the integrator merges it by hand.
 
 ## The false-conflict trick
