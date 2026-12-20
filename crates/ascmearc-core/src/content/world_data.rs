@@ -485,10 +485,10 @@ impl Content {
         }
     }
 
-    /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads
-    ///: every run of `dirt_road` along an edge of its map
-    /// is one cell (a track end) or two (a **road end**), and a level whose square has a road
-    /// beside it on the overworld (any of the eight neighbours) has at least one road end.
+    /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads: every run
+    /// of `dirt_road` along an edge of its map is one cell (a track end) or two (a **road end**),
+    /// and a level whose square has a road beside it on the overworld (any of the eight neighbours)
+    /// has at least one road end.
     fn check_road_ends(
         &self,
         map: &LevelTemplate,

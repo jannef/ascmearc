@@ -107,8 +107,9 @@ pub enum Ability {
     Mark,
     /// A profession: a skill with a directory
     /// of recipes (`data/recipes/<skill>/`), listed in that skill's place as "Metalcraft…". Had
-    /// by whoever is trained in the skill (every recipe is its skill's); never unavailable: it opens the profession's screen
-    /// ([`Aim::Recipes`]), which says why each recipe cannot be made now.
+    /// by whoever is trained in the skill (every recipe is its skill's); never unavailable: it
+    /// opens the profession's screen ([`Aim::Recipes`]), which says why each recipe cannot be made
+    /// now.
     Profession(SkillId),
     /// Break an item into its materials, anywhere (docs/dev/items.md; `world/crafting/salvage.rs`):
     /// [`Action::Salvage`], every profession's at once, listed after the skills' own uses while
@@ -543,8 +544,8 @@ impl Ability {
             (content.tuning().merchants_eye).map(|_| Ability::Class(ClassActive::MerchantsEye));
         // Writing scrolls, while there are blank scrolls.
         let scribe = content.blank_scroll().map(|_| Ability::Scribe);
-        // Mending in the field (the material's profession's) and the field forge (Metalcraft's)
-        //, and every profession's salvage.
+        // Mending in the field (the material's profession's) and the field forge (Metalcraft's),
+        // and every profession's salvage.
         let crafts = [
             Ability::Salvage,
             Ability::Class(ClassActive::MakeDo),

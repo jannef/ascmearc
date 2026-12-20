@@ -128,8 +128,8 @@ pub enum Combat {
     Dragon,
 }
 
-/// Whether the player may swap places with a creature of a type that is not hostile to them
-///: moving into it swaps places unless it refuses.
+/// Whether the player may swap places with a creature of a type that is not hostile to them: moving
+/// into it swaps places unless it refuses.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Budge {

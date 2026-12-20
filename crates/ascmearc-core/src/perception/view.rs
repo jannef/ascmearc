@@ -205,9 +205,8 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The player's background story, which they know: its paragraphs, told again from the
-    /// content with the slots filled, each a message the screen says in the language shown
-    ///; empty for a character without one (a scenario's own, an old save) or a run
-    /// without a character.
+    /// content with the slots filled, each a message the screen says in the language shown; empty
+    /// for a character without one (a scenario's own, an old save) or a run without a character.
     pub fn story(&self) -> Vec<crate::lang::Msg> {
         (self.character)
             .map(|c| crate::background::retold(self.content.view(self.campaign), c))

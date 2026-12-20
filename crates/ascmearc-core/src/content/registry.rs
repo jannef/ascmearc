@@ -330,8 +330,8 @@ content! {
             content.creature_rarities =
                 files.one("data/creature_rarities.toml", creature_rarity::parse)?;
             content.skills = SkillBook::parse_table(files.table("skills"))?;
-            // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills
-            //: no id may be both.
+            // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills:
+            // no id may be both.
             if let Some(def) =
                 (content.weapon_skills.skills().iter()).find(|w| content.skills.id(&w.id).is_some())
             {

@@ -1,6 +1,5 @@
 //! Rooms and corridors (ADOM-like): walled rectangular rooms joined by corridors dug through rock,
-//! with doors where corridors enter rooms. The order of steps
-//!:
+//! with doors where corridors enter rooms. The order of steps:
 //!
 //! 1. Stamp the vaults the branch level names (each for certain, else the attempt fails), then
 //!    maybe one other (one in five levels); a vault joins the level like a room whose only doors

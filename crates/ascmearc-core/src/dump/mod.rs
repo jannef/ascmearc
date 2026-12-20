@@ -468,8 +468,8 @@ mod tests {
     /// cell; Disable device's, disarming a
     /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
     /// with nothing beside the player to use them on; Listen's left out away from a
-    /// closed door; Disable device's rigging), the shield bash, which needs a shield in hand; first their birth sign's
-    /// stare (a Basilisk).
+    /// closed door; Disable device's rigging), the shield bash, which needs a shield in hand; first
+    /// their birth sign's stare (a Basilisk).
     #[test]
     fn abilities_show_what_the_player_can_do_and_why_not() {
         let world = showcase();

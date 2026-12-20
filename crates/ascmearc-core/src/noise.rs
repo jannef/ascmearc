@@ -24,9 +24,9 @@
 //! diagonal one, plus the `muffle` of each cell it enters (a closed door takes 30). Solid terrain
 //! (neither walkable nor transparent: walls, rock, trees) blocks sound unless it has a `muffle`,
 //! and so does terrain with `blocks_sound` (one that light and sight pass; none built in, there
-//! for mods), and a diagonal step needs one of the two cells beside it to let sound through unmuffled, so
-//! sound goes around corners but never through walls or past a closed door's corner. The
-//! loudness at a cell is that of its loudest path (integer Dijkstra, so the result does not
+//! for mods), and a diagonal step needs one of the two cells beside it to let sound through
+//! unmuffled, so sound goes around corners but never through walls or past a closed door's corner.
+//! The loudness at a cell is that of its loudest path (integer Dijkstra, so the result does not
 //! depend on search order). The search never leaves the square `loudness / STEP_LOSS` cells
 //! around the noise, so its cost follows the loudness, not the level size. A sound arrives where
 //! loudness is left (above 0). The overworld is silent: its steps are journeys.

@@ -864,9 +864,9 @@ mod tests {
         }
     }
 
-    /// A class adds no hit points, mana, experience cost, skill rolls, or bonus talent picks
-    ///: the race carries hit points, mana, and the experience cost, every level gives
-    /// everyone the same base rolls and picks, and a class file naming one is refused.
+    /// A class adds no hit points, mana, experience cost, skill rolls, or bonus talent picks: the
+    /// race carries hit points, mana, and the experience cost, every level gives everyone the same
+    /// base rolls and picks, and a class file naming one is refused.
     #[test]
     fn classes_refuse_hp_mana_experience_rolls_and_bonus_talents() {
         for (field, line) in [

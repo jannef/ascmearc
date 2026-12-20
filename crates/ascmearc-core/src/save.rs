@@ -72,8 +72,8 @@ struct HeaderOut<'a> {
     game_version: &'a str,
     content_fingerprint: u64,
     mapgen_version: u32,
-    /// The content mods the run was played with, in order. Text mods are never listed
-    ///: a save loads with or without them.
+    /// The content mods the run was played with, in order. Text mods are never listed: a save loads
+    /// with or without them.
     mods: &'a [ModStamp],
     /// The state's campaign and scenario; the save carries the campaign's content fingerprint.
     campaign: &'a str,
@@ -348,8 +348,7 @@ mod tests {
     }
 
     /// A value whose list does not say its length (a filtered iterator) cannot be written:
-    /// postcard writes every count ahead. An error, never an empty save written over a good one
-    ///.
+    /// postcard writes every count ahead. An error, never an empty save written over a good one.
     #[test]
     fn a_state_that_cannot_be_serialized_is_an_error() {
         struct Unsized;

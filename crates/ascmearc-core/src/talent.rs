@@ -105,8 +105,9 @@ impl std::fmt::Debug for Talents {
     }
 }
 
-/// What [`Talents::mods`] sums without statuses, made as the talents or the body change (the player's are read some 300 times a turn). Statuses are not in it: the `while` effects are
-/// summed afresh while one of theirs is held.
+/// What [`Talents::mods`] sums without statuses, made as the talents or the body change (the
+/// player's are read some 300 times a turn). Statuses are not in it: the `while` effects are summed
+/// afresh while one of theirs is held.
 #[derive(Clone, Debug, PartialEq)]
 struct Summed {
     /// Whether the body summed for has equipment slots (`TalentDef::needs_slots`): a read for

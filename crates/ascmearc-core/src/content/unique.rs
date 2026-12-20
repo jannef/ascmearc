@@ -1,14 +1,16 @@
 //! Unique items (`data/uniques/` and each campaign's
-//! `data/uniques/`, one file per item named by its id): an item of rarity unique with a set name, set affixes
-//! and parts, a make (`quality`), an item level, a power ([`Power`]: a rule only a unique carries), and a line of
-//! lore. Content places one as `unique:ID` wherever it names objects (a pile, a legend's
+//! `data/uniques/`, one file per item named by its id): an item of rarity unique with a set name,
+//! set affixes and parts, a make (`quality`), an item level, a power ([`Power`]: a rule only a
+//! unique carries), and a line of lore. Content places one as `unique:ID` wherever it names objects
+//! (a pile, a legend's
 //! `objects` and `carry`, and `wield`/`wear` by the same name, a gear line, a kit, a shop's or a
 //! scenario's `carry`, a quest reward's `items`); [`Uniques::place`] makes it. Content places
 //! each once, so with pinned vaults and unique creatures a run holds it at most once with no
 //! save state (the data author's promise: a load does not count placements). Loot never rolls
 //! one, but a unique of the drop pool (`pool = true`, [`UniqueDef::pool`]) may stand in for a
-//! rare find, once a run each ([`crate::magic::drop_pool`]). A trader's offer may name uniques instead (`content/offer.rs`): those are made at
-//! run time, once a run each (`WorldState::uniques_offered`).
+//! rare find, once a run each ([`crate::magic::drop_pool`]). A trader's offer may name uniques
+//! instead (`content/offer.rs`): those are made at run time, once a run each
+//! (`WorldState::uniques_offered`).
 //!
 //! The item is [`Magic`] of rarity unique with its name, plus [`Magic::unique`] (its id, saved),
 //! by which its power and lore are found again ([`Content::unique`]).

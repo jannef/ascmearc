@@ -495,7 +495,6 @@ impl Content {
 
     /// The faiths a character of `race` may take up, in the order the faiths are listed: the
     /// race's own and its others open (`faiths` in `data/races.toml`). No class plays a part
-    ///. A faithless character or a heretic is taken in only by one of them
     /// (`world/faith/convert.rs`, `heresy.rs`).
     pub fn faiths_open(&self, race: &super::RaceDef) -> Vec<FaithId> {
         (self.faiths.list())

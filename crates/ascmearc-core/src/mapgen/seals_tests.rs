@@ -1,7 +1,7 @@
-//! The seal planner and validator (`seals.rs`) on Grundlēas's fifth floor, its seal puzzle
-//!: the puzzle's properties checked by a walk of
-//! this file's own, as the player moves (eight ways, a gate opened from its inner side by
-//! [`SealGate::from_inside`]), and the validator refusing floors made to break them.
+//! The seal planner and validator (`seals.rs`) on Grundlēas's fifth floor, its seal puzzle: the
+//! puzzle's properties checked by a walk of this file's own, as the player moves (eight ways, a
+//! gate opened from its inner side by [`SealGate::from_inside`]), and the validator refusing floors
+//! made to break them.
 
 use super::*;
 use crate::magic::loot::Finder;

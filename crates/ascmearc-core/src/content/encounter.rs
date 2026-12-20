@@ -389,8 +389,8 @@ pub struct EncounterEntry {
     /// A peaceful party's dialogue (an npc id of the campaign's dialogue), given to every member
     /// of the lead's type.
     pub npc: Option<String>,
-    /// A player trained in Bluff may talk their way past the party when met face to face
-    ///: only a hostile entry with a `group`.
+    /// A player trained in Bluff may talk their way past the party when met face to face: only a
+    /// hostile entry with a `group`.
     pub talk_past: bool,
 }
 

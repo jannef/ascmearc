@@ -16,7 +16,8 @@ use crate::stats::{PerStat, Stat};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// The ways a disease may be caught that rules name (`caught`): eating a rotten corpse (hunger, exposes the eater).
+/// The ways a disease may be caught that rules name (`caught`): eating a rotten corpse (hunger,
+/// exposes the eater).
 pub const SOURCES: [&str; 1] = ["rotten_food"];
 
 /// Index of a disease in [`super::Content::disease_defs`], in file order.

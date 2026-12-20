@@ -2271,9 +2271,9 @@ systems = ["hit_points"]
 
     /// Every effect kind of [`TalentEffect`] is documented in `data/talents/README.toml`, the
     /// content's schema notes: a comment line `#   kind ...` names it. The kinds are
-    /// read from the sources, each area's enum's variants in snake case as serde names them
-    ///, and each area's `KINDS` are checked against them; together they are
-    /// [`TalentEffect::kinds`], every kind once.
+    /// read from the sources, each area's enum's variants in snake case as serde names them, and
+    /// each area's `KINDS` are checked against them; together they are [`TalentEffect::kinds`],
+    /// every kind once.
     #[test]
     fn readme_documents_every_effect_kind() {
         let readme = include_str!("../../../../assets/data/talents/README.toml");

@@ -1,6 +1,7 @@
-//! The narrator's lines of data (`docs/dev/localization.md` "Lines of data"): each is said by its key, never its text, and English is the data itself,
-//! added here by key once the content is loaded ([`add_all`]). A key is the entity's kind, its
-//! id, and the field's path in its file (`status:bleeding.start`, `creature:troll.on_eat.message`,
+//! The narrator's lines of data (`docs/dev/localization.md` "Lines of data"): each is said by its
+//! key, never its text, and English is the data itself, added here by key once the content is
+//! loaded ([`add_all`]). A key is the entity's kind, its id, and the field's path in its file
+//! (`status:bleeding.start`, `creature:troll.on_eat.message`,
 //! `level:ceaptun.arrival`); a rules file's line is the file's stem and the line's path in it
 //! (`hunger:corpses.skills.spellcraft.learn`, `familiars:arrives.cat`, `laws:eat.first`), a row
 //! of its arrays named by the id that tells it apart (`craving:threshold.<talent>.message`). Each

@@ -46,8 +46,8 @@ fn solid_cells_not_seen_within_two_of_seen_floor_are_in_the_snapshot() {
 #[test]
 fn a_tree_not_seen_shades_no_more_than_one_seen() {
     // The rows over the room are trees, each solid and opaque, each standing on its ground: an
-    // object in the open shades nothing in sight, so it shades nothing out of sight either
-    //, or the shade under a tree would go as the tree comes into view.
+    // object in the open shades nothing in sight, so it shades nothing out of sight either, or the
+    // shade under a tree would go as the tree comes into view.
     let world = hall("\"#\" = \"tree\"\n");
     let view = world.perception();
     assert!(!view.is_visible(Pos::new(2, 1)), "the second row is unseen");

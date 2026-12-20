@@ -1189,8 +1189,8 @@ fn shares_nothing(level: &LevelTemplate, stamped: &Grid<bool>) -> Result<(), Tes
     Ok(())
 }
 
-/// A branch offers a random vault on one floor in four, so none repeats within four floors
-///, and the deal is the same every time it is asked.
+/// A branch offers a random vault on one floor in four, so none repeats within four floors, and the
+/// deal is the same every time it is asked.
 #[test]
 fn random_vaults_are_spaced_by_phase() {
     let def = CONTENT.dungeon("depths").expect("the depths");

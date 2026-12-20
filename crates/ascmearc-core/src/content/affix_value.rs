@@ -61,10 +61,9 @@ pub(super) fn valued(
 }
 
 /// The tier a unique's value that no tier rolls is counted on (its price, its item level): the
-/// last for a value past its top or against it, more dice than any, or a light no tier gives
-///; dice of sides a tier of fewer dice rolls, that tier (Gār's 2d6 where
-/// the tiers of two dice roll d8 and d10); else the tier nearest it, by dice first, then by value
-///.
+/// last for a value past its top or against it, more dice than any, or a light no tier gives; dice
+/// of sides a tier of fewer dice rolls, that tier (Gār's 2d6 where the tiers of two dice roll d8
+/// and d10); else the tier nearest it, by dice first, then by value.
 fn nearest(a: &AffixDef, value: i32, dice: u8) -> usize {
     let last = a.tiers.len() - 1;
     let top = &a.tiers[last];

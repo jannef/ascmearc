@@ -148,8 +148,8 @@ pub struct Woods {
     /// The most trails added beyond the spanning tree, each between two places far apart along
     /// the trails and near through the wood.
     pub loops: u32,
-    /// Percent of the trees inside the woods' edge that are leafy in an old or middle stand
-    ///; the rest are conifers. The woods' edge grows leafy trees.
+    /// Percent of the trees inside the woods' edge that are leafy in an old or middle stand; the
+    /// rest are conifers. The woods' edge grows leafy trees.
     pub leafy: u32,
     /// The same in a young stand, where birch springs up first.
     pub young: u32,

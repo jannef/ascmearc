@@ -241,7 +241,8 @@ mod tests {
         }
 
         /// The faces found once for every source give each source what stepping round its own
-        /// lit cells gave (the rule as it was before the faces were shared): the same walls, light, and order.
+        /// lit cells gave (the rule as it was before the faces were shared): the same walls, light,
+        /// and order.
         #[test]
         fn wall_faces_from_the_faces_in_view_match_the_walk_round_the_lit_cells(
             opaque in proptest::collection::vec(any::<bool>(), 64),

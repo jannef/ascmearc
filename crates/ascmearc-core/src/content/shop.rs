@@ -554,8 +554,8 @@ mod tests {
 
     #[test]
     fn a_base_item_is_stocked_only_from_its_own_item_level() {
-        // As loot: plate armour (item level 7) and full plate (20) wait for a shop of theirs
-        //, with no reach above it.
+        // As loot: plate armour (item level 7) and full plate (20) wait for a shop of theirs, with
+        // no reach above it.
         let c = content();
         let shops = c.shops();
         let armourer = shops.id("armourer").expect("an armourer");

@@ -11,7 +11,8 @@
 //! `greet_evil.<n>`, `greet_good.<n>`, `lines.<n>`, `after.<quest>.<n>`, `economy.hard.<n>`,
 //! `economy.better.<n>`, `topic.<id>`, `topic_name.<id>` (what the player picks), `service.<id>.reply`,
 //! `service.<id>.nothing`, `service_name.<id>`,
-//! `offer.reply`, `offer.sold`, `offer_name`, `mutter.<n>`, `mutter_verb`, `stipend.handover`, `partner.<field>`,
+//! `offer.reply`, `offer.sold`, `offer_name`, `mutter.<n>`, `mutter_verb`, `stipend.handover`,
+//! `partner.<field>`,
 //! `patron.<field>`, and `address`, the dialogue's `address` word. A translation's `dialogue/` file keys by the same path.
 
 use super::dialogue::Dialogue;

@@ -1,5 +1,5 @@
-//! Dialogue (`assets/data/dialogue.toml` and the campaigns' `data/dialogue/`): what creatures say when the
-//! player chats with them (`C`), and what some of them mutter to themselves.
+//! Dialogue (`assets/data/dialogue.toml` and the campaigns' `data/dialogue/`): what creatures say
+//! when the player chats with them (`C`), and what some of them mutter to themselves.
 //!
 //! Each `[[dialogue]]` belongs to a creature type (`creature = "gardener"`) or to one unique
 //! character (`npc = "hermit"`, which a level gives a creature with `npc = "hermit"` in its legend

@@ -448,7 +448,8 @@ pub struct ActionCosts {
 }
 
 /// `[shields]`: how much a shield on the arm slows every blow and throw beside it, in percent:
-/// its `bulk` (its size) plus `slow_per_kg` for each kilogram it weighs as made, at most `most` ([`Shields::slow`]; `World::attack_price`).
+/// its `bulk` (its size) plus `slow_per_kg` for each kilogram it weighs as made, at most `most`
+/// ([`Shields::slow`]; `World::attack_price`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shields {
