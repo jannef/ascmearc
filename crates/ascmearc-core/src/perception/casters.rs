@@ -124,14 +124,18 @@ pub(super) fn hidden_air(v: &Viewing, seeing: &Seeing) -> Vec<HiddenAir> {
         })
     };
     let gives = |a: &HiddenAir| air.terrain(a.terrain).is_some();
-    let mut sources: Vec<Pos> = (seeing.visible_cells.iter().copied())
-        .filter(|&p| !v.is_opaque(p))
-        .flat_map(around)
-        .filter(|&p| hidden(p).is_some_and(|a| gives(&a)))
-        .collect();
-    sources.sort_unstable();
-    sources.dedup();
-    let mut cells: Vec<HiddenAir> = (sources.into_iter().flat_map(around))
+    let (width, height) = (v.level.width(), v.level.height());
+    let Some(Area { min, max }) =
+        Area::around(seeing.visible_cells.iter().copied(), r, width, height)
+    else {
+        return Vec::new();
+    };
+    // The few cells giving air first, each then asked for open ground seen about it.
+    let open_seen = |p: Pos| seeing.is_visible(p) && !v.is_opaque(p);
+    let sources = (min.y..=max.y)
+        .flat_map(|y| (min.x..=max.x).map(move |x| Pos::new(x, y)))
+        .filter(|&p| hidden(p).is_some_and(|a| gives(&a)) && around(p).any(open_seen));
+    let mut cells: Vec<HiddenAir> = (sources.flat_map(around))
         .filter_map(hidden)
         .filter(|a| a.open || gives(a))
         .collect();
