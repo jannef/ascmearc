@@ -159,13 +159,14 @@ impl LevelState {
         let within = |p: Pos| place.is_none_or(|c| Chunk::of(p) == c);
         let freeze = |water: TerrainId| content.terrain(water).freeze;
         // Groups by (water, thickness, warmth in tenths): open water of every kind that freezes
-        // at every warmth there is, and each thickness there is on each water at its warmth.
+        // at every warmth there is, and each thickness there is on each water at its warmth;
+        // each with its ice now and the last tick it formed from none.
         let warmths = self.warmths(content);
-        let mut groups: BTreeMap<(TerrainId, u32, i32), u32> = BTreeMap::new();
+        let mut groups: BTreeMap<(TerrainId, u32, i32), (u32, Option<u64>)> = BTreeMap::new();
         for (i, t) in content.terrain_defs().iter().enumerate() {
             if t.freeze.is_some() {
                 for &w in &warmths {
-                    groups.insert((TerrainId(i as u16), 0, w), 0);
+                    groups.insert((TerrainId(i as u16), 0, w), (0, None));
                 }
             }
         }
@@ -186,31 +187,37 @@ impl LevelState {
             .map(|(p, i)| (*p, *i, self.warmth_at(content, *p).tenths()))
             .collect();
         for &(_, ice, w) in &iced {
-            groups.entry((ice.water, ice.um, w)).or_insert(ice.um);
+            groups
+                .entry((ice.water, ice.um, w))
+                .or_insert((ice.um, None));
         }
         let warmed = |t: Temperature, w: i32| Temperature::from_tenths(t.tenths() + w);
         // Underground the air keeps one temperature: nothing to do if no ice would change in it.
         if let Some(t) = fixed {
-            let still = |(&(water, um, w), _): (&(TerrainId, u32, i32), &u32)| {
+            let still = |&(water, um, w): &(TerrainId, u32, i32)| {
                 freeze(water).is_none_or(|f| ice::tick(um, warmed(t, w), &f) == um)
             };
-            if groups.iter().all(still) {
+            if groups.keys().all(still) {
                 return;
             }
         }
         for k in ticks {
             let moment = GameTime::from_seconds(ice::tick_moment(k));
             let t = fixed.unwrap_or_else(|| outdoors(moment));
-            for (&(water, _, w), um) in groups.iter_mut() {
+            for (&(water, _, w), (um, formed)) in groups.iter_mut() {
                 if let Some(f) = freeze(water) {
+                    let was = *um;
                     *um = ice::tick(*um, warmed(t, w), &f);
+                    if was == 0 && *um > 0 {
+                        *formed = Some(k);
+                    }
                 }
             }
         }
         // Open water that froze: every cell of the place in focus (`world/turn/focus.rs`), at
         // that warmth, without ice when this began.
         let froze: BTreeSet<(TerrainId, i32)> = (groups.iter())
-            .filter(|&(&(_, from, _), &um)| from == 0 && um > 0)
+            .filter(|&(&(_, from, _), &(um, _))| from == 0 && um > 0)
             .map(|(&(water, _, w), _)| (water, w))
             .collect();
         let open: Vec<(Pos, TerrainId, i32)> = if froze.is_empty() {
@@ -252,22 +259,26 @@ impl LevelState {
         // As `set_ice` would for each cell, in order, touching only what changed: the thickness
         // in place (read in the same order as `iced`), then the terrain where its look changed.
         let mut shown: Vec<(Pos, TerrainId, bool)> = Vec::new();
+        let mut formed: Vec<(Pos, u64)> = Vec::new();
         // A chunk's terrain read from its own cells; neighbours mostly share a group.
         let chunk = place.and_then(|c| self.terrain.chunk(c));
         let mut last = None;
         let cells = (self.ice.range_mut(columns)).filter(|(p, _)| within(**p));
         for ((&p, cell), &(_, ice, w)) in cells.zip(&iced) {
             let group = (ice.water, ice.um, w);
-            let (um, look) = match last {
+            let (um, look, k) = match last {
                 Some((g, shown)) if g == group => shown,
                 _ => {
-                    let um = groups[&group];
+                    let (um, k) = groups[&group];
                     let look = content.ice_look(um).filter(|_| um > 0).unwrap_or(ice.water);
-                    last = Some((group, (um, look)));
-                    (um, look)
+                    last = Some((group, (um, look, k)));
+                    (um, look, k)
                 }
             };
             cell.um = um;
+            if let Some(k) = k.filter(|_| um > 0) {
+                formed.push((p, k));
+            }
             let now = match chunk {
                 Some(cells) => cells.get(Chunk::split(p).1),
                 None => self.terrain.get(p),
@@ -283,7 +294,12 @@ impl LevelState {
             self.put_terrain(content, p, look);
         }
         for (p, water, w) in open {
-            self.set_ice(content, p, water, groups[&(water, 0, w)]);
+            let (um, k) = groups[&(water, 0, w)];
+            self.set_ice(content, p, water, um);
+            formed.extend(k.map(|k| (p, k)));
+        }
+        for (p, k) in formed {
+            self.ice_formed(p, k);
         }
     }
 }
@@ -430,17 +446,17 @@ impl World {
     /// tick due until the clock reaches the next, so its thousands of records are not read on
     /// every turn of a long run (#3209). A world new or loaded reads them all first.
     pub(in crate::world) fn update_ice(&mut self) {
-        // The snow cover ticks with the ice (`snow.rs`), and the leaves' year (`leaves.rs`).
-        self.update_snow();
-        self.update_leaves();
         let tick = self.state.time.seconds() / crate::ice::TICK;
         let level = &self.state.current_level;
-        if (self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {
-            return;
+        if !(self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {
+            self.state.update_ice(&self.content);
+            let chunked = self.state.current().terrain.dense().is_none();
+            self.ice_ticked = chunked.then(|| (self.state.current_level.clone(), tick));
         }
-        self.state.update_ice(&self.content);
-        let chunked = self.state.current().terrain.dense().is_none();
-        self.ice_ticked = chunked.then(|| (self.state.current_level.clone(), tick));
+        // The snow cover ticks with the ice (`snow.rs`), after it, so the marks of ice formed
+        // under snow already as deep are dropped at once; and the leaves' year (`leaves.rs`).
+        self.update_snow();
+        self.update_leaves();
     }
 
     /// Actor `id` steps from `from` onto `to` on the player's level: decides whether ice there
@@ -641,6 +657,7 @@ impl World {
     pub(crate) fn frost(&mut self, center: Pos, radius: i32, um: u32) -> usize {
         let content = self.content.clone();
         let cells = self.burst(center, radius);
+        let tick = self.state.time.seconds() / ice::TICK + 1;
         let level = self.state.current_mut();
         let mut froze = 0;
         for p in cells {
@@ -650,6 +667,9 @@ impl World {
             let now = level.ice_at(p).map_or(0, |i| i.um);
             if um > now {
                 level.set_ice(&content, p, water, um.min(ice::MAX));
+                if now == 0 {
+                    level.ice_formed(p, tick);
+                }
                 froze += 1;
             }
         }
