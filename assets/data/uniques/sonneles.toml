@@ -5,11 +5,11 @@
 # they make (a blow, a shot, a throw, a spell that rolls to hit) on a creature standing in bright
 # light (250 or more) gets +3 to hit and counts as unaware: no Dexterity or Dodge, and the sneak
 # multiplier (`world/combat/nightside.rs`). +4 Dexterity, +40 Stealth, +16 mana, 40% poison
-# resistance. Every value set by hand (docs/dev/magic-items.md "Unique items").
+# resistance. Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "sonneles"
 name = "the Sonneles"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "bone_amulet"
 affixes = ["mystic=16", "of_shadows=40", "of_the_adder=40", "of_the_lynx=4"]

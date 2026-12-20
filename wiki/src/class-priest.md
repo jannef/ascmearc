@@ -50,8 +50,8 @@ both come at level 9. You can cast only the one of the side your
 or more, Defile at −1 or less, and neither at exactly 0. Casting the other is refused and costs
 nothing. The [paladin](class-paladin.md) gets Consecrate at 12, and anyone can learn either from
 its scroll or grimoire. Neither rite needs a god. Consecrate is a minute's prayer, for 15
-[mana](mana.md#spending-it), that lifts a cursed, draining, or haunted room's curse for good (see
-[Special rooms](cursed-and-hallowed.md#cursed-rooms)); Defile lays a curse on the ground instead
+[mana](mana.md#spending-it), that lifts a cursed room's curse for good (see
+[Cursed rooms](cursed-and-hallowed.md#cursed-rooms)); Defile lays a curse on the ground instead
 (see [Defiled ground](cursed-and-hallowed.md#defiled-ground)). Beside
 an altar, either rite leaves it an old altar, no god's (see
 [The rite at an altar](altars-forges-springs.md#the-rite-at-an-altar)). Every use of

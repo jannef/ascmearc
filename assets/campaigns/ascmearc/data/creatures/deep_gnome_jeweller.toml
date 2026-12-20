@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The master jeweller of Gimmwīc's cutting floor (#1434; docs/dev/creatures/deep-gnomes.md): Old
+# The master jeweller of Gimmwīc's cutting floor (#1434; docs/dev/creatures.md): Old
 # Tregear (his npc dialogue, campaigns/ascmearc/data/dialogue/gimmwic.toml), who teaches
 # Jewelcraft for gold, as Cēaptūn's smith teaches Metalcraft. Only the town's legend places him.
 # Peaceful; he keeps to his wheel.

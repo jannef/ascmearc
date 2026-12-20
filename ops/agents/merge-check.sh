@@ -8,9 +8,8 @@
 #   - the squash's file list equals the PR's file list (GitHub's pulls/N/files);
 #   - every file the squash changes was changed by the branch's own (non-merge) commits, not
 #     only by a merge commit's resolution;
-#   - the squash reverts nothing: no file goes back to an older version of main's, no hunk of a
-#     main commit since the fork is undone, no file main changed since the fork is deleted
-#     (#1799 squash-merged a stale branch and silently reverted #1796 and #1797);
+#   - the squash reverts nothing main changed after the merge base: no such file goes back to an
+#     older version of main's or is deleted, no hunk of such a main commit is undone;
 #   - a code PR (crates/, xtask/src/) has a `Review` comment (ops/agents/rules.md
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
@@ -109,11 +108,9 @@ fi
 
 # --- The squash, computed locally -------------------------------------------------------------
 MAIN=$(git rev-parse --verify "${ONTO:-origin/main}^{commit}") || exit 1
-# Where the branch first left main: the parent of its oldest first-parent commit. A merge of main
-# into the branch moves the merge base, not this; the revert audit covers main's commits since.
-FORK=$(git rev-list --first-parent "$HEAD_SHA" "^$MAIN" | tail -n 1)
-if [ -n "$FORK" ]; then FORK=$(git rev-parse "$FORK^"); else FORK=$(git merge-base "$MAIN" "$HEAD_SHA"); fi
-echo "== Squash of $BRANCH (${HEAD_SHA:0:9}) onto main (${MAIN:0:9}), forked at ${FORK:0:9}"
+# The last main the branch has, moved by each merge of main into it.
+BASE=$(git merge-base "$MAIN" "$HEAD_SHA")
+echo "== Squash of $BRANCH (${HEAD_SHA:0:9}) onto main (${MAIN:0:9}), merge base ${BASE:0:9}"
 
 git merge-tree --write-tree --name-only --no-messages "$MAIN" "$HEAD_SHA" > "$TMP/mt" 2>&1
 MT_STATUS=$?
@@ -201,10 +198,11 @@ else
 fi
 
 # --- Revert audit ------------------------------------------------------------------------------
+# The rule: a file is reverted only when the squash undoes a change main made after the merge
+# base; what the branch already had of main, it may change like any of its own work (#3681).
 # A hunk of main commit C is undone when the squash's file looks like the file before C there
 # (C's hunk applies forward) and no longer like after it (it does not apply in reverse), while
 # main itself still has C's change (it applies in reverse to main's file).
-# C ranges over main's commits since the fork, also those a merge of main brought in.
 applies() { # <dir> <patch> [-R]: does the patch apply to the file in <dir>?
   (cd "$1" && GIT_CEILING_DIRECTORIES="$TMP" git apply --check "${@:3}" "$2" >/dev/null 2>&1)
 }
@@ -222,16 +220,17 @@ split_hunks() { # <patch> <prefix>: one file per hunk, each with the patch's hea
 echo "== Revert audit"
 REVERTS=0
 while IFS=$'\t' read -r status path; do
-  main_changed=$(git rev-list -n 1 "$FORK..$MAIN" -- "$path")
+  main_changed=$(git rev-list -n 1 "$BASE..$MAIN" -- "$path")
   if [ "$status" = D ]; then
     if [ -n "$main_changed" ]; then
-      fail "deletes $path, which main changed since the fork ($(git log -1 --format='%h %s' "$main_changed"))"
+      fail "deletes $path, which main changed after the merge base ($(git log -1 --format='%h %s' "$main_changed"))"
       REVERTS=$((REVERTS + 1))
     else
       warn "deletes $path"
     fi
     continue
   fi
+  [ -n "$main_changed" ] || continue
   new=$(git rev-parse "$TREE:$path")
   # Whole file: the squash's version equals an older version of main's.
   hit=
@@ -245,12 +244,12 @@ while IFS=$'\t' read -r status path; do
     REVERTS=$((REVERTS + 1))
     continue
   fi
-  # Hunks: of each main commit since the fork that touched the file.
-  [ "$status" = M ] && [ -n "$main_changed" ] || continue
+  # Hunks: of each main commit after the merge base that touched the file.
+  [ "$status" = M ] || continue
   rm -rf "$TMP/new" "$TMP/main" "$TMP"/hunk.*
   put "$TMP/new" "$path" "$new"
   put "$TMP/main" "$path" "$(git rev-parse "$MAIN:$path")"
-  for c in $(git rev-list --no-merges "$FORK..$MAIN" -- "$path"); do
+  for c in $(git rev-list --no-merges "$BASE..$MAIN" -- "$path"); do
     git diff --no-color --no-ext-diff --no-renames "$c^" "$c" -- "$path" > "$TMP/c.patch"
     rm -f "$TMP"/hunk.*
     split_hunks "$TMP/c.patch" "$TMP/hunk."

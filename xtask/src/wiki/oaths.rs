@@ -1,4 +1,4 @@
-//! The dwarves' oath table (`data/rules/oaths.toml`; docs/dev/oaths.md): each band's total of
+//! The dwarves' oath table (`data/rules/oaths.toml`; docs/dev/character.md): each band's total of
 //! oath kills, what is said, its talent, and what the talent gives.
 
 use super::talents::effects_text;

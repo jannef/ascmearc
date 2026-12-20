@@ -1,4 +1,4 @@
-# The animal companion (docs/dev/companion.md): a beast that is yours for good, an ally of
+# The animal companion (docs/dev/creatures.md): a beast that is yours for good, an ally of
 # `allies.toml`'s core with
 # data of its own. This file holds only the companion's own numbers; the allies' rules (heel,
 # leash, orders, the cap, the kill's share) are allies.toml. Without this file no companion can

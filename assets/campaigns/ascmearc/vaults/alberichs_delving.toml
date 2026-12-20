@@ -4,7 +4,7 @@
 # gold (his npc dialogue, data/dialogue/fyrdelf.toml). Fyrdelf names it for its fifth floor
 # (`vaults` in its `[[dungeon.levels]]`), so it is stamped there for certain and nowhere else,
 # and the unique character it places is met once. Peaceful and with no route, he keeps to his
-# post by the hoard (docs/dev/npcs.md).
+# post by the hoard (docs/dev/creatures.md).
 #
 # The hoard (`$`) is a named place, "the hoard": its note is said when the player comes beside
 # it and in look mode. It is gold dust pressed into the floor, nothing to pick up.

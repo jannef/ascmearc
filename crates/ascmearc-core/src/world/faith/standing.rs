@@ -1,8 +1,8 @@
 //! How a god stands toward the player: the one place prayer asks a god's opinion
-//! (`docs/dev/prayer.md` "Who answers"). [`World::standing`] says where the player stands with a
+//! (`docs/dev/magic.md` "Prayer"). [`World::standing`] says where the player stands with a
 //! faith; a prayer is answered at `heard` or better (`Standing::answers`).
 //!
-//! The body of `standing` is piety's (`world/faith/piety.rs`, `docs/dev/piety.md`): the band of
+//! The body of `standing` is piety's (`world/faith/piety.rs`, `docs/dev/character.md`): the band of
 //! the player's score with the faith (`data/piety.toml`), `heard` without the rules or for a
 //! faith that notices nothing.
 

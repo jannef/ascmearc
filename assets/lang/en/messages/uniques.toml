@@ -1,4 +1,4 @@
-# Unique items (#1975; `content/unique.rs`, docs/dev/magic-items.md "Unique items"): what the
+# Unique items (#1975; `content/unique.rs`, docs/dev/items.md "Unique items"): what the
 # rules say of one. Ids alphabetical.
 
 # Gorb's Devour power (#2144, `world/combat/devour.rs`): the player eats what they just killed,

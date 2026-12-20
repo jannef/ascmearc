@@ -1,4 +1,4 @@
-//! The dwarves' oath table (`assets/data/rules/oaths.toml`; `docs/dev/oaths.md`): the talent
+//! The dwarves' oath table (`assets/data/rules/oaths.toml`; `docs/dev/character.md`): the talent
 //! whose choices (creature tags) make a kill an oath kill (Slayer's Oath), and the bands, each a
 //! total of oath kills, a granted talent of the `oath` tree, and a message. The rule itself
 //! lives in `world/character/oath.rs`.

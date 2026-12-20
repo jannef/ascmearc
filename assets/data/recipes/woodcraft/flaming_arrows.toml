@@ -1,5 +1,5 @@
 # Flaming arrows: arrows of any make, their heads wrapped in rag and soaked in a flask of oil
-# (docs/dev/crafting.md "Counted recipes"). Ten a batch,
+# (docs/dev/items.md "Counted recipes"). Ten a batch,
 # an arrow for each made (fewer arrows carried, fewer made), and hardly a check to speak of.
 # What they fly as, the burning arrow, is never made.
 [[recipe]]

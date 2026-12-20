@@ -65,7 +65,7 @@ pub(in crate::world) fn wading(content: &Content, terrain: &TerrainDef) -> bool 
 pub(crate) const RISEN: &str = "risen";
 /// What it records once it has risen the second time Second rising allows.
 pub(crate) const RISEN_TWICE: &str = "risen_twice";
-/// What it records once it has risen by a profane gift (Twice-born, docs/dev/profane-gifts.md):
+/// What it records once it has risen by a profane gift (Twice-born, docs/dev/character.md):
 /// a once of its own, so a Phoenix who is Twice-born rises once by each.
 pub(crate) const PROFANE_RISEN: &str = "profane_risen";
 

@@ -1,5 +1,5 @@
 //! A special room's `dressing` and a den's own `population` and `danger` (#487, animated
-//! objects A5: the armoury and the workshop): parsed and resolved against the
+//! objects A5: the armoury): parsed and resolved against the
 //! creatures.
 
 use super::{RoomEffectId, RoomEffects};
@@ -39,15 +39,6 @@ fn dressing_parses_and_divides_by_its_cells() {
         let text = format!("dressing = {{ terrain = \"workbench\", {bad} }}");
         assert!(parse(&text).is_err(), "{bad}");
     }
-}
-
-#[test]
-fn a_dens_own_population_and_factions_do_not_go_together() {
-    assert!(parse(&format!("{DEN}, population = [\"kobold\"], danger = 10 }}")).is_ok());
-    let both = parse(&format!(
-        "{DEN}, population = [\"kobold\"], factions = [\"vermin\"] }}"
-    ));
-    assert!(both.unwrap_err().contains("do not go together"));
 }
 
 #[test]

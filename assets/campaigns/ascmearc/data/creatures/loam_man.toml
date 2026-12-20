@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The loam man (#1823; docs/dev/towers.md "Drȳtorr"): a man's shape of loam and straw, as tall as
+# The loam man (#1823; docs/dev/world.md "Towers"): a man's shape of loam and straw, as tall as
 # a door, that a wizard taught to walk and to guard: slow, heavy, its fists staggering. The
 # guardian golem of the towers. One of the tower folk: drawn only by the towers' floors, never a
 # stray (`stray = false`).

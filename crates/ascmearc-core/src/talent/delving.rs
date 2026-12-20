@@ -5,7 +5,6 @@
 //! in [`DelvingMods::add`] here, its wiki text in `xtask/src/wiki/talents/delving.rs`, and its one
 //! read.
 
-use crate::content::{Content, StatusId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -38,17 +37,6 @@ pub enum DelvingEffect {
     SeesMimics { value: i32 },
     /// A mimic's grip never holds it (Chest-wise; `World::afflict`).
     Slick,
-    /// Where a special room quickens healing or mana, the quickening is this percent more
-    /// (Old delver; the room's pace in `World::healing_rate` and `World::mana_rate`).
-    RoomPacePercent { value: i32 },
-    /// A special room's (or a whole level's) `status` never takes it (Old delver: Ebbing;
-    /// `World::dwell`).
-    RoomStatusImmune { status: String },
-    /// A tempting hoard seals only after this many stacks more are lifted inside it (Old delver;
-    /// `World::lift_in_hoard`, `world/fixtures/hoard.rs`).
-    HoardGrace { value: i32 },
-    /// What it kills never rises in a cursed room (Old delver; `World::curse_corpse`).
-    GraveWarden,
     /// Searching reaches this many cells farther.
     SearchReach { value: i32 },
     /// Its door kicks as if this much stronger.
@@ -74,18 +62,14 @@ pub enum DelvingEffect {
 impl DelvingEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`DelvingEffect`]).
-    pub const KINDS: [&'static str; 23] = [
+    pub const KINDS: [&'static str; 19] = [
         "chest_wise",
         "dig_percent",
         "disarm",
         "door_kick",
-        "grave_warden",
-        "hoard_grace",
         "kick_noise_percent",
         "notice_hidden",
         "pit_proof",
-        "room_pace_percent",
-        "room_status_immune",
         "search",
         "search_reach",
         "searching",
@@ -127,14 +111,6 @@ pub struct DelvingMods {
     pub sees_mimics: i32,
     /// A mimic's grip never holds it (Chest-wise).
     pub slick: bool,
-    /// Percent more a special room's quickening of healing and mana (Old delver).
-    pub room_pace_percent: i32,
-    /// The statuses of special rooms that never take it (Old delver).
-    pub room_status_immune: Vec<StatusId>,
-    /// How many stacks more it may lift in a tempting hoard before it seals (Old delver).
-    pub hoard_grace: i32,
-    /// What it kills never rises in a cursed room (Old delver).
-    pub grave_warden: bool,
     /// Cells more its searching reaches.
     pub search_reach: i32,
     /// How much stronger its door kicks are.
@@ -158,7 +134,7 @@ pub struct DelvingMods {
 
 impl DelvingMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: DelvingEffect) {
+    pub(crate) fn add(&mut self, effect: DelvingEffect) {
         match effect {
             DelvingEffect::Searching { value } => self.searching += value,
             DelvingEffect::TrapDamagePercent { value } => self.trap_damage_percent += value,
@@ -172,14 +148,6 @@ impl DelvingMods {
             DelvingEffect::ChestWise => self.chest_wise = true,
             DelvingEffect::SeesMimics { value } => self.sees_mimics += value,
             DelvingEffect::Slick => self.slick = true,
-            DelvingEffect::RoomPacePercent { value } => self.room_pace_percent += value,
-            DelvingEffect::RoomStatusImmune { status } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.room_status_immune.push(status);
-                }
-            }
-            DelvingEffect::HoardGrace { value } => self.hoard_grace += value,
-            DelvingEffect::GraveWarden => self.grave_warden = true,
             DelvingEffect::SearchReach { value } => self.search_reach += value,
             DelvingEffect::DoorKick { value } => self.door_kick += value,
             DelvingEffect::KickNoisePercent { value } => self.kick_noise_percent += value,

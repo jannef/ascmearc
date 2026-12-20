@@ -1,4 +1,4 @@
-//! The dark face of the prayer (`docs/dev/prayer.md`): what the dark powers add to the cures they
+//! The dark face of the prayer (`docs/dev/magic.md`): what the dark powers add to the cures they
 //! answer. No draw here but a
 //! passed-on disease's incubation (`World::infect`'s).
 //!

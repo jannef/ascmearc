@@ -1,6 +1,6 @@
 # A club of wood or bone, with an inlay (wood is free only for arrows: a club costs billets):
 # Woodcraft's, with a knife carried and no station (the
-# hand route; docs/dev/crafting.md). The stock is priced by the weight.
+# hand route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "club"
 result = { object = "club" }

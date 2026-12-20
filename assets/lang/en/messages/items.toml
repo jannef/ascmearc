@@ -94,8 +94,6 @@ this_is = "This is {what:a}!"
 # `what`: the heaviest stack the player can no longer carry after a change of species
 # (`world/character/polymorph.rs`), which falls to their cell.
 too_heavy_now = "You can no longer bear the weight of {what:the}: you let go."
-# A heavy hall the player would be overloaded in.
-too_much_to_go_in = "You carry too much to go in there."
 too_much_to_move = "You carry too much to move."
 # `what`: the cursed weapon thrown.
 twists_in_grip = "{what:The} twists in your grip and will not leave your hand."

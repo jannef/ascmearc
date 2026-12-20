@@ -7,7 +7,7 @@
 [[unique]]
 id = "stick"
 name = "the Stick"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "club"
 affixes = []

@@ -8,7 +8,7 @@ name = "altar room"
 mark = "a"
 enter = "An altar stands here."
 near = "A faint glow rises from an altar ahead."
-weight = 8
+weight = 16
 min_cells = 9
 feature = "altar"
 sides = { good = "altar_good", evil = "altar_evil" }

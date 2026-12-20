@@ -179,10 +179,10 @@ gates and stones are drawn in it.
 
 On some levels the air lies heavy and still, and you are told so as you arrive. There every
 [teleport](traps.md#trap-teleport) fails: a teleport trap, a
-[potion of blinking](potions.md#utility-potions), the Blink spell, a spell or lesson gone wrong, an
-[unstable room](special-rooms.md#the-rooms), and the rod of teleport other. Nothing moves, and you
+[potion of blinking](potions.md#utility-potions), the Blink spell, a spell or lesson gone wrong,
+and the rod of teleport other. Nothing moves, and you
 are told it failed. The Blink spell is not cast at all and costs nothing. No teleport traps are laid
-on such a level, and no unstable room is made there. A creature that blinks to your side, such as a blink dog, still does: that is a
+on such a level. A creature that blinks to your side, such as a blink dog, still does: that is a
 hop, not a teleport.
 
 ## Trapped doors

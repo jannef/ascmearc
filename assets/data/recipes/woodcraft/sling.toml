@@ -1,5 +1,5 @@
 # A sling cut from a hide: Woodcraft's, with a knife carried and no station
-# (docs/dev/crafting.md). The stock is priced by the
+# (docs/dev/items.md). The stock is priced by the
 # weight.
 [[recipe]]
 id = "sling"

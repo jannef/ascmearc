@@ -27,7 +27,7 @@ Rust is pinned in `rust-toolchain.toml`; cargo is in `~/.cargo/bin` (in a fresh 
 | Pictures on a PR | `cargo xtask pr-assets push <BRANCH or PR> FILE... [--table BEFORE AFTER]` prints the markdown; `prune` (`--yes`) deletes merged PRs' branches (`docs/dev/golden.md`) |
 | Web build | `cargo xtask web` (without the test world; "Releases, web build, logs") |
 | Release configuration | `cargo build -p ascmearc-app -p ascmearc-cli` (the plain build: the test world, the `showcase` feature, is opt-in) |
-| The app icon's files | `cargo xtask icon` (into `target/icon/`: read `sheet.png` after changing `assets/icon.toml`; `cargo xtask mac-app` for the macOS bundle; `docs/dev/icon.md`) |
+| The app icon's files | `cargo xtask icon` (into `target/icon/`: read `sheet.png` after changing `assets/icon.toml`; `cargo xtask mac-app` for the macOS bundle; `crates/ascmearc-icon/src/lib.rs`) |
 | Regenerate the vast level | `cargo xtask gen-vast` (deterministic, never hand-edit; `--check` after touching `xtask/src/vast.rs`) |
 | Check the docs' code paths | `cargo xtask docs-check` |
 | No conflict markers or backup files | `cargo xtask hygiene` |
@@ -65,7 +65,7 @@ crates/ascmearc-sfx    the game's side of a sound on the synth: its place in the
 crates/ascmearc-core   plain Rust, no engine, deterministic simulation; takes its content as input
 crates/ascmearc-assets the content under assets/ embedded for the binaries (#1587)
 crates/ascmearc-cli    headless dev tool on top of core (no engine, no window)
-crates/ascmearc-icon   the app icon's one generator (docs/dev/icon.md): nothing of the game
+crates/ascmearc-icon   the app icon's one generator (its crate docs): nothing of the game
 crates/ascmearc-engine the engine's seam: what the client and a host share, std alone, no dependency (docs/dev/client.md)
 crates/ascmearc-pump   the engine's loop every host shares: `App`, `Exit`, the frame's time and input, the signals
 crates/ascmearc-render the engine's wgpu renderer and its WGSL shaders

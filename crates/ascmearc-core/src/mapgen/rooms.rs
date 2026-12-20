@@ -393,27 +393,31 @@ fn shops(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
     shop::place(canvas, rng, &candidates);
 }
 
-/// Rooms but the arrival room and vaults may be special, each with the content's chance: the room
-/// with its walls and doors, its effect's floor over its own.
+/// Rooms but the arrival room and vaults may be special (`special.rs`): the room with its walls
+/// and doors.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, rooms: &[Room], up_room: usize) {
-    for (i, room) in rooms.iter().enumerate() {
-        if room.vault || i == up_room || sealed(canvas, room) {
-            continue;
-        }
-        if !special::roll(canvas, rng) {
-            continue;
-        }
-        let (min, max) = (
-            Pos::new(room.x, room.y),
-            Pos::new(room.x + room.w - 1, room.y + room.h - 1),
-        );
-        let floor = (min.x..=max.x)
-            .flat_map(|x| (min.y..=max.y).map(move |y| Pos::new(x, y)))
-            .filter(|p| canvas.is_walkable(*p))
-            .count();
-        let doors: Vec<Pos> = room.doors.iter().map(|&(p, _)| p).collect();
-        special::try_room(canvas, rng, (min, max), floor, &doors);
-    }
+    let budget = special::budget(canvas, rng);
+    let spots: Vec<special::Spot> = (rooms.iter().enumerate())
+        .filter(|&(i, room)| !room.vault && i != up_room && !sealed(canvas, room))
+        .map(|(_, room)| {
+            let (min, max) = (
+                Pos::new(room.x, room.y),
+                Pos::new(room.x + room.w - 1, room.y + room.h - 1),
+            );
+            let cells = (min.x..=max.x)
+                .flat_map(|x| (min.y..=max.y).map(move |y| Pos::new(x, y)))
+                .filter(|p| canvas.is_walkable(*p))
+                .count();
+            let doors = room.doors.iter().map(|&(p, _)| p).collect();
+            special::Spot {
+                min,
+                max,
+                doors,
+                cells,
+            }
+        })
+        .collect();
+    special::fill_rooms(canvas, rng, budget, &spots);
 }
 
 /// Stamps one vault at a random spot that leaves room for corridors to its entrances.

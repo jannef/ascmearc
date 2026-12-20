@@ -22,10 +22,18 @@ const PLAIN: Pos = Pos::new(4, 2);
 const HOT: Pos = Pos::new(14, 2);
 const COLD: Pos = Pos::new(24, 2);
 
-/// The built-in content with [`HALL`] at `temperature` °C, with the rooms `rooms` names (`hot`,
-/// `cold`).
+/// Two rooms of the test's own, 25 °C warmer and colder than the level.
+const HOT_AND_COLD: &str = "\n[[effect]]\nid = \"hot\"\nname = \"sweltering chamber\"\nmark = \"o\"\n\
+    enter = \"A wave of heat meets you.\"\ntemperature = 25\n\
+    [[effect]]\nid = \"cold\"\nname = \"frigid hall\"\nmark = \"c\"\n\
+    enter = \"Your breath mists in the bitter cold.\"\ntemperature = -25\n";
+
+/// The built-in content with [`HOT_AND_COLD`] and [`HALL`] at `temperature` °C, with the rooms
+/// `rooms` names (`hot`, `cold`).
 fn world(temperature: i32, rooms: &[&str]) -> World {
     let mut files = ContentFiles::builtin();
+    files.flatten_table("room_effects");
+    files.edit_table("room_effects", |text| format!("{text}{HOT_AND_COLD}"));
     let mut marked = String::new();
     for room in rooms {
         let area = if *room == "hot" {

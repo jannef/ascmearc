@@ -1,5 +1,5 @@
 # A bone amulet carved by hand from the bone group (bone, horn, ivory, dragonbone), the cord
-# free: Woodcraft's, with a knife carried (docs/dev/crafting.md "Jewellery"). No grade: an amulet
+# free: Woodcraft's, with a knife carried (docs/dev/items.md "Gems at the bench"). No grade: an amulet
 # has no aspect to improve.
 [[recipe]]
 id = "bone_amulet"

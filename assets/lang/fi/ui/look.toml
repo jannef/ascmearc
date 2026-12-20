@@ -132,10 +132,6 @@ text = ", {place:bare}"
 of = "71a1e6"
 text = ", valmiina {what:counted_nom}"
 
-[reflection]
-of = "397fa2"
-text = "Kuvajaisesi {ground:bare}{here:bare}."
-
 [remember_ground]
 of = "f10687"
 text = "Tässä oli muistaaksesi {ground:bare}{room:bare}."

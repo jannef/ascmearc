@@ -19,7 +19,7 @@ const TRIES: usize = 8;
 /// Lays the floor's deep pool, if the stream says it has one and it fits.
 pub(super) fn lay(canvas: &mut Canvas, seed: u64, level: &str) {
     let mut rng = Rng::deep_water(seed, level);
-    if rng.below(ONE_IN) != 0 || canvas.pervading.is_some() {
+    if rng.below(ONE_IN) != 0 {
         return;
     }
     let Some(up) = canvas.up else { return };

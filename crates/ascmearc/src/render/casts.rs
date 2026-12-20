@@ -1,6 +1,6 @@
 //! What casts shadows on the map, as the player perceives it (#3519, #3600): the raw facts the
 //! GPU shapes the drop shadows and the sky's shadows from (`sky_shadow.wgsl`;
-//! `docs/dev/rendering.md` "Sun and moon shadows").
+//! `docs/dev/rendering.md` "Light").
 //!
 //! A cell's glyph casts by its terrain's `shadow` (`ShadowShape`): a wall's (`box`) shadow is
 //! the game's, whole cells the GPU softens (`compose_light.wgsl`); a tree's, a post's, or a

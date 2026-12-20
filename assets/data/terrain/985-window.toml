@@ -1,6 +1,6 @@
 # An unglazed opening in a tower's wall ring: sight, sound, and missiles pass; nobody does. Not a
 # door: it never opens and never breaks. From a floor above the ground the view goes out over the
-# air to the land below (docs/dev/towers.md).
+# air to the land below (docs/dev/world.md).
 [[terrain]]
 id = "window"
 form = "wall"

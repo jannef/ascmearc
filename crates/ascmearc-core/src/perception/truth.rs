@@ -131,16 +131,6 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
-    /// The percent of all light a special room keeps at a visible cell (a shadowed room's
-    /// darkness, which the player sees; 100 elsewhere), for light that presentation adds of its
-    /// own (a burning missile in flight); `None` for cells not in view.
-    pub fn light_kept(&self, p: Pos) -> Option<u16> {
-        if !self.snapshot.is_visible(p) {
-            return None;
-        }
-        Some(self.level.effects_at(self.content, p).light())
-    }
-
     /// Where the stairs or location at `p` lead, by name (keys of data, `Content::level_name_arg`)
     /// — only for cells the player sees or remembers (the staircase itself is known; its
     /// destination is public knowledge).
@@ -299,7 +289,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What the player sees or remembers of the level below at `p`, an air cell of a floor above
-    /// the ground (docs/dev/towers.md): the cell seen through the air now; else, if they
+    /// the ground (docs/dev/world.md): the cell seen through the air now; else, if they
     /// remember the air there and the level below exists, its terrain as last seen from above
     /// (the level below's memory); `None` for any other cell, and everywhere on a level with no
     /// `below` or whose level below does not exist yet.
@@ -315,7 +305,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The level this one's air cells show and how many storeys above it the player stands
-    /// (the level's `below` and `storey`, docs/dev/towers.md); `None` on the ground. Known
+    /// (the level's `below` and `storey`, docs/dev/world.md); `None` on the ground. Known
     /// whether or not that level exists yet.
     pub fn below_level(&self) -> Option<(&'a str, u8)> {
         self.level
@@ -427,7 +417,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The living altars in sight and the light each glows with (`Content::altar_glow`: its
     /// church's, else its kind's), in cell order: what the map draws as the halo about their
-    /// glyphs (docs/dev/rendering.md "Altar halo"). The glow is what the player sees of an altar
+    /// glyphs (docs/dev/rendering.md "The effects, one line each"). The glow is what the player sees of an altar
     /// (its side, or its church); a spent altar has none, nor an altar without a record (a prop:
     /// the water garden's keeps its plain look), nor one only remembered.
     pub fn altar_glows(&self) -> Vec<(Pos, crate::content::LightId)> {
@@ -598,7 +588,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// What item descriptions show the player of worth (Gem lore) and of
-    /// make (an item's capacity, to one trained in Appraise: docs/dev/enchanting.md), by their
+    /// make (an item's capacity, to one trained in Appraise: docs/dev/items.md), by their
     /// own abilities.
     pub fn appraisal(&self) -> crate::magic::describe::Appraisal {
         let talents = self.player.talent_mods(self.content);
@@ -1579,7 +1569,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Where the player stands with their faith's god, which they feel: a word, never the score
-    /// (`docs/dev/piety.md`); `None` without a faith, without the piety rules, or for a faith
+    /// (`docs/dev/character.md`); `None` without a faith, without the piety rules, or for a faith
     /// that notices nothing.
     pub fn own_standing(&self) -> Option<crate::content::Standing> {
         let faith = self.player.rare().faith?;
@@ -1696,8 +1686,7 @@ impl<'a> PerceptionView<'a> {
     /// What the player carries against what they can: their burden, and the
     /// weights at which it changes, which follow from scores they know.
     pub fn own_load(&self) -> Load {
-        let room = (self.level.effects_at(self.content, self.player.pos)).burden();
-        burden::load(self.player, self.own_race(), self.content, room)
+        burden::load(self.player, self.own_race(), self.content)
     }
 
     /// The player's combat stance: only its name is ever shown.

@@ -78,7 +78,7 @@ describes what you know about the cell under it:
 - What you remember there, if you cannot see it now: the terrain and the objects you saw on it.
 - Where [stairs](terrain.md#stairs) and places on the [overworld](overworld.md#locations) lead.
 - The [special room](special-rooms.md) the cell lies in, once you have been inside it: "A stone
-  floor in an echoing hall."
+  floor in a sanctuary."
 - A [sound](hearing.md) you heard there this turn ([Hearing](hearing.md)).
 - Otherwise, "You don't know what is there."
 

@@ -37,7 +37,7 @@ pub enum Layer {
     /// Char the player sees or remembers ([`blood_digit`]: `1` a little soot to `9` charred
     /// through), over the view.
     Scorch,
-    /// On a floor above the ground (docs/dev/towers.md): the storey digit on every air cell
+    /// On a floor above the ground (docs/dev/world.md): the storey digit on every air cell
     /// whose ground below the player sees now, `.` elsewhere.
     Below,
     /// Not a map: the player's inventory, one line per stack (marked when worn or wielded), then
@@ -140,7 +140,7 @@ pub enum Layer {
     Progress,
     /// The level's special rooms (ground truth): the terrain, with the
     /// plain ground of each special room drawn as its effect's `mark`, then a line per room
-    /// (`s shadowed room at (12, 3)-(20, 9), entered`). **Dev-only.**
+    /// (`p sanctuary at (12, 3)-(20, 9), entered`). **Dev-only.**
     Rooms,
     /// Ground truth: the ice on the level's water, its thickness in whole centimetres as a
     /// character ([`ice_char`]), over the terrain; first a line with the temperature there and

@@ -68,8 +68,7 @@ impl World {
             let who = self.called_phrase(&self.state.actors[&wielder]);
             self.say(Msg::new(msg::uniques::ROAR).role("who", who));
         }
-        let room = self.effects_at(&level, pos).noise();
-        let loudness = (u32::from(power.noise) * room / 100).min(u32::from(MAX_LOUDNESS));
+        let loudness = u32::from(power.noise).min(u32::from(MAX_LOUDNESS));
         if loudness > 0 {
             self.spread_noise(Noise {
                 kind: SoundKind::Roar,

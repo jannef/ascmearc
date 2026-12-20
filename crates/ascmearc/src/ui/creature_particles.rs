@@ -1,6 +1,6 @@
 //! The `creatures` trigger (docs/design/particles.md §3.2): a `[[placement]]` of its own that
 //! emits continuously from every creature in sight that shows the placement's `tag`
-//! (`SeenActor::has_tag`: a reflection in a hall of mirrors does not breathe),
+//! (`SeenActor::has_tag`),
 //! while its `when` holds (`ui/particle_when.rs`): breath in the cold (`data/particles/
 //! breath.toml`, the player included).
 //!
@@ -278,40 +278,5 @@ pub(super) mod tests {
             .find(|r| r.origin == [1.0, 1.0])
             .expect("the player's row");
         assert_eq!(still.field[2..], [0.0, 0.0], "no slide began");
-    }
-
-    #[test]
-    fn a_reflection_in_a_hall_of_mirrors_does_not_breathe() {
-        let mut files = ascmearc_assets::files();
-        files.insert(
-            "levels/mirrors.toml",
-            "name = \"Mirrors\"\nambient = [255, 255, 255, 0]\ntemperature = -5\n\
-             map = '''\n#########\n#.......#\n#...@...#\n#.......#\n#########\n'''\n\
-             [[room]]\neffect = \"mirrors\"\narea = [0, 0, 8, 4]\n[legend]\n\
-             \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-        );
-        files.insert(
-            "scenarios/mirrors.toml",
-            "name = \"Mirrors\"\nstart_level = \"mirrors\"\n",
-        );
-        let content = Content::load(&files).expect("test content loads");
-        let world = World::new(Arc::new(content), "mirrors", None).expect("scenario starts");
-        let view = world.perception();
-        let player = view.viewer();
-        let real = *(view.actors().iter())
-            .find(|a| a.pos == player)
-            .expect("the player");
-        let reflections: Vec<SeenActor> = (view.actors().iter())
-            .filter(|a| a.pos != player)
-            .copied()
-            .collect();
-        assert_eq!(reflections.len(), 2, "the player's two reflections");
-        for image in &reflections {
-            assert_eq!(image.creature, real.creature, "it looks like the player");
-            assert!(image.pos.chebyshev(player) <= 4, "near enough to breathe");
-        }
-        let rows = breath_rows(world, 1.0, &mut Creatures::default());
-        assert_eq!(rows.len(), 1, "only the player breathes");
-        assert_eq!(rows[0].origin, [player.x as f32, player.y as f32]);
     }
 }

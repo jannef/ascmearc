@@ -17,7 +17,7 @@
 //!   opens nothing on the level is heard as from afar, the place unnamed.
 //! - **`no_teleport`**: on such a level every teleport fails and says so, the check made in the
 //!   one function the random ones call ([`World::teleport`]: a trap, a potion of blinking, a
-//!   spell's or a lesson's mishap, a feature's outcome, a warp, a rod) and by the two that land
+//!   spell's or a lesson's mishap, a feature's outcome, a rod) and by the two that land
 //!   by their own rule (the Blink spell, a miscast's swap). A creature's blink (`blink.rs`), a
 //!   hop to its target's side, is no teleport and is left alone. The player is told on arrival
 //!   ([`arrive_line`]).

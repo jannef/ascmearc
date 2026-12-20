@@ -1,4 +1,4 @@
-//! Curses (#1754; spec/11-magic.md "Curses", docs/dev/magic-items.md "Curses"): an item with a
+//! Curses (#1754; spec/11-magic.md "Curses", docs/dev/items.md "Curses"): an item with a
 //! cursed affix ([`crate::content::AffixDef::cursed`]), once worn or wielded, will not come
 //! off.
 //!

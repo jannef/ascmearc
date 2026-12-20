@@ -1,4 +1,4 @@
-# Blood (`blood.rs`, `content/blood.rs`; docs/dev/blood.md): how much big hits and kills spill.
+# Blood (`blood.rs`, `content/blood.rs`; docs/dev/combat.md): how much big hits and kills spill.
 # Presentation: blood is kept, saved, and seen, but no rule reads it. Without the file nothing
 # bleeds.
 #

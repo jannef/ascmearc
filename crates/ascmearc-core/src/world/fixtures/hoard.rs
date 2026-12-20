@@ -7,9 +7,8 @@
 //! where there are any. A cave chamber has no doors: only the guardians come. A room seals once
 //! ([`SpecialRoom::sealed`], saved and hashed with the room).
 //!
-//! What seals it is the player's pick-up inside it (one line in `carry.rs::pick_up`,
-//! [`World::lift_in_hoard`]): each stack lifted counts ([`SpecialRoom::lifted`]), and the room
-//! seals once the count passes the player's grace (none; Old delver, one stack).
+//! What seals it is the player's first pick-up inside it (one line in `carry.rs::pick_up`,
+//! [`World::lift_in_hoard`]).
 //!
 //! The guardians are drawn from the gameplay stream: how many, then for each its type (the
 //! branch's population and strays by the danger, [`danger::draw`], hostile to the player and
@@ -26,15 +25,9 @@ use crate::rng::draw;
 use crate::world::{ActorId, World, levels::travel};
 
 impl World {
-    /// The player has lifted `stacks` stacks at `at`: inside a tempting hoard not yet sealed, they
-    /// count toward its sealing, and it seals once they pass the player's grace (module docs).
-    pub(in crate::world) fn lift_in_hoard(&mut self, at: Pos, stacks: usize) {
-        let grace = self
-            .state
-            .player()
-            .talent_mods(&self.content)
-            .delving
-            .hoard_grace;
+    /// The player has lifted something at `at`: inside a tempting hoard not yet sealed, it seals
+    /// (module docs).
+    pub(in crate::world) fn lift_in_hoard(&mut self, at: Pos) {
         let content = self.content.clone();
         let level = self.state.current_mut();
         let Some(room) = level.rooms_mut().iter_mut().find(|r| r.contains(at)) else {
@@ -44,11 +37,6 @@ impl World {
             return;
         };
         if room.sealed {
-            return;
-        }
-        let lifted = u8::try_from(stacks).unwrap_or(u8::MAX);
-        room.lifted = room.lifted.saturating_add(lifted);
-        if i32::from(room.lifted) <= grace.max(0) {
             return;
         }
         room.sealed = true;

@@ -453,7 +453,7 @@ pub struct GridAnim {
     pub color: [f32; 4],
     /// Atlas slots of the frames, two 16-bit slots per component (`cycle`).
     pub frames: [u32; 4],
-    /// Glint strength, 0 to 1, of any kind (water's `wave` and `flow`, a room's still frost).
+    /// Glint strength, 0 to 1, of any kind (water's `wave` and `flow`).
     pub glint: f32,
 }
 

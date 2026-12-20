@@ -1,4 +1,4 @@
-# The air on the map (#3420; docs/dev/rendering.md "Air that glows"): a fog where the air holds
+# The air on the map (#3420; docs/dev/rendering.md "The effects, one line each"): a fog where the air holds
 # smoke, gas, or falling snow, only what is airborne (a dusty floor's dust lies on the floor,
 # #3562). It dims what lies in it, and glows with the light of the lamps, torches, fires, and
 # carried lights that reaches it, fading with the distance from each through the air: a lamp in
