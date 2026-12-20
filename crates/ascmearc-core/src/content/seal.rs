@@ -1,4 +1,4 @@
-//! Seals (`assets/data/seals.toml`; docs/design/level-generators.md §5.2): lock-and-key where
+//! Seals (`assets/data/seals.toml`; #2640): lock-and-key where
 //! walls cannot be broken. A **seal gate** (`seal_gate`, shut; `seal_gate_open`) is a grille the
 //! player sees through and no one kicks, picks, knocks open, or digs; a **seal-stone**
 //! (`seal_stone`) is struck by walking into it, for good, and opens every gate of its **mark** on

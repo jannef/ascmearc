@@ -1031,7 +1031,7 @@ mod tests {
         assert_eq!(describe(&w.perception(), me, true), "You, on stone floor.");
     }
 
-    /// In another body (a form, docs/design/polymorph.md) the player is still "you".
+    /// In another body (a form, #3022) the player is still "you".
     #[test]
     fn look_at_self_in_form_says_you() {
         let mut files = ascmearc_assets::files();

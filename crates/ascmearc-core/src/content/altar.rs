@@ -100,7 +100,7 @@ impl AltarKindId {
 }
 
 /// What a prayer at an altar is, by the praying faith and the altar's (#2808; the design
-/// `docs/design/prayer-streamlined.md` §2.4).
+/// #2204).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Relation {
     /// An altar of their own faith (their church's home altar too): the prayer at the place's

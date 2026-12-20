@@ -94,7 +94,7 @@
 #           An extra_damage or elemental tier may name `dice`, how many dice of `min`–`max`
 #           sides it adds (default 1: `{ level = 36, dice = 2, min = 8, max = 8 }` is 2d8).
 #           Levels rise from tier to tier, and `min` is at most `max`. Shipped as a ladder from
-#           its first level to item level 40 (docs/design/item-level-40.md §4–§5): a tier every
+#           its first level to item level 40 (#2004): a tier every
 #           four levels (1, 4, 8, ... 40) where the values step every tier; every eight or ten
 #           for flat +1 to +7 ladders; three or four tiers for the system hooks and curses. The
 #           last two or three tiers of a growing ladder step further than those below them.

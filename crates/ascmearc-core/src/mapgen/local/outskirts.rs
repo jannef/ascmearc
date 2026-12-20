@@ -1,4 +1,4 @@
-//! A town's outskirts (docs/design/ceaptun-chunks.md §3.3; #3300): the outdoor vaults a
+//! A town's outskirts (#3222; #3300): the outdoor vaults a
 //! `[[outskirts]]` row of `data/world.toml` names for a square beside a placed level (a town's
 //! private houses), sited in the square as a steading sites its farm (`steading.rs`'s site: clear,
 //! dry, level ground off the rim, near a road port), with the middle term measured to the middle

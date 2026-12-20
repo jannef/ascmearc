@@ -34,6 +34,8 @@ and surprise are `combat.md`.
 - `World::standing`: the one place prayer asks a god's opinion.
 - `World::divine_wrath`: the one source of divine punishment.
 - `World::got_away_with`: the one place a theft has consequences beyond the goods.
+- `World::teleport` (`world/magic/teleport.rs`): every magical move (a teleport, a blink, a
+  miscast's swap). It alone asks the anchor, ends the holds, and shunts a landing on someone.
 
 ## Rules
 
@@ -174,7 +176,9 @@ the wiki states it.
 ### Rage
 
 - Each held `rage` effect and each worn Wakes power adds stages; each stage is the whole raise
-  again. A stage gained mid-rage counts from the next.
+  again. A stage gained mid-rage counts from the next. Raging's `max` is the sum of every source,
+  so none is dead weight: a new source raises it in the same change. Stages leave the length, the
+  cost of starting, and the exhaustion alone.
 - Raging blocks casting, so `World::spend_mana` refuses while it lasts. While the player's own
   Raging lasts they are in the frenzy stance and cannot leave it.
 - Involuntary rage: a big enough hit by someone else provokes a Willpower check, on its own

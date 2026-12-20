@@ -1,5 +1,5 @@
 //! The winners' statues on Cēaptūn's square (#3224) and in the reeve's five cellars below it
-//! (#3225; `docs/design/winners-statues.md` §3 to §6): twenty-one pedestals either side of the
+//! (#3225; #2678): twenty-one pedestals either side of the
 //! north-south road across the square (#3300), the head one where the north road comes onto it; the first winner ever on the head pedestal whatever came after, the rest by
 //! score on the others (the highest first, a winner without a score below every scored one, ties
 //! the oldest first) and on down the cellars, thirty a cellar; each statue keeping its words;

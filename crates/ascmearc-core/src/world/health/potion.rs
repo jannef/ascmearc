@@ -14,8 +14,8 @@
 //!   disease for `diseases`); mana back; a stat raised for good (an elixir, `world/health/elixir.rs`);
 //!   sickness ([`World::afflict`]); a meal's nutrition, never into Bloated (a nourish,
 //!   [`World::satiate`]); the scroll of restoration's cleanse (a restore, [`World::restore`]);
-//!   the drinker moved to a free cell of the level as a teleport trap moves its victim (a blink,
-//!   [`World::teleport`]; nothing on the overworld); one outcome of a table of
+//!   the drinker teleported elsewhere on the level (a blink,
+//!   [`World::teleport_away`]; nothing on the overworld); one outcome of a table of
 //!   `data/outcomes/` drawn and applied as a spring's drink is (a gamble, `outcome.rs`: two
 //!   draws, the kind and the outcome). Dice are gameplay draws; the blink draws nothing (the
 //!   trap's cell is a hash of the turn and place).
@@ -214,16 +214,15 @@ impl World {
         }
     }
 
-    /// A potion of blinking: the player is moved at once to a free cell of the level, as a
-    /// teleport trap moves its victim ([`World::teleport`]: no draw). Not on the overworld, a
-    /// map of the land.
+    /// A potion of blinking: the player is teleported at once to a cell of the level
+    /// ([`World::teleport_away`]). Not on the overworld, a map of the land.
     fn blink_draught(&mut self, events: &mut Vec<Event>) {
         if self.state.current().record.kind == LevelKind::Overworld {
             self.say(msg::health::LAND_LURCHES);
             return;
         }
         let (player, here) = (self.state.player, self.player_pos());
-        if !self.teleport(player, here, events) {
+        if !self.teleport_away(player, events) {
             return;
         }
         self.say(if self.player_pos() == here {

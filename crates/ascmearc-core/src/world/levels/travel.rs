@@ -15,6 +15,7 @@ use crate::content::{
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
+use crate::grid::Window;
 use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::mapgen::Shape;
@@ -503,9 +504,7 @@ impl World {
         for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
             self.say(line);
         }
-        if let Some(line) = crate::world::fixtures::seal::arrive_line(&self.state) {
-            self.say(line);
-        }
+        self.settle_in();
         Ok(())
     }
 
@@ -568,9 +567,9 @@ impl World {
     }
 
     /// The nearest walkable unoccupied cell around `p` that `allowed` lets in, from one cell
-    /// away out to `reach` (ring search, in row order), and one could walk to from `p` (through
-    /// walkable cells and doors, `fixtures/landing.rs`, #2644: never behind a wall, as inside a
-    /// sealed room beside the stairs); `None` if there is none. A neighbour is a step away, so
+    /// away out to `reach` (ring search, in row order), and one could walk to from `p` ([`walk_from`],
+    /// #2644: never behind a wall, as inside a sealed room beside the stairs); `None` if there is
+    /// none. A neighbour is a step away, so
     /// the walk is flooded only once the search goes past the first ring.
     pub(in crate::world) fn free_cell_within(
         &self,
@@ -589,11 +588,8 @@ impl World {
         };
         let mut flood = None;
         for r in 1..=reach {
-            let walk = (r > 1).then(|| {
-                &*flood.get_or_insert_with(|| {
-                    crate::world::fixtures::landing::walk_from(level, &self.content, p)
-                })
-            });
+            let walk =
+                (r > 1).then(|| &*flood.get_or_insert_with(|| walk_from(level, &self.content, p)));
             for dy in -r..=r {
                 for dx in -r..=r {
                     let q = Pos::new(p.x + dx, p.y + dy);
@@ -946,6 +942,38 @@ fn placed_gear(
         (spawn.creature, item_level, campaign),
     );
     (pack.items, pack.equipment)
+}
+
+/// The cells of `level` one walks to from `from` (always included) in 8-way steps through walkable
+/// cells and every door (closed, locked, or still secret: a locked door kicks open and a secret one
+/// is searched for), within the level's margin ([`LevelState::margin`], `world/turn/focus.rs`: the
+/// whole of a dense level, so a flood never reads a frozen chunk). Flooded afresh each time: the
+/// level changes between arrivals (a breach broken, a door found).
+pub(in crate::world) fn walk_from(
+    level: &LevelState,
+    content: &Content,
+    from: Pos,
+) -> Window<bool> {
+    let bound = level.margin();
+    let passable = |p: Pos| {
+        level.is_walkable(content, p) || level.is_door(content, p) || level.secrets.contains_key(&p)
+    };
+    let mut seen = level.marks(bound);
+    if !bound.contains(from) {
+        return seen;
+    }
+    seen[from] = true;
+    let mut next = vec![from];
+    while let Some(p) = next.pop() {
+        for dir in Dir::ALL {
+            let q = p.step(dir);
+            if bound.contains(q) && !seen[q] && passable(q) {
+                seen[q] = true;
+                next.push(q);
+            }
+        }
+    }
+    seen
 }
 
 #[cfg(test)]

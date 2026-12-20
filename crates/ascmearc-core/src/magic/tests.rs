@@ -928,7 +928,7 @@ fn mage_wrought_never_rolls_on_clothing_or_a_pipe() {
 }
 
 /// The flat roll: evenly among every tier the item level reaches, tier 1 to the highest; past
-/// the last tier the whole ladder (docs/design/item-level-40.md §4).
+/// the last tier the whole ladder (#2004).
 #[test]
 fn tiers_roll_flat_over_every_tier_the_item_level_reaches() {
     use crate::content::Tier;
@@ -1398,7 +1398,7 @@ fn of_proof_says_nothing_can_damage_it_once_identified() {
     );
 }
 
-/// A tier's `dice` (docs/design/item-level-40.md §4): Heavy's top tier adds 2d10 and Flaming's
+/// A tier's `dice` (#2004): Heavy's top tier adds 2d10 and Flaming's
 /// 2d8 fire; dice summed come to as many as the most and sides as great as all of them at best
 /// (2d10 and 1d12: 2d16; one die each sums as ever, 1d8 and 1d6: 1d14); the description and the
 /// effect both say so.

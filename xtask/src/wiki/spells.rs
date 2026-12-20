@@ -858,7 +858,7 @@ pub(super) fn rods(content: &Content) -> String {
                 format!("breaks every wall on its line of hardness below {power}")
             }
             RodDoes::Teleport => {
-                "moves the first creature it hits to a random free cell of the level".to_string()
+                "teleports the first creature it hits to a random cell of the level".to_string()
             }
             RodDoes::Status {
                 status,

@@ -1,5 +1,6 @@
 //! Rooted creatures (#1294, `rooted.rs`): a rooted type never moves, by its own turn or anyone
-//! else's doing, and still strikes and summons from where it stands.
+//! else's doing but a teleport's (`magic/teleport_tests.rs`), and still strikes and summons from
+//! where it stands.
 
 use crate::geom::Dir;
 use crate::test_support::{noticing, run, scene};
@@ -176,14 +177,12 @@ fn a_rooted_one_never_gives_way_to_the_player() {
 }
 
 #[test]
-fn a_rooted_one_is_never_driven_or_teleported() {
+fn a_rooted_one_is_never_driven() {
     let mut w = hall("#######\n#@.T..#\n#.....#\n#######\n");
     let thorn = first_of(&w, "thorn");
     let at = pos(&w, thorn);
     let mut events = Vec::new();
     assert_eq!(w.drive_back(thorn, Dir::E, &mut events), None);
-    w.teleport_to(thorn, (at, Pos::new(5, 2)), &mut events);
-    w.teleport(thorn, at, &mut events);
     assert_eq!(pos(&w, thorn), at);
     assert!(events.is_empty(), "nothing moved: {events:?}");
     assert!(w.rooted(thorn), "nothing drives it on");

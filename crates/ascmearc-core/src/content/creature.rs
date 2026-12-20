@@ -1056,8 +1056,9 @@ pub struct CreatureDef {
     /// Gameplay: whether the player may swap places with it when it is not hostile.
     pub budge: Budge,
     /// Gameplay: whether it is rooted (docs/dev/creatures.md "Gimmicks", `world/creatures/rooted.rs`): it
-    /// never steps, never gives way, is never driven, swapped, or teleported, and never follows
-    /// on stairs; it still strikes, shoots, casts, and summons from where it stands.
+    /// never steps, never gives way, is never driven or swapped, and never follows on stairs (a
+    /// teleport moves it all the same); it still strikes, shoots, casts, and summons from where it
+    /// stands.
     pub rooted: bool,
     /// Gameplay: whether it flies, floats, or drifts above the ground: no rule that needs a foot
     /// on the ground or the water reaches it (`world/creatures/flight.rs`).

@@ -1,4 +1,4 @@
-//! An attack with a weapon in each hand (#2834, `docs/design/attack-speed.md` §9): it costs both
+//! An attack with a weapon in each hand (#2834): it costs both
 //! hands' prices together, each less its own weapon skill's speed, times Twin Blades' `pair`
 //! percent by its value. Priced unburdened, in the plain stance: an energy price is the cost
 //! times 6.

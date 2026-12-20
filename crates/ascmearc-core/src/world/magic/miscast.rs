@@ -22,7 +22,7 @@
 //!   ([`crate::content::Miscast`]).
 //! - **The entry**: its message (the player's own, or its `seen` line of a creature the player
 //!   sees), then its effect, the mishaps' machinery generalized to any caster: statuses, mana,
-//!   the teleport trap's [`World::teleport`], stat marks, a [`Drain`] (`times` over, each its
+//!   [`World::teleport_away`], stat marks, a [`Drain`] (`times` over, each its
 //!   own draw and check), stat damage that mends (`miscast_stat_damage`), a summon beside the
 //!   caster, harm through [`World::resisted`] and [`World::hurt`], the mana refunded, the spell
 //!   again ([`Cast::by_creature`]: already paid), a swap of places (a creature's never with the
@@ -255,7 +255,7 @@ impl World {
                 }
             }
             MishapEffect::Teleport => {
-                self.teleport(caster, here, events);
+                self.teleport_away(caster, events);
             }
             MishapEffect::LoseMark => {
                 let Some(me) = self.state.actors.get(&caster) else {
@@ -333,16 +333,14 @@ impl World {
             }
             MishapEffect::Twice => self.miscast_echo(caster, cast, aim, events),
             MishapEffect::Swap => {
-                // A creature's swap never drags the player in among its friends,
-                // and a rooted one never swaps (`rooted.rs`).
+                // A creature's swap never drags the player in among its friends.
                 let mut near = self.near_caster(caster);
-                near.retain(|&(id, _)| (caster == player || id != player) && !self.is_rooted(id));
-                if !near.is_empty() && !self.is_rooted(caster) && !self.teleport_barred(caster) {
+                near.retain(|&(id, _)| caster == player || id != player);
+                if !near.is_empty() {
                     let i = draw!(self, "miscast/swap/{}", self.state.actors.key(caster))
                         .below(near.len() as u32) as usize;
                     let (other, there) = near[i];
-                    self.teleport_to(caster, (here, there), events);
-                    self.teleport_to(other, (there, here), events);
+                    self.teleport(&[(caster, there), (other, here)], events);
                 }
             }
             MishapEffect::Boon { status, severity } => {

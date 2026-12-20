@@ -2,7 +2,7 @@
 //! from a table, and applying it to the player. Each field of an
 //! [`OutcomeEffect`] is one hook into a system that already exists (healing, statuses, hunger,
 //! loot, traps, identification, harm, the player's light, spawning, diseases, stat damage, experience,
-//! the teleport trap's move, the burst spell code, terrain), applied in the order the struct
+//! a teleport, the burst spell code, terrain), applied in the order the struct
 //! lists them. Every draw is from the gameplay stream. The prayer that uses them is `pray.rs`,
 //! the drink at a spring `drink.rs`.
 //!
@@ -256,8 +256,7 @@ impl World {
             done |= self.tithe(found_once(&mut found));
         }
         if effect.teleport {
-            let here = self.player_pos();
-            self.teleport(me, here, events);
+            self.teleport_away(me, events);
             done = true;
         }
         if let Some(explosion) = &effect.explode {

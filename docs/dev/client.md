@@ -19,7 +19,7 @@ this file keeps the rules that span them.
 | `ascmearc-tui` | the game in a terminal ("The terminal host") | the seam, `ascmearc-audio` |
 
 - **The engine has no features**: what a target lacks, its `Cargo.toml` target tables leave
-  out (`docs/design/engine-crates.md`).
+  out.
 - **The seam depends on nothing**, so both the client and every host can name `Frame` and
   `InputEvent`; the client re-exports it as `crate::frontend`.
 - **The client depends on the seam alone** (#3384): no winit, wgpu, or sound device is in its

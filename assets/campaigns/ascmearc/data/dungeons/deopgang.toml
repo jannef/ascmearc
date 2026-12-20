@@ -15,7 +15,7 @@ bottom = "gimmwic"
 [dungeon.level]
 generator = { kind = "rooms" }
 size = [80, 21]
-traps = ["arrow", "spear", "pit", "frost", "lightning_bolt", "alarm", "teleport"]
+traps = ["arrow", "spear", "pit", "frost", "lightning_bolt", "alarm"]
 # The gnomes hide their ways as well as they cut them: more secret doors than the duergar's mine,
 # harder to find the more dangerous the floor, and hard locks.
 secret_doors = [1, 3]

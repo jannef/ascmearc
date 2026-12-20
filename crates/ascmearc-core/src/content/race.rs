@@ -161,7 +161,7 @@ struct RaceSpec {
 }
 
 /// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`,
-/// docs/design/polymorph.md §3): a character made of it is of `race`, given `template`.
+/// #3022): a character made of it is of `race`, given `template`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lineage {
@@ -339,7 +339,7 @@ pub struct RaceDef {
     /// The talents the race grants (the humans' Versatile), by id: granted
     /// talents of the `racial` tree ([`check_talents`]), held from the start, never picked.
     pub talents: Vec<String>,
-    /// The tags its body adds to its creature type's (`tags`, docs/design/polymorph.md §3): what
+    /// The tags its body adds to its creature type's (`tags`, #3022): what
     /// a template `needs`. None unless named; a type's derived table adds none.
     pub tags: Vec<String>,
     /// A lineage row's race and template (the half-elf: a human given the `half_elf` template):
@@ -591,7 +591,7 @@ impl Races {
 
     /// The lineage a character of race `race` is of, if `holds` says which templates their body
     /// holds: the first lineage row whose template is held, else the race itself (a half-elf is
-    /// a human holding the `half_elf` template, docs/design/polymorph.md §3).
+    /// a human holding the `half_elf` template, #3022).
     pub fn lineage_of<'a>(&'a self, race: &'a str, holds: impl Fn(&str) -> bool) -> &'a str {
         (self.list.iter())
             .find(|r| r.lineage.as_ref().is_some_and(|l| holds(&l.template)))

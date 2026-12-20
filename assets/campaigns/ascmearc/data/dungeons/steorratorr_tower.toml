@@ -1,4 +1,4 @@
-# Steorratorr, "the star tower" (#1787; docs/design/wizard-tower.md §3, §8, §9; the fields:
+# Steorratorr, "the star tower" (#1787; #1761; the fields:
 # data/dungeons.toml): Master Sigeric's tower on the shore of Grægsæ, the tallest of the three.
 # Seven floors: the ground floor inside the tower on its plain (levels/steorratorr.toml), five
 # generated trap floors above it (`steorratorr_tower:1` to `:5`, "Steorratorr 2" to "6"), and the
@@ -13,8 +13,7 @@
 # quicksilver hounds, and the gilded likenesses of himself (campaigns/ascmearc/data/creatures/,
 # in no other population and never strays); blades and suits of armour he has set walking; the
 # imps and quasits he has bound to his service; and a little of his household gone lively,
-# teapots, cutlery, and books. Fireball and lightning traps, teleport and polymorph traps, and
-# pits, all hidden.
+# teapots, cutlery, and books. Fireball, lightning, and polymorph traps, and pits, all hidden.
 # Nothing of his strays out, and nothing from outside comes in.
 
 [[dungeon]]
@@ -27,7 +26,7 @@ top = "steorratorr_top"
 
 [dungeon.level]
 generator = { kind = "tower" }
-traps = ["fireball", "lightning_bolt", "teleport", "polymorph", "pit"]
+traps = ["fireball", "lightning_bolt", "polymorph", "pit"]
 traps_per_level = [5, 8]
 hidden_danger_percent = 50
 danger = { base = 10, per_depth = 1 }

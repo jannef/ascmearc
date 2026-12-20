@@ -1,5 +1,5 @@
 # Why you came into the Ascmearc: the campaign's second chapter, after the road (the first
-# victory's errand, docs/design/first-victory.md §3.1). Every line is a reason to want the ducal
+# victory's errand, #2645). Every line is a reason to want the ducal
 # ring, told for who the character is; none gives anything (the errand is the run's, not a gift).
 # Each line sets its motive, a tag the errand's quest log entry and the Beorggeat endings' `ask`
 # are worded by (data/endings/; docs/dev/creatures.md "Quests"): `hired` (paid for the ring),

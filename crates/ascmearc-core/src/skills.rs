@@ -125,7 +125,7 @@ pub const MAX_FORAGE_BONUS: i32 = 30;
 /// salvage, `world/crafting/salvage.rs`; tempering and whittling, `world/crafting/temper.rs`).
 pub const MAX_CRAFT_BONUS: i32 = 20;
 /// The highest item level an enchanting recipe's reach gives (the
-/// ladders' top; docs/design/item-level-40.md §8).
+/// ladders' top; #2004).
 pub const MAX_ENCHANT_LEVEL: i32 = 40;
 /// The most a skill adds to reading a scroll (`world/magic/decipher.rs`).
 pub const MAX_DECIPHER_BONUS: i32 = 20;

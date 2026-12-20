@@ -1,7 +1,7 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The last duke of Ascmearc (docs/design/first-victory.md §8; #2715): the last of his line, where
+# The last duke of Ascmearc (#2645; #2715): the last of his line, where
 # it counts. He betrayed his oaths and failed to keep the sacred order of the realm, and what was
 # sealed deep beneath the march now leaks up; he is cursed for it, a tragic undead lord bound to
 # his castle and his crimes, with a mind still in him. Once a run (`unique`), in no population:

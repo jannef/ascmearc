@@ -1,4 +1,4 @@
-//! Līctūn's mausoleum (#2759; `docs/design/first-victory.md` §5.6): those who left the Ascmearc
+//! Līctūn's mausoleum (#2759; #2645): those who left the Ascmearc
 //! over Beorggeat without the ring stand on its nineteen plinths as statues, the oldest first;
 //! the dead are never there and the departed never in a grave; a victory is never a statue; the
 //! six lines of words cycle; and all of it is out of the state hash and kept by a save.

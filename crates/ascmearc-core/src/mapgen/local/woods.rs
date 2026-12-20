@@ -1,4 +1,4 @@
-//! The `woods` kind (docs/design/level-generators.md §6.1): forest and dense forest, one
+//! The `woods` kind (#2640): forest and dense forest, one
 //! algorithm and two tables in `data/lands.toml`. Stands by age, then trails worn between the
 //! places animals go.
 //!
@@ -23,9 +23,9 @@
 //!    carried on from branch to branch, [`spanning`]) over a cost
 //!    grid (old stand cheap, thicket dear, water dearer), cleared one cell wide; then up to the
 //!    land's `loops` more, each between the two attractors whose walk along the trails is longest
-//!    beside the way straight between them ([`DETOUR`]), as a loop that cuts a detour does
-//!    (§2.5). Trails bend round thickets and meet at water. A trail never changes a rim cell: it
-//!    ends at a way port's inside cell, and the ports are courses.
+//!    beside the way straight between them ([`DETOUR`]), as a loop that cuts a detour does.
+//!    Trails bend round thickets and meet at water. A trail never changes a rim cell: it ends at
+//!    a way port's inside cell, and the ports are courses.
 //!
 //! Dense forest is the same kind with the canopy level lower (more woods), the age level lower
 //! (more young stand), and fewer clearings drawn to.

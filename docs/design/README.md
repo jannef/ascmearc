@@ -23,11 +23,8 @@ or a doc names that is not in this folder is one of those: the game is described
 
 ## The others
 
-Each file's opening lines give its state: `attack-speed.md`, `audio.md`, `ceaptun-chunks.md`,
-`class-aristocrat.md`, `class-bard.md`, `class-berserker.md`, `class-craftsperson.md`,
-`class-druid.md`, `class-merchant.md`, `class-priest-paladin.md`, `class-warrior.md`,
-`class-witch.md`, `class-wizard.md`, `continuous-world.md`, `creature-hearing.md`,
-`creature-traits.md`, `defile.md`, `engine-crates.md`, `first-victory.md`, `fx-eye-candy.md`,
-`item-level-40.md`, `level-generators.md`, `owner-rules-audit.md`, `particles.md`, `polymorph.md`,
-`prayer-streamlined.md`, `rage-degrees.md`, `rage.md`, `religions.md`, `spell-components.md`,
-`stealth.md`, `thief.md`, `tui-client.md`, `winners-statues.md`, `wizard-tower.md`.
+Each file's opening lines give its state: `audio.md`, `class-aristocrat.md`, `class-bard.md`,
+`class-berserker.md`, `class-craftsperson.md`, `class-druid.md`, `class-merchant.md`,
+`class-priest-paladin.md`, `class-warrior.md`, `class-witch.md`, `class-wizard.md`,
+`continuous-world.md`, `creature-traits.md`, `fx-eye-candy.md`, `owner-rules-audit.md`,
+`particles.md`, `religions.md`, `tui-client.md`.

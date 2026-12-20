@@ -1,18 +1,26 @@
 //! Every hand-made level's ways out are reached on foot from where it is entered (#2674): the
 //! generated levels go through `mapgen/connect.rs`'s check, and this is the hand-made ones'. A
-//! level is flooded from its [`arrival`] as a teleport's flood passes cells ([`walk_from`]:
+//! level is flooded from its [`arrival`] as an arrival's free cell is found ([`walk_from`]:
 //! walkable ground and every door, closed, locked, or secret, since a locked door kicks open
 //! and a secret one is searched for), and each of its stairs, its start, its burial ground's way
 //! down, each hidden location a quest reveals, and, where its edge leads somewhere, a cell of
 //! its edge must be in the flood. So no level the game ships cuts the player off from a way on
 //! (spec 01: while the character lives, the victory stays reachable).
 
-use super::landing::{arrival, walk_from};
-use crate::content::{Content, ContentFiles, LevelTemplate};
+use crate::content::{Content, ContentFiles, LevelTemplate, StairsDir};
 use crate::geom::{Dir, Pos};
 use crate::test_support::builtin;
 use crate::time::GameTime;
 use crate::world::LevelState;
+use crate::world::levels::travel::walk_from;
+
+/// Where `level` is entered: its first `<`, else its arrival point, else its first staircase.
+fn arrival(level: &LevelState) -> Option<Pos> {
+    let up = level.record.stairs.iter().find(|s| s.dir == StairsDir::Up);
+    up.map(|s| s.pos)
+        .or(level.start)
+        .or_else(|| level.record.stairs.first().map(|s| s.pos))
+}
 
 #[test]
 fn every_hand_made_level_s_ways_out_are_reached_from_its_arrival() {

@@ -326,6 +326,22 @@ fn shadows_are_long_when_the_sun_is_low_and_grow_with_height() {
 }
 
 #[test]
+fn a_caster_out_of_sight_whose_shadow_falls_in_sight_is_in_the_snapshot() {
+    // A bush behind a wall casts its morning shadow west along the row the player sees, past the
+    // wall's own; the bush under the wall casts on nothing seen.
+    let w = outdoors("@.......#b\n#########.\nb.........\n", "07:00");
+    let view = w.perception();
+    let (behind, under) = (Pos::new(9, 0), Pos::new(0, 2));
+    assert!(!view.is_visible(behind) && !view.is_visible(under));
+    assert!(
+        shaded(&view).contains(&Pos::new(1, 0)),
+        "its shadow in sight"
+    );
+    let casters: Vec<Pos> = view.hidden_casters().iter().map(|c| c.pos).collect();
+    assert_eq!(casters, [behind]);
+}
+
+#[test]
 fn night_is_dark_and_twilight_has_only_the_sky() {
     let map = field(21, 9, &[(10, 4, '@')]);
     let night = outdoors(&map, "22:00");
