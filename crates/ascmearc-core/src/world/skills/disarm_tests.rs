@@ -5,9 +5,7 @@
 
 use super::search::Hidden;
 use crate::ability::{Ability, OwnAbility};
-use crate::action::parse_actions;
 use crate::check::{self, Checked};
-use crate::replay::Replay;
 use crate::skills::{Effect, SkillId};
 use crate::stats::Stat;
 use crate::test_support::draws;
@@ -263,15 +261,6 @@ fn the_abilities_menu_lists_disarming_for_the_trained_only() {
 
 #[test]
 fn disarming_saves_and_replays() {
-    let mut w = world("#####\n#@ap#\n#####\n", THIEF);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("disarm:E*6 wait disarm:E*3").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content.clone()).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
-    let saved = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(saved.state(), w.state());
+    let w = world("#####\n#@ap#\n#####\n", THIEF);
+    crate::test_support::replays_and_saves(w, "disarm:E*6 wait disarm:E*3");
 }

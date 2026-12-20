@@ -395,7 +395,6 @@ impl CraftPickScreen {
         self.list().draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 2;
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         // The running choice: every step before the one shown.
         let chosen: Vec<String> = (self.steps.iter().zip(&self.picks))
             .take(self.step)
@@ -420,7 +419,7 @@ impl CraftPickScreen {
         console.print(x, panel.y + 2, &header, TEXT_DIM);
         let mut y = panel.y + 4;
         let on_none = self.on_none[self.step];
-        if step.optional && fits(y) {
+        if step.optional && panel.fits(y) {
             let color = if on_none { ACCENT } else { TEXT };
             if on_none {
                 console.print(x, y, ">", ACCENT);
@@ -428,7 +427,7 @@ impl CraftPickScreen {
             console.print_in(x + 2, y, &ui(T::NONE_ROW), color, panel.inner_w() - 2);
             y += 1;
         }
-        if self.list().is_empty() && fits(y) {
+        if self.list().is_empty() && panel.fits(y) {
             let none = match (step.optional, step.kind) {
                 (true, CraftStepKind::Ornament) => T::EMPTY_ORNAMENT,
                 (true, CraftStepKind::Family) => T::EMPTY_FAMILY,
@@ -439,7 +438,7 @@ impl CraftPickScreen {
             console.print_in(x + 2, y, &ui(none), TEXT_DIM, panel.inner_w() - 2);
         }
         for (row, y) in self.list().rows().into_iter().zip(y..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {

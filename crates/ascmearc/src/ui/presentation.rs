@@ -28,7 +28,6 @@ use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode, LightParams};
 use crate::game::{Game, GameContent};
 use crate::input::InputMode;
-use crate::render::Rect;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::clouds;
@@ -208,31 +207,20 @@ enum Layers {
 }
 
 impl MapPresentation {
-    /// Gives the map's layers to `owner`. When they change hands, what the other drew is
-    /// forgotten, so each draws its own in full again: the map grid's key, the particles' cell
-    /// mask, the light's last composite, and the title's sky mask. The title scene, painted
-    /// anew whoever takes them, is dropped with its buffers, and the room the free glyphs and the
-    /// emitters took with it (the scene's dabs and tiles are many): a run holds none of the
-    /// scene (#3293).
+    /// Gives the map's layers to `owner`. When they change hands (a run left or started, the
+    /// death scene's sheet taken), all of the map's state is made anew, so nothing of the other's
+    /// stays (#3638; the title scene's buffers, #3293) and each layer is sent in full again. Only
+    /// the death scene's memory stays: a resize draws the run again under it (`present_death`).
     fn take(&mut self, owner: Layers) {
-        if owner != Layers::Run {
-            // A scene's light is shown as it is: no table, nothing darkening it.
-            (self.light_params, self.keep) = (LightParams::default(), 1.0);
+        if self.memory.owner == Some(owner) {
+            return;
         }
-        let m = &mut self.memory;
-        if m.owner.replace(owner) != Some(owner) {
-            m.drawn = None;
-            m.title = title_scene::Memory::default();
-            m.death.forget();
-            m.mask = particle_mask::Mask::default();
-            for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
-                own.forget();
-            }
-            self.light.invalidate();
-            self.free.sky = Default::default();
-            self.free.release();
-            self.particles.emitters.release();
-        }
+        let death = std::mem::take(&mut self.memory.death);
+        *self = Self::default();
+        (self.memory.owner, self.memory.death) = (Some(owner), death);
+        self.memory.death.forget();
+        // Nothing darkens a scene's light; a run sets its own share every frame.
+        self.keep = 1.0;
     }
 
     /// How a frame begins: the layers that are pushed anew every frame are empty.
@@ -241,26 +229,6 @@ impl MapPresentation {
         self.glows.clear();
         self.particles.emitters.clear();
         self.memory.marks.clear();
-    }
-
-    /// Ends the run on screen: nothing of it stays (the map, motion, the creatures last seen).
-    pub(crate) fn leave_run(&mut self) {
-        self.grid.console.clear();
-        self.grid.free_terrain.clear();
-        self.grid.clip = Rect::default();
-        self.grid.forget_run();
-        self.motion = Motion::default();
-        self.dying = Dying::default();
-        self.eyes = SlowEyes::default();
-        self.vignette = Vignette::default();
-        self.sway = WorldSway::default();
-        self.memory.death = death_scene::Memory::default();
-        self.memory.burn = death_burn::Memory::default();
-        self.memory.fire = fire_burn::Fire::default();
-        let m = &mut self.memory;
-        for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
-            own.forget();
-        }
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -327,8 +295,6 @@ impl MapPresentation {
             };
             let sheet = Sheet::take(scene, title.seed, grid, light, &glyphs, on, spot, work);
             self.memory.death.keep(sheet, layout.generation);
-            self.begin();
-            self.grid.forget_run();
         }
         self.take(Layers::Death);
         let size = UVec2::new(shared.console.cols(), shared.console.rows());

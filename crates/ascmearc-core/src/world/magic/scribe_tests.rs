@@ -3,10 +3,8 @@
 //! shipped spell writable, the refusals, the dumps, saves and replays.
 
 use super::caster_tests::sp;
-use crate::action::parse_actions;
 use crate::check::{self, Checked};
 use crate::content::{ContentFiles, Reading};
-use crate::replay::Replay;
 use crate::test_support::{builtin, last, rig_all_at, run};
 use crate::time::Duration;
 use crate::world::*;
@@ -288,15 +286,6 @@ fn writing_saves_and_replays() {
     // A level-1 wizard in the hall with its pack (two blanks) writes the spells its class gives.
     let content = world().content.clone();
     let spec: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
-    let mut w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");
-    let mut replay = Replay::new(&w);
-    let actions = "scribe:ray_of_frost wait scribe:burning_hands";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let w = World::with_character(content, "hall", None, Some(&spec)).expect("world");
+    crate::test_support::replays_and_saves(w, "scribe:ray_of_frost wait scribe:burning_hands");
 }

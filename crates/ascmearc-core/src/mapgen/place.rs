@@ -3,9 +3,8 @@
 //! [`blocking`], so no placement cuts a way the level needs.
 //!
 //! A placement **cuts a way** when, with its cell blocked, something reached from the level's `<`
-//! is no longer reached: a staircase, a key, a creature, or any walkable cell. Ways are counted as
-//! `connect::validate` counts them: walkable cells and every door (closed, locked, or secret),
-//! 4-connected, a seal gate a way too (the order gates open in is `seals.rs`'s); on a level with a
+//! is no longer reached: a staircase, a key, a creature, or any walkable cell. Ways are the
+//! level's [`super::connect::Ways`], 4-connected, as `connect::validate` counts them; on a level with a
 //! lock or a secret door, the cells reached without a key or a search must stay reached too. The
 //! `<` itself, a staircase, a hidden way, a creature's cell or a cell of its patrol, a cell where
 //! something lies, and the four cells beside a seal-stone are never taken.
@@ -33,15 +32,15 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 
 /// A level being generated, as the placement step sees it.
-pub(super) trait Ways {
+pub(super) trait Placing {
     /// Width and height.
     fn size(&self) -> (i32, i32);
     /// The `<`, where the ways are counted from (none: nothing to keep yet).
     fn arrival(&self) -> Option<Pos>;
-    /// A way: walkable, or a door (closed, locked, or secret).
+    /// A way ([`super::connect::Ways::passable`] on a level).
     fn passable(&self, p: Pos) -> bool;
-    /// Whether the level has a lock or a secret door, so [`Ways::unlocked`] is narrower than
-    /// [`Ways::passable`].
+    /// Whether the level has a lock or a secret door, so [`Placing::unlocked`] is narrower than
+    /// [`Placing::passable`].
     fn has_locks(&self) -> bool;
     /// A way taken without a key or a search: no lock and no secret door.
     fn unlocked(&self, p: Pos) -> bool;
@@ -57,7 +56,7 @@ pub(super) trait Ways {
 
 /// Where a blocking thing drawn for `at` stands (module docs): `at` when it cuts no way, else the
 /// nearest cell `allowed` lets it take that cuts none, else nowhere (`None`: drop it).
-pub(super) fn blocking(map: &impl Ways, at: Pos, allowed: impl Fn(Pos) -> bool) -> Option<Pos> {
+pub(super) fn blocking(map: &impl Placing, at: Pos, allowed: impl Fn(Pos) -> bool) -> Option<Pos> {
     if !cuts(map, at) {
         return Some(at);
     }
@@ -72,7 +71,7 @@ pub(super) fn blocking(map: &impl Ways, at: Pos, allowed: impl Fn(Pos) -> bool) 
 }
 
 /// Whether a blocking thing on `p` would cut a way (module docs).
-pub(super) fn cuts(map: &impl Ways, p: Pos) -> bool {
+pub(super) fn cuts(map: &impl Placing, p: Pos) -> bool {
     let Some(from) = map.arrival() else {
         return false;
     };
@@ -129,7 +128,7 @@ fn joined_round(p: Pos, way: &dyn Fn(Pos) -> bool) -> bool {
 }
 
 /// Whether blocking `p` leaves a cell reached from `from` through `way` no longer reached.
-fn cut_off(map: &impl Ways, from: Pos, p: Pos, way: &dyn Fn(Pos) -> bool) -> bool {
+fn cut_off(map: &impl Placing, from: Pos, p: Pos, way: &dyn Fn(Pos) -> bool) -> bool {
     let (w, h) = map.size();
     let before = flood(w, h, from, way);
     let after = flood(w, h, from, |q| q != p && way(q));
@@ -155,7 +154,7 @@ fn walked(creatures: &[crate::content::CreatureSpawn], p: Pos) -> bool {
     })
 }
 
-impl Ways for Canvas<'_> {
+impl Placing for Canvas<'_> {
     fn size(&self) -> (i32, i32) {
         (self.width(), self.height())
     }
@@ -165,15 +164,15 @@ impl Ways for Canvas<'_> {
     }
 
     fn passable(&self, p: Pos) -> bool {
-        self.is_passable(p) || self.secrets.contains_key(&p) || self.seals.gates.contains_key(&p)
+        self.ways().passable(p)
     }
 
     fn has_locks(&self) -> bool {
-        !self.locks.is_empty() || !self.secrets.is_empty()
+        self.ways().has_locks()
     }
 
     fn unlocked(&self, p: Pos) -> bool {
-        self.passable(p) && !self.locks.contains_key(&p) && !self.secrets.contains_key(&p)
+        self.ways().unlocked(p)
     }
 
     fn kept(&self, p: Pos) -> bool {
@@ -218,16 +217,13 @@ impl Level<'_> {
     /// or a door that opens; a secret door hidden since was a door then and counts, a vault's
     /// (on a stamped cell) had its wall's look already and does not.
     fn key_way(&self, p: Pos) -> bool {
-        let open = self.level.terrain.get(p).is_some_and(|t| {
-            let def = self.content.terrain(*t);
-            def.walkable || def.is_closed_door()
-        });
+        let open = (self.level.terrain.get(p)).is_some_and(|t| self.content.terrain(*t).is_way());
         open || (self.level.secrets.contains_key(&p)
             && !self.stamped.get(p).copied().unwrap_or(false))
     }
 }
 
-impl Ways for Level<'_> {
+impl Placing for Level<'_> {
     fn size(&self) -> (i32, i32) {
         (self.level.terrain.width(), self.level.terrain.height())
     }
@@ -237,22 +233,15 @@ impl Ways for Level<'_> {
     }
 
     fn passable(&self, p: Pos) -> bool {
-        self.level.secrets.contains_key(&p)
-            || self.level.seals.gates.contains_key(&p)
-            || self.level.terrain.get(p).is_some_and(|t| {
-                let def = self.content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
+        self.level.ways(self.content).passable(p)
     }
 
     fn has_locks(&self) -> bool {
-        !self.level.locks.is_empty() || !self.level.secrets.is_empty()
+        self.level.ways(self.content).has_locks()
     }
 
     fn unlocked(&self, p: Pos) -> bool {
-        self.passable(p)
-            && !self.level.locks.contains_key(&p)
-            && !self.level.secrets.contains_key(&p)
+        self.level.ways(self.content).unlocked(p)
     }
 
     fn kept(&self, p: Pos) -> bool {

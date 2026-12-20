@@ -1403,6 +1403,9 @@ pub(super) fn parse_level(
     };
     template.seals =
         super::seal_run::place(&template, content, kind == "vault", &sealed).map_err(err)?;
+    if kind != "vault" {
+        check_ways_out(&template, content).map_err(err)?;
+    }
     for spawn in &template.creatures {
         validate_route(&template, content, spawn).map_err(err)?;
     }
@@ -1424,6 +1427,33 @@ pub(super) fn parse_level(
         }
     }
     Ok((template, vault))
+}
+
+/// Every way out of a hand-made level is reached on foot from where it is entered, its first `<`,
+/// else its start, else its first staircase (#2674; spec 01: while the character lives, the
+/// victory stays reachable): its stairs, its start, its burial ground's way down, and a cell
+/// beside each hidden location (one may show as ground no one walks on until a quest reveals it).
+/// Reached through the level's ways (`mapgen::connect::Ways`).
+fn check_ways_out(template: &LevelTemplate, content: &Content) -> Result<(), String> {
+    let up = (template.stairs.iter()).find(|s| s.dir == StairsDir::Up);
+    let first = template.stairs.first();
+    let Some(from) = (up.map(|s| s.pos).or(template.player_start)).or(first.map(|s| s.pos)) else {
+        return Ok(());
+    };
+    let reached = template.ways(content).walked(from);
+    let at = |p: Pos| reached.get(p) == Some(&true);
+    let burial = (template.burial.as_ref()).and_then(|b| b.stairs.as_ref().map(|s| s.pos));
+    let mut needed = (template.stairs.iter().map(|s| s.pos))
+        .chain(template.player_start)
+        .chain(burial);
+    let cut = needed.find(|p| !at(*p)).or_else(|| {
+        (template.hidden.keys().copied())
+            .find(|p| !at(*p) && !Dir::ALL.iter().any(|d| at(p.step(*d))))
+    });
+    match cut {
+        Some(p) => Err(format!("{p} is a way out not reached from {from}")),
+        None => Ok(()),
+    }
 }
 
 /// A legend entry's altar (`side`, `faith`, `home`), if it gives one: only on the altar

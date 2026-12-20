@@ -5,9 +5,7 @@
 
 use super::caster_tests::sp;
 use super::learn::Lesson;
-use crate::action::parse_actions;
 use crate::content::{Band, ContentFiles, SpellId, drawn_among};
-use crate::replay::Replay;
 use crate::skills::Effect;
 use crate::stats::Stat;
 use crate::test_support::{builtin, english_of, last, run};
@@ -386,19 +384,10 @@ fn learned_spells_survive_saves_and_replays() {
     assert!(json.contains(&saved), "by index, with the value: {json}");
     let back: Actor = serde_json::from_str(&json).expect("loads");
     assert_eq!(back.spells, w.state.player().spells);
-    let content = w.content.clone();
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    // Replays: recorded and played back to the same state, by a character trained by their class.
+    // By a character trained by their class.
     let wizard: CharacterSpec = "human,wizard".parse().expect("a character");
-    let mut w = World::with_character(content.clone(), "hall", None, Some(&wizard)).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("identify read:b wait read:c").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let w = World::with_character(w.content.clone(), "hall", None, Some(&wizard)).expect("world");
+    crate::test_support::replays_and_saves(w, "identify read:b wait read:c");
 }
 
 #[test]

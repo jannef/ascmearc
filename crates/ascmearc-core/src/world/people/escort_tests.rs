@@ -5,9 +5,8 @@
 //! not; her death fails it; a save and a replay.
 
 use crate::ability::{Ability, Unavailable};
-use crate::action::{Command, parse_actions};
+use crate::action::Command;
 use crate::content::{CombatStance, ContentFiles, QuestKind};
-use crate::replay::Replay;
 use crate::test_support::{run, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
@@ -348,20 +347,7 @@ fn the_load_checks() {
 
 #[test]
 fn a_save_and_a_replay() {
-    let mut w = world();
-    let mut replay = Replay::new(&w);
-    let actions = parse_actions(&format!("{FOUND} move:W*6 ascend")).expect("actions");
-    for (i, action) in actions.iter().enumerate() {
-        w.apply(action);
-        replay.push(action, &w);
-        if i == 13 {
-            // Following, on the way: saved and loaded as she is.
-            let loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
-            assert_eq!(loaded.state_hash(), w.state_hash());
-            assert_eq!(hereswith(&loaded).escorting(), Some("hereswith_home"));
-        }
-    }
+    let (w, _) =
+        crate::test_support::replays_and_saves(world(), &format!("{FOUND} move:W*6 ascend"));
     assert_eq!(stage(&w), Some(Stage::Done));
-    let played = replay.run(content()).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
 }

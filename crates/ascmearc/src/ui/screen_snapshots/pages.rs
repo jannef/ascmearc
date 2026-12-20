@@ -54,6 +54,14 @@ cases! {
         size: (100, 40),
         ..BASE
     },
+    // Immune and vulnerable on a sheet taller than the console (#3738): cut short, it keeps
+    // the gap above the hint.
+    character_screen_resistances: Case {
+        name: "character-screen-resistances",
+        actions: "wish:unique:demonsoul equip:off_hand:b",
+        screen: Some("character"),
+        ..BASE
+    },
     character_screen_lucky: Case {
         name: "character-screen-lucky",
         // Seed 440 gives Tamsin a lucky day (#269): the Deep One, the title after the name.

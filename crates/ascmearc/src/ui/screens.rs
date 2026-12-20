@@ -1185,8 +1185,7 @@ pub(crate) fn on_run_start(screens: &mut Screens, watch: &mut Seen) {
 pub struct Chosen {
     /// Quit from the main menu: the process ends (`Frame::quit`).
     pub quit: bool,
-    /// The run was left: nothing of it stays, on screen (`MapPresentation::leave_run`) or in
-    /// the client.
+    /// The run was left: nothing of it stays, on screen or in the client (`Client::leave_run`).
     pub left: bool,
     /// The run to play from here on: one started or resumed.
     pub run: Option<Game>,

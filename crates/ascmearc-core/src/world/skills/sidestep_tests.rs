@@ -5,7 +5,6 @@
 
 use crate::action::parse_actions;
 use crate::content::{ContentFiles, TrapAvoid};
-use crate::replay::Replay;
 use crate::skills::{SkillId, Use};
 use crate::test_support::draws;
 use crate::test_support::last;
@@ -290,15 +289,6 @@ fn avoiding_a_trap_may_train_dodge() {
 
 #[test]
 fn sidestepping_saves_and_replays() {
-    let mut w = world("######\n#@apa#\n######\n", AVERAGE);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("move:E move:E wait*2 move:E move:W*3").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content.clone()).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
-    let saved = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(saved.state(), w.state());
+    let w = world("######\n#@apa#\n######\n", AVERAGE);
+    crate::test_support::replays_and_saves(w, "move:E move:E wait*2 move:E move:W*3");
 }

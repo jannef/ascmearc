@@ -103,7 +103,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 28;
+pub const MAPGEN_VERSION: u32 = 29;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -378,12 +378,10 @@ impl<'a> Canvas<'a> {
         self.stamped.get(p).copied().unwrap_or(false)
     }
 
-    /// Walkable, or a door the player can open.
+    /// Walkable, or a door the player can open: the terrain alone, as the carving steps ask
+    /// before the level's secret doors and seals count ([`Canvas::ways`]).
     pub fn is_passable(&self, p: Pos) -> bool {
-        self.terrain.get(p).is_some_and(|t| {
-            let def = self.content.terrain(*t);
-            def.walkable || def.is_closed_door()
-        })
+        (self.terrain.get(p)).is_some_and(|t| self.content.terrain(*t).is_way())
     }
 
     pub fn is_walkable(&self, p: Pos) -> bool {

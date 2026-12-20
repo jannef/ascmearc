@@ -683,10 +683,9 @@ impl SummaryScreen {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, h);
         panel.glaze(console);
         let x = panel.inner_x();
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         let mut y = panel.y + 2;
         for (i, (label, step)) in SUMMARY_ROWS.iter().enumerate() {
-            if fits(y) {
+            if panel.fits(y) {
                 let label = ui(*label);
                 let value = match step {
                     Row::Start => "",
@@ -703,7 +702,7 @@ impl SummaryScreen {
         }
         y += gap(3);
         for line in &birth {
-            if fits(y) {
+            if panel.fits(y) {
                 console.print(x + 2, y, line, TEXT);
             }
             y += 1;
@@ -713,7 +712,7 @@ impl SummaryScreen {
             Ok(start) => {
                 for (i, (stat, score)) in start.stats.scores().iter().enumerate() {
                     let row = y + i as i32;
-                    if fits(row) {
+                    if panel.fits(row) {
                         console.print(x + 2, row, &word(stat.abbrev(), "bare"), TEXT_DIM);
                         console.print(x + 6, row, &word(stat.name(), "Bare"), TEXT);
                         console.print(x + 20, row, &format!("{score:>2}"), TEXT);
@@ -725,7 +724,7 @@ impl SummaryScreen {
                 for (i, (name, value)) in self.skills.iter().enumerate().take(beside) {
                     let row = y + (i % skill_rows) as i32;
                     let sx = x + SKILLS_X + (i / skill_rows) as i32 * (w + SKILL_GAP);
-                    if fits(row) {
+                    if panel.fits(row) {
                         console.print(sx, row, name, TEXT);
                         console.print(sx + w - 3, row, &format!("{value:>3}"), TEXT);
                     }
@@ -734,7 +733,7 @@ impl SummaryScreen {
                 if !below.is_empty() {
                     y += 1;
                     for line in &below {
-                        if fits(y) {
+                        if panel.fits(y) {
                             console.print(x + 2, y, line, TEXT);
                         }
                         y += 1;
@@ -742,7 +741,7 @@ impl SummaryScreen {
                 }
             }
             Err(why) => {
-                if fits(y) {
+                if panel.fits(y) {
                     console.print(x + 2, y, why, ACCENT);
                 }
                 y += block;
@@ -750,7 +749,7 @@ impl SummaryScreen {
         }
         y += gap(1);
         for (i, line) in kit.iter().enumerate() {
-            if fits(y) {
+            if panel.fits(y) {
                 if i == 0 {
                     console.print(x + 2, y, &ui(T::KIT), TEXT_DIM);
                 }
@@ -759,7 +758,7 @@ impl SummaryScreen {
             y += 1;
         }
         if !self.fate.is_empty() {
-            if fits(y) {
+            if panel.fits(y) {
                 console.print(x + KIT_X, y, &self.fate, TEXT_DIM);
             }
             y += 1;
@@ -785,7 +784,7 @@ impl SummaryScreen {
             if matches!(label, T::ALIGNMENT) && value.is_empty() {
                 continue;
             }
-            if fits(y) {
+            if panel.fits(y) {
                 console.print(x + 2, y, &ui(label), TEXT_DIM);
                 console.print(x + 12, y, value, TEXT);
             }

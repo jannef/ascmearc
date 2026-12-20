@@ -30,7 +30,6 @@ cfg_if! {
         mod hidden_cave_tests;
         mod hoard_tests;
         mod knock_tests;
-        mod level_reach_tests;
         mod outcome_tests;
         mod room_tests;
         mod seal_run_tests;

@@ -15,7 +15,6 @@ use super::learn_tests::{
 };
 use crate::character::CharacterSpec;
 use crate::content::{Factor, SpellMods};
-use crate::replay::Replay;
 use crate::rng::Rng;
 use crate::skills::Trained;
 use crate::test_support::{last, run};
@@ -541,14 +540,8 @@ fn values_are_saved_hashed_and_replayed() {
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
     let wizard: CharacterSpec = "human,wizard".parse().expect("a character");
-    let mut w = World::with_character(content.clone(), "hall", None, Some(&wizard)).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in crate::action::parse_actions("read:a wait read:a").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let w = World::with_character(content, "hall", None, Some(&wizard)).expect("world");
+    crate::test_support::replays_and_saves(w, "read:a wait read:a");
 }
 
 #[test]

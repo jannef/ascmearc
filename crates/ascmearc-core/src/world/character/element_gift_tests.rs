@@ -3,11 +3,10 @@
 //! Forge-born (marks half again as fast), and Water's Tidal (mana a quarter faster).
 
 use crate::ability::{Ability, Source, Unavailable};
-use crate::action::{SpellShape, parse_actions};
+use crate::action::SpellShape;
 use crate::character::CharacterSpec;
 use crate::content::{Role, Sign, SignActive};
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
 use crate::test_support::{CONTENT as BUILTIN, last, run, said};
 use crate::world::*;
 
@@ -306,20 +305,9 @@ fn fire_seed(spec: &CharacterSpec) -> u64 {
 fn a_blaze_replays_and_saves() {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
     let seed = fire_seed(&spec);
-    let mut w =
+    let w =
         World::with_character(BUILTIN.clone(), "showcase", Some(seed), Some(&spec)).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("use:blaze use:blaze wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let (w, _) = crate::test_support::replays_and_saves(w, "use:blaze use:blaze wait");
     let burnt = w.content().status_id("burnt_out").expect("burnt out");
     assert!(w.state.player().effects.has(burnt));
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(BUILTIN.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    let loaded = crate::save::decode(&crate::save::encode(&w), BUILTIN.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
 }

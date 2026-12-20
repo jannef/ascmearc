@@ -171,10 +171,8 @@ pub(super) fn plan(
             }
         }
         let (w, h) = (canvas.width(), canvas.height());
-        let seals = &canvas.seals;
-        let walk = walks(w, h, at, |p| {
-            canvas.is_passable(p) || seals.gates.contains_key(&p)
-        });
+        let ways = canvas.ways();
+        let walk = walks(w, h, at, |p| ways.passable(p));
         let farthest = |m: usize| {
             (free_spots(canvas, graph, m).iter())
                 .map(|p| walk[*p])
@@ -310,15 +308,9 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), F
         return Ok(());
     };
     let shut_gate = |p: Pos| terrain.get(p) == Some(&rules.gate);
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    let unlocked =
-        |p: Pos| passable(p) && !level.locks.contains_key(&p) && !level.secrets.contains_key(&p);
+    // A shut gate is a wall to these, until a flood opens it.
+    let passable = |p: Pos| level.ways(content).passable(p);
+    let unlocked = |p: Pos| level.ways(content).unlocked(p);
     let ways: Vec<Pos> = (level.stairs.iter().map(|s| s.pos))
         .chain(level.hidden.keys().copied())
         .collect();
@@ -368,7 +360,7 @@ pub(super) fn validate(level: &LevelTemplate, content: &Content) -> Result<(), F
             }
         }
     }
-    let out = way_out(level, up, &passable);
+    let out = way_out(level, (up, &passable, &shut_gate));
     match (terrain.iter()).find(|(p, _)| passable(*p) && !shut_gate(*p) && !out[*p]) {
         Some((p, _)) => Err(Fault::NoWayOut(p)),
         None => Ok(()),
@@ -437,7 +429,7 @@ fn beside(cells: &Grid<bool>, p: Pos) -> bool {
 /// Check 3: the cells from which the `<` is reached, every gate passable from its inner side
 /// only (a walk backwards from the `<`, eight ways as the player walks: a gate is entered only
 /// from across its line on its inner side, [`SealGate::from_inside`]).
-fn way_out(level: &LevelTemplate, up: Pos, passable: &dyn Fn(Pos) -> bool) -> Grid<bool> {
+fn way_out(level: &LevelTemplate, (up, passable, shut_gate): (Pos, Way, Way)) -> Grid<bool> {
     let (w, h) = (level.terrain.width(), level.terrain.height());
     let gate = |p: Pos| level.seals.gates.get(&p);
     let mut out = Grid::new(w, h, false);
@@ -446,11 +438,11 @@ fn way_out(level: &LevelTemplate, up: Pos, passable: &dyn Fn(Pos) -> bool) -> Gr
     while let Some(u) = stack.pop() {
         for d in Dir::ALL {
             let v = u.step(d);
-            if out.get(v) != Some(&false) || !(passable(v) || gate(v).is_some()) {
+            if out.get(v) != Some(&false) || !passable(v) {
                 continue;
             }
             // The step v -> u: into a gate only from its inner side.
-            if gate(u).is_some_and(|g: &SealGate| !g.from_inside(u, v)) && !passable(u) {
+            if gate(u).is_some_and(|g: &SealGate| !g.from_inside(u, v)) && shut_gate(u) {
                 continue;
             }
             out[v] = true;

@@ -81,13 +81,8 @@ fn aside(canvas: &Canvas, doors: &[Pos]) -> bool {
         return false;
     };
     let content = canvas.content;
-    let open = |p: Pos| {
-        canvas.terrain.in_bounds(p)
-            && !doors.contains(&p)
-            && !canvas.locks.contains_key(&p)
-            && !canvas.secrets.contains_key(&p)
-            && (canvas.is_walkable(p) || content.terrain(canvas.get(p)).is_closed_door())
-    };
+    let ways = canvas.ways();
+    let open = |p: Pos| !doors.contains(&p) && ways.unlocked(p);
     let reached = connect::flood(canvas.width(), canvas.height(), up, open);
     let holders = (&canvas.objects, &canvas.monsters[..], &canvas.creatures[..]);
     let keyed = |(p, lock): (&Pos, &Lock)| {
@@ -115,23 +110,6 @@ pub(super) fn spots(canvas: &Canvas, size: (i32, i32), reached: Option<&Grid<boo
         })
         .filter(|&at| !door_spots(canvas, at, size, reached).is_empty())
         .collect()
-}
-
-/// The cells reached from the level's up staircase (4-connected, through walkable cells and
-/// closed doors, as `connect::validate` reaches them); `None` before the stairs are placed.
-fn reached(canvas: &Canvas) -> Option<Grid<bool>> {
-    let content = canvas.content;
-    let passable = |p: Pos| {
-        canvas.terrain.in_bounds(p)
-            && (canvas.is_walkable(p) || content.terrain(canvas.get(p)).is_closed_door())
-    };
-    let up = canvas.up?;
-    Some(connect::flood(
-        canvas.width(),
-        canvas.height(),
-        up,
-        passable,
-    ))
 }
 
 /// The cells of the box of `size` with its interior's top-left corner at `at`, its ring
@@ -183,8 +161,8 @@ pub(super) fn stamp(canvas: &mut Canvas, rng: &mut Rng, effect: RoomEffectId) ->
     let def = canvas.content.room_effect(effect);
     let size = box_size(def.min_cells);
     let reached = if def.sealed.is_some() {
-        match reached(canvas) {
-            Some(reached) => Some(reached),
+        match canvas.up {
+            Some(up) => Some(canvas.ways().reached(up)),
             None => return false,
         }
     } else {
@@ -233,10 +211,7 @@ pub(super) fn seal(template: &mut LevelTemplate, content: &Content, pal: Palette
         let rim = |p: Pos| p.x == min.x || p.x == max.x || p.y == min.y || p.y == max.y;
         let doors: Vec<Pos> = (room.cells().into_iter())
             .filter(|&p| rim(p))
-            .filter(|&p| {
-                let def = content.terrain(template.terrain[p]);
-                def.walkable || def.is_closed_door()
-            })
+            .filter(|&p| content.terrain(template.terrain[p]).is_way())
             .collect();
         let before: Vec<_> = doors.iter().map(|&p| (p, template.terrain[p])).collect();
         for &p in &doors {

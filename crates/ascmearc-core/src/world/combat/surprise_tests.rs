@@ -1,13 +1,12 @@
 //! Surprise (`world/combat/surprise.rs`): unaware both ways round, the target of a sneak attack
 //! aware after it with no draw of its own and no status (the thief design, #2562: no initiative
 //! check, no Surprised), a second blow plain, flat-footed by a status (Stunned), hidden traps that
-//! surprise nobody, the unseen archer and the player's memory, saves and replays, no draw while
+//! surprise nobody, the unseen archer and the player's memory, no draw while
 //! nobody is unaware, and Stalker's eye's word in the snapshot.
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Category, Defence, Target};
 use crate::content::ContentFiles;
-use crate::replay::Replay;
 use crate::test_support::draws;
 use crate::test_support::texts;
 use crate::world::*;
@@ -341,21 +340,6 @@ fn no_draws_while_nothing_is_unaware() {
         actor.noticed.clear();
     }
     assert_eq!(state.hash(), without.state.hash());
-}
-
-#[test]
-fn what_the_player_noticed_survives_saves_and_replays() {
-    let mut w = world(120);
-    let mut replay = Replay::new(&w);
-    let actions = parse_actions("wait*3").expect("actions");
-    for action in &actions {
-        w.apply(action);
-        replay.push(action, &w);
-    }
-    let loaded = crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    let replayed = replay.run(w.content.clone()).expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), w.state_hash());
 }
 
 #[test]

@@ -944,9 +944,9 @@ fn placed_gear(
     (pack.items, pack.equipment)
 }
 
-/// The cells of `level` one walks to from `from` (always included) in 8-way steps through walkable
-/// cells and every door (closed, locked, or still secret: a locked door kicks open and a secret one
-/// is searched for), within the level's margin ([`LevelState::margin`], `world/turn/focus.rs`: the
+/// The cells of `level` one walks to from `from` (always included) in 8-way steps through its ways
+/// as `mapgen::connect::Ways` counts them, a shut seal gate a wall (a locked door kicks open and a secret
+/// one is searched for), within the level's margin ([`LevelState::margin`], `world/turn/focus.rs`: the
 /// whole of a dense level, so a flood never reads a frozen chunk). Flooded afresh each time: the
 /// level changes between arrivals (a breach broken, a door found).
 pub(in crate::world) fn walk_from(
@@ -956,7 +956,8 @@ pub(in crate::world) fn walk_from(
 ) -> Window<bool> {
     let bound = level.margin();
     let passable = |p: Pos| {
-        level.is_walkable(content, p) || level.is_door(content, p) || level.secrets.contains_key(&p)
+        (level.terrain.get(p)).is_some_and(|t| content.terrain(*t).is_way())
+            || level.secrets.contains_key(&p)
     };
     let mut seen = level.marks(bound);
     if !bound.contains(from) {

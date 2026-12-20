@@ -3,7 +3,7 @@ source: crates/ascmearc/src/ui/stale_list_tests.rs
 expression: shown
 ---
  You begin to read the grimoire of light. The words settle in your mind: you have learned Light.
- The grimoire crumbles to dust.
+ The grimoire crumbles to dust. You gain 5 experience for learning Light.
 
 
 

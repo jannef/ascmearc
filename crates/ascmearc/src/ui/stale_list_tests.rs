@@ -1,7 +1,7 @@
 //! An object list left open while the run changes reads it again (#591): the read list stays
 //! beneath the dialog that reads a grimoire, and shows what is carried and known now, so its
 //! letters never name another stack (the owner's report: the next pick studied a wax candle) and
-//! its marks never tell a chance that is gone.
+//! its marks never tell a chance that is gone. So does any screen left beneath an action.
 
 use super::grimoire_tests::hall;
 use super::screen_snapshots::{App, BASE, Case, press_keys, shown, start};
@@ -83,4 +83,15 @@ fn presses_after_a_read_in_the_same_frame_are_dropped() {
         !messages.iter().any(|m| m.contains("candle")),
         "{messages:?}"
     );
+}
+
+/// The character page stays beneath the pages its Skills key opens over it: a jerkin worn from
+/// the equipment page shows there when it is the top again, as on a page opened afresh.
+#[test]
+fn the_character_page_beneath_shows_what_was_worn() {
+    let mut app = reading("[\"leather_jerkin\"]");
+    press_keys(&mut app, "@ A 3 c a Esc");
+    let beneath = screen(&app);
+    press_keys(&mut app, "Esc @");
+    assert_eq!(beneath, screen(&app));
 }

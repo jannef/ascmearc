@@ -3,10 +3,9 @@
 //! and the study odds.
 
 use super::caster_tests::sp;
-use crate::action::{ReadTarget, parse_actions};
+use crate::action::ReadTarget;
 use crate::check;
 use crate::content::ContentFiles;
-use crate::replay::Replay;
 use crate::skills::{Effect, SkillId, Trained};
 use crate::stats::Stat;
 use crate::test_support::{draws, rig, rig_trial};
@@ -394,17 +393,8 @@ fn study_odds_read_decipher_scripts_study_points_not_its_reading_points() {
 
 #[test]
 fn a_read_by_the_check_saves_and_replays() {
-    let mut w = World::new(content(HASTE), "hall", Some(5)).expect("world");
-    let content = w.content.clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("read:a*6 wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let w = World::new(content(HASTE), "hall", Some(5)).expect("world");
+    crate::test_support::replays_and_saves(w, "read:a*6 wait");
 }
 
 /// A reader at 10 with [`HASTE`] whose `decipher:a` makes the scroll out (`made`) or fails: the

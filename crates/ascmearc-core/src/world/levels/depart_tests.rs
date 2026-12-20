@@ -283,25 +283,13 @@ fn leaving_tells_the_epilogue() {
 
 #[test]
 fn a_replay_and_a_save_keep_the_epilogue() {
-    let mut w = kitted_quarry("human,thief", 9);
-    let mut replay = crate::replay::Replay::new(&w);
-    for action in crate::action::parse_actions("move:W pickup move:W move:W move:W move:W depart")
-        .expect("actions")
-    {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let w = kitted_quarry("human,thief", 9);
+    let actions = "move:W pickup move:W move:W move:W move:W depart";
+    let (w, back) = crate::test_support::replays_and_saves(w, actions);
     let told = w.ending().expect("ended").told.clone();
     assert!(!told.is_empty());
-    let (again, divergence) = replay
-        .play(crate::test_support::CONTENT.clone())
-        .expect("plays");
-    assert!(divergence.is_none(), "{divergence:?}");
-    assert_eq!(again.ending().map(|e| &e.told), Some(&told));
-    assert_eq!(again.state_hash(), w.state_hash());
-    let bytes = crate::save::encode(&w);
-    let back = crate::save::decode(&bytes, w.content.clone()).expect("loads");
     assert_eq!(back.ending().map(|e| &e.told), Some(&told));
+    let bytes = crate::save::encode(&w);
     // A save naming an epilogue line the content lacks is refused (saves are pinned).
     let mut files = ContentFiles::builtin();
     let id = format!("id = \"{}\"", told[0].line);
