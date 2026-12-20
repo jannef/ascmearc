@@ -12,6 +12,7 @@ use crate::test_support::draws;
 use crate::test_support::plain_marks;
 use crate::test_support::said_text as said;
 use crate::test_support::{rig_trial, rigged_stream};
+use crate::world::turn::scratch::Long;
 use crate::world::*;
 
 /// A lit yard: the player in a corner, a peaceful rat standing in the far one.
@@ -505,7 +506,7 @@ fn heard_once() -> World {
 fn a_sound_that_is_no_news_marks_listen_while_waiting() {
     let mut w = heard_once();
     let before = marks(&w, "listen").expect("trained");
-    w.waiting = true;
+    w.action.long = Long::Search;
     w.hear();
     assert_eq!(marks(&w, "listen"), Some(before + 1));
 }
@@ -514,7 +515,7 @@ fn a_sound_that_is_no_news_marks_listen_while_waiting() {
 fn a_sound_that_is_no_news_marks_nothing_when_not_waiting() {
     let mut w = heard_once();
     let before = marks(&w, "listen").expect("trained");
-    w.waiting = false;
+    w.action.long = Long::None;
     w.hear();
     assert_eq!(marks(&w, "listen"), Some(before));
 }
@@ -522,7 +523,7 @@ fn a_sound_that_is_no_news_marks_nothing_when_not_waiting() {
 #[test]
 fn untrained_ears_overhear_without_a_mark() {
     let mut untrained = eager("dark");
-    untrained.waiting = true;
+    untrained.action.long = Long::Search;
     untrained.hear();
     assert_eq!(marks(&untrained, "listen"), None);
 }

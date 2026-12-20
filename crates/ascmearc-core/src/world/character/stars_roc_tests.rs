@@ -421,9 +421,13 @@ fn gatekeeper_blows(stance: crate::content::CombatStance, approaches: u32) -> u3
         let me = w.state.actors.get_mut(&foe).expect("the foe");
         (me.pos, me.hp) = (Pos::new(here.x + 1, here.y), 10_000);
         // The arena's corner is dark: the blow at something unseen is told, not shown.
-        w.news.clear();
+        w.action.news.clear();
         w.step_up(foe, from, &mut Vec::new());
-        struck += u32::from(spoken(&w, &w.news).iter().any(|m| m.starts_with("You ")));
+        struck += u32::from(
+            spoken(&w, &w.action.news)
+                .iter()
+                .any(|m| m.starts_with("You ")),
+        );
     }
     struck
 }

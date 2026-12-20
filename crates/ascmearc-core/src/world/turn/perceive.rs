@@ -12,6 +12,7 @@ use crate::perception::{Perception, VIEW_RADIUS};
 use crate::sight::LineOfSight;
 use crate::skills::Use;
 use crate::weather::{self, Weather};
+use crate::world::turn::scratch::Long;
 use crate::world::{
     ActorId, ActorKind, World, combat::fight, combat::hurl, enter_room, magic::spell,
 };
@@ -616,7 +617,7 @@ impl World {
         }
         // A sound heard that is no news, at rest or waiting, trains it a little.
         if self.perception.sounds().len() > news.len()
-            && (self.resting || self.waiting)
+            && matches!(self.action.long, Long::Rest | Long::Search)
             && self.trains(Use::Overhear)
         {
             self.train(Use::Overhear);

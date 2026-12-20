@@ -1,4 +1,4 @@
-//! The priority of the threads that render sound ahead of the audio clock (#2468): the
+//! The priority of the threads that render sound ahead of the audio clock: the
 //! render-ahead thread (`ahead.rs`) and the music's helpers (`ascmearc_music::Band`), each set
 //! by [`raise`] as its first act.
 //!

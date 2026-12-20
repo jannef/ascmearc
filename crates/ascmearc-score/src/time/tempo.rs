@@ -21,26 +21,25 @@ use super::{Time, lcm};
 use crate::expand::GRID;
 use alloc::vec::Vec;
 
-/// `B`'s limit: every period of a piece is a whole number of `1/B` seconds, `B` ≤ 2^48.
+/// `B`'s limit: every period of a piece is a whole number of `1/B` seconds.
 pub const BASE_MAX: u64 = 1 << 48;
-/// `T`'s limit: a piece's seconds (the lead, one pass, and its rest) are at most 2^17 (36 hours).
+/// `T`'s limit: a piece's seconds (the lead, one pass, and its rest), about 36 hours.
 pub const SECONDS_MAX: u64 = 1 << 17;
-/// The shortest period: a whole note every 2^-14 s (61 µs).
+/// The shortest period, in seconds a whole note (61 µs).
 pub const PERIOD_MIN: Time = Time {
     num: 1,
     den: 1 << 14,
 };
-/// The longest period: a whole note every 2^15 s (nine hours).
+/// The longest period, in seconds a whole note (nine hours).
 pub const PERIOD_MAX: Time = Time {
     num: 1 << 15,
     den: 1,
 };
-/// The highest rate [`samples`] takes, 2^20 Hz: a bound of the arithmetic, a power of two above
-/// every common device rate (8 000 to 768 000 Hz).
+/// The highest rate [`samples`] takes, in Hz: a bound of the arithmetic, a power of two above
+/// every common device rate.
 pub const RATE_MAX: u32 = 1 << 20;
 /// The most segments a map may hold, ramp steps and fermata ends included: a guard on memory,
-/// not one of the five limits (a ramp of `1/1024` steps over a hundred whole notes would be
-/// 102 400).
+/// not one of the five limits.
 pub const SEGMENTS_MAX: u64 = 1 << 20;
 
 /// What a tempo map is built from: plain values, every time in whole notes from the piece's
@@ -385,13 +384,13 @@ pub enum TempoError {
     FermatasOverlap(usize, usize),
     /// The fermata factor is not above 0, or the rest is below 0.
     Value,
-    /// `D` past 2^32.
+    /// `D` past [`GRID`].
     Grid(Source),
-    /// `B` past 2^48.
+    /// `B` past [`BASE_MAX`].
     Base(Source),
-    /// A period outside 2^-14 to 2^15 seconds a whole note.
+    /// A period outside [`PERIOD_MIN`] to [`PERIOD_MAX`].
     Period(Source),
-    /// The piece's seconds and its rest past 2^17.
+    /// The piece's seconds and its rest past [`SECONDS_MAX`].
     Length,
     /// More segments than [`SEGMENTS_MAX`].
     Segments(Source),
@@ -668,7 +667,6 @@ impl TempoMap {
         // Neighbours with one period are one segment.
         entries.dedup_by(|later, earlier| later.period == earlier.period);
 
-        // `D` and `B`.
         let grid = grid(plan, &entries)?;
         let mut base: u64 = 1;
         for e in &entries {
@@ -813,7 +811,7 @@ impl TempoMap {
     }
 }
 
-/// `D`: the lcm of the plan's grid and the denominator of every time in it, at most 2^32,
+/// `D`: the lcm of the plan's grid and the denominator of every time in it, at most [`GRID`],
 /// naming the first to push it over.
 fn grid(plan: &TempoPlan, entries: &[Entry]) -> Result<u64, TempoError> {
     let mut d: u64 = 1;

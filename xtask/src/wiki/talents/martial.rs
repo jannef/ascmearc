@@ -1,4 +1,4 @@
-//! What the martial talents do, in the wiki's words (`ascmearc_core::talent::MartialEffect`, #1495):
+//! What the martial talents do, in the wiki's words (`ascmearc_core::talent::MartialEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/martial.rs`.
 
 use super::resource_name;

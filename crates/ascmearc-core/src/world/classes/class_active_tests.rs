@@ -39,7 +39,7 @@ pub(in crate::world) fn world(class: &str) -> World {
         // the paladin's table's: these tests' paladin holds them all, said nothing.
         let mynster = w.content().faiths().id("mynster").expect("the Mynster");
         w.give_gifts(mynster, crate::content::Standing::Chosen);
-        w.notes.clear();
+        w.action.notes.clear();
     }
     w
 }

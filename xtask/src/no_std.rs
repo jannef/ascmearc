@@ -1,6 +1,6 @@
 //! `cargo xtask no-std [--install]`: each library crate (the `MIT OR Apache-2.0` ones,
 //! `msrv.rs`) builds without the standard library, `#![no_std]` with `alloc`, for a target that
-//! has none (#2445; docs/dev/releases.md "Without the standard library").
+//! has none (docs/dev/releases.md "Without the standard library").
 //!
 //! Each crate is built with no default features (its `std` off), and with every feature but
 //! `std`, for [`TARGET`], a Cortex-M4F: a target with no `std` at all, so that a dependency

@@ -67,18 +67,18 @@ impl World {
             thrust: None,
             ..profile
         };
-        self.thrusting = Some(percent);
+        self.blow.thrusting = Some(percent);
         if attacker == self.state.player {
             // Said after the first blow's own lines, as a kill's news is.
-            let outer = self.held.replace(Vec::new());
+            let outer = self.action.held.replace(Vec::new());
             let seen = self.perception.sees_actors_at(behind);
             let words = |me: &Actor, content: &Content, damage| {
                 Words::of(me, AttackKind::Melee, with, damage, content)
             };
             let strike = (with, profile, skills);
             self.player_strikes(them, seen, strike, (&words, false), events);
-            let lines = std::mem::replace(&mut self.held, outer).unwrap_or_default();
-            self.news.extend(lines);
+            let lines = std::mem::replace(&mut self.action.held, outer).unwrap_or_default();
+            self.action.news.extend(lines);
         } else {
             self.resolve(
                 attacker,
@@ -89,6 +89,6 @@ impl World {
                 events,
             );
         }
-        self.thrusting = None;
+        self.blow.thrusting = None;
     }
 }

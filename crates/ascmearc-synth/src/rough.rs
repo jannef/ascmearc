@@ -25,9 +25,7 @@
 //! (`osc::SMOOTHING_RATE`) to the input now. On a 48 kHz device that is the sample before, the
 //! paper's stage exactly; on a 96 kHz one two samples back; between two samples (44.1 or
 //! 88.2 kHz) it is read by the cubic through the four around it (Lagrange). So the stage's
-//! output is one wave of time, drawn more or less finely: the same stage at every rate. (A
-//! line one sample long, as the paper has it, made a driven layer brighter on a faster device:
-//! the lightning's driven crack was 26 % brighter and 1 dB louder at 96 kHz than at 48 kHz.)
+//! output is one wave of time, drawn more or less finely: the same stage at every rate.
 //!
 //! **What that does to the aliasing: it is reduced, not removed.** The mean is a low-pass one
 //! span wide over the curve as it runs along the line, so a harmonic at `F` is smaller by
@@ -59,10 +57,6 @@
 //! So a driven layer is thicker and duller, which is what a drive is asked for, by the same
 //! at every rate. A layer driven after a low-pass has nothing up there to lose; a driven
 //! full-band noise shows it most.
-//!
-//! **Planned**: this stage at twice the rate, the mean kept, for less loss at the top and less
-//! folded back; designed together with the band limit a full-band noise is given before it, when a
-//! bright driven layer needs it.
 
 use crate::control::Sweep;
 use crate::noise::TURN;

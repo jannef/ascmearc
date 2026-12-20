@@ -11,13 +11,13 @@
 //!
 //! **A tick is an animation frame.** Each tick asks winit for a redraw, which is the
 //! browser's `requestAnimationFrame`: the display's pace, and none at all while the page is
-//! hidden (a hidden page's client does not run; what it must save, it saves on its own
-//! page-hide hook). After a frame that asks the host to wait
-//! ([`Frame::wait`](ascmearc_engine::Frame::wait), a still screen) the animation frames make
-//! none until its wait is over or something comes for the client ([`Pump::rest`]): the canvas
-//! keeps the last picture. Nothing here blocks: [`run`] returns once the loop is set going, and the
-//! adapter and the device, which a browser hands over as promises, are awaited by a task of
-//! the page's ([`Host::start_graphics`]) while the loop waits, asking for no frame.
+//! hidden (a hidden page's client saves on its own page-hide hook). After a frame that asks
+//! the host to wait ([`Frame::wait`](ascmearc_engine::Frame::wait), a still screen) the
+//! animation frames make none until its wait is over or something comes for the client
+//! ([`Pump::rest`]): the canvas keeps the last picture. Nothing here blocks: [`run`] returns
+//! once the loop is set going, and the adapter and the device, which a browser hands over as
+//! promises, are awaited by a task of the page's ([`Host::start_graphics`]) while the loop
+//! waits, asking for no frame.
 //!
 //! **Losing the graphics.** A lost device ([`Gpu::lost`]: the browser's `device.lost`) or a
 //! lost surface takes the renderer with it: the loop stops asking for frames, the adapter, the

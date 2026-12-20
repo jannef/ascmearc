@@ -137,7 +137,7 @@ pub(super) fn light_name(content: &Content, id: LightId) -> String {
             affixes.join(", ")
         );
     }
-    // A unique item's Light power (#1976): by the item's name.
+    // A unique item's Light power: by the item's name.
     let uniques: Vec<String> = (content.uniques())
         .filter(|u| order::described(content, u.campaign.as_deref()))
         .filter(|u| u.power == Some(Power::Light(id)))

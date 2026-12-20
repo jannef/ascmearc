@@ -49,6 +49,7 @@ use crate::object::{self, Stack};
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
 use crate::world::items::stacks_arg;
+use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Deed, Spent, World};
 use serde::{Deserialize, Serialize};
 
@@ -705,7 +706,7 @@ impl World {
         let short = gold < owed;
         // Only a step the player chose goes through: a run (or one to the stairs) carried to
         // the door is turned back as before, so theft is never walked into unasked.
-        if short && shop.warned && !self.running {
+        if short && shop.warned && self.action.long != Long::Run {
             return None;
         }
         let level = self.state.current();
@@ -787,7 +788,8 @@ impl World {
         };
         let keeper = Phrase::literal(&shops[i].name);
         self.outrage(i);
-        self.news
+        self.action
+            .news
             .push(Msg::new(msg::people::PAY_FOR_THAT).role("who", keeper));
         self.player_did(Deed::AttackedShopkeeper);
     }

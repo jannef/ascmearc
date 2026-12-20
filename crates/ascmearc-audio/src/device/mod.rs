@@ -3,7 +3,7 @@
 //!
 //! - **The configuration is the system's default output configuration**: its rate, its
 //!   channel count, its sample format (converted in the callback). No rate is asked for, and
-//!   there is no resampler, unless the default's rate is outside 8 000 to 768 000 Hz: then the
+//!   there is no resampler, unless the default's rate is outside the mixer's `RATES`: then the
 //!   listed configuration nearest inside ([`nearest`]).
 //! - **The block is about 5 ms** ([`block_frames`]) where the backend reports a range to choose
 //!   from; else the backend's own. If a stream with the chosen block cannot be built, the next

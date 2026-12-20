@@ -8,6 +8,7 @@ use crate::character::CharacterSpec;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::talent::TalentMods;
 use crate::test_support::{CONTENT as BUILTIN, last, run};
+use crate::world::turn::scratch::Long;
 use crate::world::*;
 
 /// An elf wizard in the showcase, every score 14.
@@ -93,7 +94,7 @@ fn clear_mind_and_meditation_quicken_the_pace() {
     // Without Concentration, whose percent adds to Clear mind's (`concentration_tests.rs`).
     w.edit_player().skills = Default::default();
     let awake = w.mana_rate(id);
-    w.resting = true;
+    w.action.long = Long::Rest;
     let resting = w.mana_rate(id);
     give(&mut w, "clear_mind");
     assert_eq!(w.mana_rate(id), resting * 125 / 100);
@@ -103,7 +104,7 @@ fn clear_mind_and_meditation_quicken_the_pace() {
         resting * 3 / 2 * 125 / 100,
         "resting half again"
     );
-    w.resting = false;
+    w.action.long = Long::None;
     assert_eq!(
         w.mana_rate(id),
         awake * 125 / 100,

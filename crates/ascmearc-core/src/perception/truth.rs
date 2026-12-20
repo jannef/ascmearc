@@ -207,24 +207,30 @@ impl<'a> PerceptionView<'a> {
     /// today's snow on its remembered terrain; none where they know nothing, or are not under the
     /// open sky.
     pub fn snow(&self, p: Pos) -> u32 {
-        let Some(snow) = &self.snapshot.snow else {
-            return 0;
-        };
+        let marked = self.snapshot.snow.as_ref().and_then(|s| s.marked_at(p));
         let t = match self.cell(p) {
-            CellView::Visible(t) => match snow.marked_at(p) {
+            CellView::Visible(t) => match marked {
                 Some(mm) => return mm,
                 None => t,
             },
             CellView::Remembered(t) => t,
             CellView::Unknown => return 0,
         };
-        let share = u64::from(crate::snow::share(
-            self.level,
-            self.content,
-            p,
-            (t, self.ground(p)),
-        ));
-        (u64::from(snow.pack) * share / 100 / 1000) as u32
+        self.pack_on(self.level, p, (t, self.ground(p)))
+    }
+
+    /// Today's pack on cell `p` of `level` showing `cell` (a terrain and its ground), in mm.
+    fn pack_on(
+        &self,
+        level: &crate::world::LevelState,
+        p: Pos,
+        cell: (TerrainId, Option<TerrainId>),
+    ) -> u32 {
+        let Some(snow) = &self.snapshot.snow else {
+            return 0;
+        };
+        let share = crate::snow::share(level, self.content, p, cell);
+        (u64::from(snow.pack) * u64::from(share) / 100 / 1000) as u32
     }
 
     /// The colour of the plant at `p` with terrain `t` as the player knows it (#3543): its
@@ -285,21 +291,30 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
+    /// The ground under the feature far below the air cell at `p` ([`Self::below`]), as
+    /// [`Self::ground`] by the level below's, seen now or remembered.
+    pub fn below_ground(&self, p: Pos, below: BelowView<'_>) -> Option<TerrainId> {
+        match below {
+            BelowView::Visible(cell) => cell.ground,
+            BelowView::Remembered(_) => self.below?.ground_memory.get(&p).copied(),
+        }
+    }
+
     /// The background of the ground below the air cell at `p` ([`Self::below`]), fully lit: as
     /// [`Self::bg`], by the level below's ground, seen now or remembered.
     pub fn below_bg(&self, p: Pos, below: BelowView<'_>) -> Rgb {
-        let (terrain, ground) = match below {
-            BelowView::Visible(cell) => (cell.terrain, cell.ground),
-            BelowView::Remembered(t) => {
-                let under = self.below.and_then(|b| b.ground_memory.get(&p).copied());
-                (t, under)
-            }
-        };
-        let def = self.content.terrain(terrain);
-        match def.ground.and(ground) {
+        let def = self.content.terrain(below.terrain());
+        match def.ground.and(self.below_ground(p, below)) {
             Some(ground) => self.content.terrain(ground).bg,
             None => def.bg,
         }
+    }
+
+    /// The snow on the ground below the air cell at `p` ([`Self::below`]), in mm: as
+    /// [`Self::snow`] on a remembered cell, today's pack on what lies there.
+    pub fn below_snow(&self, p: Pos, below: BelowView<'_>) -> u32 {
+        let cell = (below.terrain(), self.below_ground(p, below));
+        self.below.map_or(0, |level| self.pack_on(level, p, cell))
     }
 
     /// What the player sees or remembers of the level below at `p`, an air cell of a floor above

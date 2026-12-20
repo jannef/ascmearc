@@ -11,7 +11,7 @@ use ascmearc_engine::{
     Cells, ConsoleParams, Frame, FreeGlyphParams, GLYPH_GLOW, GLYPH_LIGHT, GLYPH_LIT, GLYPH_MORPH,
     GlyphInstance, LightParams, Post,
 };
-use ascmearc_shade::{TERRAIN_FLOOR, shade};
+use ascmearc_shade::{TERRAIN_FLOOR, shade, snowed};
 use glam::Vec3;
 
 /// The least height of a free glyph drawn, in cells: smaller ones are marks and dabs.
@@ -103,8 +103,8 @@ impl Picture {
     }
 
     /// The map console: each cell on the terminal's column and row nearest to it (the camera's
-    /// slide snaps), inside its clip, under its flat light ([`MapLight::at`]) or, remembered,
-    /// darkened with the view.
+    /// slide snaps), inside its clip, under its snow ([`snowed`]) and its flat light
+    /// ([`MapLight::at`]) or, remembered, darkened with the view.
     fn map(&self, grid: &mut Grid) {
         let (params, cells) = &self.map;
         if params.cell_size.contains(&0.0) {
@@ -124,11 +124,15 @@ impl Picture {
                 continue;
             };
             let slot = usize::from(u16::from_le_bytes([cells.glyphs[i], cells.glyphs[i + 1]]));
-            let (fg, bg) = (linear(fg), linear(bg));
-            let (fg, bg) = match self
-                .light
-                .at(&self.light_params, [col, row].map(|v| v as i32))
+            let light = (self.light).at(&self.light_params, [col, row].map(|v| v as i32));
+            let (mut fg, mut bg) = (linear(fg), linear(bg));
+            if let Some(&[depth, glyph]) = cells.snow.get(i / 2..i / 2 + 2)
+                && depth > 0
             {
+                let white = [params.snow_color, params.snow_shade].map(Vec3::from);
+                (fg, bg) = snowed(fg, bg, [depth, glyph], light, white);
+            }
+            let (fg, bg) = match light {
                 Some(light) => {
                     let floor = TERRAIN_FLOOR * dim;
                     (shade(fg, light, floor), shade(bg, light, floor))
@@ -341,6 +345,39 @@ mod tests {
         let grid = picture.compose([2, 1], false);
         assert_eq!(grid[0], cell('a', [lit; 3], [lit_black; 3]));
         assert_eq!(grid[1], cell('b', [srgb(0.5); 3], [0; 3]));
+    }
+
+    /// Whole snow on a map cell (`Cells::snow`) in full light: the ground takes the snow's
+    /// colour, a glyph it buries pales toward the snow's shade to a trace of its own, and one it
+    /// leaves whole, too light to read on the snow, turns dark.
+    #[test]
+    fn snow_covers_the_ground_and_pales_or_darkens_the_glyph() {
+        let green = [0, 128, 0, 255];
+        let mut map = row(&[(1, green, OPAQUE_BLACK), (2, WHITE, OPAQUE_BLACK)]);
+        map.snow = vec![50, 254, 50, 255];
+        let mut picture = picture(map, [0.0; 2]);
+        (picture.map.0.snow_color, picture.map.0.snow_shade) = ([1.0; 3], [0.5; 3]);
+        let mut flags = vec![0; 4 * 3 * 4];
+        for i in [5, 6] {
+            flags[i * 4..i * 4 + 2].copy_from_slice(&[1, 255]);
+        }
+        let base = (0..12)
+            .flat_map(|_| [1.0f32, 1.0, 1.0, 0.0])
+            .flat_map(f32::to_ne_bytes)
+            .collect();
+        picture.light.take(Light {
+            size: [4, 3],
+            flags,
+            cells: Some(LightCells {
+                base,
+                ..LightCells::default()
+            }),
+        });
+        let trace = |c: f32| srgb(c * 0.3 + 0.5 * 0.7);
+        let grid = picture.compose([2, 1], false);
+        let pale = [trace(0.0), trace(linear(&green).y), trace(0.0)];
+        assert_eq!(grid[0], cell('a', pale, [255; 3]));
+        assert_eq!(grid[1], cell('b', [srgb(0.12); 3], [255; 3]));
     }
 
     /// The camera's slide within a cell snaps to the nearest column.

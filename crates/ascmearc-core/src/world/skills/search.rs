@@ -241,11 +241,11 @@ impl World {
     /// after another through [`World::keep_at`], stopping when something is found, like a rest
     /// otherwise. A search of more than one turn that finds nothing says how it ended.
     pub(in crate::world) fn search(&mut self, turns: u8, events: &mut Vec<Event>) {
-        let (start, found) = (self.state.time, self.found);
+        let (start, found) = (self.state.time, self.counts.found);
         let done = Cell::new(0u8);
         let ended = self.keep_at(
             events,
-            |w| done.get() < turns && w.found == found,
+            |w| done.get() < turns && w.counts.found == found,
             |w, _| {
                 let price = w.price_of(w.state.player, ActionKind::Search);
                 done.set(done.get() + 1);
@@ -253,7 +253,7 @@ impl World {
                 price
             },
         );
-        if turns == 1 || self.found != found {
+        if turns == 1 || self.counts.found != found {
             return;
         }
         let took = self.state.time.since(start).spoken();
@@ -344,7 +344,7 @@ impl World {
     /// The player found `hidden` at `at`: a secret door becomes its door, a trap is known, and
     /// either is remembered at once (in the dark too) and said, which stops a rest.
     pub(super) fn reveal(&mut self, at: Pos, hidden: Hidden) {
-        self.found += 1;
+        self.counts.found += 1;
         match hidden {
             Hidden::Mimic(id) => {
                 self.reveal_mimic(

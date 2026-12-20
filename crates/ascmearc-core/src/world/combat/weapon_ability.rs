@@ -271,7 +271,7 @@ impl World {
         if let Some(from) = from {
             line = line.role("from", word(from));
         }
-        self.news.push(line);
+        self.action.news.push(line);
     }
 
     /// An `extra_damage` effect (Rend): `dice` rolled once more (no bonus, no riders) on the
@@ -323,16 +323,16 @@ impl World {
         };
         if by == player {
             let line = Msg::new(msg::combat::BLADES_REND).role("target", end.phrase());
-            self.news.push(line);
+            self.action.news.push(line);
         } else if target == player && seen_me {
             let line = Msg::new(msg::combat::BLADES_REND_YOU).role("actor", names.0);
-            self.news.push(line);
+            self.action.news.push(line);
         }
         if amount > 0 {
             let mut made = Vec::new();
             let died = self.hurt(target, amount, super::fight::Harm::Actor(by), &mut made);
             if died && by == player && seen_them {
-                self.news.push(death_message(&end, names.2.clone()));
+                self.action.news.push(death_message(&end, names.2.clone()));
             }
             if by != player || seen_them {
                 events.extend(made);
@@ -400,12 +400,12 @@ impl World {
             return;
         }
         // In another's turn: said after that turn's reports, as a free blow is.
-        let earlier = std::mem::take(&mut self.news);
-        self.held = Some(Vec::new());
+        let earlier = std::mem::take(&mut self.action.news);
+        self.action.held = Some(Vec::new());
         self.player_looses(at, loose, events);
-        let held = self.held.take().unwrap_or_default();
-        self.news = earlier;
-        self.news.extend(held);
+        let held = self.action.held.take().unwrap_or_default();
+        self.action.news = earlier;
+        self.action.news.extend(held);
     }
 
     /// The missile skills of actor `id` for a free shot: its missile weapon's (a shot), else
@@ -577,7 +577,7 @@ impl World {
         self.reflections_spent(id);
         let content = self.content.clone();
         // The player who dozes sleeps on (`den.rs`): `run_turn` wakes them.
-        let player = id == self.state.player && self.dozing == 0;
+        let player = id == self.state.player && self.action.dozing == 0;
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };

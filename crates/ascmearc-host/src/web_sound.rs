@@ -1,11 +1,11 @@
 //! The page's sound (docs/design/audio.md §6.6; `docs/dev/client.md`, "The web's output"):
-//! with a client that makes sound ([`App::sound`]: on a page its
-//! maker is not used, the audio module renders with the same code), the page's script
-//! `audio.js` (beside the page: `crates/ascmearc-worklet/js/`) makes an `AudioContext`, a
-//! worker that renders the set's buffers, and an `AudioWorklet` that mixes them with the
-//! engine's mixer compiled to wasm. Here, on the page's thread, the frame's sound is only
-//! forwarded: the commands through the same `ascmearc_audio::Feed` as the desktop's, written as words
-//! (`ascmearc_audio::wire`), and the sound set's bytes once. **No sample is made or read here.**
+//! with a client that makes sound ([`App::sound`]: on a page its maker is not used, the audio
+//! module renders with the same code), the page's script `audio.js` (beside the page:
+//! `crates/ascmearc-worklet/js/`) makes an `AudioContext`, a worker that renders the set's
+//! buffers, and an `AudioWorklet` that mixes them with the engine's mixer compiled to wasm.
+//! Here, on the page's thread, the frame's sound is only forwarded: the commands through the
+//! same `ascmearc_audio::Feed` as the desktop's, written as words (`ascmearc_audio::wire`), and
+//! the sound set's bytes once. **No sample is made or read here.**
 //!
 //! - The context is made when the client first sends the mixer's numbers (its cache's size
 //!   sizes the worklet's region), so a client whose sound is off makes none.
@@ -18,10 +18,10 @@
 //! - **The streams** (music; docs/design/music.md §11.4): with the client's stream makers
 //!   ([`App::streams`], whose kinds alone are kept: on a page the audio module builds with the
 //!   same code), each `Load` of a kind it gave goes to the page with its bytes, and the other
-//!   stream commands as words (`ascmearc_audio::wire::write_stream`), in the frame's order. The page
-//!   posts both to the worker, which builds each piece and passes every command on to the
-//!   worklet behind the piece it names. They are forwarded once the context runs (the client
-//!   sends none before `AudioOpened`), and dropped before.
+//!   stream commands as words (`ascmearc_audio::wire::write_stream`), in the frame's order.
+//!   The page posts both to the worker, which builds each piece and passes every command on to
+//!   the worklet behind the piece it names. They are forwarded once the context runs (the
+//!   client sends none before `AudioOpened`), and dropped before.
 use super::App;
 use super::pump::Pump;
 use ascmearc_engine::Frame;

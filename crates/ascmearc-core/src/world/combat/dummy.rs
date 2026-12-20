@@ -56,7 +56,9 @@ impl World {
         let value = self.state.player().weapon_skills.get(skill).value;
         if u16::from(value) >= most {
             if self.state.dummy_told.replace((skill, value)) != Some((skill, value)) {
-                self.news.push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
+                self.action
+                    .news
+                    .push(crate::msg::combat::DUMMY_LEARNED_ALL.into());
             }
             return;
         }

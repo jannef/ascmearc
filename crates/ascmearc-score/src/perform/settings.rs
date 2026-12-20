@@ -56,7 +56,7 @@ const SLIDE: Range = Range {
     above_min: false,
     unit: "semitones",
 };
-/// An ornament's step, an arpeggio's spread, a slide's length: 1/256 to 1 whole note. The
+/// An ornament's step, an arpeggio's spread, a slide's length, in whole notes. The
 /// floor bounds how many notes an ornament makes of one (bounded).
 fn ornament_step() -> (Time, Time) {
     (Time::new(1, 256).expect("a fraction"), Time::WHOLE)
@@ -72,13 +72,13 @@ pub(crate) fn check_gate(v: &Spanned<Exact>, from: Origin, what: &str) -> Result
         )
     })
 }
-/// `[gate].breath`: whole notes, 0 to 1.
+/// `[gate].breath`, in whole notes.
 const BREATH: (Time, Time) = (Time::ZERO, Time::WHOLE);
-/// `[time].fermata`: 1 to 8 times.
+/// `[time].fermata`, in times its length.
 const FERMATA: (Time, Time) = (Time::WHOLE, Time::whole(8));
-/// `[loop].rest`: 0 to 60 seconds.
+/// `[loop].rest`, in seconds.
 pub(crate) const REST: (Time, Time) = (Time::ZERO, Time::whole(60));
-/// `[[voice]].players`: a section of up to 32 (the synthesiser's `section::MOST`).
+/// `[[voice]].players`: a section, up to the synthesiser's `section::MOST`.
 pub(crate) const PLAYERS: (u32, u32) = (1, 32);
 /// `[[voice]].gm`: a General MIDI program.
 pub(crate) const GM: (u32, u32) = (0, 127);

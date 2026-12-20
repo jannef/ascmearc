@@ -724,6 +724,6 @@ impl World {
             };
             self.say(said.role("who", fight::creature(def)));
         }
-        self.fallen.push(actor);
+        self.action.fallen.push(actor);
     }
 }

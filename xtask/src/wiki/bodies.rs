@@ -1,6 +1,6 @@
 //! Creatures' bodies: the kinds whose natural Protection is off their body's rule by level
 //! (`data/rules/tuning.toml` `[body]`, `content::BodyRules`), so the hand-tuned exceptions the
-//! wiki lists are the data's and cannot drift (#2635).
+//! wiki lists are the data's and cannot drift.
 
 use super::order;
 use super::util::{Term, capital, link};
@@ -76,8 +76,7 @@ mod tests {
     }
 
     /// Every type off its body's rule has a row, but the animated objects and the armed ones and
-    /// the people without Protection; every row is off its rule (#2635: the list had missed nine
-    /// gates, the rotting drakes, and four campaign constructs).
+    /// the people without Protection; every row is off its rule.
     #[test]
     fn every_type_off_its_rule_is_listed() {
         let content = ascmearc_assets::content().expect("content");

@@ -1,4 +1,4 @@
-//! What the ally talents do, in the wiki's words (`ascmearc_core::talent::AllyEffect`, #1495): one
+//! What the ally talents do, in the wiki's words (`ascmearc_core::talent::AllyEffect`): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/ally.rs`.
 
 use crate::wiki::util::signed;

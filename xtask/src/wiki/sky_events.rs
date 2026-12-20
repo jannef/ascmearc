@@ -1,4 +1,4 @@
-//! The sky's events (#3381): the moons' orbits, the events of the years around the start of a
+//! The sky's events: the moons' orbits, the events of the years around the start of a
 //! run, and how often each comes in a century.
 
 use super::util::capital;

@@ -448,10 +448,10 @@ fn the_snow_is_news_as_the_rain_is() {
             true,
         ),
     ] {
-        let before = w.said;
+        let before = w.counts.said;
         w.weather_news(from, to);
         let last = texts(&w).last().cloned();
         assert_eq!(last.as_deref(), Some(text), "{from:?} to {to:?}");
-        assert_eq!(w.said != before, said, "{from:?} to {to:?}");
+        assert_eq!(w.counts.said != before, said, "{from:?} to {to:?}");
     }
 }

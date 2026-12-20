@@ -42,7 +42,7 @@ impl World {
             CombatStance::Frenzy => crate::msg::combat::FRENZY,
             _ => crate::msg::combat::FRENZY_ENDS,
         };
-        self.notes.push(text.into());
+        self.action.notes.push(text.into());
     }
 
     /// Why the player may not take `stance` now, said, if they may not

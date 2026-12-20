@@ -6,15 +6,15 @@ use super::*;
 /// top of the pile there, else its terrain; `None` off the air, and on the ground.
 fn below_glyph(view: &PerceptionView<'_>, p: Pos) -> Option<char> {
     let content = view.content();
-    Some(match view.below(p)? {
+    let below = view.below(p)?;
+    let terrain = content.terrain(below.terrain());
+    Some(match below {
         BelowView::Visible(cell) => match (&cell.actor, &cell.pile) {
             (Some(actor), _) => actor.glyph(content),
-            (None, Some(top)) if content.terrain(cell.terrain).stairs.is_none() => {
-                content.object(top.object).glyph
-            }
-            _ => content.terrain(cell.terrain).glyph,
+            (None, Some(top)) if terrain.stairs.is_none() => content.object(top.object).glyph,
+            _ => terrain.glyph,
         },
-        BelowView::Remembered(t) => content.terrain(t).glyph,
+        BelowView::Remembered(_) => terrain.glyph,
     })
 }
 

@@ -96,7 +96,7 @@ impl World {
                 .change(item, &self.content, |s| s.add_scar(scar));
         }
         if wearer == self.state.player {
-            self.news.push(msg::uniques::SCARRED.into());
+            self.action.news.push(msg::uniques::SCARRED.into());
         }
     }
 
@@ -116,10 +116,11 @@ impl World {
         let times: u16 = if critical { 2 } else { 1 };
         let loudness = (u16::from(cells) * STEP_LOSS * times).min(MAX_LOUDNESS);
         if wearer == self.state.player {
-            self.news.push(msg::uniques::RINGS_YOUR_HELM.into());
+            self.action.news.push(msg::uniques::RINGS_YOUR_HELM.into());
         } else if self.perception.sees_actors_at(pos) {
             let who = self.called_phrase(me);
-            self.news
+            self.action
+                .news
                 .push(Msg::new(msg::uniques::RINGS_HELM).role("who", who));
         }
         self.make_noise(wearer, Act::Clang(loudness));

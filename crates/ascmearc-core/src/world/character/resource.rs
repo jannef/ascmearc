@@ -106,7 +106,7 @@ impl World {
     /// The one place that decides it.
     pub(crate) fn resource_rate(&self, id: ActorId, resource: ResourceId) -> u32 {
         let def = self.content.resource(resource);
-        if self.resting && id == self.state.player && !def.resting {
+        if self.resting() && id == self.state.player && !def.resting {
             return 0;
         }
         let Some(actor) = self.state.actors.get(&id) else {

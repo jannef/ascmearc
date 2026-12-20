@@ -7,7 +7,7 @@
 //! with a `#fragment`, that the target page has that id, and that no page defines an id twice
 //! (a generated row's anchor clashing with a heading's), nor gives one topic two sections (a
 //! heading repeated, which mdBook ids `x-1`, or `The x` beside `x`: a page's prose section beside
-//! a generated one, #1171). Absolute links (`https:`, `mailto:`) are
+//! a generated one). Absolute links (`https:`, `mailto:`) are
 //! not fetched. Every miss is listed, by the Markdown page it came from, and the check fails.
 
 use std::collections::BTreeMap;

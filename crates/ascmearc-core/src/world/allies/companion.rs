@@ -272,7 +272,8 @@ impl World {
             let after = actor.max_hp();
             actor.hp += after - before;
             let who = Phrase::literal(&name);
-            self.news
+            self.action
+                .news
                 .push(Msg::new(msg::allies::GROWS_STRONGER).role("who", who));
         }
     }

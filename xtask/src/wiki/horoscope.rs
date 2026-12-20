@@ -19,7 +19,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("horoscope-talents.md", talents),
 ];
 
-/// Where a gift of the stars is defined on the horoscope page (#1554): the first of the
+/// Where a gift of the stars is defined on the horoscope page: the first of the
 /// animals' gifts, the elements', the picks, and the lucky days' that holds it. Its name is
 /// anchored there; the others link to it.
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -47,7 +47,7 @@ fn home(content: &Content, id: &str) -> Option<Home> {
 }
 
 /// A gift's name: anchored where it is defined, in the first row of that table that holds it
-/// (two animals may share a gift: the Manticore's and the Barghest's Little loved, #2588), else
+/// (two animals may share a gift: the Manticore's and the Barghest's Little loved), else
 /// a link to it. `anchored_ids` keeps the ids the table has anchored so far.
 fn gift_name(
     content: &Content,
@@ -87,7 +87,7 @@ fn gifts(
 }
 
 /// Every animal with its gifts and flaw, the rules exact, and its nudge to the starting
-/// alignment score (#272).
+/// alignment score.
 pub(super) fn animals(content: &Content) -> String {
     let h = content.horoscope();
     let mut out = String::from("| | Animal | Gifts and flaw | Alignment |\n|---:|---|---|---:|\n");
@@ -168,7 +168,7 @@ pub(super) fn talents(content: &Content) -> String {
     out
 }
 
-/// The calendar and moon flavour (`[flavour]`, #273): the birthday's healing, the birth month's
+/// The calendar and moon flavour (`[flavour]`): the birthday's healing, the birth month's
 /// cooldowns, and the full moon's reaches, exactly.
 pub(super) fn flavour(content: &Content) -> String {
     let Some(f) = content.flavour() else {
@@ -231,7 +231,7 @@ pub(super) fn flavour(content: &Content) -> String {
     out
 }
 
-/// The elements' seasons (`[flavour] seasons`, #1732): each element's months, and how much
+/// The elements' seasons (`[flavour] seasons`): each element's months, and how much
 /// stronger its first gift is in them, exactly.
 pub(super) fn seasons(content: &Content) -> String {
     let (h, Some(f)) = (content.horoscope(), content.flavour()) else {

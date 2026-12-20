@@ -93,7 +93,7 @@ pub(super) fn recipes_woodcraft(content: &Content) -> String {
 }
 
 /// Every generic recipe of profession `skill`, by the skill it is listed from and its name, in
-/// two tables (#1668). The first: what it makes and how many, what is chosen (each part and what
+/// two tables. The first: what it makes and how many, what is chosen (each part and what
 /// it may be of, and whether a gem may be set), the stock it takes in its base material (else
 /// steel, the piece's own, else the first it may be of, once a group; a batch's at its most for
 /// an untrained maker) and what else it uses up, and what it needs (a station, a knife, a

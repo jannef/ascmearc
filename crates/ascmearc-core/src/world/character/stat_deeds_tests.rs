@@ -391,7 +391,11 @@ fn a_drop_never_goes_below_the_floors_and_never_kills() {
     );
     assert_eq!(p.stats.potential(Stat::Toughness), 30);
     assert!(p.hp <= p.max_hp() && p.hp >= 1 && p.hp <= before);
-    assert!(spoken(&w, &w.news).iter().any(|m| m == "You feel frailer."));
+    assert!(
+        spoken(&w, &w.action.news)
+            .iter()
+            .any(|m| m == "You feel frailer.")
+    );
 }
 
 #[test]

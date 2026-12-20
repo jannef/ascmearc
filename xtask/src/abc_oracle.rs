@@ -22,7 +22,7 @@ const FOLDERS: &[&str] = &["standard", "deprecated", "loose"];
 
 /// Where abcjs's notes of the game's pieces are kept, from the workspace's root, with the
 /// differences allowed them (`differences.toml`): outside the score crate, whose tests read
-/// nothing of the game's (#2444).
+/// nothing of the game's.
 const PIECES: &str = "tests/music/abcjs";
 
 pub fn run(args: &[String]) -> Result<(), String> {

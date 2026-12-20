@@ -1,6 +1,6 @@
 //! The stream allocates nothing and frees nothing once it is made (design §10.3, §15.4): its
 //! `render` (notes starting and ending inside a block, the turn inside a block, a hold of 3,
-//! every ramp and lane; a hall's rears, #2452), `set`, and `reset`, under `assert_no_alloc`,
+//! every ramp and lane; a hall's rears), `set`, and `reset`, under `assert_no_alloc`,
 //! whose allocator aborts the test on an allocation or a free inside it.
 //!
 //! A test of its own binary, since the allocator is the whole program's.
@@ -55,8 +55,7 @@ fn packed(music: &PlaybackLimits) -> Vec<u8> {
 }
 
 /// Renders `seconds` of `stream` in blocks of awkward sizes, then mono, placed (a balance and a
-/// muffle, #2457), then a reset, a start at a mark, and more: every call under
-/// `assert_no_alloc`.
+/// muffle), then a reset, a start at a mark, and more: every call under `assert_no_alloc`.
 fn play(stream: &mut MusicStream<Vec<u8>>, rate: u32, seconds: u32) -> usize {
     let width = if stream.rears() { 4 } else { 2 };
     let mut out = vec![0.0_f32; width * 4096];

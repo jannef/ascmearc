@@ -1,28 +1,29 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
-// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `sdf.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's burn mask:
-// the death scene's, and fire on the ground's), and `anim.wgsl` (the curves it shares with the
-// free glyphs: `PI`, `TAU`, `wave_offset`) are joined before it.
+// `lighting.wgsl`, `sight.wgsl` (the LOS mask), `sdf.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's
+// burn mask: the death scene's, and fire on the ground's), and `anim.wgsl` (the curves it shares
+// with the free glyphs: `PI`, `TAU`, `wave_offset`) are joined before it.
 //
-// A console is one triangle that covers the screen. Each fragment finds its cell from its framebuffer position, looks up the
-// cell's glyph, colors, and animation in small per-cell textures, and reads glyph coverage from the
-// atlas with integer texel addressing — so still glyphs are drawn 1:1, crisp, with no filtering.
+// A console is one triangle that covers the screen. Each fragment finds its cell from its
+// framebuffer position, looks up the cell's glyph, colors, and animation in small per-cell
+// textures, and reads glyph coverage from the atlas with integer texel addressing — so still glyphs
+// are drawn 1:1, crisp, with no filtering.
 //
-// In-cell animation is evaluated here from visual time: `wave` bobs the glyph inside
-// its cell (sampling the supersampled atlas with linear filtering), `flow` moves it downstream
-// along the cell's flow (running water), `shimmer` moves the foreground toward a color, `cycle`
-// steps through glyph frames. Water may also glint in the color of the light on it. The curves
-// mirror `render/anim.rs` and `render/water.rs`.
+// In-cell animation is evaluated here from visual time: `wave` bobs the glyph inside its cell
+// (sampling the supersampled atlas with linear filtering), `flow` moves it downstream along the
+// cell's flow (running water), `shimmer` moves the foreground toward a color, `cycle` steps through
+// glyph frames. Water may also glint in the color of the light on it. The curves mirror
+// `render/anim.rs` and `render/water.rs`.
 //
 // Per-cell textures: `glyphs` (atlas slot, low and high byte; then the cell's flow, `flow_byte` in
-// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, and `anims` (animation table entry plus one, phase, glow,
-// haze).
+// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, and `anims`
+// (animation table entry plus one, phase, glow, haze).
 //
-// Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze
-// distorts glyphs over hot cells by shifting where their coverage is read. Both come from per-cell
-// bytes next to the animation data, and are off (0) on the UI console and with reduced effects,
-// and on a map cell out of sight (the LOS mask, `sight.wgsl`).
-// The depth blur softens a glyph seen far below (a tower's window view, one step per storey) and
-// pulls it toward its background; it is off with haze (the `distortion` switch).
+// Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
+// hot cells by shifting where their coverage is read. Both come from per-cell bytes next to the
+// animation data, and are off (0) on the UI console and with reduced effects, and on a map cell out
+// of sight (the LOS mask, `sight.wgsl`). The depth blur softens a glyph seen far below (a tower's
+// window view, one step per storey) and pulls it toward its background; it is off with haze (the
+// `distortion` switch).
 //
 // Cells nothing was drawn into are transparent (background alpha 0), so layers below show through.
 //
@@ -89,8 +90,8 @@ struct ConsoleParams {
     snow_shade: vec4<f32>,
 }
 
-// A cell whose foreground alpha is below this is an object, lit by shape light: the client
-// writes 254 for it, 255 for the rest (`frontend::TILTED_ALPHA`).
+// A cell whose foreground alpha is below this is an object, lit by shape light
+// (`frontend::TILTED_ALPHA`).
 const TILTED_ALPHA: f32 = 0.998;
 
 // One grid animation (`GridAnim` in anim.rs).
@@ -152,9 +153,10 @@ const SOLID_MARGIN: f32 = 2.0;
 // tall as the shadow there or taller), and what the ground keeps under the drop shadows (alpha).
 @group(1) @binding(24) var sky_shadows: texture_2d<f32>;
 
-// The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
-// lies in patches with the ground between, thicker as it deepens; then whole. White in full
-// light, blue-white in shade (`snow_white`), its surface a little uneven.
+// The snow on the ground, drawn over a cell from its depth: below `SNOW_WHOLE` cm it lies in
+// patches with the ground between, thicker as it deepens; then whole. White in full light,
+// blue-white in shade (`snow_white`), its surface a little uneven. The flat cell's rule and these
+// constants are `ascmearc_shade::snowed`'s: change both together.
 const SNOW_WHOLE: f32 = 4.0;
 // The snow's glyph byte: 0 the glyph stands out of the snow, 255 it is left as it is.
 const SNOW_KEEP: u32 = 255u;
@@ -202,7 +204,7 @@ fn occlusion_at(px: vec2<f32>) -> f32 {
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
 }
 
-// The walls' edges at pixel `px` of grid cell `cell` (#3523), as a share of the colour to add:
+// The walls' edges at pixel `px` of grid cell `cell`, as a share of the colour to add:
 // inside a solid cell along its sides toward open cells in sight, a dark contact line on the
 // cell's edge (`EDGE_LINE`) and a lighter rim just within it (`EDGE_RIM`, `EDGE_INSET` cell
 // widths in), each a Gaussian of `EDGE_WIDTH` cell widths. The distance is to the nearest of
@@ -241,7 +243,7 @@ fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
     return EDGE_LINE * exp(-line * line) + EDGE_RIM * exp(-rim * rim);
 }
 
-// The air's density at pixel `px` of the grid (#3420): smoke, gas, falling snow, 0 to 1,
+// The air's density at pixel `px` of the grid: smoke, gas, falling snow, 0 to 1,
 // read between the solid field's texels (soft across cells, stopped by the solid); none on a
 // solid cell.
 fn air_at(px: vec2<f32>) -> f32 {
@@ -253,7 +255,7 @@ fn air_at(px: vec2<f32>) -> f32 {
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).g;
 }
 
-// A lit colour seen through `air` of the air (#3420), top-down: what lies in it dimmed by the
+// A lit colour seen through `air` of the air, top-down: what lies in it dimmed by the
 // air's transmittance, and the air's own glow added over it, the point lights' light reaching
 // the pixel (`sources_at`: their colour, flicker, falloff, and shadows; never the sun's, the
 // moons', or the ambient, so a lit day stays clear) scattered back by it, eased toward its
@@ -518,7 +520,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     if params.occlusion > 0.0 {
         kept = 1.0 - params.occlusion * occlusion_at(px);
     }
-    // The casters' shadows from the sky (#3600, `sky_shadow.wgsl`): their share of the grid's
+    // The casters' shadows from the sky (`sky_shadow.wgsl`): their share of the grid's
     // light, taken from it before it shades and before the point lights are added, as the
     // compose pass shades a cell the game shades whole; and what the ground keeps under the drop
     // shadows, after.
@@ -529,8 +531,8 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
-    // wall, not as a box of the torch's light (#2508). What stops light but is no wall (a tree,
-    // a stone, a mountain) is none to `is_wall`: lit as the ground about it.
+    // wall, not as a box of the torch's light. What stops light but is no wall (a tree, a stone, a
+    // mountain) is none to `is_wall`: lit as the ground about it.
     var bg_light = light;
     if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) {
         let tilted = fg_texel.a < TILTED_ALPHA;
@@ -560,7 +562,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         bg = vec4(mix(bg.rgb, white, lies), bg.a);
         if snow.g == 0u || snow.g == SNOW_KEEP {
             // A glyph the snow does not bury (a way in, an object, a mountain) that is too light
-            // for the snow turns dark in its own hue, so it reads on the white (#3596).
+            // for the snow turns dark in its own hue, so it reads on the white.
             let ink = max(dot(fg, LUMA), 1e-4);
             let snow_luma = dot(white, LUMA);
             let dark = fg * (SNOW_INK * snow_luma / ink);

@@ -1,11 +1,11 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The synthesiser's noise probes (docs/design/audio.md §8.2; #2931 moved them here from
-//! `ascmearc-synth`'s `noise_tests.rs`, `rate_tests.rs`, and `filter_tests.rs`, which hold each
-//! noise to its formula): a rendering of a random noise is one draw, so what it measures is held
-//! to its target only over many. Each seed renders a one-layer sound through the voice, as the
-//! game hears it, with the seed's noise; the sample is in decibels.
+//! The synthesiser's noise probes (docs/design/audio.md §8.2; `ascmearc-synth`'s `noise_tests.rs`,
+//! `rate_tests.rs`, and `filter_tests.rs` hold each noise to its formula): a rendering of a random
+//! noise is one draw, so what it measures is held to its target only over many. Each seed renders a
+//! one-layer sound through the voice, as the game hears it, with the seed's noise; the sample is in
+//! decibels.
 
 use super::{Probe, Unit};
 use ascmearc_synth::stats::{HEARD, band_power};

@@ -139,9 +139,9 @@ impl World {
         if !self.spend_resource(target, cost.resource, cost.amount, events) {
             return false;
         }
-        self.caught = true;
+        self.blow.caught = true;
         if target == self.state.player {
-            (self.news).push(Msg::new(msg::classes::PLUCK_FROM_AIR).role("missile", noun));
+            (self.action.news).push(Msg::new(msg::classes::PLUCK_FROM_AIR).role("missile", noun));
         }
         true
     }

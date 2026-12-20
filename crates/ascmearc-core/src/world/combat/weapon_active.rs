@@ -249,7 +249,7 @@ impl World {
                 profile.damage = twice(profile.damage);
                 profile.to_hit += to_hit;
             }
-            WeaponDoes::IgnoreDefence { categories } => self.technique.ignores = categories,
+            WeaponDoes::IgnoreDefence { categories } => self.action.technique.ignores = categories,
             _ => {}
         }
         self.pay_active(id, events);
@@ -259,7 +259,7 @@ impl World {
         if effect == WeaponDoes::SureCritical {
             self.no_vital_spot(plain, blow);
         }
-        self.technique = Technique::default();
+        self.action.technique = Technique::default();
         // A blow over a pace between brings no free blows of the end of an attack: the foe
         // stands too far to riposte, and nobody beside to cleave on to.
         if beside {
@@ -567,7 +567,7 @@ impl World {
         }
         let base = self.shot_price(player, launcher);
         self.pay_active(id, events);
-        self.technique.pierce = effect == WeaponDoes::PierceShot;
+        self.action.technique.pierce = effect == WeaponDoes::PierceShot;
         let shots = match effect {
             WeaponDoes::Volley { shots } => {
                 self.say(msg::combat::LOOSE_A_VOLLEY);
@@ -594,7 +594,7 @@ impl World {
             let me = self.state.player();
             next = (me.ammunition_item(&content)).zip(me.ranged(&content));
         }
-        self.technique = Technique::default();
+        self.action.technique = Technique::default();
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(self.active_price(id, base))
     }
@@ -621,17 +621,17 @@ impl World {
     /// ignores (each positive bonus there taken away), which this attack takes: the one place
     /// [`Technique::ignores`] is read (`fight.rs::resolve`).
     pub(super) fn misled(&mut self, attacker: ActorId, target: Target) -> Target {
-        if attacker != self.state.player || self.technique.ignores == Categories::default() {
+        if attacker != self.state.player || self.action.technique.ignores == Categories::default() {
             return target;
         }
-        let ignores = std::mem::take(&mut self.technique.ignores);
+        let ignores = std::mem::take(&mut self.action.technique.ignores);
         target.without(ignores.iter())
     }
 
     /// Whether the shot `shooter` looses flies on past the first it hits (Piercing shot): the one
     /// place [`Technique::pierce`] is read (`shoot.rs::fly`), which this shot takes.
     pub(super) fn pierces(&mut self, shooter: ActorId) -> bool {
-        shooter == self.state.player && std::mem::take(&mut self.technique.pierce)
+        shooter == self.state.player && std::mem::take(&mut self.action.technique.pierce)
     }
 }
 

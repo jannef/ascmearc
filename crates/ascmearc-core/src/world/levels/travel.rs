@@ -54,7 +54,7 @@ impl World {
         let closed_only = def.is_closed_door();
         let was_door = self.state.current().is_door(&self.content, p);
         let was_chest = self.state.current().is_shut_chest(&self.content, p);
-        self.reshaped += 1;
+        self.counts.reshaped += 1;
         let level = self.state.current_mut();
         // The ground under a feature or a door stays through every change (`crate::ground`).
         if let Some(&old) = level.terrain.get(p) {

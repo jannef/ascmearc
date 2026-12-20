@@ -1,10 +1,10 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The loot probes (#2931 moved them here from core's loot tests, which now check each rule on
-//! rigged draws): what finds come to over many, made by core's public loot steps
-//! (`magic/loot.rs`) as floor loot, a chest, or a kit makes them. Each seed's sample is the share
-//! of [`FINDS`] finds of its own stream that show the thing measured.
+//! The loot probes (core's loot tests check each rule on rigged draws): what finds come to over
+//! many, made by core's public loot steps (`magic/loot.rs`) as floor loot, a chest, or a kit makes
+//! them. Each seed's sample is the share of [`FINDS`] finds of its own stream that show the thing
+//! measured.
 
 use super::{Probe, Unit};
 use ascmearc_core::content::{Content, MAX_ITEM_LEVEL, ObjectId};

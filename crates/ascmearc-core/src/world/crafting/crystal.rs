@@ -177,7 +177,7 @@ impl World {
         &mut self,
         actor: &Actor,
     ) -> Option<(Vec<Stack>, Option<Msg>)> {
-        if self.glassing != Some(actor.id) {
+        if self.blow.glassing != Some(actor.id) {
             return None;
         }
         let content = self.content.clone();

@@ -17,7 +17,7 @@
 //!   the host one wake at the most (timed: `--ignored`, local only);
 //! - the callback's state dropped on a third thread hands everything back by the garbage ring;
 //! - a panic in the mixer stays in the callback, and silence follows; a panic on the set-up
-//!   thread tells the host the sound has stopped (#3242).
+//!   thread tells the host the sound has stopped.
 //!
 //! A test waits on what the threads did (the fake's looks at the default output, a buffer
 //! begun), never on the clock: a wait's five seconds only end a test that would hang.
@@ -437,7 +437,7 @@ fn a_rate_outside_the_range_opens_the_nearest_listed() {
     host.until_opened(768_000);
 }
 
-// Timed (#2931): how many steps go by before the stop is taken depends on how the threads are
+// Timed: how many steps go by before the stop is taken depends on how the threads are
 // scheduled. CI runs none; run it with `--ignored` after changing the set-up thread.
 #[test]
 #[ignore = "local only: decided by thread timing"]
@@ -464,7 +464,7 @@ fn the_set_up_thread_takes_a_message_within_a_step_of_a_long_rendering() {
     );
 }
 
-// Timed (#2931): the bound is wall-clock time. CI runs none; run it with `--ignored` after
+// Timed: the bound is wall-clock time. CI runs none; run it with `--ignored` after
 // changing how the host stops the set-up thread.
 #[test]
 #[ignore = "local only: decided by wall-clock time"]
@@ -628,7 +628,7 @@ impl ascmearc_engine::Stream for Boom {
     }
 }
 
-/// #3242: a panic in the mixer stays in the callback (through cpal's thread on macOS it would
+/// A panic in the mixer stays in the callback (through cpal's thread on macOS it would
 /// abort the process): that block and every one after are silence, and the mixer is asked
 /// nothing more. Not under `assert_no_alloc`: a panic allocates.
 #[test]
@@ -662,7 +662,7 @@ fn a_panic_in_the_mixer_stays_in_the_callback_and_silence_follows() {
     );
 }
 
-/// #3242: a panic on the set-up thread (here its maker's, rendering a buffer) is caught there:
+/// A panic on the set-up thread (here its maker's, rendering a buffer) is caught there:
 /// the host is told the sound has stopped, with error lines for the log, and the thread has
 /// ended.
 #[test]
@@ -680,7 +680,7 @@ fn a_panic_on_the_set_up_thread_tells_the_host_the_sound_has_stopped() {
         });
         host.events.contains(&InputEvent::AudioStopped)
     });
-    // #3251: both lines stand out in the log, at the error level.
+    // Both lines stand out in the log, at the error level.
     for line in ["set-up thread panicked", "sound has stopped"] {
         assert!(
             host.errors.iter().any(|error| error.contains(line)),

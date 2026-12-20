@@ -1,4 +1,4 @@
-//! What the defence talents do, in the wiki's words (`ascmearc_core::talent::DefenceEffect`, #1495):
+//! What the defence talents do, in the wiki's words (`ascmearc_core::talent::DefenceEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/defence.rs`.
 
 use crate::wiki::util::signed;

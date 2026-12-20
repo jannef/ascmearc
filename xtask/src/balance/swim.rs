@@ -1,10 +1,9 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The swimming probes (`world/levels/swim.rs`; #2931 recovered them from core's
-//! `swim_deep_tests`, dropped in #2949): a level-1 human warrior in deep water, a lit pool of its
-//! own, takes one stroke east. The sample is whether it was made (they moved). Untrained, with
-//! Swim at 50, and with Swim at 50 carrying rocks enough to be Burdened.
+//! The swimming probes (`world/levels/swim.rs`): a level-1 human warrior in deep water, a lit pool
+//! of its own, takes one stroke east. The sample is whether it was made (they moved). Untrained,
+//! with Swim at 50, and with Swim at 50 carrying rocks enough to be Burdened.
 
 use super::rig;
 use super::{Probe, Unit};

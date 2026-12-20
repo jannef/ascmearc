@@ -38,8 +38,7 @@ use alloc::string::String;
 use alloc::string::ToString;
 use alloc::vec::Vec;
 
-/// The format's number. 6: a ramp's param in the one encoding of the timed score's records
-/// ([`RampParam::byte`]: 1 the pitch, 2 the pan, for a note ramp and a lane alike).
+/// The format's number.
 pub(crate) const KIND: u16 = 6;
 
 /// The music quality tiers: each plays a section's written players at a share of
@@ -73,10 +72,9 @@ const ONE: i64 = 1 << 16;
 
 /// dB, in 16.16: the range of a note's gain (its own, its channel's, and the piece's trim
 /// together), of each end of a note's gain ramp, and of each value of a gain lane. Far wider
-/// than a score's dynamics (`[[voice]].gain` and a lane are −60 to 12 dB), and narrow enough
-/// that no product of the gains a voice multiplies can come near a subnormal number: the three
-/// at the floor and a patch's level at its own (−96 dB) are −816 dB, 10⁻⁴¹, where an `f64` is
-/// normal down to 10⁻³⁰⁸: no number lingers near zero.
+/// than a score's dynamics, and narrow enough that no product of the gains a voice multiplies
+/// can come near a subnormal number: the three at the floor and a patch's level at its own
+/// (−96 dB) are −816 dB, 10⁻⁴¹, where an `f64` is normal down to 10⁻³⁰⁸.
 pub const GAIN: (i64, i64) = (-240 * ONE, 60 * ONE);
 
 /// Semitones, in 16.16: a note's pitch, a key number (60 is middle C).
@@ -120,7 +118,7 @@ pub struct PlaybackLimits {
     /// Seconds: the window a patch's loudness is measured over.
     pub window: f64,
     /// Each quality tier's share of a section's written players, in thousandths, rising; 0 is
-    /// the unison form, and the last, Max, is all of them (1000).
+    /// the unison form, and the last, Max, is all of them.
     pub quality: [u16; TIERS],
     /// How a section's players differ from one another.
     pub players: Players,
@@ -131,10 +129,7 @@ pub struct PlaybackLimits {
 }
 
 impl PlaybackLimits {
-    /// The starting numbers: a pool of 120 voices, a budget of 12 000 000 voice-samples a second
-    /// (250 planning voices at 48 kHz), never under 44.1 kHz, an 8 ms steal, patches levelled to
-    /// −23 LUFS over 0.4 s, tiers at the unison form, a quarter, half, and all of a section's
-    /// players, the synthesiser's players' differences, and no hall.
+    /// The starting numbers, with no hall.
     pub const DEFAULT: PlaybackLimits = PlaybackLimits {
         voices: 120,
         budget: 12_000_000,
@@ -733,10 +728,9 @@ pub(crate) fn check_limits(m: &PlaybackLimits) -> Result<(), Error> {
 }
 
 /// The tempo map and the loop against the timing's limits, so that its arithmetic is bounded in
-/// `i128`: `D` ≤ 2^32, `B` ≤ 2^48, every period from 2^-14 to 2^15 s a whole note, the piece
-/// with its rest at most 2^17 s; and the rest's denominator divides `B`, so a pass's seconds are
-/// over `D × B` too. In three parts, so that the reader checks the segments a step at a time:
-/// this one, each [`check_segment`] in order, then [`check_tempo_end`].
+/// `i128` (the tempo map's five limits); and the rest's denominator divides `B`, so a pass's
+/// seconds are over `D × B` too. In three parts, so that the reader checks the segments a step
+/// at a time: this one, each [`check_segment`] in order, then [`check_tempo_end`].
 pub(crate) fn check_tempo_head(t: &TempoMap) -> Result<(), Error> {
     let fail = |what: String| Err(Error::damaged(what));
     if t.grid() == 0 || t.grid() > GRID {

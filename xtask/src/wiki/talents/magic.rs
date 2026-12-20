@@ -1,4 +1,4 @@
-//! What the magic talents do, in the wiki's words (`ascmearc_core::talent::MagicEffect`, #1495): one
+//! What the magic talents do, in the wiki's words (`ascmearc_core::talent::MagicEffect`): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/magic.rs`.
 
 use super::{spell_mod_text, spell_text};

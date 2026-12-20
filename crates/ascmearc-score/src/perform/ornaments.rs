@@ -306,7 +306,7 @@ pub(crate) fn has(item: &Item, mark: &str) -> bool {
         .any(|m| m == mark)
 }
 
-/// The most steps one trill may make (a note of 4096 whole notes at the shortest step, 1/256):
+/// The most steps one trill may make:
 /// more is refused as past the arithmetic, before anything is made of it.
 const MOST_STEPS: i64 = 1 << 20;
 

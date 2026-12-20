@@ -47,7 +47,7 @@ impl World {
     /// An attack of actor `attacker` has ended: its chain begins anew (module docs).
     pub(in crate::world) fn begin_chain(&mut self, attacker: ActorId) {
         if attacker == self.state.player {
-            self.chain = Chain::default();
+            self.action.chain = Chain::default();
         }
     }
 
@@ -99,7 +99,7 @@ impl World {
             return;
         };
         let load = self.state.load(&self.content, me).penalty();
-        if self.chain.taken >= trample.steps
+        if self.action.chain.taken >= trample.steps
             || self.stops_at(player, to, |trap| trap.known).is_some()
             || self.stands_fast(player)
             || !load.can_move()
@@ -111,7 +111,7 @@ impl World {
         if !draw!(self, "fury/trample/{}", key).chance(trample.chance) {
             return;
         }
-        self.chain.taken += 1;
+        self.action.chain.taken += 1;
         // Stepping out of a hostile opportunist's reach, it strikes first.
         if !self.step_away(player, to, events) {
             return;
@@ -132,7 +132,7 @@ impl World {
         let climb = self.enter_cell(entry, events);
         // At no price, but a pit's climb out is still lost.
         self.pay_energy(player, climb);
-        self.chain.onward = Some(dir);
+        self.action.chain.onward = Some(dir);
         if self.state.death.is_none() {
             self.step_up(player, from, events);
         }

@@ -1,4 +1,4 @@
-//! The compose pass (#2544, `compose_light.wgsl`): the map's light made on the GPU from the
+//! The compose pass (`compose_light.wgsl`): the map's light made on the GPU from the
 //! game's light, which the client sends about once a turn ([`Light`]), and the frame's few
 //! numbers ([`LightParams`]). Two draws of one triangle before the scene's pass, the lights'
 //! modulation and then the light itself, and only on a frame where something in them changed:

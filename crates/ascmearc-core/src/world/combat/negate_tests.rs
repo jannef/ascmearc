@@ -145,7 +145,8 @@ const NEGATED: &str = "unique:masterpiece.power.message";
 
 /// Whether the player was told their mail negated a blow.
 fn told(w: &World) -> bool {
-    (w.news.iter()).any(|m| crate::test_support::english_of(w.content(), m).contains("nothing"))
+    (w.action.news.iter())
+        .any(|m| crate::test_support::english_of(w.content(), m).contains("nothing"))
 }
 
 #[test]

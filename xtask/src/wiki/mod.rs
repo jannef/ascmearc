@@ -174,7 +174,7 @@ type Table = fn(&Content) -> String;
 
 /// Every topic's tables: one line per module that has a `TABLES` list, alphabetically like the
 /// `mod` lines. A new table goes into its module's `TABLES` and touches nothing here; a new
-/// module adds its `mod` line and one line here (#2274).
+/// module adds its `mod` line and one line here.
 const TOPICS: &[&[(&str, Table)]] = &[
     abilities::TABLES,
     actions::TABLES,
@@ -314,7 +314,7 @@ mod tests {
     }
 
     /// Each class's page includes its level table once, by its anchor, so a class's prose sits
-    /// in its one page (#1171: the paladin and the bard had two sections; #1540: a page each).
+    /// in its one page.
     #[test]
     fn every_class_page_includes_its_table_once() {
         let content = ascmearc_assets::content().expect("content loads");
@@ -337,7 +337,7 @@ mod tests {
                 page.matches("{{#include generated/class-levels.md").count(),
                 1
             );
-            // The template (#1536): the card first, then How to play, then the levels.
+            // The template: the card first, then How to play, then the levels.
             let card = format!("{{{{#include generated/class-card.md:{}}}}}", class.id);
             assert_eq!(page.matches(&card).count(), 1, "{name}");
             let at = |s: &str| page.find(s).unwrap_or_else(|| panic!("{name}: {s}"));
@@ -355,7 +355,7 @@ mod tests {
         let rows = (table.lines()).filter(|l| l.starts_with("| <a id="));
         assert_eq!(rows.count(), content.status_defs().len());
         for def in content.status_defs() {
-            // The tables group the statuses (#1558): each row found by its anchor.
+            // The tables group the statuses: each row found by its anchor.
             let start = format!(
                 "| {} |",
                 util::anchored(util::Term::Status, &def.id, &def.name)
@@ -387,7 +387,7 @@ mod tests {
         );
     }
 
-    /// What systems have affixes (#637): every affix a row.
+    /// What systems have affixes: every affix a row.
     #[test]
     fn the_systems_table_has_every_affix() {
         let content = ascmearc_assets::content().expect("content loads");
@@ -396,7 +396,7 @@ mod tests {
         assert_eq!(rows, content.affixes().all().len(), "{table}");
     }
 
-    /// The numbers the game keeps to itself are stated exactly (#264): creatures, stats, speed,
+    /// The numbers the game keeps to itself are stated exactly: creatures, stats, speed,
     /// hearing, combat, diseases, and corpses.
     #[test]
     fn the_story_tables_list_every_line() {
@@ -428,7 +428,7 @@ mod tests {
                 assert!(table.contains(&util::table_text(&line.text)), "{}", line.id);
             }
         }
-        // Per kind, only the chapters that hold a sentence of it (#2773): the errand's are all
+        // Per kind, only the chapters that hold a sentence of it: the errand's are all
         // common, and a fateful roll in a chapter without a fateful sentence draws a rare one.
         let tiers = text("tiers");
         assert!(

@@ -67,7 +67,7 @@ impl World {
             return Spent::Turn(self.price_of(player, ActionKind::Chat));
         }
         self.say(msg::levels::NOT_FOOLED);
-        self.encounter.opening = Some(Opening {
+        self.action.encounter.opening = Some(Opening {
             pending,
             how: How::Fight,
         });

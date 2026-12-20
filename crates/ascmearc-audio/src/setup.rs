@@ -9,14 +9,14 @@
 //!   (the mix file's `[setup].wake`) to empty the garbage and misses rings and to ask the system
 //!   for its default output. Until the first numbers come it opens nothing: the wake and the
 //!   cache are data, not code.
-//! - **It works in steps**: one [`BufferMaker::step`] (at most 4096 frames) between two looks
-//!   at its channel, so a message waits a step at the most however long the buffer.
+//! - **It works in steps**: one bounded [`BufferMaker::step`] between two looks at its
+//!   channel, so a message waits a step at the most however long the buffer.
 //! - **The cache** is the table of buffers by number, `Arc<[f32]>`, one reference here and one
-//!   in the mixer. The set is rendered in its order until `cache_mb` (counted at 48 000 Hz,
-//!   scaled with the rate) is reached; a buffer a play missed is then rendered on its report,
-//!   forgetting from the end of the order to make room. A buffer is handed over under a number
-//!   only when the one handed over before under it has come back. **The reference here is
-//!   always the last to go**, so nothing is freed on the audio thread.
+//!   in the mixer. The set is rendered in its order until `cache_mb` ([`cache_bytes`]) is
+//!   reached; a buffer a play missed is then rendered on its report, forgetting from the end of
+//!   the order to make room. A buffer is handed over under a number only when the one handed
+//!   over before under it has come back. **The reference here is always the last to go**, so
+//!   nothing is freed on the audio thread.
 //! - **A device that changes** (its error callback, or a default output whose name, rate, or
 //!   channels differ at a wake): the stream is dropped (the callback's state hands everything
 //!   back by the garbage ring), the host is told [`News::Closed`], the default device is opened
@@ -26,7 +26,7 @@
 //!   emptied and the set rendered again. The game's thread takes no part.
 //! - **No device is not an error**: one line for the log, silence, and the next wake looks
 //!   again.
-//! - **A panic ends the sound for the run** (#3242): the mixer's, caught in the callback, is
+//! - **A panic ends the sound for the run**: the mixer's, caught in the callback, is
 //!   seen at the next wake ([`Callback::lost`]): the device is closed and the thread ends with
 //!   [`News::Stopped`]. Its own, caught around [`Setup::run`] (`output.rs`), ends it the same
 //!   way. Nothing is opened again: the same panic would most likely come back.

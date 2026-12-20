@@ -70,7 +70,7 @@ fn spell(w: &mut World, target: ActorId, amount: i32) {
 }
 
 fn told(w: &World) -> bool {
-    spoken(w, &w.news)
+    spoken(w, &w.action.news)
         .iter()
         .any(|n| n == "The hex comes home.")
 }
@@ -209,7 +209,7 @@ fn the_tithe_stops_at_her_maximum_and_says_nothing_when_full() {
     assert_eq!(w.state.player().mana, max(&w), "5 owed, 2 paid");
     let target = foe(&mut w, "lesser_air_elemental", 2);
     lay(&mut w, target, "ill_wished", Some(player));
-    w.news.clear();
+    w.action.news.clear();
     spell(&mut w, target, 500);
     assert_eq!(w.state.player().mana, max(&w));
     assert!(!told(&w), "nothing came home");

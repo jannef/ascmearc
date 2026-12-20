@@ -156,13 +156,13 @@ impl World {
     ) -> i64 {
         let rigged = (self.state.current().traps.get(&at)).is_some_and(|t| t.rigged);
         let rigger = rigged.then_some(self.state.player);
-        let before = std::mem::replace(&mut self.rigger, rigger);
+        let before = std::mem::replace(&mut self.blow.rigger, rigger);
         let climb = self.set_off(at, victim, events);
-        self.rigger = before;
+        self.blow.rigger = before;
         climb
     }
 
-    /// [`World::spring_trap`]'s work, with the rigger, if any, set aside in `self.rigger`.
+    /// [`World::spring_trap`]'s work, with the rigger, if any, set aside in `self.blow.rigger`.
     fn set_off(&mut self, at: Pos, victim: ActorId, events: &mut Vec<Event>) -> i64 {
         let content = self.content.clone();
         let level = self.state.current_mut();
@@ -176,7 +176,7 @@ impl World {
                 level.traps.remove(&at);
             }
         }
-        self.perceivable += 1;
+        self.counts.perceivable += 1;
         self.train_from_sprung(hidden, at, victim);
         events.push(Event::TrapSprung {
             trap: kind,
@@ -339,7 +339,7 @@ impl World {
             blow.damage = i32::try_from(scaled).unwrap_or(i32::MAX).max(1);
         }
         self.spill(u32::from(trap.0), target, source, blow, 0);
-        let by = self.rigger.filter(|&rigger| rigger != target);
+        let by = self.blow.rigger.filter(|&rigger| rigger != target);
         let harm = by.map_or(Harm::Trap(trap), Harm::Actor);
         if !self.hurt(target, blow.damage, harm, events) {
             self.wounded(target, &blow, by, events);
@@ -379,7 +379,7 @@ impl World {
                     break;
                 }
                 // Caught (Diamond soul, `ascetic.rs`): it falls here.
-                if std::mem::take(&mut self.caught) {
+                if std::mem::take(&mut self.blow.caught) {
                     break;
                 }
             }

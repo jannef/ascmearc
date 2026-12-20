@@ -1,5 +1,5 @@
-//! What the movement talents do, in the wiki's words (`ascmearc_core::talent::MovementEffect`,
-//! #1495): one arm a variant, beside the area's enum and sum in
+//! What the movement talents do, in the wiki's words (`ascmearc_core::talent::MovementEffect`):
+//! one arm a variant, beside the area's enum and sum in
 //! `ascmearc-core/src/talent/movement.rs`.
 
 use crate::wiki::util::signed;

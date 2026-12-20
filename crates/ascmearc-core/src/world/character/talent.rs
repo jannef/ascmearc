@@ -114,7 +114,8 @@ impl World {
             };
             for &id in &held {
                 let name = content.talent_phrase(id);
-                (self.news).push(Msg::new(msg::character::KNOW_ALREADY).role("talent", name));
+                (self.action.news)
+                    .push(Msg::new(msg::character::KNOW_ALREADY).role("talent", name));
             }
             let talents = u8::from(every > 0 && level % every == 0)
                 .saturating_add(more)

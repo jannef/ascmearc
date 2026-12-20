@@ -1,12 +1,12 @@
 //! The host's handle on the desktop's output (docs/design/audio.md §2.3): what the game's
 //! thread does for a sound, and nothing more. Each frame it forwards the frame's
 //! [`Audio`](ascmearc_engine::Audio): the mixer's numbers, the sound set, and the stream
-//! commands to the set-up thread's channel (which never blocks), and the levels and the plays to the audio thread's
-//! command ring through the [`Feed`]. It reads the set-up thread's news with `try_recv`: a
-//! device opened (a new mixer's ring, so the feed sends everything again) or closed, and lines
-//! for the log. It renders nothing, holds no buffer, and frees none.
+//! commands to the set-up thread's channel (which never blocks), and the levels and the plays
+//! to the audio thread's command ring through the [`Feed`]. It reads the set-up thread's news
+//! with `try_recv`: a device opened (a new mixer's ring, so the feed sends everything again) or
+//! closed, and lines for the log. It renders nothing, holds no buffer, and frees none.
 //!
-//! A panic on the set-up thread is caught around its run (#3242): the thread ends with
+//! A panic on the set-up thread is caught around its run: the thread ends with
 //! [`News::Stopped`], as it does when the mixer panicked, and the host is told
 //! [`InputEvent::AudioStopped`]; nothing starts again.
 //!
@@ -30,7 +30,7 @@ use std::time::{Duration, Instant};
 pub enum Line {
     Info(String),
     /// The sound has failed: the set-up thread's or the mixer's panic, and the sound stopped
-    /// for the rest of the run (#3251). The panic's message is the panic hook's line, logged
+    /// for the rest of the run. The panic's message is the panic hook's line, logged
     /// just before.
     Error(String),
 }

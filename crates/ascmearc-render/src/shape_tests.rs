@@ -1,4 +1,4 @@
-//! Shape light (`shape.wgsl`, #2293) on a real device: a bar of white ink two pixels wide in the
+//! Shape light (`shape.wgsl`) on a real device: a bar of white ink two pixels wide in the
 //! second of four wall cells of four pixels, lit flat cell by cell (each wall takes its own
 //! light) and brighter to the left, so the light falls on the bar from its left.
 
@@ -256,7 +256,6 @@ fn in_even_light_shape_light_changes_nothing() {
 /// The sun's light on the cell beside an object tells nothing of the side it is lit from: it
 /// comes from the sky, not from that cell. With the bar's cell and those to its right in the
 /// terrain's shadow and the cells to its left in the sun, the bar's two halves are lit alike
-/// (#3633: a boulder in a shadow lit on the side of a sunlit neighbour, dark on the other).
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half() {
@@ -343,8 +342,8 @@ fn a_highlight_faces_the_light_where_it_stands() {
     );
 }
 
-/// At noon a lamp's light no longer shows over the day's (`adapted`), and no highlight faces it
-/// (#3692): a shiny bar in full light beside a bright light is drawn as a matte one.
+/// At noon a lamp's light no longer shows over the day's (`adapted`), and no highlight faces it: a
+/// shiny bar in full light beside a bright light is drawn as a matte one.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_highlight_never_faces_a_light_that_no_longer_shows() {

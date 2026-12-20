@@ -38,14 +38,14 @@ pub(in crate::world) struct Pending {
 impl World {
     /// Whether a run is under way ([`World::start`]): [`World::go_on`] takes its next step.
     pub fn run_pending(&self) -> bool {
-        self.pending.is_some()
+        self.action.pending.is_some()
     }
 
     /// The next step of the run under way, perceived: its outcome is that step's (its events),
     /// but for the run's last step, whose outcome is the whole action's as [`World::apply`]
     /// gives it. Nothing without a run under way.
     pub fn go_on(&mut self) -> Outcome {
-        match self.pending.take() {
+        match self.action.pending.take() {
             Some(pending) => self.run_on(*pending, Vec::new(), false),
             None => Outcome::default(),
         }
@@ -54,7 +54,7 @@ impl World {
     /// Ends the run under way where it is, after the step it took last: as a run ends where
     /// its way gives out, nothing is said of it. Nothing without a run under way.
     pub fn halt(&mut self) -> Outcome {
-        let Some(pending) = self.pending.take() else {
+        let Some(pending) = self.action.pending.take() else {
             return Outcome::default();
         };
         let Pending { run, after } = *pending;
@@ -96,7 +96,7 @@ impl World {
                     elapsed: self.state.time.since(pending.after.time),
                     events,
                 };
-                self.pending = Some(Box::new(pending));
+                self.action.pending = Some(Box::new(pending));
                 return outcome;
             }
         }

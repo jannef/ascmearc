@@ -8,15 +8,13 @@
 //! visible only to the stages that read it (Metal binds an entry once a stage it is visible to,
 //! at every bind group set); `shaders.rs`'s tests check every layout against its shaders.
 //!
-//! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is
-//! built twice: for
-//! the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom is on;
-//! both at the frame's multisampling's samples a pixel (built again when it changes:
-//! [`Pipelines::resample`]). The lit ones (the map's console, the free glyphs, the
-//! particles) are built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
-//! ([`Scenes::console_dynamic`], [`Scenes::glyphs_dynamic`],
-//! [`Scenes::particles_dynamic`]): either mode of light is a pipeline ready when the renderer
-//! is made.
+//! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is built
+//! twice: for the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom
+//! is on; both at the frame's multisampling's samples a pixel (built again when it changes:
+//! [`Pipelines::resample`]). The lit ones (the map's console, the free glyphs, the particles) are
+//! built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
+//! ([`Scenes::console_dynamic`], [`Scenes::glyphs_dynamic`], [`Scenes::particles_dynamic`]): either
+//! mode of light is a pipeline ready when the renderer is made.
 
 use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
 use super::shaders;
@@ -24,9 +22,7 @@ use wgpu::{
     BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, ShaderStages, TextureFormat,
 };
 
-/// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`): the
-/// corners, the turn, the colour, the glyph, the three bands, the morph, the shape light's tilt,
-/// the shine, and the facets, the curve, the light's point and home, and the floor and gain, as
+/// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`), as
 /// `bytes.rs::glyph_instances` writes them.
 pub(super) const GLYPH_ATTRIBUTES: [wgpu::VertexAttribute; 13] = wgpu::vertex_attr_array![
     0 => Float32x2, 1 => Float32x2, 2 => Float32x2, 3 => Float32x4, 4 => Uint32x4,
@@ -106,8 +102,7 @@ pub(super) struct Pipelines {
     pub sky_shadow_layout: BindGroupLayout,
     pub sky_shadow: RenderPipeline,
     pub drop_shadow: RenderPipeline,
-    /// The scene's pipelines, at the samples a pixel the scene is drawn with, and their
-    /// shaders.
+    /// The scene's pipelines, at the scene's samples a pixel, and their shaders.
     pub scenes: Scenes,
     modules: SceneModules,
     /// Bloom's passes: into the smaller targets, the exposure's two, the screen pass, and the
@@ -125,9 +120,6 @@ pub(super) struct Pipelines {
     pub frost: RenderPipeline,
 }
 
-/// The stages a layout entry is visible to: on Metal an entry is bound once for each, so each
-/// names only the stages whose shaders read it (`shaders.rs`'s tests hold every layout to its
-/// shaders' uses).
 /// The map's light, one texel a cell: the compose pass's target, full floats (light is far
 /// above 1 by a spell, and the cells' steps must not show).
 pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
@@ -236,15 +228,8 @@ const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
 /// screen by it).
 pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 
-/// `console.wgsl` and `lighting.wgsl`: the parameters, the crisp atlas, four per-cell
-/// textures, the smooth atlas and its sampler, the animation table, the light, its flags, the
-/// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
-/// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
-/// them too, and alone the atlas's distance field; the solid field and the solid cells
-/// (`solid.rs`), the map's ambient occlusion; the snow on the cells; the sun's light a shadow
-/// takes (`compose_sky`, which shape light's sides leave out, and the highlights' vertex stage
-/// reads for the lights that show); the glyphs' shadows from the sky
-/// (`sky_shadow.wgsl`).
+/// `console.wgsl` with `lighting.wgsl` and `burn.wgsl`; the painted highlights' vertex stage
+/// reads some of it.
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -271,15 +256,11 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(24, VF),
 ];
 
-/// `sky_shadow.wgsl`'s profiles: the parameters, the smooth atlas, and its sampler.
+/// `sky_shadow.wgsl`'s profiles.
 pub(super) const SKY_PROFILE_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
-/// `sky_shadow.wgsl`'s quads: the parameters, the solid cells (the casters, and the walls their
-/// shadows fall on none of), the map's glyphs, the profiles (the vertex stage finds a caster's
-/// outer strips), what a shadow takes of the map's light and that light (`compose_sky`), the
-/// distance field (the drop shadows') and its sampler; and `light_table.wgsl`'s flags, which
-/// weigh the cells the light is read between (`grid_weights`).
+/// `sky_shadow.wgsl`'s quads, with `light_table.wgsl`'s flags.
 pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     uints(1, VF),
@@ -292,18 +273,10 @@ pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(10, F),
 ];
 
-/// `solid.wgsl`: the parameters and the solid cells.
+/// `solid.wgsl`.
 pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints(1, F)];
 
-/// `free_glyph.wgsl`: the parameters, the two atlases, the sampler, the sky mask, the atlas's
-/// distance field (the vertex stage finds the highlights' spots from it), the glyphs' looks (read
-/// by the vertex stage);
-/// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
-/// light and shape light, read by the vertex stage); the solid field and the solid cells
-/// (`solid.rs`), the air a glyph stands in (read by the vertex stage); the map's snow, which
-/// outlines a glyph standing in it (read by the vertex stage); the sun's light a shadow takes,
-/// which shape light's sides leave out (read by the vertex stage); the glyphs' shadows from the
-/// sky a glyph stands in (`sky_shadow.wgsl`, read by the vertex stage).
+/// `free_glyph.wgsl` with `lighting.wgsl`: a glyph is lit in the vertex stage.
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -325,15 +298,12 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(24, V),
 ];
 
-/// `glow.wgsl`: the parameters, the map's light flags, the glowing glyphs' atlas and its
-/// sampler.
+/// `glow.wgsl`.
 pub(super) const GLOW_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), uints(1, F), filtered(2, F), sampler(3, F)];
 
-/// `particles.wgsl` and `lighting.wgsl`: the parameters, the draws, the kinds, the emitters,
-/// the cell mask, the smooth atlas and its sampler, the light, its flags, the point sources,
-/// and their reach; the solid field and the solid cells (`solid.rs`), which keep a particle off
-/// the walls. A particle is placed and lit in the vertex stage.
+/// `particles.wgsl` with `lighting.wgsl`: a particle is placed and lit in the vertex stage, and
+/// kept off the walls by the solid field.
 pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     rows(1, V),
@@ -351,13 +321,10 @@ pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, F),
 ];
 
-/// `compose_light.wgsl::modulate` (and `light_table.wgsl`): the parameters and the table of
-/// lights.
+/// `compose_light.wgsl::modulate` with `light_table.wgsl`.
 pub(super) const MODULATE_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(12, F)];
 
-/// `compose_light.wgsl::compose`: the parameters, the base light, the sky's, and the ease's
-/// start; `light_table.wgsl`: the flags, the lights' modulation, the
-/// table, and the cells' reach.
+/// `compose_light.wgsl::compose` with `light_table.wgsl`.
 pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, F),
     texels(1, F),
@@ -369,11 +336,10 @@ pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(13, F),
 ];
 
-/// `tint.wgsl`: the parameters.
+/// `tint.wgsl`.
 pub(super) const TINT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F)];
 
-/// `bloom.wgsl`: the parameters, the scene, the smaller target read, its sampler, the wide halo
-/// (`composite`), and the exposure (`adapt`, `composite`).
+/// `bloom.wgsl`.
 pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, F),
     texels(1, F),
@@ -383,11 +349,10 @@ pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(5, F),
 ];
 
-/// `sight.wgsl` in bloom's screen pass (`composite`), group 2: the LOS mask's parameters and the
-/// map's light flags.
+/// `sight.wgsl` in bloom's screen pass (`composite`), group 2.
 pub(super) const SIGHT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints(1, F)];
 
-/// `frost.wgsl`: the parameters, the blurred screen, its sampler.
+/// `frost.wgsl`.
 pub(super) const FROST_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
@@ -551,7 +516,6 @@ impl Scenes {
         let (each_vertex, each_instance) =
             (wgpu::VertexStepMode::Vertex, wgpu::VertexStepMode::Instance);
         let glyph_vertices = vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES);
-        // A shiny cell an instance (`Cells::shiny`): the shader makes its quad.
         let shiny_attributes = wgpu::vertex_attr_array![0 => Uint16x4];
         let shiny = vertices(8, each_instance, &shiny_attributes);
 
@@ -595,7 +559,6 @@ impl Scenes {
                 strip,
                 dynamic,
             ),
-            // A glyph an instance: the shader makes its quad's six corners.
             glyphs: scene(
                 "free glyphs",
                 layouts.glyphs,

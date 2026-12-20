@@ -3,7 +3,7 @@
 //! forest area of the overworld at dawn, the courtyard and the forest area at midnight under the
 //! full moon, the arena, where a dozen creatures fight, a generated 120×60 cave floor at
 //! full population, 80 creatures of danger 8, the same of animated panoplies at danger 40, the deepest floor of a
-//! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors, #1507), the
+//! 40-floor cave branch fresh and after visiting the other 39 (a long run's actors), the
 //! surface (`walk`: its squares made around the player as they go; `walk-long`, the same after
 //! 2,000 squares made elsewhere; `arrive`, `>` from the map onto it, its 9 squares made at once), each wearing and wielding up to ten things (the vast level's budget; a generated 80×21
 //! level, the courtyard, the 100×50 overworld, an 80×40 local area, and the 72×21 arena get the
@@ -50,7 +50,7 @@ room_effects = { chance = 100, per_level = 1, favoured = { teeming = 100 } }
 const DELF_SCENARIO: &str = "name = \"Bench delf\"\nstart_level = \"bench_delf:1\"\nseed = 1\n\
                              wield = [\"lantern\"]\nhp = 900\n";
 
-/// The same cave floor with a high-level ranger and their companion (#923): the beast an
+/// The same cave floor with a high-level ranger and their companion: the beast an
 /// ally in every turn of the floor, the coarse turns of a rest included (it follows the
 /// player, so it is never far). A ranger has the hit points of their level: a walk that
 /// gets them killed starts over, untimed. The budget is the vast level's.
@@ -58,10 +58,10 @@ const PET_SCENARIO: &str = "name = \"Bench pet\"\nstart_level = \"bench_delf:1\"
                             character = { race = \"human\", class = \"ranger\" }\n";
 
 /// Rows whose rest is shown but not judged by [`REST_BUDGET_MS`]. `d-pet`'s rest runs the whole night (7600 turns, about 0.33 ms a turn): fewer neutral animals
-/// interrupt it, and only a hostile within five steps stops it (#1216). `l-1`'s and `long`'s
+/// interrupt it, and only a hostile within five steps stops it. `l-1`'s and `long`'s
 /// run the whole night among 75 creatures too (about 0.1 ms a turn): shown to compare the two.
 /// So is `walk-long`'s, the world's `long`, beside `walk`'s: 8 to 11 % more with no reader
-/// walking the whole run (#3209), spread over the turn (a map of 10,000 actors to look up in).
+/// walking the whole run, spread over the turn (a map of 10,000 actors to look up in).
 const UNJUDGED_REST: [&str; 4] = ["d-pet", "l-1", "long", WALK_LONG];
 
 /// The same cave floor at danger 40, all of it animated panoplies:
@@ -82,7 +82,7 @@ population = ["animated_panoply"]
 const PANOPLY_SCENARIO: &str = "name = \"Bench panoply\"\nstart_level = \"bench_panoply:1\"\n\
                                 seed = 1\nwield = [\"lantern\"]\nhp = 900\n";
 
-/// A long run's branch (#1507): forty 120×60 cave floors like `delf`'s, of danger 8 each, so a
+/// A long run's branch: forty 120×60 cave floors like `delf`'s, of danger 8 each, so a
 /// run that has visited them all holds their 3,000-odd creatures; the walk is on the deepest.
 const LONG_BRANCH: &str = r#"
 [[dungeon]]
@@ -138,7 +138,7 @@ const CASES: [(&str, &str, f64, u64); 16] = [
     ("bench_panoply", "panop", 16.0, 0),
     // The deepest floor of a 40-floor cave branch (`LONG_BRANCH`), fresh: the only level.
     ("bench_long", "l-1", 16.0, 0),
-    // The same floor after visiting the other 39: a long run's actors on every one (#1507).
+    // The same floor after visiting the other 39: a long run's actors on every one.
     ("bench_long", LONG, 16.0, 0),
     // The surface, `world:0`: the 5 × 5 around the anchor made, more made as the walk moves it,
     // one square an action, their terrain made ahead on the worker (`world/levels/worker.rs`).
@@ -270,7 +270,7 @@ fn measure(
             world = fresh()?;
         }
         // A level gained on the walk (its kills): its choices made, untimed, or every action
-        // after it is refused and the walk ends short of its turns (#3272).
+        // after it is refused and the walk ends short of its turns.
         if world.due().is_some() {
             world.apply(&Action::LevelUpAuto);
         }
@@ -369,7 +369,7 @@ pub fn run(rows: &[String]) -> Result<(), String> {
     }
     // A rest beside a fight nobody perceives, until one side is dead: every fighter
     // seeing, aiming, and attacking each turn, in view range, so no turn passes unperceived.
-    // And a winter's night on Cēaptūn's market square (#3601): its townsfolk's steps are heard
+    // And a winter's night on Cēaptūn's market square: its townsfolk's steps are heard
     // nearly every other turn, and a turn heard is perceived.
     for (label, scenario, walk, budget, place) in [
         (
@@ -604,7 +604,7 @@ fn settle(world: &mut World) -> Result<(), String> {
 const FIGHT_WALK: &str = "move:W*5 move:NW*4 move:N open:W move:W*2 close:E";
 
 /// Longest the `town` row's rest from dusk to dawn may take, in ms: a November night is some
-/// 9,300 turns, and about every other one is perceived (#3601).
+/// 9,300 turns, and about every other one is perceived.
 const TOWN_REST_BUDGET_MS: f64 = 2500.0;
 
 /// A night's rest in `scenario` after `walk` from its start, from dusk to dawn. Returns the
@@ -642,7 +642,7 @@ fn rain_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
     Ok(path.to_path_buf())
 }
 
-/// A replay of a big grass fire in the courtyard (#2463): a fire zone of radius 8 in the
+/// A replay of a big grass fire in the courtyard: a fire zone of radius 8 in the
 /// meadow and three turns, every cell of it burning in view.
 fn fire_replay(path: &std::path::Path) -> Result<std::path::PathBuf, String> {
     use ascmearc_core::action::parse_actions;
@@ -720,7 +720,7 @@ pub fn frames(window: &str) -> Result<(), String> {
     let mut flat = scenario("showcase");
     flat.extend(["--config-dir".into(), steady.into_os_string()]);
     // The forest in heavy rain (the golden `forest-heavy-rain`'s turn): the particle layer at
-    // its densest, three fields over the whole view (#2268).
+    // its densest, three fields over the whole view.
     let rain = rain_replay(&target.join("xtask/bench-rain.replay.json"))?;
     // A big grass fire in view, with the fire's burn mask (`ui/fire_burn.rs`) and without it
     // (`motion` off: cells change whole), whose difference is about the mask's cost.
@@ -737,7 +737,7 @@ pub fn frames(window: &str) -> Result<(), String> {
         args
     };
     // The title scene behind the main menu: some 15,000 painted dabs, their sky, and the
-    // scene's bloom (docs/dev/rendering.md, "The title scene"; #3295).
+    // scene's bloom (docs/dev/rendering.md, "The title scene").
     let title = vec!["--screen".into(), "main".into()];
     let rows: [(&str, Vec<std::ffi::OsString>); 9] = [
         ("hub", scenario("showcase")),

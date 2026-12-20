@@ -1,4 +1,4 @@
-//! The hall in the rear speakers (#2452; docs/dev/music.md "The hall"): a piece with a hall
+//! The hall in the rear speakers (docs/dev/music.md "The hall"): a piece with a hall
 //! is the same front, to the bit, as without one, at every rate and under a hold; its rears are
 //! the same bits in any cut into blocks, repeated under a hold, played again by a reset, and
 //! ring on past a piece's end by the hall's tail; the hall travels packed and timed, and a
