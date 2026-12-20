@@ -88,19 +88,17 @@ impl Content {
     }
 
     /// The chance of stepping onto a known trap without setting it off (`[avoid]` in
-    /// `data/traps.toml`, else [`TrapAvoid::default`]).
+    /// `data/traps.toml`).
     pub fn trap_avoid(&self) -> &TrapAvoid {
         &self.trap_avoid
     }
 
-    /// Disarming a known trap (`[disarm]` in `data/traps.toml`, else
-    /// [`TrapDisarm::default`]).
+    /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
     pub fn trap_disarm(&self) -> &TrapDisarm {
         &self.trap_disarm
     }
 
-    /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`, else
-    /// [`TrapHarm::default`]).
+    /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
     pub fn trap_harm(&self) -> &TrapHarm {
         &self.trap_harm
     }

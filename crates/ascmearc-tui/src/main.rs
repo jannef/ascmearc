@@ -12,7 +12,7 @@ use ascmearc::frontend::{BufferMaker, Frame, InputEvent, StreamMaker};
 use ascmearc::{Args, Client};
 use clap::Parser;
 use std::process::ExitCode;
-// Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
+// Linked only to pin dependency features (crates/workspace-hack); named here so the
 // `unused_dependencies` lint knows it is meant.
 use workspace_hack as _;
 

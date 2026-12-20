@@ -4,7 +4,7 @@
 
 use crate::action::parse_actions;
 use crate::content::NORMAL_COST;
-use crate::test_support::{Scene, builtin, scene};
+use crate::test_support::{Scene, builtin, refused, scene};
 use crate::world::*;
 
 /// A floor slower to walk, and the overworld's ground.
@@ -577,19 +577,25 @@ fn costs_come_from_data_and_are_validated() {
         assert_eq!(def.attack_cost, want, "{}", def.id);
     }
 
-    let refusal = |text: &str| scene("").file("data/actions.toml", text).refusal();
-    let err = refusal("sleep = 1000");
-    assert!(err.starts_with("data/actions.toml: "), "{err}");
-    assert!(err.contains("unknown action `sleep`"), "{err}");
     // A bad cost, or a table under a mistyped name, is refused by its own id.
-    for (text, says) in [
+    refused(&[
         (
-            "wait = \"x\"",
+            "actions",
+            "\nwait = ",
+            "\nsleep = 1000\nwait = ",
+            "data/actions.toml: unknown action `sleep`",
+        ),
+        (
+            "actions",
+            "\nwait = ",
+            "\nwait = \"x\" # ",
             "`wait`: invalid type: a cost is a whole number",
         ),
-        ("[weapon_tier]\nquick = 1", "unknown action `weapon_tier`"),
-    ] {
-        let err = refusal(text);
-        assert!(err.contains(says), "{text}: {err}");
-    }
+        (
+            "actions",
+            "\n[weapon_tiers]",
+            "\n[weapon_tier]\nquick = 1\n[weapon_tiers]",
+            "unknown action `weapon_tier`",
+        ),
+    ]);
 }

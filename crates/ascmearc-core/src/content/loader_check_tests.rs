@@ -29,11 +29,37 @@ fn a_file_no_loader_reads_is_refused() {
 }
 
 #[test]
-fn a_missing_rules_file_is_refused_by_name() {
+fn a_missing_rules_file_or_section_is_refused_by_name() {
     for path in ["data/rules/steal.toml", "data/lands.toml", "data/sky.toml"] {
         let mut files = ContentFiles::builtin();
         files.remove(path);
         assert_eq!(load_err(&files), format!("{path}: file is missing"));
+    }
+    for (name, section) in [
+        ("traps", "avoid"),
+        ("traps", "disarm"),
+        ("traps", "harm"),
+        ("actions", "attack_speed"),
+        ("actions", "shields"),
+        ("actions", "weapon_tiers"),
+        ("weapon_skills", "rolls"),
+        ("weapon_skills", "two_weapons"),
+        ("weapon_skills", "two_shields"),
+        ("weapon_skills", "spell_attacks"),
+        ("prayer", "place"),
+        ("races", "bulk"),
+    ] {
+        let mut files = ContentFiles::builtin();
+        let text = files.table_text(name);
+        let (head, rest) = (text.split_once(&format!("\n[{section}]\n"))).expect(section);
+        let tail = rest.find("\n[").map_or("", |end| &rest[end..]);
+        files.insert(&format!("data/{name}.toml"), &format!("{head}{tail}"));
+        let err = load_err(&files);
+        assert!(
+            err.starts_with(&format!("data/{name}.toml: "))
+                && err.contains(&format!("missing field `{section}`")),
+            "{err}"
+        );
     }
 }
 

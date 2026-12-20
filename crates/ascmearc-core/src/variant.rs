@@ -74,16 +74,13 @@ pub fn weight(def: &ObjectDef, parts: &[Part], content: &Content) -> u32 {
 /// its base item's attack cost (#2834): a lighter material
 /// swings faster. Its weight in percent of its base item's (its parts weighed, [`weight`]) moves
 /// it by `[weapon_tiers]`' `material_share` of the change, within `material_bound`
-/// ([`crate::content::WeaponTiers::swing`]); 100 for its own material, and without the tiers.
+/// ([`crate::content::WeaponTiers::swing`]); 100 for its own material.
 pub fn swing(def: &ObjectDef, parts: &[Part], content: &Content) -> u32 {
-    let Some(tiers) = content.action_costs().weapon_tiers() else {
-        return 100;
-    };
     if parts == def.parts.as_slice() || def.weight == 0 {
         return 100;
     }
     let percent = u64::from(weight(def, parts, content)) * 100 / u64::from(def.weight);
-    tiers.swing(u32::try_from(percent).unwrap_or(u32::MAX))
+    (content.action_costs().weapon_tiers()).swing(u32::try_from(percent).unwrap_or(u32::MAX))
 }
 
 /// What an attack with one of `def` made of `parts` costs: its base item's `attack_cost` times

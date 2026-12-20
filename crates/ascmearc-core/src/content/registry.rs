@@ -126,11 +126,11 @@ content! {
         /// Every object any quest may ask for, gathered once at load ([`Content::quest_objects`]).
         pub(super) quest_objects: BTreeMap<Option<String>, BTreeSet<ObjectId>>,
         /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
-        pub(super) trap_avoid: TrapAvoid,
+        pub(super) trap_avoid: Loaded<TrapAvoid>,
         /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
-        pub(super) trap_disarm: TrapDisarm,
+        pub(super) trap_disarm: Loaded<TrapDisarm>,
         /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
-        pub(super) trap_harm: TrapHarm,
+        pub(super) trap_harm: Loaded<TrapHarm>,
         /// Material drops by creature tag (`data/drops/`, `content/drops.rs`); each creature type's
         /// resolved rows are on it ([`CreatureDef::drops`]).
         pub(super) drops: Vec<TagDrops>,
@@ -182,7 +182,7 @@ content! {
         pub(super) faiths: Faiths,
         /// The altars' kinds and weights (`data/altars.toml`).
         pub(super) altars: Loaded<Altars>,
-        pub(super) races: Races,
+        pub(super) races: Loaded<Races>,
         /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
         /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
         pub(super) species: Vec<Option<RaceDef>>,
@@ -355,7 +355,7 @@ content! {
             // Faiths before the races, which name them.
             content.load_faiths(files)?;
             content.races =
-                files.one("data/races.toml", |path, text| Races::parse(path, text, &content))?;
+                files.one("data/races.toml", |path, text| Races::parse(path, text, &content))?.into();
             content.names =
                 files.one("data/names.toml", |path, text| Names::parse(path, text, &content))?;
             // The class table: optional, so fixtures may go without.
@@ -554,9 +554,10 @@ content! {
             burst::check_effects(&content)?;
             let path = "data/traps.toml";
             let text = files.get(path)?;
-            let (traps, rules) = trap::parse(path, text, &content)?;
+            let (traps, (avoid, disarm, harm)) = trap::parse(path, text, &content)?;
             content.traps = traps;
-            (content.trap_avoid, content.trap_disarm, content.trap_harm) = rules;
+            (content.trap_avoid, content.trap_disarm) = (avoid.into(), disarm.into());
+            content.trap_harm = harm.into();
             // Learning spells: mishaps name statuses and creatures.
         }
         rules study: StudyRules => study_rules;

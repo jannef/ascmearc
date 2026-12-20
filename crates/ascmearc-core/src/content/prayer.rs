@@ -200,13 +200,6 @@ pub struct PrayerPlace {
     pub own: u16,
 }
 
-impl Default for PrayerPlace {
-    /// Without the table: a place changes nothing.
-    fn default() -> Self {
-        Self { own: 100 }
-    }
-}
-
 /// How angry a god is by the strain after the prayer (`[wrath]`): from `moderate` the wrath is
 /// moderate, from `great` great, below both minor (`world/faith/wrath.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -404,7 +397,6 @@ pub(super) struct PrayerFile {
     price: Price,
     release: Vec<String>,
     favour: Vec<FavourFile>,
-    #[serde(default)]
     place: PrayerPlace,
     wrath: WrathTiers,
     rite: RiteFile,

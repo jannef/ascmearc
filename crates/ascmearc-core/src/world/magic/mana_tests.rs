@@ -308,15 +308,11 @@ fn time_cut_up_differently_ends_the_same() {
 /// minute.
 fn hexed_three_minutes() -> (World, World) {
     let mut quick = world();
-    let mut slow = World::new(
-        content_with(
-            MAGE,
-            &[("data/actions.toml", "wait = 10000\nsearch = 10000\n")],
-        ),
-        "hall",
-        None,
-    )
-    .expect("world");
+    let tenfold = scene("")
+        .edit("actions", "\nwait = ", "\nwait = 10000 # ")
+        .edit("actions", "\nsearch = ", "\nsearch = 10000 # ");
+    let content = Content::load(&files(tenfold, MAGE, &[])).expect("test content is valid");
+    let mut slow = World::new(Arc::new(content), "hall", None).expect("world");
     for w in [&mut quick, &mut slow] {
         set_mana(w, 40);
         afflict(w, "hexed", 2);

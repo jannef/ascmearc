@@ -280,18 +280,9 @@ pub struct TwoWeapons {
 }
 
 impl TwoWeapons {
-    /// D&D's: −4 for the main hand, −8 for a light weapon in the off hand.
-    pub const DEFAULT: TwoWeapons = TwoWeapons { main: -4, off: -8 };
-
     /// `penalty` (`main` or `off`) eased by `ease`, never past 0.
     pub fn eased(penalty: i32, ease: u8) -> i32 {
         (penalty + i32::from(ease)).min(0)
-    }
-}
-
-impl Default for TwoWeapons {
-    fn default() -> Self {
-        Self::DEFAULT
     }
 }
 
@@ -306,20 +297,9 @@ pub struct TwoShields {
 }
 
 impl TwoShields {
-    pub const DEFAULT: TwoShields = TwoShields {
-        to_hit: -6,
-        slow: 50,
-    };
-
     /// A percent bane (`slow`) eased by `ease` points, never below 0.
     pub fn eased(bane: u8, ease: u32) -> u32 {
         u32::from(bane).saturating_sub(ease)
-    }
-}
-
-impl Default for TwoShields {
-    fn default() -> Self {
-        Self::DEFAULT
     }
 }
 
@@ -330,16 +310,6 @@ pub struct SpellAttacks {
     /// From this many cells away (the larger of the two distances) a ranged spell's far
     /// benefits (`far_to_hit`, `far_threat`) apply.
     pub far: u8,
-}
-
-impl SpellAttacks {
-    pub const DEFAULT: SpellAttacks = SpellAttacks { far: 5 };
-}
-
-impl Default for SpellAttacks {
-    fn default() -> Self {
-        Self::DEFAULT
-    }
 }
 
 /// What a value in a skill gives (rules only, never shown). Benefits of several skills add up
@@ -575,7 +545,7 @@ pub(super) enum Ranked {
 }
 
 /// Every skill, and how marks are earned.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WeaponSkillTable {
     skills: Vec<WeaponSkillDef>,
     marks: Option<MarkRules>,
@@ -593,13 +563,9 @@ pub struct WeaponSkillTable {
 pub(super) struct SkillFile {
     marks: MarkRules,
     worth: BTreeMap<String, ListSpec>,
-    #[serde(default)]
     rolls: Rolls,
-    #[serde(default)]
     two_weapons: TwoWeapons,
-    #[serde(default)]
     two_shields: TwoShields,
-    #[serde(default)]
     spell_attacks: SpellAttacks,
     skill: Vec<SkillSpec>,
 }
@@ -646,7 +612,7 @@ struct SkillSpec {
 
 /// `[rolls]`: what a roll on a weapon skill or style adds by its value (the level-up and the
 /// automatic rolls are otherwise the regular skills', `data/skills.toml`).
-#[derive(Default, Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Rolls {
     gain: Gain,
@@ -1077,7 +1043,7 @@ impl WeaponSkillTable {
         self.two_weapons
     }
 
-    /// The banes of fighting with two shields (`[two_shields]`, else [`TwoShields::DEFAULT`]).
+    /// The banes of fighting with two shields (`[two_shields]`).
     pub fn two_shields(&self) -> TwoShields {
         self.two_shields
     }
@@ -1288,8 +1254,9 @@ mod tests {
     use crate::content::table::Rules as _;
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
-                         spell_from = 8\n\
-                         [worth]\nmelee = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0]\n";
+                         spell_from = 8\n[rolls]\ngain = []\n\
+                         [two_weapons]\nmain = -4\noff = -8\n[two_shields]\nto_hit = -6\nslow = 50\n\
+                         [spell_attacks]\nfar = 5\n[worth]\nmelee = [100, 90, 80, 70, 60, 50, 40, 30, 20, 10, 0]\n";
 
     fn skill(id: &str, role: &str, extra: &str) -> String {
         format!(
@@ -1433,7 +1400,6 @@ mod tests {
             Some(WeaponSkillId(2))
         );
         assert_eq!(table.style_for(Grip::OneWeapon, &[great_id]), None);
-        assert_eq!(table.two_weapons(), TwoWeapons::DEFAULT, "the default");
         for (text, why) in [
             (
                 format!(
@@ -1784,11 +1750,11 @@ mod tests {
                 "`worth.melee` needs 11 numbers",
             ),
             (
-                format!("{MARKS}[rolls]\ngain = [[50, 2], [50, 4]]\n{ok}"),
+                MARKS.replace("gain = []", "gain = [[50, 2], [50, 4]]") + &ok,
                 "`gain`: the values must rise from point to point",
             ),
             (
-                format!("{MARKS}[rolls]\ngain = [[50, 0]]\n{ok}"),
+                MARKS.replace("gain = []", "gain = [[50, 0]]") + &ok,
                 "`gain`: each divisor is 1 or more",
             ),
             (

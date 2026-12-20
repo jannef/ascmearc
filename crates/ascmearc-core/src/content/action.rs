@@ -11,7 +11,6 @@
 //! The file maps action ids to costs (`wait = 1000`); an action it leaves out costs 1000. Creature types may give their attacks a cost of their own
 //! (`attack_cost` in `data/creatures.toml`).
 
-use super::MAX_SPEED;
 use crate::time::Duration;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -431,7 +430,7 @@ impl WeaponTiers {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionCosts {
     costs: [u32; ActionKind::ALL.len()],
-    tiers: Option<WeaponTiers>,
+    tiers: WeaponTiers,
     attack_speed: AttackSpeed,
     shields: Shields,
 }
@@ -470,16 +469,6 @@ impl Shields {
     }
 }
 
-impl Default for Shields {
-    /// Without the table a shield slows by its bulk alone, at most by half.
-    fn default() -> Self {
-        Self {
-            slow_per_kg: 0,
-            most: 50,
-        }
-    }
-}
-
 /// `[attack_speed]`: everything that makes attacks quicker adds into one percent, at most `most`
 /// (#2834; `World::attack_price`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -488,34 +477,13 @@ struct AttackSpeed {
     most: u32,
 }
 
-impl Default for AttackSpeed {
-    /// Without the table, the cap Celerity always had.
-    fn default() -> Self {
-        Self {
-            most: MAX_SPEED.unsigned_abs(),
-        }
-    }
-}
-
-impl Default for ActionCosts {
-    /// What the file starts from: an action it leaves out costs [`NORMAL_COST`].
-    fn default() -> Self {
-        Self {
-            costs: [NORMAL_COST; ActionKind::ALL.len()],
-            tiers: None,
-            attack_speed: AttackSpeed::default(),
-            shields: Shields::default(),
-        }
-    }
-}
-
 /// `data/actions.toml` as written: the tables, and a cost per action id (each read apart, so a
 /// bad one is refused by its id: a flattened field's error loses its key).
 #[derive(Deserialize)]
 pub(super) struct ActionsFile {
-    weapon_tiers: Option<WeaponTiers>,
-    attack_speed: Option<AttackSpeed>,
-    shields: Option<Shields>,
+    weapon_tiers: WeaponTiers,
+    attack_speed: AttackSpeed,
+    shields: Shields,
     #[serde(flatten)]
     costs: BTreeMap<String, toml::Value>,
 }
@@ -526,9 +494,9 @@ impl ActionCosts {
         self.costs[kind.index()]
     }
 
-    /// The weapons' tiers (`[weapon_tiers]`), if the file gives them.
-    pub fn weapon_tiers(&self) -> Option<&WeaponTiers> {
-        self.tiers.as_ref()
+    /// The weapons' tiers (`[weapon_tiers]`).
+    pub fn weapon_tiers(&self) -> &WeaponTiers {
+        &self.tiers
     }
 
     /// The most, in percent, that everything making an attack quicker takes off its cost
@@ -548,21 +516,17 @@ impl super::table::Rules for ActionCosts {
     type File = ActionsFile;
 
     fn resolve(parsed: ActionsFile, _: &super::Content) -> Result<Self, String> {
-        let mut costs = Self::default();
-        if let Some(tiers) = parsed.weapon_tiers {
-            tiers.check().map_err(|m| format!("[weapon_tiers]: {m}"))?;
-            costs.tiers = Some(tiers);
+        (parsed.weapon_tiers.check()).map_err(|m| format!("[weapon_tiers]: {m}"))?;
+        if parsed.attack_speed.most > 90 {
+            return Err("[attack_speed]: `most` is a percent: 0 to 90".into());
         }
-        if let Some(speed) = parsed.attack_speed {
-            if speed.most > 90 {
-                return Err("[attack_speed]: `most` is a percent: 0 to 90".into());
-            }
-            costs.attack_speed = speed;
-        }
-        if let Some(shields) = parsed.shields {
-            shields.check().map_err(|m| format!("[shields]: {m}"))?;
-            costs.shields = shields;
-        }
+        (parsed.shields.check()).map_err(|m| format!("[shields]: {m}"))?;
+        let mut costs = Self {
+            costs: [NORMAL_COST; ActionKind::ALL.len()],
+            tiers: parsed.weapon_tiers,
+            attack_speed: parsed.attack_speed,
+            shields: parsed.shields,
+        };
         for (id, cost) in parsed.costs {
             let kind = ActionKind::ALL
                 .iter()
@@ -599,43 +563,44 @@ mod tests {
         assert_eq!(price(NORMAL_COST, Duration::ZERO), 1);
     }
 
+    /// A file of `costs` and the required tables, `[attack_speed] most` and `[shields]
+    /// slow_per_kg` as given.
+    fn parse(costs: &str, most: u32, slow_per_kg: u32) -> Result<ActionCosts, String> {
+        let band = "{ low = 900, high = 1100 }";
+        let tables = format!(
+            "[attack_speed]\nmost = {most}\n[shields]\nslow_per_kg = {slow_per_kg}\nmost = 50\n\
+             [weapon_tiers]\nquick = {band}\nlight = {band}\nstandard = {band}\ngreat = {band}\n\
+             material_share = 30\nmaterial_bound = 15\n"
+        );
+        ActionCosts::read(&format!("{costs}\n{tables}"), &Default::default())
+    }
+
     #[test]
     fn an_attack_speed_cap_over_90_is_refused() {
-        let err =
-            ActionCosts::read("[attack_speed]\nmost = 91\n", &Default::default()).unwrap_err();
+        let err = parse("", 91, 0).unwrap_err();
         assert!(err.contains("`most`"), "{}", err);
     }
 
     #[test]
     fn a_shield_slow_per_kg_over_10_is_refused() {
-        let err = ActionCosts::read(
-            "[shields]\nslow_per_kg = 11\nmost = 50\n",
-            &Default::default(),
-        )
-        .unwrap_err();
+        let err = parse("", 50, 11).unwrap_err();
         assert!(err.contains("`slow_per_kg`"), "{}", err);
     }
 
     #[test]
     fn costs_parse_default_and_name_actions() {
-        let costs =
-            ActionCosts::read("wait = 1000\nmelee = 1400\n", &Default::default()).expect("valid");
+        let costs = parse("wait = 1000\nmelee = 1400\n", 50, 0).expect("valid");
         assert_eq!(costs.cost(ActionKind::Melee), 1400);
         assert_eq!(
             costs.cost(ActionKind::Cast),
             NORMAL_COST,
             "left out: normal"
         );
-        assert!(
-            ActionKind::ALL
-                .iter()
-                .all(|k| ActionCosts::default().cost(*k) == NORMAL_COST)
-        );
         for (text, message) in [
             ("sleep = 1000", "unknown action `sleep`"),
             ("wait = \"slow\"", "invalid type"),
         ] {
-            let err = ActionCosts::read(text, &Default::default()).unwrap_err();
+            let err = parse(text, 50, 0).unwrap_err();
             assert!(err.contains(message), "{text}: {}", err);
         }
         let ids: Vec<_> = ActionKind::ALL.iter().map(|k| k.id()).collect();

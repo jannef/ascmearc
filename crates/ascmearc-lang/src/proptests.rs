@@ -1,7 +1,6 @@
-//! Rendering is total: arbitrary Unicode through the
-//! template parser, the renderer, `en`, `generic`, and `fi` gives a string and never a panic. The
-//! assertions are deliberately weak (a string back; non-empty where the input was); the unit
-//! tests say what the strings are.
+//! Rendering is total: arbitrary Unicode through the template parser, the renderer, `en`,
+//! `generic`, and `fi` gives a string and never a panic. The assertions are deliberately weak (a
+//! string back; non-empty where the input was); the unit tests say what the strings are.
 
 use crate::lexicon::{FiWord, LexWord, MapLexicon};
 use crate::message::{Arg, MessageId, Msg, Role};
@@ -388,9 +387,9 @@ fn the_strategies_cover_the_arg_kinds() {
     assert!(kinds.len() >= 4, "{kinds:?}");
 }
 
-/// #2038's inputs in `en` and `generic`, which have no compound marker: a `|` is a letter like
-/// any other, accepted, rendered in every listed form, and written as is in the word's own
-/// forms (the `fi` side: `morphology/fi/tests.rs`).
+/// A `|` with nothing on one side, in `en` and `generic`, which have no compound marker: a
+/// letter like any other, accepted, rendered in every listed form, and written as is in the
+/// word's own forms (the `fi` side: `morphology/fi/tests.rs`).
 #[test]
 fn a_bar_is_plain_text_in_en_and_generic() {
     let en = En::new(Plurals::default(), 12);

@@ -73,11 +73,8 @@ fn trap_sign() -> String {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct TrapFile {
-    #[serde(default)]
     pub avoid: TrapAvoid,
-    #[serde(default)]
     pub disarm: TrapDisarm,
-    #[serde(default)]
     pub harm: TrapHarm,
     pub trap: Vec<TrapSpec>,
 }
@@ -86,11 +83,10 @@ pub(super) struct TrapFile {
 /// ([`crate::check`]) of the stepper's dodge (the Dexterity and Dodge parts of their Defence)
 /// plus `bonus` against the trap's `difficulty`, as Sure step's is (#2582: one check, no chance
 /// of its own).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrapAvoid {
-    /// What the check adds to the stepper's dodge (0 when the file gives none).
-    #[serde(default)]
+    /// What the check adds to the stepper's dodge.
     pub bonus: i32,
 }
 
@@ -114,28 +110,12 @@ pub struct TrapDisarm {
     pub springs_short_by: i32,
 }
 
-/// The numbers for traps files without the table (test fixtures): the shipped file's.
-impl Default for TrapDisarm {
-    fn default() -> Self {
-        Self {
-            springs_short_by: 5,
-        }
-    }
-}
-
 /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`; `world/fixtures/trap.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrapHarm {
     /// The most Trap sense and things of Wariness cut together, in percent.
     pub most_cut: i32,
-}
-
-/// The numbers for traps files without the table (test fixtures): the shipped file's.
-impl Default for TrapHarm {
-    fn default() -> Self {
-        Self { most_cut: 75 }
-    }
 }
 
 /// What kind of thing a trap does, as data names it.
