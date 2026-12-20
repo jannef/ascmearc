@@ -1,4 +1,4 @@
-//! A profession's screen (#1334): what its row
+//! A profession's screen: what its row
 //! in the abilities menu ("Metalcraft…") opens. The recipes the player sees
 //! (`PerceptionView::recipes`), in the one paged list grouped by the result's item class, the
 //! built-in recipes (Temper, Whittle) first under "Work". A row is the recipe's name and
@@ -276,7 +276,7 @@ mod tests {
     fn world(scenario: &str) -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         // The scenario's craftsperson: the forge's smith, trained in Metalcraft and Woodcraft by
-        // his trades, whose recipes are the trained's alone (#1387).
+        // his trades, whose recipes are the trained's alone.
         World::new(content, scenario, None).expect("world")
     }
 

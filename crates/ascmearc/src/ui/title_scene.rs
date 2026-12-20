@@ -258,7 +258,7 @@ pub(super) fn present(
         // Without bloom nothing is brighter than white.
         let most = if effects.glow { f32::MAX } else { 1.0 };
         dabs.clear();
-        // Shape light (#2293): the painted glyphs lit by their shapes, by the wash's light (the
+        // Shape light: the painted glyphs lit by their shapes, by the wash's light (the
         // host reads it where each glyph is).
         let tilt = content.0.shape_light().title;
         painting.draw(scene, now, moves, |mark| {
@@ -376,7 +376,7 @@ mod tests {
         }
     }
 
-    /// Shape light is read by the host from the map's light (#2554): the title's dabs, shaped,
+    /// Shape light is read by the host from the map's light: the title's dabs, shaped,
     /// are the same whatever light lies under them. The scene is presented, then painted again
     /// at the same moment over a different light (the wash laid again brighter, unevenly); the
     /// dabs pushed are the same.

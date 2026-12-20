@@ -1,7 +1,7 @@
 //! Map content on the free-glyph layer: creatures at their sliding positions, and
 //! visible terrain whose animation outgrows its cell (`pulse`). Made every frame, and pushed
 //! only when they differ from the last frame's ([`FreeGlyphs::renew`]): what only animates
-//! (a curve, a look) is the shader's, so a still scene's glyphs do not cross again (#2587).
+//! (a curve, a look) is the shader's, so a still scene's glyphs do not cross again.
 //!
 //! Each glyph is lit by the map's light at its center ([`FreeGlyph::lit`]: the host samples the
 //! same interpolated light the grid shader uses there, in `free_glyph.wgsl`), so a sliding
@@ -59,7 +59,7 @@ pub(super) fn emit(
     };
     let time = visual.seconds;
     let palette = |c: Rgb| settings.palette.apply(c, Role::Fg);
-    // Shape light (#2293): the creatures and the terrain here lit by their shapes as the map
+    // Shape light: the creatures and the terrain here lit by their shapes as the map
     // grid's glyphs are, so a creature's shading stays as it moves.
     let shape = content.shape_light();
     let tilt = shape.map;
@@ -332,7 +332,7 @@ mod tests {
         free.glyphs().to_vec()
     }
 
-    // #2543: an altar's pulse is the shader's: the glyph pushed for it is the same at every
+    // An altar's pulse is the shader's: the glyph pushed for it is the same at every
     // moment, so its instance is too (and crosses once), while the pulse still beats.
     #[test]
     fn a_pulsing_altar_is_the_same_glyph_at_every_moment() {
@@ -355,7 +355,7 @@ mod tests {
         assert!(scales.iter().any(|&s| s > 1.1) && scales.contains(&1.0));
     }
 
-    // #2587: what only animates of a creature is the shader's (its look): the glyphs made of a
+    // What only animates of a creature is the shader's (its look): the glyphs made of a
     // still scene are the same at every moment, so they are kept and do not cross again.
     #[test]
     fn a_still_scene_is_the_same_glyphs_at_every_moment() {
@@ -378,8 +378,8 @@ mod tests {
         }
     }
 
-    // #2587: the unaware mark breathes between a mix of 0.15 and 0.35 (the glyph's colour and its
-    // look's far one, both unlit: the host lights what the look makes, #2544); without glyph
+    // The unaware mark breathes between a mix of 0.15 and 0.35 (the glyph's colour and its
+    // look's far one, both unlit: the host lights what the look makes); without glyph
     // animation it is still at 0.25 and has no look.
     #[test]
     fn the_unaware_mark_breathes_between_its_ends_and_is_still_without_animation() {
@@ -493,7 +493,7 @@ mod tests {
         assert!(mark.color.alpha < 1.0 && mark.color.alpha > 0.3);
     }
 
-    // #2544: a creature's glyph is pushed in its unlit colour with the point whose light it
+    // A creature's glyph is pushed in its unlit colour with the point whose light it
     // takes, its cell, and its glow, so the host lights it and its instance stays the same
     // while the light flickers.
     #[test]

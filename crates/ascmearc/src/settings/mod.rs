@@ -116,8 +116,7 @@ pub struct Settings {
     /// The code of the language the game is shown in (`assets/lang/<code>/`; `ui::text`), English
     /// when the content has no such language. `--lang` sets it for the session.
     pub language: String,
-    /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`,
-    /// #1731). Set by the Mods screen's Apply once the content has loaded with them.
+    /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`). Set by the Mods screen's Apply once the content has loaded with them.
     pub mods: Vec<String>,
     /// What the graphics may cost (the particles' budgets), and where that came from
     /// (`graphics_quality.rs`).
@@ -399,7 +398,7 @@ pub struct Loaded {
     /// Problems found, each worth a log line; the rest of the file was still used.
     pub warnings: Vec<String>,
     /// The file could not be read at all (not TOML, not UTF-8): it is set aside as
-    /// `settings.toml.bad` so the defaults are never written over it (#1576).
+    /// `settings.toml.bad` so the defaults are never written over it.
     damaged: bool,
     /// The file's `game_version`: the build that wrote it, if it says.
     written_by: Option<String>,
@@ -1070,7 +1069,7 @@ mod tests {
     }
 
     // The multisampling is written as the quality is, once chosen, with what the game picked it
-    // for in a table of its own, and read back apart from the quality (#3296).
+    // for in a table of its own, and read back apart from the quality.
     #[test]
     fn the_multisampling_is_written_once_chosen_apart_from_the_quality() {
         let unchosen = Settings::default();
@@ -1137,7 +1136,7 @@ mod tests {
         let loaded = parse(text);
         assert_eq!(loaded.settings.quality_source, QualitySource::Player);
         assert_eq!(loaded.warnings.len(), 1, "{:?}", loaded.warnings);
-        // A file from before #2539: its `particle_amount` and `[particle_detect]` are unknown
+        // A file from before it: its `particle_amount` and `[particle_detect]` are unknown
         // keys, warned of and dropped, so the quality is nobody's and the game picks it again.
         let old = "[effects]\nparticle_amount = \"low\"\n\
                    [particle_detect]\nadapter = \"Apple M5\"\nprobe = 1\n";
@@ -1238,7 +1237,7 @@ mod tests {
         assert_eq!(loaded.warnings.len(), 2);
         assert!(loaded.warnings[0].contains("not valid TOML"));
         assert!(loaded.warnings[1].contains("settings.toml.bad"));
-        // Set aside, never overwritten: the next save (a change in Settings) leaves it be (#1576).
+        // Set aside, never overwritten: the next save (a change in Settings) leaves it be.
         assert_eq!(
             backend.read("settings.toml.bad").expect("bad"),
             b"font_px = [[["

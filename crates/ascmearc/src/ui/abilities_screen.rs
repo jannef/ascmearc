@@ -1,4 +1,4 @@
-//! The abilities menu (#156; `a` in play): everything the player can do
+//! The abilities menu (`a` in play): everything the player can do
 //! because of who they are — racial, class, skill, weapon skill and fighting style, and item
 //! abilities — in one menu, unlike ADOM's key for each. It lists
 //! `PerceptionView::abilities` (the one registry, `ascmearc_core::ability`) as the one paged list
@@ -45,13 +45,12 @@ const WIDTH: i32 = 60;
 const ROW_EXTRA: i32 = 11;
 /// Lines of the selected ability's description, at least: three, for a spell's reach and
 /// reroll after its words; more while any description (or the notice) needs them, so none is
-/// cut (#2219: Pray's band with its clauses).
+/// cut (Pray's band with its clauses).
 const DESCRIPTION: i32 = 3;
 /// Rows besides the list and the description: the frame, a margin, a gap, a gap, the footer,
 /// the frame.
 const FRAME: i32 = 6;
-/// Console rows the panel leaves free: the message line above it and the status bar below it
-/// (#1369), so a tall list pages instead of drawing over them.
+/// Console rows the panel leaves free: the message line above it and the status bar below it, so a tall list pages instead of drawing over them.
 const OUTSIDE: i32 = 2;
 
 /// One ability as the menu shows it.
@@ -136,8 +135,7 @@ impl AbilitiesScreen {
                                 None => aim(head),
                             }
                         }
-                        // Charge says its stamina, a point and 1, 2, 3, ... for the paces
-                        // (#2108); nothing with Onrǣs worn (#2123).
+                        // Charge says its stamina, a point and 1, 2, 3, ... for the paces; nothing with Onrǣs worn.
                         Ability::Class(ClassActive::Charge) => {
                             let (base, per) = content.charge_cost().unwrap_or((0, 0));
                             let pace = |n: u16| Arg::Number(i64::from(per) * i64::from(n));
@@ -264,7 +262,7 @@ impl AbilitiesScreen {
 
     /// Lines the description takes on a console of `cols` columns: the most any ability's
     /// description (or the notice) wraps to, at least [`DESCRIPTION`]. The same on every row,
-    /// so the panel keeps its height as the cursor moves, and no description is cut (#2219).
+    /// so the panel keeps its height as the cursor moves, and no description is cut.
     fn description_lines(&self, cols: u32) -> i32 {
         // The panel's inner width (`Panel::new` keeps the panel on the console, `inner_w`).
         let inner = (self.width(cols).min(cols as i32) - 4).max(1);
@@ -516,7 +514,7 @@ mod tests {
     use std::sync::Arc;
 
     /// The showcase's thief, with the storeroom's small shield in hand if `shield`: its door
-    /// opened, then the shield picked up where it lies (#2931: put there, no walk).
+    /// opened, then the shield picked up where it lies (put there, no walk).
     fn thief(shield: bool) -> World {
         let walk = "goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b";
         thief_after(if shield { walk } else { "" })
@@ -548,7 +546,7 @@ mod tests {
     #[test]
     fn lists_the_abilities_by_source_greying_out_what_cannot_be_used() {
         // Away from a door, Listen is left out, and what acts on something beside the player is
-        // greyed with nothing there (#1327).
+        // greyed with nothing there.
         let world = thief(false);
         let screen = AbilitiesScreen::new(Some(&world.perception()), None);
         let text = drawn(&screen, 80, 30).join("\n");
@@ -557,10 +555,10 @@ mod tests {
             "Birth sign",
             "> a  Transfixing stare  at a place you see",
             "Faith",
-            // Everyone starts faithless (#2810): Pray is greyed with why.
+            // Everyone starts faithless: Pray is greyed with why.
             "  b  Pray",
             "Skills",
-            // Bluff's use (#3132): the thief is trained in Bluff.
+            // Bluff's use: the thief is trained in Bluff.
             "  c  Throw your voice   at a place you see",
             "  d  Disarm a trap      no known trap beside you",
             "  e  Pick lock          no lock beside you",
@@ -574,7 +572,7 @@ mod tests {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
         assert!(!text.contains("Listen at a door"), "{text}");
-        // Untrained in Metalcraft and Woodcraft, the thief has no profession rows (#1387).
+        // Untrained in Metalcraft and Woodcraft, the thief has no profession rows.
         assert!(
             !text.contains("Metalcraft…") && !text.contains("Woodcraft…"),
             "{text}"
@@ -610,7 +608,7 @@ mod tests {
         screen.handle(&Press::nav(Nav::Down), &b);
         let text = drawn(&screen, 80, 30).join("\n");
         assert!(!text.contains("you hold no shield."), "{text}");
-        // With a shield in hand but no foe beside, it says so (#1327).
+        // With a shield in hand but no foe beside, it says so.
         let world = thief(true);
         let mut screen = AbilitiesScreen::new(Some(&world.perception()), None);
         assert_eq!(screen.handle(&Press::typed('i'), &b), ScreenAction::Stay);
@@ -663,7 +661,7 @@ mod tests {
 
     #[test]
     fn every_description_shows_whole() {
-        // Exalted and the god tired: the prayer's description is the longest there is (#2219).
+        // Exalted and the god tired: the prayer's description is the longest there is.
         let world = thief_after(
             "profess:mynster piety:1000 afflict:poisoned pray afflict:poisoned pray afflict:poisoned pray \
              piety:2000",
@@ -691,7 +689,7 @@ mod tests {
 
     #[test]
     fn the_prayer_is_named_by_its_title_in_the_language_shown() {
-        // #3195: a Mynster thief is heard, so Pray is named by the holy face's lowest title,
+        // A Mynster thief is heard, so Pray is named by the holy face's lowest title,
         // which a Finnish menu says in Finnish ("Bede" in English).
         let world = thief_after("profess:mynster");
         crate::ui::text::use_language("fi");

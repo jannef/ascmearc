@@ -199,7 +199,7 @@ mod tests {
     use ascmearc_core::{Action, Positions, World};
 
     /// The showcase, the lantern put down, the storeroom's magic arms picked up where they lie (put
-    /// on each pile, #2931): a the magic ring
+    /// on each pile): a the magic ring
     /// (unidentified), b the rare bow (unidentified), c the rare helm, d the magic sword, its
     /// pommel an emerald.
     fn armed() -> World {

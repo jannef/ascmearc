@@ -1,4 +1,4 @@
-//! The desktop's mods (#1731; docs/dev/mods.md): the mods folder, the mods laid over the
+//! The desktop's mods (docs/dev/mods.md): the mods folder, the mods laid over the
 //! content at startup (`--mod`, else those turned on in the settings), and the Mods screen's
 //! Apply, which swaps the [`GameContent`]. Reading and laying a mod is `ascmearc-assets`'
 //! `mods`; the web build has none of this.

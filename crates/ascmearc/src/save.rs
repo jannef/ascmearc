@@ -268,7 +268,7 @@ impl SaveStore {
         let Some(backend) = self.writable() else {
             return Ok(());
         };
-        // A state that cannot be encoded writes nothing: the save already there is kept (#1580).
+        // A state that cannot be encoded writes nothing: the save already there is kept.
         let bytes = save::try_encode(world).map_err(|e| format!("Could not save: {e}."))?;
         backend
             .write(name, &bytes)
@@ -380,8 +380,8 @@ impl Saving {
     /// Web: the page is being hidden or left (`Client::on_page_hidden`, between frames: a
     /// hidden page runs none), so the run is saved as it stands, unless the quit command saved
     /// it. Nothing is copied ahead of this in the frames: the listener reaches the client
-    /// itself (#3368). A run under way is saved as if a key had stopped it there
-    /// (`Game::settled_world`), and goes on on the page if it comes back (#3603). A failure is
+    /// itself. A run under way is saved as if a key had stopped it there
+    /// (`Game::settled_world`), and goes on on the page if it comes back. A failure is
     /// only logged; the page is going.
     pub(crate) fn on_page_hidden(&self, store: &SaveStore, game: Option<&Game>) {
         let Some(game) = game.filter(|_| !self.quit_saved) else {
@@ -402,7 +402,7 @@ impl Saving {
             && !self.quit_saved
             && let Err(e) = store.save_run(&game.save_id, &game.world)
         {
-            // To the log file too (#1591): a game started from a desktop shortcut has no terminal.
+            // To the log file too: a game started from a desktop shortcut has no terminal.
             tracing::error!("{e}");
         }
         #[cfg(target_arch = "wasm32")]
@@ -412,7 +412,7 @@ impl Saving {
 
 /// The saved characters' fixture (`tests/golden/saved-characters`) as the tests read it: copied
 /// once into a folder of this process's own, with `@VERSION@` in its summaries written as this
-/// version, so a release bumps nothing in it (#1532; Osric's names another version on purpose).
+/// version, so a release bumps nothing in it (Osric's names another version on purpose).
 #[cfg(test)]
 pub(crate) fn saved_characters_fixture() -> std::path::PathBuf {
     static DIR: std::sync::OnceLock<std::path::PathBuf> = std::sync::OnceLock::new();
@@ -649,7 +649,7 @@ mod tests {
         assert!(off.load_snapshot("tamsin-1", &content()).is_err());
     }
 
-    /// A run that ended in death, bled out (no fight waited out, #2931).
+    /// A run that ended in death, bled out (no fight waited out).
     fn dead_world() -> World {
         crate::test_support::bled_out(content())
     }

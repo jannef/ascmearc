@@ -1,4 +1,4 @@
-//! Gathering mana (docs/design/fx-eye-candy.md 4.15, #2258): as a caster the player sees casts,
+//! Gathering mana (docs/design/fx-eye-candy.md 4.15): as a caster the player sees casts,
 //! the content's `cast` placements (`data/particles/mana.toml`: a few specks) burst round it and
 //! are drawn in, tinted by the spell's school (`data/spell_glow.toml`). A brief flourish as the
 //! spell's own effect begins (`ui/spells.rs` times it), never a lasting mark; with the

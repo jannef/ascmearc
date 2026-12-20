@@ -1,4 +1,4 @@
-//! An object list left open while the run changes reads it again (#591): the read list stays
+//! An object list left open while the run changes reads it again: the read list stays
 //! beneath the dialog that reads a grimoire, and shows what is carried and known now, so its
 //! letters never name another stack (the owner's report: the next pick studied a wax candle) and
 //! its marks never tell a chance that is gone. So does any screen left beneath an action.
@@ -33,8 +33,8 @@ fn begun(app: &App) -> usize {
         .count()
 }
 
-/// A cantrip learned from one of two grimoires (the read one crumbles, #1742): the list beneath is
-/// read again and tells that the other would now deepen the spell (#3359), and picking it
+/// A cantrip learned from one of two grimoires (the read one crumbles): the list beneath is
+/// read again and tells that the other would now deepen the spell, and picking it
 /// asks about the deepening, not the learning.
 #[test]
 fn the_list_after_a_grimoire_is_read_tells_what_is_known_now() {

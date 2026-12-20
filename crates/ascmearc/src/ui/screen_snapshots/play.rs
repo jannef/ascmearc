@@ -4,7 +4,7 @@
 
 use super::*;
 
-/// Look mode with a wizard's Knowledge (#1030): the skeleton below it says what it resists on the
+/// Look mode with a wizard's Knowledge: the skeleton below it says what it resists on the
 /// hint's row, in words; the rotting drake above it says nothing more.
 #[test]
 fn looking_with_knowledge() {
@@ -38,7 +38,7 @@ fn looking_with_knowledge() {
     }
 }
 
-/// #2657: a creature in plain sight that the player has not noticed draws nothing: no glyph, no
+/// A creature in plain sight that the player has not noticed draws nothing: no glyph, no
 /// mark, no message, and look mode on its cell finds only the floor. The goblin two cells off in the bright hall is noticed at once; the kobold at
 /// the far end, a master lurker here (Dexterity 25, Stealth 200), can never be noticed from there.
 #[test]
@@ -86,7 +86,7 @@ fn an_unnoticed_creature_in_view_draws_nothing() {
     }
 }
 
-/// #2692: look mode over a seal gate the planner set on Grundlēas's fifth floor (the
+/// Look mode over a seal gate the planner set on Grundlēas's fifth floor (the
 /// `seal_puzzle` scenario at seed 2, whose `<` sees a gate six cells east and three north)
 /// names the gate and its sign.
 #[test]
@@ -102,8 +102,8 @@ fn looking_at_a_seal_gate() {
     check(&case);
 }
 
-/// #3377: look mode on the courtyard a month into the snow (the `winter` scenario's Frostmere
-/// dawn, then a month and six hours on: midday, as the moons' orbits (#3381) leave that dawn
+/// Look mode on the courtyard a month into the snow (the `winter` scenario's Frostmere
+/// dawn, then a month and six hours on: midday, as the moons' orbits leave that dawn
 /// dark) names how deep the snow lies on the grass.
 #[test]
 fn looking_at_snow() {
@@ -118,7 +118,7 @@ fn looking_at_snow() {
     check(&case);
 }
 
-/// #2815: Heretogaburg's gate floor has two `<`; the one the player came in by is the way out,
+/// Heretogaburg's gate floor has two `<`; the one the player came in by is the way out,
 /// and says so on the message line as they step back onto it, and look mode on it names where
 /// it leads.
 #[test]
@@ -139,7 +139,7 @@ fn the_way_out_of_heretogaburg() {
     }
 }
 
-/// #1781: look mode on a floor above the ground names what is far below an air cell: the ground
+/// Look mode on a floor above the ground names what is far below an air cell: the ground
 /// seen through the west window ("Open air. Far below: grass."), the deer grazing there as it
 /// stood, and the dagger in the grass; over the window itself, the window.
 #[test]
@@ -170,7 +170,7 @@ fn looking_far_below() {
     }
 }
 
-/// #3302: the map on the seamless surface (`walk`) beside a corner where four chunks meet: the
+/// The map on the seamless surface (`walk`) beside a corner where four chunks meet: the
 /// Hall's square west, made `void` (`ui/chunked_tests.rs`'s content: a terrain the walk makes no
 /// square of), unmade (solid and unknown), and three made land squares,
 /// (47, 23) the player's, (46, 24) south-west and (47, 24) south (`chunked_tests.rs`). The made
@@ -202,7 +202,7 @@ fn a_four_chunk_corner_beside_an_unmade_square() {
     assert!(shown > 0, "the unmade square is in the map");
 }
 
-/// #1750: the run prefix asks the way on the message line.
+/// The run prefix asks the way on the message line.
 #[test]
 fn the_run_prefix_asks_the_way_as_text() {
     let case = Case {
@@ -217,7 +217,7 @@ fn the_run_prefix_asks_the_way_as_text() {
     );
 }
 
-/// #1750: `.` and a direction run as Alt with it does; so does the numpad's decimal key,
+/// `.` and a direction run as Alt with it does; so does the numpad's decimal key,
 /// whatever it types. Esc at the prompt takes no time.
 #[test]
 fn the_run_prefix_runs_as_alt_does() {
@@ -238,7 +238,7 @@ fn the_run_prefix_runs_as_alt_does() {
     assert_eq!(after(". Esc"), still);
 }
 
-/// #1801: `.` then a stairs key runs to the nearest known stairs that way, as the core action
+/// `.` then a stairs key runs to the nearest known stairs that way, as the core action
 /// does; the decimal key does the same.
 #[test]
 fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
@@ -289,7 +289,7 @@ fn road_app(nutrition: i32) -> App {
     start(&case, content)
 }
 
-/// #972: the road east beside the Hall, a step short of each worse state (the `--more--` stop,
+/// The road east beside the Hall, a step short of each worse state (the `--more--` stop,
 /// with the status bar's word), and the question a journey asks while Fainting and Starving.
 #[test]
 fn hunger_stops_as_text() {
@@ -317,7 +317,7 @@ fn hunger_stops_as_text() {
 /// the walk there.
 const OFFERS: [(&str, &str, &str); 1] = [("offer-dialog-spring", "spring", "move:N*5")];
 
-/// #975: the question a step into each asks.
+/// The question a step into each asks.
 #[test]
 fn walking_into_what_offers_an_action_as_text() {
     let content = Arc::new(ascmearc_assets::content().expect("content"));
@@ -333,7 +333,7 @@ fn walking_into_what_offers_an_action_as_text() {
     }
 }
 
-/// #1387: a step into an anvil asks nothing. The forge's craftsperson, trained in Metalcraft, is
+/// A step into an anvil asks nothing. The forge's craftsperson, trained in Metalcraft, is
 /// shown its screen; a thief, untrained, is told what it takes.
 #[test]
 fn walking_into_an_anvil_as_text() {
@@ -379,7 +379,7 @@ fn with_zephyr(weapons: Option<&str>) -> Arc<Content> {
     Arc::new(Content::load(&files).expect("content"))
 }
 
-/// #3012: a martial stance (a fixture's, taught by a creation pick) by its name in the status
+/// A martial stance (a fixture's, taught by a creation pick) by its name in the status
 /// bar, with the line said as it is taken.
 #[test]
 fn the_status_bar_in_a_martial_stance() {
@@ -394,7 +394,7 @@ fn the_status_bar_in_a_martial_stance() {
     check_with(&case, with_zephyr(None));
 }
 
-/// #3013: the stance menu (`=`): the chosen four, the one held marked, and the martial stance
+/// The stance menu (`=`): the chosen four, the one held marked, and the martial stance
 /// known greyed with why (a sword in hand, the stance bare-handed).
 #[test]
 fn the_stance_menu_greys_a_stance_with_its_reason() {
@@ -409,7 +409,7 @@ fn the_stance_menu_greys_a_stance_with_its_reason() {
     check_with(&case, with_zephyr(Some("[\"unarmed\"]")));
 }
 
-/// #1019: a step into deep water asks, always, in the one dialog. Stay back is selected first.
+/// A step into deep water asks, always, in the one dialog. Stay back is selected first.
 #[test]
 fn diving_into_deep_water_as_text() {
     let content = Arc::new(ascmearc_assets::content().expect("content"));
@@ -579,8 +579,8 @@ group = [{ creature = "hermit", count = "1" }]
     Arc::new(Content::load(&files).expect("content"))
 }
 
-/// The encounter dialog (#805) over the overworld beside the Hall, as each outcome asks it.
-/// Esc and an info page's number do nothing over it: it must be answered (the owner, #796 Q9).
+/// The encounter dialog over the overworld beside the Hall, as each outcome asks it.
+/// Esc and an info page's number do nothing over it: it must be answered (the owner).
 #[test]
 fn encounters_as_text() {
     let content = encounter_content();
@@ -600,7 +600,7 @@ fn encounters_as_text() {
         };
         check_with(&case, content.clone());
     }
-    // A bard (trained in Bluff) met face to face by a party flagged `talk_past` (#1017).
+    // A bard (trained in Bluff) met face to face by a party flagged `talk_past`.
     let case = Case {
         name: "encounter-talk-past",
         scenario: "world",
@@ -639,7 +639,7 @@ fn an_encounter_row_answers_it() {
     );
 }
 
-/// #1789: a witch brews a potion of healing in a crowd of muttering townsfolk. Their chatter,
+/// A witch brews a potion of healing in a crowd of muttering townsfolk. Their chatter,
 /// noted while the work went on, is in the log and passes the message line by: no `--more--`,
 /// the brew's own lines shown with the latest chatter above them.
 #[test]

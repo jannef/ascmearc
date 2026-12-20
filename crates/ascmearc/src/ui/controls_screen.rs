@@ -3,15 +3,15 @@
 //! Commands are listed by context (`input::Context`: in play, aiming, `--more--`, menus and
 //! screens, text fields, info pages; the developer keys F2 to F9 are fixed, `input::dev`), then, at
 //! the very bottom, the abilities' own keys (play commands, unbound by default: the abilities
-//! menu has them all; #644); a key is unique within its context only. Enter on a command opens
-//! its keys as a sub-list under it (#1324): each key, the first the one hints name, then "Add a
+//! menu has them all); a key is unique within its context only. Enter on a command opens
+//! its keys as a sub-list under it: each key, the first the one hints name, then "Add a
 //! key". Enter on a key waits for one to replace it, on "Add a key" for one to add after the
 //! last; Delete removes the selected key; Esc closes the sub-list. A play command's key keeps
 //! the modifiers held with it (`Ctrl+r`; a modifier alone never binds, and kept shortcuts and
 //! modifiers on other contexts' keys are refused with the reason: `settings::mods`). A key
 //! another command of the same context uses moves to this one, and the message says so; Esc
 //! (fixed) is refused, taken or removed, and so is a key fixed where the command is read (the
-//! menu keys among them, `settings::fixed`, #1533), so the player cannot lock themselves out. Esc cancels, Delete on a command resets
+//! menu keys among them, `settings::fixed`), so the player cannot lock themselves out. Esc cancels, Delete on a command resets
 //! it, and "Reset all keys" restores the defaults. "Export keys" and "Import keys" write and read
 //! the keymap file (`settings::keymap`): in the config folder on the desktop, a download and a
 //! file picker on the web (whose file arrives a few frames later: [`receive_keymap`]).
@@ -166,7 +166,7 @@ impl ControlsScreen {
 
     /// The rows shown: the notes, then every context's commands in [`REBINDABLE`] order under
     /// its heading (help adds Esc's Cancel to play's), then, at the very bottom, the abilities'
-    /// own keys ([`ABILITY_KEYS`]: play commands, niche, unbound by default; #644); the
+    /// own keys ([`ABILITY_KEYS`]: play commands, niche, unbound by default); the
     /// rebinding screen ends with its actions.
     fn rows(&self) -> Vec<Row> {
         let read_only = self.mode == Mode::ReadOnly;

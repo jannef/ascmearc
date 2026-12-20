@@ -1,4 +1,4 @@
-//! A faint colour variation over wide fields of one terrain (#3147; docs/dev/rendering.md
+//! A faint colour variation over wide fields of one terrain (docs/dev/rendering.md
 //! "The effects, one line each"): a terrain with a `tint` in its data has its colours lightened or darkened, and
 //! leaned a little warmer or cooler (a yellower or a bluer green on grass), by up to that share,
 //! picked by its cell's position. Two values do it, each a smooth noise over a few cells with a

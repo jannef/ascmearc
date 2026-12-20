@@ -1,5 +1,4 @@
-//! Object screens: the inventory (`I`), with its drop mode (`D` there, or `d` in play;
-//! #1196), and the selection screens for picking up from a pile (`,` or `g` where several objects
+//! Object screens: the inventory (`I`), with its drop mode (`D` there, or `d` in play), and the selection screens for picking up from a pile (`,` or `g` where several objects
 //! lie) and for choosing what to throw (`T`: the throwing weapons the player carries; choosing
 //! one aims it, `ui::target`).
 //!
@@ -21,7 +20,7 @@
 //! perception snapshot when the screen opens, and read again whenever the run changes while it
 //! is open ([`ObjectScreen::refresh`]): the read list stays beneath the dialog that reads a
 //! grimoire, and a scroll used up shifts the positions of the stacks after it, so a row kept from
-//! before would name another stack (#591).
+//! before would name another stack.
 //!
 //! The eat screen (`E`) lists what can be eaten: first what lies here
 //! ("lying here"; the cursor starts on it, as ADOM asks about the floor first), then what the
@@ -107,7 +106,7 @@ pub enum IdentifyBy {
     Class(ClassActive),
 }
 
-/// What a list is: its screen, its words, its rows, and what choosing does (#1542). Each list is
+/// What a list is: its screen, its words, its rows, and what choosing does. Each list is
 /// one entry of [`ObjectList::spec`].
 struct ListSpec {
     /// The screen it is (`--screen`, the stack's name for it).
@@ -321,7 +320,7 @@ impl ObjectList {
     }
 }
 
-/// Whether the inventory is in its drop mode (#1196), and how it got there: `D` in the inventory
+/// Whether the inventory is in its drop mode, and how it got there: `D` in the inventory
 /// (Esc goes back to the plain inventory), or `d` in play (Esc closes, back to the map, where
 /// the player asked from).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -463,7 +462,7 @@ impl ObjectScreen {
                     .then(|| view.smell(s))
                     .flatten()
                     .map(|f| ui_with(T::MARK_SMELLS, &[("word", f.word().into())]));
-                // A trained eye (Appraise, Survival; #1031) tells it in words, if the check passes.
+                // A trained eye (Appraise, Survival) tells it in words, if the check passes.
                 let judged = (list == ObjectList::Eat && smell.is_none())
                     .then(|| view.judge(s))
                     .flatten()
@@ -1193,7 +1192,7 @@ mod tests {
                 target: Some(ReadTarget::Item(0))
             })
         );
-        // Identify, the spell (#592): the same list, the scrolls of identify among it too, and
+        // Identify, the spell: the same list, the scrolls of identify among it too, and
         // choosing a stack casts the spell on it.
         let spell = world.content().spell_id("identify").expect("Identify");
         let mut screen = ObjectScreen::new(

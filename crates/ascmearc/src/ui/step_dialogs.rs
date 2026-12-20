@@ -40,9 +40,8 @@ fn going_out_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
     depart_dialog(view)
 }
 
-/// The dialog `<` asks where an ending is offered ([`PerceptionView::departure`];
-/// #2645): titled by the place's name, asking the row's `ask` (in
-/// the words of the run's motive, where the row has them);
+/// The dialog `<` asks where an ending is offered ([`PerceptionView::departure`]): titled by the
+/// place's name, asking the row's `ask` (in the words of the run's motive, where the row has them);
 /// leave (`y`: `Action::Depart`, which ends the run) or stay (`n`, Esc; selected first). None
 /// where no ending is offered: `<` is a plain ascent there.
 pub(crate) fn depart_dialog(view: &PerceptionView<'_>) -> Option<Dialog> {
@@ -269,8 +268,7 @@ fn offered_at(view: &PerceptionView<'_>, dir: Dir) -> Option<(TerrainId, Offer)>
 }
 
 /// The screen a step in `dir` opens instead, if any: walking into an anvil opens the profession
-/// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner,
-/// #1387); untrained, Temper's own list (#3663).
+/// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner); untrained, Temper's own list.
 pub(crate) fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
     let (_, offer) = offered_at(view, dir)?;
     if offer != Offer::Temper {
@@ -319,7 +317,7 @@ mod tests {
     use ascmearc_core::time::Duration;
     use ascmearc_core::{Pos, Rest};
 
-    /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (#2931:
+    /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (
     /// put on each, no walk), on the cell inside Grimbold's store's open door (to the west).
     fn in_the_store(then: &str) -> ascmearc_core::World {
         let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
@@ -430,7 +428,7 @@ mod tests {
         use std::sync::Arc;
         let content = Arc::new(ascmearc_assets::content().unwrap());
         let mut world = World::new(content, "traps", None).expect("the trap hall");
-        // Below the arrow trap at the west end of the proving row (put there, #2931).
+        // Below the arrow trap at the west end of the proving row (put there).
         for action in parse_actions("goto:16,3").unwrap() {
             world.apply(&action);
         }
@@ -548,7 +546,7 @@ mod tests {
             assert!(offer_dialog(&view, Dir::S).is_none(), "{scenario}");
         }
         // An anvil's Temper is a recipe of Metalcraft's, no row of the Here group: walking into
-        // the anvil asks nothing, and opens Metalcraft's screen for the trained (#1387).
+        // the anvil asks nothing, and opens Metalcraft's screen for the trained.
         let world = walked_to("forge", "move:E");
         let view = world.perception();
         let place = ability::Source::Place;
@@ -565,7 +563,7 @@ mod tests {
             Some(ScreenName::Profession(metal))
         );
         assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
-        // Untrained, Temper's own list: anyone may temper, at a harder check (#3663).
+        // Untrained, Temper's own list: anyone may temper, at a harder check.
         let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
         let thief: ascmearc_core::character::CharacterSpec = "human,thief".parse().unwrap();
         let mut world =
@@ -630,7 +628,7 @@ mod tests {
         use ascmearc_core::action::parse_actions;
         use std::sync::Arc;
         let content = Arc::new(ascmearc_assets::content().unwrap());
-        // Below the west closet's door, which shows its arrow trap (put there, #2931): walking
+        // Below the west closet's door, which shows its arrow trap (put there): walking
         // into the door opens it (and sets the trap off) without asking, as `o` does.
         let mut world = World::new(content, "traps", None).expect("the trap hall");
         for action in parse_actions("goto:2,5").unwrap() {

@@ -1,4 +1,4 @@
-//! Cloud shadows under the open sky (`docs/design/fx-eye-candy.md` 4.3, #2290): by day in clear
+//! Cloud shadows under the open sky (`docs/design/fx-eye-candy.md` 4.3): by day in clear
 //! weather, wide soft patches where the sunlight is a little dimmer drift slowly east over the
 //! map, on the overworld and on every outdoor level. Visual only: the rules never read them, and
 //! they only ever take light away.

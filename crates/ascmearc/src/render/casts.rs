@@ -1,4 +1,4 @@
-//! What casts shadows on the map, as the player perceives it (#3519, #3600): the raw facts the
+//! What casts shadows on the map, as the player perceives it: the raw facts the
 //! GPU shapes the drop shadows and the sky's shadows from (`sky_shadow.wgsl`;
 //! `docs/dev/rendering.md` "Light").
 //!

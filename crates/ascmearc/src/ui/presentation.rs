@@ -209,7 +209,7 @@ enum Layers {
 impl MapPresentation {
     /// Gives the map's layers to `owner`. When they change hands (a run left or started, the
     /// death scene's sheet taken), all of the map's state is made anew, so nothing of the other's
-    /// stays (#3638; the title scene's buffers, #3293) and each layer is sent in full again. Only
+    /// stays (the title scene's buffers) and each layer is sent in full again. Only
     /// the death scene's memory stays: a resize draws the run again under it (`present_death`).
     fn take(&mut self, owner: Layers) {
         if self.memory.owner == Some(owner) {
@@ -569,7 +569,7 @@ impl MapPresentation {
         1.0 - self.spell_lights.keep() * self.eyes.factor().min(1.0)
     }
 
-    /// Shape light of the scene on the map's layers (`data/shape_light.toml`, #2293): its
+    /// Shape light of the scene on the map's layers (`data/shape_light.toml`): its
     /// tilt on the map, and the rest of the file (the lean, the walls' faces). A run's from its
     /// own content, the
     /// title scene's and the death scene's from the client's `content`, as their glyphs take

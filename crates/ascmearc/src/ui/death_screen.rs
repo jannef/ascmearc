@@ -229,7 +229,7 @@ mod tests {
 
     /// The content with the arena made a pit: a player of one hit point (Toughness 1; a
     /// scenario's own, with no character) beside a kobold placed with `status`, awake and
-    /// hostile, whose first blow that lands kills them (#2931: no arena fight waited out on a
+    /// hostile, whose first blow that lands kills them (no arena fight waited out on a
     /// hunted seed).
     fn pit_with(status: &str) -> Arc<Content> {
         let pit = r##"
@@ -378,7 +378,7 @@ map = '''
     #[test]
     fn it_says_when_hunger_killed_the_player() {
         // Starting with nothing to eat, never fainting, starving a hit point a second, with one
-        // hit point (#2931: dies in a rest or two, not a hundred).
+        // hit point (dies in a rest or two, not a hundred).
         let mut files = ascmearc_assets::files();
         let hunger = include_str!("../../../../assets/data/hunger.toml")
             .replace("start = 3600", "start = 0")

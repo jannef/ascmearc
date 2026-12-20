@@ -114,7 +114,7 @@ pub struct CharacterScreen {
     base: PerStat<u8>,
     /// Every condition on them, by name, as the status bar names them ([`super::conditions`]):
     /// the status effects (the most important first), Dazzled, Averted, hunger, and the burden.
-    /// All of them, where the status bar may give some up for room (#1695).
+    /// All of them, where the status bar may give some up for room.
     conditions: Vec<String>,
     /// The diseases they know they have, by name (one that has not progressed yet is only
     /// "Diseased").
@@ -806,7 +806,7 @@ mod tests {
     use ascmearc_core::{Action, Dir, Positions, World};
     use std::sync::Arc;
 
-    /// The showcase's thief, professing the Mynster (everyone starts faithless, #2810: the
+    /// The showcase's thief, professing the Mynster (everyone starts faithless: the
     /// sheet's faith rows come with one held).
     fn showcase() -> World {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
@@ -864,7 +864,7 @@ mod tests {
             "In  Intelligence  11",
             "Wi  Willpower     12",
             "Pr  Presence       9",
-            // Toughness 10 and a human's 5 (a class adds none, #2807); Defence 10 and
+            // Toughness 10 and a human's 5 (a class adds none); Defence 10 and
             // Dexterity's and Dodging's shares, and no Protection beside it.
             // Beside them a human's 5 mana, and the mental stats' +0, +1, and -1.
             "HP  Hit points    15/15   MP  Mana       5/5",
@@ -903,7 +903,7 @@ mod tests {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
         let mut world = World::new(content.clone(), "ceaptun", None).expect("Cēaptūn");
         assert!(!drawn(&world, 80, 30).join("\n").contains("Guild"));
-        // Beside Wat One-Eye in the Gildhalle (put there, #2931), and the first link of his
+        // Beside Wat One-Eye in the Gildhalle (put there), and the first link of his
         // chain.
         let walk = "goto:81,26 ask:S:quest-guild_quarry";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
@@ -1027,7 +1027,7 @@ mod tests {
 
     #[test]
     fn lists_every_condition_the_status_bar_can_show_wrapped() {
-        // Burdened in the hoard, with five statuses: more than a narrow bar holds (#1695).
+        // Burdened in the hoard, with five statuses: more than a narrow bar holds.
         let mut world = crate::ui::hoard();
         world.apply(&Action::PickUp(Positions::default()));
         for status in ["bleeding", "poisoned", "fortified", "owl_eyed", "staggered"] {
@@ -1147,7 +1147,7 @@ mod tests {
         for expected in ["Race    Half-orc", "Class   Witch", "year of the"] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
         }
-        // No row names a gender (#3546).
+        // No row names a gender.
         assert!(!text.contains("Gender"), "{text}");
         let mut files = ascmearc_assets::files();
         files.insert(

@@ -18,7 +18,7 @@ use glam::{UVec2, Vec2};
 use std::collections::HashMap;
 use std::sync::Arc;
 
-/// JuliaMono: whole, or cut down in the web build (the `font-subset` feature, #1719); [`Font::of`]
+/// JuliaMono: whole, or cut down in the web build (the `font-subset` feature); [`Font::of`]
 /// loads only the outlines in use from it.
 static FONT_BYTES: &[u8] = ascmearc_assets::FONT;
 
@@ -46,7 +46,7 @@ const GLYPH_RANGES: &[(char, char)] = &[
 pub struct Font(pub Arc<fontdue::Font>, Arc<[char]>);
 
 impl Font {
-    /// The font with the outlines of `chars` and no other (#3289; docs/dev/rendering.md "The
+    /// The font with the outlines of `chars` and no other (docs/dev/rendering.md "The
     /// font"): fontdue expands every glyph a font file maps when it loads it, 39 MB of heap for
     /// the whole of JuliaMono, so it is given a copy whose character map holds only `chars`
     /// (`font_file.rs`). Each draws exactly as from the whole file. The client's is made for
@@ -74,7 +74,7 @@ impl Font {
 
 /// How fontdue loads the client's font: without the glyphs of the substitution table (GSUB),
 /// which it loads by default whatever the character map names, about 4.7 MB a font for
-/// JuliaMono (#3330). The game draws by character, never by glyph index, so it never reads them.
+/// JuliaMono. The game draws by character, never by glyph index, so it never reads them.
 fn settings() -> fontdue::FontSettings {
     fontdue::FontSettings {
         load_substitutions: false,
@@ -148,7 +148,7 @@ pub struct GlyphAtlas {
     index: HashMap<char, u16>,
     fallback: u16,
     /// How many times the atlas has been built ([`GlyphAtlas::rebuild`]): what names a slot
-    /// keeps the number it last read, and reads the slots again when it differs (#2237).
+    /// keeps the number it last read, and reads the slots again when it differs.
     revision: u32,
 }
 
@@ -384,7 +384,7 @@ mod tests {
         assert_eq!(slot_ink(' '), 0);
     }
 
-    // The glow layer centres on its actor's ink (#786): the box `ink_box` gives is where the
+    // The glow layer centres on its actor's ink: the box `ink_box` gives is where the
     // atlas drew the glyph, and it is not the cell's middle.
     #[test]
     fn ink_boxes_are_where_the_atlas_draws_the_ink() {
@@ -523,7 +523,7 @@ mod tests {
     }
 
     /// Every string in the built-in content (names, messages, notes, descriptions, the test world
-    /// included) draws without a `?` (#1816: `ȳ` in "Līgetdrȳ" did not).
+    /// included) draws without a `?` (`ȳ` in "Līgetdrȳ" did not).
     #[test]
     fn every_content_string_draws() {
         fn strings<'a>(value: &'a toml::Value, out: &mut Vec<&'a str>) {
@@ -685,7 +685,7 @@ mod tests {
         font_file::has(&font_file::char_map(ascmearc_assets::FULL_FONT).unwrap(), c)
     }
 
-    /// The font made for a set of characters expands their outlines and no other (#3289:
+    /// The font made for a set of characters expands their outlines and no other (
     /// the whole font's are 39 MB of heap).
     #[test]
     fn the_font_holds_only_the_characters_it_is_made_for() {
@@ -704,7 +704,7 @@ mod tests {
 
     /// The font made for a set of characters loads the glyphs its character map names and no
     /// other: none of the substitution table's (GSUB) alternates either, which fontdue loads by
-    /// default and the game, drawing by character only, never reads (#3330). A glyph fontdue
+    /// default and the game, drawing by character only, never reads. A glyph fontdue
     /// did not load has no advance; every glyph of the file has one.
     #[test]
     fn the_font_loads_no_glyph_beyond_its_characters() {
@@ -724,7 +724,7 @@ mod tests {
     }
 
     /// A content set (a mod's) whose creature is drawn with a character outside the font
-    /// subset and the fixed glyph set still draws it as itself, not as `?` (#3289), as the
+    /// subset and the fixed glyph set still draws it as itself, not as `?`, as the
     /// whole font draws it. With the `font-subset` feature the embedded font lacks it.
     #[test]
     fn a_content_glyph_outside_the_subset_draws() {
@@ -773,7 +773,7 @@ mod tests {
 
     /// The app icon (drawn in the client's font for the window, `desktop.rs`) draws the same in
     /// the font made for the atlas's characters as in the whole font: every glyph it uses is
-    /// in the atlas (#3289).
+    /// in the atlas.
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn the_icon_draws_the_same_in_the_clients_font() {

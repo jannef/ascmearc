@@ -1,4 +1,4 @@
-//! The death scene (#2391; `[death]` in `assets/data/title.toml`, docs/dev/rendering.md "The
+//! The death scene (`[death]` in `assets/data/title.toml`, docs/dev/rendering.md "The
 //! death scene"): behind the death screen, the world where the run
 //! ended drains of colour, turns to an old map on parchment, and burns away from its edges into
 //! the title's night.
@@ -261,7 +261,7 @@ pub(super) fn draw(
             // Without bloom nothing is brighter than white.
             let most = if effects.glow { f32::MAX } else { 1.0 };
             sheet.marks(scene, moment, most, glyphs);
-            // Shape light (#2293): the fire's and the paper's dabs lit by their shapes.
+            // Shape light: the fire's and the paper's dabs lit by their shapes.
             let tilt = content.0.shape_light().death;
             for glyph in glyphs.iter_mut() {
                 *glyph = glyph.shaped(tilt);

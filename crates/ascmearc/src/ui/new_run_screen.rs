@@ -7,7 +7,7 @@
 //! ([`NewRunScreen::skips`]): it stays on the stack, unseen, holding the pick, and the race step
 //! opens over it at once (`screens.rs`). A release build's run
 //! gets a seed no one chooses ([`fresh_seed`], drawn when the screen opens), and the screen never
-//! mentions it (#256).
+//! mentions it.
 
 use super::chargen_screen::ScenarioPick;
 use super::cursor;
@@ -312,7 +312,7 @@ fn rows_of(content: &Content, dev: bool) -> Vec<(Option<String>, Vec<&str>)> {
     groups
 }
 
-/// A seed for a release build's new run, which no one chooses (#256): the clock (in
+/// A seed for a release build's new run, which no one chooses: the clock (in
 /// nanoseconds; on the web in milliseconds, with `Math.random`) and, natively, the process's
 /// random hash keys, mixed, kept to 32 bits (ten digits at most, so the status bar's `Seed`
 /// segment stays short). Once drawn it is the run's like any other seed: the run is as

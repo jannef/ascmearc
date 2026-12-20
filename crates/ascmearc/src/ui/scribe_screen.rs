@@ -1,4 +1,4 @@
-//! The scribe list (#906): what Scribe (anyone's who knows a spell, #3109) asks
+//! The scribe list: what Scribe (anyone's who knows a spell) asks
 //! before it is used, opened from the abilities menu. The spells the player knows that a scroll
 //! holds (`PerceptionView::scribes`), in the one paged list grouped by school, each row the
 //! spell's name, what writing it costs them in mana (they know their own costs), and how long it
@@ -193,7 +193,7 @@ mod tests {
         }
         let mut screen = ScribeScreen::new(Some(&world.perception()));
         screen.fit(100, 60);
-        // Evocation first: a human's Magic missile (#3113).
+        // Evocation first: a human's Magic missile.
         assert_eq!(
             screen.handle(&Press::typed('a')),
             ScreenAction::Act(Action::Scribe {

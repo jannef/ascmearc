@@ -1,4 +1,4 @@
-//! The rig list (#1423): what Rig a
+//! The rig list: what Rig a
 //! trap (Disable device's) asks before it is used, opened from the abilities menu. The rigs
 //! (`PerceptionView::rigs`), in the one paged list, each row the rig's name, what it takes, and
 //! how long it takes at a normal pace in words; one the player lacks something for is greyed,

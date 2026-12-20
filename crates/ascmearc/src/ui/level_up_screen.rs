@@ -1,9 +1,8 @@
-//! The level-up screen (#236): it opens by itself at the end
+//! The level-up screen: it opens by itself at the end
 //! of the turn in which a level came (`screens::on_level_up`; the death screen wins) and walks
 //! that level's choices, one step at a time, skipping steps with nothing to choose: the **skill
 //! rolls** (the trained skills, then the weapon skills and fighting styles held, under the Skills
-//! screen's headings, then the spells known below the top value under the Magic page's "Spells"
-//! (#3359), each with its value and its meter), then a **free pick** of the
+//! screen's headings, then the spells known below the top value under the Magic page's "Spells", each with its value and its meter), then a **free pick** of the
 //! level's free talent (a dwarf's Sworn foe, `PerceptionView::free_talents`), then a **bonus
 //! pick** of the class's trees, then the level's **talent** (the talents that may be taken now, grouped by
 //! tree). Each step is the one paged list (`paged_list`); a letter, or Enter on the `>` row, is
@@ -16,7 +15,7 @@
 //! left to choose; when the last choice is made it is gone. Several levels gained in one turn
 //! are one sequence: the frame names the level whose choices are shown, and the levels after it.
 //!
-//! **Numbers on the skill-roll step** (the owner, 2026-10-27; #543): each skill shows the dice a
+//! **Numbers on the skill-roll step** (the owner, 2026-10-27): each skill shows the dice a
 //! roll on it adds (`2d4+1`; `(1d5+1)/2` from the soft cap on), the description below explains
 //! them (the marks, the die they give, the class's step, the +1 and why), and a line names where
 //! the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
@@ -61,8 +60,7 @@ enum Step {
 }
 
 /// How the list groups its rows: the skills, the weapon skills, and the fighting styles each
-/// under a header (the Skills screen's sections, #2841), the spells under the Magic page's
-/// (#3359), talents by tree.
+/// under a header (the Skills screen's sections), the spells under the Magic page's, talents by tree.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Group {
     Skills,
@@ -469,7 +467,7 @@ impl LevelUpScreen {
     }
 }
 
-/// The roll-step rows of the weapon skills and fighting styles the player holds (#2841), in the
+/// The roll-step rows of the weapon skills and fighting styles the player holds, in the
 /// table's order: each with its value, meter, and dice, as a skill's; a letter spends a roll on
 /// it (`advance:long_blades`).
 fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
@@ -497,7 +495,7 @@ fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
         .collect()
 }
 
-/// The roll-step rows of the spells the player knows below the top value (#3359), in the Magic
+/// The roll-step rows of the spells the player knows below the top value, in the Magic
 /// page's order: each with its value, meter, and dice, as a skill's; a letter spends a roll on
 /// it (`advance:fireball`).
 fn spell_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
@@ -704,7 +702,7 @@ mod tests {
         assert!(screen.choosing.is_none(), "Esc returns to the talents");
     }
 
-    /// The level's rolls may be spent on a weapon skill or style (#2841): listed under their
+    /// The level's rolls may be spent on a weapon skill or style: listed under their
     /// own headings after the skills, each with its value, meter, and dice; a letter rolls on it.
     #[test]
     fn weapon_skills_and_styles_are_rolled_from_their_own_sections() {

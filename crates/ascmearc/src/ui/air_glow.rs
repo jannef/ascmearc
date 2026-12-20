@@ -1,4 +1,4 @@
-//! The air on the map (#3420; `data/air_glow.toml`, `content/air_glow.rs`; docs/dev/rendering.md
+//! The air on the map (`data/air_glow.toml`, `content/air_glow.rs`; docs/dev/rendering.md
 //! "The effects, one line each"): how thick the air is with smoke, gas, or falling snow on each cell in
 //! sight, from what the player perceives, a byte a cell ([`of_view`]). The GPU does the rest
 //! (`console.wgsl`'s `through_air`, the engine's solid field): soft across cells, stopped by
@@ -121,7 +121,7 @@ pub(super) fn density(
 /// How far a terrain's air goes to each cell within `r` of it, the `2r + 1` square about it,
 /// row-major: the shortest way through cells air passes (`open`, by the offset from the
 /// terrain; out of sight counts as shut), a step 1 straight and √2 diagonal, never between two
-/// shut cells that meet at a corner. Infinite where it cannot go within `r` (#3480: a fire's
+/// shut cells that meet at a corner. Infinite where it cannot go within `r` (a fire's
 /// smoke stops at a wall instead of landing on the cells behind it).
 fn spread(r: i32, open: impl Fn(i32, i32) -> bool) -> Vec<f32> {
     let side = 2 * r + 1;

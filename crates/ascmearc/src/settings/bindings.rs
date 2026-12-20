@@ -12,15 +12,15 @@ use ascmearc_core::Dir;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum KeyCommand {
     Move(Dir),
-    /// Run in a direction: step after step until something worth stopping for (#1325,
+    /// Run in a direction: step after step until something worth stopping for (
     /// `Action::Run`). Alt with a movement key by default.
     Run(Dir),
-    /// Run, the way asked next (ADOM's run prefix, #1750): `.` then a movement key runs as
-    /// `Run(dir)` would; then the stairs keys run to the nearest known stairs that way (#1801). For a numpad on its own device, whose keys never carry the Alt held on
+    /// Run, the way asked next (ADOM's run prefix): `.` then a movement key runs as
+    /// `Run(dir)` would; then the stairs keys run to the nearest known stairs that way. For a numpad on its own device, whose keys never carry the Alt held on
     /// another keyboard.
     RunPrefix,
     /// Wait a turn, which is searching the cells around the player for secret doors and hidden
-    /// traps (#1326: one action, `Action::Wait`).
+    /// traps (one action, `Action::Wait`).
     Wait,
     /// Search turn after turn, up to `data/rules/search.toml`'s `turns`, stopping when something is
     /// found or something interrupts, like a rest.
@@ -72,12 +72,12 @@ pub enum KeyCommand {
     /// Choose something to throw from the pack, aim it, then throw.
     Throw,
     /// Open the abilities menu: racial, class, skill, weapon skill, and item abilities, to
-    /// choose one to use (#156).
+    /// choose one to use.
     Abilities,
     /// Use the ability used last again (else open the abilities menu).
     RepeatAbility,
     /// Bash with the shield held, in a direction (asked for in the message line). An ability
-    /// (`ascmearc_core::ability`): unbound by default, as the abilities menu lists it (#156).
+    /// (`ascmearc_core::ability`): unbound by default, as the abilities menu lists it.
     Bash,
     /// Throw your voice to a place you see (aimed with a cursor on the map). An ability:
     /// unbound by default.
@@ -87,12 +87,12 @@ pub enum KeyCommand {
     Disarm,
     /// Pick the lock of a door, in a direction (asked for in the message line). An ability
     /// (`ascmearc_core::ability`, the Open lock skill's use): unbound by default, as the abilities
-    /// menu lists it (#156).
+    /// menu lists it.
     PickLock,
     /// Steal from someone in a direction (asked for in the message line).
     /// An ability: unbound by default, as the abilities menu lists it.
     Steal,
-    /// The ascetic's Roundhouse: a kick at every foe beside the player (#1733). An ability:
+    /// The ascetic's Roundhouse: a kick at every foe beside the player. An ability:
     /// unbound by default, as the abilities menu lists it.
     Roundhouse,
     /// While aiming: the cursor to the creature in view before (no default key: Shift with
@@ -103,7 +103,7 @@ pub enum KeyCommand {
     MoreAggressive,
     /// Take a more defensive combat stance (the other way).
     MoreDefensive,
-    /// The stance menu (#3013): every stance the player knows, to take one (its own keys are
+    /// The stance menu: every stance the player knows, to take one (its own keys are
     /// fixed, `ui/stance_screen.rs`).
     Stances,
     /// Use the tool the player has ready (ADOM's `U`): toward a direction, dig into a wall with
@@ -367,7 +367,7 @@ impl Default for Bindings {
         use KeyBinding::{Char, Code};
         use KeyCommand::*;
         let ch = |s: &str| Char(s.to_string());
-        // ADOM's default keys where ADOM has the command (#350; ADOM's manual, "Miscellaneous
+        // ADOM's default keys where ADOM has the command (ADOM's manual, "Miscellaneous
         // commands"), else a key ADOM does not use. Movement is ADOM's: the numpad and the arrows
         // (its letters are other commands: `k` kick, `l` look, `u` use a tool), and Home,
         // PageUp, End, and PageDown for the diagonals.
@@ -391,7 +391,7 @@ impl Default for Bindings {
             (Code(KeyCode::End), Move(Dir::SW)),
             (Code(KeyCode::PageDown), Move(Dir::SE)),
         ]);
-        // Running: Alt with each movement key (#1325; Alt, not Ctrl, since #1385: macOS keeps
+        // Running: Alt with each movement key (Alt, not Ctrl: macOS keeps
         // Ctrl+arrows for Spaces). Every default modifier is Alt, on every platform.
         let runs: Vec<_> = (table.0.iter())
             .filter_map(|(key, command)| match command {
@@ -401,7 +401,7 @@ impl Default for Bindings {
             .collect();
         table.0.extend(runs);
         table.0.extend([
-            // ADOM's run prefix (#1750); the numpad's decimal key whatever it types.
+            // ADOM's run prefix; the numpad's decimal key whatever it types.
             (ch("."), RunPrefix),
             (Code(KeyCode::NumpadDecimal), RunPrefix),
             (Code(KeyCode::Numpad5), Wait),

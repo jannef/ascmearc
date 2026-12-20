@@ -12,18 +12,18 @@
 //! `free_glyph.wgsl`), so one glyph's strokes flow into the other's.
 //!
 //! A glyph may be **lit by its shape** ([`FreeGlyph::shape_tilt`], [`FreeGlyph::shaped`];
-//! #2293, docs/dev/rendering.md "Light"): the host tilts its light as the console tilts a
+//! docs/dev/rendering.md "Light"): the host tilts its light as the console tilts a
 //! map glyph's, reading the way the light falls across it from the map's light at its centre
 //! (`free_glyph.wgsl`), so a creature on the move is lit as it is standing in its cell. The
 //! instance carries the tilt alone, so it stays the same while the light under it changes.
 //!
-//! A glyph may be **lit by the map's light** ([`FreeGlyph::light`], [`GlyphLight`]; #2544): it
+//! A glyph may be **lit by the map's light** ([`FreeGlyph::light`], [`GlyphLight`]): it
 //! carries its unlit colours and the point whose light it takes, and the host lights it there
 //! as the console lights a map glyph (`free_glyph.wgsl`), so its instance stays the same while
 //! the light flickers. [`FreeGlyph::resolved`] is the same on the CPU, for a picture of the map
 //! (the death scene's sheet).
 //!
-//! A glyph may have a **look** ([`FreeGlyph::look`], [`Look`]; #2587): what the host changes of
+//! A glyph may have a **look** ([`FreeGlyph::look`], [`Look`]): what the host changes of
 //! it with the frame's visual time besides its curve (the unaware mark's breath, its bands'
 //! sway, a `shimmer`, a `cycle`), evaluated in `free_glyph.wgsl`, so a glyph that only animates
 //! is the same frame after frame. The look's colours are unlit, as the glyph's are: the host
@@ -113,7 +113,7 @@ pub const BREATH_PERIOD: f32 = 6.0;
 pub const SWAY_AMOUNT: f32 = 0.3;
 pub const SWAY_PERIOD: f32 = 7.0;
 
-/// What the host changes of a glyph with the frame's visual time besides its curve (#2587), on
+/// What the host changes of a glyph with the frame's visual time besides its curve, on
 /// its own phase: its colours by the unaware mark's breath and by a `shimmer`, its glyph by a
 /// `cycle`, its bands' borders by their sway. The colours here are as the glyph's own: unlit,
 /// so the host lights what the look makes of them as it lights the glyph ([`GlyphLight`],
@@ -400,7 +400,7 @@ impl FreeGlyphs {
 
     /// Pushes `glyphs`, the ones the caller pushed the frame before (a scene not painted again
     /// since): if every producer keeps its glyphs, none is pushed anew, and the frame's glyphs
-    /// are the last frame's, which do not cross again ([`compose`]; #2536). Debug builds check
+    /// are the last frame's, which do not cross again ([`compose`]). Debug builds check
     /// that they are.
     pub fn keep(&mut self, glyphs: &[FreeGlyph]) {
         self.glyphs.extend_from_slice(glyphs);
@@ -419,7 +419,7 @@ impl FreeGlyphs {
 
     /// Pushes the glyphs `own` made this frame, or, when they are the ones it pushed the frame
     /// before, keeps those ([`FreeGlyphs::keep`]): a producer whose glyphs only animate on the
-    /// host (their curves and looks) sends nothing again (#2587). `own` is ready for the next
+    /// host (their curves and looks) sends nothing again. `own` is ready for the next
     /// frame's.
     pub fn renew(&mut self, own: &mut Own) {
         if own.made == own.last {
@@ -432,7 +432,7 @@ impl FreeGlyphs {
     }
 }
 
-/// A producer's own glyphs (#2587): the ones it pushed the frame before, and this frame's as it
+/// A producer's own glyphs: the ones it pushed the frame before, and this frame's as it
 /// makes them, which [`FreeGlyphs::renew`] pushes, or keeps the others when they are the same.
 #[derive(Debug, Default)]
 pub struct Own {
@@ -460,8 +460,8 @@ pub(crate) struct Sent {
 /// Packs the layer for the frame (`Frame::glyphs`): the shader parameters, the glyphs unless
 /// every one was kept in its place ([`FreeGlyphs::keep`]), the sky mask when it changed, or all
 /// of it when the host asked again (`resend`). Glyphs pushed anew cross whether or not they
-/// differ, and the host writes them whole: nothing compares them (#2536). The glyphs cross
-/// again when the atlas was rebuilt too, whatever its cell size: they name its slots (#2237).
+/// differ, and the host writes them whole: nothing compares them. The glyphs cross
+/// again when the atlas was rebuilt too, whatever its cell size: they name its slots.
 /// `grid` is where the map's light lies (its console's cells, the light's
 /// margin about them, and the air on them), `lean` shape light's lean, for the shaped glyphs, and `keep` the share
 /// of light the darkened view keeps ([`VisualLight::keep`]), for the lit ones. A step of
@@ -687,7 +687,7 @@ mod tests {
             GLYPH_LIGHT as f32
         );
         assert_eq!(crate::render::shader_const(src, "GLOWS"), GLYPH_GLOW as f32);
-        // A look's flags and numbers (#2587).
+        // A look's flags and numbers.
         for (name, value) in [
             ("BREATH", GLYPH_BREATH as f32),
             ("SWAY", GLYPH_SWAY as f32),
@@ -826,7 +826,7 @@ mod tests {
         (lo.to_array(), hi.to_array(), flags)
     }
 
-    // #2543: a glyph on a curve crosses as its cell at rest and its curve, and the shader draws
+    // A glyph on a curve crosses as its cell at rest and its curve, and the shader draws
     // it where the client drew it before: the glyph moved and scaled by the curve on the CPU
     // (`FreeGlyph::held`), to the bit, crisp only where that one was.
     #[test]
@@ -876,7 +876,7 @@ mod tests {
         assert_eq!(glyph(at, 1.5).held(3.0, cell), glyph(at, 1.5));
     }
 
-    // #2543: a glyph that only animates is the same glyph frame after frame: its instance is
+    // A glyph that only animates is the same glyph frame after frame: its instance is
     // the same (the host animates it).
     #[test]
     fn a_glyph_on_a_curve_is_the_same_instance_frame_after_frame() {
@@ -913,7 +913,7 @@ mod tests {
         }
     }
 
-    // #2587: a glyph with a look names its row of the looks, which carries it as the shader reads
+    // A glyph with a look names its row of the looks, which carries it as the shader reads
     // it; a glyph without one names none and takes no row.
     #[test]
     fn a_glyph_with_a_look_names_its_row() {
@@ -961,7 +961,7 @@ mod tests {
         assert_eq!((row.tint, row.rate), ([0.25, 0.5, 1.0], 0.5));
     }
 
-    // #2587: a picture holds a glyph with a look as the shader draws it then: at the top of its
+    // A picture holds a glyph with a look as the shader draws it then: at the top of its
     // breath in its far colours, its cycle's frame, its bands' borders swayed; with no look.
     #[test]
     fn a_held_glyph_is_drawn_as_its_look_has_it() {
@@ -994,7 +994,7 @@ mod tests {
         assert_eq!(plain.held(time, Vec2::ONE), plain);
     }
 
-    // #2587: a producer's glyphs that are the same as the last frame's are kept, and do not
+    // A producer's glyphs that are the same as the last frame's are kept, and do not
     // cross again; changed, they are pushed.
     #[test]
     fn a_producer_keeps_its_glyphs_while_they_are_the_same() {
@@ -1015,7 +1015,7 @@ mod tests {
         assert_eq!(frame(&mut layer, &mut own, 1.0), Some(1));
     }
 
-    // #2587: with its glyphs, a frame sends their looks; with none, none.
+    // With its glyphs, a frame sends their looks; with none, none.
     #[test]
     fn the_looks_cross_with_the_glyphs() {
         let mut layer = Layer::default();
@@ -1103,7 +1103,7 @@ mod tests {
         )
     }
 
-    // #2544: a lit glyph carries its unlit colour, the centres of its cell where it is and at
+    // A lit glyph carries its unlit colour, the centres of its cell where it is and at
     // home in the map console's cells, and its floor; a glowing one the gain `emissive` makes;
     // light itself is flagged alone.
     #[test]
@@ -1236,7 +1236,7 @@ mod tests {
         assert_eq!((sky.size, sky.pixels), ([2, 1], vec![255, 0]));
     }
 
-    // #2536: a frame whose glyphs were all kept crosses none, unless there are fewer than were
+    // A frame whose glyphs were all kept crosses none, unless there are fewer than were
     // sent (one producer kept its glyphs, another pushed none this time).
     #[test]
     fn kept_glyphs_do_not_cross_again_unless_fewer_were_kept() {
@@ -1283,7 +1283,7 @@ mod tests {
         assert_eq!(packed(&mut world, false).split, 0);
     }
 
-    // #2237: an atlas built again may have every glyph in another slot, though its cells are
+    // An atlas built again may have every glyph in another slot, though its cells are
     // as large as they were (the Mods screen's Apply: other content, other glyphs).
     #[test]
     fn the_glyphs_cross_again_when_the_atlas_was_rebuilt() {

@@ -1,4 +1,4 @@
-//! The screen snapshots' cases in every language (#1908; `docs/dev/localization.md` "UI text"):
+//! The screen snapshots' cases in every language (`docs/dev/localization.md` "UI text"):
 //! not a group of cases, but the check that the UI text fits where the screens place it. The
 //! widths are the layout's, not the text's, so the check renders: each case of the `cases!` runs
 //! with its UI text in each language under `assets/lang/` (English as its fallback), and fails

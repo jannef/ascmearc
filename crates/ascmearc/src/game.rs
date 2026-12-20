@@ -36,7 +36,7 @@ pub fn load_content(
     settings: &crate::settings::Settings,
 ) -> Result<(Arc<Content>, Option<String>), String> {
     let mut files = base_files(args)?;
-    // Held parsed from the load's check: shown at startup without a second parse (#3294).
+    // Held parsed from the load's check: shown at startup without a second parse.
     files.will_show(&settings.language);
     #[cfg(not(target_arch = "wasm32"))]
     return crate::mods::load_at_startup(args, &settings.mods, files);
@@ -240,7 +240,7 @@ impl Game {
 
     /// Applies `action`, recording it if `--record` is on once it is over. A run takes only its
     /// first step here: the client takes the others one a frame ([`Game::go_on`]), so each is
-    /// shown, until it ends or a key stops it ([`Game::halt`]; #3603). A run still under way is
+    /// shown, until it ends or a key stops it ([`Game::halt`]). A run still under way is
     /// taken to its end first.
     pub fn begin(&mut self, action: &Action) {
         while self.world.run_pending() {
@@ -399,9 +399,9 @@ pub struct PlayerAction(pub Action);
 /// worsening hunger state stops the player: the actions after it, a held key's
 /// repeats, are dropped. So does a step behind another that would ask first from where the first
 /// left the player (a known trap, deep water: `input::asks_first`): input asked about it from the
-/// cell before, as the frame's presses are all read before any is applied (#1538). A run takes
+/// cell before, as the frame's presses are all read before any is applied. A run takes
 /// its first step here ([`Game::begin`]) and the next ones in the frames after; a press behind it
-/// stops it after that step, and is dropped (#3603).
+/// stops it after that step, and is dropped.
 pub fn apply_queued<'a>(actions: impl Iterator<Item = &'a PlayerAction>, game: &mut Tracked<Game>) {
     let mut stopped = false;
     for (i, PlayerAction(action)) in actions.enumerate() {

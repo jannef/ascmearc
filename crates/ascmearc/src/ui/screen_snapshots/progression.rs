@@ -21,8 +21,8 @@ cases! {
         size: (80, 25),
         ..BASE
     },
-    // A weapon skill past `gain`'s 70 rises by a quarter of its roll (#2840): `(dice)/4`, among
-    // the weapon skills listed after the skills (#2841).
+    // A weapon skill past `gain`'s 70 rises by a quarter of its roll: `(dice)/4`, among
+    // the weapon skills listed after the skills.
     level_up_rolls_weapon_divided: Case {
         name: "level-up-rolls-weapon-divided",
         character: Some("human,warrior"),
@@ -31,7 +31,7 @@ cases! {
         ..BASE
     },
     // A wizard's level 2: her spells listed after the skills, under "Spells", each with its
-    // value, meter, and dice (#3359).
+    // value, meter, and dice.
     level_up_rolls_spells: Case {
         name: "level-up-rolls-spells",
         character: Some("human,wizard"),
@@ -83,7 +83,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // Two profane gifts (#1625): the Profane group last among the player's own, a boon and a
+    // Two profane gifts: the Profane group last among the player's own, a boon and a
     // bane (a flaw).
     talents_screen_profane: Case {
         name: "talents-screen-profane",
@@ -93,7 +93,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // A half-elf (#3036): a human holding the Half-elf template, "(template)".
+    // A half-elf: a human holding the Half-elf template, "(template)".
     talents_screen_half_elf: Case {
         name: "talents-screen-half-elf",
         character: Some("half_elf,bard"),
@@ -103,7 +103,7 @@ cases! {
         ..BASE
     },
     // A level-3 wizard's pick, School focus for evocation: the Spellcraft tree, Arcane
-    // training among the class abilities (#400).
+    // training among the class abilities.
     talents_screen_spellcraft: Case {
         name: "talents-screen-spellcraft",
         character: Some("human,wizard"),
@@ -112,7 +112,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // The Ascmearc's pedlar met on the road east of Cēaptūn (#806): the one dialog, which
+    // The Ascmearc's pedlar met on the road east of Cēaptūn: the one dialog, which
     // must be answered.
     encounter_pedlar: Case {
         name: "encounter-pedlar",
@@ -120,7 +120,7 @@ cases! {
         actions: "move:E*7 meet:road_pedlar",
         ..BASE
     },
-    // A story talent (#707): the flux gave this warrior Hardy, "(story)".
+    // A story talent: the flux gave this warrior Hardy, "(story)".
     talents_screen_story: Case {
         name: "talents-screen-story",
         scenario: "ascmearc",
@@ -131,7 +131,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // The background story (#703): opened by the app as the run New run's summary started
+    // The background story: opened by the app as the run New run's summary started
     // begins (the showcase's character, its seed), then page 8 of a kit run, and page 8 of a
     // scenario's own character, who has none.
     story_screen: Case {
@@ -158,7 +158,7 @@ cases! {
         ..BASE
     },
     // A Unicorn (seed 12) after Horn's grace: the Birth sign group, the grace greyed out while
-    // Graceless (#266).
+    // Graceless.
     abilities_menu_sign: Case {
         name: "abilities-menu-sign",
         seed: Some(12),
@@ -176,7 +176,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A Wyvern warrior (seed 2) who picked Fire breath (#270) and breathed it: the Birth sign
+    // A Wyvern warrior (seed 2) who picked Fire breath and breathed it: the Birth sign
     // group, drained.
     abilities_menu_fire_breath: Case {
         name: "abilities-menu-fire-breath",
@@ -188,7 +188,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A Barghest warrior (seed 21) in the arena who picked Hound's bay (#270) and howled: the
+    // A Barghest warrior (seed 21) in the arena who picked Hound's bay and howled: the
     // kobolds who heard it flee.
     abilities_menu_hounds_bay: Case {
         name: "abilities-menu-hounds-bay",
@@ -199,7 +199,7 @@ cases! {
         screen: Some("abilities"),
         ..BASE
     },
-    // A wizard with Blood magic (#242), after giving blood for mana: the Talents group.
+    // A wizard with Blood magic, after giving blood for mana: the Talents group.
     abilities_menu_blood_magic: Case {
         name: "abilities-menu-blood-magic",
         seed: Some(4),
@@ -210,10 +210,10 @@ cases! {
     },
 }
 
-/// The skill-roll step at the smallest console (#543): a thief's search marks set a bigger die,
+/// The skill-roll step at the smallest console: a thief's search marks set a bigger die,
 /// and each skill shows the dice a roll on it adds. Every turn of searching marks Search, Spot,
 /// and Detect traps for certain here (their chance lifted to 100), so ten turns give ten marks
-/// each (#2931: no 200 turns of searching for the marks chance gives).
+/// each (no 200 turns of searching for the marks chance gives).
 #[test]
 fn level_up_rolls_marks() {
     let certain = |text: &str, chance: &str| {

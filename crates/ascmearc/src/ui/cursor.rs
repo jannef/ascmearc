@@ -1,5 +1,5 @@
 //! A list's selection stepping up and down, wrapping round at the ends: the one rule every
-//! screen's list follows (#1568).
+//! screen's list follows.
 
 /// The row above `selected` in a list of `len` rows, the last row from the first; 0 in an empty
 /// list.

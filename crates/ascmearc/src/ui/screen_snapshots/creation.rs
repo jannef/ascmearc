@@ -32,8 +32,7 @@ cases! {
         screen: Some("class"),
         ..BASE
     },
-    // Only the classes open to the race (#1279): a drow is no paladin (but may be a priest,
-    // #3546), a dwarf no witch; the everyday folk are never listed.
+    // Only the classes open to the race: a drow is no paladin (but may be a priest), a dwarf no witch; the everyday folk are never listed.
     class_screen_drow: Case {
         name: "class-screen-drow",
         screen: Some("race"),
@@ -46,7 +45,7 @@ cases! {
         keys: Some("Down Enter Enter"),
         ..BASE
     },
-    // A goblin's classes: no class decides faith (#2927), so the priest is offered; the
+    // A goblin's classes: no class decides faith, so the priest is offered; the
     // paladin's `races_not` names the goblins.
     class_screen_goblin: Case {
         name: "class-screen-goblin",
