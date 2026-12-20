@@ -48,8 +48,9 @@ struct Curve {
     start: u64,
     /// The tick it is worked out to.
     tick: u64,
-    /// Each water that freezes (by its terrain), its ice in µm as of `tick`.
-    ice: Vec<(TerrainId, u32)>,
+    /// Each water that freezes (by its terrain), its ice in µm as of `tick` and the last tick it
+    /// formed from none.
+    ice: Vec<(TerrainId, u32, u64)>,
 }
 
 /// The snow cover under the open sky (module docs), as of one tick.
@@ -92,7 +93,8 @@ pub(in crate::world) struct IceCurves {
 impl IceCurves {
     /// The ice in µm at tick `k` on `water` under the open sky with the override `over`,
     /// warmed by `warmth` tenths of a degree, in the run with `seed` and its climate: reckoned
-    /// from open water at the last warm spell, each tick at the temperature of its middle.
+    /// from open water at the last warm spell, each tick at the temperature of its middle; and
+    /// the last tick it formed from none.
     fn outdoors(
         &mut self,
         content: &Content,
@@ -100,7 +102,7 @@ impl IceCurves {
         (over, warmth): (Option<Override>, i32),
         water: TerrainId,
         k: u64,
-    ) -> u32 {
+    ) -> (u32, Option<u64>) {
         let start = ice::season_start(k * ice::TICK, climate) / ice::TICK;
         let found = (self.curves.iter()).position(|c| c.over == over && c.warmth == warmth);
         let i = found.unwrap_or_else(|| {
@@ -119,23 +121,27 @@ impl IceCurves {
             curve.tick = start;
             curve.ice = (content.terrain_defs().iter().enumerate())
                 .filter(|(_, t)| t.freeze.is_some())
-                .map(|(i, _)| (TerrainId(i as u16), 0))
+                .map(|(i, _)| (TerrainId(i as u16), 0, 0))
                 .collect();
         }
         for j in curve.tick + 1..=k {
             let moment = GameTime::from_seconds(ice::tick_moment(j));
             let air = crate::temperature::outdoors(seed, moment, climate, over.as_ref());
             let t = Temperature::from_tenths(air.tenths() + warmth);
-            for (w, um) in &mut curve.ice {
+            for (w, um, formed) in &mut curve.ice {
                 if let Some(f) = content.terrain(*w).freeze {
+                    let was = *um;
                     *um = ice::tick(*um, t, &f);
+                    if was == 0 && *um > 0 {
+                        *formed = j;
+                    }
                 }
             }
         }
         curve.tick = k;
         (curve.ice.iter())
-            .find(|(w, _)| *w == water)
-            .map_or(0, |&(_, um)| um)
+            .find(|(w, ..)| *w == water)
+            .map_or((0, None), |&(_, um, formed)| (um, Some(formed)))
     }
 }
 
@@ -301,17 +307,19 @@ impl World {
             .collect();
         // Each water at each warmth gets the same ice: worked out once for the chunk, by
         // (water, warmth), not again for each cell (#3416).
-        let mut known: Vec<((TerrainId, i32), u32)> = Vec::new();
+        // With the tick it formed, under the open sky (where the temperature is fixed, forever).
+        let mut known: Vec<((TerrainId, i32), _)> = Vec::new();
         let mut iced = Vec::with_capacity(water.len());
         for (p, w, warmth) in water {
-            let um = match known.iter().find(|(key, _)| *key == (w, warmth)) {
-                Some(&(_, um)) => um,
+            let (um, formed) = match known.iter().find(|(key, _)| *key == (w, warmth)) {
+                Some(&(_, ice)) => ice,
                 None => {
-                    let um = match (fixed, content.terrain(w).freeze) {
-                        (_, None) => 0,
-                        (Some(t), Some(f)) => {
-                            ice::settled(Temperature::from_tenths(t.tenths() + warmth), &f)
-                        }
+                    let ice = match (fixed, content.terrain(w).freeze) {
+                        (_, None) => (0, None),
+                        (Some(t), Some(f)) => (
+                            ice::settled(Temperature::from_tenths(t.tenths() + warmth), &f),
+                            None,
+                        ),
                         (None, Some(_)) => (self.ice_curves).outdoors(
                             &content,
                             (seed, climate),
@@ -320,20 +328,27 @@ impl World {
                             k,
                         ),
                     };
-                    known.push(((w, warmth), um));
-                    um
+                    known.push(((w, warmth), ice));
+                    ice
                 }
             };
             if um > 0 {
-                iced.push((p, w, um));
+                iced.push((p, w, um, formed));
             }
         }
+        super::snow::bring_cover(&mut self.ice_curves, &self.state, &content);
+        let cover = self.ice_curves.cover().unwrap_or(Cover::NONE);
         let Some(level) = self.state.levels.get_mut(id) else {
             return;
         };
-        for (p, w, um) in iced {
+        for (p, w, um, formed) in iced {
             level.set_ice(&content, p, w, um);
+            if let Some(k) = formed {
+                level.ice_formed(p, k);
+            }
         }
+        // A mark the snow has filled already says nothing: dropped now, as the clock would.
+        level.drop_filled_marks(&cover);
         if let Some(record) = level.chunks.get_mut(&c) {
             record.ice_until = ice::tick_floor(now);
         }

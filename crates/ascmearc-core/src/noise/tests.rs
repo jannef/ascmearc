@@ -91,6 +91,7 @@ fn actor(content: &Content, creature: &str) -> Actor {
             diseases: Default::default(),
             drained: Default::default(),
             faction_override: None,
+            wronged_from: None,
             summoner: None,
             split_from: None,
             risen: None,

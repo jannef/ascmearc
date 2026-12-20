@@ -69,16 +69,6 @@ weight = 5000
 stats = { toughness = 1, dexterity = 1, strength = 1 }
 
 [[creature]]
-id = "align_folk_imp"
-name = "imp"
-glyph = "i"
-fg = "#e04040"
-faction = "align_folk"
-alignment = "evil"
-weight = 5000
-stats = { toughness = 1, dexterity = 1, strength = 1 }
-
-[[creature]]
 id = "align_wolf"
 name = "wolf"
 glyph = "C"
@@ -163,8 +153,8 @@ done = "Heh heh."
 "##;
 
 /// A lit yard of `map` (`P` a good priest, `V` an evil warlock, `d` a deer, `i` an imp, `C` a
-/// wolf, `K` a good knight, all frail; `k` an imp of the folk, `g` a good imp), the player strong,
-/// quick, and with five apples.
+/// wolf, `K` a good knight, all frail; `k` an imp the level makes folk, `g` a good imp), the
+/// player strong, quick, and with five apples.
 fn yard_of(map: &str) -> Scene {
     (scene(map.trim_end()).without_hunger())
         .start("hp = 30\nstats = { strength = 30, dexterity = 30 }\ncarry = [\"apple*5\"]")
@@ -174,7 +164,7 @@ fn yard_of(map: &str) -> Scene {
         .legend('i', "creature = \"align_imp\"")
         .legend('C', "creature = \"align_wolf\"")
         .legend('K', "creature = \"align_knight\"")
-        .legend('k', "creature = \"align_folk_imp\"")
+        .legend('k', "creature = \"align_imp\", faction = \"align_folk\"")
         .legend('g', "creature = \"align_imp\", alignment = \"good\"")
         .file("data/factions/zz_align.toml", FACTIONS)
         .file("data/creatures/zz_align.toml", CREATURES)
@@ -359,10 +349,15 @@ fn killing_a_good_priest_who_talks_is_the_worst() {
 
 #[test]
 fn killing_a_peaceful_evil_creature_is_evil_still() {
-    // An imp of the folk.
-    let w = yard("#####\n#k@.#\n#####\n");
-    assert_eq!(w.stance(w.player_id(), ActorId(1)), Stance::Neutral);
-    assert_eq!(after_killing("#####\n#k@.#\n#####\n"), -100);
+    // An imp the level made folk, struck before it dies: it turned on the player for their deed,
+    // so its kill is judged by the folk it stood with.
+    let mut w = yard("#####\n#k@.#\n#####\n");
+    let imp = ActorId(1);
+    assert_eq!(w.stance(w.player_id(), imp), Stance::Neutral);
+    w.provoke(imp);
+    assert_eq!(w.stance(w.player_id(), imp), Stance::Hostile);
+    kick_to_death(&mut w, Dir::W);
+    assert_eq!(score(&w), -100);
 }
 
 #[test]
