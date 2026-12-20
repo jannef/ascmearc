@@ -44,14 +44,10 @@
 //! `backfire`'s `full`; `learn` is the study's only.
 
 use super::table::Table;
-use super::{
-    Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, ZoneKind,
-    duplicate_id,
-};
+use super::{Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, ZoneKind};
 use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// The tens of a spell's value a deepening's time and difficulty stop rising at: value 90, the
 /// last step of the spell's table below its top (`content/spell_rank.rs`).
@@ -108,7 +104,6 @@ pub(super) struct StudyFile {
 }
 
 impl StudyRules {
-
     /// A deepening of a spell known at `value` (#3359): how many times the learning time it
     /// takes, and what it adds to the difficulty: for each 10 points of the value, one more
     /// reading of the book and `per_rank` harder, level from value 90 ([`DEEPEST`]).
@@ -614,8 +609,8 @@ pub fn drawn_among(mishaps: &[Mishap], band: Band) -> impl Iterator<Item = &Mish
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const RULES: &str = "per_rank = 2\nmarks = 128\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
         terrible_from = 12\ncrumble = 25\neasy = 96\nstruggle = 36\n\
@@ -657,11 +652,14 @@ mod tests {
             RULES.replace("spoil_by = 6", "spoil_by = 0"),
             RULES.replace("mana_times = 3", "mana_times = 0"),
         ] {
-            assert!(StudyRules::read(&bad, &Default::default()).is_err(), "{bad}");
+            assert!(
+                StudyRules::read(&bad, &Default::default()).is_err(),
+                "{bad}"
+            );
         }
     }
 
-    fn one(effect: &str, band: &str) -> Result<Vec<Mishap>, ContentError> {
+    fn one(effect: &str, band: &str) -> Result<Table<Mishap>, ContentError> {
         let content = crate::test_support::builtin();
         let text = format!(
             "[[mishap]]\nid = \"x\"\nband = \"{band}\"\nweight = 1\nmessage = \"Oops.\"\n\

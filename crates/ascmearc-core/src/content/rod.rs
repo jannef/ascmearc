@@ -16,13 +16,12 @@
 //! creature hit is moved, as by a teleport trap), `status` (a status on everyone in a burst, as a
 //! hex's).
 
-use super::table::Table;
 use super::spell_ladder::{Ladder, Unit};
-use super::{Content, ContentError, StatusId, TrapNoise, duplicate_id};
+use super::table::Table;
+use super::{Content, ContentError, StatusId, TrapNoise};
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::Stats;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// How a rod effect goes from its user.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

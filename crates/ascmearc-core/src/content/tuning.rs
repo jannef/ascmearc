@@ -267,12 +267,9 @@ impl super::table::Rules for Tuning {
             }
         };
         if let Some(look) = &look {
-            let skill = content.skill_id(&look.skill).ok_or_else(|| {
-                format!(
-                    "`merchants_eye.skill`: unknown skill `{}`",
-                    look.skill
-                )
-            })?;
+            let skill = content
+                .skill_id(&look.skill)
+                .ok_or_else(|| format!("`merchants_eye.skill`: unknown skill `{}`", look.skill))?;
             within("merchants_eye.from", i32::from(look.from), 1, 200)?;
             t.merchants_eye = Some(SkillBar {
                 skill,

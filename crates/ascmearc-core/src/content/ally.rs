@@ -88,8 +88,8 @@ impl super::table::Rules for AllyRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const FILE: &str = "[follow]\nheel = 2\nleash = 8\ncomes_along = 3\n[stay]\nreach = 1\n\
                         [hunt]\nreach = 3\n[orders]\nnoise = 60\n[allies]\nmost = 8\n\

@@ -34,7 +34,6 @@ pub(super) struct IntimidateFile {
 }
 
 impl IntimidateRules {
-
     /// The degrees a foe that fails suffers from an intimidator whose Intimidate adds `points`:
     /// the highest rung reached.
     pub fn degrees_at(&self, points: i32) -> u16 {

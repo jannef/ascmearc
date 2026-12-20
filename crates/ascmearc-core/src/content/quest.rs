@@ -44,12 +44,12 @@
 //! A kill or bring quest may draw its target as it is given instead of naming it: a `pick` or
 //! `[[quest.variant]]`s ([`super::quest_roll`]), its texts naming the roll through placeholders.
 
-use super::table::Table;
 use super::creature::CreatureId;
 use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
+use super::table::Table;
 use super::traits::{TRAIT_TARGET, spoken};
 use super::{Content, ContentError};
 use super::{FactionId, StatusId};

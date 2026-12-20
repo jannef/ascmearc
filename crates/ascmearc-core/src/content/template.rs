@@ -120,25 +120,28 @@ pub(super) fn parse<'a>(
         for effect in &spec.effects {
             effect.check(content, None).map_err(err)?;
         }
-        let talent = book.add(file, TalentDef {
-            id: spec.id.clone(),
-            name: spec.name.clone(),
-            tree,
-            choice: None,
-            description: spec.description.clone(),
-            needs: Needs::default(),
-            effects: spec.effects.clone(),
-            effects_while: Vec::new(),
-            needs_slots: (spec.effects.iter().enumerate())
-                .filter(|(_, e)| e.needs_slots())
-                .map(|(i, _)| i)
-                .collect(),
-            systems: Vec::new(),
-            granted: true,
-            flaw: false,
-            resource: None,
-            side: None,
-        })?;
+        let talent = book.add(
+            file,
+            TalentDef {
+                id: spec.id.clone(),
+                name: spec.name.clone(),
+                tree,
+                choice: None,
+                description: spec.description.clone(),
+                needs: Needs::default(),
+                effects: spec.effects.clone(),
+                effects_while: Vec::new(),
+                needs_slots: (spec.effects.iter().enumerate())
+                    .filter(|(_, e)| e.needs_slots())
+                    .map(|(i, _)| i)
+                    .collect(),
+                systems: Vec::new(),
+                granted: true,
+                flaw: false,
+                resource: None,
+                side: None,
+            },
+        )?;
         table.by_talent.insert(talent, table.templates.len());
         table.templates.push(TemplateDef {
             talent,

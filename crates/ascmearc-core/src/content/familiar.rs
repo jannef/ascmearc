@@ -169,7 +169,6 @@ impl FamiliarRules {
             .find(|(c, _)| *c == creature)
             .map(|(_, line)| line.as_str())
     }
-
 }
 
 impl super::table::Rules for FamiliarRules {

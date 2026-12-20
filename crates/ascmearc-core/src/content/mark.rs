@@ -60,7 +60,6 @@ fn rung(rungs: &Rungs, value: u16) -> Option<i32> {
 }
 
 impl MarkingRules {
-
     /// To hit and to damage against a mark made by someone of skill `value`: the first rung
     /// below `from` (a mark a bow made).
     pub fn bonus_at(&self, value: u16) -> i32 {

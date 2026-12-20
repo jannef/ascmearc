@@ -18,7 +18,6 @@ pub struct DecipherRules {
 }
 
 impl DecipherRules {
-
     /// The difficulty of reading a scroll of a spell of `difficulty` (`None`: no spell behind
     /// it, read as `no_spell`): `base + difficulty ÷ per_point`.
     pub fn difficulty(&self, difficulty: Option<u8>) -> i32 {
@@ -43,8 +42,8 @@ impl super::table::Rules for DecipherRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn a_scroll_with_no_spell_is_read_against_10_from_no_spell() {

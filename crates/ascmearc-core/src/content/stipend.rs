@@ -54,8 +54,7 @@ impl super::table::Rules for StipendRules {
         (parsed.purse.check()).map_err(|m| format!("`purse`: {m}"))?;
         let keep = (parsed.loot.keep.iter())
             .map(|name| {
-                (content.item_class_id(name))
-                    .ok_or_else(|| format!("unknown item class `{name}`"))
+                (content.item_class_id(name)).ok_or_else(|| format!("unknown item class `{name}`"))
             })
             .collect::<Result<Vec<_>, _>>()?;
         Ok(Self {

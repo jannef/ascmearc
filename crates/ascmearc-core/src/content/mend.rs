@@ -50,8 +50,7 @@ impl super::table::Rules for MendRules {
             return Err("`seconds` must be at least 1".into());
         }
         let skill = &parsed.field_forge.skill;
-        let forge_skill =
-            (content.skill_id(skill)).ok_or_else(|| format!("no skill `{skill}`"))?;
+        let forge_skill = (content.skill_id(skill)).ok_or_else(|| format!("no skill `{skill}`"))?;
         Ok(Self {
             seconds: parsed.mend.seconds,
             difficulty: parsed.mend.difficulty,
@@ -63,8 +62,8 @@ impl super::table::Rules for MendRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn faults_are_refused() {

@@ -144,8 +144,7 @@ impl super::table::Rules for LootSources {
         for (rule, origin) in rules.iter_mut().zip(Origin::ALL) {
             let row = (file.source.remove(origin.id()))
                 .ok_or_else(|| format!("`source.{}`: the row is missing", origin.id()))?;
-            *rule =
-                (row.rule(origin)).map_err(|m| format!("`source.{}`: {m}", origin.id()))?;
+            *rule = (row.rule(origin)).map_err(|m| format!("`source.{}`: {m}", origin.id()))?;
         }
         if let Some(id) = file.source.keys().next() {
             return Err(format!("`source.{id}`: no such source"));

@@ -35,13 +35,13 @@
 //! kind but a pit ([`TrapEffect::fits_fixture`]): opening or kicking the door sets it off; so may a
 //! shut chest, from the same list.
 
-use super::table::Table;
 use super::danger::MAX_DANGER;
 use super::de::OneOrMany;
 use super::effect::EffectShape;
 use super::object::{ObjectDef, ObjectId};
 use super::spell::{self, Bolt, Burst, SpellFields, check_effect, default_verb, one_kind};
 use super::spell_ladder::{Unit, parse_rungs};
+use super::table::Table;
 use super::{Content, ContentError, DamageTypeId};
 use crate::color::Rgb;
 use crate::combat::{Attack, DEFAULT_CRIT, DEFAULT_THREAT};
@@ -575,10 +575,7 @@ impl TrapSpec {
 
 /// What `data/traps.toml` holds: the trap types by id, and the rules of avoiding a known one,
 /// disarming one, and cutting its damage.
-pub(super) type ParsedTraps = (
-    Table<TrapDef>,
-    (TrapAvoid, TrapDisarm, TrapHarm),
-);
+pub(super) type ParsedTraps = (Table<TrapDef>, (TrapAvoid, TrapDisarm, TrapHarm));
 
 /// Parses `data/traps.toml` against `content`'s objects.
 pub(super) fn parse(

@@ -13,14 +13,12 @@
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
 //! the order (adventurers first, then everyday folk) and a new class picks its place.
 
-use super::table::Table;
 use super::kit::{Kit, KitLineSpec, RandomScrolls, RandomScrollsSpec};
 use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
+use super::table::Table;
 use super::weapon_skill::Ranked;
-use super::{
-    ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId, duplicate_id,
-};
+use super::{ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId};
 use crate::dice::Dice;
 use crate::skills::{self, SkillId};
 use crate::stats::{PerStat, Stat, adjustments};
@@ -738,7 +736,7 @@ mod tests {
 
     const ONE: &str = "[[class]]\nid = \"wizard\"\nname = \"Wizard\"\ndescription = \"Books.\"\n";
 
-    fn parse(text: &str) -> Result<Vec<ClassDef>, ContentError> {
+    fn parse(text: &str) -> Result<Table<ClassDef>, ContentError> {
         ClassDef::parse([("c", text)], &crate::test_support::builtin())
     }
 

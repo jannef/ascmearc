@@ -21,9 +21,9 @@
 //! Without the file there are no status effects, and resting heals at the default rate
 //! ([`Healing::default`]).
 
-use super::table::Table;
 use super::action::ActionKind;
 use super::disease::DiseaseId;
+use super::table::Table;
 use super::{Content, ContentError, DamageTypeId, LightId, TraitSet};
 use crate::damage::Rider;
 use crate::dice::Dice;

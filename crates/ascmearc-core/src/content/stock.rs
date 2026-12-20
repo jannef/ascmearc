@@ -115,7 +115,6 @@ impl Stock {
     pub fn unit_of(&self, content: &Content, material: MaterialId) -> u32 {
         self.group_of(content, material).map_or(1, |g| g.unit)
     }
-
 }
 
 impl super::table::Rules for Stock {
@@ -126,22 +125,20 @@ impl super::table::Rules for Stock {
         let mut stock = Stock::default();
         // Content without skills (a fixture) has no professions.
         let skills = !content.skills().is_empty();
-        let profession = |spec: &ProfessionSpec,
-                          of: &str,
-                          verb_key: String|
-         -> Result<Profession, String> {
-            let skill = (content.skill_id(&spec.skill))
-                .ok_or_else(|| format!("{of}: unknown skill `{}`", spec.skill))?;
-            if spec.verb.is_empty() {
-                return Err(format!("{of}: `verb` is empty"));
-            }
-            Ok(Profession {
-                skill,
-                stat: spec.stat,
-                verb: spec.verb.clone(),
-                verb_key,
-            })
-        };
+        let profession =
+            |spec: &ProfessionSpec, of: &str, verb_key: String| -> Result<Profession, String> {
+                let skill = (content.skill_id(&spec.skill))
+                    .ok_or_else(|| format!("{of}: unknown skill `{}`", spec.skill))?;
+                if spec.verb.is_empty() {
+                    return Err(format!("{of}: `verb` is empty"));
+                }
+                Ok(Profession {
+                    skill,
+                    stat: spec.stat,
+                    verb: spec.verb.clone(),
+                    verb_key,
+                })
+            };
         for row in parsed.group {
             let of = format!("group `{}`", row.group);
             if stock.group(&row.group).is_some() {
@@ -164,9 +161,7 @@ impl super::table::Rules for Stock {
                 }
                 (Some(_), Some(_), Some(_)) => None,
                 _ => {
-                    return Err(format!(
-                        "{of}: `skill`, `stat`, and `verb` go together"
-                    ));
+                    return Err(format!("{of}: `skill`, `stat`, and `verb` go together"));
                 }
             };
             stock.groups.push(StockGroup {
@@ -228,9 +223,7 @@ impl super::table::Rules for Stock {
                         .chain(&stock.gems)
                         .find(|p| p.skill == id);
                     Some(named.cloned().ok_or_else(|| {
-                        format!(
-                            "{of}: skill `{skill}` works no group, so it has no stat or verb"
-                        )
+                        format!("{of}: skill `{skill}` works no group, so it has no stat or verb")
                     })?)
                 }
                 _ => None,

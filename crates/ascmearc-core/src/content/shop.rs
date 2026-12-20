@@ -13,12 +13,12 @@
 //! shop, its goods placed like any objects) or from the generator (`mapgen/shop.rs`). Its
 //! keeper is spawned at its post from the `[keeper]` template, so every shopkeeper is alike.
 
+use super::Content;
 use super::creature::CreatureId;
 use super::faction::FactionId;
 use super::item_class::ItemClassId;
 use super::level::{CreatureSpawn, equip_ids};
 use super::object::{ObjectId, parse_stacks};
-use super::Content;
 use crate::geom::Pos;
 use crate::lang::{Arg, Phrase};
 use crate::object::Stack;
@@ -378,7 +378,6 @@ impl Shops {
             status: Vec::new(),
         }
     }
-
 }
 
 /// `floor` percent of the lower of `level` and the highest level among `candidates` of class
@@ -507,8 +506,8 @@ fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     fn content() -> Content {
         Content::builtin().expect("built-in content")

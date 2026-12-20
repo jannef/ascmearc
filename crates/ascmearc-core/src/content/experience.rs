@@ -281,7 +281,6 @@ fn level_xp(kills: &Kills, early: &[u8], n: u8) -> u128 {
 }
 
 impl Experience {
-
     /// The highest level there is.
     pub fn max_level(&self) -> u8 {
         self.max_level
@@ -495,8 +494,8 @@ impl super::table::Rules for Experience {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const SHIPPED: &str = include_str!("../../../../assets/data/experience.toml");
 
@@ -553,10 +552,13 @@ mod tests {
         let got: Vec<u32> = (2..=12).map(|l| x.threshold(l)).collect();
         assert_eq!(got, expected);
         // From level 12 on a level costs what it would without the discount.
-        let plain = Experience::read(&SHIPPED.replace(
+        let plain = Experience::read(
+            &SHIPPED.replace(
                 "percent = [25, 30, 35, 40, 50, 60, 70, 80, 90, 95]",
                 "percent = []",
-            ), &Default::default())
+            ),
+            &Default::default(),
+        )
         .expect("parses");
         assert_eq!((plain.threshold(2), plain.threshold(10)), (511, 30_034));
         for l in 12..=60 {
@@ -644,7 +646,10 @@ mod tests {
             (x.spell_xp(8), x.spell_xp(19), x.spell_xp(78)),
             (5, 55, 350)
         );
-        let none = Experience::read(&SHIPPED.replace("[discovery]", "[nothing]"), &Default::default());
+        let none = Experience::read(
+            &SHIPPED.replace("[discovery]", "[nothing]"),
+            &Default::default(),
+        );
         assert!(none.is_err(), "unknown tables are refused");
         let start = SHIPPED.find("\n[discovery]").expect("discovery");
         let end = SHIPPED.find("# ZD from").expect("bands");
@@ -746,7 +751,10 @@ mod tests {
         ] {
             let text = SHIPPED.replace(from, to);
             assert_ne!(text, SHIPPED, "{from} is in the file");
-            assert!(Experience::read(&text, &Default::default()).is_err(), "{to}");
+            assert!(
+                Experience::read(&text, &Default::default()).is_err(),
+                "{to}"
+            );
         }
         // A curve too steep to count at the top is refused, not wrapped (scaled by 2, not 2/3:
         // at 2/3 it fits the half of the counter a race's 200 % leaves since #2807).
@@ -794,12 +802,16 @@ mod tests {
         let none = SHIPPED.replace("mana_level = 60\n", "");
         assert_ne!(none, SHIPPED, "mana_level is in the file");
         assert_eq!(
-            Experience::read(&none, &Default::default()).expect("valid").mana_level(),
+            Experience::read(&none, &Default::default())
+                .expect("valid")
+                .mana_level(),
             0
         );
         let some = format!("mana_level = 3\n{none}");
         assert_eq!(
-            Experience::read(&some, &Default::default()).expect("valid").mana_level(),
+            Experience::read(&some, &Default::default())
+                .expect("valid")
+                .mana_level(),
             3
         );
     }

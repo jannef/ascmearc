@@ -6,8 +6,8 @@
 //! only that the data is well formed: what it names resolves (#1205). Without the files there
 //! are no talents, and no level asks for one.
 
-use super::table::Table;
 use super::de::OneOrMany;
+use super::table::Table;
 use super::{
     ActionKind, Content, ContentError, ItemKind, ResourceId, Role, StatusId, WeaponSkillId,
     duplicate_id,
@@ -1205,7 +1205,7 @@ impl TalentBook {
     }
 
     pub fn get(&self, id: TalentId) -> &TalentDef {
-        self.list.get(id)
+        self.list.at(id)
     }
 
     /// The talent with data id `name`.

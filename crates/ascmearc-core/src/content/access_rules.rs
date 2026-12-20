@@ -1,8 +1,6 @@
 //! Content's accessors for the rules files: the numbers of one system each.
 
-use super::{
-    Content, HungerDef, MiningRules, OutcomeTable, RequiredIds,
-    TagDrops, };
+use super::{Content, HungerDef, MiningRules, OutcomeTable, RequiredIds, TagDrops};
 
 impl Content {
     /// The plural of `word` by the plural dictionary ([`Plurals::plural`]): "wolves", "goblins".

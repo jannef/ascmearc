@@ -277,7 +277,6 @@ impl Stances {
     pub fn all(&self) -> &[StanceDef] {
         &self.0
     }
-
 }
 
 impl super::table::Rules for Stances {
@@ -334,8 +333,8 @@ pub(super) fn check_styles(
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const NEUTRAL: &str = "[[stance]]\nid = \"neutral\"\nname = \"Neutral\"\n";
 

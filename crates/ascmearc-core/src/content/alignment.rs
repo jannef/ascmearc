@@ -131,7 +131,6 @@ pub struct AlignmentRules {
 }
 
 impl AlignmentRules {
-
     /// The bands, best first.
     pub fn bands(&self) -> &[BandDef] {
         &self.bands
@@ -176,8 +175,10 @@ impl super::table::Rules for AlignmentRules {
     fn resolve(p: AlignmentFile, _: &super::Content) -> Result<Self, String> {
         let ids: Vec<Band> = p.band.iter().map(|b| b.id).collect();
         if ids != Band::ALL {
-            return Err("the bands are saintly, good, kind, neutral, callous, evil, wicked, in that order"
-                    .into());
+            return Err(
+                "the bands are saintly, good, kind, neutral, callous, evil, wicked, in that order"
+                    .into(),
+            );
         }
         let mut above = i32::MAX;
         for spec in &p.band {
@@ -239,8 +240,8 @@ impl super::table::Rules for AlignmentRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const FILE: &str = include_str!("../../../../assets/data/alignment.toml");
 

@@ -17,7 +17,6 @@ pub struct Calendar {
 }
 
 impl Calendar {
-
     /// The name of the month `time` falls in.
     pub fn month_name(&self, time: GameTime) -> &str {
         &self.months[time.month_index()]
@@ -65,8 +64,8 @@ impl super::table::Rules for Calendar {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn names_months_and_validates_the_file() {

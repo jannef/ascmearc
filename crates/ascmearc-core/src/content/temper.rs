@@ -21,7 +21,6 @@ pub struct TemperRules {
 }
 
 impl TemperRules {
-
     /// What the check must reach on an item with `attempts` attempts behind it.
     pub fn against(&self, attempts: u8) -> i32 {
         self.difficulty + self.per_attempt * i32::from(attempts)
@@ -48,8 +47,8 @@ impl super::table::Rules for TemperRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn the_rules_parse_and_faults_are_refused() {

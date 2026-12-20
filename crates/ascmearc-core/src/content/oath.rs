@@ -78,8 +78,8 @@ impl super::table::Rules for OathRules {
                 bands: Vec::new(),
             });
         }
-        let talent = (book.id(&parsed.talent))
-            .ok_or_else(|| format!("no talent `{}`", parsed.talent))?;
+        let talent =
+            (book.id(&parsed.talent)).ok_or_else(|| format!("no talent `{}`", parsed.talent))?;
         if book.get(talent).choice != Some(Choice::Tag) {
             return Err(format!(
                 "`{}` is no talent taken for a kind of creature (`choice = \"tag\"`)",

@@ -217,12 +217,8 @@ impl super::table::Rules for CravingRules {
                 ));
             }
             below = spec.eaten;
-            let talent = (book.id(&spec.talent)).ok_or_else(|| {
-                format!(
-                    "threshold {}: no talent `{}`",
-                    spec.eaten, spec.talent
-                )
-            })?;
+            let talent = (book.id(&spec.talent))
+                .ok_or_else(|| format!("threshold {}: no talent `{}`", spec.eaten, spec.talent))?;
             let def = book.get(talent);
             if !def.granted || book.tree(def.tree).id != TREE {
                 return Err(format!(
@@ -285,10 +281,7 @@ impl super::table::Rules for CravingRules {
             if again.message.is_empty() {
                 return Err("[again]: a `message`".into());
             }
-            again
-                .profane
-                .check()
-                .map_err(|m| format!("[again]: {m}"))?;
+            again.profane.check().map_err(|m| format!("[again]: {m}"))?;
         }
         if let Some(surrender) = &parsed.surrender {
             if surrender.scale < UNSCALED {

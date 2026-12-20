@@ -476,8 +476,8 @@ impl super::table::Rules for StatTraining {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     fn parse(text: &str) -> Result<StatTraining, String> {
         StatTraining::read(text, &Default::default())

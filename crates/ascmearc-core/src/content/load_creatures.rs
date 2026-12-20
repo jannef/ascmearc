@@ -4,8 +4,7 @@ use super::aura::touch_key;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
     GlyphAnim, MEDIUM, PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells,
-    drops, duplicate_id, faction, gear, load_table, mimic, summon, unseen, validate::check_effects,
-    weapon_skill,
+    drops, faction, gear, load_table, mimic, summon, unseen, validate::check_effects, weapon_skill,
 };
 use crate::dice::Dice;
 use crate::lang::{Line, Template};

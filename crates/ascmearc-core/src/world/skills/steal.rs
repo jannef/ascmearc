@@ -84,7 +84,7 @@ impl World {
         } else {
             if !self.caught_stealing(victim) {
                 if let Some(actor) = self.state.actors.get_mut(&victim) {
-                    actor.turn_on_player(&self.content, rules.caught);
+                    actor.turn_on_player(&self.content, rules.caught.id());
                 }
                 self.say(Msg::new(msg::skills::CAUGHT_STEALING).role("who", who));
             }

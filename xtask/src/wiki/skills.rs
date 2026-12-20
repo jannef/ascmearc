@@ -489,7 +489,7 @@ pub(super) fn stealing(_content: &Content) -> String {
 /// fooled.
 pub(super) fn feinting(content: &Content) -> String {
     let rules = content.feint();
-    let status = &content.status(rules.status).name;
+    let status = &content.status(rules.status.id()).name;
     let benefit = (content.skills().iter())
         .flat_map(|s| s.benefits.iter())
         .find(|b| b.effect == Effect::Feint);

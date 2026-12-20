@@ -39,14 +39,13 @@
 //! reach = 2
 //! ```
 
-use super::table::Table;
 use super::de::OneOrMany;
-use super::{ActionKind, Content, ContentError, StatusId, WeaponSkillId, duplicate_id};
+use super::table::Table;
+use super::{ActionKind, Content, ContentError, StatusId, WeaponSkillId};
 use crate::combat::Category;
 use crate::dice::Dice;
 use crate::talent::OffenceEffect;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// The resource (`data/resources.toml`) active abilities are paid from.
 pub const STAMINA: &str = "stamina";

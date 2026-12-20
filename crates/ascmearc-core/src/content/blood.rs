@@ -43,15 +43,11 @@ impl super::table::Rules for BloodRules {
         }
         if !(1..=100).contains(&f.big_share) {
             let share = f.big_share;
-            return Err(format!(
-                "`big_share` must be from 1 to 100, not {share}"
-            ));
+            return Err(format!("`big_share` must be from 1 to 100, not {share}"));
         }
         if f.rage_stage > 100 {
             let stage = f.rage_stage;
-            return Err(format!(
-                "`rage_stage` must be from 0 to 100, not {stage}"
-            ));
+            return Err(format!("`rage_stage` must be from 0 to 100, not {stage}"));
         }
         Ok(Self {
             kill: f.kill,

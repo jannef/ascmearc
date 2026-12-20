@@ -16,7 +16,6 @@ pub struct RageRules {
 }
 
 impl RageRules {
-
     /// Whether losing `damage` of `max` hit points is a big hit: at least 1/`big_share` of it.
     pub fn big(&self, damage: i32, max: i32) -> bool {
         i64::from(damage) * i64::from(self.big_share) >= i64::from(max)

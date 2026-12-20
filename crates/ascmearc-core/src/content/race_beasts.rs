@@ -53,10 +53,7 @@ impl RaceBeasts {
     /// Reads `[start]` of `path` once the creatures and the races are known: every list is a
     /// known race's and holds known creatures (a race without a list draws no starting beast:
     /// test fixtures add races), and the lists are not empty (the draws index them).
-    pub(super) fn parse(
-        start: StartSpec,
-        content: &Content,
-    ) -> Result<Self, String> {
+    pub(super) fn parse(start: StartSpec, content: &Content) -> Result<Self, String> {
         // The draws index the lists.
         if start.rare.is_empty() {
             return Err("`start.rare` lists at least one beast".into());
@@ -88,10 +85,7 @@ pub(super) fn by_race(
             continue;
         };
         if names.is_empty() {
-            return Err(format!(
-                "`{table}.{}` lists at least one beast",
-                race.id
-            ));
+            return Err(format!("`{table}.{}` lists at least one beast", race.id));
         }
         let where_ = format!("`{table}.{}`", race.id);
         let list = (names.iter())
@@ -110,11 +104,7 @@ pub(super) fn by_race(
 }
 
 /// The creature `name` names at `where_` in `path`, a beast (never the player).
-pub(super) fn beast(
-    content: &Content,
-    where_: &str,
-    name: &str,
-) -> Result<CreatureId, String> {
+pub(super) fn beast(content: &Content, where_: &str, name: &str) -> Result<CreatureId, String> {
     (content.creature_id(name))
         .filter(|_| name != "player")
         .ok_or_else(|| format!("{where_}: unknown creature `{name}`"))

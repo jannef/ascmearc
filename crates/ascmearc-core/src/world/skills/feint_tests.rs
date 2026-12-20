@@ -56,7 +56,7 @@ fn foe_beside(w: &mut World, creature: &str, score: u8) -> ActorId {
 
 /// Whether `id` suffers the feint's status.
 fn staggered(w: &World, id: ActorId) -> bool {
-    let status = w.content().feint().status;
+    let status = w.content().feint().status.id();
     w.state.actors[&id].effects.has(status)
 }
 

@@ -8,7 +8,6 @@ use super::table::Table;
 use super::{Content, ContentError, DialogueId, MaterialId, QuestId};
 use crate::color::Rgb;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// What reaches a rank.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

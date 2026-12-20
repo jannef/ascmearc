@@ -89,10 +89,7 @@ impl super::table::Rules for SealRules {
         let mut marks: Vec<SealMark> = Vec::new();
         for spec in file.mark {
             if spec.id.is_empty() || spec.id.contains([':', ' ']) {
-                return Err(format!(
-                    "mark `{}`: an id without `:` or spaces",
-                    spec.id
-                ));
+                return Err(format!("mark `{}`: an id without `:` or spaces", spec.id));
             }
             if marks.iter().any(|m| m.id == spec.id) {
                 return Err(format!("mark `{}` is given twice", spec.id));
@@ -108,8 +105,8 @@ impl super::table::Rules for SealRules {
             });
         }
         let terrain = |id: &str, walkable: bool| {
-            let t = (content.terrain_id(id))
-                .ok_or_else(|| format!("seals need the terrain `{id}`"))?;
+            let t =
+                (content.terrain_id(id)).ok_or_else(|| format!("seals need the terrain `{id}`"))?;
             let def = content.terrain(t);
             let door = def.opens_to.is_some() || def.closes_to.is_some();
             if def.walkable != walkable || door || def.breaks.is_some() {

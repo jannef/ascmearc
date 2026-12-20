@@ -934,7 +934,6 @@ impl SkillSpec {
 }
 
 impl WeaponSkillTable {
-
     /// Resolves each style's `weapons` (by name, one list per skill in file order): weapon
     /// skills of the roles its grip fights with (a stance style's: blows', at least one), each
     /// once. Within a grip, at most one style names none (it takes the rest), and no weapon skill
@@ -1285,8 +1284,8 @@ impl super::table::Rules for WeaponSkillTable {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
                          spell_from = 8\n\

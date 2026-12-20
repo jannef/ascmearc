@@ -44,14 +44,13 @@
 //! (`world/magic/miscast.rs`). Fizzles are low-severity by rule: the loader refuses `fizzle` on
 //! an entry that is not protected.
 
-use super::table::Table;
 use super::learning::{EffectSpec, resolve_effect};
-use super::{Content, ContentError, FactionId, MishapEffect, ZoneKind, duplicate_id};
+use super::table::Table;
+use super::{Content, ContentError, FactionId, MishapEffect, ZoneKind};
 use crate::dice::Dice;
 use crate::lang::Line;
 use crate::stats::Stat;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// The numbers of the Spellcraft check and of the table's roll.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -82,7 +81,6 @@ pub struct MiscastRules {
 }
 
 impl MiscastRules {
-
     /// The difficulty of casting a spell of `difficulty`, known at `value` (10 for a
     /// creature's), in armour adding `armour` percent to its cost: `rank_ease` less for each
     /// whole 10 points of the value above 10, level from 100.
@@ -323,8 +321,8 @@ fn check_tiles(table: &[Miscast]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     fn entry(id: &str, from: i32, to: Option<i32>) -> Miscast {
         Miscast {

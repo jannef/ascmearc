@@ -17,7 +17,7 @@
 //! Recipes are known by skill value (`from`), never learned: there is no state.
 
 use super::table::Table;
-use super::{Content, ContentError, Landscape, MaterialId, ObjectId, TerrainId, duplicate_id};
+use super::{Content, ContentError, Landscape, MaterialId, ObjectId, TerrainId};
 use crate::dice::Dice;
 use crate::skills::SkillId;
 use crate::stats::Stat;

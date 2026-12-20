@@ -180,7 +180,7 @@ fn a_caught_thief_is_turned_on_and_cannot_steal_from_them_again() {
         &w,
         "The kobold catches you stealing and turns on you!"
     ));
-    let caught = w.content().steal().caught;
+    let caught = w.content().steal().caught.id();
     assert_eq!(
         w.state.actors[&kobold].rare().faction_override,
         Some(caught)

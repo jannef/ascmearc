@@ -428,9 +428,7 @@ impl super::table::Rules for PietyRules {
             ));
         }
         if !(-LIMIT..=-1).contains(&p.least) || !(1..=LIMIT).contains(&p.most) {
-            return Err(format!(
-                "`least` is -{LIMIT} to -1 and `most` 1 to {LIMIT}"
-            ));
+            return Err(format!("`least` is -{LIMIT} to -1 and `most` 1 to {LIMIT}"));
         }
         if !(0..=p.most).contains(&p.heresy) {
             return Err("`heresy` is 0 to `most`".into());
@@ -450,8 +448,10 @@ impl super::table::Rules for PietyRules {
             .position(|&s| s == Standing::Heard)
             .unwrap_or(0);
         if p.band[heard - 1].from <= 0 || p.band[heard].from > 0 {
-            return Err("`favoured` starts above 0 and `heard` at or below it (a score of 0 is heard)"
-                    .into());
+            return Err(
+                "`favoured` starts above 0 and `heard` at or below it (a score of 0 is heard)"
+                    .into(),
+            );
         }
         let (first, last) = (&p.band[0], &p.band[ORDER.len() - 1]);
         if (p.band[..ORDER.len() - 1].iter()).any(|b| !(p.least..=p.most).contains(&b.from)) {
@@ -464,17 +464,20 @@ impl super::table::Rules for PietyRules {
             return Err(format!("the last band is `from = -{LIMIT}`"));
         }
         if first.fall.is_some() || last.rise.is_some() {
-            return Err("nothing rises into the worst band (`rise`) or falls into the best (`fall`)".into());
+            return Err(
+                "nothing rises into the worst band (`rise`) or falls into the best (`fall`)".into(),
+            );
         }
         if let Some(w) = p.worship
             && (!(1..=p.most).contains(&w.piety) || !(0..=p.most).contains(&w.cap) || w.daily == 0)
         {
-            return Err("[worship]: `piety` is 1 to `most`, `cap` 0 to `most`, `daily` at least 1".into());
+            return Err(
+                "[worship]: `piety` is 1 to `most`, `cap` 0 to `most`, `daily` at least 1".into(),
+            );
         }
         let sacrifice = (p.sacrifice)
             .map(|s| sacrifice_rules(content, s, p.most))
-            .transpose()
-            ?;
+            .transpose()?;
         check_table(content, &p.side.good, Some(Alignment::Good), &|m| {
             format!("[side.good]: {m}")
         })?;
@@ -530,8 +533,8 @@ impl Content {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
     use crate::test_support::builtin as content;
 
     fn rules() -> PietyRules {

@@ -14,17 +14,15 @@
 //! - **Tags**: a spell's school, kind, shape, and damage type ([`SpellData::tags`]); talents,
 //!   abilities, and items key on them.
 
-use super::table::Table;
 use super::effect::EffectShape;
 use super::somatic::Somatic;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
 use super::spell_component::{Component, MaterialSpec, SpellMaterial, checked, material};
 use super::spell_ladder::{Ladder, RungValue, Unit};
 use super::spell_type::SpellType;
+use super::table::Table;
 use super::trap::TrapNoise;
-use super::{
-    Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, duplicate_id,
-};
+use super::{Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId};
 use crate::dice::Roll;
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::{PerStat, Stat};
@@ -1770,7 +1768,7 @@ mod tests {
     }
 
     /// Parses spell files `text` against the shipped cost table and the built-in content.
-    fn spells(text: &str) -> Result<Vec<SpellData>, ContentError> {
+    fn spells(text: &str) -> Result<Table<SpellData>, ContentError> {
         let content = crate::test_support::builtin();
         let (_, list) = parse(("data/spells.toml", SHIPPED), [("s", text)], &content)?;
         Ok(list)

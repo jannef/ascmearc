@@ -521,7 +521,6 @@ pub(super) struct ActionsFile {
 }
 
 impl ActionCosts {
-
     /// What `kind` costs, in energy (1000 for a normal action).
     pub fn cost(&self, kind: ActionKind) -> u32 {
         self.costs[kind.index()]
@@ -551,9 +550,7 @@ impl super::table::Rules for ActionCosts {
     fn resolve(parsed: ActionsFile, _: &super::Content) -> Result<Self, String> {
         let mut costs = Self::default();
         if let Some(tiers) = parsed.weapon_tiers {
-            tiers
-                .check()
-                .map_err(|m| format!("[weapon_tiers]: {m}"))?;
+            tiers.check().map_err(|m| format!("[weapon_tiers]: {m}"))?;
             costs.tiers = Some(tiers);
         }
         if let Some(speed) = parsed.attack_speed {
@@ -563,9 +560,7 @@ impl super::table::Rules for ActionCosts {
             costs.attack_speed = speed;
         }
         if let Some(shields) = parsed.shields {
-            shields
-                .check()
-                .map_err(|m| format!("[shields]: {m}"))?;
+            shields.check().map_err(|m| format!("[shields]: {m}"))?;
             costs.shields = shields;
         }
         for (id, cost) in parsed.costs {
@@ -593,8 +588,8 @@ pub fn price(cost: u32, base: Duration) -> i64 {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn prices_are_cost_times_base_seconds() {
@@ -606,19 +601,25 @@ mod tests {
 
     #[test]
     fn an_attack_speed_cap_over_90_is_refused() {
-        let err = ActionCosts::read("[attack_speed]\nmost = 91\n", &Default::default()).unwrap_err();
+        let err =
+            ActionCosts::read("[attack_speed]\nmost = 91\n", &Default::default()).unwrap_err();
         assert!(err.contains("`most`"), "{}", err);
     }
 
     #[test]
     fn a_shield_slow_per_kg_over_10_is_refused() {
-        let err = ActionCosts::read("[shields]\nslow_per_kg = 11\nmost = 50\n", &Default::default()).unwrap_err();
+        let err = ActionCosts::read(
+            "[shields]\nslow_per_kg = 11\nmost = 50\n",
+            &Default::default(),
+        )
+        .unwrap_err();
         assert!(err.contains("`slow_per_kg`"), "{}", err);
     }
 
     #[test]
     fn costs_parse_default_and_name_actions() {
-        let costs = ActionCosts::read("wait = 1000\nmelee = 1400\n", &Default::default()).expect("valid");
+        let costs =
+            ActionCosts::read("wait = 1000\nmelee = 1400\n", &Default::default()).expect("valid");
         assert_eq!(costs.cost(ActionKind::Melee), 1400);
         assert_eq!(
             costs.cost(ActionKind::Cast),

@@ -445,7 +445,6 @@ struct UseFile {
 }
 
 impl PrayerRules {
-
     /// The lines of `face`.
     pub fn words(&self, face: Face) -> &FaceWords {
         match face {
@@ -538,8 +537,8 @@ impl super::table::Rules for PrayerRules {
         let rite = parsed.rite.resolve(content)?;
         let mut release = Vec::new();
         for id in &parsed.release {
-            let status = (content.status_id(id))
-                .ok_or_else(|| format!("release: unknown status `{id}`"))?;
+            let status =
+                (content.status_id(id)).ok_or_else(|| format!("release: unknown status `{id}`"))?;
             let held = content.disease_status() == Some(status)
                 || (content.resources().iter()).any(|r| r.status == Some(status));
             if held {

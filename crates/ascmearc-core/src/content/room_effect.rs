@@ -22,10 +22,10 @@
 //!
 //! Without the file there are no special rooms.
 
-use super::table::Table;
 use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, RoomLoot};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
+use super::table::Table;
 use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
@@ -503,7 +503,7 @@ impl RoomEffects {
     }
 
     pub fn get(&self, id: RoomEffectId) -> &RoomEffectDef {
-        self.defs.get(id)
+        self.defs.at(id)
     }
 
     pub fn id(&self, name: &str) -> Option<RoomEffectId> {

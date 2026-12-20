@@ -111,7 +111,6 @@ pub(super) struct RulesFile {
 }
 
 impl EnchantingRules {
-
     /// What the salvage check of `affix` must reach: the difficulty plus a point per
     /// `salvage_tier_step` tiers.
     pub fn salvage_against(&self, affix: &Affix) -> i32 {
@@ -185,7 +184,6 @@ impl Crystals {
     pub fn yield_at(&self, level: u8) -> u32 {
         1 + self.yield_levels.iter().filter(|&&l| level >= l).count() as u32
     }
-
 }
 
 impl super::table::Rules for Crystals {
@@ -214,10 +212,7 @@ impl super::table::Rules for Crystals {
                 return Err(format!("colour `{}`: `{}` must stack", c.id, c.object));
             }
             if colours.iter().any(|o| o.object == id) {
-                return Err(format!(
-                    "colour `{}`: `{}` is another's",
-                    c.id, c.object
-                ));
+                return Err(format!("colour `{}`: `{}` is another's", c.id, c.object));
             }
             if let Some(m) = (c.tags.iter()).find_map(|t| content.declared("tags", t).err()) {
                 return Err(format!("colour `{}`: {m}", c.id));
@@ -247,9 +242,7 @@ impl super::table::Rules for Crystals {
         }
         if let Some(lost) = (categories.iter()).find(|cat| !families.iter().any(|(c, _)| c == *cat))
         {
-            return Err(format!(
-                "affix category `{lost}` has no [[family]] word"
-            ));
+            return Err(format!("affix category `{lost}` has no [[family]] word"));
         }
         let r = spec.rare;
         if r.chance > 100 || r.salvage_chance > 100 {

@@ -13,10 +13,10 @@
 //! The item is [`Magic`] of rarity unique with its name, plus [`Magic::unique`] (its id, saved),
 //! by which its power and lore are found again ([`Content::unique`]).
 
-use super::table::Table;
 use super::level::{ItemPartSpec, hand_made, item_part, magic_of};
 use super::object::AddedSpec;
 use super::status::{OnHit, OnHitSpec};
+use super::table::Table;
 use super::unique_parley::Parley;
 use super::{
     Build, Content, ContentError, DamageTypeId, ItemKind, LightId, ObjectDef, ObjectId, Rarity,
@@ -512,12 +512,14 @@ impl Uniques {
     }
 
     pub fn get(&self, id: &str) -> Option<&UniqueDef> {
-        self.defs.id(id).map(|i| self.defs.get(i))
+        self.defs.id(id).map(|i| self.defs.at(i))
     }
 
     /// The unique item `id` as a placement makes it; an error for an unknown id.
     pub(super) fn place(&self, id: &str) -> Result<Stack, String> {
-        let unique = self.get(id).ok_or_else(|| format!("unknown unique item `{id}`"))?;
+        let unique = self
+            .get(id)
+            .ok_or_else(|| format!("unknown unique item `{id}`"))?;
         Ok(unique.stack.clone())
     }
 }

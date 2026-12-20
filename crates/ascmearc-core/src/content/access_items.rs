@@ -2,9 +2,9 @@
 //! stock, recipes, uniques, parts, labels, and affixes.
 
 use super::{
-    Affixes, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
-    ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
-    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid, TrapDisarm, TrapHarm, UniqueDef, part,
+    Affixes, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL, ObjectDef,
+    ObjectId, Part, PartDef, PartId, Reading, RecipeDef, RecipeId, Recipes, ScrollLabelDef,
+    SlotDef, SlotId, SpellId, TrapAvoid, TrapDisarm, TrapHarm, UniqueDef, part,
 };
 
 use crate::object::Stack;

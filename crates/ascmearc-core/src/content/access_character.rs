@@ -2,17 +2,16 @@
 //! experience, the horoscope, and weapon skills.
 
 use super::{
-    ClassActive, ClassDef, CombatStance, Content, Flavour, Horoscope,
-    Lucky, Names, ProfaneTable, RaceDef, Races, Sign, SignActive, SkillDef, SpellData, SpellId,
-    StanceDef, TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId,
-    WeaponSkillId, };
+    ClassActive, ClassDef, CombatStance, Content, Flavour, Horoscope, Lucky, Names, ProfaneTable,
+    RaceDef, Races, Sign, SignActive, SkillDef, SpellData, SpellId, StanceDef, TalentBook,
+    TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
+};
 use crate::skills::Ladder;
 use crate::skills::RollRules;
 use crate::skills::SkillId;
 use crate::talent::{AllyEffect, MartialEffect};
 
 impl Content {
-
     /// What combat stance `stance` does.
     pub fn stance_def(&self, stance: CombatStance) -> &StanceDef {
         self.stances.get(stance)

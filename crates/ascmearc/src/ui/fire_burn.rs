@@ -593,7 +593,7 @@ impl Fire {
             let c = linear(palette.apply(c, role));
             [c.red, c.green, c.blue]
         };
-        let char = (content.damage_type(content.fire().damage_type).char).as_ref();
+        let char = (content.damage_type(content.fire().damage_type.id()).char).as_ref();
         let (light, heavy) = char.map_or(([0.1; 3], [0.0; 3]), |c| {
             (rgb(c.light, Role::Fg), rgb(c.heavy, Role::Fg))
         });

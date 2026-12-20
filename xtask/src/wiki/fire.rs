@@ -93,7 +93,7 @@ pub(super) fn harm(content: &Content) -> String {
             format!(
                 "{} {} each turn you start in it and each step into it",
                 rules.harm,
-                damage_link(content, rules.damage_type)
+                damage_link(content, rules.damage_type.id())
             ),
         ),
         (

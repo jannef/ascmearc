@@ -67,7 +67,7 @@ macro_rules! content {
             { $($field)* pub(super) $name: Table<$ty>, }
             { $($get)*
                 $(pub fn $all(&self) -> &[$ty] { &self.$name })?
-                $(pub fn $one(&self, id: <$ty as Record>::Id) -> &$ty { self.$name.get(id) })?
+                $(pub fn $one(&self, id: <$ty as Record>::Id) -> &$ty { self.$name.at(id) })?
                 $(pub fn $id(&self, name: &str) -> Option<<$ty as Record>::Id> {
                     self.$name.id(name)
                 })?

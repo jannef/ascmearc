@@ -121,16 +121,10 @@ impl super::table::Rules for HerbRules {
                 return Err(format!("herb `{}` is listed twice", spec.object));
             }
             if spec.find == 0 {
-                return Err(format!(
-                    "herb `{}`: `find` must be above 0",
-                    spec.object
-                ));
+                return Err(format!("herb `{}`: `find` must be above 0", spec.object));
             }
             if spec.level == 0 {
-                return Err(format!(
-                    "herb `{}`: `level` must be 1 or more",
-                    spec.object
-                ));
+                return Err(format!("herb `{}`: `level` must be 1 or more", spec.object));
             }
             herbs.push(Herb {
                 object,

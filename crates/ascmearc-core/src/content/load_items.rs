@@ -2,8 +2,8 @@
 
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
-    ObjectDef, SignPart, gem, grimoire, hunger, item_class,
-    kit, load_table, object, part, slot, validate::check_effects,
+    ObjectDef, SignPart, gem, grimoire, hunger, item_class, kit, load_table, object, part, slot,
+    validate::check_effects,
 };
 use crate::content::Trait;
 use serde::Deserialize;
@@ -131,13 +131,7 @@ impl Content {
                 path,
                 self,
                 &self.item_classes,
-                |entries| {
-                    part::resolve(
-                        entries,
-                        |m| self.materials.id(m),
-                        |p| self.part_id(p),
-                    )
-                },
+                |entries| part::resolve(entries, |m| self.materials.id(m), |p| self.part_id(p)),
                 |l| self.lights.id(l),
                 &self.slots,
                 &self.weapon_skills,
@@ -248,13 +242,12 @@ impl Content {
         let def = HungerDef::parse(path, text, self)?;
         if let Some(corpses) = &def.corpses {
             self.resolve_corpse_gifts(corpses).map_err(err)?;
-            let material =
-                self.materials.id(&corpses.material).ok_or_else(|| {
-                    err(format!(
-                        "corpses: unknown material `{}` (data/materials.toml)",
-                        corpses.material
-                    ))
-                })?;
+            let material = self.materials.id(&corpses.material).ok_or_else(|| {
+                err(format!(
+                    "corpses: unknown material `{}` (data/materials.toml)",
+                    corpses.material
+                ))
+            })?;
             let class = (self.item_classes.iter().position(|c| c.corpses))
                 .map(|i| ItemClassId(i as u8))
                 .ok_or_else(|| {

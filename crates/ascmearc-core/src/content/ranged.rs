@@ -29,7 +29,6 @@ pub struct RangedRules {
 }
 
 impl RangedRules {
-
     /// The to-hit of a shot from `from` at a creature on `at`, with a weapon of `range` cells:
     /// the adjacent penalty for an adjacent target, else the farthest band it lies beyond.
     pub fn to_hit_at(&self, range: i32, from: Pos, at: Pos) -> i32 {
@@ -61,8 +60,8 @@ impl super::table::Rules for RangedRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     const RULES: &str = "adjacent = -2\n\
         [[band]]\nbeyond = 50\nto_hit = -1\n\

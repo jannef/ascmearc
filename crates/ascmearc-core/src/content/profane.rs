@@ -310,22 +310,25 @@ pub(super) fn parse<'a>(
         {
             return Err(err(format!("`not_for` names an unknown race `{race}`")));
         }
-        let talent = book.add(file, TalentDef {
-            id: spec.id.clone(),
-            name: spec.name.clone(),
-            tree,
-            choice: None,
-            description: spec.description.clone(),
-            needs: Needs::default(),
-            effects,
-            effects_while,
-            needs_slots,
-            systems: Vec::new(),
-            granted: true,
-            flaw: spec.kind == GiftKind::Bane,
-            resource: None,
-            side: None,
-        })?;
+        let talent = book.add(
+            file,
+            TalentDef {
+                id: spec.id.clone(),
+                name: spec.name.clone(),
+                tree,
+                choice: None,
+                description: spec.description.clone(),
+                needs: Needs::default(),
+                effects,
+                effects_while,
+                needs_slots,
+                systems: Vec::new(),
+                granted: true,
+                flaw: spec.kind == GiftKind::Bane,
+                resource: None,
+                side: None,
+            },
+        )?;
         table.by_talent.insert(talent, table.gifts.len());
         table.gifts.push(GiftDef {
             talent,

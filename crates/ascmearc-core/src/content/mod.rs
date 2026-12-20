@@ -605,8 +605,8 @@ pub use world_data::{
 };
 
 pub use registry::Content;
-pub use table::{Record, Ref, Table, TableId};
 use table::duplicate_id;
+pub use table::{Record, Ref, Table, TableId};
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -670,8 +670,7 @@ impl Content {
     /// Loads `files`, checked whole: an error in a file a mod supplied names the mod
     /// (`ContentFiles::overlay`).
     pub fn load(files: &ContentFiles) -> Result<Self, ContentError> {
-        let mut content =
-            table::scope(|| Self::load_files(files)).map_err(|e| files.blame(e))?;
+        let mut content = table::scope(|| Self::load_files(files)).map_err(|e| files.blame(e))?;
         content.take_mods(files);
         Ok(content)
     }

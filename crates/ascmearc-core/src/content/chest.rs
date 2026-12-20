@@ -78,7 +78,6 @@ struct SmashSpec {
 }
 
 impl ChestRules {
-
     /// The band of a chest of `level`: the last whose `from` it reaches (the first below
     /// them all). `None` without bands.
     pub fn band_of(&self, level: u8) -> Option<&ChestBand> {
@@ -140,8 +139,8 @@ impl ChestBand {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     fn band(id: &str, from: u8) -> String {
         format!(

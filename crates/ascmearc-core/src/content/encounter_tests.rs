@@ -1,8 +1,8 @@
 //! `data/encounters.toml` and the campaigns' encounter tables: parsing and the load checks.
 
-use crate::content::table::Rules as _;
 use super::encounter::*;
 use super::{Content, ContentFiles};
+use crate::content::table::Rules as _;
 
 const SHIPPED: &str = include_str!("../../../../assets/data/encounters.toml");
 
@@ -26,7 +26,9 @@ fn the_shipped_meetings_hold_together() {
 #[test]
 fn the_meetings_are_all_given_or_none() {
     let some = "[phase]\nday = 100\ntwilight = 100\nnight = 100\n";
-    let err = EncounterRules::read(some, &Default::default()).unwrap_err().to_string();
+    let err = EncounterRules::read(some, &Default::default())
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("all given or none"), "{err}");
     let no_swamp = SHIPPED.replace("swamp = 800\n", "");
     let err = EncounterRules::read(&no_swamp, &Default::default())

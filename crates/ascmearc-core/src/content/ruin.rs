@@ -59,7 +59,6 @@ struct RowSpec {
 }
 
 impl RuinRules {
-
     /// The row that decides what a spell of `kind` does to `stack`: the first of the type that
     /// matches it. None: it is never touched.
     pub fn row(&self, content: &Content, kind: DamageTypeId, stack: &Stack) -> Option<&RuinRow> {

@@ -46,7 +46,6 @@ pub(super) struct RestockFile {
 }
 
 impl RestockRules {
-
     /// The bonus a stake of `gold` gives, in hundredths of an item level.
     pub fn invest_bonus(&self, gold: u32) -> u32 {
         let InvestScale { per, step, most } = self.invest;
@@ -90,8 +89,8 @@ impl super::table::Rules for RestockRules {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::RestockRules;
+    use crate::content::table::Rules as _;
 
     const PATH: &str = "data/rules/restock.toml";
 

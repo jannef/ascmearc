@@ -15,8 +15,8 @@
 //! No Rust names an ending: [`crate::world::World::ending_here`] finds the rows met where the
 //! player stands, and `Action::Depart` ends the run with the best.
 
-use super::table::Table;
 use super::level::Place;
+use super::table::Table;
 use super::unique::UNIQUE;
 use super::{Content, ContentError, ErrandDef};
 use crate::geom::Pos;
@@ -179,12 +179,12 @@ pub(super) fn parse<'a>(
         }
     }
     // An ending words its `ask` only by its campaign's errand's motives.
-    for e in &endings {
+    for (id, e) in endings.ids() {
         let errand = errands.iter().find(|r| r.campaign == e.campaign);
         let has = |m: &str| errand.is_some_and(|r| r.motives.contains_key(m));
         if let Some(m) = e.motives.keys().find(|m| !has(m)) {
             return Err(ContentError::new(
-                seen[&e.id],
+                endings.file(id),
                 format!(
                     "ending `{}`: `motives.{m}`: the errand has no such motive",
                     e.id

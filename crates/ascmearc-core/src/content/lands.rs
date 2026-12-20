@@ -377,11 +377,13 @@ impl super::table::Rules for Lands {
             _ => Err(format!("`{key}`: {n} is not from 0 to {MOST_GIVE}")),
         };
         give("mountains.give", mountains.give)?;
-        let borders = Borders::deserialize(table("borders")?)
-            .map_err(|e| format!("`[borders]`: {e}"))?;
+        let borders =
+            Borders::deserialize(table("borders")?).map_err(|e| format!("`[borders]`: {e}"))?;
         if borders.octaves.is_empty() || borders.octaves.iter().any(|&(s, w)| s < 1 || w < 0) {
-            return Err("`borders.octaves`: at least one, each a step of 1 or more and a weight from 0"
-                    .to_string());
+            return Err(
+                "`borders.octaves`: at least one, each a step of 1 or more and a weight from 0"
+                    .to_string(),
+            );
         }
         if !(0..=1000).contains(&borders.spread) {
             let n = borders.spread;
@@ -516,9 +518,7 @@ impl super::table::Rules for Lands {
                 Some(b) => {
                     if content.creature_id(&b.creature).is_none() {
                         let c = &b.creature;
-                        return Err(format!(
-                            "`{id}.beast.creature`: unknown creature `{c}`"
-                        ));
+                        return Err(format!("`{id}.beast.creature`: unknown creature `{c}`"));
                     }
                     Some(Beast {
                         count: range("beast.count", b.count)?,
@@ -548,9 +548,7 @@ impl super::table::Rules for Lands {
         }
         if let Some(missing) = LANDS.iter().find(|l| !lands.contains_key(l)) {
             let id = missing.id();
-            return Err(format!(
-                "`[{id}]` is missing: every land needs a table"
-            ));
+            return Err(format!("`[{id}]` is missing: every land needs a table"));
         }
         let foot = mountains.elevation;
         if let Some((l, d)) = lands.iter().find(|(_, d)| d.elevation.1 >= foot) {

@@ -186,9 +186,7 @@ impl super::table::Rules for GearConditions {
         for (group, _) in &rules.kinds {
             let known = (content.materials.iter()).any(|m| m.group.as_deref() == Some(group));
             if !known {
-                return Err(format!(
-                    "`[kinds]`: no material is of the group `{group}`"
-                ));
+                return Err(format!("`[kinds]`: no material is of the group `{group}`"));
             }
         }
         for tribe in &rules.tribes {
@@ -199,17 +197,14 @@ impl super::table::Rules for GearConditions {
 }
 
 impl GearConditions {
-
     /// Parses the file alone: odds that add up to at most [`PER_MILLE`] (a roll out of it falls
     /// in one band), each tribe's tag once; `[[item_level]]` rows by rising level, each one's
     /// improvements with any table's within [`PER_MILLE`], its `ornament` at most 100.
     fn checked(parsed: File) -> Result<Self, String> {
         let check = |name: &str, odds: &Odds| {
-            (odds.total() <= PER_MILLE).then_some(()).ok_or_else(|| {
-                format!(
-                    "`{name}`'s chances add up to more than {PER_MILLE}"
-                )
-            })
+            (odds.total() <= PER_MILLE)
+                .then_some(())
+                .ok_or_else(|| format!("`{name}`'s chances add up to more than {PER_MILLE}"))
         };
         check("default", &parsed.default)?;
         let mut tribes: Vec<TribeOdds> = Vec::new();
@@ -259,8 +254,8 @@ impl GearConditions {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn a_roll_falls_in_its_band() {

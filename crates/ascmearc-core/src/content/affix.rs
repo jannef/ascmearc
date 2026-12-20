@@ -794,7 +794,7 @@ impl Affixes {
 
     /// The affix with id `id`.
     pub fn get(&self, id: &str) -> Option<&AffixDef> {
-        self.defs.id(id).map(|i| self.defs.get(i))
+        self.defs.id(id).map(|i| self.defs.at(i))
     }
 
     /// Whether there are any affixes (else loot is always normal).

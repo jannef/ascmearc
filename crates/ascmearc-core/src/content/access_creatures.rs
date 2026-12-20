@@ -2,9 +2,8 @@
 //! dialogue, corpses, and what actions cost them.
 
 use super::{
-    ActionKind, Animated, Body, Content, CreatureId, CreatureRarity,
-    Dialogue, DialogueId, FactionId, Factions, ObjectId, SizeDef, Speaker, Stance, danger, faction,
-    required,
+    ActionKind, Animated, Body, Content, CreatureId, CreatureRarity, Dialogue, DialogueId,
+    FactionId, Factions, ObjectId, SizeDef, Speaker, Stance, danger, faction, required,
 };
 use std::collections::BTreeSet;
 

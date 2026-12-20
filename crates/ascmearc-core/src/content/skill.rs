@@ -5,8 +5,8 @@
 //! `assets/data/skills.toml` holds how skills grow at level-up: the ladder of dice their
 //! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`).
 
-use super::table::Table;
 use super::ContentError;
+use super::table::Table;
 use crate::dice::Dice;
 use crate::skills::{
     Benefit, BenefitSpec, Effect, Ladder, MarkRule, RollRules, SkillId, SkillKind,

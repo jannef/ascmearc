@@ -85,7 +85,6 @@ struct SongEntry {
 }
 
 impl Songs {
-
     /// The song called `id`.
     pub fn id(&self, id: &str) -> Option<SongId> {
         (self.list.iter().position(|s| s.id == id)).and_then(|i| u8::try_from(i).ok().map(SongId))

@@ -14,7 +14,6 @@ pub struct PatronRules {
 }
 
 impl PatronRules {
-
     /// What `worth` gold of work delivered is paid.
     pub fn paid(&self, worth: u64) -> u64 {
         worth * u64::from(self.pays) / 100

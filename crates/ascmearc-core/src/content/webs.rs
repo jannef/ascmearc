@@ -32,7 +32,6 @@ pub(super) struct WebFile {
 }
 
 impl WebRules {
-
     /// What size `index` adds to the catch check.
     pub fn size_bonus(&self, index: usize) -> i32 {
         self.size.get(index).copied().unwrap_or(0)
@@ -44,9 +43,8 @@ impl super::table::Rules for WebRules {
     type File = WebFile;
 
     fn resolve(f: WebFile, content: &super::Content) -> Result<Self, String> {
-        let terrain = |id: &str| {
-            (content.terrain_id(id)).ok_or_else(|| format!("unknown terrain `{id}`"))
-        };
+        let terrain =
+            |id: &str| (content.terrain_id(id)).ok_or_else(|| format!("unknown terrain `{id}`"));
         let web = terrain(&f.web)?;
         if !content.terrain(web).walkable {
             return Err(format!("terrain `{}` must be walkable", f.web));

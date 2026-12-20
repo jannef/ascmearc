@@ -58,7 +58,6 @@ struct BonusSpec {
 }
 
 impl InvestRules {
-
     /// The fee of `percent` on `gold`, rounded up.
     pub fn fee(gold: u32, percent: u32) -> u32 {
         u32::try_from((u64::from(gold) * u64::from(percent)).div_ceil(100)).unwrap_or(u32::MAX)

@@ -237,7 +237,6 @@ pub struct Climate {
 }
 
 impl Climate {
-
     /// The chance of each weather in percent in the month with index `month` (0 to 11), in
     /// [`Weather::ALL`] order.
     pub fn chances(&self, month: usize) -> [u8; 4] {
@@ -516,8 +515,7 @@ impl super::table::Rules for Climate {
             ("rain", &mut parsed.rain),
             ("heavy_rain", &mut parsed.heavy_rain),
         ] {
-            def.place(table)
-                .map_err(|m| format!("[{name}]: {m}"))?;
+            def.place(table).map_err(|m| format!("[{name}]: {m}"))?;
         }
         if let Some(snow) = &parsed.snow {
             snow.check()?;
@@ -545,8 +543,8 @@ impl super::table::Rules for Climate {
 
 #[cfg(test)]
 mod tests {
-    use crate::content::table::Rules as _;
     use super::*;
+    use crate::content::table::Rules as _;
 
     fn file(months: &str, extra: &str) -> String {
         format!(

@@ -15,7 +15,7 @@
 //! The file is optional: without it there are no factions and everyone is neutral to everyone.
 
 use super::table::Table;
-use super::MaterialId;
+use super::{ContentError, MaterialId};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -134,7 +134,7 @@ impl Factions {
             ids.name(path, &spec.id)?;
         }
         let specs: Vec<FactionSpec> = specs.into_iter().map(|(_, spec)| spec).collect();
-        let defs = Self::defs(specs, &ids).map_err(|m| ContentError::new("data/factions/", m))?;
+        let defs = Self::rows(specs, &ids).map_err(|m| ContentError::new("data/factions/", m))?;
         let (defs, struck, hostile) = defs;
         ids.fill(defs);
         Ok(Self {
@@ -144,7 +144,7 @@ impl Factions {
         })
     }
 
-    fn defs(
+    fn rows(
         specs: Vec<FactionSpec>,
         ids: &Table<FactionDef>,
     ) -> Result<(Vec<FactionDef>, Option<FactionId>, Vec<bool>), String> {
@@ -161,7 +161,9 @@ impl Factions {
                 spec.id
             ));
         }
-        let mut marked = (specs.iter()).filter(|s| s.struck).filter_map(|s| ids.id(&s.id));
+        let mut marked = (specs.iter())
+            .filter(|s| s.struck)
+            .filter_map(|s| ids.id(&s.id));
         let struck = marked.next();
         if marked.next().is_some() {
             return Err("one faction at most is `struck`".to_string());
@@ -254,7 +256,7 @@ impl Factions {
     }
 
     pub fn def(&self, id: FactionId) -> &FactionDef {
-        self.defs.get(id)
+        self.defs.at(id)
     }
 
     /// The faction a creature the player strikes joins when it would not fight them otherwise
