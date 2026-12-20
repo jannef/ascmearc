@@ -55,7 +55,7 @@ table on its page, or grep the built page: `grep -o 'id="status-[a-z-]*"' wiki/b
 | A fighting style's ability (Riposte, False lead, …) | `fighting-styles.md#style-ability-ID` | `fighting-styles.md#style-ability-riposte` |
 | A caster style (Sniper, Toucher, Battle caster) | `schools.md#style-ID` | `schools.md#style-battle-caster` |
 | A caster style's ability (Spell guard) | `schools.md#style-ability-ID` | `schools.md#style-ability-spell-guard` |
-| A special room | `special-rooms.md#room-ID` | `special-rooms.md#room-draining` |
+| A special room | `special-rooms.md#room-ID` | `special-rooms.md#room-sanctuary` |
 | A trap | `traps.md#trap-ID` | `traps.md#trap-pit` |
 | A creature | `creatures.md#creature-ID` | `creatures.md#creature-kobold` |
 | What a creature's body leaves (its material drops) | `creature-drops.md#drops-ID` | `creature-drops.md#drops-wolf` |
@@ -146,7 +146,7 @@ above.
 | Picking locks | `doors.md#picking-locks` |
 | Secret door | `doors.md#secret-doors` |
 | Seal gate, seal-stone, a seal's sign | `doors.md#seal-gates` |
-| A level where teleports fail | `doors.md#levels-where-teleports-fail` |
+| Teleport, landing on someone, anchored, a level where teleports fail | `magic.md#teleports` |
 | Chest, locked and trapped chests | `chests.md`, `chests.md#locked-chests`, `chests.md#trapped-chests` |
 | Dungeon, danger level, population | `dungeons.md`, `dungeons.md#who-lives-there-and-how-many` |
 | Out of depth, strays | `dungeons.md#who-lives-there-and-how-many` |

@@ -135,7 +135,7 @@ impl World {
 
     /// The percent off attack `kind` by actor `id` made `with` the object at that position in its
     /// inventory, drawing on `skills`: the one pool of "faster" (#2834,
-    /// `docs/design/attack-speed.md` §7). The weapon skill's and the style's `speed` (with the
+    /// #2834). The weapon skill's and the style's `speed` (with the
     /// talents that add to it: Thrower), the attack speed of what it wears and of the object's
     /// own affixes (Celerity; not a thrown thing's), and Iron grip's on a blow with a two-handed
     /// weapon, added; at most `[attack_speed] most` in `actions.toml`. No curse slows attacks
@@ -168,7 +168,7 @@ impl World {
     }
 
     /// What attack `kind` by `actor` made with `stack` costs by what it is made with (#2834,
-    /// `docs/design/attack-speed.md` §4, §5), if that gives a cost: a weapon's or a missile
+    /// #2834), if that gives a cost: a weapon's or a missile
     /// weapon's own (its tier's, moved by its material, [`crate::object::Stack::attack_cost`]); a
     /// shield's bash the `shield_bash` skill's `attack_cost`; a blow with bare hands (no natural
     /// attack) the `unarmed` skill's; a throwing weapon (one with a range) thrown the `thrown`
@@ -260,7 +260,7 @@ impl World {
     }
 
     /// `cost` of attack `kind` by actor `id` made `with` the object at that position in its
-    /// inventory, made dearer by the shield on its arm (#2834, `docs/design/attack-speed.md` §8):
+    /// inventory, made dearer by the shield on its arm (#2834):
     /// by the shield's slowness ([`crate::object::Stack::shield_slow`]) less Sword and Board's
     /// `ease_shield` percent of it, each step rounded down. Only a blow or a throw beside a
     /// shield: never the shield's own bash, nor with two shields (their own slowness,
@@ -472,7 +472,6 @@ impl World {
     /// pays for the turns lost too ([`World::faint`]), and so does one asleep ([`World::doze`]). A creature that dies leaves the schedule;
     /// the player's death ends the turn there and then.
     pub(in crate::world) fn run_turn(&mut self, price: i64, events: &mut Vec<Event>) {
-        let began = self.state.time;
         self.state.turn += 1;
         // The player has acted: what they heard before is spent, and they hear afresh (lines
         // muttered too: said only if heard this turn).
@@ -585,8 +584,6 @@ impl World {
         self.spawn_tick();
         // The dead that rise meanwhile (a cursed room).
         self.rise_tick();
-        // What haunts a rest (a haunted room).
-        self.haunt_tick(began);
         // The living the player feels about them (`spell_rule.rs`).
         self.heartbeats();
         // Zones past their end are dropped (`zone.rs`).

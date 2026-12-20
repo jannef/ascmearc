@@ -3,7 +3,7 @@
 //! [`World::ending_here`] (the rows met where the player stands, best first, which the
 //! perception offers as `departure`), `Action::Depart` (ends the run with the best), and
 //! [`World::run_over`], the one test of whether the run still goes on. Leaving tells the
-//! epilogue (`World::tell_epilogue`, docs/dev/background.md "The epilogue"), saved on the ending.
+//! epilogue (`World::tell_epilogue`, docs/dev/character.md "The background story"), saved on the ending.
 
 use crate::chunk::Chunk;
 use crate::content::{EndingDef, SURFACE};

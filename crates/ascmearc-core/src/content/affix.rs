@@ -167,6 +167,8 @@ impl AffixKind {
 }
 
 /// What an affix does: one effect, mapped onto a rule that exists.
+/// A new effect is a variant here (by its group, never at the end), its reader in one rule, a
+/// `describe.does_*` message, and its wiki words (`xtask/src/wiki/magic.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Effect {
     /// To hit.
@@ -1394,7 +1396,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
     }
 
     /// A dice family's tier may roll more than one die (`dice = 2`: 2d8); the count defaults to
-    /// one and is at least one (docs/design/item-level-40.md §4).
+    /// one and is at least one (#2004).
     #[test]
     fn a_dice_tier_names_its_count() {
         let heavy = |tiers: &str| one("prefix", "x", "extra_damage", "\"weapon\"", "", tiers);

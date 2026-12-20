@@ -88,10 +88,6 @@ Pack mule and Porter at 25.
 Creatures carry by the same rules, using their own
 [Strength](stats.md#stat-strength), [Toughness](stats.md#stat-toughness), and size.
 
-In a [heavy hall](special-rooms.md#room-heavy), a [special room](special-rooms.md), everyone's
-limit is halved while they are inside, so the same load is a heavier burden there. You cannot
-step into one if you would be overloaded inside, but you can always step out.
-
 ## What you see
 
 - The [status bar](the-screen.md#the-screen) shows your burden when you have one

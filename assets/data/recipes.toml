@@ -1,4 +1,4 @@
-# Recipes (professions; docs/dev/crafting.md): what
+# Recipes (professions; docs/dev/items.md): what
 # the professions make, one file a recipe under `recipes/<skill>/`, the directory the profession.
 # A skill with a directory of recipes is a profession: the abilities menu lists one row for it,
 # "Metalcraft…", which opens its screen of recipes. Recipes are known by skill value, never
@@ -49,7 +49,7 @@
 #               rules/temper.toml)
 #   enchant     an `enchant` recipe's kind: `kindle`, `quicken`, `recast`, `imbue`,
 #               `ennoble`, or `unbind` (each once;
-#               docs/dev/enchanting.md "The recipes")
+#               docs/dev/items.md "Enchanting recipes")
 #   crystals    the crystals an `enchant` recipe takes, 0 to 3: at least one for a kind that
 #               rolls affixes, none for `unbind`; only on an `enchant` recipe
 #   result      { object = "long_sword", count = 1 }: what is made (`count` dice, or "fletch" for

@@ -8,7 +8,7 @@ mark = [{ on = "craft", chance = 100 }, { on = "whittle", chance = 100 }, { on =
 # the same, added to the Dexterity check of an attempt.
 # Wedging (the Wedge ability, for those trained): the same curve, added to the
 # sturdiness of a door wedged shut.
-# Its craft (docs/dev/crafting.md; salvage.toml; the hand-made recipes, data/recipes/woodcraft/):
+# Its craft (docs/dev/items.md; salvage.toml; the hand-made recipes, data/recipes/woodcraft/):
 # the same, added to the check of salvaging wood, bone, hide, sinew, horn, or knapped stone and
 # of a recipe made (arrows and bolts among them: the trained value also adds to their count,
 # fletch.toml), read for this skill alone.

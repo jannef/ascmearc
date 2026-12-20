@@ -1,4 +1,4 @@
-//! What an attack costs by what it is made with (#2834, `docs/design/attack-speed.md` §4, §5):
+//! What an attack costs by what it is made with (#2834):
 //! a weapon its tier's cost, moved by its material's weight; bare hands, a throwing weapon
 //! thrown, and a heavy crossbow's reload their own. Priced untrained (no skill or style speed),
 //! unburdened, in the plain stance: an energy price is the cost times 6.

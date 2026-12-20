@@ -350,7 +350,7 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
     let magic = content.unique("test_set").expect("loaded").magic();
     let values: Vec<i32> = magic.affixes.iter().map(|a| a.value).collect();
     assert_eq!(values, [12, 3]);
-    // Two dice take the tier of two (docs/design/item-level-40.md §4: Heavy's 2d8).
+    // Two dice take the tier of two (#2004: Heavy's 2d8).
     let content = load("dagger", "\"heavy=2d8\"").expect("two dice");
     let affix = &content.unique("test_set").expect("loaded").magic().affixes[0];
     let tier = &tiers(&content, "heavy")[usize::from(affix.tier) - 1];

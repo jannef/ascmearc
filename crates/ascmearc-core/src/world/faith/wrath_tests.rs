@@ -1,4 +1,4 @@
-//! Divine wrath (`world/faith/wrath.rs`; the design `docs/design/prayer-streamlined.md` §2.5):
+//! Divine wrath (`world/faith/wrath.rs`; #2204):
 //! the fourth quick prayer answered at its usual price and then one roll of the god's wrath, its
 //! tier by the strain after the prayer, its draw keyed by the run's count, and the same in a save
 //! and a second run.

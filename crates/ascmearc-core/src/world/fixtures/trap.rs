@@ -31,10 +31,6 @@
 //! - **pit**: the victim takes the damage and loses its next action climbing out (the action's
 //!   price is a `wait` more);
 //! - **alarm**: only its noise;
-//! - **teleport**: the victim is moved to a free cell of the level (walkable, no one there, no
-//!   trap, no ice) that one could walk to from where the level is entered, never one walled in
-//!   (a sealed room's: `landing.rs`), picked by a hash of the seed, the level, the turn, the victim, and the trap's cell,
-//!   never by the gameplay random stream. A creature goes on from where it lands.
 //!
 //! Every roll comes from the gameplay random stream. Events say what happened
 //! ([`Event::TrapSprung`], then a missile, a spell, what the trap did to whom, and deaths), and
@@ -58,7 +54,6 @@ use crate::talent::TalentMods;
 use crate::world::combat::fight::Harm;
 use crate::world::magic::spell::Caster;
 use crate::world::{ActorId, World, fnv1a};
-use std::collections::BTreeSet;
 
 /// How far past its victim a trap's missile flies on, at most, when it misses.
 const OVERSHOOT: usize = 8;
@@ -67,7 +62,7 @@ impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
     /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
     /// stepper flies over it (`flight.rs`). Returns the energy a pit's climb costs on top of the
-    /// step. Last, an unstable room may move the stepper ([`World::warp_step`]).
+    /// step.
     pub(in crate::world) fn step_onto_trap(
         &mut self,
         at: Pos,
@@ -79,7 +74,7 @@ impl World {
         // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and a flyer's, that
         // never touch it (`flight.rs`), before Light step's draws.
         let spared = fixture || self.flies(victim) || self.treads_safely(at, victim);
-        let climb = if spared || self.steps_lightly(at, victim) {
+        if spared || self.steps_lightly(at, victim) {
             0
         } else {
             // A creature knows nothing of traps; the player knows those they have found.
@@ -93,9 +88,7 @@ impl World {
                 self.stat_deed(crate::content::StatDeed::KnewBetter);
             }
             climb
-        };
-        self.warp_step(at, victim, events);
-        climb
+        }
     }
 
     /// A hidden trap going off teaches Detect traps (`Use::Sprung`): always when it goes off
@@ -231,9 +224,6 @@ impl World {
                 return climb;
             }
             TrapEffect::Alarm => {}
-            TrapEffect::Teleport => {
-                self.teleport(victim, at, events);
-            }
             TrapEffect::Polymorph => {
                 if victim == self.state.player {
                     self.polymorph("trap");
@@ -491,86 +481,6 @@ impl World {
         });
         let path = self.bolt_path(at, dir, length);
         self.cast_bolt(Caster::Trap(trap), at, &path, bolt, events);
-    }
-
-    /// Moves `victim` from the teleport trap on `at` to a free cell of the level's margin
-    /// (`world/turn/focus.rs`: the whole of a dense level) that one could walk to from where the
-    /// level is entered ([`World::foot_reach`]; module docs). Every
-    /// random landing but the blink's and a fall's comes here: a trap, a potion of blinking, a
-    /// spell's or a lesson's mishap, an unstable room's warp, a rod. On a level where teleports
-    /// fail (`no_teleport`, `seal.rs`) it is said and nothing moves: `false`.
-    pub(in crate::world) fn teleport(
-        &mut self,
-        victim: ActorId,
-        at: Pos,
-        events: &mut Vec<Event>,
-    ) -> bool {
-        if self.teleport_barred(victim) {
-            return false;
-        }
-        let state = &self.state;
-        let Some(from) = state.actors.get(&victim).map(|a| a.pos) else {
-            return true;
-        };
-        let level = state.current();
-        let near = state.in_focus(&level.record.id);
-        let taken: BTreeSet<Pos> = (state.actors.of(&near)).map(|a| a.pos).collect();
-        // Only where one could walk from the level's way in (`landing.rs`, #2644), within its
-        // margin (`world/turn/focus.rs`).
-        let reach = self.foot_reach(from);
-        let free: Vec<Pos> = (level.margin().cells())
-            .filter(|p| reach[*p] && self.lands_on(*p) && !taken.contains(p))
-            .collect();
-        if free.is_empty() {
-            return true;
-        }
-        let mut key = state.seed.to_le_bytes().to_vec();
-        key.extend_from_slice(level.record.id.as_bytes());
-        key.extend_from_slice(&state.turn.to_le_bytes());
-        key.extend_from_slice(&victim.0.to_le_bytes());
-        key.extend_from_slice(&at.x.to_le_bytes());
-        key.extend_from_slice(&at.y.to_le_bytes());
-        let to = free[(fnv1a(&key) % free.len() as u64) as usize];
-        self.teleport_to(victim, (from, to), events);
-        true
-    }
-
-    /// Whether a teleport may land on cell `p` of the current level, someone standing there
-    /// aside and how it lies aside ([`World::foot_reach`]): walkable, with no trap and no ice.
-    /// A creature's blink (`blink.rs`) lands the same way, beside its target.
-    pub(in crate::world) fn lands_on(&self, p: Pos) -> bool {
-        let level = self.state.current();
-        // Never on a frozen chunk of a world (`docs/design/continuous-world.md` §5.2).
-        level.in_focus(p)
-            && level.is_walkable(&self.content, p)
-            && !level.traps.contains_key(&p)
-            && level.ice_at(p).is_none()
-    }
-
-    /// Whether a teleport may land on cell `p` of the current level now: [`World::lands_on`],
-    /// with no one there.
-    pub(in crate::world) fn may_land(&self, p: Pos) -> bool {
-        self.lands_on(p) && self.state.actor_at(&self.state.current_level, p).is_none()
-    }
-
-    /// Moves `victim` from one cell to another, at once: no step, no tread.
-    pub(in crate::world) fn teleport_to(
-        &mut self,
-        victim: ActorId,
-        (from, to): (Pos, Pos),
-        events: &mut Vec<Event>,
-    ) {
-        // A rooted one is never moved (`rooted.rs`).
-        if self.is_rooted(victim) {
-            return;
-        }
-        // A creature goes on from where it lands (back to its post, if it had left one).
-        self.move_actor(victim, to);
-        events.push(Event::ActorMoved {
-            actor: victim,
-            from,
-            to,
-        });
     }
 
     /// Traps the player saw go off are known from now on: those they set off

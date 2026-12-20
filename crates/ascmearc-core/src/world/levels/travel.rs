@@ -15,6 +15,7 @@ use crate::content::{
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
+use crate::grid::Window;
 use crate::ident::Ident;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::mapgen::Shape;
@@ -35,22 +36,6 @@ impl World {
             self.say(burden::MOVE_REFUSED);
         }
         movable
-    }
-
-    /// Whether the player can step onto `to` under their load as it would be there: a heavy
-    /// hall halves the limit, so one may be unable to go in, yet always able to step out. If not,
-    /// says so.
-    fn can_step_to(&mut self, to: Pos) -> bool {
-        let player = &self.state.actors[&self.state.player];
-        let there = self.state.load_at(&self.content, player, to).penalty();
-        if there.can_move() {
-            return true;
-        }
-        match self.load_of(self.state.player).penalty().can_move() {
-            true => self.say(burden::HEAVY_REFUSED),
-            false => self.say(burden::MOVE_REFUSED),
-        }
-        false
     }
 
     /// Changes terrain on the current level and invalidates light masks it may affect. A lock
@@ -156,11 +141,6 @@ impl World {
             return self.open_door(to, events);
         }
         if !def.walkable && !def.swim && !self.walks_on(self.state.player, def) {
-            // An anvil, untrained in its Metalcraft, says what it needs (`temper.rs`).
-            if let Some(text) = self.anvil_needs(terrain) {
-                self.say(text);
-                return Spent::Nothing;
-            }
             let what = Phrase::id(format!("terrain:{}", def.id));
             self.say(Msg::new(msg::levels::WAY_BLOCKED).role("what", what));
             return Spent::Nothing;
@@ -202,11 +182,8 @@ impl World {
                 }
             }
             swap = Some((target, seen));
-        } else if let Some(price) = self.meets_glass(to) {
-            // An image in a hall of mirrors (`mirrors.rs`).
-            return Spent::Turn(price);
         }
-        if !self.can_step_to(to) {
+        if !self.can_move() {
             return Spent::Nothing;
         }
         // A step is a walk, a stroke in deep water a swim, climbing out onto ice a climb
@@ -527,10 +504,7 @@ impl World {
         for line in crate::world::fixtures::treasury::arrive_lines(&self.state, &self.content) {
             self.say(line);
         }
-        if let Some(line) = crate::world::fixtures::seal::arrive_line(&self.state) {
-            self.say(line);
-        }
-        let _ = self.settle_in();
+        self.settle_in();
         Ok(())
     }
 
@@ -593,9 +567,9 @@ impl World {
     }
 
     /// The nearest walkable unoccupied cell around `p` that `allowed` lets in, from one cell
-    /// away out to `reach` (ring search, in row order), and one could walk to from `p` (through
-    /// walkable cells and doors, `fixtures/landing.rs`, #2644: never behind a wall, as inside a
-    /// sealed room beside the stairs); `None` if there is none. A neighbour is a step away, so
+    /// away out to `reach` (ring search, in row order), and one could walk to from `p` ([`walk_from`],
+    /// #2644: never behind a wall, as inside a sealed room beside the stairs); `None` if there is
+    /// none. A neighbour is a step away, so
     /// the walk is flooded only once the search goes past the first ring.
     pub(in crate::world) fn free_cell_within(
         &self,
@@ -614,11 +588,8 @@ impl World {
         };
         let mut flood = None;
         for r in 1..=reach {
-            let walk = (r > 1).then(|| {
-                &*flood.get_or_insert_with(|| {
-                    crate::world::fixtures::landing::walk_from(level, &self.content, p)
-                })
-            });
+            let walk =
+                (r > 1).then(|| &*flood.get_or_insert_with(|| walk_from(level, &self.content, p)));
             for dy in -r..=r {
                 for dx in -r..=r {
                     let q = Pos::new(p.x + dx, p.y + dy);
@@ -671,11 +642,9 @@ pub(in crate::world) fn enter_room(state: &mut WorldState, content: &Content) ->
     }
     room.entered = true;
     room.glimpsed = true;
-    let room = room.clone();
-    Some(crate::world::fixtures::shrine::enter_line(
-        &room,
-        state.player(),
-        content,
+    let effect = content.room_effect(room.effect);
+    Some(crate::content::data_line::said(
+        crate::content::data_line::room_effect(effect, "enter"),
     ))
 }
 
@@ -973,6 +942,38 @@ fn placed_gear(
         (spawn.creature, item_level, campaign),
     );
     (pack.items, pack.equipment)
+}
+
+/// The cells of `level` one walks to from `from` (always included) in 8-way steps through walkable
+/// cells and every door (closed, locked, or still secret: a locked door kicks open and a secret one
+/// is searched for), within the level's margin ([`LevelState::margin`], `world/turn/focus.rs`: the
+/// whole of a dense level, so a flood never reads a frozen chunk). Flooded afresh each time: the
+/// level changes between arrivals (a breach broken, a door found).
+pub(in crate::world) fn walk_from(
+    level: &LevelState,
+    content: &Content,
+    from: Pos,
+) -> Window<bool> {
+    let bound = level.margin();
+    let passable = |p: Pos| {
+        level.is_walkable(content, p) || level.is_door(content, p) || level.secrets.contains_key(&p)
+    };
+    let mut seen = level.marks(bound);
+    if !bound.contains(from) {
+        return seen;
+    }
+    seen[from] = true;
+    let mut next = vec![from];
+    while let Some(p) = next.pop() {
+        for dir in Dir::ALL {
+            let q = p.step(dir);
+            if bound.contains(q) && !seen[q] && passable(q) {
+                seen[q] = true;
+                next.push(q);
+            }
+        }
+    }
+    seen
 }
 
 #[cfg(test)]

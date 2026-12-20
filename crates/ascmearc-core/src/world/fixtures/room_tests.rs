@@ -2,7 +2,6 @@
 //! first-entry message, what the player knows of a room, and saving.
 
 use crate::content::ContentFiles;
-use crate::noise::{self, Act};
 use crate::test_support::{builtin, last_text as last_message, run as apply};
 use crate::world::*;
 
@@ -59,19 +58,19 @@ fn teleport(world: &World, p: Pos) -> World {
 
 #[test]
 fn the_room_effect_is_asked_of_any_visited_level() {
-    let w = hall("hushed");
+    let w = hall("hearth");
     let inside = Pos::new(18, 3);
     assert_eq!(
         w.effects_at("test_room", inside)
             .room
             .map(|e| e.id.as_str()),
-        Some("hushed")
+        Some("hearth")
     );
     assert_eq!(
         w.effects_at("test_room", Pos::new(14, 0))
             .room
             .map(|e| e.id.as_str()),
-        Some("hushed"),
+        Some("hearth"),
         "walls too"
     );
     assert!(w.effects_at("test_room", Pos::new(13, 3)).room.is_none());
@@ -84,113 +83,6 @@ fn the_room_effect_is_asked_of_any_visited_level() {
     let showcase = World::new(content, "showcase", None).expect("showcase");
     let nook = showcase.effects_at("hub", Pos::new(75, 16)).room;
     assert_eq!(nook.map(|e| e.id.as_str()), Some("sanctuary"));
-}
-
-#[test]
-fn shadowed_rooms_keep_under_a_third_of_all_light() {
-    // Bright ambient light and the player's lantern, from just outside the room.
-    let plain = teleport(&world_in(HALL, 255, "", ""), Pos::new(13, 3));
-    let dark = teleport(&world_in(HALL, 255, "shadowed", ""), Pos::new(13, 3));
-    let (mut plain, mut dark) = (plain, dark);
-    plain.apply(&Action::UseTool);
-    dark.apply(&Action::UseTool);
-    let (pv, dv) = (plain.perception(), dark.perception());
-    let mut inside = 0;
-    for y in 0..pv.height() {
-        for x in 0..pv.width() {
-            let p = Pos::new(x, y);
-            let (Some(full), Some(kept)) = (pv.light(p), dv.light(p)) else {
-                continue;
-            };
-            let (full, kept) = (full.light(), kept.light());
-            if dark.effects_at("test_room", p).room.is_some() {
-                // Every part of the light (ambient, the lantern) keeps 30 %, each
-                // rounded down.
-                for c in 0..3 {
-                    let all = u32::from(full.rgb[c]) * 30 / 100;
-                    let k = u32::from(kept.rgb[c]);
-                    assert!(k <= all && k + 3 >= all, "{p}: {kept:?} of {full:?}");
-                }
-                inside += 1;
-            } else {
-                assert_eq!(kept, full, "{p}: light outside the room is untouched");
-            }
-        }
-    }
-    assert!(inside > 10, "the room is in view");
-    crate::world::turn::light_tests::check_invariants(&dark).expect("light invariants");
-}
-
-#[test]
-fn creatures_hide_in_a_shadowed_room_and_are_seen_out_of_it() {
-    // Ambient light that normal eyes see by; a third of it they do not.
-    let legend = "\"d\" = { terrain = \"floor\", creature = \"deer\" }\n";
-    let map = "\
-#########################
-#.......................#
-#.......................#
-#...@...................#
-#.......................#
-#..................d....#
-#########################
-";
-    let seen = |effect: &str| {
-        let w = world_in(map, 60, effect, legend);
-        let view = w.perception();
-        view.actors().iter().any(|a| a.kind == ActorKind::Creature)
-    };
-    assert!(seen(""), "the deer is seen in the open");
-    assert!(!seen("shadowed"), "the deer is hidden in the shadowed room");
-}
-
-#[test]
-fn echoing_halls_double_noise_and_hushed_chambers_quiet_it() {
-    let loudness = |effect: &str, at: Pos, act: Act| {
-        let w = hall(effect);
-        let state = &w.state;
-        let player = state.player();
-        let burden = state.load(&w.content, player).penalty();
-        let mut actor = player.clone();
-        actor.pos = at;
-        noise::noise(&w.content, state.current(), &actor, burden, act).map_or(0, |n| n.loudness)
-    };
-    let (outside, inside) = (Pos::new(5, 3), Pos::new(18, 3));
-    // The player's footsteps on stone floor: 60.
-    assert_eq!(loudness("", inside, Act::Step(inside)), 60);
-    assert_eq!(loudness("echoing", outside, Act::Step(outside)), 60);
-    assert_eq!(loudness("echoing", inside, Act::Step(inside)), 120);
-    assert_eq!(loudness("hushed", inside, Act::Step(inside)), 24);
-    // Fighting inside, too.
-    let melee = Act::Attack(crate::action::AttackKind::Melee);
-    assert_eq!(loudness("echoing", inside, melee), 120);
-    assert_eq!(loudness("hushed", inside, melee), 24);
-}
-
-#[test]
-fn an_echoing_hall_carries_steps_farther() {
-    // A giant rat (hearing 5) 11 cells west of where the player steps: steps 60 loud die out on
-    // the way (10 a cell), echoing ones (120) reach it.
-    let legend = "\"r\" = { terrain = \"floor\", creature = \"rat\" }\n";
-    let map = "\
-#########################
-#.......................#
-#.......................#
-#...r...................#
-#.......................#
-#......................@#
-#########################
-";
-    let heard = |effect: &str| {
-        let w = world_in(map, 0, effect, legend);
-        let mut w = teleport(&w, Pos::new(14, 3));
-        w.apply(&Action::Move(Dir::E));
-        let rat = (w.state.actors.values()).find(|a| a.kind == ActorKind::Creature);
-        // The rat acted after the step and spent what it heard; it went to look if it heard.
-        rat.is_some_and(|r| r.mind.noise.is_some() || r.pos != Pos::new(4, 3))
-    };
-    assert!(!heard(""), "plain steps are not heard 11 cells away");
-    assert!(!heard("hushed"));
-    assert!(heard("echoing"), "echoing steps are");
 }
 
 /// The hit points a player at 1 standing at `at` in [`hall`] of `effect` gets back in four
@@ -330,7 +222,7 @@ fn hostile_creatures_do_not_step_into_a_sanctuary() {
 
 #[test]
 fn the_first_entry_is_told_once_and_remembered() {
-    let mut w = hall("echoing");
+    let mut w = hall("sanctuary");
     let at_edge = Pos::new(13, 3);
     w = teleport(&w, at_edge);
     assert!(
@@ -338,15 +230,15 @@ fn the_first_entry_is_told_once_and_remembered() {
         "seen, but not known"
     );
     w.apply(&Action::Move(Dir::E));
-    assert_eq!(last_message(&w), "Your footsteps echo loudly.");
+    assert_eq!(last_message(&w), "You feel at peace here.");
     assert_eq!(
         w.perception().room(Pos::new(18, 3)).map(|e| e.id.as_str()),
-        Some("echoing")
+        Some("sanctuary")
     );
     // Repeats in a row fold into one entry: count them all.
     let told = |w: &World| -> u32 {
         (w.messages().iter())
-            .filter(|m| m.text == "Your footsteps echo loudly.")
+            .filter(|m| m.text == "You feel at peace here.")
             .map(|m| m.count)
             .sum()
     };
@@ -374,8 +266,8 @@ fn arriving_in_a_special_room_tells_it_too() {
 #.......................#
 #########################
 ";
-    let w = world_in(map, 120, "hushed", "");
-    assert_eq!(last_message(&w), "A deep hush fills this room.");
+    let w = world_in(map, 120, "hearth", "");
+    assert_eq!(last_message(&w), "Braziers keep these rooms warm.");
 }
 
 #[test]
@@ -388,7 +280,7 @@ fn special_rooms_replay_and_hash_alike() {
     };
     assert_eq!(run(), run());
     let mut a = hall("sanctuary");
-    let mut b = hall("hushed");
+    let mut b = hall("hearth");
     apply(&mut a, actions);
     apply(&mut b, actions);
     assert_ne!(
@@ -410,15 +302,15 @@ fn level_files_mark_rooms_with_known_effects_inside_the_map() {
     };
     let room =
         |effect: &str, area: &str| format!("[[room]]\neffect = \"{effect}\"\narea = {area}\n");
-    assert!(attempt(&room("hushed", "[0, 0, 4, 2]")).is_ok());
+    assert!(attempt(&room("hearth", "[0, 0, 4, 2]")).is_ok());
     let err = attempt(&room("nonesuch", "[0, 0, 4, 2]")).unwrap_err();
     assert!(err.contains("unknown effect `nonesuch`"), "{err}");
-    let err = attempt(&room("hushed", "[0, 0, 5, 2]")).unwrap_err();
+    let err = attempt(&room("hearth", "[0, 0, 5, 2]")).unwrap_err();
     assert!(err.contains("not a rectangle inside the 5x3 map"), "{err}");
     let err = attempt(&format!(
         "{}{}",
-        room("hushed", "[0, 0, 2, 2]"),
-        room("echoing", "[2, 0, 4, 2]")
+        room("hearth", "[0, 0, 2, 2]"),
+        room("sanctuary", "[2, 0, 4, 2]")
     ))
     .unwrap_err();
     assert!(err.contains("overlaps another room"), "{err}");
@@ -427,7 +319,7 @@ fn level_files_mark_rooms_with_known_effects_inside_the_map() {
     let vault = "name = \"V\"\nmap = '''\n##+##\n#...#\n#####\n'''\n";
     files.insert(
         "vaults/test_vault.toml",
-        &format!("{vault}{}", room("hushed", "[0, 0, 2, 2]")),
+        &format!("{vault}{}", room("hearth", "[0, 0, 2, 2]")),
     );
     let err = Content::load(&files).unwrap_err().to_string();
     assert!(err.contains("a vault cannot mark special rooms"), "{err}");
@@ -437,7 +329,7 @@ fn level_files_mark_rooms_with_known_effects_inside_the_map() {
 fn the_light_of_a_room_stays_in_it() {
     // Whatever the room does to the light, the floor outside it is lit as without it.
     let plain = hall("");
-    for effect in ["shadowed", "sanctuary", "echoing"] {
+    for effect in ["sanctuary", "hearth"] {
         let w = hall(effect);
         let (pv, wv) = (plain.perception(), w.perception());
         let level = w.state.current();
@@ -451,12 +343,10 @@ fn the_light_of_a_room_stays_in_it() {
     }
 }
 
-/// More effects for the tests below: `gloom`, which keeps half the light, makes noise half again
-/// as loud, and may cover a whole level; `glade`, a quickening whose `near` line is said from
-/// outside.
+/// More effects for the tests below: `gloom`, which halves healing and may cover a whole level;
+/// `glade`, a quickening whose `near` line is said from outside.
 const MORE_EFFECTS: &str = "\n[[effect]]\nid = \"gloom\"\nname = \"gloomy room\"\nmark = \"Q\"\n\
-    enter = \"Gloom.\"\nlevel_chance = 5\npervade = \"A gloom lies over this level.\"\n\
-    light = 50\nnoise = 150\n\
+    enter = \"Gloom.\"\npervade = \"A gloom lies over this level.\"\nregen = 50\n\
     [[effect]]\nid = \"glade\"\nname = \"glade\"\nmark = \"L\"\nenter = \"A glade.\"\n\
     near = \"You glimpse green light ahead.\"\nregen = 200\n";
 
@@ -493,33 +383,19 @@ fn hall_with(effect: &str, header: &str) -> World {
 
 #[test]
 fn effects_at_folds_the_room_and_the_level() {
-    let w = hall_with("shadowed", "effect = \"gloom\"\n");
+    let w = hall_with("glade", "effect = \"gloom\"\n");
     let (outside, inside) = (Pos::new(5, 3), Pos::new(18, 3));
     let here = w.effects_at("test_room", inside);
-    assert_eq!(here.room.map(|e| e.id.as_str()), Some("shadowed"));
+    assert_eq!(here.room.map(|e| e.id.as_str()), Some("glade"));
     assert_eq!(here.level.map(|e| e.id.as_str()), Some("gloom"));
-    // Percents multiply: 30 % of 50 % of the light, 150 % of the noise.
-    assert_eq!((here.light(), here.noise()), (15, 150));
+    // Percents multiply: 200 % of 50 % of the pace.
+    assert_eq!(here.regen(), 100);
     let there = w.effects_at("test_room", outside);
-    assert_eq!((there.room, there.light()), (None, 50), "the level's alone");
+    assert_eq!((there.room, there.regen()), (None, 50), "the level's alone");
     assert!(!here.shunned() && !here.is_none());
-    // Noise made anywhere on the level is louder: the player's steps, 60, are 90.
-    let state = &w.state;
-    let mut actor = state.player().clone();
-    actor.pos = outside;
-    let burden = state.load(&w.content, &actor).penalty();
-    let step = noise::noise(
-        &w.content,
-        state.current(),
-        &actor,
-        burden,
-        Act::Step(outside),
-    );
-    assert_eq!(step.map(|n| n.loudness), Some(90));
-    crate::world::turn::light_tests::check_invariants(&w).expect("light invariants");
     // A level without one: the room alone.
-    let plain = hall_with("shadowed", "");
-    assert_eq!(plain.effects_at("test_room", inside).light(), 30);
+    let plain = hall_with("glade", "");
+    assert_eq!(plain.effects_at("test_room", inside).regen(), 200);
     assert_eq!(plain.effects_at("test_room", outside), Here::default());
 }
 
@@ -568,7 +444,7 @@ fn level_files_name_only_effects_that_can_cover_a_level() {
     for (header, says) in [
         ("effect = \"lava\"\n", "unknown effect `lava`"),
         ("effect = \"sanctuary\"\n", "cannot cover a whole level"),
-        ("effect = \"flooded\"\n", "cannot cover a whole level"),
+        ("effect = \"teeming\"\n", "cannot cover a whole level"),
         ("effect = \"glade\"\n", "cannot cover a whole level"),
         (
             "kind = \"overworld\"\neffect = \"gloom\"\n",
@@ -610,44 +486,4 @@ fn a_room_seen_from_outside_says_its_near_line_once() {
     inside.apply(&Action::Wait);
     assert_eq!(told(&inside), 0);
     assert!(inside.state.current().rooms()[0].glimpsed);
-}
-
-#[test]
-fn old_hand_quickens_a_room_s_quickening_half_again() {
-    let mut w = hall("sanctuary");
-    let player = w.state.player().clone();
-    assert_eq!(w.room_pace(&player, 300), 300);
-    w.player_takes("old_delver", None);
-    let player = w.state.player().clone();
-    assert_eq!(w.room_pace(&player, 300), 300, "not with Old delver alone");
-    w.player_takes("old_hand", None);
-    let player = w.state.player().clone();
-    assert_eq!(
-        w.room_pace(&player, 300),
-        400,
-        "half again of the quickening"
-    );
-    assert_eq!(w.room_pace(&player, 200), 250);
-    assert_eq!(
-        w.room_pace(&player, 100),
-        100,
-        "no quickening, nothing more"
-    );
-    assert_eq!(w.room_pace(&player, 40), 40, "a slowing is not quickened");
-}
-
-#[test]
-fn a_black_chamber_keeps_no_light_at_all() {
-    let mut w = teleport(&world_in(HALL, 255, "black", ""), Pos::new(13, 3));
-    w.apply(&Action::UseTool);
-    let view = w.perception();
-    for x in 15..24 {
-        assert!(
-            !view.is_visible(Pos::new(x, 3)),
-            "normal eyes see nothing inside at {x}"
-        );
-    }
-    assert!(view.is_visible(Pos::new(10, 3)), "the hall outside is lit");
-    assert_eq!(view.light_kept(Pos::new(10, 3)), Some(100));
-    crate::world::turn::light_tests::check_invariants(&w).expect("light invariants");
 }

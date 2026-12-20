@@ -1,4 +1,4 @@
-# Shape light (docs/dev/rendering.md "Shape light"): a lit object lit from its sides. Where the
+# Shape light (docs/dev/rendering.md "Light"): a lit object lit from its sides. Where the
 # light beside an object's cell is brighter than on it, the glyph's half toward that side is a
 # touch brighter; by one light its far half a touch darker, between two both outer halves
 # brighter: creatures, items, traps, chests, and features (terrain with `ground`). A wall in

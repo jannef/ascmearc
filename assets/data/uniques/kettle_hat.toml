@@ -5,11 +5,11 @@
 # that fails a Toughness check (difficulty 15) is Staggered; never the wearer. A very thick pot:
 # Hardened 3 on the helm's Protection 1, of the Ox 4 (Toughness), and two thirds heavier than an
 # iron helm (Featherweight −67: 2.5 kg). Every value set by hand (`=`), so a regrade of the tiers
-# leaves it as it is (docs/dev/magic-items.md "Unique items").
+# leaves it as it is (docs/dev/items.md "Unique items").
 [[unique]]
 id = "kettle_hat"
 name = "the Kettle Hat"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "iron_helm"
 affixes = ["featherweight=-67", "hardened=3", "of_the_ox=4"]

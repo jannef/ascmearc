@@ -1,4 +1,4 @@
-//! What the player senses through stone (the Fyrwit's Sense power, #2135; docs/dev/magic-items.md
+//! What the player senses through stone (the Fyrwit's Sense power, #2135; docs/dev/items.md
 //! "Unique items"): with a unique of it worn, every cell within its radius (the fov's round
 //! radius, no line of sight) that the player does not see and that holds something is a
 //! [`Sensed`] mark: a pile, a chest (by its terrain: a disguised mimic shows as the shut chest it

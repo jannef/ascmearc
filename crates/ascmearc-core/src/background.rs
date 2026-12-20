@@ -1,4 +1,4 @@
-//! Background stories (docs/dev/background.md): a chosen character's
+//! Background stories (docs/dev/character.md): a chosen character's
 //! youth, told in eight chapters of one line each (the last the campaign's own), with what it
 //! left them. [`tell`] is pure: given the content, the run seed, and what the conditions may read
 //! of the finished character ([`Witness`]), it draws each chapter from its own stream,
@@ -18,7 +18,7 @@
 //! told again from the content ([`retell`]), so an edited sentence reaches a saved character
 //! and a line removed from the content is skipped.
 //!
-//! The epilogue ([`tell_epilogue`], docs/design/first-victory.md §7) is told the same way over
+//! The epilogue ([`tell_epilogue`], #2645) is told the same way over
 //! the epilogue's chapters as the run ends by an ending, each from [`Rng::epilogue`], to a
 //! witness of the character as it ends with the end's [`Deeds`]; the tags the opening story's
 //! lines set hold from its start, and its slot words are the opening story's
@@ -63,7 +63,7 @@ pub struct Witness<'a> {
     /// The spec (race, class), the sign, and the birth date.
     pub character: &'a Character,
     /// The lineage, by race id: the race, or the lineage whose template the character holds (a
-    /// half-elf's `half_elf`, docs/design/polymorph.md §3). What `when.race` asks.
+    /// half-elf's `half_elf`, #3022). What `when.race` asks.
     pub lineage: &'a str,
     /// The age at the start of the run.
     pub age: u32,
@@ -244,7 +244,7 @@ fn draw<'c>(
     let mut scores = *witness.candidate.stats;
     for chapter in chapters {
         // A chapter that is not this witness's is skipped before its stream is drawn: its own
-        // stream, so no other chapter moves (the companion's chapter, `docs/dev/companion.md`).
+        // stream, so no other chapter moves (the companion's chapter, `docs/dev/creatures.md`).
         if !witness.fits_chapter(&chapter.when) {
             continue;
         }

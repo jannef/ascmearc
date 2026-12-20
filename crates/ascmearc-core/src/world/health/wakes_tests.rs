@@ -189,3 +189,17 @@ fn the_cloak_says_its_bear_sleeps() {
     w.state.time += Duration::seconds(BASE_TURN.as_seconds() * 1000);
     assert!(!lines(&w).iter().any(|l| l == sleeps));
 }
+
+#[test]
+fn blood_given_below_a_quarter_wakes_the_bear() {
+    let mut w = crate::world::classes::class_active_tests::world("wizard");
+    wear(&mut w);
+    w.player_takes("blood_magic", None);
+    let content = w.content().clone();
+    let me = w.player_mut();
+    let blood = (me.talent_mods(&content).magic.blood_magic).expect("blood magic");
+    me.hp = me.max_hp() / 4 + blood.hp - 1;
+    me.mana = 0;
+    crate::test_support::run(&mut w, "use:blood_magic");
+    assert!(status(&w, "raging"));
+}

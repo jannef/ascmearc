@@ -1,5 +1,4 @@
-//! The narrator's lines of data (#1944; `docs/dev/localization.md` "Lines of data", whose table
-//! lists every key): each is said by its key, never its text, and English is the data itself,
+//! The narrator's lines of data (#1944; `docs/dev/localization.md` "Lines of data"): each is said by its key, never its text, and English is the data itself,
 //! added here by key once the content is loaded ([`add_all`]). A key is the entity's kind, its
 //! id, and the field's path in its file (`status:bleeding.start`, `creature:troll.on_eat.message`,
 //! `level:ceaptun.arrival`); a rules file's line is the file's stem and the line's path in it
@@ -970,8 +969,7 @@ pub fn outcome_otherwise(outcome: &OutcomeDef) -> String {
     format!("outcome:{}.outcome.{}.otherwise", outcome.table, outcome.id)
 }
 
-/// Room effect `def`'s line `field` (`enter`, `near`, `pervade`, `arrive`; a shrine's
-/// `shrine.welcome`, `shrine.unwelcome`).
+/// Room effect `def`'s line `field` (`enter`, `near`, `pervade`, `arrive`).
 pub fn room_effect(def: &RoomEffectDef, field: &str) -> String {
     format!("room_effect:{}.{field}", def.id)
 }
@@ -1006,10 +1004,6 @@ fn fixture_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             if let Some(line) = line {
                 add(room_effect(def, field), line);
             }
-        }
-        if let Some(shrine) = &def.shrine {
-            add(room_effect(def, "shrine.welcome"), &shrine.welcome);
-            add(room_effect(def, "shrine.unwelcome"), &shrine.unwelcome);
         }
     }
     for (_, def) in content.talents().iter() {

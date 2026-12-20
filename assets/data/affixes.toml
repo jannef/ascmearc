@@ -38,7 +38,7 @@ most_per_kind = 3
 # The drop pool (#2103): of every 10,000 rare finds (floor loot, a vault's, a chest's, a hoard's,
 # a den's, what a creature drops, what a feature leaves), this many are a unique of the pool
 # instead (one whose own item level the find's reaches, not yet found in the run; `pool = true`
-# in data/uniques/). docs/dev/magic-items.md "The drop pool".
+# in data/uniques/). docs/dev/items.md "The drop pool".
 unique = 200
 
 # The words of rare names: a first word, and a second for the kind of item.

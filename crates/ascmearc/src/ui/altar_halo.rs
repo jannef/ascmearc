@@ -1,4 +1,4 @@
-//! The altar halo from the perception snapshot (docs/dev/rendering.md "Altar halo"): each living
+//! The altar halo from the perception snapshot (docs/dev/rendering.md "The effects, one line each"): each living
 //! altar in sight that has a record glows about its glyph in its glow light's colour
 //! (`PerceptionView::altar_glows`: its church's, else its kind's: hallowed gold, old grey,
 //! unhallowed red), so its side or its church reads at a glance up close, whatever lights it.

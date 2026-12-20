@@ -279,7 +279,7 @@ open_door_odds = 20
 lit_area = 40
 lit_side = 14
 
-# A castle, built from the outside in (`mapgen/castle/`, docs/design/level-generators.md §3.1): the
+# A castle, built from the outside in (`mapgen/castle/`, #2640): the
 # curtain (a wall, a passage inside it, a wall), its towers, and its gatehouse are the branch's
 # site, the same on every floor (`mapgen/castle/site.rs`); each floor lays the great hall and the
 # ward along the middle, the ranges of rooms between them and the curtain, and the rooms' roles by
@@ -329,7 +329,8 @@ loops = { most = 2, min_detour = 15, gap = 10, reach = 3 }
 # The rooms of the ranges, by depth: doors counted from the floor's way in, in percent of the
 # floor's deepest range room. In this order each takes `count` rooms among those that suit (its
 # band, at least `least` floor cells, a door to a room of `beside`); the rest stay plain, for the
-# special rooms and shops. A role is its room effect where one fits, else its furniture.
+# special rooms and shops. A role is its room effect where one fits and the floor's special
+# rooms (its `room_effects`: chance and `per_level`) leave room for it, else its furniture.
 [[castle.roles]]
 id = "guardroom"
 depth = [0, 30]
@@ -343,7 +344,6 @@ depth = [0, 100]
 least = 16
 count = [1, 1]
 beside = "hall"
-effect = "hearth"
 furniture = { terrain = "table", per_cells = 12, most = 2 }
 
 [[castle.roles]]
@@ -358,7 +358,7 @@ id = "chapel"
 depth = [35, 70]
 least = 16
 count = [1, 1]
-effect = "shrine"
+effect = "altar"
 
 [[castle.roles]]
 id = "armoury"

@@ -1,4 +1,4 @@
-# The top of Drȳtorr (#1784; docs/design/wizard-tower.md §3, §7, §10.2; docs/dev/towers.md): Master
+# The top of Drȳtorr (#1784; #1761; docs/dev/world.md): Master
 # Ordgar's study and quarters, the hand-made level the highest trap floor's `<` leads to
 # (data/dungeons/drytorr_tower.toml's `top`). The clearing's size, the tower on the same cells,
 # and its `>` back down in the north-west corner, where the stair through the tower ends

@@ -1,5 +1,5 @@
 # A pair of iron-shod boots, the leather free, forged at an anvil from the smith's metal stock
-# (the metal route; docs/dev/crafting.md). The
+# (the metal route; docs/dev/items.md). The
 # stock is priced by the weight.
 [[recipe]]
 id = "iron_shod_boots"

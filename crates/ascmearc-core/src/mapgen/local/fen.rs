@@ -1,4 +1,4 @@
-//! The fen: the swamp (docs/design/level-generators.md §6.4). Everything is read from the
+//! The fen: the swamp (#2640). Everything is read from the
 //! wetness world field against the land's water level (`levels.wetness`, drawn towards the
 //! neighbours' near each side, `fields.rs`), in bands the land's numbers give
 //! (`generator = { kind = "fen", ... }` in `data/lands.toml`, [`Fen`]):

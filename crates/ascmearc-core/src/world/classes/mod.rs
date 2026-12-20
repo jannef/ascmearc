@@ -1,4 +1,4 @@
-//! Classes and their abilities (docs/dev/progression.md).
+//! Classes and their abilities (docs/dev/character.md).
 
 mod ascetic;
 mod charge;

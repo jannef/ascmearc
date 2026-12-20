@@ -118,6 +118,8 @@ pub enum Cause {
     Miscast(crate::content::SpellId),
     /// An old altar they prayed at struck them down.
     Altar,
+    /// A teleport set them down on another, or another on them (`world/magic/teleport.rs`).
+    Teleport,
     /// The thirteenth profane gift they received took them (`world/character/profane_taken.rs`).
     Profane,
     /// They paid an oath in blood, and it took the last of it (the Oath's power,
@@ -155,6 +157,7 @@ impl Cause {
                 Msg::new(msg::health::EPITAPH_MISCAST).role("spell", name)
             }
             Cause::Altar => msg::health::EPITAPH_ALTAR.into(),
+            Cause::Teleport => msg::health::EPITAPH_TELEPORT.into(),
             Cause::Profane => msg::health::EPITAPH_PROFANE.into(),
             Cause::Oath => msg::health::EPITAPH_OATH.into(),
         }
@@ -177,6 +180,7 @@ impl Cause {
             | Cause::Spell(_)
             | Cause::Miscast(_)
             | Cause::Altar
+            | Cause::Teleport
             | Cause::Oath
             | Cause::Fire => msg::health::DIE.into(),
         }
@@ -185,6 +189,7 @@ impl Cause {
 
 /// What hurt an actor, and so what a death by it is put down to ([`World::hurt`], the one way
 /// hit points go down).
+/// A new source of damage is a variant here, never a direct `hp -=`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Harm {
     /// Another actor's blow, shot, or kick: it killed, and a kill by the player earns them its
@@ -215,6 +220,10 @@ pub(in crate::world) enum Harm {
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
     /// that does not kill).
     Spared,
+    /// Blood magic's price, paid by the actor itself: not a wound, so no pain or shield soaks it
+    /// (a shield would turn Lay on hands' overheal into mana without end). Refused before it
+    /// could take the last hit point, so its death arm is only the plain one.
+    Price,
 }
 
 /// What an attack is made with, in words: what it is called (a phrase: the weapon's object, a
@@ -446,7 +455,7 @@ pub(in crate::world) enum End {
     You(Phrase),
     /// A creature the player sees, by its type: "the kobold".
     Seen(Phrase),
-    /// One of the player's own allies they see: "your wolf" (`docs/dev/allies.md`).
+    /// One of the player's own allies they see: "your wolf" (`docs/dev/creatures.md`).
     Yours(Phrase),
     /// The player's companion, seen, by its name: "Snel" (`companion.rs`).
     Named(Phrase),
@@ -696,6 +705,7 @@ impl World {
     ///
     /// Only the second blow may draw while deciding, and only the flurry spends (its stamina);
     /// the other free blows do neither.
+    /// A new kind of extra blow is a [`Cue`] here and a `Free` kind, never a second mechanism.
     pub(in crate::world) fn second_blow(
         &mut self,
         striker: ActorId,
@@ -1277,7 +1287,7 @@ impl World {
     }
 
     /// Actor `id` loses `damage` hit points to `harm`, the one way hit points go down (blows,
-    /// traps, status effects, diseases, starving, the plunge through the ice); at 0 it dies of
+    /// traps, status effects, diseases, starving, the plunge through the ice, blood magic); at 0 it dies of
     /// it, unless the harm spares the last hit point. Returns whether it died.
     pub(in crate::world) fn hurt(
         &mut self,
@@ -1306,7 +1316,10 @@ impl World {
         };
         // A shield takes what it can first (`health/shield.rs`); a blow it takes whole costs no
         // hit points, but wakes a sleeper.
-        let left = self.shield_takes(id, damage);
+        let left = match harm {
+            Harm::Price => damage,
+            _ => self.shield_takes(id, damage),
+        };
         if left < damage && left <= 0 {
             self.wake(id);
             return false;
@@ -1358,7 +1371,7 @@ impl World {
                 self.die_of(Cause::Starvation, when);
             }
             Harm::Starving(when) => self.dies(id, None, None, when, events),
-            Harm::Barbs => self.dies(id, None, None, self.state.time, events),
+            Harm::Barbs | Harm::Price => self.dies(id, None, None, self.state.time, events),
             Harm::Drowning if id == self.state.player => {
                 self.die_of(Cause::Drowned, self.state.time);
             }
@@ -1477,7 +1490,7 @@ impl World {
             self.partner_dies(id);
             // A patron's open commission is off (`patron.rs`).
             self.patron_dies(id);
-            let lines = self.creature_dies(id, credited, stoned);
+            let lines = self.creature_dies(id, stoned);
             self.news
                 .splice(earned..earned, lines.into_iter().chain(crawled));
             // Death throes go off where it died (`creature_burst.rs`), after what crawled out.
@@ -1489,9 +1502,9 @@ impl World {
     /// too) falls on its cell, on top of what lies there, in the order it carried them, and its
     /// corpse on top of that; `stoned`, it is a statue instead (`statue.rs`);
     /// struck dead by Soulglass, crystals take the corpse's and its stock's place (`crystal.rs`).
-    /// `by_player`: the player killed it. Returns the lines for an animated thing's components that
+    /// Returns the lines for an animated thing's components that
     /// broke as they fell, if the player saw it ([`World::break_lines`]).
-    fn creature_dies(&mut self, id: ActorId, by_player: bool, stoned: bool) -> Vec<Msg> {
+    fn creature_dies(&mut self, id: ActorId, stoned: bool) -> Vec<Msg> {
         let Some(mut actor) = self.state.actors.remove(&id) else {
             return Vec::new();
         };
@@ -1530,7 +1543,7 @@ impl World {
             dropped.extend(self.drops_of(&actor));
         }
         // An incorporeal creature dies inside a wall: what it carried falls out of it.
-        actor.pos = self.landing(&actor.level, actor.pos);
+        actor.pos = self.drop_cell(&actor.level, actor.pos);
         // Stoned, it is a statue holding what it carried, and leaves no corpse (`statue.rs`).
         if stoned {
             self.lay_statue(&actor, &mut dropped);
@@ -1545,7 +1558,7 @@ impl World {
         if !stoned && !glassed {
             self.leave_corpse(&actor);
             // In a cursed room the dead rise (`curse.rs`).
-            lines.extend(self.curse_corpse(&actor, by_player));
+            lines.extend(self.curse_corpse(&actor));
         }
         // Its torch falls burning (`torch.rs`).
         self.drop_torch(&actor);

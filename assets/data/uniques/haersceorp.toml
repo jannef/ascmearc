@@ -6,11 +6,11 @@
 # Pain power, `world/combat/struck.rs`; Ki removed, #3010). Light (Featherweight 50), +4 Dodge, +4
 # Toughness, +12 hit points, and +4 stamina at most, Dodge and stamina past their ladders.
 # Every value set by hand (`=`), so a regrade of the tiers leaves it as it is
-# (docs/dev/magic-items.md "Unique items").
+# (docs/dev/items.md "Unique items").
 [[unique]]
 id = "haersceorp"
 name = "Hǣrsceorp"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "padded_coat"
 affixes = ["featherweight=50", "nimble=4", "reinforced=-1", "of_the_ox=4", "of_vitality=12", "of_stillness=4"]

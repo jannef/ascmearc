@@ -91,7 +91,7 @@
 //! heard by the same loudness rules, but placed at its instrument's own cell, a fixed piece of
 //! scenery, seen or not (`played.rs`, #2457).
 //!
-//! **The below view** (`below.rs`, docs/dev/towers.md): on a floor above the ground, a seen cell
+//! **The below view** (`below.rs`, docs/dev/world.md): on a floor above the ground, a seen cell
 //! of open air shows the cell of the level below at the same coordinates, and looking down
 //! writes that level's memory.
 //!
@@ -104,6 +104,7 @@
 
 mod actors;
 mod below;
+mod casters;
 mod lighting;
 #[cfg(test)]
 mod make_tests;
@@ -121,6 +122,7 @@ mod truth;
 mod view;
 
 pub use below::{BelowActor, BelowCell, BelowView};
+pub use casters::HiddenCaster;
 pub use own::OwnGathered;
 pub use own::{
     Freshness, NeedView, OwnResource, OwnScribe, OwnSkill, OwnStudy, OwnTalent, OwnWeaponSkill,
@@ -187,6 +189,9 @@ pub(crate) struct Perception {
     /// (`near_solid`): seen floor shades by walls the player has not seen (spec/04-perception.md
     /// "The perception snapshot"), never drawn themselves.
     near_solid: Vec<Pos>,
+    /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, in
+    /// position order ([`casters::hidden`]).
+    hidden_casters: Vec<HiddenCaster>,
     /// Perceived light; meaningful on visible cells only.
     light: Window<Light>,
     sources: Vec<SeenLight>,
@@ -209,8 +214,6 @@ pub(crate) struct Perception {
     leaves: Option<crate::leaves::Seen>,
     /// Cells whose char the player sees, in position order (as blood).
     scorch: Vec<Pos>,
-    /// Cells where the player sees an image of a hall of mirrors (shown among `actors`).
-    images: Vec<Pos>,
     /// Whether strong light dazzles the player's light-blind eyes (their race's `light_blind`).
     dazzled: bool,
     /// Whether the player averts their eyes from a gaze marked `averted` they see
@@ -292,10 +295,10 @@ impl Viewing<'_> {
         self.terrain(p).is_some_and(|t| !t.roofed)
     }
 
-    /// A shadowed room keeps only part of every bit of a cell's light: its base light and each
-    /// source's contribution alike, so they still add up to the whole.
+    /// A darkness keeps every bit of a cell's light: its base light and each source's
+    /// contribution alike, so they still add up to the whole.
     fn shade(&self, p: Pos, light: Light) -> Light {
-        self.level.shade(self.content, p, light, self.state.time)
+        self.level.shade(p, light, self.state.time)
     }
 }
 
@@ -513,6 +516,7 @@ impl Perception {
         seeing.see_walls(&v, &los, &lighting.light);
         let sources = lighting.sources(&seeing);
         let near_solid = near_solid(&v, &seeing);
+        let hidden_casters = casters::hidden(&v, &seeing);
         let zones = zones_seen(&v, &los, &seeing);
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
         let blood = snow::unburied(&v, cover, stained(&v, &seeing, &level.blood));
@@ -550,6 +554,7 @@ impl Perception {
             sight,
             visible_cells,
             near_solid,
+            hidden_casters,
             light,
             sources,
             actors: Vec::new(),
@@ -561,7 +566,6 @@ impl Perception {
             snow,
             leaves,
             scorch,
-            images: Vec::new(),
             dazzled,
             averted: false,
             disguises: Vec::new(),
@@ -611,7 +615,6 @@ impl Perception {
         self.actors = seen.actors;
         self.gear = seen.gear;
         self.effects = seen.effects;
-        self.images = seen.images;
         self.averted = seen.averted;
         self.disguises = seen.disguises;
         self.concealed = seen.concealed;
@@ -654,12 +657,6 @@ impl Perception {
     /// whatever stands there.
     pub(crate) fn in_sight(&self, p: Pos) -> bool {
         self.sight.get(p) == Some(&Sight::Seen)
-    }
-
-    /// Whether the player sees an image of a hall of mirrors at `p` (`world/fixtures/mirrors.rs`): a
-    /// step or a blow there meets only glass.
-    pub(crate) fn shows_image_at(&self, p: Pos) -> bool {
-        self.images.contains(&p)
     }
 
     /// Whether strong light dazzles the player's light-blind eyes.

@@ -1,4 +1,4 @@
-//! The familiar's data (`assets/data/familiars.toml`; `docs/dev/familiar.md`): the familiar
+//! The familiar's data (`assets/data/familiars.toml`; `docs/dev/creatures.md`): the familiar
 //! spells' tiers and the beasts each calls, the hex its touch lays, the names, and how each kind
 //! arrives. The rules live in `world/allies/familiar.rs` and `world/magic/familiar_spell.rs`; the
 //! kept beasts' growth is `companions.toml`'s, the ally core's constants `allies.toml`. The file

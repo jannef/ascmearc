@@ -1,4 +1,4 @@
-//! Faith, prayer, and piety (docs/dev/faith.md, prayer.md, piety.md): the one Pray, who answers
+//! Faith, prayer, and piety (docs/dev/character.md, magic.md): the one Pray, who answers
 //! it, praying at an altar, the dark face's twists, and what the player's god thinks of them.
 
 pub(in crate::world) mod altar;

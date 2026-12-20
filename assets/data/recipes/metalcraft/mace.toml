@@ -1,5 +1,5 @@
 # A mace, forged at an anvil from the smith's metal stock (the metal
-# route; docs/dev/crafting.md). The stock is priced by the weight.
+# route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "mace"
 result = { object = "mace" }

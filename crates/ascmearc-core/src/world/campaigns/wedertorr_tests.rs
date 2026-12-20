@@ -1,4 +1,4 @@
-//! Wedertorr, Mistress Ælfswīð's tower (#1786; docs/design/wizard-tower.md, slice C2): its hidden
+//! Wedertorr, Mistress Ælfswīð's tower (#1786; #1761, slice C2): its hidden
 //! cell on Hlāwdūn, marked as Master Ordgar gives his quarrel; the down whose tower is the ground
 //! floor; the three generated trap floors and the hand-made top with the wizard; her side of the
 //! quarrel (the offer on the first arrival, joining, refusing), her pay (Spellcraft and

@@ -1,4 +1,4 @@
-//! Defiled ground (#2197, slice R3; the design `docs/design/defile.md` §4): where Defile finds no
+//! Defiled ground (#2197, slice R3): where Defile finds no
 //! altar to take (`defile.rs`), it curses the ground, Consecrate's lifting reversed. The effect
 //! it lays and how far it reaches are data (`[rite] ground`, `reach` of `data/prayer.toml`; the
 //! cursed room, 4 steps).
@@ -6,7 +6,7 @@
 //! - **On ground no special room covers**, it makes a special room of that effect over the
 //!   walkable cells within `reach` steps of the player ([`Dir::ALL`] steps) that no door, wall, or
 //!   other special room cuts off; the player stands in it, so it is entered (look mode names it).
-//! - **Inside an unholy room** (one it made, or any cursed, draining, or haunted room), it lays
+//! - **Inside an unholy room** (a cursed room, one it made or not), it lays
 //!   the effect over the whole level (`LevelState::pervading`).
 //! - **Refused** free otherwise: in a special room of another kind, on a level a whole effect
 //!   already covers, and on the overworld.

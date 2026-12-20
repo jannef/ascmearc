@@ -4,7 +4,6 @@
 //! The fixture probes (`world/fixtures`): what a level-1 human warrior meets at the dungeon's
 //! fixtures, each its own small lit level, the warrior one step from the fixture.
 //!
-//! - An unstable room: one step into it; whether the player was warped elsewhere.
 //! - A closed wooden door: one kick; whether it broke.
 //! - An old altar: one prayer, its whole minute; whether the altar was spent (a prayer that
 //!   blew it apart, or one cut short, does not count).
@@ -20,11 +19,6 @@ use std::sync::Arc;
 /// lines after it (its rooms and legend).
 const LEVELS: &[(&str, &str, &str)] = &[
     (
-        UNSTABLE,
-        "##########\n#@.......#\n##########\n",
-        "[[room]]\neffect = \"unstable\"\narea = [2, 0, 9, 2]\n[legend]\n",
-    ),
-    (
         DOOR,
         "######\n#@+..#\n######\n",
         "[legend]\n\"+\" = \"door_closed\"\n",
@@ -37,7 +31,6 @@ const LEVELS: &[(&str, &str, &str)] = &[
     ),
 ];
 
-const UNSTABLE: &str = "balance_unstable";
 const DOOR: &str = "balance_door";
 const ALTAR: &str = "balance_altar";
 
@@ -68,11 +61,6 @@ pub(super) fn insert(files: &mut ContentFiles) {
 pub(super) fn probes() -> Vec<Probe> {
     vec![
         Probe {
-            id: "fixture_unstable_step_warrior1".into(),
-            unit: Unit::Percent,
-            sample: Box::new(|c, seed| Some(share(unstable_step(c, seed)))),
-        },
-        Probe {
             id: "fixture_door_kick_warrior1".into(),
             unit: Unit::Percent,
             sample: Box::new(|c, seed| Some(share(door_kick(c, seed)))),
@@ -87,13 +75,6 @@ pub(super) fn probes() -> Vec<Probe> {
 
 fn share(yes: bool) -> f64 {
     if yes { 1.0 } else { 0.0 }
-}
-
-/// Whether a step into the unstable room warped the player elsewhere.
-fn unstable_step(content: &Arc<Content>, seed: u64) -> bool {
-    let mut w = rig::start(content, UNSTABLE, seed, WARRIOR);
-    rig::act(&mut w, "move:E");
-    w.player_pos() != Pos::new(2, 1)
 }
 
 /// Whether a kick broke the door.

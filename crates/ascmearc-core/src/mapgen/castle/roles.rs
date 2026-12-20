@@ -1,10 +1,11 @@
-//! A castle's roles by depth (#2694; docs/design/level-generators.md §3.1 step 6): the rooms of
+//! A castle's roles by depth (#2694; #2640): the rooms of
 //! the ranges take the roles of `[[castle.roles]]` (`data/generators.toml`) by how many doors
 //! they lie from the floor's way in, counted over the room graph (`graph.rs`): guardrooms and
 //! stores shallow, the kitchen beside the hall, the chapel and the armoury in the middle, the
 //! lord's chambers and the strongroom deepest. A role is dressed as its room effect where one
-//! fits (`special.rs`: a box room, the effect not banned on the floor and eligible for the
-//! room), else with its furniture (`dress.rs`).
+//! fits and the floor's special rooms leave room for it (`special.rs`: a box room, the effect not
+//! banned on the floor and eligible for the room; its roles in a drawn order), else with its
+//! furniture (`dress.rs`).
 
 use super::{Floor, Kind};
 use crate::content::{CastleSpec, Dressing, RoomEffectId, SpecialRoom};
@@ -62,15 +63,26 @@ fn beside(floor: &Floor, s: &CastleSpec, i: usize, what: Option<&str>) -> bool {
         })
 }
 
-/// Dresses each room with a role: its effect where one fits, else its furniture.
-pub(super) fn dress(canvas: &mut Canvas, rng: &mut Rng, floor: &Floor, s: &CastleSpec) {
-    for (i, room) in floor.rooms.iter().enumerate() {
-        let Some(k) = room.role else {
+/// Dresses each room with a role, in a drawn order: its effect where one fits and the floor's
+/// `budget` of special rooms is not spent ([`special::taken`]), else its furniture.
+pub(super) fn dress(
+    canvas: &mut Canvas,
+    rng: &mut Rng,
+    (floor, s): (&Floor, &CastleSpec),
+    budget: usize,
+) {
+    let mut roled: Vec<usize> = (0..floor.rooms.len())
+        .filter(|&i| floor.rooms[i].role.is_some())
+        .collect();
+    rng.shuffle(&mut roled);
+    for i in roled {
+        let Some(k) = floor.rooms[i].role else {
             continue;
         };
         let role = &s.roles[k];
         let effect = (role.effect.as_deref()).and_then(|e| canvas.content.room_effects().id(e));
-        if effect.is_some_and(|e| made(canvas, rng, floor, (i, e))) {
+        let room = special::taken(canvas) < budget;
+        if room && effect.is_some_and(|e| made(canvas, rng, floor, (i, e))) {
             continue;
         }
         let furniture = (role.furniture.as_ref())
@@ -81,7 +93,7 @@ pub(super) fn dress(canvas: &mut Canvas, rng: &mut Rng, floor: &Floor, s: &Castl
                 per_cells: f.per_cells,
                 most: f.most,
             };
-            dress::dress(canvas, rng, &room.cells, dressing);
+            dress::dress(canvas, rng, &floor.rooms[i].cells, dressing);
         }
     }
 }
@@ -106,7 +118,8 @@ fn made(
     let (min, max) = (room.min.step(Dir::NW), room.max.step(Dir::SE));
     let doors: Vec<Pos> = floor.doors(i).iter().map(|d| d.0).collect();
     let sealable = e.secret_doors.is_none() || treasury::fits_room(canvas, (min, max), &doors);
-    special::suits(canvas, e, cells)
+    e.eligible(cells)
+        && special::allowed(canvas, e)
         && sealable
-        && special::place(canvas, rng, SpecialRoom::rect(effect, min, max), false)
+        && special::place(canvas, rng, SpecialRoom::rect(effect, min, max))
 }

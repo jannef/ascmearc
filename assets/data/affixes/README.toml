@@ -49,7 +49,7 @@
 #                           everything else worn)
 #             max_mana      + maximum mana
 #             mana_regeneration  mana comes back N% faster
-#             the spell hooks (the spell scaling design §7.1, docs/dev/spells.md "The hooks";
+#             the spell hooks (the spell scaling design §7.1, docs/dev/magic.md "The cast";
 #                           on every spell of the wearer's, no tag filter): spell_rungs (rungs
 #                           higher on its own casts' damage and heal ladders), spell_bonus (+ on
 #                           every spell's roll, harm or healing: Potent), spell_sides (every
@@ -94,7 +94,7 @@
 #           An extra_damage or elemental tier may name `dice`, how many dice of `min`–`max`
 #           sides it adds (default 1: `{ level = 36, dice = 2, min = 8, max = 8 }` is 2d8).
 #           Levels rise from tier to tier, and `min` is at most `max`. Shipped as a ladder from
-#           its first level to item level 40 (docs/design/item-level-40.md §4–§5): a tier every
+#           its first level to item level 40 (#2004): a tier every
 #           four levels (1, 4, 8, ... 40) where the values step every tier; every eight or ten
 #           for flat +1 to +7 ladders; three or four tiers for the system hooks and curses. The
 #           last two or three tiers of a growing ladder step further than those below them.

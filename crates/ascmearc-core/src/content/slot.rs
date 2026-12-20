@@ -14,6 +14,8 @@
 //! Prehensile-tailed's tail); a `light_only` one holds a light weapon and nothing else. A
 //! `signs` hand makes a spell's gestures (the spell components design §8): the free-hand rule
 //! reads it (`world/magic/free_hand.rs`).
+//!
+//! A new slot is one entry in `slots.toml`, and no code (saves change).
 
 use super::{ActionKind, ContentError};
 use serde::{Deserialize, Serialize};

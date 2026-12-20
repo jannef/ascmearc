@@ -1,4 +1,4 @@
-//! A unique weapon's FirstBlood power (#2125, Satisfaction; docs/dev/magic-items.md "Unique
+//! A unique weapon's FirstBlood power (#2125, Satisfaction; docs/dev/items.md "Unique
 //! items"): every hit it lands on a foe at full health is a sure critical, with no confirmation
 //! roll ([`Profile::sure_critical`]); the weapon's own multiplier and whatever adds to it count as
 //! ever. No other condition and no saved state: a foe already wounded takes an ordinary blow.

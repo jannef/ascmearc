@@ -176,16 +176,9 @@ const LEGEND: &str = r##"
 "k" = { terrain = "floor", creature = "kobold" }
 "##;
 
-/// Special rooms: a shadowed room keeping 30 % of the light, and a
-/// sanctuary with a glow (some of it UV, which only UV sight perceives).
+/// Special rooms: a sanctuary with a glow (some of it UV, which only UV sight perceives), and a
+/// gloom with a glow of its own that may cover a whole level.
 const ROOM_EFFECTS: &str = r##"
-[[effect]]
-id = "shadowed"
-name = "shadowed room"
-mark = "s"
-enter = "The light seems to drain away here."
-light = 30
-
 [[effect]]
 id = "sanctuary"
 name = "sanctuary"
@@ -200,9 +193,7 @@ id = "gloom"
 name = "gloomy room"
 mark = "g"
 enter = "Gloom."
-level_chance = 5
 pervade = "A gloom lies over this level."
-light = 60
 glow = [10, 0, 20, 4]
 "##;
 
@@ -298,13 +289,12 @@ pub(in crate::world) fn check_invariants(world: &World) -> Result<(), TestCaseEr
         if !view.vision().sees_uv {
             prop_assert_eq!(light.uv, 0, "UV is never exposed to eyes without UV sight");
         }
-        // A shadowed room keeps part of every bit of light, the ambient light too; a sanctuary's
-        // glow adds to it (on a wall, its neighbors' glow: check_wall_faces).
-        let kept = view.light_kept(p).expect("visible");
-        let ambient = view.ambient().percent(kept);
+        // A sanctuary's glow adds to the ambient light (on a wall, its neighbors' glow:
+        // check_wall_faces).
+        let ambient = view.ambient();
         let base = view.base_light(p).expect("visible");
         let glow = world.effects_at(view.level_id(), p).glow();
-        let glow = view.vision().perceive(glow.percent(kept));
+        let glow = view.vision().perceive(glow);
         if matches!(view.cell(p), CellView::Visible(t) if world.content().terrain(t).transparent) {
             prop_assert_eq!(
                 base.uv,
@@ -379,11 +369,10 @@ fn check_wall_faces(view: &PerceptionView<'_>) -> Result<(), TestCaseError> {
                 Emitter::Sun(sun) => sun.light,
                 Emitter::Moon(moon) => moon.light,
             };
-            let kept = view.light_kept(p).expect("visible");
             prop_assert_eq!(
                 c,
-                view.vision().perceive(own).percent(kept),
-                "wall {} at its own distance (as a special room there leaves it)",
+                view.vision().perceive(own),
+                "wall {} at its own distance",
                 p
             );
             prop_assert!(
@@ -393,15 +382,13 @@ fn check_wall_faces(view: &PerceptionView<'_>) -> Result<(), TestCaseError> {
             );
         }
     }
-    // Where no shadowed room dims them, a wall's sky light (and a sanctuary's glow) is the
-    // brightest of its seen neighbors'.
-    let unshaded = |p: Pos| view.light_kept(p) == Some(100);
+    // A wall's sky light (and a sanctuary's glow) is the brightest of its seen neighbors'.
     for y in 0..view.height() {
         for x in 0..view.width() {
             let p = Pos::new(x, y);
             let neighbors = Dir::ALL.map(|d| p.step(d));
             let seen = neighbors.into_iter().filter(|q| transparent(*q));
-            if opaque(p) && unshaded(p) && seen.clone().all(unshaded) {
+            if opaque(p) {
                 let brightest = seen
                     .map(|q| indirect(view, q))
                     .fold([0; 3], |acc, i| std::array::from_fn(|c| acc[c].max(i[c])));
@@ -1314,7 +1301,7 @@ proptest! {
         check_invariants(&w)?;
     }
 
-    /// Random caves with a shadowed room and a sanctuary, the level
+    /// Random caves with a sanctuary, the level
     /// gloomy throughout or not, torches, and a light-bearing kobold, any profile and ambient
     /// level, the player walking about: every
     /// light invariant holds (contributions and base light add up, wall faces), and a creature
@@ -1348,8 +1335,7 @@ proptest! {
         map.push('\n');
         let gloom = if pervaded { "effect = \"gloom\"\n" } else { "" };
         let rooms = format!(
-            "{gloom}[[room]]\neffect = \"shadowed\"\narea = [0, 0, 9, 10]\n\
-             [[room]]\neffect = \"sanctuary\"\narea = [14, 0, 23, 10]\n"
+            "{gloom}[[room]]\neffect = \"sanctuary\"\narea = [14, 0, 23, 10]\n"
         );
         let light = [ambient, ambient, ambient, 0];
         let mut w = load_rooms(&map, light, vision, "wield = [\"lantern\"]\n", &rooms);

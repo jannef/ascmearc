@@ -24,7 +24,7 @@ pub struct PerceptionView<'a> {
     pub(crate) content: &'a Content,
     pub(crate) level: &'a LevelState,
     /// The level below (`level.below`), once it exists: what the air cells show
-    /// (`PerceptionView::below`, docs/dev/towers.md).
+    /// (`PerceptionView::below`, docs/dev/world.md).
     pub(crate) below: Option<&'a LevelState>,
     /// The player, for what they carry.
     pub(crate) player: &'a Actor,
@@ -76,6 +76,13 @@ impl<'a> PerceptionView<'a> {
     /// snapshot").
     pub fn near_solid(&self, p: Pos) -> bool {
         self.snapshot.is_near_solid(p)
+    }
+
+    /// The cells the player does not see whose shadow from the sky, drawn by their glyph, falls
+    /// on open ground they see, in position order: the shadow is drawn, never the cell
+    /// (spec/04-perception.md "The perception snapshot").
+    pub fn hidden_casters(&self) -> &'a [super::HiddenCaster] {
+        &self.snapshot.hidden_casters
     }
 
     /// Whether `stack` is a magic crystal, one the Consume list (`e`) offers beside food and
@@ -293,7 +300,7 @@ impl<'a> PerceptionView<'a> {
         class.creation_trees(self.content.talents())
     }
 
-    /// The player's oath kills (the dwarves' oath table, `docs/dev/oaths.md`), once they hold an
+    /// The player's oath kills (the dwarves' oath table, `docs/dev/character.md`), once they hold an
     /// oath or have any; `None` otherwise, and without the table. A tally the player could
     /// keep themselves, so it is shown as a number.
     pub fn own_oath_kills(&self) -> Option<u32> {
@@ -315,7 +322,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The player's lineage, by race id, when the run has a character: their race, or the
-    /// lineage whose template they hold (a half-elf, docs/design/polymorph.md §3). What the
+    /// lineage whose template they hold (a half-elf, #3022). What the
     /// character screen names them.
     pub fn own_lineage(&self) -> Option<&'a str> {
         let spec = &self.character?.spec;

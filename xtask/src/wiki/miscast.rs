@@ -154,7 +154,7 @@ fn effect_text(content: &Content, effect: MishapEffect, protected: bool) -> Stri
             )
         }
         MishapEffect::Mana { percent } => format!("{percent} % of your mana left is lost"),
-        MishapEffect::Teleport => "you are flung to a random free place on the level".into(),
+        MishapEffect::Teleport => "you are teleported to a random cell of the level".into(),
         MishapEffect::LoseMark => "a stat training mark is lost".into(),
         MishapEffect::Drain {
             stat,

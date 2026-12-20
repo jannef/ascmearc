@@ -189,7 +189,8 @@ pub struct Solid {
     /// with the glyph, and a sun's or a moon's shadow a cell tall.
     pub creatures: Vec<u8>,
     /// The atlas slot of each creature's glyph of [`Solid::creatures`] (#3600), which shapes
-    /// its shadows; empty for none.
+    /// its shadows; on a cell with no creature, of the glyph of a caster the map console does
+    /// not draw (out of sight), which shapes its sky shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
 }
 
@@ -452,7 +453,7 @@ pub struct GridAnim {
     pub color: [f32; 4],
     /// Atlas slots of the frames, two 16-bit slots per component (`cycle`).
     pub frames: [u32; 4],
-    /// Glint strength, 0 to 1, of any kind (water's `wave` and `flow`, a room's still frost).
+    /// Glint strength, 0 to 1, of any kind (water's `wave` and `flow`).
     pub glint: f32,
 }
 

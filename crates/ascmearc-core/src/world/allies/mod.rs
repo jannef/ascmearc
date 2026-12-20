@@ -1,4 +1,4 @@
-//! Allies (docs/dev/allies.md, companion.md, familiar.md).
+//! Allies (docs/dev/creatures.md).
 
 pub(in crate::world) mod ally;
 pub(in crate::world) mod beast_friend;

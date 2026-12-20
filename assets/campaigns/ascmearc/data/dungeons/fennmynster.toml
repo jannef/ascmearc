@@ -14,7 +14,7 @@ depth = 8
 [dungeon.level]
 generator = { kind = "minster" }
 size = [100, 40]
-traps = ["pit", "frost", "alarm", "teleport"]
+traps = ["pit", "frost", "alarm"]
 # The mother house's own altar, in each floor's central room: hallowed, the Mynster's (the cult
 # keeps the drowned floors from the fifth down, below).
 altars = { good = 1 }
@@ -59,10 +59,8 @@ population = [
 # on it, and its long corridors would bring them all at once; 20 puts about 40.
 population_count = { per_1000 = 20, least = 25, most = 80 }
 
-# The fen seeps in: a room is special one time in four, at most two a
-# level; water, hush, and shadow most of the time, the dead often, and the rest whatever any
-# dungeon may hold. Never a sweltering chamber, nor a forge.
-room_effects = { chance = 25, per_level = 2, favoured = { flooded = 35, cursed = 15, hushed = 15, shadowed = 15 }, banned = ["forge", "hot"] }
+# Never a forge in the minster, nor an altar room beside the altar of its central room.
+room_effects = { banned = ["forge", "altar"] }
 # No one trades in the drowned minster.
 shops = { chance = 0 }
 

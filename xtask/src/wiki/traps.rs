@@ -49,9 +49,6 @@ pub(super) fn traps(content: &Content) -> String {
                 "Whoever steps on it falls in and loses their next action climbing out".into()
             }
             TrapEffect::Alarm => "Only its noise: creatures that hear it come to look".into(),
-            TrapEffect::Teleport => {
-                "Whoever steps on it is moved to a free place on the level".into()
-            }
             TrapEffect::Polymorph => "If you step on it, you become another race for good, \
                  drawn at random among those you are not; a creature is untouched"
                 .into(),

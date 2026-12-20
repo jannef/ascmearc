@@ -1,11 +1,10 @@
 //! The utility draughts (the potions wave 2 design §4.2): sustenance
 //! (`nourish`), restoration (`restore`, the scroll of restoration's cleanse), blinking
-//! (`blink`, the teleport trap's move), and clear head (a `cure` of the `clear_head` means),
+//! (`blink`, a teleport), and clear head (a `cure` of the `clear_head` means),
 //! drunk through `eat:`; their content checks.
 
 use crate::content::ContentFiles;
 use crate::stats::Stat;
-use crate::test_support::draws;
 use crate::test_support::{run, said};
 use crate::world::*;
 
@@ -115,10 +114,9 @@ fn restoration_mends_damage_restores_drains_and_ends_stiffening() {
 }
 
 #[test]
-fn blinking_moves_the_drinker_to_a_free_cell_without_a_draw() {
+fn blinking_moves_the_drinker_to_a_cell_of_the_level() {
     let mut w = world("[\"potion_of_blinking\"]");
     let here = w.player_pos();
-    let rng = draws(&w);
     let out = run(&mut w, "eat:a");
     assert!(out[0].took_turn);
     let there = w.player_pos();
@@ -134,7 +132,6 @@ fn blinking_moves_the_drinker_to_a_free_cell_without_a_draw() {
         Default::default(),
         "no marks"
     );
-    assert_eq!(draws(&w), rng, "the blink draws nothing");
     // The same run blinks to the same cell.
     let mut again = world("[\"potion_of_blinking\"]");
     run(&mut again, "eat:a");

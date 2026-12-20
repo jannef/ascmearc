@@ -29,7 +29,7 @@
 #                        force on the caster ((level / 2 + 1)d6 with `full`); at the spell's base
 #                        roll, or with `full = true` at the roll it was cast with
 #             mana       `percent` of the caster's mana left is lost
-#             teleport   the caster, to a free cell of the level, as a teleport trap does
+#             teleport   the caster, to a random cell of the level (world/magic/teleport.rs)
 #             lose_mark  one stat training mark of the caster's is lost
 #             drain      `stat` (or "random") loses `points` for good unless the caster makes a
 #                        Willpower check against `difficulty`
@@ -51,10 +51,10 @@
 #             boon       `status` at `severity` falls on someone within six cells of the caster in
 #                        a clear line, the caster too, drawn at random
 #             noise      a thunderclap's sound of `loudness` (1 to 300) on the caster's cell: 30
-#                        is heard by those beside, 100 across a level (docs/dev/hearing.md)
+#                        is heard by those beside, 100 across a level (docs/dev/world.md)
 #             zone       a zone of kind `zone` (fire, fouled, slick, dark, smoke) around the
 #                        caster, within `radius` (0 to 20) in its line of sight, for `turns`; no
-#                        harm, and none on the overworld (docs/dev/spells.md "Zones")
+#                        harm, and none on the overworld (docs/dev/magic.md "Zones")
 #             portal     stairs down into a Pit of its own (Hellegeat) open
 #                        beside the caster, and a `gate` (an id of creatures/) comes beside them;
 #                        on the overworld or a Pit's own floor, or with no plain cell within 3,

@@ -22,7 +22,7 @@ pub enum CellView {
     Visible(TerrainId),
 }
 
-/// A burning cell the player sees (`world/levels/fire.rs`, docs/dev/fire.md): what it was, whose
+/// A burning cell the player sees (`world/levels/fire.rs`, docs/dev/world.md): what it was, whose
 /// `burn` table says when it spreads and burns out, and when it caught. Presentation plays the
 /// fire's front by these; no rule reads them from here.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -69,11 +69,6 @@ pub struct SeenActor {
     /// neither ([`crate::grade::word`] names it).
     #[serde(skip)]
     pub grade: i8,
-    /// It draws no breath, whatever its type: a reflection in a hall of mirrors
-    /// (`world/fixtures/mirrors.rs`), which looks like what it reflects in every way but this
-    /// one (the owner, #2346: a way to tell them apart in the cold). See [`SeenActor::has_tag`].
-    #[serde(skip)]
-    pub breathless: bool,
 }
 
 /// One of the player's allies as they know it: never a number.
@@ -161,14 +156,10 @@ impl Shape {
     }
 }
 
-/// The tag of the creature types that breathe (`data/particles/breath.toml`).
-pub const BREATHING: &str = "breathing";
-
 impl SeenActor {
-    /// Whether it shows tag `tag`: its type's tags, except that a [breathless](Self::breathless)
-    /// one does not breathe.
+    /// Whether it shows tag `tag`: its type's tags.
     pub fn has_tag(&self, content: &Content, tag: &str) -> bool {
-        !(self.breathless && tag == BREATHING) && content.has_tag(self.creature, tag)
+        content.has_tag(self.creature, tag)
     }
 
     /// The glyph it is drawn with: its shape's, else its type's.

@@ -65,8 +65,3 @@ message = { text = "Lattiasta ponnahtaa keihäitä!", of = "1b99ca" }
 sign = { text = "painolaatta", of = "2166d2" }
 verb = { text = "pistää", of = "53a2f4" }
 you = { text = "pistävät", of = "3b4840" }
-
-[teleport]
-sign = { text = "himmeät riimut", of = "a151fd" }
-verb = { text = "lyö", of = "b8fdd1" }
-you = { text = "lyövät", of = "d2b8a8" }

@@ -9,8 +9,7 @@ At 0 °C or colder your breath mists: a faint pale puff by your head every three
 Every creature you see within 4 steps of you breathes a mist too, if it breathes at all. The
 undead, [spirits](creature-bodies.md#incorporeal-creatures), constructs,
 [elementals](creature-bodies.md#elementals), oozes, mimics, gates, the will-o'-wisp, and the magma
-crawler do not, and neither does a reflection in a
-[hall of mirrors](special-rooms.md#the-rooms). It is only a sight: it changes nothing, and it shows
+crawler do not. It is only a sight: it changes nothing, and it shows
 only with Particles on in [Settings](settings.md).
 
 ## Underground
@@ -19,12 +18,8 @@ only with Particles on in [Settings](settings.md).
 and night, whatever the weather outside. Deeper levels may be a little colder, and some places are
 below freezing.
 
-A [special room](special-rooms.md) may be hotter or colder than the level around it. A
-*[sweltering chamber](special-rooms.md#room-hot)* is 25 °C warmer, and a *[frigid
-hall](special-rooms.md#room-cold)* 25 °C colder. The pause menu tells the temperature where you
-stand, so it changes as you step in. The [water](terrain.md#water) in such a room freezes or thaws
-by the room's temperature, so a frigid hall's pool can be frozen on a level where every other pool
-is open.
+A wizard's [hearth-warmed rooms](special-rooms.md#room-hearth) are warmer than the air outside.
+The pause menu tells the temperature where you stand, so it changes as you step in.
 
 ## Under the open sky
 
@@ -61,8 +56,7 @@ these bands:
 | 25 to under 35 °C | +10 % | 10/11 as long (a step: about 5.5 s) |
 | 35 °C and above | +20 % | 5/6 as long (a step: 5 s) |
 
-What counts is the temperature where they stand as the action begins, so a step into a [sweltering
-chamber](special-rooms.md#room-hot) is quick at once, and the next one quicker still. Most
+What counts is the temperature where they stand as the action begins. Most
 [dungeons](dungeons.md) are 10 °C, the plain band, but deeper and colder levels slow a lizardfolk
 down, and a winter's night under the open sky slows them more.
 

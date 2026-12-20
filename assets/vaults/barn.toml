@@ -1,4 +1,4 @@
-# Farmland's barn (#2705; docs/design/level-generators.md §6.5): timber walls round a plank
+# Farmland's barn (#2705; #2640): timber walls round a plank
 # floor, its wide doors gone, last year's turnips in a heap and the rope still on its peg.
 # Stamped only in farmland (`lands`).
 name = "The Barn"

@@ -1,7 +1,8 @@
-# Divine wrath (content/outcome.rs has the fields; docs/dev/prayer.md "Divine wrath"; the design
-# docs/design/prayer-streamlined.md §2.5): the one source of divine punishment. Whatever angers a
-# god rolls this table, and nothing punishes in a god's name any other way. Its triggers: a
-# prayer that asked too much (the strain above prayer.toml's `patience`). The god's line is said
+# Divine wrath (content/outcome.rs has the fields; docs/dev/magic.md "Divine wrath"): the one
+# source of divine punishment. Whatever angers a god rolls this table, and nothing punishes in a
+# god's name any other way. Its triggers (`world/faith/wrath.rs`'s `Trigger`): a prayer that asked
+# too much (the strain above prayer.toml's `patience`), heresy, and an offering that offends. The
+# god's line is said
 # first (prayer.toml's `[words]`), then one outcome befalls the player where they stand.
 #
 # The strain after the prayer picks the tier (prayer.toml's `[wrath]`), and one draw by weight

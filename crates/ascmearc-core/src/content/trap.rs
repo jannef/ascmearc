@@ -21,7 +21,6 @@
 //! - `pit`: whoever steps on it falls in, takes `damage`, and loses their next action climbing
 //!   out;
 //! - `alarm`: nothing but its noise (a bell that draws creatures);
-//! - `teleport`: whoever steps on it is moved to a free cell of the level;
 //! - `polymorph`: the player who steps on it becomes another race for good, drawn at random
 //!   (`world/character/polymorph.rs`); a creature is untouched.
 //!
@@ -149,7 +148,6 @@ enum Kind {
     Bolt,
     Pit,
     Alarm,
-    Teleport,
     Polymorph,
 }
 
@@ -162,7 +160,6 @@ impl Kind {
             Kind::Bolt => "bolt",
             Kind::Pit => "pit",
             Kind::Alarm => "alarm",
-            Kind::Teleport => "teleport",
             Kind::Polymorph => "polymorph",
         }
     }
@@ -308,8 +305,6 @@ pub enum TrapEffect {
     },
     /// Only its noise.
     Alarm,
-    /// Whoever steps on it is moved to a free cell of the level.
-    Teleport,
     /// The player who steps on it becomes another race for good (`world/character/polymorph.rs`);
     /// a creature is untouched.
     Polymorph,
@@ -325,7 +320,6 @@ impl TrapEffect {
             TrapEffect::Bolt { .. } => "bolt",
             TrapEffect::Pit { .. } => "pit",
             TrapEffect::Alarm => "alarm",
-            TrapEffect::Teleport => "teleport",
             TrapEffect::Polymorph => "polymorph",
         }
     }
@@ -339,8 +333,8 @@ impl TrapEffect {
     }
 
     /// Whether this trap, going off on a shut chest, blows the chest up: a
-    /// burst goes off inside the box; a shot, a strike, a bolt, an alarm, or a teleport leaves it
-    /// as it was.
+    /// burst goes off inside the box; a shot, a strike, a bolt, or an alarm leaves it as it
+    /// was.
     pub const fn blows_fixture(&self) -> bool {
         matches!(self, TrapEffect::Burst(_))
     }
@@ -353,7 +347,7 @@ impl TrapEffect {
                 Some(*damage)
             }
             TrapEffect::Pit { damage, .. } => Some(*damage),
-            TrapEffect::Alarm | TrapEffect::Teleport | TrapEffect::Polymorph => None,
+            TrapEffect::Alarm | TrapEffect::Polymorph => None,
         }
     }
 
@@ -368,7 +362,7 @@ impl TrapEffect {
             TrapEffect::Burst(Burst { damage: d, .. })
             | TrapEffect::Bolt(Bolt { damage: d, .. })
             | TrapEffect::Pit { damage: d, .. } => *d = damage,
-            TrapEffect::Alarm | TrapEffect::Teleport | TrapEffect::Polymorph => {}
+            TrapEffect::Alarm | TrapEffect::Polymorph => {}
         }
         effect
     }
@@ -380,7 +374,7 @@ impl TrapEffect {
             TrapEffect::Burst(Burst { kind, .. })
             | TrapEffect::Bolt(Bolt { kind, .. })
             | TrapEffect::Pit { kind, .. } => *kind,
-            TrapEffect::Alarm | TrapEffect::Teleport | TrapEffect::Polymorph => None,
+            TrapEffect::Alarm | TrapEffect::Polymorph => None,
         }
     }
 }
@@ -541,7 +535,6 @@ impl TrapSpec {
                 "fall".into(),
             ),
             Alarm => (TrapEffect::Alarm, "bell".into()),
-            Teleport => (TrapEffect::Teleport, "magic".into()),
             Polymorph => (TrapEffect::Polymorph, "magic".into()),
         };
         // With spell effects in content, a burst or bolt names one of its own shape.

@@ -587,13 +587,11 @@ struct CharmSpec {
     ends: String,
 }
 
-/// A utility spell's `blink = { cells, ends }` as written.
+/// A utility spell's `blink = { cells }` as written.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BlinkSpec {
     cells: u8,
-    #[serde(default)]
-    ends: Vec<String>,
 }
 
 /// A utility spell's `weather = { kind, hours }` as written.
@@ -816,8 +814,6 @@ pub enum OnlyTerrain {
 pub struct SpellBlink {
     /// How far it may carry its caster.
     pub cells: u8,
-    /// The statuses it ends on arriving (held, webbed, pinned).
-    pub ends: Vec<StatusId>,
 }
 
 /// A `utility` spell's rite (`[spell.effect] rite`; `world/classes/rite.rs`): the one rite with
@@ -1643,15 +1639,7 @@ fn effect(
     let cures = (e.cures.iter())
         .map(|name| status(name))
         .collect::<Result<Vec<_>, _>>()?;
-    let blink = match e.blink {
-        Some(b) => Some(SpellBlink {
-            cells: b.cells,
-            ends: (b.ends.iter())
-                .map(|name| status(name))
-                .collect::<Result<Vec<_>, _>>()?,
-        }),
-        None => None,
-    };
+    let blink = e.blink.map(|b| SpellBlink { cells: b.cells });
     let weather = e.weather.map(|w| SpellWeather {
         kind: w.kind,
         lasts: Duration::hours(u64::from(w.hours)),
@@ -2170,14 +2158,6 @@ damage = "2d6"
                      message = \"m\", ends = \"e\" } }",
                 ),
                 "a `charm` hex has no `status`",
-            ),
-            (
-                spell(
-                    "utility",
-                    "self",
-                    "effect = { blink = { cells = 2, ends = [\"nope\"] } }",
-                ),
-                "unknown status",
             ),
             (
                 spell(

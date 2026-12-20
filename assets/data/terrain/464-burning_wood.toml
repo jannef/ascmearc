@@ -1,4 +1,4 @@
-# Woodwork on fire (`world/levels/fire.rs`, docs/dev/fire.md): what a closed door or gate, a
+# Woodwork on fire (`world/levels/fire.rs`, docs/dev/world.md): what a closed door or gate, a
 # fence, and wooden furniture are while they burn (their `burn` tables): no way through until it
 # has burned away. Never laid by a generator.
 [[terrain]]

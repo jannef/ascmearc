@@ -4,11 +4,11 @@
 # contest, trained or not, hostile or not), or by 10 in a hundred its weapon from its hand
 # instead, which falls at its feet. +4 damage (Sharp), 22% faster attacks (of Celerity), +4
 # Dexterity (of the Lynx), and +40 Steal (of the Cutpurse, on a dagger by a unique's hand). Every
-# value set by hand (docs/dev/magic-items.md "Unique items").
+# value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "snaffle"
 name = "Snaffle"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "dagger"
 affixes = ["sharp=4", "of_celerity=22", "of_the_lynx=4", "of_the_cutpurse=40"]

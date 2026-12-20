@@ -5,7 +5,7 @@
 //! ([`stream_key`]). Nothing else makes a key: no stream is drawn from another, so a stream
 //! depends only on the run seed and its own label, never on the order streams are made or
 //! first used, and adding one moves no other. The one exception is a find's fork ([`Rng::fork`],
-//! docs/dev/wealth.md): a source of loot draws one `u64` from its stream per find and seeds its
+//! docs/dev/items.md): a source of loot draws one `u64` from its stream per find and seeds its
 //! items', its coins', and its gems' generators from it, so no modifier of one kind moves
 //! another kind's draws, or the stream past the find.
 //!
@@ -325,7 +325,7 @@ impl Rng {
         self.0.next_u32()
     }
 
-    /// A find's fork (docs/dev/wealth.md "Streams"): one `u64` drawn from this stream, from which
+    /// A find's fork (docs/dev/items.md "Chests and purses"): one `u64` drawn from this stream, from which
     /// the find's items, its coins, and its gems each seed a generator of their own
     /// ([`Fork::items`], [`Fork::coins`], [`Fork::gems`]). What is drawn from one moves neither
     /// another nor this stream past the one draw.
@@ -433,7 +433,7 @@ pub const WEIGHTS_OVERFLOW: &str = "the weights add up to more than 4294967295";
 /// [`stream_key`]'s FNV-1a over the seed, the name, the layer, and the point's little-endian
 /// bytes, then mixed (SplitMix64's finalizer) so every bit depends on every input. A world field's
 /// lattice value and a rim cell's tree are this, never a draw of a square's stream, so two
-/// squares side by side read one unbroken world (`mapgen/local/noise.rs`; docs/design/level-generators.md §7.2).
+/// squares side by side read one unbroken world (`mapgen/local/noise.rs`; #2640).
 pub fn lattice(run_seed: u64, name: &str, layer: u32, point: (i32, i32)) -> u64 {
     Lattice::new(run_seed, name, layer).at(point)
 }

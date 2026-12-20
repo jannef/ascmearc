@@ -297,7 +297,7 @@ pub struct Pieces {
     pub count: Dice,
 }
 
-/// How a terrain burns (`world/levels/fire.rs`; docs/dev/fire.md): set alight, it turns
+/// How a terrain burns (`world/levels/fire.rs`; docs/dev/world.md): set alight, it turns
 /// `burning` for `burns` seconds of game time, then `leaves` (none: the ground it stood on); it
 /// catches from a burning neighbour once it has stood beside fire for its `catch` time.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -697,6 +697,15 @@ impl TerrainDef {
     /// shadows, and the light's objects in the open all ask.
     pub fn stands_up(&self) -> bool {
         self.ground.is_some() && (!self.walkable || (self.height > 0 && !self.roofed))
+    }
+
+    /// How tall it stands for the sky's shadows its glyph casts, in cells: its height, at least a
+    /// cell where it stands up; 0 for a box, whose shadow is the game's own, whole cells.
+    pub fn glyph_shadow_height(&self) -> u8 {
+        match self.shadow {
+            ShadowShape::Box => 0,
+            ShadowShape::Glyph => self.height.max(u8::from(self.stands_up())),
+        }
     }
 
     pub fn is_closed_door(&self) -> bool {

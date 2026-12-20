@@ -5,17 +5,17 @@
 //! **When** ([`World::blinks_at`], asked in `ai.rs::fight` where a melee fighter would close in
 //! and cannot: its path is held by someone (`Route::Wait`: a chokepoint, a corridor full of its
 //! fellows) or there is none (`Route::Unreachable`: a door it cannot open)): it does not carry
-//! its cooldown status (`blink`) and a landing cell exists ([`World::blink_landings`]). Deciding
-//! draws nothing.
+//! its cooldown status (`blink`), is not anchored (`world/magic/teleport.rs`), and a landing
+//! cell exists ([`World::blink_landings`]). Deciding draws nothing.
 //!
 //! **Where** ([`World::blink_landings`]): a cell beside the target (Chebyshev 1), within the blink's
-//! `range` of the creature and in its own line of sight, that the teleport trap would land on
-//! (walkable, no trap, no ice, no one there; `trap.rs`), and that it does not shun (a
-//! sanctuary). So a closed door is still a door: it blinks only where it sees.
+//! `range` of the creature and in its own line of sight, that a teleport may land on
+//! ([`World::lands_on`]), with no one there, and that it does not shun (a sanctuary). So a closed
+//! door is still a door: it blinks only where it sees.
 //!
-//! **What** ([`World::creature_blinks`]): one cell of those, a gameplay draw
-//! (`index(len)`), in row order; it is there at once (`teleport_to`: no step, no tread), takes
-//! the cooldown status, and the blink costs a step.
+//! **What** ([`World::creature_blinks`]): one cell of those drawn ([`World::draw_landing`]); it
+//! is teleported there ([`World::teleport`]), takes the cooldown status, and the blink costs a
+//! step.
 //!
 //! **Words**: "The blink dog is suddenly beside you." where the player sees it land, "The blink
 //! dog is suddenly beside the kobold." beside another target; unseen, nothing.
@@ -25,7 +25,6 @@ use crate::content::ActionKind;
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
-use crate::rng::draw;
 use crate::sight::LineOfSight;
 use crate::world::combat::fight;
 use crate::world::{ActorId, World};
@@ -40,6 +39,7 @@ impl World {
         };
         me.pos.chebyshev(at) > 1
             && !me.effects.has(blinks.status)
+            && !self.anchored(id)
             && !self.blink_landings(id, at).is_empty()
     }
 
@@ -57,7 +57,8 @@ impl World {
         (-1..=1)
             .flat_map(|dy| (-1..=1).map(move |dx| Pos::new(at.x + dx, at.y + dy)))
             .filter(|&p| p != at && p.chebyshev(me.pos) <= range && los.contains(p))
-            .filter(|&p| self.may_land(p) && !shuns(p))
+            .filter(|&p| self.lands_on(p) && !shuns(p))
+            .filter(|&p| self.state.actor_at(&level.record.id, p).is_none())
             .collect()
     }
 
@@ -71,19 +72,16 @@ impl World {
     ) -> i64 {
         let price = self.price_of(id, ActionKind::Step);
         let cells = self.blink_landings(id, at);
-        let me = &self.state.actors[&id];
-        let (from, creature) = (me.pos, me.creature);
+        let creature = self.state.actors[&id].creature;
         let Some(blinks) = self.content.creature(creature).blinks.clone() else {
             return price;
         };
-        if cells.is_empty() {
+        let Some(to) = self.draw_landing(id, &cells) else {
+            return price;
+        };
+        if !self.teleport(&[(id, to)], events) {
             return price;
         }
-        let to = match cells.len() {
-            1 => cells[0],
-            n => cells[draw!(self, "blink/{}", self.state.actors.key(id)).index(n)],
-        };
-        self.teleport_to(id, (from, to), events);
         self.afflict(id, blinks.status, blinks.degrees, None, events);
         if self.perception.sees_actors_at(to) {
             let player = self.state.player;

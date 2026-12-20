@@ -1,5 +1,5 @@
 //! Spells aimed at a corpse (the spell types design §7 entries 2, 29, 30;
-//! `docs/dev/spells.md`): `[spell.effect] corpse` asks for a cell where the caster **sees** a
+//! `docs/dev/magic.md`): `[spell.effect] corpse` asks for a cell where the caster **sees** a
 //! corpse (their own cell too), the pile's top-most corpse stack is the one used, and with
 //! `corpse = "consumed"` one corpse of it is gone. No stage is read: a rotten corpse does as a
 //! fresh one, so nothing about its age is told. Refused, with no time and no mana, with no corpse.
