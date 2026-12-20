@@ -73,6 +73,16 @@ pub enum BelowView<'a> {
     Remembered(TerrainId),
 }
 
+impl BelowView<'_> {
+    /// The terrain shown, seen now or remembered.
+    pub fn terrain(self) -> TerrainId {
+        match self {
+            BelowView::Visible(cell) => cell.terrain,
+            BelowView::Remembered(t) => t,
+        }
+    }
+}
+
 /// The level below as the air cells in sight show it; `None` on a level with no `below`, or
 /// while the level below does not exist yet.
 pub(super) fn see(v: &Viewing, seeing: &Seeing) -> Option<Below> {

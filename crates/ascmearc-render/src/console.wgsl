@@ -154,7 +154,8 @@ const SOLID_MARGIN: f32 = 2.0;
 
 // The snow on the ground (#3544), drawn over a cell from its depth: below `SNOW_WHOLE` cm it
 // lies in patches with the ground between, thicker as it deepens; then whole. White in full
-// light, blue-white in shade (`snow_white`), its surface a little uneven.
+// light, blue-white in shade (`snow_white`), its surface a little uneven. The flat cell's rule and
+// these constants are `ascmearc_shade::snowed`'s: change both together.
 const SNOW_WHOLE: f32 = 4.0;
 // The snow's glyph byte: 0 the glyph stands out of the snow, 255 it is left as it is.
 const SNOW_KEEP: u32 = 255u;
