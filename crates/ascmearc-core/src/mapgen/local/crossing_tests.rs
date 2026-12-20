@@ -682,7 +682,7 @@ fn a_brook_bends_no_river_it_runs_into() {
 /// campaign's course, a river runs into each watercourse's lead in and on from its lead out.
 #[test]
 fn a_watercourse_runs_from_a_river_on_into_a_river() {
-    let mut faults = Vec::new();
+    let (mut faults, mut held) = (Vec::new(), 0);
     for campaign in CONTENT.campaigns() {
         let Some(map) = CONTENT.overworld_of(&campaign.id) else {
             continue;
@@ -693,11 +693,13 @@ fn a_watercourse_runs_from_a_river_on_into_a_river() {
         );
         let pieces = course::Course::of(&CONTENT, map, SQUARE).near(Pos::new(0, 0), world, 0);
         for s in pieces.iter().filter(|s| s.held == (true, true)) {
+            held += 1;
             let fed = pieces.iter().any(|o| o.to == s.from);
             if !fed || !pieces.iter().any(|o| o.from == s.to) {
                 faults.push(format!("{}: {s:?} runs from or into no river", campaign.id));
             }
         }
     }
+    assert!(held > 0, "no watercourse in any campaign");
     assert!(faults.is_empty(), "{faults:#?}");
 }

@@ -464,7 +464,7 @@ impl Default for Lands {
                     [770, 410, 880, 1000],
                     (15, 30, 30),
                     (380, 480),
-                    ((0, 0), (4, 6), 64),
+                    ((0, 0), (4, 6), 56),
                 )
             },
             land(
@@ -479,7 +479,7 @@ impl Default for Lands {
                 [740, 1000, 1000, 605],
                 (0, 0, 10),
                 (100, 140),
-                ((0, 0), (4, 6), 56),
+                ((0, 0), (4, 6), 64),
             ),
             land(
                 LandKind::Fields(FieldBlocks {
@@ -935,6 +935,12 @@ mod tests {
             assert!(err.message.contains(why), "{why}: {}", err.message);
             assert!(err.file.contains("data/lands.toml"), "{}", err.file);
         }
+        let shipped = Content::load(&ContentFiles::builtin()).expect("the built-in content");
+        assert_eq!(
+            shipped.lands(),
+            &Lands::default(),
+            "the default is the file"
+        );
         let mut files = ContentFiles::builtin();
         files.remove("data/lands.toml");
         let content = Content::load(&files).expect("the lands' file is optional");
