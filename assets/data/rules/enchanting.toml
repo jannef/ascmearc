@@ -1,4 +1,4 @@
-# Enchanting's numbers (docs/design/enchanting.md §7, §9, §10; docs/dev/items.md; the loader
+# Enchanting's numbers (docs/dev/items.md; the loader
 # is content/crystal.rs). The colours and the crystals are crystals.toml.
 #
 # Salvaging a magic or rare item, identified or not (rules/salvage.toml), first makes one check for each

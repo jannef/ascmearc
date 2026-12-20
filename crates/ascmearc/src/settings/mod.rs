@@ -90,8 +90,7 @@ pub const DEFAULT_FONT_PX: u32 = 18;
 
 const FILE_NAME: &str = "settings.toml";
 
-/// The language shown until the player chooses one: no guess from the system's locale
-/// (`docs/design/localization.md` §12).
+/// The language shown until the player chooses one: no guess from the system's locale.
 pub const DEFAULT_LANGUAGE: &str = "en";
 
 /// The display and accessibility settings (`Client::settings`). Key bindings are the

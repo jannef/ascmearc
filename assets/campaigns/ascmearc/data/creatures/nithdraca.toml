@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The tenth layer boss of Grundlēas (#1122): Nīðdraca (Old English
@@ -38,7 +38,7 @@ natural = { defence = 5, protection = 16, name = "scales", body = "bony" }
 resist = { poison = 50, cold = -25 }
 immune = ["fire"]
 everlasting = true
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and three draws.
+# A profane corpse: its signature, sure, and three draws.
 on_eat = { message = "Dark meat, still smouldering, that blisters the tongue.", gives = "hate_wyrms_heart", profane = { rolls = 3, tiers = { greater = 20, dire = 80 } } }
 blood = "#d06020"
 # Its breath: about a quarter of a level-60 fighter's hit points to everyone in a cone twelve

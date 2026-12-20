@@ -1,4 +1,4 @@
-//! The purse (docs/design/wealth.md §3.2–§3.5, docs/dev/items.md): what one source's coins and
+//! The purse (docs/dev/items.md): what one source's coins and
 //! loose gems are, as data in one shape ([`Purse`]: `{ coins = { chance, heaps, dice, each },
 //! gems = { chance, dice } }`), and the one function that rolls it, [`purse`].
 //!

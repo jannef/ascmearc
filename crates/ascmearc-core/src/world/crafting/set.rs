@@ -1,4 +1,4 @@
-//! Setting a gem (docs/design/recipes.md §5; docs/dev/items.md "Gems at the bench"): Jewelcraft's
+//! Setting a gem (docs/dev/items.md "Gems at the bench"): Jewelcraft's
 //! built-in recipe Set (`data/recipes/jewelcraft/set.toml`, `use = "set"`), made by
 //! [`Action::Craft`] with two picks, the item and the gem (`craft:set:ITEM,GEM`), from its
 //! profession's screen through the forging wizard's two steps ([`steps`], [`plan`]).

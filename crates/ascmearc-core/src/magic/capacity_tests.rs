@@ -1,4 +1,4 @@
-//! Affix capacity and the trim (docs/design/enchanting.md §3, §4; docs/dev/items.md).
+//! Affix capacity and the trim (docs/dev/items.md).
 
 use super::*;
 use crate::content::{Cutting, ItemHarm, TalentEffect};

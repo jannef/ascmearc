@@ -1,7 +1,7 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The pedlar (docs/design/overworld-encounters.md §8): a travelling hawker of small wares, met on
+# The pedlar: a travelling hawker of small wares, met on
 # the march's roads (the `roads` encounter table, data/encounters/roads.toml). A merchant, at
 # peace with everyone. He sells one thing at a time (his `[dialogue.offer]`, #808). He talks: the news of the
 # roads, and the ways to Cealdhlāw and the ford, which his telling marks on the player's map

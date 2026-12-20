@@ -76,7 +76,7 @@ flee_cost = 85
 flee_noise = 50
 gatekeeper = 25
 
-# The martial stances (docs/design/martial-arts.md §5): each taught by a talent at Unarmed 20,
+# The martial stances: each taught by a talent at Unarmed 20,
 # with its style (weapon_skills.toml) at value 1. Wind is quick and evasive, Stone holds its
 # ground, River yields and turns, Serpent strikes precisely.
 [[stance]]

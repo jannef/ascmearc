@@ -1,5 +1,5 @@
 # A lute, a bard's own instrument, of wood strung with sinew: Woodcraft's, with a knife carried
-# and no station (docs/design/recipes.md §6 "Gems, coins, miscellaneous"; docs/dev/items.md).
+# and no station (docs/dev/items.md).
 # It has no aspect, so it comes out plain whatever the margin. The stock is priced by the weight.
 [[recipe]]
 id = "lute"

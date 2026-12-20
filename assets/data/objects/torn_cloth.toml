@@ -1,4 +1,4 @@
-# A leaving (docs/design/monster-dread.md §9, `content/leaving.rs`): what is left of someone's
+# A leaving (`content/leaving.rs`): what is left of someone's
 # clothes where an imp or a nymph has been at them. Junk, worth nothing.
 [[object]]
 id = "torn_cloth"

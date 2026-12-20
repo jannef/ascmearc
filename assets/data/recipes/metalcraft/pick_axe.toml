@@ -1,5 +1,5 @@
 # A pick-axe, its head of metal, the haft free, forged at an anvil from the smith's metal stock
-# (docs/design/recipes.md §6 "Light sources and tools", the metal route; docs/dev/items.md). The
+# (the metal route; docs/dev/items.md). The
 # stock is priced by the weight.
 [[recipe]]
 id = "pick_axe"

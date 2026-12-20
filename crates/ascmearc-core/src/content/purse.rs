@@ -1,4 +1,4 @@
-//! The purse table (`assets/data/purses.toml`, docs/design/wealth.md §3.4): the row of each
+//! The purse table (`assets/data/purses.toml`): the row of each
 //! wealth [`Source`], its purse ([`Purse`], or the name of the caller's data that gives it) and
 //! whether the finder counts. Read by [`crate::wealth::PurseSpec::of`].
 

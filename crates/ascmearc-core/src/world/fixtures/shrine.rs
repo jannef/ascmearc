@@ -1,7 +1,7 @@
 //! Shrines of a side in play (design §9.3; `docs/dev/world.md`):
 //! a shrine treats everyone inside by their own side against its hidden one
-//! ([`crate::content::Shrine::regard`]), the player by their faith's side (`docs/design/prayer.md`
-//! §8.2: the band no longer matters, and with no faith of a side they are ignored), a creature by
+//! ([`crate::content::Shrine::regard`]), the player by their faith's side (the band no longer
+//! matters, and with no faith of a side they are ignored), a creature by
 //! its nature ([`shrine_side`]): one who agrees heals faster ([`World::shrine_pace`], read
 //! by `World::healing_rate_at`), one opposed holds its status, Unwelcome ([`World::dwell_shrine`],
 //! from `World::dwell`), a neutral one is ignored. The first entry says which

@@ -1,5 +1,5 @@
-//! Overworld encounters (`docs/dev/creatures.md`; the design
-//! `docs/design/overworld-encounters.md`, its §15 the owner's decisions): the roll after an
+//! Overworld encounters (`docs/dev/creatures.md`; its §15 the owner's decisions): the roll after
+//! an
 //! overworld step, the two lookouts, the four outcomes, the pending choice that must be answered
 //! ([`crate::action::Action::Encounter`]), evading, and the dev `meet`. Where everyone stands
 //! when a fight opens is `encounter_area.rs`.

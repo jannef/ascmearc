@@ -1,7 +1,7 @@
 # A campaign (docs/dev/campaign.md; the fields are described in the showcase's
 # `campaign.toml`; never write that file's path here: release builds are checked for it, #331).
 #
-# The Ascmearc, "the ash march": the first world of the game (docs/design/campaign.md). Its
+# The Ascmearc, "the ash march": the first world of the game. Its
 # places are named in Old English, plain words for what each place is (the design's §5.8).
 id = "ascmearc"
 name = "The Ascmearc"

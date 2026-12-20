@@ -1,5 +1,5 @@
 # A hide tunic of hide (clothing: plain at any margin): Woodcraft's, with a knife carried and no
-# station (docs/design/recipes.md §6 "Clothing", the hand route; docs/dev/items.md "Routes").
+# station (the hand route; docs/dev/items.md "Routes").
 # The stock is priced by the weight.
 [[recipe]]
 id = "hide_tunic"

@@ -1,4 +1,4 @@
-//! Theft on a cooldown (docs/design/monster-dread.md §5.6, G6a; #1130): a creature type with
+//! Theft on a cooldown (#1130): a creature type with
 //! `steals` (`content/theft.rs`: the pixie, the nymph, the imp, the succubus and the incubus)
 //! takes things from the player's pack as it fights them. Enemy-only: no creature robs another,
 //! and the player's own Steal is `steal.rs`.

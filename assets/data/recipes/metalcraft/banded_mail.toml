@@ -1,5 +1,5 @@
-# A suit of banded mail, forged at an anvil from the smith's metal stock (docs/design/recipes.md §6
-# "Body armour", the metal route; docs/dev/items.md). The stock is priced by the weight.
+# A suit of banded mail, forged at an anvil from the smith's metal stock (the metal route;
+# docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "banded_mail"
 name = "Banded mail"

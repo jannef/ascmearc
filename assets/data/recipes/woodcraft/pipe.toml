@@ -1,5 +1,5 @@
 # A long-stemmed pipe: a halfling's own craft (`race`), Woodcraft's, with a knife carried and no
-# station (docs/design/recipes.md §6 "Gems, coins, miscellaneous"; docs/dev/items.md "Routes").
+# station (docs/dev/items.md "Routes").
 # The bowl is any wood; the mouthpiece may be trimmed in bone, horn, ivory, dragonbone, or amber,
 # or left of the bowl's wood (None: `brittle` is the pipe itself, all of the bowl's wood). The
 # check grades it as any made item (a pipe's one aspect is its make), and `finer` adds the wood's

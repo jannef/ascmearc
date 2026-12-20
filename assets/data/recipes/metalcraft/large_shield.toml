@@ -1,5 +1,5 @@
-# A large shield of metal, forged at an anvil from the smith's metal stock (docs/design/recipes.md
-# §6 "Shields", the metal route; docs/dev/items.md). The stock is priced by the weight.
+# A large shield of metal, forged at an anvil from the smith's metal stock (the metal route;
+# docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "large_shield"
 result = { object = "large_shield" }

@@ -1,4 +1,4 @@
-# Magic crystals (docs/design/enchanting.md §5, §9, §10; docs/dev/items.md; the loader is
+# Magic crystals (docs/dev/items.md; the loader is
 # content/crystal.rs): six colours, one object each, no grades. A crystal is caught from a magic
 # item's affix when it is salvaged (rules/salvage.toml, rules/enchanting.toml) or left by a creature the
 # Soulglass spell kills (spells/soulglass.toml, world/crafting/crystal.rs), and is what the Enchanting

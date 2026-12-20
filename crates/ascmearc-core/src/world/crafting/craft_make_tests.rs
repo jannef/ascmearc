@@ -141,7 +141,7 @@ fn the_margin_alone_sets_the_grade() {
 #[test]
 fn the_odds_are_those_the_design_and_the_wiki_state() {
     // The long sword, 13, steel: at a bonus of 4, 8, 12, 16, failed / plain / Fine / Marvellous
-    // / Masterwork in percent (docs/design/recipes.md §4).
+    // / Masterwork in percent.
     let content = Content::builtin().expect("content");
     let settings = content.recipes().settings();
     for (bonus, odds) in [

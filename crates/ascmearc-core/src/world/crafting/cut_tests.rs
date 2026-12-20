@@ -1,4 +1,4 @@
-//! Cutting a gem (docs/design/recipes.md §5, spell-components.md §9.2; `world/crafting/cut.rs`):
+//! Cutting a gem (spell-components.md §9.2; `world/crafting/cut.rs`):
 //! the bands at their margin edges, a failure by enough shattering it, a finer cut keeping the
 //! size and a failure or a cut no finer losing one, the refusals with no time, an interruption,
 //! the marks, the odds the design gives, and a replay.
@@ -567,7 +567,7 @@ fn odds(w: &World, work: i32, bonus: i32) -> Vec<f64> {
 fn the_odds_are_the_designs() {
     let w = world(false, 1);
     // Shattered (failed by 10 or more), failed, crude, fair, fine, exquisite, flawless
-    // (recipes.md §5, #2578): an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
+    // (#2578): an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
     for (work, bonus, want) in [
         (4, 4, [0.7, 37.5, 36.8, 20.8, 4.2, 0.0, 0.0]),
         (4, 8, [0.0, 14.6, 31.2, 34.7, 17.4, 2.1, 0.0]),

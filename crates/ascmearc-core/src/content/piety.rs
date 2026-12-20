@@ -158,8 +158,8 @@ struct SacrificeSpec {
     coins: BTreeMap<String, u32>,
 }
 
-/// The sacrifice (`[sacrifice]`, `world/faith/sacrifice.rs`; the design
-/// `docs/design/sacrifice.md` §2.2): what an offering's worth in gold buys.
+/// The sacrifice (`[sacrifice]`, `world/faith/sacrifice.rs`): what an offering's worth in gold
+/// buys.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SacrificeRules {
     /// Gold of worth to a point of piety.
@@ -212,7 +212,7 @@ impl SacrificeRules {
     }
 }
 
-/// Worship (`[worship]`, `world/faith/worship.rs`; the design `docs/design/sacrifice.md` §2.5):
+/// Worship (`[worship]`, `world/faith/worship.rs`):
 /// a prayer at a living altar of the player's own faith with nothing to mend, or to a god that does
 /// not hear them, adds `piety` to their score with their god, never past `cap`, for the first
 /// `daily` worships since the last dawn; it costs nothing.

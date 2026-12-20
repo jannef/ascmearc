@@ -1,5 +1,5 @@
-# Animated objects (docs/dev/creatures.md; the design:
-# docs/design/animated-objects.md): things a will set moving and left. Each of them is an ordinary
+# Animated objects (docs/dev/creatures.md): things a will set moving and left. Each of them is an
+# ordinary
 # creature type, generated when content loads from this file and data/animated/, and made of real
 # objects: a household thing of its body (data/animated/<id>.toml).
 #

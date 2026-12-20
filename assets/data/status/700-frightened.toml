@@ -1,6 +1,6 @@
 # Hound's bay's (a Barghest's birth sign pick): a creature that heard the howl and is of a lower
-# level runs from the howler, a degree for each turn, a turn's time apiece. Fear's teeth
-# (docs/design/monster-dread.md §5.4): shaking hands, -3 to hit while it lasts, nothing more.
+# level runs from the howler, a degree for each turn, a turn's time apiece. Fear's teeth:
+# shaking hands, -3 to hit while it lasts, nothing more.
 [[status]]
 id = "frightened"
 name = "Frightened"

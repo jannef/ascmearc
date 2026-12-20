@@ -614,7 +614,7 @@ const TRAPS_PER_LEVEL: [u32; 2] = [2, 4];
 
 /// How often a branch's floors get chests (`mapgen/chest.rs`): with `chance`
 /// percent a floor has some, between `count`'s least and most. One floor in five has one unless
-/// the branch says otherwise (docs/design/chests-and-treasure.md decision 12).
+/// the branch says otherwise.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct ChestOdds {
     pub chance: u8,
@@ -953,8 +953,7 @@ impl DungeonDef {
 
     /// Level `depth`'s `dread_one_in` (1-based): an endless branch's curve at the floor's
     /// danger (its rising one, [`DangerRule::rising`], as `Content::floor_danger` gives it), else
-    /// its plan's (its row's over the template's over `[defaults]`'); `None` without a danger
-    /// (docs/design/monster-dread.md §8).
+    /// its plan's (its row's over the template's over `[defaults]`'); `None` without a danger.
     pub fn dread_one_in(&self, depth: u32) -> Option<u16> {
         let plan = self.plan(depth)?;
         let curve = (self.dread.as_ref()).zip(plan.danger);

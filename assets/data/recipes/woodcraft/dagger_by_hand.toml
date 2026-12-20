@@ -1,5 +1,5 @@
 # A dagger knapped of stone or carved of bone, by hand: Woodcraft's, with a knife carried and no
-# station (docs/design/recipes.md §6 "Melee weapons", the hand route; docs/dev/items.md). The
+# station (the hand route; docs/dev/items.md). The
 # stock is priced by the weight.
 [[recipe]]
 id = "dagger_by_hand"

@@ -328,16 +328,16 @@ same rule; Finnish commoners speak the old Stadin slangi of 1920 to the 1950s (#
   exception: the owner is asked there (the owner, 2026-10-26).
 - #1205: numbers and shapes of content are the data author's; loaders check only what resolves
   and what the code needs.
-- Allies (`docs/design/druid-and-summons.md` §14): send away is no order (Q2); a timed ally's
+- Allies (the owner's answers on #828): send away is no order (Q2); a timed ally's
   minutes run on in the retinue, one past its time is removed silently (Q4, Q5); `most` is per
   spell and the global cap data alone (Q8); the druid's calls are one of each, hard to learn (Q7,
   Q8); a bias may someday guarantee a kind (Q9); Beast-bond asks Handle animal (Q10); a charmed
   ally never crosses a level or joins the retinue (Q12). Pack leader and Lord of the wild are cut
   (#3020).
-- The companion (`docs/design/ranger-companion.md` §20): growth for every master; the nose
+- The companion (the ranger companion design's §20, the owner's): growth for every master; the nose
   through closed doors, never walls. With two kept beasts beside, Give asks which (#907 Q4). A
   familiar and a companion may be had at once (the witch design §16 Q8).
-- Encounters (`docs/design/overworld-encounters.md` §15): no minimum level (Q5); a rolled quest's
+- Encounters (the owner's answers on #796): no minimum level (Q5); a rolled quest's
   variant as a condition (Q6); the pedlar's one item, fixed price, three uniques very rarely
   (Q7); the dialog cannot be closed (Q9); a known party is met again (Q10); resting and foraging
   roll too (Q3). Bluff never talks the player out of being caught (B2); flag few entries.

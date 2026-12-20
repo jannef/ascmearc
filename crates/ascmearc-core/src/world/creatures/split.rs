@@ -1,4 +1,4 @@
-//! Splitting and dying into (docs/design/monster-dread.md §5.5, G5a and G5b; #1129): a thing
+//! Splitting and dying into (#1129): a thing
 //! cut in two is two things, and what lived in a corpse crawls out of it. The data is
 //! `content/split.rs`.
 //!
@@ -33,7 +33,7 @@ use crate::world::combat::fight;
 use crate::world::{ActorId, World};
 use serde::{Deserialize, Serialize};
 
-/// What a creature was made of (docs/design/monster-dread.md §5.5), for its kill's credit.
+/// What a creature was made of, for its kill's credit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Split {

@@ -1,5 +1,5 @@
 # A chain mail shirt: mail by weight, two hours, forged at an anvil from the smith's metal stock
-# (docs/design/recipes.md §6 "Body armour", the metal route; docs/dev/items.md). The stock is
+# (the metal route; docs/dev/items.md). The stock is
 # priced by the weight.
 [[recipe]]
 id = "chain_mail"

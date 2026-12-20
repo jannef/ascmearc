@@ -1,5 +1,5 @@
 # An iron ring, of iron alone, with an optional gem in its setting: Jewelcraft's, by Dexterity
-# (docs/design/recipes.md §6 "Rings and amulets"; docs/dev/items.md "Gems at the bench"). Each ring is
+# (docs/dev/items.md "Gems at the bench"). Each ring is
 # its own metal; the stock is priced by the weight, at least one ingot. No grade: a ring has no
 # aspect to improve.
 [[recipe]]

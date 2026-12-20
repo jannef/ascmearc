@@ -1,4 +1,4 @@
-# Chain lightning (the spell types design docs/design/spell-types-and-new-spells.md §7 entry 1): the
+# Chain lightning: the
 # electricity type's arc made certain and long. `arcs` jumps are taken without a draw, each within
 # two cells; its `count` ladder grows them.
 [[spell]]

@@ -1,5 +1,5 @@
 # A leather jerkin of hides: Woodcraft's, with a knife carried and no station
-# (docs/design/recipes.md §6 "Body armour", the hand route; docs/dev/items.md "Routes"). The
+# (the hand route; docs/dev/items.md "Routes"). The
 # stock is priced by the weight.
 [[recipe]]
 id = "leather_jerkin"

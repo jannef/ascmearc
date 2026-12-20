@@ -1,4 +1,4 @@
-# Folk met on the roads of the march (docs/design/overworld-encounters.md §8; the encounter
+# Folk met on the roads of the march (the encounter
 # tables, data/encounters/): the pedlar, and the villagers of the vale on their way to and from
 # the market (the `roads` table's `road_villagers`, whose `npc = "road_folk"` gives them these
 # lines instead of the town's). Commoners: they talk as the town does.

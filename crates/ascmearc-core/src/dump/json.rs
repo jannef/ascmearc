@@ -206,7 +206,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
                 "flaw": t.flaw,
                 "class": t.class,
             });
-            // A profane gift's kind (docs/design/profane-gifts.md §11), left out otherwise.
+            // A profane gift's kind, left out otherwise.
             if let Some(kind) = t.profane {
                 talent["profane"] = json!(kind.id());
             }

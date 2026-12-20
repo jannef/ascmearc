@@ -1,5 +1,5 @@
-//! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/character.md`, the design
-//! `docs/design/prayer.md` §3 and §10): what a character professes, the faith of their people
+//! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/character.md`): what a character
+//! professes, the faith of their people
 //! from creation (`races.toml`'s `faith`; #2566). A faithless character or a heretic may be taken
 //! in by another of their race's open faiths (`faiths`); no class plays a part (#2927).
 //!

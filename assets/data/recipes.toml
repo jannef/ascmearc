@@ -1,10 +1,10 @@
-# Recipes (professions; docs/design/professions.md §6, docs/dev/items.md): what
+# Recipes (professions; docs/dev/items.md): what
 # the professions make, one file a recipe under `recipes/<skill>/`, the directory the profession.
 # A skill with a directory of recipes is a profession: the abilities menu lists one row for it,
 # "Metalcraft…", which opens its screen of recipes. Recipes are known by skill value, never
 # learned.
 #
-# This file holds what the professions share (docs/design/recipes.md §10). Each profession's line
+# This file holds what the professions share. Each profession's line
 # in the abilities menu (a profession without one shows its skill's description):
 #
 #   [[profession]]
@@ -24,7 +24,7 @@
 # and the bands the making reads (each above the last; used from the phases that make things):
 #
 #   fine, marvellous, masterwork  the check's margin from which a made item is Fine, Marvellous,
-#                a Masterwork (docs/design/recipes.md §4; below `fine` it is plain)
+#                a Masterwork (below `fine` it is plain)
 #   cut_step     the margin a gem's cut rises by, a cut a step (§5)
 #   half_within  how far below the difficulty a counted recipe (arrows) still makes half its count
 #   one_within   ... still makes one

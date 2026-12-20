@@ -1,5 +1,5 @@
 # A suit of scale mail, its scales of bone or dragonscale, by hand: Woodcraft's, with a knife
-# carried and no station (docs/design/recipes.md §6 "Body armour", the hand route;
+# carried and no station (the hand route;
 # docs/dev/items.md "Routes"). The stock is priced by the weight.
 [[recipe]]
 id = "scale_mail_by_hand"

@@ -1,5 +1,5 @@
-//! Sacrifice (`docs/dev/magic.md` "Worship and sacrifice"; the design `docs/design/sacrifice.md` §2.1 step
-//! 1, §2.2, §2.3): what a prayer at an altar is while something the player's god takes, or
+//! Sacrifice (`docs/dev/magic.md` "Worship and sacrifice"): what a prayer at an altar is while something the
+//! player's god takes, or
 //! something that offends it, lies on it.
 //!
 //! - **Where**: a hearer that takes worship ([`Hearer::worships`]) at an altar: a living altar of

@@ -1,4 +1,4 @@
-# Soulglass (docs/design/enchanting.md §6): a necromancy ray whose kill leaves crystals of the
+# Soulglass: a necromancy ray whose kill leaves crystals of the
 # slain's nature (../crystals.toml) in place of its corpse and its body's crafting stock; what it
 # carried falls as any dead creature's.
 [[spell]]

@@ -1,5 +1,5 @@
 # A buckler of metal, with an inlay, forged at an anvil from the smith's metal stock
-# (docs/design/recipes.md §6 "Shields", the metal route; docs/dev/items.md). The stock is priced
+# (the metal route; docs/dev/items.md). The stock is priced
 # by the weight.
 [[recipe]]
 id = "buckler"

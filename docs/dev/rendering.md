@@ -200,7 +200,7 @@ way first.
 
 ### The title scene
 
-The painting behind the menus (`docs/design/title-scene.md`; `assets/data/title.toml`, whose
+The painting behind the menus (`assets/data/title.toml`, whose
 header has every field): free glyphs on the map's layers while there is no run. Painted once a
 window; a frame only moves and lights it. A run takes the layers back and drops the scene's
 buffers (#3293). **A new screen reachable from the title glazes its panel** (`Panel::glaze`,
@@ -210,13 +210,13 @@ buffers (#3293). **A new screen reachable from the title glazes its panel** (`Pa
 ### The death scene
 
 The world where the run ended drains, turns to parchment, and burns away into the night
-(`docs/design/death-scene.md`; `[death]` in `title.toml`). It copies only what the map showed.
+(`[death]` in `title.toml`). It copies only what the map showed.
 Tune with `--content-dir assets --replay <a death> --freeze-time T --capture`.
 
 ### Fire transitions
 
 Fire on the ground plays out finer than a cell, a little behind the game, by the burn mask's
-map mode (`docs/design/fire-transitions.md`; `assets/data/fire_look.toml`). Display only, from
+map mode (`assets/data/fire_look.toml`). Display only, from
 the perception only. Tune with
 `cargo xtask clip --scenario courtyard --actions "zone:fire@14,5,0" --to 5`.
 

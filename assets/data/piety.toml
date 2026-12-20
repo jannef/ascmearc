@@ -20,7 +20,7 @@ least = -200
 most = 5000
 heresy = 300
 
-# Worship (world/faith/worship.rs, the design docs/design/sacrifice.md §2.5): a prayer at a living
+# Worship (world/faith/worship.rs): a prayer at a living
 # altar of the player's own faith when nothing ails them that their standing can mend, or when
 # their god does not hear them. It takes a prayer's time and costs nothing: no piety, no strain,
 # never wrath. It adds `piety` to the score with their god, never
@@ -32,7 +32,7 @@ piety = 10
 cap = 100
 daily = 1
 
-# Sacrifice (world/faith/sacrifice.rs, the design docs/design/sacrifice.md §2.2): a prayer at a
+# Sacrifice (world/faith/sacrifice.rs): a prayer at a
 # living altar of the player's own faith (the Big Ones' crude altar for them) while anything on
 # the altar's cell is wanted by their god, or offends it, comes before the prayer and the worship.
 # Each thing their god takes (its `offerings` rows: its side's base below with its own over it,

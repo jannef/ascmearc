@@ -1,4 +1,4 @@
-//! The ratfolk craving (`assets/data/rules/craving.toml`; #1804, docs/design/ratfolk-craving.md,
+//! The ratfolk craving (`assets/data/rules/craving.toml`; #1804,
 //! `docs/dev/character.md`): the race that craves, its first line, the marks per corpse, and the
 //! rows, each a count of sapient corpses eaten, a granted talent of the `craving` tree, and a
 //! message, and what the row does to the stance (`stance_floor`, `stance_shift`), to hunger's

@@ -1,4 +1,4 @@
-# Profane gifts (docs/design/profane-gifts.md §6; docs/dev/character.md): the permanent
+# Profane gifts (docs/dev/character.md): the permanent
 # changes to the body that eating a layer boss's corpse draws. One file per gift, named by its
 # id (`midden_gut.toml`); a file holds one `[[gift]]`. This file holds only the notes below.
 #

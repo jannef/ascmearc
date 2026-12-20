@@ -1,4 +1,4 @@
-//! Stance styles (#3014; `docs/design/martial-arts.md` N3): a fighting style that names a
+//! Stance styles (#3014): a fighting style that names a
 //! martial stance and the weapon skills it is fought with, counting for an attack of one of them
 //! made in its stance, ahead of the grip styles. Built on a fixture stance, style, and ability,
 //! so that the shipped styles' numbers stay data.

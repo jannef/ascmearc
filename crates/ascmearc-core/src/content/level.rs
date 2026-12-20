@@ -633,7 +633,8 @@ pub struct LevelTemplate {
     /// Altars, by position (`content/altar.rs`): placed by the legend or an altar room, or a
     /// generator's; only on the altar terrain or a spent one.
     pub altars: BTreeMap<Pos, Altar>,
-    /// Flow of every running-water cell, by position (presentation-only).
+    /// Flow of every running-water cell, by position: how it is drawn, and on a placed level's
+    /// edge which way its watercourse runs (`world_data.rs`, `Watercourse`).
     pub flow: BTreeMap<Pos, Flow>,
     /// Piles of objects, by position, each top first; only on walkable terrain.
     pub objects: BTreeMap<Pos, Vec<Stack>>,

@@ -1,5 +1,5 @@
-# A jade amulet from a block of jade: Jewelcraft's, by Dexterity (docs/design/recipes.md §6
-# "Rings and amulets"; docs/dev/items.md "Gems at the bench"). No grade.
+# A jade amulet from a block of jade: Jewelcraft's, by Dexterity (docs/dev/items.md "Gems at the bench").
+# No grade.
 [[recipe]]
 id = "jade_amulet"
 result = { object = "jade_amulet" }

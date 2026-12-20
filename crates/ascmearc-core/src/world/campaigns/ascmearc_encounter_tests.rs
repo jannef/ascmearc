@@ -1,4 +1,4 @@
-//! The Ascmearc's encounter tables (#806; `docs/design/overworld-encounters.md` §7.4, §8;
+//! The Ascmearc's encounter tables (#806;
 //! `docs/dev/creatures.md`): every table names the overworld's regions and the march's land is
 //! covered, the road is the safest way, a forced encounter of each outcome replays exactly, the
 //! pedlar talks and tells the ways, the villagers on the road speak its lines, a `draw` entry
@@ -129,7 +129,7 @@ fn the_road_is_the_safest_way() {
 
 #[test]
 fn exactly_the_footpads_the_duergar_and_the_cultists_are_talked_past() {
-    // The owner: "be careful what to flag" (#1017; docs/design/skill-uses.md §6.2 B3).
+    // The owner: "be careful what to flag" (#1017).
     let mut flagged: Vec<_> = (CONTENT.encounter_tables("ascmearc"))
         .flat_map(|t| &t.entries)
         .filter(|e| e.talk_past)

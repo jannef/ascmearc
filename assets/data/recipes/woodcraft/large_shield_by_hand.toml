@@ -1,5 +1,5 @@
 # A large shield of wood, hide, chitin, or dragonscale, with an inlay, by hand: Woodcraft's, with a
-# knife carried and no station (docs/design/recipes.md §6 "Shields", the hand route;
+# knife carried and no station (the hand route;
 # docs/dev/items.md "Routes"). The stock is priced by the weight.
 [[recipe]]
 id = "large_shield_by_hand"

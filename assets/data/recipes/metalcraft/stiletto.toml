@@ -1,5 +1,5 @@
 # A stiletto, a slim steel point (no hand route: its bone and stone fall to the dagger's), forged
-# at an anvil from the smith's metal stock (docs/design/recipes.md §6 "Melee weapons", the metal
+# at an anvil from the smith's metal stock (the metal
 # route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "stiletto"

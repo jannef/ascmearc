@@ -1,5 +1,5 @@
 //! The finder (`magic/finder.rs`): each modifier is read at its one step, and none takes from
-//! another's kind (docs/design/loot-pipeline.md R5's invariant, docs/design/wealth.md §3.5's):
+//! another's kind:
 //! more finds take no rarity, likelier rarities take no finds, and no modifier of one kind
 //! (items, coins, gems) changes another kind at all. The purse's own half is in
 //! `wealth/purse_tests.rs`.
@@ -185,7 +185,7 @@ const WEALTHY: [Finder; 4] = [
     },
 ];
 
-/// The invariant's (a) (docs/design/wealth.md §3.5): no item step reads `coins` or `gems`, so a
+/// The invariant's (a): no item step reads `coins` or `gems`, so a
 /// finder's wealth fields change no item, nor any draw of the items.
 #[test]
 fn no_item_step_reads_coins_or_gems() {
@@ -269,7 +269,7 @@ fn each_kind_alone(what: &str, roll: impl Fn(&Finder) -> Kinds) {
     }
 }
 
-/// The invariant across kinds, exact (docs/design/wealth.md §3.5): every source draws one fork
+/// The invariant across kinds, exact: every source draws one fork
 /// of its stream and its items, its coins, and its gems each from a generator of their own, so
 /// no modifier of one kind changes another kind at all, seed for seed. Over the chests of every
 /// band.

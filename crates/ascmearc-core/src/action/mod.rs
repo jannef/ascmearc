@@ -248,8 +248,8 @@ pub enum Action {
     /// Interrupted, it finds nothing. The fungus is never picked over. Refused (no time) with no
     /// fungus that way.
     Gather(Dir),
-    /// Make a profession's recipe (docs/design/professions.md §8;
-    /// `world/crafting/craft.rs`): `recipe` its id (`data/recipes/<skill>/<id>.toml`), `picks` the
+    /// Make a profession's recipe (`world/crafting/craft.rs`): `recipe` its id
+    /// (`data/recipes/<skill>/<id>.toml`), `picks` the
     /// inventory positions chosen for its steps in order, `None` a skipped optional one
     /// (`craft:long_sword:c,f`, `craft:dagger:a,-`). A built-in recipe's row runs its own action
     /// (`temper:`, `whittle:`), so this is refused for it; a generic one is made by

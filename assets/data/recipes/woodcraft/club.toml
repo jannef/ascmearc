@@ -1,5 +1,5 @@
 # A club of wood or bone, with an inlay (wood is free only for arrows: a club costs billets):
-# Woodcraft's, with a knife carried and no station (docs/design/recipes.md §6 "Melee weapons", the
+# Woodcraft's, with a knife carried and no station (the
 # hand route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "club"

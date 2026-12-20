@@ -1,5 +1,5 @@
-//! Fire on the ground, finer than a cell (#2463; docs/dev/rendering.md "Fire transitions",
-//! `docs/design/fire-transitions.md`): the engine's burn mask in its map mode
+//! Fire on the ground, finer than a cell (#2463; docs/dev/rendering.md "Fire transitions"): the
+//! engine's burn mask in its map mode
 //! (`BurnMode::Map`) plays each turn's fire a little behind the game, so a front creeps through
 //! the cells, ragged, instead of whole cells swapping at the turn's end.
 //!

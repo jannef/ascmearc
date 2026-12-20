@@ -1,5 +1,5 @@
-# Arrowheads, forged at an anvil by the score from one ingot of any metal (docs/design/recipes.md
-# §6 "Missiles", §7; docs/dev/items.md "Counted recipes"): counted, so no grades; the check's
+# Arrowheads, forged at an anvil by the score from one ingot of any metal (docs/dev/items.md
+# "Counted recipes"): counted, so no grades; the check's
 # margin scales the 20. The ingot is priced by the batch's weight (a hundred grams: one ingot).
 [[recipe]]
 id = "arrowheads"

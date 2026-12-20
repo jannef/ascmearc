@@ -1,5 +1,4 @@
-# Spells (the magic design docs/design/magic.md §3, §5, §6, the spell scaling
-# design docs/design/spell-scaling.md §4 to §6): one file per spell holding one `[[spell]]`, its mana
+# Spells: one file per spell holding one `[[spell]]`, its mana
 # priced by the cost table in ../spells.toml. Spells are numbered
 # in path order (saves will name them by index), so a new spell is a new file. This file holds
 # only the notes below: a file of comments defines nothing. The casters' spell abilities name

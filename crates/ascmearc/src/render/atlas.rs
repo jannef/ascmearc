@@ -627,7 +627,7 @@ mod tests {
     /// The web build's subset draws exactly what the whole font draws, pixel for pixel: every
     /// character of the glyph set with the built-in content's glyphs, every character of every
     /// language's files under `assets/lang/` (the Finnish text), and a line of Finnish with its
-    /// loan-word letters (`docs/design/localization.md` §13). It checks something with the
+    /// loan-word letters. It checks something with the
     /// feature on, `cargo test -p ascmearc --features font-subset the_subset`; without it the
     /// two fonts are one.
     #[test]

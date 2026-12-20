@@ -1,4 +1,4 @@
-# Who is met on the march's roads (docs/design/overworld-encounters.md §7.4; the fields:
+# Who is met on the march's roads (the fields:
 # docs/dev/creatures.md, the rules: data/encounters.toml). The road's rate is the lowest of any
 # land, so it is the safe way, not a safe one: footpads walk it at every level.
 

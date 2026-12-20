@@ -1,4 +1,4 @@
-//! Leavings (docs/design/monster-dread.md §9 channel 3; `content/leaving.rs`): about each
+//! Leavings (`content/leaving.rs`): about each
 //! creature a population draw or a vault's monster pool placed whose type has `leavings`, the
 //! generator lays each kind's count ([`Leaving::count`]) on cells within [`NEAR`] (Chebyshev) of
 //! it, so a room with three statues is a room with a basilisk.
