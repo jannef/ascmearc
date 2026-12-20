@@ -153,8 +153,8 @@ the blow-side ones) whose docs are its rules:
   **the unnoticed** (a hostile the player has not noticed) are left out of the snapshot alike,
   once its light is final. What they make is still heard at their cell. Seeing, Blood scent, the
   companion's nose, the bond's beast, and a blow that found one show them.
-- An unnoticed creature's light lights nothing in the snapshot, yet the rules keep it: others see
-  by it, and the player's look reaches it by it. An invisible actor sheds no light of its own.
+- An unnoticed creature's light shows like any other; only the creature is left out. An
+  invisible actor sheds no light of its own.
 - **Creature sight**: `unseen::invisible_to` is the one test of whether a creature sees an
   invisible actor; `swing::unseen_by` the one test of whom a creature does not see, sight aside.
   The shadowy hide from the player only.

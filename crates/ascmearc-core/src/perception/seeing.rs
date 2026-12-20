@@ -191,8 +191,7 @@ pub(super) struct Seeing {
     /// The creatures Blood scent finds, in actor id order.
     pub(super) scented: Vec<ActorId>,
     /// The open cells the player's own eyes see (not Blood scent's, not the bond's), and their
-    /// own: where their look reaches (`world/combat/notice.rs`). Those the light the unnoticed
-    /// carry shows count, though the snapshot shows them not (`lighting.rs`).
+    /// own: where their look reaches (`world/combat/notice.rs`).
     pub(super) by_eye: Window<bool>,
     /// The hostiles the bond's beast shows the player though they have not noticed them: those
     /// its eyes see that it has noticed itself, and those its nose finds (noticed or not).
@@ -204,32 +203,18 @@ pub(super) struct Seeing {
 pub(crate) struct Found {
     pub(super) scented: Vec<ActorId>,
     pub(super) by_eye: Window<bool>,
-    /// [`Lighting::unnoticed`](super::lighting::Lighting::unnoticed): the light the unnoticed
-    /// carry, by which the look sees too (the shadowy on cells dim without it).
-    pub(super) unnoticed: Option<Window<Light>>,
     pub(super) bond_known: Vec<ActorId>,
-}
-
-impl Found {
-    /// Whether light the unnoticed carry was left out of the snapshot (`lighting.rs`): once the
-    /// look notices one, the light changes too, and the snapshot is made again whole
-    /// (`World::look_round`).
-    pub(crate) fn left_out_light(&self) -> bool {
-        self.unnoticed.is_some()
-    }
 }
 
 impl Seeing {
     /// Which cells the player sees by `light` (the light step's): transparent cells with enough
     /// light or within darkvision, those Blood scent and the bond find, and the walls around
     /// them (wall completion). Walls seen by their face light come after the light on wall faces
-    /// is found ([`Seeing::see_walls`]). By `unnoticed`'s light added the player's look reaches
-    /// further cells, which are not seen ([`Seeing::by_eye`]).
+    /// is found ([`Seeing::see_walls`]).
     pub(super) fn see(
         v: &Viewing,
         los: &Los,
         light: &Window<Light>,
-        unnoticed: Option<&Window<Light>>,
         lights: &mut LightCache,
     ) -> Self {
         let (state, content, level, viewer) = (v.state, v.content, v.level, v.viewer);
@@ -262,9 +247,6 @@ impl Seeing {
             }
             if by_eye {
                 seen.push(p);
-            } else if let Some(more) = unnoticed {
-                let lit = light[p].saturating_add(more[p]);
-                seeing.by_eye[p] |= seeing.sees(v, lit, p.dist2(viewer)) && !smoke_hides(p);
             }
         }
         // Blood scent: creatures suffering a status, in line of sight within

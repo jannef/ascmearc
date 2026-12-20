@@ -18,8 +18,8 @@ what the picture may read, the order of the layers, how effects are made, and wh
   snapshot's `PerceptionView::near_solid`; a glyph caster out of sight whose sky shadow falls
   on open ground seen, from `PerceptionView::hidden_casters` (its glyph and heights only, the
   glyph in `Solid::creature_glyphs` where no creature stands).
-- **Only a creature the player has noticed casts a shadow**: an unnoticed one must not show
-  through its shadow.
+- **Only a creature in the snapshot casts a shadow**: the unnoticed and the invisible are not in
+  it, though an unnoticed one's light shows.
 - **Presentation data is not in the content fingerprint** (`data/effects.toml`, `title.toml`,
   `spell_glow.toml`, `fire_look.toml`, the particles): changing a look keeps every save and
   replay valid, and a test plays one run with changed looks and checks the hashes.

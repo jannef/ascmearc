@@ -38,14 +38,7 @@ pub(super) fn seen(
     let (state, content, level, viewer) = (v.state, v.content, v.level, v.viewer);
     // The unseen (`world/creatures/unseen.rs`): the shadowy on cells dim to the player's eyes, the
     // invisible, and the hostiles the player has not noticed.
-    // Dim by the light the look sees by: the unnoticed's too (`lighting.rs`).
-    let unnoticed = |p: Pos| (found.unnoticed.as_ref()).and_then(|u| u.get(p).copied());
-    let lit = |p: Pos| {
-        light
-            .get(p)
-            .map(|l| unnoticed(p).map_or(*l, |u| l.saturating_add(u)))
-    };
-    let dim = |p: Pos| !v.overworld && lit(p).is_some_and(|l| v.eye.dim(l));
+    let dim = |p: Pos| !v.overworld && light.get(p).is_some_and(|l| v.eye.dim(*l));
     let concealed =
         world::unseen_by_player(state, content, &dim, &found.scented, &found.bond_known);
     let near = content.tuning().unseen.draught;

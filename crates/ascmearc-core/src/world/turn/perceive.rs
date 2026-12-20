@@ -134,10 +134,8 @@ impl World {
     /// Computes the snapshot with the player's look (`notice.rs`, [`World::player_looks`]): the
     /// look is at whom the snapshot's eyes reach, and the snapshot leaves out whom the player has
     /// not noticed, so when the look changed whom they have noticed, what depends on the actors
-    /// is made again ([`Perception::see_actors_again`]); the cells, light, and the rest stand,
-    /// unless light the unnoticed carry was left out, which the newly noticed may carry: then
-    /// the whole snapshot is made again. The lapsed go from the set first, so the snapshot never
-    /// shows the light of one forgotten this turn.
+    /// is made again ([`Perception::see_actors_again`]); the cells, light, and the rest stand.
+    /// The lapsed go from the set first, so the snapshot never shows one forgotten this turn.
     pub(in crate::world) fn look_round(&mut self) {
         let player = self.state.player;
         crate::world::combat::notice::forget(&mut self.state, &self.content, player);
@@ -146,12 +144,7 @@ impl World {
         let (perception, found) =
             Perception::look(&self.state, &self.content, &mut self.lights, &cover, leaves);
         *self.perception = perception;
-        if !self.player_looks() {
-            return;
-        }
-        if found.left_out_light() {
-            *self.perception = self.computed_perception();
-        } else {
+        if self.player_looks() {
             (self.perception).see_actors_again(
                 &self.state,
                 &self.content,
