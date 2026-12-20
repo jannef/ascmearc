@@ -1,5 +1,6 @@
 [[terrain]]
 id = "dusty_floor"
+form = "ground"
 name = "dusty floor"
 stone = true
 glyph = "⋅"

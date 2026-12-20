@@ -8,5 +8,5 @@ stone = true
 walkable = false
 glyph = "#"
 fg = "#9a958a"
-ground = "grass"
+form = { stands = "grass" }
 height = 1

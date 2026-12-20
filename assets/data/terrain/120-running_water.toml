@@ -2,6 +2,7 @@
 # arrows), at `speed` cell widths per second times the cell's flow speed.
 [[terrain]]
 id = "running_water"
+form = "ground"
 name = "running water"
 # Snow falls into the water: none lies on it.
 snow = 0

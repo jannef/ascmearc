@@ -56,11 +56,24 @@ pub enum ShadowShape {
     Canopy,
 }
 
-/// What fills the whole cell of a terrain that is neither plain ground nor a feature on its
-/// `ground`, and so owns its background (docs/dev/rendering.md "Features and their ground").
+/// What a terrain is, declared by every one (docs/dev/rendering.md "Features and their ground"):
+/// plain ground, a feature on its ground, or what fills its whole cell. Only plain ground and a
+/// form that fills its cell own a background.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum Form {
+    /// Plain ground, what a feature or a door stands on: walkable and open, and no door, stairs,
+    /// or light (the loader checks it).
+    Ground,
+    /// A feature flat on its ground: an altar, a rune, an open door, stairs.
+    #[serde(skip)]
+    Lies,
+    /// A feature standing up on its ground: a tree, a stone, a fence, a table, a bush.
+    #[serde(skip)]
+    Stands,
+    /// A feature set in a wall beside it, drawn over that wall: a wall torch.
+    #[serde(skip)]
+    InWall,
     /// A wall or a piece of one: rock, a niche, a closed door, a window, a parapet.
     Wall,
     /// A liquid's surface nobody stands on: deep water, a basin of it, lava.
@@ -71,6 +84,18 @@ pub enum Form {
     Land,
     /// Nothing: the open air.
     Air,
+}
+
+/// A terrain's `form` as written: a feature names the plain ground it stands on where neither
+/// its cell nor its level says (`form = { stands = "grass" }`).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub(super) enum FormSpec {
+    Lies(String),
+    Stands(String),
+    InWall(String),
+    #[serde(untagged)]
+    Fills(Form),
 }
 
 /// A terrain type as written in content files.
@@ -106,16 +131,10 @@ pub(super) struct TerrainSpec {
     #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
     pub fg: Rgb,
-    /// Its background; default black. A feature (`ground`) has none of its own.
+    /// Its background; default black. A feature has none of its own.
     #[serde(default)]
     pub bg: Option<Rgb>,
-    /// A feature, drawn over the ground it stands on: the ground terrain it stands on where
-    /// neither its cell nor its level says (docs/dev/rendering.md "Features and their ground").
-    #[serde(default)]
-    pub ground: Option<String>,
-    /// What fills its cell, for a terrain that is neither plain ground nor a feature.
-    #[serde(default)]
-    pub form: Option<Form>,
+    pub form: FormSpec,
     #[serde(default = "super::de::yes")]
     pub walkable: bool,
     #[serde(default = "super::de::yes")]
@@ -488,16 +507,13 @@ pub struct TerrainDef {
     /// of its own: 1 smooth, more for crystal or broken ice.
     pub facets: u8,
     pub fg: Rgb,
-    /// Its background. A feature's (`ground`) is its default ground's: the map draws a feature
-    /// over the ground its cell knows ([`crate::perception::PerceptionView::bg`]).
+    /// Its background. A feature's is its default ground's: the map draws a feature over the
+    /// ground its cell knows ([`crate::perception::PerceptionView::bg`]).
     pub bg: Rgb,
-    /// A feature (an altar, a sconce, an open door, stairs): drawn over the ground it stands
-    /// on, with no background of its own. The ground it stands on where neither its cell
-    /// (`LevelState::ground`) nor its level (`LevelState::floor`) says: plain ground itself.
+    /// A feature's (its `form`'s) ground where neither its cell (`LevelState::ground`) nor its
+    /// level (`LevelState::floor`) says; `None` for any other terrain.
     pub ground: Option<TerrainId>,
-    /// What fills its cell and owns its background: every terrain is plain ground
-    /// ([`TerrainDef::is_ground`]), a feature on its `ground`, or says its form.
-    pub form: Option<Form>,
+    pub form: Form,
     pub walkable: bool,
     /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
     /// (`LevelState::is_opaque`).
@@ -679,15 +695,8 @@ impl TerrainDef {
         self.variants[(h ^ (h >> 13)) as usize % self.variants.len()]
     }
 
-    /// Plain ground, what a feature or a door stands on: walkable and open, and itself no
-    /// feature, door, stairs, or source of light (so nothing burning).
     pub fn is_ground(&self) -> bool {
-        self.walkable
-            && self.transparent
-            && self.ground.is_none()
-            && !self.is_door()
-            && self.stairs.is_none()
-            && self.light.is_none()
+        self.form == Form::Ground
     }
 
     /// Stands on ground its cell keeps under it: a feature, or a door (a closed one has a
@@ -696,13 +705,10 @@ impl TerrainDef {
         self.ground.is_some() || self.is_door()
     }
 
-    /// Stands up on the ground of its cell: a feature nobody walks onto (a tree, a stone, a
-    /// fence, a table), or one with a height of its own (a bush, reeds). A feature flat on its
-    /// ground does not (an altar, a rune, an open door), nor one walked onto under a roof
-    /// (cellar stairs), whose height is the roof's. The one answer the snow's cap, the drop
-    /// shadows, and the light's objects in the open all ask.
+    /// Stands up on the ground of its cell (a tree, a table, a wall torch): the one answer the
+    /// snow's cap, the drop shadows, and the light's objects in the open all ask.
     pub fn stands_up(&self) -> bool {
-        self.ground.is_some() && (!self.walkable || (self.height > 0 && !self.roofed))
+        matches!(self.form, Form::Stands | Form::InWall)
     }
 
     /// How tall it stands for the sky's shadows its glyph casts, in cells: its height, the game's

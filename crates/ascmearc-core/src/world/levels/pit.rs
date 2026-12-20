@@ -8,8 +8,8 @@
 //!   it is taken), and [`Pit`]: `from`, the level the mouth is on, and `sealed` (its warden is
 //!   dead, below).
 //! - **The portal** ([`World::open_pit`]): on the caster's level, in play, the first plain free
-//!   cell around the caster ([`World::pit_mouth`]: walkable, no one on it, no stairs, door,
-//!   chest, statue, grave, light, trap, hidden location, place, or flow; out to the `[pit]`
+//!   cell around the caster ([`World::pit_mouth`]: bare ground, `crate::ground::bare`, no
+//!   one on it, no trap, hidden location, place, or flow; out to the `[pit]`
 //!   `mouth_reach` of `data/rules/tuning.toml`) becomes stairs down to `hellegeat@S:1` named "the
 //!   Pit", as [`World::open_lair`] opens a lair's; the entry's gate comes to the first free cell
 //!   around the caster but the mouth. **Refused**, the gate alone made and said so
@@ -159,17 +159,7 @@ impl World {
         let level = self.state.current();
         let content = &self.content;
         let plain = |p: Pos| {
-            let Some(&t) = level.terrain.get(p) else {
-                return false;
-            };
-            let def = content.terrain(t);
-            def.stairs.is_none()
-                && def.chest.is_none()
-                && def.statue.is_none()
-                && !def.grave
-                && def.light.is_none()
-                && !def.is_door()
-                && level.stairs_at(p).is_none()
+            (level.terrain.get(p)).is_some_and(|&t| crate::ground::bare(content, level, t, p))
                 && !level.traps.contains_key(&p)
                 && !level.hidden.contains_key(&p)
                 && !level.places.contains_key(&p)

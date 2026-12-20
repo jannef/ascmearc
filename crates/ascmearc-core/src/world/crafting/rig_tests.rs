@@ -43,6 +43,7 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Optio
 "r" = { terrain = "floor", creature = "rat" }
 "+" = { terrain = "door_closed" }
 "~" = { terrain = "shallow_water" }
+"_" = { terrain = "altar" }
 "#;
     files.insert(
         "levels/rig_hall.toml",
@@ -363,13 +364,10 @@ fn refusals_take_no_time() {
         "rig:pitfall:E",
         "You have no digging tool ready.",
     );
-    // A wall, a door, water, someone seen there.
-    refused(
-        "#####\n#@#.#\n#####\n",
-        &arrows,
-        "rig:tripwire:E",
-        "no room",
-    );
+    // A wall, an altar (no bare ground), a door, water, someone seen there.
+    for map in ["#####\n#@#.#\n#####\n", "#####\n#@_.#\n#####\n"] {
+        refused(map, &arrows, "rig:tripwire:E", "no room");
+    }
     refused(
         "#####\n#@+.#\n#####\n",
         &arrows,

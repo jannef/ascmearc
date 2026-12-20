@@ -161,9 +161,9 @@ greys out a trap you lack something for, and says what.
 
 {{#include generated/rigs.md}}
 
-- **Where.** On a level, never the [overworld](overworld.md). The cell must be open floor with
-  nobody on it, and no trap, [chest](chests.md), door, [stairs](terrain.md#stairs), shop floor,
-  water, or [ice](temperature.md#walking-on-ice). A tripwire also needs a wall near, for its arrow
+- **Where.** On a level, never the [overworld](overworld.md). The cell must be bare ground with
+  nobody on it, and no trap, [chest](chests.md), door, [stairs](terrain.md#stairs), altar, web,
+  fungus, or other thing on the ground, shop floor, water, or [ice](temperature.md#walking-on-ice). A tripwire also needs a wall near, for its arrow
   to shoot from.
 - **The work** takes the time above. A creature coming into view, or anything that interrupts
   you, stops it; then nothing is rigged and nothing used up, but the time is gone. If a hidden trap

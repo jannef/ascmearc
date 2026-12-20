@@ -44,7 +44,7 @@ id = "doors_door_open"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
-ground = "floor"
+form = { lies = "floor" }
 closes_to = "doors_door"
 toggle_noise = 70
 
@@ -694,7 +694,7 @@ fn bad_locks_and_keys_are_reported() {
     let terrain = TERRAIN.replacen(pieces, "pieces = { material = \"steel\", count = 2 }\n", 1);
     let err = (fixture("", "").file("data/terrain/zz-doors.toml", &terrain)).refusal();
     assert!(err.contains("only a door that breaks"), "{err}");
-    let terrain = TERRAIN.replacen("ground = \"floor\"\n", "", 1);
+    let terrain = TERRAIN.replacen("form = { lies = \"floor\" }", "form = \"air\"", 1);
     let err = (fixture("", "").file("data/terrain/zz-doors.toml", &terrain)).refusal();
     assert!(err.contains("needs a `ground`"), "{err}");
     let floor = "fg = \"#76767e\"\n";

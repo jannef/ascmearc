@@ -18,6 +18,7 @@ use crate::world::*;
 const MARSH: &str = r##"
 [[terrain]]
 id = "sick_marsh"
+form = "ground"
 name = "marsh"
 glyph = '"'
 fg = "#608060"

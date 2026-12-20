@@ -2,6 +2,7 @@
 
 [[terrain]]
 id = "tall_grass"
+form = "ground"
 plants = true
 name = "tall grass"
 glyph = '"'

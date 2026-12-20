@@ -1,5 +1,6 @@
 [[terrain]]
 id = "marsh"
+form = "ground"
 plants = true
 name = "marsh"
 # Snow falls into the wet: none lies on it.

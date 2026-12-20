@@ -4,7 +4,7 @@ name = "rock outcrop"
 stone = true
 glyph = "▲"
 fg = "#aaa294"
-ground = "rocky_ground"
+form = { stands = "rocky_ground" }
 walkable = false
 transparent = false
 height = 2

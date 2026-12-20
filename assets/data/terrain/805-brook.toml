@@ -2,6 +2,7 @@
 # narrow band of running water along its course, shallow all the way (docs/dev/overworld.md).
 [[terrain]]
 id = "brook"
+form = "ground"
 name = "brook"
 glyph = "~"
 shine = 0.4

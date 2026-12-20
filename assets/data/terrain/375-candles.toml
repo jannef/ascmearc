@@ -5,7 +5,7 @@ name = "candlestick"
 description = "Candles burning low on an iron stand."
 glyph = "ı"
 fg = "#ffe2a8"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 light = "candle"

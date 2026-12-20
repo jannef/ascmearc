@@ -1,6 +1,7 @@
 # Stone split and sagging: the old crypts' floors (`lictun_crypt_*`).
 [[terrain]]
 id = "cracked_floor"
+form = "ground"
 name = "cracked floor"
 announce = true
 noun = "mass"

@@ -51,36 +51,15 @@ impl LevelState {
 }
 
 impl World {
-    /// Whether a web may be laid on cell `p` of the current level: plain open ground, with
-    /// nothing of the cell's own (stairs, a door, a chest, a statue, a light, a fire, water, ice,
-    /// a station) and no web there yet; never on the overworld.
+    /// Whether a web may be laid on cell `p` of the current level: bare ground
+    /// ([`crate::ground::bare`]), not burning (a web there is no bare ground); never on the
+    /// overworld.
     pub(in crate::world) fn holds_web(&self, p: Pos) -> bool {
-        let content = &self.content;
         let level = self.state.current();
-        let rules = content.webs();
-        let Some(t) = level.terrain_at(p) else {
-            return false;
-        };
-        let def = content.terrain(t);
         level.record.kind != LevelKind::Overworld
-            && t != rules.web
             && !level.is_burning(p)
-            && def.walkable
-            && def.transparent
-            && !def.is_door()
-            && def.stairs.is_none()
-            && def.chest.is_none()
-            && def.statue.is_none()
-            && def.light.is_none()
-            && def.ice.is_none()
-            && def.freeze.is_none()
-            && def.works_as.is_none()
-            && !def.grave
-            && def.burial.is_none()
-            && !def.announce
-            && level.stairs_at(p).is_none()
-            && !level.fires.contains_key(&p)
-            && !level.statues.contains_key(&p)
+            && (level.terrain_at(p))
+                .is_some_and(|t| crate::ground::bare(&self.content, level, t, p))
     }
 
     /// Lays a web on cell `p` of the current level, if it may lie there ([`World::holds_web`]):

@@ -7,8 +7,8 @@
 //! - **Refusals** (no time, nothing spent): without the ability (untrained in the rigs' skill,
 //!   or no `rigs.toml`), or while it is unavailable, a rig that is none, no direction ("Which way?"), on
 //!   the overworld or afloat, a cell that cannot hold a trap as the player knows it
-//!   ([`World::rig_refusal`]: not walkable floor, someone seen there, a known trap, a chest, a
-//!   door, stairs, a shop's floor, water, ice, the glowing fungus), a tripwire with no wall near
+//!   ([`World::rig_refusal`]: no bare ground, `crate::ground::bare`, someone seen there, a known
+//!   trap, a chest, a door, stairs, a shop's floor, water, ice), a tripwire with no wall near
 //!   ([`RigDef::wall`]: a shot comes from a slit in the nearest wall, `trap.rs`), and what the
 //!   rig takes not carried ([`lack`]), or a quest's object ("You keep 20 arrows for a quest.",
 //!   `untakeable.rs`).
@@ -295,18 +295,17 @@ impl World {
             return Some(msg::crafting::NO_ROOM_FOR_TRAP);
         };
         let def = content.terrain(terrain);
-        let fungus = content.herbs().terrain == terrain;
         if level.is_door(content, at) || def.stairs.is_some() || level.stairs_at(at).is_some() {
             return Some(msg::crafting::TRAP_NOT_IN_WAY_THROUGH);
-        }
-        if !def.walkable || def.swim || fungus {
-            return Some(msg::crafting::NO_ROOM_FOR_TRAP);
         }
         if def.chest.is_some() || level.chests().contains_key(&at) {
             return Some(msg::crafting::CHEST_STANDS_THERE);
         }
         if def.freeze.is_some() || def.ice.is_some() || level.ice_at(at).is_some() {
             return Some(msg::crafting::TRAP_NOT_IN_WATER);
+        }
+        if !crate::ground::bare(content, level, terrain, at) {
+            return Some(msg::crafting::NO_ROOM_FOR_TRAP);
         }
         if level.shops().iter().any(|s| s.contains(at)) {
             return Some(msg::crafting::SHOPKEEPER_WOULD_NEVER);

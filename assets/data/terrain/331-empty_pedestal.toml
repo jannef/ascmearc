@@ -10,6 +10,6 @@ walkable = false
 height = 1
 glyph = "▫"
 fg = "#a8a090"
-ground = "flagstones"
+form = { stands = "flagstones" }
 burial = "victor_statue"
 holds = "victors"
