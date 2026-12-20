@@ -9,7 +9,7 @@
 //!   free by that status's own rules (`world/health/hold.rs`). A `web-proof` creature
 //!   (a spider, the airborne, the incorporeal) and one already caught are never caught; a
 //!   burning web catches no one.
-//! - **Laying** ([`World::lay_web`], as a spider spins, `spin.rs`): only on plain open ground
+//! - **Laying** ([`World::lay_web`], as a spider spins, `spin.rs`): only on bare ground but acid
 //!   ([`World::holds_web`]), never on the overworld. The ground it covers is kept
 //!   ([`Web::under`]) and comes back when it burns.
 //! - **Burning**: a web burns as any burnable terrain does, by its `burn` table
@@ -52,14 +52,17 @@ impl LevelState {
 
 impl World {
     /// Whether a web may be laid on cell `p` of the current level: bare ground
-    /// ([`crate::ground::bare`]), not burning (a web there is no bare ground); never on the
-    /// overworld.
+    /// ([`crate::ground::bare`]) but acid-pitted floor, whose acid would eat the silk, and not
+    /// burning (a web there is no bare ground); never on the overworld.
     pub(in crate::world) fn holds_web(&self, p: Pos) -> bool {
         let level = self.state.current();
+        let content = &self.content;
         level.record.kind != LevelKind::Overworld
             && !level.is_burning(p)
-            && (level.terrain_at(p))
-                .is_some_and(|t| crate::ground::bare(&self.content, level, t, p))
+            && (level.terrain_at(p)).is_some_and(|t| {
+                crate::ground::bare(content, level, t, p)
+                    && content.leaving_terrain(t) != Some(crate::content::Leaving::AcidPit)
+            })
     }
 
     /// Lays a web on cell `p` of the current level, if it may lie there ([`World::holds_web`]):
