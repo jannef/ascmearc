@@ -3,11 +3,13 @@
 
 use super::{rig, scene};
 use crate::action::parse_actions;
+use crate::content::Content;
 use crate::replay::Replay;
 use crate::world::World;
 
 /// Each row `(table, from, to, message)`: the built-in content with `from` replaced by `to` in
-/// `table` is refused, and the loader says `message`.
+/// `table` (a table's name, or one file's path) is refused, and the loader
+/// says `message`.
 pub(crate) fn refused(rows: &[(&str, &str, &str, &str)]) {
     for (table, from, to, message) in rows {
         let said = scene("").edit(table, from, to).refusal();
@@ -19,11 +21,13 @@ pub(crate) fn refused(rows: &[(&str, &str, &str, &str)]) {
 }
 
 /// Each row `(path, text, message)`: the built-in content with the file at `path` set to `text`
-/// is refused, and the loader says `message`.
-pub(crate) fn refused_files(rows: &[(&str, &str, &str)]) {
+/// is refused, blaming that file, and the loader says `message`.
+pub(crate) fn refused_files(rows: &[(&str, impl AsRef<str>, &str)]) {
     for (path, text, message) in rows {
-        let said = scene("").file(path, text).refusal();
-        assert!(said.contains(message), "{path}: {text:?}: {said}");
+        let text = text.as_ref();
+        let err = Content::load(&scene("").file(path, text).files()).expect_err("refused");
+        assert_eq!(err.file, *path, "{text:?}");
+        assert!(err.to_string().contains(message), "{path}: {text:?}: {err}");
     }
 }
 
