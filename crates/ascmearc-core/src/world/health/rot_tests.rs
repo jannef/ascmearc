@@ -62,7 +62,7 @@ fn files_with(edits: &[(&str, &str)]) -> ContentFiles {
         files.insert(&format!("levels/{name}.toml"), level);
     }
     files.insert(
-        "scenarios/larder.toml",
+        "campaigns/showcase/scenarios/larder.toml",
         "name = \"larder\"\nstart_level = \"larder\"\nhp = 1000\n",
     );
     let mut hunger = HUNGER.replace("burn_seconds = 60", "burn_seconds = 86400");

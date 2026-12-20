@@ -411,15 +411,15 @@ mod tests {
                 .1
                 .clone()
         };
-        let b = content.background();
-        for chapter in b.chapters_for("ascmearc") {
+        let b = content.view("ascmearc");
+        for chapter in b.chapters() {
             let table = text(&chapter.id);
             for line in &chapter.lines {
                 assert!(table.contains(&util::table_text(&line.text)), "{}", line.id);
             }
         }
         // The epilogue's chapters too.
-        for chapter in b.epilogue_for("ascmearc") {
+        for chapter in b.epilogue() {
             let file = format!("epilogue-{}.md", chapter.id);
             let table = &(files.iter().find(|(n, _)| *n == file))
                 .unwrap_or_else(|| panic!("{file}"))

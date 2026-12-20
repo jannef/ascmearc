@@ -28,7 +28,7 @@ use crate::alignment::Band;
 use crate::character::Character;
 use crate::content::{
     Chapter, ChapterWhen, Content, CreatureId, DeedsWhen, EndingOutcome, Keep, Marks, SET_SLOTS,
-    StoryEffect, StoryLine, WeaponSkillId,
+    StoryEffect, StoryLine, View, WeaponSkillId,
 };
 use crate::lang::{Arg, Gender, Msg, Phrase};
 use crate::magic::loot::{self, Finder, Origin, Spec};
@@ -182,7 +182,7 @@ pub struct Story {
 
 /// The story of the character `witness` describes in a run with `seed` (see the module docs).
 pub fn tell(content: &Content, seed: u64, witness: &Witness) -> Story {
-    let chapters = content.background().chapters_for(witness.campaign);
+    let chapters = content.view(witness.campaign).chapters();
     let stream = |chapter: &str| Rng::background(seed, &witness.character.spec, chapter);
     draw(content, chapters, stream, witness, BTreeSet::new())
 }
@@ -198,23 +198,17 @@ pub fn tell_epilogue(
     witness: &Witness,
     opening: &[Told],
 ) -> Vec<Told> {
-    let tags = told_tags(content, witness.campaign, opening)
-        .map(str::to_string)
-        .collect();
-    let chapters = content.background().epilogue_for(witness.campaign);
+    let view = content.view(witness.campaign);
+    let tags = told_tags(view, opening).map(str::to_string).collect();
+    let chapters = view.epilogue();
     let stream = |chapter: &str| Rng::epilogue(seed, &witness.character.spec, chapter);
     draw(content, chapters, stream, witness, tags).told
 }
 
-/// The tags the lines of `told`, a story told in `campaign`, set, in the story's order.
-fn told_tags<'c>(
-    content: &'c Content,
-    campaign: &'c str,
-    told: &'c [Told],
-) -> impl Iterator<Item = &'c str> {
-    let background = content.background();
+/// The tags the lines of `told`, a story told in `view`, set, in the story's order.
+fn told_tags<'c>(view: View<'c, 'c>, told: &'c [Told]) -> impl Iterator<Item = &'c str> {
     (told.iter())
-        .filter_map(move |t| background.chapter(campaign, &t.chapter)?.line(&t.line))
+        .filter_map(move |t| view.chapter(&t.chapter)?.line(&t.line))
         .flat_map(|l| l.tags.iter().map(String::as_str))
 }
 
@@ -349,22 +343,17 @@ fn roll(content: &Content, rng: &mut Rng, effect: &StoryEffect, witness: &Witnes
     }
 }
 
-/// The paragraphs of `character`'s story in a run of `campaign`, told again from the content
+/// The paragraphs of `character`'s story as `view` reads it, told again from the content
 /// with the slots filled: empty without a story. A line the content no longer has is skipped
 /// (its `set` with it), and the paragraph closes up. Each paragraph is its lines said as one
 /// (`world.lines`), each a line of data in the language shown (#2062). The line of a chapter
 /// marked `sky` is followed by the sky on the birth day (#3381,
 /// [`crate::light::almanac::at_birth`]).
-pub fn retold(content: &Content, campaign: &str, character: &Character) -> Vec<Msg> {
-    let mut lines = lines(content, campaign, character);
-    let sky_chapter = (content.background().chapters_for(campaign))
-        .find(|c| c.sky)
-        .map(|c| c.id.as_str());
+pub fn retold(view: View, character: &Character) -> Vec<Msg> {
+    let mut lines = lines(view, character);
+    let sky_chapter = view.chapters().find(|c| c.sky).map(|c| c.id.as_str());
     let at = sky_chapter.and_then(|id| lines.iter().position(|(t, _, _)| t.chapter == id));
-    if let (Some(at), Some(sky)) = (
-        at,
-        crate::light::almanac::at_birth(content, &character.born),
-    ) {
+    if let (Some(at), Some(sky)) = (at, crate::light::almanac::at_birth(&view, &character.born)) {
         let (told, paragraph, _) = lines[at];
         lines.insert(at + 1, (told, paragraph, sky));
     }
@@ -372,32 +361,19 @@ pub fn retold(content: &Content, campaign: &str, character: &Character) -> Vec<M
 }
 
 /// [`retold`] in English: the dumps' and the tests'.
-pub fn retell(content: &Content, campaign: &str, character: &Character) -> Vec<String> {
-    english(content, &retold(content, campaign, character))
+pub fn retell(view: View, character: &Character) -> Vec<String> {
+    english(&view, &retold(view, character))
 }
 
 /// The paragraphs of `character`'s epilogue, the lines `told` (`Ending::told`), as [`retold`]
 /// tells the story: empty without one.
-pub fn retold_epilogue(
-    content: &Content,
-    campaign: &str,
-    character: &Character,
-    told: &[Told],
-) -> Vec<Msg> {
-    paragraphs(epilogue_lines(content, campaign, character, told))
+pub fn retold_epilogue(view: View, character: &Character, told: &[Told]) -> Vec<Msg> {
+    paragraphs(epilogue_lines(view, character, told))
 }
 
 /// [`retold_epilogue`] in English: the dumps' and the tests'.
-pub fn retell_epilogue(
-    content: &Content,
-    campaign: &str,
-    character: &Character,
-    told: &[Told],
-) -> Vec<String> {
-    english(
-        content,
-        &retold_epilogue(content, campaign, character, told),
-    )
+pub fn retell_epilogue(view: View, character: &Character, told: &[Told]) -> Vec<String> {
+    english(&view, &retold_epilogue(view, character, told))
 }
 
 fn english(content: &Content, paragraphs: &[Msg]) -> Vec<String> {
@@ -417,37 +393,25 @@ fn paragraphs(lines: Vec<(&Told, u8, Msg)>) -> Vec<Msg> {
         .collect()
 }
 
-/// Each line of `character`'s story the content (in a run of `campaign`) has, in order: its ids,
+/// Each line of `character`'s story the content (as `view` reads it) has, in order: its ids,
 /// its paragraph, and the line, said by its key (`story:<scope>.<line>`) with the character
 /// (`who`) and the slot words (`story_word:` lexicon ids: the chapters' defaults and what earlier
 /// lines set; a slot nothing filled is empty).
-pub fn lines<'c>(
-    content: &Content,
-    campaign: &str,
-    character: &'c Character,
-) -> Vec<(&'c Told, u8, Msg)> {
-    let mut words = Words::default();
-    let chapters = content.background().chapters_for(campaign);
-    words.say(chapters, &character.story, character)
+pub fn lines<'c>(view: View, character: &'c Character) -> Vec<(&'c Told, u8, Msg)> {
+    Words::default().say(view.chapters(), &character.story, character)
 }
 
 /// Each line of `character`'s epilogue `told` the content has, as [`lines`] gives the story's:
 /// the slot words are those the opening story left (its chapters' defaults and what its lines
 /// set; the epilogue's own set none).
 pub fn epilogue_lines<'t>(
-    content: &Content,
-    campaign: &str,
+    view: View,
     character: &Character,
     told: &'t [Told],
 ) -> Vec<(&'t Told, u8, Msg)> {
-    let background = content.background();
     let mut words = Words::default();
-    words.say(
-        background.chapters_for(campaign),
-        &character.story,
-        character,
-    );
-    words.say(background.epilogue_for(campaign), told, character)
+    words.say(view.chapters(), &character.story, character);
+    words.say(view.epilogue(), told, character)
 }
 
 /// The slot words so far, each by its lexicon id: the latest chapter's default, unless a line set
@@ -506,39 +470,30 @@ fn gifts_of(line: &StoryLine) -> impl Iterator<Item = (&str, Option<&str>)> {
     })
 }
 
-/// Whether `character`'s story (in a run of `campaign`) gave talent `id` for `choice`: the
+/// Whether `character`'s story (as `view` reads it) gave talent `id` for `choice`: the
 /// Talents page's "(story)".
-pub fn gave(
-    content: &Content,
-    campaign: &str,
-    character: &Character,
-    id: &str,
-    choice: Option<&str>,
-) -> bool {
-    let background = content.background();
+pub fn gave(view: View, character: &Character, id: &str, choice: Option<&str>) -> bool {
     (character.story.iter())
-        .filter_map(|t| background.chapter(campaign, &t.chapter)?.line(&t.line))
+        .filter_map(|t| view.chapter(&t.chapter)?.line(&t.line))
         .any(|line| gifts_of(line).any(|(i, c)| i == id && c == choice))
 }
 
-/// The first line of `character`'s story the content (in a run of `campaign`) does not have, by
+/// The first line of `character`'s story the content (as `view` reads it) does not have, by
 /// its id, if any: a saved state is refused for it (saves are pinned to the version that wrote
 /// them).
-pub fn unknown_line(content: &Content, campaign: &str, character: &Character) -> Option<String> {
+pub fn unknown_line(view: View, character: &Character) -> Option<String> {
     let known = |t: &Told| {
-        (content.background().chapter(campaign, &t.chapter))
+        view.chapter(&t.chapter)
             .is_some_and(|c| c.line(&t.line).is_some())
     };
     (character.story.iter()).find(|t| !known(t)).map(Told::id)
 }
 
-/// The first line of an epilogue `told` (in a run of `campaign`) the content does not have, by
+/// The first line of an epilogue `told` (as `view` reads it) the content does not have, by
 /// its id, if any: as [`unknown_line`].
-pub fn unknown_epilogue_line(content: &Content, campaign: &str, told: &[Told]) -> Option<String> {
-    let known = |t: &Told| {
-        (content.background().epilogue_chapter(campaign, &t.chapter))
-            .is_some_and(|c| c.line(&t.line).is_some())
-    };
+pub fn unknown_epilogue_line(view: View, told: &[Told]) -> Option<String> {
+    let known =
+        |t: &Told| (view.epilogue_chapter(&t.chapter)).is_some_and(|c| c.line(&t.line).is_some());
     told.iter().find(|t| !known(t)).map(Told::id)
 }
 

@@ -1173,11 +1173,11 @@ impl World {
                 .check(&content)
                 .map_err(|m| WorldError::InconsistentState(format!("character: {m}")))?;
         }
-        let epilogue = (state.ending.as_ref()).and_then(|e| {
-            crate::background::unknown_epilogue_line(&content, &state.campaign, &e.told)
-        });
+        let view = content.view(&state.campaign);
+        let epilogue = (state.ending.as_ref())
+            .and_then(|e| crate::background::unknown_epilogue_line(view, &e.told));
         if let Some(line) = (state.character.as_ref())
-            .and_then(|c| crate::background::unknown_line(&content, &state.campaign, c))
+            .and_then(|c| crate::background::unknown_line(view, c))
             .or(epilogue)
         {
             return Err(WorldError::InconsistentState(format!(
@@ -1346,6 +1346,11 @@ impl World {
     /// The campaign the run is of.
     pub fn campaign(&self) -> &str {
         &self.state.campaign
+    }
+
+    /// The content as the run reads it: its campaign's and the shared.
+    pub fn view(&self) -> crate::content::View<'_, '_> {
+        self.content.view(&self.state.campaign)
     }
 
     /// The content fingerprint a save of the run carries: its campaign's

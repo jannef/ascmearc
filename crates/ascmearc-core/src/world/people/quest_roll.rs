@@ -134,8 +134,8 @@ impl World {
     /// Each rolled quest the player was given, by id in content order, with its roll and the
     /// size of the pool it could draw from now (the `progress` dump; dev only).
     pub fn quest_rolls(&self) -> Vec<(String, Roll, usize)> {
-        (self.content.quests().iter())
-            .filter_map(|def| {
+        (self.view().quests())
+            .filter_map(|(_, def)| {
                 let roll = self.state.quests.record(&def.id)?.roll.clone()?;
                 Some((def.id.clone(), roll, self.quest_pool(def).len()))
             })

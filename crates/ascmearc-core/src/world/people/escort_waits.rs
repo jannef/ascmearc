@@ -20,7 +20,8 @@ use crate::world::levels::travel::make_creature;
 /// Makes the escorts waiting on level `level` (it must exist) that are not in the run yet (the
 /// module docs).
 pub(in crate::world) fn place_waiting(state: &mut WorldState, content: &Content, level: &str) {
-    for def in content.quests() {
+    let campaign = state.campaign.clone();
+    for (_, def) in content.view(&campaign).quests() {
         let Goal::Escort {
             escort,
             waits: Some(waits),

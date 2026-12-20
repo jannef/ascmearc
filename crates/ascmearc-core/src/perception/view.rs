@@ -203,7 +203,7 @@ impl<'a> PerceptionView<'a> {
     /// without a character.
     pub fn story(&self) -> Vec<crate::lang::Msg> {
         (self.character)
-            .map(|c| crate::background::retold(self.content, self.campaign, c))
+            .map(|c| crate::background::retold(self.content.view(self.campaign), c))
             .unwrap_or_default()
     }
 
@@ -384,7 +384,7 @@ impl<'a> PerceptionView<'a> {
     pub fn epilogue(&self) -> Vec<crate::lang::Msg> {
         match (self.character, self.ending) {
             (Some(c), Some(e)) => {
-                crate::background::retold_epilogue(self.content, self.campaign, c, &e.told)
+                crate::background::retold_epilogue(self.content.view(self.campaign), c, &e.told)
             }
             _ => Vec::new(),
         }

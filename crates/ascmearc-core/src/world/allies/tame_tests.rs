@@ -31,7 +31,7 @@ fn world_with(beast: &str, faction: Option<&str>, class: &str, carry: &str) -> W
     let mut files = ContentFiles::builtin();
     files.insert("levels/nook.toml", &level(beast, faction));
     files.insert(
-        "scenarios/nook.toml",
+        "campaigns/showcase/scenarios/nook.toml",
         &format!(
             "name = \"Nook\"\nstart_level = \"nook\"\n\
              character = {{ race = \"human\", class = \"{class}\" }}\n\

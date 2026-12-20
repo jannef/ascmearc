@@ -35,7 +35,7 @@ fn files() -> ContentFiles {
     for creature in ["kobold", "crocodile"] {
         files.insert(&format!("levels/{creature}_pond.toml"), &pond(creature));
         files.insert(
-            &format!("scenarios/{creature}_pond.toml"),
+            &format!("campaigns/showcase/scenarios/{creature}_pond.toml"),
             &format!("name = \"{creature}_pond\"\nstart_level = \"{creature}_pond\"\nhp = 100\n"),
         );
     }

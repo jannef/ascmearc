@@ -48,10 +48,7 @@ impl<'a> PerceptionView<'a> {
     pub fn motive(&self) -> Option<&'a str> {
         let def = self.content.errand(self.campaign)?;
         let told = (self.character?.story.iter()).find(|t| t.chapter == ERRAND_CHAPTER)?;
-        let chapter = self
-            .content
-            .background()
-            .chapter(self.campaign, ERRAND_CHAPTER)?;
+        let chapter = self.content.view(self.campaign).chapter(ERRAND_CHAPTER)?;
         let line = chapter.line(&told.line)?;
         (line.tags.iter().map(String::as_str)).find(|t| def.motives.contains_key(*t))
     }

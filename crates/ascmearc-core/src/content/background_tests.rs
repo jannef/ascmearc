@@ -39,10 +39,14 @@ fn the_built_in_stories_load_with_every_effect_kind_and_tier() {
         .map(|c| c.id.as_str())
         .collect();
     // A campaign's own chapters come after the shared ones; outside every campaign, those alone.
-    let road: Vec<&str> = b.chapters_for("ascmearc").map(|c| c.id.as_str()).collect();
+    let road: Vec<&str> = CONTENT
+        .view("ascmearc")
+        .chapters()
+        .map(|c| c.id.as_str())
+        .collect();
     assert!(road.len() > shared.len());
     assert_eq!(road[..shared.len()], shared[..]);
-    let outside: Vec<&str> = b.chapters_for("").map(|c| c.id.as_str()).collect();
+    let outside: Vec<&str> = CONTENT.view("").chapters().map(|c| c.id.as_str()).collect();
     assert_eq!(outside, shared, "a story outside every campaign");
     let lines: Vec<&Line> = b.chapters.iter().flat_map(|c| &c.lines).collect();
     for tier in Tier::ALL {
@@ -258,12 +262,10 @@ fn with_epilogue(head: &str, lines: &str) -> Result<Content, String> {
 
 #[test]
 fn the_epilogue_is_a_second_chapter_list() {
-    let b = CONTENT.background();
-    assert!(b.chapters_for("showcase").all(|c| !c.epilogue));
-    let crossing = b
-        .epilogue_chapter("showcase", "crossing")
-        .expect("crossing");
-    assert!(crossing.epilogue && b.chapter("showcase", "crossing").is_none());
+    let b = CONTENT.view("showcase");
+    assert!(b.chapters().all(|c| !c.epilogue));
+    let crossing = b.epilogue_chapter("crossing").expect("crossing");
+    assert!(crossing.epilogue && b.chapter("crossing").is_none());
     assert_eq!(
         crossing.line_key("empty_handed"),
         "epilogue:showcase.crossing.empty_handed"
@@ -304,8 +306,7 @@ fn epilogue_lines_are_refused_what_the_opening_has() {
     let deeds = "when = { outcome = \"victory\", ending = [\"stonebiters_road\"], \
                  slain = [\"quarrel_maker\"], faith = [\"mynster\"] }";
     let content = with_epilogue(deeds, &line("when = { outcome = \"loss\" }")).expect("valid");
-    let b = content.background();
-    let test = b.epilogue_chapter("showcase", "test").expect("the chapter");
+    let test = (content.view("showcase").epilogue_chapter("test")).expect("the chapter");
     assert_eq!(test.when.deeds.faith, ["mynster"]);
     let head = format!("[chapter]\nid = \"t\"\nname = \"T\"\nparagraph = 4\n{deeds}\n");
     let err = with(&[("data/background/99-t.toml", &head)]).expect_err("opening");

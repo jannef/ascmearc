@@ -75,9 +75,7 @@ impl<'a> PerceptionView<'a> {
     /// without an answer (the owner, #796 Q9).
     pub fn encounter(&self) -> Option<crate::world::EncounterView> {
         let pending = self.encounter?;
-        let (_, entry) = self
-            .content
-            .encounter_entry(self.campaign, &pending.entry)?;
+        let (_, entry) = (self.content.view(self.campaign)).encounter_entry(&pending.entry)?;
         let id = crate::content::local_area_id(pending.cell);
         let area = self.content.local_area(self.campaign, &id);
         let choices = crate::world::encounter_choices(pending, entry, self.player, self.content);
@@ -1502,7 +1500,12 @@ impl<'a> PerceptionView<'a> {
                 let story = boon
                     && self.character.is_some_and(|c| {
                         let choice = taken.choice.as_deref();
-                        crate::background::gave(self.content, self.campaign, c, &taken.id, choice)
+                        crate::background::gave(
+                            self.content.view(self.campaign),
+                            c,
+                            &taken.id,
+                            choice,
+                        )
                     });
                 let profane = self.content.profane().gift(id).map(|g| g.kind);
                 let craving = book.tree(def.tree).id == crate::content::CRAVING_TREE;

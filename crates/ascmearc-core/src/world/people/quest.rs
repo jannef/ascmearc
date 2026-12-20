@@ -423,7 +423,7 @@ impl PerceptionView<'_> {
             }
         };
         let of = |active: bool| {
-            (content.quests().iter()).filter_map(move |def| {
+            (content.view(self.campaign).quests()).filter_map(move |(_, def)| {
                 let record = self.quests.records.get(&def.id)?;
                 let shown = match record.stage {
                     Stage::Active => active,
@@ -817,7 +817,7 @@ impl World {
     pub(super) fn quest_topics(&self, speaker: DialogueId) -> Vec<TopicView> {
         let quests = &self.state.quests;
         let mut topics = Vec::new();
-        for def in self.content.quests() {
+        for (_, def) in self.view().quests() {
             let topic = || TopicView {
                 id: format!("{QUEST}{}", def.id),
                 // Its name by its key (`quest:<id>.name`), so a translation names it.
@@ -1231,7 +1231,8 @@ impl World {
     /// The player arrived on level `level`: active reach quests there are reached.
     pub(in crate::world) fn reach(&mut self, level: &str) {
         let content = self.content.clone();
-        for def in content.quests() {
+        let campaign = self.state.campaign.clone();
+        for (_, def) in content.view(&campaign).quests() {
             let here = matches!(&def.goal, Goal::Reach { level: l } if l == level);
             if here && self.state.quests.is_active(def) {
                 self.state
@@ -1243,9 +1244,9 @@ impl World {
 
     /// How far each active quest has got, before an action of the player's.
     pub(in crate::world) fn quest_progress(&self) -> Vec<(QuestId, (u32, u32))> {
-        (self.content.quests().iter().enumerate())
+        (self.view().quests())
             .filter(|(_, def)| self.state.quests.is_active(def))
-            .map(|(i, def)| (QuestId(i as u16), self.progress_of(def)))
+            .map(|(i, def)| (i, self.progress_of(def)))
             .collect()
     }
 

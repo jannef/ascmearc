@@ -112,7 +112,7 @@ fn check_story(
     campaign: &str,
     content: &Content,
 ) -> Result<(), String> {
-    let chapter = content.background().chapter(campaign, ERRAND_CHAPTER);
+    let chapter = content.view(campaign).chapter(ERRAND_CHAPTER);
     let Some(chapter) = chapter.filter(|_| !motives.is_empty()) else {
         return Ok(());
     };

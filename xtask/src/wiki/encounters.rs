@@ -408,7 +408,7 @@ fn who(content: &Content, e: &EncounterEntry) -> String {
 
 /// A campaign's tables: each table's conditions, rate, and what it replaces, then its entries.
 fn tables(content: &Content, campaign: &str) -> String {
-    let all: Vec<&EncounterTable> = content.encounter_tables(campaign).collect();
+    let all: Vec<&EncounterTable> = content.view(campaign).encounter_tables().collect();
     if all.is_empty() {
         return "Nobody is met on the way here.\n".into();
     }

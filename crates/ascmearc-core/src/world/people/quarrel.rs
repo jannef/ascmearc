@@ -189,7 +189,7 @@ impl World {
     /// one joins the quest's `feud`, any other leaves it. On every level made.
     pub(in crate::world) fn sync_wizards(&mut self) {
         let mut feuds: BTreeMap<String, (crate::content::FactionId, bool)> = BTreeMap::new();
-        for def in self.content.quests() {
+        for (_, def) in self.view().quests() {
             let (Some(feud), Some(record)) = (def.quarrel.feud, self.state.quests.record(&def.id))
             else {
                 continue;
@@ -221,7 +221,8 @@ impl World {
     pub(in crate::world) fn quarrel_arrives(&mut self, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let level = self.state.current_level.clone();
-        for def in content.quests() {
+        let campaign = self.state.campaign.clone();
+        for (_, def) in content.view(&campaign).quests() {
             let Some(record) = self.state.quests.record(&def.id) else {
                 continue;
             };
@@ -260,7 +261,7 @@ impl World {
     /// have offered and the player has not answered.
     pub(super) fn side_topics(&self, speaker: DialogueId) -> Vec<TopicView> {
         let mut topics = Vec::new();
-        for def in self.content.quests() {
+        for (_, def) in self.view().quests() {
             let Some(side) = def.quarrel.sides.iter().find(|s| s.speaker == speaker) else {
                 continue;
             };
@@ -363,7 +364,9 @@ impl World {
             return;
         };
         let content = self.content.clone();
-        for def in content.quests().iter().filter(|d| d.quarrel.feud.is_some()) {
+        let campaign = self.state.campaign.clone();
+        for (_, def) in (content.view(&campaign).quests()).filter(|(_, d)| d.quarrel.feud.is_some())
+        {
             let Some(record) = self.state.quests.record(&def.id) else {
                 continue;
             };

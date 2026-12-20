@@ -57,21 +57,18 @@ fn load(table: &str) -> Result<Content, String> {
 #[test]
 fn a_campaigns_table_loads() {
     let content = load(TABLE).expect("loads");
-    let tables: Vec<_> = content.encounter_tables("showcase").collect();
+    let tables: Vec<_> = content.view("showcase").encounter_tables().collect();
     assert_eq!(tables.len(), 1);
     assert_eq!(tables[0].rate_percent, 100);
     let (_, entry) = content
-        .encounter_entry("showcase", "kobolds")
+        .view("showcase")
+        .encounter_entry("kobolds")
         .expect("entry");
     assert_eq!(entry.weight, 3);
     assert_eq!(entry.lead, content.creature_id("kobold"));
     assert_eq!(entry.stance, EntryStance::Hostile);
     // Another campaign's tables are its own.
-    assert!(
-        content
-            .encounter_tables("ascmearc")
-            .all(|t| t.campaign == "ascmearc")
-    );
+    assert!((content.view("ascmearc").encounter_tables()).all(|t| t.campaign == "ascmearc"));
 }
 
 #[test]
@@ -125,7 +122,7 @@ fn the_load_checks_refuse_what_is_not_there() {
         1,
     );
     let content = load(&max).expect("loads");
-    let (_, e) = content.encounter_entry("showcase", "kobolds").unwrap();
+    let (_, e) = content.view("showcase").encounter_entry("kobolds").unwrap();
     assert_eq!(e.when.level_max, Some(8));
 }
 
@@ -145,7 +142,7 @@ fn draws_npcs_and_quest_variants_are_checked() {
     let draw = "draw = { pool = \"wulfeshol\", danger = 3, count = \"1d3\" }";
     let drawn = TABLE.replacen(group, draw, 1);
     let content = load_in("ascmearc", &drawn).expect("a draw loads");
-    let (_, e) = content.encounter_entry("ascmearc", "kobolds").unwrap();
+    let (_, e) = content.view("ascmearc").encounter_entry("kobolds").unwrap();
     let d = e.draw.as_ref().expect("the draw");
     assert_eq!((d.pool.as_str(), d.danger, e.lead), ("wulfeshol", 3, None));
     assert!(e.group.is_empty());
@@ -199,7 +196,8 @@ fn draws_npcs_and_quest_variants_are_checked() {
 fn talk_past_is_only_for_a_hostile_group() {
     // A hostile entry with a group may be talked past (#1017); unflagged, it may not.
     let entry = |c: &Content| {
-        c.encounter_entry("showcase", "kobolds")
+        c.view("showcase")
+            .encounter_entry("kobolds")
             .unwrap()
             .1
             .talk_past

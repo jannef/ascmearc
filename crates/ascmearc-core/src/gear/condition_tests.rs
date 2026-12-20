@@ -217,7 +217,8 @@ fn a_draw_that_damages_leaves_the_protected_as_made() {
 fn every_fixed_quests_object_is_protected() {
     for q in CONTENT.quests().iter().filter(|q| !q.is_rolled()) {
         if let Some((o, _)) = q.hand_in() {
-            assert!(CONTENT.quest_objects("").contains(&o), "{}", q.id);
+            let view = CONTENT.view(q.campaign.as_deref().unwrap_or_default());
+            assert!(view.quest_objects().contains(&o), "{}", q.id);
         }
     }
 }
@@ -238,7 +239,10 @@ fn the_quest_objects_gathered_at_load_are_the_whole_contents() {
         .chain(CONTENT.quest_unique_objects())
         .collect();
     assert!(!walked.is_empty(), "the built-in quests ask for objects");
-    assert_eq!(CONTENT.quest_objects(""), walked);
+    let gathered: BTreeSet<ObjectId> = (CONTENT.campaigns().iter())
+        .flat_map(|c| CONTENT.view(&c.id).quest_objects())
+        .collect();
+    assert_eq!(gathered, walked);
 }
 
 /// #3593: another campaign's quest object keeps no item from its condition roll: the apples
@@ -246,8 +250,8 @@ fn the_quest_objects_gathered_at_load_are_the_whole_contents() {
 #[test]
 fn another_campaigns_quest_object_takes_its_condition() {
     let apple = CONTENT.object_id("apple").expect("apple");
-    assert!(CONTENT.quest_objects("showcase").contains(&apple));
-    assert!(!CONTENT.quest_objects("ceaptun").contains(&apple));
+    assert!(CONTENT.view("showcase").quest_objects().contains(&apple));
+    assert!(!CONTENT.view("ascmearc").quest_objects().contains(&apple));
 }
 
 /// #1444: adamantium drawn damaged stays as made.
