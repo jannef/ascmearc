@@ -752,8 +752,8 @@ mod tests {
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");
         bad("ground = \"cursed\"", "ground = \"nowhere\"");
-        bad("ground = \"cursed\"", "ground = \"shadowed\"");
-        bad("ground = \"cursed\"", "ground = \"haunted\"");
+        bad("ground = \"cursed\"", "ground = \"sanctuary\"");
+        bad("ground = \"cursed\"", "ground = \"teeming\"");
         bad("reach = 4", "reach = 0");
         bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();

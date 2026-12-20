@@ -16,7 +16,7 @@
 //!   level ([`World::open_struck_gates`], `travel.rs`), never as a level is made. A strike that
 //!   opens nothing on the level is heard as from afar, the place unnamed.
 //! - **`no_teleport`**: such a level lays the teleport anchor on everyone there
-//!   (`rooms.rs::dwell`, `world/magic/teleport.rs`).
+//!   (`world/magic/teleport.rs`).
 //!
 //! Nothing here draws at random.
 

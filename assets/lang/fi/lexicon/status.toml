@@ -84,7 +84,6 @@ swallowed = "nielaistu/1"
 theft = { word = "varkaudesta uupunut/47", forms = { label = "Varkaus käytetty" } }
 thrown = { word = "heitosta uupunut/47", forms = { label = "Heitto käytetty" } }
 transfixed = "lamaantunut/47"
-unwelcome = "ei-toivottu/1*C"
 walled = { word = "kilpeen suojautunut/47", forms = { label = "Kilven takana" } }
 warmed = "tulen|kestävä/10"
 water_borne = "veden kantama/10"

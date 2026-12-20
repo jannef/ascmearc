@@ -1,9 +1,8 @@
 //! Special rooms.
 
 use super::util::time_words;
-use super::util::word;
 use super::util::{Term, anchored, article, capital};
-use ascmearc_core::content::{Content, Hoard, Offer, StatusId};
+use ascmearc_core::content::{Content, Offer};
 use ascmearc_core::world::rise_candidates;
 use std::fmt::Write as _;
 
@@ -37,25 +36,17 @@ fn share(part: u32, of: u32) -> String {
 /// The special rooms: what each is called, what it says the first time
 /// you enter it (and, for some, from outside, and on a level it covers whole), what it does
 /// inside, in words, and how often it is drawn: its weight, its share of the draws where no
-/// dungeon says otherwise, the chance it covers the whole level instead, and what it needs.
+/// dungeon says otherwise, and what it needs.
 pub(super) fn special_rooms(content: &Content) -> String {
     let mut out = String::from(
-        "| Room | The first time you enter | Inside | Weight | Share | Whole level | Only |\n\
-         |---|---|---|:---:|:---:|:---:|---|\n",
+        "| Room | The first time you enter | Inside | Weight | Share | Only |\n\
+         |---|---|---|:---:|:---:|---|\n",
     );
     let total: u32 = (content.room_effects().defs().iter())
         .map(|e| u32::from(e.weight))
         .sum();
     for e in content.room_effects().defs() {
         let mut does: Vec<String> = Vec::new();
-        if e.light == 0 {
-            does.push("No light at all is kept in it, carried light too.".into());
-        } else if e.light < 100 {
-            does.push(format!(
-                "All light is drained to {}% of what it would be.",
-                e.light
-            ));
-        }
         if !e.glow.is_dark() {
             let faint = if e.glow.luma() < 80 { "faint " } else { "" };
             let warm = if e.glow.rgb[0] > e.glow.rgb[2] {
@@ -64,17 +55,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
                 ""
             };
             does.push(format!("A {faint}{warm}glow lights it."));
-        }
-        if e.noise != 100 {
-            let farther = if e.noise > 100 {
-                ", and so carries farther"
-            } else {
-                ""
-            };
-            does.push(format!(
-                "Every noise made in it is {} as loud{farther}.",
-                times(e.noise)
-            ));
         }
         if e.regen != 100 {
             does.push(format!("Wounds heal {} as fast.", times(e.regen)));
@@ -85,15 +65,8 @@ pub(super) fn special_rooms(content: &Content) -> String {
         if e.shunned {
             does.push("Creatures hostile to you do not step in.".into());
         }
-        if let Some(floor) = e.floor {
-            let name = content.terrain(floor).name.to_lowercase();
-            does.push(format!("Its floor is {name}."));
-        }
         if e.swarm.is_some() {
             does.push("Full of sleeping creatures and their hoard (see Teeming dens).".into());
-        }
-        if let Some(status) = e.status {
-            does.push(held(content, status));
         }
         if e.temperature != 0 {
             let way = if e.temperature > 0 {
@@ -104,28 +77,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
             does.push(format!(
                 "It is {} °C {way} than the level around it, and nothing else.",
                 e.temperature.unsigned_abs()
-            ));
-        }
-        if e.burden != 100 {
-            does.push(format!(
-                "Everyone's carrying limit is {} what it is outside, so a load weighs on one {} \
-                 as much.",
-                times(e.burden),
-                times(
-                    (10_000 / u32::from(e.burden))
-                        .try_into()
-                        .unwrap_or(u16::MAX)
-                ),
-            ));
-        }
-        if let Some(m) = e.mirrors {
-            does.push(format!(
-                "Everyone inside you see is shown with {} reflections of them on free floor of \
-                 the room, moving every turn and looking just like them. A blow or a step into one meets only glass and takes a \
-                 blow's time; a missile aimed at one flies on through it. A creature outside \
-                 shooting or throwing at you inside aims at you or one of your reflections, \
-                 each alike; creatures inside are not fooled.",
-                m.images
             ));
         }
         if let Some(d) = e.dressing {
@@ -159,24 +110,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
                 content.item_class(loot.class).name.to_lowercase()
             ));
         }
-        for &(skill, percent) in &e.train {
-            does.push(format!(
-                "While you are inside, {}'s training marks come {} as often (at most every \
-                 time).",
-                content.skill(skill).name,
-                times(percent)
-            ));
-        }
-        if let Some(shrine) = &e.shrine {
-            does.push(shrine_does(content, shrine));
-        }
-        if e.warp > 0 {
-            does.push(format!(
-                "Every step inside, yours or a creature's, has a {}% chance to teleport the \
-                 stepper to a random cell elsewhere on the level.",
-                e.warp
-            ));
-        }
         if let Some(h) = e.hoard {
             let [least, most] = h.guardians;
             does.push(format!(
@@ -184,8 +117,7 @@ pub(super) fn special_rooms(content: &Content) -> String {
                  you lift inside seals it: every door of it shuts (unless something is in the \
                  doorway) and locks with a lock of the level's depth that only a skeleton key \
                  opens, and {least} to {most} creatures hostile to you of the level's danger + \
-                 {} come on its edge, out of your sight where they can ([Old hand](talents-exploring.md#talent-old-hand): the \
-                 second stack). It seals once.",
+                 {} come on its edge, out of your sight where they can. It seals once.",
                 h.items, h.loot_level, h.danger
             ));
         }
@@ -254,37 +186,16 @@ pub(super) fn special_rooms(content: &Content) -> String {
                 time_words(rise.after)
             ));
         }
-        if let Some(haunt) = &e.haunt {
-            does.push(format!(
-                "While you rest inside, each time the clock passes a full {} one of the {} of \
-                 the level's danger comes inside (as the dead rise in a cursed room: of that \
-                 level, else the nearest), out of your sight where it can, and comes for you. It \
-                 never comes while you do anything else (see Haunted rooms).",
-                time_words(haunt.every).trim_start_matches("1 "),
-                faction_name(content, &haunt.faction),
-            ));
-        }
         if e.unholy {
             does.push("Consecrate lifts it for good.".into());
         }
-        let mut said = match &e.shrine {
-            Some(s) => format!(
-                "Of its side: \"{}\" Of the other: \"{}\" Neutral: \"{}\"",
-                s.welcome, s.unwelcome, e.enter
-            ),
-            None => format!("\"{}\"", e.enter),
-        };
+        let mut said = format!("\"{}\"", e.enter);
         if let Some(near) = &e.near {
             let _ = write!(said, " From outside: \"{near}\"");
         }
         if let Some(pervade) = &e.pervade {
             let _ = write!(said, " Over a whole level: \"{pervade}\"");
         }
-        let whole = if e.level_chance > 0 {
-            format!("{}%", e.level_chance)
-        } else {
-            "never".into()
-        };
         let mut only: Vec<String> = Vec::new();
         if e.cave.is_some() {
             only.push("dug into the rock of cavern, tunnel, and mine floors by its own step, never drawn for a room".into());
@@ -293,16 +204,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
         }
         if e.swarm.as_ref().is_some_and(|s| !s.kinds.is_empty()) {
             only.push("where one of its own creatures can be met at the level's danger".into());
-        }
-        if let Some(s) = e.swarm.as_ref().filter(|s| !s.factions.is_empty()) {
-            let names: Vec<_> = (s.factions.iter())
-                .filter_map(|f| content.factions().id(f))
-                .map(|f| content.factions().def(f).name.clone())
-                .collect();
-            only.push(format!(
-                "in a dungeon whose own creatures include {}",
-                names.join(" or ")
-            ));
         }
         if e.min_cells > 0 {
             only.push(format!("in a room of {} floor cells or more", e.min_cells));
@@ -317,7 +218,7 @@ pub(super) fn special_rooms(content: &Content) -> String {
         };
         let _ = writeln!(
             out,
-            "| {} | {said} | {} | {} | {} | {whole} | {only} |",
+            "| {} | {said} | {} | {} | {} | {only} |",
             anchored(Term::Room, &e.id, &capital(&e.name)),
             does.join(" "),
             e.weight,
@@ -325,74 +226,6 @@ pub(super) fn special_rooms(content: &Content) -> String {
         );
     }
     out
-}
-
-/// What a shrine of a side does, exactly: "It is good or evil, one to one, ..."
-fn shrine_does(content: &Content, shrine: &ascmearc_core::content::Shrine) -> String {
-    let def = content.status(shrine.status);
-    let c = def.combat;
-    let mut hinders = vec![format!("wounds heal at {}% of the pace", def.regen)];
-    if c.to_hit != 0 {
-        hinders.push(format!("{:+} to hit", c.to_hit));
-    }
-    let eases = def
-        .eases
-        .map_or(String::new(), |s| format!("; it eases {s} s after leaving"));
-    format!(
-        "It is good or evil, one to one, and only its stone's light tells which (gold good, red \
-         evil). Everyone inside, creatures too, is treated by their own side: one of its side \
-         heals {} as fast; one of the other side is {}: {}{eases}; a neutral one, nothing.",
-        times(shrine.regen),
-        def.name,
-        hinders.join(", ")
-    )
-}
-
-/// What a room's status does to everyone inside, exactly: "Everyone inside with mana is Ebbing:
-/// 1 mana drained every 20 s, none coming back; it eases 30 s after leaving."
-fn held(content: &Content, status: StatusId) -> String {
-    let def = content.status(status);
-    let mut what: Vec<String> = Vec::new();
-    if let Some(tick) = def.tick {
-        if def.damage > 0 {
-            what.push(format!("{} hit points lost every {tick} s", def.damage));
-        }
-        if def.mana_damage > 0 {
-            what.push(format!("{} mana drained every {tick} s", def.mana_damage));
-        }
-    }
-    match def.mana_regen {
-        100 => {}
-        0 => what.push("none coming back".into()),
-        p => what.push(format!("mana back at {p}% of the pace")),
-    }
-    if !def.blocks.is_empty() {
-        let doing: Vec<String> = (def.blocks.iter())
-            .map(|k| word(k.doing(), "bare"))
-            .collect();
-        let list = match doing.split_last() {
-            Some((last, rest)) if !rest.is_empty() => format!("{}, or {last}", rest.join(", ")),
-            _ => doing.join(""),
-        };
-        what.push(format!("unable to {}", list.replace("your ", "their ")));
-    }
-    if !def.denies.is_empty() {
-        let needs = super::spells::needs(&def.denies, "or");
-        what.push(format!("unable to cast a spell that needs {needs}"));
-    }
-    let who = if def.touches_only_mana() {
-        "Everyone inside with mana"
-    } else {
-        "Everyone inside"
-    };
-    let eases = def
-        .eases
-        .map_or(String::new(), |s| format!("; it eases {s} s after leaving"));
-    format!(
-        "{who}, creatures too, is {}: {}{eases}.",
-        def.name,
-        what.join(", ")
-    )
 }
 
 /// The numbers of each teeming den (an effect with a `swarm`), by name:
@@ -413,31 +246,18 @@ pub(super) fn teeming_dens(content: &Content) -> String {
                 .collect();
             names.sort();
             format!("its own: {}", names.join(", "))
-        } else if s.factions.is_empty() {
-            "any type hostile to you".to_string()
         } else {
-            let names: Vec<_> = (s.factions.iter())
-                .filter_map(|f| content.factions().id(f))
-                .map(|f| content.factions().def(f).name.clone())
-                .collect();
-            format!("{}, hostile or not", names.join(", "))
+            "any type hostile to you".to_string()
         };
         let of = if s.danger > 0 {
             format!("{of}; drawn {} dangers deeper than the level", s.danger)
         } else {
             of
         };
-        let hoard = match s.hoard {
-            Hoard::Items => format!(
-                "one item per {} sleepers (at least 1), item level +{}",
-                s.per_sleepers, s.loot_level
-            ),
-            Hoard::Corpses => format!(
-                "per {} sleepers (at least 1), a pile of bones and a fresh corpse of a creature \
-                 of the branch",
-                s.per_sleepers
-            ),
-        };
+        let hoard = format!(
+            "one item per {} sleepers (at least 1), item level +{}",
+            s.per_sleepers, s.loot_level
+        );
         let _ = writeln!(
             out,
             "| {} | one per {} floor cells, {} to {} | {of} | a noise heard {} | {} \
@@ -456,12 +276,12 @@ pub(super) fn teeming_dens(content: &Content) -> String {
 }
 
 /// Each branch's special-room and shop odds, its depths with
-/// the same odds in one row, branches by name: the chance a room is special, how many a level
-/// may get, which rooms, the chance a rooms-and-corridors level has a shop (if it has a room
+/// the same odds in one row, branches by name: the chance a level has a special room, how many
+/// it may get, which rooms, the chance a rooms-and-corridors level has a shop (if it has a room
 /// that fits), its kinds, and who keeps it.
 pub(super) fn branch_odds(content: &Content) -> String {
     let mut out = String::from(
-        "| Levels | A room is special | At most a level | Special rooms | A shop | Shops | Kept by |\n\
+        "| Levels | A level has one | At most a level | Special rooms | A shop | Shops | Kept by |\n\
          |---|:---:|:---:|---|:---:|---|---|\n",
     );
     let none = || ("never".to_string(), "—".to_string(), "—".to_string());

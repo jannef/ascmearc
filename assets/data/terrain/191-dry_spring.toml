@@ -1,0 +1,11 @@
+# A healing spring run dry (data/outcomes/spring.toml's `spent`): it offers nothing.
+[[terrain]]
+id = "dry_spring"
+name = "dry spring"
+description = "An old stone basin, worn smooth, where only a damp stain recalls the water that once welled up."
+stone = true
+walkable = false
+glyph = "{"
+fg = "#5a6670"
+ground = "floor"
+stains = false

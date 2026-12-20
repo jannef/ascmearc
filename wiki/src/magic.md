@@ -172,8 +172,7 @@ your [caster style](schools.md#caster-styles) still counts the armour before any
 
 A **teleport** moves someone at once to another cell of the same level, without a step. These
 are teleports: a [potion of blinking](potions.md#utility-potions), the Blink spell (within 5 cells,
-see [Spell rules](spell-rules.md)), a spell or lesson gone wrong ([Miscasts](miscasts.md)), an
-[unstable room](special-rooms.md#the-rooms), the rod of teleport other
+see [Spell rules](spell-rules.md)), a spell or lesson gone wrong ([Miscasts](miscasts.md)), the rod of teleport other
 ([Wands and rods](wands-and-rods.md)), a miscast that swaps you with someone, and a
 [blink dog](creature-tricks.md#blinkers) hopping to your side.
 
@@ -195,8 +194,7 @@ Only [Anchored](status-list.md#status-anchored) stops a teleport: whoever has it
 they are, and you are told it failed. A Blink spell cast while anchored costs nothing.
 
 **Levels where teleports fail.** On some levels the air lies heavy and still. Everyone there, you
-and every creature, is anchored while they stay, and for half a minute after they leave. No
-unstable room is made on such a level.
+and every creature, is anchored while they stay, and for half a minute after they leave.
 
 See also: [Miscasts](miscasts.md), [Wands and rods](wands-and-rods.md), and
 [Spell glow](spell-glow.md).

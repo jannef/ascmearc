@@ -8,7 +8,7 @@
 [[spell]]
 id = "consecrate"
 name = "Consecrate"
-description = "A minute's prayer, for the good: a cursed, draining, or haunted place is lifted for good, the whole level's if it lies over the whole level. Beside an altar, it leaves the altar old, no god's."
+description = "A minute's prayer, for the good: a cursed place is lifted for good, the whole level's if the curse lies over the whole level. Beside an altar, it leaves the altar old, no god's."
 difficulty = 18
 school = "abjuration"
 kind = "utility"

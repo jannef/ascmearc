@@ -1,11 +1,12 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The special-room probes (`mapgen/special.rs`; #2931 recovered them from core's mapgen test
-//! `special_rooms_come_about_three_levels_in_five`, dropped in #2942): how often a generated floor
-//! of Dēopgang, a branch on the shared odds (`data/room_effects.toml`: "about three levels in
-//! five have one"), has a special room. Its rooms floors (1 to 4) and its caves floors (5 to 11)
-//! are each a row; seed N generates one floor of the row, the N-th taken in turn.
+//! The special-room probes (`mapgen/special.rs`): how often a generated floor of Dēopgang, a
+//! branch on the shared odds (`data/room_effects.toml`: "about one floor in three has one"),
+//! has a special room drawn for it (a hidden cave is its own step's, not counted). Its rooms
+//! floors (1 to 4) and its caves floors (5 to 11) are each a row; seed N generates one floor of
+//! the row, the N-th taken in turn. Core tests the count by construction (at most `per_level`,
+//! exactly that at a sure chance: `mapgen/special_tests.rs`); the share is this probe's.
 
 use super::{Probe, Unit};
 use ascmearc_core::content::Content;
@@ -33,5 +34,7 @@ fn special(content: &Arc<Content>, seed: u64, floors: RangeInclusive<u64>) -> Op
     let floor = floors.start() + seed % count;
     let id = format!("{BRANCH}:{floor}");
     let level = mapgen::generate(content, ("ascmearc", seed), &id, None).ok()?;
-    Some(f64::from(u8::from(!level.rooms.is_empty())))
+    let effects = content.room_effects();
+    let drawn = (level.rooms.iter()).any(|r| effects.get(r.effect).cave.is_none());
+    Some(f64::from(u8::from(drawn)))
 }

@@ -211,7 +211,7 @@ pub(super) fn leaving_rows(world: &World) -> Vec<String> {
 
 /// The level's special rooms (ground truth): the terrain with each special room's plain ground
 /// ([`crate::content::TerrainDef::is_plain_ground`]) drawn as its effect's mark, then one line
-/// per room (glimpsed, entered, a hoard's stacks lifted and whether it sealed, a sealed room's
+/// per room (glimpsed, entered, whether a hoard sealed, a sealed room's
 /// breach), then a line per altar (its side, its church, `home`, `spent`); headed by
 /// `pervading <id>` when an effect covers the level.
 pub(super) fn room_rows(world: &World) -> Vec<String> {
@@ -239,14 +239,10 @@ pub(super) fn room_rows(world: &World) -> Vec<String> {
         let side = room
             .side
             .map_or(String::new(), |s| format!(", side {}", s.id()));
-        let lifted = match room.lifted {
-            0 => String::new(),
-            n => format!(", lifted {n}"),
-        };
         let sealed = if room.sealed { ", sealed" } else { "" };
         let breach = (room.breach).map_or(String::new(), |b| format!(", breach {b}"));
         out.push(format!(
-            "{} {} at {}-{}{side}{}{glimpsed}{entered}{lifted}{sealed}{breach}",
+            "{} {} at {}-{}{side}{}{glimpsed}{entered}{sealed}{breach}",
             effect.mark,
             effect.name,
             room.min,

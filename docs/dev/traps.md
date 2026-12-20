@@ -89,7 +89,7 @@ its shape), which `spell::perceive_spell` cuts and `ui/spells.rs` draws; a burst
 then calls `World::blast` (walls, `docs/dev/digging.md`), and one with `ice`
 (`content::BurstIce`, from `heat = true` or `frost = MM` in data) `World::shock` with
 `Shock::Heat` (the fireball melts the ice, and whoever stood on it falls in) or `World::frost`
-(the frost trap freezes the water), `docs/dev/temperature.md`. Teleports (the potion of blinking, mishaps, warps, rods) are
+(the frost trap freezes the water), `docs/dev/temperature.md`. Teleports (the potion of blinking, mishaps, rods) are
 `docs/dev/spells.md` "Teleports". A rest (and every long action through `World::keep_at`)
 perceives every turn in which a trap went off (`World::sprung`), besides those in which the player
 heard something.

@@ -2,7 +2,7 @@
 //! from a table, and applying it to the player. Each field of an
 //! [`OutcomeEffect`] is one hook into a system that already exists (healing, statuses, hunger,
 //! loot, traps, identification, harm, the player's light, spawning, diseases, stat damage, experience,
-//! the teleport trap's move, the burst spell code, terrain), applied in the order the struct
+//! a teleport, the burst spell code, terrain), applied in the order the struct
 //! lists them. Every draw is from the gameplay stream. The prayer that uses them is `pray.rs`,
 //! the drink at a spring `drink.rs`.
 //!
@@ -17,7 +17,7 @@ use crate::combat::Blow;
 use crate::content::data_line;
 use crate::content::{
     Amount, CreatureSpawn, Harmful, Near, OutcomeDef, OutcomeEffect, OutcomeKind, OutcomeSummon,
-    OutcomeTable, Stance, danger,
+    OutcomeTable, Stance, TerrainId, danger,
 };
 use crate::damage::Damage;
 use crate::geom::{Dir, Pos};
@@ -56,6 +56,32 @@ impl World {
         draw!(self, "outcome/in/player")
             .weighted(&outcomes, |o| o.weight)
             .copied()
+    }
+
+    /// A use of `table` at the feature on `at` (named `use_` in its draw's key) is done, the
+    /// feature `before` it: unless it changed or the player died, one draw of the table's
+    /// `exhaust` spends it, its cell the table's `spent` terrain and its own light gone. Whether
+    /// it did.
+    pub(in crate::world) fn wear_out(
+        &mut self,
+        (use_, at): (&str, Pos),
+        table: &OutcomeTable,
+        before: Option<TerrainId>,
+    ) -> bool {
+        if self.state.current().terrain_at(at) != before || self.state.death.is_some() {
+            return false;
+        }
+        let Some(spent) = table.spent else {
+            return false;
+        };
+        if table.exhaust == 0
+            || !draw!(self, "{use_}/exhaust/{},{}", at.x, at.y).chance(u32::from(table.exhaust))
+        {
+            return false;
+        }
+        self.state.current_mut().lights.remove(&at);
+        self.set_terrain(at, spent);
+        true
     }
 
     /// `outcome` befalls the player at the place whose feature is on `feature` (module docs).

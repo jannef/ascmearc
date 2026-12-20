@@ -435,8 +435,7 @@ impl World {
         let room = (self.state.levels.get(actor.level.as_str())).map_or(100, |level| {
             level.effects_at(&self.content, actor.pos).regen()
         });
-        let room = room * self.shrine_pace(actor) / 100;
-        let rate = rate * self.room_pace(actor, room) / 100;
+        let rate = rate * room / 100;
         // Then the regeneration of what it wears and wields, and its talents' (Healthy).
         let talents = actor.talent_mods(&self.content);
         let faster = actor.mods().get(ItemEffect::Regeneration) + talents.vigour.healing_percent;
@@ -445,8 +444,8 @@ impl World {
     }
 
     /// `seconds` of game time from `start` pass for actors `ids` (on the current level, in
-    /// schedule order): each takes what the special room it stands in gives
-    /// ([`World::dwell`]), then lives through them ([`World::live`]). Some may die.
+    /// schedule order): each holds the level's anchor ([`World::level_anchor`]), then lives
+    /// through them ([`World::live`]). Some may die.
     pub(in crate::world) fn pass_time(
         &mut self,
         ids: impl Iterator<Item = ActorId>,
@@ -454,11 +453,8 @@ impl World {
         seconds: u64,
         events: &mut Vec<Event>,
     ) {
-        let dwelling = self.dwelling_here();
         for id in ids {
-            if dwelling {
-                self.dwell(id, events);
-            }
+            self.level_anchor(id, events);
             let before = self.regenerating_hp(id);
             self.live(id, start, seconds, events);
             self.say_wounds_close(id, before);

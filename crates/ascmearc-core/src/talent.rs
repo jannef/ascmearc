@@ -449,7 +449,7 @@ impl TalentMods {
             TalentEffect::Stealth(effect) => self.stealth.add(content, effect),
             TalentEffect::Movement(effect) => self.movement.add(content, effect),
             TalentEffect::Slots(effect) => self.slots.add(content, effect),
-            TalentEffect::Delving(effect) => self.delving.add(content, effect),
+            TalentEffect::Delving(effect) => self.delving.add(effect),
             TalentEffect::Fortune(effect) => self.fortune.add(effect),
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
             TalentEffect::Craft(effect) => self.craft.add(content, effect),

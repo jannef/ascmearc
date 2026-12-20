@@ -62,7 +62,7 @@ impl World {
     /// Actor `victim` has just stepped onto `at`: a trap there goes off ([`World::spring_trap`]),
     /// unless it is on a door or a chest, which only opening or kicking it sets off, or the
     /// stepper flies over it (`flight.rs`). Returns the energy a pit's climb costs on top of the
-    /// step. Last, an unstable room may move the stepper ([`World::warp_step`]).
+    /// step.
     pub(in crate::world) fn step_onto_trap(
         &mut self,
         at: Pos,
@@ -74,7 +74,7 @@ impl World {
         // Feet that never spring a trap (Tiptoe, Hushfoot: `trapwise.rs`), and a flyer's, that
         // never touch it (`flight.rs`), before Light step's draws.
         let spared = fixture || self.flies(victim) || self.treads_safely(at, victim);
-        let climb = if spared || self.steps_lightly(at, victim) {
+        if spared || self.steps_lightly(at, victim) {
             0
         } else {
             // A creature knows nothing of traps; the player knows those they have found.
@@ -88,9 +88,7 @@ impl World {
                 self.stat_deed(crate::content::StatDeed::KnewBetter);
             }
             climb
-        };
-        self.warp_step(at, victim, events);
-        climb
+        }
     }
 
     /// A hidden trap going off teaches Detect traps (`Use::Sprung`): always when it goes off

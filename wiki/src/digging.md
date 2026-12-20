@@ -120,7 +120,8 @@ can reach, one cell thick. [Search](searching.md#how-to-search) beside it (as fo
 A [vein](mining.md#veins) of ore always runs along the cavern wall next to that thin wall, so
 whoever follows the ore ends there. The cave's own walls hold one or two more veins, of richer ore:
 drawn as if the floor were 6 [danger levels](dungeons.md#who-lives-there-and-how-many) deeper.
-Nothing tells you a hidden cave is on the level. Dig through the thin wall, blast it, or dig in
+Each time you arrive on its level until you have been inside, *a cold draught from the rock tells
+of a sealed cave somewhere on this level*. Dig through the thin wall, blast it, or dig in
 anywhere else if you guess well.
 
 **What waits inside.** The dead: the spirits and skeletons of miners and adventurers buried there

@@ -148,8 +148,6 @@ impl Burden {
 
 /// What an overloaded player is told when they try to move.
 pub const MOVE_REFUSED: MessageId = msg::items::TOO_MUCH_TO_MOVE;
-/// What a player is told who could move but would be overloaded where they step (a heavy hall).
-pub const HEAVY_REFUSED: MessageId = msg::items::TOO_MUCH_TO_GO_IN;
 
 /// What an actor carries against what it can.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -222,9 +220,7 @@ pub fn limit(strength: u8, toughness: u8, carry: u16) -> u64 {
 
 /// The load of `actor`. `race` is the player's race when the run has a character: it gives their
 /// size and whether Burdened costs them anything. Anyone else goes by its creature type's size.
-/// `room` is the percent of the limit the special rooms where the actor stands leave (a heavy
-/// hall's 50; `Here::burden`; 100 elsewhere).
-pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content, room: u32) -> Load {
+pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content) -> Load {
     let (size, ignores_burdened) = match race {
         Some(race) => (race.size, race.ignores_burdened),
         None => (content.creature(actor.creature).size, false),
@@ -245,20 +241,11 @@ pub fn load(actor: &Actor, race: Option<&RaceDef>, content: &Content, room: u32)
     let limit = with_carry(base, actor.mods().get(Effect::Carry));
     Load {
         carried,
-        limit: in_room(limit, room),
+        limit,
         // Porter shrugs Burdened off as a dwarf does.
         ignores_burdened: ignores_burdened || talents.movement.ignore_burdened,
         // Beast of burden: Strained costs what Burdened costs others.
         stout: talents.movement.stout,
-    }
-}
-
-/// `limit` as a special room leaving `percent` of it leaves it (a heavy hall's 50 halves it),
-/// kept a multiple of 3 grams so the thirds stay exact.
-pub fn in_room(limit: u64, percent: u32) -> u64 {
-    match percent {
-        100 => limit,
-        p => limit * u64::from(p) / 100 / 3 * 3,
     }
 }
 

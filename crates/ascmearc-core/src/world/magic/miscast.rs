@@ -22,7 +22,7 @@
 //!   ([`crate::content::Miscast`]).
 //! - **The entry**: its message (the player's own, or its `seen` line of a creature the player
 //!   sees), then its effect, the mishaps' machinery generalized to any caster: statuses, mana,
-//!   the teleport trap's [`World::teleport`], stat marks, a [`Drain`] (`times` over, each its
+//!   [`World::teleport_away`], stat marks, a [`Drain`] (`times` over, each its
 //!   own draw and check), stat damage that mends (`miscast_stat_damage`), a summon beside the
 //!   caster, harm through [`World::resisted`] and [`World::hurt`], the mana refunded, the spell
 //!   again ([`Cast::by_creature`]: already paid), a swap of places (a creature's never with the

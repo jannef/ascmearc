@@ -14,8 +14,8 @@
 //!   disease for `diseases`); mana back; a stat raised for good (an elixir, `world/health/elixir.rs`);
 //!   sickness ([`World::afflict`]); a meal's nutrition, never into Bloated (a nourish,
 //!   [`World::satiate`]); the scroll of restoration's cleanse (a restore, [`World::restore`]);
-//!   the drinker moved to a free cell of the level as a teleport trap moves its victim (a blink,
-//!   [`World::teleport`]; nothing on the overworld); one outcome of a table of
+//!   the drinker teleported elsewhere on the level (a blink,
+//!   [`World::teleport_away`]; nothing on the overworld); one outcome of a table of
 //!   `data/outcomes/` drawn and applied as a spring's drink is (a gamble, `outcome.rs`: two
 //!   draws, the kind and the outcome). Dice are gameplay draws; the blink draws nothing (the
 //!   trap's cell is a hash of the turn and place).

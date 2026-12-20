@@ -270,7 +270,7 @@ fn offered_at(view: &PerceptionView<'_>, dir: Dir) -> Option<(TerrainId, Offer)>
 
 /// The screen a step in `dir` opens instead, if any: walking into an anvil opens the profession
 /// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner,
-/// #1387); untrained, the step goes to the rules, which say what it needs, taking no time.
+/// #1387); untrained, Temper's own list (#3663).
 pub(crate) fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
     let (_, offer) = offered_at(view, dir)?;
     if offer != Offer::Temper {
@@ -279,7 +279,10 @@ pub(crate) fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenN
     let skill = view.content().recipes().of_use(RecipeUse::Temper)?.skill;
     let profession = Ability::Profession(skill);
     let own = view.abilities().iter().any(|own| own.ability == profession);
-    own.then_some(ScreenName::Profession(skill))
+    Some(match own {
+        true => ScreenName::Profession(skill),
+        false => ScreenName::Temper,
+    })
 }
 
 /// The dialog a step in `dir` opens first, if it walks into a feature the player sees or remembers
@@ -562,18 +565,15 @@ mod tests {
             Some(ScreenName::Profession(metal))
         );
         assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
-        // Untrained, no screen: the step goes to the rules, which say what it needs.
+        // Untrained, Temper's own list: anyone may temper, at a harder check (#3663).
         let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
         let thief: ascmearc_core::character::CharacterSpec = "human,thief".parse().unwrap();
         let mut world =
             ascmearc_core::World::with_character(content, "forge", None, Some(&thief)).unwrap();
         world.apply(&Action::Move(Dir::E));
-        assert_eq!(step_screen(&world.perception(), Dir::N), None);
-        world.apply(&Action::Move(Dir::N));
-        let last = world.messages().iter().last().map(|m| m.text.clone());
         assert_eq!(
-            last.as_deref(),
-            Some("You need Metalcraft to work at the anvil.")
+            step_screen(&world.perception(), Dir::N),
+            Some(ScreenName::Temper)
         );
     }
 

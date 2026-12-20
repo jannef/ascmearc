@@ -380,8 +380,8 @@ impl World {
         let onward = |d: Dir| Dir::ALL.iter().position(|&a| a == d);
         let trampled = striker == self.state.player && self.chain.onward.is_some();
         let start = match self.actor_or_fallen(fallen) {
-            // A trample step carried the striker off (a floor giving way, a
-            // warp): no cleave from where they landed (`trample.rs`).
+            // A trample step carried the striker off (a floor giving way): no cleave from where
+            // they landed (`trample.rs`).
             Some(a) if trampled && (a.level != me.level || a.pos.chebyshev(me.pos) > 1) => {
                 return None;
             }

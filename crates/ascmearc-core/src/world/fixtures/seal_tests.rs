@@ -6,7 +6,7 @@
 use crate::content::{SealGate, SealStone};
 use crate::geom::{Dir, Pos};
 use crate::object::Stack;
-use crate::test_support::{builtin, last_text, rig, run, said_text};
+use crate::test_support::{builtin, last_text, run, said_text};
 use crate::world::*;
 
 const HOLDS: &str = "The gate does not move. It bears the sign of the hand.";
@@ -186,7 +186,7 @@ fn a_run_that_strikes_a_stone_and_walks_through_plays_the_same() {
     assert_eq!(play(), play());
 }
 
-/// The chest hall with teleports failing, everyone on it settled in (`rooms.rs::settle_in`).
+/// The chest hall with teleports failing, everyone on it settled in (`World::settle_in`).
 fn barred() -> World {
     let mut w = world();
     w.state.current_mut().record.no_teleport = true;
@@ -238,25 +238,6 @@ fn the_blink_spell_is_refused_with_nothing_spent() {
     assert_eq!(w.state.player().mana, 400);
     assert_eq!(w.state.time, time);
     assert_eq!(last_text(&w), FAILS);
-}
-
-#[test]
-fn an_unstable_room_warps_no_one() {
-    let mut w = barred();
-    let unstable = w.content().room_effects().id("unstable").expect("unstable");
-    w.state.current_mut().record.pervading = Some(unstable);
-    let chance = u32::from(
-        w.state
-            .current()
-            .effects_at(w.content(), w.player_pos())
-            .warp(),
-    );
-    rig(&mut w, "warp/player", |rng| rng.chance(chance));
-    let to = w.player_pos().step(Dir::E);
-    w.apply(&Action::Move(Dir::E));
-    assert_eq!(w.player_pos(), to);
-    assert!(said_text(&w, FAILS));
-    assert!(!said_text(&w, "You are wrenched elsewhere."));
 }
 
 #[test]

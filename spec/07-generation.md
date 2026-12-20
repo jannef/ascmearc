@@ -22,7 +22,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Lock-and-key goes only where walls cannot be broken (the owner). A floor may be built of walls nothing breaks (`walls`), with no veins and no sealed rooms.
 - A seal gate is a grille: seen through, never opened by a hand, a kick, a pick, Knock, digging, or a blast. Its key is a seal-stone of the same sign on the level, struck by walking into it, which opens every gate of its sign for good. The key is never an object.
 - A gate always opens from its far side, away from the level's `<`, to anyone. From any cell one can walk out to the `<`.
-- On a level marked `no_teleport` everyone holds the teleport anchor while there, so every teleport fails and says so (spec/11-magic.md "Spells"), and no room that warps is laid. The anchor's first word tells the player on arrival.
+- On a level marked `no_teleport` everyone holds the teleport anchor while there, so every teleport fails and says so (spec/11-magic.md "Spells"). The anchor's first word tells the player on arrival.
 - A `rooms` floor may ask for seals (`seals = [fewest, most]`, only beside `walls` and `no_teleport`): gates stand on the way from the arrival room to the room of the `>`, where the fewest other ways cross, spread along it; those other ways are walled up. The gates cut the floor into regions in order, the `>` in the last; each gate's stone stands in a room of the region before it (now and then an earlier one), the farthest from the gate, so the player meets the gate first, sees through it, and goes looking. No two gates of a floor share a sign.
 - A floor with seals is checked on its finished map, not trusted to its plan: from the `<`, striking every stone reached opens the gates one after another until every one is open and every stair, creature, and walkable cell is reached, the same with locked and secret doors shut; no gate's far side is reached before it opens; and from every walkable cell, with gates passable from their far side only, the `<` is reached. A floor that fails is made again. Nothing on such a floor can be dug: every wall that would break is the floor's unbreakable wall.
 - Grundlēas's fifth floor is a seal puzzle: two or three gates, made anew at every visit.
@@ -105,20 +105,17 @@ Part of the design document; the index is [`specification.md`](../specification.
 
 ## Special rooms
 
-- A special room carries an effect that changes the rules while one is inside it, ADOM-like. Rarely an effect covers a whole level.
+- A special room asks the player for a choice or holds a rare reward (#3663: rooms that only changed a rule inside them were cut). Only a curse covers a whole level, and only Defile lays one.
 - The rules ask for the effects at a cell in one way. Percents multiply, glows add, and a flag holds if either source sets it.
 - An effect applies to the player and creatures alike unless it says otherwise.
 - The first glimpse of a room and the first entry each say a line, once. Perception knows a room only once it has been entered. A whole-level effect is never named, only felt: its line is said on every arrival.
-- Light, noise, healing, mana, temperature, and burden rooms change only that one quantity. Everything else follows from it.
-- A sanctuary keeps hostiles out. A heavy hall never traps the player. A hall of mirrors fools only the player: creatures read ground truth.
+- A sanctuary keeps hostiles out.
 - A tempting hoard seals and summons guardians when its first stack is lifted. A treasure room hides behind secret doors.
 - A greater treasure room has "no door and no corridor, ever" (the owner). It is found by searching for the hollow wall and opened only by digging or a blast.
-- Hidden caves are small caves sealed in the rock beside a caves, tunnels, or mines floor, now and then a chain of them joined by squeezes: minecraft-like, for the player who digs (the owner). Nothing leads to one but its one thin wall, found by searching, and a vein of ore along the cave's wall that ends there; no line is said on arrival. The dead wait inside, the spirits and skeletons of miners and adventurers buried long ago; finds a grade better than the floor's, better in each further pocket, and a chest at the end of a chain. Tunnelling into one by another way is fine.
-- Dens: sleepers are woken by noise, harm, or a neighbour's cry, never by light or sight. A den's sleepers count toward the spawn cap. Armouries and workshops are homes of animated things.
-- Unholy rooms (cursed, draining, haunted): the dead rise, mana ebbs, a rest is haunted. Consecrate lifts them.
+- Hidden caves are small caves sealed in the rock beside a caves, tunnels, or mines floor, now and then a chain of them joined by squeezes: minecraft-like, for the player who digs (the owner). Nothing leads to one but its one thin wall, found by searching, and a vein of ore along the cave's wall that ends there; a line on arrival says one is on the level. The dead wait inside, the spirits and skeletons of miners and adventurers buried long ago; finds a grade better than the floor's, better in each further pocket, and a chest at the end of a chain. Tunnelling into one by another way is fine.
+- Dens: sleepers are woken by noise, harm, or a neighbour's cry, never by light or sight. A den's sleepers count toward the spawn cap. Armouries are homes of animated things.
+- A cursed room (unholy): the dead rise. Only Defile makes one; Consecrate lifts it.
 - Every altar but an old one belongs to one faith (#2808): hallowed, a goodly faith's; unhallowed, a wicked faith's; crude, a faith's of no side (the Big Ones, the Frogs Beyond). Its glow and its look say whose it is; an old altar is no living faith's. A generated altar's kind is drawn by the dungeon's weights, then its faith among that kind's (by default every faith alike, and no free altar old). An altar hears only its own faith's faithful, at half the price (the Big Ones at the whole); one of the other side is heresy, and any other faith's refuses the prayer; an old altar answers anyone with a boon, nothing, or a bane, and may be spent after a prayer. The rite (Consecrate for the good, Defile for the evil) makes any altar but an old one an old altar, no god's (`spec/12-character.md`). No prayer grants a wish.
-- A shrine heals those of its side and hinders the other side: the player by their faith's side (with none, ignored), a creature by its nature.
-- A spring never runs dry; the foul water is the price.
+- A spring runs dry after a few drinks; the foul water is the price.
 - Forge and Temper: every attempt on an item counts for that item's whole life. Failing on an undamaged item damages it; failing on a damaged item destroys it. An anvil never touches affixes.
-- A scriptorium doubles Decipher script's marks.
-- A room's effect is drawn among the effects it is eligible for. A branch may favour effects with fixed shares or ban them. A new effect turns up in every dungeon that does not ban it.
+- A floor has a special room by a chance; its kind is drawn first, then tried in the floor's rooms until one fits. A branch may favour effects with fixed shares or ban them. A new effect turns up in every dungeon that does not ban it.

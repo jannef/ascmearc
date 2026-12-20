@@ -12,9 +12,9 @@ fn content(treasure: bool) -> Content {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        let text = text.replace("chance = 12\n", "chance = 100\n");
+        let text = text.replace("chance = 33\n", "chance = 100\n");
         let text = text.replace(
-            "weight = 4\nmin_cells = 9\nsecret_doors",
+            "weight = 3\nmin_cells = 9\nsecret_doors",
             "weight = 100\nmin_cells = 9\nsecret_doors",
         );
         if treasure {
@@ -197,8 +197,8 @@ fn great() -> Content {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        text.replace("chance = 12\n", "chance = 100\n").replace(
-            "weight = 2\nmin_cells = 9\nsealed",
+        text.replace("chance = 33\n", "chance = 100\n").replace(
+            "weight = 1\nmin_cells = 9\nsealed",
             "weight = 100\nmin_cells = 9\nsealed",
         )
     });
@@ -339,7 +339,7 @@ fn validate_refuses_a_sealed_room_whose_breach_touches_none_of_its_floor() {
 }
 
 #[test]
-fn a_box_fits_only_in_rock_beside_a_reached_cell() {
+fn a_box_is_stamped_only_in_rock_beside_a_reached_cell() {
     let content = great();
     let pal = Palette::resolve(&content).expect("palette");
     let odds = content
@@ -350,25 +350,31 @@ fn a_box_fits_only_in_rock_beside_a_reached_cell() {
         .room_effects()
         .id("great_treasury")
         .expect("greater");
-    let def = content.room_effect(effect);
-    let mut canvas = Canvas::new(&content, pal, (odds, None), Vec::new(), (30, 20));
-    // All rock and no stairs: nothing is reached.
-    assert!(!treasury::fits_box(&canvas, def));
-    // A corridor along row 10 from the up staircase.
-    for x in 2..28 {
-        canvas.set(Pos::new(x, 10), pal.floor);
-    }
-    canvas.up = Some(Pos::new(2, 10));
-    assert!(treasury::fits_box(&canvas, def));
-    // The same corridor, not reached from the stairs: no breach beside it.
-    canvas.up = Some(Pos::new(1, 1));
-    canvas.set(Pos::new(1, 1), pal.floor);
-    assert!(!treasury::fits_box(&canvas, def));
-    // All floor: no rock for the box.
-    let mut open = Canvas::new(&content, pal, (odds, None), Vec::new(), (30, 20));
-    for p in open.cells() {
-        open.set(p, pal.floor);
-    }
-    open.up = Some(Pos::new(2, 2));
-    assert!(!treasury::fits_box(&open, def));
+    // A canvas of all rock (all floor with `open`), a corridor along row 10, and the up staircase
+    // at `up`, if any: whether a box is stamped.
+    let stamps = |open: bool, corridor: bool, up: Option<Pos>| {
+        let mut canvas = Canvas::new(&content, pal, (odds, None), Vec::new(), (30, 20));
+        let cells: Vec<Pos> = canvas.cells().collect();
+        for p in cells {
+            let along = corridor && p.y == 10 && (2..28).contains(&p.x);
+            if open || along || Some(p) == up {
+                canvas.set(p, pal.floor);
+            }
+        }
+        canvas.up = up;
+        treasury::stamp(&mut canvas, &mut Rng::stream(0, "treasury_tests"), effect)
+    };
+    assert!(
+        !stamps(false, false, None),
+        "all rock and no stairs: nothing reached"
+    );
+    assert!(stamps(false, true, Some(Pos::new(2, 10))));
+    assert!(
+        !stamps(false, true, Some(Pos::new(1, 1))),
+        "the corridor not reached"
+    );
+    assert!(
+        !stamps(true, false, Some(Pos::new(2, 2))),
+        "no rock for the box"
+    );
 }

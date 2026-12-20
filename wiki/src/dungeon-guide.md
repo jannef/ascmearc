@@ -154,9 +154,7 @@ cloisters' courts: never in the central room, a corridor, a cloister walk, a sto
 house, or an ossuary. The channel starts on floors with water 30 or more and ends in a deep drain
 from 50.
 
-The fen seeps into its rooms. One room in four is out of the ordinary (most floors have one or
-two): [flooded](special-rooms.md#room-flooded) ankle-deep, slow and loud to wade,
-[hushed](special-rooms.md#room-hushed), or [shadowed](special-rooms.md#room-shadowed). Its traps are
+It never has a [forge](special-rooms.md#room-forge). Its traps are
 [pits](traps.md#trap-pit), [frost](traps.md#trap-frost), and [alarms](traps.md#trap-alarm). The monks hid their stores well: more of its
 [doors are secret](doors.md#secret-doors) than in the other dungeons. No one trades down there;
 Fennmynster has no [shops](shops.md).
@@ -462,8 +460,7 @@ criminal waits in a room of their own:
   coin of the Fennhām road with a rare thing among it, two footpads at the door, and him.
 - **Bānfeld**, the bone field, is the grave passages under a barrow field on Hlāwdūn (8 °C).
   **Brother Osrick** keeps the dead he raised there: skeletons, zombies, ghouls, the drowned,
-  ghosts, and the worms and spiders that feed where the dead are. One room in four is shadowed or
-  hushed. Its traps are arrows, spears, pits, and alarms, and rusty keys open its locked rooms. At
+  ghosts, and the worms and spiders that feed where the dead are. Its traps are arrows, spears, pits, and alarms, and rusty keys open its locked rooms. At
   the bottom is the **unhallowed chapel**: bones heaped along the walls, two zombies in the aisle,
   and Osrick at an altar he defiled.
 - **Brocenburg**, the broken fort, is the cellars under the ruined tower in Holegnwudu.

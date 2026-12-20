@@ -78,9 +78,9 @@ mod way_up;
 use crate::chest::Chest;
 use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
-    GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomEffectId,
-    RoomOdds, Seals, Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId,
-    Trap, Vault, VaultMonsters, secret_look, sibling,
+    GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomOdds, Seals,
+    Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId, Trap, Vault,
+    VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -101,7 +101,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 26;
+pub const MAPGEN_VERSION: u32 = 27;
 
 /// Attempts before giving up on a level (each with its own derived stream).
 const MAX_ATTEMPTS: u32 = 16;
@@ -259,16 +259,11 @@ pub(crate) struct Canvas<'a> {
     pub creatures: Vec<CreatureSpawn>,
     /// Special rooms (`special.rs`).
     pub rooms: Vec<SpecialRoom>,
-    /// The effect covering the whole level, if one drawn for a room does (`special.rs`).
-    pub pervading: Option<RoomEffectId>,
     /// The level's item level: a shop's goods are made at it (`shop.rs`).
     pub item_level: u8,
     /// The level's least danger (for a player of level 1): a den with its own
     /// population needs a type of it that weighs something there (`den::peopled`).
     pub least: u8,
-    /// The branch's own population: a den kind that names factions needs one of them in it
-    /// (`den::peopled`).
-    pub population: &'a [CreatureId],
     /// Shops (`shop.rs`), their keepers among `creatures`.
     pub shops: Vec<ShopPlan>,
     /// Cells stamped from vaults; later passes leave them alone.
@@ -324,10 +319,8 @@ impl<'a> Canvas<'a> {
             places: BTreeMap::new(),
             creatures: Vec::new(),
             rooms: Vec::new(),
-            pervading: None,
             item_level: 1,
             least: 0,
-            population: &[],
             shops: Vec::new(),
             stamped: Grid::new(width, height, false),
             named_doors: Vec::new(),
@@ -759,7 +752,6 @@ fn terrain_counting(
         canvas.least = content
             .spawning(id)
             .map_or(0, |(rule, depth, _)| rule.at(depth, 1));
-        canvas.population = content.spawning(id).map_or(&[], |(_, _, s)| &s.population);
         canvas.altar_odds = (plan.altars, plan.altar_faith);
         let built = match &plan.generator {
             Generator::Rooms(p) => rooms::build(&mut canvas, &mut rng, needs, p),
@@ -892,7 +884,7 @@ fn terrain_counting(
             regions: Vec::new(),
             rooms: canvas.rooms,
             folk: Default::default(),
-            pervading: canvas.pervading,
+            pervading: None,
             shops: canvas.shops,
             item_level,
             loot: Vec::new(),
@@ -1366,8 +1358,6 @@ mod place_tests;
 mod scriptorium_tests;
 #[cfg(test)]
 mod seeds_tests;
-#[cfg(test)]
-mod shrine_tests;
 #[cfg(test)]
 mod special_tests;
 #[cfg(test)]

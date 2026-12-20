@@ -458,7 +458,7 @@ dense level has its one record; a world-sized level has its own and one per chun
 an empty map, one field read), on a chunked level the record of `Chunk::of(p)`, out of line (the
 level's own where that chunk is not made). Danger and spawning read it (#3070, S2):
 `World::danger_at` and `World::place_at` give every rule that reads a danger or an item level
-(traps, hoards, haunting, outcomes, mining, locks, searching, arrival experience, drops,
+(traps, hoards, outcomes, mining, locks, searching, arrival experience, drops,
 restocks, a chest's look) the place at the cell it acts at, and the spawner is the one on the
 record of each chunk in focus (S4b, below; the player's cell's with no focus), with its walkable-cell count kept on it
 (`Spawner::walkable`: counted when the place is made, kept by `LevelState::put_terrain`, never

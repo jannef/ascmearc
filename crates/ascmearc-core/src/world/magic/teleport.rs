@@ -1,12 +1,12 @@
 //! Teleports (docs/dev/spells.md "Teleports", #3662): every magical move goes through
 //! [`World::teleport`], the one entry point: a potion of blinking, a spell's or a lesson's mishap,
-//! a feature's outcome, an unstable room's warp, and a rod ([`World::teleport_away`], anywhere on
+//! a feature's outcome, and a rod ([`World::teleport_away`], anywhere on
 //! the level); the Blink spell (within its reach); a creature's blink (beside its target); and a
 //! miscast's swap (two at once). A random landing is drawn one way only ([`World::draw_landing`]).
 //!
 //! - **The anchor**: one holding the anchor status (`data/rules/tuning.toml` `[teleport]`) is never
 //!   moved, and the failure is said. A level where teleports fail lays it on everyone there
-//!   (`no_teleport`, `fixtures/rooms.rs::dwell`). Nothing else holds anyone: a rooted type is moved
+//!   (`no_teleport`, [`World::level_anchor`]). Nothing else holds anyone: a rooted type is moved
 //!   too, and every status that blocks a step (a hold, a web, a pin) ends.
 //! - **The landing**: any walkable cell in focus, traps and ice too. One that lands on a creature is
 //!   set down on the nearest free cell one could walk to from there (`travel.rs::free_cell_within`,
@@ -27,6 +27,30 @@ impl World {
     pub(in crate::world) fn anchored(&self, id: ActorId) -> bool {
         let anchor = self.content.tuning().teleport.map(|t| t.anchor);
         (self.state.actors.get(&id)).is_some_and(|a| anchor.is_some_and(|s| a.effects.has(s)))
+    }
+
+    /// Where teleports fail (the level's `no_teleport`), `id` holds the anchor, its easing begun
+    /// anew: each stretch of time (`World::pass_time`) and on arrival ([`World::settle_in`]), so it
+    /// eases only once they leave.
+    pub(in crate::world) fn level_anchor(&mut self, id: ActorId, events: &mut Vec<Event>) {
+        let no_teleport = self.state.current().record.no_teleport;
+        if let Some(t) = self.content.tuning().teleport.filter(|_| no_teleport) {
+            self.afflict(id, t.anchor, 1, None, events);
+        }
+    }
+
+    /// The player has just arrived on the current level (or a run starts on it): everyone in
+    /// focus takes its anchor at once ([`World::level_anchor`]).
+    pub(in crate::world) fn settle_in(&mut self) {
+        if !self.state.current().record.no_teleport {
+            return;
+        }
+        let ids: Vec<ActorId> = (self.state.in_focus(&self.state.current_level).iter())
+            .copied()
+            .collect();
+        for id in ids {
+            self.level_anchor(id, &mut Vec::new());
+        }
     }
 
     /// Whether any of `ids` is anchored; the first one's failure is said, for the player or a

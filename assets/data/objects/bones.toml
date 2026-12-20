@@ -1,5 +1,5 @@
-# What a beast den's sleepers left of their meals (room_effects/ `hoard = "corpses"`): junk,
-# never loot, worth nothing.
+# What some lair's sleepers left of their meals (vaults lay them): junk, never loot, worth
+# nothing.
 [[object]]
 id = "bones"
 name = "pile of bones"

@@ -177,15 +177,10 @@ You cannot tell whether a creature is poisoned by looking at it.
 
 ## Ebbing
 
-A [draining room](special-rooms.md#room-draining) drinks at magic. While you stand in one, and for
-half a minute after you leave, you are **Ebbing** ("Your power ebbs away."). A point of
-[mana](mana.md#how-much-mana-you-have) drains away every 20 seconds, and none comes back. It never takes you
-below zero and does you no other harm. Once you are out of the room it passes: "Your power stops
-ebbing."
-
-Creatures with mana ebb in the room just as you do, and you can see it on them ("ebbing").
-Creatures without mana are left alone. The talent *[Old delver](talents-exploring.md#talent-old-delver)*
-keeps it from ever taking you.
+A [will-o'-wisp](creatures.md#creature-will-o-wisp)'s spark may leave you **Ebbing** ("Your power
+ebbs away."). A point of [mana](mana.md#how-much-mana-you-have) drains away every 20 seconds, and
+none comes back. It never takes you below zero and does you no other harm. When it passes: "Your
+power stops ebbing."
 
 ## Asleep
 
@@ -202,9 +197,8 @@ you had not yet slept.
 
 ## Silenced
 
-A [silent vault](special-rooms.md#room-silent) swallows every sound. While you stand in one, and
-for ten seconds after you leave, you are **Silenced** ("The silence closes around you."). You
-cannot:
+The spell [Silence](magic.md#spell-silence), a vial of silence, and some creatures leave you
+**Silenced** for a moment ("The silence closes around you."). You cannot:
 
 - cast a [spell](magic.md#the-spells) that needs words (its [components](spellcasting.md#components)
   show V); a spell of gestures alone, such as Blink, still works;
@@ -212,23 +206,13 @@ cannot:
 - sing a song ([inspire](abilities.md#ability-inspire), the [lullaby](abilities.md#ability-lullaby));
 - [throw your voice](hearing.md#throwing-your-voice).
 
-Trying takes no time. Out of the vault, sound comes back: "Sound returns."
+Trying takes no time. When it passes: "Sound returns."
 
 Only spoken spells are stopped. What else you pay for in [mana](mana.md#spending-it) still works:
 your prayers and class abilities, a rod, fading from sight.
 
-Creatures inside are silenced just as you are, and you can see it on them ("silenced"). A caster
+Creatures are silenced just as you are, and you can see it on them ("silenced"). A caster
 casts only the spells it needs no words for; with none it closes in to fight hand to hand.
-
-## Unwelcome
-
-A [shrine](special-rooms.md#room-shrine) of the other side from your
-[faith](character.md#your-faith)'s does not want you. While you
-stand in one, and for half a minute after you leave, you are **Unwelcome** ("You feel
-unwelcome."). Your [wounds heal](healing.md#how-fast-you-heal) at half the pace, and you are a little less
-likely to hit (−1 [to hit](combat.md#hitting)). Once it passes: "You no longer feel unwelcome."
-
-Creatures of the other side are unwelcome there too, and you can see it on them ("unwelcome").
 
 ## In the message line
 

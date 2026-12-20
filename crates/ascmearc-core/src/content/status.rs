@@ -764,40 +764,6 @@ impl StatusDef {
             _ => 1,
         }
     }
-
-    /// Whether all it does is to mana (drains it, slows its return): nothing to one with no mana,
-    /// so a room's status of this kind passes such a one by (`World::dwell`).
-    pub fn touches_only_mana(&self) -> bool {
-        (self.mana_damage > 0 || self.mana_regen != 100)
-            && self.damage == 0
-            && self.regen == 100
-            && self.penalty.is_none()
-            && self.combat == CombatBonus::default()
-            && self.cost == 100
-            && self.attack_cost == 100
-            && self.blocks.is_empty()
-            && self.denies.is_empty()
-            && !self.flees
-            && !self.sleeps
-            && self.player_turns == 0
-            && !self.hides
-            && !self.unseen
-            && !self.sees_unseen
-            && !self.flat_footed
-            && !self.auto_critical
-            && !self.per_action
-            && self.follows.is_none()
-            && self.wound.is_none()
-            && self.hold.is_none()
-            && self.light.is_none()
-            && self.retaliates.is_none()
-            && self.blows.is_none()
-            && !self.wades_free
-            && !self.ice_holds
-            && self.vision.is_none()
-            && self.resist.is_empty()
-            && self.form_spec.is_none()
-    }
 }
 
 /// Parses one file's `text` as the whole status table (tests).
@@ -1503,7 +1469,6 @@ mod tests {
         let (_, list) = parse("status.toml", &text, damage, |_| None, vision).expect("valid");
         assert_eq!(list[0].vision, Some(2));
         assert_eq!(list[0].resist, vec![(DamageTypeId(3), 50)]);
-        assert!(!list[0].touches_only_mana());
         for (extra, why) in [
             ("vision = \"eagle\"", "unknown vision profile `eagle`"),
             (

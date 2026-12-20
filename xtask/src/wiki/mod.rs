@@ -632,20 +632,10 @@ mod tests {
                  thigh-deep water |"
         ));
         let rooms = text("special-rooms.md");
-        for row in [
-            "| Shadowed room | \"The light seems to drain away here.\" | All light is drained to \
-             30% of what it would be. |",
-            "| Echoing hall | \"Your footsteps echo loudly.\" | Every noise made in it is twice as \
-             loud, and so carries farther. |",
-            "| Hushed chamber | \"A deep hush fills this room.\" | Every noise made in it is two \
-             fifths as loud. |",
-            "| Sanctuary | \"You feel at peace here.\" | A faint warm glow lights it. Wounds heal \
-             three times as fast. Mana comes back three times as fast. Creatures hostile to you \
-             do not step in. |",
-            "| Flooded room | \"The floor here is flooded.\" | Its floor is shallow water. |",
-        ] {
-            assert!(rooms.contains(row), "{row}\n{rooms}");
-        }
+        let row = "| Sanctuary | \"You feel at peace here.\" | A faint warm glow lights it. \
+                   Wounds heal three times as fast. Mana comes back three times as fast. Creatures \
+                   hostile to you do not step in. |";
+        assert!(rooms.contains(row), "{row}\n{rooms}");
         assert!(text("footsteps.md").contains("grass"));
         assert!(text("objects.md").contains(
             "| Dagger | `)` | melee weapons | steel | 450 g | 30 gold | no | Main hand or off hand |"

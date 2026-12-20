@@ -274,7 +274,7 @@ struct RoomSpec {
     /// `[x0, y0, x1, y1]`, inclusive: the room with its walls.
     area: [i32; 4],
     /// Its side, for an effect with `sides`: an altar room's altar's (default neutral, an old
-    /// altar), a shrine's (good or evil).
+    /// altar).
     side: Option<crate::alignment::Alignment>,
     /// An altar room's: the church its altar is named for (`data/faiths/`); its side is the
     /// faith's.
@@ -1259,7 +1259,7 @@ pub(super) fn parse_level(
             if !content.room_effect(id).can_pervade() {
                 return Err(err(format!(
                     "effect `{name}` cannot cover a whole level: it needs a `pervade` line, and \
-                     none that creatures shun, that lays a floor, or that holds mirrors can"
+                     none that creatures shun or that lays something in one room can"
                 )));
             }
             Some(id)

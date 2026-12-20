@@ -14,14 +14,14 @@ expression: shown
 │                                                                              │
 │ Spells                                                                       │
 │   Evil eye         10  ────  4 mana, aimed                                   │
-│   Grave breath     10  ────  2d7 necrotic, bites the wounded, 6 mana, aimed  │
+│   Grave breath     10  ────  2d6 necrotic, bites the wounded, 6 mana, aimed  │
 │   Call familiar    10  ────  6 mana                                          │
 │   Hex of weakness  10  ────  4 mana, aimed                                   │
-│   Cause wounds     10  ────  4d7 necrotic, bites the wounded, 3 mana, aimed  │
-│   Grave feast      10  ────  2d7 healed, 4 mana, aimed                       │
-│   Flay             10  ────  2d5 necrotic, bites the wounded, 8 mana, aimed  │
-│   Charnel burst    10  ────  6d7 necrotic, bites the wounded, 16 mana, aimed │
-│   Soulglass        10  ────  4d7 necrotic, bites the wounded, 11 mana, aimed │
+│   Cause wounds     10  ────  4d6 necrotic, bites the wounded, 3 mana, aimed  │
+│   Grave feast      10  ────  2d6 healed, 4 mana, aimed                       │
+│   Flay             10  ────  2d4 necrotic, bites the wounded, 8 mana, aimed  │
+│   Charnel burst    10  ────  6d6 necrotic, bites the wounded, 16 mana, aimed │
+│   Soulglass        10  ────  4d6 necrotic, bites the wounded, 11 mana, aimed │
 │                                                                              │
 │ Esc close                                                                    │
 └─ 1 Char · 2 Inv · 3 Eqp · 4 Skl · 5 Mag · 6 Qst · 7 Tal · 8 Story ───────────┘
