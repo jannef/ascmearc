@@ -73,7 +73,6 @@ fn trap_sign() -> String {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct TrapFile {
-    #[serde(default)]
     pub avoid: TrapAvoid,
     pub disarm: TrapDisarm,
     pub harm: TrapHarm,
@@ -84,11 +83,10 @@ pub(super) struct TrapFile {
 /// ([`crate::check`]) of the stepper's dodge (the Dexterity and Dodge parts of their Defence)
 /// plus `bonus` against the trap's `difficulty`, as Sure step's is (#2582: one check, no chance
 /// of its own).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct TrapAvoid {
-    /// What the check adds to the stepper's dodge (0 when the file gives none).
-    #[serde(default)]
+    /// What the check adds to the stepper's dodge.
     pub bonus: i32,
 }
 

@@ -431,7 +431,7 @@ impl WeaponTiers {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ActionCosts {
     costs: [u32; ActionKind::ALL.len()],
-    tiers: Option<WeaponTiers>,
+    tiers: WeaponTiers,
     attack_speed: AttackSpeed,
     shields: Shields,
 }
@@ -482,7 +482,7 @@ struct AttackSpeed {
 /// bad one is refused by its id: a flattened field's error loses its key).
 #[derive(Deserialize)]
 struct ActionsFile {
-    weapon_tiers: Option<WeaponTiers>,
+    weapon_tiers: WeaponTiers,
     attack_speed: AttackSpeed,
     shields: Shields,
     #[serde(flatten)]
@@ -493,11 +493,7 @@ impl ActionCosts {
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: ActionsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        if let Some(tiers) = &parsed.weapon_tiers {
-            tiers
-                .check()
-                .map_err(|m| err(format!("[weapon_tiers]: {m}")))?;
-        }
+        (parsed.weapon_tiers.check()).map_err(|m| err(format!("[weapon_tiers]: {m}")))?;
         if parsed.attack_speed.most > 90 {
             return Err(err("[attack_speed]: `most` is a percent: 0 to 90".into()));
         }
@@ -527,9 +523,9 @@ impl ActionCosts {
         self.costs[kind.index()]
     }
 
-    /// The weapons' tiers (`[weapon_tiers]`), if the file gives them.
-    pub fn weapon_tiers(&self) -> Option<&WeaponTiers> {
-        self.tiers.as_ref()
+    /// The weapons' tiers (`[weapon_tiers]`).
+    pub fn weapon_tiers(&self) -> &WeaponTiers {
+        &self.tiers
     }
 
     /// The most, in percent, that everything making an attack quicker takes off its cost
@@ -575,8 +571,11 @@ mod tests {
     /// A file of `costs` and the required tables, `[attack_speed] most` and `[shields]
     /// slow_per_kg` as given.
     fn parse(costs: &str, most: u32, slow_per_kg: u32) -> Result<ActionCosts, ContentError> {
+        let band = "{ low = 900, high = 1100 }";
         let tables = format!(
-            "[attack_speed]\nmost = {most}\n[shields]\nslow_per_kg = {slow_per_kg}\nmost = 50\n"
+            "[attack_speed]\nmost = {most}\n[shields]\nslow_per_kg = {slow_per_kg}\nmost = 50\n\
+             [weapon_tiers]\nquick = {band}\nlight = {band}\nstandard = {band}\ngreat = {band}\n\
+             material_share = 30\nmaterial_bound = 15\n"
         );
         ActionCosts::parse("a", &format!("{costs}\n{tables}"))
     }

@@ -72,7 +72,7 @@ fn a_blow_with_another_metal_costs_its_base_moved_by_its_weight() {
     // `100 + ⌊(W − 100) × share / 100⌋` percent of the base item's cost, W its weight in percent
     // of the base item's, kept within `100 ± bound` (the attack-speed design §4): the numbers
     // from data, the light and the heavy metal, a blade with a grip and one all of metal.
-    let tiers = (CONTENT.action_costs().weapon_tiers()).expect("[weapon_tiers] in actions.toml");
+    let tiers = CONTENT.action_costs().weapon_tiers();
     let (share, bound) = (
         i64::from(tiers.material_share),
         i64::from(tiers.material_bound),

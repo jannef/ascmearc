@@ -147,7 +147,7 @@ impl Content {
     }
 
     /// The chance of stepping onto a known trap without setting it off (`[avoid]` in
-    /// `data/traps.toml`, else [`TrapAvoid::default`]).
+    /// `data/traps.toml`).
     pub fn trap_avoid(&self) -> &TrapAvoid {
         &self.trap_avoid
     }

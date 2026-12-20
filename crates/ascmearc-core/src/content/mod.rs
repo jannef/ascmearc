@@ -760,7 +760,7 @@ pub struct Content {
     traps: Vec<TrapDef>,
     trap_ids: BTreeMap<String, TrapId>,
     /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
-    trap_avoid: TrapAvoid,
+    trap_avoid: Loaded<TrapAvoid>,
     /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
     trap_disarm: Loaded<TrapDisarm>,
     /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
@@ -1327,8 +1327,9 @@ impl Content {
         let path = "data/traps.toml";
         let text = files.get(path)?;
         let (traps, ids, (avoid, disarm, harm)) = trap::parse(path, text, &content)?;
-        (content.traps, content.trap_ids, content.trap_avoid) = (traps, ids, avoid);
-        (content.trap_disarm, content.trap_harm) = (disarm.into(), harm.into());
+        (content.traps, content.trap_ids) = (traps, ids);
+        (content.trap_avoid, content.trap_disarm) = (avoid.into(), disarm.into());
+        content.trap_harm = harm.into();
         // Learning spells: mishaps name statuses and creatures.
         content.study = content.load_rules(files)?;
         content.mishaps = learning::parse(files.table("mishaps"), &content)?;

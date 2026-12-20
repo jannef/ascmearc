@@ -162,8 +162,8 @@ impl Content {
             )?;
             def.ornament = ornament;
             // A base weapon's cost lies in its tier's band (`[weapon_tiers]`, actions.toml).
-            if let (Some(tiers), Some(tier), Some(cost)) =
-                (self.actions.weapon_tiers(), def.tier, def.attack_cost)
+            let tiers = self.actions.weapon_tiers();
+            if let (Some(tier), Some(cost)) = (def.tier, def.attack_cost)
                 && !tiers.band(tier).contains(&cost)
             {
                 let band = tiers.band(tier);
