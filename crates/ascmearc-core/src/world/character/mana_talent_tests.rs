@@ -214,6 +214,17 @@ fn blood_magic_trades_hit_points_for_mana() {
     run(&mut w, "use:blood_magic");
     assert_eq!(last(&w), "Your mana is already full.");
     assert_eq!(w.state.player().hp, 10);
+    // Not a wound: a shield soaks none of it (else Lay on hands' overheal and this would mint
+    // mana).
+    let until = w.state.time + crate::time::Duration::seconds(1000);
+    w.grant_shield(w.state.player, 50, until);
+    w.player_mut().mana = 0;
+    run(&mut w, "use:blood_magic");
+    assert_eq!(w.state.player().hp, 5);
+    assert_eq!(
+        w.state.player().shield_at(w.state.time).map(|s| s.hp),
+        Some(50)
+    );
     // Never the last hit point.
     w.player_mut().mana = 0;
     w.player_mut().hp = 5;
