@@ -4,7 +4,7 @@
 #   resting   how fast hit points come back while you rest (R), in percent of the normal pace
 #             (one hit point per max(60 s, 360 s - 12 s x Toughness) of game time)
 #   mana_resting  how fast mana comes back while you rest, in percent of the normal pace (one
-#             point per max(60 s, 360 s - 12 s x Willpower) of game time; default 200)
+#             point per max(60 s, 360 s - 12 s x Willpower) of game time)
 #
 # The statuses themselves are one file each under status/ (fields: status/README.toml).
 

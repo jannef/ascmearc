@@ -57,42 +57,19 @@ impl Activity {
     }
 }
 
-/// Idle: an action's intensity when it is no activity, and every activity's default.
+/// Idle: an action's intensity when it is no activity.
 pub const IDLE: u16 = 100;
 
-const fn idle() -> u16 {
-    IDLE
-}
-
-/// How hard each activity is, in percent of standing idle (`[activity]`; [`IDLE`] unless named).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+/// How hard each activity is, in percent of standing idle (`[activity]`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Activities {
-    #[serde(default = "idle")]
     walk: u16,
-    #[serde(default = "idle")]
     fight: u16,
-    #[serde(default = "idle")]
     dig: u16,
-    #[serde(default = "idle")]
     swim: u16,
-    #[serde(default = "idle")]
     climb: u16,
-    #[serde(default = "idle")]
     struggle: u16,
-}
-
-impl Default for Activities {
-    fn default() -> Self {
-        Self {
-            walk: IDLE,
-            fight: IDLE,
-            dig: IDLE,
-            swim: IDLE,
-            climb: IDLE,
-            struggle: IDLE,
-        }
-    }
 }
 
 impl Activities {
@@ -121,7 +98,6 @@ struct HungerFile {
     weak: Weak,
     fainting: Faint,
     starving: Starve,
-    #[serde(default)]
     activity: Activities,
     overeating: Overeating,
     #[serde(default)]

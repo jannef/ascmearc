@@ -18,8 +18,7 @@
 //! cannot be used: Exhausted). The rules that apply them live in `crate::status`,
 //! `world/health/status.rs`, and `world/health/buff.rs`.
 //!
-//! Without the file there are no status effects, and resting heals at the default rate
-//! ([`Healing::default`]).
+//! The table's files may hold no status, but exactly one of them sets `[healing]`.
 
 use super::action::ActionKind;
 use super::disease::DiseaseId;
@@ -465,24 +464,13 @@ pub struct Senses {
 }
 
 /// The passive healing rules: `[healing]` in the file.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Healing {
     /// How fast hit points come back while the player rests, in percent of normal.
     pub resting: u16,
-    /// How fast mana comes back while the player rests, in percent of normal (default 200).
-    #[serde(default = "super::de::n_u16::<200>")]
+    /// How fast mana comes back while the player rests, in percent of normal.
     pub mana_resting: u16,
-}
-
-impl Default for Healing {
-    /// Resting heals, and brings mana back, twice as fast.
-    fn default() -> Self {
-        Self {
-            resting: 200,
-            mana_resting: 200,
-        }
-    }
 }
 
 #[derive(Deserialize)]
@@ -755,16 +743,20 @@ impl StatusDef {
     }
 }
 
-/// Parses one file's `text` as the whole status table (tests).
+/// Parses one file's `text` as the status table, after a `[healing]` of its own (tests).
 #[cfg(test)]
 pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Vec<StatusDef>), ContentError> {
-    parse_table([(file, text)], &crate::test_support::builtin())
+    let healing = "[healing]\nresting = 200\nmana_resting = 200\n";
+    parse_table(
+        [("data/status.toml", healing), (file, text)],
+        &crate::test_support::builtin(),
+    )
 }
 
 /// Parses the status table (`data/status.toml`, the healing rules, then a file per status in
 /// `data/status/`; `ContentFiles::table`): the healing rules and the statuses in the table's
 /// order, naming the damage types (`damage_type`, a wound's `from`, `resist`), lights, and vision
-/// profiles of `content`. `[healing]` is set in at most one file.
+/// profiles of `content`. `[healing]` is set in exactly one file.
 pub(super) fn parse_table<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
     content: &Content,
@@ -799,7 +791,13 @@ pub(super) fn parse_table<'a>(
     }
     resolve_follows(&mut list, &follows)
         .map_err(|(i, m)| ContentError::new(paths.get(i).copied().unwrap_or("data/status/"), m))?;
-    Ok((healing.map(|(_, h)| h).unwrap_or_default(), list))
+    let Some((_, healing)) = healing else {
+        return Err(ContentError::new(
+            "data/status.toml",
+            "missing field `healing`",
+        ));
+    };
+    Ok((healing, list))
 }
 
 /// Resolves each status's `follows` (`names`, in list order) to the status it names, which may
@@ -1068,13 +1066,12 @@ mod tests {
     #[test]
     fn statuses_parse_with_defaults() {
         let text = format!(
-            "[healing]\nresting = 300\n{BLEEDING}wound = {{ big_hit = 1, critical = 2 }}\n\
+            "{BLEEDING}wound = {{ big_hit = 1, critical = 2 }}\n\
              cured_by = [\"bandage\"]\n\
              [[status]]\nid = \"poisoned\"\nname = \"Poisoned\"\nmax = 10\nstacking = \"refresh\"\n\
              penalty = {{ from = 4, strength = -1, dexterity = -1 }}\n"
         );
-        let (healing, list) = parse("status.toml", &text).expect("valid");
-        assert_eq!(healing.resting, 300);
+        let (_, list) = parse("status.toml", &text).expect("valid");
         assert_eq!(list.len(), 2);
         let (bleeding, poison) = (&list[0], &list[1]);
         assert_eq!(bleeding.stacking, Stacking::Add, "the default");
@@ -1099,10 +1096,6 @@ mod tests {
             ),
             (-1, -1, 0)
         );
-        // Without statuses: none, and resting heals twice as fast.
-        let (healing, list) = parse("status.toml", "").expect("empty is valid");
-        assert_eq!((healing, list.len()), (Healing::default(), 0));
-        assert_eq!(Healing::default().resting, 200);
     }
 
     #[test]
@@ -1408,15 +1401,10 @@ mod tests {
 
     #[test]
     fn mana_paces_and_drains_parse() {
-        let text = format!(
-            "[healing]\nresting = 200\nmana_resting = 400\n{BLEEDING}mana_regen = 50\n\
-             mana_damage = 2\n"
-        );
-        let (healing, list) = parse("status.toml", &text).expect("valid");
-        assert_eq!((healing.mana_resting, list[0].mana_regen), (400, 50));
-        assert_eq!(list[0].mana_damage, 2);
-        let (healing, list) = parse("status.toml", BLEEDING).expect("valid");
-        assert_eq!(healing.mana_resting, 200, "twice as fast resting");
+        let text = format!("{BLEEDING}mana_regen = 50\nmana_damage = 2\n");
+        let (_, list) = parse("status.toml", &text).expect("valid");
+        assert_eq!((list[0].mana_regen, list[0].mana_damage), (50, 2));
+        let (_, list) = parse("status.toml", BLEEDING).expect("valid");
         assert_eq!(
             (list[0].mana_regen, list[0].mana_damage),
             (100, 0),
