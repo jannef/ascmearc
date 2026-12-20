@@ -393,13 +393,6 @@ impl FreeGlyphs {
         self.first = Some(self.glyphs.len());
     }
 
-    /// Lets go of the room the glyphs took beyond the ones pushed (a scene's thousands of dabs,
-    /// when the layer changes hands): the next frames grow it as far as theirs need. Debug
-    /// builds' copy of the last frame's keeps its room.
-    pub fn release(&mut self) {
-        self.glyphs.shrink_to_fit();
-    }
-
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.glyphs.push(glyph);
         self.fresh = true;
@@ -451,12 +444,6 @@ impl Own {
     /// Makes `glyph`, one of this frame's.
     pub fn push(&mut self, glyph: FreeGlyph) {
         self.made.push(glyph);
-    }
-
-    /// Forgets the glyphs it pushed: the layer was another's meanwhile, so the next are pushed
-    /// anew.
-    pub fn forget(&mut self) {
-        self.last.clear();
     }
 }
 
@@ -1024,7 +1011,7 @@ mod tests {
         assert_eq!(frame(&mut layer, &mut own, 1.0), Some(1));
         assert_eq!(frame(&mut layer, &mut own, 1.0), None);
         // Forgotten (the layer was another's), they are pushed again.
-        own.forget();
+        own = Own::default();
         assert_eq!(frame(&mut layer, &mut own, 1.0), Some(1));
     }
 

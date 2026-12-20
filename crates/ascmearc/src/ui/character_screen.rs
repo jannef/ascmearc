@@ -340,6 +340,12 @@ impl CharacterScreen {
         }
     }
 
+    /// Reads the run again: the page stays beneath the Skills page its key opens, which turns
+    /// to the pages where actions are taken.
+    pub fn refresh(&mut self, view: &PerceptionView<'_>) {
+        *self = Self::new(Some(view));
+    }
+
     /// Applies a key press: Esc, Enter, or the screen's own key closes it; the Skills key opens
     /// the Skills screen.
     pub fn handle(&mut self, press: &Press, bindings: &Bindings) -> ScreenAction {

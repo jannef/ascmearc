@@ -357,7 +357,7 @@ impl Rendering {
                 cells: ui_cells,
             },
             // Turned off, a cell solid nowhere: the particles stop at no wall of before.
-            solid: (std::mem::take(&mut grid.solid_changed) || resend).then(|| {
+            solid: (!std::mem::replace(&mut grid.solid_sent, true) || resend).then(|| {
                 let none = || frontend::Solid {
                     size: [1, 1],
                     cells: vec![0],

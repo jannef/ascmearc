@@ -4,7 +4,6 @@
 
 use crate::action::parse_actions;
 use crate::content::{ActionCosts, NORMAL_COST};
-use crate::replay::Replay;
 use crate::test_support::{Scene, builtin, scene};
 use crate::world::*;
 
@@ -543,20 +542,11 @@ fn resting_stops_where_waiting_would_at_any_player_speed() {
 
 #[test]
 fn costs_and_speeds_are_deterministic_saved_and_replayed() {
-    let mut w = at("yard", 1111);
-    let mut replay = Replay::new(&w);
-    let actions = "move:S move:S move:E*3 wait rest:10m move:W*3 move:N descend wait ascend move:E";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(w.content().clone()).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
-    let content = w.content().clone();
-    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    run(&mut w, "move:E*4 rest:1h");
-    run(&mut loaded, "move:E*4 rest:1h");
-    assert_eq!(loaded.state(), w.state());
+    crate::test_support::replays_and_saves(
+        at("yard", 1111),
+        "move:S move:S move:E*3 wait rest:10m move:W*3 move:N descend wait ascend move:E \
+         move:E*4 rest:1h",
+    );
 }
 
 #[test]
