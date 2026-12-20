@@ -252,7 +252,7 @@ range = 6
 /// The player stands on `@` with `objects` at their feet; the level is fully lit unless `dark`.
 fn range(map: &str, objects: &str, dark: bool, scenario: &str) -> Scene {
     let mut range = (scene(map.trim_end()).without_hunger())
-        .without_notice()
+        .without_noticing()
         .without_hearing_checks()
         .legend('@', &format!("objects = [{objects}]"))
         .legend(':', "terrain = \"sh_chasm\"")

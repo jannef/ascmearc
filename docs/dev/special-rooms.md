@@ -15,8 +15,8 @@ only what resolves and what the code needs (#1205): no ranges on the numbers. Fi
 `min_cells`, `max_cells` ([`RoomEffectDef::eligible`]; every generated floor has a
 danger, #2067, so none asks for one), and what it does: `light`,
 `glow`, `noise`, `regen`, `mana_regen`, `shunned`, `floor`, `status` (a status id, resolved and
-checked at load: it must ease, at least `DWELL_EASES`, 10 s a degree; `RoomEffects::parse_with`
-takes the statuses' lookup, `parse` in tests none), `swarm` (a teeming den's numbers,
+checked at load: it must ease, at least `DWELL_EASES`, 10 s a degree; `RoomEffects::parse_table`
+reads the statuses from the content), `swarm` (a teeming den's numbers,
 [`Swarm`]: `per_cells` (at least 1, a divisor), `min` and `max` (`min` at most `max`), `wake`,
 `cry` (at most `noise::MAX_LOUDNESS`, the farthest sound carries), `loot_level`, `themes = {
 kind, faction }` (percents), `factions` (faction ids, checked once the factions load,

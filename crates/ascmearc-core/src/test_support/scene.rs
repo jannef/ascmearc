@@ -184,12 +184,6 @@ impl Scene {
         self.edit("surprise", &heard, "")
     }
 
-    /// Nobody hides from anyone: sight alone decides who is noticed (`[notice] enabled`), so no
-    /// blow is a sneak attack on the unsuspecting.
-    pub(crate) fn without_notice(self) -> Self {
-        self.edit("surprise", "enabled = true ", "enabled = false ")
-    }
-
     /// The run's seed, in place of the scenario's.
     pub(crate) fn seed(mut self, seed: u64) -> Self {
         self.seed = Some(seed);

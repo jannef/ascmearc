@@ -94,7 +94,7 @@ category = "long_blades"
 /// are its earned marks, #3358); the player has a thousand hit points.
 fn yard(map: &str) -> Scene {
     (scene(map.trim_end()).without_hunger().whole_weapon_marks())
-        .without_notice()
+        .without_noticing()
         .without_hearing_checks()
         .legend('r', "creature = \"fb_rat\"")
         .legend('k', "creature = \"fb_kobold\"")

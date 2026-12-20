@@ -313,7 +313,7 @@ fn talk() -> Scene {
 
 /// [`talk`]'s content, nobody hiding and every noise heard loud (no hearing check).
 fn content() -> Arc<Content> {
-    talk().without_notice().without_hearing_checks().content()
+    talk().without_noticing().without_hearing_checks().content()
 }
 
 fn world(scenario: &str) -> World {

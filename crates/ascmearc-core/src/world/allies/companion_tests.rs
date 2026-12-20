@@ -135,7 +135,7 @@ map = '''
 /// strong and sure, with a hundred hit points.
 fn fixture(map: &str) -> World {
     (scene(map).without_hunger())
-        .without_notice()
+        .without_noticing()
         .without_hearing_checks()
         .legend('+', "terrain = \"door_closed\"")
         .legend('k', "creature = \"cp_kobold\"")

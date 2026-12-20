@@ -215,7 +215,7 @@ fn yard_with(map: &str, quests: &str) -> Scene {
         format!("name = \"{name}\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n{LEGEND}")
     };
     (scene("").without_hunger())
-        .without_notice()
+        .without_noticing()
         .without_hearing_checks()
         .file("data/factions/zz_qt.toml", FACTIONS)
         .file("data/creatures/zz_qt.toml", CREATURES)

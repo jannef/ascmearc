@@ -123,7 +123,7 @@ fn hall(map: &str, kobold: &str, deer: &str) -> Scene {
 /// player strong and sure, with a hundred hit points.
 fn world_of(map: &str, allies: Option<&str>) -> World {
     let hall = (hall(map, "al_kobold", "al_deer").without_hunger())
-        .without_notice()
+        .without_noticing()
         .without_hearing_checks()
         .start("hp = 100")
         .start("stats = { strength = 30, dexterity = 30 }")

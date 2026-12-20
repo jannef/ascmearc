@@ -186,8 +186,8 @@ weight's, `world/magic/hindrance.rs`), allowed on body armour, helmets, and shie
 hinders; clothing and a pipe do not, #2820).
 **Pooled effects** (`Effect::is_pooled`: the four resource ones) name their pool in data
 (`resource = "stamina"`, `AffixDef::resource`), refused without one or with an unknown one, and
-left out when content has no resources (as skill affixes without skills; `content::affix::Lookups`
-holds the id lookups, `None` for a table content lacks; the table is read after resources). They
+left out when content has no resources (as skill affixes without skills; `content::affix::parse`
+reads the ids from the content loaded so far; the table is read after resources). They
 sum by (effect, resource) in `Mods::pools`, read with `Mods::resource(effect, id)`, never into
 `Mods::get`. Their hooks (B1, #630; docs/dev/resources.md): `resource_max` in
 `Actor::resource_max` (the worn term, by pool), `resource_rate` in `World::resource_rate`, `active_stamina` (keyed on
@@ -286,7 +286,7 @@ Tests: `magic/ammo_magic_tests.rs`.
 to hit and damage against creatures whose type carries one tag (`content/tag.rs`), nothing
 against the rest. One `[[suffix]]` entry makes the family (`data/affixes/of_bane.toml`): one
 affix per kind of creature (`data/rules/foes.toml`, the one list Sworn foe chooses from too,
-`docs/dev/quests.md` "Kinds of creature"; `affix::Lookups::foes`, `AffixSpec::expand`), in its
+`docs/dev/quests.md` "Kinds of creature"; `Content::foe_kinds`, `AffixSpec::expand`), in its
 order, `{tag}` put into the `id` (`of_orc_bane`) and the `name` ("of orc-bane"), each
 `AffixDef::tag` the kind, each weight the entry's `weight` shared evenly (100 over 20 kinds: 5
 each, so the family rolls about as often as one ordinary affix); an `id` or `name` without

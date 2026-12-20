@@ -508,7 +508,7 @@ const LEGEND: &str = r##"
 fn pit(map: &str, level: &str, scenario: &str, legend: &str) -> Scene {
     (scene("")
         .without_hunger()
-        .without_notice()
+        .without_noticing()
         .without_hearing_checks())
     .file("data/factions/zz_fg.toml", FACTIONS)
     .file("data/creatures/zz_fg.toml", CREATURES)

@@ -45,8 +45,8 @@ fateful 5 to 8, rare and fateful never costing anything; the wiki states them), 
 every chapter, tags set before they are asked, a default for every slot used (an unfilled slot
 reads as nothing). The telling copes with all of it: a weight of 0 is never drawn, a chapter
 where no line fits tells nothing. Content without `data/background.toml` tells no story and checks nothing (test
-fixtures that strip talents, skills, races, or classes remove it; `background::storyless()` is
-the built-in content without it, for tests of what a story would add to).
+fixtures that strip talents, skills, races, or classes remove it; `Scene::without_stories` is
+the built-in content without chapters or epilogues, for tests of what a story would add to).
 
 ## The pools (B3, #704)
 
