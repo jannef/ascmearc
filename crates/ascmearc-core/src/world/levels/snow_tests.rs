@@ -254,12 +254,6 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     for p in [MARSH, ROOFED] {
         assert_eq!(w.snow_at(p), 0, "{p:?}");
     }
-    // Thin ice holds none, so it shows (a level lays ice on water: its look is asked of here).
-    let thin = w.content().terrain_id("thin_ice").expect("thin ice");
-    assert_eq!(
-        crate::snow::share(w.state.current(), w.content(), GRASS, thin),
-        0
-    );
     let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
     lay(&mut cellar, 20);
     assert_eq!(cellar.snow_at(Pos::new(1, 1)), 0, "underground");
@@ -373,6 +367,24 @@ fn a_step_into_the_snow_leaves_a_footprint() {
     let view = w.perception();
     assert!(view.snow(GRASS) <= 6, "{}", view.snow(GRASS));
     assert!(view.snow(PLAYER) > 100, "{}", view.snow(PLAYER));
+}
+
+#[test]
+fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
+    let mut w = field();
+    let content = w.content.clone();
+    let pond = Pos::new(6, 1);
+    let water = content.terrain_id("water").expect("water");
+    assert!(w.state.current_mut().put_terrain(&content, pond, water));
+    run(&mut w, "skip:1h");
+    assert!(w.state.current().ice_at(pond).is_some(), "the pond froze");
+    // At most two hours of heavy snow (12 mm as it falls) on it, the field beside it all of it.
+    let view = w.perception();
+    let (on_ice, field) = (view.snow(pond), view.snow(GRASS));
+    assert!(
+        on_ice > 0 && on_ice <= 12 && field > 100,
+        "{on_ice} {field}"
+    );
 }
 
 #[test]

@@ -112,5 +112,5 @@ water on the ice, a replay and a save across it). Tune the look with captures of
 Grotto (hub stairs nook, the `>` below the first) and the courtyard in winter (`skip:` into
 Deepwinter) with `--content-dir assets`. Terrain `variants` (presentation-only:
 `TerrainDef::glyph_at`, a glyph per cell by position) draw thin ice's hairline cracks. Snow lies on
-ice and thick ice as on ground and never on thin ice (terrain `snow`; `docs/dev/sky.md` "Snow");
-it does not change how ice grows (`ice::tick` reads no snow).
+ice as on ground, from the tick it formed (a snow mark, `world/levels/snow.rs`); it does not change
+how ice grows (`ice::tick` reads no snow).
