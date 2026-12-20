@@ -129,6 +129,16 @@
 #               spread they wander across the whole band
 #   jitter      the most a hash of the cell moves that place, in the field's points, where the
 #               two lands give alike; scaled down by the harder's give over the softer's
+#
+# And `[rivers]`, the bands rivers and brooks run in on the walk (`mapgen/local/water.rs`):
+#   speed       how fast their running water flows, in percent
+#   river, brook  each { half = [least, most], bend, wind = [across, down] }: columns from the
+#               course to either bank (by a world field), the most the banks wander in or out,
+#               and the most the band winds off its course in columns and rows. A brook's half
+#               and bend stay within 3 columns, so it is wadeable all the way
+#   calm        how far from a placed level's watercourse a band winds less, in columns: not at
+#               all at the level's edge, in full from here on
+#   lead        how far a watercourse's course runs straight on beyond the level's edge, in cells
 
 [plains]
 generator = { kind = "open", water = 140, hollow = 380, crest = 560, flowers = 780, boulders = 6, trees = 700, undergrowth = 20, leafy = 30 }
@@ -222,3 +232,10 @@ give = 24
 octaves = [[60, 3], [20, 1]]
 spread = 200
 jitter = 300
+
+[rivers]
+speed = 100
+river = { half = [9, 14], bend = 3, wind = [30, 15] }
+brook = { half = [3, 3], bend = 0, wind = [12, 6] }
+calm = 40
+lead = 8

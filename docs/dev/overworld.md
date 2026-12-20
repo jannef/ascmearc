@@ -174,7 +174,8 @@ local:25,20 --edge "E:way@17"` sets ports by hand (`cli.md`); the `forest` scena
 A campaign's world is its `data/world.toml`: which hand-made levels stand on the surface, and
 its towns' outskirts. Load checks: a placed level is the campaign's own, fits one chunk with a
 margin of land on every side, one level to a chunk, in the square of the location that leads
-into it, with no water on its map's edge; a run of road on its edge is a track end (one cell) or
+into it, with no water on its map's edge but its watercourse (a river running in and on out is
+a property test over every campaign, not a load check); a run of road on its edge is a track end (one cell) or
 a road end (two), and a square with a road beside it on the map has a road end. An outskirts
 square is one of the eight around its town, a land square, and takes the town's place, so no
 arrival line between them. An outskirts vault is left out when it finds no clear site, so nothing

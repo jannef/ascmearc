@@ -169,50 +169,6 @@ fn a_placed_levels_watercourse_in_and_out_on_one_side_is_refused() {
     assert!(err.contains("on two sides"), "{err}");
 }
 
-const OVERWORLD: &str = "campaigns/ascmearc/levels/ascmearc.toml";
-
-/// The Ascmearc's overworld map with cell `at` drawn as `glyph`.
-fn overworld_with(at: (usize, usize), glyph: char) -> String {
-    let text = ContentFiles::builtin()
-        .get(OVERWORLD)
-        .expect(OVERWORLD)
-        .to_string();
-    let open = "map = '''\n";
-    let start = text.find(open).expect("the map") + open.len();
-    let end = start + text[start..].find("'''").expect("the map's end");
-    let rows: Vec<String> = (text[start..end].lines().enumerate())
-        .map(|(y, row)| {
-            (row.chars().enumerate())
-                .map(|(x, c)| if (x, y) == at { glyph } else { c })
-                .collect()
-        })
-        .collect();
-    format!("{}{}\n{}", &text[..start], rows.join("\n"), &text[end..])
-}
-
-#[test]
-fn a_placed_levels_watercourse_no_river_runs_into_is_refused() {
-    // The brook's square north-east of Cēaptūn, which runs into its race, drawn as farmland: the
-    // race would rise from nothing.
-    let map = overworld_with((19, 27), ':');
-    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("no river in");
-    assert!(err.contains("`ceaptun`"), "{err}");
-    assert!(
-        err.contains("N edge") && err.contains("runs into it"),
-        "{err}"
-    );
-}
-
-#[test]
-fn a_placed_levels_watercourse_running_into_no_river_is_refused() {
-    // The brook's square south-east of Cēaptūn, where its race runs on, drawn as farmland: the
-    // race would run into nothing.
-    let map = overworld_with((19, 29), ':');
-    let err = edited(|t| t.to_string(), &[(OVERWORLD, &map)]).expect_err("no river out");
-    assert!(err.contains("`ceaptun`"), "{err}");
-    assert!(err.contains("S edge") && err.contains("runs on"), "{err}");
-}
-
 /// Outskirts (#3222, #3300) added to the Ascmearc's world: `chunk`
 /// of Cēaptūn's, holding `vault`.
 fn outskirts(chunk: [i32; 2], vault: &str) -> impl FnOnce(&str) -> String {
