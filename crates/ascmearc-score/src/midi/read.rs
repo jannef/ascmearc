@@ -1,13 +1,10 @@
-//! The tests' readers. A `.mid` is read by `midi-msg` (MIT; not ours: the oracle of design
-//! §15.3). A Clip File is read by [`clip`] here, written from M2-116-U and M2-104-UM apart from
-//! the writer: our code reading our code, which design §13.2 does not count as an oracle, and
-//! which ties the Clip File's content to the `.mid`'s.
+//! The tests' reader: a `.mid` read by `midi-msg` (MIT; not ours: the oracle of design §15.3).
 
 use alloc::collections::BTreeMap;
 
 use midi_msg::{ChannelVoiceMsg, ControlChange, Meta, MidiFile, MidiMsg, Track};
 
-/// A note as a file says it: its track (a `.mid`) or channel (a Clip File), on and length in
+/// A note as a file says it: its track, on and length in
 /// ticks, its pitch in 1/512 semitones, its velocity as the file's number.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct ReadNote {
@@ -32,11 +29,9 @@ pub(super) struct Read {
     pub programs: Vec<(u16, u64, u8)>,
     /// (channel, tick, controller, value), in the file's order.
     pub controls: Vec<(u16, u64, u8, u32)>,
-    /// Registered Per-Note Controllers (a Clip File): (channel, tick, note, index, value).
-    pub per_note: Vec<(u16, u64, u8, u8, u32)>,
-    /// Track names, in order (a `.mid`).
+    /// Track names, in order.
     pub names: Vec<String>,
-    /// Text events (a `.mid`).
+    /// Text events.
     pub texts: Vec<String>,
 }
 
@@ -151,95 +146,6 @@ pub(super) fn smf(bytes: &[u8]) -> Read {
             }
         }
     }
-    out.notes = pairing.finish();
-    out
-}
-
-/// A Clip File, read from the specifications: the header, the DCTPQ, Start of Clip, then
-/// Delta Clockstamps and messages to End of Clip. Notes' voices are their group and channel.
-pub(super) fn clip(bytes: &[u8]) -> Read {
-    assert_eq!(&bytes[..8], b"SMF2CLIP", "M2-116-U §5");
-    let words: Vec<u32> = bytes[8..]
-        .chunks(4)
-        .map(|c| u32::from_be_bytes(c.try_into().expect("whole words")))
-        .collect();
-    let mut out = Read::default();
-    let mut pairing = Pairing::default();
-    let mut tick = 0_u64;
-    let mut i = 0;
-    let mut started = false;
-    let mut ended = false;
-    while i < words.len() {
-        assert!(!ended, "nothing after End of Clip (M2-116-U §7.3)");
-        let w = words[i];
-        let size = match w >> 28 {
-            0x0..=0x2 => 1,
-            0x3 | 0x4 => 2,
-            0xD | 0xF => 4,
-            other => panic!("message type {other:x} at word {i}"),
-        };
-        let m = &words[i..i + size];
-        i += size;
-        let channel = u16::try_from(((w >> 24) & 0xF) * 16 + ((w >> 16) & 0xF)).expect("8 bits");
-        let note = u8::try_from((w >> 8) & 0x7F).expect("7 bits");
-        match (w >> 28, (w >> 20) & 0xF) {
-            (0x0, 0x0) => {}
-            (0x0, 0x3) => out.per_quarter = u64::from(w & 0xFFFF),
-            (0x0, 0x4) => tick += u64::from(w & 0xF_FFFF),
-            (0xF, _) => match (w >> 16) & 0x3FF {
-                0x20 => started = true,
-                0x21 => ended = true,
-                s => panic!("stream status {s:x}"),
-            },
-            (0xD, _) => {
-                assert!(started, "events after Start of Clip");
-                match w & 0xFFFF {
-                    0x0000 => out.tempos.push((tick, u64::from(m[1]))),
-                    0x0001 => out.meters.push((
-                        tick,
-                        u8::try_from(m[1] >> 24).expect("8 bits"),
-                        u8::try_from((m[1] >> 16) & 0xFF).expect("8 bits"),
-                    )),
-                    s => panic!("flex status {s:x}"),
-                }
-            }
-            (0x4, status) => {
-                assert!(started, "events after Start of Clip");
-                match status {
-                    0x9 => {
-                        let pitch = if w & 0xFF == 3 {
-                            m[1] & 0xFFFF
-                        } else {
-                            u32::from(note) << 9
-                        };
-                        pairing.on(usize::from(channel), channel, note, tick, pitch, m[1] >> 16);
-                    }
-                    0x8 => pairing.off(channel, note, tick),
-                    0xB => out.controls.push((
-                        channel,
-                        tick,
-                        u8::try_from((w >> 8) & 0x7F).expect("7 bits"),
-                        m[1],
-                    )),
-                    0xC => out.programs.push((
-                        channel,
-                        tick,
-                        u8::try_from(m[1] >> 24).expect("8 bits"),
-                    )),
-                    0x0 => out.per_note.push((
-                        channel,
-                        tick,
-                        note,
-                        u8::try_from(w & 0xFF).expect("8 bits"),
-                        m[1],
-                    )),
-                    s => panic!("channel voice status {s:x}"),
-                }
-            }
-            (t, s) => panic!("message {t:x} {s:x}"),
-        }
-    }
-    assert!(ended, "End of Clip is the last message");
     out.notes = pairing.finish();
     out
 }

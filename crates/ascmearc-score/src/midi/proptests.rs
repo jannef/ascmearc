@@ -1,8 +1,8 @@
 //! The exports fuzzed (design §15.5): over generated pieces and performances (the
 //! performance's own generator: dynamics, articulations, graces, ornaments, hairpins held
 //! across notes, lanes, tempo ramps, loops), every piece either exports or is refused for a
-//! reason that holds; what exports reads back: the `.mid` through `midi-msg` to the exact notes
-//! and tempo map, and the Clip File's content is the `.mid`'s.
+//! reason that holds; what exports reads back through `midi-msg` to the exact notes and tempo
+//! map.
 //!
 //! A refusal for the clock is checked apart from the writer: the least common multiple of the
 //! quarter-note denominators of the notes, the ramps (each stepped by 1/32 from its start), the
@@ -11,8 +11,7 @@
 use proptest::prelude::*;
 
 use super::Error;
-use super::clip_tests::same_content;
-use super::smf_tests::{clip, round_trip, smf};
+use super::smf_tests::{round_trip, smf};
 use crate::fixed::Fixed;
 use crate::perform::proptests::{perform, piece};
 use crate::report::Compiled;
@@ -56,13 +55,10 @@ fn needed(s: &Compiled) -> Option<u64> {
     dens.into_iter().try_fold(1, crate::time::lcm)
 }
 
-/// Exports with `export`, or checks that its refusal holds.
-fn exports(
-    s: &Compiled,
-    export: fn(&Compiled) -> Result<Vec<u8>, Error>,
-    limit: u64,
-) -> Result<bool, TestCaseError> {
-    match export(s) {
+/// Exports, or checks that the refusal holds.
+fn exports(s: &Compiled) -> Result<bool, TestCaseError> {
+    let limit = 0x7FFF;
+    match smf(s) {
         Ok(_) => Ok(true),
         Err(Error::Division { .. }) => {
             prop_assert!(
@@ -85,22 +81,13 @@ proptest! {
     #[test]
     fn generated_pieces_export_and_read_back(p in piece(), unit in prop_oneof![Just(8_u32), Just(16)]) {
         let s = perform(&p.abc(unit, 0), &p.performance())?;
-        let mid = exports(&s, smf, 0x7FFF)?;
-        let midi2 = exports(&s, clip, 0xFFFF)?;
-        if mid {
+        if exports(&s)? {
             round_trip(&s);
-        }
-        if mid && midi2 {
-            same_content(&s);
-        }
-        if midi2 {
-            let c = super::read::clip(&clip(&s).expect("exports"));
-            prop_assert_eq!(c.notes.len(), s.score.notes.len());
         }
     }
 
     /// With pitch ramps of up to an octave either way on some notes: the `.mid` bends on a
-    /// channel of the note's own where it needs one, the Clip File sets the note's pitch.
+    /// channel of the note's own where it needs one.
     #[test]
     fn pitch_ramps_export_too(
         p in piece(),
@@ -124,19 +111,14 @@ proptest! {
             });
         }
         s.score.note_ramps.sort_by_key(|r| (r.note, r.from, r.param));
-        if exports(&s, smf, 0x7FFF)? {
+        if exports(&s)? {
             round_trip(&s);
-        }
-        if exports(&s, clip, 0xFFFF)? {
-            let c = super::read::clip(&clip(&s).expect("exports"));
-            prop_assert_eq!(c.notes.len(), s.score.notes.len());
-            prop_assert!(c.per_note.iter().all(|x| x.3 == 3 || x.3 == 7));
         }
     }
 }
 
 /// How often the generated pieces export, so the properties above are not empty: over a fixed
-/// run, at least nine in ten export to each format.
+/// run, at least nine in ten export.
 #[test]
 fn most_generated_pieces_export() {
     use proptest::strategy::ValueTree;
@@ -145,7 +127,7 @@ fn most_generated_pieces_export() {
         Config::default(),
         TestRng::deterministic_rng(RngAlgorithm::ChaCha),
     );
-    let (mut mid, mut midi2, mut all) = (0, 0, 0);
+    let (mut mid, mut all) = (0, 0);
     for _ in 0..200 {
         let p = piece().new_tree(&mut runner).expect("a piece").current();
         let Ok(s) = perform(&p.abc(8, 0), &p.performance()) else {
@@ -153,10 +135,8 @@ fn most_generated_pieces_export() {
         };
         all += 1;
         mid += usize::from(smf(&s).is_ok());
-        midi2 += usize::from(clip(&s).is_ok());
     }
     assert!(all >= 150, "{all} performed");
-    // As built: 193 and 196 of 200; the rest need a finer clock than the header holds.
+    // As built: 193 of 200; the rest need a finer clock than the header holds.
     assert!(mid * 10 >= all * 9, ".mid: {mid} of {all}");
-    assert!(midi2 * 10 >= all * 9, ".midi2: {midi2} of {all}");
 }

@@ -25,7 +25,7 @@
 //!    performance can be built in code, so ABC text becomes a score with no file at all; with
 //!    the `serde` feature a performance is read from TOML ([`perform::file`] has its format).
 //! 4. [`time::TempoMap`] turns the score's positions into exact seconds and samples, and
-//!    [`midi`] exports a score as a Standard MIDI File or a MIDI 2.0 Clip File.
+//!    [`midi`] exports a score as a Standard MIDI File.
 //!
 //! # Quick start
 //!

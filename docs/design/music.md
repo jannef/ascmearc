@@ -2148,6 +2148,9 @@ screen's text snapshots take the row in both languages.
 
 A dev tool and a test oracle. Never read by the game; nothing it writes is committed.
 
+**The Clip File export was dropped** (the owner, 2026-12-19): no tool reads it, so only the
+`.mid` is written. The Clip File's column and §13.2's lines on it are history.
+
 ### 13.1 The writers
 
 `ascmearc_score::midi::clip(&Score, &[Bar])` and `::smf(&Score, &[Bar])`, each `->

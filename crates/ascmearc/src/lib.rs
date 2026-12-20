@@ -26,7 +26,6 @@ mod logging;
 mod mods;
 #[cfg(not(target_arch = "wasm32"))]
 mod move_data;
-mod old_name;
 mod paths;
 mod render;
 mod save;

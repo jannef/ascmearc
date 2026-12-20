@@ -1,31 +1,27 @@
-//! Export: a [`Score`] to the bytes of a Standard MIDI File ([`smf`]) and of a MIDI 2.0 Clip
-//! File ([`clip`]). Pure functions, no I/O: the caller writes the bytes where it likes. Any
-//! sequencer or notation program can then play or show the piece, which makes the export a
-//! way to hear a score without a synthesiser, and an oracle to test a player against.
+//! Export: a [`Score`] to the bytes of a Standard MIDI File ([`smf`]). A pure function, no
+//! I/O: the caller writes the bytes where it likes. Any sequencer or notation program can then
+//! play or show the piece, which makes the export a way to hear a score without a synthesiser,
+//! and an oracle to test a player against.
 //!
-//! Each takes the score's bar map besides the score ([`crate::report::Report::bars`] for a
+//! It takes the score's bar map besides the score ([`crate::report::Report::bars`] for a
 //! compiled one): the time signatures are written from it, and an error names its place by it
 //! (`bar 3:2`). A score made without bars passes `&[]`: no time signatures, and places as
 //! whole notes from the start.
 //!
-//! What the two share is here: the clock (ticks a quarter note, exact), the conductor's tempo
-//! and meters, a channel's controls stepped each 1/32 note, and the level curves
-//! ([`level`]). What each format holds is in its own module, with the sections of its
-//! specification named.
+//! Here: the clock (ticks a quarter note, exact), the conductor's tempo and meters, a channel's
+//! controls stepped each 1/32 note, and the level curves ([`level`]). What the file holds is
+//! in [`smf`]'s module, with the sections of its specification named.
 //!
 //! **Ticks are exact.** The division is the least common multiple of the denominator of every
 //! time the file holds, counted in quarter notes. A piece whose division passes what the
 //! format's header can hold is refused, naming the note (or the place) that forced it: a
 //! rounded time would make the export no oracle.
 
-mod clip;
 pub mod level;
 mod smf;
 
 #[cfg(all(test, feature = "serde"))]
 mod abcjs_tests;
-#[cfg(all(test, feature = "serde"))]
-mod clip_tests;
 #[cfg(all(test, feature = "serde"))]
 mod proptests;
 #[cfg(all(test, feature = "serde"))]
@@ -42,7 +38,6 @@ use crate::time::{Time, lcm};
 
 use alloc::string::String;
 use alloc::vec::Vec;
-pub use clip::clip;
 pub use smf::smf;
 
 /// Why a score cannot be exported. Each names its place in the score as the dump does
@@ -339,11 +334,10 @@ fn tempos(score: &Score) -> Vec<(Time, Time)> {
         .collect()
 }
 
-/// A period (seconds a whole note) as whole `1/units` seconds a quarter note, rounded to the
-/// nearest, halves up: microseconds for a `.mid` (`units` 10^6), tens of nanoseconds for a
-/// Clip File (10^8).
-fn per_quarter(period: Time, units: i128) -> Option<u64> {
-    let n = i128::from(period.num()) * units;
+/// A period (seconds a whole note) as whole microseconds a quarter note, rounded to the
+/// nearest, halves up.
+fn per_quarter(period: Time) -> Option<u64> {
+    let n = i128::from(period.num()) * 1_000_000;
     let d = i128::from(period.den()) * 4;
     u64::try_from((2 * n + d).div_euclid(2 * d)).ok()
 }

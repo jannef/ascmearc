@@ -306,15 +306,6 @@ pub mod web {
             .collect())
     }
 
-    /// Moves the value of key `from` to key `to` (whole keys, no prefix added; `old_name.rs`).
-    pub fn rename_raw(from: &str, to: &str) -> io::Result<()> {
-        let storage = storage()?;
-        if let Some(value) = storage.get_item(from).map_err(js_err)? {
-            storage.set_item(to, &value).map_err(js_err)?;
-        }
-        storage.remove_item(from).map_err(js_err)
-    }
-
     /// Reloads the page (a web page cannot quit; it comes back as a fresh main menu).
     pub fn reload() {
         if let Some(window) = web_sys::window() {

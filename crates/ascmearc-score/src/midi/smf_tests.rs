@@ -16,11 +16,6 @@ pub(super) fn smf(c: &Compiled) -> Result<Vec<u8>, Error> {
     super::smf(&c.score, &c.report.bars)
 }
 
-/// The `.midi2` of a compiled piece, with its bar map.
-pub(super) fn clip(c: &Compiled) -> Result<Vec<u8>, Error> {
-    super::clip(&c.score, &c.report.bars)
-}
-
 /// A piece compiled with `perf`, or with an entry for every voice (and `extra` after
 /// each `[[voice]]` entry) when `perf` is `None`.
 pub(super) fn compile_with(abc: &str, perf: Option<&str>, extra: &str) -> Compiled {
@@ -463,7 +458,6 @@ fn thirty_seven_voices_export_over_ports() {
     let r = round_trip(&s);
     let ports = r.notes.iter().map(|n| n.channel / 16).max().expect("notes") + 1;
     assert_eq!((s.score.channels.len(), ports), (37, 3));
-    assert!(clip(&s).is_ok());
 }
 
 /// A score made in code, with no ABC and no report (as a MIDI importer or a generator would
@@ -515,5 +509,4 @@ fn a_score_made_in_code_exports_with_no_bars() {
     assert_eq!(r.notes.len(), 4);
     assert!(r.meters.is_empty());
     assert_eq!(r.tempos.len(), 1);
-    assert!(super::clip(&s, &[]).is_ok());
 }
