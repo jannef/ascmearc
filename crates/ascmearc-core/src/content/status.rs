@@ -21,6 +21,7 @@
 //! Without the file there are no status effects, and resting heals at the default rate
 //! ([`Healing::default`]).
 
+use super::table::Table;
 use super::action::ActionKind;
 use super::disease::DiseaseId;
 use super::{Content, ContentError, DamageTypeId, LightId, TraitSet};
@@ -795,7 +796,7 @@ pub(super) fn parse_table<'a>(
         }
     }
     resolve_follows(&mut list, &follows)
-        .map_err(|(i, m)| ContentError::new(paths.get(i).copied().unwrap_or("data/status/"), m))?;
+        .map_err(|(i, m)| ContentError::new(list.file(StatusId(i as u16)), m))?;
     Ok((healing.map(|(_, h)| h).unwrap_or_default(), list))
 }
 

@@ -11,6 +11,7 @@
 //! fire sears), and the `char` it leaves where it burns, a light and a heavy colour (none: it
 //! leaves none).
 
+use super::table::Table;
 use super::ContentError;
 use crate::color::Rgb;
 use serde::{Deserialize, Serialize};

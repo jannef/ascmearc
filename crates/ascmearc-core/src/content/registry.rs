@@ -495,9 +495,9 @@ content! {
         do {
             // The doors' pieces after the materials and the piece object.
             content.resolve_pieces(pieces)?;
-            let ids = &content.material_ids;
+            let ids = &content.materials;
             (content.factions)
-                .resolve_gear(|name| ids.get(name).copied())
+                .resolve_gear(|name| ids.id(name))
                 .map_err(|m| ContentError::new("data/factions.toml", m))?;
             content.animated = Animated::parse(files, &content)?;
             // Chests before creatures: a mimic's band is its chest's, and its hold the band's; the
@@ -666,9 +666,9 @@ content! {
             content.outcomes = OutcomeTables::parse(files.table("outcomes"), &content)?;
             potion::check_gambles(&content)?;
             prayer::check_wrath(&content)?;
-            let lights = content.light_ids.clone();
+            let lights = &content.lights;
             let outcomes = content.outcomes.clone();
-            (content.room_effects).resolve_places(&outcomes, |name| lights.get(name).copied())?;
+            (content.room_effects).resolve_places(&outcomes, |name| lights.id(name))?;
             // A scriptorium's loot names an item class (loaded with the objects).
             let mut rooms = std::mem::take(&mut content.room_effects);
             rooms.resolve_loot(|n| content.item_class_id(n))?;

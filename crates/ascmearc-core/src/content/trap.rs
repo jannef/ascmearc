@@ -35,6 +35,7 @@
 //! kind but a pit ([`TrapEffect::fits_fixture`]): opening or kicking the door sets it off; so may a
 //! shut chest, from the same list.
 
+use super::table::Table;
 use super::danger::MAX_DANGER;
 use super::de::OneOrMany;
 use super::effect::EffectShape;

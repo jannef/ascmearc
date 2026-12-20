@@ -9,6 +9,7 @@
 //! `on_hit` (named sources, [`SOURCES`]; terrain waded through, [`Wading`]), what cures it, and
 //! its words. The rules that apply them live in `crate::disease` and `world/health/disease.rs`.
 
+use super::table::Table;
 use super::{Content, ContentError, StatusId, TerrainId};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};

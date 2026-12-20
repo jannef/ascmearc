@@ -9,6 +9,7 @@
 //! pools an actor holds are saved by it), so a new resource is a new `[[resource]]` entry, never
 //! a reordering.
 
+use super::table::Table;
 use super::{Content, ContentError, StatusId};
 use crate::stats::Stat;
 use serde::{Deserialize, Serialize};

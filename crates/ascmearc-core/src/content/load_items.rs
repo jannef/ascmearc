@@ -211,7 +211,8 @@ impl Content {
         }
         let mut of = BTreeMap::new();
         for (grimoire, scroll) in &generated.pairs {
-            let (g, s) = (self.object_ids[grimoire], self.object_ids[scroll]);
+            let id = |name| self.objects.id(name).expect("an object made above");
+            let (g, s) = (id(grimoire), id(scroll));
             let spell = (self.objects[usize::from(s.0)].read.as_ref())
                 .and_then(|r| r.scroll())
                 .map(|scroll| scroll.spell);
@@ -267,10 +268,6 @@ impl Content {
                 if creature.id == "player" || creature.traits.has(Trait::NoCorpse) {
                     continue;
                 }
-                let id = ObjectId(
-                    u16::try_from(self.objects.len())
-                        .map_err(|_| err("too many objects".into()))?,
-                );
                 let creature_id = CreatureId(i as u16);
                 let mut food = corpses.sizes[creature.size];
                 if creature.traits.has(Trait::Everlasting) {
@@ -279,14 +276,13 @@ impl Content {
                     food.lasts = None;
                 }
                 let def = ObjectDef::corpse_of(creature_id, creature, class, material, food);
-                if self.object_ids.insert(def.id.clone(), id).is_some() {
+                if self.objects.id(&def.id).is_some() {
                     return Err(err(format!(
                         "the corpse of `{}` would be object `{}`, which data/objects.toml has",
                         creature.id, def.id
                     )));
                 }
-                self.corpses[i] = Some(id);
-                self.objects.fill([def]);
+                self.corpses[i] = Some(self.objects.push(path, def)?);
             }
         }
         // Harm from eating is degrees of a status.

@@ -156,6 +156,24 @@ impl<T: Record> std::ops::Deref for Table<T> {
     }
 }
 
+impl<'a, T: Record> IntoIterator for &'a Table<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.rows.iter()
+    }
+}
+
+impl<'a, T: Record> IntoIterator for &'a mut Table<T> {
+    type Item = &'a mut T;
+    type IntoIter = std::slice::IterMut<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.rows.iter_mut()
+    }
+}
+
 impl<T: Record> std::ops::DerefMut for Table<T> {
     fn deref_mut(&mut self) -> &mut [T] {
         &mut self.rows

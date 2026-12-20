@@ -1,5 +1,6 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
+use super::table::Table;
 use super::terrain::{Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
