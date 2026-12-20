@@ -399,6 +399,7 @@ fn the_terrains_shadows_are_soft_at_the_tip_and_weaker_under_a_low_sun() {
             length: 0.0,
             elevation,
             disc: 0.53,
+            direct: 1.0,
         },
         ..LightParams::default()
     };

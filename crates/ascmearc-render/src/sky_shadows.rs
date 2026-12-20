@@ -9,7 +9,7 @@ use super::bytes;
 use super::gpu::Gpu;
 use super::pipelines::{Pipelines, SKY_PROFILE_FORMAT, SKY_SHADOW_FORMAT};
 use super::store::{Texels, Uniform};
-use ascmearc_engine::ConsoleParams;
+use ascmearc_engine::{ConsoleParams, SkyShadow};
 use wgpu::BindGroup;
 
 /// The strips across the sun's way a slot is cut into (`STRIPS` in `sky_shadow.wgsl`).
@@ -32,6 +32,8 @@ pub(super) struct SkyShadows {
     /// The sun's way, a step of it, and a cell-tall caster's shadow, in cells (0 for none).
     step: i32,
     length: f32,
+    /// The share of the sun's direct light the clouds let through (`SkyShadow::direct`).
+    direct: f32,
     /// The map console's parameters the shadows are drawn by.
     map: ConsoleParams,
 }
@@ -63,11 +65,12 @@ impl SkyShadows {
             params: Uniform::new(
                 device,
                 "sky shadows",
-                &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0),
+                &bytes::sky_shadow(&ConsoleParams::default(), [0.0; 2], 0.0, 1.0),
             ),
             baked: None,
             step: 0,
             length: 0.0,
+            direct: 1.0,
             map: ConsoleParams::default(),
         }
     }
@@ -77,13 +80,15 @@ impl SkyShadows {
         self.baked = None;
     }
 
-    /// The sky's shadow of a cell-tall caster (`step`, its major axis 1, `length` times that),
-    /// and the map's parameters; `on` false (`LightParams::shadows` off) casts none.
-    pub(super) fn take(&mut self, step: [f32; 2], length: f32, on: bool, map: &ConsoleParams) {
+    /// The sky's shadow of a cell-tall caster (`sky`), and the map's parameters; `on` false
+    /// (`LightParams::shadows` off) casts none.
+    pub(super) fn take(&mut self, sky: &SkyShadow, on: bool, map: &ConsoleParams) {
+        let (step, length) = (sky.step, sky.length);
         let angle = step[1].atan2(step[0]).to_degrees();
         self.step = (angle / STEP_DEGREES).round() as i32;
         let reach = (step[0] * step[0] + step[1] * step[1]).sqrt() * length;
         self.length = if on && reach > 1e-3 { reach } else { 0.0 };
+        self.direct = sky.direct;
         self.map = *map;
     }
 
@@ -142,7 +147,7 @@ impl SkyShadows {
         } else {
             0.0
         };
-        let params = bytes::sky_shadow(map, way, length);
+        let params = bytes::sky_shadow(map, way, length, self.direct);
         self.params.write(gpu, &params);
         let group = super::group_at(
             &gpu.device,

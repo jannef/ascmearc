@@ -152,8 +152,8 @@ pub(super) fn sky_profile(way: [f32; 2], slot_size: [f32; 2], columns: u32, slot
 /// `ShadowParams` in `sky_shadow.wgsl`: the map console's origin and cell in pixels, the way the
 /// profiles were baked for, a cell-tall caster's shadow along it in cells (0 for none), the
 /// drop shadows' depth, the distance field's slot in its texels, the atlas's columns, and the
-/// factor on the steady light.
-pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32) -> Packed {
+/// share of the sun's direct light the clouds let through.
+pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32, direct: f32) -> Packed {
     Block::default()
         .vec2("origin", map.origin)
         .vec2("cell_size", map.cell_size)
@@ -162,6 +162,7 @@ pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32) -> Pac
         .f32("drop", map.drop)
         .vec2("sdf_cell", map.sdf_cell)
         .u32("atlas_columns", map.atlas_columns)
+        .f32("direct", direct)
         .end(8)
 }
 
@@ -303,7 +304,7 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
                 params.sky.elevation,
             ],
         )
-        .f32("sky_disc", params.sky.disc)
+        .f32("sky_disc", params.sky.disc / params.sky.direct.max(1e-3))
         .end(16)
 }
 

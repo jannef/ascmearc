@@ -20,7 +20,8 @@ override FLAT_LIGHT: bool = false;
 
 @group(1) @binding(9) var light_values: texture_2d<f32>;
 // What of each cell's light a shadow from the sky takes (`compose_sky`): the sun's, which comes
-// from above, never from a neighbouring cell (`light_sides`).
+// from above, never from a neighbouring cell (`light_sides`); in alpha, the share of the lights
+// that shows there.
 @group(1) @binding(21) var light_taken: texture_2d<f32>;
 
 const MARGIN: i32 = 1;

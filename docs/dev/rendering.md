@@ -102,7 +102,8 @@ which is the path reduced effects take, to the byte.
   WebGL2: another texture there needs one of them moved to the vertex stage or packed into
   another.
 - **Sun and moon shadows**: whole cells from the game; the GPU draws the penumbra from the
-  disc and the depth from the body's height. A thing with a shape (`shadow = "glyph"`, the
+  disc, widened by the inverse of the direct light the clouds let through, and the depth from
+  the body's height. A thing with a shape (`shadow = "glyph"`, the
   default for a feature) casts its glyph's shadow, not its cell's. A creature, an item, and a
   chest cast none from the sky for now, only their drop shadows (the owner, 2026-12-17).
 - **Particle fields test the field light**, the snapshot's steady light with no flash, flicker,

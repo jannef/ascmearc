@@ -542,6 +542,9 @@ impl VisualLight {
                 length: major / SHADOW_ONE as f32,
                 elevation: f32::from(elevation) / 10.0,
                 disc: disc as f32,
+                direct: view
+                    .sky()
+                    .map_or(1.0, |s| f32::from(s.conditions.clouds.direct) / 1000.0),
             }
         }))
         .unwrap_or_default();
