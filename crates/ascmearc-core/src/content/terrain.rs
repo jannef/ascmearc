@@ -726,6 +726,12 @@ impl TerrainDef {
         self.is_closed_door() || self.is_open_door()
     }
 
+    /// Walkable, or a closed door one opens (a locked one too): the terrain of a way
+    /// (`mapgen::connect::Ways`).
+    pub fn is_way(&self) -> bool {
+        self.walkable || self.is_closed_door()
+    }
+
     /// Running water: every cell of it has a [`super::Flow`] (presentation-only).
     pub fn flows(&self) -> bool {
         self.anim.as_ref().is_some_and(GlyphAnim::is_flow)

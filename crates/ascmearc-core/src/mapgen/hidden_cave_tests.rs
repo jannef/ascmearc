@@ -52,16 +52,9 @@ fn caves<'a>(content: &Content, level: &'a LevelTemplate) -> Vec<&'a SpecialRoom
 
 /// The cells reached from the `<` (as `connect::validate` reaches them).
 fn reached(content: &Content, level: &LevelTemplate) -> Grid<bool> {
-    let terrain = &level.terrain;
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    let up = level.player_start.expect("a start");
-    connect::flood(terrain.width(), terrain.height(), up, passable)
+    level
+        .ways(content)
+        .reached(level.player_start.expect("a start"))
 }
 
 /// Checks every rule of a floor's hidden caves (the module docs); returns how many it has.

@@ -375,12 +375,10 @@ impl<'a> Canvas<'a> {
         self.stamped.get(p).copied().unwrap_or(false)
     }
 
-    /// Walkable, or a door the player can open.
+    /// Walkable, or a door the player can open: the terrain alone, as the carving steps ask
+    /// before the level's secret doors and seals count ([`Canvas::ways`]).
     pub fn is_passable(&self, p: Pos) -> bool {
-        self.terrain.get(p).is_some_and(|t| {
-            let def = self.content.terrain(*t);
-            def.walkable || def.is_closed_door()
-        })
+        (self.terrain.get(p)).is_some_and(|t| self.content.terrain(*t).is_way())
     }
 
     pub fn is_walkable(&self, p: Pos) -> bool {
