@@ -316,7 +316,12 @@ fn snow_lengthens_a_journey_on_the_map() {
         .find(|&p| {
             let level = w.state.current();
             level.is_walkable(w.content(), p)
-                && crate::snow::share(level, w.content(), p, level.terrain[p]) == 100
+                && crate::snow::share(
+                    level,
+                    w.content(),
+                    p,
+                    (level.terrain[p], level.ground_at(w.content(), p)),
+                ) == 100
         })
         .expect("open ground beside the start");
     lay(&mut w, 0);
@@ -607,7 +612,12 @@ fn look_mode_names_the_band_a_step_is_priced_by_at_its_edge() {
     let mut w = field();
     let def = w.content().climate().snow().expect("snow").clone();
     let level = w.state.current();
-    let share = crate::snow::share(level, w.content(), FOREST, level.terrain[FOREST]);
+    let share = crate::snow::share(
+        level,
+        w.content(),
+        FOREST,
+        (level.terrain[FOREST], level.ground_at(w.content(), FOREST)),
+    );
     assert!(0 < share && share < 100, "the forest floor holds a part");
     // A pack whose part on the forest floor reaches a band's lower edge in µm, though its whole
     // mm times the part fall short of it.

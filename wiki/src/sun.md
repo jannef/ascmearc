@@ -6,7 +6,8 @@
 They are lit by the sun and the sky by day, and by the moon at night. [Dungeons](dungeons.md) never
 are. Terrain with a roof, such as the floor under a [gazebo](terrain.md#terrain-gazebo-floor), never
 gets sun, moon, or sky light of its own, even on an outdoor level. Only the light that comes in
-from outside reaches it (see [Daylight indoors](#daylight-indoors)).
+from outside reaches it (see [Daylight indoors](#daylight-indoors)). What stands on a roofed floor,
+a table or a post, is under the same roof.
 
 Everything on this page is for a clear sky. Clouds dim the sun, the sky, and the moon, and soften
 their shadows; see [Weather](weather.md).

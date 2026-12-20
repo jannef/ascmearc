@@ -6,5 +6,4 @@ fg = "#d8a470"
 ground = "gazebo_floor"
 walkable = false
 transparent = false
-roofed = true
 height = 2

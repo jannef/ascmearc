@@ -792,8 +792,7 @@ impl World {
     pub(super) fn under_open_sky(&self) -> bool {
         let level = self.state.current();
         let here = self.player_pos();
-        self.state.here().kind.is_sky_exposed()
-            && (level.terrain.get(here)).is_some_and(|t| !self.content.terrain(*t).roofed)
+        self.state.here().kind.is_sky_exposed() && !level.roofed_at(&self.content, here)
     }
 
     /// A damage spell at `at`, by its shape (module docs); everyone it harms who lives suffers
