@@ -1,98 +1,33 @@
-use crate::content::ContentFiles;
 use crate::perception::CellView;
-use crate::test_support::last_text as last_message;
+use crate::test_support::{Scene, last_text as last_message, scene};
 use crate::world::*;
 
+/// A plain wall, called just that.
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
+id = "turn_wall"
 form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
 walkable = false
 transparent = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
 "##;
 
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "rat"
+id = "turn_rat"
 name = "rat"
 glyph = "r"
 fg = "#806040"
 weight = 4000
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"+" = "door_closed"
-"'" = "door_open"
-"<" = "stairs_up"
-"##;
-
 // Room A (x 1..3) and room B (x 5..9) separated by a closed door at (4, 2).
-// A rat patrols room B. Stairs down at (1, 3) lead to level "below".
+// A rat patrols room B. Stairs down at (1, 3) lead to level "turn_below".
 const TOP: &str = r##"
 name = "Top"
+ambient = [255, 255, 255, 0]
 map = '''
 ###########
 #@..#.....#
@@ -102,37 +37,42 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-">" = { terrain = "stairs_down", to = "below" }
-"r" = { terrain = "floor", creature = "rat", route = "E2 W2" }
+"#" = "turn_wall"
+">" = { terrain = "stairs_down", to = "turn_below" }
+"r" = { terrain = "floor", creature = "turn_rat", route = "E2 W2" }
 "##;
 
 const BELOW: &str = r##"
 name = "Below"
+ambient = [255, 255, 255, 0]
 map = '''
 #####
 #<..#
 #####
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "top" }
+"#" = "turn_wall"
+"<" = { terrain = "stairs_up", to = "turn_top" }
 "##;
 
-fn content() -> Arc<Content> {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("levels/top.toml", TOP);
-    files.insert("levels/below.toml", BELOW);
-    files.insert(
-        "scenarios/test.toml",
-        "name = \"Test\"\nstart_level = \"top\"\nseed = 7\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// The levels above, scenario `turn_test` starting on the top one.
+fn grounds() -> Scene {
+    (scene("").file("data/terrain/zz-turn.toml", TERRAIN))
+        .file("data/creatures/turn.toml", CREATURES)
+        .file("levels/turn_top.toml", TOP)
+        .file("levels/turn_below.toml", BELOW)
+        .file(
+            "scenarios/turn_test.toml",
+            "name = \"Test\"\nstart_level = \"turn_top\"\nseed = 7\n",
+        )
+        .without_noticing()
+        .without_stat_training()
+        .without_hunger()
 }
 
-fn world() -> World {
-    World::new(content(), "test", None).expect("world")
+/// The start of scenario `turn_test`.
+fn top() -> World {
+    grounds().world_of("turn_test")
 }
 
 fn terrain_name(world: &World, p: Pos) -> String {
@@ -142,7 +82,7 @@ fn terrain_name(world: &World, p: Pos) -> String {
 
 #[test]
 fn new_world_starts_at_player_start_with_scenario_seed() {
-    let w = world();
+    let w = top();
     assert_eq!(w.player_pos(), Pos::new(1, 1));
     assert_eq!(w.seed(), 7);
     assert_eq!(w.turn(), 0);
@@ -153,21 +93,21 @@ fn new_world_starts_at_player_start_with_scenario_seed() {
 
 #[test]
 fn explicit_seed_overrides_scenario_seed() {
-    let w = World::new(content(), "test", Some(99)).unwrap();
+    let w = World::new(grounds().content(), "turn_test", Some(99)).unwrap();
     assert_eq!(w.seed(), 99);
 }
 
 #[test]
 fn unknown_scenario_is_an_error() {
     assert_eq!(
-        World::new(content(), "nope", None).unwrap_err(),
+        World::new(grounds().content(), "nope", None).unwrap_err(),
         WorldError::UnknownScenario("nope".into())
     );
 }
 
 #[test]
 fn walking_into_a_wall_takes_no_time() {
-    let mut w = world();
+    let mut w = top();
     let outcome = w.apply(&Action::Move(Dir::N));
     assert!(!outcome.took_turn);
     assert_eq!(w.turn(), 0);
@@ -177,7 +117,7 @@ fn walking_into_a_wall_takes_no_time() {
 
 #[test]
 fn moving_takes_a_turn_and_reports_the_move() {
-    let mut w = world();
+    let mut w = top();
     let outcome = w.apply(&Action::Move(Dir::E));
     assert!(outcome.took_turn);
     assert_eq!(w.turn(), 1);
@@ -191,7 +131,7 @@ fn moving_takes_a_turn_and_reports_the_move() {
 
 #[test]
 fn bumping_a_closed_door_opens_it_and_reveals_the_room() {
-    let mut w = world();
+    let mut w = top();
     w.apply(&Action::Move(Dir::SE)); // (2, 2)
     w.apply(&Action::Move(Dir::E)); // (3, 2), next to the door
     let outcome = w.apply(&Action::Move(Dir::E));
@@ -206,7 +146,7 @@ fn bumping_a_closed_door_opens_it_and_reveals_the_room() {
 
 #[test]
 fn open_and_close_doors_explicitly() {
-    let mut w = world();
+    let mut w = top();
     w.apply(&Action::Move(Dir::SE));
     w.apply(&Action::Move(Dir::E));
     assert!(w.apply(&Action::Open(Dir::E)).took_turn);
@@ -220,7 +160,7 @@ fn open_and_close_doors_explicitly() {
 
 #[test]
 fn closing_the_door_hides_the_rat_but_memory_keeps_terrain() {
-    let mut w = world();
+    let mut w = top();
     w.apply(&Action::Move(Dir::SE));
     w.apply(&Action::Move(Dir::E));
     w.apply(&Action::Open(Dir::E));
@@ -238,7 +178,7 @@ fn closing_the_door_hides_the_rat_but_memory_keeps_terrain() {
 
 #[test]
 fn rat_patrols_and_waits_when_blocked() {
-    let mut w = world();
+    let mut w = top();
     let rat = ActorId(1);
     let rat_pos = |w: &World| w.state().actors[&rat].pos;
     assert_eq!(rat_pos(&w), Pos::new(6, 2));
@@ -252,14 +192,14 @@ fn rat_patrols_and_waits_when_blocked() {
 
 #[test]
 fn unseen_creature_moves_are_not_reported() {
-    let mut w = world();
+    let mut w = top();
     let outcome = w.apply(&Action::Wait);
     assert!(outcome.events.is_empty(), "{:?}", outcome.events);
 }
 
 #[test]
 fn stairs_travel_and_levels_persist() {
-    let mut w = world();
+    let mut w = top();
     // Open the door first so we can check it persists.
     w.apply(&Action::Move(Dir::SE));
     w.apply(&Action::Move(Dir::E));
@@ -271,7 +211,7 @@ fn stairs_travel_and_levels_persist() {
 
     let outcome = w.apply(&Action::Descend);
     assert!(outcome.took_turn);
-    assert_eq!(w.perception().level_id(), "below");
+    assert_eq!(w.perception().level_id(), "turn_below");
     assert_eq!(
         w.player_pos(),
         Pos::new(1, 1),
@@ -279,7 +219,7 @@ fn stairs_travel_and_levels_persist() {
     );
 
     assert!(w.apply(&Action::Ascend).took_turn);
-    assert_eq!(w.perception().level_id(), "top");
+    assert_eq!(w.perception().level_id(), "turn_top");
     assert_eq!(w.player_pos(), Pos::new(1, 3));
     assert_eq!(
         terrain_name(&w, Pos::new(4, 2)),
@@ -294,7 +234,7 @@ fn stairs_travel_and_levels_persist() {
 
 #[test]
 fn creatures_on_other_levels_do_not_act() {
-    let mut w = world();
+    let mut w = top();
     w.apply(&Action::Move(Dir::S));
     w.apply(&Action::Move(Dir::S));
     w.apply(&Action::Descend);
@@ -315,8 +255,8 @@ fn same_actions_give_identical_states() {
         Action::Close(Dir::E),
         Action::Move(Dir::W),
     ];
-    let mut a = world();
-    let mut b = world();
+    let mut a = top();
+    let mut b = top();
     for action in &actions {
         a.apply(action);
         b.apply(action);
@@ -327,16 +267,16 @@ fn same_actions_give_identical_states() {
 
 #[test]
 fn state_hash_tracks_state() {
-    let mut w = world();
+    let mut w = top();
     let start = w.state_hash();
-    assert_eq!(start, world().state_hash());
+    assert_eq!(start, top().state_hash());
     w.apply(&Action::Wait);
     assert_ne!(w.state_hash(), start);
 }
 
 #[test]
 fn restoring_state_recomputes_perception() {
-    let mut w = world();
+    let mut w = top();
     w.apply(&Action::Move(Dir::E));
     let state = w.state().clone();
     let restored = World::from_state(w.content().clone(), state).unwrap();
@@ -349,7 +289,7 @@ fn restoring_state_recomputes_perception() {
 
 #[test]
 fn inconsistent_state_is_rejected() {
-    let w = world();
+    let w = top();
     let mut state = w.state().clone();
     state.current_level = "missing".into();
     assert!(matches!(
@@ -360,19 +300,7 @@ fn inconsistent_state_is_rejected() {
 
 #[test]
 fn flow_is_perceived_only_on_visible_running_water() {
-    let mut files = ContentFiles::builtin();
-    files.insert(
-        "levels/stream.toml",
-        "name = \"Stream\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
-         #########\n#@.↓#.↓.#\n#..↓+.↓.#\n#########\n'''\n\
-         [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
-    );
-    files.insert(
-        "scenarios/stream.toml",
-        "name = \"S\"\nstart_level = \"stream\"\n",
-    );
-    let content = Content::load(&files).expect("content loads");
-    let mut w = World::new(Arc::new(content), "stream", None).expect("world");
+    let mut w = scene("#########\n#@.↓#.↓.#\n#..↓+.↓.#\n#########\n").world();
     let south = crate::content::Flow::new(Dir::S, 100);
     let view = w.perception();
     assert_eq!(view.flow(Pos::new(3, 1)), Some(south));

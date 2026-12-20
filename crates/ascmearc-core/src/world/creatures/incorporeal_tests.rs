@@ -5,69 +5,24 @@
 
 use crate::action::parse_actions;
 use crate::combat::Category;
-use crate::content::ContentFiles;
-use crate::test_support::{Rolled, last as last_message, rig_blow, run};
+use crate::test_support::{Rolled, last as last_message, rig_blow, run, scene};
 use crate::world::*;
 
+/// A plain wall: the wall the haunt in it seems to be.
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
+id = "incorporeal_wall"
 form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
 walkable = false
 transparent = false
-
-[[terrain]]
-id = "lava"
-form = "liquid"
-name = "lava"
-glyph = "~"
-fg = "#ff4000"
-walkable = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
 "##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "undead"
+id = "incorporeal_undead"
 name = "undead"
 hostile = ["player"]
 "##;
@@ -76,57 +31,32 @@ hostile = ["player"]
 // and the player tough, so fights go on.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "haunt"
+id = "incorporeal_haunt"
 name = "stone haunt"
 glyph = "G"
 fg = "#a8a49c"
 weight = 500
 base_hp = 500
-faction = "undead"
+faction = "incorporeal_undead"
 loot = 0
 attack = { damage = "1", name = "touch", verb = "touches" }
 incorporeal = { wall_defence = 4 }
+corpse = false
 
 [[creature]]
-id = "ghoul"
+id = "incorporeal_ghoul"
 name = "ghoul"
 glyph = "z"
 fg = "#80a080"
 weight = 50000
 base_hp = 500
-faction = "undead"
+faction = "incorporeal_undead"
 opens_doors = true
-"##;
-
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-"##;
-
-const TRAPS: &str = r##"
-[[trap]]
-id = "spear"
-name = "spear trap"
-fg = "#b4b8c4"
-message = "Spears spring from the floor!"
-kind = "strike"
-noun = "spear"
-damage = "1d8"
-to_hit = 20
 "##;
 
 const OBJECTS: &str = r##"
 [[object]]
-id = "bone"
+id = "incorporeal_bone"
 name = "bone"
 glyph = "-"
 fg = "#e0e0d0"
@@ -136,61 +66,33 @@ weight = 100
 value = 0
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"~" = "lava"
-"+" = "door_closed"
-"'" = "door_open"
-"@" = { terrain = "floor", spawn = "player" }
-"h" = { terrain = "floor", creature = "haunt" }
-"H" = { terrain = "wall", creature = "haunt", carry = ["bone"] }
-"z" = { terrain = "floor", creature = "ghoul" }
-"^" = { terrain = "floor", trap = "spear" }
-"##;
-
-/// A world on `map`, fully lit unless `dark`.
-fn world(map: &str, dark: bool) -> World {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/vision.toml", VISION),
-        ("data/traps.toml", TRAPS),
-        ("data/objects.toml", OBJECTS),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"bone\"\nname = \"bone\"\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
+/// A crypt of `map`, fully lit unless `dark` (`~` lava, `+` a closed door, `h` a haunt, `H` one
+/// in the wall carrying a bone, `z` a ghoul, `^` a built-in spear trap).
+fn crypt(map: &str, dark: bool) -> World {
     let ambient = if dark { 0 } else { 255 };
-    files.insert(
-        "levels/crypt.toml",
-        &format!(
-            "name = \"Crypt\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n"
-        ),
-    );
-    files.insert(
-        "scenarios/crypt.toml",
-        "name = \"Crypt\"\nstart_level = \"crypt\"\nhp = 1000\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "crypt", Some(1)).expect("world")
+    (scene(map).level(&format!("ambient = [{ambient}, {ambient}, {ambient}, 0]")))
+        .legend('~', "terrain = \"lava\"")
+        .legend('+', "terrain = \"door_closed\"")
+        .legend('h', "creature = \"incorporeal_haunt\"")
+        .legend(
+            'H',
+            "terrain = \"incorporeal_wall\", creature = \"incorporeal_haunt\", carry = [\"incorporeal_bone\"]",
+        )
+        .legend('z', "creature = \"incorporeal_ghoul\"")
+        .legend('^', "trap = \"spear\"")
+        .file("data/terrain/zz-incorporeal.toml", TERRAIN)
+        .file("data/factions/incorporeal.toml", FACTIONS)
+        .file("data/creatures/incorporeal.toml", CREATURES)
+        .file("data/objects/incorporeal.toml", OBJECTS)
+        .seed(1)
+        .without_hunger()
+        .without_noticing()
+        .world()
 }
 
 /// The first creature of type `id` on the level.
 fn first(world: &World, id: &str) -> ActorId {
-    let creature = world.content.creature_id(id).expect(id);
+    let creature = (world.content.creature_id(&format!("incorporeal_{id}"))).expect(id);
     (world.state.actors.values())
         .find(|a| a.creature == creature)
         .map(|a| a.id)
@@ -208,7 +110,7 @@ fn terrain_at(world: &World, p: Pos) -> String {
 
 #[test]
 fn solid_cells_off_the_edge_are_the_ones_it_passes_through() {
-    let w = world("#######\n#@.#~+#\n#.....#\n#######\n", false);
+    let w = crypt("#######\n#@.#~+#\n#.....#\n#######\n", false);
     let level = w.state.current();
     let phaseable = |x, y| level.phaseable(&w.content, Pos::new(x, y));
     assert!(phaseable(3, 1), "a wall");
@@ -226,7 +128,7 @@ fn solid_cells_off_the_edge_are_the_ones_it_passes_through() {
 fn it_cuts_through_a_wall_the_ghoul_cannot_cross() {
     // The haunt sees the player across the lava; the only way over is the wall below it.
     let map = "#########\n#@..~..h#\n#...#..z#\n#########\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let (haunt, ghoul) = (first(&w, "haunt"), first(&w, "ghoul"));
     let mut cells = vec![pos(&w, haunt)];
     for _ in 0..8 {
@@ -250,7 +152,7 @@ fn it_cuts_through_a_wall_the_ghoul_cannot_cross() {
 #[test]
 fn a_closed_door_is_left_shut_as_it_slips_through() {
     let map = "#########\n#@..~..h#\n#...+...#\n#########\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let haunt = first(&w, "haunt");
     let mut through = false;
     for _ in 0..6 {
@@ -264,7 +166,7 @@ fn a_closed_door_is_left_shut_as_it_slips_through() {
 #[test]
 fn neither_lava_nor_the_edge_lets_it_by() {
     // The only ways round the lava are the edge's walls.
-    let mut w = world("#####\n#@~h#\n#####\n", false);
+    let mut w = crypt("#####\n#@~h#\n#####\n", false);
     let haunt = first(&w, "haunt");
     run(&mut w, "wait*5");
     assert_eq!(pos(&w, haunt), Pos::new(3, 1));
@@ -273,7 +175,7 @@ fn neither_lava_nor_the_edge_lets_it_by() {
 #[test]
 fn the_wall_shelters_it_and_only_while_it_is_inside() {
     let map = "#######\n#@.H.h#\n#######\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let level = w.state.current().record.id;
     let inside = w
         .state
@@ -305,14 +207,14 @@ const IN_THE_WALL: &str = "#####\n#@H.#\n#...#\n#####\n";
 
 #[test]
 fn the_player_sees_one_in_a_wall() {
-    let w = world(IN_THE_WALL, false);
+    let w = crypt(IN_THE_WALL, false);
     let haunt = first(&w, "haunt");
     assert!(w.perception().actors().iter().any(|a| a.id == haunt));
 }
 
 #[test]
 fn a_step_at_one_seen_in_a_wall_is_a_blow_and_no_step() {
-    let mut w = world(IN_THE_WALL, false);
+    let mut w = crypt(IN_THE_WALL, false);
     let out = w.apply(&Action::Move(Dir::E));
     assert!(out.took_turn, "a blow: {}", last_message(&w));
     assert_eq!(w.player_pos(), Pos::new(1, 1), "no step into the wall");
@@ -320,7 +222,7 @@ fn a_step_at_one_seen_in_a_wall_is_a_blow_and_no_step() {
 
 #[test]
 fn a_hit_on_one_in_a_wall_harms_it() {
-    let mut w = world(IN_THE_WALL, false);
+    let mut w = crypt(IN_THE_WALL, false);
     let (player, haunt) = (w.state.player, first(&w, "haunt"));
     rig_blow(&mut w, (player, haunt), Rolled::Hit);
     w.apply(&Action::Move(Dir::E));
@@ -329,7 +231,7 @@ fn a_hit_on_one_in_a_wall_harms_it() {
 
 #[test]
 fn one_in_a_wall_strikes_out_of_it() {
-    let mut w = world(IN_THE_WALL, false);
+    let mut w = crypt(IN_THE_WALL, false);
     let haunt = first(&w, "haunt");
     let out = w.apply(&Action::Wait);
     let struck = (out.events.iter())
@@ -339,7 +241,7 @@ fn one_in_a_wall_strikes_out_of_it() {
 
 #[test]
 fn one_in_a_wall_stays_in_it_to_fight() {
-    let mut w = world(IN_THE_WALL, false);
+    let mut w = crypt(IN_THE_WALL, false);
     let haunt = first(&w, "haunt");
     w.apply(&Action::Wait);
     assert_eq!(pos(&w, haunt), Pos::new(2, 1));
@@ -348,7 +250,7 @@ fn one_in_a_wall_stays_in_it_to_fight() {
 #[test]
 fn unseen_in_a_dark_wall_it_is_just_the_wall() {
     let map = "#####\n#@H.#\n#...#\n#####\n";
-    let mut w = world(map, true);
+    let mut w = crypt(map, true);
     let haunt = first(&w, "haunt");
     assert!(!w.perception().actors().iter().any(|a| a.id == haunt));
     let out = w.apply(&Action::Move(Dir::E));
@@ -359,7 +261,7 @@ fn unseen_in_a_dark_wall_it_is_just_the_wall() {
 #[test]
 fn it_sets_off_no_trap() {
     let map = "#########\n#@..^^^h#\n#########\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let haunt = first(&w, "haunt");
     let hp = w.state.actors[&haunt].hp;
     let mut crossed = false;
@@ -375,7 +277,7 @@ fn it_sets_off_no_trap() {
 #[test]
 fn what_it_carried_falls_out_of_the_wall() {
     let map = "#####\n#@H.#\n#...#\n#####\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let haunt = first(&w, "haunt");
     let (player, now) = (w.state.player, w.state.time);
     w.dies(haunt, Some(player), None, now, &mut Vec::new());
@@ -388,7 +290,7 @@ fn what_it_carried_falls_out_of_the_wall() {
 #[test]
 fn what_it_carried_falls_on_the_nearest_walkable_cell() {
     let map = "#####\n#@H.#\n#...#\n#####\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let haunt = first(&w, "haunt");
     let (player, now) = (w.state.player, w.state.time);
     w.dies(haunt, Some(player), None, now, &mut Vec::new());
@@ -399,19 +301,19 @@ fn what_it_carried_falls_on_the_nearest_walkable_cell() {
 #[test]
 fn a_walk_through_walls_replays_and_survives_a_save() {
     let map = "#########\n#@..~..h#\n#...#...#\n#########\n";
-    let mut w = world(map, false);
+    let mut w = crypt(map, false);
     let text = "wait*2 move:E wait*5";
     let actions = parse_actions(text).expect("actions");
     for action in &actions {
         w.apply(action);
     }
-    let mut again = world(map, false);
+    let mut again = crypt(map, false);
     for action in &actions {
         again.apply(action);
     }
     assert_eq!(w.state_hash(), again.state_hash());
     // Partway, it stood inside the wall: the state saved there holds that cell.
-    let mut partway = world(map, false);
+    let mut partway = crypt(map, false);
     let haunt = first(&partway, "haunt");
     for _ in 0..6 {
         if partway.in_wall(haunt) {

@@ -2,71 +2,14 @@
 //! messages, and resting.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::noise::{Act, Heard, RECALL_TURNS, SoundKind, Volume};
 use crate::replay::Replay;
-use crate::test_support::{builtin, run};
+use crate::test_support::{Scene, builtin, run, scene};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-toggle_noise = 60
-muffle = 30
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-toggle_noise = 70
-"##;
 
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-footsteps = 50
-ears = 1
-
-[[creature]]
-id = "rat"
+id = "hearing_rat"
 name = "rat"
 glyph = "r"
 fg = "#806040"
@@ -75,7 +18,7 @@ footsteps = 80
 ears = 3
 
 [[creature]]
-id = "mole"
+id = "hearing_mole"
 name = "mole"
 glyph = "m"
 fg = "#806040"
@@ -83,18 +26,10 @@ ears = 3
 weight = 1000
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"+" = "door_closed"
-"'" = "door_open"
-"##;
-
 // The player in a closet behind a closed door; a rat walks the hall outside, back and forth.
 const CLOSET: &str = r##"
 name = "Closet"
+ambient = [255, 255, 255, 0]
 map = '''
 ##############################
 #...........................r#
@@ -104,12 +39,13 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat", route = "W26 E26" }
+"r" = { terrain = "floor", creature = "hearing_rat", route = "W26 E26" }
 "##;
 
 // A lit yard: a mole sits still, two rats walk side by side.
 const YARD: &str = r##"
 name = "Yard"
+ambient = [255, 255, 255, 0]
 map = '''
 ###########
 #@....m...#
@@ -120,34 +56,38 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-"m" = { terrain = "floor", creature = "mole" }
-"r" = { terrain = "floor", creature = "rat", route = "E4 W4" }
+"m" = { terrain = "floor", creature = "hearing_mole" }
+"r" = { terrain = "floor", creature = "hearing_rat", route = "E4 W4" }
 "##;
 
-fn files(creatures: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", creatures);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("levels/closet.toml", CLOSET);
-    files.insert("levels/yard.toml", YARD);
-    files.insert(
-        "scenarios/closet.toml",
-        "name = \"Closet\"\nstart_level = \"closet\"\n",
-    );
-    files.insert(
-        "scenarios/yard.toml",
-        "name = \"Yard\"\nstart_level = \"yard\"\n",
-    );
-    files
+/// The levels above as scenarios `hearing_closet` and `hearing_yard` on `creatures`, the player's
+/// steps 50 loud (and their ears `ears`, a line of the player's type).
+fn grounds_of(creatures: &str, ears: &str) -> Scene {
+    let player = "fg = \"#f4f4f4\"\nspeed = 1000\ntags = [\"breathing\", \"sapient\"]\n";
+    (scene("").file("data/creatures/hearing.toml", creatures))
+        .edit(
+            "creatures",
+            &format!("{player}footsteps = 60\nears = 1\n"),
+            &format!("{player}footsteps = 50\n{ears}"),
+        )
+        .file("levels/hearing_closet.toml", CLOSET)
+        .file("levels/hearing_yard.toml", YARD)
+        .file(
+            "scenarios/hearing_closet.toml",
+            "name = \"Closet\"\nstart_level = \"hearing_closet\"\n",
+        )
+        .file(
+            "scenarios/hearing_yard.toml",
+            "name = \"Yard\"\nstart_level = \"hearing_yard\"\n",
+        )
+        .without_noticing()
+        .without_stat_training()
+        .without_hunger()
 }
 
-fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files(CREATURES)).expect("test content is valid"))
-}
-
-fn world(scenario: &str) -> World {
-    World::new(content(), scenario, None).expect("world")
+/// The start of scenario `hearing_<name>` of [`grounds_of`] the fixture creatures.
+fn world_at(name: &str) -> World {
+    grounds_of(CREATURES, "ears = 1\n").world_of(&format!("hearing_{name}"))
 }
 
 fn heard(world: &World, id: u32) -> &[Heard] {
@@ -197,7 +137,7 @@ fn stretches(audible: &[u64]) -> Vec<u64> {
 
 #[test]
 fn creatures_hear_noises_until_they_act() {
-    let mut w = world("yard");
+    let mut w = world_at("yard");
     // The player's step at (2, 1) is 4 cells from the mole (#1): 50 - 40 = 10 there.
     w.make_noise(w.player_id(), Act::Step(Pos::new(2, 1)));
     assert_eq!(
@@ -215,7 +155,7 @@ fn creatures_hear_noises_until_they_act() {
 
 #[test]
 fn a_sound_is_heard_where_it_arrives_and_never_by_the_deaf() {
-    let mut w = world("yard");
+    let mut w = world_at("yard");
     // 50 loud at (1, 1): nothing left 5 cells off, where the mole sits.
     w.make_noise(w.player_id(), Act::Step(Pos::new(1, 1)));
     assert!(heard(&w, 1).is_empty(), "{:?}", heard(&w, 1));
@@ -223,15 +163,14 @@ fn a_sound_is_heard_where_it_arrives_and_never_by_the_deaf() {
         "fg = \"#806040\"\nears = 3\nweight = 1000",
         "fg = \"#806040\"\nweight = 1000",
     );
-    let content = Arc::new(Content::load(&files(&deaf)).expect("content"));
-    let mut w = World::new(content, "yard", None).expect("world");
+    let mut w = grounds_of(&deaf, "ears = 1\n").world_of("hearing_yard");
     w.make_noise(w.player_id(), Act::Step(Pos::new(2, 1)));
     assert!(heard(&w, 1).is_empty(), "the mole is deaf");
 }
 
 #[test]
 fn those_who_act_first_hear_the_steps_made_after_them_but_creatures_not_their_own_side_s() {
-    let mut w = world("yard");
+    let mut w = world_at("yard");
     w.apply(&Action::Wait);
     // Ids go by spawn order, row by row: #2 is the upper rat, #3 the lower. The player acted
     // first and heard both rats' steps after it (but sees them, so perceives none). The rats
@@ -255,10 +194,10 @@ fn those_who_act_first_hear_the_steps_made_after_them_but_creatures_not_their_ow
 
 #[test]
 fn the_player_perceives_an_unseen_patrol_roughly_and_never_who() {
-    let mut w = world("closet");
+    let mut w = world_at("closet");
     let audible = audible_turns(&mut w, 60);
     assert!(!audible.is_empty(), "the rat passes the door");
-    let mut w = world("closet");
+    let mut w = world_at("closet");
     for _ in 0..audible[0] {
         w.apply(&Action::Wait);
     }
@@ -284,16 +223,14 @@ fn the_player_perceives_an_unseen_patrol_roughly_and_never_who() {
 
 #[test]
 fn a_deaf_player_hears_nothing() {
-    let deaf = CREATURES.replacen("ears = 1\n", "", 1);
-    let content = Arc::new(Content::load(&files(&deaf)).expect("content"));
-    let mut w = World::new(content, "closet", None).expect("world");
+    let mut w = grounds_of(CREATURES, "").world_of("hearing_closet");
     assert!(audible_turns(&mut w, 60).is_empty());
     assert!(hearing_messages(&w).is_empty());
 }
 
 #[test]
 fn a_patrol_heard_turn_after_turn_is_said_once_per_pass() {
-    let mut w = world("closet");
+    let mut w = world_at("closet");
     let audible = audible_turns(&mut w, 200);
     let passes = stretches(&audible);
     let said = hearing_messages(&w);
@@ -312,7 +249,7 @@ fn a_patrol_heard_turn_after_turn_is_said_once_per_pass() {
 
 #[test]
 fn footsteps_heard_are_said_but_do_not_stop_a_rest() {
-    let mut rested = world("closet");
+    let mut rested = world_at("closet");
     rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     let said: Vec<_> = rested.messages().iter().map(|m| m.text.clone()).collect();
     // Footsteps are calm (`SoundKind::calm`, #1779): each pass is said, and the rest goes on.
@@ -327,17 +264,17 @@ fn footsteps_heard_are_said_but_do_not_stop_a_rest() {
 fn hearing_is_part_of_the_state_and_replays_reproduce_it() {
     let actions = "wait wait wait wait wait wait wait wait wait wait wait wait wait wait \
                    rest:1h open:N close:N wait";
-    let mut a = world("closet");
+    let mut a = world_at("closet");
     let mut replay = Replay::new(&a);
     for action in parse_actions(actions).expect("actions") {
         a.apply(&action);
         replay.push(&action, &a);
     }
     assert!(!a.state.recent_sounds.is_empty());
-    let played = replay.run(content()).expect("replay verifies");
+    let played = replay.run(a.content().clone()).expect("replay verifies");
     assert_eq!(played.state(), a.state());
     // A restored world perceives the same sounds and goes on identically.
-    let mut b = World::from_state(content(), a.state().clone()).expect("restores");
+    let mut b = World::from_state(a.content().clone(), a.state().clone()).expect("restores");
     assert_eq!(b.perception().sounds(), a.perception().sounds());
     for _ in 0..30 {
         a.apply(&Action::Wait);
@@ -348,10 +285,10 @@ fn hearing_is_part_of_the_state_and_replays_reproduce_it() {
 
 #[test]
 fn doors_are_heard_by_creatures() {
-    let mut w = world("closet");
+    let mut w = world_at("closet");
     // The rat walks west along the hall; open the door while it is near.
     let audible = audible_turns(&mut w, 60);
-    let mut w = world("closet");
+    let mut w = world_at("closet");
     for _ in 1..audible[0] {
         w.apply(&Action::Wait);
     }

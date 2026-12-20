@@ -89,7 +89,22 @@ impl Scene {
         let stats = ContentFiles::builtin().table_text("stats");
         let (uses, deeds) = stats.split_once("\n[[training.deed]]").expect("deeds");
         let head = uses.split_once("\n[[training.use]]").expect("uses").0;
-        self.file("data/stats.toml", &format!("{head}\n[[training.deed]]{deeds}"))
+        self.file(
+            "data/stats.toml",
+            &format!("{head}\n[[training.deed]]{deeds}"),
+        )
+    }
+
+    /// Nobody hides from anyone (`[notice] enabled = false`): sight alone decides who sees whom,
+    /// and whoever a noise reaches hears it where it was made.
+    pub(crate) fn without_noticing(self) -> Self {
+        self.edit("surprise", "enabled = true", "enabled = false")
+    }
+
+    /// A punch costs what any melee attack does: the unarmed skill's quicker blow, its
+    /// `attack_cost`, left out.
+    pub(crate) fn without_quick_fists(self) -> Self {
+        self.edit("weapon_skills", "attack_cost = 700\n", "")
     }
 
     /// The run's seed, in place of the scenario's.
@@ -138,7 +153,10 @@ impl Scene {
             }
             files.insert("levels/scene.toml", &level);
             let hp = unless(&self.start, "hp", "hp = 1000\n");
-            let scenario = format!("name = \"Scene\"\nstart_level = \"scene\"\n{hp}{}", self.start);
+            let scenario = format!(
+                "name = \"Scene\"\nstart_level = \"scene\"\n{hp}{}",
+                self.start
+            );
             files.insert("scenarios/scene.toml", &scenario);
         }
         files

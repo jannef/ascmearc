@@ -5,166 +5,109 @@
 use crate::action::{AttackKind, parse_actions};
 use crate::content::{ContentFiles, Stance};
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as messages};
+use crate::test_support::{Scene, builtin, run, said as messages, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "bars"
+id = "ai_bars"
 form = "wall"
 name = "iron bars"
 glyph = "="
 fg = "#a0a0a0"
 walkable = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
 "##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
+id = "ai_vermin"
 name = "vermin"
 hostile = ["player"]
 
 [[faction]]
-id = "kobolds"
+id = "ai_kobolds"
 name = "kobolds"
-hostile = ["player", "vermin"]
+hostile = ["player", "ai_vermin"]
 
 [[faction]]
-id = "wildlife"
+id = "ai_wildlife"
 name = "wildlife"
-
-[[faction]]
-id = "peaceful"
-name = "peaceful folk"
 "##;
 
 // Everyone at normal speed, so each creature acts once a turn, in id order, after the player.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 1000
-
-[[creature]]
-id = "rat"
+id = "ai_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
 weight = 1000
 base_hp = 500
-faction = "vermin"
+faction = "ai_vermin"
 
 [[creature]]
-id = "nearsighted_rat"
+id = "ai_nearsighted_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
 weight = 1000
 base_hp = 500
-faction = "vermin"
+faction = "ai_vermin"
 sight = 2
 
 [[creature]]
-id = "kobold"
+id = "ai_kobold"
 name = "kobold"
 glyph = "k"
 fg = "#60a040"
 weight = 1000
 base_hp = 500
-faction = "kobolds"
+faction = "ai_kobolds"
 opens_doors = true
 
 [[creature]]
-id = "archer"
+id = "ai_archer"
 name = "kobold archer"
 glyph = "k"
 fg = "#a0a040"
 weight = 1000
 base_hp = 500
-faction = "kobolds"
+faction = "ai_kobolds"
 combat = "ranged"
 range = 5
 
 [[creature]]
-id = "deer"
+id = "ai_deer"
 name = "deer"
 glyph = "d"
 fg = "#c09060"
 weight = 1000
 base_hp = 500
-faction = "wildlife"
+faction = "ai_wildlife"
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"=" = "bars"
-"+" = "door_closed"
-"'" = "door_open"
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"n" = { terrain = "floor", creature = "nearsighted_rat" }
-"k" = { terrain = "floor", creature = "kobold" }
-"R" = { terrain = "floor", creature = "rat", faction = "peaceful" }
-"K" = { terrain = "floor", creature = "kobold", faction = "peaceful", route = "E2 W2" }
-"a" = { terrain = "floor", creature = "archer", carry = ["bow", "arrow*20"], wield = ["bow", "arrow"] }
-"u" = { terrain = "floor", creature = "archer" }
-"d" = { terrain = "floor", creature = "deer" }
-"##;
+/// What the fixture levels' glyphs stand for.
+const LEGEND: &[(char, &str)] = &[
+    ('=', "terrain = \"ai_bars\""),
+    ('+', "terrain = \"door_closed\""),
+    ('\'', "terrain = \"door_open\""),
+    ('r', "creature = \"ai_rat\""),
+    ('n', "creature = \"ai_nearsighted_rat\""),
+    ('k', "creature = \"ai_kobold\""),
+    ('R', "creature = \"ai_rat\", faction = \"peaceful\""),
+    (
+        'K',
+        "creature = \"ai_kobold\", faction = \"peaceful\", route = \"E2 W2\"",
+    ),
+    (
+        'a',
+        "creature = \"ai_archer\", carry = [\"ai_bow\", \"ai_arrow*20\"], wield = [\"ai_bow\", \"ai_arrow\"]",
+    ),
+    ('u', "creature = \"ai_archer\""),
+    ('d', "creature = \"ai_deer\""),
+];
 
-/// Levels by name; each gets a scenario of the same name. No vision file: every eye needs no
-/// light, so creatures see whatever is in their line of sight.
+/// Lit levels by name.
 const LEVELS: &[(&str, &str)] = &[
     // A giant rat six cells east of the player.
     ("duel", "##########\n#@.....r.#\n#........#\n##########\n"),
@@ -220,7 +163,7 @@ const LEVELS: &[(&str, &str)] = &[
 /// A bow and arrows for the archers, and where they are readied.
 const OBJECTS: &str = r##"
 [[object]]
-id = "bow"
+id = "ai_bow"
 name = "short bow"
 glyph = "}"
 fg = "#c0c0c0"
@@ -234,7 +177,7 @@ damage = "1d6"
 range = 8
 
 [[object]]
-id = "arrow"
+id = "ai_arrow"
 name = "arrow"
 glyph = "/"
 fg = "#c0c0c0"
@@ -247,54 +190,27 @@ slot = "missiles"
 ammo = "arrow"
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    files.replace_table("terrain", TERRAIN);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("data/objects.toml", OBJECTS);
-    files.insert("data/slots.toml", SLOTS);
-    files.insert(
-        "data/materials.toml",
-        "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-    );
-    for (name, map) in LEVELS {
-        files.insert(
-            &format!("levels/{name}.toml"),
-            &format!("name = \"{name}\"\nmap = '''\n{map}'''\n"),
-        );
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"{name}\"\nhp = 500\n"),
-        );
+/// A level of `map` on the fixture creatures (`creatures`), where sight alone decides who sees
+/// whom.
+fn fixture(map: &str, creatures: &str) -> Scene {
+    let mut level = scene(map);
+    for (glyph, fields) in LEGEND.iter().filter(|(g, _)| map.contains(*g)) {
+        level = level.legend(*glyph, fields);
     }
-    files
+    (level.file("data/terrain/zz-ai.toml", TERRAIN))
+        .file("data/factions/ai.toml", FACTIONS)
+        .file("data/creatures/ai.toml", creatures)
+        .file("data/objects/ai.toml", OBJECTS)
+        .start("hp = 500")
+        .without_hunger()
+        .without_noticing()
+        .without_quick_fists()
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-fn world(scenario: &str) -> World {
-    World::new(CONTENT.clone(), scenario, None).expect("world")
+/// The fixture level `name` of [`LEVELS`].
+fn hall(name: &str) -> World {
+    let (_, map) = LEVELS.iter().find(|(n, _)| *n == name).expect(name);
+    fixture(map, CREATURES).world()
 }
 
 fn pos(world: &World, id: ActorId) -> Pos {
@@ -352,48 +268,70 @@ fn every_creature_type_names_a_faction() {
     assert_eq!(content.factions().def(player).id, "player");
 }
 
+/// The floor and wall of a content without the built-in tables.
+const BARE_TERRAIN: &str = r##"
+[[terrain]]
+id = "floor"
+name = "floor"
+glyph = "."
+fg = "#808080"
+
+[[terrain]]
+id = "wall"
+form = "wall"
+name = "wall"
+glyph = "#"
+fg = "#a0a0a0"
+walkable = false
+transparent = false
+"##;
+
+const BARE_LEGEND: &str = r##"
+[legend]
+"." = "floor"
+"#" = "wall"
+"@" = { terrain = "floor", spawn = "player" }
+"##;
+
 #[test]
 fn creatures_name_known_factions_and_read_their_combat() {
-    let with = |creatures: &str| {
-        let mut files = files();
-        files.insert("data/creatures.toml", &creatures.replace("\n\n", "\n"));
-        Content::load(&files).map(|_| ()).map_err(|e| e.message)
-    };
-    assert_eq!(with(CREATURES), Ok(()));
+    let with = |creatures: &str| fixture("", &creatures.replace("\n\n", "\n"));
+    assert!(with(CREATURES).content().creature_id("ai_deer").is_some());
     let cases = [
         (
-            CREATURES.replace("\"wildlife\"", "\"elves\""),
-            "creature `deer`: unknown faction `elves`",
+            with(&CREATURES.replace("\"ai_wildlife\"", "\"elves\"")),
+            "creature `ai_deer`: unknown faction `elves`",
         ),
         (
-            CREATURES.replacen(
-                "fg = \"#ffffff\"",
-                "fg = \"#ffffff\"\nfaction = \"kobolds\"",
-                1,
+            with(CREATURES).edit(
+                "creatures",
+                "id = \"player\"\n",
+                "id = \"player\"\nfaction = \"ai_kobolds\"\n",
             ),
             "the player belongs to the faction `player`",
         ),
         (
-            CREATURES.replace("opens_doors = true", "opens_doors = true\nrange = 3"),
+            with(&CREATURES.replace("opens_doors = true", "opens_doors = true\nrange = 3")),
             "only `ranged` and `caster` creatures have a `range`",
         ),
         (
-            CREATURES.replace("sight = 2", "vision = \"x-ray\""),
+            with(&CREATURES.replace("sight = 2", "vision = \"x-ray\"")),
             "unknown vision profile `x-ray`",
         ),
     ];
-    for (creatures, expected) in cases {
-        let err = with(&creatures).expect_err(expected);
+    for (scene, expected) in cases {
+        let err = scene.refusal();
         assert!(err.contains(expected), "{expected}: {err}");
     }
     // Without a factions file there are none: everyone is neutral, and none may be named.
-    let mut files = files();
-    files.replace_table("factions", "");
-    assert!(Content::load(&files).is_err(), "an empty factions file");
+    let empty = scene("")
+        .without("data/factions")
+        .file("data/factions.toml", "");
+    assert!(!empty.refusal().is_empty(), "an empty factions file");
     let mut bare = ContentFiles::default();
     for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/legend.toml", LEGEND),
+        ("data/terrain.toml", BARE_TERRAIN),
+        ("data/legend.toml", BARE_LEGEND),
         ("levels/duel.toml", "name = \"d\"\nmap = '''\n#@#\n'''\n"),
         (
             "scenarios/duel.toml",
@@ -425,7 +363,7 @@ fn creatures_name_known_factions_and_read_their_combat() {
 
 #[test]
 fn a_melee_creature_closes_in_and_attacks() {
-    let mut w = world("duel");
+    let mut w = hall("duel");
     let rat = ActorId(1);
     assert_eq!(w.stance(rat, PLAYER), Stance::Hostile);
     // It steps west each turn until it stands next to the player, then attacks.
@@ -447,12 +385,12 @@ fn a_melee_creature_closes_in_and_attacks() {
 #[test]
 fn the_nearest_hostile_is_the_target_ties_go_to_the_lower_id() {
     // Equally far: rat 1 (west) before rat 3 (east).
-    let mut w = world("between");
+    let mut w = hall("between");
     let kobold = ActorId(2);
     w.apply(&Action::Wait);
     assert_eq!(pos(&w, kobold), Pos::new(4, 1));
     // One nearer: that one (east).
-    let mut w = world("nearer");
+    let mut w = hall("nearer");
     w.apply(&Action::Wait);
     assert_eq!(pos(&w, kobold), Pos::new(6, 1));
     // Neither rat saw the kobold: too far for their sight; they stayed put.
@@ -461,7 +399,7 @@ fn the_nearest_hostile_is_the_target_ties_go_to_the_lower_id() {
 
 #[test]
 fn paths_lead_around_walls_and_through_doors_for_those_that_open_them() {
-    let mut w = world("bars");
+    let mut w = hall("bars");
     let kobold = ActorId(1);
     let mut opened = false;
     let mut attacked = false;
@@ -482,7 +420,7 @@ fn paths_lead_around_walls_and_through_doors_for_those_that_open_them() {
     assert_eq!(pos(&w, kobold).chebyshev(w.player_pos()), 1);
 
     // A rat sees the player just as well, but cannot open the door: it waits.
-    let mut w = world("bars_rat");
+    let mut w = hall("bars_rat");
     let start = pos(&w, ActorId(1));
     run(&mut w, "wait*10");
     assert!(pos(&w, ActorId(1)).chebyshev(start) <= 4);
@@ -496,7 +434,7 @@ fn paths_lead_around_walls_and_through_doors_for_those_that_open_them() {
 
 #[test]
 fn ranged_creatures_shoot_with_a_clear_line_of_fire_else_find_one() {
-    let mut w = world("blocked_shot");
+    let mut w = hall("blocked_shot");
     let archer = ActorId(1);
     // In range, but the deer stands in the line: it steps aside (NE, the first of two equally
     // good cells), then shoots.
@@ -525,7 +463,7 @@ fn ranged_creatures_shoot_with_a_clear_line_of_fire_else_find_one() {
     );
 
     // Out of range: it closes in until the player is within 5 cells, then shoots.
-    let mut w = world("far_shot");
+    let mut w = hall("far_shot");
     let mut shots = Vec::new();
     for _ in 0..6 {
         let out = w.apply(&Action::Wait);
@@ -545,7 +483,7 @@ fn ranged_creatures_shoot_with_a_clear_line_of_fire_else_find_one() {
 #[test]
 fn ranged_creatures_with_nothing_to_shoot_fight_in_melee() {
     // No bow: it walks up to the player and strikes with its fists.
-    let mut w = world("unarmed_archer");
+    let mut w = hall("unarmed_archer");
     let archer = ActorId(1);
     let mut seen = Vec::new();
     for _ in 0..6 {
@@ -562,7 +500,7 @@ fn ranged_creatures_with_nothing_to_shoot_fight_in_melee() {
 
 #[test]
 fn bumping_a_hostile_attacks_it_and_a_neutral_one_swaps_places() {
-    let mut w = world("bump");
+    let mut w = hall("bump");
     let deer = ActorId(1);
     assert_eq!(w.stance(PLAYER, deer), Stance::Neutral);
     let (me, it) = (w.player_pos(), pos(&w, deer));
@@ -576,7 +514,7 @@ fn bumping_a_hostile_attacks_it_and_a_neutral_one_swaps_places() {
         messages(&w)
     );
 
-    let mut w = world("duel");
+    let mut w = hall("duel");
     run(&mut w, "wait*5");
     let rat = ActorId(1);
     assert_eq!(pos(&w, rat), Pos::new(2, 1));
@@ -603,7 +541,7 @@ fn bumping_a_hostile_attacks_it_and_a_neutral_one_swaps_places() {
 
 #[test]
 fn attacks_the_player_does_not_perceive_leave_no_trace() {
-    let mut w = world("hidden_fight");
+    let mut w = hall("hidden_fight");
     let (kobold, rat) = (ActorId(1), ActorId(2));
     let said = w.messages().len();
     // They fight (the raw events say so), but behind the wall: no event, no message.
@@ -638,31 +576,18 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
     // A rat that has lost sight of a hostile: it last saw one at (7, 2) and left its patrol at
     // (1, 1), where the route carries on east. The player is walled off.
     let map = "##########\n#........#\n#........#\n##########\n#@.......#\n##########\n";
-    let mut files = files();
-    files.insert(
-        "levels/search.toml",
-        &format!(
-            "name = \"s\"\nmap = '''\n{map}'''\n[legend]\n\
-             \"r\" = {{ terrain = \"floor\", creature = \"rat\", route = \"E2 W2\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/search.toml",
-        "name = \"s\"\nstart_level = \"search\"\nhp = 500\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content, "search", None).expect("world");
+    let mut w = fixture(map, CREATURES).world();
     let player = w.state.player;
     let rat = ActorId(w.state.next_actor_id);
     w.state.next_actor_id += 1;
-    let creature = w.content().creature_id("rat").expect("rat");
+    let creature = w.content().creature_id("ai_rat").expect("rat");
     w.state.actors.insert(
         rat,
         Actor {
             id: rat,
             key: "rat".into(),
             kind: ActorKind::Creature,
-            level: "search".into(),
+            level: "scene".into(),
             pos: Pos::new(4, 1),
             patrol: Patrol::new(&[Dir::E, Dir::E, Dir::W, Dir::W]),
             energy: 0,
@@ -755,7 +680,7 @@ fn search_the_last_seen_spot_then_go_back_and_patrol_on() {
 
 #[test]
 fn rest_stops_when_a_hostile_attacks() {
-    let mut w = world("duel");
+    let mut w = hall("duel");
     let start = w.time();
     w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     // The rat was in view from the start, six cells off: its coming within five stopped the
@@ -783,31 +708,18 @@ fn rest_stops_when_a_hostile_attacks() {
 // ---------------------------------------------------------------------------------------------
 // Hearing: creatures look into noises they cannot see the source of; attacks are heard.
 
-/// The fixture with ears: the player's steps and the creatures' ears.
+/// The fixture with ears: the creatures' (the built-in player's steps are heard).
 fn listening_world(map: &str) -> World {
     let creatures = CREATURES
-        .replacen(
-            "fg = \"#ffffff\"",
-            "fg = \"#ffffff\"\nfootsteps = 60\nears = 1",
-            1,
+        .replace(
+            "faction = \"ai_vermin\"\n\n",
+            "faction = \"ai_vermin\"\nears = 3\n\n",
         )
         .replace(
-            "faction = \"vermin\"\n\n",
-            "faction = \"vermin\"\nears = 3\n\n",
-        )
-        .replace("faction = \"wildlife\"", "faction = \"wildlife\"\nears = 3");
-    let mut files = files();
-    files.insert("data/creatures.toml", &creatures);
-    files.insert(
-        "levels/listen.toml",
-        &format!("name = \"l\"\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/listen.toml",
-        "name = \"l\"\nstart_level = \"listen\"\nhp = 500\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    World::new(content, "listen", None).expect("world")
+            "faction = \"ai_wildlife\"",
+            "faction = \"ai_wildlife\"\nears = 3",
+        );
+    fixture(map, &creatures).world()
 }
 
 #[test]
@@ -884,103 +796,44 @@ fn a_fight_out_of_sight_is_heard() {
 // ---------------------------------------------------------------------------------------------
 // Sight by light: creatures see by the player's rules, under gameplay light.
 
-const LIT_TERRAIN: &str = r##"
-[[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
 const LIT_CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 1000
-
-[[creature]]
-id = "rat"
+id = "ai_dark_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
 weight = 1000
 base_hp = 500
-faction = "vermin"
+faction = "ai_vermin"
 sight = 10
 
 [[creature]]
-id = "lurker"
+id = "ai_lurker"
 name = "lurker"
 glyph = "l"
 fg = "#806040"
 weight = 1000
 base_hp = 500
-faction = "vermin"
+faction = "ai_vermin"
 vision = "darkvision"
 "##;
 
-const LIT_LEVEL: &str = r##"
-name = "Dark"
-map = '''
-############
-#..........#
-#r........@#
-#..........#
-############
-'''
-[legend]
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat", route = "N1 S1" }
-"l" = { terrain = "floor", creature = "lurker" }
-"##;
+/// A dark room, a rat on a short round at its west end, the player at its east.
+const LIT_LEVEL: &str = "############\n#..........#\n#r........@#\n#..........#\n############\n";
 
-/// The dark room above, with lights and eyes: the player (normal eyes) has an unlit lantern.
-fn dark_world(level: &str) -> World {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", LIT_TERRAIN);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/creatures.toml", LIT_CREATURES);
-    files.insert(
-        "data/legend.toml",
-        "[legend]\n\".\" = \"floor\"\n\"#\" = \"wall\"\n",
-    );
-    files.insert(
-        "data/lights.toml",
-        "[[light]]\nid = \"lantern\"\ncolor = [250, 215, 160, 0]\nradius = 5\n",
-    );
-    crate::world::items::lamp_tests::with_lantern(&mut files);
-    files.insert(
-        "data/vision.toml",
-        "[[vision]]\nid = \"normal\"\nname = \"Normal\"\nthreshold = 40\n\
-         [[vision]]\nid = \"darkvision\"\nname = \"Darkvision\"\nthreshold = 40\ndarkvision = 2\n",
-    );
-    files.insert("levels/dark.toml", level);
-    files.insert(
-        "scenarios/dark.toml",
-        "name = \"Dark\"\nstart_level = \"dark\"\nwield = [\"lantern\"]\nhp = 500\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("content"));
-    World::new(content, "dark", None).expect("world")
+/// The dark room `map` (`r` the rat, `l` a lurker), the player (normal eyes) with an unlit
+/// lantern.
+fn dark_world(map: &str) -> World {
+    (scene(map).level("ambient = [0, 0, 0, 0]"))
+        .legend('r', "creature = \"ai_dark_rat\", route = \"N1 S1\"")
+        .legend('l', "creature = \"ai_lurker\"")
+        .file("data/factions/ai.toml", FACTIONS)
+        .file("data/creatures/ai.toml", LIT_CREATURES)
+        .start("wield = [\"lantern\"]")
+        .start("hp = 500")
+        .without_hunger()
+        .without_noticing()
+        .world()
 }
 
 #[test]
@@ -1089,7 +942,7 @@ fn an_arena_fight_saved_and_loaded_goes_on_identically() {
 #[test]
 fn a_level_can_place_a_creature_among_the_peaceful_folk() {
     // The same giant rat that hunts the player in `duel` leaves them alone in `calm_duel`.
-    let mut w = world("calm_duel");
+    let mut w = hall("calm_duel");
     let rat = ActorId(1);
     assert!(w.state().actors[&rat].rare().faction_override.is_some());
     assert_eq!(w.stance(PLAYER, rat), Stance::Neutral);
@@ -1110,7 +963,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
     assert_eq!(last_message(&w), "You swap places with the giant rat.");
 
     // The kobold walks its round, and never attacks.
-    let mut w = world("calm_kobold");
+    let mut w = hall("calm_kobold");
     let kobold = ActorId(1);
     assert_eq!(w.stance(PLAYER, kobold), Stance::Neutral);
     for out in run(&mut w, "wait*40") {
@@ -1120,7 +973,7 @@ fn a_level_can_place_a_creature_among_the_peaceful_folk() {
 
 #[test]
 fn creatures_of_a_hostile_type_still_fight_without_the_override() {
-    let mut w = world("duel");
+    let mut w = hall("duel");
     assert_eq!(w.state().actors[&ActorId(1)].rare().faction_override, None);
     let fights = run(&mut w, "wait*10")
         .iter()
@@ -1130,7 +983,7 @@ fn creatures_of_a_hostile_type_still_fight_without_the_override() {
 
 #[test]
 fn the_override_is_seen_saved_and_checked() {
-    let w = world("calm_duel");
+    let w = hall("calm_duel");
     let perception = w.perception();
     let rat = perception
         .actors()
@@ -1139,7 +992,8 @@ fn the_override_is_seen_saved_and_checked() {
         .expect("seen");
     assert_eq!(perception.stance(rat), Stance::Neutral);
 
-    let restored = crate::save::decode(&crate::save::encode(&w), CONTENT.clone()).expect("decode");
+    let content = w.content().clone();
+    let restored = crate::save::decode(&crate::save::encode(&w), content).expect("decode");
     assert_eq!(restored.state(), w.state());
     assert!(
         restored.state().actors[&ActorId(1)]
@@ -1149,17 +1003,16 @@ fn the_override_is_seen_saved_and_checked() {
     );
 
     let level = |faction: &str| {
-        let mut files = files();
-        files.insert(
-            "levels/calm_duel.toml",
-            &format!(
-                "name = \"x\"\nmap = \'\'\'\n#####\n#@.R#\n#####\n\'\'\'\n[legend]\n\"R\" = {{ terrain = \"floor\", creature = \"rat\", faction = \"{faction}\" }}\n"
-            ),
-        );
-        Content::load(&files).map(|_| ()).map_err(|e| e.message)
+        (scene("#####\n#@.R#\n#####\n"))
+            .legend(
+                'R',
+                &format!("creature = \"ai_rat\", faction = \"{faction}\""),
+            )
+            .file("data/factions/ai.toml", FACTIONS)
+            .file("data/creatures/ai.toml", CREATURES)
     };
-    assert_eq!(level("peaceful"), Ok(()));
-    let err = level("elves").expect_err("unknown faction");
+    assert!(level("peaceful").content().level("scene").is_some());
+    let err = level("elves").refusal();
     assert!(err.contains("unknown faction `elves`"), "{err}");
 }
 
