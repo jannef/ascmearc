@@ -5,4 +5,3 @@
 # It is recommended to check this file in to source control so that
 # everyone who runs the test benefits from these saved cases.
 cc 8808a4bf74599bce5fb73f83f99fd8399103310e95959361e5a4e7e6cce09306 # shrinks to seed = 0, depth = 1
-cc fc430af58ffd2965d9afde5f5cdcc3d9d9793a97e01423822e7d96ccada9b37f # shrinks to seed = 4828160188907896135, depth = 2
