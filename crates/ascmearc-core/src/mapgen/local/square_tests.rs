@@ -179,7 +179,7 @@ fn walled_off() -> (Land<'static>, Pos) {
         seed: 1,
         origin: Pos::new(0, 0),
     };
-    let mut land = Land::new(&CONTENT, kit, world, kit.grass, (20, 10));
+    let mut land = Land::new((&CONTENT, "showcase"), kit, world, kit.grass, (20, 10));
     let road = Pos::new(14, 5);
     for dir in Dir::ALL {
         land.set(road.step(dir), kit.deep_water);

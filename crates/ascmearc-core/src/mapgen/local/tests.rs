@@ -540,7 +540,7 @@ fn a_retry_never_changes_the_rim() {
                 let draws = (&mut courses(seed, &id), &mut rng);
                 let course = (&ports[..], (streams.spring, streams.pond));
                 let made = build(
-                    &CONTENT,
+                    (&CONTENT, "showcase"),
                     kit,
                     (&setting, def, None),
                     course,
@@ -959,4 +959,22 @@ fn no_stream_leaves_a_square_towards_a_mountain() {
         let leaves = streams.out.is_some_and(|(d, _)| mountain(d));
         assert!(!leaves, "{campaign} seed {seed} {cell}: {streams:?}");
     }
+}
+
+#[test]
+fn another_campaigns_outdoor_vault_is_never_a_ruin() {
+    let mut files = crate::content::ContentFiles::builtin();
+    files.insert(
+        "campaigns/showcase/vaults/test_ruin.toml",
+        "name = \"Test ruin\"\nkind = \"outdoor\"\nmap = '''\n,,,\n,,,\n,,,\n'''\n[legend]\n\",\" = \"rubble\"\n",
+    );
+    let content = Content::load(&files).expect("loads");
+    let ruins = |campaign| -> Vec<_> {
+        ruins_of(content.view(campaign), Landscape::Plains)
+            .into_iter()
+            .map(|v| v.id())
+            .collect()
+    };
+    assert!(ruins("showcase").contains(&"test_ruin"));
+    assert!(!ruins("ascmearc").contains(&"test_ruin"));
 }

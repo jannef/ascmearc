@@ -182,6 +182,14 @@ impl<'c, 's> View<'c, 's> {
         (self.content.creatures.ids()).filter(move |(_, c)| self.ours(c.campaign.as_deref()))
     }
 
+    pub fn guilds(self) -> impl Iterator<Item = &'c super::GuildDef> {
+        (self.content.guilds.iter()).filter(move |g| self.ours(g.campaign.as_deref()))
+    }
+
+    pub fn vaults(self) -> impl Iterator<Item = &'c super::Vault> {
+        (self.content.vaults.iter()).filter(move |v| self.ours(v.campaign.as_deref()))
+    }
+
     pub fn dungeons(self) -> impl Iterator<Item = &'c super::DungeonDef> {
         (self.content.dungeons.values()).filter(move |d| self.ours(d.campaign.as_deref()))
     }

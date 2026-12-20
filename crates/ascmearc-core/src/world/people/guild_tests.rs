@@ -293,6 +293,25 @@ ranks = [{ title = "Tin", material = "tin" }]
 }
 
 #[test]
+fn another_campaigns_guild_is_never_joined() {
+    let guild = "[[guild]]\nid = \"test\"\nname = \"the Test\"\nmaster = \"gardener\"\n\
+                 ranks = [{ title = \"Tin\", material = \"tin\", given = \"rats\" }]\n";
+    let mut files = ContentFiles::builtin();
+    files.insert("campaigns/showcase/data/guilds/test.toml", guild);
+    let mut w = World::new(
+        Arc::new(Content::load(&files).expect("loads")),
+        "ceaptun",
+        None,
+    )
+    .expect("a run in Cēaptūn");
+    done(&mut w, &["rats"]);
+    assert!(
+        rank(&w).is_none(),
+        "the Ascmearc has joined the showcase's guild"
+    );
+}
+
+#[test]
 fn reaching_grundleas_eleven_makes_the_player_a_steel() {
     let mut w = town();
     let chain = [

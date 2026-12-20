@@ -40,6 +40,8 @@ pub(super) enum Claim {
 #[derive(Clone, Debug)]
 pub(super) struct Land<'a> {
     pub content: &'a Content,
+    /// The campaign the run is of, whose vaults the land may stamp ([`Content::view`]).
+    pub campaign: &'a str,
     pub kit: Kit,
     /// Where the square lies in the world, for world fields and hashes.
     pub world: World,
@@ -66,7 +68,7 @@ pub(super) struct Land<'a> {
 
 impl<'a> Land<'a> {
     pub fn new(
-        content: &'a Content,
+        (content, campaign): (&'a Content, &'a str),
         kit: Kit,
         world: World,
         ground: TerrainId,
@@ -74,6 +76,7 @@ impl<'a> Land<'a> {
     ) -> Self {
         Self {
             content,
+            campaign,
             kit,
             world,
             sealed: false,

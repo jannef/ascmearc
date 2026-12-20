@@ -287,7 +287,13 @@ pub(super) fn banks_of(
     content: &Content,
     (setting, kit): (&super::Setting, super::Kit),
 ) -> Vec<Pos> {
-    let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
+    let mut land = Land::new(
+        (content, ""),
+        kit,
+        setting.world,
+        setting.ground,
+        setting.size,
+    );
     let divide = super::water::sides(&mut land, setting);
     let terrain = &level.terrain;
     let size = (terrain.width(), terrain.height());
