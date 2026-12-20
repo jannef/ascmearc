@@ -1,4 +1,4 @@
-//! Bear shape (docs/design/polymorph.md §4): the druid's level-1 spell, a form they take
+//! Bear shape (#3022): the druid's level-1 spell, a form they take
 //! themselves, and *Resume your shape*, which ends it at will.
 
 use crate::ability::{Ability, Unavailable};

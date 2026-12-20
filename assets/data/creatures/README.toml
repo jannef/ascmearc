@@ -187,7 +187,7 @@
 # [heard]); spot its Notice (`spot`, on its side of the noticing check); listen, added to its
 # `ears`, its Listen (on its side of the hearing check). Untrained, each gives 0: the ordinary
 # creature is seen as soon as it is in view. A good hider has 50 or so (+13 Hide), a master 100
-# (+16), and the deadliest 160 (+18) (docs/design/stealth.md §4.6). Every creature
+# (+16), and the deadliest 160 (+18) (#2552). Every creature
 # sneak-attacks as the player does (surprise.toml's [sneak]): no skill needed.
 #
 # Loot: loot, the chance in percent (default 0) that it drops a magic or

@@ -1472,7 +1472,7 @@ pub(super) fn creature_size(content: &Content) -> String {
     by_family(content, &out)
 }
 
-/// Each creature's species table (docs/design/polymorph.md §1): its six stat adjustments, its hit
+/// Each creature's species table (#3022): its six stat adjustments, its hit
 /// points (and mana, where it has any), and its kin talents; a type of a race shows the race's
 /// and names it.
 pub(super) fn creature_species(content: &Content) -> String {

@@ -315,7 +315,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The player's lineage, by race id, when the run has a character: their race, or the
-    /// lineage whose template they hold (a half-elf, docs/design/polymorph.md §3). What the
+    /// lineage whose template they hold (a half-elf, #3022). What the
     /// character screen names them.
     pub fn own_lineage(&self) -> Option<&'a str> {
         let spec = &self.character?.spec;

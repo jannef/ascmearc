@@ -15,7 +15,7 @@
 //! edge, a secret door (which looks like the wall it was hidden in, and was a door before: so the
 //! veins are the same with the secret doors or without them), or the ring round a special room
 //! (a sealed room's breach is one of its walls), but a hidden cave's: round it only its breach is
-//! kept off (docs/design/level-generators.md §4, rule 2), so a vein may run in its walls, and
+//! kept off (#2640), so a vein may run in its walls, and
 //! mining one is one more way in.
 //!
 //! **Hidden caves** (`hidden_cave.rs`) lead a miner to them, after the floor's own veins, from the
@@ -51,7 +51,7 @@ pub(super) fn lay(
     (plan, danger): (&LevelPlan, u32),
     (stamped, lodes, hollows): (&Grid<bool>, &[Pos], Option<&Hollows>),
 ) {
-    // A floor of walls nothing breaks has none (`walls`, docs/design/level-generators.md §5.1).
+    // A floor of walls nothing breaks has none (`walls`, #2640).
     let Some(rules) = content.mining().filter(|_| plan.walls.is_none()) else {
         return;
     };

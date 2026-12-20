@@ -1,4 +1,4 @@
-//! The `tower` generator (#1783, #1823; docs/design/wizard-tower.md §8): a floor of a tower branch
+//! The `tower` generator (#1783, #1823; #1761): a floor of a tower branch
 //! (`content/tower.rs`).
 //!
 //! 1. Everything outside the footprint is the outside terrain; the footprint's edge is the ring

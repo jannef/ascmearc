@@ -1,4 +1,4 @@
-# Steorratorr, "the star tower" (#1787; docs/design/wizard-tower.md §3, §8, §9; the fields:
+# Steorratorr, "the star tower" (#1787; #1761; the fields:
 # data/dungeons.toml): Master Sigeric's tower on the shore of Grægsæ, the tallest of the three.
 # Seven floors: the ground floor inside the tower on its plain (levels/steorratorr.toml), five
 # generated trap floors above it (`steorratorr_tower:1` to `:5`, "Steorratorr 2" to "6"), and the

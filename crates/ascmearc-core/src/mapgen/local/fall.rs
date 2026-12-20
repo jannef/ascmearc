@@ -1,4 +1,4 @@
-//! The fall: where the overworld's water runs (docs/design/level-generators.md §7.4), the
+//! The fall: where the overworld's water runs (#2640), the
 //! router of streams.
 //!
 //! Water runs downhill. Every overworld cell has an **elevation**, integers: a river or a lake

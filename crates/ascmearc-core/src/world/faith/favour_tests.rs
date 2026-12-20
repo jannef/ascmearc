@@ -1,5 +1,5 @@
 //! The bands of favour (`world/faith/pray.rs`, `data/prayer.toml`'s `[[favour]]`; the design
-//! `docs/design/prayer-streamlined.md` §2.3, slice T3): Pray named and judged by the standing,
+//! #2204): Pray named and judged by the standing,
 //! the same for everyone; a use above the standing refused free; the curse use exactly the
 //! temple's decursing and the identify use exactly its identifying, both last in the order; the
 //! priest's prayer talents gone, and a talent file that still names the `prayer` effect refused.

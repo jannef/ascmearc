@@ -1,5 +1,5 @@
 //! What a square of the world holds besides its land (docs/design/continuous-world.md §9.3,
-//! §9.4; docs/design/ceaptun-chunks.md §3.1, §3.2; [`crate::content::Placed`]), stamped as the
+//! §9.4; #3222; [`crate::content::Placed`]), stamped as the
 //! square is made on the surface (`world/levels/surface.rs`), never in a local area of the map:
 //!
 //! - **a location's entrance** in the middle of its square, laid for good after the roads, which
@@ -75,7 +75,7 @@ fn along(side: Dir, p: Pos) -> i32 {
     }
 }
 
-/// A run of `dirt_road` on a side of a placed map (docs/design/ceaptun-chunks.md §3.2): its
+/// A run of `dirt_road` on a side of a placed map (#3222): its
 /// side, its first cell (the map's), and its width (two, a road end; one, a track end).
 #[derive(Clone, Copy, Debug)]
 struct End {

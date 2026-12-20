@@ -99,8 +99,8 @@ fn local_areas() -> Vec<(String, String)> {
     all
 }
 
-/// The sweep over every local area (docs/design/level-generators.md §9): each generates, which
-/// its validation makes a way out (a walkable rim cell joined to every arrival, §7.5).
+/// The sweep over every local area (#2640): each generates, which
+/// its validation makes a way out (a walkable rim cell joined to every arrival, #2640 §7.5).
 #[test]
 #[ignore = "the long sweep: run weekly and by hand (#1514)"]
 fn every_local_area_generates_with_a_way_out() {

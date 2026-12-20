@@ -1,5 +1,5 @@
 # The Ascmearc's ending place: Beorggeat, the pass the player came down (levels/ascmearc.toml's
-# `P`; docs/design/first-victory.md §5, §6). It can be crossed, and crossing it ends the run: with
+# `P`; #2645). It can be crossed, and crossing it ends the run: with
 # the ducal ring a victory, without it a loss (the character lives on). The field reference is
 # assets/data/endings.toml.
 

@@ -1,4 +1,4 @@
-//! Permanent polymorph (`world/character/polymorph.rs`, docs/design/polymorph.md §5): a change of
+//! Permanent polymorph (`world/character/polymorph.rs`, #3022): a change of
 //! species for good, by a race or a creature type, with the potion and the trap that cause it.
 
 use crate::character::CharacterSpec;

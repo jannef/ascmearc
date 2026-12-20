@@ -1,5 +1,4 @@
-//! Ports: where a course crosses the edge between two squares (docs/design/level-generators.md
-//! §7.3).
+//! Ports: where a course crosses the edge between two squares (#2640).
 //!
 //! A port is a place along one of a square's four straight sides and a width, a pure function of
 //! the world: the run seed, the edge (its two overworld cells, the smaller first), the course's
@@ -153,7 +152,7 @@ type End = Option<bool>;
 /// The ports the routers give the square of `area` (whose overworld `setting` describes, and
 /// whose streams `streams` are) on its four straight sides, side by side in the order N, E, S, W.
 ///
-/// **Which sides keep a way out** (docs/design/level-generators.md §7.5), in order: (1) a way on
+/// **Which sides keep a way out** (#2640), in order: (1) a way on
 /// every side whose neighbour is walkable; (2) a way on every other side one of whose corner
 /// neighbours is walkable, at that corner's end of the side (the overworld is walked diagonally
 /// too); (3) if that leaves none, one way on one side, chosen by a hash of the cell. A way on a
@@ -171,7 +170,7 @@ pub(super) fn route(
 /// [`route`], for a square of campaign `world`'s surface if given (`mapgen::square_terrain`):
 /// its neighbours are the squares the world makes (`super::world_area`: a location's square
 /// too), and a road port on a side where a placed level's road end lies, the square's own or the
-/// one across the edge, lies in line with it (`placed.rs`, docs/design/ceaptun-chunks.md §3.2).
+/// one across the edge, lies in line with it (`placed.rs`, #3222).
 pub(super) fn route_in(
     content: &Content,
     area: &LocalArea<'_>,
@@ -327,7 +326,7 @@ fn dry_runs(covered: &[(Dir, Vec<bool>)], side: Dir) -> Vec<(i32, i32)> {
     runs
 }
 
-/// The lane tree of an overworld (docs/design/level-generators.md §7.3): every cell of a land
+/// The lane tree of an overworld (#2640): every cell of a land
 /// grown as fields (farmland) that a road or a location reaches through such cells sends one lane
 /// on, to the straight neighbour one step nearer the nearest road or location, so each square's
 /// lanes lead to the road and no field cell has more than it needs. A pure function of the map
