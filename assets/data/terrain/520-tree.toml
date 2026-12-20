@@ -12,6 +12,7 @@ ground = "grass"
 walkable = false
 transparent = false
 height = 2
+shadow = "canopy"
 
 [terrain.seasons]
 bare = "bare_tree"
@@ -38,6 +39,7 @@ fg = "#8c7b68"
 ground = "grass"
 walkable = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 120
@@ -53,6 +55,7 @@ fg = "#9c6f62"
 ground = "grass"
 walkable = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 120
@@ -69,6 +72,7 @@ fg = "#c8e46a"
 ground = "grass"
 walkable = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 120
@@ -85,6 +89,7 @@ ground = "grass"
 walkable = false
 transparent = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 120
@@ -101,6 +106,7 @@ ground = "grass"
 walkable = false
 transparent = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 120
@@ -116,6 +122,7 @@ fg = "#8a5a34"
 ground = "grass"
 walkable = false
 height = 2
+shadow = "canopy"
 
 [terrain.burn]
 burns = 120

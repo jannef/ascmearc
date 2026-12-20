@@ -10,6 +10,7 @@ ground = "grass"
 move_cost = 200
 step_noise = 150
 height = 1
+shadow = "canopy"
 
 [terrain.seasons]
 bare = "bare_bush"
@@ -37,6 +38,7 @@ ground = "grass"
 move_cost = 200
 step_noise = 150
 height = 1
+shadow = "canopy"
 
 [terrain.burn]
 burns = 36
@@ -54,6 +56,7 @@ ground = "grass"
 move_cost = 200
 step_noise = 150
 height = 1
+shadow = "canopy"
 
 [terrain.burn]
 burns = 36
@@ -71,6 +74,7 @@ ground = "grass"
 move_cost = 200
 step_noise = 150
 height = 1
+shadow = "canopy"
 
 [terrain.burn]
 burns = 36

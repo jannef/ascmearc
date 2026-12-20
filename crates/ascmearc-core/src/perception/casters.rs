@@ -6,6 +6,7 @@
 
 use super::Viewing;
 use super::seeing::Seeing;
+use crate::content::ShadowShape;
 use crate::geom::Pos;
 use crate::light::{Area, ShadowSteps};
 
@@ -20,6 +21,8 @@ pub struct HiddenCaster {
     pub height: u8,
     /// How far its glyph's shadow reaches (`TerrainDef::glyph_shadow_height`).
     pub glyph_height: u8,
+    /// Whether its shadow joins the plants' beside it (`ShadowShape::Canopy`).
+    pub joins: bool,
 }
 
 /// The cells not seen whose sky shadow, drawn by their glyph, falls on an open cell seen under
@@ -64,6 +67,7 @@ pub(super) fn hidden(v: &Viewing, seeing: &Seeing) -> Vec<HiddenCaster> {
                         glyph: def.glyph_at(q),
                         height: def.height,
                         glyph_height,
+                        joins: def.shadow == ShadowShape::Canopy,
                     });
                 }
             }

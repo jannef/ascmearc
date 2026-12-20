@@ -86,9 +86,10 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4(ink, 0.0, 0.0);
 }
 
-// What a cell of the solid cells casts (`Solid::casts`): its height in quarter cells, and a drop
-// shadow.
-const SHADOW_HEIGHT: u32 = 127u;
+// What a cell of the solid cells casts (`Solid::casts`): its height in quarter cells, a shadow
+// that joins its neighbours' (a plant's), and a drop shadow.
+const SHADOW_HEIGHT: u32 = 63u;
+const SHADOW_JOIN: u32 = 64u;
 const SHADOW_DROP: u32 = 128u;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN`).
 const SHADOW_MARGIN: i32 = 2;
@@ -150,10 +151,10 @@ struct ShadowOut {
     @location(5) @interpolate(flat) joined: vec2<u32>,
 }
 
-// Whether cell `s` of the solid cells casts a shadow from the sky.
-fn casts(s: vec2<i32>) -> bool {
+// Whether cell `s` of the solid cells casts a shadow from the sky that joins its neighbours'.
+fn joins(s: vec2<i32>) -> bool {
     let size = vec2<i32>(textureDimensions(solid_cells));
-    return all(s >= vec2(0)) && all(s < size) && ((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) != 0u;
+    return all(s >= vec2(0)) && all(s < size) && ((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_JOIN) != 0u;
 }
 
 // The first and the last strip of slot `slot`'s profile that hold ink (all of them for none).
@@ -196,13 +197,14 @@ fn shadow_vertex(
     out.slot = select(g.r | (g.g << 8u), texel.b, texel.a == 0u && texel.b != 0u);
     let way = shadow_params.way;
     let side = side_of(way);
-    // A side joins where any of its eight neighbours half a cell or more across it that way casts:
-    // abreast, or a step along (things staggered side by side), whatever the sun's way.
+    // A side of a shadow that joins does where any of its eight neighbours half a cell or more
+    // across it that way joins too: abreast, or a step along (plants staggered side by side),
+    // whatever the sun's way.
     out.joined = vec2(0u);
-    for (var k = 0; k < 9; k++) {
+    for (var k = 0; k < 9 && joins(c); k++) {
         let d = vec2(k % 3, k / 3) - vec2(1);
         let t = dot(vec2<f32>(d), side);
-        if abs(t) >= 0.5 && casts(c + d) {
+        if abs(t) >= 0.5 && joins(c + d) {
             out.joined = max(out.joined, select(vec2(1u, 0u), vec2(0u, 1u), t > 0.0));
         }
     }
@@ -292,10 +294,10 @@ fn penumbra(a: f32) -> f32 {
 // The share of a caster's shadow at `local` (along its way and across it, in cells) on a thing
 // `tall` cells tall (`strip_shade`): its strips' shade averaged over `soft` either side across,
 // each by how much of it it covers, smooth across however wide that or narrow the strips. On a
-// side where the cell beside it casts too (`joined`), the strip there with ink (`outer`) runs on
-// over the font's margin to its cell's side and past it for the penumbra: two things side by
+// side where the cell beside it joins too (`joined`), the strip there with ink (`outer`) runs on
+// over the font's margin to its cell's side and past it for the penumbra: two plants side by
 // side cast one shadow, with no pale seam between their inks and no two half penumbras meeting
-// at their cells' edge. A thing alone keeps its ink's width.
+// at their cells' edge. A thing alone, or beside what does not join, keeps its ink's width.
 fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer: vec2<i32>, joined: vec2<u32>) -> f32 {
     let across = square_span(side_of(shadow_params.way));
     let width = (across.y - across.x) / f32(STRIPS);

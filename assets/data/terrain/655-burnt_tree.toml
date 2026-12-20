@@ -8,3 +8,4 @@ fg = "#5e544a"
 ground = "grass"
 walkable = false
 height = 2
+shadow = "canopy"

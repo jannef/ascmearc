@@ -48,8 +48,12 @@ pub enum ShadowShape {
     /// The cell's square: walls, rock, and what is set in them.
     Box,
     /// Its glyph's ink, a footprint stood up as tall as the thing, cast away from the sun: a
-    /// tree, a bush, a standing stone.
+    /// statue, a fence post, a standing stone.
     Glyph,
+    /// A plant's: its glyph's, joined with the plants beside it into one canopy's shadow, a
+    /// forest's one skyline (the owner, 2026-12-20). Nothing else joins, so things and creatures
+    /// side by side keep their own shapes.
+    Canopy,
 }
 
 /// What fills the whole cell of a terrain that is neither plain ground nor a feature on its
@@ -704,7 +708,7 @@ impl TerrainDef {
     pub fn glyph_shadow_height(&self) -> u8 {
         match self.shadow {
             ShadowShape::Box => 0,
-            ShadowShape::Glyph => self.height,
+            ShadowShape::Glyph | ShadowShape::Canopy => self.height,
         }
     }
 
