@@ -110,7 +110,8 @@ conflicts on a PNG takes main's. Captures and clips go on the PR, never in the r
 (`cargo xtask clip`, `--capture`, `cargo xtask pr-assets push`: `docs/dev/golden.md` "Clips and
 captures on a PR"). Before and after are made at the same settings; anything that moves gets a
 short GIF besides still crops. **Look at every PNG and GIF frame you post**: a successful command
-verifies nothing visual.
+verifies nothing visual. Pictures of the terminal client come from `cargo xtask tui-capture`
+only.
 
 ## Test first (anyone who changes behaviour)
 

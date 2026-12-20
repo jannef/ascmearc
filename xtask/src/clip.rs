@@ -157,9 +157,9 @@ pub(crate) fn run(args: &[String]) -> Result<(), String> {
 
 /// A checkout the clip is recorded in: this workspace, or `--before-ref`'s worktree with a
 /// target directory of its own (sharing one leaks the other commit's stale artifacts).
-struct Tree {
-    root: PathBuf,
-    target: Option<PathBuf>,
+pub(crate) struct Tree {
+    pub(crate) root: PathBuf,
+    pub(crate) target: Option<PathBuf>,
 }
 
 impl Tree {
@@ -173,7 +173,7 @@ impl Tree {
     }
 
     /// `cargo run` of `package` (with the test world) in this checkout.
-    fn cargo_run(&self, package: &str) -> Command {
+    pub(crate) fn cargo_run(&self, package: &str) -> Command {
         let mut command = Command::new(env!("CARGO"));
         command.current_dir(&self.root);
         if let Some(target) = &self.target {
@@ -284,17 +284,12 @@ fn record(
     keep: Option<PathBuf>,
 ) -> Result<Vec<RgbImage>, String> {
     std::fs::create_dir_all(work).map_err(|e| format!("{}: {e}", work.display()))?;
-    let mut game: Vec<String> = Vec::new();
-    let replay = match (&o.replay, &o.actions) {
-        (Some(replay), _) => Some(workspace_root().join(replay)),
-        (None, Some(actions)) => Some(create_replay(o, tree, actions, work)?),
-        (None, None) => None,
+    let start = Start {
+        scenario: o.scenario.clone(),
+        replay: o.replay.clone(),
+        actions: o.actions.clone(),
     };
-    match (replay, &o.scenario) {
-        (Some(replay), _) => game.extend(["--replay".into(), path_str(&replay)?.into()]),
-        (None, Some(scenario)) => game.extend(["--scenario".into(), scenario.clone()]),
-        (None, None) => {}
-    }
+    let mut game = start.flags(&o.game, tree, work)?;
     let frames_dir = work.join("frames");
     game.extend(
         [
@@ -425,26 +420,62 @@ fn path_str(path: &Path) -> Result<&str, String> {
         .ok_or_else(|| format!("{}: not UTF-8", path.display()))
 }
 
-/// Records `actions` from the start of `--scenario` into a replay in `work` (`ascmearc-cli
-/// replay --create` in `tree`, with the test world), with the game flags that shape the run
-/// ([`REPLAY_FLAGS`]).
-fn create_replay(o: &Options, tree: &Tree, actions: &str, work: &Path) -> Result<PathBuf, String> {
-    let replay = work.join("actions.json");
-    let mut command = tree.cargo_run("ascmearc-cli");
-    command
-        .args(["replay", "--create", "--actions", actions, "-o"])
-        .arg(&replay)
-        .args(replay_flags(&o.game));
-    if let Some(scenario) = &o.scenario {
-        command.args(["--scenario", scenario]);
+/// Where a recorded run starts: `--scenario`, `--replay`, and `--actions` (`tui_capture.rs`
+/// starts its run the same way).
+pub(crate) struct Start {
+    pub(crate) scenario: Option<String>,
+    pub(crate) replay: Option<PathBuf>,
+    pub(crate) actions: Option<String>,
+}
+
+impl Start {
+    /// The game flags that start the run: `--replay` (made from `--actions` in `work` first),
+    /// else `--scenario`.
+    pub(crate) fn flags(
+        &self,
+        game: &[String],
+        tree: &Tree,
+        work: &Path,
+    ) -> Result<Vec<String>, String> {
+        let replay = match (&self.replay, &self.actions) {
+            (Some(replay), _) => Some(workspace_root().join(replay)),
+            (None, Some(actions)) => Some(self.create_replay(game, tree, actions, work)?),
+            (None, None) => None,
+        };
+        Ok(match (replay, &self.scenario) {
+            (Some(replay), _) => vec!["--replay".into(), path_str(&replay)?.into()],
+            (None, Some(scenario)) => vec!["--scenario".into(), scenario.clone()],
+            (None, None) => Vec::new(),
+        })
     }
-    let status = command
-        .status()
-        .map_err(|e| format!("failed to run cargo: {e}"))?;
-    if !status.success() {
-        return Err(format!("replay --create exited with {status}"));
+
+    /// Records `actions` from the start of `--scenario` into a replay in `work` (`ascmearc-cli
+    /// replay --create` in `tree`, with the test world), with the game flags that shape the
+    /// run ([`REPLAY_FLAGS`]).
+    fn create_replay(
+        &self,
+        game: &[String],
+        tree: &Tree,
+        actions: &str,
+        work: &Path,
+    ) -> Result<PathBuf, String> {
+        let replay = work.join("actions.json");
+        let mut command = tree.cargo_run("ascmearc-cli");
+        command
+            .args(["replay", "--create", "--actions", actions, "-o"])
+            .arg(&replay)
+            .args(replay_flags(game));
+        if let Some(scenario) = &self.scenario {
+            command.args(["--scenario", scenario]);
+        }
+        let status = command
+            .status()
+            .map_err(|e| format!("failed to run cargo: {e}"))?;
+        if !status.success() {
+            return Err(format!("replay --create exited with {status}"));
+        }
+        Ok(replay)
     }
-    Ok(replay)
 }
 
 /// The [`REPLAY_FLAGS`] among the game flags, with their values (`--flag V` or `--flag=V`).
@@ -467,7 +498,7 @@ fn replay_flags(game: &[String]) -> Vec<String> {
 }
 
 /// `game` with the values of [`PATH_FLAGS`] (`--flag V` or `--flag=V`) taken from `cwd`.
-fn absolute_paths(game: &[String], cwd: &Path) -> Vec<String> {
+pub(crate) fn absolute_paths(game: &[String], cwd: &Path) -> Vec<String> {
     let mut out = Vec::new();
     let mut it = game.iter();
     while let Some(arg) = it.next() {
