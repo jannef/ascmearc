@@ -38,6 +38,10 @@ follows as new PRs (the owner, 2026-12-02). A design is a draft PR ("Writing a d
 
 On top of CLAUDE.md's hard rules:
 
+- **Realism is never a defect** (the owner, 2026-12-20, #3757): file no issue against what the
+  simulation shows honestly (a shadow, a light, a dark cell, a half-lit glyph, an emergent
+  outcome), and add no code that special-cases a realistic result to look nicer or hides a hidden
+  cause's effect. A look issue names what is unrealistic; its fix makes the simulation truer.
 - Hidden numbers stay hidden in the game and are exact in the wiki's generated tables (CLAUDE.md
   "Wiki"). Player text (UI, messages, wiki) never says randomness comes from the seed: call it
   chance, fate, or random. Developer text describes determinism exactly.
