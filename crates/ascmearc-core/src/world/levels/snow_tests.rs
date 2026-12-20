@@ -55,7 +55,7 @@ map = '''
 
 /// A climate that is −10 °C at every moment and always pours: it snows heavily from the middle
 /// of the first month (the season's start, every month being as warm) on.
-const SNOWY: &str = r##"
+pub(super) const SNOWY: &str = r##"
 [overcast]
 direct = 50
 sky = 80
@@ -388,6 +388,17 @@ fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
 }
 
 #[test]
+fn ice_formed_out_of_the_sky_leaves_no_mark() {
+    let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
+    let content = cellar.content.clone();
+    let p = Pos::new(1, 1);
+    let water = content.terrain_id("water").expect("water");
+    assert!(cellar.state.current_mut().put_terrain(&content, p, water));
+    assert_eq!(cellar.frost(p, 0, 1000), 1);
+    assert!(cellar.state.current().snow_marks.is_empty());
+}
+
+#[test]
 fn heat_and_digging_reset_the_snow() {
     let mut w = field();
     run(&mut w, "thaw:4,2,1");
@@ -420,7 +431,7 @@ fn a_marked_cell_holds_the_snow_since_never_more() {
     level
         .snow_marks
         .insert(FOREST, GameTime::from_seconds(2 * HOUR));
-    let on = |p| crate::snow::on_cell(&level, &content, &cover, p, true);
+    let on = |p| crate::snow::on_cell(&level, &content, &cover, p);
     // 4 mm of water fell since the second hour, 20 mm of snow at the pack's density, more than
     // the pack's 15 mm now: the pack.
     assert_eq!(on(GRASS), cover.pack.depth());
@@ -472,14 +483,13 @@ fn a_stored_squares_marks_are_gone() {
 }
 
 #[test]
-fn a_marked_cell_costs_what_the_field_does() {
+fn a_step_into_a_fresh_track_costs_nothing_for_snow() {
     let mut w = field();
     lay(&mut w, 35);
-    let player = w.state.player;
-    let unmarked = w.step_price_at(player, GRASS, false);
+    assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
     let now = w.state.time;
     w.state.current_mut().snow_marks.insert(GRASS, now);
-    assert_eq!(w.step_price_at(player, GRASS, false), unmarked);
+    assert_eq!(w.snow_step(GRASS), 0);
 }
 
 #[test]

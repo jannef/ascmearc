@@ -179,18 +179,18 @@ is on a sky-exposed level, and drops the marks fresh snow has filled
 (`LevelState::drop_filled_marks`); `World::assemble` brings it before the first perception, so a
 world new, cloned, or loaded reads the same snow. **A cell's snow** (`snow::on_cell`): the pack's
 depth times the terrain's `snow` percent (`snow::share`: default 100 walkable, 0 else; none where
-the place is not sky-exposed or the terrain `roofed`). The rules read it unmarked
-(`World::snow_at`): `World::step_price_at` (`world/turn/schedule.rs`; every step onto a cell of
+the place is not sky-exposed or the terrain `roofed`). The rules read it as perception does, marks
+counted (`World::snow_at`): `World::step_price_at` (`world/turn/schedule.rs`; every step onto a cell of
 the level goes through it, `World::step_price` stays the snow-free price of a terrain) makes a
 step dearer by the depth band's `step` percent (`World::snow_step`, `SnowDef::band`), rough
 ground off the overworld (Balance's `Effect::Footing` spares part of it, `train_rough_step` marks
 `Use::RoughStep`), a longer journey on the map. **Marks** (`LevelState::snow_marks`, saved and
 hashed): `World::mark_snow` from `after_tread` through `World::tread_snow` (every step, player
 and creatures alike, and a stride's cells, `stride.rs`; none for a creature with `flies` or one
-incorporeal), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`, and
-`break_wall` (`dig.rs`); a marked cell holds `Cover::fallen_depth(T)` times its share, never more
-than the pack. A stored square keeps none (`stored.rs::take_layers` drops them); no rule reads
-them. **Perception** (`perception/snow.rs`): under the open sky `SeenSnow` (`snows`, the pack in
+incorporeal), `set_alight` (`fire.rs`), `World::shock` with `Shock::Heat`,
+`break_wall` (`dig.rs`), and ice formed on water (`LevelState::ice_formed`); a marked cell holds `Cover::fallen_depth(T)` times its share, never more
+than the pack. A stored square keeps none (`stored.rs::take_layers` drops them).
+**Perception** (`perception/snow.rs`): under the open sky `SeenSnow` (`snows`, the pack in
 µm so a cell's share of it rounds as the rules' does and look mode names the band a step is
 priced by, the seen marked cells' snow in mm); `PerceptionView::snows`, `snow_pack`, `snow(p)` (a seen cell
 with its mark, a remembered one today's pack on its remembered terrain); seen blood the snow

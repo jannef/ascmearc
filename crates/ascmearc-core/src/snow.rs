@@ -179,13 +179,12 @@ pub(crate) fn share(
 }
 
 /// The snow at `p` on `level` under `cover`, in µm: the pack's depth times the cell's
-/// [`share`]; with `marked`, a mark there counted (only the snow fallen since it, never more).
+/// [`share`]; on a marked cell, only the snow fallen since the mark (never more).
 pub(crate) fn on_cell(
     level: &crate::world::LevelState,
     content: &Content,
     cover: &Cover<'_>,
     p: Pos,
-    marked: bool,
 ) -> u32 {
     if cover.pack.water == 0 {
         return 0;
@@ -194,7 +193,7 @@ pub(crate) fn on_cell(
         return 0;
     };
     let share = u64::from(share(level, content, p, t));
-    let lying = match level.snow_marks.get(&p).filter(|_| marked) {
+    let lying = match level.snow_marks.get(&p) {
         Some(&since) => cover.fallen_depth(since),
         None => cover.pack.depth(),
     };

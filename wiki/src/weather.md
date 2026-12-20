@@ -112,7 +112,8 @@ that [flies](terrain.md#flying) leaves none, and neither does an
 [incorporeal](creature-bodies.md#incorporeal-creatures) one. A trodden cell holds
 only the snow that has fallen since, so a trail across a snowy field shows, and fills in again
 as more snow falls. [Fire](fire.md#how-it-spreads), a burst of heat, and digging melt or clear the
-snow the same way. A track costs as much to walk as the snow around it.
+snow the same way. A step into a track costs only the snow left in it, so following a trail is
+quicker than breaking a new one.
 
 ### Blood on snow
 
