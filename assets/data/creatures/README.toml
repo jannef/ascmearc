@@ -79,7 +79,7 @@
 # type is mindless, lifeless, and unholy without saying so. `lacks = ["mindless"]` refuses an
 # implied one (the ghost, an undead with a mind); it must name a trait the type would otherwise
 # have by implication. A status, a worn unique, or a talent may grant an actor more for a while
-# (`grants`); the rules ask the actor, not its type (docs/dev/creatures.md "Traits").
+# (`grants`); the rules ask the actor, not its type (docs/dev/creatures.md "Chokepoints").
 # **Give every new creature** the qualities and kinds below that it is:
 #   qualities, which a rule reads (each file's `means` says what it does):
 #            opens-doors, airborne (it flies, floats, or drifts: nothing that needs a foot on the

@@ -74,7 +74,7 @@ sound = "miss"
 
 #[test]
 fn a_creature_selector_asks_what_the_actor_shows() {
-    // A `creature = "breathing"` rule answers a seen actor by its tags (`SeenActor::has_tag`).
+    // A `creature = "breathing"` rule answers a seen actor by its type's traits (`SeenActor::is`).
     let content = with_map(
         r#"
 [[on]]

@@ -418,8 +418,8 @@ impl World {
     /// What stops actor `who`'s drive (or a trample, `trample.rs`) at `to` on the current level,
     /// if anything: a body or anything solid stops it hard (a wall, a closed door, a fixture, the
     /// level's edge); deep water, lava, or open air stops it at the brink, as ice does, and a
-    /// trap there that `trap_stops`. A flyer is stopped by no ice, trap, or deep
-    /// water.
+    /// trap there that `trap_stops`. The weightless are stopped by no ice or trap, the
+    /// airborne by no deep water either.
     pub(super) fn stops_at(
         &self,
         who: ActorId,

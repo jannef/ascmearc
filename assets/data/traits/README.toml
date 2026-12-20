@@ -1,5 +1,5 @@
 # Creature traits, one file per trait, named by its id (`airborne.toml`). This file holds only the
-# notes below: a file of comments defines nothing (docs/dev/creatures.md "Traits").
+# notes below: a file of comments defines nothing (docs/dev/creatures.md "Chokepoints").
 #
 # A trait is one yes-or-no fact about what a creature is, never shown in the game (the wiki lists
 # them). Every word a creature's `traits` or `lacks`, a `grants`, or a rule's list names is

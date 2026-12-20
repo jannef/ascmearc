@@ -10,9 +10,12 @@ fn with(edit: impl FnOnce(&mut ContentFiles)) -> Result<Content, String> {
 }
 
 #[test]
-fn a_bad_registry_is_refused() {
+fn a_bad_registry_or_an_undeclared_word_is_refused() {
     let file =
         |text: &'static str| move |f: &mut ContentFiles| f.insert("data/traits/zz.toml", text);
+    let ghost = |from: &'static str, to: &'static str| {
+        with(move |f| f.replace_in_table("creatures", from, to))
+    };
     let many: String = (0..MOST)
         .map(|i| format!("[[trait]]\nid = \"zz{i}\"\n"))
         .collect();
@@ -43,18 +46,6 @@ fn a_bad_registry_is_refused() {
             with(|f| f.remove("data/traits/airborne.toml")),
             "`airborne` has no file",
         ),
-    ] {
-        let error = error.map(|_| ()).expect_err(needle);
-        assert!(error.contains(needle), "{error}");
-    }
-}
-
-#[test]
-fn a_creatures_words_are_checked_against_the_registry() {
-    let ghost = |from: &'static str, to: &'static str| {
-        with(move |f| f.replace_in_table("creatures", from, to)).map(|_| ())
-    };
-    for (error, needle) in [
         (
             ghost("\"spirit\", \"incorporeal\"", "\"spirit\", \"incorporal\""),
             "no trait `incorporal`",
@@ -68,7 +59,7 @@ fn a_creatures_words_are_checked_against_the_registry() {
             "`wall_defence` is an `incorporeal` type's",
         ),
     ] {
-        let error = error.expect_err(needle);
+        let error = error.map(|_| ()).expect_err(needle);
         assert!(error.contains(needle), "{error}");
     }
 }

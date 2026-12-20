@@ -5,7 +5,7 @@
 //! actor whose weight (its own and everything it carries) is no more than what it holds; above
 //! that it gives way with a chance rising to certain at twice that (one draw of the gameplay
 //! stream, made only between the two). Ice that held only by luck creaks under the player.
-//! Ice never gives way under the bearer of a status with `ice_holds` (Water walking), however
+//! Ice never gives way under a `water-walker` (Water walking's bearer), however
 //! thin, with no draw; a burst leaves the ice they stand on.
 //! Wading into water with a skin of ice too thin to look like ice breaks the skin.
 //!

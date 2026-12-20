@@ -206,7 +206,7 @@ struct GiftEffectSpec {
 #[derive(Clone, Copy, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 enum BodyNeed {
-    /// Equipment slots: a body whose type is `sapient` (`content::SAPIENT`).
+    /// Equipment slots: a body whose type is `sapient`.
     Slots,
 }
 
