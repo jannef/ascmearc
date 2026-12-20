@@ -3,10 +3,8 @@
 //! on the ladder (one step up for a known-for skill, +1 for a class's or race's other skill),
 //! spends half the marks, and draws from the levels stream only; replays and saves agree.
 
-use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::Factor;
-use crate::replay::Replay;
 use crate::skills::Trained;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::draws;
@@ -305,26 +303,14 @@ fn a_roll_spends_half_the_marks_and_draws_from_the_levels_stream_only() {
 
 #[test]
 fn rolls_survive_saves_and_replays() {
-    let content = BUILTIN.clone();
     let spec: CharacterSpec = "halfling,thief".parse().expect("a character");
-    let mut a =
-        World::with_character(content.clone(), "showcase", Some(3), Some(&spec)).expect("world");
-    let mut replay = Replay::new(&a);
-    let actions = "move:E xp:2000 advance:stealth wait";
-    for action in parse_actions(actions).expect("actions") {
-        a.apply(&action);
-        replay.push(&action, &a);
-    }
+    let a =
+        World::with_character(BUILTIN.clone(), "showcase", Some(3), Some(&spec)).expect("world");
+    let (a, _) = crate::test_support::replays_and_saves(a, "move:E xp:2000 advance:stealth wait");
     assert!(
         a.due().is_some_and(|d| d.rolls > 0),
         "rolls left: wait refused"
     );
-    let bytes = crate::save::encode(&a);
-    let b = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(b.state(), a.state());
-    assert_eq!(b.state_hash(), a.state_hash());
-    let played = replay.run(content).expect("the replay verifies");
-    assert_eq!(played.state(), a.state());
 }
 
 /// No skill rolls by itself (#3358): marks past what once rolled a skill at once (`auto_at` 100,

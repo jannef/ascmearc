@@ -7,7 +7,6 @@ use crate::action::{Breach, parse_actions};
 use crate::content::ContentFiles;
 use crate::noise::{self, Act, SoundKind};
 use crate::perception::CellView;
-use crate::replay::Replay;
 use crate::test_support::last_text as last_message;
 use crate::world::*;
 
@@ -512,16 +511,10 @@ fn digging_survives_saves_and_replays() {
     // A dwarf, trained in Mining from the start (a replay starts from the scenario alone).
     let dwarf = "character = { race = \"dwarf\", class = \"craftsperson\" }";
     let content = content_of(CELLAR, LIT, dwarf);
-    let mut recorded = World::new(content.clone(), "cellar", None).expect("world");
-    let mut replay = Replay::new(&recorded);
-    for action in parse_actions("pickup equip:tool:a move:E*3 dig:N move:N dig:N").expect("parse") {
-        recorded.apply(&action);
-        replay.push(&action, &recorded);
-    }
+    let recorded = World::new(content, "cellar", None).expect("world");
+    let actions = "pickup equip:tool:a move:E*3 dig:N move:N dig:N";
+    let (recorded, _) = crate::test_support::replays_and_saves(recorded, actions);
     assert_eq!(terrain_at(&recorded, Pos::new(4, 1)), "rubble");
-    let replay = Replay::from_json(&replay.to_json()).expect("parses");
-    let played = replay.run(content).expect("replay verifies");
-    assert_eq!(played.state(), recorded.state());
 }
 
 #[test]
