@@ -259,6 +259,7 @@ impl GearConditions {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
@@ -286,7 +287,7 @@ mod tests {
         let text = "[default]\ndamaged = 900\nfine = 40\nmarvellous = 0\nmasterwork = 0\n\
                     [[item_level]]\nlevel = 4\nfine = 60\nornament = 2\n\
                     [[item_level]]\nlevel = 8\nfine = 100\nmarvellous = 50\n";
-        let rules = GearConditions::parse_text("t", text).expect("parses");
+        let rules = GearConditions::read(text, &Default::default()).expect("parses");
         assert_eq!(rules.at_item_level(3), ItemLevelRow::default());
         assert_eq!(
             (rules.at_item_level(4).fine, rules.at_item_level(7).ornament),
@@ -300,8 +301,8 @@ mod tests {
             (810, 140, 50)
         );
         let falling = text.replace("level = 8", "level = 4");
-        assert!(GearConditions::parse_text("t", &falling).is_err());
+        assert!(GearConditions::read(&falling, &Default::default()).is_err());
         let over = text.replace("marvellous = 50", "marvellous = 950");
-        assert!(GearConditions::parse_text("t", &over).is_err());
+        assert!(GearConditions::read(&over, &Default::default()).is_err());
     }
 }

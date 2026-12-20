@@ -507,6 +507,7 @@ fn keeper(spec: &KeeperSpec, content: &Content) -> Result<Keeper, String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     fn content() -> Content {
@@ -746,14 +747,14 @@ mod tests {
         ] {
             assert!(good.contains(from), "{from}");
             let text = good.replacen(from, to, 1);
-            let e = Shops::parse("shops.toml", &text, &c).unwrap_err();
+            let e = Shops::read(&text, &c).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
         let twice = format!(
             "{good}\n[[shop]]\nid = \"fletcher\"\nname = \"x\"\ntitle = \"{{keeper}}\"\n\
              stock = [\"missiles\"]\nitems = [1, 2]\nmarkup = 100\npays = 0\n"
         );
-        let e = Shops::parse("shops.toml", &twice, &c).unwrap_err();
+        let e = Shops::read(&twice, &c).unwrap_err();
         assert!(e.message.contains("duplicate shop id"), "{}", e.message);
     }
 }

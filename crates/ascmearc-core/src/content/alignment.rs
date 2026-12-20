@@ -239,12 +239,13 @@ impl super::table::Rules for AlignmentRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const FILE: &str = include_str!("../../../../assets/data/alignment.toml");
 
     fn rules() -> AlignmentRules {
-        AlignmentRules::parse("data/alignment.toml", FILE).expect("parses")
+        AlignmentRules::read(FILE, &Default::default()).expect("parses")
     }
 
     #[test]
@@ -296,7 +297,7 @@ mod tests {
         ];
         for (text, expected) in cases {
             assert_ne!(text, good, "the case changes the file: {expected}");
-            let e = AlignmentRules::parse("data/alignment.toml", &text).unwrap_err();
+            let e = AlignmentRules::read(&text, &Default::default()).unwrap_err();
             assert!(e.message.contains(expected), "{e} lacks {expected}");
         }
     }

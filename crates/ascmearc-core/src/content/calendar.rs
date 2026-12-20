@@ -65,6 +65,7 @@ impl super::table::Rules for Calendar {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
@@ -72,12 +73,12 @@ mod tests {
         let t = GameTime::from_calendar(1, 4, 12, 14, 32).expect("valid");
         let names: Vec<String> = (1..=12).map(|m| format!("\"M{m}\"")).collect();
         let text = format!("months = [{}]", names.join(", "));
-        let calendar = Calendar::parse("c", &text).expect("valid");
+        let calendar = Calendar::read(&text, &Default::default()).expect("valid");
         assert_eq!(calendar.month_name(t), "M4");
         assert_eq!((calendar.month(1), calendar.month(12)), ("M1", "M12"));
         assert_eq!((calendar.month(0), calendar.month(13)), ("M1", "M12"));
         assert_eq!(calendar.month_number("M4"), Some(4));
         assert_eq!(calendar.month_number("M13"), None);
-        assert!(Calendar::parse("c", "months = [\"A\"]").is_err());
+        assert!(Calendar::read("months = [\"A\"]", &Default::default()).is_err());
     }
 }

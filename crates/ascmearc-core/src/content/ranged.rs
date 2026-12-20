@@ -61,6 +61,7 @@ impl super::table::Rules for RangedRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const RULES: &str = "adjacent = -2\n\
@@ -68,7 +69,7 @@ mod tests {
         [[band]]\nbeyond = 75\nto_hit = -2\n";
 
     fn rules() -> RangedRules {
-        RangedRules::parse("data/ranged.toml", RULES).expect("valid")
+        RangedRules::read(RULES, &Default::default()).expect("valid")
     }
 
     /// The to-hit of a shot straight along a row at `cells` from the shooter.
@@ -125,7 +126,7 @@ mod tests {
             "adjacent = 0\n[[band]]\nbeyond = 75\nto_hit = -1\n[[band]]\nbeyond = 50\nto_hit = -2\n",
         ] {
             assert!(
-                RangedRules::parse("data/ranged.toml", bad).is_err(),
+                RangedRules::read(bad, &Default::default()).is_err(),
                 "{bad}"
             );
         }

@@ -616,6 +616,7 @@ pub fn drawn_among(mishaps: &[Mishap], band: Band) -> impl Iterator<Item = &Mish
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const RULES: &str = "per_rank = 2\nmarks = 128\nturns = [[8, 100], [78, 1500]]\nbad_from = 6\n\
@@ -624,7 +625,7 @@ mod tests {
 
     #[test]
     fn the_rules_parse_and_say_the_deepening_band_and_words() {
-        let r = StudyRules::parse("study.toml", RULES).expect("valid");
+        let r = StudyRules::read(RULES, &Default::default()).expect("valid");
         assert_eq!(
             r.deepening(10),
             (2, 2),
@@ -658,7 +659,7 @@ mod tests {
             RULES.replace("spoil_by = 6", "spoil_by = 0"),
             RULES.replace("mana_times = 3", "mana_times = 0"),
         ] {
-            assert!(StudyRules::parse("study.toml", &bad).is_err(), "{bad}");
+            assert!(StudyRules::read(&bad, &Default::default()).is_err(), "{bad}");
         }
     }
 

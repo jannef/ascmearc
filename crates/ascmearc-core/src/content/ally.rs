@@ -88,6 +88,7 @@ impl super::table::Rules for AllyRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const FILE: &str = "[follow]\nheel = 2\nleash = 8\ncomes_along = 3\n[stay]\nreach = 1\n\
@@ -96,7 +97,7 @@ mod tests {
 
     #[test]
     fn the_file_parses_to_its_numbers() {
-        let rules = AllyRules::parse("allies.toml", FILE).expect("valid");
+        let rules = AllyRules::read(FILE, &Default::default()).expect("valid");
         assert_eq!(
             rules,
             AllyRules {
@@ -119,13 +120,13 @@ mod tests {
             "/../../assets/data/allies.toml"
         ))
         .expect("the shipped file");
-        AllyRules::parse("allies.toml", &text).expect("valid");
+        AllyRules::read(&text, &Default::default()).expect("valid");
     }
 
     #[test]
     fn a_missing_field_is_refused() {
         let text = FILE.replace("[xp]\nally_percent = 100\n", "");
-        let err = AllyRules::parse("allies.toml", &text)
+        let err = AllyRules::read(&text, &Default::default())
             .expect_err("refused")
             .to_string();
         assert!(err.contains("missing field"), "{err}");

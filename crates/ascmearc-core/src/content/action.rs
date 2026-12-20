@@ -593,6 +593,7 @@ pub fn price(cost: u32, base: Duration) -> i64 {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
@@ -605,19 +606,19 @@ mod tests {
 
     #[test]
     fn an_attack_speed_cap_over_90_is_refused() {
-        let err = ActionCosts::parse("a", "[attack_speed]\nmost = 91\n").unwrap_err();
+        let err = ActionCosts::read("[attack_speed]\nmost = 91\n", &Default::default()).unwrap_err();
         assert!(err.message.contains("`most`"), "{}", err.message);
     }
 
     #[test]
     fn a_shield_slow_per_kg_over_10_is_refused() {
-        let err = ActionCosts::parse("a", "[shields]\nslow_per_kg = 11\nmost = 50\n").unwrap_err();
+        let err = ActionCosts::read("[shields]\nslow_per_kg = 11\nmost = 50\n", &Default::default()).unwrap_err();
         assert!(err.message.contains("`slow_per_kg`"), "{}", err.message);
     }
 
     #[test]
     fn costs_parse_default_and_name_actions() {
-        let costs = ActionCosts::parse("a", "wait = 1000\nmelee = 1400\n").expect("valid");
+        let costs = ActionCosts::read("wait = 1000\nmelee = 1400\n", &Default::default()).expect("valid");
         assert_eq!(costs.cost(ActionKind::Melee), 1400);
         assert_eq!(
             costs.cost(ActionKind::Cast),
@@ -633,7 +634,7 @@ mod tests {
             ("sleep = 1000", "unknown action `sleep`"),
             ("wait = \"slow\"", "invalid type"),
         ] {
-            let err = ActionCosts::parse("a", text).unwrap_err();
+            let err = ActionCosts::read(text, &Default::default()).unwrap_err();
             assert!(err.message.contains(message), "{text}: {}", err.message);
         }
         let ids: Vec<_> = ActionKind::ALL.iter().map(|k| k.id()).collect();

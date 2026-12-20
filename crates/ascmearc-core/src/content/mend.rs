@@ -63,12 +63,13 @@ impl super::table::Rules for MendRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
     fn faults_are_refused() {
         let content = crate::test_support::builtin();
-        let bad = |text: &str| MendRules::parse("m.toml", text, &content).is_err();
+        let bad = |text: &str| MendRules::read(text, &content).is_err();
         let forge = "[field_forge]\nseconds = 3600\nskill = \"metalcraft\"\n";
         assert!(!bad(&format!(
             "[mend]\nseconds = 600\ndifficulty = 10\n{forge}"

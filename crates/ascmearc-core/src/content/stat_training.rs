@@ -476,10 +476,11 @@ impl super::table::Rules for StatTraining {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     fn parse(text: &str) -> Result<StatTraining, ContentError> {
-        StatTraining::parse("data/stats.toml", text)
+        StatTraining::read(text, &Default::default())
     }
 
     const HEAD: &str = "[training]\nprice_base = 20\nprice_per_point = 10\nramp_divisor = \

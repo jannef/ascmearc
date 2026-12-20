@@ -43,13 +43,14 @@ impl super::table::Rules for DecipherRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
     fn a_scroll_with_no_spell_is_read_against_10_from_no_spell() {
         let rules = |no_spell: u8| {
             let text = format!("seconds = 600\nbase = 9\nper_point = 5\nno_spell = {no_spell}\n");
-            DecipherRules::parse("decipher.toml", &text).expect("valid")
+            DecipherRules::read(&text, &Default::default()).expect("valid")
         };
         assert_eq!(rules(8).difficulty(None), 10);
         assert_eq!(rules(13).difficulty(None), 11, "read from `no_spell`");

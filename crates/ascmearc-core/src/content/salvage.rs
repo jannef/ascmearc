@@ -39,14 +39,12 @@ impl super::table::Rules for SalvageRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
     fn the_rules_parse_and_faults_are_refused() {
-        let rules = SalvageRules::parse(
-            "s.toml",
-            "seconds = 600\ndifficulty = 12\nyield = 50\nshatters_by = 10\n",
-        )
+        let rules = SalvageRules::read("seconds = 600\ndifficulty = 12\nyield = 50\nshatters_by = 10\n", &Default::default())
         .expect("valid");
         assert_eq!(
             rules,
@@ -57,7 +55,7 @@ mod tests {
                 percent: 50
             }
         );
-        let bad = |text: &str| SalvageRules::parse("s.toml", text).is_err();
+        let bad = |text: &str| SalvageRules::read(text, &Default::default()).is_err();
         assert!(bad("seconds = 0\ndifficulty = 12\nyield = 50\n"));
         assert!(bad("seconds = 600\ndifficulty = 12\nyield = 0\n"));
         assert!(bad("seconds = 600\ndifficulty = 12\nyield = 101\n"));

@@ -545,6 +545,7 @@ impl super::table::Rules for Climate {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     fn file(months: &str, extra: &str) -> String {
@@ -567,8 +568,12 @@ mod tests {
         crate::content::particles::tests::table(&text).expect("kinds")
     }
 
-    fn parse(file: &str, text: &str) -> Result<Climate, ContentError> {
-        Climate::parse(file, text, &table())
+    fn parse(text: &str) -> Result<Climate, String> {
+        let content = crate::content::Content {
+            particles: table(),
+            ..Default::default()
+        };
+        Climate::read(text, &content)
     }
 
     fn months(chances: [u8; 4]) -> String {
@@ -589,7 +594,7 @@ mod tests {
             &months([50, 25, 20, 5]),
             "[[rain.particles]]\nkind = \"drop\"\non = \"field\"\nwhere = [\"sky\"]\n",
         );
-        let climate = parse("weather", &text).expect("valid");
+        let climate = parse(&text).expect("valid");
         assert_eq!(climate.chances(3), [50, 25, 20, 5]);
         assert_eq!(*climate.def(Weather::Clear), WeatherDef::CLEAR);
         let rain = climate.def(Weather::Rain);
@@ -650,7 +655,7 @@ mod tests {
             ),
             (good.clone(), "missing field"),
         ] {
-            let e = parse("weather", &bad).expect_err(why);
+            let e = parse(&bad).expect_err(why);
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }

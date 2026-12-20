@@ -90,6 +90,7 @@ impl super::table::Rules for RestockRules {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::RestockRules;
 
     const PATH: &str = "data/rules/restock.toml";
@@ -128,9 +129,9 @@ mod tests {
     fn bad_ranges_are_refused() {
         let text = "gone = [3, 1]\ncome = [1, 3]\nper_level = 40\ndanger = 50\n\
                     invest = { per = 1000, step = 50, most = 300 }\n";
-        assert!(RestockRules::parse(PATH, text).is_err());
+        assert!(RestockRules::read(text, &Default::default()).is_err());
         let text = "gone = [1, 3]\ncome = [1, 3]\nper_level = 40\ndanger = 50\n\
                     invest = { per = 0, step = 50, most = 300 }\n";
-        assert!(RestockRules::parse(PATH, text).is_err());
+        assert!(RestockRules::read(text, &Default::default()).is_err());
     }
 }

@@ -325,6 +325,7 @@ fn check_tiles(table: &[Miscast]) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     fn entry(id: &str, from: i32, to: Option<i32>) -> Miscast {
@@ -344,8 +345,7 @@ mod tests {
         let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\nnear = 6\n\
             backfire = { from = 8, every = 3 }\nbackfire_full = { from = 8, every = 2 }\n";
-        let none = Factions::default();
-        let r = MiscastRules::parse("miscast.toml", text, &none).expect("valid");
+        let r = MiscastRules::read(text, &Default::default()).expect("valid");
         assert_eq!(r.backfire_faction, None, "left out: the type's own");
         assert_eq!(r.difficulty(8, 0, 10), 8);
         assert_eq!(r.difficulty(19, 0, 10), 19);
@@ -371,7 +371,7 @@ mod tests {
         let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\n\
             backfire_faction = \"nobody\"\n";
-        assert!(MiscastRules::parse("miscast.toml", text, c.factions()).is_err());
+        assert!(MiscastRules::read(text, &c).is_err());
     }
 
     #[test]

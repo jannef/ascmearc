@@ -111,11 +111,12 @@ pub fn secret_look(terrain: &Grid<TerrainId>, content: &Content, p: Pos) -> Opti
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     #[test]
     fn rules_parse_and_turns_stay_an_action_s() {
-        let rules = SearchRules::parse("s", "passive_penalty = 4\nturns = 10\nsecret_door = 15\n")
+        let rules = SearchRules::read("passive_penalty = 4\nturns = 10\nsecret_door = 15\n", &Default::default())
             .expect("valid");
         assert_eq!(rules.turns, 10);
         for (text, message) in [
@@ -129,7 +130,7 @@ mod tests {
             ),
             ("passive_penalty = 4\nturns = 10\n", "missing field"),
         ] {
-            let e = SearchRules::parse("s", text).unwrap_err();
+            let e = SearchRules::read(text, &Default::default()).unwrap_err();
             assert!(e.message.contains(message), "{text}: {}", e.message);
         }
     }

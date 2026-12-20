@@ -140,6 +140,7 @@ impl ChestBand {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     fn band(id: &str, from: u8) -> String {
@@ -152,7 +153,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<ChestRules, ContentError> {
-        ChestRules::parse("data/chests.toml", text)
+        ChestRules::read(text, &Default::default())
     }
 
     #[test]

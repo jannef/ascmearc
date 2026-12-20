@@ -334,6 +334,7 @@ pub(super) fn check_styles(
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const NEUTRAL: &str = "[[stance]]\nid = \"neutral\"\nname = \"Neutral\"\n";
@@ -346,7 +347,7 @@ mod tests {
 
     #[test]
     fn stances_parse_with_defaults() {
-        let stances = Stances::parse("stances.toml", &all()).expect("valid");
+        let stances = Stances::read(&all(), &Default::default()).expect("valid");
         let neutral = stances.get(CombatStance::Neutral);
         assert_eq!(neutral, &StanceDef::plain(CombatStance::Neutral));
         let aggressive = stances.get(CombatStance::Aggressive);
@@ -366,7 +367,7 @@ mod tests {
                 "stance id `Sneak` is not lower case",
             ),
         ] {
-            let e = Stances::parse("stances.toml", &text).unwrap_err();
+            let e = Stances::read(&text, &Default::default()).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }
@@ -389,7 +390,7 @@ mod tests {
         assert_eq!(down, [Aggressive, Neutral, Defensive, Coward, Coward]);
         assert_eq!(Frenzy.more_aggressive(), Frenzy, "rage holds it");
         assert_eq!(Frenzy.more_defensive(), Frenzy);
-        let stances = Stances::parse("stances.toml", &all()).expect("valid");
+        let stances = Stances::read(&all(), &Default::default()).expect("valid");
         assert_eq!(
             stances.find("frenzy"),
             Some(Frenzy),
@@ -405,7 +406,7 @@ mod tests {
             "{}[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\n",
             all()
         );
-        let stances = Stances::parse("stances.toml", &text).expect("valid");
+        let stances = Stances::read(&text, &Default::default()).expect("valid");
         let wind = stances.find("wind").expect("wind");
         assert_eq!(wind, CombatStance::Martial(0));
         assert_eq!(stances.id(wind), "wind");

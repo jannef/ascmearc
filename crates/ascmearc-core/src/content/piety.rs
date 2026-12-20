@@ -530,8 +530,8 @@ impl Content {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
-    use crate::content::RulesFile as _;
     use crate::test_support::builtin as content;
 
     fn rules() -> PietyRules {
@@ -539,7 +539,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<PietyRules, ContentError> {
-        PietyRules::parse("data/piety.toml", text, &content())
+        PietyRules::read(text, &content())
     }
 
     /// The shipped file with `from` replaced by `to`.

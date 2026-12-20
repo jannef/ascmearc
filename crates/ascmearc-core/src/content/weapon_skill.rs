@@ -1285,6 +1285,7 @@ impl super::table::Rules for WeaponSkillTable {
 
 #[cfg(test)]
 mod tests {
+    use crate::content::table::Rules as _;
     use super::*;
 
     const MARKS: &str = "[marks]\nattempt = 1\nhit = 2\nper_level = 20\nlevel_value = 10\n\
@@ -1299,7 +1300,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<WeaponSkillTable, String> {
-        WeaponSkillTable::parse("w", text).map_err(|e| e.message)
+        WeaponSkillTable::read(text, &Default::default()).map_err(|e| e.message)
     }
 
     /// `worth` (#3358): a skill's curve read at its value, straight between the points at each
