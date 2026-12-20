@@ -54,19 +54,17 @@ impl RaceBeasts {
     /// known race's and holds known creatures (a race without a list draws no starting beast:
     /// test fixtures add races), and the lists are not empty (the draws index them).
     pub(super) fn parse(
-        path: &str,
         start: StartSpec,
         content: &Content,
-    ) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
+    ) -> Result<Self, String> {
         // The draws index the lists.
         if start.rare.is_empty() {
-            return Err(err("`start.rare` lists at least one beast".into()));
+            return Err("`start.rare` lists at least one beast".into());
         }
         let rare = (start.rare.iter())
-            .map(|n| beast(path, content, "`start.rare`", n))
+            .map(|n| beast(content, "`start.rare`", n))
             .collect::<Result<Vec<_>, _>>()?;
-        let by_race = by_race(path, "start.by_race", &start.by_race, content)?;
+        let by_race = by_race("start.by_race", &start.by_race, content)?;
         Ok(RaceBeasts {
             rare_per_mille: start.rare_per_mille,
             rare,
@@ -80,26 +78,24 @@ impl RaceBeasts {
 /// every list is a known race's and holds known creatures (a race without a list draws no beast:
 /// test fixtures add races), and none is empty (the draws index them).
 pub(super) fn by_race(
-    path: &str,
     table: &str,
     lists: &BTreeMap<String, Vec<String>>,
     content: &Content,
-) -> Result<Vec<(String, Vec<CreatureId>)>, ContentError> {
-    let err = |m: String| ContentError::new(path, m);
+) -> Result<Vec<(String, Vec<CreatureId>)>, String> {
     let mut by_race = Vec::new();
     for race in &content.races().list {
         let Some(names) = lists.get(&race.id) else {
             continue;
         };
         if names.is_empty() {
-            return Err(err(format!(
+            return Err(format!(
                 "`{table}.{}` lists at least one beast",
                 race.id
-            )));
+            ));
         }
         let where_ = format!("`{table}.{}`", race.id);
         let list = (names.iter())
-            .map(|name| beast(path, content, &where_, name))
+            .map(|name| beast(content, &where_, name))
             .collect::<Result<Vec<_>, _>>()?;
         by_race.push((race.id.clone(), list));
     }
@@ -108,27 +104,26 @@ pub(super) fn by_race(
     if !content.races().list.is_empty()
         && let Some(race) = (lists.keys()).find(|r| content.race(r).is_none())
     {
-        return Err(err(format!("`{table}`: unknown race `{race}`")));
+        return Err(format!("`{table}`: unknown race `{race}`"));
     }
     Ok(by_race)
 }
 
 /// The creature `name` names at `where_` in `path`, a beast (never the player).
 pub(super) fn beast(
-    path: &str,
     content: &Content,
     where_: &str,
     name: &str,
-) -> Result<CreatureId, ContentError> {
+) -> Result<CreatureId, String> {
     (content.creature_id(name))
         .filter(|_| name != "player")
-        .ok_or_else(|| ContentError::new(path, format!("{where_}: unknown creature `{name}`")))
+        .ok_or_else(|| format!("{where_}: unknown creature `{name}`"))
 }
 
 /// The names a kept beast may be called, refused empty (the draw indexes them).
-pub(super) fn names(path: &str, names: Vec<String>) -> Result<Vec<String>, ContentError> {
+pub(super) fn names(names: Vec<String>) -> Result<Vec<String>, String> {
     if names.is_empty() {
-        return Err(ContentError::new(path, "`names`: at least one name"));
+        return Err("`names`: at least one name".into());
     }
     Ok(names)
 }

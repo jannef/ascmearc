@@ -1178,9 +1178,9 @@ impl super::table::Rules for WeaponSkillTable {
         let mut worth = BTreeMap::new();
         for (name, list) in parsed.worth {
             let field = format!("worth.{name}");
-            worth.insert(name, list.growth(&field, true).map_err(&err)?);
+            worth.insert(name, list.growth(&field, true)?);
         }
-        parsed.rolls.gain.check().map_err(&err)?;
+        parsed.rolls.gain.check()?;
         if parsed.skill.len() > usize::from(u8::MAX) {
             return Err("too many skills".into());
         }

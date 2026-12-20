@@ -10,7 +10,7 @@
 //! (`LevelTemplate::seals`, `LevelState::seals`). The three terrains must exist: the gates solid
 //! and see-through, the open gate walkable, the stone solid, none of them a door or with a `hardness`.
 
-use super::{Content, ContentError, RulesFile, TerrainId};
+use super::{Content, ContentError, TerrainId};
 use crate::color::Rgb;
 use crate::geom::{Dir, Pos};
 use serde::{Deserialize, Serialize};

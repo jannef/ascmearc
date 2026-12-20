@@ -204,12 +204,11 @@ impl GearConditions {
     /// in one band), each tribe's tag once; `[[item_level]]` rows by rising level, each one's
     /// improvements with any table's within [`PER_MILLE`], its `ornament` at most 100.
     fn checked(parsed: File) -> Result<Self, String> {
-        let err = |m: String| m;
         let check = |name: &str, odds: &Odds| {
             (odds.total() <= PER_MILLE).then_some(()).ok_or_else(|| {
-                err(format!(
+                format!(
                     "`{name}`'s chances add up to more than {PER_MILLE}"
-                ))
+                )
             })
         };
         check("default", &parsed.default)?;
@@ -217,7 +216,7 @@ impl GearConditions {
         for spec in parsed.tribe {
             check(&spec.tag, &spec.odds)?;
             if tribes.iter().any(|t| t.tag == spec.tag) {
-                return Err(err(format!("tribe `{}` is listed twice", spec.tag)));
+                return Err(format!("tribe `{}` is listed twice", spec.tag));
             }
             tribes.push(TribeOdds {
                 tag: spec.tag,
@@ -228,9 +227,9 @@ impl GearConditions {
         for row in &parsed.item_level {
             let level = row.level;
             if level <= last {
-                return Err(err(format!(
+                return Err(format!(
                     "`[[item_level]]` level {level} does not rise above the row before"
-                )));
+                ));
             }
             last = level;
             let most = (tribes.iter().map(|t| t.odds.improved()))
@@ -238,15 +237,15 @@ impl GearConditions {
                 .max()
                 .unwrap_or(0);
             if most + row.odds().improved() > PER_MILLE {
-                return Err(err(format!(
+                return Err(format!(
                     "`[[item_level]]` level {level}'s improvements with a table's add up to more \
                      than {PER_MILLE}"
-                )));
+                ));
             }
             if row.ornament > 100 {
-                return Err(err(format!(
+                return Err(format!(
                     "`[[item_level]]` level {level}'s `ornament` is over 100"
-                )));
+                ));
             }
         }
         Ok(Self {

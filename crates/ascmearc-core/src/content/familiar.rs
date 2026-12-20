@@ -189,10 +189,10 @@ impl super::table::Rules for FamiliarRules {
                 ));
             }
             let table = format!("tier.{at}.by_race");
-            let by_race = race_beasts::by_race(path, &table, &tier.by_race, content)?;
+            let by_race = race_beasts::by_race(&table, &tier.by_race, content)?;
             let place = format!("`tier.{at}.list`");
             let list = (tier.list.iter())
-                .map(|n| race_beasts::beast(path, content, &place, n))
+                .map(|n| race_beasts::beast(content, &place, n))
                 .collect::<Result<Vec<_>, _>>()?;
             let adds = FamiliarPowers {
                 senses: tier.senses,
@@ -235,7 +235,7 @@ impl super::table::Rules for FamiliarRules {
                 return Err(format!("`template`: `{id}` is no template"));
             }
         }
-        let names = race_beasts::names(path, file.names)?;
+        let names = race_beasts::names(file.names)?;
         let mut arrives = Vec::new();
         for (name, line) in &file.arrives {
             let id = (content.creature_id(name))

@@ -193,7 +193,7 @@ impl super::table::Rules for Crystals {
     type File = File;
 
     fn resolve(spec: File, content: &super::Content) -> Result<Self, String> {
-        let object = |id: &str| -> Result<ObjectId, ContentError> {
+        let object = |id: &str| -> Result<ObjectId, String> {
             content
                 .object_id(id)
                 .ok_or_else(|| format!("unknown object `{id}`"))

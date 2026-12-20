@@ -101,7 +101,7 @@ impl super::table::Rules for CompanionRules {
     type File = File;
 
     fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
-        let start = RaceBeasts::parse(path, file.start, content)?;
+        let start = RaceBeasts::parse(file.start, content)?;
         let g = file.growth;
         // Divisors of the growth.
         for (name, every) in [
@@ -132,7 +132,7 @@ impl super::table::Rules for CompanionRules {
                 defence_every: g.defence_every,
                 stat_every: g.stat_every,
             },
-            names: race_beasts::names(path, file.names)?,
+            names: race_beasts::names(file.names)?,
         };
         Ok(rules)
     }

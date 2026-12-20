@@ -439,7 +439,7 @@ impl super::table::Rules for Shops {
                 return Err(format!("duplicate shop id `{}`", spec.id));
             }
             let [least, most] = spec.items;
-            let classes = |ids: &[String]| -> Result<Vec<ItemClassId>, ContentError> {
+            let classes = |ids: &[String]| -> Result<Vec<ItemClassId>, String> {
                 (ids.iter())
                     .map(|c| {
                         (content.item_class_id(c)).ok_or_else(|| {

@@ -330,8 +330,8 @@ fn check_table(
     content: &Content,
     table: &DeedTable,
     side: Option<Alignment>,
-    err: &dyn Fn(String) -> ContentError,
-) -> Result<(), ContentError> {
+    err: &dyn Fn(String) -> String,
+) -> Result<(), String> {
     let worths = (table.deeds.values())
         .chain(table.kills.tags.values())
         .chain(table.kills.while_status.values());
@@ -504,8 +504,7 @@ impl super::table::Rules for PietyRules {
         };
         for (_, def) in content.faiths().list() {
             if let Some(own) = &def.piety {
-                let file = format!("data/faiths/ ({})", def.id);
-                let err = |m: String| ContentError::new(&file, format!("[faith.piety]: {m}"));
+                let err = |m: String| format!("faith `{}`'s [faith.piety]: {m}", def.id);
                 let table = DeedTable {
                     deeds: own.deeds.clone(),
                     kills: own.kills.clone(),

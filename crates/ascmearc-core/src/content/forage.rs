@@ -87,7 +87,7 @@ impl super::table::Rules for ForageRules {
                 let name = spec.landscape.id();
                 return Err(format!("ground `{name}` is listed twice"));
             }
-            let objects = |list: Vec<FindSpec>| -> Result<Vec<(ObjectId, u32)>, ContentError> {
+            let objects = |list: Vec<FindSpec>| -> Result<Vec<(ObjectId, u32)>, String> {
                 (list.into_iter())
                     .map(|find| {
                         (content.object_id(&find.object))

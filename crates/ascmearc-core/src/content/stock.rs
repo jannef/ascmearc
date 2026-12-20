@@ -129,7 +129,7 @@ impl super::table::Rules for Stock {
         let profession = |spec: &ProfessionSpec,
                           of: &str,
                           verb_key: String|
-         -> Result<Profession, ContentError> {
+         -> Result<Profession, String> {
             let skill = (content.skill_id(&spec.skill))
                 .ok_or_else(|| format!("{of}: unknown skill `{}`", spec.skill))?;
             if spec.verb.is_empty() {
