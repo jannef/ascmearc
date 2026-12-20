@@ -72,7 +72,7 @@ impl World {
         for a in self.in_chunk(id, c) {
             if let Some(actor) = (self.state.actors.get_mut(&a)).filter(|_| a != player) {
                 actor.frozen_at.get_or_insert(now);
-                self.freezes += 1;
+                self.counts.freezes += 1;
             }
         }
     }
@@ -147,7 +147,7 @@ impl World {
             .is_some_and(|r| r.frozen_at.is_some());
         if let Some(actor) = self.state.actors.get_mut(&id).filter(|_| frozen) {
             actor.frozen_at.get_or_insert(now);
-            self.freezes += 1;
+            self.counts.freezes += 1;
         }
     }
 

@@ -364,7 +364,7 @@ fn a_search_that_finds_nothing_trains_intelligence() {
 fn a_first_arrival_that_pays_trains_intelligence() {
     let mut w = yard();
     let got = earned(&mut w, |w| w.discover_level("depths:3"));
-    assert_eq!(got, only(&[Stat::Intelligence], 1), "{:#?}", w.news);
+    assert_eq!(got, only(&[Stat::Intelligence], 1), "{:#?}", w.action.news);
 }
 
 #[test]

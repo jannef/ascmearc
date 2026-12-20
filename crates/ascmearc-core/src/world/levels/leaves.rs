@@ -156,7 +156,7 @@ impl World {
             .show_leaves(&content, Some(&now), None)
         {
             self.lights.forget(&self.state.current_level);
-            self.reshaped += 1;
+            self.counts.reshaped += 1;
         }
         self.leaves_shown = Some((self.state.current_level.clone(), phases));
     }

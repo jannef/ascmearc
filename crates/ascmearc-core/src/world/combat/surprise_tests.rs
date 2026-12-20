@@ -284,7 +284,7 @@ fn a_hidden_trap_springs_and_surprises_nobody() {
     // South onto the hidden alarm, the sleeping goblin beside it.
     w.apply(&Action::Move(Dir::S));
     assert_eq!(w.state.player().pos, Pos::new(3, 2));
-    assert!(w.sprung > 0, "it went off");
+    assert!(w.counts.sprung > 0, "it went off");
     assert!(!w.off_guard(player), "nothing flat-footed");
     let said = texts(&w);
     assert!(said.iter().all(|t| !t.contains("surprise")), "{said:?}");

@@ -70,12 +70,12 @@ impl World {
         target: ActorId,
         open: bool,
     ) {
-        self.sequence = open.then_some((attacker, target, None));
+        self.blow.sequence = open.then_some((attacker, target, None));
     }
 
     /// The multi-attack under way has ended: blows after it ask afresh.
     pub(in crate::world) fn close_sequence(&mut self) {
-        self.sequence = None;
+        self.blow.sequence = None;
     }
 
     /// What the first blow of the multi-attack of `attacker` on `target` under way found:
@@ -85,7 +85,7 @@ impl World {
         attacker: ActorId,
         target: ActorId,
     ) -> Option<bool> {
-        match self.sequence {
+        match self.blow.sequence {
             Some((a, t, found)) if (a, t) == (attacker, target) => found,
             _ => None,
         }
@@ -99,7 +99,7 @@ impl World {
         target: ActorId,
         unaware: bool,
     ) {
-        if let Some((a, t, found)) = self.sequence.as_mut()
+        if let Some((a, t, found)) = self.blow.sequence.as_mut()
             && (*a, *t) == (attacker, target)
         {
             *found = Some(unaware);
@@ -158,7 +158,9 @@ impl World {
     /// is told so after its line.
     pub(in crate::world) fn no_vital_spot(&mut self, plain: bool, blow: Option<Blow>) {
         if plain && blow.is_some_and(|b| b.strike.is_hit()) {
-            self.news.push(crate::msg::combat::NO_VITAL_SPOT.into());
+            self.action
+                .news
+                .push(crate::msg::combat::NO_VITAL_SPOT.into());
         }
     }
 

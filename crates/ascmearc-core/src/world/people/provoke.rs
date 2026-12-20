@@ -57,7 +57,7 @@ impl World {
         let town = (content.towns().iter())
             .find(|t| faction.is_some() && content.factions().id(&t.faction) == faction);
         if let Some(said) = town.and_then(|t| self.outrage_town(t)) {
-            self.news.push(said);
+            self.action.news.push(said);
         }
         let Some(pos) = self.state.actors.get(&target).map(|a| a.pos) else {
             return;
@@ -79,7 +79,8 @@ impl World {
                 actor.rare_mut().risen = Some(until);
             }
             if self.perception.sees_actors_at(pos) {
-                self.news
+                self.action
+                    .news
                     .push(Msg::new(msg::allies::TURNS_ON_YOU).role("who", who));
             }
         }

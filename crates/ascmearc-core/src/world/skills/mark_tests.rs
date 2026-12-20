@@ -249,5 +249,5 @@ fn feolagas_mark_on_an_unseen_creature_is_silent() {
         &mut Vec::new(),
     );
     assert!(marked(&w, foe), "marked all the same");
-    assert!(w.news.is_empty(), "{:?}", w.news);
+    assert!(w.action.news.is_empty(), "{:?}", w.action.news);
 }

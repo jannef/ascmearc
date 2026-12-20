@@ -18,6 +18,7 @@ use crate::stats::Stat;
 use crate::time::GameTime;
 use crate::world::levels::encounter::Watch;
 use crate::world::turn::rest::Ended;
+use crate::world::turn::scratch::Long;
 use crate::world::{Actor, Spent, World};
 
 impl Actor {
@@ -67,7 +68,7 @@ impl World {
         };
         let start = self.state.time;
         let wait = self.price_of(self.state.player, ActionKind::Wait);
-        self.resting = true;
+        self.action.long = Long::Rest;
         let ended = self.keep_at(
             events,
             |w| w.state.time < until,
@@ -77,7 +78,7 @@ impl World {
                 price
             },
         );
-        self.resting = false;
+        self.action.long = Long::None;
         let smoked = self.state.time.since(start);
         let text = match ended {
             Ended::Died => return,

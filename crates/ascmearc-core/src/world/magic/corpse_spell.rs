@@ -249,7 +249,7 @@ impl World {
             actor.rare_mut().risen = Some(ends);
         }
         // A newcomer: a rest looks up at once.
-        self.spawned += 1;
+        self.counts.spawned += 1;
         id
     }
 

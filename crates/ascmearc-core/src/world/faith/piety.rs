@@ -179,7 +179,7 @@ impl World {
             (None, None) => None,
         };
         if let Some(key) = key {
-            self.notes.push(data_line::said(key));
+            self.action.notes.push(data_line::said(key));
         }
         if rise {
             self.give_gifts(faith, now);

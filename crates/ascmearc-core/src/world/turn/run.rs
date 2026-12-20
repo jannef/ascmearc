@@ -20,6 +20,7 @@
 //! `world/mod.rs` has only the dispatch lines.
 
 use super::rest::{Ended, Keep};
+use super::scratch::Long;
 use crate::action::Event;
 use crate::burden::Burden;
 use crate::content::StairsDir;
@@ -233,13 +234,13 @@ impl Steps {
         // a bump does, and the run goes on through it; its line passes by as the steps do,
         // unless more was said (a trap on it went off).
         let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
-        let (said, sprung) = (w.said, w.sprung);
+        let (said, sprung) = (w.counts.said, w.counts.sprung);
         self.from.set(w.player_pos());
         self.heading.set(dir);
         match w.player_moves(dir, events) {
             Spent::Turn(price) if door => {
-                if w.sprung == sprung && w.said == said + 1 {
-                    w.said = said;
+                if w.counts.sprung == sprung && w.counts.said == said + 1 {
+                    w.counts.said = said;
                 }
                 price
             }
@@ -305,10 +306,10 @@ impl World {
 
     /// The next step of `run` through [`World::keep_stretch`], perceived.
     pub(in crate::world) fn run_step(&mut self, run: &mut Running, events: &mut Vec<Event>) {
-        self.running = true;
+        self.action.long = Long::Run;
         let Running { keep, steps } = run;
         self.keep_stretch(keep, events, |w| steps.more(w), |w, e| steps.act(w, e));
-        self.running = false;
+        self.action.long = Long::None;
     }
 
     /// The end of `run`. Ended by a creature coming close, it says so ("A kobold comes into
@@ -316,16 +317,16 @@ impl World {
     /// gives out, nothing more is said, but for a run to the stairs stopped beside a known trap
     /// in its way ("A trap lies in the way.").
     pub(in crate::world) fn end_run(&mut self, run: Running) {
-        self.running = true;
+        self.action.long = Long::Run;
         let ended = self.keep_end(run.keep);
-        self.running = false;
+        self.action.long = Long::None;
         if let Ended::Came(came) = ended {
             let came = self.came_msg(came);
             self.say(Msg::new(crate::msg::turn::STOP_RUNNING_CAME).role("came", came));
         }
         if let Toward::Stairs(_, trapped, said) = &run.steps.toward
             && trapped.get()
-            && self.said == *said
+            && self.counts.said == *said
         {
             self.say(super::run_stairs::TRAP_IN_THE_WAY);
         }

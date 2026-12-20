@@ -51,7 +51,8 @@ impl World {
             }
             self.bestow(self.state.player, id, None);
             // Said after the death and what the kill earned (`dies` splices the death first).
-            self.news
+            self.action
+                .news
                 .push(data_line::said(data_line::oath_band(&content, band.talent)));
         }
     }

@@ -97,9 +97,9 @@ impl World {
         let draw = &mut draw!(self, "rage/provoked/{}", actor.key);
         let made = check::check(draw, will, rules.difficulty);
         // Said after the blow's own line, as a kill's news is (inside a free blow, already held).
-        let hold = self.held.is_none();
+        let hold = self.action.held.is_none();
         if hold {
-            self.held = Some(Vec::new());
+            self.action.held = Some(Vec::new());
         }
         if !made {
             self.grant_resource_with_status(id, resource, Some(id), events);
@@ -107,8 +107,8 @@ impl World {
             self.say(msg::classes::RAGE_MASTERED);
         }
         if hold {
-            let lines = self.held.take().unwrap_or_default();
-            self.news.extend(lines);
+            let lines = self.action.held.take().unwrap_or_default();
+            self.action.news.extend(lines);
         }
     }
 

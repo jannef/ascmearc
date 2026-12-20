@@ -468,7 +468,7 @@ fn arrows_at(w: &World, at: Pos) -> u32 {
 
 /// How often the player has been told an arrow was plucked from the air.
 fn plucked(w: &World) -> usize {
-    (spoken(w, &w.news).into_iter())
+    (spoken(w, &w.action.news).into_iter())
         .filter(|n| n == "You pluck the arrow from the air.")
         .count()
 }
@@ -554,7 +554,7 @@ fn a_caught_shot_falls_at_the_feet() {
 #[test]
 fn a_caught_shot_is_told() {
     let (w, _, _) = caught(Rolled::Hit);
-    assert_eq!(plucked(&w), 1, "{:?}", w.news);
+    assert_eq!(plucked(&w), 1, "{:?}", w.action.news);
 }
 
 #[test]
@@ -574,7 +574,7 @@ fn short_of_stamina_a_hit_stands() {
     let strike = shot_at(&mut w, Rolled::Hit);
     assert!(strike.is_some_and(|s| s.is_hit()), "{strike:?}");
     assert!(w.state.player().hp < hp, "struck");
-    assert_eq!(plucked(&w), 0, "{:?}", w.news);
+    assert_eq!(plucked(&w), 0, "{:?}", w.action.news);
 }
 
 #[test]
@@ -649,7 +649,7 @@ fn a_caught_traps_arrow_falls_at_the_feet() {
 #[test]
 fn a_caught_traps_arrow_is_told() {
     let (w, _, _) = trap_shot(Rolled::Hit);
-    assert_eq!(plucked(&w), 1, "{:?}", w.news);
+    assert_eq!(plucked(&w), 1, "{:?}", w.action.news);
 }
 
 #[test]

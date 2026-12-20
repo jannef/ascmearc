@@ -46,7 +46,7 @@ impl World {
     /// so that a blow may give back what is left ([`World::roused`]).
     pub(in crate::world) fn doze(&mut self) -> i64 {
         let player = self.state.player;
-        self.dozing = 0;
+        self.action.dozing = 0;
         let Some(sleep) = self.sleep_of(player) else {
             return 0;
         };
@@ -55,24 +55,24 @@ impl World {
             return 0;
         }
         let wait = self.price_of(player, ActionKind::Wait);
-        self.dozing = wait.saturating_mul(i64::from(turns));
-        self.dozing
+        self.action.dozing = wait.saturating_mul(i64::from(turns));
+        self.action.dozing
     }
 
     /// The player's energy `energy` while the turn runs, once a blow has woken them from a doze
     /// ([`World::doze`]): the lost turns not yet slept are given back, so they act as soon as
     /// the action they took is paid for. Unchanged while they sleep on or did not doze.
     pub(in crate::world) fn roused(&mut self, energy: i64) -> i64 {
-        if self.dozing == 0 || self.asleep(self.state.player) {
+        if self.action.dozing == 0 || self.asleep(self.state.player) {
             return energy;
         }
-        let back = std::mem::take(&mut self.dozing);
+        let back = std::mem::take(&mut self.action.dozing);
         energy.saturating_add(back).min(0).max(energy)
     }
 
     /// As the player's turn ends: a doze slept to its end ([`World::doze`]) wakes them.
     pub(in crate::world) fn doze_ends(&mut self) {
-        if std::mem::take(&mut self.dozing) > 0 {
+        if std::mem::take(&mut self.action.dozing) > 0 {
             self.wake(self.state.player);
         }
     }
@@ -94,7 +94,7 @@ impl World {
             actor.heard.clear();
         }
         let wait = self.price_of(id, ActionKind::Wait);
-        let times = if self.resting {
+        let times = if self.resting() {
             i64::from(crate::world::turn::stride::STRIDE)
         } else {
             1
@@ -137,8 +137,8 @@ impl World {
             let who = fight::creature(self.content.creature(creature));
             let text = Msg::new(msg::creatures::WAKES_UP).role("who", who);
             // Woken by the player's attack that found it asleep: after that attack's line.
-            if self.sleeper_struck == Some(id) {
-                self.news.push(text);
+            if self.action.sleeper_struck == Some(id) {
+                self.action.news.push(text);
             } else {
                 self.say(text);
             }

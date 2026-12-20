@@ -255,6 +255,7 @@ pub use turn::level::{Fire, LevelState};
 pub use turn::record::{ChunkRecord, Residency};
 use turn::rest::Ended;
 use turn::run::Toward;
+use turn::scratch::{ActionState, BlowState, Counts, Long};
 use turn::stepwise::{After, Pending as RunPending};
 
 use crate::action::{Action, Event, Outcome, Rest};
@@ -650,31 +651,12 @@ pub struct World {
     ice_curves: levels::ice_curve::IceCurves,
     /// The unidentified scrolls' labels of the run; derived from the seed, never saved.
     labels: Labels,
-    /// Messages logged since this world was created or loaded (not saved): resting stops when it
-    /// changes.
-    said: u64,
-    /// Whether a long action is under way ([`World::keep_at`]; not saved): the notes logged
-    /// meanwhile are [`crate::lang::Entry::passing`].
-    working: bool,
-    /// Creatures that died during the current action, as they were (not saved): what they did
-    /// that turn is said when it is perceived.
-    fallen: Vec<Actor>,
-    /// How many times an actor has frozen since this world was made or loaded (not saved;
-    /// `World::freeze_chunk`, `World::stepped_in`): a turn asks whether a scheduled creature froze
-    /// only once this has moved since the turn began (`schedule.rs`).
-    freezes: u64,
-    /// What the player's kills earned them during the current action (not saved): said after
-    /// the attack's own messages.
-    news: Vec<Msg>,
-    /// Notes the current action earned (not saved): said after its own messages and the news,
-    /// as notes that do not stop a rest (an alignment band crossed, `alignment.rs`).
-    notes: Vec<Msg>,
-    /// While the player strikes a free blow in another's turn (not saved): what is said
-    /// meanwhile, to join the news (`free_blow.rs`).
-    held: Option<Vec<Msg>>,
-    /// The sleeper the player's attack now under way found asleep (not saved; `surprise.rs`):
-    /// its waking is said after the attack's own line ("You hit the sleeping goblin.").
-    sleeper_struck: Option<ActorId>,
+    /// What the player's action under way keeps (not saved; `turn/scratch.rs`).
+    action: ActionState,
+    /// What the blow under way is struck with beyond its arguments (not saved).
+    blow: BlowState,
+    /// What has happened since this world was made or loaded, counted (not saved).
+    counts: Counts,
     /// The attackers the player noticed by being struck since they last perceived (not saved;
     /// `notice.rs`): their blows are told as by something unseen ("Something hits you.").
     /// Cleared as the player perceives.
@@ -687,58 +669,10 @@ pub struct World {
     /// (not saved; `notice.rs`): a second look in the same action (an ally's or a familiar's
     /// several, `ally.rs`, `familiar.rs`) makes no second check. Cleared as each creature acts.
     missed_looks: Vec<(ActorId, ActorId)>,
-    /// Whether the missile that just reached someone was caught (not saved; Diamond soul,
-    /// `ascetic.rs`): its flight ends there, and it falls.
-    caught: bool,
-    /// The creature a spell with `crystal` is striking now (not saved; Soulglass, `crystal.rs`):
-    /// if it dies of the blow it leaves crystals, not a corpse.
-    glassing: Option<ActorId>,
-    /// The thrust-through under way (not saved; Gār's, `thrust.rs`): its percent of the blow's
-    /// damage, taken by the next `World::resolve`.
-    thrusting: Option<u8>,
-    /// The multi-attack under way (not saved; `ambush.rs`): its attacker and target, and
-    /// whether its first blow found the target unaware (`None` before it is struck).
-    sequence: Option<(ActorId, ActorId, Option<bool>)>,
     /// Every attack that rolled to hit, as (attacker, target, sneak attack) (tests only;
     /// `fight.rs::resolve`).
     #[cfg(test)]
     pub(crate) sneak_log: Vec<(ActorId, ActorId, bool)>,
-    /// Traps sprung since this world was created or loaded (not saved): a rest perceives every
-    /// turn in which one went off (a teleport moves someone farther than a step).
-    sprung: u64,
-    /// Who rigged the trap going off now, if the player did (not saved; `trap.rs`, `rig.rs`):
-    /// its blows are theirs.
-    rigger: Option<ActorId>,
-    /// Creatures that came to the player's level since this world was created or loaded (not
-    /// saved): a rest perceives every turn in which one came (`spawn.rs`).
-    spawned: u64,
-    /// Terrain changes made on any level since this world was created or loaded (not saved;
-    /// [`World::set_terrain`]): a rest keeps the player's line of sight while it is unchanged.
-    reshaped: u64,
-    /// Hidden features the player found since this world was created or loaded (not saved):
-    /// searching for a while stops when one is found (`search.rs`).
-    found: u64,
-    /// Lines muttered during the current turn (not saved): said when perception runs, if the
-    /// player heard them.
-    mutters: Vec<people::talk::Mutter>,
-    /// Whether the player is resting ([`World::rest`]; not saved: a rest is one action): they
-    /// heal faster.
-    resting: bool,
-    /// Whether the player is waiting, which is searching (#1326; not saved): sounds heard then
-    /// train Listen.
-    waiting: bool,
-    /// Whether the player's step this turn was a Swim check already (not saved; `swim.rs`): the
-    /// turn asks no second.
-    stroked: bool,
-    /// The intensity of what the player's action did (`health/hunger.rs`, [`World::exert`]; not
-    /// saved): 0 for none, burned as its turn runs ([`World::burn_exertion`]).
-    exertion: u16,
-    /// Whether the player is running ([`World::run_step`]; not saved): a run seen through to
-    /// its end trains no Willpower (`keep_at`).
-    running: bool,
-    /// The run under way between its steps ([`World::start`], `world/turn/stepwise.rs`; not
-    /// saved).
-    pending: Option<Box<RunPending>>,
     /// The game time of the last perception (not saved: a loaded world has just perceived its
     /// moment): the birthday's note looks for the dawn between it and now.
     perceived_at: GameTime,
@@ -751,23 +685,10 @@ pub struct World {
     /// Statuses with `per_action` given to an actor during its own action (not saved): that
     /// action does not ease them (`weapon_ability.rs`).
     fresh: Vec<(ActorId, StatusId)>,
-    /// The price of the turns the player sleeps on through this turn (not saved; `den.rs`
-    /// `World::doze`): 0 when they do not; a blow before they are ready gives back what is left.
-    dozing: i64,
     /// Spell reflection's counts a turn and the reflector chosen (not saved; `reflect.rs`).
     reflection: combat::reflect::Reflections,
-    /// The player's weapon active under way (not saved): what its attack does beyond a plain
-    /// one, read where that is resolved (`weapon_active.rs`).
-    technique: combat::weapon_active::Technique,
     /// The turn of the player's last lurk blow (not saved; Lurk, `classes/thief.rs`): one a turn.
     lurk_turn: Option<u64>,
-    /// What the action under way did toward a unique's momentum (not saved: `gather.rs`).
-    footwork: combat::gather::Underway,
-    /// The trample chain of the player's attack under way (not saved: `trample.rs`).
-    chain: combat::trample::Chain,
-    /// What an overworld encounter has under way within the action (not saved:
-    /// `encounter.rs`).
-    encounter: levels::encounter::Underway,
 }
 
 /// How much time an action took.
@@ -1191,10 +1112,10 @@ impl World {
         let faith = (world.state.character.as_ref())
             .and_then(|c| world.content.class(&c.spec.class)?.faith);
         if let Some(faith) = faith {
-            let said = world.notes.len();
+            let said = world.action.notes.len();
             world.profess(faith);
             world.give_gifts(faith, world.standing(faith));
-            world.notes.truncate(said);
+            world.action.notes.truncate(said);
         }
         // What the class's level-1 talents hand down (the aristocrat's Family wealth: its gold
         // and gems, on top of the kit), as a creation pick's would be (`heirloom.rs`).
@@ -1400,46 +1321,20 @@ impl World {
             leaf_hour,
             ice_curves,
             labels,
-            said: 0,
-            working: false,
-            fallen: Vec::new(),
-            freezes: 0,
-            news: Vec::new(),
-            notes: Vec::new(),
-            held: None,
-            sleeper_struck: None,
+            action: Default::default(),
+            blow: Default::default(),
+            counts: Default::default(),
             struck_unnoticed: Vec::new(),
             player_missed: (0, Vec::new()),
             missed_looks: Vec::new(),
-            caught: false,
-            glassing: None,
-            thrusting: None,
-            sequence: None,
             #[cfg(test)]
             sneak_log: Vec::new(),
-            sprung: 0,
-            rigger: None,
-            spawned: 0,
-            reshaped: 0,
-            found: 0,
-            mutters: Vec::new(),
-            resting: false,
-            waiting: false,
-            stroked: false,
-            exertion: 0,
-            running: false,
-            pending: None,
             perceived_at: time,
             stood_on,
             acting: Some(player),
             fresh: Vec::new(),
-            dozing: 0,
             reflection: Default::default(),
-            technique: combat::weapon_active::Technique::default(),
             lurk_turn: None,
-            footwork: combat::gather::Underway::default(),
-            chain: combat::trample::Chain::default(),
-            encounter: Default::default(),
         }
     }
 
@@ -1665,9 +1560,6 @@ impl World {
         }
         #[cfg(debug_assertions)]
         self.check_derived();
-        self.fallen.clear();
-        self.stroked = false;
-        self.exertion = 0;
         let (turn, time) = (self.state.turn, self.state.time);
         let mut events = Vec::new();
         let load = self.load_of(self.state.player);
@@ -1724,7 +1616,7 @@ impl World {
             Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
             Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, Cell::new(None)))),
             Spent::RunToStairs(way) => {
-                let toward = Toward::Stairs(way, Cell::new(false), self.said);
+                let toward = Toward::Stairs(way, Cell::new(false), self.counts.said);
                 run = Some(self.begin_run(toward));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
@@ -1732,9 +1624,9 @@ impl World {
             Spent::Dig(at) => self.dig(at, &mut events),
             Spent::Search(turns) => {
                 // A sound heard again while waiting trains Listen a little (`perceive.rs`).
-                self.waiting = true;
+                self.action.long = Long::Search;
                 self.search(turns, &mut events);
-                self.waiting = false;
+                self.action.long = Long::None;
             }
             Spent::Study(lesson) => self.study(lesson, &mut events),
             Spent::Scribe(writing) => self.scribe(writing, &mut events),
@@ -1817,6 +1709,8 @@ impl World {
         // `actor_derived.rs`).
         #[cfg(debug_assertions)]
         self.check_derived();
+        debug_assert!(self.blow.at_rest(), "a blow's state outlived it");
+        (self.action, self.blow) = Default::default();
         Outcome {
             took_turn: self.state.turn != turn,
             elapsed: self.state.time.since(time),
@@ -1859,19 +1753,19 @@ impl World {
     /// It stops a rest. While the player strikes in another's turn (a free blow, `free_blow.rs`),
     /// it is held instead, to be said with the news after that turn's reports.
     fn say(&mut self, msg: impl Into<Msg>) {
-        if let Some(held) = &mut self.held {
+        if let Some(held) = &mut self.action.held {
             held.push(msg.into());
             return;
         }
         self.note(msg);
-        self.said += 1;
+        self.counts.said += 1;
     }
 
     /// Logs a message that does not stop a rest; logged during a long action, the message line
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
         let turn = self.state.turn;
-        self.state.messages.push_as(turn, msg, self.working);
+        self.state.messages.push_as(turn, msg, self.action.working);
     }
 
     /// A turn of the player's action `kind` if they did it, else nothing.

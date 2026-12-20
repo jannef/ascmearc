@@ -160,7 +160,7 @@ fn a_floor_trap_never_goes_off_under_a_flyer() {
     for (kind, springs) in [("hob", true), ("kite", false)] {
         let (w, id, _, _) = step_onto(kind, PIT);
         assert_eq!(w.state.actors[&id].pos, PIT);
-        assert_eq!(w.sprung > 0, springs, "{kind}");
+        assert_eq!(w.counts.sprung > 0, springs, "{kind}");
     }
 }
 
@@ -238,10 +238,10 @@ fn swapped_onto(kind: &str, to: Pos) -> (World, ActorId, Vec<Event>) {
 #[test]
 fn a_ghost_swapped_onto_a_floor_trap_springs_none() {
     assert!(
-        swapped_onto("hob", PIT).0.sprung > 0,
+        swapped_onto("hob", PIT).0.counts.sprung > 0,
         "the walker springs it"
     );
-    assert_eq!(swapped_onto("wisp", PIT).0.sprung, 0);
+    assert_eq!(swapped_onto("wisp", PIT).0.counts.sprung, 0);
 }
 
 #[test]

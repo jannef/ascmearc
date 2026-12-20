@@ -426,7 +426,7 @@ impl World {
         } else {
             statuses
         });
-        if self.resting && id == self.state.player {
+        if self.resting() && id == self.state.player {
             // Resting's pace, and half again with Fast healer.
             let faster = actor.talent_mods(&self.content).vigour.resting_percent;
             let resting = u32::from(self.content.healing().resting);

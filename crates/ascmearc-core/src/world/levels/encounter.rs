@@ -333,21 +333,21 @@ struct Here {
 impl World {
     /// The overworld step just taken, for the roll after its turn (one line in `player_moves`).
     pub(super) fn encounter_step(&mut self, price: i64) {
-        self.encounter.step = Some(price);
+        self.action.encounter.step = Some(price);
     }
 
     /// After the action's turn: the roll for an overworld step just taken, then any area an
     /// encounter opens (perceived at once). One line in `World::apply`.
     pub(in crate::world) fn encounter_tick(&mut self, events: &mut Vec<crate::action::Event>) {
-        let step = self.encounter.step.take();
+        let step = self.action.encounter.step.take();
         if self.run_over() {
-            self.encounter.opening = None;
+            self.action.encounter.opening = None;
             return;
         }
         if let Some(step) = step {
             self.encounter_roll(step);
         }
-        if let Some(opening) = self.encounter.opening.take() {
+        if let Some(opening) = self.action.encounter.opening.take() {
             self.open_encounter(opening, events);
         }
     }
@@ -378,7 +378,7 @@ impl World {
     /// in basis points × seconds × percent), so turns of a few seconds add up to the rate an
     /// hour. Draws nothing where a step's roll draws nothing, or while an area is to open.
     pub(in crate::world) fn watch_roll(&mut self, watch: Watch, price: i64) {
-        if self.encounter.opening.is_some() {
+        if self.action.encounter.opening.is_some() {
             return;
         }
         let content = self.content.clone();
@@ -758,7 +758,7 @@ impl World {
                 false => set_upon(landscape),
             };
             self.say(party(id, party_name(&self.state.campaign, entry)));
-            self.encounter.opening = Some(Opening {
+            self.action.encounter.opening = Some(Opening {
                 pending,
                 how: How::Ambushed,
             });
@@ -992,7 +992,7 @@ impl World {
             Choice::Bluff => self.talk_past(entry, pending),
             Choice::Ambush => {
                 self.say(msg::levels::WAIT_IN_COVER);
-                self.encounter.opening = open(How::Ambush);
+                self.action.encounter.opening = open(How::Ambush);
                 let wait = content.meetings().map_or(0, |r| u64::from(r.ambush_wait));
                 let turns = i64::try_from(wait / BASE_TURN.as_seconds().max(1))
                     .unwrap_or(1)
@@ -1006,7 +1006,7 @@ impl World {
                     _ => (How::Hunt, party(msg::levels::GO_AFTER, name)),
                 };
                 self.say(line);
-                self.encounter.opening = open(how);
+                self.action.encounter.opening = open(how);
                 Spent::Turn(self.price_of(player, ActionKind::Stairs))
             }
         }
@@ -1058,7 +1058,7 @@ impl World {
                 true => self.say(msg::levels::ONTO_YOU),
                 false => self.say(msg::levels::RUN_YOU_DOWN),
             }
-            self.encounter.opening = Some(Opening {
+            self.action.encounter.opening = Some(Opening {
                 pending,
                 how: How::Close,
             });

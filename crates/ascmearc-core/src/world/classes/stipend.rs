@@ -191,7 +191,7 @@ impl World {
             stipend.gold = stipend.gold.saturating_add(gold);
             object::add_to_pile(&mut stipend.items, &find, &content);
         }
-        self.news.push(msg::classes::STIPEND_GROWN.into());
+        self.action.news.push(msg::classes::STIPEND_GROWN.into());
     }
 
     /// The `progress` dump's row (dev-only): what the stipend holds, `stipend 412 gold: a

@@ -354,7 +354,7 @@ fn a_rise_is_told_in_words() {
     set_marks(&mut w, Stat::Dexterity, 240);
     rig_check(&mut w, Stat::Dexterity, true);
     w.check_stats();
-    assert_eq!(spoken(&w, &w.news), ["You feel quicker."]);
+    assert_eq!(spoken(&w, &w.action.news), ["You feel quicker."]);
 }
 
 #[test]

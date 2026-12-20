@@ -179,7 +179,7 @@ impl World {
                 actor: id,
                 at: actor.pos,
             });
-            self.fallen.push(actor);
+            self.action.fallen.push(actor);
         }
         let said = Msg::new(msg::allies::FAMILIAR_DEPARTS);
         self.say(said.role("name", Phrase::literal(&name)).role("kind", kind));

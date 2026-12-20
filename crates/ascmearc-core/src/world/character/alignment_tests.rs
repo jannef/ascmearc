@@ -485,16 +485,20 @@ fn a_crossing_is_a_note_not_something_said() {
     // Neutral) says as much as one crossing another (Good to Kind).
     let mut w = yard("#####\n#P@.#\n#####\n");
     set_score(&mut w, 155);
-    let before = w.said;
+    let before = w.counts.said;
     kick_to_death(&mut w, Dir::W);
-    let kicks = w.said - before;
+    let kicks = w.counts.said - before;
     let mut quiet = yard("#####\n#P@.#\n#####\n");
     set_score(&mut quiet, 400);
-    let before = quiet.said;
+    let before = quiet.counts.said;
     kick_to_death(&mut quiet, Dir::W);
     assert_eq!(band(&quiet), Band::Kind, "400 - 150");
     assert_eq!(last(&quiet), "You feel your righteousness waver.");
-    assert_eq!(quiet.said - before, kicks, "the same messages but the note");
+    assert_eq!(
+        quiet.counts.said - before,
+        kicks,
+        "the same messages but the note"
+    );
 }
 
 #[test]

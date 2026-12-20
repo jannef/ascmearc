@@ -517,7 +517,7 @@ impl World {
             actor.rare_mut().talk.muttered += 1;
         }
         self.make_noise(id, Act::Mutter);
-        self.mutters.push(Mutter {
+        self.action.mutters.push(Mutter {
             actor: id,
             at,
             verb,
@@ -529,7 +529,7 @@ impl World {
     /// see it, else as a voice from where they place it (the words lost if it was faint). Only
     /// logged: a mutter never stops a rest.
     pub(in crate::world) fn say_mutters(&mut self) {
-        let mutters = std::mem::take(&mut self.mutters);
+        let mutters = std::mem::take(&mut self.action.mutters);
         let player = self.state.player();
         let viewer = player.pos;
         let voices: Vec<Heard> = (player.heard.iter())

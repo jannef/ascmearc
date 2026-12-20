@@ -90,14 +90,14 @@ impl World {
             return;
         }
         // Said meanwhile, held to join the news (unless a free blow holds it already).
-        let own = self.held.is_none();
+        let own = self.action.held.is_none();
         if own {
-            self.held = Some(Vec::new());
+            self.action.held = Some(Vec::new());
         }
         self.go_off(id, at, creature, events);
         if own {
-            let lines = self.held.take().unwrap_or_default();
-            self.news.extend(lines);
+            let lines = self.action.held.take().unwrap_or_default();
+            self.action.news.extend(lines);
         }
     }
 

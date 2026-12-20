@@ -272,7 +272,7 @@ impl World {
         };
         self.state.actors.set_ally(&self.content, id, Some(ally));
         // A rest perceives after the turn something appeared.
-        self.spawned += 1;
+        self.counts.spawned += 1;
         id
     }
 
@@ -737,6 +737,6 @@ impl World {
             };
             self.say(said.role("who", fight::creature(def)));
         }
-        self.fallen.push(actor);
+        self.action.fallen.push(actor);
     }
 }

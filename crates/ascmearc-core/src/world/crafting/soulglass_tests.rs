@@ -220,7 +220,7 @@ fn glassed(creature: &str, comes: bool) -> Vec<String> {
     crate::test_support::rig_all(&mut w, [label, label], |[mut c, mut pick]| {
         c.chance(u32::from(rare.chance)) == comes && pick.index(rare.materials.len()) == 0
     });
-    w.glassing = Some(id);
+    w.blow.glassing = Some(id);
     let actor = w.state.actors[&id].clone();
     let (left, _) = w.crystallise(&actor).expect("glass");
     (left.iter())

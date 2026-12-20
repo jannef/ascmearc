@@ -151,7 +151,7 @@ impl World {
     /// to the player's death; the other long actions are short and may be what saves them (a
     /// meal), so they go on. A traveller's step says nothing: the question was asked before it.
     pub(super) fn starving_stops_rest(&mut self, id: ActorId) {
-        if self.resting && id == self.state.player {
+        if self.resting() && id == self.state.player {
             self.say(msg::health::WASTING_AWAY);
         }
     }
@@ -168,14 +168,14 @@ impl World {
         if (self.state.player().talent_mods(&self.content).hunger).no_exertion {
             intensity = intensity.min(def.activity.of(Activity::Walk));
         }
-        self.exertion = self.exertion.max(intensity);
+        self.action.exertion = self.action.exertion.max(intensity);
     }
 
     /// The player's action, of energy `price`, was an activity ([`World::exert`]): its time
     /// (`price` over their speed) burns again at the intensity above idle, the intensity first
     /// multiplied by the slowdown of the load they carry (`Burden::slow`), at their pace.
     pub(in crate::world) fn burn_exertion(&mut self, price: i64) {
-        let intensity = std::mem::take(&mut self.exertion);
+        let intensity = std::mem::take(&mut self.action.exertion);
         let content = self.content.clone();
         let (Some(def), Some(before)) = (content.hunger(), self.player_hunger()) else {
             return;

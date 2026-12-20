@@ -67,7 +67,7 @@ impl World {
     /// Whether creature `id` takes coarse turns now: the player rests and it is away from them
     /// (the module docs).
     fn away(&self, id: ActorId) -> bool {
-        if !self.resting {
+        if !self.resting() {
             return false;
         }
         let state = &self.state;

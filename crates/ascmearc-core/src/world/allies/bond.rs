@@ -56,7 +56,7 @@ impl World {
         if other == companion && has && !had {
             let who = self.ally_phrase(companion);
             let seen = self.content.seen_or_name(status);
-            self.news.push(
+            self.action.news.push(
                 Msg::new(msg::allies::BOND_SHARED)
                     .role("who", who)
                     .role("seen", seen),

@@ -624,7 +624,7 @@ impl World {
     /// An actor alive, or one that died during the current action (for the words of what it
     /// did before it died).
     pub(in crate::world) fn actor_or_fallen(&self, id: ActorId) -> Option<&Actor> {
-        (self.state.actors.get(&id)).or_else(|| self.fallen.iter().find(|a| a.id == id))
+        (self.state.actors.get(&id)).or_else(|| self.action.fallen.iter().find(|a| a.id == id))
     }
 
     /// Actor `id` (alive, or fallen this action) as the fight's lines name it, `seen` or not
@@ -934,7 +934,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Blow> {
         // The thrust-through under way, its share of the damage (`thrust.rs`).
-        let share = self.thrusting.take();
+        let share = self.blow.thrusting.take();
         let (Some(from), Some(to)) = (
             self.state.actors.get(&attacker).map(|a| a.pos),
             self.state.actors.get(&target).map(|a| a.pos),
@@ -1282,7 +1282,7 @@ impl World {
             1 => risen_line,
             _ => Msg::new(msg::world::LINES).role("lines", Arg::List(lines)),
         };
-        self.news.push(said);
+        self.action.news.push(said);
     }
 
     /// Actor `id` loses `damage` hit points to `harm`, the one way hit points go down (blows,
@@ -1441,7 +1441,7 @@ impl World {
             });
         } else {
             // The break lines are said with the death, before what the kill earned.
-            let earned = self.news.len();
+            let earned = self.action.news.len();
             // An ally's kill is its master's (`ally.rs`).
             let player = self.state.player;
             let master = by.and_then(|b| self.master_of(b)).filter(|&m| m == player);
@@ -1490,7 +1490,8 @@ impl World {
             // A patron's open commission is off (`patron.rs`).
             self.patron_dies(id);
             let lines = self.creature_dies(id, stoned);
-            self.news
+            self.action
+                .news
                 .splice(earned..earned, lines.into_iter().chain(crawled));
             // Death throes go off where it died (`creature_burst.rs`), after what crawled out.
             self.death_throes(id, (at, &level), body, events);
@@ -1521,7 +1522,7 @@ impl World {
         // A Pit's warden's death seals its own Pit, never the slain list (`pit.rs`).
         self.seal_pit(&actor.level, actor.true_type());
         if leaves_nothing(&actor) {
-            self.fallen.push(actor);
+            self.action.fallen.push(actor);
             return Vec::new();
         }
         // An animated thing's body falls whole or not at all.
@@ -1567,7 +1568,7 @@ impl World {
         lines.extend(self.escort_dies(&actor));
         // A lure quest's creature killed unbound forms anew (`lure.rs`).
         lines.extend(self.lured_dies(&actor));
-        self.fallen.push(actor);
+        self.action.fallen.push(actor);
         lines
     }
 

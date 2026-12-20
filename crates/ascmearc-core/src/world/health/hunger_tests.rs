@@ -263,7 +263,7 @@ fn the_hardest_activity_of_an_action_counts() {
     let mut w = pantry().world();
     w.exert(Activity::Fight);
     w.exert(Activity::Walk);
-    assert_eq!(u64::from(w.exertion), intensity(&w, Activity::Fight));
+    assert_eq!(u64::from(w.action.exertion), intensity(&w, Activity::Fight));
 }
 
 /// A form's body never changes the pace: hunger reads the true body.

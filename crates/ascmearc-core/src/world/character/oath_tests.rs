@@ -218,7 +218,12 @@ fn a_band_is_crossed_once_and_gives_its_talent() {
     w.oath_kill(kobold);
     assert!(w.state.player().rare().talents.has("oath_blooded"));
     let message = "Ten of them lie dead by your oath. The debt has begun to be paid.";
-    let told = |w: &World| spoken(w, &w.news).iter().filter(|n| *n == message).count();
+    let told = |w: &World| {
+        spoken(w, &w.action.news)
+            .iter()
+            .filter(|n| *n == message)
+            .count()
+    };
     assert_eq!(told(&w), 1);
     assert_eq!(
         w.state.player().stats.score(crate::stats::Stat::Toughness),

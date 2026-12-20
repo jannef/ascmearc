@@ -75,7 +75,7 @@ impl World {
             };
             make_creature(&mut self.state, &self.content, &here, &spawn);
             // A rest perceives after the turn something appeared.
-            self.spawned += 1;
+            self.counts.spawned += 1;
             made += 1;
         }
         if made == 0 {

@@ -95,14 +95,14 @@ impl World {
     /// Actor `id` took a step (it has moved onto a cell, and its step is heard): its momentum
     /// builds as its action ends.
     pub(in crate::world) fn note_step(&mut self, id: ActorId) {
-        self.footwork.stepped = Some(id);
+        self.action.footwork.stepped = Some(id);
     }
 
     /// Actor `id`'s action has ended: a step builds its momentum, anything else empties it; a
     /// count of another pair of boots, or of none, is gone (module docs).
     pub(in crate::world) fn gather_turn(&mut self, id: ActorId) {
-        let stepped = self.footwork.stepped.take() == Some(id);
-        self.footwork.tilt = None;
+        let stepped = self.action.footwork.stepped.take() == Some(id);
+        self.action.footwork.tilt = None;
         let content = &self.content;
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
@@ -137,8 +137,8 @@ impl World {
         (kind, with): (AttackKind, Option<ObjectId>),
         blow: Blow,
     ) -> Blow {
-        if self.footwork.stepped == Some(attacker) {
-            self.footwork.stepped = None;
+        if self.action.footwork.stepped == Some(attacker) {
+            self.action.footwork.stepped = None;
         }
         let content = &self.content;
         let Some(me) = self.state.actors.get(&attacker) else {
@@ -155,7 +155,7 @@ impl World {
         }
         let hit = matches!(blow.strike, Strike::Hit { .. });
         if points >= max {
-            self.footwork.tilt = Some(Tilt {
+            self.action.footwork.tilt = Some(Tilt {
                 by: attacker,
                 at: target,
                 dir: Dir::toward(from, to),
@@ -181,13 +181,13 @@ impl World {
     /// Whether `striker` spent full momentum on a blow of the attack under way: its flurry's
     /// blow costs no stamina.
     pub(in crate::world) fn full_tilt(&self, striker: ActorId) -> bool {
-        self.footwork.tilt.is_some_and(|t| t.by == striker)
+        self.action.footwork.tilt.is_some_and(|t| t.by == striker)
     }
 
     /// An attack's free blows are done: the one a full-tilt blow hit is driven a cell back,
     /// unless it stands fast or the way is blocked (module docs).
     pub(in crate::world) fn tilt_knock(&mut self, events: &mut Vec<Event>) {
-        let Some(tilt) = self.footwork.tilt.take() else {
+        let Some(tilt) = self.action.footwork.tilt.take() else {
             return;
         };
         let Some(dir) = tilt.dir.filter(|_| tilt.hit) else {

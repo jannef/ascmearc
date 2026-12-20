@@ -106,7 +106,7 @@ impl World {
             a.rare_mut().alignment = Some(shifted);
         }
         if let Some(line) = news.filter(|_| actor == self.state.player) {
-            self.notes.push(line);
+            self.action.notes.push(line);
         }
     }
 

@@ -513,7 +513,7 @@ impl World {
             status: Vec::new(),
         };
         crate::world::levels::travel::make_creature(&mut self.state, &self.content, &id, &spawn);
-        self.spawned += 1;
+        self.counts.spawned += 1;
         if caster == self.state.player {
             self.player_summoned(creature);
         }
