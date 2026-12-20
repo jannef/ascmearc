@@ -119,8 +119,8 @@ fn outside_it_is_heard_unseen_as_the_noise_rules_carry_it() {
 
 #[test]
 fn a_shut_door_muffles_it() {
-    // The wall torches set in the wall either side of the inn's door block sound as it does
-    //: the door is the only way out of the inn.
+    // The wall torches set in the wall either side of the inn's door block sound as it
+    // does: the door is the only way out of the inn.
     let mut world = town();
     put_player(&mut world, OUTSIDE);
     let shut = played(&world);

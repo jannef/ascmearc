@@ -2,8 +2,8 @@
 //! which level, on a chunked level in which chunk (`docs/design/continuous-world.md`
 //! §7.1), and who is someone's ally: a run keeps the actors of every level it visited,
 //! and the rules that ask who is on one level or in focus (each creature, each turn), or who a
-//! master's allies are, read the index instead of all of them; and who carries which npc id
-//!: a named character is found by its id ([`Actors::named`]), never by a search of the
+//! master's allies are, read the index instead of all of them; and who carries which npc
+//! id: a named character is found by its id ([`Actors::named`]), never by a search of the
 //! whole map that would take the first of two.
 //!
 //! The actors themselves are kept in a [`Store`]: a lookup by id is cheap, and every

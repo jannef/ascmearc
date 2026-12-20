@@ -140,8 +140,8 @@ fn other_raced(class: &ClassDef, actor: &Actor, talent: &str) -> bool {
 
 /// The talents the class gives at exactly level `level` that `actor`
 /// already holds: a pickable the table names (Fast healer, Beast-friend, Evasion, Riposte) that
-/// the player took as a pick before the class gave it. Each brings a talent pick in its place
-///, so a pick made early is never lost to the table.
+/// the player took as a pick before the class gave it. Each brings a talent pick in its
+/// place, so a pick made early is never lost to the table.
 pub(in crate::world) fn held_already(
     content: &Content,
     character: Option<&Character>,

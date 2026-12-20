@@ -158,7 +158,7 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
     other.unique = None;
     assert!(other.check(content.object(bedes.object), &content).is_err());
     // The drop pool's of level 12 or more (the shared table first), the criminals' four, the
-    // pedlar's three, and Sigeric's, each with its power (Swīge, has none: its rules are fields).
+    // pedlar's three, and Sigeric's, each with its power (Swīge has none: its rules are fields).
     let powers: Vec<(&str, &str)> = (content.uniques())
         .filter(|u| u.stack.magic().is_some_and(|m| m.level >= 12))
         .map(|u| {
@@ -778,8 +778,8 @@ fn the_turncoat_wards_off_fear() {
     assert_eq!(w.messages().len(), said);
 }
 
-/// An aura of fear that a warded player fails to resist is told of the ward, as a blow's fear is
-///: the ward is `afflict`'s, after the aura's own Willpower check.
+/// An aura of fear that a warded player fails to resist is told of the ward, as a blow's fear
+/// is: the ward is `afflict`'s, after the aura's own Willpower check.
 #[test]
 fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
     let mut w = world();

@@ -290,11 +290,11 @@ mod tests {
         }
     }
 
-    /// An actor keeps its level, key, npc id, and home as ids, with no text of its own
-    ///: 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
+    /// An actor keeps its level, key, npc id, and home as ids, with no text of its
+    /// own: 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
     /// fields in their block (`actor_rare.rs`), 416 bytes; with its key's second and counter in
-    /// one word (24 bytes, not 32), its patrol, equipment, and the moment it froze packed
-    ///, 376; with the sum of what it wears kept behind one pointer, `None` while that is
+    /// one word (24 bytes, not 32), its patrol, equipment, and the moment it froze
+    /// packed, 376; with the sum of what it wears kept behind one pointer, `None` while that is
     /// nothing, 384; with its speed, effective stats, and maximum hit points and mana
     /// stored, and what it carries weighed, 424; with its effective traits, 448.
     #[test]

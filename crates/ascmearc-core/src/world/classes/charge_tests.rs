@@ -1,6 +1,6 @@
 //! The warrior's Charge in the world (`world/classes/charge.rs`): the rush ends beside the
-//! target with a blow, it moves at least a cell, it costs a point and 1, 2, 3, ... for the cells
-//!, it
+//! target with a blow, it moves at least a cell, it costs a point and 1, 2, 3, ... for the
+//! cells, it
 //! provokes no free blows, its refusals take no time and spend nothing, and a warrior holds
 //! stamina from level 1; Whirling charge strikes the hostiles beside the way, and Battle rhythm
 //! (parked, given here by hand) gives stamina back for melee hits and kills; each cell is entered

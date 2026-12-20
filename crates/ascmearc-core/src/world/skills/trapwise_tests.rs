@@ -1,5 +1,5 @@
-//! Feet that know the floor (`trapwise.rs`): Tiptoe's Trapwise and Hushfoot's bare feet
-//!. No trap springs under the wearer's step, the player's or a creature's, and it stays
+//! Feet that know the floor (`trapwise.rs`): Tiptoe's Trapwise and Hushfoot's bare
+//! feet. No trap springs under the wearer's step, the player's or a creature's, and it stays
 //! armed; Tiptoe finds every hidden trap within 5 cells, Hushfoot's bare feet those beside them
 //! (not a door's); Hushfoot's silent steps and Dodge come and go with what is on the feet; the
 //! load refuses the powers where they do not belong; and nothing of either is ever rolled.

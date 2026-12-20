@@ -2,8 +2,8 @@
 //! wynflaed.toml`): the Ascmearc's first escort. Asked, she marks Ælfhām on the map and Ælfrun
 //! is made on the moss bed at its bottom (`escort_waits.rs`), or there as the floor is first made;
 //! spoken with, the girl follows in the coward stance, and home in Holtwīc she says her thanks
-//! and the wise-woman pays. Made once only; her death closes nothing of the chain after it
-//!; the load checks of `waits`; a replay.
+//! and the wise-woman pays. Made once only; her death closes nothing of the chain after
+//! it; the load checks of `waits`; a replay.
 
 use crate::action::parse_actions;
 use crate::content::{CombatStance, ContentFiles};

@@ -99,8 +99,8 @@ pub enum RollBonus {
     Race,
 }
 
-/// A skill a roll is made on: a regular skill, a weapon skill or style, or a spell known
-///, the one path of all three ([`skill_roll`], `World::roll_skill`).
+/// A skill a roll is made on: a regular skill, a weapon skill or style, or a spell
+/// known, the one path of all three ([`skill_roll`], `World::roll_skill`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkillRef {
     Skill(SkillId),
@@ -207,8 +207,8 @@ impl World {
     }
 
     /// `advance:SKILL` ([`crate::action::Action::Advance`]): one of the level's skill rolls on
-    /// trained skill `skill`, a regular skill, a weapon skill or style the player holds
-    ///, or a spell they know below [`MAX_VALUE`], if a roll is due; else why
+    /// trained skill `skill`, a regular skill, a weapon skill or style the player
+    /// holds, or a spell they know below [`MAX_VALUE`], if a roll is due; else why
     /// not, and nothing changes. Takes no time.
     pub(in crate::world) fn advance_skill(&mut self, skill: &str) -> Spent {
         let content = self.content.clone();
@@ -309,8 +309,8 @@ impl World {
     /// `skill_marks_percent` (`World::counted_marks`: humans' and half-orcs' 125, a mark
     /// counting twice one time in four), with a school's skill its talents' `school_marks`
     /// percent added (Arcane training), and a skill a `school_marks` names its percent (Haggler's
-    /// Appraise). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls by itself
-    ///. Returns whether the skill was trained.
+    /// Appraise). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls by
+    /// itself. Returns whether the skill was trained.
     pub(in crate::world) fn mark_skill(&mut self, id: SkillId, by: u32) -> bool {
         if self.state.player().skills.get(id).is_none() {
             return false;

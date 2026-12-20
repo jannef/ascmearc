@@ -159,8 +159,8 @@ fn buying_pays_takes_the_time_and_he_has_nothing_more() {
     assert_eq!((gold(&w, w.state.player), w.state.time), (7, before));
 }
 
-/// A second purchase is refused by the rules themselves, whatever a stale screen still offers
-///: with gold for two, the ware is sold once and paid for once.
+/// A second purchase is refused by the rules themselves, whatever a stale screen still
+/// offers: with gold for two, the ware is sold once and paid for once.
 #[test]
 fn a_second_purchase_is_refused() {
     let (mut w, pedlar, dir) = beside_the_pedlar(&CONTENT);

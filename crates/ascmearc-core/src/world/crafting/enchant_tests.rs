@@ -1062,8 +1062,8 @@ fn ennoble_asks_room_for_one_affix_more() {
     assert_eq!(w.state.time.since(before).as_seconds(), 5400);
 }
 
-/// A warp on a stack of arrows warps one of them, set apart, and the rest are as they were
-///; a proof item that withstands a warp says so.
+/// A warp on a stack of arrows warps one of them, set apart, and the rest are as they
+/// were; a proof item that withstands a warp says so.
 #[test]
 fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     let mut w = world(2);

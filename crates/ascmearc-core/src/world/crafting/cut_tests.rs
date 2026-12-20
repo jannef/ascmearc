@@ -566,8 +566,8 @@ fn odds(w: &World, work: i32, bonus: i32) -> Vec<f64> {
 #[test]
 fn the_odds_are_the_designs() {
     let w = world(false, 1);
-    // Shattered (failed by 10 or more), failed, crude, fair, fine, exquisite, flawless
-    //: an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
+    // Shattered (failed by 10 or more), failed, crude, fair, fine, exquisite,
+    // flawless: an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
     for (work, bonus, want) in [
         (4, 4, [0.7, 37.5, 36.8, 20.8, 4.2, 0.0, 0.0]),
         (4, 8, [0.0, 14.6, 31.2, 34.7, 17.4, 2.1, 0.0]),

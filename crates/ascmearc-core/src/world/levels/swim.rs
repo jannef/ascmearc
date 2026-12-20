@@ -34,8 +34,8 @@
 //! paths, chases, flees, and steps through deep water as over ground ([`World::open_to`]), always
 //! makes its checks (it rolls none), and swims at a plain step's price (`step_price`). One
 //! without `swims` that is in deep water all the same (the ice went from under it: `ice.rs`,
-//! `ice_curve.rs`) swims as the untrained player does, at deep water's own price, until it is out
-//!: it is never stranded there. It too rolls no check; once out, the water is closed to
+//! `ice_curve.rs`) swims as the untrained player does, at deep water's own price, until it is
+//! out: it is never stranded there. It too rolls no check; once out, the water is closed to
 //! it again.
 
 use crate::burden::Burden;

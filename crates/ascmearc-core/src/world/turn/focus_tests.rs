@@ -133,8 +133,8 @@ fn kept(w: &World) -> Option<Vec<ActorId>> {
     }
 }
 
-/// Focus kept as a turn begins is the one set every reader borrows, never built per reader
-///, and it follows each actor that crosses its edge or leaves the run.
+/// Focus kept as a turn begins is the one set every reader borrows, never built per
+/// reader, and it follows each actor that crosses its edge or leaves the run.
 #[test]
 fn focus_kept_is_borrowed_and_follows_each_move_in_and_out() {
     let loaded = [Chunk::new(0, 0), Chunk::new(1, 0), Chunk::new(2, 0)];
