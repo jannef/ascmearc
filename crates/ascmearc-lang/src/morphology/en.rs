@@ -320,7 +320,7 @@ pub const FORMS: &[&str] = &[
 ];
 
 /// English as a [`Morphology`]: the plural dictionary and the number-word limit from
-/// `lang.toml` (`number_words`, 12 as [`number_word`] has it).
+/// `lang.toml` (`number_words`, at most the words [`number_word`] has).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct En {
     plurals: Plurals,
@@ -879,7 +879,7 @@ mod tests {
             "the wolf's shakes",
             "the owner takes its place"
         );
-        // A place written with a capital article (a level's name, #2744) lowers it in a
+        // A place written with a capital article (a level's name) lowers it in a
         // sentence, and says it as written alone.
         let march = Phrase::literal("The Ascmearc");
         assert_eq!(form(&march, "the"), "the Ascmearc");
@@ -923,8 +923,8 @@ mod tests {
 
     #[test]
     fn number_comes_from_the_data_not_the_spelling() {
-        // #1965: a name or a singular noun ending in s is one thing; a noun the lexicon marks
-        // `many` is plural however it is spelt.
+        // A name or a singular noun ending in s is one thing; a noun the lexicon marks `many` is
+        // plural however it is spelt.
         let lex = lexicon()
             .with("creature:incubus", LexWord::new("incubus"))
             .with("creature:lens", LexWord::new("lens"))

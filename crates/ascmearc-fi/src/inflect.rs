@@ -1,7 +1,7 @@
-//! The stems of a Finnish nominal and the case forms built on them. Everything here works on `Vec<char>`: ä and ö are two bytes, so a byte
-//! slice could split one and panic, and a char vector cannot. Nothing here fails: a stem the
-//! class rules could not derive never reaches these functions ([`crate::classes::stems`] refuses
-//! the entry first), and every lookup has a default.
+//! The stems of a Finnish nominal and the case forms built on them. Everything here works on
+//! `Vec<char>`: ä and ö are two bytes, so a byte slice could split one and panic, and a char
+//! vector cannot. Nothing here fails: a stem the class rules could not derive never reaches these
+//! functions ([`crate::classes::stems`] refuses the entry first), and every lookup has a default.
 
 use crate::case::{Case, Possessive};
 use alloc::string::String;

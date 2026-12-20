@@ -1,7 +1,8 @@
-//! `generic`: a language with no module of its own. Its `lang.toml` declares the forms, whether adjectives precede or follow the head and on which
-//! forms they agree, the article and pronoun tables by gender and number, the number words, the
-//! conjunctions, the counted rule, and the head's form per plural category; every lexicon word
-//! lists its forms. No generation: a form the word does not list is its lemma.
+//! `generic`: a language with no module of its own. Its `lang.toml` declares the forms, whether
+//! adjectives precede or follow the head and on which forms they agree, the article and pronoun
+//! tables by gender and number, the number words, the conjunctions, the counted rule, and the
+//! head's form per plural category; every lexicon word lists its forms. No generation: a form the
+//! word does not list is its lemma.
 
 use super::{Conj, FormError, Morphology, ParseError, missing, spaced};
 use crate::lexicon::{LexWord, Lexicon};

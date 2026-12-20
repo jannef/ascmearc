@@ -1,8 +1,8 @@
-//! A release build's content (the plain build, without the `showcase` feature: #331, #1728): the
-//! test world is not in it, and New run lists exactly the campaigns' starts. Run by CI's
+//! A release build's content (the plain build, without the `showcase` feature): the test world
+//! is not in it, and New run lists exactly the campaigns' starts. Run by CI's
 //! release-configuration job (`cargo test -p ascmearc-assets --test release_content`): the content
-//! the binaries embed, in one small harness (#1593, #1587). A build with the test world (`cargo
-//! test --workspace`, whose binaries' tests turn the feature on) compiles it empty.
+//! the binaries embed, in one small harness. A build with the test world (`cargo test
+//! --workspace`, whose binaries' tests turn the feature on) compiles it empty.
 #![cfg(not(feature = "showcase"))]
 
 use ascmearc_core::content::CampaignKind;

@@ -1,14 +1,13 @@
 //! Embeds the TOML content under `assets/{campaigns,data,lang,vaults}` (subdirectories included:
 //! `data/creatures/kobold.toml`, `campaigns/showcase/levels/hub.toml`), so every binary (the web
 //! build too) is self-contained. It lives in this small crate, not ascmearc-core, so a data edit
-//! rebuilds this crate and the binaries above it, never the core (#1587). The walk is
-//! ascmearc-core's `src/content/walk.rs`, the one `ContentFiles::from_dir` takes too, so the list
-//! is in sorted path order, the order it reads a content directory in.
+//! rebuilds this crate and the binaries above it, never the core. The walk is ascmearc-core's
+//! `src/content/walk.rs`, the one `ContentFiles::from_dir` takes too, so the list is in sorted
+//! path order, the order it reads a content directory in.
 //!
-//! The test world, `campaigns/showcase/`, is embedded only with the `showcase` feature (on by
-//! default, off in release builds and the web build): without it a build embeds no file of
-//! it (docs/dev/campaign.md, "The test world in release builds").
-
+//! The test world, `campaigns/showcase/`, is embedded only with the `showcase` feature (off by
+//! default, so release builds and the web build embed no file of it; docs/dev/campaign.md, "The
+//! test world in release builds").
 //!
 //! With the `font-subset` feature (the web build) it also cuts the font down to the characters
 //! the game uses (`font_subset.rs`, docs/dev/rendering.md "The font"). With `packed-music` it

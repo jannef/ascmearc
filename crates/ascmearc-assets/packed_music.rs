@@ -1,4 +1,4 @@
-//! The embedded content's music packed at build time (#3370), with the `packed-music` feature:
+//! The embedded content's music packed at build time, with the `packed-music` feature:
 //! every piece under `assets/music/` compiled, joined, checked, and packed by ascmearc-core's
 //! `music::prepack`, the code `Content::load` runs, so the packed bytes are the load's. Each
 //! piece's bytes go to `OUT_DIR/music/<id>.packed`, and `packed_music.rs` gives them with the

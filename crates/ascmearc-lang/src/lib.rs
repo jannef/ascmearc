@@ -62,8 +62,9 @@
 //!
 //! # Features
 //!
-//! Both are on by default.
+//! All three are on by default.
 //!
+//! - `std`: the standard library; without it the crate is `#![no_std]` and needs only `alloc`.
 //! - `serde`: the serde derives. [`Phrase`], [`Arg`], [`MessageId`], and [`Role`] serialize and
 //!   deserialize (a program keeps its messages in its saves); [`LangFile`], [`GenericSpec`],
 //!   [`PluralRules`] (from a table of category to condition), and [`Template`] deserialize from
@@ -72,8 +73,8 @@
 //!   `MapLexicon::parse`, `en::Plurals::add`, `Language::from_toml`, `Language::add_templates`,
 //!   and `Language::add_lexicon`.
 //!
-//! Without them the crate is the message model, the morphologies, and the renderer alone (and
-//! `ascmearc-fi`, its one dependency): a program builds its languages in code
+//! Without `serde` and `toml` the crate is the message model, the morphologies, and the renderer
+//! alone (and `ascmearc-fi`, its one dependency): a program builds its languages in code
 //! ([`LangFile::new`], [`Language::from_file`], [`Language::define`], [`MapLexicon::insert`]) or
 //! reads them in a format of its own.
 //!

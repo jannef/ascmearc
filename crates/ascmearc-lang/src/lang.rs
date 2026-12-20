@@ -105,9 +105,9 @@ pub struct LangFile {
 }
 
 impl LangFile {
-    /// A file of its three required keys, every other at its default: no fallback, number words
-    /// up to 12, the default plural rules (`one` and `other`), no registers, no `[generic]`
-    /// table.
+    /// A file of its three required keys, every other at its default: no fallback, the default
+    /// number-word limit, the default plural rules (`one` and `other`), no registers, no
+    /// `[generic]` table.
     pub fn new(
         name: impl Into<String>,
         code: impl Into<String>,
