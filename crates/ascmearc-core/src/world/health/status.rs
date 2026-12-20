@@ -444,8 +444,9 @@ impl World {
     }
 
     /// `seconds` of game time from `start` pass for actors `ids` (on the current level, in
-    /// schedule order): each holds the level's anchor ([`World::level_anchor`]), then lives
-    /// through them ([`World::live`]). Some may die.
+    /// schedule order): each lives through them ([`World::live`]), then holds the level's anchor
+    /// ([`World::level_anchor`]: after, so a stretch longer than its easing never lets it lapse
+    /// before anyone acts). Some may die.
     pub(in crate::world) fn pass_time(
         &mut self,
         ids: impl Iterator<Item = ActorId>,
@@ -454,10 +455,10 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         for id in ids {
-            self.level_anchor(id, events);
             let before = self.regenerating_hp(id);
             self.live(id, start, seconds, events);
             self.say_wounds_close(id, before);
+            self.level_anchor(id, events);
         }
     }
 
