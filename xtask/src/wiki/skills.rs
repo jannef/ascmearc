@@ -5,7 +5,7 @@
 use super::util::{Term, anchored, capital, factor, link, percent, percent_of, signed_or_zero};
 use ascmearc_core::burden::Burden;
 use ascmearc_core::check::{CONTEST_WAYS, contest_ways, ways};
-use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, Stance, TalentEffect};
+use ascmearc_core::content::{Content, OptionalSkill, RecipeCount, Stance, TalentEffect, Trait};
 use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::{Effect, SkillId, Use};
 use ascmearc_core::stats::Stat;
@@ -773,7 +773,7 @@ A creature walking straight at you from 6 cells in a lit room (100), you with \
             link(Term::Creature, &c.id, &capital(&c.name)),
             signed_or_zero(passive),
             // The invisible are seen only by those who see the invisible.
-            if c.invisible.is_some() {
+            if c.traits.has(Trait::Invisible) || c.fades.is_some() {
                 ", if you see the invisible"
             } else {
                 ""

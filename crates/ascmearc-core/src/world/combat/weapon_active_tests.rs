@@ -171,7 +171,7 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
-vitals = false
+traits = ["no-vitals"]
 
 [[creature]]
 id = "wt_guard"

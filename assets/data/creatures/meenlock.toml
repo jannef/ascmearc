@@ -11,13 +11,12 @@ name = "meenlock"
 glyph = "f"
 fg = "#7a8a40"
 factions = { seelie = 10, unseelie = 90 }
-tags = ["fey", "breathing"]
+traits = ["fey", "breathing", "lurker"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
 # A lurker: it waits where it stands for its prey to come
 # beside it, and hunts only once hurt.
-lurks = true
 footsteps = 20
 ears = -3
 weight = 15000

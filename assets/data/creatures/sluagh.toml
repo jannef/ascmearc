@@ -7,13 +7,13 @@ id = "sluagh"
 level = 43
 xp = 225
 rarity = "uncommon"
-shadowy = true
 name = "sluagh"
 glyph = "G"
 fg = "#6a8a8a"
 speed = 1600
 faction = "undead"
-tags = ["undead", "spirit"]
+traits = ["undead", "spirit", "incorporeal", "shadowy", "no-corpse"]
+wall_defence = 6
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -25,10 +25,8 @@ base_hp = 64
 # It falls one step harder than anyone on the unwary (thief design §8.4).
 sneak = 1
 natural = { defence = 6, protection = 0, name = "insubstantial form", body = "none" }
-incorporeal = { wall_defence = 6 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "3d10"

@@ -1,7 +1,0 @@
-# Smiting. Optional: without
-# it nothing is unholy (fixtures).
-[smite]
-# What holy wrath falls hardest on: a creature type carrying any of these tags takes the smite's
-# `unholy` dice more (talents/smite.toml).
-# Read by tags, never by a creature's alignment, which the player is never shown.
-unholy = ["undead", "fiend", "demon", "devil", "yugoloth"]

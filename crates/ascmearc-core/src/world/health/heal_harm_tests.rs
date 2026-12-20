@@ -7,13 +7,17 @@ use crate::world::magic::caster_tests::{kobold_at, sp};
 use crate::world::magic::spell_type_tests::{cell, files, start};
 use crate::world::*;
 
-/// The shipped creature `text` of id `id` as `new`, of the kobolds' side but undead (its `tags`
+/// The shipped creature `text` of id `id` as `new`, of the kobolds' side but undead (its `traits`
 /// line replaced): a kobold that died and walks.
 fn undead_kobold(text: &str, (id, new): (&str, &str), tags: &str) -> String {
     let name = |s: &str| format!("name = \"{}\"", s.replace('_', " "));
     (text.replacen(&format!("id = \"{id}\""), &format!("id = \"{new}\""), 1))
         .replacen(&name(id), &name(new), 1)
-        .replacen(tags, "tags = [\"kobold\", \"undead\"]", 1)
+        .replacen(
+            tags,
+            "traits = [\"kobold\", \"undead\", \"opens-doors\"]",
+            1,
+        )
 }
 
 /// The spell types' lit hall, the player (a wizard) at (2, 3) knowing the healing spells, with
@@ -25,9 +29,9 @@ fn world(seed: u64) -> World {
     let wight = undead_kobold(
         kobold,
         ("kobold", "kobold_wight"),
-        "tags = [\"kobold\", \"sapient\", \"breathing\"]",
+        "traits = [\"kobold\", \"sapient\", \"breathing\", \"opens-doors\"]",
     );
-    let tags = "tags = [\"kobold\", \"caster\", \"sapient\", \"breathing\"]";
+    let tags = "traits = [\"kobold\", \"caster\", \"sapient\", \"breathing\", \"opens-doors\"]";
     let wight_shaman = undead_kobold(shaman, ("kobold_shaman", "wight_shaman"), tags);
     files.insert("data/creatures/kobold_wight.toml", &wight);
     files.insert("data/creatures/wight_shaman.toml", &wight_shaman);

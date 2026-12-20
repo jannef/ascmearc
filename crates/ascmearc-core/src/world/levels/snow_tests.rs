@@ -4,7 +4,7 @@
 
 use crate::action::{Breach, Event};
 use crate::chunk::Chunk;
-use crate::content::{Content, ContentFiles};
+use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::ice::{TICK, season_start, tick_moment};
 use crate::skills::{SkillId, Trained};
@@ -55,7 +55,7 @@ map = '''
 
 /// A climate that is −10 °C at every moment and always pours: it snows heavily from the middle
 /// of the first month (the season's start, every month being as warm) on.
-const SNOWY: &str = r##"
+pub(super) const SNOWY: &str = r##"
 [overcast]
 direct = 50
 sky = 80
@@ -97,11 +97,11 @@ fn files() -> ContentFiles {
     let month =
         "[[month]]\ntemperature = -10\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n";
     let mut files = ContentFiles::builtin();
-    // A fixture flyer (`world/creatures/flight.rs`).
+    // A fixture flyer.
     files.insert(
         "data/creatures/kite.toml",
         "[[creature]]\nid = \"kite\"\nname = \"kite\"\nglyph = \"k\"\nfg = \"#a08060\"\n\
-         weight = 500\nfaction = \"peaceful\"\nflies = true\n",
+         weight = 500\nfaction = \"peaceful\"\ntraits = [\"airborne\"]\n",
     );
     files.insert(
         "data/weather.toml",
@@ -254,12 +254,6 @@ fn a_cell_holds_its_terrains_share_under_the_open_sky() {
     for p in [MARSH, ROOFED] {
         assert_eq!(w.snow_at(p), 0, "{p:?}");
     }
-    // Thin ice holds none, so it shows (a level lays ice on water: its look is asked of here).
-    let thin = w.content().terrain_id("thin_ice").expect("thin ice");
-    assert_eq!(
-        crate::snow::share(w.state.current(), w.content(), GRASS, thin),
-        0
-    );
     let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
     lay(&mut cellar, 20);
     assert_eq!(cellar.snow_at(Pos::new(1, 1)), 0, "underground");
@@ -283,14 +277,16 @@ fn a_step_costs_its_bands_percent_more() {
 }
 
 #[test]
-fn a_flyers_step_costs_nothing_more_in_the_snow() {
-    let mut w = field();
-    let kite = creature_at(&mut w, Pos::new(6, 2), |d| d.id == "kite");
-    lay(&mut w, 0);
-    let bare = w.step_price_at(kite, GRASS, false);
-    lay(&mut w, 35);
-    assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
-    assert_eq!(w.step_price_at(kite, GRASS, false), bare);
+fn a_weightless_step_costs_nothing_more_in_the_snow() {
+    for kind in ["kite", "ghost"] {
+        let mut w = field();
+        let id = creature_at(&mut w, Pos::new(6, 2), |d| d.id == kind);
+        lay(&mut w, 0);
+        let bare = w.step_price_at(id, GRASS, false);
+        lay(&mut w, 35);
+        assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
+        assert_eq!(w.step_price_at(id, GRASS, false), bare, "{kind}");
+    }
 }
 
 #[test]
@@ -373,6 +369,35 @@ fn a_step_into_the_snow_leaves_a_footprint() {
     let view = w.perception();
     assert!(view.snow(GRASS) <= 6, "{}", view.snow(GRASS));
     assert!(view.snow(PLAYER) > 100, "{}", view.snow(PLAYER));
+}
+
+#[test]
+fn water_frozen_mid_season_holds_only_the_snow_fallen_since() {
+    let mut w = field();
+    let content = w.content.clone();
+    let pond = Pos::new(6, 1);
+    let water = content.terrain_id("water").expect("water");
+    assert!(w.state.current_mut().put_terrain(&content, pond, water));
+    run(&mut w, "skip:1h");
+    assert!(w.state.current().ice_at(pond).is_some(), "the pond froze");
+    // At most two hours of heavy snow (12 mm as it falls) on it, the field beside it all of it.
+    let view = w.perception();
+    let (on_ice, field) = (view.snow(pond), view.snow(GRASS));
+    assert!(
+        on_ice > 0 && on_ice <= 12 && field > 100,
+        "{on_ice} {field}"
+    );
+}
+
+#[test]
+fn ice_formed_out_of_the_sky_leaves_no_mark() {
+    let mut cellar = World::new(CONTENT.clone(), "cellar", Some(1)).expect("world");
+    let content = cellar.content.clone();
+    let p = Pos::new(1, 1);
+    let water = content.terrain_id("water").expect("water");
+    assert!(cellar.state.current_mut().put_terrain(&content, p, water));
+    assert_eq!(cellar.frost(p, 0, 1000), 1);
+    assert!(cellar.state.current().snow_marks.is_empty());
 }
 
 #[test]
@@ -558,31 +583,23 @@ fn marks_the_snow(which: impl Fn(&crate::content::CreatureDef) -> bool) -> bool 
 
 #[test]
 fn a_walking_creature_leaves_a_footprint() {
-    let content = CONTENT.clone();
-    assert!(marks_the_snow(|d| !d.flies
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_none()
-        && !d.rooted
+    assert!(marks_the_snow(|d| !d.traits.has(Trait::Weightless)
+        && !d.traits.has(Trait::Rooted)
         && d.animated.is_none()));
 }
 
 #[test]
 fn a_flying_creature_leaves_no_footprint() {
-    let content = CONTENT.clone();
-    assert!(!marks_the_snow(|d| d.flies
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_none()));
+    assert!(!marks_the_snow(
+        |d| d.traits.has(Trait::Airborne) && !d.traits.has(Trait::Incorporeal)
+    ));
 }
 
 #[test]
 fn an_incorporeal_creature_leaves_no_footprint() {
-    let content = CONTENT.clone();
-    assert!(!marks_the_snow(|d| !d.flies
-        && content
-            .incorporeal(content.creature_id(&d.id).expect("id"))
-            .is_some()));
+    assert!(!marks_the_snow(
+        |d| !d.traits.has(Trait::Airborne) && d.traits.has(Trait::Incorporeal)
+    ));
 }
 
 #[test]

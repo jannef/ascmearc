@@ -4,7 +4,7 @@
 //! kill leaving its corpse, and the witch's grant at 16.
 
 use crate::action::parse_actions;
-use crate::content::CreatureId;
+use crate::content::{CreatureId, Trait};
 use crate::world::classes::class_active_tests::beside;
 use crate::world::*;
 
@@ -192,7 +192,7 @@ fn a_keeper_of_grundleas_leaves_its_corpse_never_glass() {
     // The keepers with a colour, which glass would otherwise take; at least one.
     let keepers: Vec<String> = (0..content.creature_defs().len())
         .map(|i| CreatureId(u16::try_from(i).expect("few")))
-        .filter(|&c| content.creature(c).everlasting)
+        .filter(|&c| content.creature(c).traits.has(Trait::Everlasting))
         .filter(|&c| crystals.colour_of(&content, c).is_some())
         .map(|c| content.creature(c).id.clone())
         .collect();
@@ -233,7 +233,7 @@ fn coloured(strong: bool) -> String {
     let content = content();
     let crystals = content.crystals().expect("crystals");
     let rare = &crystals.rare;
-    let dragon = |c: CreatureId| content.creature(c).tags.iter().any(|t| t == "dragon");
+    let dragon = |c: CreatureId| content.kind_is(c, "dragon");
     let coloured = |c| crystals.colour_of(&content, c).is_some() && !dragon(c);
     match strong {
         true => a_creature(&content, |c| {

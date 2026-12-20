@@ -406,6 +406,9 @@ target dir, reused by agent after agent (the owner, 2026-12-03). `ops/agents/slo
   `origin/main`. It prints `WORKTREE` (work there), `CARGO_TARGET_DIR`, and `CARGO_BUILD_JOBS`:
   give every cargo command both. Don't clean the target: just build. If every slot is busy it
   exits non-zero: retry in a few minutes, or report.
+- **Never enter a slot you don't hold** (#3712): each command in it starts with
+  `cd "$(ops/agents/slot.sh mine <SLUG>)" &&` (on caccy `bash /build/ascmearc/ops/agents/slot.sh`),
+  never a typed slot path.
 - **Release before the final report**: `ops/agents/slot.sh release <SLUG>`. It refuses while
   anything is uncommitted or unpushed (push first, or `--discard` work meant to be thrown away),
   resets the worktree (never the target), deletes the branch, and frees the slot.

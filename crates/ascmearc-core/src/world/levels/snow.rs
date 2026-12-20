@@ -10,15 +10,18 @@
 //! **Marks** (`LevelState::snow_marks`): "the snow here was reset at T", written by a step onto
 //! a cell with snow (any creature's, the player's too: footprints; none of one that flies or is
 //! incorporeal, [`World::tread_snow`]), fire or heat (a cell that
-//! catches fire, a heat burst), and digging. A marked cell holds only the snow fallen since T
+//! catches fire, a heat burst), digging, and ice forming on water, which held none
+//! ([`crate::world::LevelState::ice_formed`]: a cell holds the snow fallen since it could hold
+//! any). A marked cell holds only the snow fallen since T
 //! (times its terrain's percent), never more than an unmarked cell would. A mark is dropped once
 //! fresh snow has filled it (at once when the pack has melted), as the clock moves
 //! ([`World::update_snow`]); a square stored keeps none (`world/turn/stored.rs`). No rule reads
 //! marks: what is drawn, look mode, and the dump do (perception counts them).
 
-use crate::content::Content;
+use crate::content::{Content, Trait};
 use crate::geom::Pos;
 use crate::snow::Cover;
+use crate::time::GameTime;
 use crate::world::{ActorId, World, WorldState};
 
 /// Brings the snow cover of `curves` up to the clock of `state`, when the player is on a level
@@ -47,6 +50,18 @@ impl crate::world::LevelState {
         self.snow_marks
             .retain(|_, &mut since| cover.fallen_depth(since) < deep);
     }
+
+    /// Ice formed at `p` at the middle of tick `k`: the snow there lies from then on, a mark,
+    /// unless a later one is there (module docs). None out of the sky, where no snow lies and
+    /// nothing would drop it.
+    pub(crate) fn ice_formed(&mut self, p: Pos, k: u64) {
+        if !self.record_at(p).kind.is_sky_exposed() {
+            return;
+        }
+        let time = GameTime::from_seconds(crate::ice::tick_moment(k));
+        let mark = self.snow_marks.entry(p).or_insert(time);
+        *mark = (*mark).max(time);
+    }
 }
 
 impl World {
@@ -71,14 +86,9 @@ impl World {
     /// floats, or is incorporeal (`CreatureDef::flies`; nothing of an incorporeal one presses
     /// down, as on ice).
     pub(in crate::world) fn tread_snow(&mut self, id: ActorId, at: Pos) {
-        let Some(actor) = self.state.actors.get(&id) else {
-            return;
-        };
-        let kind = actor.creature;
-        if self.content.creature(kind).flies || self.content.incorporeal(kind).is_some() {
-            return;
+        if !self.has_trait(id, Trait::Weightless) {
+            self.mark_snow(at);
         }
-        self.mark_snow(at);
     }
 
     /// Resets the snow at `p` on the player's level now, if it holds any (module docs).

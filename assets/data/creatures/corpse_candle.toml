@@ -14,7 +14,8 @@ speed = 1100
 light = "wisp"
 glow = 0.5
 faction = "undead"
-tags = ["undead", "spirit"]
+traits = ["undead", "spirit", "incorporeal", "no-corpse"]
+wall_defence = 2
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -24,8 +25,6 @@ size = "small"
 stats = { strength = 8, dexterity = 14, toughness = 5, intelligence = 11, willpower = 17, presence = 11 }
 base_hp = 1
 attack = { damage = "1d4", damage_type = "cold", name = "touch", verb = "touches" }
-incorporeal = { wall_defence = 2 }
 resist = { cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

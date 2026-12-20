@@ -4,7 +4,7 @@
 //! fiends through on its cooldown at no cost, `loosed`, to its `most`; no creature but the
 //! player's side picks it for a target, and a blast hurts it as anything.
 
-use crate::content::{ContentFiles, Stance};
+use crate::content::{ContentFiles, Stance, Trait};
 use crate::test_support::builtin;
 use crate::world::magic::caster_tests::{every_spell_at, kobold, world_with};
 use crate::world::*;
@@ -75,7 +75,7 @@ fn a_gate_row_opens_its_gate_beside_the_caster_hostile_to_the_caster_alone() {
     let gate = &w.state.actors[&g];
     assert!(gate.pos.chebyshev(w.player_pos()) <= 1, "beside the caster");
     let content = w.content();
-    assert!(content.creature(gate.creature).rooted);
+    assert!(gate.is(Trait::Rooted));
     let gates = content.factions().id("gates").expect("the gates");
     assert_eq!(gate.faction(content), Some(gates));
     let player = w.state.player();

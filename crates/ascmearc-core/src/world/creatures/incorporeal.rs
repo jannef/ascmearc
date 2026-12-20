@@ -24,7 +24,7 @@
 //! made inside a wall spreads from its cell into the open (`noise::propagate`).
 
 use crate::combat::{Category, Defence};
-use crate::content::{Content, CreatureId, Incorporeal};
+use crate::content::Content;
 use crate::geom::Pos;
 use crate::world::{ActorId, LevelState, World};
 
@@ -44,13 +44,6 @@ impl LevelState {
     }
 }
 
-impl Content {
-    /// The incorporeal nature of creature type `id`, if it has one.
-    pub fn incorporeal(&self, id: CreatureId) -> Option<Incorporeal> {
-        self.creature(id).incorporeal
-    }
-}
-
 impl World {
     /// Whether actor `id` stands inside solid terrain (an incorporeal creature in a wall).
     pub(crate) fn in_wall(&self, id: ActorId) -> bool {
@@ -67,10 +60,9 @@ impl World {
         let Some(actor) = self.state.actors.get(&id) else {
             return defence;
         };
-        match self.content.incorporeal(actor.creature) {
-            Some(i) if i.wall_defence != 0 && self.in_wall(id) => {
-                defence.plus(Category::Wall, i.wall_defence)
-            }
+        match self.content.creature(actor.creature).wall_defence {
+            0 => defence,
+            wall if self.in_wall(id) => defence.plus(Category::Wall, wall),
             _ => defence,
         }
     }

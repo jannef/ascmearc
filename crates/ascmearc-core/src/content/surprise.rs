@@ -6,7 +6,7 @@
 //! `world/combat/ambush.rs`. The file is optional: without it the player is never unaware and
 //! nothing is a sneak attack (fixtures).
 
-use super::{Content, ContentError, CreatureId};
+use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The rules of surprise that live in data.
@@ -21,9 +21,6 @@ pub struct SurpriseRules {
     /// How much less the sneak multiplier and the critical multiplier are against a target
     /// with no vitals, each never below ×1 (`[sneak]`, `combat::Target::vitals_less`).
     pub no_vitals_less: u32,
-    /// The tags of what has no vitals to find: its sneak and critical multipliers are
-    /// `no_vitals_less` lower ([`Content::has_vitals`]).
-    pub no_vitals: Vec<String>,
     /// Noticing (`[notice]`, `world/combat/notice.rs`): the check a watcher makes for a hostile
     /// its sight reaches; `None` when nobody hides from anyone (no table, or `enabled = false`):
     /// whoever sight reaches is seen.
@@ -126,7 +123,6 @@ impl NoticeRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SurpriseFile {
-    surprise: SurpriseTable,
     sneak: SneakTable,
     #[serde(default)]
     notice: Option<NoticeRules>,
@@ -142,27 +138,15 @@ struct SneakTable {
     missile_reach: i32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SurpriseTable {
-    #[serde(default)]
-    no_vitals: Vec<String>,
-}
-
 impl SurpriseRules {
-    /// Parses `data/surprise.toml`: each tag of the tag form.
+    /// Parses `data/surprise.toml`.
     pub(super) fn parse(file: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);
         let parsed: SurpriseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let table = &parsed.surprise;
-        for tag in &table.no_vitals {
-            super::tag::check(tag).map_err(|m| err(format!("`no_vitals`: {m}")))?;
-        }
         Ok(Self {
             missile_reach: parsed.sneak.missile_reach,
             multiplier: parsed.sneak.multiplier,
             no_vitals_less: parsed.sneak.no_vitals_less,
-            no_vitals: table.no_vitals.clone(),
             notice: (parsed.notice).filter(|n| n.enabled),
             heard: parsed
                 .heard
@@ -180,27 +164,12 @@ impl super::RulesFile for SurpriseRules {
 }
 
 impl Content {
-    /// Whether creature type `id` has vitals to find: the one reader of what has none. Without
-    /// vitals its sneak and critical multipliers are lower ([`Content::vitals_less`]): an
-    /// incorporeal type; one that says
-    /// `vitals = false`; an animated object or a type carrying a `no_vitals` tag. Everything has
-    /// vitals without the surprise rules (fixtures).
-    pub fn has_vitals(&self, id: CreatureId) -> bool {
-        let Some(rules) = self.surprise() else {
-            return true;
-        };
-        let def = self.creature(id);
-        if def.incorporeal.is_some() || !def.vitals {
-            return false;
-        }
-        def.animated.is_none() && !rules.no_vitals.iter().any(|t| self.has_tag(id, t))
-    }
-
-    /// How much less the sneak and critical multipliers are against creature type `id`: the
-    /// rules' `no_vitals_less` when it has no vitals ([`Content::has_vitals`]), else 0.
-    pub fn vitals_less(&self, id: CreatureId) -> u32 {
+    /// How much less the sneak and critical multipliers are against a target: the rules'
+    /// `no_vitals_less` when it is `no_vitals` (the trait `no-vitals`), else 0, and 0 without the
+    /// surprise rules (fixtures).
+    pub fn vitals_less(&self, no_vitals: bool) -> u32 {
         match self.surprise() {
-            Some(rules) if !self.has_vitals(id) => rules.no_vitals_less,
+            Some(rules) if no_vitals => rules.no_vitals_less,
             _ => 0,
         }
     }
@@ -279,16 +248,11 @@ mod tests {
     }
 
     #[test]
-    fn bad_rules_are_refused_and_the_file_is_optional() {
+    fn noticing_switches_off_and_the_file_is_optional() {
         let good = ContentFiles::builtin()
             .get(PATH)
             .expect("shipped")
             .to_string();
-        assert!(good.contains("\"skeleton\""));
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, &good.replacen("\"skeleton\"", "\"skel eton\"", 1));
-        let err = Content::load(&files).expect_err("a bad tag");
-        assert!(err.message.contains("a word without"), "{}", err.message);
         let mut files = ContentFiles::builtin();
         files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
         let content = Content::load(&files).expect("noticing switched off");

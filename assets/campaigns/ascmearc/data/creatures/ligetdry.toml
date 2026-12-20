@@ -21,7 +21,7 @@ glyph = "@"
 fg = "#9ad0ff"
 speed = 1100
 faction = "layer_keepers"
-tags = ["caster", "sapient", "breathing"]
+traits = ["caster", "sapient", "breathing", "opens-doors", "everlasting"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
@@ -29,7 +29,6 @@ combat = "caster"
 range = 10
 spells = ["haste", "silence", "chain_lightning", "lightning_bolt"]
 mana = 420
-opens_doors = true
 glow = 0.2
 footsteps = 40
 ears = -1
@@ -39,7 +38,6 @@ base_hp = 200
 skills = { concentration = 190, spellcraft = 195, spot = 60 }
 natural = { defence = 5, protection = 6, name = "skin" }
 immune = ["electricity"]
-everlasting = true
 # A profane corpse: its signature, sure, and two draws; and a
 # caster's Decipher script.
 on_eat = { message = "It crackles on the tongue.", skills = { decipher_script = { gives = 10, up_to = 60 } }, gives = "storm_wrights_marrow", profane = { rolls = 2, tiers = { lesser = 20, greater = 55, dire = 25 } } }

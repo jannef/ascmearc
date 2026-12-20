@@ -3,7 +3,7 @@
 
 use super::companions::{beast, growth_table};
 use super::util::{Term, link};
-use ascmearc_core::content::{Content, CreatureId};
+use ascmearc_core::content::{Content, CreatureId, Trait};
 use std::fmt::Write as _;
 
 /// This topic's generated files: name and table (`super::generate`).
@@ -41,7 +41,7 @@ pub(super) fn growth(content: &Content) -> String {
         return String::new();
     };
     let mut beasts: Vec<CreatureId> = (rules.every_kind().into_iter())
-        .filter(|&id| !content.creature(id).tameable)
+        .filter(|&id| !content.kind_has(id, Trait::Tameable))
         .collect();
     beasts.sort_by_key(|&id| {
         let def = content.creature(id);

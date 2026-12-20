@@ -13,7 +13,7 @@ pool = true
 object = "wool_cloak"
 affixes = ["of_the_lynx=4"]
 level = 40
-invisible = true
+grants = ["invisible"]
 douse = 10
 power = { vision = "darkvision", phrase = "Its wearer goes unseen, sees in the dark, and every light near them goes out." }
 lore = "Woven of the hour before dawn, when even the stars give up."

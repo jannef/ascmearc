@@ -4,6 +4,7 @@
 //! of its id.
 
 use super::{FactionId, MishapEffect, PLAYER_FACTION, Stance};
+use crate::content::Trait;
 use crate::test_support::builtin;
 
 #[test]
@@ -11,18 +12,21 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
     let content = builtin();
     let loosed = content.factions().id("loosed").expect("the loosed");
     let gates = content.factions().id("gates").expect("the gates");
-    let tagged: Vec<_> = content.tagged("gate").collect();
+    let tagged: Vec<_> = content.kinds_in("gate", None).collect();
     assert!(!tagged.is_empty());
     for c in tagged {
         let def = content.creature(c);
         let id = &def.id;
-        assert!(def.rooted, "{id}: rooted");
+        assert!(def.traits.has(Trait::Rooted), "{id}: rooted");
         assert_eq!(def.faction, Some(gates), "{id}: of the gates");
         assert!(
             def.attack.is_none() && def.more_attacks.is_empty(),
             "{id}: no attack"
         );
-        assert!(!def.stray && !def.unique && !def.corpse, "{id}");
+        assert!(
+            !def.stray && !def.unique && def.traits.has(Trait::NoCorpse),
+            "{id}"
+        );
         let summon = def.summon.as_ref().expect("a summoning");
         assert_eq!(summon.mana, 0, "{id}: it costs nothing");
         assert_eq!(
@@ -33,11 +37,7 @@ fn every_gate_is_a_rooted_summoner_of_loosed_fiends_at_no_cost() {
         // Every one it lets through a fiend.
         for &f in &summon.pool {
             let fiend = content.creature(f);
-            assert!(
-                fiend.tags.iter().any(|t| t == "fiend"),
-                "{id}: {}",
-                fiend.id
-            );
+            assert!(fiend.traits.has(Trait::Fiend), "{id}: {}", fiend.id);
         }
     }
 }
@@ -49,7 +49,7 @@ fn each_gate_is_opened_by_its_one_unprotected_miscast_row() {
         .miscast_rules()
         .expect("the miscast rules")
         .safe_below;
-    for gate in content.tagged("gate") {
+    for gate in content.kinds_in("gate", None) {
         let id = &content.creature(gate).id;
         let rows: Vec<_> = (content.miscasts().iter())
             .filter(|m| matches!(m.effect, MishapEffect::Summon { creature } if creature == gate))

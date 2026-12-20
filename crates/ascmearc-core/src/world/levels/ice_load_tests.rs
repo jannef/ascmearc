@@ -5,10 +5,12 @@
 //! loads swims out of the water (#3406).
 
 use crate::chunk::Chunk;
+use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::replay::Replay;
 use crate::test_support::{run, stand_at, world};
 use crate::world::World;
+use crate::world::levels::snow_tests::SNOWY;
 use crate::world::turn::record::Residency;
 
 fn anchor(w: &World) -> Chunk {
@@ -252,6 +254,34 @@ fn a_square_kept_loaded_has_the_ice_it_would_get_loaded_again() {
     assert_eq!(kept, pond_loaded_after("", WINTER));
 }
 
+#[test]
+fn water_frozen_while_its_square_was_stored_holds_only_the_snow_since() {
+    // It snows all year at 0 °C, where nothing freezes or melts, until the last month's −10 °C:
+    // a season of snow lies on 11 November, and the pond freezes in December, while stored.
+    let month = |t: i32| {
+        format!(
+            "[[month]]\ntemperature = {t}\nclear = 0\novercast = 0\nrain = 0\nheavy_rain = 100\n"
+        )
+    };
+    let mut files = ContentFiles::builtin();
+    let months = format!("{}{}", month(0).repeat(11), month(-10));
+    files.insert("data/weather.toml", &format!("swing = 0\n{months}{SNOWY}"));
+    let content = std::sync::Arc::new(Content::load(&files).expect("content"));
+    let mut w = World::new(content, "walk", None).expect("world");
+    settle(&mut w);
+    let home = anchor(&w);
+    let [p, ..] = pond(home);
+    water(&mut w, &[p]);
+    go(&mut w, east(home));
+    run(&mut w, "skip:720h");
+    go(&mut w, home);
+    assert!(um(&w, p) > 0, "the pond froze");
+    let cover = w.ice_curves.cover().expect("snow");
+    let pack = cover.pack.depth();
+    let on_ice = crate::snow::on_cell(w.state.current(), &w.content, &cover, p, true);
+    assert!(on_ice > 0 && on_ice < pack / 2, "{on_ice} of {pack}");
+}
+
 /// The player remembers each of `cells` as it is now (as if seen before).
 fn remembered_as_they_are(w: &mut World, cells: &[Pos]) {
     let level = w.state.current_mut();
@@ -348,7 +378,7 @@ fn a_creature_on_lake_ice_stored_in_winter_and_loaded_in_summer_can_swim_out() {
         .find(|a| a.creature == kobold)
         .map(|a| a.id)
         .expect("the kobold");
-    assert!(!w.swims(id));
+    assert!(!w.has_trait(id, Trait::Aquatic));
     w.state.actors.set_pos(id, middle);
     go(&mut w, east(home));
     assert_eq!(w.state.current().residency(home), Residency::Stored);

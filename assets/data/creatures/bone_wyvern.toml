@@ -12,7 +12,7 @@ shine = 0.3
 fg = "#e0dcc0"
 speed = 1200
 faction = "undead"
-tags = ["undead", "skeleton"]
+traits = ["undead", "skeleton", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -25,5 +25,4 @@ natural = { protection = 3, name = "bones", body = "bony" }
 attack = { damage = "3d8", damage_type = "piercing", name = "sting", verb = "stings", to_hit = 2, threat = 24, crit = 3 }
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
-corpse = false
 blood = "none"

@@ -17,7 +17,7 @@
 //! among those the player is not ([`World::polymorph`]).
 
 use crate::action::Positions;
-use crate::content::{SAPIENT, Species};
+use crate::content::{Species, Trait};
 use crate::lang::{Msg, Phrase};
 use crate::msg;
 use crate::object;
@@ -120,7 +120,7 @@ impl World {
     /// What is worn in a slot the body of type `body` lacks falls to the player's cell: all of
     /// it for a body that is not `sapient`, else what [`World::shed_unworn`] sheds.
     pub(in crate::world) fn shed_unfitting(&mut self, body: crate::content::CreatureId) {
-        if self.content.has_tag(body, SAPIENT) {
+        if self.content.kind_has(body, Trait::Sapient) {
             self.shed_unworn();
             return;
         }

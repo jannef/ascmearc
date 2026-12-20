@@ -10,12 +10,11 @@ name = "mezzoloth"
 glyph = "&"
 shine = 0.45
 fg = "#7a8a48"
-tags = ["yugoloth", "fiend", "sapient", "breathing"]
+traits = ["yugoloth", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 faction = "yugoloth"
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 60
 ears = -1
 weight = 90000
@@ -26,7 +25,6 @@ attack = { damage = "3d8", damage_type = "slashing", name = "claws", verb = "cla
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
 weapon_skills = { spears = 70, duelist = 30 }
-corpse = false
 blood = "#3a4020"
 # Its gear: the trident it is paid to carry.
 [[creature.gear]]

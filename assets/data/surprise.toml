@@ -6,12 +6,6 @@
 # attack that finds its target unaware is a sneak attack (`[sneak]` below) and is rolled without
 # the target's Dexterity and Dodge; afterwards the target is aware of the attacker (the thief
 # design, #2562): no check of its own, no status.
-[surprise]
-# What has no vitals to find (#682): an incorporeal creature, an animated object, a type carrying
-# one of these tags, or one that says `vitals = false`. Against it the sneak multiplier and the
-# critical multiplier are each `[sneak] no_vitals_less` lower, never below ×1.
-no_vitals = ["elemental", "skeleton", "spirit", "construct"]
-
 # Sneak attacks (the thief design, #2562): an attack that rolls to hit on a target unaware of the
 # attacker, or Stunned, is a sneak attack: a blow at any reach; a shot, a throw, or an attack spell
 # within `missile_reach` cells (Long reach's farther). Any actor, any weapon. Its damage (dice,

@@ -156,7 +156,7 @@
 #   travel_percent { value }      overworld journeys take that percent more time (negative:
 #                                 quicker)
 #   swimmer                       wading (water, and ground a disease is caught wading in)
-#                                 costs a plain step, and never gives a disease
+#                                 never gives a disease
 #   terrain_as { terrains, like, noise }   a step onto any of terrains costs what a step onto
 #                                 like does (terrain ids in ../terrain/); with noise = true it is
 #                                 as loud as one onto like too (default false)
@@ -166,7 +166,7 @@
 #   wading_proof                  wading never gives it a disease
 #   beast_friend                  creatures of animal factions (../factions/) are neutral
 #                                 to it until it attacks one of that type
-#   kin_to { tag }                creatures whose type carries that tag (a creature's `tags`)
+#   kin_to { tag }                creatures whose type has that trait (a creature's `traits`)
 #                                 are neutral to it until it attacks one of that type
 #   bars_slot { slot, mark, refused }   that equipment slot (an id in ../slots.toml, never a
 #                                 hand or a `ready` slot) cannot be used: putting anything there
@@ -372,7 +372,8 @@
 #   second_rising                 it may rise from the ashes once more
 #   starving_heals                its hit points come back while it is Starving too
 #   eats_rotten                   rotten food never harms it, as a race that eats rotten food
-#   wades_free                    wading costs it a plain step (it may still catch a disease)
+#   trait { id }                  the holder has trait id (../traits/) while the talent
+#                                 counts (Undertow, Strong swimmer: wades-free)
 #   vigour { per_level, at_least, cooldown }   the Vigour ability: per_level hit points
 #                                 per character level back at once (at least at_least), then the
 #                                 cooldown status (an id in ../status/)
@@ -526,7 +527,7 @@
 #                                 under `per_mana`) beside the talent's
 #                                 `resource` (stamina), with one die of `sides` more per
 #                                 `per_mana` mana spent, `unholy` dice more on a creature
-#                                 rules/smite.toml calls unholy, and the `aim` stat's modifier
+#                                 with the trait `unholy`, and the `aim` stat's modifier
 #                                 added to hit; with too little mana for a die it still lands
 #   holy_wrath { dice, stamina, mana, status }   the active Holy wrath (`use:holy_wrath`), a
 #                                 toggle: on, the `status` (a wait's time; refused, free, without a

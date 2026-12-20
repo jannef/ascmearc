@@ -341,9 +341,7 @@ fn check_table(
         return Err(err(format!("every worth is -{LIMIT} to {LIMIT}")));
     }
     for tag in table.kills.tags.keys() {
-        if content.tagged(tag).next().is_none() {
-            return Err(err(format!("kills: no creature carries the tag `{tag}`")));
-        }
+        content.declared("kills.tags", tag).map_err(err)?;
     }
     for status in table.kills.while_status.keys() {
         if content.status_id(status).is_none() {

@@ -11,19 +11,8 @@ use crate::talent::GrowthEffect;
 use crate::world::{ActorId, World};
 
 impl World {
-    /// Whether `actor`'s body carries tag `tag`: its creature type's tags, and for the player
-    /// their race's `tags`.
-    pub(in crate::world) fn body_has_tag(&self, actor: ActorId, tag: &str) -> bool {
-        let Some(me) = self.state.actors.get(&actor) else {
-            return false;
-        };
-        let race = self.state.race_of(&self.content, me);
-        self.content.has_tag(me.creature, tag)
-            || race.is_some_and(|r| r.tags.iter().any(|t| t == tag))
-    }
-
     /// Whether `actor` may be given talent `talent`: anything but a template, and a template its
-    /// body carries every tag of `needs` for, that it does not hold, and that no template it
+    /// bearer has every trait of `needs` for, that it does not hold, and that no template it
     /// holds excludes.
     pub(in crate::world) fn may_bear(&self, actor: ActorId, talent: TalentId) -> bool {
         let content = &self.content;
@@ -36,10 +25,7 @@ impl World {
         let holds = |t: TalentId| me.rare().talents.has(&content.talents().get(t).id);
         !holds(talent)
             && !template.excludes.iter().any(|&t| holds(t))
-            && template
-                .needs
-                .iter()
-                .all(|tag| self.body_has_tag(actor, tag))
+            && template.needs.iter().all(|&t| me.is(t))
     }
 
     /// Template `talent`'s `replaces`, taken from `actor` as it is given (each one's `undone`

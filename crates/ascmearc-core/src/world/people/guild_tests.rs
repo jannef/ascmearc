@@ -169,8 +169,9 @@ fn the_score_and_five_done_makes_the_player_a_pewter() {
         .and_then(|r| r.roll.clone()))
     .expect("drawn")
     .target;
-    let tag = tag.strip_prefix("tag:").unwrap_or(&tag);
-    let member = (CONTENT.tagged(tag).next()).unwrap_or_else(|| panic!("a member of {tag}"));
+    let tag = tag.strip_prefix("trait:").unwrap_or(&tag);
+    let member =
+        (CONTENT.kinds_in(tag, None).next()).unwrap_or_else(|| panic!("a member of {tag}"));
     for _ in 0..25 {
         w.tally_kill(member, "cealdhlaw");
     }

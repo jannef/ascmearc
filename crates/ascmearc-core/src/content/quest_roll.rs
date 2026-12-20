@@ -31,7 +31,7 @@ use super::dialogue_line::DIALOGUE_FORMS;
 use super::item_class::ItemClassId;
 use super::object::ObjectId;
 use super::quest::{Goal, KillTarget, QuestDef, QuestKind, QuestTexts, Reveal, RevealSpec};
-use super::tag::TAG_TARGET;
+use super::traits::TRAIT_TARGET;
 use crate::lang::template::Template;
 use crate::lang::{Arg, Line, Phrase, Role, Segment, written_key};
 use crate::text::article;
@@ -39,7 +39,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What a rolled quest drew as it was given (saved in its record): a creature type's, a tag's
-/// (`tag:goblin`), or an object type's id, the variant drawn, if any, and how many it asks for.
+/// (`trait:goblin`), or an object type's id, the variant drawn, if any, and how many it asks for.
 /// Ids, not indices, so adding content keeps saves.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Roll {
@@ -64,7 +64,7 @@ pub enum Pick {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Variant {
     pub id: String,
-    /// What it asks for, as a quest's `target` is written (`wystan`, `tag:goblin`, an object).
+    /// What it asks for, as a quest's `target` is written (`wystan`, `trait:goblin`, an object).
     pub target: String,
     /// How likely it is drawn, against the others' weights.
     pub weight: u32,
@@ -169,11 +169,11 @@ impl Rolled {
                 tags.dedup();
                 (tags.into_iter())
                     .filter(|tag| {
-                        (content.tagged_in(tag, campaign))
+                        (content.kinds_in(tag, campaign))
                             .filter(|&c| content.creature(c).animated.is_none())
                             .any(|c| open.iter().any(|b| content.lives_in(b, c)))
                     })
-                    .map(|tag| one(format!("{TAG_TARGET}{tag}")))
+                    .map(|tag| one(format!("{TRAIT_TARGET}{tag}")))
                     .collect()
             }
             Rolled::Pick(Pick::Objects { class, loot }) => (content.object_defs().iter())
@@ -317,11 +317,13 @@ fn goal_for(content: &Content, def: &QuestDef, target: &str, count: u32) -> Resu
     })
 }
 
-/// A kill target as a quest writes it: a creature type, or `tag:` and a tag some type carries.
+/// A kill target as a quest writes it: a creature type, or `trait:` and a trait some type has.
 fn kill_target(content: &Content, target: &str) -> Result<KillTarget, String> {
-    match target.strip_prefix(TAG_TARGET) {
-        Some(tag) if content.tagged(tag).next().is_some() => Ok(KillTarget::Tag(tag.into())),
-        Some(tag) => Err(format!("tag `{tag}`: no creature carries it")),
+    match target.strip_prefix(TRAIT_TARGET) {
+        Some(tag) if content.kinds_in(tag, None).next().is_some() => {
+            Ok(KillTarget::Trait(tag.into()))
+        }
+        Some(tag) => Err(format!("trait `{tag}`: no creature has it")),
         None => (content.creature_id(target))
             .filter(|_| target != "player")
             .map(KillTarget::Creature)
@@ -375,11 +377,11 @@ fn words(content: &Content, def: &QuestDef, target: &str) -> Words {
                     let one = Phrase::id(format!("creature:{}", content.creature(*c).id));
                     one.count(*count)
                 }
-                (None, KillTarget::Tag(tag)) => content.tag_phrase(tag).count(*count),
+                (None, KillTarget::Trait(tag)) => content.trait_phrase(tag).count(*count),
             };
             put("target", Arg::Phrase(named));
             put("count", Arg::Number(i64::from(*count)));
-            if let KillTarget::Tag(tag) = kill {
+            if let KillTarget::Trait(tag) = kill {
                 put("members", Arg::List(def.member_phrases(content, tag)));
             }
             let branch = branch_of(content, def, kill).unwrap_or_default();
@@ -400,8 +402,8 @@ fn words(content: &Content, def: &QuestDef, target: &str) -> Words {
 fn branch_of(content: &Content, def: &QuestDef, kill: &KillTarget) -> Option<String> {
     let lives = |b: &str| match kill {
         KillTarget::Creature(c) => content.lives_in(b, *c),
-        KillTarget::Tag(tag) => {
-            (content.tagged_in(tag, def.campaign.as_deref())).any(|c| content.lives_in(b, c))
+        KillTarget::Trait(tag) => {
+            (content.kinds_in(tag, def.campaign.as_deref())).any(|c| content.lives_in(b, c))
         }
     };
     let found = match &def.roll {
@@ -496,7 +498,7 @@ pub(super) fn parse_pick(
         (None, Some(tags), None) => {
             want(QuestKind::Kill, "tags")?;
             for tag in &tags {
-                super::quest::check_tag(content, campaign, tag)?;
+                super::quest::check_trait(content, campaign, tag)?;
             }
             Ok(Pick::Tags(tags))
         }
@@ -531,8 +533,8 @@ pub(super) fn parse_variants(
         }
         match kind {
             QuestKind::Kill => {
-                if let Some(tag) = spec.target.strip_prefix(TAG_TARGET) {
-                    super::quest::check_tag(content, campaign, tag).map_err(bad)?;
+                if let Some(tag) = spec.target.strip_prefix(TRAIT_TARGET) {
+                    super::quest::check_trait(content, campaign, tag).map_err(bad)?;
                 } else {
                     kill_target(content, &spec.target).map_err(bad)?;
                 }

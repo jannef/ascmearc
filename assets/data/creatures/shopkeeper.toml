@@ -6,7 +6,7 @@ id = "shopkeeper"
 level = 18
 xp = 400
 name = "shopkeeper"
-tags = ["sapient", "breathing"]
+traits = ["sapient", "breathing", "opens-doors"]
 glyph = "@"
 fg = "#e0c070"
 speed = 1200
@@ -18,7 +18,6 @@ race = "human"
 # It keeps to its post by the door: it does not swap places with you there.
 budge = "off_post"
 sight = 12
-opens_doors = true
 footsteps = 60
 ears = 2
 weight = 75000

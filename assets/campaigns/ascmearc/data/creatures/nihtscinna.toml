@@ -22,21 +22,19 @@ glyph = "G"
 fg = "#7a6ac8"
 speed = 1400
 faction = "layer_keepers"
-tags = ["spirit"]
+traits = ["spirit", "incorporeal", "lurker", "everlasting"]
+wall_defence = 10
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-lurks = true
 ears = -2
 weight = 100
 stats = { strength = 34, dexterity = 32, toughness = 36, intelligence = 30, willpower = 40, presence = 38 }
 base_hp = 260
 skills = { spot = 90 }
 natural = { defence = 9, protection = 0, name = "insubstantial form", body = "none" }
-incorporeal = { wall_defence = 10 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["necrotic", "poison"]
-everlasting = true
 # A profane corpse: its signature, sure, and three draws.
 on_eat = { message = "A husk of shadow that weighs next to nothing.", gives = "hollow_of_the_night", profane = { rolls = 3, tiers = { greater = 50, dire = 50 } } }
 blood = "none"

@@ -12,11 +12,10 @@ glyph = "U"
 fg = "#c03030"
 speed = 1400
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-opens_doors = true
 footsteps = 60
 ears = 2
 weight = 110000
@@ -25,7 +24,6 @@ base_hp = 65
 natural = { defence = 1, protection = 2, name = "barbed hide" }
 resist = { poison = 50, cold = 50 }
 immune = ["fire"]
-corpse = false
 blood = "#4a1010"
 innate = ["barbed_hide"]
 [creature.attack]

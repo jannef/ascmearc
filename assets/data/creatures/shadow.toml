@@ -8,14 +8,14 @@ level = 8
 xp = 50
 rarity = "rare"
 dread = true
-shadowy = true
 name = "shadow"
 first_sight = "A shadow. It drinks the strength from you, and the dark hides it."
 glyph = "G"
 fg = "#70708a"
 speed = 1400
 faction = "undead"
-tags = ["undead", "spirit"]
+traits = ["undead", "spirit", "incorporeal", "shadowy", "no-corpse"]
+wall_defence = 2
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -24,10 +24,8 @@ weight = 100
 stats = { strength = 12, dexterity = 15, toughness = 12, intelligence = 13, willpower = 19, presence = 13 }
 base_hp = 12
 natural = { defence = 2, protection = 0, name = "insubstantial form", body = "none" }
-incorporeal = { wall_defence = 2 }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["poison"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "1d8"

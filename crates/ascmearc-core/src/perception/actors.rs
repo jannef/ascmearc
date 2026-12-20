@@ -60,7 +60,7 @@ pub(super) fn seen(
     let reached: Vec<ActorId> = (state.actors.of(&here))
         .filter(|a| a.id != player.id && !a.in_retinue() && !hidden(a))
         .filter(|a| found.by_eye.get(a.pos) == Some(&true))
-        .filter(|a| world::eyes_miss(content, player, a, &dim).is_none())
+        .filter(|a| world::eyes_miss(player, a, &dim).is_none())
         .map(|a| a.id)
         .collect();
     let seen: Vec<&Actor> = (state.actors.of(&here))

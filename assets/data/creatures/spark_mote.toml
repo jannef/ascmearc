@@ -11,7 +11,7 @@ fg = "#f0f070"
 speed = 1550
 glow = 0.3
 faction = "elemental"
-tags = ["elemental", "lightning"]
+traits = ["elemental", "lightning", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -24,7 +24,6 @@ base_hp = 10
 natural = { defence = 1, protection = 0, name = "crackling form", body = "none" }
 resist = { piercing = 25 }
 immune = ["electricity", "poison"]
-corpse = false
 blood = "none"
 # A vortex (the dread design §5.3): beside its target it bursts instead of attacking, and is
 # gone; killed from afar it goes out quietly.

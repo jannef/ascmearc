@@ -141,8 +141,8 @@ places merge cleanly.
 - **Visibility in `world/`**: an item starts at `pub(super)` and widens to `pub(in crate::world)`
   when another folder uses it (`pub(crate)` only for code outside `world/`); `super::` reaches
   only its own folder.
-- **Creature roster PRs** change data only: the tag list is `assets/data/creatures/README.toml`
-  (a tag's line added by group, only when something uses it); `assets/data/plurals.toml` is
+- **Creature roster PRs** change data only: a new kind is its own file in `assets/data/traits/`
+  (only when something uses it); `assets/data/plurals.toml` is
   alphabetical; test fixtures take their factions from the shipped data, so a new faction or
   creature edits no test.
 

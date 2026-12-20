@@ -6,7 +6,7 @@
 //! talents' `sneak_step`s: Ambusher, Improved sneak attack; a creature's own `sneak`; the
 //! attack's weapon skill's `sneak` at its rank: daggers, short blades), before Protection, which comes off
 //! once, and a confirmed critical stacks on it ([`Profile::sneak`], `combat::strike`). Against a
-//! target with no vitals ([`World::has_vitals`], `Content::vitals_less`) the sneak and critical
+//! target with no vitals (the trait `no-vitals`, `Content::vitals_less`) the sneak and critical
 //! multipliers are each one less, never below ×1. No cap. It is asked before the strike (no
 //! draw), and with Master thief threatens a critical sooner; a hit builds the attacker's
 //! resources and marks the player's Dexterity (training stream).
@@ -17,7 +17,7 @@
 use super::weapon_ability::Fired;
 use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Profile};
-use crate::content::{Trigger, WeaponSkillId};
+use crate::content::{Trait, Trigger, WeaponSkillId};
 use crate::skills::Use;
 use crate::world::{ActorId, AttackSkills, World};
 
@@ -145,17 +145,10 @@ impl World {
         self.sneak_threat(attacker, unseen, profile)
     }
 
-    /// Whether actor `target` has a mind to fear, fool, or charm (`Content::has_mind`); gone:
-    /// yes.
-    pub(in crate::world) fn has_mind(&self, target: ActorId) -> bool {
-        (self.state.actors.get(&target)).is_none_or(|t| self.content.has_mind(t.creature))
-    }
-
     /// Whether a sure critical of `crit` (Vital strike) at `target` comes to ×1, the
     /// target having no vitals to find (asked before the blow): a ×2 weapon's, one less.
     pub(in crate::world) fn no_vital_spot_for(&self, target: ActorId, crit: u8) -> bool {
-        let less =
-            (self.state.actors.get(&target)).map_or(0, |t| self.content.vitals_less(t.creature));
+        let less = (self.content).vitals_less(self.has_trait(target, Trait::NoVitals));
         less > 0 && u32::from(crit).saturating_sub(less) <= 1
     }
 
@@ -249,10 +242,10 @@ impl World {
             return profile;
         }
         let mods = me.talent_mods(&self.content);
-        let creature = self.state.actors.get(&target).map(|a| a.creature);
+        let them = self.state.actors.get(&target);
         let mut sworn = false;
         for (tag, to_hit, damage) in &mods.offence.sworn_foe {
-            if creature.is_some_and(|c| self.content.has_tag(c, tag)) {
+            if them.is_some_and(|a| a.is_named(&self.content, tag)) {
                 profile.to_hit += to_hit;
                 profile.bonus += damage;
                 sworn = true;

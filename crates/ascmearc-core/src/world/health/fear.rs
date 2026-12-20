@@ -1,7 +1,7 @@
 //! The fear rule (#2579): one rule for every source of fear, a status that `flees`
 //! (Frightened). Everyone is equal before it, the player as any creature.
 //!
-//! - **Who pays no heed** ([`World::fearless`], no draw): the mindless (`Content::has_mind`:
+//! - **Who pays no heed** ([`World::fearless`], no draw): the mindless (the trait `mindless`:
 //!   the mindless undead, constructs, vermin, the animated), whoever is immune to the status by
 //!   type or talent (Oath of the grim), and whoever wears a unique that wards it off (the player
 //!   is told of the ward, as [`World::afflict`] tells it).
@@ -29,7 +29,7 @@
 //! one that Rebuke takes at fixed degrees, draws nothing.
 
 use crate::action::Event;
-use crate::content::StatusId;
+use crate::content::{StatusId, Trait};
 use crate::dice::Dice;
 use crate::lang::{Arg, data_line};
 use crate::rng::draw;
@@ -82,7 +82,7 @@ impl World {
 
     /// [`World::fearless`] but for a ward: no mind, or immune by type or talent. Gone: yes.
     pub(in crate::world) fn heedless(&self, target: ActorId, status: StatusId) -> bool {
-        !self.has_mind(target) || self.immune_to_fear(target, status)
+        self.has_trait(target, Trait::Mindless) || self.immune_to_fear(target, status)
     }
 
     /// Whether `target` is immune to `status` by its type or its talents. Gone: yes.
@@ -144,7 +144,10 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Fright {
         let key = self.state.actors.key(target);
-        if fear.mindless && !self.has_mind(target) && !self.immune_to_fear(target, fear.status) {
+        if fear.mindless
+            && self.has_trait(target, Trait::Mindless)
+            && !self.immune_to_fear(target, fear.status)
+        {
             // Taken with no check (Rebuke's hold on the mindless): `afflict` keeps a ward out,
             // and tells of it.
             let degrees = match fear.degrees {

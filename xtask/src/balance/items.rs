@@ -83,7 +83,7 @@ fn finds(content: &Content, seed: u64, label: &str, levels: &[u8], grade: LootGr
 /// rules read; the probe reads the stack as a save would).
 fn is_cursed(content: &Content, stack: &Stack) -> bool {
     let json = serde_json::to_value(stack).unwrap_or_default();
-    let affixes = json["magic"]["affixes"]
+    let affixes = json["rare"]["magic"]["affixes"]
         .as_array()
         .cloned()
         .unwrap_or_default();

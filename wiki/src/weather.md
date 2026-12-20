@@ -73,9 +73,10 @@ overworld, and slows fire.
 Snow piles up through the winter: first a dusting, then more and more. Warm spells melt some of
 it, and by late spring it is gone. The snow on open ground is the same depth everywhere under the
 sky. Some ground holds less of it: in a forest the trees catch some. None lies on water, marsh,
-thin ice, or anything burning, and none indoors or underground.
-Snow on thin ice would hide it, so none settles there; [ice](temperature.md#walking-on-ice) thick
-enough to look like ice holds snow like the ground.
+or anything burning, and none indoors or underground.
+[Ice](temperature.md#walking-on-ice) of every thickness holds snow like the ground, but only the
+snow that fell after the water froze: a pond that froze last night lies almost bare in a deep
+white field.
 
 Deeper snow is slower to walk through:
 
@@ -83,7 +84,8 @@ Deeper snow is slower to walk through:
 
 This counts as rough ground: the [Balance](skills.md#skill-balance) skill takes away part of the
 extra time, and walking through it trains Balance. On the overworld, deep snow makes a journey
-take longer in the same way, and Survival shortens it as usual. Creatures wade through it too.
+take longer in the same way, and Survival shortens it as usual. Creatures wade through it too,
+except the [weightless](creature-traits.md#trait-weightless): those that fly and the incorporeal.
 
 > **Example: a day of heavy snow.** Heavy snow falls all day on bare ground, well below freezing.
 > It brings 14.4 mm of water: 14.4 cm of snow as it falls. It settles as it lies, so by the end

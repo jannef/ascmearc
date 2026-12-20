@@ -2,7 +2,7 @@
 //! else's doing but a teleport's (`magic/teleport_tests.rs`), and still strikes and summons from
 //! where it stands.
 
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::geom::Dir;
 use crate::test_support::run;
 use crate::world::*;
@@ -76,7 +76,7 @@ weight = 70000
 faction = "wild"
 sight = 20
 base_hp = 1000
-rooted = true
+traits = ["rooted"]
 [[creature.attack]]
 damage = "3"
 damage_type = "slashing"
@@ -101,10 +101,9 @@ glyph = "G"
 fg = "#c02020"
 weight = 70000
 faction = "wild"
-tags = ["summoner"]
+traits = ["summoner", "rooted"]
 sight = 20
 base_hp = 1000
-rooted = true
 [creature.summon]
 creatures = ["imp"]
 count = "1"
@@ -119,7 +118,7 @@ glyph = "s"
 fg = "#40a040"
 weight = 70000
 faction = "folk"
-rooted = true
+traits = ["rooted"]
 
 [[creature]]
 id = "wolf"
@@ -149,6 +148,7 @@ const LEGEND: &str = r##"
 
 fn world(map: &str) -> World {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,
@@ -194,7 +194,7 @@ fn pos(w: &World, id: ActorId) -> Pos {
 fn a_rooted_hostile_never_steps_toward_the_player() {
     let mut w = world("##########\n#@.....T.#\n#........#\n##########\n");
     let thorn = first_of(&w, "thorn");
-    assert!(w.content().creature(w.state.actors[&thorn].creature).rooted);
+    assert!(w.has_trait(thorn, Trait::Rooted));
     let at = pos(&w, thorn);
     run(&mut w, "wait*20");
     assert_eq!(pos(&w, thorn), at, "it stayed where it stands");
@@ -262,7 +262,7 @@ fn a_rooted_one_is_never_driven() {
     assert_eq!(w.drive_back(thorn, Dir::E, &mut events), None);
     assert_eq!(pos(&w, thorn), at);
     assert!(events.is_empty(), "nothing moved: {events:?}");
-    assert!(w.rooted(thorn), "nothing drives it on");
+    assert!(w.held_fast(thorn), "nothing drives it on");
 }
 
 #[test]

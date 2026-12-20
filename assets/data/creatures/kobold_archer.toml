@@ -9,7 +9,7 @@ name = "kobold archer"
 glyph = "k"
 fg = "#c8b45a"
 faction = "kobolds"
-tags = ["kobold", "archer", "sapient", "breathing"]
+traits = ["kobold", "archer", "sapient", "breathing", "opens-doors"]
 # Its grades: the lesser and the greater.
 grade_words = ["scrawny", "big"]
 alignment = "evil"
@@ -17,7 +17,6 @@ vision = "darkvision"
 sight = 12
 combat = "ranged"
 range = 7
-opens_doors = true
 footsteps = 70
 ears = 0
 weight = 22000

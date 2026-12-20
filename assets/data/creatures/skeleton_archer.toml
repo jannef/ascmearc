@@ -11,7 +11,7 @@ glyph = "z"
 shine = 0.25
 fg = "#b0a888"
 faction = "undead"
-tags = ["undead", "skeleton", "archer"]
+traits = ["undead", "skeleton", "archer", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -26,7 +26,6 @@ attack = { damage = "1d8", damage_type = "slashing", name = "claw", verb = "claw
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
 weapon_skills = { bows = 10 }
-corpse = false
 blood = "none"
 # Its gear: the short bow it was buried with, as a rule, and arrows.
 racial_weapon = "short_bow"

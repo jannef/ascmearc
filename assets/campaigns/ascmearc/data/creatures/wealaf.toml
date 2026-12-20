@@ -20,12 +20,11 @@ glyph = "W"
 fg = "#c8b0ff"
 speed = 1050
 faction = "layer_keepers"
-tags = ["undead", "summoner"]
-mind = true
+traits = ["undead", "summoner", "opens-doors", "everlasting"]
+lacks = ["mindless"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
-opens_doors = true
 footsteps = 90
 ears = 0
 weight = 70000
@@ -35,7 +34,6 @@ mana = 120
 natural = { defence = 3, protection = 3, name = "dead flesh" }
 resist = { cold = 50 }
 immune = ["poison"]
-everlasting = true
 # A profane corpse: its signature, sure, and two draws.
 on_eat = { message = "Grave-cold and dry as barrow dust: the meat of a king long dead.", gives = "barrow_kings_will", profane = { rolls = 2, tiers = { lesser = 40, greater = 50, dire = 10 } } }
 blood = "none"

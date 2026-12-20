@@ -3,7 +3,7 @@
 [[creature]]
 id = "sister"
 name = "sister"
-tags = ["sapient", "breathing"]
+traits = ["sapient", "breathing"]
 glyph = "@"
 fg = "#e6e0d0"
 faction = "peaceful"

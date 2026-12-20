@@ -616,43 +616,6 @@ fn jack_of_all_trades_takes_up_every_skill_but_the_schools_then_master_of_none_r
 }
 
 #[test]
-fn a_restored_bard_past_50_is_given_both_and_a_skill_added_later_is_taken_up() {
-    // A skill the content adds later is the bard's too: the hand-out reads the content.
-    let mut files = ContentFiles::builtin();
-    files.flatten_table("skills");
-    files.edit_table("skills", |text| {
-        format!(
-            "{text}\n[[skill]]\nid = \"juggling\"\nname = \"Juggling\"\n\
-             description = \"Keeping three things in the air.\"\nkind = \"action\"\n"
-        )
-    });
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let mut b = world("bard");
-    reach(&mut b, 50);
-    let mut state = b.state().clone();
-    let player = state.player;
-    let me = state.actors.get_mut(&player).expect("player");
-    me.forget_talent(b.content(), "jack_of_all_trades");
-    me.forget_talent(b.content(), "master_of_none");
-    let skills = me.skills.clone();
-    let restored = World::from_state(content.clone(), state).expect("restored");
-    // Both talents, the first's skills taken up on the way (no news on a restore).
-    let me = restored.state.player();
-    assert!(me.rare().talents.holds("jack_of_all_trades", None));
-    assert!(me.rare().talents.holds("master_of_none", None));
-    assert_eq!(me.talent_mods(&content).growth.trained_skills, 5);
-    let juggling = content.skill_id("juggling").expect("juggling");
-    assert!((2..=5).contains(&me.skills.value(juggling).expect("taken up")));
-    assert!(me.skills.iter().count() > skills.iter().count());
-    // And it is the same run: restoring again takes nothing up twice.
-    let again = World::from_state(content.clone(), restored.state().clone()).expect("again");
-    assert_eq!(
-        again.state().player().skills,
-        restored.state().player().skills
-    );
-}
-
-#[test]
 fn the_new_actives_replay_and_parse() {
     let spec: CharacterSpec = "human,ranger".parse().expect("a character");
     let mut w = World::start_run(

@@ -4,7 +4,7 @@
 //! its blows, the self-buff step, the wisp's light, the stalker's hunt, creature sight of the
 //! invisible (and hearing and striking at it), and the roster rows.
 
-use crate::content::{Content, ContentFiles, Invisible};
+use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::noise::SoundKind;
 use crate::perception::Perception;
@@ -291,12 +291,9 @@ fn an_unseen_blow_is_something_and_heard_where_it_came_from() {
 
 // ---- the self-buff step --------------------------------------------------------------------
 
-/// The duergar's way of fading (`[creature.invisible]`).
+/// The duergar's way of fading (`[creature.fades]`).
 fn fading(w: &World, id: ActorId) -> crate::content::Fading {
-    match w.content().creature(w.state.actors[&id].creature).invisible {
-        Some(Invisible::Fades(fading)) => fading,
-        other => panic!("it fades: {other:?}"),
-    }
+    (w.content().creature(w.state.actors[&id].creature).fades).expect("it fades")
 }
 
 /// The far room's duergar faded, put so directly: no time passes.
@@ -522,7 +519,7 @@ fn the_roster_rows() {
         "darkling",
         "sluagh",
     ] {
-        assert!(def(id).shadowy, "{id} is shadowy");
+        assert!(def(id).traits.has(Trait::Shadowy), "{id} is shadowy");
     }
     for id in [
         "duergar_warrior",
@@ -543,24 +540,22 @@ fn the_roster_rows() {
     ] {
         assert!(
             matches!(
-                def(id).invisible,
-                Some(Invisible::Fades(crate::content::Fading {
-                    cooldown: 300,
-                    ..
-                }))
+                def(id).fades,
+                Some(crate::content::Fading { cooldown: 300, .. })
             ),
             "{id} fades on a five-minute cooldown"
         );
     }
-    assert!(
-        def("duergar_skeleton").invisible.is_none(),
-        "the dead do not"
-    );
+    assert!(def("duergar_skeleton").fades.is_none(), "the dead do not");
     let stalker = def("invisible_stalker");
-    assert_eq!(stalker.invisible, Some(Invisible::Innate));
-    assert!(stalker.hunts && !stalker.lurks && stalker.dread);
+    assert!(stalker.traits.has(Trait::Invisible));
+    assert!(
+        stalker.traits.has(Trait::ScentHunter)
+            && !stalker.traits.has(Trait::Lurker)
+            && stalker.dread
+    );
     assert_eq!((stalker.level, stalker.speed), (22, 1500));
-    assert!(!stalker.corpse && stalker.blood.is_none() && stalker.stray);
+    assert!(stalker.traits.has(Trait::NoCorpse) && stalker.blood.is_none() && stalker.stray);
     let attack = stalker.attack.as_ref().expect("its wind");
     assert_eq!(attack.attack.damage.to_string(), "3d8");
     // The wisp's touch sets mana ebbing.

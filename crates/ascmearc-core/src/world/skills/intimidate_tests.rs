@@ -3,6 +3,7 @@
 //! refusals, with no time and no draw; a turn and a voice; each threat a mark of Intimidate.
 
 use crate::ability::Ability;
+use crate::content::Trait;
 use crate::noise::SoundKind;
 use crate::skills::{Effect, Trained};
 use crate::stats::{PerStat, Stat, Stats};
@@ -170,7 +171,7 @@ fn refusals_take_no_time_and_no_draw() {
     refused(&mut w, at, "The giant rat has no heart to quail.");
     w.state.actors.remove(&rat);
     let elemental = foe_at(&mut w, "fire_elemental", at, 3);
-    assert!(!w.content().has_vitals(w.state.actors[&elemental].creature));
+    assert!(w.has_trait(elemental, Trait::NoVitals));
     assert!(
         threaten(&mut w, at).took_turn,
         "an elemental can be threatened"

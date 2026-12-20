@@ -106,9 +106,8 @@ impl World {
         }
         let weights: Vec<u32> = (pool.iter())
             .map(|&c| {
-                let tags = &self.content.creature(c).tags;
                 (bias.iter())
-                    .filter(|(tag, _)| tags.contains(tag))
+                    .filter(|(tag, _)| self.content.kind_is(c, tag))
                     .fold(1u32, |w, &(_, by)| w.saturating_mul(by))
             })
             .collect();

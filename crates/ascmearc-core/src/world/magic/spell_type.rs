@@ -23,7 +23,7 @@
 
 use crate::action::Event;
 use crate::combat::{self, Blow, Strike};
-use crate::content::{ActionKind, DamageTypeId, LightId, ZoneKind};
+use crate::content::{ActionKind, DamageTypeId, LightId, Trait, ZoneKind};
 use crate::geom::{Dir, Pos};
 use crate::ice::Shock;
 use crate::rng::draw;
@@ -120,7 +120,7 @@ impl World {
         };
         let critical = matches!(blow.strike, Strike::Hit { critical: true });
         let big = combat::big_hit(blow.damage, actor.max_hp());
-        if self.rooted(target) || !(big || critical) {
+        if self.held_fast(target) || !(big || critical) {
             return;
         }
         let at = actor.pos;
@@ -129,15 +129,15 @@ impl World {
         }
     }
 
-    /// Whether a status or its kind (`rooted.rs`) holds actor `id` where it stands, so nothing
-    /// drives it on.
-    pub(in crate::world) fn rooted(&self, id: ActorId) -> bool {
-        self.is_rooted(id)
-            || (self.state.actors.get(&id)).is_some_and(|a| {
-                (a.effects)
+    /// Whether its trait `rooted` (`rooted.rs`) or a status holds actor `id` where it stands, so
+    /// nothing drives it on.
+    pub(in crate::world) fn held_fast(&self, id: ActorId) -> bool {
+        (self.state.actors.get(&id)).is_some_and(|a| {
+            a.is(Trait::Rooted)
+                || a.effects
                     .blocking(&self.content, ActionKind::Step)
                     .is_some()
-            })
+        })
     }
 
     /// The shut doors a blast of a spell of `kind` around `center` would break, if its type's

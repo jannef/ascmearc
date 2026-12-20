@@ -7,7 +7,7 @@
 
 use super::{Light, falloff};
 use crate::chunk::{CHUNK, Chunk};
-use crate::content::{Content, LightId, LightPreset};
+use crate::content::{Content, LightId, LightPreset, Trait};
 use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::world::{ActorId, LevelState, WorldState};
@@ -401,7 +401,7 @@ impl LevelLights {
         // its own from any source while it lasts (`world/creatures/unseen.rs`).
         // The actors of the loaded chunks: none of a stored one lights anything.
         let here = state.actors.loaded(level);
-        let shining = (state.actors.of(&here)).filter(|a| within(a.pos) && !a.invisible(content));
+        let shining = (state.actors.of(&here)).filter(|a| within(a.pos) && !a.is(Trait::Invisible));
         for actor in shining {
             let id = u64::from(actor.id.0);
             if let Some(preset) = content.creature(actor.creature).light {

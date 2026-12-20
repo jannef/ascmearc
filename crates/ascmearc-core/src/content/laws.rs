@@ -26,13 +26,6 @@ pub struct Law {
     pub first: String,
 }
 
-impl Law {
-    /// Whether a creature with tags `tags` breaks the law.
-    pub fn breaks(&self, tags: &[String]) -> bool {
-        tags.contains(&self.tag)
-    }
-}
-
 impl super::RulesFile for LawRules {
     const PATH: &'static str = "data/rules/laws.toml";
 

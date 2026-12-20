@@ -10,10 +10,9 @@ glyph = "f"
 fg = "#8a7040"
 speed = 1150
 factions = { seelie = 50, unseelie = 50 }
-tags = ["fey", "sapient", "breathing"]
+traits = ["fey", "sapient", "breathing", "opens-doors"]
 vision = "darkvision"
 sight = 10
-opens_doors = true
 footsteps = 25
 ears = -1
 weight = 6000

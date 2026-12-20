@@ -9,12 +9,11 @@ rarity = "uncommon"
 name = "nycaloth"
 glyph = "&"
 fg = "#345a48"
-tags = ["yugoloth", "fiend", "sapient", "breathing"]
+traits = ["yugoloth", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 faction = "yugoloth"
 alignment = "evil"
 vision = "darkvision"
 sight = 14
-opens_doors = true
 footsteps = 70
 ears = -2
 weight = 160000
@@ -24,7 +23,6 @@ natural = { defence = 2, protection = 3, name = "hide" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
 weapon_skills = { axes = 90, great_weapon = 30 }
-corpse = false
 blood = "#1e3028"
 [creature.attack]
 damage = "4d8"

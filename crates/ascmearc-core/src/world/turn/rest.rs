@@ -388,21 +388,22 @@ impl World {
         Some(seen)
     }
 
-    /// When a rest toward `goal` ends: at most [`MAX_REST`] from now.
+    /// When a rest toward `goal` ends: a rest for a while at most [`MAX_REST`] from now, one to
+    /// dawn or dusk at the sun's crossing, even past that.
     pub(in crate::world) fn start_rest(&mut self, goal: Rest) -> Spent {
         if self.refused_afloat(msg::turn::CANNOT_REST_IN_DEEP_WATER) {
             return Spent::Nothing;
         }
         let now = self.state.time;
         // Sunrise and sunset are solved from the sun's path on demand; where the sun neither
-        // rises nor sets within the longest rest (a polar day or night), the rest is that long.
+        // rises nor sets (a polar day or night), the rest is the longest.
         let sky = self.content.sky();
         let crossing = match goal {
-            Rest::For(duration) => Some(now + duration),
+            Rest::For(duration) => Some(now + duration.min(MAX_REST)),
             Rest::Dawn => Sun::next_rise(now, sky),
             Rest::Dusk => Sun::next_set(now, sky),
         };
-        let until = crossing.map_or(now + MAX_REST, |t| t.min(now + MAX_REST));
+        let until = crossing.unwrap_or(now + MAX_REST);
         if until == now {
             self.say(msg::turn::DO_NOT_REST);
             return Spent::Nothing;

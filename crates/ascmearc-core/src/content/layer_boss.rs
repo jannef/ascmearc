@@ -5,6 +5,7 @@
 //! floor leads nowhere, and its lair has none); no other vault has a `>`.
 
 use super::{Content, CreatureId, DungeonDef};
+use crate::content::Trait;
 
 impl Content {
     /// Checks branch `def`'s layer bosses and pins their lairs.
@@ -16,9 +17,9 @@ impl Content {
                 return Err(format!("layer boss `{id}` is not `unique`"));
             }
             // Every keeper of an endless branch leaves a corpse that never rots.
-            if def.portal.is_none() && !(creature.corpse && creature.everlasting) {
+            if def.portal.is_none() && !(creature.traits.has(Trait::Everlasting)) {
                 return Err(format!(
-                    "layer boss `{id}` must leave an everlasting corpse (`corpse` and `everlasting`)"
+                    "layer boss `{id}` must leave an everlasting corpse (`everlasting`)"
                 ));
             }
             // ... and a profane one: its signature gift and its draws (§5, §7.1).

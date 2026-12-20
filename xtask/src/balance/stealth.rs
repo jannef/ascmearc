@@ -16,6 +16,7 @@ use ascmearc_core::magic::{Affix, Magic, Rarity};
 use ascmearc_core::object::Stack;
 use ascmearc_core::skills::Trained;
 use ascmearc_core::stats::{PerStat, Stat, Stats};
+use ascmearc_core::time::GameTime;
 use ascmearc_core::world::Actor;
 use ascmearc_core::{Dir, Pos};
 use serde_json::json;
@@ -359,13 +360,20 @@ fn magic(content: &Content, object: &str, level: u8, affixes: &[(&str, i32)]) ->
     magic
         .check(def, content)
         .unwrap_or_else(|e| panic!("{object}: {e}"));
-    let mut stack = serde_json::to_value(stack(content, object)).expect("a stack");
-    stack["magic"] = json!(magic);
-    serde_json::from_value(stack).expect("a magic stack")
+    with_rare(content, object, "magic", json!(magic))
 }
 
-fn stack(content: &Content, object: &str) -> Stack {
-    Stack::new(content.object_id(object).expect("an object"), 1)
+/// One `object` with its rare field `key` set to `value`, through its save form: a corpse's
+/// block, its death cleared, holds every rare field.
+fn with_rare(content: &Content, object: &str, key: &str, value: serde_json::Value) -> Stack {
+    let corpse = Stack::corpse(
+        content.object_id(object).expect("an object"),
+        GameTime::EPOCH,
+    );
+    let mut stack = serde_json::to_value(corpse).expect("a stack");
+    stack["rare"]["died"] = serde_json::Value::Null;
+    stack["rare"][key] = value;
+    serde_json::from_value(stack).expect("a stack")
 }
 
 /// `me` wears `stack` in `slot` (and the slots it takes with it), in place of what was there.
@@ -384,12 +392,6 @@ fn light(content: &Content, me: &mut Actor, lamp: Lamp) {
         Lamp::Hooded => "hooded",
         Lamp::Open => "lit",
     };
-    let mut lantern = serde_json::to_value(stack(content, "lantern")).expect("a stack");
-    lantern["light"] = json!(mode);
-    wear(
-        content,
-        me,
-        "tool",
-        serde_json::from_value(lantern).expect("a lantern"),
-    );
+    let lantern = with_rare(content, "lantern", "light", json!(mode));
+    wear(content, me, "tool", lantern);
 }

@@ -5,7 +5,7 @@
 //! [`MovementMods::add`] here, its wiki text in `xtask/src/wiki/talents/movement.rs`, and its one
 //! read.
 
-use crate::content::{Content, TerrainId};
+use crate::content::{Content, TerrainId, TraitSet};
 use crate::temperature::Temperature;
 use serde::Deserialize;
 
@@ -19,7 +19,8 @@ pub enum MovementEffect {
     IgnoreBurdened,
     /// Journeys on the overworld take this percent more time (negative: quicker).
     TravelPercent { value: i32 },
-    /// Wading (water, marsh) costs a plain step, and never gives a disease.
+    /// Wading (water, marsh) never gives it a disease, as `wading_proof`; its talent grants
+    /// `wades-free` beside it.
     Swimmer,
     /// A step onto any of `terrains` costs what a step onto `like` does (ids in
     /// `data/terrain/`; Swimmer, Trailblazer), and with `noise` it is as loud as one onto `like`
@@ -38,9 +39,9 @@ pub enum MovementEffect {
     ClimbPercent { value: i32 },
     /// Wading never gives it a disease (Nature's ward).
     WadingProof,
-    /// Wading (water, and ground a disease is caught wading in) costs it a plain step (Undertow;
-    /// unlike `swimmer`, it may still catch a disease).
-    WadesFree,
+    /// The holder has trait `id` (`data/traits/`) while the talent counts: Undertow's and a
+    /// strong swimmer's `wades-free`.
+    Trait { id: String },
     /// The burden's cap on its Dexterity in Defence, this much higher.
     BurdenDex { value: i32 },
     /// Percent off the burden's slowdown, on top of what Balance takes off (60: Burdened ×1.10
@@ -138,8 +139,8 @@ impl MovementEffect {
         "swimmer",
         "temperature_speed",
         "terrain_as",
+        "trait",
         "travel_percent",
-        "wades_free",
         "wading_proof",
     ];
 }
@@ -154,7 +155,7 @@ pub struct MovementMods {
     pub ignore_burdened: bool,
     /// Percent more time an overworld journey takes (negative: quicker).
     pub travel_percent: i32,
-    /// Wading costs a plain step and gives no disease.
+    /// Wading gives no disease.
     pub swimmer: bool,
     /// Terrain it steps onto at another's price: `(terrain, priced as)`.
     pub terrain_as: Vec<(TerrainId, TerrainId)>,
@@ -180,8 +181,8 @@ pub struct MovementMods {
     pub step_percent: Vec<StepBonus>,
     /// Strained costs it what Burdened costs others.
     pub stout: bool,
-    /// Wading costs it a plain step (Undertow).
-    pub wades_free: bool,
+    /// The traits its talents grant, each with what it implies.
+    pub traits: TraitSet,
 }
 
 impl MovementMods {
@@ -215,7 +216,12 @@ impl MovementMods {
             MovementEffect::BurdenDex { value } => self.burden_dex += value,
             MovementEffect::BurdenEase { value } => self.burden_ease += value,
             MovementEffect::SpeedPercent { value } => self.speed_percent += value,
-            MovementEffect::WadesFree => self.wades_free = true,
+            MovementEffect::Trait { id } => {
+                let closure = content
+                    .trait_id(&id)
+                    .map(|t| content.traits()[t.place()].closure);
+                self.traits.add(closure.unwrap_or_default());
+            }
             MovementEffect::StepPercent {
                 value,
                 unarmoured,
