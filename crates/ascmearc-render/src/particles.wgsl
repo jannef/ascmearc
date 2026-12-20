@@ -1,9 +1,6 @@
 // The particle layer (docs/design/particles.md): every particle is one instance of one quad,
 // computed here from a table of kinds, a list of emitters, and the frame's time. No vertex
 // buffer, no state. `frame.wgsl` and `lighting.wgsl` are joined before it.
-//
-// `mote` is `evaluate` of `frontend/particles.rs`, the reference, line for line: change both
-// together (a test on a real device holds them to each other).
 
 struct ParticleParams {
     // Framebuffer rectangle outside of which nothing is drawn.

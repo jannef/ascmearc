@@ -17,7 +17,7 @@ read, and a field may come before the title, each with a warning instead of an e
 - A **performance** says how a piece is played (how loud each dynamic is, how much of a note
   sounds, each voice's pan and gain, tempo ramps, the loop): built in code, or read from TOML
   with the `serde` feature. The crate has its own defaults, so plain ABC plays as it is.
-- Exports a Standard MIDI File (`.mid`) and a MIDI 2.0 Clip File (`.midi2`), exact to the tick.
+- Exports a Standard MIDI File (`.mid`), exact to the tick.
 - One error type for every stage, each error placed in its text.
 
 ## Quick start

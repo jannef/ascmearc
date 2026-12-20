@@ -64,8 +64,8 @@ fn surcharge_spared(price: i64, plain: i64, percent: i32) -> i64 {
 /// An actor in the running turn's schedule.
 pub(super) struct Scheduled {
     pub(super) id: ActorId,
+    /// Its speed as the turn began: a change of speed in the turn counts from the next.
     speed: u32,
-    energy: i64,
 }
 
 impl World {
@@ -448,7 +448,6 @@ impl World {
         let scheduled = |a: &Actor| Scheduled {
             id: a.id,
             speed: a.speed(),
-            energy: a.energy,
         };
         let focus = self.state.current().focus_bound();
         let ids = (self.state.actors).in_focus(&self.state.current_level, focus);
@@ -464,12 +463,11 @@ impl World {
     /// ([`World::creature_turn`]) until the player may act again. The clock advances to the
     /// moment of each action, and ends at the moment the player is ready.
     ///
-    /// While the turn runs, energies live in the turn's schedule; they are written back to the
-    /// actors when the player is ready. As the clock moves, every actor in it lives
-    /// through the time ([`World::pass_time`]: status effects tick and ease, hit points come
-    /// back, the player's nutrition burns). A player who faints from hunger as the turn begins
-    /// pays for the turns lost too ([`World::faint`]), and so does one asleep ([`World::doze`]). A creature that dies leaves the schedule;
-    /// the player's death ends the turn there and then.
+    /// As the clock moves, every actor in the schedule lives through the time
+    /// ([`World::pass_time`]: status effects tick and ease, hit points come back, the player's
+    /// nutrition burns). A player who faints from hunger as the turn begins pays for the turns
+    /// lost too ([`World::faint`]), and so does one asleep ([`World::doze`]). A creature that dies
+    /// leaves the schedule; the player's death ends the turn there and then.
     pub(in crate::world) fn run_turn(&mut self, price: i64, events: &mut Vec<Event>) {
         self.state.turn += 1;
         // The player has acted: what they heard before is spent, and they hear afresh (lines
@@ -491,7 +489,7 @@ impl World {
         let mut schedule = self.turn_order();
         // Nobody scheduled stands frozen: one may come to only by a freeze from here on.
         let freezes = self.freezes;
-        schedule[0].energy = schedule[0].energy.saturating_sub(price.max(1));
+        self.pay_energy(player, price.max(1));
         // The player's action is taken: what eases by actions eases (`weapon_ability.rs`).
         self.spend_actions(player, events);
         // A planted shield counts the turn (`plant.rs`).
@@ -505,11 +503,13 @@ impl World {
         // The player's death ends the turn, and the run, at once.
         while self.state.death.is_none() {
             // A blow that woke the player from their doze gives back what is left of it.
-            schedule[0].energy = self.roused(schedule[0].energy);
+            let energy = self.roused(self.state.player().energy);
+            self.player_mut().energy = energy;
+            let actors = &self.state.actors;
             let (seconds, next) = schedule
                 .iter()
                 .enumerate()
-                .map(|(i, s)| (wait(s.energy, s.speed), i))
+                .filter_map(|(i, s)| Some((wait(actors.get(&s.id)?.energy, s.speed), i)))
                 .min()
                 .expect("the player is scheduled");
             if seconds > 0 {
@@ -520,9 +520,11 @@ impl World {
                 self.update_ice();
                 self.pass_time(schedule.iter().map(|s| s.id), start, seconds, events);
                 let seconds = i64::try_from(seconds).unwrap_or(i64::MAX);
-                for s in &mut schedule {
-                    let gain = i64::from(s.speed).saturating_mul(seconds);
-                    s.energy = s.energy.saturating_add(gain);
+                for s in &schedule {
+                    if let Some(actor) = self.state.actors.get_mut(&s.id) {
+                        let gain = i64::from(s.speed).saturating_mul(seconds);
+                        actor.energy = actor.energy.saturating_add(gain);
+                    }
                 }
                 // Some may have died of their wounds meanwhile: whoever is ready now acts
                 // next (the same actor, unless it died).
@@ -542,7 +544,7 @@ impl World {
             }
             self.acting = Some(id);
             let price = self.creature_turn(id, events);
-            schedule[next].energy = schedule[next].energy.saturating_sub(price.max(1));
+            self.pay_energy(id, price.max(1));
             self.spend_actions(id, events);
             self.plant_turn(id);
             self.gather_turn(id);
@@ -556,11 +558,6 @@ impl World {
             // Those who died are gone from the schedule (the player stays, first).
             if self.fallen.len() > fallen {
                 schedule.retain(|s| self.state.actors.contains_key(&s.id));
-            }
-        }
-        for s in schedule {
-            if let Some(actor) = self.state.actors.get_mut(&s.id) {
-                actor.energy = s.energy;
             }
         }
         // The player's doze, slept to its end, ends in waking (`den.rs`).
@@ -596,15 +593,23 @@ impl World {
     }
 
     /// Whether the creature at `i` in the turn's schedule stands frozen, put into a frozen chunk
-    /// since the turn began (`freeze.rs`, §7.3): if so it leaves the schedule, its energy
-    /// written back as it stands there, and lives through no more of the turn.
-    fn frozen_out(&mut self, schedule: &mut Vec<Scheduled>, i: usize) -> bool {
-        let id = schedule[i].id;
-        let Some(actor) = (self.state.actors.get_mut(&id)).filter(|a| a.frozen_at.is_some()) else {
-            return false;
-        };
-        actor.energy = schedule.remove(i).energy;
-        true
+    /// since the turn began (`freeze.rs`, §7.3): if so it leaves the schedule, keeping the
+    /// energy it has, and lives through no more of the turn.
+    fn frozen_out(&self, schedule: &mut Vec<Scheduled>, i: usize) -> bool {
+        let frozen =
+            (self.state.actors.get(&schedule[i].id)).is_some_and(|a| a.frozen_at.is_some());
+        if frozen {
+            schedule.remove(i);
+        }
+        frozen
+    }
+
+    /// Actor `id` pays `price` energy, whenever in a turn it is (a pit's climb after a trample
+    /// in another's turn, too).
+    pub(in crate::world) fn pay_energy(&mut self, id: ActorId, price: i64) {
+        if let Some(actor) = self.state.actors.get_mut(&id) {
+            actor.energy = actor.energy.saturating_sub(price);
+        }
     }
 
     /// How long from now no creature in the current level's focus (all of a dense level; one

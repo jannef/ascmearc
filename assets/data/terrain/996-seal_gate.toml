@@ -12,3 +12,4 @@ shine = 0.4
 fg = "#8c8c94"
 ground = "floor"
 walkable = false
+height = 1

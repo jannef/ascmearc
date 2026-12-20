@@ -441,11 +441,8 @@ fn split(pick: &str) -> (&str, Option<&str>) {
 mod tests {
     use super::*;
     use crate::ui::chargen_screen::ScenarioPick;
+    use crate::ui::text::builtin as content;
     use ascmearc_core::character::CharacterSpec;
-
-    fn content() -> Arc<Content> {
-        Arc::new(ascmearc_assets::content().expect("content"))
-    }
 
     fn draft(content: &Content, character: &str) -> Draft {
         let showcase = content.scenario("showcase").expect("showcase");

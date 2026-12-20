@@ -4,6 +4,7 @@ id = "counter"
 name = "counter"
 description = "A long counter of oak boards, its top worn pale where coins and goods have slid across it."
 walkable = false
+height = 1
 glyph = "═"
 fg = "#b88c5c"
 ground = "plank_floor"

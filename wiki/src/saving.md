@@ -110,13 +110,6 @@ the emptied folder to `ascmearc-data.moved-<date>`. `ascmearc --move-data portab
 reverse. Add `--dry-run` to see the plan first. Nothing is overwritten: a file already there is
 kept as `NAME.bak-<time>`. It will not run while the game is running.
 
-**From Warlock.** The game was called Warlock before version 0.18. The first time the new
-version starts, it moves your files from the old folders (`warlock` in place of `ascmearc` above,
-or a `warlock-data` folder next to the game) to the new ones, and in the browser from the old
-storage. Your settings, keys, and graveyard carry over. Saves from before 0.18 do not load, as
-after any update. The game only moves files where the new place is still empty, and notes each
-move in its log.
-
 **Browser.** Saves and settings are kept in your browser's local storage for the
 page, under `ascmearc/saves/` (`ascmearc/saves/brakka-1.sav`). They survive reloads. If the browser
 blocks storage (some private modes do), the game runs but cannot save, and writes a warning to its

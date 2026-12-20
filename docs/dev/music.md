@@ -265,14 +265,13 @@ end at one point, so it is at least the player's exact peak at any rate.
 
 ## The export
 
-`cargo xtask music --midi` writes a Standard MIDI File and a MIDI 2.0 Clip File of each piece to
+`cargo xtask music --midi` writes a Standard MIDI File of each piece to
 `target/music/` (never read by the game, never committed). **A time is never rounded**: ticks a
 quarter note are the lcm of every time's denominator, and past what the header holds the export
 is refused, naming the place; only a tempo is rounded. What the formats cannot say: a level above
 0 dB is held at the top; a rising gain ramp puts the peak in the velocity and the ramp as falling
 volume; the loop is not exported; a unison or a note with its own ramps takes a spare channel
-(the moved note says why in a text event); a Clip File's off-grid pitch is Pitch 7.9. The Clip
-File's bit layouts follow the specification's prose and three open implementations that agree.
+(the moved note says why in a text event); a pitch off the twelve-tone grid is refused.
 
 ## The loader
 

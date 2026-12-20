@@ -2,7 +2,9 @@
 # Build slots: a fixed set of git worktrees, each with its own Cargo target dir, reused by agent
 # after agent (ops/agents/rules.md "Build slots" says how agents use them).
 #
-#   slot.sh acquire SLUG [BRANCH]       take a free slot; prints its worktree and the env to build with
+#   slot.sh acquire SLUG [BRANCH]       take a free slot; prints its worktree and the env to build with.
+#                                       A target over MAX_GB is emptied first, and the acquire is
+#                                       refused while the disk has under MIN_FREE_GB free
 #   slot.sh release SLUG [--discard]    give SLUG's slot back (refuses unpushed or uncommitted work)
 #   slot.sh mine SLUG                   print the worktree of the slot SLUG holds; fail if it holds none
 #   slot.sh status                      each slot: lock owner and age, branch, target and incremental size
@@ -18,6 +20,7 @@
 set -uo pipefail
 
 MAX_GB=40
+MIN_FREE_GB=100
 
 if [ "$(uname -s)" = Linux ]; then
   ROOT=${ASCMEARC_SLOTS:-/build/slots}
@@ -32,7 +35,7 @@ fi
 die() { echo "slot.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '5,10p' "$0" | sed 's/^# *//' >&2
+  sed -n '5,12p' "$0" | sed 's/^# *//' >&2
   exit 2
 }
 
@@ -54,6 +57,7 @@ slot_of() { # the slot SLUG holds, if any
 }
 
 kb() { du -sk "$1" 2>/dev/null | cut -f1; }
+free_gb() { df -Pk "$ROOT" | awk 'NR == 2 { print int($4 / 1048576) }'; }
 gb() { awk -v k="${1:-0}" 'BEGIN { printf "%.1f", k / 1048576 }'; }
 
 incremental_kb() { # the size of every incremental/ dir under a target
@@ -109,6 +113,21 @@ cmd_acquire() {
   d=$got
   printf 'slug=%s\nbranch=%s\nstart=%s\nstarted=%s\nhost=%s\n' "$slug" "$branch" \
     "$(date +%s)" "$(date '+%Y-%m-%d %H:%M')" "$(uname -n)" > "$d/.lock/owner"
+
+  # The slot is ours and idle: a target grown past MAX_GB over earlier holders goes now, not when
+  # the disk is already full.
+  local size
+  size=$(kb "$d/target")
+  if [ "${size:-0}" -gt $((MAX_GB * 1048576)) ]; then
+    echo "slot.sh: ${d##*/}'s target was $(gb "$size")G (over ${MAX_GB}G); emptied it" >&2
+    rm -rf "${d:?}/target/"*
+  fi
+  local free
+  free=$(free_gb)
+  if [ "${free:-0}" -lt "$MIN_FREE_GB" ]; then
+    rm -rf "$d/.lock"
+    die "the disk has ${free}G free (under ${MIN_FREE_GB}G); no build starts. Report it to the integrator (slot.sh status, trim)"
+  fi
 
   local wt="$d/wt" ok=1
   if ! git -C "$wt" fetch -q origin; then

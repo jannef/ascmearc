@@ -7,6 +7,7 @@ glyph = "ı"
 fg = "#ffe2a8"
 ground = "floor"
 walkable = false
+height = 1
 light = "candle"
 glow = 0.3
 stains = false

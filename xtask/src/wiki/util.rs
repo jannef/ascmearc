@@ -348,7 +348,24 @@ pub(super) fn stat_key() -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::at_speed;
+    use super::*;
+
+    #[test]
+    fn numbers_are_written_as_every_table_writes_them() {
+        assert_eq!(thousands(12_920), "12,920");
+        let percents = [0.0, 0.00001, 25.0, 12.5, 0.35].map(percent);
+        assert_eq!(percents, ["0%", "under 0.0001%", "25%", "12.5%", "0.35%"]);
+        assert_eq!(
+            [signed(1), signed(-1), signed_or_zero(0)],
+            ["+1", "\u{2212}1", "0"]
+        );
+        assert_eq!(
+            [factor(100), factor(75), factor(125)],
+            ["1", "0.75", "1.25"]
+        );
+        assert_eq!([times(30), times(100), times(1500)], ["×0.3", "×1", "×15"]);
+        assert_eq!(table_text("--seed a|b"), "`--seed` a\\|b");
+    }
 
     #[test]
     fn a_time_that_rounds_up_to_a_whole_second_says_that_second() {

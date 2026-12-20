@@ -30,8 +30,10 @@ const { url, send, evaluate, key, finish, fail } = await open({
 await send('Page.navigate', { url: url + page });
 const waitFor = async (expression, what, ms = 60000) => {
   for (let t = 0; t < ms; t += 100) {
+    // `done` read first: a page that finishes between the two reads is not taken for a stop.
+    const done = await evaluate('window.result?.done');
     if (await evaluate(expression)) return;
-    if (await evaluate('window.result?.done')) break;
+    if (done) break;
     await sleep(100);
   }
   const result = await evaluate('JSON.stringify(window.result)');

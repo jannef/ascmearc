@@ -4,10 +4,10 @@
 //!
 //! A cell's glyph casts by its terrain's `shadow` (`ShadowShape`): a wall's (`box`) shadow is
 //! the game's, whole cells the GPU softens (`compose_light.wgsl`); a tree's, a post's, or a
-//! stone's (`glyph`) is its glyph's ink cast away from the sun by its height, a fixture's at
-//! least a cell. What stands on an open cell seen (an item, a chest, a fixture) casts a drop
-//! shadow; an item, a chest, and a creature cast none from the sky. A cell not seen casts as the
-//! snapshot's hidden casters have it, which hold the truth wherever that shadow falls in sight.
+//! stone's (`glyph`) is its glyph's ink cast away from the sun by its height, the game's own.
+//! What stands on an open cell seen (an item, a chest, a fixture) casts a drop shadow; an item,
+//! a chest, and a creature cast none from the sky. A cell not seen casts as the snapshot's hidden
+//! casters have it, which hold the truth wherever that shadow falls in sight.
 
 use crate::frontend::CAST_DROP;
 use ascmearc_core::Pos;

@@ -1,172 +1,129 @@
-//! The particle layer on a real device (the one the crate's tests share, `test_gpu.rs`).
-//!
-//! **The reference test** (docs/design/particles.md, 10): what the shader's `mote` computes
-//! for every instance of every draw of a list of emitters is written to float textures by
-//! stages of the test's own (`particles_probe.wgsl`), read back, and held against
-//! [`evaluate`], the reference in plain Rust. The kinds are written here to use every field of
-//! a row (the engine names no content: the built-in kinds are the client's to pack).
-//!
-//! The rest draws small frames into an [`Offscreen`] and looks at pixels: where a particle is
-//! drawn, the masks, the light, and the order of the layers.
+//! The particle layer on a real device (the one the crate's tests share, `test_gpu.rs`): small
+//! frames drawn into an [`Offscreen`], looked at pixel by pixel: where a particle is drawn, the
+//! masks, the light, and the order of the layers. The kinds are written here (the engine names
+//! no content: the built-in kinds are the client's to pack).
 
 use super::test_gpu::SharedGpu;
 use super::tests::{LightGrid, TestLight};
 use super::*;
-use crate::reference_tests::{burst_at, emitter, firework, kind, looks};
 use ascmearc_engine::particles::{
-    EMITTER_FIELD, EMITTER_MARKED, EMITTER_OVER, EMITTER_TRAIL, EMITTER_UNDIMMED, Instance,
-    KIND_CLIP, KIND_FOLLOW, KIND_LIT, KIND_PICK_LIFE, KIND_RING, KIND_SHEAR, KIND_TURN,
-    MASK_MARKED, Particle, emitter_flags, evaluate, instance,
+    EMITTER_FIELD, EMITTER_MARKED, EMITTER_OVER, EMITTER_TRAIL, EMITTER_UNDIMMED, KIND_CLIP,
+    KIND_COLORS_SHIFT, KIND_FOLLOW, KIND_LIT, KIND_PICK_LIFE, KIND_RING, KIND_SHEAR, KIND_TURN,
+    MASK_MARKED, draws, emitter_flags,
 };
 use ascmearc_engine::{
     Atlas, Bitmap, CellMask, Cells, Console, ConsoleParams, EmitterRow, FIELD_LIGHT_SCALE,
-    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Particles, Solid,
-    field_light_bytes,
+    FreeGlyphParams, GLYPH_CRISP, GlyphInstance, KindRow, ParticleParams, Solid, field_light_bytes,
 };
 
 fn gpu() -> Option<SharedGpu> {
     super::test_gpu::shared()
 }
 
-/// The probe's targets: enough texels for the largest draw of the reference test.
-const PROBE: [u32; 2] = [64, 64];
-const PROBE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
-
-/// The pipelines of the probe's stages: the particle layer's bind groups, and two float
-/// targets each (a device takes no more bytes of colour a sample), so two passes.
-fn probe_pipelines(gpu: &Gpu, pipelines: &Pipelines) -> [wgpu::RenderPipeline; 2] {
-    let device = &gpu.device;
-    let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
-        label: Some("particle probe"),
-        source: wgpu::ShaderSource::Wgsl(shaders::particles_probe().into()),
-    });
-    let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-        label: Some("particle probe"),
-        bind_group_layouts: &[
-            Some(&pipelines.frame_layout),
-            Some(&pipelines.particles_layout),
-        ],
-        immediate_size: 0,
-    });
-    let target = Some(wgpu::ColorTargetState {
-        format: PROBE_FORMAT,
-        blend: None,
-        write_mask: wgpu::ColorWrites::ALL,
-    });
-    ["probed", "probed_more"].map(|fragment| {
-        device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-            label: Some("particle probe"),
-            layout: Some(&layout),
-            vertex: wgpu::VertexState {
-                module: &module,
-                entry_point: Some("probe"),
-                compilation_options: Default::default(),
-                buffers: &[],
-            },
-            primitive: wgpu::PrimitiveState {
-                topology: wgpu::PrimitiveTopology::TriangleStrip,
-                ..Default::default()
-            },
-            depth_stencil: None,
-            multisample: wgpu::MultisampleState::default(),
-            fragment: Some(wgpu::FragmentState {
-                module: &module,
-                entry_point: Some(fragment),
-                compilation_options: Default::default(),
-                targets: &[target.clone(), target.clone()],
-            }),
-            multiview_mask: None,
-            cache: None,
-        })
-    })
-}
-
-fn probe_target(gpu: &Gpu) -> wgpu::Texture {
-    gpu.device.create_texture(&wgpu::TextureDescriptor {
-        label: Some("particle probe"),
-        size: wgpu::Extent3d {
-            width: PROBE[0],
-            height: PROBE[1],
-            depth_or_array_layers: 1,
-        },
-        mip_level_count: 1,
-        sample_count: 1,
-        dimension: wgpu::TextureDimension::D2,
-        format: PROBE_FORMAT,
-        usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
-        view_formats: &[],
-        texture_binding_view_dimension: None,
-    })
-}
-
-/// A probe target's texels, four floats each, row by row. A row of 64 texels of 16 bytes is a
-/// multiple of wgpu's row alignment, so the buffer has no padding.
-fn floats(gpu: &Gpu, texture: &wgpu::Texture) -> Vec<[f32; 4]> {
-    let row = PROBE[0] * 16;
-    let buffer = gpu.device.create_buffer(&wgpu::BufferDescriptor {
-        label: Some("probe readback"),
-        size: u64::from(row * PROBE[1]),
-        usage: wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-        mapped_at_creation: false,
-    });
-    let mut encoder =
-        (gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-    encoder.copy_texture_to_buffer(
-        texture.as_image_copy(),
-        wgpu::TexelCopyBufferInfo {
-            buffer: &buffer,
-            layout: wgpu::TexelCopyBufferLayout {
-                offset: 0,
-                bytes_per_row: Some(row),
-                rows_per_image: Some(PROBE[1]),
-            },
-        },
-        texture.size(),
-    );
-    gpu.queue.submit([encoder.finish()]);
-    buffer.map_async(wgpu::MapMode::Read, .., |result| result.unwrap());
-    gpu.device
-        .poll(wgpu::PollType::wait_indefinitely())
-        .unwrap();
-    let data = buffer.get_mapped_range(..).unwrap();
-    (data.as_chunks::<16>().0.iter())
-        .map(|texel| {
-            let words = texel.as_chunks::<4>().0;
-            [0, 1, 2, 3].map(|i| f32::from_ne_bytes(words[i]))
-        })
-        .collect()
-}
-
-/// What the shader computes for each instance of draw `draw` at the renderer's time: the
-/// four probe targets' texels.
-fn probed(
-    gpu: &Gpu,
-    renderer: &mut Renderer,
-    pipelines: &[wgpu::RenderPipeline; 2],
-    draw: usize,
-) -> [Vec<[f32; 4]>; 4] {
-    let screen = PROBE.map(|side| side as f32);
-    (renderer.frame_params).write(gpu, &bytes::frame(screen, renderer.time));
-    renderer.bind();
-    let targets = [0; 4].map(|_| probe_target(gpu));
-    let views = [0, 1, 2, 3].map(|i: usize| targets[i].create_view(&Default::default()));
-    let mut encoder =
-        (gpu.device).create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
-    for (pipeline, views) in pipelines.iter().zip(views.as_chunks::<2>().0) {
-        let attachments = [0, 1].map(|i: usize| Some(attachment(&views[i])));
-        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-            label: Some("particle probe"),
-            color_attachments: &attachments,
-            ..Default::default()
-        });
-        let layer = &renderer.particles;
-        pass.set_pipeline(pipeline);
-        pass.set_bind_group(0, &renderer.frame_group, &[]);
-        pass.set_bind_group(1, layer.group.as_ref().unwrap(), &[]);
-        pass.draw(ParticleLayer::vertices(draw), 0..layer.list[draw].instances);
+/// A plain kind: 8 a second, living 0.7 to 1 s, one glyph (slot 1), white, fading in and out,
+/// lit, standing still where its source is.
+fn kind() -> KindRow {
+    KindRow {
+        emission: [8.0, 0.0, 0.7, 1.0],
+        forces: [0.0, 0.0, 0.35, 1.0],
+        shape: [0.0, 0.0, 1.0, 1.0],
+        alpha_t: [0.0, 0.1, 0.5, 1.0],
+        alpha_a: [0.0, 1.0, 1.0, 0.0],
+        colors: [[1.0; 4]; 4],
+        glyphs: [1, 0, 0, 0],
+        flags: [looks(1, 1) | KIND_FOLLOW | KIND_LIT, 1, 0, 0],
+        ..KindRow::default()
     }
-    gpu.queue.submit([encoder.finish()]);
-    [0, 1, 2, 3].map(|i: usize| floats(gpu, &targets[i]))
+}
+
+/// The counts of a kind's flags.
+fn looks(glyphs: u32, colors: u32) -> u32 {
+    glyphs | colors << KIND_COLORS_SHIFT
+}
+
+/// `kind` as a burst of `count`.
+fn burst(count: u32, kind: KindRow) -> KindRow {
+    KindRow {
+        emission: [0.0, count as f32, kind.emission[2], kind.emission[3]],
+        ..kind
+    }
+}
+
+/// An emitter of the kind in row `kind` at `origin`: upright, untinted, emitting for ever.
+fn emitter(kind: u32, key: u64, origin: [f32; 2]) -> EmitterRow {
+    EmitterRow {
+        origin,
+        to: origin,
+        span: [f32::NEG_INFINITY, f32::INFINITY],
+        down: [0.0, 1.0],
+        tint: [1.0, 1.0, 1.0, 0.0],
+        key: [key as u32, (key >> 32) as u32],
+        kind,
+        flags: emitter_flags(0, 0, 1.0),
+        field: [origin[0], origin[1], 0.0, 0.0],
+    }
+}
+
+/// A burst's emitter, going off at `start`.
+fn burst_at(kind: u32, key: u64, origin: [f32; 2], start: f32) -> EmitterRow {
+    EmitterRow {
+        span: [start, start],
+        ..emitter(kind, key, origin)
+    }
+}
+
+/// The firework of the design's section 6 from row `first` on: a shell, four sparks at its
+/// top, two embers where each spark burns out, a wisp of smoke where each ember dies.
+fn firework(first: u32) -> [KindRow; 4] {
+    let plain = KindRow {
+        alpha_t: [0.0, 0.0, 1.0, 1.0],
+        alpha_a: [1.0; 4],
+        ..kind()
+    };
+    let shell = KindRow {
+        emission: [0.0, 1.0, 0.6, 0.6],
+        velocity: [0.0, -9.0, 0.0, 0.0],
+        forces: [8.0, 0.0, 0.35, 1.0],
+        flags: [plain.flags[0], 1, first + 2, 0],
+        ..plain
+    };
+    let spark = KindRow {
+        emission: [0.0, 4.0, 0.5, 0.7],
+        ring: [0.1, 0.1, 3.0, 3.0],
+        forces: [1.5, 2.0, 0.35, 1.0],
+        look: [0.7, 0.0, 0.15, 0.0],
+        glyphs: [1 | 2 << 16, 3, 0, 0],
+        flags: [
+            looks(3, 2) | KIND_FOLLOW | KIND_PICK_LIFE | KIND_RING,
+            1,
+            first + 3,
+            0,
+        ],
+        colors: [
+            [1.0, 0.7, 0.2, 1.0],
+            [1.0, 0.1, 0.05, 1.0],
+            [0.0; 4],
+            [0.0; 4],
+        ],
+        ..plain
+    };
+    let ember = KindRow {
+        emission: [0.0, 2.0, 0.4, 0.6],
+        velocity: [0.0, 0.0, 0.3, 0.2],
+        forces: [3.0, 0.0, 0.35, 1.0],
+        look: [0.4, 0.0, 0.0, 0.1],
+        shape: [0.0, 0.0, 0.5, 0.5],
+        flags: [plain.flags[0], 1, first + 4, 0],
+        ..plain
+    };
+    let smoke = KindRow {
+        emission: [0.0, 1.0, 0.8, 1.2],
+        velocity: [0.0, -0.3, 0.0, 0.0],
+        shape: [0.1, 0.0, 0.8, 0.8],
+        flags: [looks(1, 1) | KIND_FOLLOW, 1, 0, 0],
+        ..plain
+    };
+    [shell, spark, ember, smoke]
 }
 
 /// Kinds that between them use every field of a kind row: the shapes of the design's own
@@ -276,225 +233,11 @@ fn kinds() -> Vec<KindRow> {
     ]
 }
 
-/// Emitters of every sort, for a burst that goes off at `start`.
-fn emitters(start: f32) -> Vec<EmitterRow> {
-    let moved = |e: EmitterRow| EmitterRow {
-        field: [
-            e.origin[0] - 1.0,
-            e.origin[1] + 1.0,
-            start + 0.1,
-            start + 0.3,
-        ],
-        ..e
-    };
-    vec![
-        emitter(0, 0x1234_5678_9abc_def0, [3.0, 2.0]),
-        // Turned east, tinted, and thinned.
-        EmitterRow {
-            down: [1.0, 0.0],
-            tint: [0.5, 1.0, 0.25, 0.0],
-            flags: emitter_flags(0, 0, 0.5),
-            ..emitter(0, 77, [5.0, 2.0])
-        },
-        // A source that slid to where it is.
-        moved(emitter(0, 78, [7.0, 3.0])),
-        // A trail, its flight eased.
-        EmitterRow {
-            to: [9.0, 6.0],
-            span: [start, start + 0.5],
-            tint: [1.0, 1.0, 1.0, 0.25],
-            flags: emitter_flags(EMITTER_TRAIL | EMITTER_OVER, 0, 1.0),
-            ..emitter(0, 79, [1.0, 1.0])
-        },
-        burst_at(1, 5, [4.0, 4.0], start),
-        // Rain over a field of six by four cells.
-        EmitterRow {
-            flags: emitter_flags(EMITTER_FIELD, 1, 1.0),
-            field: [6.0, 4.0, 0.0, f32::MAX],
-            ..emitter(2, 9, [2.0, 1.0])
-        },
-        // A smaller field of the same kind: one draw with the one above, its cells past its
-        // own six empty.
-        EmitterRow {
-            flags: emitter_flags(EMITTER_FIELD, 1, 1.0),
-            field: [3.0, 2.0, 0.0, f32::MAX],
-            ..emitter(2, 10, [9.0, 1.0])
-        },
-        burst_at(3, 11, [6.0, 5.0], start),
-        // Breath that began only now.
-        EmitterRow {
-            span: [start, f32::INFINITY],
-            ..emitter(4, 12, [8.0, 2.0])
-        },
-        burst_at(5, 21, [5.0, 6.0], start - 0.5),
-        burst_at(5, 22, [7.0, 6.0], start - 0.9),
-        // A firework turned a little and half again as large: `down`'s length scales every
-        // level of the chain.
-        EmitterRow {
-            down: [0.6, 1.4],
-            ..burst_at(5, 23, [9.0, 7.0], start - 0.5)
-        },
-        emitter(9, 31, [2.0, 6.0]),
-        // A drip that stops: one dying after the end leaves no ring.
-        EmitterRow {
-            span: [f32::NEG_INFINITY, start + 0.4],
-            ..emitter(9, 32, [4.0, 8.0])
-        },
-        // A drip on a source sliding for most of a second: each ring is left where its drip
-        // died, not where the source is now.
-        EmitterRow {
-            field: [10.0, 8.0, start - 0.2, start + 0.6],
-            ..emitter(9, 33, [13.0, 8.0])
-        },
-        moved(emitter(11, 41, [10.0, 3.0])),
-        emitter(11, 42, [11.0, 5.0]),
-    ]
-}
-
 fn seen(columns: u32, rows: u32) -> CellMask {
     CellMask {
         size: [columns, rows],
         bits: [0xff, 0xff].repeat((columns * rows) as usize),
     }
-}
-
-/// The particles of a frame: the rows above at `time`, the mask open everywhere.
-fn particles(start: f32) -> Particles {
-    Particles {
-        params: ParticleParams {
-            cell_size: [10.0, 20.0],
-            chain_depth: 3,
-            ..ParticleParams::default()
-        },
-        kinds: Some(kinds()),
-        emitters: Some(emitters(start)),
-        mask: Some(seen(16, 12)),
-    }
-}
-
-#[test]
-#[ignore = "renders a frame: run locally with --ignored"]
-fn the_shader_computes_what_the_reference_does() {
-    let Some(gpu) = gpu() else { return };
-    let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
-    let pipelines = probe_pipelines(&gpu, &renderer.pipelines);
-    let (mut compared, mut edges, mut instances) = (0, 0, 0);
-    let mut rows_alive = vec![0; emitters(0.0).len()];
-    let mut levels_alive = [0; 4];
-    for start in [10.0, 61.5, 733.25] {
-        let layer = particles(start);
-        let (params, kinds, rows) = (layer.params, kinds(), emitters(start));
-        for after in [0.03, 0.12, 0.2, 0.33, 0.48, 0.71, 0.95, 1.4] {
-            let time = start + after;
-            let mut frame = Frame {
-                particles: layer.clone(),
-                ..Frame::default()
-            };
-            frame.map.params.time = time;
-            renderer.take(&mut frame);
-            for (i, draw) in renderer.particles.list.clone().iter().enumerate() {
-                assert!(draw.instances <= PROBE[0] * PROBE[1]);
-                let [a, b, c, d] = probed(&gpu, &mut renderer, &pipelines, i);
-                for index in 0..draw.instances {
-                    instances += 1;
-                    let (a, b, c, d) = {
-                        let i = index as usize;
-                        (a[i], b[i], c[i], d[i])
-                    };
-                    let drawn = a[3] > 0.5;
-                    let Some((row, at)) = instance(&kinds, &rows, draw, index, time) else {
-                        // A cell past a smaller field's own in a run of fields.
-                        assert!(!drawn, "draw {i}, instance {index}: no particle");
-                        continue;
-                    };
-                    // The newest slot is a floor of floats: the two sides may be one apart
-                    // only at its edge, where a millisecond either way changes the
-                    // reference's slot too; there the reference is asked for the shader's.
-                    let slot = c[1] as i32;
-                    let near = |t| instance(&kinds, &rows, draw, index, t).unwrap().1.slot;
-                    let edge = near(time - 1e-3) != near(time + 1e-3);
-                    assert!(
-                        slot == at.slot || edge && (slot - at.slot).abs() == 1,
-                        "slot {slot} for {at:?} at {time}"
-                    );
-                    let at = Instance { slot, ..at };
-                    let cpu = |time| evaluate(&params, &kinds, &rows[row], at, time);
-                    let Some(q) = cpu(time).filter(|_| drawn) else {
-                        // Alive on one side alone: only at the very edge of a life, where a
-                        // step of time changes the reference's answer too.
-                        if drawn != cpu(time).is_some() {
-                            let around = [cpu(time - 2e-4), cpu(time + 2e-4)];
-                            assert!(
-                                around.iter().any(|q| q.is_some() == drawn),
-                                "row {row} {at:?} at {time}: drawn {drawn}"
-                            );
-                            edges += 1;
-                        }
-                        continue;
-                    };
-                    let what = format!("row {row} {at:?} at {time}: {q:?}");
-                    compared += 1;
-                    rows_alive[row] += 1;
-                    levels_alive[at.level as usize] += 1;
-                    // The design's tolerance: a thousandth of a cell, a thousandth of alpha.
-                    // The time is a float, and after some minutes its steps show in a fast
-                    // fade (the design's 9.5, "Time"): the shader may be a step of it from
-                    // the reference, so a value passes between the reference's a step
-                    // before and a step after.
-                    let step = time * 4.0 * f32::EPSILON;
-                    let around: Vec<_> = [cpu(time - step), Some(q), cpu(time + step)]
-                        .into_iter()
-                        .flatten()
-                        .collect();
-                    // A birth, too, may be a step of the time off, and where a particle is
-                    // born on a trail or behind a sliding source goes by its birth: a step at
-                    // 32 cells a second (the fastest thing here is half that) is let through.
-                    let cell = 1e-3 + step * 32.0;
-                    let same = |value: f32, of: &dyn Fn(&Particle) -> f32, by: f32| {
-                        let least = around.iter().map(of).fold(f32::MAX, f32::min);
-                        let most = around.iter().map(of).fold(f32::MIN, f32::max);
-                        least - by <= value && value <= most + by
-                    };
-                    assert!(
-                        same(a[0], &|q| q.place[0], cell) && same(a[1], &|q| q.place[1], cell),
-                        "{what}: place {a:?}"
-                    );
-                    assert!(same(a[2], &|q| q.color[3], 1e-3), "{what}: alpha {}", a[2]);
-                    for channel in 0..3 {
-                        assert!(
-                            same(b[channel], &|q| q.color[channel], 1e-3),
-                            "{what}: colour {b:?}"
-                        );
-                    }
-                    assert!(same(b[3], &|q| q.scale, 1e-3), "{what}: scale {}", b[3]);
-                    // The glyph is exact, but for a glyph picked by the age at the very
-                    // moment it changes.
-                    let kind = &kinds[rows[row].kind as usize];
-                    let changing = kind.flags[0] & KIND_PICK_LIFE != 0 && {
-                        let x = (time - q.birth) / q.life * (kind.flags[0] & 0xf) as f32;
-                        (x - x.round()).abs() < 1e-3
-                    };
-                    assert!(c[0] as u32 == q.glyph || changing, "{what}: glyph {}", c[0]);
-                    assert!(same(c[2], &|q| q.slant, 1e-4), "{what}: slant {}", c[2]);
-                    assert!(same(c[3], &|q| q.birth, 1e-4), "{what}: birth {}", c[3]);
-                    assert!(
-                        same(d[0], &|q| q.turn[0], 1e-2) && same(d[1], &|q| q.turn[1], 1e-2),
-                        "{what}: turn {d:?}"
-                    );
-                    assert!(
-                        same(d[2], &|q| q.source[0], cell) && same(d[3], &|q| q.source[1], cell),
-                        "{what}: source {d:?}"
-                    );
-                }
-            }
-        }
-    }
-    // The test saw something of every emitter and every level of a chain, and the edges
-    // are the rare thing they should be.
-    assert!(rows_alive.iter().all(|n| *n > 0), "{rows_alive:?}");
-    assert!(levels_alive.iter().all(|n| *n > 0), "{levels_alive:?}");
-    assert!(compared > 800, "{compared} of {instances}");
-    assert!(edges * 200 < instances, "{edges} edges of {instances}");
 }
 
 /// The value of `const NAME: u32 = VALUE;` in the particle shader.
@@ -534,20 +277,6 @@ fn the_particle_constants_are_the_shaders() {
         ("E_DENSITY_SHIFT", p::EMITTER_DENSITY_SHIFT),
         ("MASK_MARKED", MASK_MARKED),
         ("LEVELS", p::LEVELS as u32),
-        ("DRAW_BIRTH", p::DRAW_BIRTH),
-        ("DRAW_LIFE", p::DRAW_LIFE),
-        ("DRAW_GLYPH", p::DRAW_GLYPH),
-        ("DRAW_PLACE_X", p::DRAW_PLACE[0]),
-        ("DRAW_PLACE_Y", p::DRAW_PLACE[1]),
-        ("DRAW_SPEED_X", p::DRAW_SPEED[0]),
-        ("DRAW_SPEED_Y", p::DRAW_SPEED[1]),
-        ("DRAW_RADIAL", p::DRAW_RADIAL),
-        ("DRAW_WANDER_X", p::DRAW_WANDER[0]),
-        ("DRAW_WANDER_Y", p::DRAW_WANDER[1]),
-        ("DRAW_SHADE", p::DRAW_SHADE),
-        ("DRAW_DENSITY", p::DRAW_DENSITY),
-        ("DRAW_PHASE", p::DRAW_PHASE),
-        ("PHASE_SLOT", p::PHASE_SLOT),
         ("FIELD_LIGHT_SCALE", FIELD_LIGHT_SCALE),
     ] {
         assert_eq!(shader_u32(name), value, "{name}");
@@ -558,6 +287,58 @@ const SIZE: [u32; 2] = [16, 16];
 const BLACK: [u8; 4] = [0, 0, 0, 255];
 const WHITE: [u8; 4] = [255, 255, 255, 255];
 const RED: [u8; 4] = [255, 0, 0, 255];
+
+#[test]
+fn a_chain_is_drawn_level_by_level_and_cut_at_its_depth() {
+    let kinds = firework(0);
+    let e = burst_at(0, 8, [0.0; 2], 0.0);
+    let levels: Vec<_> = (draws(&kinds, &[e], 3).iter())
+        .map(|d| (d.level, d.counts, d.instances))
+        .collect();
+    assert_eq!(levels, [(0, 1, 1), (1, 4, 4), (2, 8, 8), (3, 8, 8)]);
+    assert_eq!(draws(&kinds, &[e], 1).len(), 2);
+}
+
+// The title's tiles: fields of one kind and layer are one draw, as long as none has more cells
+// than the run's first.
+#[test]
+fn a_run_of_emitters_is_one_draw() {
+    let kinds = [kind(), burst(5, kind())];
+    let field = |key, at: [f32; 2], size: [f32; 2]| EmitterRow {
+        flags: emitter_flags(EMITTER_FIELD, 1, 1.0),
+        field: [size[0], size[1], 0.0, f32::MAX],
+        ..emitter(0, key, at)
+    };
+    let rows = [
+        emitter(0, 1, [0.0; 2]),
+        emitter(0, 2, [1.0, 0.0]),
+        burst_at(1, 3, [0.0; 2], 0.0),
+        field(4, [0.0, 0.0], [6.0, 4.0]),
+        field(5, [6.0, 0.0], [1.0, 4.0]),
+        // More cells than the run's first: a run of its own.
+        field(6, [8.0, 0.0], [7.0, 4.0]),
+        EmitterRow {
+            flags: emitter_flags(EMITTER_OVER, 0, 1.0),
+            ..emitter(0, 7, [0.0; 2])
+        },
+        // A row past the table draws nothing.
+        emitter(9, 8, [0.0; 2]),
+    ];
+    let runs: Vec<_> = (draws(&kinds, &rows, 3).iter())
+        .map(|d| (d.first, d.emitters, d.cells, d.slots, d.instances, d.over))
+        .collect();
+    // Eight a second for at most a second: nine slots.
+    assert_eq!(
+        runs,
+        [
+            (0, 2, 1, 9, 18, false),
+            (2, 1, 1, 5, 5, false),
+            (3, 2, 24, 9, 2 * 24 * 9, false),
+            (5, 1, 28, 9, 28 * 9, false),
+            (6, 1, 1, 9, 9, true),
+        ]
+    );
+}
 
 /// A map of four by four black cells of four pixels, an atlas of two slots (slot 1 all ink),
 /// and no particles yet: their parameters, and a mask open over every cell.

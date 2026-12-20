@@ -35,24 +35,6 @@ pub fn warn_early(text: String) {
     }
 }
 
-/// Notes found before the log exists (the files moved from the game's old name; #1680), held
-/// like the warnings and logged as information.
-static NOTES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
-
-/// A note found before the host's log exists, held like [`warn_early`]'s warnings.
-pub fn note_early(text: String) {
-    if let Ok(mut notes) = NOTES.lock() {
-        notes.push(text);
-    }
-}
-
-fn take_notes() -> Vec<String> {
-    NOTES
-        .lock()
-        .map(|mut n| std::mem::take(&mut *n))
-        .unwrap_or_default()
-}
-
 fn take_early() -> Vec<String> {
     EARLY
         .lock()
@@ -60,24 +42,18 @@ fn take_early() -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Logs the notes [`note_early`] and the warnings [`warn_early`] held: the last thing the
+/// Logs the warnings [`warn_early`] held: the last thing the
 /// client's start does (`Client::new`), when its host has a log to take them, or before the
 /// reason a start fails (`startup::prepare`).
 pub fn log_early_warnings() {
-    for text in take_notes() {
-        tracing::info!("{text}");
-    }
     for text in take_early() {
         tracing::warn!("{text}");
     }
 }
 
-/// Prints the notes and warnings held to stderr, for a launch that exits with no log (a file
+/// Prints the warnings held to stderr, for a launch that exits with no log (a file
 /// command, or a start that fails after the log could not be installed).
 pub fn print_early_warnings() {
-    for text in take_notes() {
-        eprintln!("ascmearc: {text}");
-    }
     for text in take_early() {
         eprintln!("ascmearc: warning: {text}");
     }

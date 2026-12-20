@@ -330,16 +330,9 @@ static LOCATIONS: OnceLock<Locations> = OnceLock::new();
 
 /// Resolves the locations for this launch (the command line, the executable's place, the
 /// platform), prepares portable folders, and keeps the result for [`locations`]. Call once,
-/// first thing in `main`. With `check_only`, nothing is created (for `--paths`). First the files
-/// from when the game was called Warlock move to the new places (`old_name.rs`), once.
+/// first thing in `main`. With `check_only`, nothing is created (for `--paths`).
 pub fn init(args: &Args, check_only: bool) -> &'static Locations {
     let inputs = Inputs::from_args(args);
-    let moved = crate::old_name::run(inputs.platform.as_ref(), inputs.game_folder.as_deref());
-    moved.notes.into_iter().for_each(crate::logging::note_early);
-    moved
-        .warnings
-        .into_iter()
-        .for_each(crate::logging::warn_early);
     let mut found = resolve(&inputs, &|p| p.is_dir());
     if !check_only {
         found.prepare();
@@ -384,17 +377,10 @@ pub fn exe_game_folder() -> Option<PathBuf> {
     None
 }
 
-/// The name of the platform's folders.
-const APP_NAME: &str = "ascmearc";
-
-fn platform() -> Option<Platform> {
-    platform_named(APP_NAME)
-}
-
-/// The platform's standard folders for an app called `name`.
+/// The platform's standard folders, for the app name `ascmearc`.
 #[cfg(not(target_arch = "wasm32"))]
-pub fn platform_named(name: &str) -> Option<Platform> {
-    let dirs = directories::ProjectDirs::from("", "", name)?;
+fn platform() -> Option<Platform> {
+    let dirs = directories::ProjectDirs::from("", "", "ascmearc")?;
     Some(Platform {
         config: dirs.config_dir().to_path_buf(),
         data: dirs.data_dir().to_path_buf(),
@@ -403,7 +389,7 @@ pub fn platform_named(name: &str) -> Option<Platform> {
 }
 
 #[cfg(target_arch = "wasm32")]
-pub fn platform_named(_name: &str) -> Option<Platform> {
+fn platform() -> Option<Platform> {
     None
 }
 

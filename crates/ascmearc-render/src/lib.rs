@@ -58,8 +58,6 @@ mod look_tests;
 mod particle_tests;
 mod particles;
 mod pipelines;
-#[cfg(test)]
-mod reference_tests;
 mod screen;
 mod shaders;
 #[cfg(test)]

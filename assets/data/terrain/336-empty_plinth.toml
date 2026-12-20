@@ -7,6 +7,7 @@ name = "empty plinth"
 description = "A block of dressed stone, waist high, its top bare and swept. It waits for a statue."
 stone = true
 walkable = false
+height = 1
 glyph = "▫"
 fg = "#8e887c"
 ground = "floor"

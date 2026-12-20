@@ -9,6 +9,7 @@ shine = 0.6
 fg = "#a07850"
 ground = "floor"
 walkable = false
+height = 1
 
 [terrain.burn]
 burns = 60

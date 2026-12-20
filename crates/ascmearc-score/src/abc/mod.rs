@@ -32,6 +32,8 @@ mod field;
 mod file;
 mod macros;
 mod music;
+// Test code: the round-trip properties and the fuzz target (`cargo fuzz` sets `fuzzing`).
+#[cfg(any(test, fuzzing))]
 mod print;
 mod props;
 mod source;
@@ -51,6 +53,7 @@ mod tests;
 pub use ast::AbcFile;
 pub use decoration::is_standard as is_standard_decoration;
 pub use dump::dump;
+#[cfg(any(test, fuzzing))]
 pub use print::print;
 
 use crate::diagnostic::{Diagnostic, Diagnostics, Severity};

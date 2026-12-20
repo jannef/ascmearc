@@ -4,6 +4,7 @@ id = "chair"
 name = "chair"
 description = "A high-backed chair of carved oak, its seat polished by years of sitting."
 walkable = false
+height = 1
 glyph = "╓"
 fg = "#a8845a"
 ground = "plank_floor"
