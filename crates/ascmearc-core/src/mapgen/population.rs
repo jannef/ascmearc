@@ -182,13 +182,8 @@ pub(super) fn populate(
 fn near_stairs(template: &LevelTemplate, content: &Content) -> Grid<bool> {
     let terrain = &template.terrain;
     let (w, h) = (terrain.width(), terrain.height());
-    let passable = |p: Pos| {
-        template.secrets.contains_key(&p)
-            || terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
+    let ways = template.ways(content);
+    let passable = |p: Pos| ways.passable(p);
     let mut near = Grid::new(w, h, false);
     for stair in &template.stairs {
         for p in band(&walks(w, h, stair.pos, passable), 0, AWAY - 1) {

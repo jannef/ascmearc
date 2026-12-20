@@ -7,7 +7,6 @@ use crate::daylight::{SIGHT_DAY, SIGHT_MOONLIT, SIGHT_NIGHT, SIGHT_TWILIGHT};
 use crate::fov::radius2;
 use crate::grid::Grid;
 use crate::perception::Emitter;
-use crate::replay::Replay;
 use crate::test_support::last_text as last_message;
 use crate::test_support::{Scene, scene};
 use crate::world::turn::light_tests::check_invariants;
@@ -510,47 +509,16 @@ fn moonlight_widens_night_sight_on_the_overworld_and_lights_local_areas() {
 
 /// A tour: road and grass, the walk come down onto and left with `<`, the Hall and back, and a
 /// rest.
-fn tour() -> Vec<Action> {
-    // Down onto a grassland cell's square from the north-west and back up, then west and
-    // north-west to the Hall.
-    crate::action::parse_actions(
-        "move:E move:SE descend use_tool rest:1h ascend move:W move:W move:W move:NW descend \
-         ascend move:E rest:dusk",
-    )
-    .expect("actions parse")
-}
-
 #[test]
 fn overworld_replays_verify_and_saves_continue_identically() {
-    let actions = tour();
-    let mut recorded = world();
-    let mut replay = Replay::new(&recorded);
-    for action in &actions {
-        recorded.apply(action);
-        replay.push(action, &recorded);
-    }
+    // Down onto a grassland cell's square from the north-west and back up, then west and
+    // north-west to the Hall.
+    let tour = "move:E move:SE descend use_tool rest:1h ascend move:W move:W move:W move:NW \
+                descend ascend move:E rest:dusk";
+    let (recorded, _) = crate::test_support::replays_and_saves(world(), tour);
     assert_eq!(recorded.perception().level_id(), "overworld");
     assert!(recorded.state.levels.contains_key(SURFACE));
     assert!(recorded.state.levels.contains_key("hub"));
-    let parsed = Replay::from_json(&replay.to_json()).expect("parses");
-    let replayed = parsed.run(CONTENT.clone()).expect("verifies");
-    assert_eq!(replayed.state_hash(), recorded.state_hash());
-
-    // Save on the walk, load, and continue: identical to never saving.
-    let (first, rest) = actions.split_at(5);
-    let mut a = world();
-    for action in first {
-        a.apply(action);
-    }
-    assert_eq!(a.perception().level_id(), SURFACE);
-    let mut b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("decodes");
-    assert_eq!(a.state(), b.state());
-    for action in rest {
-        a.apply(action);
-        b.apply(action);
-    }
-    assert_eq!(a.state(), b.state());
-    assert_eq!(a.state_hash(), recorded.state_hash());
 }
 
 #[test]

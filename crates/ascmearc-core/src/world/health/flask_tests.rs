@@ -3,9 +3,8 @@
 //! thrower's; an unknown flask is learned only when its breaking is seen; refusals; saves and
 //! replays; the content checks.
 
-use crate::action::{MissileEnd, SpellShape, parse_actions};
+use crate::action::{MissileEnd, SpellShape};
 use crate::content::{ContentFiles, ZoneKind};
-use crate::replay::Replay;
 use crate::test_support::{run, said as texts};
 use crate::world::creatures::fixture_factions::make_peace;
 use crate::world::*;
@@ -333,17 +332,8 @@ fn a_flask_thrown_too_close_catches_its_thrower_and_may_kill_them() {
 
 #[test]
 fn throwing_flasks_survives_saves_and_replays() {
-    let mut w = world("############\n#@....D....#\n#..r.......#\n############\n");
-    let content = w.content.clone();
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("throw:a:6,1 wait throw:b:3,2 throw:d:8,2").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let w = world("############\n#@....D....#\n#..r.......#\n############\n");
+    crate::test_support::replays_and_saves(w, "throw:a:6,1 wait throw:b:3,2 throw:d:8,2");
 }
 
 #[test]

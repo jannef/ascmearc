@@ -124,7 +124,7 @@ pub(super) fn place(
         return None;
     }
     let count = rng.range(params.count.0, params.count.1);
-    let reached = reached(template, content)?;
+    let reached = template.ways(content).reached(template.player_start?);
     let before = template.clone();
     let mut caves = Vec::new();
     for _ in 0..count {
@@ -221,26 +221,6 @@ impl Map<'_> {
             && !t.stairs.iter().any(|s| s.pos == r)
             && !t.hidden.contains_key(&r)
     }
-}
-
-/// The cells reached from `template`'s `<` (4-connected through walkable cells, doors, and
-/// secret doors, as `connect::validate` reaches them).
-fn reached(template: &LevelTemplate, content: &Content) -> Option<Grid<bool>> {
-    let terrain = &template.terrain;
-    let up = template.player_start?;
-    let passable = |p: Pos| {
-        template.secrets.contains_key(&p)
-            || terrain.get(p).is_some_and(|t| {
-                let def = content.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    Some(connect::flood(
-        terrain.width(),
-        terrain.height(),
-        up,
-        passable,
-    ))
 }
 
 /// How far (Chebyshev) each cell of `template` is from the nearest cell that is not plain rock

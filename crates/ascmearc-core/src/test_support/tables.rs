@@ -18,9 +18,11 @@ pub(crate) fn refused(rows: &[(&str, &str, &str, &str)]) {
     }
 }
 
-/// `actions` applied to `world`, a run just begun: it replays to the same state, and its save
-/// loads as the same state. Returns the run and its loaded twin.
+/// `actions` applied to `world`, a run just begun: it replays to the same state, and played
+/// with a save and load after every action it reaches the same state at every step
+/// ([`Replay::save_divergence`]). Returns the run and its save loaded.
 pub(crate) fn replays_and_saves(mut world: World, actions: &str) -> (World, World) {
+    let start = world.clone();
     let mut replay = Replay::new(&world);
     for action in parse_actions(actions).expect("actions") {
         world.apply(&action);
@@ -28,13 +30,9 @@ pub(crate) fn replays_and_saves(mut world: World, actions: &str) -> (World, Worl
     }
     let content = world.content().clone();
     let replay = Replay::from_json(&replay.to_json()).expect("the replay parses");
-    let (played, divergence) = replay.play(content.clone()).expect("plays");
+    let (_, divergence) = replay.play(content.clone()).expect("plays");
     assert_eq!(divergence, None, "{actions}");
-    assert_eq!(
-        played.state_hash(),
-        world.state_hash(),
-        "{actions}: replayed"
-    );
+    assert_eq!(replay.save_divergence(start), None, "{actions}: saved");
     let loaded = crate::save::decode(&crate::save::encode(&world), content).expect("loads");
     assert_eq!(loaded.state_hash(), world.state_hash(), "{actions}: loaded");
     (world, loaded)

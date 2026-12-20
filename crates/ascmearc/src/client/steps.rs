@@ -108,6 +108,13 @@ impl Client {
         );
     }
 
+    /// Leaves the run, on screen too: the UI's drawing state is made anew, as the map's is when
+    /// the title takes its layers (`MapPresentation::take`).
+    pub(crate) fn leave_run(&mut self) {
+        self.run = None;
+        self.drawn = Default::default();
+    }
+
     /// Applies the frame's menu choices (`screens::apply_choice`): the run they started or
     /// resumed is the client's from here on, and one they left is gone, from the map too.
     pub(crate) fn apply_choice(&mut self) -> Chosen {
@@ -118,8 +125,7 @@ impl Client {
             &mut self.save_commands,
         );
         if chosen.left {
-            self.run = None;
-            self.map.leave_run();
+            self.leave_run();
         }
         if let Some(run) = chosen.run.take() {
             self.run = Some(Tracked::new(run));

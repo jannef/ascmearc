@@ -3,11 +3,9 @@
 //! draws from the gameplay stream, searching for a while, and saves and replays.
 
 use super::search::{Hidden, Look};
-use crate::action::parse_actions;
 use crate::combat;
 use crate::content::{ContentFiles, TerrainId};
 use crate::perception::CellView;
-use crate::replay::Replay;
 use crate::test_support::draws;
 use crate::test_support::scene;
 use crate::test_support::{builtin, run, said as texts};
@@ -361,18 +359,9 @@ fn hidden_features_are_harder_the_more_dangerous_the_floor() {
 
 #[test]
 fn secrets_save_and_replay() {
-    let mut w = world(HALL, ELF);
-    let content = w.content().clone();
-    let mut replay = Replay::new(&w);
-    let saved = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("loads");
-    assert_eq!(saved.state(), w.state());
-    assert_eq!(saved.state.current().secrets.len(), 1);
-    for action in parse_actions("search move:S wait search:5").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
+    let w = world(HALL, ELF);
+    assert_eq!(w.state.current().secrets.len(), 1);
+    crate::test_support::replays_and_saves(w, "search move:S wait search:5");
 }
 
 #[test]

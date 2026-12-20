@@ -3,12 +3,10 @@
 //! out abilities, `follows` begins a status as another ends, and all of it saves and replays.
 
 use crate::ability::{Ability, OwnAbility, Unavailable};
-use crate::action::parse_actions;
 use crate::burden::Burden;
 use crate::combat::{Category, Defence, Profile};
 use crate::content::{ContentFiles, StatusId};
 use crate::equipment;
-use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::status::Effect;
 use crate::test_support::{run, said as messages};
@@ -482,24 +480,10 @@ fn whoever_caused_a_status_causes_what_follows_it_and_a_cure_ends_it_too() {
 #[test]
 fn buffs_save_and_replay_exactly() {
     let content = Arc::new(Content::load(&files(ALONE)).expect("content"));
-    let mut w = World::new(content.clone(), "buffs", None).expect("world");
-    let mut replay = Replay::new(&w);
-    for action in
-        parse_actions("afflict:warded afflict:slowed wait*3 read:a afflict:fumbling move:E wait*30")
-            .expect("actions")
-    {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let w = World::new(content, "buffs", None).expect("world");
+    let actions = "afflict:warded afflict:slowed wait*3 read:a afflict:fumbling move:E wait*30";
+    let (w, _) = crate::test_support::replays_and_saves(w, actions);
     assert!(effect(&w, w.player_id(), "winded").is_some());
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
 }
 
 #[test]

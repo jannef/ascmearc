@@ -2,10 +2,8 @@
 //! pipeline: chatting, topics, non-answers, mutters heard and seen, swapping places and the
 //! refusals, patrols carrying on, rests, saves, and replays.
 
-use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::noise::SoundKind;
-use crate::replay::Replay;
 use crate::test_support::{Scene, builtin, last_text as last_message, run, scene, texts};
 use crate::world::*;
 
@@ -685,23 +683,10 @@ fn a_patrol_carries_on_after_a_swap() {
 
 #[test]
 fn talk_is_saved_and_replayed() {
-    let mut w = world("parlor");
-    let mut replay = Replay::new(&w);
-    let actions = parse_actions("chat:E chat:E ask:E:weather move:E chat:W wait*3").expect("text");
-    for action in &actions {
-        w.apply(action);
-        replay.push(action, &w);
-    }
+    let actions = "chat:E chat:E ask:E:weather move:E chat:W wait*3 chat:W chat:W";
+    let (w, _) = crate::test_support::replays_and_saves(world("parlor"), actions);
     let talk = w.state().actors[&ActorId(1)].rare().talk;
     assert!(talk.met && talk.said > 0);
-    let played = replay.run(content()).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
-    let mut loaded = crate::save::decode(&crate::save::encode(&w), content()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
-    run(&mut w, "chat:W chat:W");
-    run(&mut loaded, "chat:W chat:W");
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    assert_eq!(texts(&loaded), texts(&w));
 }
 
 #[test]

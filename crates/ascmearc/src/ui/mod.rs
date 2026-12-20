@@ -578,7 +578,7 @@ fn draw_map(
         })
     });
     if grid.solid != solid {
-        (grid.solid, grid.solid_changed) = (solid, true);
+        (grid.solid, grid.solid_sent) = (solid, false);
     }
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
@@ -732,7 +732,7 @@ fn place_creature_shadows(
     }
     if solid.creatures != creatures || solid.creature_glyphs != glyphs {
         (solid.creatures, solid.creature_glyphs) = (creatures, glyphs);
-        grid.solid_changed = true;
+        grid.solid_sent = false;
     }
 }
 

@@ -3,7 +3,7 @@
 //! everything its steps stood on it, still reaches all it needs from its `<`.
 
 use super::connect;
-use super::place::{Ways, blocking, cuts};
+use super::place::{Placing, blocking, cuts};
 use super::*;
 use crate::test_support::CONTENT;
 use proptest::prelude::*;
@@ -40,7 +40,7 @@ impl Plan {
     }
 }
 
-impl Ways for Plan {
+impl Placing for Plan {
     fn size(&self) -> (i32, i32) {
         (self.rows[0].len() as i32, self.rows.len() as i32)
     }

@@ -119,18 +119,17 @@ impl ScribeScreen {
         self.spells.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         let room = panel.inner_w() - 2;
         let blanks = match self.blanks {
             0 => ui(T::BLANKS_NONE),
             n => ui_with(T::BLANKS, &[("n", Arg::Number(i64::from(n)))]),
         };
         console.print_in(x + 2, panel.y + 2, &blanks, TEXT_DIM, room);
-        if self.spells.is_empty() && fits(panel.y + 4) {
+        if self.spells.is_empty() && panel.fits(panel.y + 4) {
             console.print_in(x + 2, panel.y + 4, &ui(T::NONE), TEXT_DIM, room);
         }
         for (row, y) in self.spells.rows().into_iter().zip(panel.y + 4..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {

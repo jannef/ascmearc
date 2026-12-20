@@ -1,14 +1,12 @@
 //! Noticing (`world/combat/notice.rs`): the check's dice exactly, each term of the passive, the
 //! sets per pair, noticing with no check (the not hostile, an attack), forgetting, the unseen
-//! blow (no check: #2650), Stalker's eye, saves and replays, and no draw without the rules.
+//! blow (no check: #2650), Stalker's eye, and no draw without the rules.
 
 use super::notice::{self, Look};
-use crate::action::parse_actions;
 use crate::check;
 use crate::combat::roll_natural;
 use crate::content::{ContentFiles, NoticeRules};
 use crate::fov::radius2;
-use crate::replay::Replay;
 use crate::sight::LineOfSight;
 use crate::skills::Use;
 use crate::stats::{AVERAGE, PerStat, Stat, Stats};
@@ -26,11 +24,6 @@ const CORRIDOR: &str = "\
 /// The built-in content with [`CORRIDOR`] at `ambient` light, the kobold without its torch and
 /// seeing with `eyes`; `notice` off switches `[notice]` off.
 fn world_with(ambient: u8, notice: bool, eyes: &str) -> World {
-    fixture(ambient, notice, eyes, true)
-}
-
-/// [`world_with`], its actors as the content made them unless `even`.
-fn fixture(ambient: u8, notice: bool, eyes: &str, even: bool) -> World {
     let mut files = ContentFiles::builtin();
     let text = include_str!("../../../../../assets/data/surprise.toml");
     if !notice {
@@ -65,9 +58,6 @@ fn fixture(ambient: u8, notice: bool, eyes: &str, even: bool) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content.clone(), "test_notice", None).expect("world");
-    if !even {
-        return w;
-    }
     ungrade(&mut w);
     // Even sides: every score average, so every modifier 0; no skill.
     for actor in w.state.actors.values_mut() {
@@ -597,24 +587,6 @@ fn no_draws_and_sight_alone_without_the_rules() {
     assert_eq!(draws(&w), before);
     assert!(w.sees_now(k, player));
     assert!(w.state.actors[&k].noticed.is_empty());
-}
-
-#[test]
-fn the_sets_survive_saves_and_replays() {
-    for ambient in [0, 120] {
-        // The player creeping on the kobold, waiting on the way.
-        let mut w = fixture(ambient, true, "darkvision", false);
-        let mut replay = Replay::new(&w);
-        for action in &parse_actions("move:E*5 wait move:E*3 wait*3").expect("actions") {
-            w.apply(action);
-            replay.push(action, &w);
-        }
-        let loaded =
-            crate::save::decode(&crate::save::encode(&w), w.content.clone()).expect("loads");
-        assert_eq!(loaded.state(), w.state());
-        let replayed = replay.run(w.content.clone()).expect("the replay verifies");
-        assert_eq!(replayed.state_hash(), w.state_hash());
-    }
 }
 
 /// The built-in content with [`CORRIDOR`] in a lit room (100), creature `creature` (as its type

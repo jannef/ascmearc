@@ -3,9 +3,7 @@
 //! untrained, the price paid, the skill at the data's value, gone once trained, refusals for
 //! nothing, digging refused before and allowed after, saves and replays, and the load checks.
 
-use crate::action::parse_actions;
 use crate::content::ContentFiles;
-use crate::replay::Replay;
 use crate::test_support::{last_text as last_message, run};
 use crate::world::*;
 
@@ -162,20 +160,11 @@ fn short_of_gold_it_is_refused_for_nothing() {
 
 #[test]
 fn a_teaching_is_saved_and_replayed() {
-    let mut w = World::new(content(600), "gallery", None).expect("world");
-    let mut replay = Replay::new(&w);
+    let w = World::new(content(600), "gallery", None).expect("world");
     let pick = (w.state().player().inventory.len()).to_string();
     let walk = format!("pickup equip:tool:{pick} dig:N ask:E:train_mining dig:N wait");
-    let actions = parse_actions(&walk).expect("text");
-    for action in &actions {
-        w.apply(action);
-        replay.push(action, &w);
-    }
+    let (w, _) = crate::test_support::replays_and_saves(w, &walk);
     assert!(earth_dug(&w));
-    let played = replay.run(content(600)).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
-    let loaded = crate::save::decode(&crate::save::encode(&w), content(600)).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
 }
 
 #[test]

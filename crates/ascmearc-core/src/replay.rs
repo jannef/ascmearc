@@ -238,6 +238,27 @@ impl Replay {
         (world, divergence)
     }
 
+    /// Plays every step on `world` and on a twin of it saved and loaded after every step: the
+    /// first step after which the two differ, and the parts of the state that differ. Rules that
+    /// read what a save drops, or iterate in an unstable order, show here.
+    pub fn save_divergence(&self, mut world: World) -> Option<(usize, Vec<String>)> {
+        let content = world.content().clone();
+        let load = |w: &World| {
+            let bytes = crate::save::try_encode(w).expect("the state saves");
+            crate::save::decode(&bytes, content.clone()).expect("a save loads")
+        };
+        let mut twin = load(&world);
+        for (step, recorded) in self.steps.iter().enumerate() {
+            recorded.apply(&mut world);
+            recorded.apply(&mut twin);
+            twin = load(&twin);
+            if twin.state_hash() != world.state_hash() {
+                return Some((step, world.state().differing_parts(twin.state())));
+            }
+        }
+        None
+    }
+
     /// Plays the replay and verifies every hash.
     pub fn run(&self, content: Arc<Content>) -> Result<World, ReplayError> {
         self.check_mods(&content)?;
@@ -545,6 +566,30 @@ mod tests {
             replay.steps[1].hash ^ 1,
             "stopped after step 1"
         );
+    }
+
+    /// Long runs (a tour with a rest, a fight, a cast) reach the same state at every step when
+    /// saved and loaded after each action.
+    #[test]
+    fn long_runs_play_alike_saved_and_loaded_after_every_action() {
+        for (scenario, character, actions) in [
+            (
+                "showcase",
+                None,
+                "move:NE move:E*2 pickup move:W*3 move:N*2 open:N move:N*2 run:E run:W rest:8h",
+            ),
+            ("arena", None, "move:NE*6 wait*40"),
+            (
+                "arena",
+                Some("human,wizard"),
+                "levelup:auto move:NE*4 use:magic_missile:27,8 use:magic_missile:27,8 wait*5 rest:1h",
+            ),
+        ] {
+            let spec: Option<CharacterSpec> = character.map(|c| c.parse().expect("a character"));
+            let world =
+                World::with_character(content(), scenario, None, spec.as_ref()).expect("world");
+            crate::test_support::replays_and_saves(world, actions);
+        }
     }
 
     /// A step without its state hash, whose divergence could not be told, is refused.

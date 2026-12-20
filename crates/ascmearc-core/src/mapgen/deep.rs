@@ -5,7 +5,6 @@
 //! apart from the map's: a floor without it is its old self.
 
 use super::Canvas;
-use super::connect::flood;
 use crate::geom::{Dir, Pos};
 use crate::rng::Rng;
 use std::collections::BTreeSet;
@@ -84,8 +83,6 @@ pub(super) fn lay(canvas: &mut Canvas, seed: u64, level: &str) {
 
 /// How many cells the up staircase reaches on foot.
 fn reached(canvas: &Canvas, up: Pos) -> usize {
-    let seen = flood(canvas.width(), canvas.height(), up, |p| {
-        canvas.is_passable(p)
-    });
+    let seen = canvas.ways().reached(up);
     seen.cells().iter().filter(|r| **r).count()
 }

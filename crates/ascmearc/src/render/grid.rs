@@ -28,8 +28,9 @@ pub struct MapGrid {
     /// The solid cells of the grid and a margin as the player knows them, and the air on them,
     /// for the shader's shadowed corners and fog (`ui::draw_map`); `None` with both off.
     pub solid: Option<crate::frontend::Solid>,
-    /// [`MapGrid::solid`] changed since it was last packed for the host.
-    pub solid_changed: bool,
+    /// [`MapGrid::solid`] was packed for the host since it last changed; at a start it was not,
+    /// so the empty field replaces whatever the host held.
+    pub solid_sent: bool,
     /// Whether the shadowed corners are on: the solid cells are sent for the air too.
     pub shadows: bool,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
@@ -50,13 +51,6 @@ impl MapGrid {
     /// Console coordinates of level position `p`.
     pub fn to_console(&self, p: Pos) -> IVec2 {
         IVec2::new(p.x, p.y) - self.level_origin
-    }
-
-    /// Forgets the run's solid field and the effects drawn over it (corner shadows, wall edges,
-    /// drop shadows, the air, the snow), as on a fresh start: the empty field is sent again.
-    pub fn forget_run(&mut self) {
-        (self.solid, self.solid_changed, self.shadows) = (None, true, false);
-        (self.air, self.snow) = (None, Default::default());
     }
 }
 
