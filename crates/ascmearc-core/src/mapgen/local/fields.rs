@@ -1,4 +1,4 @@
-//! The world fields under a square (docs/design/level-generators.md §7.2): canopy, age, height,
+//! The world fields under a square (#2640): canopy, age, height,
 //! and wetness, each noise over the whole world (`noise::World::field`), read against the land's
 //! levels (`data/lands.toml`). A tree line, a crag line, or a pool's shore is where a field
 //! crosses a level, so it runs across an edge without anyone placing it there.

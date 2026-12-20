@@ -1,7 +1,7 @@
-//! The end screen: the run ended by an ending (`World::ending`, docs/design/first-victory.md
-//! §5.5), victory or loss. One screen for every ending, in the death screen's frame (a frosted
+//! The end screen: the run ended by an ending (`World::ending`, #2645),
+//! victory or loss. One screen for every ending, in the death screen's frame (a frosted
 //! panel over the world as the player left it, with no burning): a heading by the row's
-//! `outcome` ("Victory", "Your road ends"), the row's `title`, the epilogue's paragraphs (§7, set
+//! `outcome` ("Victory", "Your road ends"), the row's `title`, the epilogue's paragraphs (#2645 §7, set
 //! as the story screen sets them), its `coda` if it has one, and the facts of the epitaph in the
 //! death screen's form (name, race and class, age, the date, the turns, the level, the score); the
 //! character's save is already gone.

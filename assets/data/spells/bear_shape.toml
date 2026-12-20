@@ -1,4 +1,4 @@
-# Bear shape (#3034, docs/design/polymorph.md §4): the druid's own body a bear's a while, its
+# Bear shape (#3034, #3022): the druid's own body a bear's a while, its
 # gear melded; it ends as it eases away, at will (Resume your shape), or at death.
 [[spell]]
 id = "bear_shape"

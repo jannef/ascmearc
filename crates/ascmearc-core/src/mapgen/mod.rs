@@ -855,7 +855,7 @@ fn terrain_counting(
             name: def.level_name(depth),
             arrival: None,
             ambient: plan.ambient,
-            // A tower's floors stand under the sky (docs/design/wizard-tower.md §7), and so does a
+            // A tower's floors stand under the sky (#1761), and so does a
             // climbing castle's roof.
             kind: match def.tower.is_some() || def.is_roof(depth) {
                 true => LevelKind::Outdoor,

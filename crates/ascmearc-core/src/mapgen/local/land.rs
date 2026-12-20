@@ -1,7 +1,7 @@
 //! A local area under construction: terrain, the flow of running water, what is placed on it, and
 //! which cells later passes may still change.
 //!
-//! **The rim rule** (docs/design/level-generators.md §7.1): the outermost row and column are made
+//! **The rim rule** (#2640): the outermost row and column are made
 //! only from world fields and courses. Courses (a river's or lake's band, a stream, the road) are
 //! laid first; then [`Land::seal_rim`] claims every other rim cell [`Claim::Rim`], and from then
 //! on [`Land::set`] leaves every rim cell as it is: only the field passes write a `Rim` cell

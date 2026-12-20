@@ -1,5 +1,5 @@
-//! Seal gates, seal-stones, and levels where teleports fail (docs/design/level-generators.md
-//! §5.1, §5.2; `content/seal.rs`).
+//! Seal gates, seal-stones, and levels where teleports fail (#2640;
+//! `content/seal.rs`).
 //!
 //! - **A gate** (`seal_gate`) is a grille: seen through, never opened by a hand, a kick, a pick,
 //!   Knock, or digging (it is no door and has no `hardness`, so those refuse it as any wall). The

@@ -174,7 +174,9 @@ the wiki states it.
 ### Rage
 
 - Each held `rage` effect and each worn Wakes power adds stages; each stage is the whole raise
-  again. A stage gained mid-rage counts from the next.
+  again. A stage gained mid-rage counts from the next. Raging's `max` is the sum of every source,
+  so none is dead weight: a new source raises it in the same change. Stages leave the length, the
+  cost of starting, and the exhaustion alone.
 - Raging blocks casting, so `World::spend_mana` refuses while it lasts. While the player's own
   Raging lasts they are in the frenzy stance and cannot leave it.
 - Involuntary rage: a big enough hit by someone else provokes a Willpower check, on its own

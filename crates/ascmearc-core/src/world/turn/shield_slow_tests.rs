@@ -1,4 +1,4 @@
-//! A shield beside the blow (#2834, `docs/design/attack-speed.md` §8): a shield on the arm makes
+//! A shield beside the blow (#2834): a shield on the arm makes
 //! every blow and throw beside it dearer by its `bulk` plus `[shields] slow_per_kg` for each
 //! kilogram it weighs as made, at most `[shields] most`, and Sword and Board's `ease_shield`
 //! takes its percent of that off; a bash and two shields are not slowed so. Priced untrained,

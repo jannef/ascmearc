@@ -57,7 +57,8 @@ through them), then the rules that span modules.
   creature's status shows only with `seen`.
 - A form's status changes the body (`World::reshape`): only effective scores move by the shift;
   the stored ones and the level's hit points stay. Gear melds into `Underneath` and returns as it
-  was. Faction, nature, and a kill's credit read the true type: death in a form is death.
+  was. Faction, nature, and a kill's credit read the true type: death in a form is death. The player
+  is known by `ActorKind::Player`, never by a creature id, which a form or a new species changes.
 - A hold eases within its turns and loosens when its holder is gone, apart, or slowed. A blocked
   action under a bond (Webbed, Pinned) is a struggle instead; a blocking status that is neither
   hold nor bond refuses at no time.

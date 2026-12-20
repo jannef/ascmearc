@@ -1,7 +1,7 @@
 # Vault: a cold forge with its smiths at the anvil and two pieces of their best work at the rack
 # and the bench. The decision: fight them for it among the anvil and benches, which break their
 # line and the player's alike.
-# The anvil, rack, and bench are decoration (rule 13: nothing to temper on). Kobolds shallow,
+# The anvil works (rule 13): the player may Temper beside it. Kobolds shallow,
 # duergar deep: danger 2, the kobolds' first, to 40, past which the smiths are no match for the
 # floor. Borrows: the dwarf-forge of every hall-under-the-mountain tale.
 name = "The Smithy"

@@ -1,5 +1,5 @@
 //! Praying at an altar (`docs/dev/character.md` "Faiths, altars, and the rite"; the design
-//! `docs/design/prayer-streamlined.md` §2.2, §2.4, narrowed by #2808): the Faith group's Pray on
+//! #2204, narrowed by #2808): the Faith group's Pray on
 //! or beside an altar prays at it. What happens is the **relation** between the player's faith
 //! and the altar's ([`Content::altar_relation`]):
 //!

@@ -71,7 +71,7 @@ pub fn weight(def: &ObjectDef, parts: &[Part], content: &Content) -> u32 {
 }
 
 /// How quick one of `def` made of `parts` is in the hand against its base item, in percent of
-/// its base item's attack cost (#2834, `docs/design/attack-speed.md` §4): a lighter material
+/// its base item's attack cost (#2834): a lighter material
 /// swings faster. Its weight in percent of its base item's (its parts weighed, [`weight`]) moves
 /// it by `[weapon_tiers]`' `material_share` of the change, within `material_bound`
 /// ([`crate::content::WeaponTiers::swing`]); 100 for its own material, and without the tiers.

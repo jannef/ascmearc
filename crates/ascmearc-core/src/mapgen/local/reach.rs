@@ -3,7 +3,7 @@
 //!
 //! The rim is the world's (`land.rs`, the rim rule): nothing here clears a rim cell. The ways out
 //! are the walkable cells the rim already has: the way ports (`ports.rs`, which keep a way out on
-//! the sides §7.5 of docs/design/level-generators.md names) and whatever the fields leave open,
+//! the sides its rule names) and whatever the fields leave open,
 //! each joined to the inside by a way cleared inside.
 
 use super::super::connect::{cheapest_path, flood};
@@ -70,7 +70,7 @@ const WADING: u32 = 6;
 const CLEARING: u32 = 4;
 
 /// A way from the rim cells `from` (a way port's) to the middle that may wade but prefers dry
-/// ground (the fen, docs/design/level-generators.md §6.4): the cheapest path where a cell of
+/// ground (the fen, #2640): the cheapest path where a cell of
 /// water costs [`WADING`] and an obstacle [`CLEARING`], cleared down to the ground, deep water
 /// forded. Where it would wade more than `wade` cells in a row, a cell is left dry (the area's
 /// ground, any deep water beside it made shallow), so a side always has a mostly dry way in.

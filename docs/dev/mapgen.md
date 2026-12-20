@@ -71,6 +71,8 @@ seal-stone are never taken.
 
 ## Generator parameters
 
+- Data picks a generator's kind and its numbers; the order of its steps is code, as the order
+  is the algorithm: no pipeline type, pass registry, or steps listed in data.
 - Every tunable is data, not a const: `data/generators.toml` gives every kind's full table, a
   branch's or row's `generator` overrides only the fields it names, and a row of another kind
   starts from that kind's defaults. **Changing a default changes every branch of that kind**:
@@ -217,8 +219,8 @@ secret doors, locks, or veins (`world.md` "Towers").
 ### Hidden caves
 
 Small sealed caves in the rock of caves, tunnels, and mines floors, each a sealed special room
-with one breach, from `hidden_caves/<level id>` after validation. Nothing tells the player one
-is there.
+with one breach, from `hidden_caves/<level id>` after validation. Arriving, the player is told one
+is on the level (its room effect's `arrive`), never where.
 
 ### The fill and the rock chunk
 

@@ -1,4 +1,4 @@
-//! Hidden caves (`hidden_cave.rs`, #2688; docs/design/level-generators.md §9): never reached from
+//! Hidden caves (`hidden_cave.rs`, #2688; #2640): never reached from
 //! the `<` without breaking a wall and reached once the breach is broken, the breach sound, only
 //! the dead inside, the floor's own cells the same as without them, the vein that leads there, a
 //! snapshot of a floor with a chain (in play: `world/fixtures/hidden_cave_tests.rs`).

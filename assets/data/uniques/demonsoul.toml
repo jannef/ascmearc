@@ -1,6 +1,6 @@
 # Demonsoul (#2095): a large shield for the drop pool (#2103; placed nowhere else but the
-# test world's quarry), item level 40 as the pool's uniques are (docs/design/item-level-40.md
-# §10). Its Defence is an ordinary good shield's at 40 (Sturdy +3, the ladder's top), and it
+# test world's quarry), item level 40 as the pool's uniques are (#2004).
+# Its Defence is an ordinary good shield's at 40 (Sturdy +3, the ladder's top), and it
 # breathes fire: a free Burning hands, stronger than any caster's (a cone 4 cells long, 6d6
 # fire), at the one whose blow it blocked from beside its bearer (1 in 4) and at the one it
 # bashes (1 in 3), and +6 damage on its bashes. Its bearer is immune to fire and takes half again

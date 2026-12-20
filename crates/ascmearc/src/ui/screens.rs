@@ -1219,7 +1219,7 @@ pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
     }
 }
 
-/// When the run has ended by an ending (`World::ending`, docs/design/first-victory.md §5.4): as
+/// When the run has ended by an ending (`World::ending`, #2645): as
 /// on death, that character's save, summary, and snapshot are deleted, and no other
 /// character's; the character goes into the graveyard as one departed (`graveyard.rs`'s
 /// `[[departed]]`, never buried); and the end screen opens over the run as it ended, in place of

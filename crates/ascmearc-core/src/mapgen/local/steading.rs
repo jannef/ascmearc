@@ -1,4 +1,4 @@
-//! The steading (docs/design/level-generators.md §6.6): a lone farm, a location whose square the
+//! The steading (#2640): a lone farm, a location whose square the
 //! local pipeline makes, so it keeps the edge contract like any square. Its land is made as a
 //! road cell's (`mod.rs`, the land of most of its neighbours); the farm is laid after the streams,
 //! before anything grows, from the steading's own stream (`steading/<id>`), the same in every

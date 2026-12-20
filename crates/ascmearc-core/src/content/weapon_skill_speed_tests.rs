@@ -1,4 +1,4 @@
-//! Speed curves (#2834, `docs/design/attack-speed.md` §6): every weapon skill's and style's
+//! Speed curves (#2834): every weapon skill's and style's
 //! speed, and Two Shields' ease of the slowness, is a straight line from nothing at value 0 to
 //! its amount at 100, so every point of value is worth the same (no steps at the tens).
 

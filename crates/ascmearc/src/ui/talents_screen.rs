@@ -95,7 +95,7 @@ impl TalentsScreen {
                 () if talent.craving => Some(T::FROM_CRAVING),
                 // A band of the dwarves' oath table (docs/dev/character.md).
                 () if talent.oath => Some(T::FROM_OATH),
-                // A template (the half-elf's, docs/design/polymorph.md §3).
+                // A template (the half-elf's, #3022).
                 () if talent.template => Some(T::FROM_TEMPLATE),
                 () if talent.story && talent.flaw => Some(T::FROM_STORY_FLAW),
                 () if talent.story => Some(T::FROM_STORY),
