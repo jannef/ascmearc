@@ -78,6 +78,13 @@ impl<'a> PerceptionView<'a> {
         self.snapshot.is_near_solid(p)
     }
 
+    /// The cells the player does not see whose shadow from the sky, drawn by their glyph, falls
+    /// on open ground they see, in position order: the shadow is drawn, never the cell
+    /// (spec/04-perception.md "The perception snapshot").
+    pub fn hidden_casters(&self) -> &'a [super::HiddenCaster] {
+        &self.snapshot.hidden_casters
+    }
+
     /// Whether `stack` is a magic crystal, one the Consume list (`e`) offers beside food and
     /// potions (`data/crystals.toml`; the rare materials are not; `world/crafting/crystal.rs`).
     pub fn is_crystal(&self, stack: &crate::object::Stack) -> bool {

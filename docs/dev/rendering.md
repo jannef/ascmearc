@@ -15,7 +15,9 @@ what the picture may read, the order of the layers, how effects are made, and wh
 - **A shadow from a hidden cause may show; its cause may not.** The game says which cells the
   terrain shades from the sun or a moon, whole cells, from causes seen or not; the GPU draws how
   (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from the
-  snapshot's `PerceptionView::near_solid`.
+  snapshot's `PerceptionView::near_solid`; a glyph caster out of sight whose sky shadow falls
+  on open ground seen, from `PerceptionView::hidden_casters` (its glyph and heights only, the
+  glyph in `Solid::creature_glyphs` where no creature stands).
 - **Only a creature the player has noticed casts a shadow**: an unnoticed one must not show
   through its shadow.
 - **Presentation data is not in the content fingerprint** (`data/effects.toml`, `title.toml`,
