@@ -24,7 +24,7 @@
 //! ([`LevelTemplate::outside_cap`]). A marked cell is left to them whether it is drawn or not,
 //! but a hidden trap may lie on one (the traps come first, the same with any creatures): it stays
 //! empty. A pool whose map writes its `route` has none on it, nor on the cells the route walks
-//! from any marked cell (`hide_traps` keeps off them, #2070). A pool's draws take its `status`, walk its `route` (a walk is drawn regardless, so the
+//! from any marked cell (`hide_traps` keeps off them). A pool's draws take its `status`, walk its `route` (a walk is drawn regardless, so the
 //! stream is the same), and the first placed carries its `carry` ([`leave_unborne`] lays it down
 //! when no one was).
 
@@ -148,7 +148,7 @@ pub(super) fn populate(
     }
     let outside: BTreeSet<Pos> = placed.iter().map(|s| s.pos).collect();
     // The generic list holds no uniques: its candidates stay the same all the floor long.
-    // Neutral animals weigh `odds.neutral` % (#1195).
+    // Neutral animals weigh `odds.neutral` %.
     let odds = &spawning.odds;
     let generic = content.draw_candidates(&spawning.generic, &met, odds);
     for _ in 0..count {

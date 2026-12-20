@@ -1,4 +1,4 @@
-//! A creature type's burst (#1127):
+//! A creature type's burst:
 //! `[creature.burst]`, the burst of its element it goes off in. A vortex bursts **instead of
 //! attacking** beside its target and dies of it (`when = "touches"`); an elemental bursts where
 //! it dies (`when = "dies"`, its death throes). The rules are `world/creatures/creature_burst.rs`.

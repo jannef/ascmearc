@@ -1,4 +1,4 @@
-//! The craft talents (#1495): what a talent does to the holder's crafts: the trades, salvage,
+//! The craft talents: what a talent does to the holder's crafts: the trades, salvage,
 //! tempering, craft time and grades, fletching, and the craftsperson's actives. [`CraftEffect`] is
 //! the data (a talent's `[[effect]]` of one of [`CraftEffect::KINDS`]), [`CraftMods`] the sum every
 //! rule reads (`TalentMods::craft`). A new effect of the area is a variant here, its field and its

@@ -1,7 +1,7 @@
-//! Interned ids (#3271): a level's id, an npc id, a level a follower came from, kept on every
+//! Interned ids: a level's id, an npc id, a level a follower came from, kept on every
 //! actor as one pointer to its one copy instead of a `String` of its own; an item's ids
-//! (#3354): its affixes', its unique's, its parts' and materials', a gem's size and cut, a rare
-//! item's name; and a chunk record's name, a [`Name`]: the same for an [`Arg`] (#3299).
+//!: its affixes', its unique's, its parts' and materials', a gem's size and cut, a rare
+//! item's name; and a chunk record's name, a [`Name`]: the same for an [`Arg`].
 //!
 //! An [`Ident`] is made from its text once ([`Ident::new`]) and is then that text everywhere: it
 //! reads as a `&str` (`Deref`), compares and orders by its text (so a map keyed by idents walks

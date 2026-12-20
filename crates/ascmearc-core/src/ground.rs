@@ -66,11 +66,11 @@ pub(crate) fn roofed(content: &Content, terrain: TerrainId, ground: Option<Terra
 }
 
 /// Names the ground of each feature of a hand-made level or vault whose legend names none: the
-/// plain ground beside it in `terrain` (#3623), so a standing stone on a town's grass stands on
+/// plain ground beside it in `terrain`, so a standing stone on a town's grass stands on
 /// the grass, not on the planks its houses' furniture stands on. What the level (`floor`) or the
 /// terrain itself says wins where it lies beside the feature; else the first ground beside it,
 /// west, east, north, south, then the corners. With no plain ground beside it (a tree inside a
-/// grove, #3626) the nearest ring of cells around it that holds plain ground decides, row by
+/// grove) the nearest ring of cells around it that holds plain ground decides, row by
 /// row; with none on the level its floor, else its default, stays its ground.
 pub(crate) fn beside(
     content: &Content,
@@ -141,7 +141,7 @@ pub(crate) fn stamp(
     }
 }
 
-/// The wall a wall torch at `p` is set in (a solid feature that sheds light, #2508), so it is
+/// The wall a wall torch at `p` is set in (a solid feature that sheds light), so it is
 /// drawn over that wall's background rather than its ground's: `None` for any other terrain (a
 /// boulder by a crag stands on its ground), or where `at`, the terrain known at a cell (`None`
 /// unknown or off the level), shows no wall beside it. A wall is solid terrain that is neither a

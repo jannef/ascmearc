@@ -1,4 +1,4 @@
-//! Ways up (#1117): Ūtgang, the three rooms floors between the bottom of
+//! Ways up: Ūtgang, the three rooms floors between the bottom of
 //! Fyrdelf and the overworld. Its floors and their links, the staircase up that Fyrdelf 12 gains
 //! beside the drake's hoard (and no other floor does), and the content check on `below`.
 
@@ -69,7 +69,7 @@ fn the_drakes_floor_gets_stairs_up_beside_the_hoard_and_no_other_floor_does() {
             let def = CONTENT.terrain(floor.terrain[p]);
             def.walkable || def.is_closed_door()
         });
-        // The mine's tunnel from the hoard's door may wind a little (#1836).
+        // The mine's tunnel from the hoard's door may wind a little.
         assert!(dist[lair] <= 36, "seed {seed}: {} steps", dist[lair]);
     }
     for depth in [1, 11] {

@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// How full the skill's marks are (of 255, the most, #3358), in whole percent; `None` for a
+/// How full the skill's marks are (of 255, the most), in whole percent; `None` for a
 /// skill not held.
 pub(super) fn progress_percent(view: &PerceptionView<'_>, id: WeaponSkillId) -> Option<u32> {
     let own = view.own_weapon_skills();

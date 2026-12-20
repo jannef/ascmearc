@@ -1,6 +1,6 @@
-//! The condition creature gear spawns in (`gear/condition.rs`, #1193): the shares by tribe
+//! The condition creature gear spawns in (`gear/condition.rs`): the shares by tribe
 //! over many creatures, the kind by the material, protected items untouched, the loader's checks,
-//! and a damaged weapon in a creature's hand; the make by item level (#1436).
+//! and a damaged weapon in a creature's hand; the make by item level.
 
 use super::condition::{apply, conditioned, kind, stream};
 use crate::content::{Content, ContentFiles, CreatureId, ItemHarm, ObjectId, PER_MILLE};
@@ -223,7 +223,7 @@ fn every_fixed_quests_object_is_protected() {
     }
 }
 
-/// #3367: the quest objects gathered at load are those of the whole loaded content: every
+/// The quest objects gathered at load are those of the whole loaded content: every
 /// quest's, fixed or rolled from any branch's creatures, and every quest unique's, walked
 /// here as the gear's condition walked them on every roll before.
 #[test]
@@ -245,7 +245,7 @@ fn the_quest_objects_gathered_at_load_are_the_whole_contents() {
     assert_eq!(gathered, walked);
 }
 
-/// #3593: another campaign's quest object keeps no item from its condition roll: the apples
+/// Another campaign's quest object keeps no item from its condition roll: the apples
 /// Three apples (the test world's) asks for are quest objects of its own campaign only.
 #[test]
 fn another_campaigns_quest_object_takes_its_condition() {
@@ -254,7 +254,7 @@ fn another_campaigns_quest_object_takes_its_condition() {
     assert!(!CONTENT.view("ascmearc").quest_objects().contains(&apple));
 }
 
-/// #1444: adamantium drawn damaged stays as made.
+/// Adamantium drawn damaged stays as made.
 #[test]
 fn adamantium_drawn_damaged_stays_as_made() {
     let skeleton = creature("skeleton_warrior");

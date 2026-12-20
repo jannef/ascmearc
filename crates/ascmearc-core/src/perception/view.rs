@@ -34,7 +34,7 @@ pub struct PerceptionView<'a> {
     pub(crate) campaign: &'a str,
     /// The time on the clock, which the player knows.
     pub(crate) time: GameTime,
-    /// The turns taken so far, for the developer's status bar segment (#1666).
+    /// The turns taken so far, for the developer's status bar segment.
     pub(crate) turn: u64,
     /// How the run ended, once the player has died.
     pub(crate) death: Option<&'a Death>,
@@ -61,7 +61,7 @@ pub struct PerceptionView<'a> {
     /// The parting the player must answer, which they know (`world/people/quarrel.rs`).
     pub(crate) parting: Option<&'a crate::world::Parting>,
     /// The run's seed, for the freshness check (`world/health/freshness.rs`), which only draws a
-    /// stream of its own, and the developer's status bar segment (#1557).
+    /// stream of its own, and the developer's status bar segment.
     pub(crate) seed: u64,
 }
 
@@ -206,7 +206,7 @@ impl<'a> PerceptionView<'a> {
 
     /// The player's background story, which they know: its paragraphs, told again from the
     /// content with the slots filled, each a message the screen says in the language shown
-    /// (#2062); empty for a character without one (a scenario's own, an old save) or a run
+    ///; empty for a character without one (a scenario's own, an old save) or a run
     /// without a character.
     pub fn story(&self) -> Vec<crate::lang::Msg> {
         (self.character)
@@ -220,19 +220,19 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The turns taken so far. Developer text only: the status bar shows it with the dev keys
-    /// on, never to a player (#1666).
+    /// on, never to a player.
     pub fn turn(&self) -> u64 {
         self.turn
     }
 
     /// The run's seed. Developer text only: the status bar shows it with the dev keys on, and
-    /// player text never mentions it (#1557).
+    /// player text never mentions it.
     pub fn seed(&self) -> u64 {
         self.seed
     }
 
     /// The slots the player has, in display order: every slot but another class's own (the
-    /// aristocrat's extra rings, #1404; `Content::slots_for`), unless a talent of theirs opens it
+    /// aristocrat's extra rings; `Content::slots_for`), unless a talent of theirs opens it
     /// (Many-fingered; `world/items/body_slots.rs`).
     pub fn own_slots(&self) -> Vec<(SlotId, &'a SlotDef)> {
         let class = self.character.map(|c| c.spec.class.as_str());
@@ -308,7 +308,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The trees the bonus pick due now is of: the class's `creation_bonus` trees, the only
-    /// bonus picks there are (level 1's, #2807); `None` without one.
+    /// bonus picks there are (level 1's); `None` without one.
     pub fn bonus_trees(&self) -> Option<Vec<TreeId>> {
         let class = self.character?.spec.class(self.content).ok()?;
         class.creation_trees(self.content.talents())
@@ -336,7 +336,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The player's lineage, by race id, when the run has a character: their race, or the
-    /// lineage whose template they hold (a half-elf, #3022). What the
+    /// lineage whose template they hold (a half-elf). What the
     /// character screen names them.
     pub fn own_lineage(&self) -> Option<&'a str> {
         let spec = &self.character?.spec;
@@ -457,8 +457,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The ways to the player's kept beasts and escorts beside them, in direction order: with
-    /// two or more, tending one or giving one something asks which way (the
-    /// owner, #907 Q4).
+    /// two or more, tending one or giving one something asks which way.
     pub fn kept_beside(&self) -> &[crate::geom::Dir] {
         &self.snapshot.kept_beside
     }
@@ -541,8 +540,8 @@ impl<'a> PerceptionView<'a> {
         &self.snapshot.sounds
     }
 
-    /// The music the player hears played in the world this turn (`perception/played.rs`,
-    /// #2457), the loudest first: the piece, the instrument's cell, how loud, and whether the
+    /// The music the player hears played in the world this turn (`perception/played.rs`),
+    /// the loudest first: the piece, the instrument's cell, how loud, and whether the
     /// player sees the instrument. Heard by the noise rules, never who plays it.
     pub fn played(&self) -> &'a [crate::perception::Played] {
         &self.snapshot.played

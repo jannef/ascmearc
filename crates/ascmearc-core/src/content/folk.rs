@@ -1,4 +1,4 @@
-//! A steading's folk (#3391; docs/dev/overworld.md "Local areas"): the household an overworld
+//! A steading's folk (docs/dev/overworld.md "Local areas"): the household an overworld
 //! legend gives a steading's cell, `folk = [{ creature = "cottar", npc = "eadwine", at = "house"
 //! }, { creature = "hound", at = "yard" }]`, placed in the steading's square when it is made
 //! (`mapgen/local/steading.rs::settle`). Each is a creature type, the unique character it is (an

@@ -48,7 +48,7 @@ impl MessageLog {
     }
 
     /// Clears [`Entry::passing`] on the messages logged on turn `since` or later: the last
-    /// stretch of a long action, read with its end (#1789).
+    /// stretch of a long action, read with its end.
     pub fn settle(&mut self, since: u64) {
         for entry in self.entries.iter_mut().rev() {
             if entry.turn < since {
@@ -144,7 +144,7 @@ pub struct Message {
     /// How many times in a row it was said (1 for a single message).
     #[serde(skip_serializing_if = "is_one")]
     pub count: u32,
-    /// Whether it was noted while a long action went on and did not stop it (#1789).
+    /// Whether it was noted while a long action went on and did not stop it.
     #[serde(skip)]
     pub passing: bool,
 }

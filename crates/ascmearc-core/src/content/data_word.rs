@@ -1,4 +1,4 @@
-//! The data's words beside a name (#1995; `docs/dev/localization.md` "Phrases"): what
+//! The data's words beside a name (`docs/dev/localization.md` "Phrases"): what
 //! the data writes next to a thing's name, given a key a translation overlays instead of being
 //! said as English text or a `word:<English>` phrase. A noun or an adjective a phrase is built
 //! of is a lexicon id ([`word`]); a verb, or a part of a sentence written with its own article,
@@ -42,7 +42,7 @@
 //! | `trap:<id>.sign` | what gives a trap away, with its article ("a tripwire") |
 //! | `damage_type:<id>.verb`, `.you` | a blow of the kind, and the same in the player's person ("slashes", "slash") |
 //! | `creature:<id>.breath.verb`, `.burst.verb`, `.summon.verb` | a type's breath, burst, and summoning ("breathes fire at") |
-//! | `spells:types.<damage type>.words` | a spell type's rule after a spell's roll ("burns one in four", #2028) |
+//! | `spells:types.<damage type>.words` | a spell type's rule after a spell's roll ("burns one in four") |
 //! | `creature:<id>.dies` | a type's death ("splinters"; without one, "dies") |
 //! | `creature:<id>.attack.<n>.verb`, `.you` | its natural attack `n` (from 0, in the order struck) ("bites", "bite") |
 //! | `creature:<id>.throw.verb` | what it does as it throws ("hurls") |

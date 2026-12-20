@@ -1,4 +1,4 @@
-//! Quests (`assets/data/quests.toml` and the campaigns' `data/quests/`, #148): simple, ADOM-like
+//! Quests (`assets/data/quests.toml` and the campaigns' `data/quests/`): simple, ADOM-like
 //! errands people give the player through their dialogue topics.
 //!
 //! Each `[[quest]]` has an `id`, a `name` (the quest log's title and the topic it is asked
@@ -25,7 +25,7 @@
 //!   to that level and it is nowhere (killed, it forms anew), and `[quest.binding]`: what becomes
 //!   of it once it stands on `level` with the player and the giver (`world/people/lure.rs`).
 //!
-//! Asking the giver about a quest **gives** it (there is no accepting or declining, #422): the
+//! Asking the giver about a quest **gives** it (there is no accepting or declining): the
 //! giver says `offer`, then `accept` (optional) in the same reply, and it is active at once.
 //! `reminder` is what they say asked again; `done` is said by whoever the quest is handed in to (the recipient of a bring with `to` or a delivery,
 //! else the giver). The `reward` is `gold` (gold coins), `items` (placement strings, `"apple*2"`),
@@ -412,7 +412,7 @@ impl Reward {
     }
 }
 
-/// What a quest gives as it is given (`on_accept`, #1991): a reward, paid at the giving, its
+/// What a quest gives as it is given (`on_accept`): a reward, paid at the giving, its
 /// objects known as they are handed over.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct OnAccept {
@@ -671,7 +671,7 @@ impl Content {
 
     /// Whoever speaks dialogue `id` by its proper name, if it has one ("Headman Peran"): the
     /// lexicon word `speaker:<scope>` (`content/lexicon.rs`), so a translation names them with
-    /// their title in its own words and cases (#2062).
+    /// their title in its own words and cases.
     pub fn proper_name_phrase(&self, id: DialogueId) -> Option<Phrase> {
         let d = self.dialogue(id);
         d.name.as_ref()?;
@@ -875,7 +875,7 @@ fn resolve(
             if roll.is_some() {
                 return Err("a reach quest is not rolled".into());
             }
-            // An endless branch's floor may be a target (#1119): it is forgotten on leaving, but
+            // An endless branch's floor may be a target: it is forgotten on leaving, but
             // the arrival (`World::reach`) marks the quest, which is kept.
             if !names_level(content, campaign, &target) {
                 return Err(format!("unknown level `{target}`"));

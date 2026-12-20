@@ -1,6 +1,6 @@
-//! The tunnels generator and its linear mode, the passage (#1835, #1839; `tunnels/`): snapshots
+//! The tunnels generator and its linear mode, the passage (`tunnels/`): snapshots
 //! at a few seeds and sizes, every floor connected with its stairs reached, and a passage's way a
-//! single route between stairs far apart, its vaults too (the Skeul Hir's, #1840).
+//! single route between stairs far apart, its vaults too (the Skeul Hir's).
 
 use super::tests::describe_in;
 use super::*;
@@ -183,7 +183,7 @@ fn passage_snapshots() {
     }
 }
 
-/// The Skeul Hir (#1840): one floor between Lytelscræf 2 and Gimmwīc, whichever way it is
+/// The Skeul Hir: one floor between Lytelscræf 2 and Gimmwīc, whichever way it is
 /// entered, with the stair-cutters' waystation on it every time (its statue's named place), and
 /// rich: two chests at least (the waystation's and the floor's, or a mimic in its place) and its random vaults' finds.
 #[test]
@@ -309,7 +309,7 @@ proptest! {
 
 /// The Skeul Hir's floor at a seed where room made for the waystation once filled a box across
 /// the way, and only the way's larger side was kept: its stairs stood a third of the width
-/// apart (#1961). The attempt fails now, and the next keeps both ends.
+/// apart. The attempt fails now, and the next keeps both ends.
 #[test]
 fn room_for_the_waystation_never_cuts_the_way() {
     let level = floor("skeul_hir:1", 10293782342217884471);

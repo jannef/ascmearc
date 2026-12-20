@@ -1,4 +1,4 @@
-//! The fall: where the overworld's water runs (#2640), the
+//! The fall: where the overworld's water runs, the
 //! router of streams.
 //!
 //! Water runs downhill. Every overworld cell has an **elevation**, integers: a river or a lake
@@ -28,7 +28,7 @@
 //! it, one to three cells. A swamp cell ends a stream (it spreads into the fen). It is all a pure
 //! function of the seed and the overworld, so both squares of an edge read the same stream
 //! there. A run of the world makes it once, as the world is made or loaded (`World`'s, not
-//! state; `world/levels/surface.rs`), and hands it to whatever makes its squares (#3415); a
+//! state; `world/levels/surface.rs`), and hands it to whatever makes its squares; a
 //! local area of the map makes its own.
 
 use crate::content::{Content, Landscape, LevelTemplate};
@@ -281,7 +281,7 @@ impl Fall {
     }
 
     /// The streams of the square of overworld cell `p`: of water (a river's square, land with
-    /// the river through it, #3433), only the streams that run into it.
+    /// the river through it), only the streams that run into it.
     pub fn at(&self, p: Pos) -> Streams {
         let mut streams = Streams::default();
         let ground = self.ground.get(p);
@@ -460,7 +460,7 @@ mod tests {
         }
     }
 
-    /// Water only ever runs to lower ground (#2781): a stream that steps from one land square up
+    /// Water only ever runs to lower ground: a stream that steps from one land square up
     /// into a higher one does so only out of a filled hollow, a square whose water level stands
     /// above its own ground, and that square shows the standing water as a pond the stream runs
     /// through.
@@ -490,7 +490,7 @@ mod tests {
 
     /// Every stream that rises in the mountains comes down onto the land, and from there runs
     /// on downhill to the water, a swamp, or a pond in a land square; once on the land it never
-    /// climbs back into the mountains (#2781).
+    /// climbs back into the mountains.
     #[test]
     fn mountain_springs_come_down_onto_the_land() {
         for campaign in ["showcase", "ascmearc"] {

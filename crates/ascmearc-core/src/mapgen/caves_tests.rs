@@ -1,4 +1,4 @@
-//! The caves' stairs by walking distance (#2749; spec/07-generation.md "Far means far to walk"),
+//! The caves' stairs by walking distance (spec/07-generation.md "Far means far to walk"),
 //! checked on the canvas, where the spots the stairs may take are still known.
 
 use super::*;

@@ -1,4 +1,4 @@
-//! What an item is made of where it differs from its base item (#191): its own parts, carried on
+//! What an item is made of where it differs from its base item: its own parts, carried on
 //! its stack beside its magic ([`crate::object::Stack::parts`]), in saves and replays.
 //!
 //! An item's own parts are a short list of [`ItemPart`]s, each a part (`None`: the main part),
@@ -10,7 +10,7 @@
 //!
 //! Everything is saved by id (materials, parts, sizes, cuts), as affixes are, so adding content
 //! keeps saves; an item whose ids content does not know fails [`check`] when a save loads.
-//! A variant (#193, #194; [`crate::variant`]) is an own part of another material, no gem, in
+//! A variant ([`crate::variant`]) is an own part of another material, no gem, in
 //! place of a base part (the main part, as loot makes them), from that part's construction list
 //! ([`ObjectDef::made_of`]).
 
@@ -51,7 +51,7 @@ impl ItemPart {
     }
 
     /// `material`, no gem, as the part `part` (`None`: the main part): an item made of another
-    /// material than its base item (a variant, #193).
+    /// material than its base item (a variant).
     pub fn material(content: &Content, part: Option<PartId>, material: MaterialId) -> Self {
         Self {
             part: part.map(|p| Ident::new(&content.part_defs()[usize::from(p.0)].id)),
@@ -166,7 +166,7 @@ pub fn check(def: &ObjectDef, own: &[ItemPart], content: &Content) -> Result<(),
             }
             _ => {}
         }
-        // Another material (a variant, #193): in place of a base part, from its construction
+        // Another material (a variant): in place of a base part, from its construction
         // list, and not what that part is made of anyway.
         if !is_gem {
             let Some(i) = at else {

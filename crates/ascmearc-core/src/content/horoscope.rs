@@ -181,7 +181,7 @@ impl Season {
 pub const FULL_MOON_WITHIN: u32 = super::sky::PHASE_ONE / 60;
 
 /// Whether a full moon is up at `time` (the flavour): some moon of
-/// `sky` that gives light at all (a dark moon pulls nothing, #3381) within [`FULL_MOON_WITHIN`]
+/// `sky` that gives light at all (a dark moon pulls nothing) within [`FULL_MOON_WITHIN`]
 /// of full, above the horizon, and the sun down. Wherever
 /// the player is, under the sky, under clouds, or underground: the moon pulls all the same.
 pub fn full_moon_up(time: crate::time::GameTime, sky: &super::SkyDef) -> bool {
@@ -686,7 +686,7 @@ pub enum SignActive {
     Blaze,
     /// The Wyvern's pick (Fire breath): a bolt of fire toward a cell, then a cooldown.
     FireBreath,
-    /// A profane gift's breath of another damage type (#1828; [`SignActive::breath_of`]): a
+    /// A profane gift's breath of another damage type ([`SignActive::breath_of`]): a
     /// bolt toward a cell, as Fire breath is, then a cooldown. Frost-breathed's cold.
     FrostBreath,
     /// Bile-spitting's acid.
@@ -735,7 +735,7 @@ impl SignActive {
     }
 
     /// The breath of damage type `damage_type` (an id in `data/damage_types.toml`): a
-    /// `fire_breath` talent effect is the active of its damage type, one breath per type (#1828);
+    /// `fire_breath` talent effect is the active of its damage type, one breath per type;
     /// `None` for a type no breath has.
     pub fn breath_of(damage_type: &str) -> Option<Self> {
         Some(match damage_type {

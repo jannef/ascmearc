@@ -9,7 +9,7 @@
 //! items', its coins', and its gems' generators from it, so no modifier of one kind moves
 //! another kind's draws, or the stream past the find.
 //!
-//! # Keys (#1662)
+//! # Keys
 //!
 //! There is no shared gameplay stream: every rule that rolls in play draws from a stream of its
 //! own, keyed by what it decides, so a draw added to or taken from one rule never moves another's
@@ -193,7 +193,7 @@ impl Rng {
         Self::stream(run_seed, &format!("deep_water/{level}"))
     }
 
-    /// The ore vein stream of generated level `level` (`mapgen/vein.rs`, #1390): whether the floor
+    /// The ore vein stream of generated level `level` (`mapgen/vein.rs`): whether the floor
     /// has veins, of what, and where, apart from every other stream so no other draw moves.
     pub fn veins(run_seed: u64, level: &str) -> Self {
         Self::stream(run_seed, &format!("veins/{level}"))
@@ -282,7 +282,7 @@ impl Rng {
         Self::stream(run_seed, &format!("gear/{key}"))
     }
 
-    /// The stream of quest `id`'s roll (#422): used once, as the quest is
+    /// The stream of quest `id`'s roll: used once, as the quest is
     /// given, never kept; only what it drew is saved.
     pub fn quest(run_seed: u64, id: &str) -> Self {
         Self::stream(run_seed, &format!("quest/{id}"))
@@ -433,7 +433,7 @@ pub const WEIGHTS_OVERFLOW: &str = "the weights add up to more than 4294967295";
 /// [`stream_key`]'s FNV-1a over the seed, the name, the layer, and the point's little-endian
 /// bytes, then mixed (SplitMix64's finalizer) so every bit depends on every input. A world field's
 /// lattice value and a rim cell's tree are this, never a draw of a square's stream, so two
-/// squares side by side read one unbroken world (`mapgen/local/noise.rs`; #2640).
+/// squares side by side read one unbroken world (`mapgen/local/noise.rs`).
 pub fn lattice(run_seed: u64, name: &str, layer: u32, point: (i32, i32)) -> u64 {
     Lattice::new(run_seed, name, layer).at(point)
 }
@@ -664,7 +664,7 @@ mod tests {
     }
 
     /// The weighted draw is one `below(total)` and a walk, as the hand-written draws it replaced
-    /// were (#1594): the same pick from the same stream; nothing weighing anything, or a sum past
+    /// were: the same pick from the same stream; nothing weighing anything, or a sum past
     /// a `u32`, draws nothing.
     #[test]
     fn weighted_draws_once_by_weight() {

@@ -1,4 +1,4 @@
-//! Ports: where a course crosses the edge between two squares (#2640).
+//! Ports: where a course crosses the edge between two squares.
 //!
 //! A port is a place along one of a square's four straight sides and a width, a pure function of
 //! the world: the run seed, the edge (its two overworld cells, the smaller first), the course's
@@ -7,7 +7,7 @@
 //! asks the world what its own and its neighbour's band cover of the edge, `water::Bands`), then
 //! each kind's port is drawn by a hash among the edge's cells no band covers (a stream's among
 //! all of them: it may run into a band; a road's the one nearest the middle, so it runs on
-//! straight, #3489), the kinds in a fixed order ([`PortKind::ALL`]), each keeping [`GAP`] cells
+//! straight), the kinds in a fixed order ([`PortKind::ALL`]), each keeping [`GAP`] cells
 //! from those before it. Each square lays its ports on its rim first
 //! ([`lay`] for ways, `road.rs` for roads, `water::streams` for streams), then joins them the way
 //! it does.
@@ -152,7 +152,7 @@ type End = Option<bool>;
 /// The ports the routers give the square of `area` (whose overworld `setting` describes, and
 /// whose streams `streams` are) on its four straight sides, side by side in the order N, E, S, W.
 ///
-/// **Which sides keep a way out** (#2640), in order: (1) a way on
+/// **Which sides keep a way out**, in order: (1) a way on
 /// every side whose neighbour is walkable; (2) a way on every other side one of whose corner
 /// neighbours is walkable, at that corner's end of the side (the overworld is walked diagonally
 /// too); (3) if that leaves none, one way on one side, chosen by a hash of the cell. A way on a
@@ -170,7 +170,7 @@ pub(super) fn route(
 /// [`route`], for a square of campaign `world`'s surface if given (`mapgen::square_terrain`):
 /// its neighbours are the squares the world makes (`super::world_area`: a location's square
 /// too), and a road port on a side where a placed level's road end lies, the square's own or the
-/// one across the edge, lies in line with it (`placed.rs`, #3222).
+/// one across the edge, lies in line with it (`placed.rs`).
 pub(super) fn route_in(
     content: &Content,
     area: &LocalArea<'_>,
@@ -180,7 +180,7 @@ pub(super) fn route_in(
 ) -> Vec<Port> {
     let (seed, size) = (setting.world.seed, setting.size);
     let bands = Bands::of(setting, size);
-    // A river's square is land on the world (#3433): walked as any land square is.
+    // A river's square is land on the world: walked as any land square is.
     let river = |d: Dir| {
         world.is_some()
             && content.fill_at(area.overworld, area.pos.step(d))
@@ -269,7 +269,7 @@ pub(super) fn route_in(
         }
         let first = on(side, &kinds, None, &[]);
         ports.extend(first);
-        // A river's band across the side (#3433) parts it into dry runs, the banks: each run
+        // A river's band across the side parts it into dry runs, the banks: each run
         // without a way across gets one, so both banks of the river keep a way to the square
         // beside them.
         if walkable(side) {
@@ -326,7 +326,7 @@ fn dry_runs(covered: &[(Dir, Vec<bool>)], side: Dir) -> Vec<(i32, i32)> {
     runs
 }
 
-/// The lane tree of an overworld (#2640): every cell of a land
+/// The lane tree of an overworld: every cell of a land
 /// grown as fields (farmland) that a road or a location reaches through such cells sends one lane
 /// on, to the straight neighbour one step nearer the nearest road or location, so each square's
 /// lanes lead to the road and no field cell has more than it needs. A pure function of the map
@@ -452,7 +452,7 @@ fn place_at(
             .filter(|o| dry(*o) && apart(*o) && at_end(*o))
             .collect();
         // A road crosses the middle of the side, or as near it as the water lets it, so it runs
-        // on straight from square to square (#3489).
+        // on straight from square to square.
         let at = if kind == PortKind::Road {
             open.iter()
                 .copied()

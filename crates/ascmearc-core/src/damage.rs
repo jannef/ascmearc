@@ -14,7 +14,7 @@
 //!   (its type, its race, gear and affixes, talents, statuses) adds up with no cap, so a total
 //!   may stand at 200 or −150; what counts is the **effective** resistance ([`effective`], read
 //!   through [`Resistances::get`]): the total clamped to [`MAX_RESISTANCE`] (75) above and
-//!   [`MIN_RESISTANCE`] (−100) below (#1620). Immunity is no resistance: a creature type's
+//!   [`MIN_RESISTANCE`] (−100) below. Immunity is no resistance: a creature type's
 //!   `immune` kinds take nothing ([`IMMUNE`], 100), whatever else it has of that kind.
 //!   [`resist`] takes the percentage off an amount, rounded to the nearest (half up), so a
 //!   1-point hit at 50 % still hurts and at 75 % does not.
@@ -49,7 +49,7 @@ impl Damage {
 }
 
 /// The resistance that counts of a `total` added up from every source: at most
-/// [`MAX_RESISTANCE`], at least [`MIN_RESISTANCE`] (#1620). The one place the cap is applied;
+/// [`MAX_RESISTANCE`], at least [`MIN_RESISTANCE`]. The one place the cap is applied;
 /// every reader goes through [`Resistances::get`], which calls it.
 pub const fn effective(total: i32) -> i32 {
     if total > MAX_RESISTANCE {
@@ -373,7 +373,7 @@ mod tests {
         assert_eq!(r.get(Some(cold)), -40);
         assert_eq!(r.get(Some(DamageTypeId(2))), 0);
         assert_eq!(r.get(None), 0);
-        // The owner's case (#1620): 200 fire counts as 75, and a −100 on top still leaves 75.
+        // The owner's case: 200 fire counts as 75, and a −100 on top still leaves 75.
         let stacked = Resistances::sum(1, [], [(fire, 120), (fire, 80)]);
         assert_eq!(
             (stacked.total(Some(fire)), stacked.get(Some(fire))),

@@ -1,4 +1,4 @@
-//! A climbing castle's roof (#2695; `climbs`, `content/dungeon.rs`): its top floor, under the
+//! A climbing castle's roof (`climbs`, `content/dungeon.rs`): its top floor, under the
 //! open sky. The site is the one every floor stands on, but nothing covers the bailey: the outer
 //! wall stands as the parapet, and the wall passage, the inner wall, and the bailey are one open
 //! roof. The towers stand on it as turrets under their own roofs (`tower_floor`), open onto the

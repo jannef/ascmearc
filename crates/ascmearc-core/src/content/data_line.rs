@@ -1,4 +1,4 @@
-//! The narrator's lines of data (#1944; `docs/dev/localization.md` "Lines of data"): each is said by its key, never its text, and English is the data itself,
+//! The narrator's lines of data (`docs/dev/localization.md` "Lines of data"): each is said by its key, never its text, and English is the data itself,
 //! added here by key once the content is loaded ([`add_all`]). A key is the entity's kind, its
 //! id, and the field's path in its file (`status:bleeding.start`, `creature:troll.on_eat.message`,
 //! `level:ceaptun.arrival`); a rules file's line is the file's stem and the line's path in it
@@ -147,7 +147,7 @@ pub fn warmth_bands(def: &TalentDef) -> impl Iterator<Item = &[WarmthBand]> {
     })
 }
 
-// Crafting (#1917).
+// Crafting.
 
 /// Profession `skill`'s `fumbled` (`fumbled` true) or `failed` line (`recipes.toml`'s
 /// `[[profession]]`).
@@ -210,8 +210,8 @@ pub fn arrival(content: &Content, id: &str) -> Option<String> {
     }
 }
 
-// The magic's lines (L4k, #1922): a spell's look, a miscast's and a mishap's message, a ruin
-// row's words, and a reprieve's; a risen corpse's berserk line (L4l, #1923).
+// The magic's lines: a spell's look, a miscast's and a mishap's message, a ruin
+// row's words, and a reprieve's; a risen corpse's berserk line.
 
 /// Spell `id`'s `[spell.cast]` `message` (its `look.message`), said as it is cast.
 pub fn spell_cast(id: &str) -> String {
@@ -291,7 +291,7 @@ fn magic_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// --- An item's description's words from the data (#2035) -------------------------------------
+// --- An item's description's words from the data -------------------------------------
 
 /// Slot `id`'s `mark`, what the inventory says of a thing in it ("being worn").
 pub fn slot_mark(id: &str) -> String {
@@ -346,7 +346,7 @@ fn describe_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// --- What screens and the look line show of the data (#2035) -----------------------------------
+// --- What screens and the look line show of the data -----------------------------------
 
 /// The data's words the screens and the look line show as written: a race's, a class's, a
 /// faith's, a talent's, a skill's, a song's, a weapon ability's, a scenario's, and a birth sign animal's and element's `description`, a
@@ -444,7 +444,7 @@ pub fn status_death(id: &str) -> String {
     format!("status:{id}.death")
 }
 
-// --- The classes' lines (L4c, #1914) -----------------------------------------------------------
+// --- The classes' lines -----------------------------------------------------------
 
 /// The `news` of talent `def`'s `weapon_values` and `take_up_skills` effects (said when a class
 /// table gives it), each key with its text: `talent:<id>.effects.<kind>.news`.
@@ -469,7 +469,7 @@ pub fn lacking(id: &str) -> String {
 
 /// The prayer's words for `face` (`prayer.toml`'s `[words]`), `field` one of `pray`, `nothing`,
 /// `unheard`, `stranger`, `weary`, `heresy`, `taken`, `near`, `forsake`, and `tired`:
-/// `prayer:words.<face>.<field>` (L4d, #1915).
+/// `prayer:words.<face>.<field>`.
 pub fn prayer_words(face: super::Face, field: &str) -> String {
     format!("prayer:words.{}.{field}", face.id())
 }
@@ -575,7 +575,7 @@ fn class_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// --- The turn's lines (L4o, #1926): what the player perceives as a turn ends -------------------
+// --- The turn's lines: what the player perceives as a turn ends -------------------
 
 /// Trap `id`'s `message`, said as the player perceives it go off (`traps.toml`'s `[[trap]]`).
 pub fn trap_message(id: &str) -> String {
@@ -603,7 +603,7 @@ pub fn resource_ended(id: &str) -> String {
     format!("resources:resource.{id}.ended")
 }
 
-/// Resource `id`'s `short`, its status bar label ("Rage", "Sta"; #2062).
+/// Resource `id`'s `short`, its status bar label ("Rage", "Sta").
 pub fn resource_short(id: &str) -> String {
     format!("resources:resource.{id}.short")
 }
@@ -855,7 +855,7 @@ fn crafting_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// ----- People (`world/people/`, #1924): what quests' people say, a town's goodwill, and a
+// ----- People (`world/people/`): what quests' people say, a town's goodwill, and a
 // hidden location opening. -----
 
 /// Quest `quest`'s line at `path` in its `[[quest]]`: `offer`, `variant.<id>.offer`,
@@ -944,7 +944,7 @@ fn people_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// The fixtures' and the items' lines (L4h, #1919): outcomes, special rooms, and a barred slot.
+// The fixtures' and the items' lines: outcomes, special rooms, and a barred slot.
 
 /// Line `n` of `outcome` (`data/outcomes/<table>.toml`'s `[[outcome]]` of its id): its
 /// `message` when it has one line, else its `messages[n]`.
@@ -1008,7 +1008,7 @@ fn fixture_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// The creatures' lines (`world/creatures/`, #1916).
+// The creatures' lines (`world/creatures/`).
 
 /// Creature type `id`'s `first_sight` line, said the first time a run the player sees one.
 pub fn first_sight(id: &str) -> String {
@@ -1024,7 +1024,7 @@ fn creature_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
     }
 }
 
-// ----- Names kept in saves and the quest log (#1999): a shop's sign, an encounter's party, a
+// ----- Names kept in saves and the quest log: a shop's sign, an encounter's party, a
 // month, and a burial ground's epitaphs, said by their keys so a saved line or a level's graves
 // render in any language. -----
 
@@ -1061,9 +1061,9 @@ pub fn departed_epitaph(level: &str, n: usize) -> String {
     format!("level:{level}.burial.departed_epitaphs.{n}")
 }
 
-// ----- What is said of places (#1998): a legend's named place's note, said by its key so the
+// ----- What is said of places: a legend's named place's note, said by its key so the
 // look line renders it in any language. The names of places are lexicon words
-// (`super::place_word`, #2062). -----
+// (`super::place_word`). -----
 
 /// Scenario `id`'s `arrival` line, said after the welcome.
 pub fn scenario_arrival(id: &str) -> String {
@@ -1102,7 +1102,7 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
     for n in 1..=12 {
         lines.push((month(n), content.calendar().month(n).to_string(), &[]));
     }
-    // A background story's lines (#2062): the character and the slot words.
+    // A background story's lines: the character and the slot words.
     let background = content.background();
     for (key, text) in background.lines() {
         lines.push((key, text, &STORY_ROLES));

@@ -50,7 +50,7 @@ mod tests {
     const PATH: &str = "data/rules/foes.toml";
 
     /// The built-in content without the uniques' banes, which name a kind: Scrift's
-    /// `of_undead_bane=4` (#2111) and the Oath's `of_undead_bane=2` (#2117).
+    /// `of_undead_bane=4` and the Oath's `of_undead_bane=2`.
     fn without_banes() -> ContentFiles {
         let mut files = ContentFiles::builtin();
         files.replace_in_table("uniques", "\"of_undead_bane=4\", ", "");

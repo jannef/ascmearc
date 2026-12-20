@@ -1,4 +1,4 @@
-//! Homes of animated things (#487, animated objects A5): the armoury, a special room with its own
+//! Homes of animated things (animated objects A5): the armoury, a special room with its own
 //! population and its dressing. Racks stand along the walls, never beside a door or cutting the
 //! room apart; the sleepers come from the room's own population whatever the branch's; a room is
 //! drawn only where its population weighs something; and Fyrdelf's bottom-floor armouries are

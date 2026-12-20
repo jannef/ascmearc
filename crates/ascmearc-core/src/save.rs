@@ -1,4 +1,4 @@
-//! Save format: a header and the [`WorldState`] in postcard, gzip-compressed (#3326).
+//! Save format: a header and the [`WorldState`] in postcard, gzip-compressed.
 //!
 //! Postcard is a compact binary serde format: every field in its order, with no names, and every
 //! list and map with its count ahead of it, so a list is read into room for its items and no
@@ -20,11 +20,11 @@ use std::io::{BufReader, BufWriter, Read, Take};
 use std::sync::Arc;
 
 /// Marker identifying a save of the game, its header's first field. It keeps the game's old
-/// name (Warlock, until 0.18; #1680).
+/// name (Warlock, until 0.18).
 const MAGIC: &str = "WARLOCK-SAVE";
 /// Upper bound on the decompressed size, so a hostile file cannot exhaust memory: the state
 /// takes about five times its bytes in memory (a run of 4,307 squares and 16,267 actors is
-/// 10.3 MB, #3326), so this allows runs of about 25,000 squares at a peak near 0.4 GB.
+/// 10.3 MB), so this allows runs of about 25,000 squares at a peak near 0.4 GB.
 const MAX_BYTES: u64 = 64 << 20;
 /// Room for the longest text of a save: each is read through it, never borrowed from the
 /// stream. A longer one is damage (a name is at most 20 characters, a line of the log a few
@@ -39,7 +39,7 @@ pub enum SaveError {
     /// Made by another version of the game (`found`).
     #[error("this save was made by version {found}, and only that version can continue it")]
     OtherVersion { found: String },
-    /// Made with another set of mods (#1731): `found` and `active` in words
+    /// Made with another set of mods: `found` and `active` in words
     /// ([`describe_mods`]).
     #[error(
         "this save was made {found}, and the game now runs {active}: turn on the same mods, in the same order, to continue it"
@@ -54,10 +54,10 @@ pub enum SaveError {
     #[error("the save file is damaged: {0}")]
     Corrupt(String),
     /// Its bytes run past what the decoder reads ([`MAX_BYTES`]): refused, so a hostile file
-    /// cannot exhaust memory (#3268).
+    /// cannot exhaust memory.
     #[error("this save is larger than the game reads (over {} MiB)", MAX_BYTES >> 20)]
     TooLarge,
-    /// The state could not be turned into bytes (#1580): nothing is written, so the save
+    /// The state could not be turned into bytes: nothing is written, so the save
     /// already there is kept.
     #[error("the game could not be written to a save: {0}")]
     Unwritable(String),
@@ -72,8 +72,8 @@ struct HeaderOut<'a> {
     game_version: &'a str,
     content_fingerprint: u64,
     mapgen_version: u32,
-    /// The content mods the run was played with, in order (#1731). Text mods are never listed
-    /// (#1892): a save loads with or without them.
+    /// The content mods the run was played with, in order. Text mods are never listed
+    ///: a save loads with or without them.
     mods: &'a [ModStamp],
     /// The state's campaign and scenario; the save carries the campaign's content fingerprint.
     campaign: &'a str,
@@ -109,7 +109,7 @@ pub fn try_encode(world: &World) -> Result<Vec<u8>, SaveError> {
 /// Serializes a state (for example a clone taken earlier) with the content fingerprint and the
 /// mods of the content it was played with. An error (a list that does not know its length, say:
 /// postcard writes the count ahead) is returned, never an empty save that would be written over a
-/// good one (#1580).
+/// good one.
 pub fn try_encode_state(
     state: &WorldState,
     content_fingerprint: u64,
@@ -141,7 +141,7 @@ pub fn encode_state(state: &WorldState, content_fingerprint: u64) -> Vec<u8> {
 
 /// `value` in postcard, gzip-compressed at the fastest level, streamed into the compressor
 /// (never held whole). The fastest level writes a save in a fifth of the default's time, for a
-/// quarter more bytes (#3326's measurements).
+/// quarter more bytes.
 fn compress(value: &impl Serialize) -> Result<Vec<u8>, SaveError> {
     let unwritable = |e: &dyn std::fmt::Display| SaveError::Unwritable(e.to_string());
     let gz = BufWriter::new(GzEncoder::new(Vec::new(), Compression::fast()));
@@ -349,7 +349,7 @@ mod tests {
 
     /// A value whose list does not say its length (a filtered iterator) cannot be written:
     /// postcard writes every count ahead. An error, never an empty save written over a good one
-    /// (#1580).
+    ///.
     #[test]
     fn a_state_that_cannot_be_serialized_is_an_error() {
         struct Unsized;
@@ -363,7 +363,7 @@ mod tests {
     }
 
     /// A save's bytes are its header and then its state in postcard, gzipped whole at the
-    /// fastest level (#3326).
+    /// fastest level.
     #[test]
     fn a_save_is_its_header_and_state_in_postcard_gzipped() {
         let w = world();
@@ -383,7 +383,7 @@ mod tests {
         assert_eq!(encode(&restored), bytes);
     }
 
-    /// A loaded actor's inventory holds room for its stacks and no more (#3292): each list's
+    /// A loaded actor's inventory holds room for its stacks and no more: each list's
     /// count comes ahead of it.
     #[test]
     fn a_loaded_inventory_has_room_for_its_stacks_only() {
@@ -398,7 +398,7 @@ mod tests {
         }
     }
 
-    /// A loaded pile holds room for its stacks and no more (#3292), as an inventory does.
+    /// A loaded pile holds room for its stacks and no more, as an inventory does.
     #[test]
     fn a_loaded_pile_has_room_for_its_stacks_only() {
         let restored = decode(&encode(&world()), content()).expect("decode");
@@ -437,7 +437,7 @@ mod tests {
     }
 
     /// A save whose bytes run past [`MAX_BYTES`] is refused as too large, even when what lies
-    /// past the limit is only zeros (#3268).
+    /// past the limit is only zeros.
     #[test]
     fn an_oversize_save_is_refused() {
         let mut bytes = plain(&encode(&world()));
@@ -560,7 +560,7 @@ mod tests {
         ("creaky_doors", crate::content::test_mod("creaky_doors"))
     }
 
-    /// A text mod (#1892) is never recorded: a save made without the example text mod loads
+    /// A text mod is never recorded: a save made without the example text mod loads
     /// with it, one made with it loads without it, and its log reads in either.
     #[test]
     fn a_text_mod_never_refuses_a_save() {
@@ -617,7 +617,7 @@ mod tests {
         assert!(decode(&bytes, both).is_ok());
     }
 
-    /// A save records its mods (#1731): one made without the mod is refused with it, one made
+    /// A save records its mods: one made without the mod is refused with it, one made
     /// with it is refused without it, each saying why; with the same mods it loads.
     #[test]
     fn rejects_another_set_of_mods() {
@@ -640,7 +640,7 @@ mod tests {
     }
 
     /// Bytes that are not gzip, gzip of another header, and a save in the JSON of the versions
-    /// before #3326 are no save.
+    /// before the compressed saves are no save.
     #[test]
     fn rejects_foreign_data() {
         assert_eq!(decode(b"hello", content()).err(), Some(SaveError::NotASave));
@@ -673,7 +673,7 @@ mod tests {
 
     /// A save whose actor is filed under an id beyond any run's (a damaged or crafted id
     /// near `u32::MAX`) is refused as damaged as it is read (`Actors`' reader), before the
-    /// store's index is sized for that id (#3283).
+    /// store's index is sized for that id.
     #[test]
     fn rejects_an_actor_id_beyond_any_runs() {
         let w = world();
@@ -693,7 +693,7 @@ mod tests {
     }
 
     /// A grid whose cells do not fill it, or a memory not the terrain's size, is a damaged
-    /// save, never a panic on Continue (#1585).
+    /// save, never a panic on Continue.
     #[test]
     fn rejects_grids_of_the_wrong_size() {
         let w = world();

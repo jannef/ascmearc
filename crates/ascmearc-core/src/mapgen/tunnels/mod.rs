@@ -1,4 +1,4 @@
-//! Tunnels: natural caverns of varied size joined by narrow winding tunnels (#1835), between
+//! Tunnels: natural caverns of varied size joined by narrow winding tunnels, between
 //! `rooms` and `caves`: the caverns are cave-like, but the ways between them are narrow and bend,
 //! so lines of sight stay short.
 //!
@@ -17,7 +17,7 @@
 //!    (`loops.rs`): a squeeze bored through the rock (up to `loops.reach` cells) where it saves a
 //!    long walk; then the `>`, lamps and fungus, patrols, and now and then a special chamber.
 //!
-//! The tunables are [`TunnelsParams`] (`content/generator.rs`, `data/generators.toml`, #1834).
+//! The tunables are [`TunnelsParams`] (`content/generator.rs`, `data/generators.toml`).
 
 mod passage;
 

@@ -1,4 +1,4 @@
-//! Which sides keep a way out, and the corner rule (#2640, #2700).
+//! Which sides keep a way out, and the corner rule.
 
 use super::*;
 use crate::content::local_area_id;
@@ -55,7 +55,7 @@ fn at_corner_end(port: &Port, corner: Dir) -> bool {
     }
 }
 
-/// The four land cells of the Ascmearc's map reached only diagonally (#2640 §7.5 names them): each
+/// The four land cells of the Ascmearc's map reached only diagonally (the design names them): each
 /// keeps a way at the end of a side towards every walkable corner, and the player arriving from
 /// that corner lands on a rim cell joined to the rest.
 #[test]

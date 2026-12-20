@@ -2,7 +2,7 @@
 //! of the game the client can tell from what the player sees, never from the world; each has at
 //! most one cue, and a cue's piece must be one of the folder's.
 //!
-//! A cue may name a **performer** instead of a place (#2457; docs/dev/music.md "A piece placed
+//! A cue may name a **performer** instead of a place (docs/dev/music.md "A piece placed
 //! in the world"): a creature type that plays the piece at an instrument, a terrain beside it,
 //! as loud there as `loudness` (a noise's loudness, `crate::noise`). The player hears it as
 //! they hear any noise, and the client places it at the instrument. A creature type is the

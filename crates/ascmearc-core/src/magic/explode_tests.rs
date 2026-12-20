@@ -1,4 +1,4 @@
-//! The exploding item-level roll (#2784; `magic/loot.rs` `item_level`, the table
+//! The exploding item-level roll (`magic/loot.rs` `item_level`, the table
 //! `content::Explode`, the chance `[item] explode` of `data/loot_sources.toml`).
 
 use super::loot::{self, Origin, Spec};

@@ -7,7 +7,7 @@
 //! 1. the tier: one draw of `below(1000)` against `[tiers]`;
 //! 2. the pool: the chapter's lines of that tier whose `when` holds (against the witness and the
 //!    tags earlier lines set) and whose stat points, on the scores earlier lines left, take no
-//!    score below what a talent held needs (the creation picks are taken first, #3054), falling to
+//!    score below what a talent held needs (the creation picks are taken first), falling to
 //!    the tier below, down to common, when none does; if an `only` line of the chapter fits, the
 //!    fitting `only` lines alone (common, whatever the tier);
 //! 3. the line: one draw by weight;
@@ -18,7 +18,7 @@
 //! told again from the content ([`retell`]), so an edited sentence reaches a saved character
 //! and a line removed from the content is skipped.
 //!
-//! The epilogue ([`tell_epilogue`], #2645) is told the same way over
+//! The epilogue ([`tell_epilogue`]) is told the same way over
 //! the epilogue's chapters as the run ends by an ending, each from [`Rng::epilogue`], to a
 //! witness of the character as it ends with the end's [`Deeds`]; the tags the opening story's
 //! lines set hold from its start, and its slot words are the opening story's
@@ -63,7 +63,7 @@ pub struct Witness<'a> {
     /// The spec (race, class), the sign, and the birth date.
     pub character: &'a Character,
     /// The lineage, by race id: the race, or the lineage whose template the character holds (a
-    /// half-elf's `half_elf`, #3022). What `when.race` asks.
+    /// half-elf's `half_elf`). What `when.race` asks.
     pub lineage: &'a str,
     /// The age at the start of the run.
     pub age: u32,
@@ -287,7 +287,7 @@ fn scored(mut scores: Stats, line: &StoryLine) -> Stats {
 }
 
 /// Whether `line`'s stat points, given on `scores` (the story's so far), would leave a talent the
-/// witness holds short of a score it needed as the story began (#3054): the creation picks are
+/// witness holds short of a score it needed as the story began: the creation picks are
 /// taken before the story, which never breaks one.
 fn breaks_a_talent(content: &Content, witness: &Witness, scores: &Stats, line: &StoryLine) -> bool {
     let after = scored(*scores, line);
@@ -346,9 +346,9 @@ fn roll(content: &Content, rng: &mut Rng, effect: &StoryEffect, witness: &Witnes
 /// The paragraphs of `character`'s story as `view` reads it, told again from the content
 /// with the slots filled: empty without a story. A line the content no longer has is skipped
 /// (its `set` with it), and the paragraph closes up. Each paragraph is its lines said as one
-/// (`world.lines`), each a line of data in the language shown (#2062). The line of a chapter
-/// marked `sky` is followed by the sky on the birth day (#3381,
-/// [`crate::light::almanac::at_birth`]).
+/// (`world.lines`), each a line of data in the language shown. The line of a chapter
+/// marked `sky` is followed by the sky on the birth day
+/// ([`crate::light::almanac::at_birth`]).
 pub fn retold(view: View, character: &Character) -> Vec<Msg> {
     let mut lines = lines(view, character);
     let sky_chapter = view.chapters().find(|c| c.sky).map(|c| c.id.as_str());

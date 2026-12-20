@@ -260,7 +260,7 @@ pub fn parse_layers(text: &str) -> Result<Vec<Layer>, String> {
 mod tests {
     use super::*;
 
-    /// `docs/dev/cli.md` lists every dump layer by hand (#1667).
+    /// `docs/dev/cli.md` lists every dump layer by hand.
     #[test]
     fn every_layer_is_in_the_cli_doc() {
         let missing =

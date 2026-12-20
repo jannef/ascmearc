@@ -1,4 +1,4 @@
-//! Terraces (`terraces.rs`, #2640): what they put where, read
+//! Terraces (`terraces.rs`): what they put where, read
 //! against the shelves the test reads itself, on bare squares of hills with no neighbours (so
 //! every cell is terraced) and nothing laid before them.
 

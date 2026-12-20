@@ -1,4 +1,4 @@
-//! Involuntary rage (`assets/data/rules/rage.toml`; the rage design §4, #2998): the numbers of
+//! Involuntary rage (`assets/data/rules/rage.toml`; the rage design §4): the numbers of
 //! the big hit and the Willpower check against it. The rule itself lives in
 //! `world/classes/rage.rs` (`World::rage_provoked`).
 

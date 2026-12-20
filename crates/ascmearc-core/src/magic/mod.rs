@@ -73,7 +73,7 @@ pub struct Magic {
     /// The seconds the player has carried it unidentified while carrying taught them (Connoisseur),
     /// up to what that asks.
     pub carried: u32,
-    /// Whether the player knows it is cursed without having identified it (#1754): put on or
+    /// Whether the player knows it is cursed without having identified it: put on or
     /// thrown, its curse showed itself. Which affix is the curse, and the rest, stay unknown.
     pub curse_known: bool,
     /// The unique item it is (an id in `data/uniques/`), by which its
@@ -128,7 +128,7 @@ impl Magic {
         )
     }
 
-    /// Whether it has a cursed affix (`AffixDef::cursed`, #1754): the truth, for the rules; what
+    /// Whether it has a cursed affix (`AffixDef::cursed`): the truth, for the rules; what
     /// the player knows of it is [`crate::object::Stack::known_cursed`].
     pub fn cursed(&self, content: &Content) -> bool {
         (self.affixes.iter()).any(|a| content.affixes().get(&a.id).is_some_and(|d| d.cursed))
@@ -165,7 +165,7 @@ impl Magic {
         self.check_set(def, content, self.unique.is_some())
     }
 
-    /// [`Magic::check`], with `unique` for a unique item's affixes (#2152: set by its table,
+    /// [`Magic::check`], with `unique` for a unique item's affixes (set by its table,
     /// checked where the table is read): they follow no rule but that each affix exists and its
     /// tier with it. Any value, any number of one kind or category, on any base, in any number.
     pub(crate) fn check_set(
@@ -174,7 +174,7 @@ impl Magic {
         content: &Content,
         unique: bool,
     ) -> Result<(), String> {
-        // A unique on clothing works as the kind its table names (#2141).
+        // A unique on clothing works as the kind its table names.
         let clothed = (self.unique.as_deref()).and_then(|id| content.unique(id)?.kind);
         let Some(kind) = def.kind.or(clothed) else {
             return Err(format!("`{}` cannot be magic: it has no `kind`", def.id));

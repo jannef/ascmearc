@@ -7,7 +7,7 @@ use crate::rng::Rng;
 use crate::test_support::drawing;
 use std::collections::BTreeSet;
 
-/// The built-in content without the exploding item level (#2784): these tests state what a
+/// The built-in content without the exploding item level: these tests state what a
 /// find is made of at the item level they name.
 fn content() -> std::sync::Arc<Content> {
     crate::test_support::UNEXPLODED.clone()
@@ -437,7 +437,7 @@ fn names_follow_rarity_and_what_the_player_knows() {
     assert_eq!(unknown.describe_truth(&c), "a Sharp arrow (unidentified)");
 }
 
-/// A rare item takes "the" where a sentence needs an article and none in a list (#1974); a
+/// A rare item takes "the" where a sentence needs an article and none in a list; a
 /// unique is said as its data writes it, its own "the" dropped in a list.
 #[test]
 fn a_rare_takes_the_in_a_sentence_and_none_in_a_list() {
@@ -903,7 +903,7 @@ fn system_effects_sum_and_pooled_ones_by_their_resource() {
         );
     }
     // Mage-wrought rolls only on a piece that hinders casting: every armour piece with a weight,
-    // light armour too (#2820).
+    // light armour too.
     let a = c.affixes().get("fixture_mage_wrought").expect("fixture");
     let body = |id: &str| c.object(object(&c, id));
     assert!(may_roll(&c, a, ItemKind::Body, body("chain_mail")));
@@ -916,7 +916,7 @@ fn system_effects_sum_and_pooled_ones_by_their_resource() {
 }
 
 /// Mage-wrought eases only a piece that hinders casting: clothing (a robe) and a pipe weigh
-/// something but are of no armour class (`[somatic] classes`), so it never rolls on them (#2820).
+/// something but are of no armour class (`[somatic] classes`), so it never rolls on them.
 #[test]
 fn mage_wrought_never_rolls_on_clothing_or_a_pipe() {
     let c = content();
@@ -928,7 +928,7 @@ fn mage_wrought_never_rolls_on_clothing_or_a_pipe() {
 }
 
 /// The flat roll: evenly among every tier the item level reaches, tier 1 to the highest; past
-/// the last tier the whole ladder (#2004).
+/// the last tier the whole ladder.
 #[test]
 fn tiers_roll_flat_over_every_tier_the_item_level_reaches() {
     use crate::content::Tier;
@@ -1113,7 +1113,7 @@ fn reader(effect: Effect) -> (&'static str, &'static str) {
     }
 }
 
-/// Every shipped affix's effect is read by its hook (#635): a file whose effect nothing reads
+/// Every shipped affix's effect is read by its hook: a file whose effect nothing reads
 /// (a dead effect) fails here, naming the affix and the module that should.
 #[test]
 fn every_shipped_affix_effect_is_read_by_its_hook() {
@@ -1285,7 +1285,7 @@ fn skill_reader(effect: crate::skills::Effect) -> (&'static str, &'static str) {
 }
 
 /// Every shipped skill suffix raises a skill with a benefit, and every benefit of it is read
-/// through `Actor::skill_effect` (#636): a suffix of a skill nothing reads yet,
+/// through `Actor::skill_effect`: a suffix of a skill nothing reads yet,
 /// or a benefit read past the items' bonus (the shops' bargain once was), fails here.
 #[test]
 fn every_shipped_skill_suffix_raises_a_read_benefit() {
@@ -1322,7 +1322,7 @@ fn every_shipped_skill_suffix_raises_a_read_benefit() {
 }
 
 /// Every element (a damage type that is not physical) has a typed resistance suffix, and every
-/// one but force an elemental weapon prefix (#638): force stays the spells' kind.
+/// one but force an elemental weapon prefix: force stays the spells' kind.
 #[test]
 fn every_element_has_a_resistance_and_all_but_force_a_weapon_prefix() {
     let c = content();
@@ -1398,7 +1398,7 @@ fn of_proof_says_nothing_can_damage_it_once_identified() {
     );
 }
 
-/// A tier's `dice` (#2004): Heavy's top tier adds 2d10 and Flaming's
+/// A tier's `dice`: Heavy's top tier adds 2d10 and Flaming's
 /// 2d8 fire; dice summed come to as many as the most and sides as great as all of them at best
 /// (2d10 and 1d12: 2d16; one die each sums as ever, 1d8 and 1d6: 1d14); the description and the
 /// effect both say so.

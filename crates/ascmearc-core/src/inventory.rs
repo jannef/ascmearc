@@ -1,5 +1,5 @@
 //! What an actor carries and what of it it wears ([`Inventory`]), with what everything worn does
-//! to it, summed once as it changes (#3369), and what it all weighs (#3400).
+//! to it, summed once as it changes, and what it all weighs.
 //!
 //! The stacks, the equipment, the sum, and the weight are private: reading goes through `&` (the
 //! inventory reads as its stacks, `[Stack]`), and every change goes through the methods below,
@@ -288,7 +288,7 @@ impl Inventory {
         self.sum(content);
     }
 
-    /// The room its list of stacks holds (a load's exact capacity, #3292).
+    /// The room its list of stacks holds (a load's exact capacity).
     pub(crate) fn capacity(&self) -> usize {
         self.stacks.capacity()
     }

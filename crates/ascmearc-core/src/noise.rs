@@ -10,7 +10,7 @@
 //! stands ([`MELEE_NOISE`], [`SHOT_NOISE`], [`THROW_NOISE`], [`SPELL_NOISE`]); a kick at a door
 //! is a loud banging on the door ([`KICK_NOISE`]); a turn of digging makes
 //! digging where the digger stands ([`DIG_NOISE`]); a creature muttering to itself is a voice
-//! ([`VOICE_NOISE`]), and so is the player's voice thrown to a cell they see (#235): there, not
+//! ([`VOICE_NOISE`]), and so is the player's voice thrown to a cell they see: there, not
 //! where they stand. [`noise`] is
 //! the one function that decides how loud an action is (the mover's Stealth is no part of it: its
 //! Quiet is a term of the hearing check). A trap going off makes
@@ -24,7 +24,7 @@
 //! diagonal one, plus the `muffle` of each cell it enters (a closed door takes 30). Solid terrain
 //! (neither walkable nor transparent: walls, rock, trees) blocks sound unless it has a `muffle`,
 //! and so does terrain with `blocks_sound` (one that light and sight pass; none built in, there
-//! for mods; #2480), and a diagonal step needs one of the two cells beside it to let sound through unmuffled, so
+//! for mods), and a diagonal step needs one of the two cells beside it to let sound through unmuffled, so
 //! sound goes around corners but never through walls or past a closed door's corner. The
 //! loudness at a cell is that of its loudest path (integer Dijkstra, so the result does not
 //! depend on search order). The search never leaves the square `loudness / STEP_LOSS` cells
@@ -35,7 +35,7 @@
 //! noise made by another actor on its level arrives at ([`hearers`]) makes the hearing check
 //! for it, unless it sees who made it (`world/turn/hearing.rs`): heard, it keeps what it heard
 //! ([`Heard`]: kind, the cell it places it on, the stage) in [`crate::world::Actor::heard`] until
-//! it next acts: a creature as its turn starts (the input the creature AI reads, #77), the player
+//! it next acts: a creature as its turn starts (the input the creature AI reads), the player
 //! when the next turn starts passing.
 //!
 //! **The player** perceives heard sounds whose source they do not see through
@@ -124,7 +124,7 @@ pub enum SoundKind {
     Explosion,
     /// A thunderclap: a lightning trap.
     Thunder,
-    /// A clang: a blow ringing a unique helm (the Kettle Hat's Ring power, #2127).
+    /// A clang: a blow ringing a unique helm (the Kettle Hat's Ring power).
     Clang,
 }
 
@@ -200,7 +200,7 @@ impl SoundKind {
     /// Whether the kind is calm: the plain coming and going of creatures (footsteps, a door
     /// opening or closing, a heartbeat, a voice muttering), with no fight or alarm in it. The
     /// player is told of it as a note, which does not stop a long action (`World::hear`,
-    /// `World::say_mutters`; #1779, #1789: a town full of walkers and chatter would stop every
+    /// `World::say_mutters`: a town full of walkers and chatter would stop every
     /// rest and craft). It depends on the kind alone, never on who made the sound, so it tells
     /// nothing the player could not know.
     pub const fn calm(self) -> bool {
@@ -434,13 +434,13 @@ pub fn noise(
     let loudness = match act {
         // Silent tread: no footsteps at all while Unburdened.
         Act::Step(_) if talents.stealth.silent_unburdened && burden == Burden::Unburdened => 0,
-        // So are a unique's with the Approach power (the Stampers, #2120).
+        // So are a unique's with the Approach power (the Stampers).
         Act::Step(_) if burden == Burden::Unburdened && actor.approach(content).is_some() => 0,
         Act::Step(_) => {
             let quieter = actor.mods().get(ItemEffect::Stealth);
             let loudness = crate::magic::mods::less(u64::from(loudness), quieter);
             let loudness = TalentMods::scaled(loudness, talents.stealth.footsteps_percent);
-            // Bare feet under a unique's Barefoot power (Hushfoot's: silent, #2133).
+            // Bare feet under a unique's Barefoot power (Hushfoot's: silent).
             let bare = actor.barefoot(content).map_or(100, |b| u64::from(b.noise));
             (loudness * bare / 100) as u32
         }

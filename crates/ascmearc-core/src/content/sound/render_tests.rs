@@ -174,7 +174,7 @@ fn a_steady_sound_is_as_bright_at_every_rate() {
 }
 #[test]
 fn the_lightning_is_the_owners_pick() {
-    // docs/design/audio.md §9.2: "B5 storm", chosen by ear on #2312, its noise the one heard.
+    // docs/design/audio.md §9.2: "B5 storm", chosen by ear, its noise the one heard.
     let (sounds, _) = sounds();
     let sound = sounds
         .iter()

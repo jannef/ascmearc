@@ -1,4 +1,4 @@
-//! The air on the map (`assets/data/air_glow.toml`, #3420): how thick the air is with smoke,
+//! The air on the map (`assets/data/air_glow.toml`): how thick the air is with smoke,
 //! gas, or falling snow on a cell, how much such air dims what lies in it, and how much of the
 //! light that falls in it it glows with.
 //!

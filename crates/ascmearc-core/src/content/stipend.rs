@@ -1,5 +1,5 @@
-//! The aristocrat's stipend (`assets/data/rules/stipend.toml`: Stipend;
-//! #1405): what each level-up of a character with the Stipend class ability adds to what their
+//! The aristocrat's stipend (`assets/data/rules/stipend.toml`: Stipend):
+//! what each level-up of a character with the Stipend class ability adds to what their
 //! family holds for them, until their servant hands it over (`world/classes/stipend.rs`).
 //!
 //! Each level reached makes, by `loot.chance` percent, one loot roll at

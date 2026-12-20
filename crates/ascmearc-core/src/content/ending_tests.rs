@@ -35,7 +35,7 @@ fn fails(text: &str, says: &str) {
 fn the_showcase_rows_load() {
     let content = load("").expect("valid");
     let ids: Vec<&str> = content.endings().iter().map(|e| e.id.as_str()).collect();
-    // The Ascmearc's three over Beorggeat (#2715), then the showcase's two.
+    // The Ascmearc's three over Beorggeat, then the showcase's two.
     assert_eq!(
         ids,
         [

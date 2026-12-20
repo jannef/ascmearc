@@ -1038,7 +1038,7 @@ fn check_chests(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// What a cell of each terrain is drawn as (#3626): plain ground, a feature on its `ground`, or
+/// What a cell of each terrain is drawn as: plain ground, a feature on its `ground`, or
 /// a declared `form` that fills the cell, and only one of them. A feature names plain ground, has
 /// no `bg` of its own, and takes its default ground's as the colour it has where nothing draws
 /// it over its cell's ground. So nothing that stands on a cell can own a background: what is

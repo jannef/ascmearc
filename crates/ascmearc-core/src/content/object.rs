@@ -134,7 +134,7 @@ pub const WEAPON_NOUNS: [(&str, &str); 13] = [
     ("thrown", "thrown weapon"),
 ];
 
-/// The most a shield's `bulk` may be, in percent (#2834 §8).
+/// The most a shield's `bulk` may be, in percent.
 const MOST_BULK: u8 = 50;
 
 /// The weapon skill whose every weapon must be a `spell_hand` (the staves: a staff is held to
@@ -177,7 +177,7 @@ pub(super) struct ObjectSpec {
     /// or a table (`{ part = "setting", of = "ruby", share = 10 }`; [`super::part`]).
     #[serde(default)]
     pub materials: Vec<PartEntry>,
-    /// What its main part may be made of (#194, the shorthand for its table's `made_of`): groups
+    /// What its main part may be made of (the shorthand for its table's `made_of`): groups
     /// and materials ([`part::construction`]).
     pub made_of: Option<Vec<String>>,
     /// The part a gem is set as when loot ornaments it (a part id: `tip`), instead of its
@@ -232,7 +232,7 @@ pub(super) struct ObjectSpec {
     #[serde(default)]
     pub shield: i32,
     /// A shield's size: what it slows every blow and throw beside it by, in percent, besides
-    /// its weight (#2834, `[shields]` in `data/actions.toml`). Every shield (`kind`) has one.
+    /// its weight (`[shields]` in `data/actions.toml`). Every shield (`kind`) has one.
     pub bulk: Option<u8>,
     /// A shield's damage dice when bashing with it.
     pub bash: Option<Dice>,
@@ -349,7 +349,7 @@ pub struct ObjectDef {
     /// What it is made of, part by part, the main part first ([`ObjectDef::material`]); the
     /// shares sum to 100. Never empty.
     pub parts: Vec<Part>,
-    /// What each part may be made of (#194, [`ObjectDef::made_of`]): one list per part, in
+    /// What each part may be made of ([`ObjectDef::made_of`]): one list per part, in
     /// `parts`' order, each sorted by material id; empty when no part has a list, as then each
     /// is made only of its own material.
     pub construction: Vec<Vec<MaterialId>>,
@@ -409,7 +409,7 @@ pub struct ObjectDef {
     /// Its weapon skill: a weapon's `category` (`None` for anything else, and without
     /// `data/weapon_skills.toml`).
     pub skill: Option<WeaponSkillId>,
-    /// Its armour skill: a piece of armour's `armour_skill` (`None` for anything else; #2821).
+    /// Its armour skill: a piece of armour's `armour_skill` (`None` for anything else).
     pub armour_skill: Option<WeaponSkillId>,
     /// How far it shoots (a missile weapon) or is thrown (a throwing weapon), in cells.
     pub range: Option<i32>,
@@ -511,7 +511,7 @@ pub struct Burning {
 
 impl ObjectDef {
     /// The corpse of creature type `creature` (id `id`): "kobold corpse", a unique's by its
-    /// proper name as an owner, said without an article ("Gnægan the Rat King's corpse"; #1660),
+    /// proper name as an owner, said without an article ("Gnægan the Rat King's corpse"),
     /// one with its own "the" after it ("corpse of the last duke"),
     /// `%` in its color, made of `material` and weighing what it does, feeding as `food` (its
     /// size's).
@@ -522,7 +522,7 @@ impl ObjectDef {
         material: MaterialId,
         food: Food,
     ) -> Self {
-        // A name with its own "the" ("the last duke", #2715) keeps it after the corpse: "corpse
+        // A name with its own "the" ("the last duke") keeps it after the corpse: "corpse
         // of the last duke".
         let (name, plural) = if crate::lang::en::own_article(&creature.name).is_some() {
             let of = &creature.name;
@@ -607,7 +607,7 @@ impl ObjectDef {
         self.parts[0].material
     }
 
-    /// What its part `part` (an index in `parts`) may be made of (#194): its construction list,
+    /// What its part `part` (an index in `parts`) may be made of: its construction list,
     /// else only its own material.
     pub fn made_of(&self, part: usize) -> &[MaterialId] {
         match self.construction.get(part) {
@@ -630,7 +630,7 @@ impl ObjectDef {
     }
 
     /// Whether it is jewellery (a ring, an amulet): another material changes only what it is
-    /// worth and how it looks (#193).
+    /// worth and how it looks.
     pub fn is_jewellery(&self) -> bool {
         matches!(self.kind, Some(ItemKind::Ring | ItemKind::Amulet))
     }
@@ -1296,7 +1296,7 @@ impl ObjectSpec {
 /// Parses objects as level files place them: ids, each optionally with a count (`"arrow*12"`),
 /// first on top; a loose gem names its gem (`"gem:ruby*3"`: the gems' object made of that gem,
 /// of the plain size and cut, or of a cut named after it, `"gem:garnet:uncut"`), and anything else
-/// may name another material its base item may be made of (`"dagger:bronze"`, a variant, #193), and
+/// may name another material its base item may be made of (`"dagger:bronze"`, a variant), and
 /// a unique item is named by its id (`"unique:widowmaker"`). A stackable
 /// object becomes one stack (the same placement twice joins it); any other object becomes a
 /// stack of one per count.

@@ -1,7 +1,7 @@
-//! The ladders to item level 40 (#2004) and the trim,
+//! The ladders to item level 40 and the trim,
 //! checked exactly: an affix is picked by its weight among those that may
 //! roll there (each band's edges rigged), every tier rolled is one the item level reaches, and
-//! a trimmed find keeps its rarity and fits its capacity. That the tiers reached roll flat (#2004 §4)
+//! a trimmed find keeps its rarity and fits its capacity. That the tiers reached roll flat
 //! is `magic::tests::tiers_roll_flat_over_every_tier_the_item_level_reaches`'s. How many affixes
 //! rares keep at each item level, a share over many finds, is a balance probe (`cargo xtask
 //! balance --only loot_rare_kept`, docs/dev/balance.md), not a test.
@@ -50,7 +50,7 @@ fn an_affix_is_picked_on_its_weights_band_among_those_that_may_roll() {
 /// its last (an invariant of each find).
 #[test]
 fn every_tier_loot_rolls_is_one_the_item_level_reaches() {
-    // Without the exploding item level (#2784): the finds are of the level named.
+    // Without the exploding item level: the finds are of the level named.
     let c = crate::test_support::UNEXPLODED.clone();
     for level in LEVELS.into_iter().chain([60]) {
         let mut rng = Rng::stream(11, "shares");

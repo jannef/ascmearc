@@ -182,10 +182,10 @@ pub struct Shops {
     /// How many of a stackable object lie in one stack of generated stock, least and most.
     pub bundle: (u32, u32),
     /// How many item levels above a shop's item level a good that is no base item (a potion, a
-    /// scroll, a wand) may be (#2089): a shop sells a little more than loot of its level finds.
+    /// scroll, a wand) may be: a shop sells a little more than loot of its level finds.
     pub reach: u8,
     /// Percent of the lower of a shop's item level and the highest level of a class it draws:
-    /// a good that is no base item, below that share, is no longer drawn (#2089), so a shop of
+    /// a good that is no base item, below that share, is no longer drawn, so a shop of
     /// a high item level does not fill up with low goods.
     pub floor: u8,
     /// Goods every shop that stocks them draws whatever its `floor`: healing, cures, identify.
@@ -239,7 +239,7 @@ impl Shops {
     /// lays out the same goods however the object files are ordered (docs/dev/content.md).
     ///
     /// A base item (one with a `kind`) comes only once `level` reaches its own `level`, as
-    /// loot's (#2048). Any other good (a potion, a scroll, a wand; #2089) comes once `level`
+    /// loot's. Any other good (a potion, a scroll, a wand) comes once `level`
     /// plus the `reach` reaches its own, and no longer once it is below its class's floor
     /// ([`Shops::class_floor`]); a staple stays.
     pub fn goods(&self, content: &Content, kind: ShopId, level: u8) -> Vec<(ObjectId, u32)> {
@@ -555,7 +555,7 @@ mod tests {
     #[test]
     fn a_base_item_is_stocked_only_from_its_own_item_level() {
         // As loot: plate armour (item level 7) and full plate (20) wait for a shop of theirs
-        // (#2048), with no reach above it.
+        //, with no reach above it.
         let c = content();
         let shops = c.shops();
         let armourer = shops.id("armourer").expect("an armourer");
@@ -581,7 +581,7 @@ mod tests {
 
     #[test]
     fn other_goods_follow_the_item_level_within_a_band() {
-        // #2089: a potion, a scroll, or a wand comes once the item level plus the reach meets
+        // A potion, a scroll, or a wand comes once the item level plus the reach meets
         // its own level, and goes once it is under its class's floor; a staple stays.
         let c = content();
         let shops = c.shops();

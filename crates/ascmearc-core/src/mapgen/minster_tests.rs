@@ -1,4 +1,4 @@
-//! The minster generator (#1837, #2690, `minster.rs`) on Fennmynster's floors: snapshots of its
+//! The minster generator (`minster.rs`) on Fennmynster's floors: snapshots of its
 //! first, fourth, and bottom floor; every floor connected, the stairs joined without deep water;
 //! the central room with its altar of the floor's faith and its four corridors joined dry; the
 //! sunken crypt stamped whole in one quarter; no deep water on the top floor; and the parameters'

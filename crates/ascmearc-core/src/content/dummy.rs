@@ -1,4 +1,4 @@
-//! Target dummies (#1199): a creature type's
+//! Target dummies: a creature type's
 //! `training` table makes it a dummy, a thing to practise on that never acts, never dies, and
 //! teaches weapon skills and fighting styles slowly up to a value (`world/combat/dummy.rs`).
 //!

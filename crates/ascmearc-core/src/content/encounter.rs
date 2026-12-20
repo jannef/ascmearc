@@ -52,7 +52,7 @@ pub struct Meetings {
     /// Ambushed, the turns the player owes before they notice the party: each member's first
     /// attack in them is a sneak attack (`world/levels/encounter_area.rs`).
     pub owed_turns: u32,
-    /// Percent of the landscape's rate an hour of rest on the overworld rolls (#807).
+    /// Percent of the landscape's rate an hour of rest on the overworld rolls.
     pub rest_percent: u32,
 }
 
@@ -307,7 +307,7 @@ pub struct When {
     pub quest_active: Option<String>,
     pub quest_done: Option<String>,
     pub quest_not: Option<String>,
-    /// A rolled quest drew this variant (`QuestRecord::roll`): `(quest, variant)` (#796 Q6).
+    /// A rolled quest drew this variant (`QuestRecord::roll`): `(quest, variant)`.
     pub quest_variant: Option<(String, String)>,
     /// A hidden location of the overworld revealed, or still hidden.
     pub revealed: Option<String>,
@@ -341,7 +341,7 @@ struct WhenSpec {
     before_days: Option<u32>,
 }
 
-/// `level = { max = 8 }`: only a ceiling (the owner, #796 Q5: no level gates).
+/// `level = { max = 8 }`: only a ceiling (no level gates).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LevelSpec {
@@ -390,7 +390,7 @@ pub struct EncounterEntry {
     /// of the lead's type.
     pub npc: Option<String>,
     /// A player trained in Bluff may talk their way past the party when met face to face
-    /// (#1017): only a hostile entry with a `group`.
+    ///: only a hostile entry with a `group`.
     pub talk_past: bool,
 }
 
@@ -769,7 +769,7 @@ impl Content {
 
     /// Whether npc id `npc` is an encounter party's voice ([`EncounterEntry::npc`]), which every
     /// member of the lead's type speaks, party after party: many actors of a run carry it. Every
-    /// other npc id names one character, one actor a run (`Actors::named`, #3254).
+    /// other npc id names one character, one actor a run (`Actors::named`).
     pub fn is_voice(&self, npc: &str) -> bool {
         (self.encounter_tables.iter().flat_map(|t| &t.entries))
             .any(|e| e.npc.as_deref() == Some(npc))

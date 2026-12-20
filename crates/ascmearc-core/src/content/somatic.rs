@@ -1,4 +1,4 @@
-//! `[somatic]` of `data/spells.toml` (the spell components design §5, #2820): how the armour a
+//! `[somatic]` of `data/spells.toml` (the spell components design §5): how the armour a
 //! caster wears hinders a spell's gestures. Every worn piece of an armour class hinders by its
 //! weight; the hindrance raises a somatic spell's mana cost and miscast difficulty
 //! (`world/magic/hindrance.rs`), and from `grip_at` puts every spell in the armoured grip.

@@ -64,7 +64,7 @@ impl Dice {
         }
     }
 
-    /// It with `more` added to its fixed bonus (what a weapon's material adds, #193).
+    /// It with `more` added to its fixed bonus (what a weapon's material adds).
     pub const fn plus(self, more: i32) -> Self {
         Self {
             bonus: self.bonus + more,

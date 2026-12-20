@@ -1,4 +1,4 @@
-//! The generators of dungeon branch levels and their parameters (#1834): `data/generators.toml`
+//! The generators of dungeon branch levels and their parameters: `data/generators.toml`
 //! gives every kind's configured defaults, one table per kind, and a dungeon file's
 //! `generator = { kind = "caves", rock = 50 }` ([`GeneratorSpec`], a `[dungeon.level]` template's
 //! or a `[[dungeon.levels]]` row's) picks the kind and overrides any of its parameters, just
@@ -485,7 +485,7 @@ impl Outline {
     }
 }
 
-/// The most a branching cave's `cover` may be (#2749), five ninths of the inner area rounded
+/// The most a branching cave's `cover` may be, five ninths of the inner area rounded
 /// down: no 3×3 square holds more than five grown cells, as the last of them to grow saw at most
 /// four others in its 5×5 block (`mapgen/growth.rs`), so away from the edges the growth covers no
 /// more. That is the bound on a large floor only: the 3×3 squares cut by the edges loosen it a
@@ -501,11 +501,11 @@ pub enum Growth {
     /// Noise smoothed by the 4-5 rule: rounded halls.
     Automata,
     /// A few seeds grown one cell at a time, tips before flanks (`mapgen/growth.rs`): thin,
-    /// forking passages with many dead ends (#2687).
+    /// forking passages with many dead ends.
     Branching,
 }
 
-/// A floor's hidden caves (#2640, `mapgen/hidden_cave.rs`): small
+/// A floor's hidden caves (`mapgen/hidden_cave.rs`): small
 /// caves sealed in the rock, made after the floor is valid. `hidden_caves = { chance = 30, count
 /// = [1, 2], size = [12, 60], system = 25, tip_weight = 3 }`; a branch that gives the table gives
 /// all of it.
@@ -565,7 +565,7 @@ pub struct Bore {
     pub nibble: u32,
 }
 
-/// Loops that cut a detour (`mapgen/loops.rs`, #2640): a wall is
+/// Loops that cut a detour (`mapgen/loops.rs`): a wall is
 /// opened where two places are close through it and far apart on foot.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -666,7 +666,7 @@ params! {
         /// The kept way must cover at least this percent of the inner area.
         min_floor: i32,
         /// Random vaults a floor stamps, `[fewest, most]`, only those with one entrance (two would
-        /// open a second route), each dug to by a cut of its own; `[0, 0]`: none (#1849).
+        /// open a second route), each dug to by a cut of its own; `[0, 0]`: none.
         random_vaults: [u8; 2],
         /// Longest tunnel from a vault entrance to the way (as the caves').
         max_tunnel: usize,
@@ -992,7 +992,7 @@ params! {
     }
 }
 
-/// A room's role in a castle (#2640): where it may lie, how big,
+/// A room's role in a castle: where it may lie, how big,
 /// what it needs beside it, and how it is dressed.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

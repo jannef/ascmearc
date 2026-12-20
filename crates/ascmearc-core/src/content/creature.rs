@@ -66,7 +66,7 @@ pub struct Corrodes {
     pub kind: super::ItemHarm,
 }
 
-/// A creature's disarming blow (`disarms = { chance = 15, difficulty = 18 }`; #1166,
+/// A creature's disarming blow (`disarms = { chance = 15, difficulty = 18 }`,
 /// `world/combat/knock_away.rs`): the chance in percent (1 to 100) that a melee hit of its on the player
 /// tries to knock the weapon from their main hand, and the difficulty of the Dexterity check
 /// that keeps it.
@@ -86,7 +86,7 @@ pub enum CorrodesWhat {
     /// A blow that strikes it eats at the weapon that struck (its acid blood, the ember
     /// beetle's).
     Weapon,
-    /// Both ways, each at the chance (the rust monster's feelers, #1138).
+    /// Both ways, each at the chance (the rust monster's feelers).
     Both,
 }
 
@@ -129,7 +129,7 @@ pub enum Combat {
 }
 
 /// Whether the player may swap places with a creature of a type that is not hostile to them
-/// (#147): moving into it swaps places unless it refuses.
+///: moving into it swaps places unless it refuses.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Budge {
@@ -299,7 +299,7 @@ pub(super) struct CreatureSpec {
     /// Its blink: to the target's side when its path is
     /// blocked.
     pub blinks: Option<BlinksSpec>,
-    /// Its spinning (#1746): a web now and then on a cell beside it.
+    /// Its spinning: a web now and then on a cell beside it.
     pub spins: Option<SpinsSpec>,
     /// Its natural armour: hide, shell, or scales.
     pub natural: Option<Hide>,
@@ -308,12 +308,12 @@ pub(super) struct CreatureSpec {
     pub sneak: u32,
     /// What it resists, in percent per damage type: `resist = { acid
     /// = 50 }`, negative a vulnerability; any amount, of which at most 75 counts (an immunity is
-    /// `immune`, #1620). Never its number; Knowledge tells it in words (#1030).
+    /// `immune`). Never its number; Knowledge tells it in words.
     #[serde(default)]
     pub resist: BTreeMap<String, i32>,
     /// Its acid (`world/combat/corrode.rs`): what of a foe's gear it eats.
     pub corrodes: Option<Corrodes>,
-    /// Its disarming blow (#1166; `world/combat/knock_away.rs`): a hit that may knock the player's
+    /// Its disarming blow (`world/combat/knock_away.rs`): a hit that may knock the player's
     /// weapon from their hand.
     pub disarms: Option<Disarms>,
     /// What eating its corpse does, beyond feeding the eater.
@@ -372,7 +372,7 @@ pub(super) struct CreatureSpec {
     pub mimic: Option<super::mimic::MimicDef>,
 }
 
-/// A creature file that gives nothing but what it must (#1552): each field as serde fills it in
+/// A creature file that gives nothing but what it must: each field as serde fills it in
 /// when the file leaves it out, so a type built in code (`content/animated.rs`,
 /// `content/mimic.rs`) sets what it means and takes the rest with `..CreatureSpec::default()`.
 /// `id`, `name`, `glyph`, `fg`, and `weight`, which a file must give, are empty.
@@ -664,7 +664,7 @@ pub struct Hide {
     pub body: BodyKind,
 }
 
-/// The body a creature's natural armour belongs to (#563, #2584): `body = "bony"` in its
+/// The body a creature's natural armour belongs to: `body = "bony"` in its
 /// `natural` table. Its Protection by level is [`super::BodyRules`]'s.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -1076,7 +1076,7 @@ pub struct CreatureDef {
     /// to its target blocked, it moves to a free cell beside the target in its line of sight;
     /// `None`: it walks. Rules only (the wiki states it).
     pub blinks: Option<Blinks>,
-    /// Gameplay: its spinning (#1746, `world/creatures/spin.rs`): on an idle turn, with the
+    /// Gameplay: its spinning (`world/creatures/spin.rs`): on an idle turn, with the
     /// cooldown off, it may spin a web on a cell beside it; `None`: it spins none. Rules only
     /// (the wiki states it).
     pub spins: Option<Spins>,
@@ -1092,7 +1092,7 @@ pub struct CreatureDef {
     pub resist: Vec<(DamageTypeId, i32)>,
     /// Gameplay: the damage types it is immune to (its `immune` ids that name one, and the
     /// spell types' `immune_tags`, `spell_type::lay_immunities`): nothing of them hurts it,
-    /// whatever its resistances add up to (#1620). Known to the player as resistances are.
+    /// whatever its resistances add up to. Known to the player as resistances are.
     pub immune_kinds: Vec<DamageTypeId>,
     /// Gameplay: its acid, eating at a foe's gear (`world/combat/corrode.rs`).
     pub corrodes: Option<Corrodes>,
@@ -1147,7 +1147,7 @@ pub struct CreatureDef {
     /// Presentation-only: how much the glyph glows (bloom), 0 to 1.
     pub glow: f32,
     /// Presentation-only: how shiny its body is (scales, chitin, a wet skin), 0 (fur, cloth,
-    /// the default) to 1: the painted highlights on its glyph (#3419).
+    /// the default) to 1: the painted highlights on its glyph.
     pub shine: f32,
     /// Presentation-only: how many separate surfaces of its body catch the light, each a
     /// highlight of its own: 1 smooth, more for scales or mail.

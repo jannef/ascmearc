@@ -146,8 +146,8 @@ struct RaceSpec {
     faiths: Vec<String>,
 }
 
-/// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`,
-/// #3022): a character made of it is of `race`, given `template`.
+/// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`):
+/// a character made of it is of `race`, given `template`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lineage {
@@ -361,7 +361,7 @@ pub struct RaceDef {
 
 impl RaceDef {
     /// Whether every one of the race starts in weapon skill `id` (its `weapon_skills`; a
-    /// level-up roll on it adds 1, #2840).
+    /// level-up roll on it adds 1).
     pub fn starts_in(&self, id: WeaponSkillId) -> bool {
         self.weapon_skills.iter().any(|&(w, _)| w == id)
     }
@@ -570,7 +570,7 @@ impl Races {
 
     /// The lineage a character of race `race` is of, if `holds` says which templates their body
     /// holds: the first lineage row whose template is held, else the race itself (a half-elf is
-    /// a human holding the `half_elf` template, #3022).
+    /// a human holding the `half_elf` template).
     pub fn lineage_of<'a>(&'a self, race: &'a str, holds: impl Fn(&str) -> bool) -> &'a str {
         (self.list.iter())
             .find(|r| r.lineage.as_ref().is_some_and(|l| holds(&l.template)))

@@ -63,7 +63,7 @@ impl Content {
             .map(|(id, _)| id)
     }
 
-    /// The grown hand slots (Three-armed's third hand, Prehensile-tailed's tail, #1808), in
+    /// The grown hand slots (Three-armed's third hand, Prehensile-tailed's tail), in
     /// display order: what they hold is extra to the grip (`world/combat/extra_limbs.rs`).
     pub fn extra_hands(&self) -> impl Iterator<Item = SlotId> + '_ {
         (self.slot_ids())
@@ -128,7 +128,7 @@ impl Content {
     }
 
     /// The objects of the unique items marked `quest = true` ([`UniqueDef::quest`], the ducal
-    /// ring, #2715): quest objects always, given by no quest and completed by none.
+    /// ring): quest objects always, given by no quest and completed by none.
     pub fn quest_unique_objects(&self) -> impl Iterator<Item = ObjectId> + '_ {
         (self.uniques.iter()).filter(|u| u.quest).map(|u| u.object)
     }
@@ -139,7 +139,7 @@ impl Content {
     }
 
     /// The kind `stack`'s affixes work as: its base's, or for a unique on a base of none
-    /// (clothing, #2141) the kind its table names ([`UniqueDef::kind`]).
+    /// (clothing) the kind its table names ([`UniqueDef::kind`]).
     pub fn item_kind(&self, stack: &Stack) -> Option<ItemKind> {
         let own = self.object(stack.object).kind;
         own.or_else(|| self.unique(stack.magic()?.unique.as_deref()?)?.kind)
@@ -206,8 +206,8 @@ impl Content {
 
     /// The item level of loot on level `id`: a dungeon branch level's danger
     /// ([`Content::floor_danger`], its fixed part where it grows with the player; still rising on
-    /// an endless branch; #1850); a hand-made level's `item_level` (default 1); else 1. Never the
-    /// depth (#2067): every branch floor has a danger (`content/dungeon.rs` refuses one without),
+    /// an endless branch); a hand-made level's `item_level` (default 1); else 1. Never the
+    /// depth: every branch floor has a danger (`content/dungeon.rs` refuses one without),
     /// and depth reaches loot only through it (`per_depth`). Kept within 1 to [`MAX_ITEM_LEVEL`].
     pub fn item_level(&self, id: &str) -> u8 {
         if let Some(template) = self.levels.get(id) {

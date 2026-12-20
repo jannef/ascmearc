@@ -22,7 +22,7 @@
 //! fires by itself on a combat event ([`Trigger`]), instantly and for free, so it has no
 //! `stamina`, `energy`, or `cooldown`; an effect that is a switch ([`WeaponDoes::FreeBlow`],
 //! [`WeaponDoes::ParryMissiles`]) has no `trigger` either: the switch is read where its event
-//! already is. An **active** ability (#564, W3) is used from the abilities menu, aimed as its
+//! already is. An **active** ability (W3) is used from the abilities menu, aimed as its
 //! `aim` says, and paid in two things after its own refusals ([`Active`]): its `stamina` points
 //! and its `energy`, a percent (50 to 300) of the price of the action it is, so none is instant.
 //!

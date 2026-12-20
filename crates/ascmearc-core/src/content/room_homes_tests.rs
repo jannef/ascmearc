@@ -1,4 +1,4 @@
-//! A special room's `dressing` and a den's own `population` and `danger` (#487, animated
+//! A special room's `dressing` and a den's own `population` and `danger` (animated
 //! objects A5: the armoury): parsed and resolved against the
 //! creatures.
 

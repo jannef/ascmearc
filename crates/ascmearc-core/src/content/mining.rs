@@ -1,8 +1,8 @@
-//! Mining (`assets/data/mining.toml`: Mining; #1389): the chance
+//! Mining (`assets/data/mining.toml`: Mining): the chance
 //! that a wall a miner digs through gives anything, the check that breaks it out, and the table
 //! of what it can be, by rarity and the floor's danger.
 //!
-//! Veins (#1390): an ore row with a `vein` has veins of its ore, wall sections drawn in its
+//! Veins: an ore row with a `vein` has veins of its ore, wall sections drawn in its
 //! colour that always give it; the loader makes one wall terrain per vein (`vein_<metal>`, a copy
 //! of the `[veins]` table's `wall`), and `mapgen/vein.rs` lays them.
 //!

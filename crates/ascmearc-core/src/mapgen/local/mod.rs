@@ -114,7 +114,7 @@ pub(super) struct Setting {
     /// The pieces of a river's course that come near enough for its band to reach the square
     /// (`course.rs`): the band is a world function of them (`water.rs`).
     pub course: Vec<course::Segment>,
-    /// The square is a river's: land with the river through it (#3433), no road of its own.
+    /// The square is a river's: land with the river through it, no road of its own.
     pub river: bool,
     /// The numbers of the rivers' bands (`lands.toml`).
     pub rivers: Rivers,
@@ -151,7 +151,7 @@ fn road_to(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool
 /// Whether the road between the diagonal cells `p` and `q` turns through one of the two cells
 /// beside both (a road, a bridge, or a location there), so it cuts no corner: two arms of a
 /// crossroads, or a road and a location beside it, are joined through that cell, never by a
-/// diagonal of their own round it (#3489).
+/// diagonal of their own round it.
 fn turned(content: &Content, overworld: &LevelTemplate, p: Pos, q: Pos) -> bool {
     let on = |at: Pos| {
         (overworld.terrain.get(at)).is_some_and(|t| {
@@ -263,7 +263,7 @@ impl Setting {
                         setting.neighbors.push((dir, l));
                     }
                 }
-                // A river's square is land made as a road's is, the river through it (#3433).
+                // A river's square is land made as a road's is, the river through it.
                 Some(Landscape::River) => {
                     if let Some((land, _)) = road_land(content, area.overworld, area.pos.step(dir))
                         && let Some(l) = levels(land)

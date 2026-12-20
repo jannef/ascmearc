@@ -370,7 +370,7 @@ mod tests {
     #[test]
     fn stats_show_the_players_scores_and_actors_show_everyones() {
         let mut world = showcase();
-        // Everyone starts faithless (#2810): the faith's rows come with one taken up.
+        // Everyone starts faithless: the faith's rows come with one taken up.
         assert!(
             !(layer_rows(&world, Layer::Stats).iter()).any(|r| r.starts_with("Faith")),
             "no faith row"
@@ -443,7 +443,7 @@ mod tests {
         );
         let kobold = actors.iter().find(|a| a.contains(" kobold at "));
         assert!(kobold.is_some_and(|k| k.contains("weapon skills spears 10 (marks 0)")));
-        // Marks show as a share of the most, 255 (#3358).
+        // Marks show as a share of the most, 255.
         let content = world.content().clone();
         let table = content.weapon_skills();
         let daggers = table.id("daggers").expect("daggers");
@@ -467,8 +467,8 @@ mod tests {
     /// The showcase thief: the class's skills used as actions (Bluff's, throwing their voice at a
     /// cell; Disable device's, disarming a
     /// trap, Open lock's, picking a lock, and Steal's, stealing, each in a direction, greyed
-    /// with nothing beside the player to use them on, #1327; Listen's left out away from a
-    /// closed door; Disable device's rigging, #3125), the shield bash, which needs a shield in hand; first their birth sign's
+    /// with nothing beside the player to use them on; Listen's left out away from a
+    /// closed door; Disable device's rigging), the shield bash, which needs a shield in hand; first their birth sign's
     /// stare (a Basilisk).
     #[test]
     fn abilities_show_what_the_player_can_do_and_why_not() {

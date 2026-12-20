@@ -1,5 +1,5 @@
-//! The loader's whole-set checks: every file read (#1530), the ids the engine names (#1546), and
-//! `gear_condition.toml`'s keys (#1556), on the built-in set with one file changed.
+//! The loader's whole-set checks: every file read, the ids the engine names, and
+//! `gear_condition.toml`'s keys, on the built-in set with one file changed.
 
 use super::{Content, ContentFiles};
 use crate::test_support::builtin;

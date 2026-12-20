@@ -1,4 +1,4 @@
-//! A castle floor's doors (#2694; `mod.rs` step 4): the passage through the towers, each tower's
+//! A castle floor's doors (`mod.rs` step 4): the passage through the towers, each tower's
 //! door into the bailey, the ranges' enfilade along the curtain, one to three doors from each run
 //! of a range onto its great space, the hall's and the ward's, a few from the wall passage, the
 //! vaults' entrances cut through, and a door for any room still unjoined.

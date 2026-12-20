@@ -46,7 +46,7 @@ pub(super) struct Woods {
     /// Percent of the open cells in the woods that are bushes.
     pub undergrowth: i32,
     /// Percent of the trees that are leafy, by a hash of the place; the rest are conifers
-    /// (#3543): pines where the stand is young, spruces elsewhere.
+    ///: pines where the stand is young, spruces elsewhere.
     pub leafy: i32,
 }
 

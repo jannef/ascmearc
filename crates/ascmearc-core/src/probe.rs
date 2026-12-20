@@ -1,4 +1,4 @@
-//! Dev probes (#2274): stable text about what the content and the generators make, printed by
+//! Dev probes: stable text about what the content and the generators make, printed by
 //! `ascmearc-cli` (`docs/dev/cli.md`) so a branch can be diffed against `main` instead of writing
 //! a throwaway test. Ground truth: dev tools only, never presentation.
 //!
@@ -81,7 +81,7 @@ pub fn loot(
         .map(|(n, c)| format!("{n} {c}"))
         .collect();
     let _ = writeln!(out, "rarity: {}", rarity.join(", "));
-    // The item levels magic and rare finds were made at (the exploding roll's, #2784).
+    // The item levels magic and rare finds were made at (the exploding roll's).
     let levels: Vec<String> = (levels.iter())
         .map(|(level, n)| format!("{level} {n}"))
         .collect();
@@ -177,7 +177,7 @@ mod tests {
             "{a}"
         );
         assert!(a.contains("rarity: normal "), "{a}");
-        // A chest's band raises its item level; the exploding roll (#2784) makes some higher
+        // A chest's band raises its item level; the exploding roll makes some higher
         // still: more than one level among them.
         let levels = (a.lines())
             .find_map(|l| l.strip_prefix("item level (magic and rare): "))

@@ -3,7 +3,7 @@
 //! each, [`SpellData`]), cast by the one cast path (`world/magic/cast.rs`). Not the bursts and bolts
 //! traps cast (`content/spell.rs`), whose code the cast path shares.
 //!
-//! - **Spell difficulty** (the spell difficulty design §4, #2903): a spell has a difficulty, 1 to
+//! - **Spell difficulty** (the spell difficulty design §4): a spell has a difficulty, 1 to
 //!   [`MAX_SPELL_DIFFICULTY`], the target number of its cast check; its base mana, study time,
 //!   learning experience, backfire, and scroll check are each read off it through their own data
 //!   (§10). Day one, 8 + the spell level it replaced. Nothing says how much a spell of a
@@ -140,7 +140,7 @@ pub enum ZoneKind {
     Fire,
     /// Poisons who starts a turn in it.
     Fouled,
-    /// Ice: chills who starts a turn on it, as a cold spell does (Hagolscūr's hail, #2114).
+    /// Ice: chills who starts a turn on it, as a cold spell does (Hagolscūr's hail).
     Rime,
     /// Trips who steps onto it or off it.
     Slick,
@@ -319,7 +319,7 @@ struct ShapesSpec {
     burst: Vec<u16>,
 }
 
-/// `[mana]`: a spell's base mana by its difficulty (#1264; the spell difficulty design §10).
+/// `[mana]`: a spell's base mana by its difficulty (the spell difficulty design §10).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ManaSpec {
@@ -355,13 +355,13 @@ pub struct SpellRules {
     pub burst: Vec<u16>,
     /// Each resolution's cost, by [`Resolution::ALL`] order.
     resolutions: [Ratio; 4],
-    /// A spell's base mana by its difficulty (`[mana] curve`; #1264).
+    /// A spell's base mana by its difficulty (`[mana] curve`).
     pub mana_curve: DifficultyCurve,
     /// What every spell of a damage type does beyond its damage (`[types]`).
     pub types: BTreeMap<DamageTypeId, SpellType>,
     /// How worn armour hinders a spell's gestures (`[somatic]`; none: nothing hinders).
     pub somatic: Option<Somatic>,
-    /// The training marks a spell gains from each own cast of it that goes off (#3359).
+    /// The training marks a spell gains from each own cast of it that goes off.
     pub cast_marks: u8,
 }
 
@@ -1893,7 +1893,7 @@ length = 12
 damage = "2d6"
 "#;
 
-    /// The magic design's §12 check 5 (#401), its cost half: an area is dearer than a single
+    /// The magic design's §12 check 5, its cost half: an area is dearer than a single
     /// target, a touch cheaper. Nothing says how much any of them may do (decision 16).
     #[test]
     fn the_shipped_table_makes_areas_dearer_and_touches_cheaper() {
@@ -2341,7 +2341,7 @@ damage = "2d6"
         let spell = |id: &str| list.iter().find(|s| s.id == id).expect("a spell").clone();
         let at = |id: &str, armour: u32| r.mana(&spell(id), armour);
         // (spell, armour %, mana): the spell scaling design §5.3 and §5.8, at the mana floor of
-        // 4 (#1264: a difficulty below 12 counts as 12).
+        // 4 (a difficulty below 12 counts as 12).
         let table = [
             ("spark", 0, 4),           // difficulty 9, single target: the floor
             ("magic_missile", 0, 4),   // difficulty 11: the floor

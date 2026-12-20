@@ -1,4 +1,4 @@
-//! Neutral animals in the dungeons (#1195): the share of creatures not hostile to the player
+//! Neutral animals in the dungeons: the share of creatures not hostile to the player
 //! among a branch floor's population and its timed spawns, with `[defaults]`'s `neutral` and
 //! with it at 100 (as before).
 

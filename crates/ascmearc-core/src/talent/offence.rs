@@ -1,4 +1,4 @@
-//! The offence talents (#1495): what a talent does to the holder's attacks: damage, criticals,
+//! The offence talents: what a talent does to the holder's attacks: damage, criticals,
 //! weapon skills and their actives, free blows, kicks, and foes it is sworn against.
 //! [`OffenceEffect`] is the data (a talent's `[[effect]]` of one of [`OffenceEffect::KINDS`]),
 //! [`OffenceMods`] the sum every rule reads (`TalentMods::offence`). A new effect of the area is a
@@ -138,7 +138,7 @@ pub enum OffenceEffect {
     /// design §11): their thresholds read its values that much higher.
     AbilityValue { value: i32 },
     /// Its weapon actives take this percent more time (negative: less; Practised technique),
-    /// never below half the action's price (#564).
+    /// never below half the action's price.
     WeaponEnergyPercent { value: i32 },
     /// Its weapon actives cost `value` points less stamina, at least 1: those named in
     /// `abilities` (ids in `data/weapon_abilities/`; Armour-breaker's Sunder and Gap shot).
@@ -519,7 +519,7 @@ impl OffenceMods {
 
     /// `marks` weapon skill marks earned in a skill of `role`, more by its talents' (a role's
     /// for its own, Drilled's and Forge-born's for every one), rounded to the nearest: a blow earns
-    /// only 1 to 3 marks, so rounded down a quarter more would count for nothing (#1704).
+    /// only 1 to 3 marks, so rounded down a quarter more would count for nothing.
     pub fn marks(&self, role: Role, marks: u32) -> u32 {
         let percent: i32 = (self.weapon_marks.iter())
             .filter(|(r, _)| r.is_none_or(|r| r == role))

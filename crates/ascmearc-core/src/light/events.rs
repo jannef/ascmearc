@@ -1,4 +1,4 @@
-//! The sky's events (#3381): eclipses of the sun and of the moons, moons meeting in the night sky,
+//! The sky's events: eclipses of the sun and of the moons, moons meeting in the night sky,
 //! and the great alignment of the sun and every moon. Each is a pure function of the time and
 //! the sky's frame (`data/sky.toml`), from the places [`super::astro`] gives: nothing is stored,
 //! so an almanac can foretell them as surely as it tells today's.

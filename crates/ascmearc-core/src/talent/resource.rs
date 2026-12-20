@@ -1,4 +1,4 @@
-//! The resource talents (#1495): what a talent does to the holder's alternative resources: which it
+//! The resource talents: what a talent does to the holder's alternative resources: which it
 //! holds and how they build, fill, start, and change over time. [`ResourceEffect`] is the data (a
 //! talent's `[[effect]]` of one of [`ResourceEffect::KINDS`]), [`ResourceMods`] the sum every rule
 //! reads (`TalentMods::resource`). A new effect of the area is a variant here, its field and its

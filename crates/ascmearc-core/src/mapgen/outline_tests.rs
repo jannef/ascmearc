@@ -1,4 +1,4 @@
-//! Level outlines (`outline.rs`, #3237): a round's floor
+//! Level outlines (`outline.rs`): a round's floor
 //! stays inside its shape, a box's floor is today's, the named vaults find room on every shape,
 //! the masks, the loader's checks, the draw, and the campaign's caves floors all made. Every whole-floor fixture sets `hidden_caves.chance = 0`: hidden caves are dug later and
 //! never ask the outline.
@@ -86,7 +86,7 @@ fn a_round_floor_stays_inside_its_round() {
     }
 }
 
-/// The fixture's floor pinned to `box`, seeds 1 to 20, hashed as made before outlines (#3237).
+/// The fixture's floor pinned to `box`, seeds 1 to 20, hashed as made before outlines.
 #[test]
 fn a_box_floor_is_the_floor_made_before_outlines() {
     let hashes: Vec<u64> = (1..=20)
@@ -100,7 +100,7 @@ fn a_box_floor_is_the_floor_made_before_outlines() {
 
 /// [`a_box_floor_is_the_floor_made_before_outlines`]'s hashes, made by the generator before
 /// outlines from the same fixture without its `outline`; the seeds a special room changed are
-/// the box's own since #3663, which drew the rooms anew.
+/// the box's own, which drew the rooms anew.
 const BEFORE_OUTLINES: [u64; 20] = [
     1252300241781988852,
     6257706736296494101,
@@ -239,7 +239,7 @@ fn every_caves_floor_is_made() {
     assert!(made > 0);
 }
 
-/// A caves floor grows in a box or a round only (#3261: the owner removed ring outlines,
+/// A caves floor grows in a box or a round only (the owner removed ring outlines,
 /// 2026-12-07): a table that still weighs a `ring` is refused.
 #[test]
 fn the_loader_refuses_a_ring_outline() {

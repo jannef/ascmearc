@@ -40,7 +40,7 @@ pub enum Noun {
     Mass,
 }
 
-/// How a terrain's shadow from the sun or a moon is drawn (#3600; docs/dev/rendering.md "Sun
+/// How a terrain's shadow from the sun or a moon is drawn (docs/dev/rendering.md "Sun
 /// and moon shadows"). The game's light shades whole cells either way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -96,13 +96,13 @@ pub(super) struct TerrainSpec {
     #[serde(default)]
     pub variants: String,
     /// Presentation-only: how far its colours vary from cell to cell, 0 (none, the default) to
-    /// [`MAX_TINT`] (#3147).
+    /// [`MAX_TINT`].
     #[serde(default)]
     pub tint: f32,
-    /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1 (#3419).
+    /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1.
     #[serde(default)]
     pub shine: f32,
-    /// Presentation-only: how many surfaces of it catch the light apart; default 1 (#3419).
+    /// Presentation-only: how many surfaces of it catch the light apart; default 1.
     #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
     pub fg: Rgb,
@@ -175,7 +175,7 @@ pub(super) struct TerrainSpec {
     /// How tall it stands for sun shadows, in cells; default 1 for opaque
     /// terrain, 0 for transparent terrain.
     pub height: Option<u8>,
-    /// Presentation only: how its sun and moon shadow is drawn (#3600); default `glyph` for a
+    /// Presentation only: how its sun and moon shadow is drawn; default `glyph` for a
     /// feature on its `ground`, `box` for the rest.
     pub shadow: Option<ShadowShape>,
     /// Under a roof: never lit by the sun or the sky (indoor floors on outdoor levels).
@@ -482,7 +482,7 @@ pub struct TerrainDef {
     /// the cell's position (`ui/ground_tint.rs` in the client); 0 never.
     pub tint: f32,
     /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
-    /// highlights on it (docs/dev/rendering.md "Painted highlights"; #3419).
+    /// highlights on it (docs/dev/rendering.md "Painted highlights").
     pub shine: f32,
     /// Presentation-only: how many separate surfaces of it catch the light, each a highlight
     /// of its own: 1 smooth, more for crystal or broken ice.

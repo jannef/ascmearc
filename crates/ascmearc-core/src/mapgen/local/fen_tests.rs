@@ -1,4 +1,4 @@
-//! The fen (`fen.rs`, #2640): what it puts where, read against the
+//! The fen (`fen.rs`): what it puts where, read against the
 //! wetness field the test reads itself on bare squares of swamp with no neighbours (so every
 //! level is the land's own), and the promises a whole swamp square keeps.
 

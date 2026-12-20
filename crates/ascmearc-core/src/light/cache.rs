@@ -464,7 +464,7 @@ impl LevelLights {
             return sources;
         }
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
-        // douses (Deep Night's, #2097).
+        // douses (Deep Night's).
         let dousers: Vec<(Pos, i32)> = (state.actors.of(&here))
             .filter(|a| !a.equipment().is_empty())
             .filter_map(|a| {

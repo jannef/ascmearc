@@ -1,4 +1,4 @@
-//! Skills (#132): what an actor has trained in, ADOM-like.
+//! Skills: what an actor has trained in, ADOM-like.
 //!
 //! The skills themselves are content (`data/skills/`, [`crate::content::SkillDef`]): an id,
 //! a name, a one-line description, what kind of skill it is, when it earns training marks, and
@@ -16,7 +16,7 @@
 //!   chance its rule in data gives ([`MarkRule`]), drawn from the run's own training stream
 //!   (never the gameplay stream, so training never changes a fight's rolls). Marks are a
 //!   reservoir ([`Skills::mark`]) of 0 to [`MOST_MARKS`], the one scale of every skill, weapon
-//!   skills too (#3358): they set the die of the skill's next level-up roll on the [`Ladder`],
+//!   skills too: they set the die of the skill's next level-up roll on the [`Ladder`],
 //!   and the roll consumes half of them ([`Skills::roll`]). Full marks stay full until a roll
 //!   drains them: no skill rolls by itself. Only the player trains, for now.
 //! - **Benefits**: a skill may give passive effects ([`Effect`]) that grow with its value
@@ -42,11 +42,11 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fmt;
 
-/// The highest value a skill can reach: 255, every skill's (the owner, #3358: one scale with the
+/// The highest value a skill can reach: 255, every skill's (the owner: one scale with the
 /// marks; a [`Trained`] holds it in a byte).
 pub const MAX_VALUE: u16 = u8::MAX as u16;
 
-/// The most training marks a skill holds (#3358): every skill's on the one scale, 0 to 255, the
+/// The most training marks a skill holds: every skill's on the one scale, 0 to 255, the
 /// ladder's top step at most this. More marks are lost until a roll drains them.
 pub const MOST_MARKS: u8 = u8::MAX;
 
@@ -125,7 +125,7 @@ pub const MAX_FORAGE_BONUS: i32 = 30;
 /// salvage, `world/crafting/salvage.rs`; tempering and whittling, `world/crafting/temper.rs`).
 pub const MAX_CRAFT_BONUS: i32 = 20;
 /// The highest item level an enchanting recipe's reach gives (the
-/// ladders' top; #2004).
+/// ladders' top).
 pub const MAX_ENCHANT_LEVEL: i32 = 40;
 /// The most a skill adds to reading a scroll (`world/magic/decipher.rs`).
 pub const MAX_DECIPHER_BONUS: i32 = 20;
@@ -285,7 +285,7 @@ pub enum Effect {
     /// `world/skills/song.rs`), before the status's `max`.
     SongDegrees,
     /// Points added to the difficulty of the check a song asks of those who hear it against them
-    /// (the bard's songs: the Lullaby's, #873).
+    /// (the bard's songs: the Lullaby's).
     SongCraft,
     /// Points added to the Strength score a kick at a closed door is rolled against
     /// (`world/fixtures/door.rs`).
@@ -601,7 +601,7 @@ pub enum Growth {
     Steps { at: Vec<u16>, every: Option<u16> },
     /// A line through `points` (value, effect), ascending in value from 0, rounded down between
     /// them and level after the last ([`Growth::curve`] checks them). Weapon skills' benefits
-    /// read the same (`content::weapon_skill`, #2839).
+    /// read the same (`content::weapon_skill`).
     Curve(Vec<(u16, i32)>),
 }
 
@@ -850,7 +850,7 @@ pub struct Ladder {
 }
 
 impl Default for Ladder {
-    /// ADOM's ladder with a die at the bottom (#1766): `1d2`, `1d3`, `1d5`, `2d4`, `3d3`, `3d4`,
+    /// ADOM's ladder with a die at the bottom: `1d2`, `1d3`, `1d5`, `2d4`, `3d3`, `3d4`,
     /// `3d5`, `4d4`, `4d5`, the marks roughly doubling from step to step up to 100, the top at
     /// [`MOST_MARKS`].
     fn default() -> Self {
@@ -883,7 +883,7 @@ impl Ladder {
     }
 
     /// The step a skill with `marks` stands on (0 the lowest): the last whose marks it has, the
-    /// same for every skill (#3358).
+    /// same for every skill.
     pub fn step(&self, marks: u8) -> usize {
         (self.marks.iter()).rposition(|&m| m <= marks).unwrap_or(0)
     }
@@ -899,7 +899,7 @@ impl Ladder {
     }
 }
 
-/// How much of a roll's result a skill's value gains, by value (`gain`, #2840): the result
+/// How much of a roll's result a skill's value gains, by value (`gain`): the result
 /// divided by the divisor of the last point at or below the value, rounded up, at least 1; 1
 /// below the first point. `[[100, 2]]`: half from 100 on (the regular skills' soft cap). The
 /// points rise in value ([`Gain::check`]).
@@ -951,7 +951,7 @@ impl Gain {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct RollRules {
-    /// The rolls every level gives every character, whatever the class (#2807).
+    /// The rolls every level gives every character, whatever the class.
     pub base: u8,
     /// One more roll for an Intelligence score of this or more…
     pub intelligence_from: u8,
@@ -995,7 +995,7 @@ impl RollRules {
 
 /// A trained skill: its value and the training marks gathered since its last level-up roll
 /// (a reservoir of 0 to [`MOST_MARKS`]: they set the roll's die, [`Ladder`], and the roll
-/// consumes some). 2 bytes: both are bytes (#3358).
+/// consumes some). 2 bytes: both are bytes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Trained {
     pub value: u8,
@@ -1018,7 +1018,7 @@ impl Trained {
 impl Trained {
     /// A roll of `rolled` on it: its value grows by [`Gain::of`] at its value (within
     /// [`MAX_VALUE`]), and the roll consumes its share of the marks ([`RollRules::spent`]). The
-    /// one growth of a regular skill and a weapon skill alike (#2840). Returns the points
+    /// one growth of a regular skill and a weapon skill alike. Returns the points
     /// gained.
     pub fn grow(&mut self, rolled: i32, gain: &Gain, rules: &RollRules) -> u16 {
         let before = self.value;
@@ -1391,7 +1391,7 @@ mod tests {
         );
     }
 
-    /// Marks gather to [`MOST_MARKS`] and stay there (#3358).
+    /// Marks gather to [`MOST_MARKS`] and stay there.
     #[test]
     fn marks_stop_at_255() {
         let id = SkillId(3);
@@ -1404,7 +1404,7 @@ mod tests {
         assert_eq!(skills.get(id).map(|t| t.marks), Some(MOST_MARKS));
     }
 
-    /// A skill's value and marks are a byte each (#3358): 2 bytes a trained skill.
+    /// A skill's value and marks are a byte each: 2 bytes a trained skill.
     #[test]
     fn a_trained_skill_is_two_bytes() {
         assert_eq!(std::mem::size_of::<Trained>(), 2);

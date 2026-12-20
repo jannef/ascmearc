@@ -1,4 +1,4 @@
-//! Magic and gear data names as English's lexicon words (#1994; `content/lexicon.rs`,
+//! Magic and gear data names as English's lexicon words (`content/lexicon.rs`,
 //! `docs/dev/localization.md` "Phrases"):
 //!
 //! | Id | The word |
@@ -12,8 +12,8 @@
 //! | `guild:<id>` | a guild's name without its article ("Weyfarers' Gilde"); a name written with "the" is a common noun said `the`, any other proper |
 //! | `sign_noun:<active>` | a birth sign's (or a profane gift's) active as the noun of its blow, lower case ("fire breath") |
 //!
-//! A caster style is a weapon skill (`weapon_skill:<id>`, #1993). A name in lower case keeps the
-//! data's name as its `label` form (`lexicon::labelled`, #2000).
+//! A caster style is a weapon skill (`weapon_skill:<id>`). A name in lower case keeps the
+//! data's name as its `label` form (`lexicon::labelled`).
 
 use super::{Content, DamageTypeId, ItemClassId, School, SignActive, SlotId, SpellData};
 use crate::ability::Ability;

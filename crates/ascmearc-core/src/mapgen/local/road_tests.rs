@@ -1,4 +1,4 @@
-//! Roads run straight (#3489): a road the map draws straight through a square crosses it in one
+//! Roads run straight: a road the map draws straight through a square crosses it in one
 //! line, and keeps its line on into the next square, bending only where water pushes its port
 //! off the middle of a side.
 

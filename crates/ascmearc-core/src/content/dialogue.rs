@@ -1,4 +1,4 @@
-//! Dialogue (`assets/data/dialogue.toml` and the campaigns' `data/dialogue/`, #146): what creatures say when the
+//! Dialogue (`assets/data/dialogue.toml` and the campaigns' `data/dialogue/`): what creatures say when the
 //! player chats with them (`C`), and what some of them mutter to themselves.
 //!
 //! Each `[[dialogue]]` belongs to a creature type (`creature = "gardener"`) or to one unique
@@ -21,7 +21,7 @@
 //! `better`): one-liners that join its `lines` while it is in a town (`content/town.rs`, its
 //! `levels`), the `better` ones while anything raises the town's restocking beyond the player's
 //! level (its `[town.restock]`: a quest done, the player's stake; `world/people/restock.rs`),
-//! the `hard` ones while nothing does (#1735). An optional `address` (a word) is
+//! the `hard` ones while nothing does. An optional `address` (a word) is
 //! how it addresses the player, which any of its lines may say as `{player:address}`, and an
 //! optional `register` names the register it speaks in where its race's is not it (`posh` for
 //! the better-off, `cornish` for the deep gnomes; design §9.3). An optional `faith` names the
@@ -77,7 +77,7 @@ struct DialogueSpec {
     economy: Option<EconomyLines>,
 }
 
-/// One-liners about a town's trade (`[dialogue.economy]`, #1735): said in a town, the `better`
+/// One-liners about a town's trade (`[dialogue.economy]`): said in a town, the `better`
 /// ones while anything raises its shops' restocking, the `hard` ones while nothing does.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -158,14 +158,14 @@ pub enum ServiceKind {
     /// Ends every status and disease that prayer cures (`cured_by` lists `prayer`).
     Cure,
     /// Takes off every cursed thing the player wears or wields and lays it at their feet, still
-    /// cursed, paid per such thing (`world/items/curse.rs`, #1754).
+    /// cursed, paid per such thing (`world/items/curse.rs`).
     Decurse,
     /// Identifies everything the player carries that is not yet identified, paid per stack.
     Identify,
     /// Mends every point of stat damage at once.
     Mend,
     /// Trains the player in the skill its `train` names, at that table's `value`: offered only
-    /// while they are untrained in it (`world/people/service.rs`, #1391).
+    /// while they are untrained in it (`world/people/service.rs`).
     TrainSkill,
 }
 
@@ -200,7 +200,7 @@ pub struct Service {
     /// What it does.
     pub does: ServiceKind,
     /// Whether a temple sells it: a temple's price is flat and never haggled; a healer's or a
-    /// sage's moves with the player's favour (#1031).
+    /// sage's moves with the player's favour.
     #[serde(default)]
     pub temple: bool,
     /// What the speaker says when it is done.
@@ -235,7 +235,7 @@ pub struct Mutter {
     pub lines: Vec<DialogueLine>,
 }
 
-/// A family servant's words (`[dialogue.stipend]`, #1405; `world/classes/stipend.rs`): the dialogue of
+/// A family servant's words (`[dialogue.stipend]`; `world/classes/stipend.rs`): the dialogue of
 /// an aristocrat's own servant, who hands over the stipend when chatted with; how they address
 /// their master is the dialogue's `address` ("guv'nor").
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -245,7 +245,7 @@ pub struct ServantWords {
     pub handover: DialogueLine,
 }
 
-/// A business partner's words (`[dialogue.partner]`, #1407, #3041; `world/classes/invest.rs`): the
+/// A business partner's words (`[dialogue.partner]`; `world/classes/invest.rs`): the
 /// dialogue of the one who invests the gold a merchant puts with them (Factor Wulfrun). `{gold:name}`
 /// is an amount of gold, `{fee:name}` the fee taken from it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -265,7 +265,7 @@ pub struct PartnerWords {
     pub bonus: std::collections::BTreeMap<String, i32>,
 }
 
-/// A patron's words (`[dialogue.patron]`, #1421; `world/crafting/patron.rs`): the dialogue of a
+/// A patron's words (`[dialogue.patron]`; `world/crafting/patron.rs`): the dialogue of a
 /// craftsperson's patron, who commissions graded work. `work` is the thing asked for
 /// (`{work:a}`, "a long sword") and `gold` what is paid (`{gold:name}`); how the patron addresses
 /// the player is the dialogue's `address` ("my dear").

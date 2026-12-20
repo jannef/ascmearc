@@ -1,9 +1,9 @@
-//! Towns (#1247; each campaign's `data/towns/`, one file per
+//! Towns (each campaign's `data/towns/`, one file per
 //! town): a town's people, and the goodwill its quests earn. Every quest one of its people gives
 //! that the player completes makes their services `goodwill` percent cheaper (`world/people/goodwill.rs`).
 //! The town's goodwill is derived from the quest records, never saved.
 //!
-//! A town may keep class helpers (`[[town.servant]]`, #1405, #1407; `world/classes/stipend.rs`): each a
+//! A town may keep class helpers (`[[town.servant]]`; `world/classes/stipend.rs`): each a
 //! creature of the type it names, speaking the npc dialogue named for the player's
 //! race (`speech`, `default` for the races not named), placed on cell `at` of level `level` as it
 //! is made, only in a run whose character holds the class ability `talent`: an aristocrat's own
@@ -13,7 +13,7 @@
 //! A town's `levels` are its own (Cēaptūn's market, Gimmwīc's streets): their shops are its
 //! shops, and their folk talk of its trade. Its `faction` is its folk's (its levels' legend and
 //! shops place them in it), the one an outrage turns on the player for the rest of the run
-//! (`world/people/town_outrage.rs`). Its `[town.restock]` (#1735; `world/people/restock.rs`)
+//! (`world/people/town_outrage.rs`). Its `[town.restock]` (`world/people/restock.rs`)
 //! raises the item level its shops restock at: `quests`, hundredths of an item level for each
 //! quest named once it is done (Fire in the deep, A letter for the deep), and `invest`, the
 //! percent of the player's stake's bonus (`data/rules/restock.toml`) it gets, with `after` a

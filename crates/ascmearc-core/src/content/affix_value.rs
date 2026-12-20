@@ -1,4 +1,4 @@
-//! An affix written with its value (#2008, #2044): `"mystic=30"`, a dice family's die
+//! An affix written with its value: `"mystic=30"`, a dice family's die
 //! `"heavy=1d8"` or dice `"heavy=2d8"`, a light's light `"of_light=item_glow"`. A unique item's
 //! affixes are always written so, never by a tier's index, so a regrade of the ladders that
 //! renumbers the tiers never moves a unique's numbers; a level's `[[item]]` may be. The affix
@@ -6,7 +6,7 @@
 //! the tier of that light), which prices it ([`super::MagicWorth`]) and counts toward the item
 //! level.
 //!
-//! A unique follows no rule but that its affixes exist (the owner, #2152): its value may be any
+//! A unique follows no rule but that its affixes exist (the owner): its value may be any
 //! number (past the last tier, below the first, a penalty: the Grandmother's `"nimble=-2"`), any
 //! dice (`"heavy=6d6"`, `"heavy=2d6"`), any light, on any base, and then takes the tier nearest it
 //! (`nearest`); what the tier does not say, its dice and its light, is kept by
@@ -18,7 +18,7 @@ use super::affix::{AffixDef, Effect, Tier};
 use crate::magic::Affix;
 
 /// The affix `id` written with `value` (the text after its `=`), with its tier's level;
-/// `unique` for a unique item's, which follows no rule but that the affix exists (#2152): any
+/// `unique` for a unique item's, which follows no rule but that the affix exists: any
 /// value, any dice, any light, on any base.
 pub(super) fn valued(
     id: &str,
@@ -62,9 +62,9 @@ pub(super) fn valued(
 
 /// The tier a unique's value that no tier rolls is counted on (its price, its item level): the
 /// last for a value past its top or against it, more dice than any, or a light no tier gives
-/// (#2044, #2091); dice of sides a tier of fewer dice rolls, that tier (#2124: Gār's 2d6 where
+///; dice of sides a tier of fewer dice rolls, that tier (Gār's 2d6 where
 /// the tiers of two dice roll d8 and d10); else the tier nearest it, by dice first, then by value
-/// (#2152).
+///.
 fn nearest(a: &AffixDef, value: i32, dice: u8) -> usize {
     let last = a.tiers.len() - 1;
     let top = &a.tiers[last];

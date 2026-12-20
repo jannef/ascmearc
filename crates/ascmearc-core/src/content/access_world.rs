@@ -199,7 +199,7 @@ impl Content {
     }
 
     /// The weather always on level `id`, whatever the day's: a climbing castle's roof's
-    /// `roof_weather` (#2695); `None` anywhere else.
+    /// `roof_weather`; `None` anywhere else.
     pub fn level_weather(&self, id: &str) -> Option<crate::weather::Weather> {
         let (def, depth) = self.branch_level(id)?;
         def.roof_weather.filter(|_| def.is_roof(depth))
@@ -230,7 +230,7 @@ impl Content {
             .map(|(from, _)| from.as_str())
     }
 
-    /// Whether stairs on level `from` leading to level `to` are a way out (#2815): from a floor of
+    /// Whether stairs on level `from` leading to level `to` are a way out: from a floor of
     /// a dungeon branch to a level of none (the overworld, a hand-made level), as a first floor's
     /// `<` climbs out, not on to another floor; a tower's last floor's `<` up to its hand-made
     /// top is its way on, not out.

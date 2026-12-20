@@ -7,8 +7,8 @@
 //! Read in two steps: [`SoundMap::from_toml`] with the sounds (the file's shape, the fixed
 //! words, the sounds, the numbers), and [`SoundMap::resolve`] once the rest of the content is
 //! loaded (terrain, creature tags, damage types, effects, traps, statuses, message ids). The
-//! triggers were built one at a time (§10): `ui` (PR 6b), the seen ones (PR 7), and `heard`
-//! (PR 8): a sound the player hears from a source they do not see, by its kind and its volume.
+//! triggers were built one at a time (§10): `ui`, the seen ones, and `heard`:
+//! a sound the player hears from a source they do not see, by its kind and its volume.
 //!
 //! **The rule with the most selectors wins**; two rules of one trigger with as many selectors
 //! that could both answer one happening fail the load, both named. A happening no rule matches

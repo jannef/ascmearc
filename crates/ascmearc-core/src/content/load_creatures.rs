@@ -209,7 +209,7 @@ impl Content {
             if let Some(mimic) = &mut spec.mimic {
                 mimic.family = CreatureId(id.0 - u16::from(mimic.member));
             }
-            // A rider with no check of its own takes its status's at this level (#2581).
+            // A rider with no check of its own takes its status's at this level.
             let riders = (attack.iter_mut().chain(&mut more_attacks))
                 .flat_map(|a| &mut a.on_hit)
                 .chain(gaze.iter_mut().flat_map(|g| &mut g.riders))
@@ -388,7 +388,7 @@ impl Content {
                 Ok((id, weight))
             })
             .collect::<Result<_, _>>()?;
-        // The court's draw is `Rng::weighted` over them: their sum must fit (#1594).
+        // The court's draw is `Rng::weighted` over them: their sum must fit.
         if crate::rng::weight_sum(factions.iter().map(|&(_, w)| w)).is_none() {
             return Err(format!(
                 "creature `{}`: {}",

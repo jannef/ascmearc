@@ -1,4 +1,4 @@
-//! Placement by walking distance (#2683, #2640): on `rooms`
+//! Placement by walking distance: on `rooms`
 //! floors the key of a locked room lies at least a third of the floor's longest walk from that
 //! room's door (the `>`: `rooms_tests.rs`); on every kind of floor the initial population keeps
 //! [`population::AWAY`] steps on foot from every staircase.
@@ -36,7 +36,7 @@ fn passable(level: &LevelTemplate) -> impl Fn(Pos) -> bool + '_ {
 /// What a `rooms` floor measures its key's walks over (`Canvas::is_passable`, in
 /// `rooms::lock_rooms` and `rooms::keep_key_far`): walkable or a door that opens. The secret
 /// doors hidden after that (`hide_secrets`, `treasury::seal`) were doors then and count; a
-/// vault's, on a `stamped` cell, already had its wall's look and does not (#3187).
+/// vault's, on a `stamped` cell, already had its wall's look and does not.
 fn key_passable<'a>(
     level: &'a LevelTemplate,
     stamped: &'a Grid<bool>,
@@ -106,7 +106,7 @@ proptest! {
 }
 
 /// A vault's secret door is wall to the key's walks, as it was to the generator when it placed
-/// the key; a secret door hidden later was a door then, and is walked through (#3187).
+/// the key; a secret door hidden later was a door then, and is walked through.
 #[test]
 fn the_key_walks_through_only_the_secret_doors_hidden_after_it() {
     let (mut level, mut stamped) = depths(0, 1);
@@ -140,7 +140,7 @@ fn the_key_walks_through_only_the_secret_doors_hidden_after_it() {
     );
 }
 
-/// #3180: `depths:6` at this seed left its key 26 steps from the locked door at (44, 16), placed
+/// `depths:6` at this seed left its key 26 steps from the locked door at (44, 16), placed
 /// for a longest walk of 78 that the armoury made after it lengthened to 79. A special room
 /// lengthens no walk past the key's third.
 #[test]
@@ -150,7 +150,7 @@ fn a_special_room_leaves_no_key_near_its_door() {
     }
 }
 
-/// #3333: `depths:8` at this seed stood a chest at (4, 4) in the far corner's room, across the
+/// `depths:8` at this seed stood a chest at (4, 4) in the far corner's room, across the
 /// diagonal the floor's longest walk took, after its key had been placed: the walk grew from 84
 /// to 85 steps and left the key 28 steps from the locked door at (73, 16). The chest now stands
 /// where it lengthens no walk past the key's third.

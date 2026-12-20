@@ -19,7 +19,7 @@
 //! level's `loot/<level id>` while it is generated, of `drop/<actor id>` for what a creature
 //! drops, ...):
 //!
-//! 0. **the item level** ([`item_level`], #2784), for a row that says `explode`: one whole `u32`
+//! 0. **the item level** ([`item_level`]), for a row that says `explode`: one whole `u32`
 //!    draw against `[item] explode`'s shares ([`crate::content::Explode`]); each step it reaches
 //!    makes the find one item level higher, with no cap but [`crate::content::MAX_ITEM_LEVEL`]
 //!    (past the highest level a table names, its readers take their top row). Every later step
@@ -46,24 +46,24 @@
 //!    `rare.most_per_kind` of each, so prefixes and suffixes are alike);
 //! 5. **each affix**, prefixes first: one draw among those that may roll on the item (its kind
 //!    in the affix's `bases`, something for the effect to change, a tier at the item level, and
-//!    a `category` the item has no affix of yet; a curse, #1754, only for a row that `curses`:
+//!    a `category` the item has no affix of yet; a curse, only for a row that `curses`:
 //!    what is found, never a shop's goods, a kit, an heirloom, a trader's offer, or enchanting),
 //!    weighted by their `weight`; one draw for the tier, evenly among all those the item level
 //!    reaches ([`tiers_rolled`]: tier 1 to the highest whose level is at most the item level, so
-//!    a find of level 40 or more may roll any tier of the ladder; the flat roll,
-//!    #2004); one draw for the value in the tier's range (none when the
+//!    a find of level 40 or more may roll any tier of the ladder; the flat roll);
+//!    one draw for the value in the tier's range (none when the
 //!    range is a single value). With nothing left to roll, the item has fewer affixes; with
 //!    none at all it is normal;
 //! 6. **a rare item's name**: one draw for its first word and one for its second, which goes
 //!    with the kind of item ("Bite" for weapons, "Loop" for rings);
 //! 7. **an ornament**: an item of a class set with gems is set with one by its class's chance
 //!    (one draw, then the gem's draws: [`crate::gem::ornament`]);
-//! 8. **its material** (#193, #194), by the row's [`Material`]: an item its construction list
+//! 8. **its material**, by the row's [`Material`]: an item its construction list
 //!    lets be made of other materials is made of one by their `rarity` at the item level (loot),
 //!    or by their `gear` at the creature's level (a creature's gear and drops) (one draw:
 //!    [`crate::variant::draw`]); none for one made only of its own, or for a row that keeps its
 //!    own;
-//! 9. **a wand's rung** (one draw, a wand's only), then **its make** (#1436), for a row with a
+//! 9. **a wand's rung** (one draw, a wand's only), then **its make**, for a row with a
 //!    make: arms and armour are Fine, Marvellous, or Masterwork by the `[[item_level]]` row of
 //!    `data/gear_condition.toml` at the item level (one draw, then one per improvement; none
 //!    where the row gives nothing or for what takes no make: [`super::make::make`]); the same
@@ -557,7 +557,7 @@ fn made(
         Some(magic) => Stack::with_magic(object, count, magic),
         None => Stack::new(object, count),
     };
-    // Loot of a higher item level is set with a gem more often, and better made (#1436).
+    // Loot of a higher item level is set with a gem more often, and better made.
     let more = if rule.make {
         content.gear_condition().at_item_level(level).ornament
     } else {
@@ -733,7 +733,7 @@ pub fn heirloom(
     finished(content, rng, stack)
 }
 
-/// A favoured find (the pedlar's offer, #808): a base item
+/// A favoured find (the pedlar's offer): a base item
 /// that can be magic at item level `level` (not ammunition: one item), by frequency, ordered by
 /// object id as [`base`]'s are (one draw); how many affixes it has by `counts`' weights (one
 /// draw); then it is made as an [`heirloom`] of that many at `level`. Better than loot: never
@@ -778,7 +778,7 @@ fn can_be_magic(content: &Content, def: &ObjectDef, level: u8) -> bool {
 }
 
 /// One affix of `kind` for `def` at `level` of a category none of `rolled` is of, a curse among
-/// them as loot rolls them (#1754).
+/// them as loot rolls them.
 pub(crate) fn roll_affix(
     content: &Content,
     rng: &mut Rng,
@@ -839,7 +839,7 @@ pub(crate) fn rolls_within(
 /// [`roll_affix`] with the candidates narrowed to the affix categories `families` holds (a
 /// crystal's colour, `None`: every category): the affix by weight,
 /// then its tier among those `level` reaches, then its value in the tier (three draws). Never a
-/// curse: enchanting makes none (#1754).
+/// curse: enchanting makes none.
 pub(crate) fn roll_affix_within(
     content: &Content,
     rng: &mut Rng,
@@ -874,7 +874,7 @@ fn pick(
 
 /// The tiers of `a` loot may roll at item level `level`, each as likely, as indices into its
 /// tiers (0 the first): every one the item level reaches, from the first to the highest whose
-/// level is at most it (the flat roll, #2004). Past the last tier's
+/// level is at most it (the flat roll). Past the last tier's
 /// level, the whole ladder. Empty when none is found there.
 pub fn tiers_rolled(a: &AffixDef, level: u8) -> Range<usize> {
     0..a.tiers_at(level)

@@ -1,5 +1,5 @@
-//! Every unique item's numbers, written down (#2044): a unique's affixes are written with their
-//! values, never a tier, so a regrade of the ladders (#2004)
+//! Every unique item's numbers, written down: a unique's affixes are written with their
+//! values, never a tier, so a regrade of the ladders
 //! moves none of them. A change here is a change to a unique, which the owner makes by hand.
 
 use super::*;
@@ -503,7 +503,7 @@ fn every_unique_keeps_its_numbers() {
     }
 }
 
-/// What only a unique carries never rolls (#2091, the owner: "do not let new unique specific
+/// What only a unique carries never rolls (the owner: "do not let new unique specific
 /// affixes bleed into a rollable pool"): Protection and Dodge on a weapon (the Radiant's), a
 /// penalty (the Grandmother's −2 to Dodge), and more dice than a tier (her 6d6). Every random affix, loot's,
 /// a vault's, a shop's, enchanting's and its recast's, is drawn by `loot::pick` among the affixes

@@ -1,4 +1,4 @@
-//! The faith talents (#1495): what a talent does for the holy and the unholy: altars, temples, the
+//! The faith talents: what a talent does for the holy and the unholy: altars, temples, the
 //! paladin's healing and smite. The prayer
 //! itself is no talent's: everyone's, by the standing (`world/faith/pray.rs`, `data/prayer.toml`).
 //! [`FaithEffect`] is the data (a talent's `[[effect]]` of one of [`FaithEffect::KINDS`]),
@@ -25,7 +25,7 @@ pub enum FaithEffect {
     PietyGain { percent: u16 },
     /// The class active Lay on hands: it spends all the mana held and heals `heal_per_mana` hit
     /// points a point spent. `shield_seconds` is how long its overheal's shield lasts
-    /// (`World::grant_shield`, #3121).
+    /// (`World::grant_shield`).
     LayOnHands {
         heal_per_mana: u8,
         shield_seconds: u16,
@@ -158,7 +158,7 @@ pub struct HolyWrath {
 }
 
 /// The active Lay on hands: it spends all the mana held, and heals `heal_per_mana` hit points a
-/// point; its overheal is a shield for `shield_seconds` (#3121).
+/// point; its overheal is a shield for `shield_seconds`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayOnHands {
     pub heal_per_mana: u8,
@@ -182,7 +182,7 @@ pub struct Smite {
 
 impl Smite {
     /// The mana a smite spends with `held` mana: `mana_percent` % of it, rounded down, or none
-    /// when that is too little for a die (#3122: "too little mana: none spent").
+    /// when that is too little for a die ("too little mana: none spent").
     pub fn mana_of(self, held: i32) -> i32 {
         let share = held.max(0).saturating_mul(i32::from(self.mana_percent)) / 100;
         if share < i32::from(self.per_mana.max(1)) {

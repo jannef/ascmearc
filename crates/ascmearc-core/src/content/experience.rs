@@ -18,7 +18,7 @@ const MAX_PARAM: u32 = 100_000;
 /// What a race's `experience` may be, in percent of the XP a level needs.
 pub const FACTORS: RangeInclusive<u16> = 50..=200;
 /// The most a character's factor can scale a threshold: the race's at its highest, 200 % (a
-/// class has none, #2807). The curve's last threshold must fit a `u32` this many times over.
+/// class has none). The curve's last threshold must fit a `u32` this many times over.
 const MAX_SCALE: u64 = (*FACTORS.end() as u64).div_ceil(100);
 
 #[derive(Deserialize)]
@@ -86,7 +86,7 @@ pub struct Kills {
     pub slope_per_100: u32,
     /// What a creature of a level is worth, which turns kills into XP.
     pub guideline: Guideline,
-    /// What the whole curve is scaled by, exactly (owner, #1468: two thirds).
+    /// What the whole curve is scaled by, exactly (owner: two thirds).
     pub scale: Scale,
 }
 
@@ -160,7 +160,7 @@ pub struct SpellXp {
 }
 
 /// A character's experience factor: their race's `experience`, in percent, which scales every
-/// threshold (Angband's `expfact`); a class adds none (#2807). 100 % without a character.
+/// threshold (Angband's `expfact`); a class adds none. 100 % without a character.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Factor {
     pub race: u16,
@@ -504,7 +504,7 @@ mod tests {
     fn the_curve_is_written_in_kills() {
         let x = builtin();
         // Level 2: 213 × 1/6 + 2.85 = 38.35 kills of level-2 creatures worth 20 (767 XP), at
-        // the scale's two thirds (#1468) 25.57 kills (511.33 XP), and at the early discount's
+        // the scale's two thirds 25.57 kills (511.33 XP), and at the early discount's
         // 25 %: 6.39 kills, 127.83 XP.
         assert_eq!((x.kills_for(2), x.xp_for(2), x.threshold(2)), (6, 128, 128));
         assert_eq!(
@@ -537,7 +537,7 @@ mod tests {
     #[test]
     fn early_levels_are_discounted() {
         // The XP to reach levels 2 to 12: the owner's discount (2026-10-27) on the curve cut by a
-        // third (#1468).
+        // third.
         let x = builtin();
         let expected = [
             128, 461, 1_080, 2_070, 3_680, 6_079, 9_444, 13_958, 19_811, 26_830, 35_127,
@@ -750,7 +750,7 @@ mod tests {
             );
         }
         // A curve too steep to count at the top is refused, not wrapped (scaled by 2, not 2/3:
-        // at 2/3 it fits the half of the counter a race's 200 % leaves since #2807).
+        // at 2/3 it fits the half of the counter a race's 200 % leaves).
         let steep = SHIPPED
             .replace("max_level = 60", "max_level = 100")
             .replace("plateau = 213", "plateau = 100000")
@@ -769,7 +769,7 @@ mod tests {
         );
     }
 
-    /// The load check leaves room for the steepest factor, a race's 200 % (#2807: a class has
+    /// The load check leaves room for the steepest factor, a race's 200 % (a class has
     /// none), and no more: a curve whose top is above a quarter of what the counter holds but
     /// within half of it is accepted, and the steepest character still counts it.
     #[test]

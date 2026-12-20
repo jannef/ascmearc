@@ -14,7 +14,7 @@
 //! in every chapter; paragraphs non-decreasing in chapter order. Content without
 //! `data/background.toml` tells no story.
 //!
-//! The epilogue (#2645) is chapters of the same format in
+//! The epilogue is chapters of the same format in
 //! `data/epilogue/` and `campaigns/<id>/data/epilogue/`, told as the run ends by an ending: kept
 //! as a second list ([`Background::epilogue`]), read after the endings, its lines without `tier`,
 //! `effects`, or `set` and its chapters without `defaults` (the run is over; the words are the
@@ -479,8 +479,8 @@ pub struct Chapter {
     pub when: ChapterWhen,
     /// An epilogue's chapter (told as the run ends), not the opening story's.
     pub epilogue: bool,
-    /// Its line is followed by the sky on the character's birth day (#3381,
-    /// [`crate::light::almanac::at_birth`]).
+    /// Its line is followed by the sky on the character's birth day
+    /// ([`crate::light::almanac::at_birth`]).
     pub sky: bool,
     pub lines: Vec<Line>,
 }
@@ -490,7 +490,7 @@ impl Chapter {
         self.lines.iter().find(|l| l.id == id)
     }
 
-    /// Where its keys start (#2062): its campaign and its id, `data` for a shared chapter's
+    /// Where its keys start: its campaign and its id, `data` for a shared chapter's
     /// campaign (`data.parents`, `ascmearc.road`), as a dialogue's scope.
     pub fn scope(&self) -> String {
         format!("{}.{}", self.campaign.as_deref().unwrap_or("data"), self.id)
@@ -540,7 +540,7 @@ impl Background {
     }
 }
 
-/// A story line's text as a template (#2062): its slots made roles, `{name}` and the pronouns the
+/// A story line's text as a template: its slots made roles, `{name}` and the pronouns the
 /// character's (`who`: `{who:name}`, `{who:they}`, `{who:Their}`), the slot words their own
 /// (`{guardian:bare}`, `{Home}` → `{home:Bare}`).
 pub fn story_template(text: &str) -> String {

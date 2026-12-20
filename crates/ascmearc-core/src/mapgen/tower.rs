@@ -1,4 +1,4 @@
-//! The `tower` generator (#1783, #1823; #1761): a floor of a tower branch
+//! The `tower` generator: a floor of a tower branch
 //! (`content/tower.rs`).
 //!
 //! 1. Everything outside the footprint is the outside terrain; the footprint's edge is the ring
@@ -11,7 +11,7 @@
 //! 4. The stairs where the tower's stair runs ([`crate::content::Tower::stairs_at`]): the `>` on
 //!    the cell of the floor below's `<`, the `<` in the far corner.
 //! 5. Sconces in every room, more in the big ones, clear of the doorways (a lamp if none is lit):
-//!    wizards light their towers (#1823).
+//!    wizards light their towers.
 //!
 //! The rest is any branch floor's (`mapgen::generate_for`): the branch's traps hidden, its
 //! population at the floor's danger, its loot and chests; no vaults, shops, special rooms, or

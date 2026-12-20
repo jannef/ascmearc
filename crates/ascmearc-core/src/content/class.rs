@@ -94,7 +94,7 @@ pub struct SkillChoice {
 }
 
 /// `{ level = 6, talent = "pack_mule" }`: at that level the class gives that talent; with
-/// `races = ["elf", "drow"]`, only to those races (a raced row, #3113).
+/// `races = ["elf", "drow"]`, only to those races (a raced row).
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AbilitySpec {
@@ -165,8 +165,8 @@ pub struct ClassDef {
     /// The skills it is known for, of [`ClassDef::skills`], in skill order:
     /// a level-up roll on one throws the die one step up the ladder.
     pub known_for: Vec<SkillId>,
-    /// The weapon skills and styles it is known for (`known_for` names them beside the skills,
-    /// #2840), in skill order: a roll on one throws the die a step up, as a skill's.
+    /// The weapon skills and styles it is known for (`known_for` names them beside the skills),
+    /// in skill order: a roll on one throws the die a step up, as a skill's.
     pub known_for_weapons: Vec<WeaponSkillId>,
     /// The skills a new character may start with besides [`ClassDef::skills`], each by its
     /// chance, in skill order; none of them one of the class's skills.
@@ -203,7 +203,7 @@ pub struct ClassDef {
     /// Its class abilities: at each level, the talent it gives, by
     /// id, ascending by level (the raced rows among them, for their races only).
     pub abilities: Vec<(u8, String)>,
-    /// Its raced rows (`races` on a row, #3113): each talent given only to those races, by
+    /// Its raced rows (`races` on a row): each talent given only to those races, by
     /// race id, in table order.
     pub raced: Vec<(String, Vec<String>)>,
     /// The dice by which a raced row that gives a spell trains the spell's school, added to
@@ -371,7 +371,7 @@ impl ClassDef {
 
     /// Checks the races its `races_not` and raced rows name against `races` (once the
     /// races are read); and, when it has raced rows, that each race it allows (all but
-    /// `races_not`) is named by exactly one of them (#3113).
+    /// `races_not`) is named by exactly one of them.
     pub(super) fn check_races(&self, races: &[RaceDef]) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
         let named = (self.races_not.iter()).chain(self.raced.iter().flat_map(|(_, r)| r));
@@ -415,7 +415,7 @@ impl ClassDef {
 
     /// The school skill a character of race `race` starts trained in by its raced row's spell,
     /// with [`ClassDef::school_dice`]: the school of the spell the row's talent gives. `None`
-    /// without `school_dice`, a raced row for the race, or a spell (#3113).
+    /// without `school_dice`, a raced row for the race, or a spell.
     pub fn school(&self, content: &super::Content, race: &str) -> Option<(SkillId, Dice)> {
         use super::TalentEffect;
         use crate::talent::MagicEffect;
@@ -461,13 +461,13 @@ impl ClassDef {
         self.known_for.contains(&skill)
     }
 
-    /// Whether it is known for weapon skill or style `id` (#2840).
+    /// Whether it is known for weapon skill or style `id`.
     pub fn is_known_for_weapon(&self, id: WeaponSkillId) -> bool {
         self.known_for_weapons.contains(&id)
     }
 
     /// Whether a character of it may start in weapon skill or style `id`: its `weapon_skills`,
-    /// `styles`, or one of their choices (a level-up roll on it adds 1, #2840).
+    /// `styles`, or one of their choices (a level-up roll on it adds 1).
     pub fn starts_in(&self, id: WeaponSkillId) -> bool {
         let given = |list: &[(WeaponSkillId, Dice)]| list.iter().any(|&(w, _)| w == id);
         given(&self.weapon_skills)
@@ -564,14 +564,14 @@ pub enum ClassActive {
     /// identify would (Merchant's eye, Appraise's use).
     MerchantsEye,
     /// An ingot set on a heap of stones beside the player in an hour: a makeshift anvil, for
-    /// good (Field forge, Metalcraft's since #3126, not a class's: `world/crafting/field_forge.rs`).
+    /// good (Field forge, Metalcraft's, not a class's: `world/crafting/field_forge.rs`).
     FieldForge,
     /// A damaged thing the player carries mended in the field, without an anvil, by a check that
-    /// destroys nothing (Make do and mend, the professions' since #3126, not a class's:
+    /// destroys nothing (Make do and mend, the professions', not a class's:
     /// `world/crafting/make_do.rs`).
     MakeDo,
     /// A trap rigged on a cell beside the player, from the rig list then a direction (Disable
-    /// device's since #3125, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
+    /// device's, not a class's: `world/crafting/rig.rs`, `rig:tripwire:E`).
     Rig,
 }
 
@@ -744,7 +744,7 @@ mod tests {
         crate::test_support::builtin().skill_id(id).expect(id)
     }
 
-    /// Skill scale slice 3 (#2840): `known_for` may name a weapon skill or style beside the
+    /// Skill scale slice 3: `known_for` may name a weapon skill or style beside the
     /// skills; a class starts in its weapons, styles, and their choices.
     #[test]
     fn known_for_names_weapon_skills_and_a_class_starts_in_its_weapons() {
@@ -865,7 +865,7 @@ mod tests {
     }
 
     /// A class adds no hit points, mana, experience cost, skill rolls, or bonus talent picks
-    /// (#2807): the race carries hit points, mana, and the experience cost, every level gives
+    ///: the race carries hit points, mana, and the experience cost, every level gives
     /// everyone the same base rolls and picks, and a class file naming one is refused.
     #[test]
     fn classes_refuse_hp_mana_experience_rolls_and_bonus_talents() {
@@ -898,7 +898,7 @@ mod tests {
         assert!(err.contains("unknown field `affinity`"), "{err}");
     }
 
-    /// No built-in class lowers a stat (#1800): every adjustment rolls 0 or more.
+    /// No built-in class lowers a stat: every adjustment rolls 0 or more.
     #[test]
     fn built_in_classes_give_no_stat_penalties() {
         let content = super::super::Content::builtin().expect("content");
@@ -935,7 +935,7 @@ mod tests {
                 .map(|t| book.get(t).id.as_str())
                 .collect()
         };
-        // Level 1's (Family wealth, #1404; the Stipend, #1405) and nothing more (#3040).
+        // Level 1's (Family wealth; the Stipend) and nothing more.
         assert_eq!(at(5), ["family_wealth", "stipend"]);
         let e = with_aristocrat(|t| t.replacen("\"stipend\"", "\"stipen\"", 1)).unwrap_err();
         let why = "abilities: unknown talent `stipen`";
@@ -961,7 +961,7 @@ mod tests {
         assert!(!wealth(8) && wealth(9));
     }
 
-    /// A class with raced rows names each race it allows in exactly one of them (#3113): a race
+    /// A class with raced rows names each race it allows in exactly one of them: a race
     /// left out, or named twice, is refused.
     #[test]
     fn a_class_with_raced_rows_must_name_every_race() {
