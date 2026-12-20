@@ -7,7 +7,7 @@
 //! like a lock). Level legends make one with `secret = true` (the default difficulty,
 //! [`SearchRules::secret_door`]) or `secret = N` (difficulty N) on a closed door.
 
-use super::{Content, ContentError, TerrainId};
+use super::{Content, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use serde::{Deserialize, Serialize};
@@ -31,28 +31,20 @@ pub struct SearchRules {
     pub secret_door: u8,
 }
 
-impl SearchRules {
-    /// Parses `data/rules/search.toml`: `turns` within [`SEARCH_TURNS`].
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let rules: Self = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for SearchRules {
+    const PATH: &'static str = "data/rules/search.toml";
+    type File = Self;
+
+    fn resolve(rules: Self, _: &super::Content) -> Result<Self, String> {
         if !SEARCH_TURNS.contains(&rules.turns) {
-            return Err(err(format!(
+            return Err(format!(
                 "turns {} is out of range ({} to {})",
                 rules.turns,
                 SEARCH_TURNS.start(),
                 SEARCH_TURNS.end()
-            )));
+            ));
         }
         Ok(rules)
-    }
-}
-
-impl super::RulesFile for SearchRules {
-    const PATH: &'static str = "data/rules/search.toml";
-
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 
@@ -120,11 +112,15 @@ pub fn secret_look(terrain: &Grid<TerrainId>, content: &Content, p: Pos) -> Opti
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn rules_parse_and_turns_stay_an_action_s() {
-        let rules = SearchRules::parse("s", "passive_penalty = 4\nturns = 10\nsecret_door = 15\n")
-            .expect("valid");
+        let rules = SearchRules::read(
+            "passive_penalty = 4\nturns = 10\nsecret_door = 15\n",
+            &Default::default(),
+        )
+        .expect("valid");
         assert_eq!(rules.turns, 10);
         for (text, message) in [
             (
@@ -137,8 +133,8 @@ mod tests {
             ),
             ("passive_penalty = 4\nturns = 10\n", "missing field"),
         ] {
-            let e = SearchRules::parse("s", text).unwrap_err();
-            assert!(e.message.contains(message), "{text}: {}", e.message);
+            let e = SearchRules::read(text, &Default::default()).unwrap_err();
+            assert!(e.contains(message), "{text}: {}", e);
         }
     }
 

@@ -25,6 +25,7 @@
 use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, RoomLoot};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
+use super::table::Table;
 use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
@@ -380,6 +381,8 @@ pub struct RoomEffectDef {
     pub dwellers: Option<Dwellers>,
 }
 
+super::table::record!(RoomEffectDef: RoomEffectId = "effect");
+
 impl RoomEffectDef {
     /// Its name with an article: "an armoury", "a sanctuary".
     pub fn with_article(&self) -> String {
@@ -490,7 +493,7 @@ pub struct RoomEffects {
     pub chance: u8,
     /// At most this many special rooms a generated level.
     pub per_level: u8,
-    defs: Vec<RoomEffectDef>,
+    defs: Table<RoomEffectDef>,
 }
 
 impl RoomEffects {
@@ -500,12 +503,11 @@ impl RoomEffects {
     }
 
     pub fn get(&self, id: RoomEffectId) -> &RoomEffectDef {
-        &self.defs[usize::from(id.0)]
+        self.defs.at(id)
     }
 
     pub fn id(&self, name: &str) -> Option<RoomEffectId> {
-        let i = self.defs.iter().position(|d| d.id == name)?;
-        Some(RoomEffectId(u8::try_from(i).ok()?))
+        self.defs.id(name)
     }
 
     /// Resolves what effects with a feature need of content loaded after them: the lights of
@@ -652,14 +654,11 @@ impl RoomEffects {
                 format!("at most {MAX_EFFECTS} effects"),
             ));
         }
-        let mut defs: Vec<RoomEffectDef> = Vec::new();
-        let mut paths: Vec<&str> = Vec::new();
+        let mut defs: Table<RoomEffectDef> = Table::default();
         for (file, spec) in specs {
             let err = |m: String| ContentError::new(file, m);
             let bad = |m: String| err(format!("effect `{}`: {m}", spec.id));
-            if let Some(at) = defs.iter().position(|d| d.id == spec.id) {
-                return Err(super::duplicate_id("effect", &spec.id, file, paths[at]));
-            }
+            defs.name(file, &spec.id)?;
             if spec.max_cells.is_some_and(|most| most < spec.min_cells) {
                 return Err(bad("max_cells is below min_cells".into()));
             }
@@ -788,8 +787,7 @@ impl RoomEffects {
                 cave: spec.cave,
                 dwellers,
             };
-            defs.push(def);
-            paths.push(file);
+            defs.fill([def]);
         }
         Ok(Self {
             chance: chance.map_or(0, |(_, c)| c),

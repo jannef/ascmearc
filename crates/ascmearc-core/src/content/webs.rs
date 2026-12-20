@@ -2,7 +2,7 @@
 //! The rule itself lives in `world/levels/web.rs`; a web burns as any burnable terrain does, by
 //! its own `burn` table (docs/dev/world.md).
 
-use super::{Content, ContentError, StatusId, TerrainId};
+use super::{Ref, StatusDef, StatusId, TerrainDef, TerrainId};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -22,9 +22,9 @@ pub struct WebRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WebFile {
-    web: String,
-    status: String,
+pub(super) struct WebFile {
+    web: Ref<TerrainDef>,
+    status: Ref<StatusDef>,
     severity: u16,
     difficulty: i32,
     #[serde(default)]
@@ -32,47 +32,36 @@ struct WebFile {
 }
 
 impl WebRules {
-    /// Parses `data/rules/webs.toml`: every id must exist, and the web must be walkable.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let f: WebFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let terrain = |id: &str| {
-            (content.terrain_id(id)).ok_or_else(|| err(format!("unknown terrain `{id}`")))
-        };
-        let web = terrain(&f.web)?;
-        if !content.terrain(web).walkable {
-            return Err(err(format!("terrain `{}` must be walkable", f.web)));
-        }
-        let status = (content.status_id(&f.status))
-            .ok_or_else(|| err(format!("unknown status `{}`", f.status)))?;
-        if f.severity == 0 {
-            return Err(err("`severity` is at least 1".into()));
-        }
-        let mut size = vec![0; content.sizes().len()];
-        for (id, add) in &f.size {
-            let i = (content.sizes().iter().position(|s| &s.id == id))
-                .ok_or_else(|| err(format!("unknown size `{id}`")))?;
-            size[i] = *add;
-        }
-        Ok(Self {
-            web,
-            status,
-            severity: f.severity,
-            difficulty: f.difficulty,
-            size,
-        })
-    }
-
     /// What size `index` adds to the catch check.
     pub fn size_bonus(&self, index: usize) -> i32 {
         self.size.get(index).copied().unwrap_or(0)
     }
 }
 
-impl super::RulesFile for WebRules {
+impl super::table::Rules for WebRules {
     const PATH: &'static str = "data/rules/webs.toml";
+    type File = WebFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
+    fn resolve(f: WebFile, content: &super::Content) -> Result<Self, String> {
+        let web = content.terrain(f.web.id());
+        if !web.walkable {
+            return Err(format!("terrain `{}` must be walkable", web.id));
+        }
+        if f.severity == 0 {
+            return Err("`severity` is at least 1".into());
+        }
+        let mut size = vec![0; content.sizes().len()];
+        for (id, add) in &f.size {
+            let i = (content.sizes().iter().position(|s| &s.id == id))
+                .ok_or_else(|| format!("unknown size `{id}`"))?;
+            size[i] = *add;
+        }
+        Ok(Self {
+            web: f.web.id(),
+            status: f.status.id(),
+            severity: f.severity,
+            difficulty: f.difficulty,
+            size,
+        })
     }
 }

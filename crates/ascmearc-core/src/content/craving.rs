@@ -8,7 +8,7 @@
 //! count is read at for them). The rule itself lives in
 //! `world/character/craving.rs`.
 
-use super::{CombatStance, Content, ContentError, ProfaneRolls, TalentId};
+use super::{CombatStance, Content, ProfaneRolls, TalentId};
 use crate::talent::{TalentMods, Talents};
 use serde::Deserialize;
 
@@ -158,7 +158,7 @@ impl CravingRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CravingFile {
+pub(super) struct CravingFile {
     race: String,
     first: String,
     mark: u16,
@@ -186,18 +186,17 @@ struct ThresholdSpec {
     profane: Option<ProfaneRolls>,
 }
 
-impl super::RulesFile for CravingRules {
+impl super::table::Rules for CravingRules {
     const PATH: &'static str = "data/rules/craving.toml";
+    type File = CravingFile;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let parsed: CravingFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(parsed: CravingFile, content: &super::Content) -> Result<Self, String> {
         // Checked only when races exist (without them nobody craves), as a creature's `race`.
         if !content.races().list.is_empty() && content.race(&parsed.race).is_none() {
-            return Err(err(format!("no race `{}`", parsed.race)));
+            return Err(format!("no race `{}`", parsed.race));
         }
         if parsed.first.is_empty() {
-            return Err(err("`first` is said: it may not be empty".into()));
+            return Err("`first` is said: it may not be empty".into());
         }
         let book = content.talents();
         let mut thresholds = Vec::new();
@@ -212,59 +211,55 @@ impl super::RulesFile for CravingRules {
         };
         for spec in rows {
             if spec.eaten <= below {
-                return Err(err(format!(
+                return Err(format!(
                     "threshold {}: the counts rise strictly, from 1",
                     spec.eaten
-                )));
+                ));
             }
             below = spec.eaten;
-            let talent = (book.id(&spec.talent)).ok_or_else(|| {
-                err(format!(
-                    "threshold {}: no talent `{}`",
-                    spec.eaten, spec.talent
-                ))
-            })?;
+            let talent = (book.id(&spec.talent))
+                .ok_or_else(|| format!("threshold {}: no talent `{}`", spec.eaten, spec.talent))?;
             let def = book.get(talent);
             if !def.granted || book.tree(def.tree).id != TREE {
-                return Err(err(format!(
+                return Err(format!(
                     "threshold {}: `{}` is no granted talent of the `{TREE}` tree",
                     spec.eaten, spec.talent
-                )));
+                ));
             }
             let hunger = TalentMods::of(content, def.effects.iter().cloned()).hunger;
             if hunger.softens() {
-                return Err(err(format!(
+                return Err(format!(
                     "threshold {}: `{}` softens hunger, which the craving never does",
                     spec.eaten, spec.talent
-                )));
+                ));
             }
             if spec.message.is_empty() {
-                return Err(err(format!("threshold {}: a `message`", spec.eaten)));
+                return Err(format!("threshold {}: a `message`", spec.eaten));
             }
             if let Some(new) = spec.stance_floor {
                 let rank = |s: CombatStance| CombatStance::CHOSEN.iter().position(|&c| c == s);
                 if rank(new).is_none() || floor.is_some_and(|old| rank(new) <= rank(old)) {
-                    return Err(err(format!(
+                    return Err(format!(
                         "threshold {}: `stance_floor` is a chosen stance above every floor before \
                          it",
                         spec.eaten
-                    )));
+                    ));
                 }
                 floor = Some(new);
             }
             if spec.strip_softeners {
                 if stripped {
-                    return Err(err(format!(
+                    return Err(format!(
                         "threshold {}: `strip_softeners` is on one row at most",
                         spec.eaten
-                    )));
+                    ));
                 }
                 stripped = true;
             }
             if let Some(rolls) = &spec.profane {
                 rolls
                     .check()
-                    .map_err(|m| err(format!("threshold {}: {m}", spec.eaten)))?;
+                    .map_err(|m| format!("threshold {}: {m}", spec.eaten))?;
             }
             thresholds.push(Threshold {
                 eaten: spec.eaten,
@@ -281,26 +276,21 @@ impl super::RulesFile for CravingRules {
         let again = parsed.again.filter(|_| !thresholds.is_empty());
         if let Some(again) = &again {
             if again.every == 0 {
-                return Err(err("[again]: `every` is at least 1".into()));
+                return Err("[again]: `every` is at least 1".into());
             }
             if again.message.is_empty() {
-                return Err(err("[again]: a `message`".into()));
+                return Err("[again]: a `message`".into());
             }
-            again
-                .profane
-                .check()
-                .map_err(|m| err(format!("[again]: {m}")))?;
+            again.profane.check().map_err(|m| format!("[again]: {m}"))?;
         }
         if let Some(surrender) = &parsed.surrender {
             if surrender.scale < UNSCALED {
-                return Err(err(format!(
+                return Err(format!(
                     "[surrender]: `scale` is at least {UNSCALED}, so no two rows meet"
-                )));
+                ));
             }
             if surrender.first.is_empty() {
-                return Err(err(
-                    "[surrender]: `first` is said: it may not be empty".into()
-                ));
+                return Err("[surrender]: `first` is said: it may not be empty".into());
             }
         }
         Ok(Self {

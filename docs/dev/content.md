@@ -37,9 +37,11 @@ rules file's numbers: the file is required (#3674). Comments name keys, never va
 
 - **A small rules file** of one system goes in `assets/data/rules/`, one file per system, named
   by it (the owner, #1541): one folder, while two PRs adding a system touch different files. It
-  is a type implementing `RulesFile` (its `PATH` and `parse`), a `Content` field, an accessor,
-  and one line in `Content::load` (`load_rules`: the file is required, and a set without it is
-  refused by its name). A rules file that is a table, that several systems read, or that lists
+  is a type implementing `Rules` (`content/table.rs`; `rules!` for one read as itself) and one
+  `rules` line in `content/registry.rs`, which makes its `Content` field, its accessor, and its
+  load (the file is required, and a set without it is refused by its name). A field that names
+  an entity of a table is a `Ref<T>`, never a `String` checked by hand; it names only what the
+  registry lists above the file. A rules file that is a table, that several systems read, or that lists
   entities others name stays where it is.
 - **A new entity in a table that grows** (`assets/data/creatures/`, `objects/`, `materials/`,
   `affixes/`, `talents/`, `classes/`, `uniques/`, `skills/`, `status/`, `terrain/`, `factions/`,
@@ -68,7 +70,7 @@ overlay), so none depends on the embedded copy:
 
 - **Every file is read**: a file no loader read is an error (`README.toml` excepted), so a
   misnamed file or folder fails the load instead of a feature going quietly off.
-- **A duplicate id across files is a `ContentError` naming both** (`content::duplicate_id`), in
+- **A duplicate id across files is a `ContentError` naming both** (`Table`, `content/table.rs`), in
   every table and across campaigns.
 - A table's settings keys (`[rarity]` in affixes, `[healing]` in statuses, `[ladder]` and
   `[rolls]` in skills, the particle and sound `limits`) are set in exactly one file; a second is

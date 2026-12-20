@@ -36,7 +36,7 @@ struct TypeSpec {
     shatter: bool,
     #[serde(default)]
     doors: bool,
-    bite: Option<BiteSpec>,
+    bite: Option<TypeBite>,
     #[serde(default)]
     immune_tags: Vec<String>,
     #[serde(default)]
@@ -54,13 +54,6 @@ struct ArcSpec {
 #[serde(deny_unknown_fields)]
 struct ConductsSpec {
     reach: u16,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BiteSpec {
-    below_percent: u8,
-    percent: u16,
 }
 
 /// A rider as written: `{ status, severity, chance }` (chance in percent, default 100); a
@@ -102,7 +95,8 @@ pub struct TypeRider {
 }
 
 /// Harm made more against a target low on hit points.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TypeBite {
     /// It bites a target below this share of its maximum hit points, in percent.
     pub below_percent: u8,
@@ -222,10 +216,7 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
             (content.light_id(name)).ok_or_else(|| format!("flash: unknown light `{name}`"))
         })
         .transpose()?;
-    let bite = spec.bite.map(|b| TypeBite {
-        below_percent: b.below_percent,
-        percent: b.percent,
-    });
+    let bite = spec.bite;
     for tag in &spec.immune_tags {
         content.declared("immune_tags", tag)?;
     }

@@ -2,9 +2,8 @@
 //! dialogue, corpses, and what actions cost them.
 
 use super::{
-    ActionCosts, ActionKind, Animated, Body, Content, CreatureDef, CreatureId, CreatureRarity,
-    Dialogue, DialogueId, FactionId, Factions, ObjectId, SizeDef, Speaker, Stance, danger, faction,
-    required,
+    ActionKind, Animated, Body, Content, CreatureId, CreatureRarity, Dialogue, DialogueId,
+    FactionId, Factions, ObjectId, Speaker, Stance, danger, faction, required,
 };
 use std::collections::BTreeSet;
 
@@ -19,18 +18,6 @@ impl Content {
             && !def.unique
             && def.animated.is_none()
             && player.is_some_and(|p| p != c && self.stance(c, p) == faction::Stance::Hostile)
-    }
-
-    pub fn creature(&self, id: CreatureId) -> &CreatureDef {
-        &self.creatures[usize::from(id.0)]
-    }
-
-    pub fn creature_id(&self, name: &str) -> Option<CreatureId> {
-        self.creature_ids.get(name).copied()
-    }
-
-    pub fn creature_defs(&self) -> &[CreatureDef] {
-        &self.creatures
     }
 
     /// Animated objects: the tiers, the drop rule, and the bodies
@@ -65,16 +52,6 @@ impl Content {
             (Some(a), Some(b)) => self.factions.stance(a, b),
             _ => Stance::Neutral,
         }
-    }
-
-    /// The sizes of `data/sizes.toml`, in file order.
-    pub fn sizes(&self) -> &[SizeDef] {
-        &self.sizes
-    }
-
-    /// The size at `index` in [`Content::sizes`] (a race's or creature type's `size`).
-    pub fn size(&self, index: usize) -> &SizeDef {
-        &self.sizes[index]
     }
 
     /// The creature rarities of `data/creature_rarities.toml`, in file order.
@@ -139,11 +116,6 @@ impl Content {
         candidates
     }
 
-    /// The index of size `id` in [`Content::sizes`].
-    pub fn size_index(&self, id: &str) -> Option<usize> {
-        self.sizes.iter().position(|s| s.id == id)
-    }
-
     /// The corpse a creature of type `creature` leaves when it dies, if any.
     pub fn corpse_of(&self, creature: CreatureId) -> Option<ObjectId> {
         self.corpses.get(usize::from(creature.0)).copied().flatten()
@@ -171,11 +143,6 @@ impl Content {
     pub fn dialogue_of_npc(&self, npc: &str) -> Option<DialogueId> {
         let speaker = Speaker::Npc(npc.to_string());
         (self.dialogues.iter().position(|d| d.speaker == speaker)).map(|i| DialogueId(i as u16))
-    }
-
-    /// What every action costs (`data/actions.toml`).
-    pub fn action_costs(&self) -> &ActionCosts {
-        &self.actions
     }
 
     /// What action `kind` costs a creature of type `creature`: its type's own attack cost for an

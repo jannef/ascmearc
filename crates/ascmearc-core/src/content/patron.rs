@@ -2,7 +2,6 @@
 //! #1421, the craftsperson design §7.4): what a patron pays for a commission delivered
 //! (`world/crafting/patron.rs`).
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The patron's rules that live in data.
@@ -15,27 +14,21 @@ pub struct PatronRules {
 }
 
 impl PatronRules {
-    /// Parses `data/rules/patron.toml`: it pays something.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let rules: PatronRules = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        if rules.pays == 0 {
-            return Err(err("`pays` must be above 0".into()));
-        }
-        Ok(rules)
-    }
-
     /// What `worth` gold of work delivered is paid.
     pub fn paid(&self, worth: u64) -> u64 {
         worth * u64::from(self.pays) / 100
     }
 }
 
-impl super::RulesFile for PatronRules {
+impl super::table::Rules for PatronRules {
     const PATH: &'static str = "data/rules/patron.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(rules: Self, _: &super::Content) -> Result<Self, String> {
+        if rules.pays == 0 {
+            return Err("`pays` must be above 0".into());
+        }
+        Ok(rules)
     }
 }
 

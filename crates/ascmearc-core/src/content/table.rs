@@ -1,0 +1,406 @@
+//! The loader's one table machine: [`Table`], the rows of one kind of thing data names by id;
+//! [`Ref`], such an id written by name in a file and resolved as serde reads it; and [`Rules`],
+//! one required file read whole into one value. `registry.rs` lists every user in load order.
+
+use super::{Content, ContentError, ContentFiles};
+use serde::Deserialize;
+use serde::de::{DeserializeOwned, Error as _};
+use std::cell::RefCell;
+use std::collections::BTreeMap;
+
+/// A table's id: a row's index, in file order (saves and the fingerprint hold it).
+pub trait TableId: Copy + Ord + std::fmt::Debug + 'static {
+    /// `None` past what the id's integer holds.
+    fn from_index(index: usize) -> Option<Self>;
+    fn index(self) -> usize;
+}
+
+impl TableId for usize {
+    fn from_index(index: usize) -> Option<Self> {
+        Some(index)
+    }
+    fn index(self) -> usize {
+        self
+    }
+}
+
+/// One kind of thing other data names by id.
+pub trait Record: 'static {
+    type Id: TableId;
+    /// What an error calls a row: "damage type".
+    const KIND: &'static str;
+    fn id(&self) -> &str;
+}
+
+/// Makes a row type with an `id: String` field a [`Record`] and its id newtype over an integer a
+/// [`TableId`]: `record!(TerrainDef: TerrainId = "terrain");`. Without an id type the rows are
+/// numbered by `usize`.
+macro_rules! record {
+    ($row:ty: $id:ty = $kind:literal) => {
+        impl $crate::content::table::TableId for $id {
+            fn from_index(index: usize) -> Option<Self> {
+                index.try_into().ok().map(Self)
+            }
+            fn index(self) -> usize {
+                usize::from(self.0)
+            }
+        }
+        $crate::content::table::record!($row, $id, $kind);
+    };
+    ($row:ty = $kind:literal) => {
+        $crate::content::table::record!($row, usize, $kind);
+    };
+    ($row:ty, $id:ty, $kind:literal) => {
+        impl $crate::content::table::Record for $row {
+            type Id = $id;
+            const KIND: &'static str = $kind;
+            fn id(&self) -> &str {
+                &self.id
+            }
+        }
+    };
+}
+pub(crate) use record;
+
+/// The rows of one kind in id order, found by name, each with the file it came from.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Table<T: Record> {
+    rows: Vec<T>,
+    names: BTreeMap<String, T::Id>,
+    files: Vec<String>,
+}
+
+/// As the list of its rows: the names and files only repeat them.
+impl<T: Record + std::fmt::Debug> std::fmt::Debug for Table<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.rows.fmt(f)
+    }
+}
+
+impl<T: Record> Default for Table<T> {
+    fn default() -> Self {
+        Self {
+            rows: Vec::new(),
+            names: BTreeMap::new(),
+            files: Vec::new(),
+        }
+    }
+}
+
+impl<T: Record> Table<T> {
+    /// The table of `rows`, each with its file.
+    pub(super) fn new<'a>(
+        rows: impl IntoIterator<Item = (&'a str, T)>,
+    ) -> Result<Self, ContentError> {
+        let mut table = Self::default();
+        for (file, row) in rows {
+            table.push(file, row)?;
+        }
+        Ok(table)
+    }
+
+    /// Adds a row from `file`.
+    pub(super) fn push(&mut self, file: &str, row: T) -> Result<T::Id, ContentError> {
+        let id = self.name(file, row.id())?;
+        self.fill([row]);
+        Ok(id)
+    }
+
+    /// Gives the next row its id before the row is built, so rows of one table name each other;
+    /// [`Table::fill`] brings the rows. The id must be new and the id type must still have room;
+    /// every [`Ref`] read after this finds it.
+    pub(super) fn name(&mut self, file: &str, name: &str) -> Result<T::Id, ContentError> {
+        let kind = T::KIND;
+        let err = |m: String| ContentError::new(file, m);
+        if name.trim().is_empty() {
+            return Err(err(format!("a {kind}'s `id` must not be empty")));
+        }
+        if let Some(&first) = self.names.get(name) {
+            return Err(duplicate_id(kind, name, file, self.file(first)));
+        }
+        let index = self.files.len();
+        let id = T::Id::from_index(index)
+            .ok_or_else(|| err(format!("too many {kind}s: at most {index}")))?;
+        self.alias(name, id);
+        self.files.push(file.to_string());
+        Ok(id)
+    }
+
+    /// Lets `name` find `id` too.
+    pub(super) fn alias(&mut self, name: &str, id: T::Id) {
+        self.names.insert(name.to_string(), id);
+        INDEX.with_borrow_mut(|index| {
+            if let Some(names) = index {
+                (names.entry(T::KIND).or_default()).insert(name.to_string(), id.index());
+            }
+        });
+    }
+
+    /// The next rows of the ids [`Table::name`] gave, in that order.
+    pub(super) fn fill(&mut self, rows: impl IntoIterator<Item = T>) {
+        for row in rows {
+            debug_assert_eq!(self.id(row.id()).map(T::Id::index), Some(self.rows.len()));
+            self.rows.push(row);
+        }
+    }
+
+    pub fn at(&self, id: T::Id) -> &T {
+        &self.rows[id.index()]
+    }
+
+    pub fn id(&self, name: &str) -> Option<T::Id> {
+        self.names.get(name).copied()
+    }
+
+    /// The file `id`'s row came from, for an error about it.
+    pub fn file(&self, id: T::Id) -> &str {
+        &self.files[id.index()]
+    }
+
+    /// Every row with its id, in id order.
+    pub fn ids(&self) -> impl Iterator<Item = (T::Id, &T)> {
+        let id = |i| T::Id::from_index(i).expect("push made the row's id");
+        self.rows
+            .iter()
+            .enumerate()
+            .map(move |(i, row)| (id(i), row))
+    }
+}
+
+impl<T: Record> std::ops::Deref for Table<T> {
+    type Target = [T];
+
+    fn deref(&self) -> &[T] {
+        &self.rows
+    }
+}
+
+impl<'a, T: Record> IntoIterator for &'a Table<T> {
+    type Item = &'a T;
+    type IntoIter = std::slice::Iter<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.rows.iter()
+    }
+}
+
+impl<'a, T: Record> IntoIterator for &'a mut Table<T> {
+    type Item = &'a mut T;
+    type IntoIter = std::slice::IterMut<'a, T>;
+
+    fn into_iter(self) -> Self::IntoIter {
+        self.rows.iter_mut()
+    }
+}
+
+impl<T: Record> std::ops::DerefMut for Table<T> {
+    fn deref_mut(&mut self) -> &mut [T] {
+        &mut self.rows
+    }
+}
+
+/// The error for an id defined twice: in `path`, and before that in `first` (the same file, or
+/// another).
+pub(super) fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> ContentError {
+    let also = if first == path {
+        String::new()
+    } else {
+        format!(" (also in {first})")
+    };
+    ContentError::new(path, format!("duplicate {kind} id `{id}`{also}"))
+}
+
+thread_local! {
+    /// The names of the tables built so far in this thread's load, by [`Record::KIND`].
+    static INDEX: RefCell<Option<BTreeMap<&'static str, BTreeMap<String, usize>>>> =
+        const { RefCell::new(None) };
+}
+
+/// Runs one load: inside `load`, a [`Ref`] resolves against every table built before it is read.
+pub(super) fn scope<R>(load: impl FnOnce() -> R) -> R {
+    let outer = INDEX.replace(Some(BTreeMap::new()));
+    let result = load();
+    INDEX.set(outer);
+    result
+}
+
+/// The id of a `T`, written by name in data and resolved as it is read, so an unknown name is
+/// the file's own error with its line and column.
+pub struct Ref<T: Record>(T::Id);
+
+impl<T: Record> Ref<T> {
+    pub fn id(self) -> T::Id {
+        self.0
+    }
+}
+
+impl<T: Record> Clone for Ref<T> {
+    fn clone(&self) -> Self {
+        *self
+    }
+}
+
+impl<T: Record> Copy for Ref<T> {}
+
+impl<T: Record> PartialEq for Ref<T> {
+    fn eq(&self, other: &Self) -> bool {
+        self.0 == other.0
+    }
+}
+
+impl<T: Record> Eq for Ref<T> {}
+
+impl<T: Record> PartialOrd for Ref<T> {
+    fn partial_cmp(&self, other: &Self) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(other))
+    }
+}
+
+impl<T: Record> Ord for Ref<T> {
+    fn cmp(&self, other: &Self) -> std::cmp::Ordering {
+        self.0.cmp(&other.0)
+    }
+}
+
+impl<T: Record> std::fmt::Debug for Ref<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl<'de, T: Record> Deserialize<'de> for Ref<T> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let name = String::deserialize(d)?;
+        let kind = T::KIND;
+        let found = INDEX.with_borrow(|index| match index {
+            None => Err(format!("a {kind} is named outside a content load")),
+            Some(tables) => (tables.get(kind).and_then(|names| names.get(&name)))
+                .and_then(|&i| T::Id::from_index(i))
+                .ok_or_else(|| format!("unknown {kind} `{name}`")),
+        });
+        found.map(Ref).map_err(D::Error::custom)
+    }
+}
+
+/// One required file read whole into one value.
+pub(super) trait Rules: Sized {
+    /// Where it is in the content set: `data/rules/steal.toml`.
+    const PATH: &'static str;
+    /// The file as serde reads it: `Self`, unless its loaded form differs.
+    type File: DeserializeOwned;
+
+    /// What serde cannot say, with what is loaded before it at hand.
+    fn resolve(file: Self::File, content: &Content) -> Result<Self, String>;
+
+    /// The value `text` holds.
+    fn read(text: &str, content: &Content) -> Result<Self, String> {
+        Self::resolve(toml::from_str(text).map_err(|e| e.to_string())?, content)
+    }
+
+    fn load(files: &ContentFiles, content: &Content) -> Result<Self, ContentError> {
+        (Self::read(files.get(Self::PATH)?, content)).map_err(|m| ContentError::new(Self::PATH, m))
+    }
+}
+
+/// A [`Rules`] file read as itself: `rules!(StealRules, "data/rules/steal.toml");`.
+macro_rules! rules {
+    ($rules:ty, $path:literal) => {
+        impl $crate::content::table::Rules for $rules {
+            const PATH: &'static str = $path;
+            type File = Self;
+
+            fn resolve(file: Self, _: &$crate::content::Content) -> Result<Self, String> {
+                Ok(file)
+            }
+        }
+    };
+}
+pub(crate) use rules;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+    struct Small(u8);
+
+    #[derive(Debug)]
+    struct Row {
+        id: String,
+    }
+    record!(Row: Small = "test row");
+
+    fn rows<'a>(names: impl IntoIterator<Item = &'a str>) -> Result<Table<Row>, ContentError> {
+        Table::new(
+            names
+                .into_iter()
+                .map(|n| ("a.toml", Row { id: n.to_string() })),
+        )
+    }
+
+    #[test]
+    fn a_table_numbers_its_rows_in_order_and_finds_them_by_name() {
+        let mut table = rows(["one", "two"]).expect("two rows");
+        let three = table
+            .push("b.toml", Row { id: "three".into() })
+            .expect("a third");
+        assert_eq!(
+            (three, table.id("two"), table.id("four")),
+            (Small(2), Some(Small(1)), None)
+        );
+        assert_eq!(
+            (table.at(three).id(), table.file(three)),
+            ("three", "b.toml")
+        );
+        assert_eq!(
+            table.ids().map(|(id, row)| (id.0, row.id())).last(),
+            Some((2, "three"))
+        );
+    }
+
+    #[test]
+    fn a_table_refuses_what_its_ids_cannot_tell_apart() {
+        let twice = table_err(|t| t.push("b.toml", Row { id: "one".into() }));
+        assert_eq!(
+            (twice.file.as_str(), twice.message.as_str()),
+            ("b.toml", "duplicate test row id `one` (also in a.toml)")
+        );
+        assert_eq!(
+            table_err(|t| t.push("a.toml", Row { id: " ".into() })).message,
+            "a test row's `id` must not be empty"
+        );
+        let names: Vec<String> = (0..=256).map(|i| i.to_string()).collect();
+        let full = rows(names.iter().map(String::as_str)).expect_err("a u8 holds 256");
+        assert_eq!(full.message, "too many test rows: at most 256");
+    }
+
+    fn table_err(
+        push: impl FnOnce(&mut Table<Row>) -> Result<Small, ContentError>,
+    ) -> ContentError {
+        push(&mut rows(["one"]).expect("one row")).expect_err("refused")
+    }
+
+    #[derive(Debug, Deserialize)]
+    struct Names {
+        row: Ref<Row>,
+    }
+
+    #[test]
+    fn a_reference_resolves_by_name_inside_a_load_and_says_where_it_fails() {
+        let outside = toml::from_str::<Names>("row = \"one\"").expect_err("no load");
+        assert!(
+            outside.message().contains("outside a content load"),
+            "{outside}"
+        );
+        scope(|| {
+            let early = toml::from_str::<Names>("row = \"one\"").expect_err("not built yet");
+            assert_eq!(early.message(), "unknown test row `one`");
+            rows(["one", "two"]).expect("two rows");
+            let two: Names = toml::from_str("row = \"two\"").expect("a known name");
+            assert_eq!(two.row.id(), Small(1));
+            let unknown = toml::from_str::<Names>("\nrow = \"three\"").expect_err("unknown");
+            assert_eq!(unknown.message(), "unknown test row `three`");
+            assert_eq!(unknown.span(), Some(7..14), "the error points at the value");
+        });
+    }
+}

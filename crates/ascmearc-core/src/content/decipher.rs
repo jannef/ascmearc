@@ -1,7 +1,6 @@
 //! Reading a scroll by a check (`assets/data/rules/decipher.toml`; #1024): its
 //! numbers. The rule itself lives in `world/magic/decipher.rs`.
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of the check.
@@ -19,19 +18,6 @@ pub struct DecipherRules {
 }
 
 impl DecipherRules {
-    /// Parses `data/rules/decipher.toml`: `per_point` must be positive.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: Self = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        if parsed.seconds < 1 {
-            return Err(err("`seconds` must be at least 1".into()));
-        }
-        if parsed.per_point < 1 {
-            return Err(err("`per_point` must be at least 1".into()));
-        }
-        Ok(parsed)
-    }
-
     /// The difficulty of reading a scroll of a spell of `difficulty` (`None`: no spell behind
     /// it, read as `no_spell`): `base + difficulty ÷ per_point`.
     pub fn difficulty(&self, difficulty: Option<u8>) -> i32 {
@@ -39,23 +25,31 @@ impl DecipherRules {
     }
 }
 
-impl super::RulesFile for DecipherRules {
+impl super::table::Rules for DecipherRules {
     const PATH: &'static str = "data/rules/decipher.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
+        if parsed.seconds < 1 {
+            return Err("`seconds` must be at least 1".into());
+        }
+        if parsed.per_point < 1 {
+            return Err("`per_point` must be at least 1".into());
+        }
+        Ok(parsed)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::Rules as _;
 
     #[test]
     fn a_scroll_with_no_spell_is_read_against_10_from_no_spell() {
         let rules = |no_spell: u8| {
             let text = format!("seconds = 600\nbase = 9\nper_point = 5\nno_spell = {no_spell}\n");
-            DecipherRules::parse("decipher.toml", &text).expect("valid")
+            DecipherRules::read(&text, &Default::default()).expect("valid")
         };
         assert_eq!(rules(8).difficulty(None), 10);
         assert_eq!(rules(13).difficulty(None), 11, "read from `no_spell`");

@@ -2,10 +2,9 @@
 //! experience, the horoscope, and weapon skills.
 
 use super::{
-    AlignmentRules, ClassActive, ClassDef, CombatStance, Content, Experience, Flavour, Horoscope,
-    Lucky, Names, ProfaneTable, RaceDef, Races, Sign, SignActive, SkillDef, SpellData, SpellId,
-    StanceDef, Stances, TalentBook, TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId,
-    WeaponSkillId, WeaponSkillTable,
+    ClassActive, ClassDef, CombatStance, Content, Flavour, Horoscope, Lucky, Names, ProfaneTable,
+    RaceDef, Races, Sign, SignActive, SkillDef, SpellData, SpellId, StanceDef, TalentBook,
+    TalentDef, TalentEffect, WeaponAbility, WeaponAbilityId, WeaponSkillId,
 };
 use crate::skills::Ladder;
 use crate::skills::RollRules;
@@ -13,11 +12,6 @@ use crate::skills::SkillId;
 use crate::talent::{AllyEffect, MartialEffect};
 
 impl Content {
-    /// The combat stances of `data/stances.toml`.
-    pub fn stances(&self) -> &Stances {
-        &self.stances
-    }
-
     /// What combat stance `stance` does.
     pub fn stance_def(&self, stance: CombatStance) -> &StanceDef {
         self.stances.get(stance)
@@ -107,16 +101,6 @@ impl Content {
         self.spells.get(usize::from(spell.0))
     }
 
-    /// The alignment rules of `data/alignment.toml`.
-    pub fn alignment(&self) -> &AlignmentRules {
-        &self.alignment
-    }
-
-    /// The experience rules of `data/experience.toml`.
-    pub fn experience(&self) -> &Experience {
-        &self.experience
-    }
-
     /// The skills of `data/skills/`, in file order (by [`SkillId`]; none without the file).
     pub fn skills(&self) -> &[SkillDef] {
         &self.skills.list
@@ -134,20 +118,6 @@ impl Content {
     /// Every skill, with its id, in file order.
     pub fn skill_ids(&self) -> impl Iterator<Item = (SkillId, &SkillDef)> {
         (0u8..).zip(&self.skills.list).map(|(i, s)| (SkillId(i), s))
-    }
-
-    /// What weapon skill and style ranks teach (`data/weapon_abilities/`), in path order: a
-    /// [`WeaponAbilityId`] is an index.
-    pub fn weapon_abilities(&self) -> &[WeaponAbility] {
-        &self.weapon_abilities
-    }
-
-    pub fn weapon_ability(&self, id: WeaponAbilityId) -> &WeaponAbility {
-        &self.weapon_abilities[usize::from(id.0)]
-    }
-
-    pub fn weapon_ability_id(&self, name: &str) -> Option<WeaponAbilityId> {
-        (self.weapon_abilities.iter().position(|a| a.id == name)).map(|i| WeaponAbilityId(i as u16))
     }
 
     /// The weapon abilities a value of `value` in weapon skill or style `skill` teaches, in path
@@ -210,10 +180,5 @@ impl Content {
     /// one.
     pub fn lucky(&self, sign: &Sign, born: &crate::character::BirthDate) -> Option<&Lucky> {
         self.horoscope().lucky(sign, born.day)
-    }
-
-    /// The weapon skills (`data/weapon_skills.toml`).
-    pub fn weapon_skills(&self) -> &WeaponSkillTable {
-        &self.weapon_skills
     }
 }

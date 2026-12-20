@@ -2,18 +2,14 @@
 //! scenarios, time and sky, and the places that offer something.
 
 use super::{
-    Calendar, Climate, Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightId,
-    LightPreset, MoonDef, Offer, OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef,
-    RoomEffectId, RoomEffects, ScenarioDef, Shops, SkyDef, Sounds, Spawning, TerrainDef, TerrainId,
-    Vault, VisionProfile, danger, parse_branch_level, parse_instance,
+    Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightPreset, MoonDef, Offer,
+    OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef, RoomEffectId, RoomEffects,
+    ScenarioDef, SkyDef, Sounds, Spawning, TerrainId, Vault, VisionProfile, danger,
+    parse_branch_level, parse_instance,
 };
 use std::collections::BTreeSet;
 
 impl Content {
-    pub fn terrain(&self, id: TerrainId) -> &TerrainDef {
-        &self.terrain[usize::from(id.0)]
-    }
-
     /// The ground terrain `id` stands on where its cell and level say nothing: a feature's own
     /// default (`TerrainDef::ground`), a closed door's the open door's it opens to.
     pub fn default_ground(&self, id: TerrainId) -> Option<TerrainId> {
@@ -25,14 +21,6 @@ impl Content {
     /// The height of the tallest terrain (sun shadows reach no farther than its shadow).
     pub fn tallest_terrain(&self) -> u8 {
         self.terrain.iter().map(|t| t.height).max().unwrap_or(0)
-    }
-
-    pub fn terrain_id(&self, name: &str) -> Option<TerrainId> {
-        self.terrain_ids.get(name).copied()
-    }
-
-    pub fn terrain_defs(&self) -> &[TerrainDef] {
-        &self.terrain
     }
 
     /// The terrain ice looks like (thin ice, ice, thick ice), each with the
@@ -77,14 +65,6 @@ impl Content {
     /// up to the renderer's 96. Presentation only: the rules never read it.
     pub fn light_slots(&self) -> usize {
         self.light_slots
-    }
-
-    pub fn light(&self, id: LightId) -> &LightPreset {
-        &self.lights[usize::from(id.0)]
-    }
-
-    pub fn light_id(&self, name: &str) -> Option<LightId> {
-        self.light_ids.get(name).copied()
     }
 
     pub fn light_presets(&self) -> &[LightPreset] {
@@ -347,11 +327,6 @@ impl Content {
             .find_map(|e| e.offers.as_ref().map(|(offer, _)| *offer))
     }
 
-    /// Month names for showing dates.
-    pub fn calendar(&self) -> &Calendar {
-        &self.calendar
-    }
-
     /// The moons, in `data/sky.toml` order.
     pub fn moons(&self) -> &[MoonDef] {
         &self.sky.moons
@@ -360,12 +335,6 @@ impl Content {
     /// The sky's frame and the moons (`data/sky.toml`).
     pub fn sky(&self) -> &SkyDef {
         &self.sky
-    }
-
-    /// The weather's chances and effects (`data/weather.toml`). A draw of
-    /// the weather takes the run's climate instead (`WorldState::climate`, with its spans).
-    pub fn climate(&self) -> &Climate {
-        &self.climate
     }
 
     /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
@@ -388,12 +357,6 @@ impl Content {
     /// (`data/room_effects/`; none without it).
     pub fn room_effects(&self) -> &RoomEffects {
         &self.room_effects
-    }
-
-    /// The effect `id` of a special room.
-    /// The shops of `data/shops.toml`.
-    pub fn shops(&self) -> &Shops {
-        &self.shops
     }
 
     pub fn room_effect(&self, id: RoomEffectId) -> &RoomEffectDef {

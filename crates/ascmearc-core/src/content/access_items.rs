@@ -2,42 +2,15 @@
 //! stock, recipes, uniques, parts, labels, and affixes.
 
 use super::{
-    Affixes, ChestRules, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
-    MaterialDef, MaterialId, ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
-    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, Stock, TrapAvoid, TrapDef,
-    TrapDisarm, TrapHarm, TrapId, UniqueDef, part,
+    Affixes, Content, Gems, ItemClassId, ItemKind, MAX_ITEM_LEVEL, ObjectDef, ObjectId, Part,
+    Reading, RecipeDef, RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid,
+    TrapDisarm, TrapHarm, UniqueDef, part,
 };
 
 use crate::object::Stack;
 use std::collections::BTreeSet;
 
 impl Content {
-    pub fn object(&self, id: ObjectId) -> &ObjectDef {
-        &self.objects[usize::from(id.0)]
-    }
-
-    pub fn object_id(&self, name: &str) -> Option<ObjectId> {
-        self.object_ids.get(name).copied()
-    }
-
-    /// Every object type, in file order (by [`ObjectId`]).
-    pub fn object_defs(&self) -> &[ObjectDef] {
-        &self.objects
-    }
-
-    /// The item classes, in the order item lists group by (by [`ItemClassId`]).
-    pub fn item_classes(&self) -> &[ItemClassDef] {
-        &self.item_classes
-    }
-
-    pub fn item_class(&self, id: ItemClassId) -> &ItemClassDef {
-        &self.item_classes[usize::from(id.0)]
-    }
-
-    pub fn item_class_id(&self, name: &str) -> Option<ItemClassId> {
-        (self.item_classes.iter().position(|c| c.id == name)).map(|i| ItemClassId(i as u8))
-    }
-
     /// The classes a vault loot cell's `name` stands for: the class of that id, or every class of that
     /// `group`, in list order. Empty for neither.
     pub fn cell_classes(&self, name: &str) -> Vec<ItemClassId> {
@@ -47,23 +20,9 @@ impl Content {
             .collect()
     }
 
-    /// The equipment slots, in display order (by [`SlotId`]).
-    pub fn slots(&self) -> &[SlotDef] {
-        &self.slots
-    }
-
-    pub fn slot(&self, id: SlotId) -> &SlotDef {
-        &self.slots[usize::from(id.0)]
-    }
-
-    pub fn slot_id(&self, name: &str) -> Option<SlotId> {
-        let i = self.slots.iter().position(|s| s.id == name)?;
-        u8::try_from(i).ok().map(SlotId)
-    }
-
     /// Every slot, with its id, in display order.
     pub fn slot_ids(&self) -> impl Iterator<Item = (SlotId, &SlotDef)> {
-        (0u8..).zip(&self.slots).map(|(i, s)| (SlotId(i), s))
+        self.slots.ids()
     }
 
     /// The slots one of class `class` has (`None`: no character, a creature), with their ids, in
@@ -128,24 +87,6 @@ impl Content {
             .min_by(|a, b| a.id.cmp(&b.id))
     }
 
-    pub fn trap(&self, id: TrapId) -> &TrapDef {
-        &self.traps[usize::from(id.0)]
-    }
-
-    /// The chest bands (`data/chests.toml`).
-    pub fn chests(&self) -> &ChestRules {
-        &self.chests
-    }
-
-    pub fn trap_id(&self, name: &str) -> Option<TrapId> {
-        self.trap_ids.get(name).copied()
-    }
-
-    /// Every trap type, in file order (by [`TrapId`]; `data/traps.toml`).
-    pub fn trap_defs(&self) -> &[TrapDef] {
-        &self.traps
-    }
-
     /// The chance of stepping onto a known trap without setting it off (`[avoid]` in
     /// `data/traps.toml`).
     pub fn trap_avoid(&self) -> &TrapAvoid {
@@ -168,28 +109,9 @@ impl Content {
         self.object(object).skill == Some(self.fletch().knives)
     }
 
-    pub fn material(&self, id: MaterialId) -> &MaterialDef {
-        &self.materials[usize::from(id.0)]
-    }
-
-    pub fn material_id(&self, name: &str) -> Option<MaterialId> {
-        self.material_ids.get(name).copied()
-    }
-
-    /// Every material, in file order (by [`MaterialId`]).
-    pub fn materials(&self) -> &[MaterialDef] {
-        &self.materials
-    }
-
     /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
     pub fn gems(&self) -> &Gems {
         &self.gems
-    }
-
-    /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
-    /// "Stock").
-    pub fn stock(&self) -> &Stock {
-        &self.stock
     }
 
     /// The professions' recipes (`data/recipes/<skill>/`; docs/dev/items.md), in path order.
@@ -246,16 +168,6 @@ impl Content {
     /// for a second placement anywhere in the content.
     pub(super) fn place_unique(&self, id: &str) -> Result<crate::object::Stack, String> {
         self.uniques.place(id)
-    }
-
-    /// The part names of `data/parts.toml`, in file order (by [`PartId`]).
-    pub fn part_defs(&self) -> &[PartDef] {
-        &self.parts
-    }
-
-    pub fn part_id(&self, name: &str) -> Option<PartId> {
-        let i = self.parts.iter().position(|p| p.id == name)?;
-        Some(PartId(u8::try_from(i).ok()?))
     }
 
     /// `parts` in words, every part, the main one first: "steel blade, leather grip", "iron".

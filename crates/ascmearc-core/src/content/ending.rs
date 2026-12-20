@@ -16,6 +16,7 @@
 //! player stands, and `Action::Depart` ends the run with the best.
 
 use super::level::Place;
+use super::table::Table;
 use super::unique::UNIQUE;
 use super::{Content, ContentError, ErrandDef};
 use crate::geom::Pos;
@@ -77,6 +78,8 @@ pub struct EndingDef {
     /// What leaving by it adds to the run's score (`perception/score.rs`); 0 when not given.
     pub score: u32,
 }
+
+super::table::record!(EndingDef = "ending");
 
 impl EndingDef {
     /// Whether it has no condition, so it is met whenever the player stands at its place.
@@ -152,10 +155,9 @@ impl Content {
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<(Vec<EndingDef>, Vec<ErrandDef>), ContentError> {
-    let mut endings: Vec<EndingDef> = Vec::new();
+) -> Result<(Table<EndingDef>, Vec<ErrandDef>), ContentError> {
+    let mut endings: Table<EndingDef> = Table::default();
     let mut errands: Vec<ErrandDef> = Vec::new();
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     // The file each place's rows are in, for the error of a place without a sure row.
     let mut files: BTreeMap<(String, Pos), &str> = BTreeMap::new();
     for (file, text) in table {
@@ -169,23 +171,20 @@ pub(super) fn parse<'a>(
         }
         for spec in parsed.ending {
             let id = spec.id.clone();
-            if let Some(first) = seen.insert(id.clone(), file) {
-                return Err(super::duplicate_id("ending", &id, file, first));
-            }
             let campaign = super::campaign::of_path(file);
             let def =
                 resolve(spec, campaign, content).map_err(|m| err(format!("ending `{id}`: {m}")))?;
             files.insert((def.level.clone(), def.pos), file);
-            endings.push(def);
+            endings.push(file, def)?;
         }
     }
     // An ending words its `ask` only by its campaign's errand's motives.
-    for e in &endings {
+    for (id, e) in endings.ids() {
         let errand = errands.iter().find(|r| r.campaign == e.campaign);
         let has = |m: &str| errand.is_some_and(|r| r.motives.contains_key(m));
         if let Some(m) = e.motives.keys().find(|m| !has(m)) {
             return Err(ContentError::new(
-                seen[&e.id],
+                endings.file(id),
                 format!(
                     "ending `{}`: `motives.{m}`: the errand has no such motive",
                     e.id

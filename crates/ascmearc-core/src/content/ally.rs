@@ -2,7 +2,6 @@
 //! player's side; the
 //! rules live in `world/allies/ally.rs`.
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of the ally core.
@@ -28,7 +27,7 @@ pub struct AllyRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct AllyFile {
+pub(super) struct AllyFile {
     follow: Follow,
     stay: Reach,
     hunt: Reach,
@@ -69,10 +68,11 @@ struct Xp {
     ally_percent: u8,
 }
 
-impl AllyRules {
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: AllyFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for AllyRules {
+    const PATH: &'static str = "data/allies.toml";
+    type File = AllyFile;
+
+    fn resolve(parsed: AllyFile, _: &super::Content) -> Result<Self, String> {
         Ok(AllyRules {
             heel: parsed.follow.heel,
             leash: parsed.follow.leash,
@@ -86,17 +86,10 @@ impl AllyRules {
     }
 }
 
-impl super::RulesFile for AllyRules {
-    const PATH: &'static str = "data/allies.toml";
-
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::Rules as _;
 
     const FILE: &str = "[follow]\nheel = 2\nleash = 8\ncomes_along = 3\n[stay]\nreach = 1\n\
                         [hunt]\nreach = 3\n[orders]\nnoise = 60\n[allies]\nmost = 8\n\
@@ -104,7 +97,7 @@ mod tests {
 
     #[test]
     fn the_file_parses_to_its_numbers() {
-        let rules = AllyRules::parse("allies.toml", FILE).expect("valid");
+        let rules = AllyRules::read(FILE, &Default::default()).expect("valid");
         assert_eq!(
             rules,
             AllyRules {
@@ -127,13 +120,13 @@ mod tests {
             "/../../assets/data/allies.toml"
         ))
         .expect("the shipped file");
-        AllyRules::parse("allies.toml", &text).expect("valid");
+        AllyRules::read(&text, &Default::default()).expect("valid");
     }
 
     #[test]
     fn a_missing_field_is_refused() {
         let text = FILE.replace("[xp]\nally_percent = 100\n", "");
-        let err = AllyRules::parse("allies.toml", &text)
+        let err = AllyRules::read(&text, &Default::default())
             .expect_err("refused")
             .to_string();
         assert!(err.contains("missing field"), "{err}");

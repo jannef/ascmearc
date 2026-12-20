@@ -8,7 +8,7 @@
 //! One table names a skill (`[merchants_eye]`): without it, no one has that use; and one a status
 //! (`[teleport]`): without it, no one is anchored and a landing on someone harms neither.
 
-use super::{BodyKind, ContentError, StatusId};
+use super::{BodyKind, StatusId};
 use crate::skills::SkillId;
 use serde::Deserialize;
 
@@ -245,37 +245,31 @@ pub struct PotionKept {
 /// The widest a range, reach, or distance of the file may be, in cells.
 const MOST_CELLS: i32 = 40;
 
-impl super::RulesFile for Tuning {
+impl super::table::Rules for Tuning {
     const PATH: &'static str = "data/rules/tuning.toml";
+    type File = toml::Table;
 
-    /// Parses `data/rules/tuning.toml`, each number within its bounds, the skill and the status it
-    /// names `content`'s.
-    fn parse(file: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let mut table: toml::Table = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(mut table: toml::Table, content: &super::Content) -> Result<Self, String> {
         let look: Option<SkillBarFile> = (table.remove("merchants_eye"))
             .map(|look| look.try_into())
             .transpose()
-            .map_err(|e| err(format!("`merchants_eye`: {e}")))?;
+            .map_err(|e| format!("`merchants_eye`: {e}"))?;
         let teleport: Option<TeleportFile> = (table.remove("teleport"))
             .map(|t| t.try_into())
             .transpose()
-            .map_err(|e| err(format!("`teleport`: {e}")))?;
-        let mut t: Tuning = table.try_into().map_err(|e| err(e.to_string()))?;
+            .map_err(|e| format!("`teleport`: {e}"))?;
+        let mut t: Tuning = table.try_into().map_err(|e| e.to_string())?;
         let within = |name: &str, v: i32, lo: i32, hi: i32| {
             if (lo..=hi).contains(&v) {
                 Ok(())
             } else {
-                Err(err(format!("`{name}` must be {lo} to {hi}, not {v}")))
+                Err(format!("`{name}` must be {lo} to {hi}, not {v}"))
             }
         };
         if let Some(look) = &look {
-            let skill = content.skill_id(&look.skill).ok_or_else(|| {
-                err(format!(
-                    "`merchants_eye.skill`: unknown skill `{}`",
-                    look.skill
-                ))
-            })?;
+            let skill = content
+                .skill_id(&look.skill)
+                .ok_or_else(|| format!("`merchants_eye.skill`: unknown skill `{}`", look.skill))?;
             within("merchants_eye.from", i32::from(look.from), 1, 200)?;
             t.merchants_eye = Some(SkillBar {
                 skill,
@@ -284,7 +278,7 @@ impl super::RulesFile for Tuning {
         }
         if let Some(f) = &teleport {
             let anchor = (content.status_id(&f.anchor))
-                .ok_or_else(|| err(format!("`teleport.anchor`: unknown status `{}`", f.anchor)))?;
+                .ok_or_else(|| format!("`teleport.anchor`: unknown status `{}`", f.anchor))?;
             within(
                 "teleport.collision_percent",
                 i32::from(f.collision_percent),

@@ -132,7 +132,7 @@ impl World {
     /// fire now, if it is the rules' damage type (fire).
     pub(in crate::world) fn ignite(&mut self, kind: Option<DamageTypeId>, cells: &[Pos]) {
         let rules = self.content.fire();
-        if kind == Some(rules.damage_type) {
+        if kind == Some(rules.damage_type.id()) {
             self.catch_fire(cells);
         }
     }
@@ -415,9 +415,9 @@ impl World {
         };
         let pos = actor.pos;
         let rolled = rules.harm.roll(&mut draw!(self, "fire/burn/{}", actor.key));
-        let damage = Damage::new(rolled, Some(rules.damage_type));
+        let damage = Damage::new(rolled, Some(rules.damage_type.id()));
         let taken = self.resisted(id, damage);
-        let verb = content.damage_verb(Some(rules.damage_type), false);
+        let verb = content.damage_verb(Some(rules.damage_type.id()), false);
         let fire = (self.state.current().terrain_at(pos)).map_or_else(
             || fight::word("fire"),
             |t| Phrase::id(format!("terrain:{}", content.terrain(t).id)),
@@ -450,7 +450,7 @@ impl World {
     /// fire, or flies above it): it neither goes round fire nor steps out of it.
     pub(in crate::world) fn fireproof(&self, id: ActorId) -> bool {
         self.resistances_of(id)
-            .get(Some(self.content.fire().damage_type))
+            .get(Some(self.content.fire().damage_type.id()))
             >= IMMUNE
             || self.walks_fire(id)
             || self.has_trait(id, Trait::Airborne)

@@ -4,38 +4,29 @@
 //! `bane` is made once per kind). Any other tag (a trait, a role, an element, a campaign's
 //! group) is never offered as a kind.
 
-use super::{Content, ContentError};
+use super::Content;
 use serde::Deserialize;
 
 /// The kinds of creature as the file gives them, in its order.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FoeRules {
     /// Creature tags, each once.
     pub kinds: Vec<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FoeFile {
-    kinds: Vec<String>,
-}
-
-impl super::RulesFile for FoeRules {
+impl super::table::Rules for FoeRules {
     const PATH: &'static str = "data/rules/foes.toml";
+    type File = Self;
 
-    /// Each kind a declared trait, none twice.
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let parsed: FoeFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(parsed: Self, content: &super::Content) -> Result<Self, String> {
         for (i, kind) in parsed.kinds.iter().enumerate() {
-            content.declared("kinds", kind).map_err(err)?;
+            content.declared("kinds", kind)?;
             if parsed.kinds[..i].contains(kind) {
-                return Err(err(format!("`kinds`: `{kind}` twice")));
+                return Err(format!("`kinds`: `{kind}` twice"));
             }
         }
-        Ok(Self {
-            kinds: parsed.kinds,
-        })
+        Ok(parsed)
     }
 }
 

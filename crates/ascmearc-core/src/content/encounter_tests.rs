@@ -2,18 +2,19 @@
 
 use super::encounter::*;
 use super::{Content, ContentFiles};
+use crate::content::table::Rules as _;
 
 const SHIPPED: &str = include_str!("../../../../assets/data/encounters.toml");
 
 #[test]
 fn a_file_with_no_tables_meets_nobody() {
-    let rules = EncounterRules::parse("x", "").unwrap();
+    let rules = EncounterRules::read("", &Default::default()).unwrap();
     assert_eq!(rules.meetings, None, "no tables: nobody meets anybody");
 }
 
 #[test]
 fn the_shipped_meetings_hold_together() {
-    let rules = EncounterRules::parse("data/encounters.toml", SHIPPED).unwrap();
+    let rules = EncounterRules::read(SHIPPED, &Default::default()).unwrap();
     let m = rules.meetings.expect("meetings");
     // Ambushed, a member `ambushed` cells off closes and strikes within the owed turns.
     assert!(m.owed_turns >= u32::try_from(m.positions.ambushed).unwrap());
@@ -25,10 +26,12 @@ fn the_shipped_meetings_hold_together() {
 #[test]
 fn the_meetings_are_all_given_or_none() {
     let some = "[phase]\nday = 100\ntwilight = 100\nnight = 100\n";
-    let err = EncounterRules::parse("x", some).unwrap_err().to_string();
+    let err = EncounterRules::read(some, &Default::default())
+        .unwrap_err()
+        .to_string();
     assert!(err.contains("all given or none"), "{err}");
     let no_swamp = SHIPPED.replace("swamp = 800\n", "");
-    let err = EncounterRules::parse("x", &no_swamp)
+    let err = EncounterRules::read(&no_swamp, &Default::default())
         .unwrap_err()
         .to_string();
     assert!(err.contains("names no `swamp`"), "{err}");

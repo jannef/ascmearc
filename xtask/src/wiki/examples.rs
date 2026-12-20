@@ -769,7 +769,7 @@ fn enchanting_kindling_a_long_sword() {
     let (willpower, value) = (14, 20);
     let rules = content.enchanting();
     assert_eq!(rules.stat, Stat::Willpower);
-    let skill = content.skill(rules.skill).id.clone();
+    let skill = content.skill(rules.skill.id()).id.clone();
     says(
         &block,
         &format!("Willpower {willpower} and Enchanting {value}"),

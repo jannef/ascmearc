@@ -328,8 +328,8 @@ impl World {
         let mut practised: Vec<SkillId> = Vec::new();
         if caught.checked {
             let enchanting = content.enchanting().skill;
-            practised.push(enchanting);
-            self.train_skill(Use::Salvage, enchanting);
+            practised.push(enchanting.id());
+            self.train_skill(Use::Salvage, enchanting.id());
         }
         for check in &checks {
             if !practised.contains(&check.skill) {

@@ -5,7 +5,7 @@
 //! made aware of its attacker; the sneak attack's multiplier (`[sneak]`) in
 //! `world/combat/ambush.rs`.
 
-use super::{Content, ContentError};
+use super::Content;
 use serde::Deserialize;
 
 /// The rules of surprise that live in data.
@@ -121,7 +121,7 @@ impl NoticeRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SurpriseFile {
+pub(super) struct SurpriseFile {
     sneak: SneakTable,
     #[serde(default)]
     notice: Option<NoticeRules>,
@@ -137,11 +137,12 @@ struct SneakTable {
     missile_reach: i32,
 }
 
-impl SurpriseRules {
-    /// Parses `data/surprise.toml`.
-    pub(super) fn parse(file: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: SurpriseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for SurpriseRules {
+    const PATH: &'static str = "data/surprise.toml";
+    type File = SurpriseFile;
+
+    fn resolve(parsed: SurpriseFile, content: &super::Content) -> Result<Self, String> {
+        let _content = content;
         Ok(Self {
             missile_reach: parsed.sneak.missile_reach,
             multiplier: parsed.sneak.multiplier,
@@ -151,14 +152,6 @@ impl SurpriseRules {
                 .heard
                 .filter(|_| parsed.notice.is_some_and(|n| n.enabled)),
         })
-    }
-}
-
-impl super::RulesFile for SurpriseRules {
-    const PATH: &'static str = "data/surprise.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

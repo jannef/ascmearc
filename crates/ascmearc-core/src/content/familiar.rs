@@ -4,7 +4,7 @@
 //! kept beasts' growth is `companions.toml`'s, the ally core's constants `allies.toml`.
 
 use super::race_beasts;
-use super::{Content, ContentError, CreatureId, SpellId, SpellPurpose};
+use super::{CreatureId, SpellId, SpellPurpose};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -79,7 +79,7 @@ impl FamiliarTier {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     names: Vec<String>,
     touch: String,
     nose: i32,
@@ -169,32 +169,29 @@ impl FamiliarRules {
             .find(|(c, _)| *c == creature)
             .map(|(_, line)| line.as_str())
     }
+}
 
-    /// Parses `data/familiars.toml` once the creatures, the races, and the spells are known:
-    /// each tier's lists by race as [`race_beasts::by_race`] checks them, or its one list of
-    /// known creatures (one or the other, not empty), its `bite` not below 0 and its `tithe` not
-    /// 0, every familiar spell's tier
-    /// one of the file's, `touch` a hex spell that lays a status (the touch lays it), the names
-    /// not empty (the draw indexes them), and the `arrives` lines naming known creatures.
-    pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for FamiliarRules {
+    const PATH: &'static str = "data/familiars.toml";
+    type File = File;
+
+    fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
         let mut tiers = Vec::new();
         for (at, tier) in file.tier.iter().enumerate() {
             let at = at + 1;
             if tier.by_race.is_empty() == tier.list.is_empty() {
-                return Err(err(format!("tier {at}: `by_race` or `list`, one of them")));
+                return Err(format!("tier {at}: `by_race` or `list`, one of them"));
             }
             if tier.bite < 0 || tier.tithe == Some(0) {
-                return Err(err(format!(
+                return Err(format!(
                     "tier {at}: `bite` is at least 0, `tithe` at least 1"
-                )));
+                ));
             }
             let table = format!("tier.{at}.by_race");
-            let by_race = race_beasts::by_race(path, &table, &tier.by_race, content)?;
+            let by_race = race_beasts::by_race(&table, &tier.by_race, content)?;
             let place = format!("`tier.{at}.list`");
             let list = (tier.list.iter())
-                .map(|n| race_beasts::beast(path, content, &place, n))
+                .map(|n| race_beasts::beast(content, &place, n))
                 .collect::<Result<Vec<_>, _>>()?;
             let adds = FamiliarPowers {
                 senses: tier.senses,
@@ -212,10 +209,10 @@ impl FamiliarRules {
                 .familiar
                 .is_some_and(|t| usize::from(t) > tiers.len())
         }) {
-            return Err(err(format!(
+            return Err(format!(
                 "spell `{}` calls a familiar of a tier the file has not",
                 spell.id
-            )));
+            ));
         }
         let touch = (content.spell_id(&file.touch))
             .filter(|&s| {
@@ -223,10 +220,10 @@ impl FamiliarRules {
                 spell.kind == SpellPurpose::Hex && spell.effect.status.is_some()
             })
             .ok_or_else(|| {
-                err(format!(
+                format!(
                     "`touch`: `{}` is no hex spell that lays a status",
                     file.touch
-                ))
+                )
             })?;
         for id in [&file.template.good, &file.template.evil]
             .into_iter()
@@ -234,14 +231,14 @@ impl FamiliarRules {
         {
             let template = (content.talents().id(id)).and_then(|t| content.templates().template(t));
             if template.is_none() {
-                return Err(err(format!("`template`: `{id}` is no template")));
+                return Err(format!("`template`: `{id}` is no template"));
             }
         }
-        let names = race_beasts::names(path, file.names)?;
+        let names = race_beasts::names(file.names)?;
         let mut arrives = Vec::new();
         for (name, line) in &file.arrives {
             let id = (content.creature_id(name))
-                .ok_or_else(|| err(format!("`arrives`: unknown creature `{name}`")))?;
+                .ok_or_else(|| format!("`arrives`: unknown creature `{name}`"))?;
             arrives.push((id, line.clone()));
         }
         Ok(FamiliarRules {
@@ -254,14 +251,6 @@ impl FamiliarRules {
             names,
             arrives,
         })
-    }
-}
-
-impl super::RulesFile for FamiliarRules {
-    const PATH: &'static str = "data/familiars.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

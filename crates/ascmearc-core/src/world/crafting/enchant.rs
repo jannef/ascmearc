@@ -549,7 +549,11 @@ fn place(content: &Content, affixes: &mut Vec<Affix>, affix: Affix, kind: AffixK
 
 /// `player`'s reach: the item level their Enchanting rolls at, 1 to 40.
 fn reach(content: &Content, player: &Actor) -> u8 {
-    let value = player.skill_effect_of(content, content.enchanting().skill, Effect::EnchantLevel);
+    let value = player.skill_effect_of(
+        content,
+        content.enchanting().skill.id(),
+        Effect::EnchantLevel,
+    );
     u8::try_from(value.clamp(1, MAX_ENCHANT_LEVEL)).unwrap_or(1)
 }
 

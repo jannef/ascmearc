@@ -20,10 +20,9 @@ use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
 use super::spell_component::{Component, MaterialSpec, SpellMaterial, checked, material};
 use super::spell_ladder::{Ladder, RungValue, Unit};
 use super::spell_type::SpellType;
+use super::table::Table;
 use super::trap::TrapNoise;
-use super::{
-    Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, duplicate_id,
-};
+use super::{Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId};
 use crate::dice::Roll;
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::{PerStat, Stat};
@@ -528,10 +527,10 @@ struct EffectSpec {
     /// A summon that calls the caster's familiar (`world/magic/familiar_spell.rs`).
     familiar: Option<FamiliarSpec>,
     /// A hex's charm: the creature it falls on is the caster's ally a while (Beguile).
-    charm: Option<CharmSpec>,
+    charm: Option<SpellCharm>,
     /// `"consumed"` or `"kept"`: it is aimed at a corpse the caster sees.
     corpse: Option<String>,
-    rise: Option<RiseSpec>,
+    rise: Option<SpellRise>,
     /// A heal's mana back: a roll.
     mana: Option<String>,
     /// A percent of the harm a single-target damage spell does that comes back to its caster.
@@ -563,28 +562,6 @@ struct EffectSpec {
     #[serde(default)]
     web: bool,
     arcs: Option<u8>,
-}
-
-/// A rising spell's `rise = { most, minutes, hit_points, berserk, berserk_faction,
-/// berserk_message }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RiseSpec {
-    most: u8,
-    minutes: u16,
-    hit_points: u8,
-    berserk: u8,
-    berserk_faction: String,
-    berserk_message: String,
-}
-
-/// A hex's `charm = { minutes, message, ends }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct CharmSpec {
-    minutes: u16,
-    message: String,
-    ends: String,
 }
 
 /// A utility spell's `blink = { cells }` as written.
@@ -772,7 +749,8 @@ pub enum CorpseUse {
 
 /// A summon spell's raising of a corpse (`[spell.effect] rise`; `world/magic/corpse_spell.rs`): the
 /// corpse's own creature type stands up.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellRise {
     /// How many of this spell's risen the caster keeps at once: past it the oldest departs.
     pub most: u8,
@@ -792,7 +770,8 @@ pub struct SpellRise {
 
 /// A hex's charm (`[spell.effect] charm`; `world/allies/charm.rs`): the creature it falls on is the
 /// caster's ally for its degrees in minutes, then itself again where it stands.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellCharm {
     /// How long the charm holds at its base, in minutes (its `degrees` ladder grows it).
     pub minutes: u16,
@@ -953,6 +932,8 @@ pub struct SpellData {
     pub aim: Stat,
 }
 
+super::table::record!(SpellData: SpellId = "spell");
+
 impl SpellData {
     /// Whether it rolls to hit: a damage spell, a ray, a bolt, or a touch,
     /// resolved by the attack roll. Such a cast trains the spell attack skill and a caster
@@ -1063,28 +1044,21 @@ pub(super) fn parse<'a>(
     (path, text): (&str, &str),
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<(SpellRules, Vec<SpellData>), ContentError> {
+) -> Result<(SpellRules, Table<SpellData>), ContentError> {
     let rules = SpellRules {
         types: super::spell_type::parse(path, text, content)?,
         ..SpellRules::parse(path, text)?
     };
-    let mut list = Vec::new();
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
+    let mut list = Table::default();
     for (file, text) in files {
         let err = |m: String| ContentError::new(file, m);
         let parsed: SpellFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         for spec in parsed.spell {
-            if let Some(first) = seen.insert(spec.id.clone(), file) {
-                return Err(duplicate_id("spell", &spec.id, file, first));
-            }
             let id = spec.id.clone();
-            list.push(
-                resolve(spec, &rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?,
-            );
+            let spell =
+                resolve(spec, &rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?;
+            list.push(file, spell)?;
         }
-    }
-    if list.len() > usize::from(u16::MAX) {
-        return Err(ContentError::new("data/spells/", "too many spells"));
     }
     Ok((rules, list))
 }
@@ -1577,12 +1551,7 @@ fn effect(
         Some(s) => Some(summon_call(s)?),
         None => None,
     };
-    let rise = e.rise.map(spell_rise);
-    let charm = e.charm.map(|c| SpellCharm {
-        minutes: c.minutes,
-        message: c.message,
-        ends: c.ends,
-    });
+    let (rise, charm) = (e.rise, e.charm);
     let corpse = match e.corpse.as_deref() {
         None => None,
         Some("consumed") => Some(CorpseUse::Consumed),
@@ -1691,18 +1660,6 @@ fn corpse_fits(effect: &SpellEffect, kind: SpellPurpose, shape: Shape) -> Result
     Ok(())
 }
 
-/// A rising spell's `rise` table.
-fn spell_rise(r: RiseSpec) -> SpellRise {
-    SpellRise {
-        most: r.most,
-        minutes: r.minutes,
-        hit_points: r.hit_points,
-        berserk: r.berserk,
-        berserk_faction: r.berserk_faction,
-        berserk_message: r.berserk_message,
-    }
-}
-
 /// A summon spell's `summon` table, checked as far as it can be before the creature types are
 /// known ([`resolve_summons`] resolves its pool): a pool of at least one (the call draws from
 /// it), a count that parses, a spread (default 2).
@@ -1774,7 +1731,7 @@ mod tests {
     }
 
     /// Parses spell files `text` against the shipped cost table and the built-in content.
-    fn spells(text: &str) -> Result<Vec<SpellData>, ContentError> {
+    fn spells(text: &str) -> Result<Table<SpellData>, ContentError> {
         let content = crate::test_support::builtin();
         let (_, list) = parse(("data/spells.toml", SHIPPED), [("s", text)], &content)?;
         Ok(list)

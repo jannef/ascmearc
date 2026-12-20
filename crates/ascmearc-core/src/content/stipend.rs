@@ -10,7 +10,7 @@
 //! shape of `data/purses.toml` (the purse table's `stipend` row, [`crate::wealth`]), for the same
 //! finder: its gold, and now and then a loose gem, kept.
 
-use super::{Content, ContentError, ItemClassId};
+use super::{ItemClassDef, ItemClassId, Ref};
 use crate::magic::finder::Finder;
 use crate::wealth::Purse;
 use serde::Deserialize;
@@ -31,7 +31,7 @@ pub struct StipendRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StipendFile {
+pub(super) struct StipendFile {
     purse: Purse,
     loot: LootSpec,
 }
@@ -43,35 +43,21 @@ struct LootSpec {
     #[serde(default)]
     finder: Finder,
     #[serde(default)]
-    keep: Vec<String>,
+    keep: Vec<Ref<ItemClassDef>>,
 }
 
-impl StipendRules {
-    /// Parses `data/rules/stipend.toml`: the classes kept must be known.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StipendFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        (parsed.purse.check()).map_err(|m| err(format!("`purse`: {m}")))?;
-        let keep = (parsed.loot.keep.iter())
-            .map(|name| {
-                (content.item_class_id(name))
-                    .ok_or_else(|| err(format!("unknown item class `{name}`")))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
+impl super::table::Rules for StipendRules {
+    const PATH: &'static str = "data/rules/stipend.toml";
+    type File = StipendFile;
+
+    fn resolve(parsed: StipendFile, _: &super::Content) -> Result<Self, String> {
+        (parsed.purse.check()).map_err(|m| format!("`purse`: {m}"))?;
         Ok(Self {
             purse: parsed.purse,
             chance: parsed.loot.chance.min(100),
             finder: parsed.loot.finder,
-            keep,
+            keep: parsed.loot.keep.into_iter().map(Ref::id).collect(),
         })
-    }
-}
-
-impl super::RulesFile for StipendRules {
-    const PATH: &'static str = "data/rules/stipend.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

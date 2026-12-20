@@ -4,7 +4,7 @@
 //!
 //! The rules live in `world/crafting/fletch.rs` and `world/crafting/craft_make.rs`.
 
-use super::{ContentError, WeaponSkillId};
+use super::WeaponSkillId;
 use crate::dice::Dice;
 use serde::Deserialize;
 
@@ -22,7 +22,8 @@ pub struct FletchRules {
 }
 
 /// What shoots ammunition of one kind.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FletchMakes {
     /// What the launcher shoots (its `launches`, the ammunition's `ammo`).
     pub launches: String,
@@ -39,47 +40,32 @@ impl FletchRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FletchFile {
+pub(super) struct FletchFile {
     count: Dice,
     value_per_count: u16,
     knives: String,
-    makes: Vec<MakesSpec>,
+    makes: Vec<FletchMakes>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MakesSpec {
-    launches: String,
-    launcher: String,
-}
+impl super::table::Rules for FletchRules {
+    const PATH: &'static str = "data/fletch.toml";
+    type File = FletchFile;
 
-impl FletchRules {
-    /// Parses `data/fletch.toml`: a `value_per_count` above 0 (a divisor), a knife that is a
-    /// weapon skill, and each launcher kind once, with a word.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        content: &super::Content,
-    ) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: FletchFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(parsed: FletchFile, content: &super::Content) -> Result<Self, String> {
         if parsed.value_per_count == 0 {
-            return Err(err("`value_per_count` must be 1 or more".into()));
+            return Err("`value_per_count` must be 1 or more".into());
         }
         let knives = (content.weapon_skills().id(&parsed.knives))
-            .ok_or_else(|| err(format!("unknown weapon skill `{}`", parsed.knives)))?;
+            .ok_or_else(|| format!("unknown weapon skill `{}`", parsed.knives))?;
         let mut makes: Vec<FletchMakes> = Vec::new();
         for spec in parsed.makes {
             if makes.iter().any(|m| m.launches == spec.launches) {
-                return Err(err(format!("`{}` is listed twice", spec.launches)));
+                return Err(format!("`{}` is listed twice", spec.launches));
             }
             if spec.launcher.is_empty() {
-                return Err(err(format!("`{}`: an empty `launcher`", spec.launches)));
+                return Err(format!("`{}`: an empty `launcher`", spec.launches));
             }
-            makes.push(FletchMakes {
-                launches: spec.launches,
-                launcher: spec.launcher,
-            });
+            makes.push(spec);
         }
         Ok(FletchRules {
             count: parsed.count,
@@ -87,14 +73,6 @@ impl FletchRules {
             knives,
             makes,
         })
-    }
-}
-
-impl super::RulesFile for FletchRules {
-    const PATH: &'static str = "data/fletch.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

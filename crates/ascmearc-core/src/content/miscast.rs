@@ -45,12 +45,12 @@
 //! an entry that is not protected.
 
 use super::learning::{EffectSpec, resolve_effect};
-use super::{Content, ContentError, FactionId, Factions, MishapEffect, ZoneKind, duplicate_id};
+use super::table::Table;
+use super::{Content, ContentError, FactionId, MishapEffect, ZoneKind};
 use crate::dice::Dice;
 use crate::lang::Line;
 use crate::stats::Stat;
 use serde::Deserialize;
-use std::collections::BTreeMap;
 
 /// The numbers of the Spellcraft check and of the table's roll.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -81,36 +81,6 @@ pub struct MiscastRules {
 }
 
 impl MiscastRules {
-    /// Parses `data/miscast.toml`: `armour_percent` positive, a die that rolls at least 1, `near`
-    /// 1 to 40, a `backfire_faction` that is a known faction.
-    pub(super) fn parse(file: &str, text: &str, factions: &Factions) -> Result<Self, ContentError> {
-        let err = |m: &str| ContentError::new(file, m);
-        let mut table: toml::Table = toml::from_str(text).map_err(|e| err(&e.to_string()))?;
-        let faction = match table.remove("backfire_faction") {
-            None => None,
-            Some(toml::Value::String(name)) => Some(
-                (factions.id(&name))
-                    .ok_or_else(|| err(&format!("unknown `backfire_faction` `{name}`")))?,
-            ),
-            Some(_) => return Err(err("`backfire_faction` must be a faction id")),
-        };
-        let mut parsed: Self = table.try_into().map_err(|e| err(&e.to_string()))?;
-        parsed.backfire_faction = faction;
-        if parsed.armour_percent < 1 {
-            return Err(err("`armour_percent` must be at least 1"));
-        }
-        if parsed.die.min() < 1 {
-            return Err(err("`die` must roll at least 1"));
-        }
-        if !(1..=40).contains(&parsed.near) {
-            return Err(err("`near` must be 1 to 40"));
-        }
-        if parsed.backfire.every < 1 || parsed.backfire_full.every < 1 {
-            return Err(err("a backfire's `every` must be at least 1"));
-        }
-        Ok(parsed)
-    }
-
     /// The difficulty of casting a spell of `difficulty`, known at `value` (10 for a
     /// creature's), in armour adding `armour` percent to its cost: `rank_ease` less for each
     /// whole 10 points of the value above 10, level from 100.
@@ -153,11 +123,35 @@ impl BackfireDice {
     }
 }
 
-impl super::RulesFile for MiscastRules {
+impl super::table::Rules for MiscastRules {
     const PATH: &'static str = "data/miscast.toml";
+    type File = toml::Table;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, &content.factions)
+    fn resolve(mut table: toml::Table, content: &super::Content) -> Result<Self, String> {
+        let factions = &content.factions;
+        let faction = match table.remove("backfire_faction") {
+            None => None,
+            Some(toml::Value::String(name)) => Some(
+                (factions.id(&name))
+                    .ok_or_else(|| format!("unknown `backfire_faction` `{name}`"))?,
+            ),
+            Some(_) => return Err("`backfire_faction` must be a faction id".to_string()),
+        };
+        let mut parsed: Self = table.try_into().map_err(|e| e.to_string())?;
+        parsed.backfire_faction = faction;
+        if parsed.armour_percent < 1 {
+            return Err("`armour_percent` must be at least 1".to_string());
+        }
+        if parsed.die.min() < 1 {
+            return Err("`die` must roll at least 1".to_string());
+        }
+        if !(1..=40).contains(&parsed.near) {
+            return Err("`near` must be 1 to 40".to_string());
+        }
+        if parsed.backfire.every < 1 || parsed.backfire_full.every < 1 {
+            return Err("a backfire's `every` must be at least 1".to_string());
+        }
+        Ok(parsed)
     }
 }
 
@@ -178,6 +172,8 @@ pub struct Miscast {
     pub fizzle: bool,
     pub effect: MishapEffect,
 }
+
+super::table::record!(Miscast = "miscast");
 
 /// The role a miscast's `seen` names the caster by.
 pub const WHO: &str = "who";
@@ -220,17 +216,12 @@ struct MiscastSpec {
 pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<Miscast>, ContentError> {
-    let mut all: Vec<Miscast> = Vec::new();
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
+) -> Result<Table<Miscast>, ContentError> {
+    let mut all: Table<Miscast> = Table::default();
     for (path, text) in files {
         let file: MiscastFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in file.miscast {
-            if let Some(first) = seen.get(&spec.id) {
-                return Err(duplicate_id("miscast", &spec.id, path, first));
-            }
-            seen.insert(spec.id.clone(), path.to_string());
             let id = spec.id.clone();
             let err = |m: String| ContentError::new(path, format!("miscast `{id}`: {m}"));
             let effect = resolve_effect(spec.effect, content, true).map_err(err)?;
@@ -262,7 +253,7 @@ pub(super) fn parse<'a>(
                     rules.safe_below
                 )));
             }
-            all.push(entry);
+            all.push(path, entry)?;
         }
     }
     all.sort_by_key(|m| m.from);
@@ -331,6 +322,7 @@ fn check_tiles(table: &[Miscast]) -> Result<(), String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::Rules as _;
 
     fn entry(id: &str, from: i32, to: Option<i32>) -> Miscast {
         Miscast {
@@ -349,8 +341,7 @@ mod tests {
         let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\nnear = 6\n\
             backfire = { from = 8, every = 3 }\nbackfire_full = { from = 8, every = 2 }\n";
-        let none = Factions::default();
-        let r = MiscastRules::parse("miscast.toml", text, &none).expect("valid");
+        let r = MiscastRules::read(text, &Default::default()).expect("valid");
         assert_eq!(r.backfire_faction, None, "left out: the type's own");
         assert_eq!(r.difficulty(8, 0, 10), 8);
         assert_eq!(r.difficulty(19, 0, 10), 19);
@@ -376,7 +367,7 @@ mod tests {
         let text = "stat = \"intelligence\"\narmour_percent = 10\n\
             rank_ease = 1\ndie = \"2d12\"\nper_margin = 5\nsafe_below = 71\n\
             backfire_faction = \"nobody\"\n";
-        assert!(MiscastRules::parse("miscast.toml", text, c.factions()).is_err());
+        assert!(MiscastRules::read(text, &c).is_err());
     }
 
     #[test]

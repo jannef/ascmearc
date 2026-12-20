@@ -5,11 +5,11 @@
 //!
 //! Presentation: no rule reads char.
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The amounts of char that live in data, each before the jitter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CharRules {
     /// Char a burst leaves on each cell it fully reaches (half at its edge) and a cone on each
     /// of its cells.
@@ -24,21 +24,11 @@ pub struct CharRules {
     pub blow: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct CharFile {
-    area: u32,
-    zone: u32,
-    wall: u32,
-    blow: u32,
-}
+impl super::table::Rules for CharRules {
+    const PATH: &'static str = "data/rules/char.toml";
+    type File = Self;
 
-impl CharRules {
-    /// Parses `data/rules/char.toml`: `area`, `zone`, and `blow` lie from 1 to a stain's cap,
-    /// `wall` from 1 to 100 (percent).
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let f: CharFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(f: Self, _: &super::Content) -> Result<Self, String> {
         let cap = u32::from(crate::blood::CAP);
         let checks = [
             ("area", f.area, cap),
@@ -48,23 +38,10 @@ impl CharRules {
         ];
         for (key, value, max) in checks {
             if !(1..=max).contains(&value) {
-                return Err(err(format!("`{key}` must be from 1 to {max}, not {value}")));
+                return Err(format!("`{key}` must be from 1 to {max}, not {value}"));
             }
         }
-        Ok(Self {
-            area: f.area,
-            zone: f.zone,
-            wall: f.wall,
-            blow: f.blow,
-        })
-    }
-}
-
-impl super::RulesFile for CharRules {
-    const PATH: &'static str = "data/rules/char.toml";
-
-    fn parse(path: &str, text: &str, _: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+        Ok(f)
     }
 }
 

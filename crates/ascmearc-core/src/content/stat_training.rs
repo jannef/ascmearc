@@ -16,7 +16,6 @@
 //! with its `chance`, or its `marks` at once. A pile pushed low enough drops its stat at a
 //! check, paying the drop's price back toward zero (`World::settle`).
 
-use super::ContentError;
 use crate::stats::Stat;
 use serde::Deserialize;
 
@@ -365,29 +364,27 @@ pub struct StatTraining {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     training: StatTraining,
 }
 
 impl StatTraining {
     /// Parses `data/stats.toml`.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let File { training } = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn checked(File { training }: File) -> Result<Self, String> {
         // The divisors of the prices, and the power the odds raise within `u128`.
         for (name, value) in [
             ("ramp_divisor", training.ramp_divisor),
             ("drop_share", training.drop_share),
         ] {
             if value == 0 {
-                return Err(err(format!("{name} must be at least 1")));
+                return Err(format!("{name} must be at least 1"));
             }
         }
         if training.odds_power > MAX_POWER {
-            return Err(err(format!(
+            return Err(format!(
                 "odds_power {} is more than {MAX_POWER}",
                 training.odds_power
-            )));
+            ));
         }
         Ok(training)
     }
@@ -468,20 +465,22 @@ impl StatTraining {
     }
 }
 
-impl super::RulesFile for StatTraining {
+impl super::table::Rules for StatTraining {
     const PATH: &'static str = "data/stats.toml";
+    type File = File;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(file: File, _: &super::Content) -> Result<Self, String> {
+        Self::checked(file)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::Rules as _;
 
-    fn parse(text: &str) -> Result<StatTraining, ContentError> {
-        StatTraining::parse("data/stats.toml", text)
+    fn parse(text: &str) -> Result<StatTraining, String> {
+        StatTraining::read(text, &Default::default())
     }
 
     const HEAD: &str = "[training]\nprice_base = 20\nprice_per_point = 10\nramp_divisor = \

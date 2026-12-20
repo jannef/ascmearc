@@ -7,9 +7,9 @@
 //! are no talents, and no level asks for one.
 
 use super::de::OneOrMany;
+use super::table::Table;
 use super::{
     ActionKind, Content, ContentError, ItemKind, ResourceId, Role, StatusId, WeaponSkillId,
-    duplicate_id,
 };
 use crate::lang::{Arg, Msg, Phrase};
 use crate::skills::SkillId;
@@ -35,7 +35,8 @@ pub struct TreeId(pub u8);
 pub struct SystemId(pub u8);
 
 /// A tree of talents (`[[tree]]` in the settings file), in display order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TreeDef {
     pub id: String,
     pub name: String,
@@ -43,16 +44,22 @@ pub struct TreeDef {
     pub description: String,
     /// Its talents are class abilities: given by the class tables
     /// (`data/classes/`), never picked.
+    #[serde(default)]
     pub class: bool,
 }
 
+super::table::record!(TreeDef: TreeId = "tree");
+
 /// A system of the game that talents may touch (`[[system]]` in the settings file), for the
 /// wiki's matrix.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SystemDef {
     pub id: String,
     pub name: String,
 }
+
+super::table::record!(SystemDef: SystemId = "system");
 
 /// What a talent with a `choice` is chosen for (`talent:weapon_focus:long_blades`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -1155,6 +1162,8 @@ pub struct TalentDef {
     pub side: Option<crate::alignment::Alignment>,
 }
 
+super::table::record!(TalentDef: TalentId = "talent");
+
 /// An ability's cost in an alternative resource: unavailable while the
 /// user holds less, and spent as it is used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1186,10 +1195,9 @@ impl TalentDef {
 /// Every talent, the trees, the systems, and the settings.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct TalentBook {
-    pub trees: Vec<TreeDef>,
-    pub systems: Vec<SystemDef>,
-    list: Vec<TalentDef>,
-    ids: BTreeMap<String, TalentId>,
+    pub trees: Table<TreeDef>,
+    pub systems: Table<SystemDef>,
+    list: Table<TalentDef>,
     /// What a maker's mark adds to an item's worth, in percent (the most a `makers_mark` effect
     /// says; 0 with none).
     mark_percent: u32,
@@ -1203,17 +1211,17 @@ impl TalentBook {
     }
 
     pub fn get(&self, id: TalentId) -> &TalentDef {
-        &self.list[usize::from(id.0)]
+        self.list.at(id)
     }
 
     /// The talent with data id `name`.
     pub fn id(&self, name: &str) -> Option<TalentId> {
-        self.ids.get(name).copied()
+        self.list.id(name)
     }
 
     /// Every talent with its id, in file order.
     pub fn iter(&self) -> impl Iterator<Item = (TalentId, &TalentDef)> {
-        (0u16..).zip(&self.list).map(|(i, t)| (TalentId(i), t))
+        self.list.ids()
     }
 
     /// Every talent of `tree`, in file order.
@@ -1223,11 +1231,8 @@ impl TalentBook {
 
     /// Adds a talent defined outside `data/talents/` (a profane gift, `content/profane.rs`),
     /// after every other; its id is checked unique by the caller.
-    pub(super) fn add(&mut self, def: TalentDef) -> TalentId {
-        let id = TalentId(self.list.len() as u16);
-        self.ids.insert(def.id.clone(), id);
-        self.list.push(def);
-        id
+    pub(super) fn add(&mut self, file: &str, def: TalentDef) -> Result<TalentId, ContentError> {
+        self.list.push(file, def)
     }
 
     /// Whether the terrain the effects name (`terrain_as`) is in `content`, once its terrain has
@@ -1296,7 +1301,7 @@ impl TalentBook {
     }
 
     pub fn tree(&self, id: TreeId) -> &TreeDef {
-        &self.trees[usize::from(id.0)]
+        self.trees.at(id)
     }
 
     /// Whether it has a class tree: whether the classes' level tables give anything.
@@ -1305,15 +1310,15 @@ impl TalentBook {
     }
 
     pub fn tree_id(&self, name: &str) -> Option<TreeId> {
-        (self.trees.iter().position(|t| t.id == name)).map(|i| TreeId(i as u8))
+        self.trees.id(name)
     }
 
     pub fn system(&self, id: SystemId) -> &SystemDef {
-        &self.systems[usize::from(id.0)]
+        self.systems.at(id)
     }
 
     pub fn system_id(&self, name: &str) -> Option<SystemId> {
-        (self.systems.iter().position(|s| s.id == name)).map(|i| SystemId(i as u8))
+        self.systems.id(name)
     }
 
     /// The talents that name `system`, in file order.
@@ -1327,28 +1332,11 @@ impl TalentBook {
 #[serde(deny_unknown_fields)]
 struct TalentFile {
     #[serde(default)]
-    tree: Vec<TreeSpec>,
+    tree: Vec<TreeDef>,
     #[serde(default)]
-    system: Vec<SystemSpec>,
+    system: Vec<SystemDef>,
     #[serde(default)]
     talent: Vec<TalentSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TreeSpec {
-    id: String,
-    name: String,
-    description: String,
-    #[serde(default)]
-    class: bool,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SystemSpec {
-    id: String,
-    name: String,
 }
 
 #[derive(Deserialize)]
@@ -1498,14 +1486,12 @@ struct Pending<'a> {
 /// Resolves `spec`'s prerequisites against `content` and the talent `ids`.
 fn resolve_needs(
     spec: NeedsSpec,
-    ids: &BTreeMap<String, TalentId>,
+    ids: &Table<TalentDef>,
     content: &Content,
 ) -> Result<Needs, String> {
     let mut talents = Vec::new();
     for name in spec.talents {
-        let id = *ids
-            .get(&name)
-            .ok_or_else(|| format!("needs an unknown talent `{name}`"))?;
+        let id = (ids.id(&name)).ok_or_else(|| format!("needs an unknown talent `{name}`"))?;
         talents.push(id);
     }
     let mut stats = PerStat::splat(0u8);
@@ -1695,59 +1681,35 @@ pub(super) fn parse<'a>(
     content: &Content,
 ) -> Result<TalentBook, ContentError> {
     let mut first_file = None;
-    let mut trees: Vec<(&str, TreeSpec)> = Vec::new();
-    let mut systems: Vec<(&str, SystemSpec)> = Vec::new();
+    let (mut trees, mut systems) = (Table::default(), Table::default());
     let mut pending: Vec<Pending<'a>> = Vec::new();
     for (file, text) in files {
         first_file.get_or_insert(file);
         let parsed: TalentFile =
             toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        trees.extend(parsed.tree.into_iter().map(|t| (file, t)));
-        systems.extend(parsed.system.into_iter().map(|s| (file, s)));
+        for tree in parsed.tree {
+            trees.push(file, tree)?;
+        }
+        for system in parsed.system {
+            systems.push(file, system)?;
+        }
         pending.extend(parsed.talent.into_iter().map(|spec| Pending { file, spec }));
     }
     let first_file = first_file.unwrap_or("data/talents/");
     let mut book = TalentBook {
-        trees: Vec::new(),
-        systems: Vec::new(),
-        list: Vec::new(),
-        ids: BTreeMap::new(),
+        trees,
+        systems,
+        list: Table::default(),
         mark_percent: 0,
     };
-    let mut tree_files: BTreeMap<String, &str> = BTreeMap::new();
-    for (file, t) in trees {
-        if let Some(first) = tree_files.insert(t.id.clone(), file) {
-            return Err(duplicate_id("tree", &t.id, file, first));
-        }
-        book.trees.push(TreeDef {
-            id: t.id,
-            name: t.name,
-            description: t.description,
-            class: t.class,
-        });
-    }
-    let mut system_files: BTreeMap<String, &str> = BTreeMap::new();
-    for (file, s) in systems {
-        if let Some(first) = system_files.insert(s.id.clone(), file) {
-            return Err(duplicate_id("system", &s.id, file, first));
-        }
-        book.systems.push(SystemDef {
-            id: s.id,
-            name: s.name,
-        });
-    }
     if book.trees.len() > usize::from(u8::MAX) || book.systems.len() > usize::from(u8::MAX) {
         return Err(ContentError::new(
             first_file,
             "too many trees or systems (at most 255)",
         ));
     }
-    if pending.len() > usize::from(u16::MAX) {
-        return Err(ContentError::new(first_file, "too many talents"));
-    }
     // Every id first, so a talent may need one defined after it.
-    let mut files: BTreeMap<String, &str> = BTreeMap::new();
-    for (i, p) in pending.iter().enumerate() {
+    for p in &pending {
         let spec = &p.spec;
         if spec.id.is_empty() || spec.id.contains(':') || spec.id.contains(char::is_whitespace) {
             return Err(ContentError::new(
@@ -1755,10 +1717,7 @@ pub(super) fn parse<'a>(
                 format!("`{}` is no talent id", spec.id),
             ));
         }
-        if let Some(first) = files.insert(spec.id.clone(), p.file) {
-            return Err(duplicate_id("talent", &spec.id, p.file, first));
-        }
-        book.ids.insert(spec.id.clone(), TalentId(i as u16));
+        book.list.name(p.file, &spec.id)?;
     }
     for p in pending {
         let spec = p.spec;
@@ -1774,7 +1733,7 @@ pub(super) fn parse<'a>(
             })?;
             systems.push(id);
         }
-        let needs = resolve_needs(spec.needs, &book.ids, content).map_err(err)?;
+        let needs = resolve_needs(spec.needs, &book.list, content).map_err(err)?;
         let (effects, effects_while) =
             split_effects(spec.effects, content, spec.choice).map_err(err)?;
         let resource = match &spec.resource {
@@ -1792,7 +1751,7 @@ pub(super) fn parse<'a>(
                 })
             }
         };
-        book.list.push(TalentDef {
+        book.list.fill([TalentDef {
             id: spec.id,
             name: spec.name,
             tree,
@@ -1810,7 +1769,7 @@ pub(super) fn parse<'a>(
             flaw: spec.flaw,
             resource,
             side: spec.side,
-        });
+        }]);
     }
     book.mark_percent = (book.list.iter())
         .flat_map(|t| &t.effects)

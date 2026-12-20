@@ -9,6 +9,7 @@
 //! pools an actor holds are saved by it), so a new resource is a new `[[resource]]` entry, never
 //! a reordering.
 
+use super::table::Table;
 use super::{Content, ContentError, StatusId};
 use crate::stats::Stat;
 use serde::{Deserialize, Serialize};
@@ -212,6 +213,8 @@ pub struct ResourceDef {
     pub everyone: bool,
 }
 
+super::table::record!(ResourceDef: ResourceId = "resource");
+
 impl ResourceDef {
     /// How much event `on` builds it up (0: it does not).
     pub fn built_by(&self, on: Build) -> u16 {
@@ -228,23 +231,17 @@ pub(super) fn parse(
     file: &str,
     text: &str,
     content: &Content,
-) -> Result<Vec<ResourceDef>, ContentError> {
+) -> Result<Table<ResourceDef>, ContentError> {
     let status = |name: &str| {
         let id = content.status_id(name)?;
         Some((id, content.status(id).eases.is_some()))
     };
     let err = |m: String| ContentError::new(file, m);
     let parsed: ResourceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    let mut list: Vec<ResourceDef> = Vec::new();
+    let mut list: Table<ResourceDef> = Table::default();
     for spec in parsed.resource {
         let id = spec.id.clone();
         let err = |m: &str| err(format!("resource `{id}`: {m}"));
-        if id.trim().is_empty() {
-            return Err(err("`id` must not be empty"));
-        }
-        if list.iter().any(|r| r.id == id) {
-            return Err(err("duplicate id"));
-        }
         let start = spec.start.unwrap_or(spec.max);
         let over_time = match (spec.regenerates, spec.decays) {
             (Some(_), Some(_)) => {
@@ -292,7 +289,7 @@ pub(super) fn parse(
                 })
             }
         };
-        list.push(ResourceDef {
+        let def = ResourceDef {
             id: spec.id,
             name: spec.name,
             short: spec.short,
@@ -309,7 +306,8 @@ pub(super) fn parse(
             status: tied,
             builds,
             everyone: spec.everyone,
-        });
+        };
+        list.push(file, def)?;
     }
     if list.len() > usize::from(u16::MAX) {
         return Err(err("too many resources".into()));
@@ -321,7 +319,7 @@ pub(super) fn parse(
 mod tests {
     use super::*;
 
-    fn parse(file: &str, text: &str) -> Result<Vec<ResourceDef>, ContentError> {
+    fn parse(file: &str, text: &str) -> Result<Table<ResourceDef>, ContentError> {
         super::parse(file, text, &crate::test_support::builtin())
     }
 

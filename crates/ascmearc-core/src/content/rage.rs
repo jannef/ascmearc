@@ -2,7 +2,6 @@
 //! the big hit and the Willpower check against it. The rule itself lives in
 //! `world/classes/rage.rs` (`World::rage_provoked`).
 
-use super::ContentError;
 use serde::Deserialize;
 
 /// The numbers of involuntary rage.
@@ -17,27 +16,21 @@ pub struct RageRules {
 }
 
 impl RageRules {
-    /// Parses `data/rules/rage.toml`: `big_share` must be at least 1.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let parsed: Self =
-            toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
-        if parsed.big_share < 1 {
-            return Err(ContentError::new(file, "`big_share` must be at least 1"));
-        }
-        Ok(parsed)
-    }
-
     /// Whether losing `damage` of `max` hit points is a big hit: at least 1/`big_share` of it.
     pub fn big(&self, damage: i32, max: i32) -> bool {
         i64::from(damage) * i64::from(self.big_share) >= i64::from(max)
     }
 }
 
-impl super::RulesFile for RageRules {
+impl super::table::Rules for RageRules {
     const PATH: &'static str = "data/rules/rage.toml";
+    type File = Self;
 
-    fn parse(path: &str, text: &str, _content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
+        if parsed.big_share < 1 {
+            return Err("`big_share` must be at least 1".to_string());
+        }
+        Ok(parsed)
     }
 }
 

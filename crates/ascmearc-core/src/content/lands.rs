@@ -10,7 +10,7 @@
 //! volcano), which have no local area but where streams rise (`mapgen/local/fall.rs`), and
 //! `[rivers]` the bands rivers and brooks run in.
 
-use super::{ContentError, Landscape};
+use super::Landscape;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -180,7 +180,8 @@ pub struct Terraces {
 }
 
 /// A land's wild beast and how many roam (as the deer graze).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Beast {
     /// The creature's id (checked against `data/creatures/` when the file loads).
     pub creature: String,
@@ -333,101 +334,97 @@ struct LandSpec {
     ruins: u32,
     deer: (i32, i32),
     #[serde(default)]
-    beast: Option<BeastSpec>,
+    beast: Option<Beast>,
     glade: (i32, i32),
     give: i32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BeastSpec {
-    creature: String,
-    count: (i32, i32),
-}
+impl super::table::Rules for Lands {
+    const PATH: &'static str = "data/lands.toml";
+    type File = BTreeMap<String, toml::Value>;
 
-impl Lands {
     /// Parses `data/lands.toml`: a table for every land and none for a road, a river, or a lake;
     /// shares in permille and chances in percent; ranges least first; beasts that are known
     /// creatures.
-    fn parse(file: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let mut parsed: BTreeMap<String, toml::Value> =
-            toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(
+        mut parsed: BTreeMap<String, toml::Value>,
+        content: &super::Content,
+    ) -> Result<Self, String> {
         let mut table =
-            |key: &str| (parsed.remove(key)).ok_or_else(|| err(format!("`[{key}]` is missing")));
+            |key: &str| (parsed.remove(key)).ok_or_else(|| format!("`[{key}]` is missing"));
         let mountains = Mountains::deserialize(table("mountains")?)
-            .map_err(|e| err(format!("`[mountains]`: {e}")))?;
+            .map_err(|e| format!("`[mountains]`: {e}"))?;
         if mountains.springs > 1000 {
             let n = mountains.springs;
-            return Err(err(format!(
+            return Err(format!(
                 "`mountains.springs`: {n} is over 1000 per thousand"
-            )));
+            ));
         }
         if mountains.rise < 1 {
             let n = mountains.rise;
-            return Err(err(format!(
+            return Err(format!(
                 "`mountains.rise`: {n} must be 1 or more: a range rises inwards"
-            )));
+            ));
         }
         let give = |key: &str, n: i32| match n {
             0..=MOST_GIVE => Ok(n),
-            _ => Err(err(format!("`{key}`: {n} is not from 0 to {MOST_GIVE}"))),
+            _ => Err(format!("`{key}`: {n} is not from 0 to {MOST_GIVE}")),
         };
         give("mountains.give", mountains.give)?;
-        let borders = Borders::deserialize(table("borders")?)
-            .map_err(|e| err(format!("`[borders]`: {e}")))?;
+        let borders =
+            Borders::deserialize(table("borders")?).map_err(|e| format!("`[borders]`: {e}"))?;
         if borders.octaves.is_empty() || borders.octaves.iter().any(|&(s, w)| s < 1 || w < 0) {
-            return Err(err(
+            return Err(
                 "`borders.octaves`: at least one, each a step of 1 or more and a weight from 0"
                     .to_string(),
-            ));
+            );
         }
         if !(0..=1000).contains(&borders.spread) {
             let n = borders.spread;
-            return Err(err(format!("`borders.spread`: {n} is not from 0 to 1000")));
+            return Err(format!("`borders.spread`: {n} is not from 0 to 1000"));
         }
         if !(0..=1000).contains(&borders.jitter) {
             let n = borders.jitter;
-            return Err(err(format!("`borders.jitter`: {n} is not from 0 to 1000")));
+            return Err(format!("`borders.jitter`: {n} is not from 0 to 1000"));
         }
         let rivers =
-            Rivers::deserialize(table("rivers")?).map_err(|e| err(format!("`[rivers]`: {e}")))?;
+            Rivers::deserialize(table("rivers")?).map_err(|e| format!("`[rivers]`: {e}"))?;
         let deep = crate::mapgen::local::DEEP;
         if i32::from(rivers.brook.half.1) + i32::from(rivers.brook.bend) > deep {
-            return Err(err(format!(
+            return Err(format!(
                 "`rivers.brook`: its half and bend reach past {deep} columns: a brook is \
                  wadeable all the way"
-            )));
+            ));
         }
         let mut lands = BTreeMap::new();
         for (id, spec) in parsed {
-            let spec = LandSpec::deserialize(spec).map_err(|e| err(format!("`[{id}]`: {e}")))?;
+            let spec = LandSpec::deserialize(spec).map_err(|e| format!("`[{id}]`: {e}"))?;
             if let Some(not) = NOT_LANDS.iter().find(|l| l.id() == id) {
-                return Err(err(format!(
+                return Err(format!(
                     "`[{id}]`: a {} has no local area of its own, so no table",
                     not.id()
-                )));
+                ));
             }
             let Some(landscape) = LANDS.into_iter().find(|l| l.id() == id) else {
-                return Err(err(format!("`[{id}]`: no such landscape")));
+                return Err(format!("`[{id}]`: no such landscape"));
             };
             let range = |key: &str, (lo, hi): (i32, i32)| {
                 if lo < 0 || lo > hi {
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.{key}`: [{lo}, {hi}] must be least then most, from 0"
-                    )));
+                    ));
                 }
                 Ok((lo, hi))
             };
             let percent = |key: &str, n: u32| {
                 if n > 100 {
-                    return Err(err(format!("`{id}.{key}`: {n} is over 100 percent")));
+                    return Err(format!("`{id}.{key}`: {n} is over 100 percent"));
                 }
                 Ok(n)
             };
             let permille = |key: &str, n: u32| {
                 if n > 1000 {
-                    return Err(err(format!("`{id}.{key}`: {n} is over 1000 per thousand")));
+                    return Err(format!("`{id}.{key}`: {n} is over 1000 per thousand"));
                 }
                 Ok(n)
             };
@@ -439,24 +436,24 @@ impl Lands {
                 ("wetness", l.wetness),
             ] {
                 if !(0..=1000).contains(&n) {
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.levels.{key}`: {n} is not a level from 0 to 1000"
-                    )));
+                    ));
                 }
             }
             if let LandKind::Open(o) = spec.generator {
                 if !(0 <= o.water && o.water <= o.hollow && o.hollow <= o.crest && o.crest <= 1000)
                 {
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.generator`: the levels must rise from `water` to `hollow` to \
                          `crest`, from 0 to 1000"
-                    )));
+                    ));
                 }
                 if !(0..=1000).contains(&o.flowers) {
                     let n = o.flowers;
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.generator.flowers`: {n} is not a level from 0 to 1000"
-                    )));
+                    ));
                 }
                 permille("generator.boulders", o.boulders.max(0) as u32)?;
                 permille("generator.trees", o.trees.max(0) as u32)?;
@@ -466,9 +463,9 @@ impl Lands {
             if let LandKind::Terraces(t) = spec.generator {
                 let [a, b, c] = t.shelves;
                 if !(0 < a && a < b && b < c && c < 1000) {
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.generator.shelves`: [{a}, {b}, {c}] must rise, between 0 and 1000"
-                    )));
+                    ));
                 }
                 for (key, n) in [
                     ("scree", t.scree),
@@ -485,10 +482,10 @@ impl Lands {
                 if !(0 <= f.shore && f.shore <= f.hummock && f.hummock <= 1000)
                     || !(0..=1000).contains(&f.deep)
                 {
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.generator`: `deep` is from 0 to 1000, and `shore` is from 0 to \
                          `hummock`, at most 1000"
-                    )));
+                    ));
                 }
                 permille("generator.reeds", f.reeds)?;
                 permille("generator.trees", f.trees)?;
@@ -497,27 +494,25 @@ impl Lands {
             if let LandKind::Fields(f) = spec.generator {
                 let (cols, rows) = f.block;
                 if cols < 8 || rows < 5 {
-                    return Err(err(format!(
+                    return Err(format!(
                         "`{id}.generator.block`: [{cols}, {rows}] leaves no room inside a block; \
                          at least [8, 5]"
-                    )));
+                    ));
                 }
                 let u = f.uses;
                 if u.plough + u.stubble + u.crop + u.pasture + u.fallow + u.orchard == 0 {
-                    return Err(err(format!("`{id}.generator.uses`: every weight is 0")));
+                    return Err(format!("`{id}.generator.uses`: every weight is 0"));
                 }
                 let b = f.bounds;
                 if b.fence + b.wall + b.hedge == 0 {
-                    return Err(err(format!("`{id}.generator.bounds`: every weight is 0")));
+                    return Err(format!("`{id}.generator.bounds`: every weight is 0"));
                 }
             }
             let beast = match spec.beast {
                 Some(b) => {
                     if content.creature_id(&b.creature).is_none() {
                         let c = &b.creature;
-                        return Err(err(format!(
-                            "`{id}.beast.creature`: unknown creature `{c}`"
-                        )));
+                        return Err(format!("`{id}.beast.creature`: unknown creature `{c}`"));
                     }
                     Some(Beast {
                         count: range("beast.count", b.count)?,
@@ -532,9 +527,9 @@ impl Lands {
                 pond: percent("pond", spec.pond)?,
                 springs: permille("springs", spec.springs)?,
                 elevation: range("elevation", spec.elevation).and_then(|e| match e {
-                    (0, _) => Err(err(format!(
+                    (0, _) => Err(format!(
                         "`{id}.elevation`: 0 is water's; land stands higher"
-                    ))),
+                    )),
                     _ => Ok(e),
                 })?,
                 ruins: percent("ruins", spec.ruins)?,
@@ -547,17 +542,15 @@ impl Lands {
         }
         if let Some(missing) = LANDS.iter().find(|l| !lands.contains_key(l)) {
             let id = missing.id();
-            return Err(err(format!(
-                "`[{id}]` is missing: every land needs a table"
-            )));
+            return Err(format!("`[{id}]` is missing: every land needs a table"));
         }
         let foot = mountains.elevation;
         if let Some((l, d)) = lands.iter().find(|(_, d)| d.elevation.1 >= foot) {
             let (id, top) = (l.id(), d.elevation.1);
-            return Err(err(format!(
+            return Err(format!(
                 "`{id}.elevation`: {top} is not below the mountains' {foot}: water would run up \
                  into them"
-            )));
+            ));
         }
         Ok(Self {
             lands,
@@ -565,14 +558,6 @@ impl Lands {
             borders,
             rivers,
         })
-    }
-}
-
-impl super::RulesFile for Lands {
-    const PATH: &'static str = "data/lands.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

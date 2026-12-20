@@ -1,7 +1,6 @@
 //! Swimming (`assets/data/rules/swim.toml`: Swim; #1019, #1752, #1753): the numbers of a turn
 //! in deep water. The rule itself lives in `world/levels/swim.rs`.
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The rules of swimming that live in data.
@@ -49,33 +48,22 @@ pub struct SwimPaper {
     pub failed: u8,
 }
 
-impl SwimRules {
-    /// Parses `data/rules/swim.toml`: the harm's percents run from `least` to `most`, at most
-    /// 100, and the paper's chances are percents.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: &str| ContentError::new(file, m.to_string());
-        let parsed: SwimRules = toml::from_str(text).map_err(|e| err(&e.to_string()))?;
+impl super::table::Rules for SwimRules {
+    const PATH: &'static str = "data/rules/swim.toml";
+    type File = Self;
+
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
         let harm = parsed.harm;
         if harm.least > harm.most || harm.most > 100 {
-            return Err(err(
-                "`harm` must run from `least` up to `most`, at most 100",
-            ));
+            return Err("`harm` must run from `least` up to `most`, at most 100".to_string());
         }
         if parsed.paper.made > 100 || parsed.paper.failed > 100 {
-            return Err(err("`paper` chances are percents, at most 100"));
+            return Err("`paper` chances are percents, at most 100".to_string());
         }
         if parsed.worn == 0 {
-            return Err(err("`worn` must be above 0"));
+            return Err("`worn` must be above 0".to_string());
         }
         Ok(parsed)
-    }
-}
-
-impl super::RulesFile for SwimRules {
-    const PATH: &'static str = "data/rules/swim.toml";
-
-    fn parse(path: &str, text: &str, _content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 

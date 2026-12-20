@@ -4,11 +4,11 @@
 //!
 //! Presentation: no rule reads blood.
 
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The amounts of blood that live in data.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BloodRules {
     /// Blood a kill spills (before size, overkill, a critical, and a missile), in stain amounts.
     pub kill: u32,
@@ -22,53 +22,26 @@ pub struct BloodRules {
     pub rage_stage: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BloodFile {
-    kill: u32,
-    big_hit: u32,
-    big_share: i32,
-    rage_stage: u32,
-}
+impl super::table::Rules for BloodRules {
+    const PATH: &'static str = "data/rules/blood.toml";
+    type File = Self;
 
-impl BloodRules {
-    /// Parses `data/rules/blood.toml`: `kill` and `big_hit` lie from 1 to a stain's cap,
-    /// `big_share` from 1 to 100, `rage_stage` from 0 to 100.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let f: BloodFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(f: Self, _: &super::Content) -> Result<Self, String> {
         let cap = u32::from(crate::blood::CAP);
         for (key, value) in [("kill", f.kill), ("big_hit", f.big_hit)] {
             if !(1..=cap).contains(&value) {
-                return Err(err(format!("`{key}` must be from 1 to {cap}, not {value}")));
+                return Err(format!("`{key}` must be from 1 to {cap}, not {value}"));
             }
         }
         if !(1..=100).contains(&f.big_share) {
             let share = f.big_share;
-            return Err(err(format!(
-                "`big_share` must be from 1 to 100, not {share}"
-            )));
+            return Err(format!("`big_share` must be from 1 to 100, not {share}"));
         }
         if f.rage_stage > 100 {
             let stage = f.rage_stage;
-            return Err(err(format!(
-                "`rage_stage` must be from 0 to 100, not {stage}"
-            )));
+            return Err(format!("`rage_stage` must be from 0 to 100, not {stage}"));
         }
-        Ok(Self {
-            kill: f.kill,
-            big_hit: f.big_hit,
-            big_share: f.big_share,
-            rage_stage: f.rage_stage,
-        })
-    }
-}
-
-impl super::RulesFile for BloodRules {
-    const PATH: &'static str = "data/rules/blood.toml";
-
-    fn parse(path: &str, text: &str, _: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
+        Ok(f)
     }
 }
 

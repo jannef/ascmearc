@@ -3,7 +3,7 @@
 use super::DamageTypeId;
 use super::anim::GlyphAnim;
 use super::animated::AnimatedDef;
-use super::aura::{Aura, AuraSpec, Cry, CrySpec};
+use super::aura::{Aura, AuraSpec, Cry};
 use super::breath::{Breath, BreathSpec};
 use super::burst::{BurstSpec, CreatureBurst};
 use super::de::OneOrMany;
@@ -289,7 +289,7 @@ pub(super) struct CreatureSpec {
     #[serde(default)]
     pub innate: Vec<String>,
     /// Its idle cry (`content/aura.rs`): a hiss, a wail, a howl.
-    pub cry: Option<CrySpec>,
+    pub cry: Option<Cry>,
     /// Its splitting: blows of these kinds cut it in two.
     pub splits: Option<SplitsSpec>,
     /// What crawls out of its corpse.
@@ -1158,6 +1158,8 @@ pub struct CreatureDef {
     /// for a shared one. Only that campaign's files may name it.
     pub campaign: Option<String>,
 }
+
+super::table::record!(CreatureDef: CreatureId = "creature");
 
 #[cfg(test)]
 mod immunity_tests {

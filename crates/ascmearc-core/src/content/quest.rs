@@ -49,6 +49,7 @@ use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
+use super::table::Table;
 use super::traits::{TRAIT_TARGET, spoken};
 use super::{Content, ContentError};
 use super::{FactionId, StatusId};
@@ -147,15 +148,15 @@ struct QuestSpec {
     alignment: i32,
     #[serde(default)]
     repeatable: bool,
-    reveals: Option<OneOrMany<RevealSpec>>,
+    reveals: Option<OneOrMany<Reveal>>,
     #[serde(rename = "where")]
     where_: Option<String>,
     #[serde(default)]
     taker: Vec<super::quarrel::TakerSpec>,
     #[serde(default)]
     side: Vec<super::quarrel::SideSpec>,
-    parting: Option<super::quarrel::PartingSpec>,
-    hoard: Option<super::quarrel::HoardSpec>,
+    parting: Option<super::quarrel::PartingDef>,
+    hoard: Option<super::quarrel::QuarrelHoard>,
     feud: Option<String>,
 }
 
@@ -230,15 +231,6 @@ pub struct Waits {
     pub at: String,
 }
 
-/// A quest's `reveals = { location = "ID", when = "given" }`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RevealSpec {
-    location: String,
-    #[serde(default)]
-    when: RevealWhen,
-}
-
 /// At which of a quest's stages its hidden location is revealed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -261,10 +253,12 @@ impl RevealWhen {
 }
 
 /// The hidden location a quest reveals, and when.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Reveal {
     /// A hidden location of the overworld, by id.
     pub location: String,
+    #[serde(default)]
     pub when: RevealWhen,
 }
 
@@ -490,6 +484,8 @@ pub struct QuestDef {
     pub words: BTreeMap<Role, Arg>,
 }
 
+super::table::record!(QuestDef: QuestId = "quest");
+
 impl QuestDef {
     /// Its words `field` ([`super::data_line::QUEST_TEXTS`]: `offer`, `where`) as said, by its
     /// key, with what they name: a drawn variant's where it says its own.
@@ -636,20 +632,6 @@ impl QuestDef {
 }
 
 impl Content {
-    /// The quests (`data/quests.toml`; none without it), in file order.
-    pub fn quests(&self) -> &[QuestDef] {
-        &self.quests
-    }
-
-    pub fn quest(&self, id: QuestId) -> &QuestDef {
-        &self.quests[usize::from(id.0)]
-    }
-
-    /// The quest with id `id`.
-    pub fn quest_id(&self, id: &str) -> Option<QuestId> {
-        (self.quests.iter().position(|q| q.id == id)).map(|i| QuestId(i as u16))
-    }
-
     /// Whether level `level` is `place`: the level itself, or a level of the branch `place`.
     pub fn is_in(&self, level: &str, place: &str) -> bool {
         level == place || (self.branch_level(level)).is_some_and(|(branch, _)| branch.id == place)
@@ -736,9 +718,8 @@ impl Content {
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<QuestDef>, ContentError> {
-    let mut quests: Vec<QuestDef> = Vec::new();
-    let mut seen: std::collections::BTreeMap<String, &str> = std::collections::BTreeMap::new();
+) -> Result<Table<QuestDef>, ContentError> {
+    let mut quests: Table<QuestDef> = Table::default();
     let mut last = "data/quests.toml";
     for (file, text) in table {
         last = file;
@@ -750,16 +731,13 @@ pub(super) fn parse<'a>(
             if !is_id(&spec.id) {
                 return Err(bad(ID_SHAPE.into()));
             }
-            if let Some(first) = seen.insert(spec.id.clone(), file) {
-                return Err(super::duplicate_id("quest", &spec.id, file, first));
-            }
             let campaign = super::campaign::of_path(file);
             let mut quest = resolve(spec, &quests, (content, campaign)).map_err(bad)?;
             quest.campaign = campaign.map(str::to_string);
             if quest.is_rolled() {
                 super::quest_roll::check(content, &quest).map_err(bad)?;
             }
-            quests.push(quest);
+            quests.push(file, quest)?;
         }
     }
     let err = |m: String| ContentError::new(last, m);
@@ -1220,7 +1198,7 @@ fn texts(spec: &QuestSpec, roll: Option<&Rolled>) -> Result<QuestTexts, String> 
 pub(super) fn reveal(
     content: &Content,
     campaign: Option<&str>,
-    r: RevealSpec,
+    r: Reveal,
 ) -> Result<Reveal, String> {
     if content
         .hidden_location(campaign.unwrap_or_default(), &r.location)
@@ -1231,10 +1209,7 @@ pub(super) fn reveal(
             r.location
         ));
     }
-    Ok(Reveal {
-        location: r.location,
-        when: r.when,
-    })
+    Ok(r)
 }
 
 /// The trait a kill quest of campaign `owner` (`None`: outside every campaign) names, checked:

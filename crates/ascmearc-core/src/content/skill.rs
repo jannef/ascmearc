@@ -6,6 +6,7 @@
 //! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`).
 
 use super::ContentError;
+use super::table::Table;
 use crate::dice::Dice;
 use crate::skills::{
     Benefit, BenefitSpec, Effect, Ladder, MarkRule, RollRules, SkillId, SkillKind,
@@ -89,6 +90,8 @@ pub struct SkillDef {
     pub benefits: Vec<Benefit>,
 }
 
+super::table::record!(SkillDef: SkillId = "skill");
+
 impl SkillDef {
     /// Whether it has an active use: it is used as an action (`kind = "action"`), so the
     /// abilities menu (#156) lists it. Passive skills and those rules read have none.
@@ -100,7 +103,7 @@ impl SkillDef {
 /// Every skill, and how they grow at level-up.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SkillBook {
-    pub list: Vec<SkillDef>,
+    pub list: Table<SkillDef>,
     /// The dice a level-up roll throws, by the skill's marks.
     pub ladder: Ladder,
     /// How many rolls Intelligence adds, and what a roll costs.
@@ -122,8 +125,7 @@ impl SkillBook {
     ) -> Result<Self, ContentError> {
         let mut ladder: Option<(&str, Ladder)> = None;
         let mut rolls: Option<(&str, RollRules)> = None;
-        let mut list: Vec<SkillDef> = Vec::new();
-        let mut paths: Vec<&str> = Vec::new();
+        let mut list: Table<SkillDef> = Table::default();
         for (file, text) in files {
             let err = |m: String| ContentError::new(file, m);
             let parsed: SkillFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -143,12 +145,6 @@ impl SkillBook {
             }
             for spec in parsed.skill {
                 let id = &spec.id;
-                if let Some(at) = list.iter().position(|s| &s.id == id) {
-                    return Err(super::duplicate_id("skill", id, file, paths[at]));
-                }
-                if list.len() > usize::from(u8::MAX) {
-                    return Err(err("too many skills (at most 256)".into()));
-                }
                 let benefits = (spec.benefit.into_iter())
                     .map(BenefitSpec::resolve)
                     .collect::<Result<Vec<_>, _>>()
@@ -160,15 +156,15 @@ impl SkillBook {
                         "skill `{id}`: a `school` benefit is for a skill whose id is a school's"
                     )));
                 }
-                list.push(SkillDef {
+                let def = SkillDef {
                     id: spec.id,
                     name: spec.name,
                     description: spec.description,
                     kind: spec.kind,
                     marks: spec.mark,
                     benefits,
-                });
-                paths.push(file);
+                };
+                list.push(file, def)?;
             }
         }
         Ok(Self {
@@ -180,8 +176,7 @@ impl SkillBook {
 
     /// The skill with data id `id`.
     pub fn id(&self, id: &str) -> Option<SkillId> {
-        let i = self.list.iter().position(|s| s.id == id)?;
-        u8::try_from(i).ok().map(SkillId)
+        self.list.id(id)
     }
 }
 

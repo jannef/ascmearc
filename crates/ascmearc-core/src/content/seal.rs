@@ -10,7 +10,7 @@
 //! (`LevelTemplate::seals`, `LevelState::seals`). The three terrains must exist: the gates solid
 //! and see-through, the open gate walkable, the stone solid, none of them a door or with a `hardness`.
 
-use super::{Content, ContentError, RulesFile, TerrainId};
+use super::TerrainId;
 use crate::color::Rgb;
 use crate::geom::{Dir, Pos};
 use serde::{Deserialize, Serialize};
@@ -35,7 +35,8 @@ pub enum SealScope {
 }
 
 /// One mark of `data/seals.toml`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SealMark {
     pub id: String,
     /// The sign's name, as written ("hand"): the lexicon word `seal_mark:<id>`.
@@ -68,56 +69,38 @@ impl SealRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
-    mark: Vec<MarkSpec>,
+pub(super) struct File {
+    mark: Vec<SealMark>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MarkSpec {
-    id: String,
-    name: String,
-    fg: Rgb,
-    scope: SealScope,
-}
-
-impl RulesFile for SealRules {
+impl super::table::Rules for SealRules {
     const PATH: &'static str = "data/seals.toml";
+    type File = File;
 
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
         let mut marks: Vec<SealMark> = Vec::new();
         for spec in file.mark {
             if spec.id.is_empty() || spec.id.contains([':', ' ']) {
-                return Err(err(format!(
-                    "mark `{}`: an id without `:` or spaces",
-                    spec.id
-                )));
+                return Err(format!("mark `{}`: an id without `:` or spaces", spec.id));
             }
             if marks.iter().any(|m| m.id == spec.id) {
-                return Err(err(format!("mark `{}` is given twice", spec.id)));
+                return Err(format!("mark `{}` is given twice", spec.id));
             }
             if spec.name.trim().is_empty() {
-                return Err(err(format!("mark `{}` needs a `name`", spec.id)));
+                return Err(format!("mark `{}` needs a `name`", spec.id));
             }
-            marks.push(SealMark {
-                id: spec.id,
-                name: spec.name,
-                fg: spec.fg,
-                scope: spec.scope,
-            });
+            marks.push(spec);
         }
         let terrain = |id: &str, walkable: bool| {
-            let t = (content.terrain_id(id))
-                .ok_or_else(|| err(format!("seals need the terrain `{id}`")))?;
+            let t =
+                (content.terrain_id(id)).ok_or_else(|| format!("seals need the terrain `{id}`"))?;
             let def = content.terrain(t);
             let door = def.opens_to.is_some() || def.closes_to.is_some();
             if def.walkable != walkable || door || def.breaks.is_some() {
                 let how = if walkable { "walkable" } else { "solid" };
-                return Err(err(format!(
+                return Err(format!(
                     "terrain `{id}` is {how}, no door, and has no `hardness`"
-                )));
+                ));
             }
             Ok(t)
         };
@@ -128,7 +111,7 @@ impl RulesFile for SealRules {
             stone: terrain(STONE, false)?,
         };
         if !content.terrain(rules.gate).transparent {
-            return Err(err(format!("terrain `{GATE}` is a grille: `transparent`")));
+            return Err(format!("terrain `{GATE}` is a grille: `transparent`"));
         }
         Ok(rules)
     }

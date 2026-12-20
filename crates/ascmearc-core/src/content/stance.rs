@@ -137,7 +137,7 @@ impl fmt::Display for CombatStance {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StanceFile {
+pub(super) struct StanceFile {
     stance: Vec<StanceDef>,
 }
 
@@ -277,25 +277,26 @@ impl Stances {
     pub fn all(&self) -> &[StanceDef] {
         &self.0
     }
+}
 
-    /// Parses `data/stances.toml`: at most one entry for each id; a fixed one left out is plain,
-    /// and a row of any other id is a martial stance.
-    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StanceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for Stances {
+    const PATH: &'static str = "data/stances.toml";
+    type File = StanceFile;
+
+    fn resolve(parsed: StanceFile, _: &super::Content) -> Result<Self, String> {
         let mut stances = Self::default();
         let mut seen: Vec<String> = Vec::new();
         for def in parsed.stance {
             let id = def.id.clone();
             if seen.contains(&id) {
-                return Err(err(format!("duplicate stance `{id}`")));
+                return Err(format!("duplicate stance `{id}`"));
             }
             let plain = !id.is_empty()
                 && (id.chars()).all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
             if !plain {
-                return Err(err(format!(
+                return Err(format!(
                     "stance id `{id}` is not lower case letters, digits, and `_`"
-                )));
+                ));
             }
             seen.push(id.clone());
             match CombatStance::ALL
@@ -307,14 +308,6 @@ impl Stances {
             }
         }
         Ok(stances)
-    }
-}
-
-impl super::RulesFile for Stances {
-    const PATH: &'static str = "data/stances.toml";
-
-    fn parse(path: &str, text: &str, _: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text)
     }
 }
 
@@ -341,6 +334,7 @@ pub(super) fn check_styles(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::content::table::Rules as _;
 
     const NEUTRAL: &str = "[[stance]]\nid = \"neutral\"\nname = \"Neutral\"\n";
 
@@ -352,7 +346,7 @@ mod tests {
 
     #[test]
     fn stances_parse_with_defaults() {
-        let stances = Stances::parse("stances.toml", &all()).expect("valid");
+        let stances = Stances::read(&all(), &Default::default()).expect("valid");
         let neutral = stances.get(CombatStance::Neutral);
         assert_eq!(neutral, &StanceDef::plain(CombatStance::Neutral));
         let aggressive = stances.get(CombatStance::Aggressive);
@@ -372,8 +366,8 @@ mod tests {
                 "stance id `Sneak` is not lower case",
             ),
         ] {
-            let e = Stances::parse("stances.toml", &text).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            let e = Stances::read(&text, &Default::default()).unwrap_err();
+            assert!(e.contains(why), "{why}: {}", e);
         }
     }
 
@@ -395,7 +389,7 @@ mod tests {
         assert_eq!(down, [Aggressive, Neutral, Defensive, Coward, Coward]);
         assert_eq!(Frenzy.more_aggressive(), Frenzy, "rage holds it");
         assert_eq!(Frenzy.more_defensive(), Frenzy);
-        let stances = Stances::parse("stances.toml", &all()).expect("valid");
+        let stances = Stances::read(&all(), &Default::default()).expect("valid");
         assert_eq!(
             stances.find("frenzy"),
             Some(Frenzy),
@@ -411,7 +405,7 @@ mod tests {
             "{}[[stance]]\nid = \"wind\"\nname = \"Wind stance\"\n",
             all()
         );
-        let stances = Stances::parse("stances.toml", &text).expect("valid");
+        let stances = Stances::read(&text, &Default::default()).expect("valid");
         let wind = stances.find("wind").expect("wind");
         assert_eq!(wind, CombatStance::Martial(0));
         assert_eq!(stances.id(wind), "wind");

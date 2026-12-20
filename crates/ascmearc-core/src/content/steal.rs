@@ -7,45 +7,19 @@
 //! taken. A creature that catches them joins the faction named here and turns on them; a
 //! shopkeeper is outraged as a robbed one is (`data/shops.toml`'s `outraged`).
 
-use super::{ContentError, FactionId};
+use super::{FactionDef, Ref};
 use serde::Deserialize;
 
 /// The rules of stealing that live in data.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StealRules {
     /// The faction a creature that catches the player stealing joins (its `faction_override`):
     /// by custom one hostile to the player, so it turns on them.
-    pub caught: FactionId,
+    pub caught: Ref<FactionDef>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct StealFile {
-    caught: String,
-}
-
-impl StealRules {
-    /// Parses `data/rules/steal.toml`: `caught` must be a known faction.
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        factions: &super::Factions,
-    ) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: StealFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let caught = (factions.id(&parsed.caught))
-            .ok_or_else(|| err(format!("unknown faction `{}`", parsed.caught)))?;
-        Ok(Self { caught })
-    }
-}
-
-impl super::RulesFile for StealRules {
-    const PATH: &'static str = "data/rules/steal.toml";
-
-    fn parse(path: &str, text: &str, content: &super::Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, &content.factions)
-    }
-}
+super::table::rules!(StealRules, "data/rules/steal.toml");
 
 #[cfg(test)]
 mod tests {

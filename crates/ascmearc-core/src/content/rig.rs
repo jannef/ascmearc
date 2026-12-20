@@ -4,7 +4,7 @@
 //!
 //! The rule itself lives in `world/crafting/rig.rs`.
 
-use super::{Content, ContentError, TrapId};
+use super::{Content, TrapId};
 use crate::skills::{Effect, SkillId, Use};
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -94,7 +94,7 @@ impl RigRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RigsFile {
+pub(super) struct RigsFile {
     difficulty: i32,
     snaps_by: i32,
     skill: String,
@@ -131,32 +131,32 @@ struct RigSpec {
     snaps: String,
 }
 
-impl RigRules {
-    /// Parses `data/rigs.toml` against `content`'s traps, objects, and stock.
-    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(file, m);
-        let parsed: RigsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+impl super::table::Rules for RigRules {
+    const PATH: &'static str = "data/rigs.toml";
+    type File = RigsFile;
+
+    fn resolve(parsed: RigsFile, content: &super::Content) -> Result<Self, String> {
         if parsed.rig.is_empty() {
-            return Err(err("there must be at least one `[[rig]]`".into()));
+            return Err("there must be at least one `[[rig]]`".into());
         }
         if parsed.rig.len() > usize::from(u8::MAX) {
-            return Err(err("too many rigs".into()));
+            return Err("too many rigs".into());
         }
         let mut rigs: Vec<RigDef> = Vec::with_capacity(parsed.rig.len());
         for spec in parsed.rig {
-            let rig = spec.resolve(content).map_err(err)?;
+            let rig = spec.resolve(content)?;
             if rigs.iter().any(|r| r.id == rig.id) {
-                return Err(err(format!("duplicate rig id `{}`", rig.id)));
+                return Err(format!("duplicate rig id `{}`", rig.id));
             }
             rigs.push(rig);
         }
         let skill = (content.skill_id(&parsed.skill))
-            .ok_or_else(|| err(format!("no skill `{}`", parsed.skill)))?;
+            .ok_or_else(|| format!("no skill `{}`", parsed.skill))?;
         if parsed.snaps_by < 1 {
-            return Err(err("`snaps_by` must be at least 1".into()));
+            return Err("`snaps_by` must be at least 1".into());
         }
         let stat =
-            Stat::from_id(&parsed.stat).ok_or_else(|| err(format!("no stat `{}`", parsed.stat)))?;
+            Stat::from_id(&parsed.stat).ok_or_else(|| format!("no stat `{}`", parsed.stat))?;
         Ok(Self {
             difficulty: parsed.difficulty,
             stat,
@@ -166,14 +166,6 @@ impl RigRules {
             mark: parsed.mark,
             rigs,
         })
-    }
-}
-
-impl super::RulesFile for RigRules {
-    const PATH: &'static str = "data/rigs.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

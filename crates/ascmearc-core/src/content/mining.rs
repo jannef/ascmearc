@@ -55,7 +55,8 @@ pub struct Vein {
 
 /// One hardness band: walls at least this hard (and softer than the next band) give a check
 /// with this chance, against this difficulty.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MiningBand {
     pub hardness: u16,
     /// Percent chance a check is made at all.
@@ -156,7 +157,7 @@ struct MiningFile {
     ore: String,
     more_every: i32,
     most: u32,
-    band: Vec<BandSpec>,
+    band: Vec<MiningBand>,
     find: Vec<FindSpec>,
     veins: Option<VeinsSpec>,
 }
@@ -174,14 +175,6 @@ struct VeinsSpec {
 struct VeinSpec {
     fg: Rgb,
     size: [u16; 2],
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BandSpec {
-    hardness: u16,
-    chance: u8,
-    difficulty: i32,
 }
 
 #[derive(Deserialize)]
@@ -239,11 +232,7 @@ impl MiningRules {
             if bands.last().is_some_and(|l| l.hardness >= b.hardness) {
                 return Err(err("bands must rise in `hardness`".into()));
             }
-            bands.push(MiningBand {
-                hardness: b.hardness,
-                chance: b.chance,
-                difficulty: b.difficulty,
-            });
+            bands.push(b);
         }
         if bands.is_empty() {
             return Err(err("there must be at least one `[[band]]`".into()));
@@ -380,12 +369,6 @@ fn add_vein_terrain(
 ) -> Result<TerrainId, String> {
     let metal_def = content.material(metal);
     let (id, name) = (format!("vein_{}", metal_def.id), metal_def.name.clone());
-    let terrain = (u16::try_from(content.terrain.len()))
-        .map(TerrainId)
-        .map_err(|_| "too many terrain types".to_string())?;
-    if content.terrain_ids.insert(id.clone(), terrain).is_some() {
-        return Err(format!("terrain `{id}` already exists"));
-    }
     let def = super::TerrainDef {
         id,
         name: format!("vein of {name} ore"),
@@ -393,6 +376,5 @@ fn add_vein_terrain(
         fg,
         ..content.terrain(wall).clone()
     };
-    content.terrain.push(def);
-    Ok(terrain)
+    (content.terrain.push("data/mining.toml", def)).map_err(|e| e.message)
 }

@@ -4,7 +4,6 @@
 //! live in `world/allies/companion.rs`; the ally core's constants are `allies.toml`.
 
 use super::race_beasts::{self, RaceBeasts, StartSpec};
-use super::{Content, ContentError};
 use serde::Deserialize;
 
 /// The chapter of the background story told to a character with a starting beast.
@@ -22,7 +21,8 @@ pub struct CompanionRules {
 }
 
 /// The taming check's numbers (the design's C2 reads them).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TameRules {
     /// Actions beside the beast before the check.
     pub turns: u32,
@@ -34,7 +34,8 @@ pub struct TameRules {
 }
 
 /// How a companion grows with its master (`world/allies/companion.rs`, the hooks in `world/turn/actor.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Growth {
     /// The grade in percent of the master's level, never below the type's own level.
     pub grade_percent: u32,
@@ -68,42 +69,19 @@ impl Growth {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     start: StartSpec,
-    tame: Tame,
-    growth: GrowthSpec,
+    tame: TameRules,
+    growth: Growth,
     names: Vec<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Tame {
-    turns: u32,
-    difficulty: i32,
-    per_level: i32,
-    food: i32,
-}
+impl super::table::Rules for CompanionRules {
+    const PATH: &'static str = "data/companions.toml";
+    type File = File;
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct GrowthSpec {
-    grade_percent: u32,
-    hp_per_level: i32,
-    to_hit_every: i32,
-    damage_bonus_every: i32,
-    damage_dice_every: i32,
-    defence_every: i32,
-    stat_every: i32,
-}
-
-impl CompanionRules {
-    /// Parses `data/companions.toml` once the creatures and the races are known: its `[start]`
-    /// as [`RaceBeasts::parse`] checks it, the names not empty (the draw indexes them), and the
-    /// growth's divisors 1 or more.
-    pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        let err = |m: String| ContentError::new(path, m);
-        let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let start = RaceBeasts::parse(path, file.start, content)?;
+    fn resolve(file: File, content: &super::Content) -> Result<Self, String> {
+        let start = RaceBeasts::parse(file.start, content)?;
         let g = file.growth;
         // Divisors of the growth.
         for (name, every) in [
@@ -114,37 +92,16 @@ impl CompanionRules {
             ("stat_every", g.stat_every),
         ] {
             if every < 1 {
-                return Err(err(format!("`growth.{name}` is at least 1, not {every}")));
+                return Err(format!("`growth.{name}` is at least 1, not {every}"));
             }
         }
         let rules = CompanionRules {
             start,
-            tame: TameRules {
-                turns: file.tame.turns,
-                difficulty: file.tame.difficulty,
-                per_level: file.tame.per_level,
-                food: file.tame.food,
-            },
-            growth: Growth {
-                grade_percent: g.grade_percent,
-                hp_per_level: g.hp_per_level,
-                to_hit_every: g.to_hit_every,
-                damage_bonus_every: g.damage_bonus_every,
-                damage_dice_every: g.damage_dice_every,
-                defence_every: g.defence_every,
-                stat_every: g.stat_every,
-            },
-            names: race_beasts::names(path, file.names)?,
+            tame: file.tame,
+            growth: g,
+            names: race_beasts::names(file.names)?,
         };
         Ok(rules)
-    }
-}
-
-impl super::RulesFile for CompanionRules {
-    const PATH: &'static str = "data/companions.toml";
-
-    fn parse(path: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
-        Self::parse(path, text, content)
     }
 }
 

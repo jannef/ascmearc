@@ -86,7 +86,7 @@ impl World {
     /// toward it, and its own cell chars when `own` (a feature burnt away to its ground).
     pub(in crate::world) fn sear_burn_out(&mut self, p: Pos, own: bool, when: GameTime) {
         let (rules, char) = (self.content.fire(), self.content.scorch());
-        let Some(colors) = self.chars(Some(rules.damage_type)) else {
+        let Some(colors) = self.chars(Some(rules.damage_type.id())) else {
             return;
         };
         let amounts = (rules.soot, rules.burnt, char.wall);
