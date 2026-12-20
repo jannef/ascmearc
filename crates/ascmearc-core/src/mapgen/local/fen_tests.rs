@@ -61,7 +61,7 @@ fn grown(seed: u64, (cx, cy): (i32, i32)) -> (Land<'static>, Fields) {
         size: SIZE,
         crossing: None,
     };
-    let mut land = Land::new(&CONTENT, kit, world, ground, SIZE);
+    let mut land = Land::new(CONTENT.view("showcase"), kit, world, ground, SIZE);
     let fields = Fields::new(&land, &setting);
     fen::grow(&mut land, &fields, &levels(), &[]);
     (land, fields)
@@ -266,7 +266,7 @@ fn a_dry_way_leaves_ground_in_a_long_wade() {
         seed: 1,
         origin: Pos::new(0, 0),
     };
-    let mut land = Land::new(&CONTENT, kit, world, marsh, SIZE);
+    let mut land = Land::new(CONTENT.view("showcase"), kit, world, marsh, SIZE);
     // Water from wall to wall, twenty columns wide, between the west side and the middle.
     for p in land.cells().filter(|p| (10..30).contains(&p.x)) {
         land.set(p, kit.shallow_water);

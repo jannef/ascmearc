@@ -542,7 +542,7 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
                 bridge: surface,
                 ..Kit::resolve(&CONTENT).expect("the kit")
             };
-            let banks = reach::banks_of(made.template(), &CONTENT, (&setting, kit));
+            let banks = reach::banks_of(made.template(), CONTENT.view("showcase"), (&setting, kit));
             let checked = reach::validate(made.template(), &CONTENT, kit, (&ports, &banks));
             assert_eq!(checked, Ok(()), "{id} seed {seed}");
         }

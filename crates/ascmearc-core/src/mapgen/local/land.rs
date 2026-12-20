@@ -11,7 +11,7 @@
 
 use super::kit::Kit;
 use super::noise::World;
-use crate::content::{Content, CreatureSpawn, Flow, LightId, TerrainId};
+use crate::content::{Content, CreatureSpawn, Flow, LightId, TerrainId, View};
 use crate::door::Lock;
 use crate::geom::Pos;
 use crate::grid::Grid;
@@ -40,6 +40,8 @@ pub(super) enum Claim {
 #[derive(Clone, Debug)]
 pub(super) struct Land<'a> {
     pub content: &'a Content,
+    /// The campaign the run is of, whose vaults the land may stamp ([`Content::view`]).
+    pub campaign: &'a str,
     pub kit: Kit,
     /// Where the square lies in the world, for world fields and hashes.
     pub world: World,
@@ -66,14 +68,15 @@ pub(super) struct Land<'a> {
 
 impl<'a> Land<'a> {
     pub fn new(
-        content: &'a Content,
+        view: View<'a, 'a>,
         kit: Kit,
         world: World,
         ground: TerrainId,
         (width, height): (i32, i32),
     ) -> Self {
         Self {
-            content,
+            content: view.content(),
+            campaign: view.campaign(),
             kit,
             world,
             sealed: false,

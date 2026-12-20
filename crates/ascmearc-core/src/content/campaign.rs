@@ -174,12 +174,28 @@ impl<'c, 's> View<'c, 's> {
         owner.is_none_or(|c| c == self.campaign)
     }
 
+    pub fn content(self) -> &'c Content {
+        self.content
+    }
+
+    pub fn campaign(self) -> &'s str {
+        self.campaign
+    }
+
     pub fn quests(self) -> impl Iterator<Item = (super::QuestId, &'c super::QuestDef)> {
         (self.content.quests.ids()).filter(move |(_, q)| self.ours(q.campaign.as_deref()))
     }
 
     pub fn creatures(self) -> impl Iterator<Item = (super::CreatureId, &'c super::CreatureDef)> {
         (self.content.creatures.ids()).filter(move |(_, c)| self.ours(c.campaign.as_deref()))
+    }
+
+    pub fn guilds(self) -> impl Iterator<Item = &'c super::GuildDef> {
+        (self.content.guilds.iter()).filter(move |g| self.ours(g.campaign.as_deref()))
+    }
+
+    pub fn vaults(self) -> impl Iterator<Item = &'c super::Vault> {
+        (self.content.vaults.iter()).filter(move |v| self.ours(v.campaign.as_deref()))
     }
 
     pub fn dungeons(self) -> impl Iterator<Item = &'c super::DungeonDef> {
