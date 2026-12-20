@@ -295,7 +295,8 @@ pub(super) fn render(case: &Case, app: &mut App) -> String {
 }
 
 /// The UI console's text for a snapshot: one line a row, trailing blanks trimmed, the game's
-/// version written `[version]`, and the status bar's row left out where it shows whole: a screen that covers any of it keeps the row as drawn.
+/// version written `[version]`, and the status bar's row left out where it shows whole: a screen
+/// that covers any of it keeps the row as drawn.
 pub(super) fn shown(app: &App) -> String {
     let console = app.console();
     let mut lines: Vec<String> = text(console).split('\n').map(String::from).collect();

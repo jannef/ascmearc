@@ -9,10 +9,11 @@
 //! holds) are input modes, not screens.
 //!
 //! **Every key read in play is a [`KeyCommand`] in its [`Context`]**, rebindable in
-//! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed). The keys of menus, text fields, the dialog, the info
-//! pages, the rest prompt, and aiming are fixed (`settings::fixed`), but for the
-//! back-style commands, as are Esc (it always backs out and cancels, so no binding can lock the
-//! player out) and the letters and digits that name the rows of a list.
+//! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed). The
+//! keys of menus, text fields, the dialog, the info pages, the rest prompt, and aiming are fixed
+//! (`settings::fixed`), but for the back-style commands, as are Esc (it always backs out and
+//! cancels, so no binding can lock the player out) and the letters and digits that name the rows of
+//! a list.
 //!
 //! Letter and symbol commands bind by *logical* key (the character the keyboard layout produces),
 //! so `<`, `>`, and `?` work on any layout. Arrows and the numpad bind by physical key code.

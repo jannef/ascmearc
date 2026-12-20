@@ -1,6 +1,7 @@
-//! Object screens: the inventory (`I`), with its drop mode (`D` there, or `d` in play), and the selection screens for picking up from a pile (`,` or `g` where several objects
-//! lie) and for choosing what to throw (`T`: the throwing weapons the player carries; choosing
-//! one aims it, `ui::target`).
+//! Object screens: the inventory (`I`), with its drop mode (`D` there, or `d` in play), and the
+//! selection screens for picking up from a pile (`,` or `g` where several objects lie) and for
+//! choosing what to throw (`T`: the throwing weapons the player carries; choosing one aims it,
+//! `ui::target`).
 //!
 //! Each is the one paged list (`paged_list`): stacks grouped by item class
 //! under a header per class, lettered down each page from `a`, with their glyph, name, and

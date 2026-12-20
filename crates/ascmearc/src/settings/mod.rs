@@ -116,7 +116,8 @@ pub struct Settings {
     /// The code of the language the game is shown in (`assets/lang/<code>/`; `ui::text`), English
     /// when the content has no such language. `--lang` sets it for the session.
     pub language: String,
-    /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`). Set by the Mods screen's Apply once the content has loaded with them.
+    /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`). Set by
+    /// the Mods screen's Apply once the content has loaded with them.
     pub mods: Vec<String>,
     /// What the graphics may cost (the particles' budgets), and where that came from
     /// (`graphics_quality.rs`).

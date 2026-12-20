@@ -50,7 +50,8 @@ const DESCRIPTION: i32 = 3;
 /// Rows besides the list and the description: the frame, a margin, a gap, a gap, the footer,
 /// the frame.
 const FRAME: i32 = 6;
-/// Console rows the panel leaves free: the message line above it and the status bar below it, so a tall list pages instead of drawing over them.
+/// Console rows the panel leaves free: the message line above it and the status bar below it, so a
+/// tall list pages instead of drawing over them.
 const OUTSIDE: i32 = 2;
 
 /// One ability as the menu shows it.
@@ -135,7 +136,8 @@ impl AbilitiesScreen {
                                 None => aim(head),
                             }
                         }
-                        // Charge says its stamina, a point and 1, 2, 3, ... for the paces; nothing with Onrǣs worn.
+                        // Charge says its stamina, a point and 1, 2, 3, ... for the paces; nothing
+                        // with Onrǣs worn.
                         Ability::Class(ClassActive::Charge) => {
                             let (base, per) = content.charge_cost().unwrap_or((0, 0));
                             let pace = |n: u16| Arg::Number(i64::from(per) * i64::from(n));

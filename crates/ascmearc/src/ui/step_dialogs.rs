@@ -268,7 +268,8 @@ fn offered_at(view: &PerceptionView<'_>, dir: Dir) -> Option<(TerrainId, Offer)>
 }
 
 /// The screen a step in `dir` opens instead, if any: walking into an anvil opens the profession
-/// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner); untrained, Temper's own list.
+/// screen of Temper's skill, Metalcraft, with all its recipes, for one trained in it (the owner);
+/// untrained, Temper's own list.
 pub(crate) fn step_screen(view: &PerceptionView<'_>, dir: Dir) -> Option<ScreenName> {
     let (_, offer) = offered_at(view, dir)?;
     if offer != Offer::Temper {

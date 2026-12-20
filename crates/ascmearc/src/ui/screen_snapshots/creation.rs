@@ -32,7 +32,8 @@ cases! {
         screen: Some("class"),
         ..BASE
     },
-    // Only the classes open to the race: a drow is no paladin (but may be a priest), a dwarf no witch; the everyday folk are never listed.
+    // Only the classes open to the race: a drow is no paladin (but may be a priest), a dwarf no
+    // witch; the everyday folk are never listed.
     class_screen_drow: Case {
         name: "class-screen-drow",
         screen: Some("race"),

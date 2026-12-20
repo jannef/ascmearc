@@ -287,7 +287,8 @@ cases! {
         size: (80, 14),
         ..BASE
     },
-    // A witch of level 18 at 80 columns: a spell's detail too long for its row (in Finnish) goes on under it.
+    // A witch of level 18 at 80 columns: a spell's detail too long for its row (in Finnish) goes on
+    // under it.
     magic_screen_witch_narrow: Case {
         name: "magic-screen-witch-narrow",
         character: Some("human,witch"),

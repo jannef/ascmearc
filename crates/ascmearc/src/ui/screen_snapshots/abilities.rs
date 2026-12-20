@@ -189,7 +189,8 @@ cases! {
         keys: Some("Down"),
         ..BASE
     },
-    // A priest at level 1, faithless as everyone starts: Pray in the Faith group, greyed with why ("you have no god yet"), chosen, its description below.
+    // A priest at level 1, faithless as everyone starts: Pray in the Faith group, greyed with why
+    // ("you have no god yet"), chosen, its description below.
     abilities_priest_1: Case {
         name: "abilities-priest-1",
         character: Some("human,priest"),

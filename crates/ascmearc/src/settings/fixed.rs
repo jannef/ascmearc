@@ -1,9 +1,9 @@
-//! The fixed keys: the keys of menus and screens, text fields, the dialog, the info
-//! pages, the rest prompt, and aiming, and the developer keys F2 to F9. Only play commands are rebindable (CLAUDE.md, "Hard
-//! rules"); these keys are the same for everyone, so every hint line names them as written here.
-//! The back-style commands of those places (`Back`, `TextBack`, `PrevPage`, `PrevTarget`) stay
-//! rebindable, unbound by default, and may not take a key that is fixed where they are read
-//! ([`refusal`]).
+//! The fixed keys: the keys of menus and screens, text fields, the dialog, the info pages, the rest
+//! prompt, and aiming, and the developer keys F2 to F9. Only play commands are rebindable
+//! (CLAUDE.md, "Hard rules"); these keys are the same for everyone, so every hint line names them
+//! as written here. The back-style commands of those places (`Back`, `TextBack`, `PrevPage`,
+//! `PrevTarget`) stay rebindable, unbound by default, and may not take a key that is fixed where
+//! they are read ([`refusal`]).
 //!
 //! Each place reads a press through [`read`]: the keys the press may stand for
 //! ([`mods::press_candidates`], as bindings are matched), most specific first, each tried
