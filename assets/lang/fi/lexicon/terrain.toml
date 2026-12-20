@@ -79,6 +79,7 @@ bluebells = { word = "sini|kello/2", many = true }
 bone_wall = "luu|muuri/5"
 boulder = "lohkare/48"
 bridge = "silta/9*I"
+brook = { word = "puro/1", forms = { loc = "ine" } }
 budding_tree = { word = "silmuinen/38 puu/18", forms = { loc = "ine" } }
 burning_bush = { word = "palava/10 pensas/41", forms = { loc = "ine" } }
 burning_tree = { word = "palava/10 puu/18", forms = { loc = "ine" } }
