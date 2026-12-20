@@ -2,7 +2,6 @@
 //! loop of a long action ([`World::keep_at`]) that resting, eating, and digging share.
 //! `world/mod.rs` has only the dispatch line.
 
-use crate::world::turn::scratch::Long;
 use crate::action::{Event, MAX_REST, Rest};
 use crate::content::{ActionKind, LevelKind, StatUse};
 use crate::geom::Pos;
@@ -13,6 +12,7 @@ use crate::perception::VIEW_RADIUS;
 use crate::sight::{self, LineOfSight};
 use crate::time::GameTime;
 use crate::world::levels::encounter::Watch;
+use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Spent, World};
 
 /// The player's line of sight as a long action keeps it: for the terrain changes made so far
