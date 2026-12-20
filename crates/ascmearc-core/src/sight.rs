@@ -218,8 +218,6 @@ pub(crate) fn light_but(
         return Light::DARK;
     };
     let is_opaque = |q: Pos| level.is_opaque(content, q);
-    let terrain = |q: Pos| level.terrain.get(q).map(|t| content.terrain(*t));
-    let exposed = |q: Pos| terrain(q).is_some_and(|t| !t.roofed);
 
     // The sources that light the cell: a source lights cells within `R² = radius² + radius` of it,
     // so within `radius + 1`.
@@ -240,7 +238,8 @@ pub(crate) fn light_but(
             bodies.push((moon.shadow, moon.light));
         }
     }
-    let open = [exposed(p)];
+    let terrain = |q: Pos| level.terrain.get(q).map(|t| content.terrain(*t));
+    let open = [terrain(p).is_some() && !level.roofed_at(content, p)];
     let beams: Vec<Sunlight> = (bodies.into_iter())
         .map(|(shadow, light)| {
             let height = |q: Pos| terrain(q).map_or(0, |t| t.height);
@@ -261,7 +260,7 @@ pub(crate) fn light_but(
 
     let indirect = eye.perceive(level.room_glow(content, p));
     let indirect = match &sky {
-        _ if exposed(p) => indirect.saturating_add(glow),
+        _ if open[0] => indirect.saturating_add(glow),
         Some(sky) => (SkyView::of(level, content, sky, &[p])).map_or(indirect, |indoors| {
             indirect.saturating_add(eye.perceive(indoors.at(p)))
         }),

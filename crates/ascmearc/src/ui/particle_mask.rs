@@ -4,9 +4,6 @@
 //! particle where the client did not say the player sees; the one exception is `marked`, the
 //! cells out of sight a running spell effect or a burning missile was seen over.
 //!
-//! The bits are made from a closure that says what is known of a cell ([`fill`]), so a scene
-//! that is no run can make a mask the same way.
-//!
 //! - `seen`: the cell is in sight.
 //! - `sky`: it is under the open sky: not roofed, and not a building's wall or door beside a
 //!   roof the player knows (the rain rule: a roof covers its walls).
@@ -19,8 +16,8 @@ use crate::game::Game;
 use crate::render::grid::MapGrid;
 use crate::render::particles::Layer;
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, GlyphAnim, MaskSet, TerrainDef};
-use ascmearc_core::perception::CellView;
+use ascmearc_core::content::{GlyphAnim, MaskSet, TerrainDef};
+use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
 /// Whether `def` belongs to a building when it stands beside a roof: a wall (solid and opaque) or
@@ -29,26 +26,21 @@ fn eaves(def: &TerrainDef) -> bool {
     (!def.walkable && !def.transparent) || def.is_door()
 }
 
-/// Whether a cell around `p` is roofed, as far as the player knows (seen or remembered).
-fn beside_roof(content: &Content, cell: &impl Fn(Pos) -> CellView, p: Pos) -> bool {
-    (-1..=1).any(|dy| {
-        (-1..=1).any(|dx| match cell(Pos::new(p.x + dx, p.y + dy)) {
-            CellView::Visible(t) | CellView::Remembered(t) => content.terrain(t).roofed,
-            CellView::Unknown => false,
-        })
-    })
-}
-
 /// The masks of the cell `p`, of which `cell` says what is known: none unless it is in sight.
-pub(super) fn masks(content: &Content, cell: &impl Fn(Pos) -> CellView, p: Pos) -> MaskSet {
+/// The roof is `view`'s ([`PerceptionView::roofed_at`]); a cell beside one the player knows is
+/// roofed is under it if it is eaves.
+pub(super) fn masks(view: &PerceptionView, cell: &impl Fn(Pos) -> CellView, p: Pos) -> MaskSet {
     let CellView::Visible(terrain) = cell(p) else {
         return MaskSet::NONE;
     };
+    let content = view.content();
     let def = content.terrain(terrain);
+    let beside_roof =
+        || (-1..=1).any(|dy| (-1..=1).any(|dx| view.roofed_at(Pos::new(p.x + dx, p.y + dy))));
     let mut set = MaskSet::SEEN;
-    if def.roofed {
+    if view.roofed_at(p) {
         set = set.union(MaskSet::ROOFED);
-    } else if !(eaves(def) && beside_roof(content, cell, p)) {
+    } else if !(eaves(def) && beside_roof()) {
         set = set.union(MaskSet::SKY);
     }
     match def.anim {
@@ -64,22 +56,6 @@ pub(super) fn masks(content: &Content, cell: &impl Fn(Pos) -> CellView, p: Pos) 
         }
     }
     set
-}
-
-/// The bits of the `size` cells from `origin`, row-major, into `out`.
-pub(super) fn fill(
-    content: &Content,
-    origin: IVec2,
-    size: UVec2,
-    cell: impl Fn(Pos) -> CellView,
-    out: &mut Vec<u16>,
-) {
-    out.clear();
-    for y in origin.y..origin.y + size.y as i32 {
-        for x in origin.x..origin.x + size.x as i32 {
-            out.push(masks(content, &cell, Pos::new(x, y)).bits());
-        }
-    }
 }
 
 /// The mask of the view, kept until the view or what is seen changes.
@@ -119,7 +95,7 @@ pub(super) fn sight(bits: &[u16], origin: IVec2, size: UVec2) -> Option<(IVec2, 
     Some((origin + min, max - min + IVec2::ONE))
 }
 
-/// Writes the layer's mask over the `size` cells from `origin`: the bits `seen` ([`fill`]'s),
+/// Writes the layer's mask over the `size` cells from `origin`: the bits `seen` ([`masks`]),
 /// and the `marked` bit on the cells of `marked` that are not in sight.
 pub(super) fn write(seen: &[u16], marked: &[Pos], origin: IVec2, size: UVec2, layer: &mut Layer) {
     let mut bits = seen.to_vec();
@@ -158,7 +134,12 @@ pub(super) fn look(
         mask.key = Some(key);
         let view = game.world.perception();
         let cell = |p| view.cell(p);
-        fill(view.content(), origin, size, cell, &mut mask.seen);
+        mask.seen.clear();
+        for y in origin.y..origin.y + size.y as i32 {
+            for x in origin.x..origin.x + size.x as i32 {
+                mask.seen.push(masks(&view, &cell, Pos::new(x, y)).bits());
+            }
+        }
         mask.sight = sight(&mask.seen, origin, size);
         mask.stale = true;
     }
@@ -183,6 +164,7 @@ pub(super) fn update(marked: &mut Vec<Pos>, mask: &mut Mask, layer: &mut Layer) 
 mod tests {
     use super::*;
     use ascmearc_core::World;
+    use ascmearc_core::content::Content;
     use std::sync::Arc;
 
     /// A walled garden under the sky: grass, a pond, a roofed porch (the player on it, by a
@@ -209,7 +191,7 @@ mod tests {
     fn the_sky_is_over_visible_cells_not_under_a_roof() {
         let world = garden();
         let view = world.perception();
-        let at = |x, y| masks(view.content(), &|p| view.cell(p), Pos::new(x, y));
+        let at = |x, y| masks(&view, &|p| view.cell(p), Pos::new(x, y));
         let sky = MaskSet::SEEN.union(MaskSet::SKY);
         // Grass is in the fireflies' `meadow`, a mask of the content's.
         let meadow = meadow(view.content());
@@ -228,23 +210,6 @@ mod tests {
         // Nothing is known outside the level: no bit.
         assert_eq!(at(-1, 0), MaskSet::NONE);
         assert_eq!(at(3, 9), MaskSet::NONE);
-    }
-
-    // A scene that is no run feeds the same function: a cell is what the closure says.
-    #[test]
-    fn a_closure_says_what_is_known_of_a_cell() {
-        let world = garden();
-        let content = world.content();
-        let grass = content.terrain_id("grass").expect("grass");
-        let mut bits = Vec::new();
-        let cell = |p: Pos| match p.x {
-            0 => CellView::Visible(grass),
-            1 => CellView::Remembered(grass),
-            _ => CellView::Unknown,
-        };
-        fill(content, IVec2::new(0, 5), UVec2::new(3, 1), cell, &mut bits);
-        let open = MaskSet::SEEN.union(MaskSet::SKY).union(MaskSet::GROUND);
-        assert_eq!(bits, [open.union(meadow(content)).bits(), 0, 0]);
     }
 
     /// The bit of the content's `meadow` mask (`data/particles/fireflies.toml`).

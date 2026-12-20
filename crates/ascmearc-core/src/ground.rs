@@ -47,6 +47,20 @@ pub(crate) fn under(
     named.or(floor)
 }
 
+/// What a cell showing `terrain` over `ground` (its cell's, as [`under`] or the player's memory
+/// has it) stands on for the roof and the snow: a feature's ground, else its default; any other
+/// terrain itself.
+pub(crate) fn over(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) -> TerrainId {
+    let own = content.terrain(terrain).ground;
+    own.and(ground.or(own)).unwrap_or(terrain)
+}
+
+/// The one answer to "under a roof?" for a cell showing `terrain` over `ground`: the terrain's
+/// own `roofed`, or that of what it stands [`over`], so a table on a roofed floor is indoors.
+pub(crate) fn roofed(content: &Content, terrain: TerrainId, ground: Option<TerrainId>) -> bool {
+    content.terrain(terrain).roofed || content.terrain(over(content, terrain, ground)).roofed
+}
+
 /// Names the ground of each feature of a hand-made level or vault whose legend names none: the
 /// plain ground beside it in `terrain` (#3623), so a standing stone on a town's grass stands on
 /// the grass, not on the planks its houses' furniture stands on. What the level (`floor`) or the

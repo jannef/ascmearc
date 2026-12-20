@@ -45,7 +45,7 @@ pub(super) fn of_view(
         CellView::Visible(terrain) => Some(Known {
             terrain,
             zone: view.zone_at(p),
-            sky: particle_mask::masks(content, &cell, p).contains(MaskSet::SKY),
+            sky: particle_mask::masks(view, &cell, p).contains(MaskSet::SKY),
             open: {
                 let def = content.terrain(terrain);
                 def.walkable || def.transparent

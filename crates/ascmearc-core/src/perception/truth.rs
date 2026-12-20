@@ -218,7 +218,12 @@ impl<'a> PerceptionView<'a> {
             CellView::Remembered(t) => t,
             CellView::Unknown => return 0,
         };
-        let share = u64::from(crate::snow::share(self.level, self.content, p, t));
+        let share = u64::from(crate::snow::share(
+            self.level,
+            self.content,
+            p,
+            (t, self.ground(p)),
+        ));
         (u64::from(snow.pack) * share / 100 / 1000) as u32
     }
 
@@ -242,6 +247,15 @@ impl<'a> PerceptionView<'a> {
         } else {
             self.level.ground_memory.get(&p).copied()
         }
+    }
+
+    /// Whether the cell at `p` is under a roof as the player knows it (`crate::ground::roofed`):
+    /// seen or remembered, over the ground they know; `false` where they know nothing.
+    pub fn roofed_at(&self, p: Pos) -> bool {
+        let (CellView::Visible(t) | CellView::Remembered(t)) = self.cell(p) else {
+            return false;
+        };
+        crate::ground::roofed(self.content, t, self.ground(p))
     }
 
     /// The wall a solid feature at `p` showing `terrain` (a wall torch) is set in, among the

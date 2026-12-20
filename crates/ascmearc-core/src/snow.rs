@@ -156,26 +156,24 @@ impl Cover<'_> {
     }
 }
 
-/// The share of the open ground's snow `p` on `level` holds with terrain `t` there, in
-/// percent: the terrain's `snow` under the open sky (sky-exposed, `t` not `roofed`), none
+/// The share of the open ground's snow `p` on `level` holds with terrain `t` over `ground` there
+/// (its cell's, as the caller knows it), in percent: the `snow` of what it stands
+/// [`crate::ground::over`], under the open sky (sky-exposed, not [`crate::ground::roofed`]), none
 /// elsewhere.
 pub(crate) fn share(
     level: &crate::world::LevelState,
     content: &Content,
     p: Pos,
-    t: crate::content::TerrainId,
+    (t, ground): (crate::content::TerrainId, Option<crate::content::TerrainId>),
 ) -> u32 {
-    let terrain = content.terrain(t);
-    // A feature holds the snow of the ground it is drawn over: its cell's, else its default.
-    let terrain = match terrain.ground {
-        Some(_) => (level.ground_at(content, p).or(content.default_ground(t)))
-            .map_or(terrain, |g| content.terrain(g)),
-        None => terrain,
-    };
-    if terrain.roofed || !level.record_at(p).kind.is_sky_exposed() {
+    if crate::ground::roofed(content, t, ground) || !level.record_at(p).kind.is_sky_exposed() {
         return 0;
     }
-    u32::from(terrain.snow)
+    u32::from(
+        content
+            .terrain(crate::ground::over(content, t, ground))
+            .snow,
+    )
 }
 
 /// The snow at `p` on `level` under `cover`, in µm: the pack's depth times the cell's
@@ -193,7 +191,7 @@ pub(crate) fn on_cell(
     let Some(&t) = level.terrain.get(p) else {
         return 0;
     };
-    let share = u64::from(share(level, content, p, t));
+    let share = u64::from(share(level, content, p, (t, level.ground_at(content, p))));
     let lying = match level.snow_marks.get(&p).filter(|_| marked) {
         Some(&since) => cover.fallen_depth(since),
         None => cover.pack.depth(),
@@ -214,7 +212,7 @@ pub(crate) fn buries(
     let (Some(def), Some(&t)) = (content.climate().snow(), level.terrain.get(p)) else {
         return false;
     };
-    let share = u64::from(share(level, content, p, t));
+    let share = u64::from(share(level, content, p, (t, level.ground_at(content, p))));
     let fallen = cover.fallen_since(spilled);
     // As it fell: its water over the fresh density, in µm, on this cell's share.
     let deep = fallen * 1000 / u64::from(def.fresh.max(1)) * share / 100;

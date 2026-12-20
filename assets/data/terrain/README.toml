@@ -38,7 +38,7 @@
 # shadow (presentation: how its sun and moon shadow is drawn, #3600: `box` the cell's square, `glyph` its glyph's
 # ink, a footprint stood up as tall as the thing and swept away from the sun; default `glyph` with a `ground`, else `box`; what stands up on its ground is drawn casting its glyph at least a cell tall),
 # roofed (gameplay: under a roof, never lit by the sun or the sky but for the light that comes in
-# from outside, sky.toml's [indoors]; default false),
+# from outside, sky.toml's [indoors]; default false; a feature is under its ground's roof too),
 # snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;
 # default 100 if walkable, else 0; water, thin ice, and fire hold none, a canopy catches some; a feature holds its ground's instead),
 # snow_hides (presentation-only: the snow, in cm, that buries its glyph to a faint trace; the
