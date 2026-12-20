@@ -232,9 +232,6 @@ pub(super) fn build(
         room.depth = *depth;
     }
     roles::assign(rng, &mut floor, (&depths, s), (up_room, down_room));
-    // The floor's special rooms, its roles' first (`special.rs`).
-    let budget = special::budget(canvas, rng);
-    roles::dress(canvas, rng, (&floor, s), budget);
     if depth > 1 {
         pillars(canvas, &mut floor, s);
     }
@@ -252,7 +249,10 @@ pub(super) fn build(
     if let Some(key) = needs.key {
         finish::lock_rooms(canvas, rng, &floor, stairs, (key, s.max_locked));
     }
-    finish::special_rooms(canvas, rng, (&floor, up_room), budget);
+    // The floor's special rooms, its roles' first (`special.rs`).
+    let budget = special::budget(canvas, rng);
+    roles::dress(canvas, rng, (&floor, s), budget);
+    finish::special_rooms(canvas, rng, (&floor, up_room, s), budget);
     finish::shops(canvas, rng, &floor, up_room);
     canvas.plan = Some(plan(canvas, &floor, Some(s)));
     Some(())

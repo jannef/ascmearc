@@ -525,7 +525,7 @@ fn the_same_seed_tells_the_same_story() {
 fn content_without_stories_tells_none() {
     let seen = Seen::new(&CONTENT, "human,thief", 1, &[]);
     let w = seen.witness(&CONTENT, "ascmearc");
-    let none = crate::background::storyless();
+    let none = crate::test_support::scene("").without_stories().content();
     assert_eq!(tell(&none, 1, &w), Story::default());
 }
 
@@ -801,7 +801,7 @@ fn the_epilogue_starts_from_the_opening_story() {
         "{text:?}"
     );
     // Nothing without the stories.
-    let none = crate::background::storyless();
+    let none = crate::test_support::scene("").without_stories().content();
     assert!(tell_epilogue(&none, 5, &w, &foundling).is_empty());
     assert_eq!(unknown_epilogue_line(&content, "showcase", &told), None);
     let lost = lines_told(&["crossing/no_such"]);

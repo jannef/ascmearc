@@ -5,10 +5,11 @@
 //! and the hermit (peaceful).
 
 use crate::action::{Action, parse_actions};
-use crate::content::{ContentFiles, LevelKind, Trait, local_area_id};
+use crate::content::{LevelKind, Trait, local_area_id};
 use crate::messages::{english_arg, english_msg};
 use crate::replay::Replay;
 use crate::test_support::draws;
+use crate::test_support::scene;
 use crate::test_support::{builtin, last_text as last, run as act};
 use crate::world::*;
 
@@ -49,9 +50,7 @@ fn content(certain: bool) -> Arc<Content> {
 
 /// [`content`], with a rest rolling `rest` percent of the rate when `certain` (#807).
 fn fixture(certain: bool, rest: u32) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/weather.toml");
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_weather().without_hunger().files();
     let table = if certain {
         TABLE.replacen("id = \"wilds\"", "id = \"wilds\"\nrate_percent = 1000", 1)
     } else {
@@ -437,9 +436,7 @@ fn camping_replays_exactly() {
 
 /// The fixture with a flagged entry of kobolds beside the rest (`talk_past = true`).
 fn talking() -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/weather.toml");
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_weather().without_hunger().files();
     let table = format!(
         "{TABLE}[[table.entry]]\nid = \"talkers\"\nname = \"a band of talkers\"\nweight = 1\n\
          group = [{{ creature = \"kobold\", count = \"2\" }}]\ntalk_past = true\n"
@@ -640,9 +637,7 @@ fn kobolds_camp() -> World {
     let kobolds = &TABLE[..TABLE
         .find("[[table.entry]]\nid = \"deer\"")
         .expect("the deer")];
-    let mut files = ContentFiles::builtin();
-    files.remove("data/weather.toml");
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_weather().without_hunger().files();
     let table = kobolds.replacen("id = \"wilds\"", "id = \"wilds\"\nrate_percent = 1000", 1);
     files.insert("campaigns/showcase/data/encounters/test.toml", &table);
     let rules = RULES.replace("rate_percent = 25", "rate_percent = 100000");

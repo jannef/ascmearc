@@ -4,8 +4,9 @@
 //! mana for everyone).
 
 use crate::action::parse_actions;
-use crate::content::{ActionKind, ContentFiles, Reading, SpellPurpose, TalentEffect};
+use crate::content::{ActionKind, Reading, SpellPurpose, TalentEffect};
 use crate::talent::MagicEffect;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run, said};
 use crate::world::*;
 
@@ -18,9 +19,8 @@ const PACK: &str = "carry = [\"scroll_of_magic_missile*2\", \"scroll_of_haste\",
 const HALL: &str = "#########\n#.......#\n#..@.r..#\n#.......#\n#########\n";
 
 fn world() -> World {
-    let mut files = ContentFiles::builtin();
-    // Reads without the check (`decipher_tests.rs` has it): these are about what a read does.
-    files.remove("data/rules/decipher.toml");
+    let mut files = scene("").without_decipher().files();
+    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
     files.insert(
         "levels/hall.toml",
         &format!(

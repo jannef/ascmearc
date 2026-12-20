@@ -5,41 +5,15 @@
 //! drawing or changing anything while the switches are off or the triggers do not fire.
 
 use crate::action::AttackKind;
-use crate::content::ContentFiles;
 use crate::equipment;
 use crate::test_support::said;
 use crate::test_support::spoken;
+use crate::test_support::{Scene, scene};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
-name = "vermin"
-hostile = ["player"]
-
-[[faction]]
-id = "folk"
+id = "fb_folk"
 name = "folk"
 "##;
 
@@ -47,14 +21,7 @@ name = "folk"
 // stand-in never acts of its own (`hold`); the gardener is no one's enemy.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "rat"
+id = "fb_rat"
 name = "rat"
 glyph = "r"
 fg = "#806040"
@@ -63,7 +30,7 @@ faction = "vermin"
 stats = { toughness = 1 }
 
 [[creature]]
-id = "kobold"
+id = "fb_kobold"
 name = "kobold"
 glyph = "k"
 fg = "#c08040"
@@ -74,7 +41,7 @@ base_hp = 1000
 attack_cost = 1000
 
 [[creature]]
-id = "stand_in"
+id = "fb_stand_in"
 name = "stand-in"
 glyph = "c"
 fg = "#c08040"
@@ -83,19 +50,19 @@ faction = "vermin"
 base_hp = 1000
 
 [[creature]]
-id = "gardener"
+id = "fb_gardener"
 name = "gardener"
 glyph = "g"
 fg = "#40c040"
 weight = 60000
-faction = "folk"
+faction = "fb_folk"
 base_hp = 1
 "##;
 
 // The axe never misses but on a fumble; the foil parries nearly everything.
 const OBJECTS: &str = r##"
 [[object]]
-id = "axe"
+id = "fb_axe"
 name = "axe"
 glyph = ")"
 fg = "#c0c0c0"
@@ -109,7 +76,7 @@ to_hit = 20
 category = "long_blades"
 
 [[object]]
-id = "foil"
+id = "fb_foil"
 name = "foil"
 glyph = ")"
 fg = "#c0c0c0"
@@ -123,86 +90,31 @@ parry = 20
 category = "long_blades"
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "main_hand"
-name = "Main hand"
-action = "wield"
-mark = "wielded"
-hand = true
-
-[[slot]]
-id = "off_hand"
-name = "Off hand"
-action = "wield"
-mark = "in off hand"
-hand = true
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"k" = { terrain = "floor", creature = "kobold" }
-"K" = { terrain = "floor", creature = "kobold", carry = ["foil"], wield = ["foil"] }
-"c" = { terrain = "floor", creature = "stand_in", carry = ["foil"], wield = ["foil"] }
-"g" = { terrain = "floor", creature = "gardener" }
-"p" = { terrain = "floor", creature = "kobold", route = "E1 W1" }
-"##;
-
-const WEAPON_SKILLS: &str = include_str!("../../../../../assets/data/weapon_skills.toml");
-/// The stances the martial styles above are fought in.
-const STANCES: &str = include_str!("../../../../../assets/data/stances.toml");
-
-/// The test content with `map` at `light` (0 dark to 255 fully lit); the player has a thousand
-/// hit points.
-fn content_with(map: &str, light: u8) -> Arc<Content> {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        // Marks worth whole, so a blow's marks are its earned marks (#3358).
-        (
-            "data/weapon_skills.toml",
-            &crate::test_support::whole_worth_text(WEAPON_SKILLS),
-        ),
-        ("data/stances.toml", STANCES),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"steel\"\nname = \"steel\"\n",
-        ),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/vision.toml",
-            "[[vision]]\nid = \"normal\"\nname = \"Normal\"\nthreshold = 40\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/yard.toml",
-        &format!(
-            "name = \"The Yard\"\nambient = [{light}, {light}, {light}, 0]\nmap = '''\n{map}'''\n"
-        ),
-    );
-    files.insert(
-        "scenarios/yard.toml",
-        "name = \"Yard\"\nstart_level = \"yard\"\nhp = 1000\n",
-    );
-    Arc::new(Content::load(&files).expect("test content is valid"))
+/// `map` on the built-in content with the fixtures above, marks worth whole (so a blow's marks
+/// are its earned marks, #3358); the player has a thousand hit points.
+fn yard(map: &str) -> Scene {
+    (scene(map.trim_end()).without_hunger().whole_weapon_marks())
+        .without_noticing()
+        .without_hearing_checks()
+        .legend('r', "creature = \"fb_rat\"")
+        .legend('k', "creature = \"fb_kobold\"")
+        .legend(
+            'K',
+            "creature = \"fb_kobold\", carry = [\"fb_foil\"], wield = [\"fb_foil\"]",
+        )
+        .legend(
+            'c',
+            "creature = \"fb_stand_in\", carry = [\"fb_foil\"], wield = [\"fb_foil\"]",
+        )
+        .legend('g', "creature = \"fb_gardener\"")
+        .legend('p', "creature = \"fb_kobold\", route = \"E1 W1\"")
+        .file("data/factions/zz_fb.toml", FACTIONS)
+        .file("data/creatures/zz_fb.toml", CREATURES)
+        .file("data/objects/zz_fb.toml", OBJECTS)
 }
 
 fn world(map: &str) -> World {
-    World::new(content_with(map, 255), "yard", None).expect("world")
+    yard(map).world()
 }
 
 /// The player wields `object`.
@@ -296,13 +208,13 @@ fn a_cleave_turns_to_the_next_hostile_clockwise_after_a_kill() {
     let gardener = at(&world(RING), 1, 3);
     // Without the switch: one blow, the rat east dies, nothing more.
     let mut w = world(RING);
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     let outcome = w.apply(&Action::Move(Dir::E));
     assert_eq!(struck_by(&outcome, player), [east]);
     // Cleave: the next hostile clockwise from where it fell, the rat south-east; one only.
     let mut w = world(RING);
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     switch(&mut w, player, |f| f.cleave = true);
     let outcome = w.apply(&Action::Move(Dir::E));
     assert_eq!(struck_by(&outcome, player), [east, south_east]);
@@ -312,13 +224,13 @@ fn a_cleave_turns_to_the_next_hostile_clockwise_after_a_kill() {
     assert_eq!(deaths, 2, "{:#?}", said(&w));
     // From the south, clockwise passes the gardener (no enemy) and comes to the east.
     let mut w = world(RING);
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     switch(&mut w, player, |f| f.cleave = true);
     let outcome = w.apply(&Action::Move(Dir::S));
     assert_eq!(struck_by(&outcome, player), [south, east]);
     // Great cleave: on while the blows kill, all three rats, never the gardener.
     let mut w = world(RING);
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     switch(&mut w, player, |f| f.great_cleave = true);
     let outcome = w.apply(&Action::Move(Dir::E));
     assert_eq!(struck_by(&outcome, player), [east, south_east, south]);
@@ -331,7 +243,7 @@ fn a_cleave_turns_to_the_next_hostile_clockwise_after_a_kill() {
 fn a_cleave_needs_a_kill_and_follows_a_kick_too() {
     // The kobold east stands: no cleave at the rats.
     let mut w = world("#####\n#...#\n#.@k#\n#.rr#\n#####\n");
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     switch(&mut w, player, |f| f.great_cleave = true);
     let kobold = at(&w, 3, 2);
@@ -339,7 +251,7 @@ fn a_cleave_needs_a_kill_and_follows_a_kick_too() {
     assert_eq!(struck_by(&outcome, player), [kobold]);
     // A kick that kills cleaves as a blow does.
     let mut w = world(RING);
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     switch(&mut w, player, |f| f.cleave = true);
     let (east, south_east) = (at(&w, 3, 2), at(&w, 3, 3));
     let mut cleaved = false;
@@ -368,7 +280,7 @@ const PARRY: Option<crate::combat::Strike> = Some(crate::combat::Strike::Missed 
 /// says (turned by the player's Parry, or anything else): the world and the kobold.
 fn kobold_strikes(riposte: bool, parried: bool) -> (World, ActorId) {
     let mut w = world("#####\n#.@k#\n#####\n");
-    arm(&mut w, "foil");
+    arm(&mut w, "fb_foil");
     let player = w.player_id();
     let kobold = at(&w, 3, 1);
     switch(&mut w, player, |f| f.riposte = riposte);
@@ -432,7 +344,7 @@ fn a_riposte_trains_the_weapon_skill_as_any_blow() {
 /// riposte when `both`.
 fn duel(both: bool) -> (World, ActorId) {
     let mut w = world("#####\n#.@c#\n#####\n");
-    arm(&mut w, "foil");
+    arm(&mut w, "fb_foil");
     let player = w.player_id();
     let duellist = at(&w, 3, 1);
     hold(&mut w, duellist);
@@ -509,7 +421,7 @@ fn the_opportunist_strikes_a_hostile_stepping_away_before_it_steps() {
 fn a_creature_struck_down_stepping_away_is_dead_and_its_turn_goes_on() {
     // Regression (#1007): the blow removes the actor, and the step was priced as a blocked one.
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     let kobold = at(&w, 3, 2);
     switch(&mut w, player, |f| f.opportunist = true);
@@ -522,7 +434,7 @@ fn a_creature_struck_down_stepping_away_is_dead_and_its_turn_goes_on() {
 #[test]
 fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
     let mut w = world("######\n#....#\n#.@k.#\n#....#\n######\n");
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     let kobold = at(&w, 3, 2);
     // The kobold steps east, out of the player's reach: without the switch, nothing.
@@ -553,7 +465,7 @@ fn the_player_strikes_a_hostile_stepping_away_and_says_it_last() {
 #[test]
 fn the_gatekeeper_strikes_a_hostile_stepping_up_beside_it() {
     let mut w = world("#######\n#.....#\n#.@.k.#\n#.....#\n#######\n");
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     let kobold = at(&w, 4, 2);
     let step = |w: &mut World, to: Pos| {
@@ -583,7 +495,7 @@ fn the_gatekeeper_strikes_a_hostile_stepping_up_beside_it() {
 fn a_hostile_walking_up_to_the_gatekeeper_takes_its_blow() {
     // The kobold hunts the player from three cells away: it comes, and is struck as it comes.
     let mut w = world("#######\n#.....#\n#.@..k#\n#.....#\n#######\n");
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     switch(&mut w, player, |f| f.gatekeeper = true);
     let kobold = at(&w, 5, 2);
@@ -598,9 +510,10 @@ fn a_hostile_walking_up_to_the_gatekeeper_takes_its_blow() {
 #[test]
 fn a_creature_walking_away_in_the_dark_takes_the_opportunists_blow() {
     // The kobold patrols east and back beside the player in the dark: it never sees them.
-    let content = content_with("######\n#....#\n#.@p.#\n#....#\n######\n", 0);
-    let mut w = World::new(content.clone(), "yard", None).expect("world");
-    arm(&mut w, "axe");
+    let mut w = (yard("######\n#....#\n#.@p.#\n#....#\n######\n"))
+        .level("ambient = [0, 0, 0, 0]")
+        .world();
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     let kobold = at(&w, 3, 2);
     let full = w.state.actors[&kobold].max_hp();
@@ -623,7 +536,7 @@ fn a_creature_walking_away_in_the_dark_takes_the_opportunists_blow() {
 /// times, every switch on when `on`: no trigger can fire.
 fn bumped(on: bool) -> World {
     let mut w = world("#####\n#.@c#\n#####\n");
-    arm(&mut w, "axe");
+    arm(&mut w, "fb_axe");
     let player = w.player_id();
     let stand_in = at(&w, 3, 1);
     hold(&mut w, stand_in);

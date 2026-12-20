@@ -5,6 +5,7 @@
 use crate::character::CharacterSpec;
 use crate::content::ContentFiles;
 use crate::test_support::draws;
+use crate::test_support::scene;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::*;
 
@@ -22,9 +23,8 @@ const POTIONS: &[&str] = &[
 /// The test content: a lit hall, the player at `@` carrying `pack` (a scenario's `carry`), a
 /// potion of healing lying at `p` and two loaves of bread at `b`; `more` adds or replaces files.
 fn content_with(pack: &str, more: &[(&str, &str)]) -> Arc<Content> {
-    let mut files = ContentFiles::builtin();
-    // Reads without the check (`decipher_tests.rs` has it): these are about what a read does.
-    files.remove("data/rules/decipher.toml");
+    let mut files = scene("").without_decipher().files();
+    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
     files.insert(
         "levels/potion_hall.toml",
         "name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n##########\n#@pb.....#\n\

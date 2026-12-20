@@ -4,30 +4,14 @@
 
 use crate::action::{AttackKind, MissileEnd, Positions, parse_actions};
 use crate::combat::Strike;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
 use crate::sight::{self, LineOfSight};
-use crate::test_support::{last as last_message, run};
+use crate::test_support::{Scene, last as last_message, run, scene};
 use crate::world::*;
 
-const TERRAIN: &str = r##"
+const CHASM: &str = r##"
 [[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "chasm"
+id = "sh_chasm"
 form = "air"
 name = "chasm"
 glyph = ":"
@@ -37,16 +21,12 @@ walkable = false
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "kobolds"
+id = "sh_kobolds"
 name = "kobolds"
 hostile = ["player"]
 
 [[faction]]
-id = "wildlife"
+id = "sh_wildlife"
 name = "wildlife"
 "##;
 
@@ -54,59 +34,38 @@ name = "wildlife"
 // sees by (no darkvision) and keeps its place until it sees someone.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "post"
+id = "sh_post"
 name = "training post"
 glyph = "P"
 fg = "#806040"
 weight = 30000
-faction = "wildlife"
+faction = "sh_wildlife"
 base_hp = 1000
 
 # A shade standing in a wall (`incorporeal.rs`), as harmless as the post.
 [[creature]]
-id = "shade"
+id = "sh_shade"
 name = "shade"
 glyph = "G"
 fg = "#a0a0a0"
 weight = 500
-faction = "wildlife"
+faction = "sh_wildlife"
 base_hp = 1000
 traits = ["incorporeal"]
 wall_defence = 4
 
 [[creature]]
-id = "watcher"
+id = "sh_watcher"
 name = "kobold"
 glyph = "k"
 fg = "#60a040"
 weight = 20000
-faction = "kobolds"
+faction = "sh_kobolds"
 sight = 20
 base_hp = 1000
 "##;
 
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-"##;
-
-const LIGHTS: &str = r##"
-[[light]]
-id = "fire"
-color = [230, 128, 52, 0]
-radius = 5
-"##;
-
-const OBJECTS: &str = r##"
+const BOWS: &str = r##"
 [[object]]
 id = "bow"
 name = "short bow"
@@ -137,29 +96,19 @@ damage = "1d8+2"
 crit = 3
 strength = 14
 range = 6
+"##;
 
+// Arrows (and the club, rock, dagger, crossbow, and bolt below) of the test's own numbers: no
+// arrow breaks but the brittle one, and the burning one burns a minute.
+const ARROWS: &str = r##"
 [[object]]
-id = "crossbow"
-name = "crossbow"
-glyph = "}"
-fg = "#c0c0c0"
-class = "missile_weapons"
-materials = ["wood"]
-weight = 3200
-value = 0
-slot = "missile_weapon"
-launches = "bolt"
-damage = "1d10+1"
-range = 6
-reloads = true
-
-[[object]]
-id = "arrow"
+id = "sh_arrow"
 name = "arrow"
 glyph = "/"
 fg = "#c0c0c0"
 class = "missiles"
-materials = ["wood"]
+materials = [{ part = "head", of = "iron" }, { part = "shaft", of = "wood", share = 85, made_of = ["wood"] }]
+made_of = ["metal", "bone", "stone"]
 weight = 30
 value = 0
 stackable = true
@@ -168,21 +117,7 @@ ammo = "arrow"
 kind = "ammo"
 
 [[object]]
-id = "brittle_arrow"
-name = "brittle arrow"
-glyph = "/"
-fg = "#c0c0c0"
-class = "missiles"
-materials = ["wood"]
-weight = 30
-value = 0
-stackable = true
-slot = "missiles"
-ammo = "arrow"
-breaks = 100
-
-[[object]]
-id = "flaming_arrow"
+id = "sh_flaming_arrow"
 name = "flaming arrow"
 glyph = "/"
 fg = "#c08040"
@@ -193,10 +128,10 @@ value = 0
 stackable = true
 slot = "missiles"
 ammo = "arrow"
-lit = "burning_arrow"
+lit = "sh_burning_arrow"
 
 [[object]]
-id = "burning_arrow"
+id = "sh_burning_arrow"
 name = "burning arrow"
 glyph = "/"
 fg = "#ffc070"
@@ -205,55 +140,107 @@ materials = ["wood"]
 weight = 30
 value = 0
 stackable = true
-light = "fire"
+light = "arrow_fire"
 burns = 60
+"##;
 
+const BRITTLE_ARROW: &str = r##"
 [[object]]
-id = "bolt"
-name = "bolt"
+id = "sh_brittle_arrow"
+name = "brittle arrow"
 glyph = "/"
 fg = "#c0c0c0"
 class = "missiles"
 materials = ["wood"]
+made_of = ["wood"]
+weight = 30
+value = 0
+stackable = true
+slot = "missiles"
+ammo = "arrow"
+breaks = 100
+"##;
+
+const CROSSBOW: &str = r##"
+[[object]]
+id = "sh_crossbow"
+name = "crossbow"
+glyph = "}"
+fg = "#c0c0c0"
+class = "missile_weapons"
+materials = ["wood"]
+made_of = ["wood"]
+weight = 3200
+value = 0
+slot = "missile_weapon"
+launches = "bolt"
+damage = "1d10+1"
+range = 6
+reloads = true
+"##;
+
+const BOLT: &str = r##"
+[[object]]
+id = "sh_bolt"
+name = "bolt"
+glyph = "/"
+fg = "#c0c0c0"
+class = "missiles"
+materials = [{ part = "head", of = "iron" }, { part = "shaft", of = "wood", share = 80, made_of = ["wood"] }]
+made_of = ["metal", "bone", "stone"]
 weight = 60
 value = 0
 stackable = true
 slot = "missiles"
 ammo = "bolt"
+"##;
 
+const DAGGER: &str = r##"
 [[object]]
-id = "dagger"
+id = "sh_dagger"
 name = "dagger"
 glyph = ")"
 fg = "#c0c0c0"
 class = "melee_weapons"
-materials = ["wood"]
+materials = ["steel"]
+made_of = ["metal", "bone", "stone"]
 weight = 450
 value = 0
 slot = "main_hand"
 damage = "1d4"
 range = 4
+kind = "weapon"
+tier = "quick"
+attack_cost = 700
+"##;
 
+const CLUB: &str = r##"
 [[object]]
-id = "club"
+id = "sh_club"
 name = "club"
 glyph = ")"
 fg = "#c0c0c0"
 class = "melee_weapons"
 materials = ["wood"]
+made_of = ["wood", "bone"]
 weight = 1400
 value = 0
 slot = "main_hand"
 damage = "1d6"
 parry = 1
+kind = "weapon"
+tier = "standard"
+attack_cost = 950
+"##;
 
+const ROCK: &str = r##"
 [[object]]
-id = "rock"
+id = "sh_rock"
 name = "rock"
 glyph = "*"
 fg = "#c0c0c0"
 class = "miscellaneous"
-materials = ["wood"]
+materials = ["stone"]
 weight = 800
 value = 0
 stackable = true
@@ -261,89 +248,42 @@ damage = "1d3"
 range = 6
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "main_hand"
-name = "Main hand"
-action = "wield"
-mark = "wielded"
-hand = true
-
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-takes_weapons = true
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
-// Shots cost the normal 1000, a crossbow's reload 1000 more: 12 s a shot.
-const ACTIONS: &str = "shoot = 1000\nreload = 1000\nthrow = 1000\n";
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-":" = "chasm"
-"P" = { terrain = "floor", creature = "post" }
-"G" = { terrain = "wall", creature = "shade" }
-"k" = { terrain = "floor", creature = "watcher" }
-"##;
-
 /// The player stands on `@` with `objects` at their feet; the level is fully lit unless `dark`.
-fn files(map: &str, objects: &str, dark: bool, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert_builtin_table("traits");
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/vision.toml", VISION),
-        ("data/lights.toml", LIGHTS),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        ("data/actions.toml", ACTIONS),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-        ),
-    ] {
-        files.insert(path, text);
+fn range(map: &str, objects: &str, dark: bool, scenario: &str) -> Scene {
+    let mut range = (scene(map.trim_end()).without_hunger())
+        .without_noticing()
+        .without_hearing_checks()
+        .legend('@', &format!("objects = [{objects}]"))
+        .legend(':', "terrain = \"sh_chasm\"")
+        .legend('P', "creature = \"sh_post\"")
+        .legend('G', "terrain = \"wall\", creature = \"sh_shade\"")
+        .legend('k', "creature = \"sh_watcher\"")
+        .start(scenario)
+        .file("data/terrain/zz_sh.toml", CHASM)
+        .file("data/factions/zz_sh.toml", FACTIONS)
+        .file("data/creatures/zz_sh.toml", CREATURES)
+        .file(
+            "data/objects/zz_sh.toml",
+            &[
+                BOWS,
+                ARROWS,
+                BRITTLE_ARROW,
+                CROSSBOW,
+                BOLT,
+                DAGGER,
+                CLUB,
+                ROCK,
+            ]
+            .concat(),
+        );
+    if dark {
+        range = range.level("ambient = [0, 0, 0, 0]");
     }
-    files.insert(
-        "data/legend.toml",
-        &format!(
-            "{LEGEND}\"@\" = {{ terrain = \"floor\", spawn = \"player\", objects = [{objects}] }}\n"
-        ),
-    );
-    let ambient = if dark { 0 } else { 255 };
-    files.insert(
-        "levels/range.toml",
-        &format!(
-            "name = \"Range\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n"
-        ),
-    );
-    files.insert(
-        "scenarios/range.toml",
-        &format!("name = \"Range\"\nstart_level = \"range\"\nhp = 1000\n{scenario}\n"),
-    );
-    files
+    range
 }
 
 pub(in crate::world) fn world_with(map: &str, objects: &str, dark: bool, scenario: &str) -> World {
-    let files = files(map, objects, dark, scenario);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    World::new(content, "range", None).expect("world")
+    range(map, objects, dark, scenario).world()
 }
 
 /// A world on `map` where the player has picked up `objects` and readied the first two (a
@@ -388,19 +328,19 @@ pub(in crate::world) const OPEN: &str = "###########\n#@........#\n###########\n
 
 #[test]
 fn a_shot_at_an_empty_cell_comes_down_there_to_be_picked_up_again() {
-    let mut w = armed(OPEN, "\"bow\", \"arrow*5\"", false);
-    assert_eq!(carried(&w, "arrow"), 5);
+    let mut w = armed(OPEN, "\"bow\", \"sh_arrow*5\"", false);
+    assert_eq!(carried(&w, "sh_arrow"), 5);
     let out = w.apply(&Action::Fire(Pos::new(5, 1)));
     assert!(out.took_turn);
     assert_eq!(out.elapsed, Duration::seconds(6));
     assert_eq!(last_message(&w), "You shoot an arrow.");
-    assert_eq!(carried(&w, "arrow"), 4, "one arrow less");
+    assert_eq!(carried(&w, "sh_arrow"), 4, "one arrow less");
     let path = (2..=5).map(|x| Pos::new(x, 1)).collect();
     assert_eq!(missiles(&out), [(path, MissileEnd::Fell)]);
-    assert_eq!(pile(&w, Pos::new(5, 1)), [("arrow".to_string(), 1)]);
+    assert_eq!(pile(&w, Pos::new(5, 1)), [("sh_arrow".to_string(), 1)]);
     // Walk there and pick it up: it joins the quiver again.
     run(&mut w, "move:E*4 pickup");
-    assert_eq!(carried(&w, "arrow"), 5);
+    assert_eq!(carried(&w, "sh_arrow"), 5);
     let view = w.perception();
     assert_eq!(
         view.ready_to_fire().map(|(_, item, range)| (item, range)),
@@ -412,18 +352,18 @@ fn a_shot_at_an_empty_cell_comes_down_there_to_be_picked_up_again() {
 fn shots_stop_at_walls_and_fly_no_farther_than_their_range() {
     // A wall in the way: the arrow comes down before it.
     let walled = "###########\n#@..#.....#\n###########\n";
-    let mut w = armed(walled, "\"bow\", \"arrow*5\"", false);
+    let mut w = armed(walled, "\"bow\", \"sh_arrow*5\"", false);
     let out = w.apply(&Action::Fire(Pos::new(6, 1)));
     let path: Vec<Pos> = (2..=3).map(|x| Pos::new(x, 1)).collect();
     assert_eq!(missiles(&out), [(path, MissileEnd::Fell)]);
-    assert_eq!(pile(&w, Pos::new(3, 1)), [("arrow".to_string(), 1)]);
+    assert_eq!(pile(&w, Pos::new(3, 1)), [("sh_arrow".to_string(), 1)]);
 
     // Beyond the bow's range (6): refused, no time, no arrow spent.
-    let mut w = armed(OPEN, "\"bow\", \"arrow*5\"", false);
+    let mut w = armed(OPEN, "\"bow\", \"sh_arrow*5\"", false);
     let out = w.apply(&Action::Fire(Pos::new(8, 1)));
     assert!(!out.took_turn && out.events.is_empty());
     assert_eq!(last_message(&w), "That is out of range.");
-    assert_eq!(carried(&w, "arrow"), 5);
+    assert_eq!(carried(&w, "sh_arrow"), 5);
     let out = w.apply(&Action::Fire(Pos::new(7, 1)));
     assert!(out.took_turn, "6 cells is in range");
     let out = w.apply(&Action::Fire(w.player_pos()));
@@ -431,7 +371,7 @@ fn shots_stop_at_walls_and_fly_no_farther_than_their_range() {
     assert_eq!(last_message(&w), "You cannot shoot at yourself.");
 
     // Something that does not fly, or nothing ready: refused.
-    let mut w = world_with(OPEN, "\"bow\", \"arrow*5\"", false, "");
+    let mut w = world_with(OPEN, "\"bow\", \"sh_arrow*5\"", false, "");
     // The arrows go into the quiver as they are picked up (`quiver.rs`): put them away.
     run(&mut w, "pickup remove:missiles");
     assert!(!w.apply(&Action::Fire(Pos::new(4, 1))).took_turn);
@@ -466,7 +406,7 @@ fn rig_shot(w: &mut World, target: ActorId, natural: i32) {
 /// one blow's strike, and the missile's flight.
 fn past_the_post(natural: i32) -> (World, Option<Strike>, (Vec<Pos>, MissileEnd)) {
     let map = "###########\n#@..P.....#\n###########\n";
-    let mut w = armed(map, "\"bow\", \"arrow*40\"", false);
+    let mut w = armed(map, "\"bow\", \"sh_arrow*40\"", false);
     let post = ActorId(1);
     rig_shot(&mut w, post, natural);
     let out = w.apply(&Action::Fire(Pos::new(7, 1)));
@@ -482,7 +422,7 @@ fn past_the_post(natural: i32) -> (World, Option<Strike>, (Vec<Pos>, MissileEnd)
             _ => None,
         })
         .collect();
-    let arrow = w.content().object_id("arrow");
+    let arrow = w.content().object_id("sh_arrow");
     assert_eq!(attacked.len(), 1, "the post, and no one else");
     let (target, kind, strike, with) = attacked[0];
     assert_eq!((target, kind, with), (post, AttackKind::Ranged, arrow));
@@ -503,7 +443,7 @@ fn a_missile_that_hits_whoever_stands_in_its_way_stops_there() {
     assert!(last_message(&w).starts_with("You shoot the training post"));
     assert_eq!(
         pile(&w, Pos::new(4, 1)),
-        [("arrow".to_string(), 1)],
+        [("sh_arrow".to_string(), 1)],
         "under the post"
     );
 }
@@ -520,7 +460,7 @@ fn a_missile_that_misses_whoever_stands_in_its_way_flies_on() {
     assert!(last_message(&w).starts_with("You miss the training post."));
     assert_eq!(
         pile(&w, Pos::new(7, 1)),
-        [("arrow".to_string(), 1)],
+        [("sh_arrow".to_string(), 1)],
         "where it was aimed"
     );
 }
@@ -539,8 +479,10 @@ fn at_the_shade(w: &mut World) -> (Vec<Pos>, MissileEnd) {
 
 #[test]
 fn a_shade_in_a_wall_is_shot_there_and_the_arrow_is_lost_in_the_stone() {
-    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
+    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"sh_arrow*40\"", false);
     let (shade, wall) = (ActorId(1), Pos::new(5, 1));
+    // It never acts of its own: struck, it would step out of the wall at the player.
+    w.state.actors.get_mut(&shade).expect("the shade").energy = i64::MIN / 4;
     rig_shot(&mut w, shade, 24);
     let (path, end) = at_the_shade(&mut w);
     assert_eq!((path.last(), end), (Some(&wall), MissileEnd::Struck));
@@ -550,20 +492,20 @@ fn a_shade_in_a_wall_is_shot_there_and_the_arrow_is_lost_in_the_stone() {
 
 #[test]
 fn an_arrow_that_misses_a_shade_in_a_wall_falls_before_it() {
-    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
+    let mut w = armed(SHADE_IN_A_WALL, "\"bow\", \"sh_arrow*40\"", false);
     rig_shot(&mut w, ActorId(1), 2);
     let (path, end) = at_the_shade(&mut w);
     assert_eq!(
         (path.last(), end),
         (Some(&Pos::new(4, 1)), MissileEnd::Fell)
     );
-    assert_eq!(pile(&w, Pos::new(4, 1)), [("arrow".to_string(), 1)]);
+    assert_eq!(pile(&w, Pos::new(4, 1)), [("sh_arrow".to_string(), 1)]);
 }
 
 #[test]
 fn a_miss_the_wall_turned_is_put_down_to_it() {
     // The seed under which the shot misses by the wall (its Defence's reason for the miss).
-    let base = armed(SHADE_IN_A_WALL, "\"bow\", \"arrow*40\"", false);
+    let base = armed(SHADE_IN_A_WALL, "\"bow\", \"sh_arrow*40\"", false);
     let by_the_wall = |seed: u64| {
         let mut w = base.clone();
         w.reseed(seed);
@@ -588,7 +530,7 @@ fn a_miss_the_wall_turned_is_put_down_to_it() {
 #[test]
 fn a_brittle_arrow_breaks_on_a_hit() {
     let map = "#######\n#@.P..#\n#######\n";
-    let mut w = armed(map, "\"bow\", \"brittle_arrow*30\"", false);
+    let mut w = armed(map, "\"bow\", \"sh_brittle_arrow*30\"", false);
     rig_shot(&mut w, ActorId(1), 24);
     let out = w.apply(&Action::Fire(Pos::new(3, 1)));
     assert_eq!(missiles(&out)[0].1, MissileEnd::Struck);
@@ -598,16 +540,16 @@ fn a_brittle_arrow_breaks_on_a_hit() {
 #[test]
 fn an_arrow_shot_over_a_chasm_is_lost() {
     let chasm = "#######\n#@.::.#\n#######\n";
-    let mut w = armed(chasm, "\"bow\", \"arrow*3\"", false);
+    let mut w = armed(chasm, "\"bow\", \"sh_arrow*3\"", false);
     let out = w.apply(&Action::Fire(Pos::new(3, 1)));
     assert_eq!(missiles(&out)[0].0.last(), Some(&Pos::new(3, 1)));
     assert!(pile(&w, Pos::new(3, 1)).is_empty());
-    assert_eq!(carried(&w, "arrow"), 2);
+    assert_eq!(carried(&w, "sh_arrow"), 2);
 }
 
 #[test]
 fn the_last_arrow_empties_the_quiver() {
-    let mut w = armed(OPEN, "\"bow\", \"arrow*2\"", false);
+    let mut w = armed(OPEN, "\"bow\", \"sh_arrow*2\"", false);
     run(&mut w, "fire:3,1");
     let view = w.perception();
     assert!(view.ready_to_fire().is_some());
@@ -628,18 +570,18 @@ fn the_last_arrow_empties_the_quiver() {
 
 #[test]
 fn a_crossbow_takes_its_reload_and_a_bow_its_draw_strength() {
-    let mut w = armed(OPEN, "\"crossbow\", \"bolt*3\"", false);
+    let mut w = armed(OPEN, "\"sh_crossbow\", \"sh_bolt*3\"", false);
     let out = w.apply(&Action::Fire(Pos::new(5, 1)));
     assert_eq!(out.elapsed, Duration::seconds(12), "shoot and reload");
     // A long war bow (Strength 14) drawn by Strength 12: two short, −2 to hit and to damage; the
     // short bow (Strength 10) is no trouble.
-    let w = armed(OPEN, "\"war_bow\", \"arrow*3\"", false);
+    let w = armed(OPEN, "\"war_bow\", \"sh_arrow*3\"", false);
     let content = w.content();
     let player = w.state().player();
     let profile = player.ranged(content).expect("a bow");
     // Dexterity 12 (+1) less 2.
     assert_eq!((profile.to_hit, profile.bonus, profile.crit), (-1, -2, 3));
-    let w = armed(OPEN, "\"bow\", \"arrow*3\"", false);
+    let w = armed(OPEN, "\"bow\", \"sh_arrow*3\"", false);
     let profile = w.state().player().ranged(w.content()).expect("a bow");
     assert_eq!((profile.to_hit, profile.bonus), (1, 0));
 }
@@ -648,14 +590,14 @@ fn a_crossbow_takes_its_reload_and_a_bow_its_draw_strength() {
 fn thrown_daggers_fly_their_own_range_and_leave_the_hand() {
     let mut w = world_with(
         OPEN,
-        "\"dagger\", \"dagger\"",
+        "\"sh_dagger\", \"sh_dagger\"",
         false,
         "stats = { strength = 16, dexterity = 8 }",
     );
     run(&mut w, "pickup equip:main_hand:a");
     // Dexterity to hit, Strength to damage.
     let content = w.content().clone();
-    let dagger = content.object(content.object_id("dagger").expect("dagger"));
+    let dagger = content.object(content.object_id("sh_dagger").expect("sh_dagger"));
     let thrown = crate::combat::Profile::thrown(
         dagger.attack.as_ref().expect("a weapon"),
         &w.state().player().stats,
@@ -676,14 +618,14 @@ fn thrown_daggers_fly_their_own_range_and_leave_the_hand() {
     });
     assert_eq!(out.elapsed, Duration::seconds(6));
     assert_eq!(last_message(&w), "You throw a dagger.");
-    assert_eq!(pile(&w, Pos::new(5, 1)), [("dagger".to_string(), 1)]);
+    assert_eq!(pile(&w, Pos::new(5, 1)), [("sh_dagger".to_string(), 1)]);
     // The wielded one is gone from the hand; the other moved up a letter, not wielded.
     let view = w.perception();
     assert_eq!(view.inventory().len(), 1);
     assert!(view.equipment().is_empty());
     assert_eq!(view.throw_range(0), Some(4));
     // Arrows are no throwing weapons.
-    let mut w = world_with(OPEN, "\"arrow*3\"", false, "");
+    let mut w = world_with(OPEN, "\"sh_arrow*3\"", false, "");
     run(&mut w, "pickup");
     assert!(
         !w.apply(&Action::Throw {
@@ -701,7 +643,7 @@ const DARK_HALL: &str = "################\n#@............k#\n################\n"
 
 #[test]
 fn a_flaming_arrow_burns_where_it_lands_lighting_the_dark_for_a_minute() {
-    let mut w = armed(DARK_HALL, "\"bow\", \"flaming_arrow*3\"", true);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
     let spot = Pos::new(6, 1);
     assert!(!w.perception().is_visible(spot), "dark");
     let landed = w.time();
@@ -710,7 +652,7 @@ fn a_flaming_arrow_burns_where_it_lands_lighting_the_dark_for_a_minute() {
     // It flew burning, and lies there burning: a light the player sees by.
     let burning = w
         .content()
-        .object_id("burning_arrow")
+        .object_id("sh_burning_arrow")
         .expect("burning arrow");
     let flew: Vec<_> = (out.events.iter())
         .filter_map(|e| match e {
@@ -719,13 +661,13 @@ fn a_flaming_arrow_burns_where_it_lands_lighting_the_dark_for_a_minute() {
         })
         .collect();
     assert_eq!(flew, [(burning, MissileEnd::Fell)]);
-    assert_eq!(pile(&w, spot), [("burning_arrow".to_string(), 1)]);
+    assert_eq!(pile(&w, spot), [("sh_burning_arrow".to_string(), 1)]);
     let view = w.perception();
     assert!(view.is_visible(spot) && view.is_visible(Pos::new(8, 1)));
     let fire = (view.light_sources().iter())
         .find(|s| s.pos() == Some(spot))
         .expect("the fire is a light source");
-    assert_eq!(fire.preset(), w.content().light_id("fire"));
+    assert_eq!(fire.preset(), w.content().light_id("arrow_fire"));
     assert!(view.light(spot).expect("lit").brightness() > 100);
     // It cannot be picked up while it burns.
     run(&mut w, "move:E*5");
@@ -740,7 +682,7 @@ fn a_flaming_arrow_burns_where_it_lands_lighting_the_dark_for_a_minute() {
     assert_eq!(w.time().since(landed), Duration::seconds(54));
     assert_eq!(
         pile(&w, spot),
-        [("burning_arrow".to_string(), 1)],
+        [("sh_burning_arrow".to_string(), 1)],
         "still burning"
     );
     run(&mut w, "wait");
@@ -761,7 +703,7 @@ fn a_flaming_arrow_burns_where_it_lands_lighting_the_dark_for_a_minute() {
 fn creatures_see_by_a_burning_arrow_too() {
     // In the dark the kobold cannot see the player; a flaming arrow at the player's feet shows
     // them to it.
-    let mut w = armed(DARK_HALL, "\"bow\", \"flaming_arrow*3\"", true);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
     let kobold = ActorId(1);
     let sees_player = |w: &mut World| {
         let World {
@@ -791,7 +733,7 @@ fn creatures_see_by_a_burning_arrow_too() {
 
 #[test]
 fn fires_survive_a_save_and_burn_out_on_time_after_it() {
-    let mut w = armed(DARK_HALL, "\"bow\", \"flaming_arrow*3\"", true);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
     run(&mut w, "fire:5,1 wait*2");
     let bytes = crate::save::encode(&w);
     let mut loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
@@ -806,12 +748,18 @@ fn fires_survive_a_save_and_burn_out_on_time_after_it() {
 
 #[test]
 fn two_burning_arrows_on_one_cell_burn_until_the_last_burns_out() {
-    let mut w = armed(DARK_HALL, "\"bow\", \"flaming_arrow*3\"", true);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
     run(&mut w, "fire:5,1 wait*4 fire:5,1");
-    assert_eq!(pile(&w, Pos::new(5, 1)), [("burning_arrow".to_string(), 2)]);
+    assert_eq!(
+        pile(&w, Pos::new(5, 1)),
+        [("sh_burning_arrow".to_string(), 2)]
+    );
     // The first burned out 60 s after it landed; the fire burns on for the second's minute.
     run(&mut w, "wait*5");
-    assert_eq!(pile(&w, Pos::new(5, 1)), [("burning_arrow".to_string(), 2)]);
+    assert_eq!(
+        pile(&w, Pos::new(5, 1)),
+        [("sh_burning_arrow".to_string(), 2)]
+    );
     run(&mut w, "wait*5");
     assert!(pile(&w, Pos::new(5, 1)).is_empty());
 }
@@ -820,17 +768,17 @@ fn two_burning_arrows_on_one_cell_burn_until_the_last_burns_out() {
 fn shots_in_the_dark_are_seen_only_where_they_fly_over_what_the_player_sees() {
     // An arrow into the dark: the player sees it leave (their own cell is lit by nothing, but
     // always visible), not where it lands.
-    let mut w = armed(DARK_HALL, "\"bow\", \"arrow*3\"", true);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_arrow*3\"", true);
     let out = w.apply(&Action::Fire(Pos::new(6, 1)));
     assert_eq!(missiles(&out), []);
     assert_eq!(last_message(&w), "You shoot an arrow.");
     // A flaming arrow is light itself: seen all along its flight, in the dark too.
-    let mut w = armed(DARK_HALL, "\"bow\", \"flaming_arrow*3\"", true);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_flaming_arrow*3\"", true);
     let out = w.apply(&Action::Fire(Pos::new(6, 1)));
     let path = (2..=6).map(|x| Pos::new(x, 1)).collect();
     assert_eq!(missiles(&out), [(path, MissileEnd::Fell)]);
     // Lit: the whole flight.
-    let mut w = armed(DARK_HALL, "\"bow\", \"arrow*3\"", false);
+    let mut w = armed(DARK_HALL, "\"bow\", \"sh_arrow*3\"", false);
     let out = w.apply(&Action::Fire(Pos::new(6, 1)));
     assert_eq!(missiles(&out).len(), 1);
     let from = out.events.iter().find_map(|e| match e {
@@ -843,9 +791,13 @@ fn shots_in_the_dark_are_seen_only_where_they_fly_over_what_the_player_sees() {
 #[test]
 fn ranged_fights_replay_exactly() {
     let map = "###########\n#@..P.....#\n###########\n";
-    let files = files(map, "\"bow\", \"flaming_arrow*9\", \"dagger\"", true, "");
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let mut w = World::new(content.clone(), "range", None).expect("world");
+    let mut w = world_with(
+        map,
+        "\"bow\", \"sh_flaming_arrow*9\", \"sh_dagger\"",
+        true,
+        "",
+    );
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     for action in parse_actions(
         "pickup equip:missile_weapon:a equip:missiles:b fire:4,1 fire:7,1 wait throw:c:4,1 \
@@ -865,24 +817,24 @@ fn ranged_fights_replay_exactly() {
 fn the_missile_weapon_slot_takes_any_weapon_and_throwable_but_not_ammunition() {
     let w = world_with(
         OPEN,
-        "\"club\", \"rock*3\", \"arrow*3\", \"bow\"",
+        "\"sh_club\", \"sh_rock*3\", \"sh_arrow*3\", \"bow\"",
         false,
         "",
     );
     let c = w.content();
     let slot = c.slot_id("missile_weapon").expect("slot");
     let fits = |id: &str| c.fits(c.object_id(id).expect(id), slot);
-    assert!(fits("club") && fits("rock") && fits("dagger") && fits("bow"));
-    assert!(!fits("arrow"), "ammunition stays in the missiles slot");
+    assert!(fits("sh_club") && fits("sh_rock") && fits("sh_dagger") && fits("bow"));
+    assert!(!fits("sh_arrow"), "ammunition stays in the missiles slot");
     let hand = c.slot_id("main_hand").expect("slot");
-    assert!(!c.fits(c.object_id("rock").expect("rock"), hand));
+    assert!(!c.fits(c.object_id("sh_rock").expect("sh_rock"), hand));
 }
 
 #[test]
 fn a_melee_weapon_in_the_missile_slot_is_thrown_whole_with_a_penalty() {
     let mut w = world_with(
         OPEN,
-        "\"club\"",
+        "\"sh_club\"",
         false,
         "stats = { strength = 12, dexterity = 12 }",
     );
@@ -895,7 +847,7 @@ fn a_melee_weapon_in_the_missile_slot_is_thrown_whole_with_a_penalty() {
         "the throw choice lists made-for-throwing only"
     );
     let content = w.content().clone();
-    let club = content.object(content.object_id("club").expect("club"));
+    let club = content.object(content.object_id("sh_club").expect("sh_club"));
     let attack = club.attack.as_ref().expect("a weapon");
     let stats = &w.state().player().stats;
     assert_eq!(
@@ -919,7 +871,7 @@ fn a_melee_weapon_in_the_missile_slot_is_thrown_whole_with_a_penalty() {
     });
     assert!(out.took_turn);
     assert_eq!(last_message(&w), "You throw a club.");
-    assert_eq!(pile(&w, Pos::new(3, 1)), [("club".to_string(), 1)]);
+    assert_eq!(pile(&w, Pos::new(3, 1)), [("sh_club".to_string(), 1)]);
     let view = w.perception();
     assert!(view.inventory().is_empty() && view.equipment().is_empty());
     assert_eq!(view.ready_to_throw(), None);
@@ -927,7 +879,7 @@ fn a_melee_weapon_in_the_missile_slot_is_thrown_whole_with_a_penalty() {
 
 #[test]
 fn a_stack_of_rocks_readied_in_the_missile_slot_is_thrown_one_at_a_time() {
-    let mut w = world_with(OPEN, "\"rock*3\"", false, "");
+    let mut w = world_with(OPEN, "\"sh_rock*3\"", false, "");
     run(&mut w, "pickup equip:missile_weapon:a");
     assert_eq!(w.perception().ready_to_throw(), Some(0));
     assert!(
@@ -937,7 +889,7 @@ fn a_stack_of_rocks_readied_in_the_missile_slot_is_thrown_one_at_a_time() {
         })
         .took_turn
     );
-    assert_eq!(carried(&w, "rock"), 2);
+    assert_eq!(carried(&w, "sh_rock"), 2);
     assert_eq!(
         w.perception().ready_to_throw(),
         Some(0),
@@ -947,7 +899,7 @@ fn a_stack_of_rocks_readied_in_the_missile_slot_is_thrown_one_at_a_time() {
 
 #[test]
 fn a_weapon_readied_to_throw_does_not_parry_and_nothing_readied_takes_no_time() {
-    let mut w = world_with(OPEN, "\"club\"", false, "");
+    let mut w = world_with(OPEN, "\"sh_club\"", false, "");
     let before = w
         .state()
         .player()

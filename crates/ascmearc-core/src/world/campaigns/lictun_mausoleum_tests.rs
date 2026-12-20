@@ -3,8 +3,9 @@
 //! the dead are never there and the departed never in a grave; a victory is never a statue; the
 //! six lines of words cycle; and all of it is out of the state hash and kept by a save.
 
-use crate::content::{Burial, ContentFiles};
+use crate::content::Burial;
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -26,12 +27,8 @@ const LINES: [&str; 6] = [
 ];
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 /// A run of the Ascmearc in the yard (put there from its cell), given the graveyard's dead and departed as it begins.
 fn yard(fallen: Vec<Fallen>, departed: Vec<Departed>) -> World {

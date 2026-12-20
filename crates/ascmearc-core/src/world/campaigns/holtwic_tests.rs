@@ -5,9 +5,9 @@
 //! village at the start (a snapshot), and a replay.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::dump::{self, Layer};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -25,12 +25,8 @@ const MOSS_BED: &str = "the moss bed";
 
 /// Built-in content with nobody hungering, and nobody met on the way (the walks test the ways in;
 /// `ascmearc_encounter_tests` meets parties).
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 fn village() -> World {
     World::new(CONTENT.clone(), "holtwic", None).expect("a run in Holtwīc")

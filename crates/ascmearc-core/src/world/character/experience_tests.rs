@@ -4,193 +4,84 @@
 //! a little more.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, StairsDir};
+use crate::content::StairsDir;
 use crate::replay::Replay;
 use crate::stats::Stat;
-use crate::test_support::{CONTENT as BUILTIN, Rolled, rig_blow, rig_trial, run, said};
+use crate::test_support::{
+    CONTENT as BUILTIN, Rolled, Scene, rig_blow, rig_trial, run, said, scene,
+};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "pests"
+id = "xp_pests"
 name = "pests"
 hostile = ["player"]
 
 [[faction]]
-id = "hunters"
+id = "xp_hunters"
 name = "hunters"
-hostile = ["pests"]
+hostile = ["xp_pests"]
 "##;
 
 // The pup dies of a scratch (two of them, the first worth twice, make level 2); the elder is a
 // higher-level monster, the hunter a strong killer.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "pup"
+id = "xp_pup"
 name = "pup"
 glyph = "p"
 fg = "#806040"
 weight = 5000
-faction = "pests"
+faction = "xp_pests"
 stats = { toughness = 1, dexterity = 1 }
 level = 1
 xp = 300
 
 [[creature]]
-id = "elder"
+id = "xp_elder"
 name = "elder"
 glyph = "e"
 fg = "#806040"
 weight = 5000
-faction = "pests"
+faction = "xp_pests"
 stats = { toughness = 1, dexterity = 1 }
 level = 5
 xp = 50
 
 [[creature]]
-id = "hunter"
+id = "xp_hunter"
 name = "hunter"
 glyph = "h"
 fg = "#60a040"
 weight = 20000
-faction = "hunters"
+faction = "xp_hunters"
 stats = { strength = 30, dexterity = 20 }
 attack = { damage = "1d10", name = "claw", verb = "claws" }
 "##;
 
-const VISION: &str = "[[vision]]\nid = \"normal\"\nname = \"Normal\"\nthreshold = 40\n";
-
-const OBJECTS: &str = r##"
-[[object]]
-id = "bow"
-name = "short bow"
-glyph = "}"
-fg = "#c0c0c0"
-class = "missile_weapons"
-materials = ["wood"]
-weight = 700
-value = 0
-slot = "missile_weapon"
-launches = "arrow"
-damage = "1d8"
-strength = 10
-range = 8
-
-[[object]]
-id = "arrow"
-name = "arrow"
-glyph = "/"
-fg = "#c0c0c0"
-class = "missiles"
-materials = ["wood"]
-weight = 30
-value = 0
-stackable = true
-slot = "missiles"
-ammo = "arrow"
-"##;
-
-const SLOTS: &str = r##"
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"p" = { terrain = "floor", creature = "pup" }
-"e" = { terrain = "floor", creature = "elder" }
-"h" = { terrain = "floor", creature = "hunter" }
-"@" = { terrain = "floor", spawn = "player", objects = ["bow", "arrow*30"] }
-"##;
-
-/// The experience rules as shipped.
-const EXPERIENCE: &str = include_str!("../../../../../assets/data/experience.toml");
-
-/// A world on `map`, fully lit, with the scenario's `hp` (the stand-in for class hit points) 8.
-fn world_on(map: &str) -> World {
-    World::new(
-        content_with(map, CREATURES).expect("test content is valid"),
-        "xp",
-        None,
-    )
-    .expect("world")
+/// A lit level of `map` (`p` a pup, `e` an elder, `h` a hunter) with `creatures` for this file's,
+/// the player with a short bow, arrows, Strength 30, and the scenario's `hp` (the stand-in for
+/// class hit points) 8.
+fn xp_with(map: &str, creatures: &str) -> Scene {
+    // No talent is due at a level: nothing waits on a choice between kills.
+    (scene(map.trim_end()).without_hunger())
+        .edit("experience", "talent_every = 3", "talent_every = 0")
+        .start("hp = 8\nstats = { strength = 30 }")
+        .legend('@', "objects = [\"short_bow\", \"arrow*30\"]")
+        .legend('p', "creature = \"xp_pup\"")
+        .legend('e', "creature = \"xp_elder\"")
+        .legend('h', "creature = \"xp_hunter\"")
+        .file("data/factions/zz_xp.toml", FACTIONS)
+        .file("data/creatures/zz_xp.toml", creatures)
 }
 
-/// This file's content with `creatures` for its creatures, on `map`.
-fn content_with(map: &str, creatures: &str) -> Result<Arc<Content>, crate::content::ContentError> {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", creatures),
-        ("data/vision.toml", VISION),
-        ("data/objects.toml", OBJECTS),
-        ("data/slots.toml", SLOTS),
-        ("data/experience.toml", EXPERIENCE),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/xp.toml",
-        &format!("name = \"Xp\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/xp.toml",
-        "name = \"Xp\"\nstart_level = \"xp\"\nhp = 8\nstats = { strength = 30 }\n",
-    );
-    Content::load(&files).map(Arc::new)
+fn world_on(map: &str) -> World {
+    xp_with(map, CREATURES).world()
 }
 
 fn pups_left(world: &World) -> usize {
-    let pup = world.content().creature_id("pup").expect("pup");
+    let pup = world.content().creature_id("xp_pup").expect("pup");
     (world.state().actors.values())
         .filter(|a| a.creature == pup)
         .count()
@@ -207,7 +98,7 @@ const ROW: &str = "########\n#@pppp.#\n########\n";
 /// Kills the nearest pup east of the player with one blow, put beside it, the blow rigged to
 /// hit: a pup dies of a scratch.
 fn kill_pup(world: &mut World) {
-    let pup = world.content().creature_id("pup").expect("pup");
+    let pup = world.content().creature_id("xp_pup").expect("pup");
     let (id, at) = (world.state().actors.values())
         .filter(|a| a.creature == pup)
         .map(|a| (a.id, a.pos))
@@ -359,9 +250,8 @@ fn a_hand_set_xp_percent_scales_the_kill_and_the_first_kill_bonus() {
     // time; with xp_percent its 50 becomes 50 × percent first.
     let gained = |percent: &str| {
         let creatures = CREATURES.replace("xp = 50", &format!("xp = 50\nxp_percent = {percent}"));
-        let content = content_with("#####\n#@..#\n#####\n", &creatures).expect("valid");
-        let mut w = World::new(content, "xp", None).expect("world");
-        let elder = w.content().creature_id("elder").expect("elder");
+        let mut w = xp_with("#####\n#@..#\n#####\n", &creatures).world();
+        let elder = w.content().creature_id("xp_elder").expect("elder");
         assert_eq!(w.content().creature(elder).xp, 50, "the base stays");
         w.earn_kill(elder);
         w.player_xp()
@@ -372,13 +262,13 @@ fn a_hand_set_xp_percent_scales_the_kill_and_the_first_kill_bonus() {
     assert_eq!(gained("0"), 0, "worth nothing, and nothing learned");
     // A negative percent is refused at load.
     let creatures = CREATURES.replace("xp = 50", "xp = 50\nxp_percent = -10");
-    assert!(content_with("#####\n#@..#\n#####\n", &creatures).is_err());
+    assert!(Content::load(&xp_with("#####\n#@..#\n#####\n", &creatures).files()).is_err());
 }
 
 #[test]
 fn a_higher_level_monster_is_worth_more() {
     let mut w = world_on("#####\n#@..#\n#####\n");
-    let elder = w.content().creature_id("elder").expect("elder");
+    let elder = w.content().creature_id("xp_elder").expect("elder");
     w.earn_kill(elder);
     assert_eq!(
         w.player_xp(),
@@ -392,7 +282,7 @@ fn a_higher_level_monster_is_worth_more() {
 #[test]
 fn a_first_kill_pays_its_full_xp_whatever_the_levels() {
     let mut w = world_on("#####\n#@..#\n#####\n");
-    let pup = w.content().creature_id("pup").expect("pup");
+    let pup = w.content().creature_id("xp_pup").expect("pup");
     let rules = w.content().experience().clone();
     // At level 10 a level 1 pup is grey: the kill gives nothing, the first kill still 300.
     w.state.experience = rules.threshold(10);
@@ -408,7 +298,7 @@ fn a_first_kill_pays_its_full_xp_whatever_the_levels() {
     let kills: Vec<&str> = (w.state.progress.discovered.kills.iter())
         .map(String::as_str)
         .collect();
-    assert_eq!(kills, ["pup"]);
+    assert_eq!(kills, ["xp_pup"]);
 }
 
 #[test]

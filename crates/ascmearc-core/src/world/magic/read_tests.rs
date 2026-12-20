@@ -6,6 +6,7 @@ use crate::action::{ReadTarget, SpellShape, parse_actions};
 use crate::content::{ContentFiles, Reading, SpellPurpose};
 use crate::magic::{Affix, LootGrade, Magic, Rarity};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{builtin, run, said as texts};
 use crate::world::creatures::fixture_factions::make_peace;
 use crate::world::*;
@@ -27,10 +28,9 @@ fn world_with(map: &str, hp: u16) -> World {
 
 /// [`world_with`] under white `ambient` light (0: dark).
 fn hall(map: &str, hp: u16, ambient: u16) -> World {
-    let mut files = ContentFiles::builtin();
+    let mut files = scene("").without_decipher().files();
     make_peace(&mut files);
-    // Reads without the check (`decipher_tests.rs` has it): these are about what a read does.
-    files.remove("data/rules/decipher.toml");
+    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
     files.insert("data/creatures/dummy.toml", DUMMY);
     files.insert(
         "levels/hall.toml",

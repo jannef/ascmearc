@@ -3,6 +3,7 @@ id = "table"
 name = "table"
 description = "A plain table of scrubbed boards, marked with knife cuts and cup rings."
 walkable = false
+height = 1
 glyph = "Π"
 fg = "#c09a68"
 ground = "plank_floor"

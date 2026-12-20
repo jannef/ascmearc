@@ -21,7 +21,7 @@
 //! (stats, hit points, mana, Dodge, Deflection, natural armour, regeneration, moving, carrying,
 //! stealth, light) always global. Effects apply while the item is worn or wielded.
 
-use super::{ContentError, DamageTypeId, LightId, ResourceId};
+use super::{Content, ContentError, DamageTypeId, LightId, ResourceId};
 use crate::skills::SkillId;
 use crate::stats::Stat;
 use serde::{Deserialize, Serialize};
@@ -922,31 +922,13 @@ struct TierSpec {
     light: Option<String>,
 }
 
-/// How the affix table resolves the ids it names. A table content has none of is `None`, and the
-/// affixes that would name one of its entries are left out: skill affixes without skills, typed
-/// ones without damage types, pooled ones without resources, banes without kinds of creature.
-#[allow(clippy::type_complexity)]
-pub(super) struct Lookups<'a> {
-    /// Light preset ids (a light's tiers).
-    pub light: &'a dyn Fn(&str) -> Option<LightId>,
-    /// Skill ids (`skill`).
-    pub skill: Option<&'a dyn Fn(&str) -> Option<SkillId>>,
-    /// Damage type ids (`damage_type`).
-    pub damage_type: Option<&'a dyn Fn(&str) -> Option<DamageTypeId>>,
-    /// Resource ids (`resource`).
-    pub resource: Option<&'a dyn Fn(&str) -> Option<ResourceId>>,
-    /// The kinds of creature (`data/rules/foes.toml`): an affix of effect `bane` is made once
-    /// per kind; none, and there is no bane.
-    pub foes: &'a [String],
-}
-
 /// Parses the affix table: `files` is `ContentFiles::table("affixes")` (`data/affixes.toml`,
 /// then `data/affixes/*.toml` in path order; at least one file), each of the settings tables set
-/// in exactly one of them, the entries numbered in the order read, the ids they name resolved by
-/// `lookups`.
+/// in exactly one of them, the entries numbered in the order read, naming the lights, skills,
+/// damage types, resources, and kinds of creature of `content`.
 pub(super) fn parse<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
-    lookups: &Lookups<'_>,
+    content: &Content,
 ) -> Result<Affixes, ContentError> {
     let mut rarity_spec = Once::new("rarity");
     let mut magic_spec = Once::new("magic");
@@ -1020,14 +1002,14 @@ pub(super) fn parse<'a>(
         // so are typed affixes without damage types (nothing to add or resist), and pooled ones
         // without resources (no pool to change).
         let effect = Effect::from_id(&spec.effect);
-        if (effect == Some(Effect::Skill) && lookups.skill.is_none())
-            || (effect.is_some_and(Effect::is_typed) && lookups.damage_type.is_none())
-            || (effect.is_some_and(Effect::is_pooled) && lookups.resource.is_none())
+        if (effect == Some(Effect::Skill) && content.skills().is_empty())
+            || (effect.is_some_and(Effect::is_typed) && content.damage_types().is_empty())
+            || (effect.is_some_and(Effect::is_pooled) && content.resources().is_empty())
         {
             continue;
         }
         let id = spec.id.clone();
-        let defs = spec.expand(kind, lookups).map_err(|m| {
+        let defs = spec.expand(kind, content).map_err(|m| {
             ContentError::new(file, format!("{} `{id}`: {m}", kind.name().to_lowercase()))
         })?;
         for def in defs {
@@ -1044,18 +1026,18 @@ pub(super) fn parse<'a>(
 
 impl AffixSpec {
     /// The affixes this entry makes: itself, or for a bane one per kind of creature
-    /// (`lookups.foes`; none without them), in their order, each with its share of the
+    /// (`data/rules/foes.toml`; none without them), in their order, each with its share of the
     /// family's weight (at least 1).
-    fn expand(self, kind: AffixKind, lookups: &Lookups<'_>) -> Result<Vec<AffixDef>, String> {
+    fn expand(self, kind: AffixKind, content: &Content) -> Result<Vec<AffixDef>, String> {
         if self.effect != Effect::Bane.id() {
-            return Ok(vec![self.resolve(kind, lookups)?]);
+            return Ok(vec![self.resolve(kind, content)?]);
         }
         const TAG: &str = "{tag}";
         if !self.id.contains(TAG) || !self.name.contains(TAG) {
             return Err(format!("a bane's `id` and `name` hold `{TAG}`"));
         }
-        let template = self.resolve(kind, lookups)?;
-        let kinds = lookups.foes;
+        let template = self.resolve(kind, content)?;
+        let kinds = content.foe_kinds();
         let share = (template.weight / kinds.len().max(1) as u32).max(1);
         Ok((kinds.iter())
             .map(|tag| AffixDef {
@@ -1068,11 +1050,11 @@ impl AffixSpec {
             .collect())
     }
 
-    fn resolve(self, kind: AffixKind, lookups: &Lookups<'_>) -> Result<AffixDef, String> {
-        let skill = |id: &str| lookups.skill.and_then(|f| f(id));
-        let damage = |id: &str| lookups.damage_type.and_then(|f| f(id));
-        let resource = |id: &str| lookups.resource.and_then(|f| f(id));
-        let light = lookups.light;
+    fn resolve(self, kind: AffixKind, content: &Content) -> Result<AffixDef, String> {
+        let skill = |id: &str| content.skill_id(id);
+        let damage = |id: &str| content.damage_type_id(id);
+        let resource = |id: &str| content.resource_id(id);
+        let light = |id: &str| content.light_id(id);
         let effect = Effect::from_id(&self.effect)
             .ok_or_else(|| format!("unknown effect `{}`", self.effect))?;
         let skill = match (effect, &self.skill) {
@@ -1234,29 +1216,15 @@ tool = ["Tooth"]
         parse_files([("data/affixes.toml", text.as_str())])
     }
 
-    /// Parses `files` as the affix table, with a light `glow`, a skill `stealth`, a damage type
-    /// `fire`, and resources `stamina` and `rage`, and the kinds of creature `orc`, `undead`, and
-    /// `marsh-thing`.
+    /// Parses `files` as the affix table on the built-in content.
     fn parse_files<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
     ) -> Result<Affixes, ContentError> {
-        let light = |id: &str| (id == "glow").then_some(LightId(0));
-        let skill = |id: &str| (id == "stealth").then_some(SkillId(0));
-        let damage = |id: &str| (id == "fire").then_some(DamageTypeId(0));
-        let resource = |id: &str| match id {
-            "stamina" => Some(ResourceId(0)),
-            "rage" => Some(ResourceId(1)),
-            _ => None,
-        };
-        let foes = ["orc", "undead", "marsh-thing"].map(String::from);
-        let lookups = Lookups {
-            light: &light,
-            skill: Some(&skill),
-            damage_type: Some(&damage),
-            resource: Some(&resource),
-            foes: &foes,
-        };
-        parse(files, &lookups)
+        parse(files, &crate::test_support::builtin())
+    }
+
+    fn stamina_id() -> Option<ResourceId> {
+        crate::test_support::builtin().resource_id("stamina")
     }
 
     /// The table split over files: the settings in one, an entry a file in path order; a
@@ -1322,7 +1290,7 @@ name = "of Light"
 effect = "light"
 category = "light"
 bases = ["ring"]
-tiers = [{ level = 1, light = "glow" }]
+tiers = [{ level = 1, light = "item_glow" }]
 
 [[suffix]]
 id = "of_the_bear"
@@ -1343,7 +1311,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         assert_eq!(sharp.tier(2).map(|t| (t.min, t.max)), Some((2, 3)));
         assert_eq!(
             a.get("of_light").and_then(|d| d.tiers[0].light),
-            Some(LightId(0))
+            crate::test_support::builtin().light_id("item_glow")
         );
         let bear = a.get("of_the_bear").expect("bear");
         assert_eq!(
@@ -1379,7 +1347,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         let cases = [
             "tiers = [{ level = 3, min = 1, max = 1 }, { level = 2, min = 1, max = 1 }]",
             "tiers = [{ level = 1, min = 3, max = 1 }]",
-            "tiers = [{ level = 1, light = \"glow\" }]",
+            "tiers = [{ level = 1, light = \"item_glow\" }]",
             "tiers = [{ level = 1, dice = 2, min = 1, max = 1 }]",
         ];
         for tiers in cases {
@@ -1470,7 +1438,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         for effect in pooled {
             let def = a.get(effect).expect(effect);
             assert!(def.effect.is_pooled());
-            assert_eq!(def.resource, Some(ResourceId(0)), "{effect}: stamina");
+            assert_eq!(def.resource, stamina_id(), "{effect}: stamina");
         }
         let ease = a.get("spell_ease").expect("spell_ease").effect;
         assert!(ease.is_local_on(ItemKind::Body), "a piece's own surcharge");
@@ -1544,7 +1512,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         let a = parse_with(&two).expect("two pools, two groups");
         let (tireless, fury) = (a.get("tireless").unwrap(), a.get("of_fury").unwrap());
         assert_ne!(tireless.group(), fury.group());
-        assert_eq!(tireless.group().resource, Some(ResourceId(0)));
+        assert_eq!(tireless.group().resource, stamina_id());
         let same = [
             one(
                 "prefix",
@@ -1560,16 +1528,8 @@ tiers = [{ level = 1, min = 1, max = 2 }]
         assert!(parse_with(&same).is_ok(), "the author's call");
         // Without resources in content, pooled affixes are left out, as skill affixes are
         // without skills.
-        let light = |_: &str| None;
-        let lookups = Lookups {
-            light: &light,
-            skill: None,
-            damage_type: None,
-            resource: None,
-            foes: &[],
-        };
         let text = format!("{HEAD}\n{two}");
-        let a = parse([("data/affixes.toml", text.as_str())], &lookups).expect("valid");
+        let a = parse([("data/affixes.toml", text.as_str())], &Content::default()).expect("valid");
         assert!(a.is_empty());
     }
 
@@ -1585,7 +1545,17 @@ tiers = [{ level = 1, min = 1, max = 2 }]
                  tiers = [{{ level = 1, min = 1, max = 2 }}]\n"
             )
         };
-        let a = parse_with(&bane("of_{tag}_bane", "")).expect("valid");
+        // The kinds of creature cut to three.
+        let foes = crate::content::ContentFiles::builtin()
+            .get("data/rules/foes.toml")
+            .expect("foes")
+            .to_owned();
+        let (head, kinds) = foes.split_once("kinds = [").expect("kinds");
+        let tail = kinds.split_once(']').expect("their end").1;
+        let three = format!("{head}kinds = [\"orc\", \"undead\", \"marsh-thing\"]{tail}");
+        let three = crate::test_support::scene("").file("data/rules/foes.toml", &three);
+        let text = format!("{HEAD}\n{}", bane("of_{tag}_bane", ""));
+        let a = parse([("data/affixes.toml", text.as_str())], &three.content()).expect("valid");
         let made: Vec<(&str, &str, Option<&str>, u32)> = (a.all().iter())
             .map(|d| (d.id.as_str(), d.name.as_str(), d.tag.as_deref(), d.weight))
             .collect();

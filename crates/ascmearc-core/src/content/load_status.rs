@@ -7,12 +7,7 @@ impl Content {
     /// `data/status/`, in path order (`NNN-<id>.toml`: the number keeps their order).
     pub(super) fn load_statuses(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/status/";
-        let (healing, mut list) = status::parse_table(
-            files.table("status"),
-            |id| self.damage_type_id(id),
-            |id| self.light_id(id),
-            |id| self.vision_index(id),
-        )?;
+        let (healing, mut list) = status::parse_table(files.table("status"), self)?;
         for (i, def) in list.iter_mut().enumerate() {
             let id = u16::try_from(i).map_err(|_| ContentError::new(path, "too many statuses"))?;
             def.grants = (self.traits.granted(&def.grants_spec))
@@ -31,12 +26,7 @@ impl Content {
         let Some(text) = files.get_optional(path) else {
             return Ok(());
         };
-        let (status, list) = disease::parse(
-            path,
-            text,
-            |id| self.status_id(id),
-            |id| self.terrain_id(id),
-        )?;
+        let (status, list) = disease::parse(path, text, self)?;
         if let Some(status) = status {
             let def = self.status(status);
             if def.tick.is_some()

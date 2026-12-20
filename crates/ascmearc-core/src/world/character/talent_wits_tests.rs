@@ -5,7 +5,7 @@
 use crate::action::Meal;
 use crate::burden::Burden;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Need};
+use crate::content::Need;
 use crate::damage::Damage;
 use crate::hunger::Hunger;
 use crate::magic::{LootGrade, loot};
@@ -14,6 +14,7 @@ use crate::object::Stack;
 use crate::rng::Rng;
 use crate::stats::{PerStat, Stats};
 use crate::talent::{self, Candidate};
+use crate::test_support::scene;
 use crate::test_support::{CONTENT as BUILTIN, run, said};
 use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
@@ -30,9 +31,8 @@ fn world() -> World {
 /// A lit hall of `map` (`@` the player, `D` a training dummy that never fights back), the
 /// player carrying `pack` (a scenario's `carry`) with a thousand hit points to spare.
 fn hall(map: &str, pack: &str) -> World {
-    let mut files = ContentFiles::builtin();
-    // Reads without the check (`decipher_tests.rs` has it): these are about what a read does.
-    files.remove("data/rules/decipher.toml");
+    let mut files = scene("").without_decipher().files();
+    // Every scroll reads (`decipher_tests.rs` has the check): these are about what a read does.
     files.insert(
         "data/creatures/dummy.toml",
         "[[creature]]\nid = \"dummy\"\nname = \"training dummy\"\nglyph = \"D\"\n\
@@ -395,8 +395,7 @@ fn iron_will_trap_sense_and_keen_searcher_add_to_the_checks() {
 fn keen_searcher_reaches_a_cell_farther() {
     let map = "#####\n#@.S#\n#####\n";
     let search = |keen: bool| {
-        let mut files = ContentFiles::builtin();
-        files.remove("data/hunger.toml");
+        let mut files = scene("").without_hunger().files();
         files.insert(
             "levels/reach.toml",
             &format!(

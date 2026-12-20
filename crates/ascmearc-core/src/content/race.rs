@@ -13,8 +13,8 @@ use super::kit::{Kit, KitLineSpec};
 use super::skill::{OptionalSkill, OptionalSpec};
 use super::weapon_skill::Ranked;
 use super::{
-    ContentError, DamageTypeId, FACTORS, FaithId, Hide, PassiveSearch, SlotId, TalentBook,
-    WeaponSkillId, WeaponSkillTable,
+    Content, ContentError, DamageTypeId, FACTORS, FaithId, Hide, PassiveSearch, SlotId, TalentBook,
+    WeaponSkillId,
 };
 use crate::dice::Dice;
 use crate::light::Light;
@@ -414,19 +414,14 @@ impl Races {
         self.list.iter().filter(move |r| r.teaches(skill))
     }
 
-    /// Parses `data/races.toml`; `has_vision` says whether a vision profile id exists,
-    /// `size_index` where a size id is in [`super::Content::sizes`], `skill_id` which skill a
-    /// skill id is, `weapon_table` the weapon skills starting ranks may name, and `resist`
-    /// resolves a `resist` table (damage types and percents, checked).
-    pub(super) fn parse(
-        file: &str,
-        text: &str,
-        has_vision: impl Fn(&str) -> bool,
-        size_index: impl Fn(&str) -> Option<usize>,
-        skill_id: impl Fn(&str) -> Option<SkillId>,
-        weapon_table: &WeaponSkillTable,
-        resist: impl Fn(&BTreeMap<String, i32>) -> Result<Vec<(DamageTypeId, i32)>, String>,
-    ) -> Result<Self, ContentError> {
+    /// Parses `data/races.toml`, naming the visions, sizes, skills, weapon skills, and damage
+    /// types of `content`.
+    pub(super) fn parse(file: &str, text: &str, content: &Content) -> Result<Self, ContentError> {
+        let has_vision = |id: &str| content.vision(id).is_some();
+        let size_index = |id: &str| content.size_index(id);
+        let skill_id = |id: &str| content.skill_id(id);
+        let weapon_table = &content.weapon_skills;
+        let resist = |m: &BTreeMap<String, i32>| content.resolve_per_kind("resist", m, false);
         let err = |m: String| ContentError::new(file, m);
         let parsed: RaceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if parsed.race.is_empty() {
@@ -519,9 +514,9 @@ impl Races {
             let size_id = spec.size.as_deref().unwrap_or(super::MEDIUM);
             let size = size_index(size_id)
                 .ok_or_else(|| err(format!("race `{id}`: unknown size `{size_id}`")))?;
-            let skills = skills::grants(&spec.skills, &skill_id)
+            let skills = skills::grants(&spec.skills, skill_id)
                 .map_err(|m| err(format!("race `{id}`: skills: {m}")))?;
-            let optional_skills = super::skill::optional_skills(&spec.optional_skills, &skill_id)
+            let optional_skills = super::skill::optional_skills(&spec.optional_skills, skill_id)
                 .map_err(|m| err(format!("race `{id}`: optional_skills: {m}")))?;
             // The top keeps every level's threshold within the experience counter.
             if spec.experience > *FACTORS.end() {
@@ -651,23 +646,12 @@ fn resolve_lineages(list: &mut [RaceDef], written: &[Vec<String>]) -> Result<(),
 mod tests {
     use super::*;
 
-    fn content() -> super::super::Content {
-        super::super::Content::builtin().expect("content")
+    fn parse(text: &str) -> Result<Races, ContentError> {
+        Races::parse("races.toml", text, &crate::test_support::builtin())
     }
 
-    fn parse(text: &str) -> Result<Races, ContentError> {
-        let sizes = ["small", "medium"];
-        let skills = ["listen", "spot"];
-        let content = content();
-        Races::parse(
-            "races.toml",
-            text,
-            |v| v == "normal",
-            |s| sizes.iter().position(|id| *id == s),
-            |k| (skills.iter().position(|id| *id == k)).map(|i| SkillId(i as u8)),
-            content.weapon_skills(),
-            |m| content.resolve_per_kind("resist", m, false),
-        )
+    fn skill(id: &str) -> SkillId {
+        crate::test_support::builtin().skill_id(id).expect(id)
     }
 
     const ONE: &str = "base_potential = 15\n[[race]]\nid = \"human\"\nname = \"Human\"\n\
@@ -779,7 +763,7 @@ mod tests {
         let drow = parse(&format!("{ONE}resist = {{ poison = 25, fire = -10 }}\n")).expect("valid");
         let kinds = |r: &RaceDef| -> Vec<(String, i32)> {
             (r.resist.iter())
-                .map(|&(k, p)| (content().damage_type(k).id.clone(), p))
+                .map(|&(k, p)| (crate::test_support::builtin().damage_type(k).id.clone(), p))
                 .collect()
         };
         assert_eq!(
@@ -811,8 +795,8 @@ mod tests {
         assert_eq!(
             elf.skills,
             [
-                (SkillId(0), Dice::fixed(3)),
-                (SkillId(1), "1d6+4".parse().expect("dice"))
+                (skill("listen"), Dice::fixed(3)),
+                (skill("spot"), "1d6+4".parse().expect("dice"))
             ],
             "in skill order"
         );
@@ -827,7 +811,7 @@ mod tests {
         assert_eq!(
             drow.list[0].optional_skills,
             [OptionalSkill {
-                skill: SkillId(0),
+                skill: skill("listen"),
                 chance: 40,
                 dice: "2d4".parse().expect("dice"),
             }]

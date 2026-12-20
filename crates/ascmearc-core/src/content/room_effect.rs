@@ -25,7 +25,7 @@
 use super::room_cave::{Cave, Dwellers, DwellersSpec};
 use super::room_lore::{LootSpec, RoomLoot};
 use super::room_treasury::{Sealed, SecretDoors, Treasury};
-use super::{ContentError, ItemClassId, LightId, OutcomeTables, TerrainDef, TerrainId};
+use super::{Content, ContentError, ItemClassId, LightId, OutcomeTables, TerrainId};
 use crate::alignment::Alignment;
 use crate::geom::Pos;
 use crate::light::Light;
@@ -614,24 +614,20 @@ impl RoomEffects {
         Ok(())
     }
 
-    /// Parses one file's `text` as the whole table (tests); `terrain` resolves a terrain's id
-    /// and definition.
+    /// Parses one file's `text` as the whole table, on the built-in content (tests).
     #[cfg(test)]
-    pub(super) fn parse<'t>(
-        file: &str,
-        text: &str,
-        terrain: impl Fn(&str) -> Option<(TerrainId, &'t TerrainDef)>,
-    ) -> Result<Self, ContentError> {
-        Self::parse_table([(file, text)], terrain)
+    pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
+        Self::parse_table([(file, text)], &crate::test_support::builtin())
     }
 
     /// Parses the room effect table (`data/room_effects.toml`, `chance` and `per_level`, then a
     /// file per effect in `data/room_effects/`; `ContentFiles::table`), the effects in the
-    /// table's order; `terrain` resolves a terrain's id and definition.
-    pub(super) fn parse_table<'a, 't>(
+    /// table's order, naming the terrain of `content`.
+    pub(super) fn parse_table<'a>(
         files: impl IntoIterator<Item = (&'a str, &'a str)>,
-        terrain: impl Fn(&str) -> Option<(TerrainId, &'t TerrainDef)>,
+        content: &Content,
     ) -> Result<Self, ContentError> {
+        let terrain = |name: &str| content.terrain_id(name);
         let mut chance: Option<(&str, u8)> = None;
         let mut per_level: Option<(&str, u8)> = None;
         let mut specs: Vec<(&str, RoomEffectSpec)> = Vec::new();
@@ -704,7 +700,7 @@ impl RoomEffects {
             };
             let feature = match &spec.feature {
                 Some(name) => {
-                    let (id, _) =
+                    let id =
                         terrain(name).ok_or_else(|| bad(format!("unknown terrain `{name}`")))?;
                     Some(id)
                 }
@@ -712,7 +708,7 @@ impl RoomEffects {
             };
             let dressing = match &spec.dressing {
                 Some(d) => {
-                    let (id, _) = terrain(&d.terrain)
+                    let id = terrain(&d.terrain)
                         .ok_or_else(|| bad(format!("unknown terrain `{}`", d.terrain)))?;
                     // `Dressing::pieces` divides by `per_cells` and clamps from 1 to `most`.
                     if d.per_cells == 0 || d.most == 0 {
@@ -932,20 +928,13 @@ impl SpecialRoom {
 mod tests {
     use super::*;
 
-    fn floor() -> TerrainDef {
-        crate::content::Content::builtin()
-            .expect("content")
-            .terrain_defs()[1]
-            .clone()
-    }
-
     const WELL: &str = "[[effect]]\nid = \"well\"\nname = \"healing well\"\nmark = \"w\"\n\
                         enter = \"Calm.\"\nregen = 300\n";
 
     #[test]
     fn effects_parse_with_their_defaults() {
         let text = format!("chance = 7\n{WELL}");
-        let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+        let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         assert_eq!((effects.chance, effects.per_level), (7, 1));
         let e = effects.get(RoomEffectId(0));
         assert_eq!(
@@ -957,10 +946,10 @@ mod tests {
         assert_eq!(effects.id("well"), Some(RoomEffectId(0)));
         assert_eq!(e.with_article(), "a healing well");
         assert!(effects.generated());
-        let none = RoomEffects::parse("e.toml", WELL, |_| None).expect("valid");
+        let none = RoomEffects::parse("e.toml", WELL).expect("valid");
         assert!(!none.generated(), "no chance, no generated rooms");
         let text = format!("{WELL}min_cells = 16\nmax_cells = 40\n");
-        let sized = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+        let sized = RoomEffects::parse("e.toml", &text).expect("valid");
         let e = sized.get(RoomEffectId(0));
         assert!(e.eligible(16) && e.eligible(40));
         assert!(!e.eligible(15) && !e.eligible(41));
@@ -968,12 +957,11 @@ mod tests {
 
     #[test]
     fn bad_effects_are_refused() {
-        let def = floor();
         for (text, why) in [
             (format!("{WELL}{WELL}"), "duplicate effect id"),
             (
-                format!("{WELL}feature = \"lava\"\n"),
-                "unknown terrain `lava`",
+                format!("{WELL}feature = \"brimstone\"\n"),
+                "unknown terrain `brimstone`",
             ),
             (format!("{WELL}light = 30\n"), "unknown field `light`"),
             (
@@ -981,11 +969,7 @@ mod tests {
                 "max_cells is below min_cells",
             ),
         ] {
-            let terrain = |name: &str| match name {
-                "floor" => Some((TerrainId(1), &def)),
-                _ => None,
-            };
-            let e = RoomEffects::parse("e.toml", &text, terrain).unwrap_err();
+            let e = RoomEffects::parse("e.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }
@@ -997,7 +981,7 @@ mod tests {
              [[effect]]\nid = \"b\"\nname = \"b\"\nmark = \"b\"\nenter = \"B.\"\n\
              mana_regen = 200\nglow = [5, 5, 0, 0]\nshunned = true\n"
         );
-        let effects = RoomEffects::parse("e.toml", &text, |_| None).expect("valid");
+        let effects = RoomEffects::parse("e.toml", &text).expect("valid");
         let (a, b) = (effects.get(RoomEffectId(0)), effects.get(RoomEffectId(1)));
         let none = Here::default();
         assert!(none.is_none());

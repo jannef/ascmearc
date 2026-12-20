@@ -6,45 +6,11 @@ use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::noise::SoundKind;
 use crate::replay::Replay;
-use crate::test_support::{builtin, last_text as last_message, run, texts};
+use crate::test_support::{Scene, builtin, last_text as last_message, run, scene, texts};
 use crate::world::*;
 
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
+// The ogre under an id of its own beside the built-in one.
 const CREATURES: &str = r##"
-[[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-footsteps = 50
-ears = 1
-
 [[creature]]
 id = "sage"
 name = "sage"
@@ -74,7 +40,7 @@ id = "brigand"
 name = "brigand"
 glyph = "@"
 fg = "#ff4040"
-faction = "outlaws"
+faction = "tk_outlaws"
 weight = 70000
 
 [[creature]]
@@ -96,7 +62,7 @@ budge = "off_post"
 weight = 80000
 
 [[creature]]
-id = "ogre"
+id = "tk_ogre"
 name = "ogre"
 glyph = "O"
 fg = "#a0a040"
@@ -124,30 +90,17 @@ weight = 60000
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
 id = "folk"
 name = "folk"
 
 [[faction]]
-id = "outlaws"
+id = "tk_outlaws"
 name = "outlaws"
 hostile = ["player"]
 "##;
 
+/// The two sizes past the built-in ones, and their corpses.
 const SIZES: &str = r##"
-[[size]]
-id = "small"
-name = "Small"
-carry = 75
-
-[[size]]
-id = "medium"
-name = "Medium"
-carry = 100
-
 [[size]]
 id = "large"
 name = "Large"
@@ -158,6 +111,8 @@ id = "huge"
 name = "Huge"
 carry = 200
 "##;
+const CORPSES: &str = "large = { nutrition = 2000, turns = 9, keeps = \"8h\", lasts = \"36h\" }\n\
+                       huge = { nutrition = 4000, turns = 12, keeps = \"8h\", lasts = \"36h\" }\n";
 
 const DIALOGUE: &str = r##"
 [[dialogue]]
@@ -193,10 +148,10 @@ creature = "monk"
 lines = ["Peace."]
 "##;
 
-const MATERIALS: &str = "[[material]]\nid = \"stone\"\nname = \"stone\"\n";
+// The boulder under an id of its own beside the built-in one.
 const OBJECTS: &str = r##"
 [[object]]
-id = "boulder"
+id = "tk_boulder"
 name = "boulder"
 glyph = "*"
 fg = "#808080"
@@ -204,20 +159,6 @@ class = "miscellaneous"
 materials = ["stone"]
 weight = 100000
 value = 0
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"##;
-
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
 "##;
 
 // A lit parlor: the sage east of the player, a goat, and a sage who is the elder.
@@ -297,9 +238,9 @@ map = '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
 "s" = { terrain = "floor", creature = "sentry" }
-"m" = { terrain = "floor", creature = "goat", carry = ["boulder"] }
+"m" = { terrain = "floor", creature = "goat", carry = ["tk_boulder"] }
 "w" = { terrain = "floor", creature = "warden" }
-"o" = { terrain = "floor", creature = "ogre" }
+"o" = { terrain = "floor", creature = "tk_ogre" }
 "H" = { terrain = "floor", creature = "giant" }
 "k" = { terrain = "floor", creature = "goat", route = "E4 W4" }
 "##;
@@ -335,22 +276,20 @@ map = '''
     )
 }
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/sizes.toml", SIZES);
-    files.insert("data/dialogue.toml", DIALOGUE);
-    files.insert("data/materials.toml", MATERIALS);
-    files.insert("data/objects.toml", OBJECTS);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("data/vision.toml", VISION);
-    files.insert("data/actions.toml", "chat = 500\n");
+/// The built-in content with the fixtures above and a level and scenario of each id.
+fn talk() -> Scene {
+    let sizes = ContentFiles::builtin().table_text("sizes") + SIZES;
+    let mut talk = (scene("").without_hunger())
+        .edit(
+            "hunger",
+            "[corpses.size]\n",
+            &format!("[corpses.size]\n{CORPSES}"),
+        )
+        .file("data/sizes.toml", &sizes)
+        .file("data/factions/zz_tk.toml", FACTIONS)
+        .file("data/creatures/zz_tk.toml", CREATURES)
+        .file("data/objects/zz_tk.toml", OBJECTS)
+        .file("data/dialogue/zz_tk.toml", DIALOGUE);
     let levels = [
         ("parlor", PARLOR.to_string()),
         ("den", DEN.to_string()),
@@ -364,17 +303,17 @@ fn files() -> ContentFiles {
         ("pen", cloister("goat")),
     ];
     for (id, text) in levels {
-        files.insert(&format!("levels/{id}.toml"), &text);
-        files.insert(
+        talk = (talk.file(&format!("levels/{id}.toml"), &text)).file(
             &format!("scenarios/{id}.toml"),
             &format!("name = \"{id}\"\nstart_level = \"{id}\"\n"),
         );
     }
-    files
+    talk
 }
 
+/// [`talk`]'s content, nobody hiding and every noise heard loud (no hearing check).
 fn content() -> Arc<Content> {
-    Arc::new(Content::load(&files()).expect("test content is valid"))
+    talk().without_noticing().without_hearing_checks().content()
 }
 
 fn world(scenario: &str) -> World {
@@ -566,14 +505,12 @@ fn mutters_heard_at(stage: &str) -> Vec<String> {
         "clear" => (-1000, 1000),
         _ => (-2000, -1000),
     };
-    let mut files = files();
     // The built-in rules, a check always made (`base` far down), every margin at `stage`.
-    let rules = include_str!("../../../../../assets/data/surprise.toml")
-        .replace("base = 4", "base = -100")
-        .replace("clear = 5", &format!("clear = {clear}"))
-        .replace("loud = 10", &format!("loud = {loud}"));
-    files.insert("data/surprise.toml", &rules);
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
+    let content = (talk())
+        .edit("surprise", "base = 4", "base = -100")
+        .edit("surprise", "clear = 5", &format!("clear = {clear}"))
+        .edit("surprise", "loud = 10", &format!("loud = {loud}"))
+        .content();
     assert!(content.surprise().and_then(|s| s.heard).is_some());
     let mut w = World::new(content, "faint", None).expect("world");
     run(&mut w, "wait");
@@ -777,9 +714,8 @@ fn nothing_said_leaves_the_state_as_it_was() {
 #[test]
 fn dialogue_data_is_validated() {
     let load = |dialogue: &str| {
-        let mut files = files();
-        files.insert("data/dialogue.toml", dialogue);
-        Content::load(&files).map(|_| ()).map_err(|e| e.message)
+        let refused = talk().file("data/dialogue/zz_tk.toml", dialogue).refusal();
+        Err::<(), _>(refused)
     };
     let cases = [
         (
@@ -829,12 +765,8 @@ fn dialogue_data_is_validated() {
         assert!(err.contains(message), "{text}: {err}");
     }
     // A level's npc needs a dialogue of its own.
-    let mut files = files();
-    files.insert(
-        "levels/parlor.toml",
-        &PARLOR.replace("npc = \"elder\"", "npc = \"hermit\""),
-    );
-    let err = Content::load(&files).expect_err("unknown npc").message;
+    let parlor = PARLOR.replace("npc = \"elder\"", "npc = \"hermit\"");
+    let err = talk().file("levels/parlor.toml", &parlor).refusal();
     assert!(err.contains("npc `hermit` has no dialogue"), "{err}");
 }
 

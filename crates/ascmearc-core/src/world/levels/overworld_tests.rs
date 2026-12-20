@@ -9,6 +9,7 @@ use crate::grid::Grid;
 use crate::perception::Emitter;
 use crate::replay::Replay;
 use crate::test_support::last_text as last_message;
+use crate::test_support::{Scene, scene};
 use crate::world::turn::light_tests::check_invariants;
 use crate::world::*;
 use std::collections::VecDeque;
@@ -17,15 +18,11 @@ use std::sync::LazyLock;
 /// Built-in content under an always clear sky, and with nobody hungering: these tests are about
 /// travel, daylight, and moonlight (journeys of days would starve the player); `weather_tests.rs`
 /// has the weather, `hunger_tests.rs` hunger on the overworld.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&clear_files()).expect("builtin content")));
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| clear().content());
 
-/// The built-in content files without the weather and hunger.
-fn clear_files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/weather.toml");
-    files.remove("data/hunger.toml");
-    files
+/// The built-in content under a clear sky, nobody hungering.
+fn clear() -> Scene {
+    scene("").without_weather().without_hunger()
 }
 
 /// The `world` scenario: on the road beside the Hall at 08:00.
@@ -35,7 +32,7 @@ fn world() -> World {
 
 /// The `world` scenario under a sky without moons: nights are dark.
 fn moonless_world() -> World {
-    let mut files = clear_files();
+    let mut files = clear().files();
     files.insert("data/sky.toml", "");
     let content = Arc::new(Content::load(&files).expect("loads"));
     World::new(content, "world", None).expect("world")
@@ -49,7 +46,7 @@ fn with_overworld(map: &str) -> Arc<Content> {
 
 /// The files of [`with_overworld`].
 fn overworld_files(map: &str) -> ContentFiles {
-    let mut files = clear_files();
+    let mut files = clear().files();
     files.insert(
         "campaigns/showcase/levels/overworld.toml",
         &format!(
@@ -558,7 +555,7 @@ fn overworld_replays_verify_and_saves_continue_identically() {
 
 #[test]
 fn a_run_may_start_in_a_local_area_off_the_walk_with_no_edge_to_leave_by() {
-    let mut files = clear_files();
+    let mut files = clear().files();
     files.insert(
         "campaigns/showcase/scenarios/meadow.toml",
         "name = \"Meadow\"\nstart_level = \"local:49,23\"\n",

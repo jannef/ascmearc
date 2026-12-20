@@ -6,10 +6,11 @@
 //! a replay.
 
 use crate::action::parse_actions;
-use crate::content::{ContentFiles, DialogueId, ServiceKind, Stance};
+use crate::content::{DialogueId, ServiceKind, Stance};
 use crate::dump::{self, Layer};
 use crate::perception::CellView;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -30,8 +31,7 @@ const CEOLRED: Pos = Pos::new(36, 4);
 /// Built-in content with nobody hungering (a disease takes days to show).
 /// The dev scenario carries no pack; the tests give the player 60 gold, a cure's price.
 static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     let text = format!("{SCENARIO}carry = [\"gold_coin*60\"]\n");
     files.insert("campaigns/ascmearc/scenarios/ceaptun.toml", &text);
     Arc::new(Content::load(&files).expect("builtin content"))

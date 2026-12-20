@@ -6,6 +6,7 @@ name = "sarcophagus"
 stone = true
 grave = true
 walkable = false
+height = 1
 glyph = "■"
 shine = 0.25
 fg = "#bab2a2"

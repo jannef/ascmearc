@@ -8,6 +8,7 @@
 use crate::action::parse_actions;
 use crate::content::{CombatStance, ContentFiles};
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
@@ -20,12 +21,8 @@ const QUEST: &str = "taken_under_the_hill";
 const BOTTOM: &str = "aelfham:3";
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 fn village() -> World {
     World::new(CONTENT.clone(), "holtwic", None).expect("a run in Holtwīc")

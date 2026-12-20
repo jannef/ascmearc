@@ -7,6 +7,7 @@ use crate::action::parse_actions;
 use crate::content::{ContentFiles, Rarity};
 use crate::replay::Replay;
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -21,9 +22,7 @@ fn road_text(files: &ContentFiles) -> String {
 }
 
 fn files() -> ContentFiles {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files
+    scene("").without_hunger().files()
 }
 
 /// Built-in content with nobody hungering.

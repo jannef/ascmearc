@@ -707,25 +707,37 @@ pub struct LevelTemplate {
     pub no_teleport: bool,
 }
 
+/// Whether a key that opens `lock` lies in a pile, or is carried by a creature placed, on a cell
+/// `within` accepts, or by a monster pool's draw when `within` accepts every cell it marks: a
+/// level's, or a generator's canvas's before it is one (`mapgen/treasury.rs`).
+pub(crate) fn has_key_for(
+    content: &Content,
+    lock: &Lock,
+    (objects, monsters, creatures): (
+        &BTreeMap<Pos, Vec<Stack>>,
+        &[VaultMonsters],
+        &[CreatureSpawn],
+    ),
+    within: impl Fn(Pos) -> bool,
+) -> bool {
+    let fits = |s: &Stack| (content.object(s.object).key.as_ref()).is_some_and(|k| k.opens(lock));
+    let lying = (objects.iter()).any(|(p, pile)| within(*p) && pile.iter().any(fits));
+    // A monster pool's draw carries it on one of the cells the pool marks.
+    let pooled =
+        (monsters.iter()).any(|m| m.carry.iter().any(fits) && m.cells.iter().all(|p| within(*p)));
+    lying || pooled || (creatures.iter()).any(|c| within(c.pos) && c.carry.iter().any(fits))
+}
+
 impl LevelTemplate {
-    /// Whether a key that opens `lock` lies in a pile, or is carried by a creature placed, on a
-    /// cell `within` accepts, or by a monster pool's draw when `within` accepts every cell it
-    /// marks.
+    /// Whether a key that opens `lock` is held within `within` ([`has_key_for`]).
     pub fn has_key_for(
         &self,
         content: &Content,
         lock: &Lock,
         within: impl Fn(Pos) -> bool,
     ) -> bool {
-        let fits =
-            |s: &Stack| (content.object(s.object).key.as_ref()).is_some_and(|k| k.opens(lock));
-        let lying = (self.objects.iter()).any(|(p, pile)| within(*p) && pile.iter().any(fits));
-        // A monster pool's draw carries it on one of the cells the pool marks.
-        let pooled = (self.monsters.iter())
-            .any(|m| m.carry.iter().any(fits) && m.cells.iter().all(|p| within(*p)));
-        lying
-            || pooled
-            || (self.creatures.iter()).any(|c| within(c.pos) && c.carry.iter().any(fits))
+        let holders = (&self.objects, &self.monsters[..], &self.creatures[..]);
+        has_key_for(content, lock, holders, within)
     }
 
     /// The name of the first region containing `p`.

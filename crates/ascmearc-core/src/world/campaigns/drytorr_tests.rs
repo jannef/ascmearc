@@ -6,8 +6,9 @@
 
 use crate::action::parse_actions;
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, QuestKind};
+use crate::content::QuestKind;
 use crate::replay::Replay;
+use crate::test_support::scene;
 use crate::test_support::{run as act, texts};
 use crate::world::*;
 use std::sync::LazyLock;
@@ -23,12 +24,8 @@ const ROWAN: &str = "rowan_for_the_wizard";
 const BRANCH: &str = "drytorr_tower";
 
 /// Built-in content with nobody hungering, and nobody met on the way.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    files.remove_encounter_tables();
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> =
+    LazyLock::new(|| scene("").without_hunger().without_encounters().content());
 
 fn put_player(world: &mut World, at: Pos) {
     let id = world.state.player;

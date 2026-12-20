@@ -1,62 +1,13 @@
 use super::*;
-use crate::content::{ContentFiles, CreatureId};
+use crate::content::ContentFiles;
+use crate::test_support::scene;
 use crate::world::ActorKind;
+use std::sync::Arc;
 
-const TERRAIN: &str = r##"
+// A pane of glass (#2480): no built-in terrain has `blocks_sound`, a mod's may.
+const GLASS: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "water"
-name = "water"
-glyph = "~"
-fg = "#4060c0"
-step_noise = 200
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-toggle_noise = 60
-muffle = 30
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-toggle_noise = 70
-
-[[terrain]]
-id = "glass"
+id = "noise_glass"
 form = "wall"
 name = "glass pane"
 glyph = "!"
@@ -65,46 +16,40 @@ walkable = false
 blocks_sound = true
 "##;
 
+// The walker's steps of 50; the mouse makes none and is deaf.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
+id = "noise_walker"
+name = "walker"
+glyph = "w"
 fg = "#ffffff"
 weight = 70000
 footsteps = 50
 ears = 1
 
 [[creature]]
-id = "mouse"
+id = "noise_mouse"
 name = "mouse"
 glyph = "m"
 fg = "#806040"
 weight = 1000
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"~" = "water"
-"+" = "door_closed"
-"'" = "door_open"
-"!" = "glass"
-"##;
+/// The built-in content with `glass` and the creatures above.
+fn files(glass: &str) -> ContentFiles {
+    (scene("").file("data/terrain/zz_noise.toml", glass))
+        .file("data/creatures/zz_noise.toml", CREATURES)
+        .files()
+}
 
-/// Content with one level `t` drawn by `map` (rows of the legend above; it needs no `@`).
-fn content(map: &str) -> Content {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert(
-        "levels/t.toml",
-        &format!("name = \"T\"\nmap = '''\n{map}'''\n"),
-    );
-    Content::load(&files).expect("test content is valid")
+/// Content with one level `t` drawn by `map` (rows of the built-in legend, `!` glass; it needs
+/// no `@`).
+fn content(map: &str) -> Arc<Content> {
+    let level = format!("name = \"T\"\nmap = '''\n{map}'''\n[legend]\n\"!\" = \"noise_glass\"\n");
+    (scene("").file("data/terrain/zz_noise.toml", GLASS))
+        .file("data/creatures/zz_noise.toml", CREATURES)
+        .file("levels/t.toml", &level)
+        .content()
 }
 
 fn level(content: &Content) -> LevelState {
@@ -242,18 +187,14 @@ fn blocks_sound_stops_sound_where_sight_passes() {
     let corner = "####\n#.!#\n#!.#\n####\n";
     assert_eq!(heard_at(corner, (1, 1), 200, (2, 2)), 0);
     let content = content(glass);
-    let def = content.terrain(content.terrain_id("glass").expect("a pane"));
+    let def = content.terrain(content.terrain_id("noise_glass").expect("a pane"));
     assert!(def.transparent && def.muffle.is_none());
 }
 
 #[test]
 fn blocks_sound_and_a_muffle_do_not_go_together() {
-    let terrain = TERRAIN.replace("blocks_sound = true", "blocks_sound = true\nmuffle = 30");
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", &terrain);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/legend.toml", LEGEND);
-    let err = Content::load(&files).unwrap_err().to_string();
+    let glass = GLASS.replace("blocks_sound = true", "blocks_sound = true\nmuffle = 30");
+    let err = Content::load(&files(&glass)).unwrap_err().to_string();
     assert!(err.contains("`blocks_sound` and `muffle`"), "{err}");
 }
 
@@ -279,7 +220,7 @@ fn the_search_stops_at_the_floor() {
 fn an_action_s_noise_comes_from_the_actor_and_the_terrain() {
     let content = content("#######\n#.~+'.#\n#######\n");
     let level = level(&content);
-    let player = actor(&content, "player");
+    let player = actor(&content, "noise_walker");
     let unburdened = Burden::Unburdened;
     let step = |x| {
         noise(
@@ -327,7 +268,7 @@ fn an_action_s_noise_comes_from_the_actor_and_the_terrain() {
         Some((SoundKind::DoorClosed, 70))
     );
     // A creature without footsteps moves silently.
-    let mouse = actor(&content, "mouse");
+    let mouse = actor(&content, "noise_mouse");
     assert_eq!(
         noise(
             &content,
@@ -342,19 +283,13 @@ fn an_action_s_noise_comes_from_the_actor_and_the_terrain() {
 
 #[test]
 fn noise_fields_are_validated() {
-    let with = |terrain: &str, creatures: &str| {
-        let mut files = ContentFiles::default();
-        files.replace_table("terrain", terrain);
-        files.insert("data/creatures.toml", creatures);
-        files.insert("data/legend.toml", LEGEND);
-        Content::load(&files).map(|_| ()).map_err(|e| e.message)
+    let with = |glass: &str| {
+        Content::load(&files(glass))
+            .map(|_| ())
+            .map_err(|e| e.message)
     };
-    assert_eq!(with(TERRAIN, CREATURES), Ok(()));
-    let err = with(
-        &TERRAIN.replace("step_noise = 200", "toggle_noise = 5"),
-        CREATURES,
-    )
-    .unwrap_err();
+    assert_eq!(with(GLASS), Ok(()));
+    let err = with(&GLASS.replace("blocks_sound = true", "toggle_noise = 5")).unwrap_err();
     assert!(
         err.contains("only doors and shut chests have a `toggle_noise`"),
         "{err}"
@@ -572,8 +507,9 @@ mod props {
 #[test]
 fn creature_ids_in_test_content() {
     let content = content(ROOM);
-    assert_eq!(content.creature_id("mouse"), Some(CreatureId(1)));
-    assert_eq!(content.creature(CreatureId(1)).ears, None, "deaf");
+    let mouse = content.creature_id("noise_mouse");
+    assert!(mouse.is_some());
+    assert_eq!(content.creature(mouse.expect("a mouse")).ears, None, "deaf");
 }
 
 #[test]

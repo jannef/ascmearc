@@ -8,6 +8,7 @@ name = "statue"
 stone = true
 grave = true
 walkable = false
+height = 1
 glyph = "Ω"
 shine = 0.25
 fg = "#b8b0a0"

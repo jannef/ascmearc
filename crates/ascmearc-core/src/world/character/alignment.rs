@@ -174,11 +174,7 @@ impl World {
         if self.stance(self.state.player, victim.id) != Stance::Hostile {
             return false;
         }
-        let struck = self.content.factions().struck();
-        let faction = match victim.rare().faction_override {
-            Some(f) if Some(f) == struck => victim.rare().wronged_from,
-            _ => victim.faction(&self.content),
-        };
+        let faction = victim.own_faction(&self.content);
         let player = self.state.player().faction(&self.content);
         // The data's stance, without the run's turned towns (`Progress::stance_of`).
         self.content.stance_of(player, faction) == Stance::Hostile

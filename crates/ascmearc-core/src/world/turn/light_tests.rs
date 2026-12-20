@@ -4,236 +4,161 @@ use crate::content::ContentFiles;
 use crate::light::{Light, falloff};
 use crate::object::LightMode;
 use crate::perception::{CellView, Emitter, PerceptionView};
-use crate::test_support::builtin;
+use crate::test_support::{Scene, builtin, scene};
 use crate::world::*;
 use proptest::prelude::*;
 use std::collections::BTreeSet;
 
+/// A wall torch and a glowing rune.
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-
-[[terrain]]
-id = "sconce"
+id = "light_sconce"
 form = "wall"
 name = "wall torch"
 glyph = "t"
 fg = "#ffb860"
 walkable = false
 transparent = false
-light = "torch"
+light = "light_torch"
 
 [[terrain]]
-id = "rune"
+id = "light_rune"
 ground = "floor"
 name = "rune"
 glyph = "R"
 fg = "#c080ff"
-light = "uv"
+light = "light_uv"
 "##;
 
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "rat"
+id = "light_rat"
 name = "rat"
 glyph = "r"
 fg = "#806040"
 weight = 4000
 
 [[creature]]
-id = "kobold"
+id = "light_kobold"
 name = "kobold"
 glyph = "k"
 fg = "#40a040"
 weight = 25000
-light = "torch"
+light = "light_torch"
 "##;
 
+/// Lights beside the built-in ones.
 const LIGHTS: &str = r##"
 [[light]]
-id = "torch"
+id = "light_torch"
 color = [255, 255, 255, 0]
 radius = 4
 
 [[light]]
-id = "red"
+id = "light_red"
 color = [400, 0, 0, 0]
 radius = 3
 
 [[light]]
-id = "dim"
+id = "light_dim"
 color = [20, 20, 20, 0]
 radius = 1
 
 [[light]]
-id = "uv"
+id = "light_uv"
 color = [0, 0, 0, 200]
 radius = 2
 
 [[light]]
-id = "lantern"
+id = "light_lantern"
 color = [255, 255, 255, 0]
 radius = 3
-hooded = "lantern_hooded"
+hooded = "light_lantern_hooded"
 
 [[light]]
-id = "glare"
+id = "light_glare"
 color = [2000, 2000, 2000, 0]
 radius = 3
 
 [[light]]
-id = "lantern_hooded"
+id = "light_lantern_hooded"
 color = [90, 90, 90, 0]
 radius = 2
 hollow = true
 "##;
 
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-
-[[vision]]
-id = "low_light"
-name = "Low-light"
-threshold = 12
-
-[[vision]]
-id = "darkvision"
-name = "Darkvision"
-threshold = 40
-darkvision = 2
-
-[[vision]]
-id = "uv_sight"
-name = "UV sight"
-threshold = 40
-sees_uv = true
+/// A lantern giving the fixture's lantern light.
+const OBJECTS: &str = r##"
+[[object]]
+id = "light_lantern"
+name = "lantern"
+glyph = "("
+fg = "#7a7d80"
+class = "tools"
+materials = ["iron"]
+weight = 1200
+value = 6
+slot = "tool"
+light = "light_lantern"
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"+" = "door_closed"
-"'" = "door_open"
-"R" = "rune"
-"t" = "sconce"
-"@" = { terrain = "floor", spawn = "player" }
-"T" = { terrain = "floor", light = "torch" }
-"D" = { terrain = "floor", light = "dim" }
-"E" = { terrain = "floor", light = "red" }
-"G" = { terrain = "floor", light = "glare" }
-"r" = { terrain = "floor", creature = "rat" }
-"k" = { terrain = "floor", creature = "kobold" }
-"##;
+/// What the fixture maps' glyphs stand for.
+const LEGEND: &[(char, &str)] = &[
+    ('R', "terrain = \"light_rune\""),
+    ('t', "terrain = \"light_sconce\""),
+    ('T', "light = \"light_torch\""),
+    ('D', "light = \"light_dim\""),
+    ('E', "light = \"light_red\""),
+    ('G', "light = \"light_glare\""),
+    ('r', "creature = \"light_rat\""),
+    ('k', "creature = \"light_kobold\""),
+    ('p', "creature = \"light_kobold\", route = \"E S W N\""),
+];
 
 /// Special rooms: a sanctuary with a glow (some of it UV, which only UV sight perceives), and a
 /// gloom with a glow of its own that may cover a whole level.
 const ROOM_EFFECTS: &str = r##"
 [[effect]]
-id = "sanctuary"
+id = "light_sanctuary"
 name = "sanctuary"
-mark = "p"
+mark = "y"
 enter = "You feel at peace here."
 glow = [60, 44, 22, 8]
 regen = 300
 shunned = true
 
 [[effect]]
-id = "gloom"
+id = "light_gloom"
 name = "gloomy room"
-mark = "g"
+mark = "z"
 enter = "Gloom."
 pervade = "A gloom lies over this level."
 glow = [10, 0, 20, 4]
 "##;
 
-/// A world on a single level with `map`, `ambient` light, and the fixture definitions above. The
-/// player starts with `vision` and an unlit lantern.
-fn world_with(map: &str, ambient: [u16; 4], vision: &str) -> World {
-    load(map, ambient, vision, "wield = [\"lantern\"]\n")
-}
-
-fn load(map: &str, ambient: [u16; 4], vision: &str, scenario_extra: &str) -> World {
-    load_rooms(map, ambient, vision, scenario_extra, "")
-}
-
-/// [`load`] with the special rooms `rooms` (`[[room]]` tables) marked on the level.
-fn load_rooms(
-    map: &str,
-    ambient: [u16; 4],
-    vision: &str,
-    scenario_extra: &str,
-    rooms: &str,
-) -> World {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/lights.toml", LIGHTS);
-    files.insert("data/vision.toml", VISION);
-    files.insert("data/legend.toml", LEGEND);
-    crate::world::items::lamp_tests::with_lantern(&mut files);
-    files.replace_table("room_effects", ROOM_EFFECTS);
+/// A level of `map` in `ambient` light on the fixture definitions above, the built-in eyes with
+/// darkvision reaching 2 cells; the player starts with `vision` and the scenario's line `start`.
+fn hall(map: &str, ambient: [u16; 4], vision: &str, start: &str) -> Scene {
     let [r, g, b, uv] = ambient;
-    files.insert(
-        "levels/test.toml",
-        &format!("name = \"Test\"\nambient = [{r}, {g}, {b}, {uv}]\nmap = '''\n{map}'''\n{rooms}"),
-    );
-    files.insert(
-        "scenarios/test.toml",
-        &format!("name = \"T\"\nstart_level = \"test\"\nvision = \"{vision}\"\n{scenario_extra}"),
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test", None).expect("world")
+    let mut hall = scene(map).level(&format!("ambient = [{r}, {g}, {b}, {uv}]"));
+    for (glyph, fields) in LEGEND.iter().filter(|(g, _)| map.contains(*g)) {
+        hall = hall.legend(*glyph, fields);
+    }
+    let lights = format!("{}{LIGHTS}", ContentFiles::builtin().table_text("lights"));
+    (hall.file("data/terrain/zz-light.toml", TERRAIN))
+        .file("data/creatures/light.toml", CREATURES)
+        .file("data/lights.toml", &lights)
+        .file("data/objects/zz-light.toml", OBJECTS)
+        .file("data/room_effects/zz-light.toml", ROOM_EFFECTS)
+        .edit("vision", "darkvision = 5", "darkvision = 2")
+        .start(&format!("vision = \"{vision}\""))
+        .start(start)
+        .without_hunger()
+}
+
+/// A world of [`hall`], the player with an unlit lantern ready.
+fn world_with(map: &str, ambient: [u16; 4], vision: &str) -> World {
+    hall(map, ambient, vision, "wield = [\"light_lantern\"]").world()
 }
 
 fn dark_world(map: &str, vision: &str) -> World {
@@ -444,7 +369,7 @@ fn a_torch_lights_its_room_with_falloff() {
     assert_eq!(sources.len(), 1);
     assert_eq!(sources[0].pos(), Some(Pos::new(5, 1)));
     let preset = sources[0].preset().expect("a point light");
-    assert_eq!(view.content().light(preset).id, "torch");
+    assert_eq!(view.content().light(preset).id, "light_torch");
 }
 
 #[test]
@@ -782,7 +707,7 @@ fn a_hooded_lantern_lights_around_the_player_but_not_them() {
     let view = w.perception();
     let hood = &view.light_sources()[0];
     assert_eq!(hood.pos(), Some(me));
-    assert_eq!(hood.preset(), w.content().light_id("lantern_hooded"));
+    assert_eq!(hood.preset(), w.content().light_id("light_lantern_hooded"));
     assert!(
         hood.contributions.iter().all(|(p, _)| *p != me),
         "a hollow light leaves its own cell dark"
@@ -844,12 +769,13 @@ fn eyes_that_need_light_do_not_see_a_hooded_bearer_whom_darkvision_sees() {
 
 #[test]
 fn without_a_light_ready_using_the_tool_is_refused() {
-    let mut w = load(
+    let mut w = hall(
         "####\n#@.#\n####\n",
         [0; 4],
         "normal",
-        "carry = [\"lantern\"]\n",
-    );
+        "carry = [\"light_lantern\"]",
+    )
+    .world();
     let outcome = w.apply(&Action::UseTool);
     assert!(!outcome.took_turn, "a lantern in the pack is not ready");
     assert_eq!(crate::world::items::lamp_tests::light_mode(&w), None);
@@ -937,7 +863,7 @@ fn only_lights_near_the_player_get_masks() {
     let wall = "#".repeat(len);
     let w = dark_world(&format!("{wall}\n{row}\n{wall}\n"), "normal");
     let total = (2..len - 1).filter(|x| x % 4 == 0).count();
-    let cached = w.lights.cached_masks("test");
+    let cached = w.lights.cached_masks("scene");
     // Reach: view radius 40 + 1 (wall faces) + torch radius 4.
     let near = (2..len - 1)
         .filter(|x| x % 4 == 0 && (*x as i32 - 1) <= 45)
@@ -1051,26 +977,7 @@ fn vast_world() -> World {
         }
         map.push('\n');
     }
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/lights.toml", LIGHTS);
-    files.insert("data/vision.toml", VISION);
-    files.insert("data/legend.toml", LEGEND);
-    crate::world::items::lamp_tests::with_lantern(&mut files);
-    files.insert(
-        "levels/vast.toml",
-        &format!(
-            "name = \"Vast\"\nmap = '''\n{map}'''\n[legend]\n\
-             \"p\" = {{ terrain = \"floor\", creature = \"kobold\", route = \"E S W N\" }}\n"
-        ),
-    );
-    files.insert(
-        "scenarios/vast.toml",
-        "name = \"V\"\nstart_level = \"vast\"\nwield = [\"lantern\"]\n",
-    );
-    let content = Arc::new(Content::load(&files).expect("vast content"));
-    World::new(content, "vast", None).expect("vast world")
+    world_with(&map, [0; 4], "normal")
 }
 
 /// Average and maximum `apply` time over `turns` pseudo-random moves (lantern lit).
@@ -1333,12 +1240,11 @@ proptest! {
         }
         map.push_str(&"#".repeat(24));
         map.push('\n');
-        let gloom = if pervaded { "effect = \"gloom\"\n" } else { "" };
-        let rooms = format!(
-            "{gloom}[[room]]\neffect = \"sanctuary\"\narea = [14, 0, 23, 10]\n"
-        );
+        let gloom = if pervaded { "effect = \"light_gloom\"" } else { "" };
+        let rooms = "room = [{ effect = \"light_sanctuary\", area = [14, 0, 23, 10] }]";
         let light = [ambient, ambient, ambient, 0];
-        let mut w = load_rooms(&map, light, vision, "wield = [\"lantern\"]\n", &rooms);
+        let lantern = "wield = [\"light_lantern\"]";
+        let mut w = hall(&map, light, vision, lantern).level(gloom).level(rooms).world();
         for step in steps {
             let action = match step {
                 0..=7 => Action::Move(Dir::ALL[step]),

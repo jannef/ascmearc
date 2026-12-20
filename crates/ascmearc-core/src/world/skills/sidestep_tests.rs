@@ -9,6 +9,7 @@ use crate::replay::Replay;
 use crate::skills::{SkillId, Use};
 use crate::test_support::draws;
 use crate::test_support::last;
+use crate::test_support::scene;
 use crate::world::*;
 
 /// A lit hall on the built-in content, the player at `@` with `stats` (a scenario's TOML, no
@@ -20,8 +21,7 @@ fn world(map: &str, stats: &str) -> World {
 
 /// [`world`] on the built-in content with `edit` made to its files.
 fn world_with(map: &str, stats: &str, edit: impl FnOnce(&mut ContentFiles)) -> World {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
+    let mut files = scene("").without_hunger().files();
     edit(&mut files);
     let legend = r#"
 [legend]

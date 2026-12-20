@@ -3,19 +3,16 @@
 //! kill quest of any campaign draws a creature type the talent calms, or a tag one carries.
 
 use crate::character::CharacterSpec;
-use crate::content::{ContentFiles, Goal};
+use crate::content::Goal;
 use crate::test_support::run as act;
+use crate::test_support::scene;
 use crate::world::*;
 use std::sync::LazyLock;
 
 const LEOFRIC: Pos = Pos::new(60, 26);
 
 /// Built-in content with nobody hungering.
-static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/hunger.toml");
-    Arc::new(Content::load(&files).expect("builtin content"))
-});
+static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| scene("").without_hunger().content());
 
 /// A run in Cēaptūn as a human of `class`, west of Leofric.
 fn town(class: &str) -> World {

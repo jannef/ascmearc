@@ -23,7 +23,7 @@
 
 use super::action::ActionKind;
 use super::disease::DiseaseId;
-use super::{ContentError, DamageTypeId, LightId, TraitSet};
+use super::{Content, ContentError, DamageTypeId, LightId, TraitSet};
 use crate::damage::Rider;
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
@@ -757,27 +757,21 @@ impl StatusDef {
 
 /// Parses one file's `text` as the whole status table (tests).
 #[cfg(test)]
-pub(super) fn parse(
-    file: &str,
-    text: &str,
-    damage: impl Fn(&str) -> Option<DamageTypeId>,
-    light: impl Fn(&str) -> Option<LightId>,
-    vision: impl Fn(&str) -> Option<usize>,
-) -> Result<(Healing, Vec<StatusDef>), ContentError> {
-    parse_table([(file, text)], damage, light, vision)
+pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Vec<StatusDef>), ContentError> {
+    parse_table([(file, text)], &crate::test_support::builtin())
 }
 
 /// Parses the status table (`data/status.toml`, the healing rules, then a file per status in
 /// `data/status/`; `ContentFiles::table`): the healing rules and the statuses in the table's
-/// order; `damage` resolves damage type ids (`damage_type`, a wound's `from`, `resist`), `light`
-/// light ids (`light`), `vision` vision profiles (`vision`, to their index). `[healing]` is set in
-/// at most one file.
+/// order, naming the damage types (`damage_type`, a wound's `from`, `resist`), lights, and vision
+/// profiles of `content`. `[healing]` is set in at most one file.
 pub(super) fn parse_table<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
-    damage: impl Fn(&str) -> Option<DamageTypeId>,
-    light: impl Fn(&str) -> Option<LightId>,
-    vision: impl Fn(&str) -> Option<usize>,
+    content: &Content,
 ) -> Result<(Healing, Vec<StatusDef>), ContentError> {
+    let damage = |id: &str| content.damage_type_id(id);
+    let light = |id: &str| content.light_id(id);
+    let vision = |id: &str| content.vision_index(id);
     let mut healing: Option<(&str, Healing)> = None;
     let mut list: Vec<StatusDef> = Vec::new();
     let mut paths: Vec<&str> = Vec::new();
@@ -1079,8 +1073,7 @@ mod tests {
              [[status]]\nid = \"poisoned\"\nname = \"Poisoned\"\nmax = 10\nstacking = \"refresh\"\n\
              penalty = {{ from = 4, strength = -1, dexterity = -1 }}\n"
         );
-        let (healing, list) =
-            parse("status.toml", &text, |_| None, |_| None, |_| None).expect("valid");
+        let (healing, list) = parse("status.toml", &text).expect("valid");
         assert_eq!(healing.resting, 300);
         assert_eq!(list.len(), 2);
         let (bleeding, poison) = (&list[0], &list[1]);
@@ -1107,8 +1100,7 @@ mod tests {
             (-1, -1, 0)
         );
         // Without statuses: none, and resting heals twice as fast.
-        let (healing, list) =
-            parse("status.toml", "", |_| None, |_| None, |_| None).expect("empty is valid");
+        let (healing, list) = parse("status.toml", "").expect("empty is valid");
         assert_eq!((healing, list.len()), (Healing::default(), 0));
         assert_eq!(Healing::default().resting, 200);
     }
@@ -1146,7 +1138,7 @@ mod tests {
             ),
             (format!("{BLEEDING}colour = 1\n"), "unknown field `colour`"),
         ] {
-            let e = parse("status.toml", &text, |_| None, |_| None, |_| None).unwrap_err();
+            let e = parse("status.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }
@@ -1162,7 +1154,7 @@ mod tests {
     fn buffs_and_cooldowns_parse() {
         // Raging follows into a status further down the file.
         let text = format!("{BLEEDING}{RAGING}{EXHAUSTED}");
-        let (_, list) = parse("status.toml", &text, |_| None, |_| None, |_| None).expect("valid");
+        let (_, list) = parse("status.toml", &text).expect("valid");
         let (bleeding, raging, exhausted) = (&list[0], &list[1], &list[2]);
         // Left out: nothing.
         assert!(bleeding.combat.is_none());
@@ -1213,12 +1205,12 @@ mod tests {
                 "status `raging`: follows: it leads back to itself",
             ),
         ] {
-            let e = parse("status.toml", &text, |_| None, |_| None, |_| None).unwrap_err();
+            let e = parse("status.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
         // One that is cured ends too, so something may follow it.
         let cured = raging("eases = 300\n", "cured_by = [\"calm\"]\n");
-        assert!(parse("status.toml", &cured, |_| None, |_| None, |_| None).is_ok());
+        assert!(parse("status.toml", &cured).is_ok());
     }
 
     #[test]
@@ -1345,13 +1337,12 @@ mod tests {
                  hold = {{ difficulty = 13, turns = \"3d4\" }}\n"
             )
         };
-        let (_, list) =
-            parse("status.toml", &held(12), |_| None, |_| None, |_| None).expect("valid");
+        let (_, list) = parse("status.toml", &held(12)).expect("valid");
         let hold = list[0].hold.expect("a hold");
         assert_eq!((hold.check, hold.difficulty), (Stat::Strength, 13));
         assert_eq!((hold.turns.min(), hold.turns.max()), (3, 12));
         let text = held(12).replace("3d4", "1d4-1");
-        let e = parse("status.toml", &text, |_| None, |_| None, |_| None).unwrap_err();
+        let e = parse("status.toml", &text).unwrap_err();
         assert!(
             e.message.contains("turns must roll 1 or more"),
             "{}",
@@ -1421,12 +1412,10 @@ mod tests {
             "[healing]\nresting = 200\nmana_resting = 400\n{BLEEDING}mana_regen = 50\n\
              mana_damage = 2\n"
         );
-        let (healing, list) =
-            parse("status.toml", &text, |_| None, |_| None, |_| None).expect("valid");
+        let (healing, list) = parse("status.toml", &text).expect("valid");
         assert_eq!((healing.mana_resting, list[0].mana_regen), (400, 50));
         assert_eq!(list[0].mana_damage, 2);
-        let (healing, list) =
-            parse("status.toml", BLEEDING, |_| None, |_| None, |_| None).expect("valid");
+        let (healing, list) = parse("status.toml", BLEEDING).expect("valid");
         assert_eq!(healing.mana_resting, 200, "twice as fast resting");
         assert_eq!(
             (list[0].mana_regen, list[0].mana_damage),
@@ -1437,7 +1426,7 @@ mod tests {
             "{}mana_damage = 1\n",
             BLEEDING.replace("tick = 40\ndamage = 1\n", "")
         );
-        let e = parse("status.toml", &text, |_| None, |_| None, |_| None).unwrap_err();
+        let e = parse("status.toml", &text).unwrap_err();
         assert!(
             e.message.contains("`mana_damage` needs a `tick`"),
             "{}",
@@ -1447,15 +1436,15 @@ mod tests {
 
     #[test]
     fn eyes_and_resistances_name_what_exists() {
-        let damage = |id: &str| (id == "fire").then_some(DamageTypeId(3));
-        let vision = |id: &str| (id == "darkvision").then_some(2);
+        let content = crate::test_support::builtin();
         let status = |extra: &str| {
             format!("[[status]]\nid = \"x\"\nname = \"X\"\nmax = 2\neases = 60\n{extra}\n")
         };
         let text = status("vision = \"darkvision\"\nresist = { fire = 50 }");
-        let (_, list) = parse("status.toml", &text, damage, |_| None, vision).expect("valid");
-        assert_eq!(list[0].vision, Some(2));
-        assert_eq!(list[0].resist, vec![(DamageTypeId(3), 50)]);
+        let (_, list) = parse("status.toml", &text).expect("valid");
+        assert_eq!(list[0].vision, content.vision_index("darkvision"));
+        let fire = content.damage_type_id("fire").expect("fire");
+        assert_eq!(list[0].resist, vec![(fire, 50)]);
         for (extra, why) in [
             ("vision = \"eagle\"", "unknown vision profile `eagle`"),
             (
@@ -1464,7 +1453,7 @@ mod tests {
             ),
         ] {
             let text = status(extra);
-            let e = parse("status.toml", &text, damage, |_| None, vision).unwrap_err();
+            let e = parse("status.toml", &text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }
@@ -1473,12 +1462,12 @@ mod tests {
     fn a_raise_per_degree_counts_once_a_degree() {
         let text = "[[status]]\nid = \"fortified\"\nname = \"Fortified\"\nmax = 2\n\
                     eases = 600\npenalty = { from = 1, strength = 2, per_degree = true }\n";
-        let (_, list) = parse("status.toml", text, |_| None, |_| None, |_| None).expect("valid");
+        let (_, list) = parse("status.toml", text).expect("valid");
         assert_eq!(list[0].penalty_times(1), 1);
         assert_eq!(list[0].penalty_times(2), 2);
         let blessed = "[[status]]\nid = \"b\"\nname = \"B\"\nmax = 3\n\
                        penalty = { from = 1, willpower = 1 }\n";
-        let (_, list) = parse("status.toml", blessed, |_| None, |_| None, |_| None).expect("ok");
+        let (_, list) = parse("status.toml", blessed).expect("ok");
         assert_eq!(list[0].penalty_times(3), 1, "once whatever the severity");
     }
 }
