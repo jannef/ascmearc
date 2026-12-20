@@ -197,7 +197,7 @@ impl World {
             }));
         }
         for e in ended {
-            if let Some(next) = self.content.status(e.status).follows {
+            if let Some(next) = self.content.status(e.status).follows.map(|r| r.id()) {
                 self.afflict(id, next, 1, e.by, events);
             }
         }

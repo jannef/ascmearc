@@ -24,7 +24,7 @@ pub(super) fn damage_types(content: &Content) -> String {
     );
     let bleeds: Vec<DamageTypeId> = (content.status_defs().iter())
         .filter_map(|s| s.wound.as_ref())
-        .flat_map(|w| w.kinds.iter().copied())
+        .flat_map(|w| w.kinds.iter().map(|k| k.id()))
         .collect();
     let any_wound_bleeds_all = (content.status_defs().iter())
         .filter_map(|s| s.wound.as_ref())

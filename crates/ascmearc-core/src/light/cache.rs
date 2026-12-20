@@ -449,7 +449,7 @@ impl LevelLights {
             // none: its disguise would glow.
             let radius = |id: LightId| content.light(id).radius;
             let lit = (actor.effects.iter())
-                .filter_map(|e| content.status(e.status).light)
+                .filter_map(|e| content.status(e.status).light.map(|r| r.id()))
                 .reduce(|best, id| if radius(id) > radius(best) { id } else { best })
                 .filter(|_| !actor.effects.hides(content));
             if let Some(preset) = lit {

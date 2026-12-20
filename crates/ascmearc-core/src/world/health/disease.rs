@@ -137,7 +137,11 @@ impl World {
             return;
         }
         for (disease, def) in content.disease_ids() {
-            let Some(wading) = def.wading.as_ref().filter(|w| w.terrain.contains(&terrain)) else {
+            let Some(wading) = def
+                .wading
+                .as_ref()
+                .filter(|w| w.terrain.iter().any(|t| t.id() == terrain))
+            else {
                 continue;
             };
             if self.state.player().rare().diseases.has(disease) {

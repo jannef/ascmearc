@@ -300,7 +300,8 @@ impl Actor {
         content: &'c Content,
         base: &'c VisionProfile,
     ) -> Cow<'c, VisionProfile> {
-        let lent = (self.effects.iter()).filter_map(|e| content.status(e.status).vision);
+        let lent =
+            (self.effects.iter()).filter_map(|e| content.status(e.status).vision.map(|r| r.id()));
         let talent = (!self.rare().talents.is_empty())
             .then(|| self.talent_mods(content).senses.vision)
             .flatten();

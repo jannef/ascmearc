@@ -292,7 +292,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
         );
     }
     let ending = (content.status_defs().iter())
-        .filter(|s| s.follows.is_some_and(|f| usize::from(f.0) == status))
+        .filter(|s| s.follows.is_some_and(|f| usize::from(f.id().0) == status))
         .map(|s| format!("the end of {}", s.name));
     causes.extend(ending);
     if causes.is_empty() {
@@ -391,7 +391,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         );
     }
     if let Some(next) = def.follows {
-        parts.push(format!("{} follows it", content.status(next).name));
+        parts.push(format!("{} follows it", content.status(next.id()).name));
     }
     if let Some(hold) = def.hold {
         parts.push(format!(
@@ -428,7 +428,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         );
     }
     if let Some(light) = def.light {
-        let preset = content.light(light);
+        let preset = content.light(light.id());
         let reach = match preset.radius {
             1 => "on your cell and the cells beside you".to_string(),
             r => format!("{r} cells around you"),
@@ -444,7 +444,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         ));
     }
     if let Some(vision) = def.vision {
-        let eyes = &content.vision_profiles()[vision];
+        let eyes = &content.vision_profiles()[vision.id()];
         parts.push(format!(
             "you see with {} eyes where they are better than yours",
             eyes.name
@@ -869,7 +869,7 @@ fn caught_by(content: &Content, disease: DiseaseId, def: &DiseaseDef) -> String 
     });
     if let Some(wading) = &def.wading {
         let lands: Vec<String> = (wading.terrain.iter())
-            .map(|&t| content.terrain(t).name.clone())
+            .map(|&t| content.terrain(t.id()).name.clone())
             .collect();
         ways.push(format!(
             "crossing {} ({}% an hour)",

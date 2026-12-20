@@ -119,7 +119,7 @@ pub(super) fn light_name(content: &Content, id: LightId) -> String {
         return name;
     }
     let statuses: Vec<&str> = (content.status_defs().iter())
-        .filter(|s| s.light == Some(id))
+        .filter(|s| s.light.map(|r| r.id()) == Some(id))
         .map(|s| s.name.as_str())
         .collect();
     if !statuses.is_empty() {

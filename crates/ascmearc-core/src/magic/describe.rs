@@ -343,7 +343,7 @@ fn potion_lines(stack: &Stack, lore: Lore<'_>) -> Vec<Line> {
         }
         Draught::Vision { status } => {
             let def = content.status(*status);
-            let eyes = (def.vision).map(|i| &content.vision_profiles()[i]);
+            let eyes = (def.vision).map(|i| &content.vision_profiles()[i.id()]);
             match eyes {
                 None if def.grants.has(Trait::SeesInvisible) => msg::describe::POTION_UNSEEN,
                 Some(e) if e.sees_uv => msg::describe::POTION_UV,

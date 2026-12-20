@@ -735,7 +735,7 @@ fn bad_typed_data_is_refused() {
         t.replace("from = [\"slashing\", \"piercing\"]", "from = [\"sonic\"]")
     });
     let err = Content::load(&files).expect_err("refused").to_string();
-    assert!(err.contains("wound: from: unknown damage type"), "{err}");
+    assert!(err.contains("unknown damage type `sonic`"), "{err}");
 }
 
 #[test]

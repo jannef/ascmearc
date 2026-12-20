@@ -819,7 +819,7 @@ fn the_showcase_holds_no_disease() {
     let content = world.content();
     let marsh: Vec<_> = (content.disease_defs().iter())
         .filter_map(|d| d.wading.as_ref())
-        .flat_map(|w| w.terrain.iter().copied())
+        .flat_map(|w| w.terrain.iter().map(|t| t.id()))
         .collect();
     let (level, actors) = world.ground_truth();
     let hostile = actors

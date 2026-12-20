@@ -94,7 +94,7 @@ pub(super) fn potions(content: &Content) -> String {
                 let def = content.status(*status);
                 let eyes = def
                     .vision
-                    .map(|i| content.vision_profiles()[i].name.as_str());
+                    .map(|i| content.vision_profiles()[i.id()].name.as_str());
                 let eyes = eyes.map_or_else(
                     || {
                         if def.grants.has(Trait::SeesInvisible) {

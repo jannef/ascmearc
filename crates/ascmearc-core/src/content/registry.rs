@@ -141,8 +141,6 @@ content! {
         pub(super) factions: Factions,
         /// The light slots (`data/lights.toml` `slots`).
         pub(super) light_slots: usize,
-        pub(super) visions: Vec<VisionProfile>,
-        pub(super) vision_ids: BTreeMap<String, usize>,
         /// In `data/creature_rarities.toml` order.
         pub(super) creature_rarities: Vec<CreatureRarity>,
         /// The campaigns, in [`ContentFiles::campaign_order`].
@@ -298,6 +296,7 @@ content! {
         table objects: ObjectDef => all=object_defs one=object id=object_id;
         table traps: TrapDef => all=trap_defs one=trap id=trap_id;
         table lights: LightPreset => one=light id=light_id;
+        table visions: VisionProfile => all=vision_profiles id=vision_index;
         table statuses: StatusDef => all=status_defs one=status id=status_id ids=status_ids;
         table diseases: DiseaseDef => all=disease_defs one=disease id=disease_id ids=disease_ids;
         table damage_types: DamageTypeDef => all=damage_types one=damage_type id=damage_type_id;
