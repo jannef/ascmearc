@@ -1,4 +1,4 @@
-//! The errand's log entry (`content/errand.rs`; docs/dev/quests.md "The errand"): the run's
+//! The errand's log entry (`content/errand.rs`; docs/dev/creatures.md "Quests"): the run's
 //! campaign's errand, which the quest log lists first from the first turn while the run lasts.
 //! It is no quest (`QuestKind::Errand`): no giver, no record, so nothing that tallies quests
 //! sees it. Its status is `bearing` while the player carries the unique item it names, in the

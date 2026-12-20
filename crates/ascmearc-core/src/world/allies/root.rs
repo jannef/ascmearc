@@ -1,4 +1,4 @@
-//! A unique's Root power (#2113, Wyrtruma; docs/dev/magic-items.md "Unique items"): the roots
+//! A unique's Root power (#2113, Wyrtruma; docs/dev/items.md "Unique items"): the roots
 //! hold. A called beast of its bearer's (a summon of any spell of theirs, `AllySource::Summoned`)
 //! whose time runs out while it stands within the power's `cells` of them (Chebyshev distance, on
 //! their level) does not leave: its time is set again, `renew` seconds from now, and again the next

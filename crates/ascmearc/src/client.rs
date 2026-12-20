@@ -466,7 +466,7 @@ impl Client {
     }
 
     /// The game's font, parsed once at the client's start: the app icon is drawn in it too
-    /// (`docs/dev/icon.md`, "At run time"), so that it is not parsed a second time before the
+    /// (`crates/ascmearc-icon/src/lib.rs`), so that it is not parsed a second time before the
     /// window opens.
     pub fn font(&self) -> &fontdue::Font {
         &self.rendering.font.0

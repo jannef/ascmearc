@@ -190,13 +190,13 @@ impl Content {
         self.gems.as_ref()
     }
 
-    /// Material stock's form words and professions (`data/stock.toml`; docs/dev/objects.md
+    /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
     /// "Stock"); empty without the file.
     pub fn stock(&self) -> &Stock {
         &self.stock
     }
 
-    /// The professions' recipes (`data/recipes/<skill>/`; docs/dev/crafting.md), in path order.
+    /// The professions' recipes (`data/recipes/<skill>/`; docs/dev/items.md), in path order.
     pub fn recipes(&self) -> &Recipes {
         &self.recipes
     }

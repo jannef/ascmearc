@@ -1,6 +1,6 @@
 # A stone pick, a digger's first tool: its head knapped of stone blocks, by hand: Woodcraft's, with
 # a knife carried and no station (the hand
-# route; docs/dev/crafting.md). The stock is priced by the weight.
+# route; docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "pick_axe_by_hand"
 result = { object = "pick_axe" }

@@ -1,4 +1,4 @@
-# The open air outside a tower's footprint on a floor above the ground (docs/dev/towers.md):
+# The open air outside a tower's footprint on a floor above the ground (docs/dev/world.md):
 # see-through, never walked, unroofed, undiggable, and so lit by the sky and the sun on the
 # floor level itself. A seen air cell shows the cell of the level below at the same coordinates
 # (`Perception::below`); with no level below, it shows nothing.

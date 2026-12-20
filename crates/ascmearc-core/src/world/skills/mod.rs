@@ -1,4 +1,4 @@
-//! Skill uses (docs/dev/skills.md, searching.md, stealing.md, hearing.md).
+//! Skill uses (docs/dev/character.md, world.md, magic.md).
 
 mod appraise;
 mod disarm;

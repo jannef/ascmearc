@@ -1,4 +1,4 @@
-//! Templates (docs/design/polymorph.md §3; `docs/dev/profane-gifts.md` "Templates"): layers a
+//! Templates (docs/design/polymorph.md §3; `docs/dev/character.md` "Profane gifts, templates, and the craving"): layers a
 //! body carries whatever its species, one file each in `data/templates/`. The half-elf is the
 //! first: a human given the `half_elf` template (a race's `lineage`, [`super::Lineage`]).
 //!

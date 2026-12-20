@@ -7,7 +7,7 @@ face = "holy"
 glow = "altar_good"
 altar_description = "It is the Mynster's: a lamp burns before it."
 altar_weight = 1
-# Its god's gifts (docs/dev/faith.md "Gifts"), given at these bands of piety and never taken back.
+# Its god's gifts (docs/dev/character.md "Piety and the gods' gifts"), given at these bands of piety and never taken back.
 gifts = [
     { standing = "favoured", talent = "lay_on_hands" },
     { standing = "blessed", talent = "smite" },

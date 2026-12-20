@@ -1,4 +1,4 @@
-# The prayer (docs/dev/prayer.md, the design docs/design/prayer-streamlined.md §2.2, §2.3, §2.5):
+# The prayer (docs/dev/magic.md, the design docs/design/prayer-streamlined.md §2.2, §2.3, §2.5):
 # the price, the strain, the god's patience and its wrath, the bands of favour, the faces' words,
 # the uses in their priority order. Every number is hidden in the game and stated in the wiki. Who
 # answers is the player's faith's face (data/faiths/), and a faith may say any of the words below
@@ -135,7 +135,7 @@ alien = { pray = "You kneel. The stones begin to hum.", nothing = "You have noth
 # mends the body before it drops a cursed blade or names what is carried; they answer as the
 # temple's services do (curse: every bound thing worn or wielded falls at the player's feet, still
 # cursed, the pack untouched; identify: everything carried is named), with no twist.
-# The dark powers answer with a twist (docs/dev/prayer.md "The dark face"): the diseases and the
+# The dark powers answer with a twist (docs/dev/magic.md "Prayer"): the diseases and the
 # poison cured pass to the nearest creature the priest sees, a hex released is laid on its caster
 # if seen (a hold's holder is webbed), and the hunger use feeds to the brim, one short of Bloated.
 [[use]]

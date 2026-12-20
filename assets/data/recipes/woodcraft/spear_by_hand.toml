@@ -1,6 +1,6 @@
 # A spear with a knapped stone or carved bone head on a wooden haft, by hand: Woodcraft's, with a
 # knife carried and no station (the hand route;
-# docs/dev/crafting.md). The stock is priced by the weight.
+# docs/dev/items.md). The stock is priced by the weight.
 [[recipe]]
 id = "spear_by_hand"
 result = { object = "spear" }

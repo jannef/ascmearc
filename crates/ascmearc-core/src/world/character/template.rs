@@ -1,5 +1,5 @@
-//! Templates in the world (docs/design/polymorph.md §3; `docs/dev/profane-gifts.md`
-//! "Templates"): what [`World::bestow`] (`fixtures/boons.rs`) asks and does beyond any talent when
+//! Templates in the world (docs/design/polymorph.md §3; `docs/dev/character.md`
+//! "Profane gifts, templates, and the craving"): what [`World::bestow`] (`fixtures/boons.rs`) asks and does beyond any talent when
 //! the talent is a template, for any actor ([`World::may_bear`], [`World::replace_templates`],
 //! [`World::template_taken`]), and the lineage a character is of ([`World::lineage`]): the
 //! half-elf is a human holding the `half_elf` template.

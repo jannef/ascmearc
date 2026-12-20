@@ -1,11 +1,11 @@
 # The reeve's cellar 5, "the oldest cellar" (#3225): the deepest of the reeve's cellars, the last
 # level of the burial chain `ceaptun`, three chambers cut in the rock before there was a town above.
 # Its stairs up (<) lead back to the reeve's cellar 4. No danger, nobody here. No way down: once
-# its pedestals are full, the lowest scores among the winners are not shown (docs/dev/graves.md).
+# its pedestals are full, the lowest scores among the winners are not shown (docs/dev/world.md).
 #
 # A passage from the stairs reaches three chambers, ten pedestals (P) in each, in two rows of five.
 #
-# Pedestals: 30, filled in row order (docs/dev/graves.md "Burial").
+# Pedestals: 30, filled in row order (docs/dev/world.md "Graves").
 name = "The reeve's cellar 5"
 arrival = "The oldest cellar, cut in the rock: three low chambers, and pedestals in each."
 temperature = 8
@@ -38,7 +38,7 @@ map = '''
 ##################################################
 '''
 
-# The winners below the square, by score (docs/dev/graves.md): the n-th winner (the oldest first)
+# The winners below the square, by score (docs/dev/world.md): the n-th winner (the oldest first)
 # takes line n modulo the list's length.
 [burial]
 chain = "ceaptun"

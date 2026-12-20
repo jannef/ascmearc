@@ -167,6 +167,8 @@ impl AffixKind {
 }
 
 /// What an affix does: one effect, mapped onto a rule that exists.
+/// A new effect is a variant here (by its group, never at the end), its reader in one rule, a
+/// `describe.does_*` message, and its wiki words (`xtask/src/wiki/magic.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Effect {
     /// To hit.

@@ -1,4 +1,4 @@
-# Rigs (the craftsperson design §7.6; docs/dev/traps.md): the
+# Rigs (the craftsperson design §7.6; docs/dev/world.md): the
 # traps anyone trained in `skill` (Disable device: thieves, kobolds, anyone who trains it; #3125)
 # rigs on a cell beside them, from the abilities menu's Skill group through the rig list and a
 # direction (`rig:tripwire:E`; the rules are `world/crafting/rig.rs`).

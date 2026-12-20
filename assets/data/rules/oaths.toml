@@ -1,4 +1,4 @@
-# The dwarves' oath table (`world/character/oath.rs`, `content/oath.rs`; docs/dev/oaths.md): a
+# The dwarves' oath table (`world/character/oath.rs`, `content/oath.rs`; docs/dev/character.md): a
 # dwarf who takes Slayer's Oath for a kind of creature (a creature tag they are sworn against)
 # counts every creature they kill of that kind as an oath kill, from then on. One running total
 # across all their oaths; each band below is crossed once, as the total reaches its `kills`.
@@ -14,7 +14,7 @@
 #
 # The bands are spread over a whole career: a dwarf with oaths against common kinds kills about
 # a quarter of everything they kill under an oath, so the last band comes near level 50 (the
-# reasoning: docs/dev/oaths.md "The table").
+# reasoning: docs/dev/character.md "Experience, oaths, and guilds").
 
 talent = "slayers_oath"
 

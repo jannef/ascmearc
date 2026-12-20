@@ -1,4 +1,4 @@
-//! The pedlar's offer (#808; `world/people/wares.rs`, docs/dev/encounters.md "The pedlar's offer"):
+//! The pedlar's offer (#808; `world/people/wares.rs`, docs/dev/creatures.md "Encounters"):
 //! one favoured item at a fixed price, made the same for the same run, bought or left, refused
 //! without the gold, sold once; the three uniques by a forced chance, each once a run; the load
 //! checks; a save and a replay.
@@ -108,7 +108,7 @@ fn chatting_makes_one_favoured_identified_offer_the_same_each_run() {
     let item = wares.item.clone().expect("for sale");
     let magic = item.magic().expect("magic");
     assert_eq!(magic.rarity, Rarity::Rare);
-    // Rolled with four to six, then held to what its make can bear (docs/dev/enchanting.md).
+    // Rolled with four to six, then held to what its make can bear (docs/dev/items.md).
     let room = crate::magic::capacity(&item, &CONTENT);
     assert!((1..=6).contains(&magic.affixes.len()), "{magic:?}");
     assert!(magic.affixes.len() <= usize::from(room), "{magic:?}");

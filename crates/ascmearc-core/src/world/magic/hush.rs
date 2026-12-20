@@ -1,4 +1,4 @@
-//! A unique's vow of silence (#2112, Swīge; docs/dev/magic-items.md "Unique items"): while it is
+//! A unique's vow of silence (#2112, Swīge; docs/dev/items.md "Unique items"): while it is
 //! worn, nobody within its `silence` cells of the wearer (Chebyshev distance, on the wearer's
 //! level, the wearer too) casts a spell or reads a scroll: the player is refused, taking no
 //! time ("No word will come in this silence."), and a creature's AI casts nothing. No status is

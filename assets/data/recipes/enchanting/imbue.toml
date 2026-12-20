@@ -1,4 +1,4 @@
-# Imbue (docs/dev/enchanting.md "The recipes"): a plain item of
+# Imbue (docs/dev/items.md "Enchanting recipes"): a plain item of
 # capacity 3 or more made rare, with as many affixes as a found rare (`[rare] affixes`) but never
 # more than its capacity, split as a rare's; the first affix of the first crystal's families, the
 # second of the second's, the third of the third's, any more of all three; and a name. Failed,

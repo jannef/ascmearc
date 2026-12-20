@@ -87,15 +87,14 @@ jobs:
           cp release/README.txt LICENSE NOTICE NOTICE-LIBRARIES LICENSE-MIT LICENSE-APACHE THIRD_PARTY_LICENSES.html assets/fonts/JuliaMono-OFL.txt "dist/$name/"
           if [ "$RUNNER_OS" = "macOS" ]; then
             # Ascmearc.app: the binary, Info.plist, and AppIcon.icns, which is drawn here
-            # (docs/dev/icon.md; no icon file is committed).
+            # (`crates/ascmearc-icon/src/lib.rs`; no icon file is committed).
             cargo xtask mac-app --version "${REF_NAME#v}" --out "dist/$name"
             test -s "dist/$name/Ascmearc.app/Contents/Resources/AppIcon.icns"
             (cd dist && zip -r -q "$name.zip" "$name")
           elif [ "$RUNNER_OS" = "Windows" ]; then
             (cd dist && 7z a -tzip -bso0 "$name.zip" "$name")
           else
-            # share/: the desktop entry and the hicolor icons, drawn here (docs/dev/icon.md,
-            # "Linux"): what `ascmearc --install-desktop-entry` writes for one user, for a
+            # share/: the desktop entry and the hicolor icons, drawn here (`crates/ascmearc-icon/src/lib.rs`): what `ascmearc --install-desktop-entry` writes for one user, for a
             # packager to put under /usr/share.
             cargo xtask icon --out target/icon
             cp -r target/icon/linux/share "dist/$name/share"

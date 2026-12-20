@@ -1,4 +1,4 @@
-//! Cutting a gem (docs/dev/crafting.md "Cutting a gem"): Jewelcraft's
+//! Cutting a gem (docs/dev/items.md "Gems at the bench"): Jewelcraft's
 //! built-in recipe Cut (`data/recipes/jewelcraft/cut.toml`, `use = "cut"`), made by
 //! [`Action::Craft`] with one pick, the gem (`craft:cut:LETTER`), from its profession's screen
 //! through the Cut list.

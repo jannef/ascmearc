@@ -1,4 +1,4 @@
-//! Heresy (`docs/dev/faith.md` "Heresy"; the design `docs/design/prayer-streamlined.md` §2.4):
+//! Heresy (`docs/dev/character.md` "Faiths, altars, and the rite"; the design `docs/design/prayer-streamlined.md` §2.4):
 //! Pray at a living altar of the other side (a goodly faith's follower at an unhallowed altar, a
 //! wicked one's at a hallowed altar). There is no question and no dialog: the prayer is the act.
 //! Whatever the standing, and whether or not anything ails the player, it takes a cast's time

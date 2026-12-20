@@ -1,4 +1,4 @@
-//! Sacrifice (`docs/dev/prayer.md` "Sacrifice"): what a prayer at an altar is while something the
+//! Sacrifice (`docs/dev/magic.md` "Worship and sacrifice"): what a prayer at an altar is while something the
 //! player's god takes, or
 //! something that offends it, lies on it.
 //!

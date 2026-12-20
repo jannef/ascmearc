@@ -104,10 +104,10 @@ pub struct OwnTalent {
     /// A profane gift, of this kind: "(profane)", "(profane,
     /// bane)" in the dump; never an altar's or a story's.
     pub profane: Option<crate::content::GiftKind>,
-    /// A row of the ratfolk craving gave it (docs/dev/craving.md): "(craving)"; never an
+    /// A row of the ratfolk craving gave it (docs/dev/character.md): "(craving)"; never an
     /// altar's.
     pub craving: bool,
-    /// A band of the dwarves' oath table gave it (docs/dev/oaths.md): "(oath)"; never an altar's.
+    /// A band of the dwarves' oath table gave it (docs/dev/character.md): "(oath)"; never an altar's.
     pub oath: bool,
     /// A template (the half-elf's, docs/design/polymorph.md §3): "(template)"; never an altar's.
     pub template: bool,

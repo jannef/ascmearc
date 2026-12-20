@@ -1,4 +1,4 @@
-//! Background stories (docs/dev/background.md): a chosen character's
+//! Background stories (docs/dev/character.md): a chosen character's
 //! youth, told in eight chapters of one line each (the last the campaign's own), with what it
 //! left them. [`tell`] is pure: given the content, the run seed, and what the conditions may read
 //! of the finished character ([`Witness`]), it draws each chapter from its own stream,
@@ -244,7 +244,7 @@ fn draw<'c>(
     let mut scores = *witness.candidate.stats;
     for chapter in chapters {
         // A chapter that is not this witness's is skipped before its stream is drawn: its own
-        // stream, so no other chapter moves (the companion's chapter, `docs/dev/companion.md`).
+        // stream, so no other chapter moves (the companion's chapter, `docs/dev/creatures.md`).
         if !witness.fits_chapter(&chapter.when) {
             continue;
         }

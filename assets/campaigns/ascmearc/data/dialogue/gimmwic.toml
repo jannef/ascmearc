@@ -1,6 +1,6 @@
 # The people of Gimmwīc, the deep gnomes' town at the bottom of Dēopgang (#1434; the fields:
 # data/dialogue.toml; levels/gimmwic.toml places them). Deep gnomes speak the Cornish of the deep
-# (docs/dev/npcs.md "Speech by race and station"): "my 'ansum", "my lover", "dreckly" (later,
+# (docs/dev/creatures.md "Speech by race and station"): "my 'ansum", "my lover", "dreckly" (later,
 # some day), "proper job" (well done), "where's it to?" (where is it?), "wasson?" (what's going
 # on?), "'ee" (you), "'un" (him, it), "emmet" (an outsider: anyone from up top), "teasy" (cross),
 # "giss on" (get away with you), "crib" (a bite to eat); never the Scouse of the gnomes
@@ -322,7 +322,7 @@ reply = "Right. 'Old 'un in the clamp, so. Find the grain. Small cuts, my 'ansum
 nothing = "'Ee can cut a stone already, emmet. I'm not teachin' 'ee twice."
 
 # Morwenna, the crystal-reader of the cutting floor (#1428): she reads the magic crystals that
-# salvage catches (docs/dev/enchanting.md) and rotates hints of what each binds, in words, never
+# salvage catches (docs/dev/items.md) and rotates hints of what each binds, in words, never
 # numbers: every colour's families (data/crystals.toml), the heart-crystal, the soul-fetter, and
 # what consuming one does. No topics, no services.
 [[dialogue]]

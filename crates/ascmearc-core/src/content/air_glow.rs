@@ -3,7 +3,7 @@
 //! light that falls in it it glows with.
 //!
 //! The client sends the density, the GPU draws the fog (`crates/ascmearc/src/ui/air_glow.rs`,
-//! docs/dev/rendering.md "Air that glows"). Without the file the air holds nothing. Presentation only: no rule reads it, so it is
+//! docs/dev/rendering.md "The effects, one line each"). Without the file the air holds nothing. Presentation only: no rule reads it, so it is
 //! not in the content fingerprint.
 //!
 //! Load-time checks: every zone kind, weather, and terrain exists and is named once; every

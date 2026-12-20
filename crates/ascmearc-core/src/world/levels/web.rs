@@ -1,4 +1,4 @@
-//! Webs (docs/dev/webs.md; `data/rules/webs.toml`, `content/webs.rs`): the `web` terrain catches
+//! Webs (docs/dev/world.md; `data/rules/webs.toml`, `content/webs.rs`): the `web` terrain catches
 //! whoever walks into it, and fire burns it away. A spider's leaving (`mapgen/leavings.rs`) and
 //! the Web spell's strands ([`World::lay_web`]) are the same web on the map.
 //!
@@ -13,7 +13,7 @@
 //!   ([`World::holds_web`]), never on the overworld. The ground it covers is kept
 //!   ([`Web::under`]) and comes back when it burns.
 //! - **Burning**: a web burns as any burnable terrain does, by its `burn` table
-//!   (`world/levels/fire.rs`, docs/dev/fire.md); as it burns out, [`World::web_burnt`] gives
+//!   (`world/levels/fire.rs`, docs/dev/world.md); as it burns out, [`World::web_burnt`] gives
 //!   back the ground it covered and frees whoever it held.
 //!
 //! Saves: a web is terrain; what more a cell needs is [`LevelState::webs`].

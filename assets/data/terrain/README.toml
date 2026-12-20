@@ -21,7 +21,7 @@
 # own), walkable (default true), transparent (sight and light pass it; default true), move_cost (what a step onto it costs, in percent of a normal step,
 # the `step` cost in actions.toml; default 100; local levels only), opens_to / closes_to (doors),
 # sturdiness (closed doors: a kick breaks the door with a chance of the kicker's Strength
-# score in it, and the broken door is gone: its cell is the ground it stood on, docs/dev/doors.md),
+# score in it, and the broken door is gone: its cell is the ground it stood on, docs/dev/world.md),
 # pieces (a closed door with a sturdiness: what it leaves on its cell when it breaks,
 # `{ material, count }`, `count` dice of pieces of the material's stock, objects/piece.toml: a
 # material with a group; none when it rolls 0), chest ("shut", "open", or "smashed": a chest's terrain, one terrain
@@ -32,7 +32,7 @@
 # `hardness`),
 # grave (true: a grave whose inscription look mode reads), burial (a place for
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
-# rule, checked at load; docs/dev/graves.md), stairs ("up"/"down"),
+# rule, checked at load; docs/dev/world.md), stairs ("up"/"down"),
 # light (a preset in lights.toml the terrain emits; terrain that is not transparent, a wall torch
 # set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0; plain ground has none but its roof's, with `roofed`),
 # shadow (presentation: how its sun and moon shadow is drawn, #3600: `box` the cell's square, `glyph` its glyph's
@@ -55,7 +55,7 @@
 # that works as nothing itself: a makeshift anvil works as the anvil, for every recipe made there
 # and for Temper, and walking into it is walking into the anvil; default none),
 # anim (presentation-only, §4.3), tint (presentation-only: how far the map varies its colours from
-# cell to cell, by its position, 0 to 0.2; default 0; docs/dev/rendering.md "Ground tint"), shine
+# cell to cell, by its position, 0 to 0.2; default 0; docs/dev/rendering.md "The effects, one line each"), shine
 # (presentation-only: how shiny its glyph is, 0 matte, the default, to 1: ice, wet stone, water,
 # polished metal; the painted highlights, docs/dev/rendering.md), facets (presentation-only: how many
 # separate surfaces of it catch the light, each a highlight point of its own; default 1, smooth;
@@ -90,7 +90,7 @@
 # Electricity (gameplay): `conducts` (above 0) is what a cell of water costs electricity
 # crossing it (spells.toml `[types]` `conducts`, its `reach`); terrain without it, ice and dry
 # ground, carries none.
-# Fire (gameplay; rules/fire.toml, docs/dev/fire.md): terrain that burns has a `burn` table:
+# Fire (gameplay; rules/fire.toml, docs/dev/world.md): terrain that burns has a `burn` table:
 # `burns` (how long it burns, in seconds of game time, above 0), `catch` (how long it must stand
 # beside fire, without a break, before it catches, in seconds, by the weather over its cell:
 # `{ clear, overcast, rain, heavy_rain }`, each above 0 and none shorter than a drier one's;
@@ -99,7 +99,7 @@
 # this one is; none: a feature, one with `ground`, burns away to the ground its cell stands on,
 # docs/dev/rendering.md "Features and their ground"). Terrain without one never burns; the
 # overworld never burns.
-# The leaves' year (gameplay; weather.toml's [leaves], docs/dev/sky.md "Leaves"): a plant that
+# The leaves' year (gameplay; weather.toml's [leaves], docs/dev/world.md "The sky"): a plant that
 # follows it has a `seasons` table on the plant as the generators place it, summer's terrain:
 # the terrain of each phase (`bare`, `buds`, `mouse_ear`, `fresh`, `summer`, `ruska`,
 # `thinning`), each a terrain's id or the fields it changes on the plant with its own `id`
