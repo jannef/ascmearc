@@ -12,8 +12,7 @@ talents (R5) (below).
 
 - **Granted by talents**: the talent effect `grants_resource { resource }` collects into
   `ResourceMods::grants`; `world/classes/class.rs::hold` gives the actor each it lacks at its start (one
-  held keeps its value). Called from `class::hand_out` (a talent taken or given) and
-  `World::grant_class` (so a restored run gets one its talents grant). `hold` takes the
+  held keeps its value). Called from `class::hand_out` (a talent taken or given). `hold` takes the
   character level (the maximum a pool starts at may depend on it).
 - **Held by everyone** (#3017): the one resource marked `everyone` (stamina;
   `Content::everyone_resource`) is held by every character from creation:

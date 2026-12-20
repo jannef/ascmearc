@@ -43,9 +43,8 @@ pub(in crate::world) fn hand_out(content: &Content, actor: &mut Actor, def: &Tal
 
 /// `actor` holds each of `resources` it does not hold yet, at its `start` (capped at its maximum
 /// at character `level`); one it holds keeps its value. What a talent grants is held from the
-/// moment the talent is: as it is taken or given ([`hand_out`]), and again at each level
-/// ([`World::grant_class`]); a song's pool likewise (`world/skills/song.rs`). Says nothing: the
-/// talent's news does.
+/// moment the talent is taken or given ([`hand_out`]); a song's pool likewise
+/// (`world/skills/song.rs`). Says nothing: the talent's news does.
 pub(in crate::world) fn hold(
     content: &Content,
     actor: &mut Actor,
@@ -184,15 +183,6 @@ impl World {
         );
         // A town helper the ability brings, in a town made already (a patron, `stipend.rs`).
         super::stipend::place_given(&mut self.state, &content, &given);
-        // Every resource its talents grant is held.
-        let grants = self
-            .state
-            .player()
-            .talent_mods(&content)
-            .into_owned()
-            .resource
-            .grants;
-        hold(&content, self.player_mut(), &grants, level);
         for &id in &given {
             // Jack of all trades: the skills it takes up, from the levels stream.
             self.take_up_skills(content.talents().get(id).effects.iter().cloned());
