@@ -1,8 +1,0 @@
-[[effect]]
-id = "silent"
-name = "silent vault"
-mark = "v"
-enter = "Your footsteps make no sound at all."
-weight = 5
-noise = 1
-status = "silenced"

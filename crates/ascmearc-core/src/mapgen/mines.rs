@@ -924,17 +924,18 @@ fn lock_chambers(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, key: ObjectId)
     }
 }
 
-/// Chambers may be special, each with the content's chance: the chamber with its walls and way
-/// in, its effect's floor over its own.
+/// Chambers may be special, as rooms are on a rooms floor: the chamber with its walls and way in.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine) {
-    for chamber in &mine.chambers {
-        if !special::roll(canvas, rng) {
-            continue;
-        }
-        let (min, max) = (chamber.min.step(Dir::NW), chamber.max.step(Dir::SE));
-        let floor = (chamber.cells()).filter(|p| canvas.is_walkable(*p)).count();
-        special::try_room(canvas, rng, (min, max), floor, &[chamber.door]);
-    }
+    let budget = special::budget(canvas, rng);
+    let spots: Vec<special::Spot> = (mine.chambers.iter())
+        .map(|chamber| special::Spot {
+            min: chamber.min.step(Dir::NW),
+            max: chamber.max.step(Dir::SE),
+            doors: vec![chamber.door],
+            cells: chamber.cells().filter(|p| canvas.is_walkable(*p)).count(),
+        })
+        .collect();
+    special::fill_rooms(canvas, rng, budget, &spots);
 }
 
 /// Chambers not locked may become a shop, rarely and last of all (`shop.rs`).

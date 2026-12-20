@@ -120,12 +120,9 @@ fn the_fixtures_and_items_lines_read_as_the_data_writes_them() {
         .find(|o| o.messages.len() == 1)
         .expect("an outcome of one line");
     assert!(outcome_message(one, 0).ends_with(".message"));
-    let shrine = (content.room_effects().defs().iter())
-        .find(|d| d.shrine.is_some())
-        .expect("a shrine");
-    assert_eq!(said(room_effect(shrine, "enter")), shrine.enter);
-    let welcome = &shrine.shrine.as_ref().expect("a shrine").welcome;
-    assert_eq!(&said(room_effect(shrine, "shrine.welcome")), welcome);
+    let altar = (content.room_effects().id("altar")).map(|id| content.room_effect(id));
+    let altar = altar.expect("an altar room");
+    assert_eq!(said(room_effect(altar, "enter")), altar.enter);
     assert_eq!(said(barred("horned", "head")), "Your horns are in the way.");
 }
 

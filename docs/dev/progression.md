@@ -466,7 +466,7 @@ Pack mule, Elemental ward); Armour training's two steps were folded into `max_de
 training and Heavy armour mastery went with the armour skills, #2821, and the `max_dex` effect
 and `protection`'s `body_armour` with them). Those that did a
 different thing are follow-ups needing the first: Great cleave (Might; level 18), Breaker (Might;
-Strength 14; `kick_back`, `dig_percent` 25), Old hand (Delver; level 10), Weapon specialization
+Strength 14; `kick_back`, `dig_percent` 25), Weapon specialization
 (Weaponcraft; the same skill's Weapon focus, chosen at 5; `weapon { value = 10 }`, a weapon skill's
 only), Spell recall (Scholar; Intelligence 15, level 12), and the bard's Master of none (granted
 at 25). `needs = { talents = ["hardy"] }` is a list of ids (`Need::Talent(id)`, its words "Hardy"). The styles have no second-tier talents (no `rend_off_hand`) until weapon

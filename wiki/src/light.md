@@ -21,9 +21,7 @@ A cell's light is the sum of:
 Light does not bounce: a cell just past a light's reach is dark, however bright the floor beside
 it.
 
-A [special room](special-rooms.md) can change that. A [shadowed room](special-rooms.md#room-shadowed)
-drains all of it, and a [sanctuary](special-rooms.md#room-sanctuary) adds a faint warm glow of its
-own.
+A [sanctuary](special-rooms.md#room-sanctuary) adds a faint warm glow of its own.
 
 ## Light sources
 

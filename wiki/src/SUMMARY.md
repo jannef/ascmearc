@@ -146,7 +146,7 @@
 - [Special rooms](special-rooms.md)
   - [Teeming dens](teeming-dens.md)
   - [Altars, forges, and springs](altars-forges-springs.md)
-  - [Cursed and haunted rooms](cursed-and-hallowed.md)
+  - [Cursed rooms](cursed-and-hallowed.md)
 - [Terrain](terrain.md)
   - [Digging and walls](digging.md)
   - [Fire](fire.md)

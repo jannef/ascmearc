@@ -31,7 +31,7 @@ swims before your eyes.". The [turn](time.md#what-takes-time) is spent, you keep
 [label](#unknown-scrolls) stays unknown, and nothing else happens. You may try again at once.
 
 Every check, made or failed, earns those trained in Decipher script a [training
-mark](skills.md#improving-a-skill) in it, or two in a [scriptorium](special-rooms.md). Every scroll
+mark](skills.md#improving-a-skill) in it. Every scroll
 you read and use up, check or not, earns one more half the time. Reading a scroll trains no
 [Spellcraft](skills.md#skill-spellcraft): only casting does.
 

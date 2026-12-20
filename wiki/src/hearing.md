@@ -54,10 +54,6 @@ times the terrain's share, rounded down:
 
 {{#include generated/footsteps.md}}
 
-Where a noise is made matters too. Everything is twice as loud in an [echoing
-hall](special-rooms.md#room-echoing), and much quieter in a [hushed
-chamber](special-rooms.md#room-hushed) (see [Special rooms](special-rooms.md)).
-
 The [overworld](overworld.md#travel) is silent: its steps are journeys, not footsteps.
 
 ### How loud
@@ -66,8 +62,7 @@ The game only ever tells you that a sound is faint, clear, or loud. Behind that,
 a **loudness** where it is made. The table says how far each one carries in the open: as far as
 any loudness is left.
 
-A load makes your footsteps louder (above, and [Burden](burden.md)), and a special room
-multiplies everything made in it. Creatures' footsteps and Listen are on [Creatures in numbers](creature-numbers.md#pace-senses-and-size).
+A load makes your footsteps louder (above, and [Burden](burden.md)). Creatures' footsteps and Listen are on [Creatures in numbers](creature-numbers.md#pace-senses-and-size).
 
 {{#include generated/noises.md}}
 

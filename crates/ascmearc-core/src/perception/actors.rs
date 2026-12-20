@@ -1,7 +1,7 @@
 //! The creatures the player sees, the fourth step of
 //! [`Perception::compute`](super::Perception::compute) ([`seen`]): who is hidden from them (the
 //! unseen, disguised mimics), who they see and how each looks, what they wear and wield, the
-//! statuses that show on them, and a hall of mirrors' images.
+//! statuses that show on them.
 
 use super::seeing::Found;
 use super::{Disguise, SeenActor, SeenGear, Shape, Sight, Viewing};
@@ -11,7 +11,6 @@ use crate::geom::Pos;
 use crate::grid::Window;
 use crate::light::{Light, LightCache};
 use crate::world::combat::surprise::creature_unaware;
-use crate::world::fixtures::mirrors::image_id;
 use crate::world::{self, Actor, ActorId, ActorKind, Concealed};
 
 /// The creatures the player sees, and those hidden from them.
@@ -19,7 +18,6 @@ pub(super) struct Seen {
     pub(super) actors: Vec<SeenActor>,
     pub(super) gear: Vec<SeenGear>,
     pub(super) effects: Vec<(ActorId, StatusId)>,
-    pub(super) images: Vec<Pos>,
     pub(super) averted: bool,
     pub(super) disguises: Vec<Disguise>,
     pub(super) concealed: Vec<Concealed>,
@@ -92,7 +90,6 @@ pub(super) fn seen(
             ally: a.master() == Some(state.player),
             companion: a.master() == Some(state.player) && a.kept().is_some(),
             grade: a.graded(),
-            breathless: false,
         })
         .collect();
     // Stalker's eye: which of them have not noticed the player.
@@ -102,32 +99,13 @@ pub(super) fn seen(
                 && creature_unaware(state, content, lights, seen.id, state.player);
         }
     }
-    // A hall of mirrors' images of those seen (`world/fixtures/mirrors.rs`), where the player sees
-    // their cells, each shown as what it reflects under an id of its own.
-    let images: Vec<Image> = (state.images(content, level).into_iter())
-        .filter(|i| sight.get(i.pos) == Some(&Sight::Seen))
-        .filter(|i| seen.iter().any(|a| a.id == i.of))
-        .map(|i| (i.of, image_id(i.of, i.index, state.turn), i.pos))
-        .collect();
-    for &(of, id, pos) in &images {
-        if let Some(real) = actors.iter().find(|a| a.id == of).copied() {
-            // It looks like `real` in every way but one: it draws no breath.
-            actors.push(SeenActor {
-                id,
-                pos,
-                breathless: true,
-                ..real
-            });
-        }
-    }
-    let gear = gear(&seen, &images);
-    let effects = effects(content, &seen, &images);
+    let gear = gear(&seen);
+    let effects = effects(content, &seen);
     actors.sort_by_key(|a| a.id);
     Seen {
         actors,
         gear,
         effects,
-        images: images.into_iter().map(|(_, _, p)| p).collect(),
         averted,
         disguises,
         concealed,
@@ -135,9 +113,6 @@ pub(super) fn seen(
         reached,
     }
 }
-
-/// An image of a hall of mirrors: whom it reflects, its own id, and where it is.
-type Image = (ActorId, ActorId, Pos);
 
 /// The disguised mimics of the level: each a shut chest (`world/creatures/mimic.rs`), but to Chest-wise
 /// within its reach where the player sees it.
@@ -159,26 +134,17 @@ fn disguises(v: &Viewing, sight: &Window<Sight>) -> Vec<Disguise> {
         .collect()
 }
 
-/// The ids actor `a` is shown under: its own, then its images'.
-fn shown(a: &Actor, images: &[Image]) -> Vec<ActorId> {
-    std::iter::once(a.id)
-        .chain(images.iter().filter(|i| i.0 == a.id).map(|i| i.1))
-        .collect::<Vec<_>>()
-}
-
 /// What the seen creatures wear and wield, in plain sight; the rest of what they carry is not.
-fn gear(seen: &[&Actor], images: &[Image]) -> Vec<SeenGear> {
+fn gear(seen: &[&Actor]) -> Vec<SeenGear> {
     (seen.iter())
         .filter(|a| a.kind == ActorKind::Creature)
         .flat_map(|a| {
-            shown(a, images).into_iter().flat_map(move |id| {
-                a.equipment().items().filter_map(move |(slot, item)| {
-                    let stack = a.inventory.get(item)?.clone();
-                    Some(SeenGear {
-                        actor: id,
-                        slot,
-                        stack,
-                    })
+            a.equipment().items().filter_map(move |(slot, item)| {
+                let stack = a.inventory.get(item)?.clone();
+                Some(SeenGear {
+                    actor: a.id,
+                    slot,
+                    stack,
                 })
             })
         })
@@ -187,17 +153,15 @@ fn gear(seen: &[&Actor], images: &[Image]) -> Vec<SeenGear> {
 
 /// The statuses that show on the seen creatures, such as bleeding; others (poison) do not, nor
 /// those its kind always has (`world/creatures/aura.rs`: a salamander is always cloaked in flame).
-fn effects(content: &Content, seen: &[&Actor], images: &[Image]) -> Vec<(ActorId, StatusId)> {
+fn effects(content: &Content, seen: &[&Actor]) -> Vec<(ActorId, StatusId)> {
     (seen.iter())
         .filter(|a| a.kind == ActorKind::Creature)
         .flat_map(|a| {
             let innate = &content.creature(a.creature).innate;
-            shown(a, images).into_iter().flat_map(move |id| {
-                (a.effects.iter())
-                    .filter(|e| content.status(e.status).seen.is_some())
-                    .filter(|e| !innate.contains(&e.status))
-                    .map(move |e| (id, e.status))
-            })
+            (a.effects.iter())
+                .filter(|e| content.status(e.status).seen.is_some())
+                .filter(move |e| !innate.contains(&e.status))
+                .map(move |e| (a.id, e.status))
         })
         .collect()
 }

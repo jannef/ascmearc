@@ -63,7 +63,7 @@ impl World {
         let room = (self.state.levels.get(actor.level.as_str())).map_or(100, |level| {
             level.effects_at(&self.content, actor.pos).mana_regen()
         });
-        let rate = rate * self.room_pace(actor, room) / 100;
+        let rate = rate * room / 100;
         let faster = actor.mods().get(ItemEffect::ManaRegeneration).max(0);
         // Talents (Tidal) add their percent to the affixes'.
         let faster = faster + actor.talent_mods(&self.content).magic.mana_regen_percent;

@@ -83,7 +83,6 @@ impl World {
     /// (`World::train_school`).
     pub(in crate::world) fn mark_uses(&mut self, used: Use, only: Option<SkillId>) {
         let content = self.content.clone();
-        let (level, at) = (self.state.player().level, self.state.player().pos);
         let school =
             |id: SkillId| (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School);
         let trained: Vec<_> = (self.state.player().skills.iter())
@@ -92,11 +91,8 @@ impl World {
             .collect();
         for id in trained {
             let def = content.skill(id);
-            let room = self.effects_at(&level, at).train(id);
             for rule in def.marks.iter().filter(|m| m.on == used) {
-                // A scriptorium's 200 for Decipher script: two marks per check.
-                let chance = u32::from(rule.chance) * room / 100;
-                for _ in 0..self.chance_marks(chance) {
+                for _ in 0..self.chance_marks(u32::from(rule.chance)) {
                     self.mark_skill(id, 1);
                 }
             }

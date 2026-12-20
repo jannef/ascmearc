@@ -333,7 +333,7 @@ mod tests {
         // #1910: a long detail was cut after a 24-column name column at 80 columns.
         let world = world("showcase", "human,witch", LEVELLED);
         let screen = MagicScreen::new(Some(&world.perception()));
-        let burst = "6d7 necrotic, bites the wounded, 16 mana, aimed";
+        let burst = "6d6 necrotic, bites the wounded, 16 mana, aimed";
         let wide = drawn(&screen, 120, 50);
         let row = find(&wide, "Charnel burst");
         assert!(
@@ -355,9 +355,9 @@ mod tests {
         let (row, more) = (&text[at], &text[at + 1]);
         let column =
             |line: &str, needle: &str| line.find(needle).map(|i| line[..i].chars().count());
-        assert!(row.contains("6d7 necrotic,") && !row.contains('…'), "{row}");
+        assert!(row.contains("6d6 necrotic,") && !row.contains('…'), "{row}");
         assert!(more.contains("16 mana, aimed"), "{more}");
-        assert_eq!(column(row, "6d7"), column(more, "wounded"), "{row}\n{more}");
+        assert_eq!(column(row, "6d6"), column(more, "wounded"), "{row}\n{more}");
     }
 
     #[test]

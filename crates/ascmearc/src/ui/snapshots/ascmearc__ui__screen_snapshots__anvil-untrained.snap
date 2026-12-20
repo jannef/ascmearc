@@ -1,6 +1,23 @@
 ---
 source: crates/ascmearc/src/ui/screen_snapshots.rs
-expression: "render(&case, content.clone())"
+expression: shown
 ---
+ A cold forge, and an anvil waiting.
  There are several objects here.
- You need Metalcraft to work at the anvil.
+
+
+
+
+
+
+
+
+
+           ┌─ Temper ───────────────────────────────────────────────────────────────────┐
+           │                                                                            │
+           │ Melee weapons                                                              │
+           │ > a - ) a dagger (+0 hit, 1d4, range 5) (wielded)                   450 g  │
+           │   b - ) a stiletto (+0 hit, 1d4)                                    300 g  │
+           │                                                                            │
+           │ a-b or Enter temper   Esc cancel                                           │
+           └────────────────────────────────────────────────────────────────────────────┘

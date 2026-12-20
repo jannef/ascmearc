@@ -126,8 +126,8 @@ A teleport never walls you in either. It sets you down only where you could walk
 level's way in (its up staircase, or where you arrive), counting every door, locked or
 [secret](doors.md#secret-doors), as a way through. So it never drops you inside a
 [greater treasure room](special-rooms.md#the-rooms) that is still walled up. The same holds for the
-potion of blinking, the Blink spell, a spell or lesson gone wrong, an unstable room, and the rod
-of teleport other.
+potion of blinking, the Blink spell, a spell or lesson gone wrong, and the rod of teleport
+other.
 
 On some levels every teleport fails, and no teleport trap is laid there (see
 [Levels where teleports fail](doors.md#levels-where-teleports-fail)).

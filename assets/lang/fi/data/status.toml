@@ -272,10 +272,6 @@ start = { text = "Se nielaisee sinut kokonaan.", of = "f76f5b" }
 end = { text = "Karistat tuijotuksen.", of = "16b005" }
 start = { text = "Olet lamaantunut.", of = "c2a8a9" }
 
-[unwelcome]
-end = { text = "Et tunne olevasi enää ei-toivottu.", of = "634f2b" }
-start = { text = "Tunnet olevasi ei-toivottu.", of = "582ddb" }
-
 [walled]
 end = { text = "Lasket kilpesi.", of = "a49bf1" }
 start = { text = "Asetat kilpesi eteesi ja asetut sen taakse.", of = "08560a" }
