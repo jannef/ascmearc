@@ -257,28 +257,24 @@ fn describe_cell(view: &PerceptionView<'_>, p: Pos, blood: bool) -> Arg {
 /// remembered, the ground as last seen from above.
 fn far_below(view: &PerceptionView<'_>, below: BelowView<'_>) -> Arg {
     let content = view.content();
-    match below {
-        BelowView::Visible(cell) => {
-            let ground = Arg::from(terrain_phrase(content, cell.terrain));
-            match (&cell.actor, &cell.pile) {
-                (Some(actor), _) => clause(
-                    T::BELOW_CREATURE,
-                    [
-                        ("who", creature_phrase(content, actor.creature).into()),
-                        ("ground", ground),
-                    ],
-                ),
-                (None, Some(top)) => clause(
-                    T::BELOW_THING,
-                    [("what", view.lore().phrase(top).into()), ("ground", ground)],
-                ),
-                (None, None) => clause(T::BELOW_GROUND, [("ground", ground)]),
-            }
-        }
-        BelowView::Remembered(t) => clause(
-            T::BELOW_GROUND,
-            [("ground", terrain_phrase(content, t).into())],
+    let ground = Arg::from(terrain_phrase(content, below.terrain()));
+    let (actor, pile) = match below {
+        BelowView::Visible(cell) => (cell.actor, cell.pile.as_ref()),
+        BelowView::Remembered(_) => (None, None),
+    };
+    match (actor, pile) {
+        (Some(actor), _) => clause(
+            T::BELOW_CREATURE,
+            [
+                ("who", creature_phrase(content, actor.creature).into()),
+                ("ground", ground),
+            ],
         ),
+        (None, Some(top)) => clause(
+            T::BELOW_THING,
+            [("what", view.lore().phrase(top).into()), ("ground", ground)],
+        ),
+        (None, None) => clause(T::BELOW_GROUND, [("ground", ground)]),
     }
 }
 
