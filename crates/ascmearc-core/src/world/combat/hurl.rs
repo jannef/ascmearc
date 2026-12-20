@@ -5,7 +5,7 @@
 //! is within the throw's range with a clear line of fire (no opaque cell and nobody in between,
 //! as an archer's) and it stands in the open (an incorporeal thrower inside a wall comes out of
 //! it first); otherwise it closes in, and next to its target it fights in melee. Nothing is
-//! drawn at random to decide it. Two limits, each its type's to give (#1794, #1795): with a
+//! drawn at random to decide it. Two limits, each its type's to give: with a
 //! `cooldown` it throws only while its cooldown status (`thrown`) is
 //! off, and takes it as it throws; with a `supply` it throws only while one of the throw's object
 //! is in its pack (it was made with them, `gear.rs`), and each throw spends one. Meanwhile, or
@@ -26,8 +26,8 @@
 //! is told it throws ("The kobold alchemist hurls a flask."), and the flask flies and shatters as
 //! the player's does ([`World::shatter_flask`]), its splash cast by the thrower (its kills, its
 //! zone; the type learned when the player sees where it breaks). The shipped bombers carry a
-//! `supply` of their flasks and have a cooldown (#1794 replaced the design's endless supply, Q9);
-//! a flask in a pack is thrown only as a throw's supply (Q10 otherwise holds).
+//! `supply` of their flasks and have a cooldown;
+//! a flask in a pack is thrown only as a throw's supply.
 
 use super::fight::{End, Guard, Verb, Words, attack_message};
 use super::shoot::Flight;

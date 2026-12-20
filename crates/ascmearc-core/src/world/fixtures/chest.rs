@@ -206,7 +206,7 @@ impl World {
             class.id == "coins" || class.id == "gems"
         };
         // What no harm reaches is never destroyed (`item_damage.rs`: a unique, of Proof, a
-        // quest's, so the victory stays reachable, #2674; and adamantium, as ruin spares it).
+        // quest's, so the victory stays reachable; and adamantium, as ruin spares it).
         let quest = self.quest_objects().clone();
         let unharmed = |s: &Stack| protected(&content, &quest, s) || proof(&content, s);
         let percent = percent.clamp(0, 100) as u32;

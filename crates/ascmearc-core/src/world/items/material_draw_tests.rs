@@ -1,4 +1,4 @@
-//! How often items are made of each material (#1191): the base material
+//! How often items are made of each material: the base material
 //! dominates, a material that suits the item poorly is rare and an odd one very rare, and a
 //! creature's faction favours its own materials within the item's construction list. How often
 //! found loot is of its own material is a balance probe (`loot_own_material_*`, `cargo xtask
@@ -183,7 +183,7 @@ fn rolled_creature_gear_draws_its_material_by_its_tribe() {
 
 #[test]
 fn a_late_material_counts_from_its_own_item_level() {
-    // #2046: a material's loot weight counts from its own level: none below it, some at it.
+    // A material's loot weight counts from its own level: none below it, some at it.
     let content = builtin();
     let sword = content.object(content.object_id("long_sword").expect("long sword"));
     let ppm = |level, m: MaterialId| {

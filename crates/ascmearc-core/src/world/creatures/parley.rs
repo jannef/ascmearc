@@ -1,4 +1,4 @@
-//! The Friþwebbe's Parley (#2129; docs/dev/items.md "Unique items"): a thinking creature
+//! The Friþwebbe's Parley (docs/dev/items.md "Unique items"): a thinking creature
 //! that first becomes aware of the player wearing it may hold its hand.
 //!
 //! - **The check** ([`World::parley_turn`], as a creature's turn begins, before it decides): a

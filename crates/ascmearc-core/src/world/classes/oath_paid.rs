@@ -1,4 +1,4 @@
-//! A unique weapon's Oath power (the Oath, #2117; docs/dev/items.md "Unique items"): while
+//! A unique weapon's Oath power (the Oath; docs/dev/items.md "Unique items"): while
 //! it is wielded, a class ability paid in its resource (stamina: Smite, the ascetic's tricks) may be
 //! used with too little of it. What is held is spent, and each point short costs the wielder the
 //! power's `hp_per_point` hit points, taken once the ability is done ("You pay the rest of your

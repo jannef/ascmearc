@@ -289,8 +289,8 @@ fn move_costs_are_validated_and_levels_set_no_turn_length() {
 #[test]
 fn rests_to_dawn_and_dusk_end_at_the_sun_from_any_start() {
     // From each start through the day, and a second either side of the crossing itself, a rest
-    // nothing stops ends at the sun's next rising or setting and says so (#3605), on the
-    // equator of an untilted world and under the built-in sky (#3706).
+    // nothing stops ends at the sun's next rising or setting and says so, on the
+    // equator of an untilted world and under the built-in sky.
     let equator = grounds().edit(
         "sky",
         "latitude = 60.17\ntilt = 23.44",

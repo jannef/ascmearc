@@ -19,7 +19,7 @@
 //!
 //! The threat's difficulty ([`World::threat_difficulty`]), who hears it ([`World::heard_by`]),
 //! and the nerve check with its outcome ([`World::cow`]) are shared with the Intimidate skill's
-//! single-target use (`intimidate.rs`, #868).
+//! single-target use (`intimidate.rs`).
 
 use crate::action::Event;
 use crate::content::{ActionKind, Content, StatusId};

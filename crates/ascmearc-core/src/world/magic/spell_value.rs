@@ -1,4 +1,4 @@
-//! How well a caster knows a spell (#3359): its **value** and training marks, the one
+//! How well a caster knows a spell: its **value** and training marks, the one
 //! [`Trained`] every skill has, kept in [`Actor::spells`] beside the spell and saved. A spell is
 //! learned at value 10 ([`LEARNED`], `learn.rs`), and grows as a skill grows: its marks
 //! (`data/spells.toml` `cast_marks` for each own cast that goes off, `data/study.toml` `marks`
@@ -7,7 +7,7 @@
 //! [`MAX_VALUE`]. A spell a class (or a race) grants that was never trained is not there and is
 //! at value 10, no marks.
 //!
-//! **Value 0 is forgotten** (a miscast's `forget`, #1289): [`Actor::forget_spell`] removes a
+//! **Value 0 is forgotten** (a miscast's `forget`): [`Actor::forget_spell`] removes a
 //! learned spell's entry, and writes value 0 for one the class grants, which no other value
 //! could say; [`Actor::knows_spell`] and [`Actor::spell_value`] read it as not known, so it is
 //! neither listed nor cast. It is learned again only from its grimoire, as any spell is

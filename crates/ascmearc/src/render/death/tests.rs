@@ -380,7 +380,7 @@ fn the_fire_is_drawn_in_dabs_finer_than_the_cells() {
     assert!(beats.into_iter().any(|f| f != first));
 }
 
-/// `flame_dabs` of the flames' dabs to a dab of the paper (#2606): the more ones are flames
+/// `flame_dabs` of the flames' dabs to a dab of the paper: the more ones are flames
 /// only, never scorching, char, ash, or grain; with 1 there are none.
 fn flame_only(scene: &DeathScene) -> Vec<Dab> {
     let sheet = sheet(scene);
@@ -488,7 +488,7 @@ fn nothing_of_the_fire_is_left_at_the_last_moment() {
     }
 }
 
-/// The burn mask's field (#2400, #2421): each cell's moment it catches. A pixel's ash starts
+/// The burn mask's field: each cell's moment it catches. A pixel's ash starts
 /// to crumble once its char has cooled, when `Look::Burnt`'s night starts to come up, and
 /// crumbles within `ash` seconds; the front's noise puts it off by at most `fraying` either
 /// way; so the last pixel has crumbled by the scene's end.

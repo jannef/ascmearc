@@ -1,9 +1,9 @@
-//! How well a spell is known (#3359, `spell_value.rs`): a value and marks, as a skill's. Day one
+//! How well a spell is known (`spell_value.rs`): a value and marks, as a skill's. Day one
 //! reads today's ranks (value 10·r gives rank r's table, miscast ease, study time, and
 //! difficulty, for every spell); a known spell's grimoire read again is the learning check, longer
 //! and harder by the value held (level from 90), and made gives the study rules' `marks` and one
 //! free roll at once; a failure costs the time, and the grimoire by chance (a deepening made always
-//! uses it up; #1742); the top value is refused; a class's spell is deepened like any other; an own
+//! uses it up); the top value is refused; a class's spell is deepened like any other; an own
 //! cast that goes off marks the spell, a scroll's or a wand's does not; a level's roll may be
 //! spent on a spell (`advance:fireball`); what the value gives joins an own cast's hooks and no
 //! scroll's or wand's, level from 100; the value is saved, hashed, shown by the dumps, the read
@@ -31,7 +31,7 @@ fn knowing_frost(decipher: u16, value: u8) -> World {
     w
 }
 
-/// What rank `rank`'s table gave before values (#1264): the entries for ranks 2 to `rank`,
+/// What rank `rank`'s table gave before values: the entries for ranks 2 to `rank`,
 /// summed.
 fn rank_table(ranks: &crate::content::Ranks, rank: u8) -> SpellMods {
     let mut sum = SpellMods::default();
@@ -202,7 +202,7 @@ fn a_deepening_made_is_said() {
 
 #[test]
 fn a_deepening_made_uses_the_grimoire_up() {
-    // One of the stack of two (#1742).
+    // One of the stack of two.
     let (_, w) = deepened_frost();
     assert_eq!(count(&w, "grimoire_of_frost"), 1, "one crumbled");
 }
@@ -210,7 +210,7 @@ fn a_deepening_made_uses_the_grimoire_up() {
 #[test]
 fn a_failed_deepening_costs_the_time_and_the_grimoire_by_chance() {
     // No points on the check against Frost at value 90: its difficulty and 18 more, past the
-    // dice. A failure that never crumbles its grimoire (#1742; one that always does below).
+    // dice. A failure that never crumbles its grimoire (one that always does below).
     let mut w = identified(crumbling(HALL, 10, None, Some(0)));
     let held = Trained {
         value: 90,

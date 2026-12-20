@@ -1,4 +1,4 @@
-//! The caster's ladder (#571, #1251): the caster
+//! The caster's ladder: the caster
 //! style a spell is cast in (Sniper for a ray or a bolt that rolls to hit, Toucher for a touch
 //! that does, Battle caster in hindering armour, none for the rest) and the marks every spell
 //! paid in mana earns in it, Sniper's cells and Toucher's bonus, a touch's fixed reach, what the
@@ -525,7 +525,7 @@ fn in_armour_battle_caster_is_the_style() {
         standing(me, blessing).style,
         Some(skill(&w, "battle_caster"))
     );
-    // Plate armour, 22 kg at 2 % a kilogram (#2820).
+    // Plate armour, 22 kg at 2 % a kilogram.
     assert_eq!(me.armour_spell_cost(&content), 44);
 }
 

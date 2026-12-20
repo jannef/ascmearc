@@ -1,4 +1,4 @@
-//! Twifeald (#2121): a unique quarterstaff whose Fork power (`fork.rs`) makes every harmful
+//! Twifeald: a unique quarterstaff whose Fork power (`fork.rs`) makes every harmful
 //! spell its wielder casts at one target strike the hostile creature nearest it within 3 cells
 //! too, for half the harm, with its own roll to hit; never an ally, never with no foe near.
 

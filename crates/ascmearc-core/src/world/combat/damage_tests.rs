@@ -324,7 +324,7 @@ fn resistances_add_up_across_what_one_is_and_wears_and_count_capped_short_of_imm
             ),
         ],
     );
-    // The total is kept uncapped (#1620); what counts stops at 75.
+    // The total is kept uncapped; what counts stops at 75.
     let worn = w.resistances_of(player);
     assert!(worn.total(Some(cold)) > MAX_RESISTANCE, "{worn:?}");
     assert_eq!(worn.get(Some(cold)), MAX_RESISTANCE);
@@ -417,7 +417,7 @@ fn a_flaming_dagger_still_stabs_a_foe_immune_to_its_fire() {
     assert_eq!(strike, Some(Strike::Hit { critical: false }));
 }
 
-/// Every shipped elemental prefix (#638: Flaming, Freezing, Venomous, Shocking, Corrosive,
+/// Every shipped elemental prefix (Flaming, Freezing, Venomous, Shocking, Corrosive,
 /// Withering) at its top tier rides a dagger's blow as one die of its own kind, and lands on
 /// every hit against armour that soaks the dagger's point whole: an element is never soaked.
 #[test]

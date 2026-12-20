@@ -1,4 +1,4 @@
-//! Class abilities in the world (#243): the warrior's, berserker's,
+//! Class abilities in the world: the warrior's, berserker's,
 //! paladin's, and ascetic's level tables. A level brings its abilities and says so, each passive changes the rule it names, and each active is used
 //! from the abilities menu with its cooldown.
 
@@ -15,7 +15,7 @@ use crate::world::*;
 /// A human of `class` in the showcase (seed 7), with their kit, every score 14.
 /// A human of `class` in the showcase, born under no sign, so a sign's gifts (Rise from the
 /// ashes among them) leave the class's rules as the tests rig them, professing the Mynster (as if
-/// taken up at its altar: everyone starts faithless, #2810, and a god's gifts wait for a faith).
+/// taken up at its altar: everyone starts faithless, and a god's gifts wait for a faith).
 pub(in crate::world) fn world(class: &str) -> World {
     let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     // Creation picks that no test here reads (a human's three: Versatile adds one).
@@ -35,7 +35,7 @@ pub(in crate::world) fn world(class: &str) -> World {
     w.player_mut().hp = max;
     crate::test_support::profess(&mut w, "mynster");
     if class == "paladin" {
-        // Smite, Lay on hands, and Holy wrath are the Mynster's gifts now (#3115), no longer
+        // Smite, Lay on hands, and Holy wrath are the Mynster's gifts now, no longer
         // the paladin's table's: these tests' paladin holds them all, said nothing.
         let mynster = w.content().faiths().id("mynster").expect("the Mynster");
         w.give_gifts(mynster, crate::content::Standing::Chosen);
@@ -44,7 +44,7 @@ pub(in crate::world) fn world(class: &str) -> World {
     w
 }
 
-/// The stamina pool, which pays for the ascetic's tricks (#3010).
+/// The stamina pool, which pays for the ascetic's tricks.
 pub(in crate::world) fn stamina(world: &World) -> crate::content::ResourceId {
     world.content().resource_id("stamina").expect("stamina")
 }
@@ -84,7 +84,7 @@ pub(in crate::world) fn reach(world: &mut World, level: u8) {
 }
 
 /// The player untrained in athletics: `levelup:auto` spends the skill rolls on the first trained
-/// skill, athletics, whose speed (#548) would quicken them, and these tests time actions at
+/// skill, athletics, whose speed would quicken them, and these tests time actions at
 /// normal speed.
 pub(in crate::world) fn at_normal_speed(world: &mut World) {
     let content = world.content.clone();
@@ -266,7 +266,7 @@ fn drilled_adds_half_the_marks_to_a_style() {
 
 /// The level table is all a class gives: at 60 the warrior holds no class-tree talent its table
 /// does not name, so a parked one (granted, on no table: Champion, Battle rhythm, Weapon
-/// mastery) never comes (#3009).
+/// mastery) never comes.
 #[test]
 fn a_warrior_at_60_holds_no_class_talent_off_its_table() {
     let mut w = world("warrior");
@@ -455,9 +455,9 @@ fn soak_step_blow(w: &World) -> (i32, i64, i64) {
     )
 }
 
-/// Wild guard, Headlong, and Blood frenzy (#843; picks since #2999) read the rage through the
-/// talents' `while`, in any armour. A level-40 berserker holding them, bare and in plate,
-/// measured calm and raging, against the same berserker without the three.
+/// Wild guard, Headlong, and Blood frenzy read the rage through the talents'
+/// `while`, in any armour. A level-40 berserker holding them, bare and in plate, measured calm and
+/// raging, against the same berserker without the three.
 #[test]
 fn the_rage_talents_count_while_raging_in_any_armour() {
     let content = crate::test_support::builtin();
@@ -820,7 +820,7 @@ fn class_actives_survive_a_save() {
 
 #[test]
 fn a_loaded_save_dumps_its_class_actives() {
-    // The warrior's Charge, its level-1 row (the berserker's Rage is the Howl's gift since #3214).
+    // The warrior's Charge, its level-1 row.
     let w = world("warrior");
     let loaded = crate::save::decode(&crate::save::encode(&w), BUILTIN.clone()).expect("loads");
     let rows = class_rows(&loaded);

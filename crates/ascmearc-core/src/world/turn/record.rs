@@ -2,9 +2,9 @@
 //! whole, kept per chunk in a world-sized level. A dense level (every level today) has one
 //! record, its own ([`LevelState::record`]); a chunked one has its own too, and one for each chunk
 //! made ([`LevelState::chunks`]). A rule that asks which place a cell is reads the record at it
-//! ([`LevelState::record_at`]): danger and spawning (S2); the ambient light, the sky and the
-//! weather, the temperature and the ice, arrival lines, and reach and kill quests (S3, §13;
-//! `docs/dev/overworld.md` "Chunks").
+//! ([`LevelState::record_at`]): danger and spawning; the ambient light, the sky and the
+//! weather, the temperature and the ice, arrival lines, and reach and kill quests (`docs/dev/overworld.md`
+//! "Chunks").
 //!
 //! A chunk is **unmade** (no record), **stored** (a record, its cells not loaded, kept in it:
 //! `world/turn/stored.rs`), or **loaded** (its cells in the level's grids)
@@ -26,8 +26,8 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ChunkRecord {
     /// The id of the level it holds (`lytelscraef:2`, `local:14,27`, `ceaptun`); a dense level's
-    /// own id. A town's outskirts carry the town's (#3222): the
-    /// place, not the map. Interned (`ident.rs`), as every record is kept for the run (#3299).
+    /// own id. A town's outskirts carry the town's: the
+    /// place, not the map. Interned (`ident.rs`), as every record is kept for the run.
     pub(crate) id: Ident,
     /// Its name as the game says it, a line of data by its key or a phrase
     /// ([`crate::content::Content::said_level_name`]): the status bar, a save's summary, where
@@ -48,7 +48,7 @@ pub struct ChunkRecord {
     /// Its seal gates and seal-stones, by cell (`world/fixtures/seal.rs`): each gate's mark and
     /// inner side, each stone's mark and whether it was struck. Ground truth; the player sees a
     /// gate's and a stone's sign ([`crate::perception`]). Boxed, `None` where there are none (most
-    /// places; #3299), and saved as the `Seals` it stands for, empty for `None`
+    /// places), and saved as the `Seals` it stands for, empty for `None`
     /// ([`ChunkRecord::seals`] reads it, [`ChunkRecord::seals_mut`] changes it).
     #[serde(with = "boxed_seals")]
     pub(crate) seals: Option<Box<Seals>>,
@@ -64,7 +64,7 @@ pub struct ChunkRecord {
     pub(crate) ice_until: GameTime,
     /// What comes to it over time (`world/creatures/spawn.rs`), with its walkable cells counted:
     /// only where a danger rule is. Boxed: no square of the surface has one, and it is most of a
-    /// record's size (#3299).
+    /// record's size.
     pub(crate) spawner: Option<Box<Spawner>>,
     pub(crate) stairs: Vec<StairsLink>,
     /// When it froze, while it is out of focus (§5.3); `None` while it runs, and always on a

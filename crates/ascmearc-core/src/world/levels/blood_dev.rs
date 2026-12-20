@@ -1,6 +1,6 @@
 //! The dev action `blood:X,Y` ([`crate::action::Action::Blood`]): blood put on a cell of the
 //! player's level at once, so a test or capture of a stain starts with one, with no fight waited
-//! out for a blow to spill it (#2931). No time passes and nothing is said.
+//! out for a blow to spill it. No time passes and nothing is said.
 
 use crate::blood::{RED, Spatter};
 use crate::geom::Pos;

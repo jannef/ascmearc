@@ -1,5 +1,5 @@
 //! The floods and scans of a world-sized level keep to their bounds (`world/turn/focus.rs`,
-//! `docs/design/continuous-world.md` §5.2, §6.1, §13 S1b), on the chunked fixture
+//! `docs/design/continuous-world.md` §5.2, §6.1), on the chunked fixture
 //! ([`crate::test_support::chunked_world`]) with the anchor given: a teleport and a blink land
 //! only within the anchor's square widened by H, and a spawn's cell is drawn in
 //! the anchor's chunk.

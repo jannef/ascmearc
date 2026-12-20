@@ -170,7 +170,7 @@ fn the_danger_is_the_rule_at_the_depth() {
         assert_eq!(w.danger(id), 0, "{id}");
         assert!(w.content.spawning(id).is_none(), "{id}");
     }
-    // Every branch floor has one (#2067): the Depths' is its depth.
+    // Every branch floor has one: the Depths' is its depth.
     assert_eq!((w.danger("depths:1"), w.danger("depths:5")), (1, 5));
 }
 
@@ -544,7 +544,7 @@ fn barrow_floor(content: &Content, seed: u64) -> LevelTemplate {
 fn without_population() -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     files.insert("data/creatures/zz_chief.toml", CHIEF);
-    // Every floor keeps its danger (its item level, #2067); nobody lives there.
+    // Every floor keeps its danger (its item level); nobody lives there.
     let plain: String = (BARROW.lines())
         .map(|l| match l.starts_with("population = [\"kobold\"") {
             true => format!("{l}\npopulation_count = 0\nspawn = {{ chance = 0 }}\n"),
@@ -683,7 +683,7 @@ fn a_population_moves_no_loose_object() {
         ..
     } = &*FLOORS;
     // A tempting hoard's items come with a danger (`mapgen/hoard.rs`), and so does a shop's
-    // stock (its base items by the floor's item level, #2048): the rest is the same.
+    // stock (its base items by the floor's item level): the rest is the same.
     let hoards: Vec<_> = (with.rooms.iter())
         .filter(|r| content.room_effect(r.effect).hoard.is_some())
         .collect();
@@ -744,7 +744,7 @@ fn the_population_stands_on_plain_floor_eight_steps_from_the_stairs() {
             continue;
         }
         assert_eq!(with.terrain.get(spawn.pos), Some(&floor), "{}", spawn.pos);
-        // 8 steps on foot, round walls (`mapgen/population.rs`, #2683).
+        // 8 steps on foot, round walls (`mapgen/population.rs`).
         assert!(
             walks.iter().all(|walk| walk[spawn.pos] >= 8),
             "{}",

@@ -4,7 +4,7 @@
 //! (`Profile::banes`, summed by tag in `Mods::sharpen`); they count here, where the attack meets
 //! its target, whoever makes it (the player, or a creature with such gear).
 //!
-//! A unique launcher's Feller power (Entbana's, #2134; [`Power::Feller`]) is a bane of its own,
+//! A unique launcher's Feller power (Entbana's; [`Power::Feller`]) is a bane of its own,
 //! by size, not by tag: its shots add its bonus to hit and to damage against a creature larger
 //! than its size (`data/sizes.toml`, in order, smallest first; a race's size for a person), and
 //! nothing against the rest ([`World::felled`]). It is a power of the unique's table, never an

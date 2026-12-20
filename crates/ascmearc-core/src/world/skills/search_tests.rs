@@ -101,7 +101,7 @@ fn a_secret_door_is_a_wall_until_it_is_found() {
 
 #[test]
 fn waiting_is_searching() {
-    // #1326: a wait is a turn of searching, the same action: the same state from the same state.
+    // A wait is a turn of searching, the same action: the same state from the same state.
     for (map, found) in [(HALL, true), (HALL.replace('S', "H").as_str(), false)] {
         let mut waited = world(map, WARRIOR);
         run(&mut waited, "move:S");
@@ -125,7 +125,7 @@ fn waiting_is_searching() {
 #[test]
 fn checks_draw_only_when_something_hidden_is_in_reach() {
     // The warrior notices nothing in passing: resting beside the secret door draws nothing (a
-    // wait would search, #1326).
+    // wait would search).
     let mut w = world(
         "#######\n#@#...#\n#.H...#\n#.#...#\n#.#...#\n#######\n",
         WARRIOR,
@@ -180,7 +180,7 @@ fn who_notices_in_passing() {
             combat::roll_natural(rng) == 24
         });
         let before = draws(&w);
-        // A turn of rest, in passing: a wait would search (#1326).
+        // A turn of rest, in passing: a wait would search.
         run(&mut w, "rest:6s");
         let found = w.state.current().secrets.is_empty();
         assert_eq!(found, notices, "{character} in {map}");

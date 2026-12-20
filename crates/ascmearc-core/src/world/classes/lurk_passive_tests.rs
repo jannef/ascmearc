@@ -1,4 +1,4 @@
-//! Lurk, the thief's passive (#2662; #2552, `thief.rs`): on a wait turn
+//! Lurk, the thief's passive (`thief.rs`): on a wait turn
 //! it adds its Hide to stillness, and a hostile stepping up beside the waiting thief without
 //! having noticed them takes one free sneak blow, at most one a turn; the blow makes it notice
 //! them and ends a search. No ability, no status.

@@ -1,4 +1,4 @@
-//! Stealing (#234): the Steal skill's use, [`crate::Action::Steal`]
+//! Stealing: the Steal skill's use, [`crate::Action::Steal`]
 //! (`steal:DIR`), chosen from the abilities menu ([`crate::ability::Ability::Steal`]).
 //!
 //! The player, trained in a skill with the `steal` benefit (`data/skills/`: Steal), tries to
@@ -9,7 +9,7 @@
 //! may earn the skill a training mark ([`Use::Steal`]).
 //!
 //! - **Unnoticed**: the player takes one stack of what the victim carries and neither wears nor
-//!   wields, all of it: its coins when it has any (the owner's rule, #2119), else one picked
+//!   wields, all of it: its coins when it has any, else one picked
 //!   uniformly (one more gameplay draw when there are two or more to pick from;
 //!   [`World::pockets`]); with nothing like that on it, they come away empty-handed. The player never
 //!   sees a creature's pack ([`crate::perception::PerceptionView::gear`] is what it wears and
@@ -118,7 +118,7 @@ impl World {
     }
 
     /// Where in `victim`'s pack what a thief's hand may take lies: its coins (the shops'
-    /// currency, [`crate::wealth::currency`]) when it carries any loose, the owner's rule (#2119);
+    /// currency, [`crate::wealth::currency`]) when it carries any loose;
     /// else every stack it neither wears nor wields. The Steal ability and a unique's Pilfer
     /// power (`world/combat/pilfer.rs`) take one of these, picked uniformly.
     pub(in crate::world) fn pockets(&self, victim: ActorId) -> Vec<usize> {
@@ -156,7 +156,7 @@ impl World {
     }
 
     /// The one contest of a thief's hand against its victim's notice, the player's Steal and a
-    /// creature's snatch alike (#2582; [`check::contest`]: `thief`'s Dexterity modifier, the
+    /// creature's snatch alike ([`check::contest`]: `thief`'s Dexterity modifier, the
     /// Steal benefit of its skills, and `hand` (a thief's `steals.hand`, 0 for the player) against
     /// `victim`'s Willpower modifier, both of the effective scores, four draws from `rng`):
     /// whether the hand goes unnoticed.
@@ -182,7 +182,7 @@ impl World {
     }
 
     /// The player stole `stack` from `victim` unnoticed: says so, and it is a [`Deed::Theft`]
-    /// (alignment, #254: stealing is evil). **The one place a theft that took something has its
+    /// (alignment: stealing is evil). **The one place a theft that took something has its
     /// consequences beyond the goods**: anything else a successful theft should touch hooks in
     /// beside them.
     fn got_away_with(&mut self, victim: ActorId, stack: &Stack) {

@@ -1,4 +1,4 @@
-//! Item damage (`world/combat/item_damage.rs`, #1168): every material's `resists` reviewed and loaded,
+//! Item damage (`world/combat/item_damage.rs`): every material's `resists` reviewed and loaded,
 //! the one check by the material's chance over seeds, never a material against a failed
 //! attempt, damaged then destroyed.
 
@@ -88,7 +88,7 @@ fn no_material_withstands_a_failed_attempt_and_the_extremes_draw_nothing() {
 
 #[test]
 fn adamantium_is_never_damaged_by_anything() {
-    // #1444: a proof material withstands every harm, a failed attempt too, drawing nothing; it is
+    // A proof material withstands every harm, a failed attempt too, drawing nothing; it is
     // not protected (it may still be salvaged or set).
     let w = sword_of("adamantium");
     assert!(!w.item_protected(&w.state.player().inventory[0]));
@@ -198,7 +198,7 @@ fn harmed_by_all(w: &World) -> Vec<Harmed> {
 
 #[test]
 fn uniques_proof_and_quest_objects_withstand_every_harm() {
-    // #1170: iron rusts nearly always, and no material withstands a failed attempt.
+    // Iron rusts nearly always, and no material withstands a failed attempt.
     let plain = sword_of("iron");
     let content = plain.content.clone();
     assert!(harmed_by_all(&plain).contains(&Harmed::Damaged));
@@ -226,7 +226,7 @@ fn uniques_proof_and_quest_objects_withstand_every_harm() {
     }
 }
 
-/// Over the run's campaign's quests and the shared ones (#1170): what a fixed quest asks to be
+/// Over the run's campaign's quests and the shared ones: what a fixed quest asks to be
 /// brought or delivered is protected from the run's start, and a reward only when some quest
 /// asks for it. Another campaign's quests protect nothing
 /// (`quest_protected_tests::another_campaigns_quest_protects_nothing`).

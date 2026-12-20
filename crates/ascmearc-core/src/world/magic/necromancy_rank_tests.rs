@@ -1,4 +1,4 @@
-//! The tables of the necromancy and divination spells (#1267, #3359):
+//! The tables of the necromancy and divination spells:
 //! every spell of the part has an entry for each point from 2 to 10 (values 20 to 100), and a
 //! deep value reaches the caster's own cast: Charnel burst's corpse tears two cells round from
 //! value 70, Identify costs two fifths less and takes half the time at value 100.

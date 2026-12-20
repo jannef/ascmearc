@@ -4,13 +4,13 @@
 //! `magic/worked.rs`, the numbers `data/rules/temper.toml`.
 //!
 //! - **Who**: anyone; one untrained in Metalcraft, the skill of its recipe (`recipes/metalcraft/
-//!   temper.toml`; #1387), at a harder check ([`TemperRules::untrained`], #3663).
+//!   temper.toml`), at a harder check ([`TemperRules::untrained`]).
 //! - **Where**: beside a cell whose terrain a room effect's `feature` names and that `offers`
 //!   temper ([`crate::content::Content::offer`]); the first such cell around the player in
 //!   [`Dir::ALL`] order. Refused, taking no time, anywhere else ("There is no anvil here.").
 //! - **What**: a weapon, launcher, armour, or shield whose main part is of a metal, and not a
 //!   unique ([`temperable`]; a unique is refused first, "It is unique: no craft
-//!   of yours will change it.", #1975). Refused otherwise, taking no time, and so is an item with
+//!   of yours will change it."). Refused otherwise, taking no time, and so is an item with
 //!   all its improvements ([`workable`] is what the list offers). Ammunition is refused first,
 //!   by its own line ([`AMMUNITION`]), and so by Whittle: its make (Fine arrows) is set where it
 //!   is found or fletched, never at the anvil or with the knife (`magic/worked.rs::ammunition`).
@@ -36,7 +36,7 @@
 //!   line is said. Neither draws from the rng. A stack of several is worked one at a time: the one
 //!   worked is set apart at the end of the pack, and being worked it joins nothing again. Then the item, if it survived,
 //!   is identified, and says what it is now ("This is ...!"). Metalcraft may earn a mark
-//!   ([`Use::Temper`]), whatever came of it, and Strength may (the work driver's stat, #1790).
+//!   ([`Use::Temper`]), whatever came of it, and Strength may (the work driver's stat).
 //!   The anvil is never spent.
 //!
 //! **Whittle** ([`Action::Whittle`]) is the same work on wood, with
@@ -96,7 +96,7 @@ impl Craft {
         }
     }
 
-    /// Its recipe, whose skill it needs trained (#1387).
+    /// Its recipe, whose skill it needs trained.
     const fn uses(self) -> RecipeUse {
         match self {
             Craft::Temper => RecipeUse::Temper,
@@ -157,7 +157,7 @@ fn of_material(content: &Content, stack: &Stack, craft: Craft) -> bool {
 }
 
 /// Whether `stack` may be worked by `craft` at all: arms or armour, of its material, with
-/// something an improvement could better, and no unique (#1975).
+/// something an improvement could better, and no unique.
 fn craftable(content: &Content, stack: &Stack, craft: Craft) -> bool {
     !stack.is_unique()
         && arms(content, stack)

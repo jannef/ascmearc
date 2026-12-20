@@ -1,6 +1,6 @@
-//! Class abilities (#246): the level tables of the everyday folk
+//! Class abilities: the level tables of the everyday folk
 //! (aristocrat, commoner, craftsperson, merchant) give their talents as the levels come and at
-//! creation; every class gets the same picks to level 60 (#2807); and each ability
+//! creation; every class gets the same picks to level 60; and each ability
 //! changes the one rule it names.
 
 use crate::ability::Ability;
@@ -87,7 +87,7 @@ fn level_one_abilities_come_with_the_character_and_others_with_their_levels() {
         "{:?}",
         said(&w)
     );
-    // An ordinary talent the table hands out (the aristocrat's Family wealth, #1404) is held
+    // An ordinary talent the table hands out (the aristocrat's Family wealth) is held
     // like a picked one, so it cannot be picked again.
     let w = world("aristocrat");
     assert!(holds(&w, "family_wealth"));
@@ -191,7 +191,7 @@ fn unlikely_hero_raises_every_stat_and_toughness_the_hit_points() {
 
 #[test]
 fn stubborn_raises_toughness_by_two_and_the_hit_points_with_it() {
-    // #1406: the stat itself, score and potential, at the commoner's 12.
+    // The stat itself, score and potential, at the commoner's 12.
     let mut w = world("commoner");
     reach(&mut w, 11);
     let (stats, hp, max) = {
@@ -404,7 +404,7 @@ fn magic_sword(content: &Content) -> Stack {
         .expect("a magic sword")
 }
 
-/// No class brings picks of its own past creation (#2807): sixty levels bring a character of
+/// No class brings picks of its own past creation: sixty levels bring a character of
 /// any class the same talent picks, the shared ones every `talent_every` levels (and a human's
 /// Versatile).
 #[test]

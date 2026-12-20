@@ -107,7 +107,7 @@ fn only_a_halfling_sees_and_makes_the_pipe() {
 #[test]
 fn the_wood_and_the_trim_add_to_the_margin_of_a_made_check() {
     // (bowl, trim, margin): the grade's word. The bands: Fine 6, Marvellous 12, Masterwork 20;
-    // hardwood and bone, horn, amber +3, ironwood, ivory, dragonbone +6 (#2593).
+    // hardwood and bone, horn, amber +3, ironwood, ivory, dragonbone +6.
     for (bowl, trim, margin, word) in [
         ("wood", None, 0, None),
         ("hardwood", None, 0, None),

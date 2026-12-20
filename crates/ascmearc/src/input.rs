@@ -8,12 +8,12 @@
 //! look mode, aiming a shot or a throw, `--more--` when a turn says more than the message line
 //! holds) are input modes, not screens.
 //!
-//! **Every key read in play is a [`KeyCommand`] in its [`Context`]** (#159), rebindable in
-//! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed;
-//! #1710). The keys of menus, text fields, the dialog, the info
-//! pages, the rest prompt, and aiming are fixed (#1533, `settings::fixed`), but for the
-//! back-style commands, as are Esc (it always backs out and cancels, so no binding can lock the
-//! player out) and the letters and digits that name the rows of a list.
+//! **Every key read in play is a [`KeyCommand`] in its [`Context`]**, rebindable in
+//! Controls and listed by the `?` help, but for the developer keys F2 to F9 ([`dev`], fixed). The
+//! keys of menus, text fields, the dialog, the info pages, the rest prompt, and aiming are fixed
+//! (`settings::fixed`), but for the back-style commands, as are Esc (it always backs out and
+//! cancels, so no binding can lock the player out) and the letters and digits that name the rows of
+//! a list.
 //!
 //! Letter and symbol commands bind by *logical* key (the character the keyboard layout produces),
 //! so `<`, `>`, and `?` work on any layout. Arrows and the numpad bind by physical key code.
@@ -54,7 +54,7 @@ use ascmearc_core::{Action, Dir, Pos};
 /// Whether the developer keys work in this launch: always in debug builds, with `--dev` in
 /// release builds. They are fixed keys (`input::dev`), never read where this is false.
 /// It also gives New run
-/// its seed field (`NewRunScreen`): elsewhere a new run's seed is no one's choice (#256).
+/// its seed field (`NewRunScreen`): elsewhere a new run's seed is no one's choice.
 pub fn dev_keys(args: &Args) -> bool {
     cfg!(debug_assertions) || args.dev
 }
@@ -70,9 +70,9 @@ pub enum InputMode {
     /// a shield bash).
     Ability(Ability),
     /// Waiting for the way to the kept beast this stack goes on: Give, with more than one beside
-    /// the player (the owner, #907 Q4; [`PerceptionView::kept_beside`]).
+    /// the player (the owner; [`PerceptionView::kept_beside`]).
     GiveWay(usize),
-    /// Waiting for the way to rig this trap on: Rig a trap, after the rig list (#1423).
+    /// Waiting for the way to rig this trap on: Rig a trap, after the rig list.
     RigWay(RigId),
     /// Asking how long to rest ([`REST_CHOICES`]).
     Rest,
@@ -145,7 +145,7 @@ type Pressed = (InputMode, Option<ScreenAction>);
 
 /// Whether `action`, a step or a run's first step, would ask first from where the player stands
 /// in `view`: a dialog ([`step_dialog`]) or a screen ([`step_screen`]). A step queued behind
-/// another in one frame was asked about from the cell before (`game::apply_queued`, #1538).
+/// another in one frame was asked about from the cell before (`game::apply_queued`).
 pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
     match action {
         Action::Move(dir) | Action::Run(dir) => {
@@ -160,8 +160,8 @@ pub(crate) fn asks_first(view: &PerceptionView<'_>, action: &Action) -> bool {
 /// gameplay commands. Screens open and close at once, so the next press in the same frame
 /// already goes to the new top. A menu choice (starting or leaving a run) is applied after this
 /// step, so the rest of that frame's presses are dropped, and so are they after a screen's
-/// gameplay action while an object list stays open (#591). A step asked behind another in the
-/// same frame is asked about again when it is applied (`game::apply_queued`, #1538).
+/// gameplay action while an object list stays open. A step asked behind another in the
+/// same frame is asked about again when it is applied (`game::apply_queued`).
 ///
 /// What it asks of the run, the saves, and the menu goes into the client's queues (`play`
 /// has the first two). `console` is the UI console's size (columns, rows), once there is one.
@@ -232,7 +232,7 @@ pub fn route_keys(
                 }
                 // A screen's action is applied after this step, and the screens left open
                 // read the run again after that (`screens::refresh`): until then an object list
-                // left open names stacks by positions the action may have changed (#591), so
+                // left open names stacks by positions the action may have changed, so
                 // while one is, the rest of this frame's presses are dropped.
                 chosen |= screens.stack.shows_objects();
             }
@@ -328,7 +328,7 @@ impl Gameplay<'_> {
         }
         let mods = self.mods();
         let Some(command) = command_in(**self.mode, key, mods, bindings) else {
-            // A key nothing took is silent (#2601).
+            // A key nothing took is silent.
             self.dev_key(key, mods);
             return None;
         };
@@ -446,7 +446,7 @@ impl Gameplay<'_> {
                 let view = game.world.perception();
                 let ailments = view.own_ailments();
                 // Two kept beasts beside the player (a companion and a familiar), one of them in
-                // need: which is asked first, by the way to it (the owner, #907 Q4).
+                // need: which is asked first, by the way to it (the owner).
                 if ability == Ability::Heal && tend_way(view.kept_beside(), &ailments) {
                     **self.mode = InputMode::Ability(Ability::Heal);
                     return None;
@@ -474,7 +474,7 @@ impl Gameplay<'_> {
         None
     }
 
-    /// A command or an ability that acts on something beside the player (#1327,
+    /// A command or an ability that acts on something beside the player (
     /// [`ascmearc_core::beside`]): with nothing there, its action toward a blank way, so the
     /// rules say why, taking no time; with one thing, its action toward it at once; with
     /// several, `ask` (the mode to return). Kick never comes here.
@@ -648,7 +648,7 @@ fn command_in(
 }
 
 /// Whether Heal asks which way first: more than one kept beast beside the player (`ways`), and
-/// something to treat on one of them among `ailments` (the owner, #907 Q4:
+/// something to treat on one of them among `ailments` (the owner:
 /// "need to select direction if both adjacent"). One kept beast beside needs no asking.
 pub(crate) fn tend_way(ways: &[Dir], ailments: &[ascmearc_core::heal::OwnAilment]) -> bool {
     ways.len() > 1

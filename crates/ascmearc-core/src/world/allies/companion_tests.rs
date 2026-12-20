@@ -149,7 +149,7 @@ fn fixture(map: &str) -> World {
 }
 
 /// The dev `ally:` makes a summon; the fixture has no classes to bring a companion, so the one
-/// ally of type `kind` is made the player's companion, named `name`, as Tame will (C2).
+/// ally of type `kind` is made the player's companion, named `name`, as Tame will.
 fn adopt(w: &mut World, kind: &str, name: &str) -> ActorId {
     let kind = w.content().creature_id(kind).expect("the type");
     let id = (w.state.actors.values())
@@ -487,7 +487,7 @@ fn the_body_rule_at_a_grade() {
 
 /// Every beast that may be kept (a tameable type, a companion's or a familiar's start, a
 /// bargain's kind) has its body's Protection at a grade, by its hide's `body` in its data and
-/// never by what the hide is called (#2584): the beetle's shell and the cave lizard's scales
+/// never by what the hide is called: the beetle's shell and the cave lizard's scales
 /// are bony, the rest a hide.
 #[test]
 fn a_kept_beasts_protection_is_its_bodys_in_data() {

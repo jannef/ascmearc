@@ -1,5 +1,5 @@
 //! The bounds of the rules that would otherwise flood or scan a whole level
-//! (`docs/design/continuous-world.md` §5.2, §6.1, §13 S1b): on a world-sized level each takes its
+//! (`docs/design/continuous-world.md` §5.2, §6.1): on a world-sized level each takes its
 //! bound from the **anchor**, the chunk focus is around ([`LevelState::anchor`]).
 //!
 //! - **The margin** ([`LevelState::margin`]): the anchor's square widened by [`MARGIN`] (the
@@ -10,7 +10,7 @@
 //! - **The anchor's chunk** ([`LevelState::anchor_area`]): whose middle an encounter's way in
 //!   leads to ([`LevelState::middle`]).
 //! - **A place** ([`LevelState::place_area`]): a cell's chunk, where its spawner draws a cell
-//!   (each chunk in focus spawns in itself, S4b).
+//!   (each chunk in focus spawns in itself).
 //! - **Who is in focus, and who is loaded** ([`WorldState::in_focus`], [`WorldState::loaded`]):
 //!   the actors that act, notice, or hear, and those that are seen or light (§6.1). Who is in
 //!   focus is kept from the start of each turn ([`WorldState::keep_focus`]), not built per reader.
@@ -151,8 +151,8 @@ impl WorldState {
     }
 
     /// Keeps the ids in level `level`'s focus for [`WorldState::in_focus`] to hand to every reader while focus stays where it
-    /// is (`actors.rs`'s `Actors::keep_focus`, #3267), and those loaded for
-    /// [`WorldState::loaded`] while the same chunks are loaded (`Actors::keep_loaded`, #3382): as
+    /// is (`actors.rs`'s `Actors::keep_focus`), and those loaded for
+    /// [`WorldState::loaded`] while the same chunks are loaded (`Actors::keep_loaded`): as
     /// each turn begins, after the anchor's rule (`anchor.rs`). A focus moved, or a chunk loaded
     /// or stored, since is read afresh.
     pub(crate) fn keep_focus(&mut self, level: &str) {
@@ -166,8 +166,8 @@ impl WorldState {
     /// [`WorldState::in_focus`] for a reader that wants only those within `p` ± `reach`
     /// (Chebyshev): the ids of the focus's chunks that reach there, so every one in focus within
     /// it, in id order, and perhaps more (all of a dense level's, borrowed). On a level of many
-    /// chunks a creature's look round reads a few chunks, not every one (#3203): the chunk index's
-    /// sets of those chunks, merged as they are read, no set built (#3382). Read the actors with
+    /// chunks a creature's look round reads a few chunks, not every one: the chunk index's
+    /// sets of those chunks, merged as they are read, no set built. Read the actors with
     /// `Actors::of_near`.
     pub(crate) fn in_focus_near(&self, level: &str, p: Pos, reach: i32) -> Near<'_> {
         let focus = self.levels.get(level).and_then(LevelState::focus_bound);

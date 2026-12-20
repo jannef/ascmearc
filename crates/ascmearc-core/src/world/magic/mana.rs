@@ -148,7 +148,7 @@ impl World {
     }
 
     /// What a level adds to the player's mana: half the mana of their race (the scenario's
-    /// `mana` without a character; a class adds none, #2807)
+    /// `mana` without a character; a class adds none)
     /// plus the best of the mental stats' modifiers, at least 0 (the progression
     /// design). The stats as what the player wears raises
     /// them, not as a status lowers them: the penalty passes, this mana stays.

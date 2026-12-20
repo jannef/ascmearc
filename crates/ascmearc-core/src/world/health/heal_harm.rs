@@ -1,4 +1,4 @@
-//! Healing harms the undead (#1278): a healing spell
+//! Healing harms the undead: a healing spell
 //! (a `heal` that does not feed on a corpse, `World::cast_heal`: Cure wounds, Mend, and
 //! Benison, never Grave feast) that lands on an `undead` creature does its roll as
 //! harm instead of hit points back.
@@ -10,7 +10,7 @@
 //! - **The burst about the caster** (Benison; `cast_heal_about`): every undead in it, friend or
 //!   foe, takes the one roll as an area's harm (Evasion halving it); living allies are healed.
 //! - **The harm** ([`harm_of`]): the spell as a damage spell of the `fire` type (there is no holy
-//!   type, as Rebuke's; the owner's Q2), "the light of mending sears the ghoul": fire's
+//!   type, as Rebuke's), "the light of mending sears the ghoul": fire's
 //!   resistances and its rule (one in four left burning) stand.
 //!
 //! Scrolls and wands of a healing spell cast through the same path; a miscast follows a cast

@@ -1,4 +1,4 @@
-//! Wyrtruma (#2113): its Root power (`root.rs`) keeps a called beast whose time runs out within
+//! Wyrtruma: its Root power (`root.rs`) keeps a called beast whose time runs out within
 //! three cells of its wielder another minute, again and again, said "rooted"; farther off, or
 //! without the staff, it leaves as ever.
 

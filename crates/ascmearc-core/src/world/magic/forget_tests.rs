@@ -1,4 +1,4 @@
-//! A miscast's lost value and forgetting (#1289, #3359, `forget.rs`):
+//! A miscast's lost value and forgetting (`forget.rs`):
 //! value loss stops at 10 and keeps the marks; forgetting removes a learned spell and marks a
 //! class's at value 0 (not known, not cast, not listed); the grimoire teaches either again at
 //! value 10 with its experience; `amnesia` takes one more, `blank` every spell; a creature loses

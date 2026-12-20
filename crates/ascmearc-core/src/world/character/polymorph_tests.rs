@@ -1,4 +1,4 @@
-//! Permanent polymorph (`world/character/polymorph.rs`, #3022): a change of
+//! Permanent polymorph (`world/character/polymorph.rs`): a change of
 //! species for good, by a race or a creature type, with the potion and the trap that cause it.
 
 use crate::character::CharacterSpec;
@@ -217,7 +217,7 @@ fn half_elf_changed_keeps_the_template() {
 }
 
 /// A wizard changed to another race gets no second starting spell, on a level-up or a restore:
-/// one raced row a level (#3113).
+/// one raced row a level.
 #[test]
 fn a_polymorphed_wizard_gains_no_other_races_spell() {
     let mut w = world("human,wizard");

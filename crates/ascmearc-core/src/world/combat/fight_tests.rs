@@ -562,7 +562,7 @@ fn the_players_hit_points_come_from_toughness_and_race() {
         assert_eq!(player.hp, player.max_hp(), "{spec}: full at the start");
         (player.hp_base, player.max_hp() - toughness)
     };
-    // The race's alone (#2807: a class adds none).
+    // The race's alone (a class adds none).
     for (spec, race) in [("dwarf,berserker", "dwarf"), ("elf,wizard", "elf")] {
         let theirs = content.race(race).expect("a race").hp;
         assert_eq!(hp(spec), (theirs, theirs), "{spec}");

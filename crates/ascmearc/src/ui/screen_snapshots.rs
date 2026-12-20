@@ -1,18 +1,18 @@
-//! Text snapshots of the UI console (#301): each case starts a run as a golden entry would
+//! Text snapshots of the UI console: each case starts a run as a golden entry would
 //! (scenario, character, kit, actions, `--screen`, `--keys`), runs the real router and screen
 //! systems headlessly, and snapshots the UI console as text with `insta`. The map layer is not in
 //! it (map content is `ascmearc-cli dump --layers view`), nor colors; a case about the map as the
 //! client draws it snapshots the map grid instead ([`check_map`]).
 //!
 //! Screens belong here, not in `tests/golden/`: a text diff is exact, readable in review, and
-//! needs no GPU. Add a case to the `cases!` of its group's file in `screen_snapshots/` (#1504),
+//! needs no GPU. Add a case to the `cases!` of its group's file in `screen_snapshots/`,
 //! run `cargo test -p ascmearc screen_snapshots`, and review the new snapshot with
 //! `cargo insta review` (or `INSTA_UPDATE=always`, then read the diff). This file is the harness:
 //! every snapshot is asserted here ([`check`], [`check_with`]), so the snapshot files keep this
 //! module's name whichever group's file holds the case.
 //!
 //! Two things every case shares are left out, so a change to them rewrites no snapshot of a
-//! screen that only shows them (#1521, #1532): the status bar's row over a run, kept only by the
+//! screen that only shows them: the status bar's row over a run, kept only by the
 //! cases about the bar (`status_bar`), and the game's version, written `[version]`.
 
 use super::*;
@@ -84,7 +84,7 @@ pub(super) struct Case {
     /// The graveyard file's text (`graveyard.rs`), kept in a folder of the case's own; none
     /// keeps no graveyard, as a capture does.
     pub(super) graveyard: Option<&'static str>,
-    /// Keeps the status bar's row (a case about the bar); otherwise it is left out (#1521).
+    /// Keeps the status bar's row (a case about the bar); otherwise it is left out.
     pub(super) status_bar: bool,
     /// The UI console's size (columns, rows).
     pub(super) size: (u32, u32),
@@ -144,7 +144,7 @@ name = "Sigeberht"
 "#;
 
 /// One `#[test]` a case, named after it (`main-menu` is `cases::main_menu`), so a mismatch hides
-/// none of the others (#1529): `cargo test -p ascmearc screen_snapshots` runs them all, and
+/// none of the others: `cargo test -p ascmearc screen_snapshots` runs them all, and
 /// `cargo test -p ascmearc cases::main_menu` one.
 macro_rules! cases {
     ($($test:ident: $case:expr,)*) => {
@@ -278,7 +278,7 @@ pub(super) fn render(case: &Case, app: &mut App) -> String {
     press_keys(app, case.keys.unwrap_or(""));
     let app = &*app;
     if case.status_bar {
-        // The bar as a player sees it (#1666): where the row shows whole, it is drawn again
+        // The bar as a player sees it: where the row shows whole, it is drawn again
         // without the developer segments a debug build adds.
         let console = app.console();
         let mut lines: Vec<String> = text(console).split('\n').map(String::from).collect();
@@ -295,8 +295,8 @@ pub(super) fn render(case: &Case, app: &mut App) -> String {
 }
 
 /// The UI console's text for a snapshot: one line a row, trailing blanks trimmed, the game's
-/// version written `[version]` (#1532), and the status bar's row left out where it shows whole
-/// (#1521): a screen that covers any of it keeps the row as drawn.
+/// version written `[version]`, and the status bar's row left out where it shows whole: a screen
+/// that covers any of it keeps the row as drawn.
 pub(super) fn shown(app: &App) -> String {
     let console = app.console();
     let mut lines: Vec<String> = text(console).split('\n').map(String::from).collect();
@@ -315,7 +315,7 @@ fn redact(text: String) -> String {
 
 /// The status bar's row as the run's UI draws it on its own, trailing blanks trimmed; none
 /// without a run. `dev` is whether the developer segments show (turn, position, light, vision,
-/// seed; #1666): as drawn, a debug build's, always.
+/// seed): as drawn, a debug build's, always.
 fn status_bar(app: &App, dev: bool) -> Option<String> {
     let game = app.client.run()?;
     let console = app.console();
@@ -399,7 +399,7 @@ pub(super) fn start(case: &Case, content: Arc<Content>) -> App {
 
 /// The graveyard of `case`: its text in a fresh folder of its own (deaths append to it there).
 /// Each start gets a folder of its own, not one per case: `languages.rs` starts every case again
-/// while its own test runs, and a shared folder was removed under the other's reads (#2377).
+/// while its own test runs, and a shared folder was removed under the other's reads.
 fn graveyard(case: &Case) -> crate::graveyard::GraveyardStore {
     static STARTS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     let Some(text) = case.graveyard else {
@@ -468,7 +468,7 @@ fn press(key: &str) -> KeyInput {
         "Down" => (KeyCode::ArrowDown, Key::ArrowDown),
         "Left" => (KeyCode::ArrowLeft, Key::ArrowLeft),
         "Right" => (KeyCode::ArrowRight, Key::ArrowRight),
-        // The numpad's decimal key on a layout where it types a comma (German, #1750).
+        // The numpad's decimal key on a layout where it types a comma (German).
         "NumDecimal" => (KeyCode::NumpadDecimal, Key::Character(",".into())),
         ch => (KeyCode::Unidentified, Key::Character(ch.into())),
     };

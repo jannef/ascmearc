@@ -114,7 +114,7 @@ pub enum ScreenName {
     /// Where the settings, saves, and logs are, over Settings.
     Files,
     Controls,
-    /// The mods in the mods folder, to turn on and order (the main menu, desktop only; #1731).
+    /// The mods in the mods folder, to turn on and order (the main menu, desktop only).
     Mods,
     /// The pause menu over a run (Esc in play).
     Pause,
@@ -135,7 +135,7 @@ pub enum ScreenName {
     /// The player's skills, weapon skills, and fighting styles, with their values (page 4; `A`
     /// in play, or from the character screen).
     Skills,
-    /// The Skills screen opened at its Weapons section (`W` in play; #2841): no page of its
+    /// The Skills screen opened at its Weapons section (`W` in play): no page of its
     /// own, and named `Skills` once open.
     WeaponSkills,
     /// The player's magic (page 5): their mana and the spells known with their rolls. No key of
@@ -154,7 +154,7 @@ pub enum ScreenName {
     Messages,
     /// Choose what to pick up from the pile here (`,` or `g` where several objects lie).
     PickUp,
-    /// The inventory in its drop mode, as `d` in play opens it (#1196): choose what to drop.
+    /// The inventory in its drop mode, as `d` in play opens it: choose what to drop.
     /// The inventory's own `D` turns the mode on in place, under this name too while it lasts.
     Drop,
     /// Choose what to throw (`t` in play, with no throwing weapon readied).
@@ -196,7 +196,7 @@ pub enum ScreenName {
     /// Choose a trap to rig (Rig a trap, from the abilities menu): each rig
     /// with what it takes, greyed with what is lacking; a direction is asked next.
     Rig,
-    /// The stance menu (`=` in play, #3013): every stance the player knows, one that cannot be
+    /// The stance menu (`=` in play): every stance the player knows, one that cannot be
     /// taken now greyed with why.
     Stances,
     /// A profession's recipes (its row in the abilities menu, "Metalcraft…"): grouped by what
@@ -291,7 +291,7 @@ pub enum MenuChoice {
     /// Quit the game; from the pause menu, the run is saved first.
     Quit,
     /// The Mods screen's Apply: load the content with these mods, in order (`crate::mods::apply`,
-    /// desktop only; #1731).
+    /// desktop only).
     ApplyMods(Vec<String>),
 }
 
@@ -658,7 +658,7 @@ impl ScreenStack {
     }
 
     /// Closes the screen that chose a gameplay action, and the crafting screens it was opened
-    /// from (#1769): a craft confirmed in the wizard's dialog, a brew's, or a stack chosen on a
+    /// from: a craft confirmed in the wizard's dialog, a brew's, or a stack chosen on a
     /// profession's list closes every wizard step and the profession's recipes, back to the map.
     pub fn close_acted(&mut self) {
         self.close();
@@ -776,10 +776,10 @@ impl ScreenStack {
     }
 
     /// Reads the run again into every open screen ([`ModalScreen::refresh`]), so the one the
-    /// player comes back to shows the run as it is now (#1772): the equipment screen beneath a
+    /// player comes back to shows the run as it is now: the equipment screen beneath a
     /// choice that was just done, the dialogue beneath the dialog that bought the pedlar's
     /// ware, and any object list, which names stacks by position (the read list beneath the
-    /// dialog that reads a grimoire: a scroll used up moves the stacks after it, #591).
+    /// dialog that reads a grimoire: a scroll used up moves the stacks after it).
     fn refresh(&mut self, view: &PerceptionView<'_>, talk: Option<&Conversation>) {
         for screen in &mut self.screens {
             screen.modal_mut().refresh(view, talk);
@@ -1218,7 +1218,7 @@ pub(crate) fn on_death(screens: &mut Screens, watch: &mut Seen) {
     }
 }
 
-/// When the run has ended by an ending (`World::ending`, #2645): as
+/// When the run has ended by an ending (`World::ending`): as
 /// on death, that character's save, summary, and snapshot are deleted, and no other
 /// character's; the character goes into the graveyard as one departed (`graveyard.rs`'s
 /// `[[departed]]`, never buried); and the end screen opens over the run as it ended, in place of
@@ -1426,7 +1426,7 @@ mod tests {
         stack
     }
 
-    /// `docs/dev/cli.md` lists every `--screen` value by hand (#1667): each written as code, a
+    /// `docs/dev/cli.md` lists every `--screen` value by hand: each written as code, a
     /// backtick and the name with no more of a name after it.
     #[test]
     fn every_screen_name_is_in_the_cli_doc() {
@@ -1608,7 +1608,7 @@ mod tests {
     const ENTER: (KeyCode, &str) = (KeyCode::Enter, "");
     const HELP: (KeyCode, &str) = (KeyCode::Slash, "?");
     const WAIT: (KeyCode, &str) = (KeyCode::KeyS, "s");
-    // Directions on the numpad, ADOM's movement keys (#350).
+    // Directions on the numpad, ADOM's movement keys.
     const NORTH: (KeyCode, &str) = (KeyCode::Numpad8, "8");
     const EAST: (KeyCode, &str) = (KeyCode::Numpad6, "6");
     const KICK: (KeyCode, &str) = (KeyCode::KeyK, "k");
@@ -1749,8 +1749,7 @@ mod tests {
 
     #[test]
     fn a_second_step_in_one_frame_waits_for_the_first() {
-        // Two below the arrow trap at the west end of the trap hall's proving row (put there,
-        // #2931).
+        // Two below the arrow trap at the west end of the trap hall's proving row.
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "traps", None).expect("run");
         let walk = "goto:16,4";
@@ -1762,7 +1761,7 @@ mod tests {
         app.then.push(Client::apply_actions);
         let at = |app: &App| app.game().world.player_pos();
         // A held key's repeat on a slow frame: both steps are read before either is applied, so
-        // the second was asked about from the cell before (#1538). Applied, it asks again from
+        // the second was asked about from the cell before. Applied, it asks again from
         // where the first left the player, and stops short of the trap; the next press asks.
         let repeat = KeyInput {
             repeat: true,
@@ -1875,7 +1874,7 @@ mod tests {
         assert_eq!(actions(&app), [Action::Dig(Dir::N)]);
         assert_eq!(app.mode(), &InputMode::Normal);
         // In the quarry with the pick-axe ready, in the open: no wall beside, so the rules say so
-        // at once (#1327).
+        // at once.
         let quarry = |walk: &str| {
             let content = content();
             let mut world =
@@ -2095,7 +2094,7 @@ mod tests {
 
     /// In Grimbold's store in the courtyard with 60 gold (a), a scroll of light
     /// (b), and an unpaid dagger (c), on the cell inside the open door (to the west): each
-    /// picked up where it lies (#2931: put there, no walk).
+    /// picked up where it lies (put there, no walk).
     fn in_the_shop(content: Arc<Content>) -> ascmearc_core::World {
         let mut world = ascmearc_core::World::new(content, "courtyard", None).expect("run");
         let walk = "drop:a goto:42,10 pickup goto:44,8 pickup:b goto:56,13 pickup goto:54,14 \
@@ -2149,7 +2148,7 @@ mod tests {
         assert_eq!(actions(&app).len(), paid + 1);
     }
 
-    /// #975: walking into what offers an action asks; the question costs nothing, a held key
+    /// Walking into what offers an action asks; the question costs nothing, a held key
     /// neither opens nor answers it, and yes uses the ability as the menu does.
     #[test]
     fn walking_into_what_offers_an_action_asks_and_a_press_answers() {
@@ -2197,9 +2196,9 @@ mod tests {
         }
     }
 
-    /// #1387: walking into an anvil opens Metalcraft's screen at once for one trained in it (the
+    /// Walking into an anvil opens Metalcraft's screen at once for one trained in it (the
     /// forge's craftsperson), asking nothing and taking no time; a held key does not. Untrained
-    /// (a thief), it opens Temper alone (#3663), as freely.
+    /// (a thief), it opens Temper alone, as freely.
     #[test]
     fn walking_into_an_anvil_opens_metalcraft_for_the_trained_and_temper_for_the_rest() {
         let content = content();
@@ -2320,7 +2319,7 @@ mod tests {
     fn the_equipment_screen_chooses_what_goes_in_a_slot_and_stays_open() {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
-        // The storeroom's chain mail shirt and iron helm, picked up where they lie (#2931).
+        // The storeroom's chain mail shirt and iron helm, picked up where they lie.
         let walk = "drop:a goto:18,13 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
@@ -2517,7 +2516,7 @@ mod tests {
 
     const SKILLS: (KeyCode, &str) = (KeyCode::KeyW, "W");
 
-    /// `W` opens the Skills screen at its Weapons section (#2841): one screen, one name.
+    /// `W` opens the Skills screen at its Weapons section: one screen, one name.
     #[test]
     fn w_opens_the_skills_screen() {
         let mut app = app(true);
@@ -2562,8 +2561,7 @@ mod tests {
         assert_eq!(app.mode(), &InputMode::Normal);
     }
 
-    /// With a shield in hand and no foe beside, the same, toward the storeroom's wall north
-    /// (#1327).
+    /// With a shield in hand and no foe beside, the same, toward the storeroom's wall north.
     #[test]
     fn a_bash_with_a_shield_and_no_foe_is_refused_at_once() {
         let mut app = with_a_shield();
@@ -2576,7 +2574,7 @@ mod tests {
     #[test]
     fn a_disarm_key_with_no_known_trap_beside_is_refused_at_once() {
         // Disarming is an ability: unbound by default. Bound (here to `Y`), with no trap known
-        // beside the showcase's thief, the rules say so at once, with no prompt (#1327).
+        // beside the showcase's thief, the rules say so at once, with no prompt.
         let mut app = app(true);
         {
             let bindings = app.client.bindings_mut();
@@ -2613,7 +2611,7 @@ mod tests {
         let mode = |app: &App| *app.mode();
         // Below the hall's door, the showcase's thief (trained in Open lock): `a` `f` (Pick
         // lock, after their birth sign's stare, Bede, Throw your voice, Disarm, and Listen) picks
-        // it at once, with no prompt (#1327).
+        // it at once, with no prompt.
         let mut app = thief_after("move:N*3");
         frame(&mut app, &[(KeyCode::KeyA, "a"), (KeyCode::KeyF, "f")]);
         assert!(names(&app).is_empty());
@@ -2673,7 +2671,7 @@ mod tests {
         assert!(names(&app).is_empty());
     }
 
-    /// #1769: a craft confirmed closes every crafting screen, the wizard's and the profession's
+    /// A craft confirmed closes every crafting screen, the wizard's and the profession's
     /// recipes beneath it, back to the map, with or without the optional pommel; declined, the
     /// dialog closes back to the wizard's last step.
     #[test]
@@ -2768,7 +2766,7 @@ mod tests {
     }
 
     /// A run of the showcase's thief with the storeroom's small shield in hand.
-    /// The storeroom's door opened and its small shield picked up where it lies (#2931: put
+    /// The storeroom's door opened and its small shield picked up where it lies (put
     /// there, no walk) and readied.
     fn with_a_shield() -> App {
         thief_after("goto:23,14 open:W goto:21,13 pickup:a equip:off_hand:b")
@@ -2815,7 +2813,7 @@ mod tests {
         );
     }
 
-    /// A run of a bard, who throws their voice (Bluff's use, #3132), with a key bound for it
+    /// A run of a bard, who throws their voice (Bluff's use), with a key bound for it
     /// (`B`: unbound by default).
     fn bard() -> App {
         let content = content();
@@ -2895,7 +2893,7 @@ mod tests {
     }
 
     /// Pip, saved while his run went on beside another saved character, then dead: bleeding,
-    /// unseen in the arena's dark corner, until he bleeds out (#2931: no fight waited out). The
+    /// unseen in the arena's dark corner, until he bleeds out (no fight waited out). The
     /// app's frame runs `on_death`.
     fn pip_dead(dir: &std::path::Path) -> (App, SaveStore) {
         let content = content();
@@ -3216,7 +3214,7 @@ mod tests {
         assert!(names(&app).is_empty());
     }
 
-    /// The showcase beside the old hermit in the stairs nook (put there, #2931), the
+    /// The showcase beside the old hermit in the stairs nook (put there), the
     /// simulation applying what is chosen and the dialogue following it.
     fn beside_the_hermit() -> App {
         let content = content();
@@ -3280,7 +3278,7 @@ mod tests {
         let talk = last_talk(&game.last_outcome).expect("talk");
         let first = (talk.topics.iter()).find_map(|t| t.name.text(game.world.content()));
         assert_eq!(first.as_deref(), Some("Rats in the arena"));
-        // The showcase's errand (#2714) and the hermit's quest.
+        // The showcase's errand and the hermit's quest.
         assert_eq!(game.world.perception().quests().len(), 2);
     }
 
@@ -3294,14 +3292,14 @@ mod tests {
         assert_eq!(app.mode(), &InputMode::Normal);
     }
 
-    /// A screen the player comes back to reads the run again (#1772): the dialogue beneath a
+    /// A screen the player comes back to reads the run again: the dialogue beneath a
     /// dialog that acted shows the answer and the topics as they are now, not the ones it
     /// opened with (the pedlar's ware offered again after it was bought).
     #[test]
     fn the_screen_beneath_a_dialog_that_acted_shows_the_run_as_it_is_now() {
         let content = content();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
-        // Beside the old hermit in the stairs nook (put there, #2931).
+        // Beside the old hermit in the stairs nook (put there).
         let walk = "goto:77,17";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
@@ -3368,7 +3366,7 @@ mod tests {
     fn chat_refuses_with_no_one_beside_acts_on_one_and_asks_among_several() {
         const CHAT: (KeyCode, &str) = (KeyCode::KeyC, "C");
         let mode = |app: &App| *app.mode();
-        // No one beside: the rules say so at once (#1327).
+        // No one beside: the rules say so at once.
         let mut app = app(true);
         frame(&mut app, &[CHAT]);
         assert_eq!(actions(&app), [Action::Chat(Dir::N)]);
@@ -3519,7 +3517,7 @@ mod tests {
     }
 
     /// The arena app's console width: narrow, so that a turn of the fight says more than its
-    /// message line holds whoever happens to strike whom (#2845 moved the fight's timing).
+    /// message line holds whoever happens to strike whom.
     const ARENA_COLS: u32 = 40;
 
     /// An app in the arena while its fight goes on (ten turns in, everything said so far read),

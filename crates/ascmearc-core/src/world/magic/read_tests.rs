@@ -96,11 +96,11 @@ fn spell(out: &Outcome) -> (&str, Pos, &SpellShape) {
         .expect("a spell")
 }
 
-/// Every scroll of the content (#589): an object of the scrolls class named `scroll_of_*` has a
+/// Every scroll of the content: an object of the scrolls class named `scroll_of_*` has a
 /// reading, and a reader who aims it (at a creature's cell, or on another stack) reads it: a
 /// turn spent and one scroll used up. Read without the target it needs, it says why. Every one
-/// is a real spell (#592): it teaches a spell of `data/spells/`, so it may be studied; the one
-/// exception is a cleansing (the scroll of restoration, #887), which teaches nothing.
+/// is a real spell: it teaches a spell of `data/spells/`, so it may be studied; the one
+/// exception is a cleansing (the scroll of restoration), which teaches nothing.
 #[test]
 fn every_builtin_scroll_can_be_read() {
     let mut checked = 0;
@@ -191,7 +191,7 @@ fn every_builtin_scroll_can_be_read() {
     assert!(checked > 20, "only {checked} scrolls");
 }
 
-/// The scroll of restoration (#887): no spell behind it. Read by a hale reader it is refused and
+/// The scroll of restoration: no spell behind it. Read by a hale reader it is refused and
 /// kept; read with stat damage and drained points, it mends and restores them all, takes a
 /// read's time, is used up, and names each stat that came back. It cannot be studied.
 #[test]
@@ -269,7 +269,7 @@ fn lit(w: &World) -> bool {
     w.state.player().effects.has(lit)
 }
 
-/// The scroll of light (#589): read in the dark, its reader is Lit and sheds a light that goes
+/// The scroll of light: read in the dark, its reader is Lit and sheds a light that goes
 /// where they go, until the status wears off.
 #[test]
 fn the_scroll_of_light_is_used_up_making_its_reader_lit() {

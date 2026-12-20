@@ -95,7 +95,7 @@ fn turns_to_reach(wolf: Pos, player: Pos) -> Option<usize> {
 }
 
 /// §7.6's chase: a wolf at (119, 60) of one chunk, the player across the line in the next, keeps
-/// its hunt over the line and reaches them on the turn it would inside one chunk. (S4a's step
+/// its hunt over the line and reaches them on the turn it would inside one chunk. (the step
 /// across a line made this hold already; it guards the index's move, `actors.rs`.)
 #[test]
 fn a_wolf_hunting_across_a_chunk_line_reaches_the_player_on_the_turn_it_would_inside_one() {
@@ -165,7 +165,7 @@ fn a_creature_stepping_into_a_frozen_chunk_freezes_there_and_resumes_as_it_was()
 }
 
 /// A step into a frozen chunk counts a freeze: the count is what lets the turn ask whether the
-/// creature that acted froze, and only then (`schedule.rs`, #3363).
+/// creature that acted froze, and only then (`schedule.rs`).
 #[test]
 fn a_step_into_a_frozen_chunk_counts_a_freeze() {
     let mut w = ring_frozen();
@@ -177,7 +177,7 @@ fn a_step_into_a_frozen_chunk_counts_a_freeze() {
 }
 
 /// A step over a line between chunks in focus counts no freeze: a turn where nobody steps into
-/// the frozen ring asks nobody whether they froze (`schedule.rs`, #3363).
+/// the frozen ring asks nobody whether they froze (`schedule.rs`).
 #[test]
 fn a_step_over_a_line_within_focus_counts_no_freeze() {
     let mut w = ring_frozen();

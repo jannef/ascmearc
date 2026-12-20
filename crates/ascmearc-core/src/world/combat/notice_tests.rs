@@ -1,6 +1,6 @@
 //! Noticing (`world/combat/notice.rs`): the check's dice exactly, each term of the passive, the
-//! sets per pair, noticing with no check (the not hostile, an attack), forgetting, the unseen
-//! blow (no check: #2650), Stalker's eye, and no draw without the rules.
+//! sets per pair, noticing with no check (the not hostile, an attack), forgetting, the unseen blow
+//! (no check), Stalker's eye, and no draw without the rules.
 
 use super::notice::{self, Look};
 use crate::check;

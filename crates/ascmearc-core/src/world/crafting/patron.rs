@@ -1,4 +1,4 @@
-//! The craftsperson's patron (Patron; #1421, the craftsperson design
+//! The craftsperson's patron (Patron, the craftsperson design
 //! §7.4).
 //!
 //! A character with the Patron class ability (`FortuneMods::patron`, the craftsperson's from
@@ -252,8 +252,8 @@ impl World {
                     Some(item) => {
                         let (taken, stack) = self.hand_over_one(item, ActionKind::Chat);
                         spent = taken;
-                        // A maker's mark is in the worth, paid for once (#1489); so is its
-                        // magic as the player knows it (#1709).
+                        // A maker's mark is in the worth, paid for once; so is its
+                        // magic as the player knows it.
                         let gold = rules.paid(stack.worth(&content));
                         let gold = u32::try_from(gold).unwrap_or(u32::MAX);
                         let what = self.lore().phrase(&stack);

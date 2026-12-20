@@ -1,4 +1,4 @@
-//! The fear rule (#2579, `fear.rs`): one rule for every source. The mindless, the immune, and
+//! The fear rule (`fear.rs`): one rule for every source. The mindless, the immune, and
 //! the warded pay no heed and draw nothing; the rest check Willpower against the source's
 //! difficulty; a creature's blow or gaze that carries fear is resisted so by the player as by
 //! anyone; the loader refuses fear that does not name its Willpower check.
@@ -186,7 +186,7 @@ fn load_with(name: &str, edit: impl Fn(&str) -> String) -> Result<Content, Strin
 #[test]
 fn the_loader_refuses_fear_checked_by_another_stat() {
     assert!(BUILTIN.creature_id("barghest").is_some());
-    // A fear rider that names no check takes Frightened's `rider_check` (#2581): Willpower,
+    // A fear rider that names no check takes Frightened's `rider_check`: Willpower,
     // 11 + level / 6, the barghest's own 13 at its level 13.
     let content = load_with("barghest", |t| {
         t.replace(", check = \"willpower\", difficulty = 13", "")

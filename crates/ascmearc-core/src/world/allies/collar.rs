@@ -14,9 +14,10 @@
 //! is on no cell) or none the way named, with goods unpaid for, and with a stack that does not fit
 //! a neck.
 //!
-//! `ally` names the way to the beast: with two beside the player the game asks it (the owner,
-//! #907 Q4). With none named, the first beside them, by direction ([`World::collar_wearer`], the
-//! one place that says which beasts wear collars).
+//! `ally` names the way to the beast: with two beside the player the game asks it (the owner's
+//! rule). With none
+//! named, the first beside them, by direction ([`World::collar_wearer`], the one place that says
+//! which beasts wear collars).
 //!
 //! [`Action::Give`]: crate::action::Action::Give
 

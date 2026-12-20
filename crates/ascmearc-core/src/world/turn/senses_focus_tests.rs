@@ -1,4 +1,4 @@
-//! The senses and the spawner over focus (`docs/design/continuous-world.md` §6.1, §5.4, §13 S4b):
+//! The senses and the spawner over focus (`docs/design/continuous-world.md` §6.1, §5.4):
 //! on the world-sized fixture ([`crate::test_support::chunked_run`]) a frozen listener does not
 //! hear, each chunk in focus keeps its own spawner and cap, and the senses read no actor of a
 //! stored chunk.

@@ -1,4 +1,4 @@
-//! A trader's one offer (the pedlar, #808): one item at a fixed price, take it or leave it.
+//! A trader's one offer (the pedlar): one item at a fixed price, take it or leave it.
 //!
 //! - **Its making**: the first time the player chats with or asks a creature whose dialogue has
 //!   an [`TradeOffer`], its wares are made ([`World::stock_wares`]) from the stream

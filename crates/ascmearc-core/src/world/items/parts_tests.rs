@@ -1,8 +1,8 @@
-//! Objects made of parts (#199): every built-in object's parts
+//! Objects made of parts: every built-in object's parts
 //! are valid, the main part is what a single material was, names show the gems and precious
 //! metals, descriptions every part, before identification too, and value follows the parts'
 //! materials by their shares. Items carry their base item's parts, with their own gems in place
-//! (#191, `gem_tests.rs`), so loot, creature kits, and saves keep them.
+//! (`gem_tests.rs`), so loot, creature kits, and saves keep them.
 
 use crate::content::{ContentFiles, LevelTemplate, ObjectId, Part};
 use crate::magic::describe::lines;
@@ -27,7 +27,7 @@ fn part(content: &Content, part: &str, material: &str, share: u8) -> Part {
 
 /// Every part of `stack` checks out against its base item: the same parts, valid shares, the
 /// main part first, and a name and value made of them. A stack with parts of its own (a loose
-/// gem, an ornament, another material, #193) is its base item's parts with its own in their
+/// gem, an ornament, another material) is its base item's parts with its own in their
 /// place, each material from its part's construction list.
 fn check_stack(content: &Content, stack: &Stack) {
     let def = content.object(stack.object);
@@ -57,7 +57,7 @@ fn check_stack(content: &Content, stack: &Stack) {
     assert!(parts.iter().all(|p| p.share >= 1), "{}", def.id);
     assert!(parts[1..].iter().all(|p| p.part.is_some()), "{}", def.id);
     assert_eq!(def.material(), parts[0].material);
-    // A creature's gear may be damaged or improved (#1193): its worth follows its grade.
+    // A creature's gear may be damaged or improved: its worth follows its grade.
     let worth = u64::from(def.value) * u64::from(stack.count);
     let worth = stack.worked().map_or(worth, |w| w.value(worth, 0));
     assert_eq!(stack.value(content), worth);

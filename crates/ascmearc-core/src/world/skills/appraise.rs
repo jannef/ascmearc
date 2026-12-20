@@ -1,4 +1,4 @@
-//! Appraise (#666): now and then a player trained in Appraise tells one
+//! Appraise: now and then a player trained in Appraise tells one
 //! unidentified thing they carry or wear for what it is.
 //!
 //! The check comes on every whole game hour the clock passes ([`World::appraise_hours`], from
@@ -11,7 +11,7 @@
 //! state is kept and no other stream moves, so a run that never draws hashes as before. A thing
 //! told this way may train the skill ([`Use::Appraise`]).
 //!
-//! Alchemy and Enchanting (#1343, professions §9) look the same way, each after Appraise and in
+//! Alchemy and Enchanting (professions §9) look the same way, each after Appraise and in
 //! that order, from the same hour's stream: a skill with the `identify_potion` benefit at the
 //! potions and flasks whose kind the player does not know, one with `identify_magic` at the
 //! magic things whose magic they do not know (arms, armour, jewellery, wands, rods: anything

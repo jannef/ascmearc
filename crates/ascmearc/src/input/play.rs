@@ -50,7 +50,7 @@ impl Gameplay<'_> {
                 // asks, and any other dialog's "go on" would step in unasked;
                 // its own "Dive in" is a plain move, which the rules still judge (the keeper turns
                 // back one who owes). A held key stops there (repeats never open the dialog).
-                // Walking into an anvil opens Metalcraft's screen for the trained (#1387).
+                // Walking into an anvil opens Metalcraft's screen for the trained.
                 let view = game.world.perception();
                 let screen = step_dialog(&view, dir)
                     .map(ScreenAction::from)
@@ -64,7 +64,7 @@ impl Gameplay<'_> {
                 }
                 InputMode::Normal
             }
-            // A run's first step asks what a step would (#1325): the dialog's answer is a plain
+            // A run's first step asks what a step would: the dialog's answer is a plain
             // step; with nothing to ask, the run.
             KeyCommand::Run(dir) => {
                 let view = game.world.perception();

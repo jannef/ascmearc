@@ -1,4 +1,4 @@
-//! The shield (the faith design §5, #3121): temporary hit points, as a D&D or WoW shield. One
+//! The shield (the faith design §5): temporary hit points, as a D&D or WoW shield. One
 //! per actor ([`Actor::shield`]), granted by a source that names its own time
 //! ([`World::grant_shield`]; Lay on hands' overheal); damage takes it first ([`World::hurt`]).
 //! Its end is read lazily: nothing ticks, nothing is said.

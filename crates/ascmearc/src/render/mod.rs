@@ -36,7 +36,7 @@ pub mod title;
 pub mod water;
 
 /// The value of `const NAME: T = VALUE;` in the shader source `src` (a `u` suffix dropped), for the
-/// tests that check each constant a shader shares with Rust against the Rust one (#1561): the
+/// tests that check each constant a shader shares with Rust against the Rust one: the
 /// two are copied by hand, and a one-sided edit would only show on the GPU.
 #[cfg(test)]
 pub(crate) fn shader_const(src: &str, name: &str) -> f32 {
@@ -101,7 +101,7 @@ const BLUR_CELLS: f32 = 0.06;
 /// half that; in a room's inner corner three quarters; a third of a cell out, little.
 const OCCLUSION: f32 = 0.9;
 
-/// The drop shadows' depth (`ConsoleParams::drop`, #3519): the share of the ambient light the
+/// The drop shadows' depth (`ConsoleParams::drop`): the share of the ambient light the
 /// floor right under a creature, an item, or a fixture loses; beside it, less, fading within a
 /// fifth of a cell.
 const DROP: f32 = 0.5;
@@ -195,7 +195,7 @@ impl Rendering {
     }
 
     /// Fits `console` to the surface; rebuilds the atlas when the font size or display scale
-    /// changes or the content does (the Mods screen's Apply, #1731: its glyphs may differ), and
+    /// changes or the content does (the Mods screen's Apply: its glyphs may differ), and
     /// the animation table then and when glyph animation or the palette changes; both again
     /// when the host lost what it had (`resend`: the client keeps no copy of the atlas's
     /// bitmaps). The first step of `Client::frame`, once the host has said how large the

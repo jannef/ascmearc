@@ -1,4 +1,4 @@
-//! Holtwīc, the village at the end of the Ascmearc's north road (#1140), and Ælfhām, the hidden fey
+//! Holtwīc, the village at the end of the Ascmearc's north road, and Ælfhām, the hidden fey
 //! hall in the wood beside it: the way in from Cēaptūn by road and out by the edge, everyone at
 //! peace, the wise-woman's name and topics (no reveal), the mound hidden until revealed and the
 //! way down, the branch's three fey floors with the moss bed on the last, the dev scenarios, the
@@ -19,7 +19,7 @@ const MOUND: Pos = Pos::new(25, 13);
 /// Where the player arrives in the village: the lane from the south.
 const START: Pos = Pos::new(30, 24);
 const WYNFLAED: Pos = Pos::new(54, 13);
-/// The moss bed's name: the place on Ælfhām's bottom floor where the quest (#1141) puts the
+/// The moss bed's name: the place on Ælfhām's bottom floor where the quest puts the
 /// villager.
 const MOSS_BED: &str = "the moss bed";
 
@@ -95,7 +95,7 @@ fn up_from_the_lane_is_the_villages_cell() {
     );
 }
 
-/// The chicken pen (#1248): behind a fence, its gate shut.
+/// The chicken pen: behind a fence, its gate shut.
 fn in_the_pen(p: Pos) -> bool {
     (51..=55).contains(&p.x) && (18..=20).contains(&p.y)
 }

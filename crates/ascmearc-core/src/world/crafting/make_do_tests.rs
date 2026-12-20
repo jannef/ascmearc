@@ -1,4 +1,4 @@
-//! Make do and mend (#1422; the craftsperson design §7.5; #3126): one trained in the
+//! Make do and mend (the craftsperson design §7.5): one trained in the
 //! profession of a damaged thing's material mends it, carried, anywhere, in ten minutes, by a
 //! check that never destroys anything.
 

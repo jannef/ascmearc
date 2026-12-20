@@ -1,4 +1,4 @@
-//! Creatures' spells (#1102): a `combat = "caster"`
+//! Creatures' spells: a `combat = "caster"`
 //! creature casts the spells of its type's `spells` list (`content/creature_spells.rs`) through
 //! the player's spell code: the same reach, roll, and degrees at its own stats
 //! ([`Cast::by_creature`]), the same areas, blows, spell types, and riders (`spell.rs`,
@@ -29,7 +29,7 @@
 //! a line whose cells hold the hostile, with a clear line to it. An area spell is never cast
 //! where its cells hold a friend of the caster's (anyone not hostile to it), and a harmful area
 //! spell (a burst, a cone, a line, or Chain lightning's arcs; `creature_spells.rs::harms_an_area`)
-//! not while its area cooldown status is on (#1795). Deciding draws
+//! not while its area cooldown status is on. Deciding draws
 //! nothing. Otherwise the AI closes to the farthest reach of the aimed spells it could cast at
 //! the hostile ([`World::spell_reach_at`], at most its type's `range`), and with none, fights
 //! as a melee creature.
@@ -65,7 +65,7 @@ use crate::world::{ActorId, AttackSkills, World};
 
 impl World {
     /// What a creature adds to its `attack` spells' roll: its level's quarter, as its natural
-    /// attacks' `to_hit` (#1097); 0 for the player.
+    /// attacks' `to_hit`; 0 for the player.
     pub(in crate::world) fn creature_aim(&self, id: ActorId) -> i32 {
         if id == self.state.player {
             return 0;

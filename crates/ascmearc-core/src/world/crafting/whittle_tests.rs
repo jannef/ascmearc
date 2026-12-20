@@ -1,4 +1,4 @@
-//! Whittling (`world/crafting/temper.rs`, `Craft::Whittle`; #1028): Temper's rules for wood, with a knife,
+//! Whittling (`world/crafting/temper.rs`, `Craft::Whittle`): Temper's rules for wood, with a knife,
 //! anywhere. Wood accepted and metal refused, the knife asked for and its reason, ten minutes
 //! and the Woodcraft mark, an interruption, and the one table Temper and Whittle share, row by
 //! row, by seed.
@@ -143,7 +143,7 @@ fn the_trained_have_it_beside_the_missiles_on_woodcrafts_screen() {
     }
     assert!(!names.contains(&"Fletch".to_string()), "{names:?}");
     assert!(Ability::Profession(wood).had_by(w.state.player(), &w.content));
-    // Untrained, none of it (#1387): no screen, no row, and Whittle refused with no time.
+    // Untrained, none of it: no screen, no row, and Whittle refused with no time.
     let mut edit = w.edit_player();
     let skills = &mut edit.skills;
     *skills = skills.iter().filter(|(s, _)| *s != wood).collect();

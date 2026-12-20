@@ -1,4 +1,4 @@
-//! Martial stances (#3012; `content/stance.rs`): the rows of `data/stances.toml` beyond the five
+//! Martial stances (`content/stance.rs`): the rows of `data/stances.toml` beyond the five
 //! fixed ids. One is taken by its id (`stance:wind`, `Action::SetStance`) once known: a talent's
 //! `stance` effect makes it so ([`Actor::knows_stance`]). The fixed stances are known to all.
 //! Taken, it trades as its row says, and `+`/`-` step from it as from Neutral

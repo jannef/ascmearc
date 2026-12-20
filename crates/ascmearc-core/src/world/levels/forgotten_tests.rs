@@ -1,4 +1,4 @@
-//! What outlives a forgotten floor (`forgotten.rs`, #2667): a quest's objects wherever they lie
+//! What outlives a forgotten floor (`forgotten.rs`): a quest's objects wherever they lie
 //! turn up at the campaign's lost and found, an escort catches up, a wanted unique counts as
 //! slain; the rest goes with the floor.
 

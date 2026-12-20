@@ -1,4 +1,4 @@
-//! Class abilities in the world (#244): the ranger's, thief's, and
+//! Class abilities in the world: the ranger's, thief's, and
 //! bard's level tables, and the kill tally of every creature type. A
 //! level brings its abilities, each passive changes
 //! the rule it names, and the actives (Sic 'em, Inspire) are used from the abilities menu.
@@ -369,7 +369,7 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
 
 #[test]
 fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
-    // Trapfinding, Pick lock, and Light fingers are gone (#684): the class's skills give what
+    // Trapfinding, Pick lock, and Light fingers are gone: the class's skills give what
     // they gave, Detect traps and Disable device known for.
     let mut w = world("thief");
     let content = w.content().clone();
@@ -381,7 +381,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
         let id = content.skill_id(skill).expect("a skill");
         assert!(known.contains(&id), "{skill} known for");
     }
-    // Had, with nothing beside the player to use them on (#1327).
+    // Had, with nothing beside the player to use them on.
     let none = |target| Some(Some(Unavailable::NoTarget(target)));
     use crate::beside::Target;
     assert_eq!(own(&w, Ability::Disarm), none(Target::Trap));
@@ -491,7 +491,7 @@ fn the_burden_lines_steps_count_their_dexterity_together() {
 
 #[test]
 fn fast_healer_hastens_resting_by_its_percent() {
-    // Fast healer, the Vigour talent the bard's table gives at 12 (Song of rest before #790).
+    // Fast healer, the Vigour talent the bard's table gives at 12.
     let mut b = world("bard");
     let content = b.content().clone();
     reach(&mut b, 12);

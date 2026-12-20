@@ -135,13 +135,12 @@ impl World {
     }
 
     /// The percent off attack `kind` by actor `id` made `with` the object at that position in its
-    /// inventory, drawing on `skills`: the one pool of "faster" (#2834,
-    /// #2834). The weapon skill's and the style's `speed` (with the
-    /// talents that add to it: Thrower), the attack speed of what it wears and of the object's
-    /// own affixes (Celerity; not a thrown thing's), and Iron grip's on a blow with a two-handed
-    /// weapon, added; at most `[attack_speed] most` in `actions.toml`. No curse slows attacks
-    /// (attack speed is no effect a curse may have, `Effect::may_be_cursed`), so the pool is all
-    /// there is of the affixes.
+    /// inventory, drawing on `skills`: the one pool of "faster". The weapon skill's and the style's
+    /// `speed` (with the talents that add to it: Thrower), the attack speed of what it wears and of
+    /// the object's own affixes (Celerity; not a thrown thing's), and Iron grip's on a blow with a
+    /// two-handed weapon, added; at most `[attack_speed] most` in `actions.toml`. No curse slows
+    /// attacks (attack speed is no effect a curse may have, `Effect::may_be_cursed`), so the pool
+    /// is all there is of the affixes.
     pub(in crate::world) fn attack_speed_pool(
         &self,
         id: ActorId,
@@ -168,12 +167,12 @@ impl World {
             .min(most)
     }
 
-    /// What attack `kind` by `actor` made with `stack` costs by what it is made with (#2834,
-    /// #2834), if that gives a cost: a weapon's or a missile
-    /// weapon's own (its tier's, moved by its material, [`crate::object::Stack::attack_cost`]); a
-    /// shield's bash the `shield_bash` skill's `attack_cost`; a blow with bare hands (no natural
-    /// attack) the `unarmed` skill's; a throwing weapon (one with a range) thrown the `thrown`
-    /// skill's. Anything else, a kick among them, costs its action.
+    /// What attack `kind` by `actor` made with `stack` costs by what it is made with, if that gives
+    /// a cost: a weapon's or a missile weapon's own (its tier's, moved by its material,
+    /// [`crate::object::Stack::attack_cost`]); a shield's bash the `shield_bash` skill's
+    /// `attack_cost`; a blow with bare hands (no natural attack) the `unarmed` skill's; a throwing
+    /// weapon (one with a range) thrown the `thrown` skill's. Anything else, a kick among them,
+    /// costs its action.
     fn own_attack_cost(
         &self,
         actor: &Actor,
@@ -261,7 +260,7 @@ impl World {
     }
 
     /// `cost` of attack `kind` by actor `id` made `with` the object at that position in its
-    /// inventory, made dearer by the shield on its arm (#2834):
+    /// inventory, made dearer by the shield on its arm:
     /// by the shield's slowness ([`crate::object::Stack::shield_slow`]) less Sword and Board's
     /// `ease_shield` percent of it, each step rounded down. Only a blow or a throw beside a
     /// shield: never the shield's own bash, nor with two shields (their own slowness,
@@ -590,6 +589,7 @@ impl World {
         if self.state.death.is_none() {
             self.blood_turn();
         }
+        self.stamp_kept(events);
     }
 
     /// Whether the creature at `i` in the turn's schedule stands frozen, put into a frozen chunk

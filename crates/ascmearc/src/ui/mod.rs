@@ -170,11 +170,11 @@ const PANEL_BG: Rgb = Rgb::new(0x12, 0x12, 0x18);
 const MAGIC: Rgb = Rgb::new(0x96, 0xaa, 0xe6);
 /// ...and of rare ones, a pale yellow (paler than the accent, so a selection still stands out).
 const RARE: Rgb = Rgb::new(0xe6, 0xd8, 0x8c);
-/// ...and of uniques (#1975), a deep golden orange: warmer and more saturated than the rare's
+/// ...and of uniques, a deep golden orange: warmer and more saturated than the rare's
 /// pale yellow, the accent, and the gold coin's yellow.
 const UNIQUE: Rgb = Rgb::new(0xff, 0x99, 0x10);
 
-/// ...and of cursed ones the player knows of (#1754), whatever their rarity, a dull red.
+/// ...and of cursed ones the player knows of, whatever their rarity, a dull red.
 const CURSED: Rgb = Rgb::new(0xd0, 0x68, 0x60);
 
 /// The color of an item's name by its rarity, which the player always sees, or its curse once
@@ -219,8 +219,8 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
     let mode_changed = watch[4].changed(mode.revision());
     let overlays_changed = watch[5].changed(overlays.revision());
     // Whether a run exists; in look mode (or aiming) the map origin the cursor is drawn
-    // relative to (the map grid is rewritten every frame, so only that origin is watched,
-    // #56); and the layout the console was last fitted by.
+    // relative to (the map grid is rewritten every frame, so only that origin is watched);
+    // and the layout the console was last fitted by.
     let look =
         matches!(**mode, InputMode::Look(_) | InputMode::Aim(_)).then_some(shown.level_origin);
     let key = (game.is_some(), look, shown.layout);
@@ -464,7 +464,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
 /// the ground below it instead ([`below_facts`], docs/dev/world.md). Creatures are on the free-glyph
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
-/// slide starts from or passes through keeps an object or a trap lying there (#2277: a corpse
+/// slide starts from or passes through keeps an object or a trap lying there (a corpse
 /// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
 /// cells the line of fire is drawn over while aiming (`path`, its dots are free glyphs too), unless an
 /// object or a trap lies there. What a missile still in flight lands as (`arriving`) is not drawn
@@ -519,7 +519,7 @@ fn draw_map(
         let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
             let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
             // An object standing in the open (a solid feature in no wall: a standing stone, a
-            // boulder) shows its ground, which is shaded as the open ground about it (#3623).
+            // boulder) shows its ground, which is shaded as the open ground about it.
             let solid = |t| {
                 let def = content.terrain(t);
                 let object = def.stands_up() && view.wall_of(p, t).is_none();
@@ -690,7 +690,7 @@ fn draw_map(
     }
 }
 
-/// The creatures' shadows (#3519, #3600): each creature seen casts its drop shadow where its
+/// The creatures' shadows: each creature seen casts its drop shadow where its
 /// glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into [`MapGrid::solid`]'s
 /// creature bytes and glyphs, marked changed only when they moved; one not shown
 /// (`PerceptionView::unseen_casters`) where it stands. A caster out of sight
@@ -938,7 +938,7 @@ fn draw_messages(
             AimKind::Ability(_) => None,
         };
         let content = view.content();
-        // What is aimed, as a phrase the prompt says in its own form (#2062): an ability by its
+        // What is aimed, as a phrase the prompt says in its own form: an ability by its
         // name, an item as the player knows its type.
         let ready = match aim.kind {
             AimKind::Ability(ability) => content.ability_phrase(ability).into(),
@@ -1096,12 +1096,12 @@ fn segment_x(line: &str, text: &str) -> Option<i32> {
     None
 }
 
-/// The status bar's segments, a HUD of the character's status (#1666), drawn from what the
+/// The status bar's segments, a HUD of the character's status, drawn from what the
 /// player perceives (`view`) only, in display order, the time on `clock`. The date, the moon,
 /// the weather, and the temperature are the pause menu's (`almanac.rs`), not the bar's. The
 /// turn, the position, the light at the player's feet, the vision profile, and the seed are
 /// developer segments, shown only where the dev keys are on (`dev`): a player is never told of
-/// them (#1557, #1666).
+/// them.
 fn status_segments(view: &PerceptionView, clock: Clock, dev: bool) -> Vec<Segment> {
     let content = view.content();
     // Display order; the number is the drop priority (higher drops first when space runs out;
@@ -1198,13 +1198,13 @@ fn number(n: impl Into<i64>) -> Arg {
     Arg::Number(n.into())
 }
 
-/// The conditions on the character, in display order, as the status bar's segments: the
-/// status effects the player suffers (by name, never how bad, the most important first: the
-/// last gives way first), Dazzled (strong light on light-blind eyes), Averted (eyes kept from a
-/// gaze), hunger (shown unless the player is Not hungry; from Hungry down it outlasts everything,
-/// the level's name too), and the burden (when there is one), which slows everything the
-/// player does. The Character screen lists the same, all of them, however narrow the window
-/// (#1695), so the two never disagree.
+/// The conditions on the character, in display order, as the status bar's segments: the status
+/// effects the player suffers (by name, never how bad, the most important first: the last gives way
+/// first), Dazzled (strong light on light-blind eyes), Averted (eyes kept from a gaze), hunger
+/// (shown unless the player is Not hungry; from Hungry down it outlasts everything, the level's
+/// name too), and the burden (when there is one), which slows everything the player does. The
+/// Character screen lists the same, all of them, however narrow the window, so the two never
+/// disagree.
 fn conditions(view: &PerceptionView) -> Vec<Segment> {
     let content = view.content();
     let burden = view.own_load().burden();
@@ -1220,7 +1220,7 @@ fn conditions(view: &PerceptionView) -> Vec<Segment> {
     effects.chain(rest.into_iter().flatten()).collect()
 }
 
-/// What the player's unique boots have gathered, in the status bar's words (#2116, #2128).
+/// What the player's unique boots have gathered, in the status bar's words.
 fn gathered(gathered: OwnGathered) -> String {
     match gathered {
         OwnGathered::Steps(1) => ui(T::MOMENTUM_ONE),
@@ -1459,7 +1459,7 @@ mod tests {
                      light_blind = {{ glare = 200, sight = 5, to_hit = -1 }}\n"
                 )
             });
-            // The raced rows (the wizard's, #3113; the bard's, #3135) name every race.
+            // The raced rows (the wizard's; the bard's) name every race.
             files.edit_table("classes", |text| {
                 text.replace("races = [\"human\"", "races = [\"human\", \"blind\"")
             });
@@ -1717,7 +1717,7 @@ mod tests {
         }
     }
 
-    /// #1975: a unique's name reads, and stands apart from every other rarity's colour, the
+    /// A unique's name reads, and stands apart from every other rarity's colour, the
     /// curse's, and the selection's accent, in every palette.
     #[test]
     fn the_unique_colour_stands_apart_in_every_palette() {
@@ -1800,8 +1800,8 @@ mod tests {
                 || *t == format!("{},{}", pos.x, pos.y)
         };
         assert_eq!(texts(true).iter().filter(|t| dev_only(t)).count(), 5);
-        // A player is never told of the seed (#1557), and the turn, the position, the light, and
-        // the vision profile are no part of the character's status (#1666).
+        // A player is never told of the seed, and the turn, the position, the light, and
+        // the vision profile are no part of the character's status.
         assert_eq!(texts(false).iter().find(|t| dev_only(t)), None);
     }
 
@@ -1937,7 +1937,7 @@ mod tests {
     }
 
     /// The ground far below an air cell is drawn by the map's one composer, its snow with it:
-    /// the showcase's tower in midwinter, looked down from its top (#3649).
+    /// the showcase's tower in midwinter, looked down from its top.
     #[test]
     fn the_ground_far_below_shows_its_snow() {
         let mut files = ascmearc_assets::files();
@@ -2041,7 +2041,7 @@ mod tests {
         );
     }
 
-    /// Under a dying glyph (#2271) the map draws no bare terrain glyph, also with the pile held
+    /// Under a dying glyph the map draws no bare terrain glyph, also with the pile held
     /// back; it keeps the stairs. Once the morph or fade is done, the pile and the floor show as
     /// always.
     #[test]
@@ -2136,12 +2136,12 @@ mod tests {
         );
         assert_eq!(at(3, 0), 0, "a wall three cells off");
         assert_eq!((at(3, 4), at(1, 3)), (0, 0), "the floor, a dagger on it");
-        // An object standing in the open shows its ground, shaded as the floor about it (#3623).
+        // An object standing in the open shows its ground, shaded as the floor about it.
         assert_eq!(at(5, 3), 0, "a boulder");
     }
 
     /// With corner shadows on, what stands on the floor in sight goes to the shader's drop
-    /// shadows (#3519), and a fixture that blocks the way to the sky's too (#3600, by its height):
+    /// shadows, and a fixture that blocks the way to the sky's too (by its height):
     /// an item and the fixture as the things standing, a fixture lying flat (a rune, an open
     /// door) and the bare floor not; a plant's shadow joining its neighbours', but for a bush a
     /// creature stands in, whose glyph is the creature's; each creature noticed in the creatures'

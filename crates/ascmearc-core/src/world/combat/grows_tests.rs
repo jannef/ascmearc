@@ -1,4 +1,4 @@
-//! The Stick (#2126): a unique club whose Grows power (`grows.rs`) sets its damage dice and
+//! The Stick: a unique club whose Grows power (`grows.rs`) sets its damage dice and
 //! to-hit by its wielder's level: 1d4 below 5, a rung every five levels to 6d12 at 60, +1 to hit
 //! every ten levels; the player's own level, a creature's type's.
 

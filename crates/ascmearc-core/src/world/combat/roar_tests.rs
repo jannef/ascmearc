@@ -1,4 +1,4 @@
-//! The Roar power (#2136, `roar.rs`): Gorthak's kills roar; the foes within 6 cells who see the
+//! The Roar power (`roar.rs`): Gorthak's kills roar; the foes within 6 cells who see the
 //! wielder check their nerve and the failed are Frightened and flee, once a fight; the undead
 //! and those beyond the radius pay no heed; a kick never roars; the roar is a noise.
 
@@ -12,7 +12,7 @@ const AXE: &str = "gorthak";
 
 // A lit hall: the player, a kobold beside them (the one to kill), another (`r`, the "rat" below)
 // three cells off and a skeleton two (within the radius), and a third twelve cells off (beyond it).
-// A real rat would pay no heed: vermin have no mind (#2580).
+// A real rat would pay no heed: vermin have no mind.
 const HALL: &str = r##"
 name = "Hall"
 ambient = [255, 255, 255, 0]

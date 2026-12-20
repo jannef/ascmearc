@@ -1,4 +1,4 @@
-//! Lure quests (#1446; "Lure quests"; `docs/dev/creatures.md`): a unique creature
+//! Lure quests ("Lure quests"; `docs/dev/creatures.md`): a unique creature
 //! the player draws after them, stair by stair, to the quest's level, where the giver binds it
 //! (`type = "lure"`, [`Goal::Lure`]). The Ascmearc's one is the crystal guardian of Meyn Bew,
 //! bound to Gimmwīc's gem trade by Ysella the Binder.
@@ -56,7 +56,7 @@ impl World {
             }
             // The whole map: the lured creature once a run, wherever it is (§6.1), by its unique
             // type: it carries no npc id, which would keep it off the stairs it must follow the
-            // player up (`stair_followers.rs`), so `Actors::named` cannot find it (#3254). Once
+            // player up (`stair_followers.rs`), so `Actors::named` cannot find it. Once
             // an arrival, never a turn.
             if (self.state.actors.values()).any(|a| a.creature == creature) {
                 continue;

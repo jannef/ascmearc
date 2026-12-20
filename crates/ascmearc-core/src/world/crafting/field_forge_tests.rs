@@ -164,7 +164,7 @@ fn it_is_refused_with_no_time_without_an_ingot_or_open_ground() {
     assert_eq!(carried(&w), 4, "nothing spent: 3 billets and the ingot");
 }
 
-/// #2739: the ingot is never a quest's object (`untakeable.rs`).
+/// The ingot is never a quest's object (`untakeable.rs`).
 #[test]
 fn a_quests_ingot_is_never_set() {
     let mut w = world_asking(HALL, "\"floor\"", true, Some(crate::piece::ID));
@@ -280,7 +280,7 @@ fn a_pick_clears_it_to_floor_with_nothing_mined() {
     );
 }
 
-/// The ways of a level stay whole (#2671): an anvil never walls a corridor, a doorway, or the
+/// The ways of a level stay whole: an anvil never walls a corridor, a doorway, or the
 /// way to a door shut, but open ground, and a cell with a way round it, take one.
 #[test]
 fn it_is_refused_where_it_would_block_the_way_through() {

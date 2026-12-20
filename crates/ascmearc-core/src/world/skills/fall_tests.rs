@@ -1,4 +1,4 @@
-//! A softer fall (Dodging, #2829; `world/skills/fall.rs`): Dodging's `fall` effect comes off a
+//! A softer fall (Dodging; `world/skills/fall.rs`): Dodging's `fall` effect comes off a
 //! fall into a pit, never below 1. The roll is the fall's own: a twin without the skill, on the
 //! same stream, falls as hard before the cut.
 

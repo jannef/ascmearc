@@ -6,13 +6,13 @@ cases! {
     // The character's pages.
     character_screen: Case {
         name: "character-screen",
-        // Everyone starts faithless (#2810): the sheet's faith rows come with one held.
+        // Everyone starts faithless: the sheet's faith rows come with one held.
         actions: "profess:mynster move:SW*2 pickup",
         screen: Some("character"),
         size: (100, 40),
         ..BASE
     },
-    // The sheet in Finnish (#2576): the faith's description wraps under its name.
+    // The sheet in Finnish: the faith's description wraps under its name.
     character_screen_fi: Case {
         name: "character-screen-fi",
         lang: Some("fi"),
@@ -21,7 +21,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // A witch and her familiar: the With row and the status bar's segment (#929).
+    // A witch and her familiar: the With row and the status bar's segment.
     character_screen_familiar: Case {
         name: "character-screen-familiar",
         status_bar: true,
@@ -31,7 +31,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // Every condition on the character in the Status row (#1695), wrapped, where the status
+    // Every condition on the character in the Status row, wrapped, where the status
     // bar beneath gives some up for room.
     character_screen_conditions: Case {
         name: "character-screen-conditions",
@@ -42,9 +42,8 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // A paladin's Lay on hands at full health (the Mynster's gift once Favoured, #3115): the
-    // overheal's shield beside the hit points in the status bar and on its own row of the sheet
-    // (#3121).
+    // A paladin's Lay on hands at full health (the Mynster's gift once Favoured): the
+    // overheal's shield beside the hit points in the status bar and on its own row of the sheet.
     character_screen_shield: Case {
         name: "character-screen-shield",
         status_bar: true,
@@ -54,7 +53,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // The tallest sheet a character reaches, on the default console (#3742): a paladin's faith,
+    // The tallest sheet a character reaches, on the default console: a paladin's faith,
     // standing, and shield, conditions on three lines, and immune, resistant, and vulnerable
     // (Demonsoul, Earthed, Poison-proof); every row shows.
     character_screen_resistances: Case {
@@ -68,14 +67,14 @@ cases! {
     },
     character_screen_lucky: Case {
         name: "character-screen-lucky",
-        // Seed 440 gives Tamsin a lucky day (#269): the Deep One, the title after the name.
+        // Seed 440 gives Tamsin a lucky day: the Deep One, the title after the name.
         seed: Some(440),
         run: true,
         screen: Some("character"),
         size: (100, 40),
         ..BASE
     },
-    // A Tin of the Weyfarers' Gilde (#425): the rank under the alignment.
+    // A Tin of the Weyfarers' Gilde: the rank under the alignment.
     character_guild: Case {
         name: "character-guild",
         scenario: "ceaptun",
@@ -102,7 +101,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // The attacks in Finnish (#2621): each weapon's name in the language shown.
+    // The attacks in Finnish: each weapon's name in the language shown.
     character_attacks_fi: Case {
         name: "character-attacks-fi",
         lang: Some("fi"),
@@ -127,7 +126,7 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // The whole status bar in a wide window, as a player sees it (#1666): the character's
+    // The whole status bar in a wide window, as a player sees it: the character's
     // status, the time, the date, the moon, the weather, the temperature; no turn, position,
     // light, vision, or seed (the developer segments).
     status_bar_hud: Case {
@@ -138,7 +137,7 @@ cases! {
         size: (200, 30),
         ..BASE
     },
-    // A potion's boost (#567): Fortified by name in the Status row and the status bar, the
+    // A potion's boost: Fortified by name in the Status row and the status bar, the
     // Strength score raised, no numbers.
     potion_boost: Case {
         name: "potion-boost",
@@ -158,7 +157,7 @@ cases! {
         ..BASE
     },
     resources: Case {
-        // Alternative resources (#225): a row each under the stance, and in the status bar.
+        // Alternative resources: a row each under the stance, and in the status bar.
         name: "resources",
         status_bar: true,
         actions: "resource:rage resource:inspiration wait",
@@ -167,7 +166,7 @@ cases! {
         ..BASE
     },
     frenzy: Case {
-        // A berserker's rage brings the frenzy (#680): the stance in the status bar and the
+        // A berserker's rage brings the frenzy: the stance in the status bar and the
         // Stance row, the change refused while the rage holds it.
         name: "frenzy",
         status_bar: true,
@@ -179,7 +178,7 @@ cases! {
     },
     alignment_band_character: Case {
         // A band crossed (the `fall` line) and the Alignment row: seed 9's Basilisk-born warrior
-        // (#272) starts Neutral, so the kick takes him down to Callous. A warrior (#910, #914).
+        // starts Neutral, so the kick takes him down to Callous. A warrior.
         name: "alignment-band-character",
         scenario: "courtyard",
         character: Some("human,warrior"),
@@ -195,18 +194,18 @@ cases! {
         screen: Some("skills"),
         ..BASE
     },
-    // Knowledge chosen (#667): its description says in words what it does against creatures.
+    // Knowledge chosen: its description says in words what it does against creatures.
     skills_screen_knowledge: Case {
         name: "skills-screen-knowledge",
         character: Some("human,wizard"),
         run: true,
         screen: Some("skills"),
-        // Past Concentration, Decipher script, Evocation (its one school, #3113), and Heal.
+        // Past Concentration, Decipher script, Evocation (its one school), and Heal.
         keys: Some("Down Down Down Down"),
         ..BASE
     },
-    // A wizard's (#668): Concentration, its first skill, its description saying what it gives in
-    // words; an elf's, so Enchantment (Blessing's school) beside Evocation (#3113).
+    // A wizard's: Concentration, its first skill, its description saying what it gives in
+    // words; an elf's, so Enchantment (Blessing's school) beside Evocation.
     skills_screen_wizard: Case {
         name: "skills-screen-wizard",
         run: true,
@@ -214,8 +213,8 @@ cases! {
         screen: Some("skills"),
         ..BASE
     },
-    // `W` opens the Skills screen at its Weapons section (#2841). Bows and Marksman held at 1
-    // (#2931: set, not shot up to), marked by a shot (#2840); bare hands, before the bow is drawn,
+    // `W` opens the Skills screen at its Weapons section. Bows and Marksman held at 1
+    // (set, not shot up to), marked by a shot; bare hands, before the bow is drawn,
     // are no style. Marksman, in use, is marked.
     skills_screen_weapons: Case {
         name: "skills-screen-weapons",
@@ -224,7 +223,7 @@ cases! {
         screen: Some("weapon-skills"),
         ..BASE
     },
-    // Two Shields (#611), listed once held (as every skill, #2840): here at the value the dev
+    // Two Shields, listed once held (as every skill): here at the value the dev
     // action sets, among the fighting styles.
     skills_screen_two_shields: Case {
         name: "skills-screen-two-shields",
@@ -233,7 +232,7 @@ cases! {
         ..BASE
     },
     // A paladin in the forge's chain mail, which hinders casting: Battle caster, among the
-    // fighting styles (#2841), marked as the style cast in now.
+    // fighting styles, marked as the style cast in now.
     skills_screen_armoured: Case {
         name: "skills-screen-armoured",
         scenario: "forge",
@@ -244,7 +243,7 @@ cases! {
         ..BASE
     },
     // The Magic page (the spell scaling design §11): the showcase wizard's mana and the spells
-    // with their rolls (the caster styles are the Skills screen's, #2841).
+    // with their rolls (the caster styles are the Skills screen's).
     magic_screen: Case {
         name: "magic-screen",
         character: Some("human,wizard"),
@@ -254,7 +253,7 @@ cases! {
         ..BASE
     },
     // A witch of level 18: more spells (a wizard learns none from its levels), Charnel burst
-    // raised by level-up rolls: its value and meter (#3359).
+    // raised by level-up rolls: its value and meter.
     magic_screen_trained: Case {
         name: "magic-screen-trained",
         character: Some("human,witch"),
@@ -288,8 +287,8 @@ cases! {
         size: (80, 14),
         ..BASE
     },
-    // A witch of level 18 at 80 columns: a spell's detail too long for its row (in Finnish,
-    // #3144) goes on under it.
+    // A witch of level 18 at 80 columns: a spell's detail too long for its row (in Finnish) goes on
+    // under it.
     magic_screen_witch_narrow: Case {
         name: "magic-screen-witch-narrow",
         character: Some("human,witch"),

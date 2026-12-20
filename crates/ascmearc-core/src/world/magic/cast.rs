@@ -48,8 +48,8 @@
 //!   fizzle keeps it.
 //!
 //! - **Miscasts**: a cast paid in mana makes its Spellcraft check as it is paid
-//!   ([`World::pay_cast`]), and a failure rolls on the miscast table (`miscast.rs`, #1271): a
-//!   fizzle stops the spell there, its mana and time spent (#2819); any other entry follows the
+//!   ([`World::pay_cast`]), and a failure rolls on the miscast table (`miscast.rs`): a
+//!   fizzle stops the spell there, its mana and time spent; any other entry follows the
 //!   spell, which goes off in full, never weakened.
 //!
 //! A scroll read and a wand used cast through the same path at their own rungs, paid by the
@@ -111,7 +111,7 @@ impl Actor {
     /// (School focus's and its value's, [`Actor::spell_mods`]) and Brimming's
     /// (`spell_mana_percent`), at least 1: what is asked. Its full price is the
     /// table's with its value's percent alone (the spell's own, not a talent's or an item's),
-    /// what the cap of every cut is counted from (#3038). What a cast gives
+    /// what the cap of every cut is counted from. What a cast gives
     /// [`World::spend_mana`], which takes [`Actor::mana_cost`] (Frugal caster) off it.
     pub fn spell_base(&self, content: &Content, spell: &SpellData) -> ManaPrice {
         let rules = content.spell_rules();
@@ -204,7 +204,7 @@ impl World {
                 self.train_spell(def);
                 self.train_school(crate::skills::Use::Cast, def.school);
                 self.practise_cast(&cast);
-                // The spell's own marks (#3359), after its school's and its style's.
+                // The spell's own marks, after its school's and its style's.
                 let marks = content.spell_rules().cast_marks;
                 self.mark_spell(spell, u32::from(marks));
             }
@@ -1336,7 +1336,7 @@ impl<'c> Cast<'c> {
         }
     }
 
-    /// The free cast of a unique's Cast power by `by` (`unique_spell.rs`, #2095): the spell
+    /// The free cast of a unique's Cast power by `by` (`unique_spell.rs`): the spell
     /// it names at the power's own reach and roll, with no caster's stats, hooks, school, or
     /// style (the item's fire, not the bearer's skill), as a flask's splash is.
     pub(in crate::world) fn by_power(

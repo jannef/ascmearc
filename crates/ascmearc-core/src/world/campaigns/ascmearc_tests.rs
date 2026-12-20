@@ -1,4 +1,4 @@
-//! The Ascmearc's overworld (#332): the campaign and its map, its
+//! The Ascmearc's overworld: the campaign and its map, its
 //! regions, the start on Beorggeat (the way out, which ends the run) with its arrival line, the town five
 //! road cells east, the named locations, the two hidden entrances (nothing of them reaches
 //! perception before a reveal), the rivers crossed only at the bridge and the ford, the travel
@@ -19,29 +19,29 @@ const LEVEL: &str = include_str!("../../../../../assets/campaigns/ascmearc/level
 const PASS: Pos = Pos::new(12, 28);
 const TOWN: Pos = Pos::new(18, 28);
 const BARROW: Pos = Pos::new(34, 25);
-/// Holtwīc, the village at the north road's end (#1140).
+/// Holtwīc, the village at the north road's end.
 const VILLAGE: Pos = Pos::new(18, 17);
-/// Ælfhām's fairy mound, hidden in the wood beside the village (#1140; `holtwic_tests`).
+/// Ælfhām's fairy mound, hidden in the wood beside the village (`holtwic_tests`).
 const MOUND: Pos = Pos::new(25, 13);
-/// Drȳtorr, Master Ordgar's tower, hidden in the wood north-west of the mound (#1784).
+/// Drȳtorr, Master Ordgar's tower, hidden in the wood north-west of the mound.
 const DRYTORR: Pos = Pos::new(19, 11);
-/// Wedertorr, Mistress Ælfswīð's tower, hidden on Hlāwdūn (#1786).
+/// Wedertorr, Mistress Ælfswīð's tower, hidden on Hlāwdūn.
 const WEDERTORR: Pos = Pos::new(42, 23);
-/// Steorratorr, Master Sigeric's tower, hidden on the plain by the grey sea (#1787).
+/// Steorratorr, Master Sigeric's tower, hidden on the plain by the grey sea.
 const STEORRATORR: Pos = Pos::new(103, 40);
-/// Lytelscræf, the starter cave (#792): two cells from the pass, in sight of the start.
+/// Lytelscræf, the starter cave: two cells from the pass, in sight of the start.
 const CAVE: Pos = Pos::new(14, 27);
-/// Līctūn, Cēaptūn's churchyard (#1258): beside the south road, four cells out of town.
+/// Līctūn, Cēaptūn's churchyard: beside the south road, four cells out of town.
 const YARD: Pos = Pos::new(19, 32);
-/// Grundlēas, the endless branch (#1010): open to anyone, far from the pass.
+/// Grundlēas, the endless branch: open to anyone, far from the pass.
 const GROUNDLESS: Pos = Pos::new(52, 52);
-/// Dēopgang's way in, the south-west corner against Grægweall (#1434).
+/// Dēopgang's way in, the south-west corner against Grægweall.
 const DEOPGANG: Pos = Pos::new(18, 57);
 const FENNMYNSTER: Pos = Pos::new(70, 48);
-/// Heretogaburg, the last duke's seat (#2715): on its island in Grægsæ, the south-east corner.
+/// Heretogaburg, the last duke's seat: on its island in Grægsæ, the south-east corner.
 const CASTLE: Pos = Pos::new(113, 56);
 const FYRDELF: Pos = Pos::new(97, 21);
-/// The four steadings, lone farms on the reserved farm sites (#2706): Hwætestede, Æppelstede,
+/// The four steadings, lone farms on the reserved farm sites: Hwætestede, Æppelstede,
 /// Berewīc, Ēastede.
 const STEADINGS: [(&str, Pos); 4] = [
     ("Hwætestede", Pos::new(12, 19)),
@@ -162,7 +162,7 @@ fn a_run_starts_on_beorggeat_with_its_arrival_line() {
         place.note.as_deref(),
         Some("The way you came, and the way out. Snow lies on it, but it can be crossed.")
     );
-    // The starter cave is in sight from the first turn (#792).
+    // The starter cave is in sight from the first turn.
     assert!(w.perception().is_visible(CAVE));
     assert_eq!(
         crate::test_support::leads_to(&w, CAVE).as_deref(),
@@ -209,7 +209,7 @@ fn the_town_lies_five_road_cells_east_of_the_pass() {
         crate::test_support::leads_to(&w, TOWN).as_deref(),
         Some("Cēaptūn")
     );
-    // It leads into the town, its square of the walk (#336; `ceaptun_tests`).
+    // It leads into the town, its square of the walk (`ceaptun_tests`).
     act(&mut w, "descend");
     assert_eq!(w.state.current_level, crate::content::SURFACE);
 }
@@ -286,7 +286,7 @@ fn the_locations_are_named_and_six_cells_apart() {
     for at in &all[1..] {
         assert!(at.chebyshev(CAVE) >= 4, "{at} is too close to the cave");
     }
-    // The churchyard is the other (#1258): four cells down the south road from the town, and
+    // The churchyard is the other: four cells down the south road from the town, and
     // farther from every other place.
     assert_eq!(YARD.chebyshev(TOWN), 4);
     for at in all.iter().chain([&CAVE]).filter(|at| **at != TOWN) {
@@ -461,7 +461,7 @@ fn the_duke_keeps_his_hall_on_the_castles_last_floor() {
     assert!((w.state.actors.values()).any(|a| a.level == last && a.creature == duke));
 }
 
-/// Heretogaburg climbs (#2695): the gate floor's way on is a `<` that climbs.
+/// Heretogaburg climbs: the gate floor's way on is a `<` that climbs.
 #[test]
 fn heretogaburgs_gate_floor_climbs_to_the_next() {
     let mut w = start();

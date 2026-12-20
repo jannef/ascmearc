@@ -1,4 +1,4 @@
-//! The merchant's investment (Invest; #1407, #3041, #3101).
+//! The merchant's investment (Invest).
 //!
 //! A character with the Invest class ability (`FortuneMods::invest`, the merchant's from level 1)
 //! may put gold to work with the business partner: whoever speaks a dialogue with
@@ -114,7 +114,7 @@ impl World {
         self.content.dialogue(d).partner.as_ref()
     }
 
-    /// Whether the player deals with the business partner: the merchant's Invest (#3101: the
+    /// Whether the player deals with the business partner: the merchant's Invest (the
     /// merchant's own).
     fn invests(&self) -> bool {
         (self.state.player().talent_mods(&self.content))

@@ -1,5 +1,5 @@
-//! Blows that pick pockets (`pilfer.rs`): Snaffle's own hits (#2138) and a knife's in the Fambles
-//! (#2119), the coins first, the disarm, the contest, a killing blow, and the load's
+//! Blows that pick pockets (`pilfer.rs`): Snaffle's own hits and a knife's in the
+//! Fambles, the coins first, the disarm, the contest, a killing blow, and the load's
 //! refusals.
 
 use crate::action::AttackKind;

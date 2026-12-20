@@ -1,4 +1,4 @@
-//! The spellcasting affixes' hooks (#629), each read where
+//! The spellcasting affixes' hooks, each read where
 //! the matching talent's is: of Thrift's `mana_cost` in [`Actor::mana_cost`], Mage-wrought's
 //! `spell_ease` in [`Actor::worn_spell_cost`], of the Magus's `spell_to_hit`
 //! ([`Actor::spell_to_hit`]), Potent's `spell_bonus`, of Lingering's `spell_duration`, and of
@@ -199,9 +199,8 @@ fn of_thrift_joins_frugal_caster_before_the_rounding_and_never_past_half() {
 }
 
 #[test]
-/// The armoured grip reads the armour before any ease (#2820, the spell components design §5:
-/// "the armour you stand in, not how well you wear it"), so a fully eased piece no longer
-/// leaves it, as it did under #629.
+/// The armoured grip reads the armour before any ease (the spell components design §5: "the armour
+/// you stand in, not how well you wear it"), so a fully eased piece no longer leaves it.
 fn mage_wrought_eases_its_own_piece_and_the_grip_reads_the_armour_before_it() {
     let mut w = wizard(content(false));
     let content = w.content().clone();

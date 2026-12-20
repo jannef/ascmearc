@@ -1,11 +1,11 @@
-//! Rooted creatures (docs/dev/creatures.md "Gimmicks", #1294): a creature with the trait `rooted`
+//! Rooted creatures (docs/dev/creatures.md "Gimmicks"): a creature with the trait `rooted`
 //! ([`Trait::Rooted`]) stands where it was made for as long
 //! as it lives, as a miscast's gate does. It still strikes,
 //! shoots, breathes, gazes, casts, and summons from there. One check a place that moves an actor:
 //! - its own turn ([`World::creature_turn`] through [`World::rooted_plan`]): a step, a patrol, or
 //!   a blink its AI or its fear chose is a wait instead; a coarse turn while the player rests
 //!   (`stride.rs`) is a stride's waits; one with no natural attack and no weapon in hand (a
-//!   gate, #1295) strikes no blow either: it has no hands to strike with, so a blow is a wait;
+//!   gate) strikes no blow either: it has no hands to strike with, so a blow is a wait;
 //! - it never gives way to the player (`talk.rs::refusal`, as `budge = "never"`), so no swap;
 //! - it is never driven back (`weapon_active.rs::drive_back`: knockback, a shove, a spell's
 //!   push) or carried along on stairs, as a hostile follower (`stair_followers.rs`) or as an

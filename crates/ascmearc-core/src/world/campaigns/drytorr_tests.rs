@@ -1,4 +1,4 @@
-//! Drȳtorr, Master Ordgar's tower (#1784; #1761, slice C1): its hidden cell
+//! Drȳtorr, Master Ordgar's tower: its hidden cell
 //! in the holly wood, the clearing whose tower is the ground floor (its `<` climbs, it is not the
 //! way out), the two generated trap floors and the hand-made top with the wizard, Gammer
 //! Wynflæd's word about him as she hands in her first quest, her second (a sprig of rowan,
@@ -118,7 +118,7 @@ fn arriving_in_the_clearing_says_what_it_is() {
     assert!(heard(&w, "A clearing in the holly wood"));
 }
 
-/// P1 (#1788): on each wizard's top floor the rooms under the roof are a hearth room, warmer than
+/// P1: on each wizard's top floor the rooms under the roof are a hearth room, warmer than
 /// the day by its 12 degrees, and the balcony outside stands at the day's temperature.
 #[test]
 fn every_wizards_top_is_warm_under_the_roof_and_the_balcony_is_not() {

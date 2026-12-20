@@ -1,4 +1,4 @@
-//! Shops restocking (#1735; `restock.rs`): each level gained restocks every shop once, from its
+//! Shops restocking (`restock.rs`): each level gained restocks every shop once, from its
 //! own stream, the same however the levels came; the town bonuses (the drake, the letter, a
 //! merchant's stake and its half share in Gimmwīc); and the townsfolk's talk of trade.
 
@@ -161,7 +161,7 @@ fn a_town_bonus_makes_better_goods() {
 
 #[test]
 fn a_town_restocks_no_base_item_above_its_item_level() {
-    // As loot (#2048): Cēaptūn's armourer and smiths lay out no plate for a level-8 character
+    // As loot: Cēaptūn's armourer and smiths lay out no plate for a level-8 character
     // (item level 5), whatever their goods' classes hold.
     let mut w = town();
     let shops_here = w.state.levels["ceaptun"].shops.len();
@@ -194,7 +194,7 @@ fn a_town_restocks_no_base_item_above_its_item_level() {
 
 #[test]
 fn a_town_shop_sheds_what_it_has_outgrown() {
-    // #2089: by character level 50 (item level 30) Cēaptūn's shops hold no potion, scroll, wand,
+    // By character level 50 (item level 30) Cēaptūn's shops hold no potion, scroll, wand,
     // or rod they no longer lay out (below their class's floor), staples aside: what is
     // outgrown goes first at each restock.
     let mut w = town();

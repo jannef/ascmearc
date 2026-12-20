@@ -522,7 +522,7 @@ fn what_a_kill_drops_falls_unidentified() {
 #[test]
 fn an_armed_kobold_aims_by_its_spear_and_its_rank() {
     let content = crate::test_support::builtin();
-    // #1169: no flat to-hit; the spear's skill rank brings the blow to `L/4` (to `L/4 + 1`).
+    // No flat to-hit; the spear's skill rank brings the blow to `L/4` (to `L/4 + 1`).
     let arena = World::new(content.clone(), "arena", None).expect("arena");
     let kobold = content.creature_id("kobold").expect("kobold");
     let k = (arena.state.actors.values())

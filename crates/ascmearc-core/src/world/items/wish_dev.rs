@@ -1,7 +1,7 @@
 //! The dev action `wish:ITEM[:N]` ([`crate::action::Action::Wish`]): items put in the player's
 //! pack at once, as a level file places them (`dagger`, `dagger:bronze`, `piece:iron` (an
 //! ingot), `gem:ruby`, `unique:widowmaker`), or a creature's corpse (`corpse:kobold`), dying now.
-//! A replay or a test sets up what it needs without a scratch mod (#2274). As found: what
+//! A replay or a test sets up what it needs without a scratch mod. As found: what
 //! is magic stays unidentified (`identify` names it). No time passes.
 
 use crate::lang::{Arg, Msg};

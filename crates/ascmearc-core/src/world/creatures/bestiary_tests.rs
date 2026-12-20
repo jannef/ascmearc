@@ -9,7 +9,7 @@ use crate::test_support::{CONTENT, rig_seed};
 
 /// Each wave's types, with the campaign that owns each (`None`: shared, `data/creatures/`).
 const WAVES: &[(&str, Option<&str>)] = &[
-    // The barrow wave (Cealdhlāw, #333).
+    // The barrow wave (Cealdhlāw).
     ("grave_worm", None),
     ("barrow_spider", None),
     ("goblin", None),
@@ -20,7 +20,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("barrow_ghoul", None),
     ("goblin_chief", None),
     ("barrow_wight", Some("ascmearc")),
-    // The fen wave (Fennmynster, #334).
+    // The fen wave (Fennmynster).
     ("giant_leech", None),
     ("giant_frog", None),
     ("drowned", None),
@@ -32,7 +32,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("cult_priest", Some("ascmearc")),
     ("marsh_troll", None),
     ("bog_hag", Some("ascmearc")),
-    // The delf wave (Fyrdelf, #335).
+    // The delf wave (Fyrdelf).
     ("ember_beetle", None),
     ("duergar_miner", None),
     ("duergar_warrior", None),
@@ -45,14 +45,14 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("basilisk", None),
     ("cinder_elemental", None),
     ("fire_drake", Some("ascmearc")),
-    // The outlaws (the adventurers' guild, #424): footpads and the four wanted criminals.
+    // The outlaws (the adventurers' guild): footpads and the four wanted criminals.
     ("footpad", Some("ascmearc")),
     ("footpad_archer", Some("ascmearc")),
     ("sallow", Some("ascmearc")),
     ("wystan", Some("ascmearc")),
     ("osrick", Some("ascmearc")),
     ("herrick", Some("ascmearc")),
-    // The goblin tribe's second tier (#454): the hobgoblins, all shared.
+    // The goblin tribe's second tier: the hobgoblins, all shared.
     ("hobgoblin", None),
     ("hobgoblin_archer", None),
     ("hobgoblin_legionnaire", None),
@@ -60,7 +60,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("hobgoblin_sergeant", None),
     ("hobgoblin_captain", None),
     ("hobgoblin_warlord", None),
-    // The troll tribe (#456): levels 15 to 42, all shared.
+    // The troll tribe: levels 15 to 42, all shared.
     ("hill_troll", None),
     ("forest_troll", None),
     ("troll_shaman", None),
@@ -70,7 +70,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("fire_troll", None),
     ("troll_chieftain", None),
     ("elder_troll", None),
-    // The drow (#519): levels 14 to 50, all shared.
+    // The drow: levels 14 to 50, all shared.
     ("drow_warrior", None),
     ("drow_crossbowman", None),
     ("drow_stalker", None),
@@ -83,7 +83,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("drow_archmage", None),
     ("drow_high_priestess", None),
     ("drow_matron", None),
-    // The duergar (#518): levels 8 to 40 beside the delf wave's three, all shared.
+    // The duergar: levels 8 to 40 beside the delf wave's three, all shared.
     ("duergar_slinger", None),
     ("duergar_crossbowman", None),
     ("duergar_veteran", None),
@@ -93,7 +93,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("duergar_mindbreaker", None),
     ("duergar_thane", None),
     ("duergar_king", None),
-    // The undead roster, batch 1 (#384): levels 1 to 10, all shared.
+    // The undead roster, batch 1: levels 1 to 10, all shared.
     ("crawling_hand", None),
     ("skeletal_rat", None),
     ("kobold_zombie", None),
@@ -108,7 +108,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("ogre_zombie", None),
     ("mummy", None),
     ("grave_hound", None),
-    // The undead roster, batch 2 (#385): levels 11 to 20, all shared.
+    // The undead roster, batch 2: levels 11 to 20, all shared.
     ("wraith", None),
     ("fen_ghoul", None),
     ("draugr", None),
@@ -127,7 +127,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("revenant", None),
     ("fetch", None),
     ("mummy_priest", None),
-    // The undead roster, batch 3 (#386): levels 21 to 30, all shared.
+    // The undead roster, batch 3: levels 21 to 30, all shared.
     ("bodach", None),
     ("grave_knight", None),
     ("charnel_heap", None),
@@ -140,7 +140,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("headless_knight", None),
     ("lich", None),
     ("rotting_drake", None),
-    // The undead roster, batch 4 (#387): levels 31 to 40, all shared.
+    // The undead roster, batch 4: levels 31 to 40, all shared.
     ("greater_shadow", None),
     ("ghoul_lord", None),
     ("black_shuck", None),
@@ -151,10 +151,10 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("church_grim", None),
     ("white_lady", None),
     ("bone_colossus", None),
-    // The mimics (#616): a generated family, one a level, shared.
+    // The mimics: a generated family, one a level, shared.
     ("mimic_1", None),
     ("mimic_60", None),
-    // The undead roster, batch 5 (#388): levels 41 to 55, all shared.
+    // The undead roster, batch 5: levels 41 to 55, all shared.
     ("wraith_lord", None),
     ("barrow_king", None),
     ("sluagh", None),
@@ -171,7 +171,7 @@ const WAVES: &[(&str, Option<&str>)] = &[
     ("ghost_lord", None),
     ("archlich", None),
     ("hound_of_the_hunt", None),
-    // The undead roster, batch 6 (#389): levels 56 to 70, all shared.
+    // The undead roster, batch 6: levels 56 to 70, all shared.
     ("mummy_king", None),
     ("wild_huntsman", None),
     ("elder_vampire", None),
@@ -208,8 +208,8 @@ fn goblins_and_the_undead_hunt_the_player_and_leave_the_kobolds_and_each_other_b
         ("goblin", "kobold", Stance::Neutral),
         ("goblin", "rat", Stance::Neutral),
         ("goblin", "goblin_chief", Stance::Neutral),
-        // The hobgoblins (#454) are of the goblins' faction; the kobolds and the duergar are their
-        // foes only in lore (#612).
+        // The hobgoblins are of the goblins' faction; the kobolds and the duergar are their
+        // foes only in lore.
         ("hobgoblin", "goblin", Stance::Neutral),
         ("hobgoblin_captain", "ogre", Stance::Neutral),
         ("hobgoblin", "kobold", Stance::Neutral),
@@ -316,7 +316,7 @@ fn the_cult_and_the_marsh_hunt_the_player_and_leave_each_other_be() {
         ("cultist", "drowned", Stance::Neutral),
         ("giant_frog", "bog_hag", Stance::Neutral),
         ("will_o_wisp", "mud_golem", Stance::Neutral),
-        // The fen's dead are the barrows' kin: undead, hostile to the player alone (#612).
+        // The fen's dead are the barrows' kin: undead, hostile to the player alone.
         ("drowned", "goblin", Stance::Neutral),
         ("ghost", "skeleton", Stance::Neutral),
         ("ghost", "crocodile", Stance::Neutral),
@@ -367,7 +367,7 @@ fn the_trolls_hunt_the_player_and_leave_every_other_faction_be() {
         ("troll", "duergar_smith", Stance::Neutral),
         ("ice_troll", "skeleton", Stance::Neutral),
         ("troll", "rotting_troll", Stance::Neutral),
-        // Every other faction they leave be (#612): the goblins' kin, the fen, and the fire too.
+        // Every other faction they leave be: the goblins' kin, the fen, and the fire too.
         ("troll", "goblin", Stance::Neutral),
         ("hill_troll", "ogre", Stance::Neutral),
         ("troll", "marsh_troll", Stance::Neutral),
@@ -397,7 +397,7 @@ fn the_fen_dead_and_the_mud_shrug_off_blows() {
     assert!(immune("drowned", "poison"));
     let hide = |id: &str| def(id).natural.as_ref().map(|h| (h.defence, h.protection));
     assert_eq!(hide("mud_golem"), Some((0, 5)));
-    // Scales are a bony body: level 6 ÷ 6 (#563).
+    // Scales are a bony body: level 6 ÷ 6.
     assert_eq!(hide("crocodile"), Some((2, 1)));
     for id in ["ghost", "mud_golem", "will_o_wisp"] {
         assert!(
@@ -479,8 +479,8 @@ fn a_delf_humanoid_given_its_weapon_holds_it() {
     }
 }
 
-/// The creatures of surprise (#686): the drow's sharp eye for those who would slip past them,
-/// no Initiative anywhere (#2650), and the ones that lurk, the only ones.
+/// The creatures of surprise: the drow's sharp eye for those who would slip past them,
+/// no Initiative anywhere, and the ones that lurk, the only ones.
 #[test]
 fn the_surprise_creatures_carry_their_craft_and_some_lurk() {
     let skill = |def: &crate::content::CreatureDef, id: &str| {
@@ -512,8 +512,8 @@ fn the_surprise_creatures_carry_their_craft_and_some_lurk() {
         .map(|c| c.id.as_str())
         .collect();
     lurkers.sort_unstable();
-    // Āttorcoppe, the second layer boss of Grundlēas (#1118), waits in her web-hall, and
-    // Nihtscinna, the eighth (#1122), in the walls of its warren; the towers' gargoyles (#1823)
+    // Āttorcoppe, the second layer boss of Grundlēas, waits in her web-hall, and
+    // Nihtscinna, the eighth, in the walls of its warren; the towers' gargoyles
     // sit still as their carvings.
     assert_eq!(
         lurkers,

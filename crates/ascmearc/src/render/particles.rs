@@ -1,4 +1,4 @@
-//! The particle layer's packing (docs/design/particles.md, #2268): the content's kinds as the
+//! The particle layer's packing (docs/design/particles.md): the content's kinds as the
 //! engine's rows ([`kind_rows`]), a placement as an emitter row ([`Placer`]), and the layer as
 //! a frame carries it ([`compose`]): the kinds table when the content, the palette, or the
 //! atlas changed, the emitter list and the cell mask when they changed, and on an idle frame
@@ -467,7 +467,7 @@ mod tests {
     }
 
     // A placement's tint goes through the palette by itself, and multiplies the kind's stops
-    // in the engine (#2268's note).
+    // in the engine.
     #[test]
     fn a_tint_goes_through_the_palette() {
         let content = content();

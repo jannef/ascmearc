@@ -1,4 +1,4 @@
-//! The feint rider (Bluff; the thief design §4.2, #2648; `world/skills/feint.rs`): no ability
+//! The feint rider (Bluff; the thief design §4.2; `world/skills/feint.rs`): no ability
 //! and no verb; who feints (the trained, at the hostile with a mind); once per weapon attack
 //! action, never with a shot; the roll, exactly, with no sure ends; Staggered and its line, or
 //! nothing; Practised feint; Bluff's two curves and its mark; replays.
@@ -79,7 +79,7 @@ fn next_natural(w: &World, attacker: ActorId, target: ActorId) -> i32 {
 
 #[test]
 fn the_feint_has_no_ability_and_no_verb() {
-    // Bluff's one row is its use, Throw your voice (#3132); the feint has none.
+    // Bluff's one row is its use, Throw your voice; the feint has none.
     let w = liar("thief", Some(100));
     let content = w.content().clone();
     let bluff = content.skill_id("bluff").expect("bluff");
@@ -222,7 +222,7 @@ fn the_roll_is_bluff_and_talents_against_the_base_and_willpower_with_no_sure_end
         }
         assert!(made < 120, "never sure");
     }
-    // Out of reach, a natural 24 does not make it (#2578).
+    // Out of reach, a natural 24 does not make it.
     let mut w = liar("thief", Some(1));
     let player = w.state.player;
     let will_of_iron = foe_beside(&mut w, "kobold", 40);

@@ -1,4 +1,4 @@
-//! Running (#1325): [`crate::action::Action::Run`], step after step in a
+//! Running: [`crate::action::Action::Run`], step after step in a
 //! direction until something worth stopping for. A long action of [`World::keep_at`]'s
 //! stretches, one a step ([`World::run_step`]; `stepwise.rs` presents them one by one), so it
 //! stops for whatever a rest stops for (a hostile coming within [`World::stop_within`] in view,
@@ -15,7 +15,7 @@
 //!   door counts as a way, so a side door stops it), none (a dead end), or a wide one (the
 //!   corridor opens into a room).
 //! - **Round a ring** (a corridor that closes on itself with no way off it known) the run stops
-//!   where it comes back to a cell it has already run over (#2674): every run ends.
+//!   where it comes back to a cell it has already run over: every run ends.
 //!
 //! `world/mod.rs` has only the dispatch lines.
 

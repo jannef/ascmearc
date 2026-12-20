@@ -1,4 +1,4 @@
-//! Miscast backfires (`backfire.rs`; #1291): the rebound
+//! Miscast backfires (`backfire.rs`): the rebound
 //! heal on the nearest hostile, the buff on it, the hostile summon, and the fallback harm.
 
 use super::cast::Cast;
@@ -146,7 +146,7 @@ fn a_summon_comes_hostile() {
         let it = &w.state.actors[&id];
         assert_eq!(w.content().creature(it.creature).id, "kobold");
         assert!(it.rare().ally.is_none() && it.rare().summoner.is_none());
-        // Berserk (#1311): hostile to the caster, to a kobold of its own kind, and to the other.
+        // Berserk: hostile to the caster, to a kobold of its own kind, and to the other.
         assert_eq!(
             w.content()
                 .factions()
@@ -165,7 +165,7 @@ fn a_summon_comes_hostile() {
     );
     assert!(w.allies_of(player).is_empty());
 
-    // A backfired wolf is no wildlife: berserk, hostile to the player (#1311), no ally of anyone's.
+    // A backfired wolf is no wildlife: berserk, hostile to the player, no ally of anyone's.
     let mut w = alone();
     let before: Vec<ActorId> = w.state.actors.keys().copied().collect();
     backfire(&mut w, "call_of_the_wild", "rebound");

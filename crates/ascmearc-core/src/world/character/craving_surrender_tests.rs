@@ -1,4 +1,4 @@
-//! Surrender to hunger (#1827, S4; `world/character/craving.rs`, `data/talents/
+//! Surrender to hunger (`world/character/craving.rs`, `data/talents/
 //! surrender_to_hunger.toml`): a pick for one of another race who has eaten 100 sapients; at the
 //! pick the craving counts from the corpses eaten then (`laws.craving_from`) and says its own
 //! line; every count is read half again as far (15, 38, 75, ..., 750, then every 150), the pace

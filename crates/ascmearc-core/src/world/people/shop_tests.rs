@@ -35,7 +35,7 @@ const HOLE: Pos = Pos::new(63, 14);
 /// player put inside by the door, and the door opened (as walking in would leave it).
 const IN_SHOP: &str = "wish:gold_coin:60 wish:scroll_of_light goto:54,14 open:W";
 
-/// Issue #2669's debtor: in the shop with no purse, the dried meat eaten where it lies (5 gold
+/// A debtor: in the shop with no purse, the dried meat eaten where it lies (5 gold
 /// owed), the lantern sold (1 gold), paying refused, and out of the door: the keeper turns them
 /// back with a warning.
 const BROKE_DEBTOR: &str = "goto:54,14 open:W goto:62,15 eat:floor:a goto:54,14 sell:a pay move:W";
@@ -926,7 +926,7 @@ fn perception_asks_the_price_the_store_does() {
     );
 }
 
-/// Prices read Presence as every rule does (#2583): a ring of the Lion worn raises it, and the
+/// Prices read Presence as every rule does: a ring of the Lion worn raises it, and the
 /// keeper's price follows.
 #[test]
 fn a_presence_ring_worn_prices_as_the_score_it_gives() {
@@ -969,7 +969,7 @@ fn a_presence_ring_worn_prices_as_the_score_it_gives() {
     assert_eq!(price(&w, &dagger), charming);
 }
 
-/// Stat damage lowers Presence (#2583), and the keeper's price follows.
+/// Stat damage lowers Presence, and the keeper's price follows.
 #[test]
 fn presence_damage_prices_as_the_score_it_leaves() {
     let mut w = in_shop();
@@ -1101,7 +1101,7 @@ fn a_keeper_at_its_post_is_immune_to_wriggling_past() {
 
 /// The warned debtor with the lantern picked up again (so nothing on the floor stops a run
 /// before the door) and two steps further in, then `run`: a run never carries a warned debtor
-/// out unasked (#2669).
+/// out unasked.
 fn warned_debtors_run(run: &str) -> World {
     let mut w = warned_debtor();
     apply(&mut w, "goto:54,14 pickup goto:56,14");

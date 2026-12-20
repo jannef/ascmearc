@@ -1,4 +1,4 @@
-//! Devour (Gorb's power, #2144; docs/dev/items.md "Unique items"): a creature the player
+//! Devour (Gorb's power; docs/dev/items.md "Unique items"): a creature the player
 //! kills with a blow of a weapon that has it is eaten at once, whole. Its corpse, just left where
 //! it fell (`World::leave_corpse`, from `creature_dies`), is taken from the pile and eaten as a
 //! meal's last turn eats food ([`World::consume`]): every corpse effect (the Second Law, the

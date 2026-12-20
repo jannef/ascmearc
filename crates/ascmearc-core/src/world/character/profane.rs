@@ -20,7 +20,7 @@ use crate::talent::{Taken, VigourEffect};
 use crate::world::{ActorId, Spent, World};
 
 impl World {
-    /// Whether the player has ever taken gift `gift`, held now or lost since (#1805): such a gift
+    /// Whether the player has ever taken gift `gift`, held now or lost since: such a gift
     /// is never given again, whatever gives it.
     pub(crate) fn had_gift(&self, gift: TalentId) -> bool {
         let id = &self.content.talents().get(gift).id;
@@ -154,12 +154,12 @@ impl World {
         self.say(Msg::new(msg::character::YOU_ARE).role("gift", name));
         // What it bars falls (Horned's helm, `body_slots.rs`).
         self.shed_unworn();
-        // The thirteenth ever received takes them (`profane_taken.rs`, #1809).
+        // The thirteenth ever received takes them (`profane_taken.rs`).
         self.profane_takes();
         true
     }
 
-    /// Takes layer `layer` (a profane gift or a template, #3022) away from
+    /// Takes layer `layer` (a profane gift or a template) away from
     /// `actor` (§7.4), saying its `undone` line to the player: out of its talents and boons, its
     /// `stat` effects given back in the negative (never below [`DRAIN_FLOOR`]), hit points and
     /// mana kept within their maxima; what the player wore in a slot no longer theirs falls.

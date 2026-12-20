@@ -1,4 +1,4 @@
-//! The Credit power (#2130, `credit.rs`): the Dōmgeorn makes every death its wearer sees theirs,
+//! The Credit power (`credit.rs`): the Dōmgeorn makes every death its wearer sees theirs,
 //! by any hand or of anything: the experience, the tallies, the alignment's judgement (a
 //! peaceful's death too); an ally's kill in full; never a death out of sight.
 

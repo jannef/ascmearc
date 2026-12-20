@@ -1,4 +1,4 @@
-//! The pedlar's offer (#808; `world/people/wares.rs`, docs/dev/creatures.md "Encounters"):
+//! The pedlar's offer (`world/people/wares.rs`, docs/dev/creatures.md "Encounters"):
 //! one favoured item at a fixed price, made the same for the same run, bought or left, refused
 //! without the gold, sold once; the three uniques by a forced chance, each once a run; the load
 //! checks; a save and a replay.
@@ -159,8 +159,8 @@ fn buying_pays_takes_the_time_and_he_has_nothing_more() {
     assert_eq!((gold(&w, w.state.player), w.state.time), (7, before));
 }
 
-/// A second purchase is refused by the rules themselves, whatever a stale screen still offers
-/// (#1772): with gold for two, the ware is sold once and paid for once.
+/// A second purchase is refused by the rules themselves, whatever a stale screen still
+/// offers: with gold for two, the ware is sold once and paid for once.
 #[test]
 fn a_second_purchase_is_refused() {
     let (mut w, pedlar, dir) = beside_the_pedlar(&CONTENT);
@@ -239,7 +239,7 @@ fn the_three_uniques_are_a_ring_a_neck_and_hands() {
             let def = CONTENT.unique(id).expect(id);
             assert!(def.power.is_some() && def.lore.is_some(), "{id}");
             let magic = def.magic();
-            // Six affixes, but the Eorcanstān five since the owner's balance pass (#2001).
+            // Six affixes, but the Eorcanstān five since the owner's balance pass.
             let affixes = if id == "eorcanstan" { 5 } else { 6 };
             assert_eq!((magic.level, magic.affixes.len()), (12, affixes), "{id}");
             let kind = CONTENT.object(def.object).kind.expect("a kind");

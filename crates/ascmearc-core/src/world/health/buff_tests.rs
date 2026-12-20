@@ -1,4 +1,4 @@
-//! Status effects as buffs, hexes, and cooldowns (#227): their combat
+//! Status effects as buffs, hexes, and cooldowns: their combat
 //! fields join attacks and Defence, `cost` slows every action, `blocks` refuses actions and greys
 //! out abilities, `follows` begins a status as another ends, and all of it saves and replays.
 
@@ -326,7 +326,7 @@ fn blocked_actions_are_refused_and_abilities_that_cost_them_greyed_out() {
     // Worn off, the bash is back.
     run(&mut w, "wait*10");
     assert_eq!(effect(&w, player, "fumbling"), None);
-    // With nobody beside to bash (#1327).
+    // With nobody beside to bash.
     let none = Unavailable::NoTarget(crate::beside::Target::Foe);
     assert_eq!(bash(&w).unavailable, Some(none));
 }

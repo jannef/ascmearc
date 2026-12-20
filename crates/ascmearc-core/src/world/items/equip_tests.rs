@@ -504,7 +504,7 @@ fn spawn_equipment_is_checked() {
     assert_eq!(slots, ["left_ring", "right_ring"]);
 }
 
-/// A save holds no sum of what is worn (#3369): a loaded world sums what each actor wears, and
+/// A save holds no sum of what is worn: a loaded world sums what each actor wears, and
 /// reads it as it was.
 #[test]
 fn a_loaded_world_sums_what_is_worn() {

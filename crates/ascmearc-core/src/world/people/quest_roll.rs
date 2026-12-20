@@ -1,4 +1,4 @@
-//! Rolled quests in play (#422): the draw
+//! Rolled quests in play: the draw
 //! as a quest is given, what the player can reach, the dev action `quest_roll:ID:TARGET`, and
 //! the bounties system's Quarry sense. The rules of giving are `world/people/quest.rs`'s; the data is
 //! `content/quest_roll.rs`'s.
@@ -14,7 +14,7 @@
 //! run's overworld that leads into it is not revealed. A roll that is never drawn again can so
 //! never point at a place the player cannot go; a rolled quest whose pool is empty is not given.
 //!
-//! **Beast-friend** (#1189): a player with the talent is never asked to kill what it calms
+//! **Beast-friend**: a player with the talent is never asked to kill what it calms
 //! ([`beast_friend::calms`]: a creature type of an animal faction). The pool leaves out such a
 //! type, a tag any of whose types (of the quest's campaign) is one, and a variant asking for
 //! either; a `fallback` variant is then drawn only when no other is left (Leofric's rats). The

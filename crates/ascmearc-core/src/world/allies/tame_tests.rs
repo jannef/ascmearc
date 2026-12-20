@@ -380,7 +380,7 @@ fn a_beast_gone_mid_try_is_the_beast() {
     assert_eq!(last(&w), "The beast leaves your side; you stop taming it.");
 }
 
-/// #2708: a beast is never fed what a quest asks for (`untakeable.rs`): the next food goes.
+/// A beast is never fed what a quest asks for (`untakeable.rs`): the next food goes.
 #[test]
 fn a_quests_food_is_never_fed_to_a_beast() {
     let mut w = world_with("hound", None, "commoner", "\"apple*3\", \"dried_meat*2\"");
@@ -415,7 +415,7 @@ fn hearths(w: &mut World) -> impl Fn(&World) -> (Option<i32>, i32) + use<> {
     }
 }
 
-/// #2813: a beast tamed is peace made (`Deed::MadePeace`), once: a Hearth follower's +8 and
+/// A beast tamed is peace made (`Deed::MadePeace`), once: a Hearth follower's +8 and
 /// alignment's `make_peace`; a failed try raises nothing.
 #[test]
 fn a_beast_tamed_is_peace_made_once() {

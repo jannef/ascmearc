@@ -1,11 +1,11 @@
-//! The death scene's sheet (`[death]` in `assets/data/title.toml`, #2391; docs/dev/rendering.md
+//! The death scene's sheet (`[death]` in `assets/data/title.toml`; docs/dev/rendering.md
 //! "The death scene"): what the map showed when the run ended, copied once, and how each of its
 //! cells looks at a moment as it drains of colour, turns to ink on parchment, and burns away as
 //! real paper burns: charring ahead of a flame front that spreads at paper's speed from where
 //! the player died (and from fires lit on the window's edge), then char, then ash, then the
 //! night.
 //!
-//! The paper's grain and the fire are drawn as the title scene paints (#2399, #2408): in
+//! The paper's grain and the fire are drawn as the title scene paints: in
 //! *dabs*, free glyphs smaller than a cell set on the title's loose lattice ([`Easel`]), each
 //! with its own moment on the fire's front, so the charring, the flames, the char, and the ash
 //! come and go finer than the cells, as the night they reveal is painted.
@@ -89,7 +89,7 @@ pub struct Sheet {
     pub fraying: f32,
 }
 
-/// How the burn mask draws the fire (#2421; `ui/death_burn.rs` sends it): every stage of a
+/// How the burn mask draws the fire (`ui/death_burn.rs` sends it): every stage of a
 /// pixel from the moment the front reaches it. Seconds, and linear colours.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fire {
@@ -648,7 +648,7 @@ impl Sheet {
         })
     }
 
-    /// The burn mask's field (#2400, #2421; `ui/death_burn.rs` gives it to the engine): the
+    /// The burn mask's field (`ui/death_burn.rs` gives it to the engine): the
     /// moment each cell catches, row-major. The mask reads it between the cells' middles,
     /// frays it by up to `fraying` either way, and draws each pixel's stage from it
     /// ([`Sheet::stages`]); the last pixel has crumbled away by [`Sheet::burnt`].

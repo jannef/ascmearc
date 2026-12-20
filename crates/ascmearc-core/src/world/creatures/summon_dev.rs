@@ -1,7 +1,7 @@
 //! The dev action `summon:CREATURE[@X,Y][:N]` ([`crate::action::Action::Summon`]): creatures
 //! placed on the current level at once, as the level would make them (their type's own faction,
 //! so a monster is hostile; awake; with the gear their type rolls), so a replay or a test sets up
-//! a fight without a scratch mod (#2274; `ally:` places friendly ones, `allies/ally.rs`). They
+//! a fight without a scratch mod (`ally:` places friendly ones, `allies/ally.rs`). They
 //! stand on cell `X,Y` if it is free, else on the free cells nearest it (nearest the player
 //! without a cell). No time passes.
 

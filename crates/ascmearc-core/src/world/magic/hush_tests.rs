@@ -1,4 +1,4 @@
-//! Swīge (#2112): its silence (`hush.rs`), two cells about its wearer, the wearer too, where no
+//! Swīge: its silence (`hush.rs`), two cells about its wearer, the wearer too, where no
 //! spell is cast and no scroll read, by the player or a creature, and nothing else is stopped;
 //! and its prayer strain passing twice as fast (`pray.rs`, `World::keep_strain_pace`).
 

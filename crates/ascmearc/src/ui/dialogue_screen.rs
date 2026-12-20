@@ -6,12 +6,12 @@
 //! It is built from the last conversation the rules report ([`Event::Talked`]), so it never
 //! shows more than the player was told. Asking closes it and hands the question to the
 //! simulation ([`ScreenAction::Act`]); the answer reopens it (`screens::converse`) with the
-//! reply, on the topic just asked. A service paid per thing (an identification, #432) asks
+//! reply, on the topic just asked. A service paid per thing (an identification) asks
 //! first, in the one dialog, with the total it would cost now; with nothing to pay for it asks
 //! straight away (the speaker says there is nothing to do). A topic that asks first asks in the
 //! dialog over the screen, which stays beneath it: after the dialog's action the stack reads
 //! the run again ([`DialogueScreen::refresh`]), so the screen shows the answer and the topics as
-//! they are now (a ware bought is for sale no more, #1772).
+//! they are now (a ware bought is for sale no more).
 //!
 //! Its words, and its dialogs', are `assets/lang/en/ui/dialogue_screen.toml`: the speaker's
 //! title, the topics the rules make ([`TopicName`]) and their prices, the footer. What is said is
@@ -367,7 +367,7 @@ mod tests {
             .join("\n")
     }
 
-    /// The showcase, next to the old hermit in the stairs nook (put there, #2931), having
+    /// The showcase, next to the old hermit in the stairs nook (put there), having
     /// chatted with him.
     fn at_the_hermit() -> (World, Outcome) {
         let content = Arc::new(ascmearc_assets::content().expect("content"));
@@ -503,7 +503,7 @@ mod tests {
         assert_eq!(appraisal(0, 500), Err(Box::new(ScreenAction::Act(ask))));
     }
 
-    /// A temple's decursing (#1754) asks first too, by the cursed things worn.
+    /// A temple's decursing asks first too, by the cursed things worn.
     #[test]
     fn a_decursing_asks_first_with_the_total_by_slots() {
         let (world, outcome) = at_the_hermit();
@@ -607,7 +607,7 @@ mod tests {
         assert_eq!(press(Press::nav(Nav::Up)), ScreenAction::Stay);
         assert_eq!(press(Press::nav(Nav::Enter)), ask("stairs"));
         // The numpad moves the selection, whatever digit it types with Num Lock on: 2 wraps
-        // down to the first topic rather than asking the second (#1197).
+        // down to the first topic rather than asking the second.
         let pad = Press::from_input(
             &crate::frontend::KeyInput {
                 key_code: crate::frontend::KeyCode::Numpad2,

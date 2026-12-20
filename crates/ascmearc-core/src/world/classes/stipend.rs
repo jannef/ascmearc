@@ -1,4 +1,4 @@
-//! The aristocrat's stipend and servant (Stipend; #1405).
+//! The aristocrat's stipend and servant (Stipend).
 //!
 //! A character with the Stipend class ability (`FortuneMods::stipend`, the aristocrat's from
 //! level 1) has their family put something by at every level they reach
@@ -14,7 +14,7 @@
 //!
 //! A town's `servant` for `stipend` (`content/town.rs`) is placed as its level is made
 //! ([`place_servant`], one line in `travel.rs::instantiate_level`), only in a run with the
-//! ability: its creature type (a butler for everyone, #3546) speaking the npc dialogue for their
+//! ability: its creature type (a butler for everyone) speaking the npc dialogue for their
 //! race.
 //! The same placing serves every class helper keyed by its class ability (a craftsperson's
 //! patron, `patron.rs`, whose ability comes at level 12 and who is placed as it is given when the town is made already, [`place_given`]). Chatting with
@@ -146,7 +146,7 @@ fn place(state: &mut WorldState, content: &Content, servant: &TownServant) {
         return;
     }
     let npc = servant.npc_for(&race).to_string();
-    // The servant once a run, wherever it is: by its npc id (#3254).
+    // The servant once a run, wherever it is: by its npc id.
     if state.actors.named(&npc).is_some() {
         return;
     }

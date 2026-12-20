@@ -1,8 +1,8 @@
-//! The graveyard (#1137):
+//! The graveyard:
 //! `graveyard.toml` beside `settings.toml` in the config folder (portable mode's `ascmearc-data`
 //! too; the web build's `localStorage` key `ascmearc/graveyard.toml`), one `[[fallen]]` table a
 //! character who has died, and one `[[departed]]` table a character whose run ended by an ending
-//! (a victory or a loss, #2645): the departed are never buried.
+//! (a victory or a loss): the departed are never buried.
 //!
 //! - **Written** once a death, in `ui::screens::on_death`, and once an ending, in
 //!   `ui::screens::on_ending`, where the character's save is deleted
@@ -33,7 +33,7 @@ pub const FILE_NAME: &str = "graveyard.toml";
 /// The `cause` of a character turned to stone.
 pub const STONE: &str = "stone";
 
-/// The `cause` of a character the Profane took: their thirteenth profane gift (#1809).
+/// The `cause` of a character the Profane took: their thirteenth profane gift.
 pub const PROFANE: &str = "profane";
 
 /// One character who has died. Every field defaults, so an entry another version wrote, with
@@ -50,11 +50,11 @@ pub struct Fallen {
     pub class: String,
     /// The experience level reached.
     pub level: u32,
-    /// The experience total at the moment of death (#1252); 0 in entries written before it.
+    /// The experience total at the moment of death; 0 in entries written before it.
     pub xp: u32,
     /// What killed them, the death line's id: `stone` (turned to stone), a status's id
     /// (`bleeding`), `starved`, `fell`, `choked`, `altar`, `own_spell`, `profane` (taken by the
-    /// Profane, #1809), a trap's id, a scroll's object id, a creature's id (`kobold`), or `unseen`.
+    /// Profane), a trap's id, a scroll's object id, a creature's id (`kobold`), or `unseen`.
     pub cause: String,
     /// The creature that killed them, in words (`kobold`); empty for none.
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -70,7 +70,7 @@ pub struct Fallen {
     /// The game version that wrote the entry, for curiosity only.
     pub version: String,
     /// The profane gifts they held as they died, by talent id (`hill_thewed`), in the Talents
-    /// page's order (#1809: what a later feature may raise them with); empty for none, and in
+    /// page's order (what a later feature may raise them with); empty for none, and in
     /// entries written before it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub gifts: Vec<String>,
@@ -264,7 +264,7 @@ fn cause_id(world: &World, cause: ascmearc_core::world::Cause) -> String {
 
 /// Reads the file's text: every `[[fallen]]` entry it can, in the order written (the oldest
 /// first). Each table is read alone, so an entry that cannot be read, even one an interrupted
-/// append left half written (#1573), is skipped, not the file; text with no entry reads as none.
+/// append left half written, is skipped, not the file; text with no entry reads as none.
 /// The `[[departed]]` tables are not the fallen ([`parse_departed`]).
 pub fn parse(text: &str) -> Vec<Fallen> {
     entries(text, "fallen")
@@ -303,7 +303,7 @@ fn entries<T: serde::de::DeserializeOwned>(text: &str, kind: &str) -> Vec<T> {
 
 /// The departed of `all` (as [`parse_departed`] reads them, the oldest first) the Graveyard
 /// screen lists among the fallen: those whose ending was a loss, the most recent first (the
-/// screen sorts them in with the fallen). Winners are not listed there (#2678).
+/// screen sorts them in with the fallen). Winners are not listed there.
 pub fn losses(all: Vec<Departed>, content: &Content) -> Vec<Departed> {
     let mut lost: Vec<Departed> = all.into_iter().filter(|d| d.loss(content)).collect();
     lost.reverse();
@@ -449,7 +449,7 @@ mod tests {
     use ascmearc_core::Action;
     use std::sync::Arc;
 
-    /// An entry as version 0.11 wrote it (#1137), with a field from a later version and one of
+    /// An entry as version 0.11 wrote it, with a field from a later version and one of
     /// its own missing: it must read under every version after.
     const FIXTURE_0_11: &str = r#"
 [[fallen]]
@@ -497,7 +497,7 @@ name = 12
         assert_eq!(names, ["Brakka", "Tamsin", "Wynn"]);
         assert_eq!(all[0].level, 7);
         assert!(all[0].petrified());
-        // Fields this version no longer has (the prestige class, #2174; the gender, #3546) are
+        // Fields this version no longer has (the prestige class; the gender) are
         // passed over.
         assert_eq!(all[1].killer, "kobold");
         // Missing fields default.
@@ -509,7 +509,7 @@ name = 12
     }
 
     /// An append cut short (a crash, a full disk) leaves half a table; the entries before it
-    /// and those appended after it still read (#1573).
+    /// and those appended after it still read.
     #[test]
     fn a_torn_append_skips_only_its_own_entry() {
         let torn = "\n[[fallen]]\nname = \"Brakka\"\nlevel = 7\n\n[[fallen]]\nname = \"Ta";
@@ -523,7 +523,7 @@ name = 12
         assert_eq!(names, ["Brakka", "Hild"]);
     }
 
-    /// An entry as version 0.14 writes it, with its experience (#1252), after the 0.11 ones.
+    /// An entry as version 0.14 writes it, with its experience, after the 0.11 ones.
     const FIXTURE_0_14: &str = r#"
 [[fallen]]
 name = "Hild"
@@ -699,7 +699,7 @@ cause = "starved"
         assert!(!unknown.loss(&content));
     }
 
-    /// The run is given the winners too, to stand on Cēaptūn's pedestals (#3224): every
+    /// The run is given the winners too, to stand on Cēaptūn's pedestals: every
     /// departed, the most recent first, each with the row's record.
     #[test]
     fn the_run_is_given_every_departed_winners_too() {
@@ -726,7 +726,7 @@ cause = "starved"
 
     /// A reader from before `[[departed]]` cut the file only at `[[fallen]]`: a departed table
     /// falls into the fallen entry before it, which still reads, and is ignored (the design
-    /// review's check, #2645).
+    /// review's check).
     #[test]
     fn an_older_reader_ignores_the_departed() {
         let mut chunks: Vec<String> = Vec::new();

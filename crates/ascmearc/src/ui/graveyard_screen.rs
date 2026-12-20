@@ -1,7 +1,7 @@
-//! The Graveyard screen (#1252), from the main menu
+//! The Graveyard screen, from the main menu
 //! once anyone has died: every fallen character of `graveyard.toml` (`crate::graveyard`), and
 //! among them every departed one whose ending was a loss (`graveyard::losses`; winners are not
-//! listed here, #2678), the highest score first (`graveyard::by_score`). Each takes a
+//! listed here), the highest score first (`graveyard::by_score`). Each takes a
 //! few lines: the name, race and class, level, and score ("—" for an entry written before it); then what killed them and
 //! where, or the ending's `record` line; then when, by the wall clock, and at what age.
 //!

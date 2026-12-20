@@ -132,7 +132,7 @@ fn a_flare_stuns_those_with_eyes_and_passes_the_eyeless_by() {
         said.contains(&"The kobold is stunned.".to_string()),
         "{said:?}"
     );
-    // (The worm hears the flare and may swing at where it guessed it: #2659.)
+    // (The worm hears the flare and may swing at where it guessed it.)
     assert!(
         !said
             .iter()

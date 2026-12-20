@@ -1,4 +1,4 @@
-//! The craftsperson re-enabled (#1419; the craftsperson design §4, §5, §7.1, §7.2): offered at
+//! The craftsperson re-enabled (the craftsperson design §4, §5, §7.1, §7.2): offered at
 //! creation, its two trades as bonus picks first, and a scenario's own character's named picks.
 
 use crate::character::CharacterSpec;

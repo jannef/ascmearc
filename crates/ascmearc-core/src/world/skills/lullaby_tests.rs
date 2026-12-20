@@ -1,4 +1,4 @@
-//! The Lullaby (Music's songs; #873, #2792; `world/skills/song.rs`): a
+//! The Lullaby (Music's songs; `world/skills/song.rs`): a
 //! song for whoever holds Music 50, for 6 mana and a song's time; every hostile that hears it, seen or not, checks
 //! Willpower against 13 plus Music's craft, and the failed are Drowsy; friends and the peaceful
 //! draw nothing; sung to an empty room all the same.

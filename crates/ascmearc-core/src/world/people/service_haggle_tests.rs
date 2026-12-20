@@ -1,4 +1,4 @@
-//! Services haggle a little (#1031): a healer's and a sage's price follows the player's favour,
+//! Services haggle a little: a healer's and a sage's price follows the player's favour,
 //! a temple's stays flat, and every service paid trains Negotiation.
 
 use crate::action::parse_actions;

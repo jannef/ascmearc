@@ -1,4 +1,4 @@
-//! Cackle, a Spellcraft pick at 6 (#3103; `use:cackle`): a cackle, for the time of a cast and
+//! Cackle, a Spellcraft pick at 6 (`use:cackle`): a cackle, for the time of a cast and
 //! nothing else (no
 //! mana, no cooldown), as loud as its talent's `noise` ([`Act::Cackle`], a voice: those who hear
 //! it come to look, by the rules of every noise).

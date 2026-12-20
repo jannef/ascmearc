@@ -1,4 +1,4 @@
-//! The one paged list of items (#188, #189): every lettered list of stacks
+//! The one paged list of items: every lettered list of stacks
 //! (the inventory, picking up, dropping, what to throw or eat, what goes in an equipment slot)
 //! is a [`PagedList`]; never a list of its own. So is the abilities menu's list, grouped by where
 //! each ability comes from instead of by item class ([`PagedList::grouped`]).

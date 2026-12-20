@@ -1,4 +1,4 @@
-//! Magic raises an item's shop price (#1709, `data/rules/magic_worth.toml`):
+//! Magic raises an item's shop price (`data/rules/magic_worth.toml`):
 //! the worth by rarity and identified affixes, a price that tells nothing unidentified, the bill
 //! keeping an item as it was taken, and selling.
 
@@ -73,7 +73,7 @@ fn magic_adds_its_rarity_and_known_affixes_to_the_worth() {
 #[test]
 fn a_unique_is_priced_by_its_own_item_level_not_its_tiers() {
     // Its values are set by hand (`id=value`), so its affixes' tiers say nothing of its worth:
-    // each identified affix adds the gold of the unique's own item level (#2048).
+    // each identified affix adds the gold of the unique's own item level.
     let c = content();
     let rules = *c.magic_worth();
     assert!(c.uniques().next().is_some(), "some unique to price");
@@ -81,8 +81,8 @@ fn a_unique_is_priced_by_its_own_item_level_not_its_tiers() {
         let mut stack = unique.stack.clone();
         let made = stack.worth(&c);
         assert!(stack.identify(), "{}", unique.id);
-        // A cursed one known (the Cracked Resurrection Stone, #2098): its magic is worth
-        // nothing, as any known curse's (#1754).
+        // A cursed one known (the Cracked Resurrection Stone): its magic is worth
+        // nothing, as any known curse's.
         if stack.is_cursed(&c) {
             let plain = Stack::one(unique.object).worth(&c);
             assert_eq!(stack.worth(&c), plain, "{}", unique.id);

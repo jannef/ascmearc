@@ -1,4 +1,4 @@
-//! Daylight and moonlight indoors (#3483): the sky's light comes into a roofed room through an
+//! Daylight and moonlight indoors: the sky's light comes into a roofed room through an
 //! open door, less at each step in, and stops where its reach ends, at night, and at a shut door.
 
 use super::light_tests::check_invariants;

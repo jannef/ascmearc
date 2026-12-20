@@ -1,4 +1,4 @@
-//! The Wakes power of a unique (Beornhama, #2110; docs/dev/items.md "Unique items"): the
+//! The Wakes power of a unique (Beornhama; docs/dev/items.md "Unique items"): the
 //! bear in the cloak wakes when its wearer is near death and rages for them.
 //!
 //! - **When**: a harm leaves its wearer alive below the power's percent of their hit points
@@ -9,7 +9,7 @@
 //!   pool and its Raging begins, through the Rage ability's own grant
 //!   ([`World::grant_resource_with_status`]), free. One whose own Rage it is (a berserker) has
 //!   the pool filled to its maximum, with all their talents on it; anyone else is lent it at its
-//!   start (12) and it only decays: no blow, critical, or kill builds it
+//!   start and it only decays: no blow, critical, or kill builds it
 //!   ([`crate::world::Actor::lent_pool`]), and no frenzy or Headlong comes of it (those read
 //!   their own Rage). It ends as any rage does, in Exhausted.
 //! - **The sleep**: it sleeps `every` base turns from its waking; the item's description says

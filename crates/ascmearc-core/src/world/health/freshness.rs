@@ -1,4 +1,4 @@
-//! Freshness (#1031): a player trained in Appraise or Survival may tell, in
+//! Freshness: a player trained in Appraise or Survival may tell, in
 //! words, how fresh a corpse or food is: the eat list and look mode say `fresh`, `old`, or
 //! `rotten` (the names of [`Stage`], which food otherwise never shows).
 //!
@@ -8,7 +8,7 @@
 //! that has rotted is plainer to tell, so it adds `rotten_ease` points; at most `most` and at least
 //! 0 (`[freshness]` in `data/hunger.toml`). One draw from
 //! the stream `freshness/<object id>/<made>/<hour>` settles it (named by the id string, not the
-//! load-order index, so a new object type re-decides nothing; #3185), so a food looked at again
+//! load-order index, so a new object type re-decides nothing), so a food looked at again
 //! in the same hour is told the same way (the screens draw again at every frame), and an hour later
 //! it is tried afresh: no state is kept and no gameplay stream moves, which is why looking can be a
 //! read-only view method. Eating food the check told trains Appraise ([`Use::Judged`], in

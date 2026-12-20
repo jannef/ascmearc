@@ -1,6 +1,6 @@
-//! The stamina pool (the combat progression design §4.5, #560): every
-//! character holds it from creation (`everyone`, #3017), creatures never; its maximum grows
-//! with Toughness, never the level (#3078; `max_from`, read in `Actor::resource_max`), it comes back a
+//! The stamina pool (the combat progression design §4.5): every
+//! character holds it from creation (`everyone`), creatures never; its maximum grows
+//! with Toughness, never the level (`max_from`, read in `Actor::resource_max`), it comes back a
 //! point every two base turns, resting too, and Deep lungs, Steady breathing, and Second breath
 //! change it through the existing resource hooks.
 
@@ -74,7 +74,7 @@ fn max_at(w: &World, level: u8) -> u16 {
 
 #[test]
 fn the_maximum_does_not_grow_with_the_level() {
-    // #3078: "stamina does not rise per level, only per stats".
+    // "stamina does not rise per level, only per stats".
     let mut w = world("warrior");
     scores(&mut w, 14);
     assert_eq!(

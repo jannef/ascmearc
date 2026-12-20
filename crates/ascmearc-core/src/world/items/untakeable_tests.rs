@@ -1,5 +1,5 @@
-//! #2708 (`untakeable.rs`): what a quest asks for is never sold, offered for, thrown, or shot;
-//! the shop's sale preview leaves it out; a plain drop still drops it.
+//! What a quest asks for is never sold, offered for, thrown, or shot; the
+//! shop's sale preview leaves it out; a plain drop still drops it.
 
 use crate::action::{Positions, letter, parse_actions};
 use crate::content::{Content, ContentFiles};

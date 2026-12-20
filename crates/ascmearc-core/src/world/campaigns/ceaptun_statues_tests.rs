@@ -1,11 +1,11 @@
-//! The winners' statues on Cēaptūn's square (#3224) and in the reeve's five cellars below it
-//! (#3225; #2678): twenty-one pedestals either side of the
-//! north-south road across the square (#3300), the head one where the north road comes onto it; the first winner ever on the head pedestal whatever came after, the rest by
+//! The winners' statues on Cēaptūn's square and in the reeve's five cellars below it: twenty-one
+//! pedestals either side of the north-south road across the square, the head one where the north
+//! road comes onto it; the first winner ever on the head pedestal whatever came after, the rest by
 //! score on the others (the highest first, a winner without a score below every scored one, ties
-//! the oldest first) and on down the cellars, thirty a cellar; each statue keeping its words;
-//! only winners; a way down that opens only when the winners outnumber the pedestals down to it,
-//! none below the fifth cellar, so past it the lowest scores are not shown; and all of it out of
-//! the state hash and kept by a save.
+//! the oldest first) and on down the cellars, thirty a cellar; each statue keeping its words; only
+//! winners; a way down that opens only when the winners outnumber the pedestals down to it, none
+//! below the fifth cellar, so past it the lowest scores are not shown; and all of it out of the
+//! state hash and kept by a save.
 
 use crate::action::parse_actions;
 use crate::content::Burial;

@@ -10,7 +10,7 @@
 //! **Discovery** (`[discovery]`): the player's first kill of each creature type is worth the
 //! type's XP once more, unscaled ("You learn something of kobolds."), and their first arrival on
 //! a level `arrival` × its danger ([`Content::floor_danger`], read directly, never the depth;
-//! #2086: "You gain 20 experience for finding your way here."); the level a run starts on, the
+//! "You gain 20 experience for finding your way here."); the level a run starts on, the
 //! overworld, local areas, and every level without a danger (a town, a crypt) give none. Neither draws anything at
 //! random. The creature types are remembered in [`Progress`]; a level is new when this arrival
 //! made its state.
@@ -251,7 +251,7 @@ impl World {
     }
 
     /// What a level adds to the player's hit points: half the hit points of their race (the
-    /// scenario's `hp` without a character; a class adds none, #2807) plus the Toughness
+    /// scenario's `hp` without a character; a class adds none) plus the Toughness
     /// modifier, at least 1.
     pub(in crate::world) fn level_hp(&self, content: &Content) -> i32 {
         let race_hp = match &self.state.character {

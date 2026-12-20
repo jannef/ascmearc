@@ -1,8 +1,8 @@
-//! The player's look (`world/combat/notice.rs`, `World::player_looks`; the design,
-//! #2552): the snapshot leaves out the unnoticed and never a friend,
-//! the check's needed numbers, the unnoticed as the unseen ("Something hits you.", the blow at
-//! the unseen), what the senses beyond sight show, the familiar's eyes, Spot's training, one
-//! check a turn, saves, a replay, and the snapshot's second pass after a look (`World::look_round`).
+//! The player's look (`world/combat/notice.rs`, `World::player_looks`; the design): the snapshot
+//! leaves out the unnoticed and never a friend, the check's needed numbers, the unnoticed as the
+//! unseen ("Something hits you.", the blow at the unseen), what the senses beyond sight show, the
+//! familiar's eyes, Spot's training, one check a turn, saves, a replay, and the snapshot's second
+//! pass after a look (`World::look_round`).
 
 use super::notice;
 use crate::action::parse_actions;
@@ -214,7 +214,7 @@ fn the_players_needed_numbers_are_the_designs() {
     put(&mut w, k, 2);
     assert_eq!(needed(&mut w, k), -2);
     assert_eq!(check::ways(0, -2), 144);
-    // At 6 cells: 4 + 1 + 6 − 3 = 8, 123 ways in 144 (85 %, #2552 §4.7).
+    // At 6 cells: 4 + 1 + 6 − 3 = 8, 123 ways in 144 (85 %).
     put(&mut w, k, 7);
     assert_eq!(needed(&mut w, k), 8);
     assert_eq!(check::ways(0, 8), 123);

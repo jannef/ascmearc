@@ -204,7 +204,7 @@ fn the_maximum_is_the_base_and_the_mental_stats() {
     );
     let none = world_as("stats = { intelligence = 3 }");
     assert_eq!(none.perception().own_mana(), (0, 0), "never below 0");
-    // A character's comes from their race alone (#2807): the built-in data's.
+    // A character's comes from their race alone: the built-in data's.
     let content = content_with("", &[]);
     let spec: CharacterSpec = "elf,wizard".parse().expect("spec");
     let w = World::with_character(content.clone(), "hall", None, Some(&spec)).expect("world");

@@ -1,7 +1,6 @@
-//! The rite in a town (`world/classes/rite.rs`, `world/people/town_outrage.rs`; the design
-//! #2197): an altar made
-//! old there turns the town, its people, shops, and a creature made later, the player's allies
-//! left alone; it asks first; a town never forgives; a save.
+//! The rite in a town (`world/classes/rite.rs`, `world/people/town_outrage.rs`):
+//! an altar made old there turns the town, its people, shops, and a creature made later, the
+//! player's allies left alone; it asks first; a town never forgives; a save.
 
 use crate::ability::Ability;
 use crate::alignment::Score;

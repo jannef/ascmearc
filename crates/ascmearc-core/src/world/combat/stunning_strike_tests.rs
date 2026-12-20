@@ -1,6 +1,6 @@
-//! The ascetic's Stunning strike and the Stunned status (the ki tricks design §6, #848): the trick
+//! The ascetic's Stunning strike and the Stunned status (the ki tricks design §6): the trick
 //! comes at level 12, is refused (no time, no stamina) before the spend, spends its stamina
-//! (#3010) on a bare-handed blow, and a wounding hit leaves the foe Stunned: flat-footed by the status's
+//! on a bare-handed blow, and a wounding hit leaves the foe Stunned: flat-footed by the status's
 //! `flat_footed` field, no free blows, a sneak attack, and its next action is
 //! slowed and ends it.
 

@@ -1,4 +1,4 @@
-//! The ratfolk craving (`world/character/craving.rs`, `data/rules/craving.toml`; #1804, S1): a
+//! The ratfolk craving (`world/character/craving.rs`, `data/rules/craving.toml`): a
 //! ratfolk's sapient corpse gives one training mark in a random stat; the first says the
 //! craving's line in place of the law's; the 10 row (Nourished) and the 25 row (Empowered) give
 //! their talents, messages, stats, hunger pace, and the deed toward evil; from 10 a fresh corpse

@@ -1,4 +1,4 @@
-//! A unique shield's Cast power (Demonsoul, #2095; `content/unique.rs` [`Power::Cast`]): its
+//! A unique shield's Cast power (Demonsoul; `content/unique.rs` [`Power::Cast`]): its
 //! bearer casts a damage spell free, by a chance, from the shield.
 //!
 //! - **On a block**: a melee blow on the bearer that missed by their Shield, struck from beside

@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! Ascmearc's client: the game as a host sees it (`docs/dev/client.md`, #2227). Plain Rust
+//! Ascmearc's client: the game as a host sees it (`docs/dev/client.md`). Plain Rust
 //! with no window: a binary reads the command line ([`Args`]), finds its folders
 //! ([`locate`]), installs its host's log, loads what the game starts with ([`prepare`]),
 //! starts the [`Client`]

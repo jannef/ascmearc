@@ -1,4 +1,4 @@
-//! Curses (#1754): the cursed affixes' hindrances, binding on wearing, the refusals, the curse
+//! Curses: the cursed affixes' hindrances, binding on wearing, the refusals, the curse
 //! shown but not the affix, identification, a cursed weapon thrown, the temple's decursing, the
 //! worth, and how rarely loot rolls them (never a shop's or a kit's).
 
@@ -442,7 +442,7 @@ fn a_curse_shown_is_saved_as_known() {
     );
 }
 
-/// A cursed two-handed weapon counts once (the owner, #1758).
+/// A cursed two-handed weapon counts once (the owner).
 #[test]
 fn a_cursed_two_hander_is_paid_for_once() {
     let mut w = world();

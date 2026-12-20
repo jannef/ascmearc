@@ -1,4 +1,4 @@
-//! The Skeul Hir (#1760, #1840): the deep gnomes' old long stair from Gimmwīc's arrival cave up
+//! The Skeul Hir: the deep gnomes' old long stair from Gimmwīc's arrival cave up
 //! to Lytelscræf 2, a hidden way with two ends (`world/levels/reveal.rs`, `mapgen/hidden.rs`) and
 //! a floor of its own between them (`skeul_hir:1`, a passage whose `bottom` is Gimmwīc and whose
 //! `above` is Lytelscræf 2). Both ends are plain floor until Headman Peran gives the moot's answer
@@ -274,7 +274,7 @@ fn the_stairs_floor_needs_its_two_ends() {
             "bottom = \"ceaptun\"",
             "with a `<` back",
         ),
-        // Only a passage has `random_vaults` (a parameter of its generator, #1834).
+        // Only a passage has `random_vaults` (a parameter of its generator).
         (
             "generator = { kind = \"passage\", random_vaults = [2, 3] }",
             "generator = { kind = \"caves\", random_vaults = [2, 3] }",

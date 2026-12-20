@@ -1,7 +1,7 @@
-//! Miscasts (#1271, `miscast.rs`): every cast with one's own mana
+//! Miscasts (`miscast.rs`): every cast with one's own mana
 //! makes a Spellcraft check after it has gone off in full; the 1 and 1 always fails; a failure
 //! rolls on the one ordered table, and each entry does what it says. The check and the total of
-//! the miscasts design (#1288): the spell's value eases the check, the miss carries the total, and the
+//! the miscasts design: the spell's value eases the check, the miss carries the total, and the
 //! protected half cannot kill.
 
 use super::caster_tests::{every_spell_at, kobold, world_with};
@@ -101,7 +101,7 @@ fn clear_round(w: &mut World, keep: &[ActorId]) {
 
 #[test]
 fn a_bonus_in_reach_never_miscasts_and_a_miscast_rolls_at_least_the_die() {
-    // No sure ends (#2578): a bonus that reaches the difficulty on a natural 2 never miscasts.
+    // No sure ends: a bonus that reaches the difficulty on a natural 2 never miscasts.
     assert_eq!(check::ways(1000, 0), 144);
     assert!(check::makes(2, 1000, 0));
     let (mut w, _) = wizard(content(1, None));
@@ -173,7 +173,7 @@ fn a_master_far_above_the_difficulty_never_miscasts() {
     let (mut w, k) = wizard(content(1, None));
     let casts = 300;
     let miscasts = (0..casts).filter(|_| miscast(&spark(&mut w, k))).count();
-    // No sure ends (#2578): a bonus that reaches the difficulty on a 1 and 1 never fails.
+    // No sure ends: a bonus that reaches the difficulty on a 1 and 1 never fails.
     assert_eq!(miscasts, 0, "{miscasts} of {casts}");
 }
 

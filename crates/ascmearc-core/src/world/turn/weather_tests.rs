@@ -39,7 +39,7 @@ fn run(world: &mut World, text: &str) {
 }
 
 /// The built-in files with a climate that never snows: the tests of the rain's news run in the
-/// courtyard, whose Darkening dawn is cold enough that its rain falls as snow (#3377; the snow's
+/// courtyard, whose Darkening dawn is cold enough that its rain falls as snow (the snow's
 /// news is `the_snow_is_news_as_the_rain_is`).
 fn rainy_files(scene: Scene) -> crate::content::ContentFiles {
     let text = include_str!("../../../../../assets/data/weather.toml");

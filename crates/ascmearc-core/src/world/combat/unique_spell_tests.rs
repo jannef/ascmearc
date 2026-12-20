@@ -1,7 +1,7 @@
-//! A unique shield's Cast power and the uniques of #2095 and #2097: Demonsoul's free spell on a
+//! A unique shield's Cast power and Demonsoul's free spell on a
 //! block from beside (never from range) and on a bash, through the spell's own code; its bash
-//! bonus, fire immunity, and cold weakness; Deep Night's invisibility while worn, and the lights
-//! it douses within its radius, carried ones too; and that nothing of either is ever rolled.
+//! bonus, fire immunity, and cold weakness; Deep Night's invisibility while worn, and the lights it
+//! douses within its radius, carried ones too; and that nothing of either is ever rolled.
 
 use crate::action::{Action, AttackKind, Event};
 use crate::combat::{Blow, Category, Strike};
@@ -416,6 +416,6 @@ fn nothing_unique_only_is_ever_rolled() {
         })
         .map(|u| u.id.as_str())
         .collect();
-    // The Ducal Ring of Ascmearc's necrotic resistance (#2715) too.
+    // The Ducal Ring of Ascmearc's necrotic resistance too.
     assert_eq!(special, ["deep_night", "demonsoul", "ducal_ring"]);
 }

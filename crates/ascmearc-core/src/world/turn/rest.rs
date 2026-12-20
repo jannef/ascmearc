@@ -95,7 +95,7 @@ impl World {
             |w| w.state.time < until,
             |w, _| {
                 let price = wait.min(w.price_until(until));
-                // Who comes upon a camp on the overworld (`encounter.rs`, #807).
+                // Who comes upon a camp on the overworld (`encounter.rs`).
                 w.watch_roll(Watch::Rest, price);
                 price
             },
@@ -136,9 +136,8 @@ impl World {
     /// (it lasts only until their next turn, `world/magic/flash.rs`), or in which a message was logged that stops a rest (an
     /// attack on the player, a hurt, hunger worsening), and when the player dies. Turns that end before any such
     /// creature could come within [`World::stop_within`] ([`World::out_of_view_for`]), in which
-    /// nothing the player could perceive changed ([`World::stamp`]), nothing happened that
-    /// perception would stop the action for ([`World::may_stop`]: a hostile in view farther off
-    /// may shoot or cast meanwhile), and the weather the player sees did not turn, pass
+    /// nothing the player could perceive changed or happened ([`World::stamp`]: a hostile in view
+    /// farther off may shoot or cast meanwhile), and the weather the player sees did not turn, pass
     /// without perception, which cannot change the outcome; only the last turn's events are
     /// kept, and the player's status effects beginning and ending in the others, their
     /// resources ending, and their diseases' news (so they are said).
@@ -159,7 +158,7 @@ impl World {
     pub(in crate::world) fn keep_begin(&mut self) -> Keep {
         Keep {
             said: self.counts.said,
-            // What is noted meanwhile passes the message line by (#1789), but for the last
+            // What is noted meanwhile passes the message line by, but for the last
             // stretch's (from its first turn on): what came with the end is read with it.
             working: self.action.working,
             last_stretch: self.state.turn + 1,
@@ -218,7 +217,7 @@ impl World {
             let before = self.counts.said;
             let price = act(self, events);
             // A line the action says itself (a rest's encounter on the map, `watch_roll`) is
-            // logged before the turn is counted: it is read with the end all the same (#3605).
+            // logged before the turn is counted: it is read with the end all the same.
             if self.counts.said != before {
                 keep.last_stretch = keep.last_stretch.min(self.state.turn);
             }
@@ -230,7 +229,6 @@ impl World {
                 || self.counts.said != said
                 || !alive(self)
                 || self.stamp() != stamp
-                || events.iter().any(|e| self.may_stop(e))
                 || self.weather_turned()
             {
                 break;
@@ -252,7 +250,7 @@ impl World {
             .any(|&p| p.chebyshev(here) <= self.stop_within() && self.perception.is_visible(p));
         let stir = events.iter().find(|e| self.stirs(e));
         keep.stirred = saw_flash || stir.is_some();
-        // What stirred the player is said when nothing else was: a stop always says why (#3605).
+        // What stirred the player is said when nothing else was: a stop always says why.
         let unsaid = match stir {
             _ if self.counts.said != keep.said => None,
             Some(Event::Missile { .. }) => Some(msg::turn::FLIES_PAST),
@@ -290,17 +288,17 @@ impl World {
         ended
     }
 
-    /// Whether a turn of a long action with `event` in it (as it happened, before perception
-    /// cuts it to what was seen) must be perceived, as perception may stop the action for it:
-    /// what [`World::stirs`] it, an attack or a death within [`World::stop_within`] of the player
-    /// (`perceive_events` says others' farther off without stopping it), a wall blasted, a fall
-    /// through ice, a drain, a trap's blow. Creatures moving, doors, and the rest (the player's
-    /// own status effects, resources, and diseases are kept for the next perception) pass
-    /// unseen.
-    fn may_stop(&self, event: &Event) -> bool {
+    /// Raises the stamp ([`World::stamp`]) for a turn that kept `events` (as they happened,
+    /// before perception cuts them to what was seen) of which one may stop a long action once
+    /// perceived: what [`World::stirs`] it, an attack or a death within [`World::stop_within`] of
+    /// the player (`perceive_events` says others' farther off without stopping it), a wall
+    /// blasted, a fall through ice, a drain, a trap's blow. Creatures moving, doors, and the rest
+    /// (the player's own status effects, resources, and diseases are kept for the next
+    /// perception) pass unseen.
+    pub(in crate::world) fn stamp_kept(&mut self, events: &[Event]) {
         let here = self.player_pos();
         let close = |p: Pos| p.chebyshev(here) <= self.stop_within();
-        match event {
+        let stops = |event: &Event| match event {
             Event::Attacked { from, to, .. } => self.stirs(event) || close(*from) || close(*to),
             Event::Died { at, .. } => close(*at),
             Event::Missile { .. } | Event::Spell { .. } => self.stirs(event),
@@ -309,7 +307,8 @@ impl World {
             | Event::FellThroughIce { .. }
             | Event::Drained { .. } => true,
             _ => false,
-        }
+        };
+        self.counts.perceivable += u64::from(events.iter().any(stops));
     }
 
     /// Whether a perceived `event` stops a long action whatever was said of it: an attack on the

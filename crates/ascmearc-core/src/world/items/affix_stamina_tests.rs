@@ -1,6 +1,5 @@
-//! The stamina and resource affixes in the world (the affixes design,
-//! #630): what is worn raises a pool's maximum
-//! (`resource_max`, read in `Actor::resource_max`), speeds its pace (`resource_rate`,
+//! The stamina and resource affixes in the world (the affixes design): what is worn raises a pool's
+//! maximum (`resource_max`, read in `Actor::resource_max`), speeds its pace (`resource_rate`,
 //! `World::resource_rate`), and takes stamina off every weapon active (`active_stamina`,
 //! `Actor::weapon_stamina`), keyed by the pool the affix names; taking it off lowers what is held
 //! at once (`World::keep_resources_within_max`). No shipped file has these affixes yet, so the

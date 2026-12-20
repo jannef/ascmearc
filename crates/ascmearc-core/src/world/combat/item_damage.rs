@@ -1,8 +1,8 @@
-//! Item damage (#1168): one damaged state, whatever does it. Acid and rust
+//! Item damage: one damaged state, whatever does it. Acid and rust
 //! from a creature's `corrodes` (`corrode.rs`), heat from one whose kind is fire, and a failed
 //! attempt at the anvil or with the knife (`temper.rs`) all go through [`World::harm_item`]:
 //!
-//! - **Protected**: [`World::item_protected`] (#1170), read by every source of item damage,
+//! - **Protected**: [`World::item_protected`], read by every source of item damage,
 //!   floor ruin (`ruin.rs`) too, first: a unique item, an item of the `proof` affix ("of
 //!   Proof"), and every object a quest asks to be brought or delivered
 //!   ([`World::quest_objects`]) are never harmed, by anything. A quest's reward is not
@@ -91,9 +91,9 @@ impl World {
     /// The objects protected for the quests' sake: what a quest asks to be brought or
     /// delivered, a fixed quest's until it is done for good (before it is given too: the
     /// chalice lies in its barrow first), a rolled quest's drawn object while it is active, and
-    /// the object of every unique marked `quest = true`, always (the ducal ring, #2715). A
+    /// the object of every unique marked `quest = true`, always (the ducal ring). A
     /// quest's reward is among them only when another quest asks for it. Stored with the
-    /// quests, which keep it as their records change (`Quests::protected`, #3401).
+    /// quests, which keep it as their records change (`Quests::protected`).
     pub(in crate::world) fn quest_objects(&self) -> &BTreeSet<ObjectId> {
         self.state.quests.protected()
     }
@@ -121,7 +121,7 @@ pub(crate) fn quest_objects(
 /// Whether the player knows `stack` to be protected from item damage while the quests stand as
 /// `quests` (the item description's make lines, which read perception, not the world):
 /// [`protected`] once its magic is identified; before, a quest's object or a unique (its rarity
-/// shows, #1975), so an unknown Proof is not given away.
+/// shows), so an unknown Proof is not given away.
 pub(crate) fn protected_in(
     content: &Content,
     quests: &crate::world::Quests,

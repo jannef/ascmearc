@@ -1,4 +1,4 @@
-//! The Weaponcraft and Guard talents in the world (#238): each changes the
+//! The Weaponcraft and Guard talents in the world: each changes the
 //! one rule it names — a weapon skill's or a role's benefits, ranges,
 //! Deflection, Protection while a shield is held, a stance's to-hit penalty and
 //! fleeing steps, hits after the soak, a chosen element's resistance — and their prerequisites

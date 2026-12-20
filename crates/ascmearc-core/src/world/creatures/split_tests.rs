@@ -1,4 +1,4 @@
-//! Splitting, dying into, and breeding (#1129): a
+//! Splitting, dying into, and breeding: a
 //! blade cuts the charnel heap in two and a mace does not, a half's kill pays a quarter and
 //! counts for no quest, worms crawl out of a dead wormhost on its side, the wormlord sheds worms
 //! up to its cap, and the engulfing statuses hold, hurt, and block as data says.
@@ -437,7 +437,7 @@ fn halves_and_crawlers_survive_a_save() {
 
 #[test]
 fn heads_crawl_out_of_a_dead_hydra() {
-    // #1138: the hydra's `dies_into`, its heads of its side.
+    // The hydra's `dies_into`, its heads of its side.
     let mut w = world_with("hydra", "long_sword");
     let hydra = first(&w, "hydra");
     let marsh = w.state.actors[&hydra].faction(w.content());

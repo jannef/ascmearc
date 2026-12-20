@@ -62,7 +62,7 @@ fn world_with(side: &str, kobold: bool, table: Option<&str>) -> World {
     let me = w.player_mut();
     me.edit(&content).hp_base = 1000;
     me.hp = 1000;
-    // Everyone starts faithless (#2810); a prayer away from the altar is the Mynster's.
+    // Everyone starts faithless; a prayer away from the altar is the Mynster's.
     crate::test_support::profess(&mut w, "mynster");
     w
 }
@@ -469,7 +469,7 @@ fn banes_take_coins_the_lantern_and_the_most_precious_thing() {
     assert_eq!(w.state.carried_light(w.content()), None, "snuffed");
 }
 
-/// #2672: a tithe never takes a quest's object, however precious: the next most valuable thing
+/// A tithe never takes a quest's object, however precious: the next most valuable thing
 /// goes, or nothing.
 #[test]
 fn a_tithe_never_takes_a_quests_object() {
@@ -655,7 +655,7 @@ fn a_spent_altar_loads_to_the_same_game() {
 
 #[test]
 fn a_spent_altar_loses_its_glow_when_the_prayer_ends() {
-    // Always spent, and nothing else happens (#2213).
+    // Always spent, and nothing else happens.
     let table = "seconds = 60\nkinds = { nothing = 10 }\nexhaust = 100\nspent = \"spent_altar\"\n\
                  [[outcome]]\nkind = \"nothing\"\ntier = \"minor\"\nid = \"silence\"\nweight = 1\n\
                  message = \"Silence answers you.\"\n";

@@ -1,4 +1,4 @@
-//! The knockback (#3015): a foe the player's knockback blow
+//! The knockback: a foe the player's knockback blow
 //! (a `knockback` weapon active, Breaker's kick) hits is driven back cell by cell along the
 //! blow's direction.
 //!

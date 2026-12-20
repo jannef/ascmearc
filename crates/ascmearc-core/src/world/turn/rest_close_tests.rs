@@ -1,4 +1,4 @@
-//! What stops a rest (`rest.rs`, #1216): a hostile coming within
+//! What stops a rest (`rest.rs`): a hostile coming within
 //! [`World::stop_within`] in view, an attack on the player (a shot or a spell, missed or
 //! resisted too), a message that stops a rest (hunger worsening); never a hostile farther off
 //! in view, nor a neutral creature however close. Long actions through `keep_at` (eating,
@@ -109,7 +109,7 @@ fn a_hostile_coming_close_stops_a_rest_on_that_very_turn() {
     let mut rested = world(OPEN, "deer");
     rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(rested.turn(), waited.turn());
-    // The player's marks may differ: a wait is a search (#1326), a rest's turns are not.
+    // The player's marks may differ: a wait is a search, a rest's turns are not.
     let others = |w: &World| {
         let player = w.state().player;
         (w.state().actors.iter())
@@ -241,7 +241,7 @@ const ARCHERS_PEN: &str = "\
 ";
 
 /// The first attack on the player by creature `them`, waiting turn by turn (at most 200 turns):
-/// its turn, kind, and strike. A spell that fizzled (#2819) never went off, so it makes no
+/// its turn, kind, and strike. A spell that fizzled never went off, so it makes no
 /// `Attacked`, but its cast at the player stops a rest all the same: told by its fizzle's line.
 fn first_attack(w: &World, them: ActorId) -> Option<(u64, AttackKind, Option<Strike>)> {
     let mut w = w.clone();
@@ -339,23 +339,17 @@ fn the_rest_stopped_by_an_attack_from_afar_leaves_the_attacker_where_waiting_wou
     assert_eq!(at(&rested), at(&waited));
 }
 
-/// A lit hall with no one in it.
-const QUIET: &str = "\
-############
-#E@........#
-#..........#
-############
-";
-
-/// A long action of up to ten turns of waiting in [`QUIET`] whose third turn brings `stir` (a
-/// flash or a missile close by, as if someone cast or shot there): how it ended, and the lines
-/// said with its end.
-fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, Vec<String>) {
-    let mut w = world(QUIET, "kobold");
+/// One stretch of a long action of up to ten turns of waiting in [`PEN`] whose third turn brings
+/// `stir` (as if something happened there): how it ended, the turns the stretch took, and the
+/// lines said with its end.
+fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, u64, Vec<String>) {
+    let mut w = world(PEN, "kobold");
     let wait = w.price_of(w.state.player, crate::content::ActionKind::Wait);
     let done = std::cell::Cell::new(0u8);
-    let before = w.messages().len();
-    let ended = w.keep_at(
+    let (turn, before) = (w.turn(), w.messages().len());
+    let mut keep = w.keep_begin();
+    w.keep_stretch(
+        &mut keep,
         &mut Vec::new(),
         |_| done.get() < 10,
         |w, events| {
@@ -366,16 +360,92 @@ fn stirred_while_waiting(stir: impl Fn(&mut World, &mut Vec<Event>)) -> (Ended, 
             wait
         },
     );
+    let ended = w.keep_end(keep);
     let said = (w.messages().iter().skip(before))
         .filter(|m| !m.passing)
         .map(|m| m.text.clone())
         .collect();
-    (ended, said)
+    (ended, w.turn() - turn, said)
+}
+
+#[test]
+fn every_event_a_long_action_may_stop_for_is_perceived_on_its_turn() {
+    // Close to the player at (2, 1), or on them.
+    let near = Pos::new(4, 1);
+    let kinds = |w: &World| {
+        let (me, kobold) = (w.state.player, of(w, "kobold"));
+        let attacked = |target, to| Event::Attacked {
+            attacker: kobold,
+            target,
+            kind: AttackKind::Melee,
+            from: near,
+            to,
+            strike: Some(Strike::Missed { by: None }),
+            with: None,
+            damage: None,
+            natural: None,
+            caught: None,
+        };
+        let cells = vec![near];
+        let shape = crate::action::SpellShape::Bolt {
+            path: cells.clone(),
+        };
+        let (effect, origin) = ("fireball".to_owned(), Pos::new(9, 1));
+        let arrow = w.content.object_id("arrow").expect("arrows");
+        let end = crate::action::MissileEnd::Fell;
+        let (trap, strike) = (crate::content::TrapId(0), Strike::Missed { by: None });
+        let cause = crate::action::Breach::Blast;
+        vec![
+            attacked(me, w.player_pos()),
+            attacked(kobold, near),
+            Event::Died {
+                actor: kobold,
+                at: near,
+                of: None,
+            },
+            Event::Missile {
+                object: arrow,
+                from: None,
+                path: cells.clone(),
+                end,
+            },
+            Event::Spell {
+                effect,
+                origin,
+                shape,
+                cells,
+                cast: None,
+            },
+            Event::TrapStruck {
+                trap,
+                target: kobold,
+                to: Pos::new(9, 5),
+                strike,
+            },
+            Event::WallBroken {
+                pos: Pos::new(9, 6),
+                cause,
+            },
+            Event::FellThroughIce {
+                actor: kobold,
+                at: Pos::new(9, 5),
+            },
+            Event::Drained {
+                actor: kobold,
+                stat: None,
+            },
+        ]
+    };
+    let count = kinds(&world(PEN, "kobold")).len();
+    for i in 0..count {
+        let (_, turns, _) = stirred_while_waiting(|w, events| events.push(kinds(w).swap_remove(i)));
+        assert_eq!(turns, 3, "event {i}");
+    }
 }
 
 #[test]
 fn a_flash_that_stops_a_long_action_unsaid_is_named() {
-    let (ended, said) = stirred_while_waiting(|w, _| {
+    let (ended, _, said) = stirred_while_waiting(|w, _| {
         let kind = w.content.damage_type_id("electricity");
         w.flash(kind, Pos::new(5, 1), &[]);
     });
@@ -385,7 +455,7 @@ fn a_flash_that_stops_a_long_action_unsaid_is_named() {
 
 #[test]
 fn a_missile_that_stops_a_long_action_unsaid_is_named() {
-    let (ended, said) = stirred_while_waiting(|w, events| {
+    let (ended, _, said) = stirred_while_waiting(|w, events| {
         let arrow = w.content.object_id("arrow").expect("arrows");
         let path = (2..10).rev().map(|x| Pos::new(x, 2)).collect();
         let end = crate::action::MissileEnd::Fell;

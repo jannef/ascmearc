@@ -1,4 +1,4 @@
-//! The racial talents (the Racial tree; #241): each asks for its race and
+//! The racial talents (the Racial tree): each asks for its race and
 //! changes the one rule it names; Versatile, the humans', is granted and adds a pick at
 //! creation and at level 30.
 
@@ -342,7 +342,7 @@ fn a_race_grants_only_a_known_talent() {
     assert!(err.contains("grants unknown talent `versatiler`"), "{err}");
 }
 
-/// A race grants no talent of a class tree: a race's are given only outside them (#3125).
+/// A race grants no talent of a class tree: a race's are given only outside them.
 #[test]
 fn a_race_grants_no_class_talent() {
     let mut files = ContentFiles::builtin();
@@ -382,7 +382,7 @@ fn a_replay_that_takes_a_racial_talent_verifies() {
 }
 
 /// Kobolds rig from level 1, whatever their class: their race trains them in Disable device,
-/// whose use rigging is (#3125).
+/// whose use rigging is.
 #[test]
 fn kobolds_may_rig() {
     let w = world("kobold,warrior");

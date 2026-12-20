@@ -1,4 +1,4 @@
-//! Sheep (#3022): the hostile spell that gives its target a sheep's body
+//! Sheep: the hostile spell that gives its target a sheep's body
 //! for a while (`spells/sheep.toml`, the status `sheeped`, `world/health/form.rs`).
 
 use crate::content::{CreatureId, Stance};

@@ -301,7 +301,7 @@ fn walking_onto_a_cell_and_descending_arrives_on_the_side_walked_in_from() {
         assert_eq!(world.player_pos(), cell);
     }
     // Resting on the cell keeps the way the player came; straight back down after going up
-    // comes down where they went up from (#3606, `walk_held_tests.rs`).
+    // comes down where they went up from (`walk_held_tests.rs`).
     assert!(world.apply(&Action::Move(Dir::E)).took_turn);
     world.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert!(world.apply(&Action::Descend).took_turn);
@@ -613,7 +613,7 @@ fn entering_a_location_says_where_the_player_is() {
 
 #[test]
 fn only_a_new_level_with_a_danger_is_worth_finding() {
-    // The Depths 1, danger 1, is worth 5, said last; the Hub and the Vast have none (#2086).
+    // The Depths 1, danger 1, is worth 5, said last; the Hub and the Vast have none.
     let found = "You gain 5 experience for finding your way here.";
     for (to, name) in LOCATIONS {
         let said = latest(&entered(to));

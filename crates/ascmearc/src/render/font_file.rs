@@ -1,4 +1,4 @@
-//! The font file with a character map of only the characters the game draws (#3289).
+//! The font file with a character map of only the characters the game draws.
 //!
 //! fontdue expands the outline of every glyph a font's character map names when it loads the
 //! font: for the whole of JuliaMono, about 11 000 glyphs, 39 MB of heap, nearly all never drawn.

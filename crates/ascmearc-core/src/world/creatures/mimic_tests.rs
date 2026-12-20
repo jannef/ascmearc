@@ -260,7 +260,7 @@ fn searching_and_spot_find_it_out() {
     // In passing, only those who notice everything notice it: trained in Spot.
     let mut w = world("keen");
     below(&mut w, 2);
-    // Resting: a wait would search (#1326).
+    // Resting: a wait would search.
     run(&mut w, "rest:3m");
     assert!(disguised(&w), "untrained: never");
     let spot = w.content().skill_id("spot").expect("spot");

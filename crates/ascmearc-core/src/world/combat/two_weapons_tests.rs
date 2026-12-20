@@ -1,4 +1,4 @@
-//! An attack with a weapon in each hand (#2834): it costs both
+//! An attack with a weapon in each hand: it costs both
 //! hands' prices together, each less its own weapon skill's speed, times Twin Blades' `pair`
 //! percent by its value. Priced unburdened, in the plain stance: an energy price is the cost
 //! times 6.
@@ -94,7 +94,7 @@ fn pair_at(value: u16) -> i64 {
 }
 
 /// The design's red test: two daggers (daggers untrained) cost both blows times Twin Blades'
-/// percent, at 0, 50, and 100 (1680, 1190, 700 at #2834's numbers; today 700 at each).
+/// percent, at 0, 50, and 100.
 #[test]
 fn two_daggers_cost_both_blows_times_twin_blades_pair() {
     for value in [0, 50, 100] {

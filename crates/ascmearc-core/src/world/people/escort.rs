@@ -1,4 +1,4 @@
-//! Escorts (#1139; "Escort quests"; `docs/dev/creatures.md`, `docs/dev/creatures.md`):
+//! Escorts ("Escort quests"; `docs/dev/creatures.md`, `docs/dev/creatures.md`):
 //! a unique character the player brings home for an escort quest (`type = "escort"`,
 //! [`Goal::Escort`]).
 //!
@@ -21,8 +21,7 @@
 //!   back, its post where it stands).
 //! - **Death** ([`World::escort_dies`], from `fight.rs::creature_dies`): an escort quest whose
 //!   escort dies, joined or not, fails ([`crate::world::Stage::Failed`]). A failed quest counts
-//!   as done for the quests whose `requires` names it (`quest.rs`), so a chain goes on past it
-//!   (#2666).
+//!   as done for the quests whose `requires` names it (`quest.rs`), so a chain goes on past it.
 //!
 //! Nothing here draws from any stream.
 

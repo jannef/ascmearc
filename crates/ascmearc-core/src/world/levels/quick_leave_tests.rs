@@ -1,4 +1,4 @@
-//! The quick leave (#474): `<` off any stairs on the walk goes up to the map at the square under
+//! The quick leave: `<` off any stairs on the walk goes up to the map at the square under
 //! the player, unless a hostile creature is seen, or unseen within 10 cells (Chebyshev); refused,
 //! it takes no time and names nobody. The fixture is Cēaptūn's square of the walk (no stairs,
 //! peaceful townsfolk) with a kobold placed where each case needs it; dungeons, an outdoor level

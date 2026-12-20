@@ -396,7 +396,7 @@ pub struct WorldState {
     /// (`world/combat/approach.rs`).
     pub(crate) unseen_steps: u8,
     /// Every profane gift the player has ever taken, by talent id, held or lost since: none is
-    /// given twice (`world/character/profane.rs`, #1805).
+    /// given twice (`world/character/profane.rs`).
     pub(crate) gifts_received: BTreeSet<String>,
     /// What an aristocrat's family has put by for them, until their servant hands it over
     /// (`world/classes/stipend.rs`).
@@ -1008,7 +1008,7 @@ impl World {
                 risen: None,
                 alignment: Some(alignment),
                 alignment_override: None,
-                // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`),
+                // Everyone starts faithless: a faith is taken up at an altar (`faith/convert.rs`),
                 // or is the class's own, professed below.
                 faith: None,
                 npc: None,
@@ -1053,7 +1053,7 @@ impl World {
         );
         // The class abilities of level 1.
         // A lineage's template is given after this (below), so the race chosen is the one its
-        // raced rows read (a half-elf's, #3113).
+        // raced rows read (a half-elf's).
         let race = chosen.map_or("", |s| s.race.as_str());
         let given =
             classes::class::grant(&content, (state.character.as_ref(), race), &mut player, 1);
@@ -1252,7 +1252,7 @@ impl World {
         for level in state.levels.values_mut() {
             level.index_rooms();
         }
-        // A named character is one actor a run, so no quest picks between two (#3254); an
+        // A named character is one actor a run, so no quest picks between two; an
         // encounter's voice is many actors'.
         if let Some((npc, ids)) = (state.actors.voices()).find(|(npc, _)| !content.is_voice(npc)) {
             let ids: Vec<String> = ids.iter().map(ToString::to_string).collect();
@@ -1481,10 +1481,10 @@ impl World {
         }
     }
 
-    /// Replaces the run's labels ([`crate::scroll_label`]) with `labels`, until the world is
-    /// loaded again (labels are never saved): the screen snapshots' way to pin what unknown
-    /// types are called, so a type added elsewhere renames nothing they show (#3177,
-    /// `crates/ascmearc/src/ui/screen_snapshots/labels.rs`). Never an action of the rules.
+    /// Replaces the run's labels ([`crate::scroll_label`]) with `labels`, until the world is loaded
+    /// again (labels are never saved): the screen snapshots' way to pin what unknown types are
+    /// called, so a type added elsewhere renames nothing they show
+    /// (`crates/ascmearc/src/ui/screen_snapshots/labels.rs`). Never an action of the rules.
     #[doc(hidden)]
     pub fn pin_labels(&mut self, labels: BTreeMap<ObjectId, String>) {
         self.labels = Labels::pinned(labels);
@@ -1689,7 +1689,7 @@ impl World {
         self.tick_fund();
         self.encounter_tick(&mut events);
         // What the action earned is said with it: the news is not saved, so news left for the
-        // next action would be lost to a save between them (a spell learned by study, #3653).
+        // next action would be lost to a save between them (a spell learned by study).
         self.say_news();
         if !self.run_over() {
             self.burden_news(burden);
@@ -1853,7 +1853,7 @@ impl World {
             Action::Read { item, target } => return self.read(*item, *target, events),
             Action::Scribe { spell } => return self.start_scribe(spell),
             Action::Dig(dir) => return self.start_dig(*dir),
-            // Waiting is searching (#1326): a turn of it looks around, one code path. Afloat, the
+            // Waiting is searching: a turn of it looks around, one code path. Afloat, the
             // turn passes without the checks (`search_turn`); searching for a while is refused.
             Action::Search(turns)
                 if *turns > 1

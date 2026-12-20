@@ -133,7 +133,7 @@ impl World {
             me.hp = i32::try_from(max * i64::from(rise.hp_percent) / 100)
                 .unwrap_or(i32::MAX)
                 .max(1);
-            // Risen by fire, as by a heal of magic: the bleeding stops (#1741).
+            // Risen by fire, as by a heal of magic: the bleeding stops.
             self.cure_by_magic(player, events);
         }
         let center = self.player_pos();

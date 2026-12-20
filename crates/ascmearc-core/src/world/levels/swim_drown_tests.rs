@@ -1,4 +1,4 @@
-//! Deep water's paper and its swimming creatures (`world/levels/swim.rs`, #1752, #1753).
+//! Deep water's paper and its swimming creatures (`world/levels/swim.rs`).
 
 use crate::content::{ContentFiles, Trait};
 use crate::object::Stack;

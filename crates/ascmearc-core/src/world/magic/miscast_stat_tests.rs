@@ -1,4 +1,4 @@
-//! Miscasts' stat losses (#1290, the miscasts design §5.2): `stat_damage` below 71, which mends
+//! Miscasts' stat losses (the miscasts design §5.2): `stat_damage` below 71, which mends
 //! a point a day, and the drain's `times` from 71, each its own draw and check.
 
 use super::caster_tests::world_with;

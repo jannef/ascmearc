@@ -1,4 +1,4 @@
-//! Making out a scroll (#1024): who reads at once and who makes the check,
+//! Making out a scroll: who reads at once and who makes the check,
 //! what a failure costs and keeps, the marks, and what the rule leaves alone: identify's list
 //! and the study odds.
 
@@ -233,7 +233,7 @@ fn every_check_marks_decipher_script() {
     for made in [false, true] {
         let mut w = reading(Some(10), made);
         run(&mut w, "read:a");
-        // The check's mark, and a made read's own by its chance (#1270).
+        // The check's mark, and a made read's own by its chance.
         let marks_now = marks(&w, "decipher_script");
         let want = if made { 1..=2 } else { 1..=1 };
         assert!(want.contains(&marks_now), "made {made}: {marks_now}");

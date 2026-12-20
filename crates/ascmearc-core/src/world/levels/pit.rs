@@ -1,4 +1,4 @@
-//! The Pits' records and the `portal` miscast (#1297; the miscasts design
+//! The Pits' records and the `portal` miscast (the miscasts design
 //! §7.2–§7.3). A Pit is an instance of the portal branch (Hellegeat), its floors
 //! `hellegeat@S:N` made from the run seed and the id alone (`mapgen`, `endless.rs`), so all a run
 //! keeps of one is its record here and the mouth on the level it opened on.
@@ -22,7 +22,7 @@
 //!   the floors left are forgotten): on an arrival outside every Pit, a record whose `from` level
 //!   is gone or holds no `>` into its Pit is dropped (a Pit opened on an endless floor, left and
 //!   forgotten with its mouth).
-//! - **The warden** (#1298): the portal branch's boss row places each Pit's warden in its hall on
+//! - **The warden**: the portal branch's boss row places each Pit's warden in its hall on
 //!   the last floor (`mapgen::generate_for`). Its death ([`World::seal_pit`], one line in
 //!   `fight.rs::creature_dies`) seals its own Pit and no other: `sealed` is set, and the slain
 //!   list (`Quests::slain`, by type) is never written. A sealed Pit's floor made again reads the
@@ -53,7 +53,7 @@ use std::collections::BTreeSet;
 pub struct Pit {
     /// The level its mouth is on: where its first floor's `<` leads.
     pub(crate) from: String,
-    /// Its warden is dead (#1298).
+    /// Its warden is dead.
     pub(crate) sealed: bool,
 }
 

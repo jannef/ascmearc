@@ -1,4 +1,4 @@
-//! Sic 'em, a Wayfarer pick for anyone with a companion and the Handle animal (#2793; the ranger's,
+//! Sic 'em, a Wayfarer pick for anyone with a companion and the Handle animal (the ranger's,
 //! given, at level 40; `docs/dev/creatures.md`): an active
 //! aimed at a creature the player sees ([`crate::action::Action::UseAt`], `use:sic:12,5`), listed
 //! with the allies' orders, for stamina (the talent's `resource`) and the time of a wait.

@@ -1,4 +1,4 @@
-//! Templates in the world (#3022; `docs/dev/character.md`
+//! Templates in the world (`docs/dev/character.md`
 //! "Profane gifts, templates, and the craving"): what [`World::bestow`] (`fixtures/boons.rs`) asks and does beyond any talent when
 //! the talent is a template, for any actor ([`World::may_bear`], [`World::replace_templates`],
 //! [`World::template_taken`]), and the lineage a character is of ([`World::lineage`]): the

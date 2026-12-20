@@ -1,9 +1,8 @@
-//! The actor map's remaining readers over focus (`docs/design/continuous-world.md` §6.1, §6.3,
-//! §13 S4c), on the world-sized fixture ([`crate::test_support::chunked_run`]) with 10,000
-//! actors in stored chunks ([`crate::test_support::stored_crowd`]): a rule reads none of them,
-//! as the actor map's probe sees ([`super::actors::probe`]). A whole turn there still panics in
-//! perception (#3089), and a blow or a step also makes noise and is noticed (S4b's readers,
-//! #3096), so each test calls the rule it checks.
+//! The actor map's remaining readers over focus (`docs/design/continuous-world.md` §6.1, §6.3), on the world-sized fixture ([`crate::test_support::chunked_run`]) with 10,000 actors in
+//! stored chunks ([`crate::test_support::stored_crowd`]): a rule reads none of them, as the actor
+//! map's probe sees ([`super::actors::probe`]). A whole turn there still panics in perception, and
+//! a blow or a step also makes noise and is noticed, so each test calls the rule it
+//! checks.
 
 use super::actors::probe;
 use crate::chunk::{CHUNK, Chunk};

@@ -9,16 +9,16 @@
 //! the same skill is smaller: the shrinking dice are the only brake. Rolls draw from the
 //! `levels` stream, never the gameplay stream, and only when the player chooses the skill.
 //!
-//! No skill rolls by itself (#3358): marks gather to 255 ([`crate::skills::MOST_MARKS`]) and
+//! No skill rolls by itself: marks gather to 255 ([`crate::skills::MOST_MARKS`]) and
 //! stay there until a spent roll drains them ([`World::mark_skill`], where every mark is added).
 //!
-//! Weapon skills and styles grow the same way (#2840, [`SkillRef::Weapon`]): a level's roll may
+//! Weapon skills and styles grow the same way ([`SkillRef::Weapon`]): a level's roll may
 //! be spent on one the player holds (`advance:long_blades`), its marks on the same scale and
 //! the same ladder ([`World::mark_weapon`], where every weapon mark is added; a first mark adds
 //! the skill at value 1), a step up for a weapon the class is `known_for`, +1 for one the class
 //! or the race starts in, and its value gains the result divided by the weapon table's `gain`.
 //!
-//! Spells grow the same way (#3359, [`SkillRef::Spell`]): a level's roll may be spent on a spell
+//! Spells grow the same way ([`SkillRef::Spell`]): a level's roll may be spent on a spell
 //! the player knows (`advance:fireball`), its marks on the same scale and the same ladder
 //! ([`World::mark_spell`]), with no step up and no +1 (no class or race lists a spell), its
 //! value gaining the result by the skills' `gain`, up to [`crate::skills::MAX_VALUE`]; a spell
@@ -47,7 +47,7 @@ use crate::world::{Actor, Spent, World, class_school};
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct RollCount {
     /// Everyone's base rolls (`[rolls] base` in `data/skills.toml`): the same for every
-    /// class (#2807).
+    /// class.
     pub base: u8,
     /// The race's `rolls`.
     pub race: u8,
@@ -99,8 +99,8 @@ pub enum RollBonus {
     Race,
 }
 
-/// A skill a roll is made on: a regular skill, a weapon skill or style (#2840), or a spell known
-/// (#3359), the one path of all three ([`skill_roll`], `World::roll_skill`).
+/// A skill a roll is made on: a regular skill, a weapon skill or style, or a spell
+/// known, the one path of all three ([`skill_roll`], `World::roll_skill`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkillRef {
     Skill(SkillId),
@@ -142,7 +142,7 @@ impl SkillRoll {
 /// whatever gives it), +1 for any other skill the class trains or a skill the race trains or a
 /// held talent teaches (`taught`, `GrowthMods::trains`: the half-elf template's Spot; for a
 /// weapon skill or style, one either starts in), divided by its `gain` at its value. `school` is
-/// the school the class trains by its raced row ([`crate::world::class_school`], #3113), a skill
+/// the school the class trains by its raced row ([`crate::world::class_school`]), a skill
 /// the class trains like its own.
 pub fn skill_roll(
     content: &Content,
@@ -207,8 +207,8 @@ impl World {
     }
 
     /// `advance:SKILL` ([`crate::action::Action::Advance`]): one of the level's skill rolls on
-    /// trained skill `skill`, a regular skill, a weapon skill or style the player holds
-    /// (#2840), or a spell they know below [`MAX_VALUE`] (#3359), if a roll is due; else why
+    /// trained skill `skill`, a regular skill, a weapon skill or style the player
+    /// holds, or a spell they know below [`MAX_VALUE`], if a roll is due; else why
     /// not, and nothing changes. Takes no time.
     pub(in crate::world) fn advance_skill(&mut self, skill: &str) -> Spent {
         let content = self.content.clone();
@@ -309,8 +309,8 @@ impl World {
     /// `skill_marks_percent` (`World::counted_marks`: humans' and half-orcs' 125, a mark
     /// counting twice one time in four), with a school's skill its talents' `school_marks`
     /// percent added (Arcane training), and a skill a `school_marks` names its percent (Haggler's
-    /// Appraise). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls by itself
-    /// (#3358). Returns whether the skill was trained.
+    /// Appraise). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls by
+    /// itself. Returns whether the skill was trained.
     pub(in crate::world) fn mark_skill(&mut self, id: SkillId, by: u32) -> bool {
         if self.state.player().skills.get(id).is_none() {
             return false;
@@ -322,7 +322,7 @@ impl World {
         self.player_mut().edit(&content).skills.add_marks(id, by)
     }
 
-    /// `by` training marks for the player's spell `spell`, if they know it (#3359): counted as
+    /// `by` training marks for the player's spell `spell`, if they know it: counted as
     /// [`World::mark_skill`] counts a skill's, by the race's `skill_marks_percent`, with no
     /// talent's percent (Arcane training's `school_marks` is the school skill's alone), and
     /// stopping at 255. A class's spell never trained gains its entry, at value 10.
@@ -348,8 +348,8 @@ impl World {
 
     /// `by` marks for the player's weapon skill or style `id`: the one place weapon marks are
     /// added (`World::practise_at`, a background story's gift). One not held is added at value 1
-    /// with them (#2840). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls
-    /// by itself (#3358). The race's `skill_marks_percent` does not count here.
+    /// with them. The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls
+    /// by itself. The race's `skill_marks_percent` does not count here.
     pub(in crate::world) fn mark_weapon(&mut self, id: WeaponSkillId, by: u32) {
         self.player_mut().weapon_skills.add_marks(id, by);
     }

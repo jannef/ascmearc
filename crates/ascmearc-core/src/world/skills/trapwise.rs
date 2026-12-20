@@ -1,4 +1,4 @@
-//! Feet that know the floor (#2141 Tiptoe, #2133 Hushfoot): two unique powers, one rule for traps.
+//! Feet that know the floor (Tiptoe, Hushfoot): two unique powers, one rule for traps.
 //!
 //! - **No trap springs under them**: whoever wears a unique with the Trapwise power
 //!   ([`Power::Trapwise`]), or one with the Barefoot power that feels traps

@@ -1,4 +1,4 @@
-//! The unseen approach (`approach.rs`): the Stampers' steps counted (#2120), the blow that is a
+//! The unseen approach (`approach.rs`): the Stampers' steps counted, the blow that is a
 //! sneak attack whatever its target knows (it counts as unaware), and the silent steps.
 
 use crate::action::AttackKind;

@@ -1,4 +1,4 @@
-//! Long work and what is heard meanwhile (#1779): a calm sound (`noise::SoundKind::calm`:
+//! Long work and what is heard meanwhile: a calm sound (`noise::SoundKind::calm`:
 //! townsfolk's footsteps out of sight) is said but does not stop the work; a fight heard does.
 
 use crate::content::ContentFiles;
@@ -78,7 +78,7 @@ fn footsteps_heard_are_said_and_the_work_goes_on() {
     // The cottar was only heard, never seen.
     let cottar = w.content.creature_id("cottar").expect("cottar");
     assert!(w.perception().actors().iter().all(|a| a.creature != cottar));
-    // The footsteps (and the cottar's muttering) pass the message line by (#1789), but for the
+    // The footsteps (and the cottar's muttering) pass the message line by, but for the
     // last stretch's, read with the end; the work's own lines never do.
     let log = w.messages();
     let all: Vec<_> = log.iter().collect();

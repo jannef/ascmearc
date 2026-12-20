@@ -1,4 +1,4 @@
-//! The death scene's burn mask (#2400, #2421; `Frame::burn`, docs/dev/rendering.md "The death
+//! The death scene's burn mask (`Frame::burn`, docs/dev/rendering.md "The death
 //! scene"): the sheet burns pixel by pixel, every stage finer than a cell: the paper chars ahead
 //! of the front, burns, lies as char, and its ash crumbles away into the night. The engine's map
 //! console draws it (`burn.wgsl`); this module gives it the field: for each cell of the sheet,

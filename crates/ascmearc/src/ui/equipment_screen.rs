@@ -512,7 +512,7 @@ mod tests {
     use ascmearc_core::{Dir, World};
 
     /// The lantern put down (so the arms are lettered from a), and the storeroom's arms and armor
-    /// picked up where they lie (put on each pile, #2931): a small shield, a
+    /// picked up where they lie (put on each pile): a small shield, a
     /// quarterstaff, a short bow, 24 arrows, a chain mail shirt, an iron helm, a wool cloak,
     /// gloves, and boots.
     pub(crate) const ARMED: &str = "drop:a goto:21,13 pickup goto:21,15 pickup goto:18,13 pickup \
@@ -646,7 +646,7 @@ mod tests {
         );
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
         // The hands: a weapon fits the main hand, the shield either hand (two-shield
-        // fighting, #611).
+        // fighting).
         let main = content.slot_id("main_hand").expect("main hand");
         let screen = ItemScreen::new(Some(&world.perception()), main);
         let names: Vec<&str> = (screen.choices.iter())

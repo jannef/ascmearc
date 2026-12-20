@@ -1,4 +1,4 @@
-//! Running to the stairs (#1801, `run_stairs.rs`): to the nearest by the walk, not the crow's
+//! Running to the stairs (`run_stairs.rs`): to the nearest by the walk, not the crow's
 //! flight; never to stairs the player has not found; stopped as a run is; refused, taking no
 //! time, with nothing to walk to.
 

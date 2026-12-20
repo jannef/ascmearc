@@ -1,4 +1,4 @@
-//! The damage-type talents in the world (#248): Elemental
+//! The damage-type talents in the world: Elemental
 //! ward takes its share off the chosen element's damage, spells' and statuses' doses alike (the
 //! path a poison-typed burst such as the witch's blight takes), and says so on the character
 //! screen in words; Crusher drives bludgeoning blows through Protection; and the damage-types
@@ -70,7 +70,7 @@ fn elemental_ward_takes_its_share_off_the_chosen_element_only() {
 
 #[test]
 fn a_ward_against_poison_shrinks_poisons_damage_and_its_doses() {
-    // A poison-typed burst (the witch's blight, #245) does poison damage and poisons: the ward
+    // A poison-typed burst (the witch's blight) does poison damage and poisons: the ward
     // meets both, the damage through the resistance, the dose through `afflict`.
     let mut w = world();
     let me = w.state.player;

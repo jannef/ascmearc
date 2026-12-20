@@ -1,4 +1,4 @@
-//! Escorts a quest places (#1141; `docs/dev/creatures.md` "Quests"): an escort quest's
+//! Escorts a quest places (`docs/dev/creatures.md` "Quests"): an escort quest's
 //! `waits` ([`Waits`]) puts its escort, a creature of the type it names speaking the escort's
 //! npc dialogue, on the named place `at` of level `level`, for a level that cannot name a unique
 //! character itself (a generated floor: a vault holds no npc).
@@ -36,7 +36,7 @@ pub(in crate::world) fn place_waiting(state: &mut WorldState, content: &Content,
         let Speaker::Npc(npc) = &content.dialogue(*escort).speaker else {
             continue;
         };
-        // The one waiting once a run, wherever it is: by its npc id (#3254).
+        // The one waiting once a run, wherever it is: by its npc id.
         if state.actors.named(npc).is_some() {
             continue;
         }

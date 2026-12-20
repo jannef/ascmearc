@@ -1,4 +1,4 @@
-//! Throwing one's voice (#235): where it may go, what it costs, who hears it,
+//! Throwing one's voice: where it may go, what it costs, who hears it,
 //! and who goes to look.
 
 use crate::noise::SoundKind;
@@ -35,7 +35,7 @@ const MAP: &str = "############\n#.@........#\n#######.####\n#...r....d.#\n#####
 const RAT: ActorId = ActorId(1);
 const DEER: ActorId = ActorId(2);
 
-/// The room, the player trained in Bluff, whose use it is (#3132).
+/// The room, the player trained in Bluff, whose use it is.
 fn room() -> World {
     let mut w = (scene(MAP).legend('r', "creature = \"voice_rat\""))
         .legend('d', "creature = \"voice_deer\"")
@@ -126,7 +126,7 @@ fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
     );
 }
 
-// Bluff's use (the bard design §2, #3132): whoever is trained in Bluff throws their voice.
+// Bluff's use (the bard design §2): whoever is trained in Bluff throws their voice.
 
 /// A `class` of the showcase (`class_active_tests::world`), Bluff set to `value` (trained) or
 /// untrained.

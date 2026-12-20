@@ -1,5 +1,5 @@
 //! The developer keys F2 to F9 (debug builds, or `--dev`; [`super::dev_keys`]): fixed keys
-//! (`settings::fixed::dev`, #1710), not rebindable and not listed by Controls or the `?` help.
+//! (`settings::fixed::dev`), not rebindable and not listed by Controls or the `?` help.
 //! They are read in plain play only, after play's own commands, so a key the player bound to a
 //! play command keeps its meaning.
 

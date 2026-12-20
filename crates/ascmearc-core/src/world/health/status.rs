@@ -39,7 +39,7 @@
 //!   only logged and lets a rest go on. Nothing is said of a creature's statuses but its death
 //!   ("The giant rat bleeds to death."); look mode shows those that show.
 //! - **Cures**: [`World::cure`] ends what a named means cures (`cured_by`: a bandage stops the
-//!   bleeding; diseases list their own), for the Heal skill (#132), potions, and priests to use.
+//!   bleeding; diseases list their own), for the Heal skill, potions, and priests to use.
 //! - **Endings**: a status that ends, worn off or cured, may be followed by another (`follows`;
 //!   buffs, hexes, and cooldowns are `world/health/buff.rs`).
 
@@ -209,7 +209,7 @@ impl World {
     /// Cures actor `id` with `cure`, a means named in the statuses' and diseases' `cured_by`
     /// (`bandage`, `remove_disease`): every status of its that the means cures ends (and what
     /// `follows` it begins), and every disease (showing or not). Returns whether any did. Eating
-    /// a remedy applies its cures (`world/health/eat.rs`); the Heal skill's bandaging (#132), potions,
+    /// a remedy applies its cures (`world/health/eat.rs`); the Heal skill's bandaging, potions,
     /// and priests will too.
     pub(crate) fn cure(&mut self, id: ActorId, cure: &str, events: &mut Vec<Event>) -> bool {
         let content = self.content.clone();
@@ -312,7 +312,7 @@ impl World {
                 check,
             } => {
                 // A status with a check (a creature's always has one: its own, else its
-                // status's `rider_check`, #2581) is resisted as a drain is (`drain.rs`).
+                // status's `rider_check`) is resisted as a drain is (`drain.rs`).
                 let resisted = check.is_some_and(|(stat, difficulty)| {
                     self.resists(target, Some(attacker), stat, difficulty, 0)
                 });
@@ -321,7 +321,7 @@ impl World {
                 }
             }
             Affliction::Hold { status, check, .. } => {
-                // A grab may be slipped as a status is resisted (#2581).
+                // A grab may be slipped as a status is resisted.
                 let slipped = check.is_some_and(|(stat, difficulty)| {
                     self.resists(target, Some(attacker), stat, difficulty, 0)
                 });
@@ -397,7 +397,8 @@ impl World {
     /// special room it stands in (a sanctuary: three times), times what
     /// the regeneration affixes of what it wears and wields add (+50 % is
     /// half again as fast), with its talents' (Healthy; Sun-blessed's under the open sun). The one
-    /// place that decides it. A Starving player gets none back; disease (#139) slows it through Diseased's `regen` and its own.
+    /// place that decides it. A Starving player gets none back; disease slows it through Diseased's
+    /// `regen` and its own.
     #[cfg(test)]
     pub(crate) fn healing_rate(&self, id: ActorId) -> u32 {
         self.healing_rate_at(id, self.state.time)

@@ -1,4 +1,4 @@
-//! A spider spinning (#1746): a creature type with `spins` (`content/spin.rs`: the barrow
+//! A spider spinning: a creature type with `spins` (`content/spin.rs`: the barrow
 //! spider's, the large spider's) now and then spins a web on a cell beside it, the same `web`
 //! terrain a spider's leaving and the Web spell lay, which catches and burns by its rules
 //! (`world/levels/web.rs`, docs/dev/world.md).

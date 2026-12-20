@@ -181,7 +181,7 @@ impl World {
     /// Lay on hands: it spends all the mana the player holds (`may_use_class` refused it at
     /// none) and heals `heal_per_mana` hit points a point spent, by magic
     /// ([`World::heal_by_magic`]: bleeding stops). What would heal past the maximum becomes a
-    /// shield for `shield_seconds` ([`World::grant_shield`], #3121). Takes the time of a `cast`.
+    /// shield for `shield_seconds` ([`World::grant_shield`]). Takes the time of a `cast`.
     fn lay_on_hands(&mut self, events: &mut Vec<Event>) -> Spent {
         let content = self.content.clone();
         let player = self.state.player;

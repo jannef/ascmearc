@@ -1,4 +1,4 @@
-//! Drains (#382): a hit with a draining touch makes its target check,
+//! Drains: a hit with a draining touch makes its target check,
 //! and on a failure takes points off a stat's score for good (the potential stays), never below
 //! the floor, never killing; the player is told in words; talents raise the check; a temple's
 //! mending gives the points back; all of it is saved, hashed, and replayed.
@@ -14,7 +14,7 @@ use crate::world::*;
 
 // The drinker's touch drains a point of Strength against Willpower; the leech's five points of a
 // random stat against Toughness. The drinker's 19 against the victim's Willpower 1 (−5) holds
-// only on a natural 24; the leech's 40 is out of anyone's reach (no sure ends, #2578).
+// only on a natural 24; the leech's 40 is out of anyone's reach (no sure ends).
 const CREATURES: &str = r##"
 [[creature]]
 id = "drain_drinker"
@@ -191,8 +191,8 @@ fn a_drain_is_no_stat_damage() {
     assert!(!w.state.player().rare().damage.is_damaged());
 }
 
-/// A drain of five points that no check holds (40 is out of Willpower 1's reach: no sure ends,
-/// #2578) of `stat`.
+/// A drain of five points that no check holds (40 is out of Willpower 1's reach: no sure ends) of
+/// `stat`.
 fn sure(stat: Stat) -> Drain {
     Drain {
         stat: Some(stat),

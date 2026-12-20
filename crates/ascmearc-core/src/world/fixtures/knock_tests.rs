@@ -1,4 +1,4 @@
-//! Knock, the Transmutation spell (#3110; `world/fixtures/knock.rs`): anyone who has learned it
+//! Knock, the Transmutation spell (`world/fixtures/knock.rs`): anyone who has learned it
 //! casts it at the lock beside them, and the lock springs open; nothing opens of itself. Where
 //! nothing locked stands it is refused, with no time and no mana. No miscasts here
 //! (`caster_tests::files`).

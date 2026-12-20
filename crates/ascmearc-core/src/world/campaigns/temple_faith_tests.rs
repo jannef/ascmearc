@@ -1,4 +1,4 @@
-//! Temples by faith (prayer S6, #2179; `world/faith/temple.rs`): Sister Hild serves the Mynster,
+//! Temples by faith (`world/faith/temple.rs`): Sister Hild serves the Mynster,
 //! and greets a player whose faith the dark powers answer coldly at any band, while one of any
 //! church of the Light is welcome; her services are the same for everyone.
 

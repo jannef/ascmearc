@@ -1,4 +1,4 @@
-//! Freshness (#1031): Appraise and Survival, summed, let the player tell how
+//! Freshness: Appraise and Survival, summed, let the player tell how
 //! fresh a corpse or food is, in words, when a check passes; one who fails or is untrained is
 //! told nothing; eating food told trains Appraise.
 
@@ -188,7 +188,7 @@ fn eating_food_whose_freshness_was_told_trains_appraise() {
 }
 
 /// An object type that loads before bread shifts bread's load-order index, never what a trained
-/// eye is told of it (#3185): the draw is named by the food's id.
+/// eye is told of it: the draw is named by the food's id.
 #[test]
 fn a_new_object_type_does_not_re_decide_what_is_told() {
     let mut w = world(false);

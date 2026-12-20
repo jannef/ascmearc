@@ -1,4 +1,4 @@
-//! A unique weapon's Thrust power (Gār, #2124; `content/unique.rs` [`Power::Thrust`]): a melee
+//! A unique weapon's Thrust power (Gār; `content/unique.rs` [`Power::Thrust`]): a melee
 //! blow made with it that hits also strikes whoever stands right behind the one struck.
 //!
 //! - **Who**: the actor on the next cell along the line from the attacker through the one

@@ -1,4 +1,4 @@
-//! The blink to reach you (#1130): a creature type with
+//! The blink to reach you: a creature type with
 //! `blinks` (`content/theft.rs`: the blink dog's) steps through nothing to its target's side
 //! when its path there is blocked. Enemy-only. No creature blinks **away** (design §17 D1).
 //!

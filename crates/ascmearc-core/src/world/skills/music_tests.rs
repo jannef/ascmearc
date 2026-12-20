@@ -1,4 +1,4 @@
-//! Songs as the Music skill's uses (#2792; `world/skills/song.rs`): anyone trained in Music
+//! Songs as the Music skill's uses (`world/skills/song.rs`): anyone trained in Music
 //! sings, whatever their class, every song whose `least` their Music has reached, and holds
 //! Inspiration with Inspire; the untrained sing nothing; the bard only enhances the songs (Rousing
 //! song makes Inspire cheaper, Virtuoso every song free), its enhancements stacking on the

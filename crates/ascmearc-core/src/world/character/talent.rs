@@ -12,7 +12,8 @@
 //!
 //! A class's `creation_bonus` (the craftsperson's two trades) brings level 1 **bonus picks**
 //! besides ([`Due::bonus`]), of talents from the class's trees; a talent from those trees spends
-//! a bonus pick before an ordinary one. No later level brings one (#2807). A level a talent's `free_pick` names
+//! a bonus pick before an ordinary one. No later level brings one. A level a talent's `free_pick`
+//! names
 //! brings a **free pick** ([`Due::free`]: the dwarves' Old grudges, a Sworn foe), of that talent
 //! alone, for a choice the player makes; it is spent before a bonus or an ordinary pick. The
 //! class abilities of a level are given as it comes (`world/classes/class.rs`).

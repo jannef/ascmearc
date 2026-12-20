@@ -28,7 +28,7 @@
 //!
 //! **What is not shifted, and why**: the ice and its clock (`ice_until`) follow the weather, which
 //! runs everywhere: a chunk out of focus is not brought up to the clock in its cells
-//! (`world/levels/ice.rs`) and a stored one is given the weather's ice as it is loaded (#3285).
+//! (`world/levels/ice.rs`) and a stored one is given the weather's ice as it is loaded.
 //! Statuses and diseases are banks of seconds lived, advanced only as their bearer lives (in
 //! focus, `World::pass_time`), so they pause with no shift. What counts turns, not the clock
 //! (what a creature noticed and glimpsed, a streak), is named untimed. What the player remembers

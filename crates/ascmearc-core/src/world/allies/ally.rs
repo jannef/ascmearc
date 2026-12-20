@@ -34,7 +34,7 @@
 //!
 //! **Experience** ([`World::ally_share`], `fight.rs::dies`): an ally's kill pays its master's
 //! experience, the first-kill bonus too, at the highest `ally_share` of their talents (Beast-bond,
-//! and the ranger's and the druid's Wild kinship: 100), never below `[xp] ally_percent` (50); the quest tally, the named
+//! and the ranger's and the druid's Wild kinship), never below `[xp] ally_percent`; the quest tally, the named
 //! monsters slain, the alignment, and the resources a kill builds are credited in full. The
 //! ally gets nothing.
 //!
@@ -84,7 +84,7 @@ pub struct Ally {
     /// slain (a companion's, a lasting call's).
     pub until: Option<GameTime>,
     /// Its time has run out beside its master and been set again by the Root power they bear
-    /// (Wyrtruma's, #2113; `root.rs`): said "rooted" to the player.
+    /// (Wyrtruma's; `root.rs`): said "rooted" to the player.
     pub rooted: bool,
 }
 
@@ -94,17 +94,17 @@ pub struct Ally {
 pub enum AllySource {
     /// Called by a spell: the spell that called it (`None` for the dev `ally:` action's).
     Summoned { spell: Option<SpellId> },
-    /// A companion of the master's (the ranger's, #916; `companion.rs`): its name and grade.
+    /// A companion of the master's (the ranger's; `companion.rs`): its name and grade.
     Companion(CompanionData),
-    /// A familiar of the master's (the witch's, #929; `familiar.rs`): its name and grade.
+    /// A familiar of the master's (the witch's; `familiar.rs`): its name and grade.
     Familiar(CompanionData),
-    /// Charmed by a spell (Beguile, #1003; `charm.rs`): the spell, and the `faction_override` it
+    /// Charmed by a spell (Beguile; `charm.rs`): the spell, and the `faction_override` it
     /// had, put back when the charm ends.
     Charmed {
         spell: SpellId,
         faction: Option<FactionId>,
     },
-    /// Escorted home for a quest (#1139; `escort.rs`): the quest's id, and the
+    /// Escorted home for a quest (`escort.rs`): the quest's id, and the
     /// `faction_override` it had, put back when it is home.
     Escort {
         quest: String,
@@ -222,9 +222,9 @@ impl World {
         self.state.actors.get(&id).and_then(Actor::master)
     }
 
-    /// What an ally's kill pays the player, in percent of their own kill (#2793): the highest
-    /// `ally_share` of their talents (Beast-bond, Wild kinship: 100), never below `[xp]
-    /// ally_percent` (50). The rule is the master's talents, whatever the ally's source.
+    /// What an ally's kill pays the player, in percent of their own kill: the highest
+    /// `ally_share` of their talents (Beast-bond, Wild kinship), never below `[xp]
+    /// ally_percent`. The rule is the master's talents, whatever the ally's source.
     pub(in crate::world) fn ally_share(&self) -> u8 {
         let rules = self.content.allies();
         let talent = self.state.player().talent_mods(&self.content).ally.share;

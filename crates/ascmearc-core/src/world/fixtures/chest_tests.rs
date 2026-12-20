@@ -453,7 +453,7 @@ fn a_kist_outlasts_a_fireball() {
     assert_eq!(terrain(&w, KIST), "chest");
 }
 
-/// What no harm reaches survives a chest's breaking, blown apart or smashed (#2674): what a quest
+/// What no harm reaches survives a chest's breaking, blown apart or smashed: what a quest
 /// asks for (the showcase's apples), as a unique does, an item of Proof, and adamantium
 /// (`World::item_protected`, `worked::proof`). The coffer holds `what` and a dagger after it,
 /// and breaks `how` with the destroyed draw's first `below(100)` 0: everything drawn for is

@@ -1,5 +1,5 @@
 //! The graphics quality (`graphics_quality` in the settings file) and how the game picks it
-//! before the player has (`docs/dev/settings.md`, "The graphics quality"; #2539).
+//! before the player has (`docs/dev/settings.md`, "The graphics quality").
 //!
 //! It is what the graphics may cost the GPU: the particles read it for their budgets (the
 //! frame's budgets scaled, `then` chains cut at its depth; `render/particle_budget.rs`), and any

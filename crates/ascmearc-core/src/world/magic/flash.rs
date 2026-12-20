@@ -1,4 +1,4 @@
-//! A spell's flash (#2281): a spell of a type that names a `flash` light (`[types]` in
+//! A spell's flash: a spell of a type that names a `flash` light (`[types]` in
 //! `data/spells.toml`; lightning and fire) lights every cell it reaches, and its caster's, for
 //! the rest of that turn.
 //!

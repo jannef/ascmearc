@@ -1,4 +1,4 @@
-//! The ratfolk craving's gifts (#1826, S3; `world/character/craving.rs`): the 500 row draws a
+//! The ratfolk craving's gifts (`world/character/craving.rs`): the 500 row draws a
 //! profane gift and every 100 after draws another, each once (`laws.craving_gifts`); each gift
 //! given is the deed `craving_gift`, a draw that finds nothing says the dry line and is no deed;
 //! a gift once received is never drawn again; the thirteenth ends the ratfolk mid-meal.
@@ -37,8 +37,7 @@ fn open_gifts(w: &World) -> Vec<TalentId> {
         .collect()
 }
 
-/// Records every open gift but the first `keep` as received long ago (#1805's record): none of
-/// them is drawn again.
+/// Records every open gift but the first `keep` as received long ago: none of them is drawn again.
 fn receive_all_but(w: &mut World, keep: usize) -> Vec<TalentId> {
     let open = open_gifts(w);
     let book = w.content().talents().clone();

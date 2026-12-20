@@ -39,7 +39,7 @@ fn alight() -> (Tracked<Game>, Fire, f32) {
 }
 
 /// The grass at [`LIT`] as the courtyard shows it before the fire: in its season's phase
-/// (`crate::leaves` in core, #3599), withered in the courtyard's winter.
+/// (`crate::leaves` in core), withered in the courtyard's winter.
 fn grass() -> TerrainId {
     match courtyard().world.perception().cell(LIT) {
         ascmearc_core::perception::CellView::Visible(t) => t,
@@ -264,7 +264,7 @@ fn burn_out(
 }
 
 /// A burnt-out cell stays in the field, a burning cell, while a cell around it still burns or
-/// cools, however long ago it cooled itself (#2499): the mask reads its burn-out between it and
+/// cools, however long ago it cooled itself: the mask reads its burn-out between it and
 /// its neighbours, so its pixels by a slower fire burn on with it and would vanish at once if it
 /// left the field. The courtyard's fire reaches a bush, which burns long after the grass around
 /// it.
@@ -313,14 +313,14 @@ fn nothing_is_left_once_the_bush_fire_has_cooled() {
     assert!(fire.cells.is_empty());
 }
 
-/// A fire through the forest's grass and trees, which burn five times as long (#2602): a cell
+/// A fire through the forest's grass and trees, which burn five times as long: a cell
 /// still burning is released (drawn as what the fire leaves, painted whole) no sooner than
 /// `apart` (and the noise's `fray`) before its own burn-out, so a tree burns on as a burning
 /// tree, not as what it leaves under a flat front; and once out, nothing is left. That the
 /// grass by a tree burns out with the grass is the mask's read, checked on the GPU
 /// (`a_cell_beside_a_slower_one_burns_out_with_itself` in the engine's `burn_tests.rs`).
 /// The forest set alight at `30,21`, the ranger fire-proof so they outlive the blaze around them
-/// (their hit points are their race's alone since #2807, too few to walk through it): the game,
+/// (their hit points are their race's alone, too few to walk through it): the game,
 /// the fire, and the visual time of the last update.
 fn forest_fire() -> (Tracked<Game>, Fire, f32) {
     let content = Arc::new(ascmearc_assets::content().expect("builtin content"));

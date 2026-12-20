@@ -1,4 +1,4 @@
-//! The Restore power of a unique (#2098, the Cracked Resurrection Stone; docs/dev/items.md
+//! The Restore power of a unique (the Cracked Resurrection Stone; docs/dev/items.md
 //! "Unique items"): whatever dies within its radius of one who wears it, the wearer too, friend
 //! or foe, is by its chance restored to full health instead, never the undead. The one check,
 //! [`World::restored`], runs where a death is decided and before anything of the death procedure:

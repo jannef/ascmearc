@@ -1,5 +1,5 @@
 //! A trap's damage by the level's danger (`[trap.grows]` in `data/traps.toml`,
-//! `content::TrapGrows`, #1165): each trap's rungs by danger band; a level without a danger, and
+//! `content::TrapGrows`): each trap's rungs by danger band; a level without a danger, and
 //! every level below the first rung, the base; the base never kills a level-1 character at full
 //! hit points; a door's and a chest's trap read the same rungs.
 
@@ -106,7 +106,7 @@ fn worst(def: &crate::content::TrapDef, danger: u8) -> i32 {
     }
 }
 
-/// The lowest rung cannot kill a level-1 character at full hit points (#1165, the owner: "we
+/// The lowest rung cannot kill a level-1 character at full hit points (the owner: "we
 /// can't make them too dead right away"): every race and class, on several seeds, takes every
 /// damaging trap from full on a level without a danger and lives; and no trap's worst at that
 /// rung, critical included, reaches the fewest hit points any of them started with.

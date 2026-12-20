@@ -1,9 +1,8 @@
-//! Praying at an altar (`world/faith/altar.rs`; #2204,
-//! narrowed by #2808): own and home by faith, each faithful in their own words; the
-//! price at one's own faith's altar; another faith's altar refused; the faiths that answer nothing
-//! and the faithless; the Big Ones only at their own, at the plain price; the standing at one's own
-//! altar; a spent altar; and what the abilities menu says there. Heresy at the other side's altar:
-//! `heresy_tests.rs`.
+//! Praying at an altar (`world/faith/altar.rs`): own and home by faith, each
+//! faithful in their own words; the price at one's own faith's altar; another faith's altar
+//! refused; the faiths that answer nothing and the faithless; the Big Ones only at their own, at
+//! the plain price; the standing at one's own altar; a spent altar; and what the abilities menu
+//! says there. Heresy at the other side's altar: `heresy_tests.rs`.
 
 use crate::ability::{Ability, Unavailable};
 use crate::alignment::Score;
@@ -192,7 +191,7 @@ fn a_home_altar_is_its_churchs_own_at_half_price() {
     pray(&mut sister);
     assert!(healed(&sister));
     assert_eq!((strain(&sister), piety(&sister, "mynster")), (100, -25));
-    // A priest pays as anyone, from 0 as anyone (#2810: no class starts with a vow): half of 50
+    // A priest pays as anyone, from 0 as anyone (no class starts with a vow): half of 50
     // (Ordained aside: its own test, `pray_tests`).
     let mut priest = at(&named("mynster", false), "priest", Some("mynster"));
     priest.player_forgets("ordained");
@@ -203,7 +202,7 @@ fn a_home_altar_is_its_churchs_own_at_half_price() {
 #[test]
 fn the_frogs_are_refused_at_a_living_altar_and_they_and_the_faithless_gamble_at_an_old_one() {
     // The Frogs refused at a living altar; the faithless take up its faith there instead
-    // (#2810, `convert_tests.rs`).
+    // (`convert_tests.rs`).
     let mut w = at(&named("mynster", false), "warrior", Some("frogs"));
     assert_eq!(pray(&mut w), 0, "refused, no time");
     assert!(!healed(&w));
@@ -274,7 +273,7 @@ fn pray_says_beside_a_living_altar_what_a_prayer_there_is() {
         text(&w).as_deref(),
         Some("This is not the dark's altar. To pray here is to forsake the dark.")
     );
-    // Another faith's altar is not theirs, for a faith of no side too (#2808).
+    // Another faith's altar is not theirs, for a faith of no side too.
     let w = at(&named("mynster", false), "warrior", Some("big_ones"));
     assert_eq!(text(&w).as_deref(), Some("This is not your god's altar."));
     // Nothing at a spent one.
@@ -341,7 +340,7 @@ fn the_big_ones_pray_only_at_their_own_altar_at_the_plain_price() {
 #[test]
 fn the_big_ones_are_answered_at_their_crude_altar_in_the_alien_face() {
     // A goblin at the Big Ones' own crude altar: neither holy nor dark answers, but the crude
-    // altar's alien face (#2887), in its words, with no dark twist.
+    // altar's alien face, in its words, with no dark twist.
     let mut w = at(&named("big_ones", false), "warrior", Some("big_ones"));
     assert!(pray(&mut w) > 0);
     assert!(healed(&w));

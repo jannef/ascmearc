@@ -5,9 +5,9 @@
 //! (`"Ctrl+r"`, `"Alt+ArrowUp"`, `"Super+s"`; `settings::mods`). Commands have stable ids (`"move_n"`,
 //! `"wait"`, `"back"`), unique across contexts.
 //!
-//! No lockout (#159): Esc cannot be bound (it always backs out, cancels, and opens the pause
+//! No lockout: Esc cannot be bound (it always backs out, cancels, and opens the pause
 //! menu), and the keys that reach the controls screen and its Reset all keys (the menu keys,
-//! Enter among them) are fixed (`settings::fixed`, #1533).
+//! Enter among them) are fixed (`settings::fixed`).
 
 use crate::frontend::{KeyCode, KeyInput};
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
@@ -91,7 +91,7 @@ pub const REBINDABLE: &[KeyCommand] = &[
 /// The abilities' own keys: play commands that each use one ability, as the abilities menu (`a`)
 /// does, for a player who wants a key for one. Niche and unbound by default ([`UNBOUND`]), so
 /// Controls and the `?` help list them last, under a heading of their own below every other
-/// group (the owner, #644).
+/// group (the owner).
 pub const ABILITY_KEYS: &[KeyCommand] = &[
     KeyCommand::Bash,
     KeyCommand::ThrowVoice,
@@ -102,7 +102,7 @@ pub const ABILITY_KEYS: &[KeyCommand] = &[
 ];
 
 /// Rebindable commands with no key by default: abilities (`ascmearc_core::ability`), which the
-/// abilities menu (#156) lists instead of a key each; save and quit, which the pause menu does;
+/// abilities menu lists instead of a key each; save and quit, which the pause menu does;
 /// the previous target and the previous info page, which Shift with the next one's key picks;
 /// and Back (in menus and in text fields) and skipping the rest at `--more--`, which Esc always
 /// does. The player may bind one in Controls.
@@ -819,7 +819,7 @@ mod tests {
 
     #[test]
     fn an_old_files_keys_win_over_new_defaults() {
-        // A file written before #350: the old keys, and no `quit` (unbound then). Its keys stay
+        // A file written before: the old keys, and no `quit` (unbound then). Its keys stay
         // the player's own; Search for a while, unlisted, gives up its default `S` to Skills.
         let table: toml::Table = toml::from_str(
             r#"

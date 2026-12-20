@@ -83,7 +83,7 @@ thread_local! {
 /// Shows the game in the language `code` from now on: the UI text, the message log, what is
 /// said in a conversation. Every screen and the log render each frame, so the switch is live.
 /// A code the content lacks shows English. The content loads the language now and lets go of
-/// the one shown before (`Content::show`, #3294); in the tests, whose language is the
+/// the one shown before (`Content::show`); in the tests, whose language is the
 /// thread's own, it loads when first rendered.
 pub fn use_language(code: &str) {
     #[cfg(not(test))]
@@ -192,7 +192,7 @@ pub fn word_in(content: &Content, word: impl Into<Arg>, form: &str) -> String {
 /// A data name shown alone, as a label (a list row, a heading, a status bar segment), in the
 /// current language: its lexicon id (a `Phrase` from `Content::status_phrase` and its kin) in
 /// the `label` form, the name as the data writes it ("Twin Blades", "Hasted") where a sentence
-/// says it in lower case (#2000).
+/// says it in lower case.
 pub fn label(name: impl Into<Arg>) -> String {
     word(name, ascmearc_core::lang::LABEL_FORM)
 }

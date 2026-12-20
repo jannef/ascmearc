@@ -233,8 +233,8 @@ fn a_ring_of_sustenance_slows_hunger_and_keeps_the_pace_above_zero() {
     assert_eq!(w.hunger_percent(), 1, "the pace stays at least 1");
 }
 
-/// What a trap's 20 piercing damage takes from `who`, given hit points enough that nothing of it
-/// is cut short by dying (a human's own are fewer since #2807).
+/// What a trap's 20 piercing damage takes from `who`, given hit points enough that nothing of it is
+/// cut short by dying.
 fn trapped(w: &mut World, who: ActorId) -> i32 {
     let content = w.content.clone();
     let trap = w.content().trap_id("arrow").expect("a trap");
@@ -403,7 +403,7 @@ fn hand_placed_and_kit_pick_axes_stay_normal() {
 }
 
 /// The shipped tool affixes (Delving, Featherweight, of the Bear) make the pick-axe a magic
-/// find too, as plain loot finds it plain (#635): a stream whose find at item level 3 is a
+/// find too, as plain loot finds it plain: a stream whose find at item level 3 is a
 /// pick-axe of `grade` and is `wanted` is there to be found.
 fn loot_finds_a_pick_axe(grade: LootGrade, wanted: impl Fn(&Stack) -> bool) -> Stack {
     let builtin = crate::test_support::builtin();

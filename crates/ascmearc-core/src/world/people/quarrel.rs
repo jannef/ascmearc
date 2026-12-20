@@ -1,4 +1,4 @@
-//! The wizards' quarrel (#1785; `docs/dev/world.md` "The quarrel"; the data is
+//! The wizards' quarrel (`docs/dev/world.md` "The quarrel"; the data is
 //! `content/quarrel.rs`'s): a kill quest whose wizards take sides.
 //!
 //! - **Standing**: each wizard of an active quarrel stands somewhere with the player
@@ -202,7 +202,7 @@ impl World {
         if feuds.is_empty() {
             return;
         }
-        // The quarrel's sides by their npc ids, wherever they are (#3254).
+        // The quarrel's sides by their npc ids, wherever they are.
         for (npc, (feud, hostile)) in feuds {
             let id = self.state.actors.named(&npc).map(|a| a.id);
             let Some(actor) = id.and_then(|id| self.state.actors.get_mut(&id)) else {
@@ -233,7 +233,7 @@ impl World {
                 if !matches!(record.sides.get(&side.npc), None | Some(Side::Turned)) {
                     continue;
                 }
-                // By the npc id (#3254): the side's one actor, if it is in focus here.
+                // By the npc id: the side's one actor, if it is in focus here.
                 let here = (self.state.actors.named(&side.npc))
                     .filter(|a| self.state.in_focus(&level).contains(&a.id))
                     .map(|a| a.id);

@@ -1,4 +1,4 @@
-//! The Spellcraft talents and the casters' reworked ones (#400; the magic design §10, the spell
+//! The Spellcraft talents and the casters' reworked ones (the magic design §10, the spell
 //! scaling design §7.2): School focus on its tag's cost and reach, Arcane training's ten
 //! points of Decipher script, every talent combination casting with
 //! nothing holding its roll (decision 16), and the six spell hooks by their shipped users:

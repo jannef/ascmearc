@@ -1,9 +1,9 @@
-//! Cēaptūn, the Ascmearc's market town (#336): entered from its
-//! overworld cell and left by its edge, its two shops and their goods (and nothing sold before
-//! #1248 left unsold), the crossroads at its centre (#3300), the town's animals (never a quest's kill), everyone in it at
-//! peace with the player, the Mynster a sanctuary where Sister Hild cures and mends for gold, the
-//! people known by their proper names, Eadric the smith teaching Metalcraft (#1394), Godgifu's rumours (never a reveal; the ways they mark are `rumour_tests.rs`), the dev scenario, and
-//! a replay.
+//! Cēaptūn, the Ascmearc's market town: entered from its overworld cell and left by its edge, its
+//! two shops and their goods, the crossroads at its
+//! centre, the town's animals (never a quest's kill), everyone in it at peace with the player, the
+//! Mynster a sanctuary where Sister Hild cures and mends for gold, the people known by their proper
+//! names, Eadric the smith teaching Metalcraft, Godgifu's rumours (never a reveal; the ways they
+//! mark are `rumour_tests.rs`), the dev scenario, and a replay.
 
 use crate::action::parse_actions;
 use crate::content::{DialogueId, ServiceKind, Stance};
@@ -123,7 +123,7 @@ fn two_shops_lay_out_only_what_they_trade() {
         .collect();
     assert_eq!(selling, ["town_store"]);
     // Arms and armour at the smithy, the rest at the general store, and nothing the four shops
-    // before #1248 sold is missing.
+    // once sold is missing.
     let sold_at = |id: &str| -> Vec<&str> {
         let object = CONTENT.object_id(id).expect(id);
         (level.shops.iter())
@@ -193,7 +193,7 @@ fn two_shops_lay_out_only_what_they_trade() {
     }
 }
 
-/// The crossroads at the town's centre (#3300): the north and south road ends lie on one line of
+/// The crossroads at the town's centre: the north and south road ends lie on one line of
 /// road from edge to edge (dirt road at the edges, flagstones in town), the west and east ones on
 /// another, so the two roads cross on the square.
 #[test]
@@ -236,7 +236,7 @@ fn the_four_roads_cross_at_the_centre() {
     assert!(xs.contains(&START.x), "the arrival on the crossing's line");
 }
 
-/// Furniture cuts no one off (#3220): from the square, through the doors, every walkable cell of
+/// Furniture cuts no one off: from the square, through the doors, every walkable cell of
 /// the town this side of the mill race is reached, so every room stays whole, and with it every
 /// townsman, keeper's post, and shop's goods.
 #[test]
@@ -279,7 +279,7 @@ fn furniture_cuts_no_room_in_two() {
     }
 }
 
-/// The dogs and cats of Cēaptūn and Holtwīc and Holtwīc's hens (#1248) are at peace with the
+/// The dogs and cats of Cēaptūn and Holtwīc and Holtwīc's hens are at peace with the
 /// player, and no quest of any campaign, fixed or rolled (with every branch open), ever has
 /// them killed.
 #[test]
@@ -487,7 +487,7 @@ fn factor_wulfrun_identifies_what_the_player_carries_for_gold() {
     act(&mut w, "ask:E:identify");
     assert_eq!(texts(&w).last().unwrap(), "You cannot pay.");
     assert_eq!(w.unidentified().len(), 1);
-    // Nobody else in the campaigns offers it but Gimmwīc's gem dealer (#1434).
+    // Nobody else in the campaigns offers it but Gimmwīc's gem dealer.
     let appraisers: Vec<String> = (0..CONTENT.dialogues().len())
         .map(|i| DialogueId(i as u16))
         .filter(|&d| (CONTENT.dialogue(d).services.iter()).any(|s| s.does == ServiceKind::Identify))
@@ -648,7 +648,7 @@ fn the_town_at_the_start() {
     });
 }
 
-/// The dev scenario's town is a level of its own (#3505): coming down onto the walk beside it
+/// The dev scenario's town is a level of its own: coming down onto the walk beside it
 /// makes its square without placing its people a second time.
 #[test]
 fn the_dev_town_left_and_the_walk_beside_it_come_down_onto_keep_one_of_each_person() {

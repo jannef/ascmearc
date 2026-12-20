@@ -1,4 +1,4 @@
-//! The data-only spells (the spell types design §7, #998): Bleeding refusing the bloodless (Q7),
+//! The data-only spells (the spell types design §7): Bleeding refusing the bloodless,
 //! Flay's degrees on a damage spell's status, Renewal's quickened healing beside the statuses
 //! that slow it, Bind and Unbinding.
 
@@ -15,8 +15,7 @@ fn hall() -> World {
             .spells
             .insert(sp(spell), crate::skills::Trained::at(10));
     }
-    // Mana enough for every cast here: a human's own is less than a wizard's was before
-    // #2807 took the class's away.
+    // Mana enough for every cast here: a human's own is less than a wizard's.
     let me = w.player_mut();
     me.edit(&content).mana_base += 50;
     me.mana += 50;
@@ -106,7 +105,7 @@ fn bind_pins_a_foe_and_unbinding_ends_the_hexes_on_oneself() {
     let at = cell(8, 3);
     let target = kobold_at(&mut w, (6, 0), 1000);
     put_back(&mut w, target, at);
-    // It does not act before it is looked at: a pinned creature struggles free (#2582).
+    // It does not act before it is looked at: a pinned creature struggles free.
     w.state.actors.get_mut(&target).expect("there").energy = -1_000_000;
     cast(&mut w, "bind", at, Some(target));
     assert!(degrees(&w, target, "pinned") >= 2, "pinned for its actions");

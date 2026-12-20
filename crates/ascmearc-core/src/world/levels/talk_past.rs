@@ -1,4 +1,4 @@
-//! Talking past a party on the overworld (Bluff, #1017): `encounter:bluff`, [`Choice::Bluff`].
+//! Talking past a party on the overworld (Bluff): `encounter:bluff`, [`Choice::Bluff`].
 //!
 //! Offered ([`offered`]) only for an entry flagged `talk_past` (a hostile entry with a `group`,
 //! `content/encounter.rs`), only when the party met the player face to face
@@ -9,7 +9,8 @@
 //! against `data/rules/feint.toml`'s `talk_past_difficulty` + the player's Presence modifier + their
 //! talents' Presence checks + Bluff's `talk_past` points, at the party's lead. The lead
 //! failed, "You talk your way past.": the party lets the player go, as [`Choice::Pass`] does, and
-//! the try took a `chat` action's time, and it is peace made (`Deed::MadePeace`, once; #2813). Made, "They are not fooled.": the fight opens as
+//! the try took a `chat` action's time, and it is peace made (`Deed::MadePeace`, once). Made, "They
+//! are not fooled.": the fight opens as
 //! [`Choice::Fight`] opens it, at its price. Marks [`Use::Bluffed`] whatever comes of it. This is
 //! the one lie that gets the player out of anything: no caught player talks their way out (the
 //! owner, B2).

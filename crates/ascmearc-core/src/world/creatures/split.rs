@@ -1,4 +1,4 @@
-//! Splitting and dying into (#1129): a thing
+//! Splitting and dying into: a thing
 //! cut in two is two things, and what lived in a corpse crawls out of it. The data is
 //! `content/split.rs`.
 //!

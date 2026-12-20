@@ -1,7 +1,7 @@
-//! Rigging traps (#1423, the craftsperson design §7.6; Disable device's since #3125): one
-//! trained in Disable device rigs a tripwire, stakes, or a pitfall beside them; the refusals,
-//! the wall rule, the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own
-//! trap, the menu, saves and replays.
+//! Rigging traps (the craftsperson design §7.6): one trained in
+//! Disable device rigs a tripwire, stakes, or a pitfall beside them; the refusals, the wall rule,
+//! the check and its failure by `snaps_by`, the kill credited, the sidestep of one's own trap, the
+//! menu, saves and replays.
 
 use super::rigged::{natural_for, rig_naturals};
 use crate::ability::Ability;
@@ -181,7 +181,7 @@ fn said_line(w: &World, text: &str) -> bool {
     texts(w).iter().any(|t| t.contains(text))
 }
 
-/// Rigging is Disable device's (#3125): one trained in it rigs, whatever their class.
+/// Rigging is Disable device's: one trained in it rigs, whatever their class.
 #[test]
 fn one_trained_in_disable_device_may_rig() {
     let mut w = world_as(HALL, true, "human", "warrior");
@@ -324,7 +324,7 @@ fn a_check_failed_by_snaps_by_springs_it_on_the_rigger_and_leaves_it_a_charge_le
     );
 }
 
-/// #2739: what a rig would use up is never a quest's object (`untakeable.rs`).
+/// What a rig would use up is never a quest's object (`untakeable.rs`).
 #[test]
 fn a_quests_arrows_are_never_rigged() {
     let mut w = world_asking(HALL, true, "human", "craftsperson", Some("arrow"));
@@ -556,7 +556,7 @@ fn rigging_replays() {
     assert_eq!(played.state_hash(), w.state_hash());
 }
 
-/// Rigging is a craft like the others (#2593): its stat in data, and a rig's own `difficulty`
+/// Rigging is a craft like the others: its stat in data, and a rig's own `difficulty`
 /// over the file's.
 #[test]
 fn a_rigs_own_difficulty_overrides_the_files() {

@@ -1,4 +1,4 @@
-//! The transmutation spells' tables (#1268, #3359): every one has a table, a buff's or a hex's
+//! The transmutation spells' tables: every one has a table, a buff's or a hex's
 //! degrees from its value are not lost to its status's max at the Presence that tops its
 //! ladder, and the value cuts the mana and widens the reach as written.
 
@@ -53,7 +53,7 @@ fn every_transmutation_spell_has_a_point_to_100() {
 #[test]
 fn degrees_from_the_value_reach_past_the_old_max_of_three() {
     // Presence 18 tops the buffs' ladders at 3 degrees; value 100 adds 3 more, which the
-    // statuses' max of 6 now holds (#1268).
+    // statuses' max of 6 now holds.
     for spell in [
         "barkskin",
         "brand",

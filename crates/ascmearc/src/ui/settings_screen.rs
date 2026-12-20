@@ -1,4 +1,4 @@
-//! The settings screen: a list of pages (#2474), each opened by Enter or its number key, and
+//! The settings screen: a list of pages, each opened by Enter or its number key, and
 //! the files screen and Reset under them. Controls opens the controls screen; Graphics holds the
 //! font size, the graphics quality, the multisampling, and the color palette; Effects reduced effects and its
 //! per-effect switches, the lighting, motion sickness, spell glow, and blood; Sound the
@@ -138,7 +138,7 @@ impl Audio {
             Audio::Game => T::AUDIO_GAME_HELP,
             Audio::Alerts => T::AUDIO_ALERTS_HELP,
             Audio::Music => T::AUDIO_MUSIC_HELP,
-            // On a page the worker plays the highest tier that fits its memory (#2451).
+            // On a page the worker plays the highest tier that fits its memory.
             Audio::MusicQuality if cfg!(target_arch = "wasm32") => T::AUDIO_MUSIC_QUALITY_WEB_HELP,
             Audio::MusicQuality => T::AUDIO_MUSIC_QUALITY_HELP,
             Audio::MuteUnfocused => T::AUDIO_MUTE_UNFOCUSED_HELP,
@@ -224,7 +224,7 @@ fn speakers_label(speakers: Speakers) -> String {
     }
 }
 
-/// A page of the settings (#2474): Settings opens on the list of them, and each holds a group
+/// A page of the settings: Settings opens on the list of them, and each holds a group
 /// of rows; Controls is a screen of its own, opened from the list.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Page {
@@ -316,8 +316,7 @@ enum Row {
 
 impl Row {
     /// Whether the row is one of the reduced-effects preset's: while the preset is on it is
-    /// greyed out and the cursor passes it by, its own value kept for when the preset is off
-    /// (#2565).
+    /// greyed out and the cursor passes it by, its own value kept for when the preset is off.
     fn under_preset(self) -> bool {
         match self {
             Row::Effect(e) => e.in_preset(),
@@ -327,7 +326,7 @@ impl Row {
     }
 
     /// Whether the row is one of the Sound group's under the Sound switch: while sound is off
-    /// nothing plays, so it is locked as the preset's rows are, its value kept (#2589).
+    /// nothing plays, so it is locked as the preset's rows are, its value kept.
     fn under_sound(self) -> bool {
         matches!(self, Row::Audio(a) if a != Audio::Sound)
     }
@@ -1112,7 +1111,7 @@ mod tests {
         assert_eq!(arrows(&lines), "↑", "{all}");
     }
 
-    /// With Reduced effects on, the preset's rows are locked (#2565): the cursor passes them by
+    /// With Reduced effects on, the preset's rows are locked: the cursor passes them by
     /// both ways, a press can't change them, they are drawn greyed with no arrows, and their own
     /// values are as they were when the preset goes off again.
     #[test]
@@ -1166,7 +1165,7 @@ mod tests {
         assert_eq!(row(&screen), Row::Effect(Effect::GlyphAnimation));
     }
 
-    /// With Sound off, the rows under it are locked as the preset's are (#2589): the cursor
+    /// With Sound off, the rows under it are locked as the preset's are: the cursor
     /// passes them by both ways, a press can't change them, they are drawn greyed with no
     /// arrows, and their own values are as they were when sound comes back.
     #[test]
@@ -1303,7 +1302,7 @@ mod tests {
     }
 
     // The multisampling row steps through what the adapter offers alone, both ways and
-    // wrapping, as the player's; the graphics quality is its own (#3296).
+    // wrapping, as the player's; the graphics quality is its own.
     #[test]
     fn the_multisampling_row_steps_through_what_is_offered_and_makes_it_the_players() {
         use Multisampling::{Four, Off, Two};

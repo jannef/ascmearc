@@ -1,4 +1,4 @@
-//! The onset: Onrǣs' power (#2123, `content/unique.rs` [`Power::Onset`]; docs/dev/items.md
+//! The onset: Onrǣs' power (`content/unique.rs` [`Power::Onset`]; docs/dev/items.md
 //! "Unique items"), read in the Charge (`charge.rs`) and where the abilities menu asks what it
 //! costs (`ability::class_cost`).
 //!

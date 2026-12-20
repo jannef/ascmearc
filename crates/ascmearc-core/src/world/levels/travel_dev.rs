@@ -1,7 +1,7 @@
 //! The dev action `travel:ID` ([`crate::action::Action::Travel`]): the player moved to a level at
 //! once, as [`World::travel`] moves them, so a replay or a test can cross the map between two
 //! places without walking it (Steorratorr's replay goes from its top to Drȳtorr's and
-//! Wedertorr's and back, #1787). No time passes and nothing on the way is met.
+//! Wedertorr's and back). No time passes and nothing on the way is met.
 
 use crate::lang::{Arg, Msg};
 use crate::msg;

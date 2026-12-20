@@ -16,7 +16,7 @@ pub(in crate::world) enum Long {
     None,
     /// A rest or a smoke (`World::rest`, `World::smoke`): the player heals faster.
     Rest,
-    /// A search, which is waiting (#1326): sounds heard then train Listen.
+    /// A search, which is waiting: sounds heard then train Listen.
     Search,
     /// A run (`World::run_step`): seen through to its end, it trains no Willpower (`keep_end`).
     Run,
@@ -117,7 +117,8 @@ pub(in crate::world) struct Counts {
     /// scheduled creature froze only once this has moved since the turn began (`schedule.rs`).
     pub freezes: u64,
     /// Changes the player could perceive: a trap going off, a sound they hear, their own move, a
-    /// flash, a disease's news; a creature made counts by its id (`World::stamp`).
+    /// flash, a disease's news, a turn's event a long action may stop for (`World::stamp_kept`);
+    /// a creature made counts by its id (`World::stamp`).
     pub perceivable: u64,
     /// Changes of sight on any level (`World::set_terrain_on`): a rest keeps the player's line
     /// of sight while it is unchanged.

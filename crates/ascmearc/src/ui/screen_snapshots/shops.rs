@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The courtyard's gold and scroll of light picked up where they lie (#2931: put on each, no
+/// The courtyard's gold and scroll of light picked up where they lie (put on each, no
 /// walk); Grimbold's shop is entered from its door, `54,14`, its wares at `56,13` and `58,13`.
 macro_rules! shop {
     () => {
@@ -36,7 +36,7 @@ cases! {
         ..BASE
     },
     // Owing for a root eaten, with 1 gold: warned once at the door, the next step asks the
-    // theft question (#2669).
+    // theft question.
     shop_leaving_warned: Case {
         name: "shop-leaving-warned",
         scenario: "courtyard",
@@ -44,16 +44,16 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
-    // The one trap known beside the player, the trap hall's arrow trap (put beside it, #2931):
-    // `a d` (Disarm a trap, after the thief's birth sign's stare, Bede (#266), and Bluff's Throw
-    // your voice) disarms it at once, with no prompt (#1327).
+    // The one trap known beside the player, the trap hall's arrow trap (put beside it):
+    // `a d` (Disarm a trap, after the thief's birth sign's stare, Bede, and Bluff's Throw
+    // your voice) disarms it at once, with no prompt.
     trap_disarm_at_once: Case {
         name: "trap-disarm-at-once",
         actions: "travel:trap_hall goto:16,3",
         keys: Some("a d"),
         ..BASE
     },
-    // Two beside the thief to rob: `a f` (Steal) asks which way in the message line (#1327).
+    // Two beside the thief to rob: `a f` (Steal) asks which way in the message line.
     steal_prompt: Case {
         name: "steal-prompt",
         actions: "ally:dire_warg:2",
@@ -63,13 +63,13 @@ cases! {
     death_screen: Case {
         name: "death-screen",
         scenario: "arena",
-        // Pip's birth sign has gifts (#265), at seed 3. Unseen in the dark corner (no lantern
-        // lit), he bleeds to death (#2931: no fight waited out).
+        // Pip's birth sign has gifts, at seed 3. Unseen in the dark corner (no lantern
+        // lit), he bleeds to death (no fight waited out).
         seed: Some(3),
         actions: "afflict:bleeding*5 wait*40",
         ..BASE
     },
-    // The death remembered in the graveyard (#1137).
+    // The death remembered in the graveyard.
     death_screen_graveyard: Case {
         name: "death-screen-graveyard",
         scenario: "arena",
@@ -81,12 +81,12 @@ cases! {
     death_screen_lucky: Case {
         name: "death-screen-lucky",
         scenario: "arena",
-        // Seed 142 gives Pip a lucky day, the Iron Scourge (#269); he bleeds to death.
+        // Seed 142 gives Pip a lucky day, the Iron Scourge; he bleeds to death.
         seed: Some(142),
         actions: "afflict:bleeding*5 wait*40",
         ..BASE
     },
-    // Leaving by an ending (#2645): `<` on the quarry's cart road
+    // Leaving by an ending: `<` on the quarry's cart road
     // asks the one dialog, titled by the place, in the row's words; without Stonebiter it is
     // the loss.
     depart_dialog_loss: Case {
@@ -103,7 +103,7 @@ cases! {
         keys: Some("<"),
         ..BASE
     },
-    // A step out through Beorggeat's far end on the walk, onto the way out (#3488), asks the
+    // A step out through Beorggeat's far end on the walk, onto the way out, asks the
     // same dialog `<` asks there.
     pass_exit_dialog: Case {
         name: "pass-exit-dialog",
@@ -112,7 +112,7 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
-    // The same, asked in the words of why the character came (#3500): a priest sent by her
+    // The same, asked in the words of why the character came: a priest sent by her
     // elders (seed 1), a thief in debt (seed 1).
     pass_exit_dialog_charged: Case {
         name: "pass-exit-dialog-charged",
@@ -132,7 +132,7 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
-    // The end screen of a victory, with its epilogue (#2645 §7) and its coda (#2645 §5.5).
+    // The end screen of a victory, with its epilogue and its coda.
     ending_screen: Case {
         name: "ending-screen",
         scenario: "quarry",
@@ -148,7 +148,7 @@ cases! {
         graveyard: Some(""),
         ..BASE
     },
-    // At the smallest console the rows under the heading scroll (#2744).
+    // At the smallest console the rows under the heading scroll.
     ending_screen_short: Case {
         name: "ending-screen-short",
         scenario: "quarry",

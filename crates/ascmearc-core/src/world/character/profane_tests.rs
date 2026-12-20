@@ -115,7 +115,7 @@ fn a_replacing_gift_takes_the_lesser_away() {
         "The gnawing in your belly sharpens into something worse."
     ));
     assert!(said(&w, "You are Wyrm's hunger."));
-    // The lesser was had once: never given again (#1805).
+    // The lesser was had once: never given again.
     give(&mut w, "hungering");
     assert!(!holds(&w, "hungering") && holds(&w, "wyrms_hunger"));
     assert!(said(&w, "`hungering` would not take in you."));
