@@ -1,5 +1,5 @@
 # Gorthak (#2136): a great axe for the drop pool (#2103; placed nowhere else but the test
-# world's quarry), item level 40 as the pool's uniques are (docs/design/item-level-40.md §10).
+# world's quarry), item level 40 as the pool's uniques are (#2004).
 # Every kill with it is a roar (its Roar power, `world/combat/roar.rs`): each foe within 6 cells
 # that sees the wielder checks its nerve as against the Intimidate skill (its Willpower against
 # the wielder's Strength and Intimidate); a failed one is Frightened for 2d4 degrees (Frightened

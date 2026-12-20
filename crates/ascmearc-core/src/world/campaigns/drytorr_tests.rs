@@ -1,4 +1,4 @@
-//! Drȳtorr, Master Ordgar's tower (#1784; docs/design/wizard-tower.md, slice C1): its hidden cell
+//! Drȳtorr, Master Ordgar's tower (#1784; #1761, slice C1): its hidden cell
 //! in the holly wood, the clearing whose tower is the ground floor (its `<` climbs, it is not the
 //! way out), the two generated trap floors and the hand-made top with the wizard, Gammer
 //! Wynflæd's word about him as she hands in her first quest, her second (a sprig of rowan,

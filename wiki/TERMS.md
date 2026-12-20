@@ -148,7 +148,7 @@ above.
 | Picking locks | `doors.md#picking-locks` |
 | Secret door | `doors.md#secret-doors` |
 | Seal gate, seal-stone, a seal's sign | `doors.md#seal-gates` |
-| A level where teleports fail | `doors.md#levels-where-teleports-fail` |
+| Teleport, landing on someone, anchored, a level where teleports fail | `magic.md#teleports` |
 | Chest, locked and trapped chests | `chests.md`, `chests.md#locked-chests`, `chests.md#trapped-chests` |
 | Dungeon, danger level, population | `dungeons.md`, `dungeons.md#who-lives-there-and-how-many` |
 | Out of depth, strays | `dungeons.md#who-lives-there-and-how-many` |

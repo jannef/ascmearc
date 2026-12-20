@@ -133,8 +133,8 @@ pub(super) fn potions(content: &Content) -> String {
                  [Stiffening](status-list.md#status-stiffening) ended: the [scroll of \
                  restoration](scrolls.md#the-scroll-of-restoration)'s cleanse"
                 .to_string(),
-            Draught::Blink => "You are moved at once to a random free cell of the level, as a \
-                 [teleport trap](traps.md#trap-teleport) moves you; nothing on the overworld"
+            Draught::Blink => "You are [teleported](magic.md#teleports) at once to a random cell \
+                 of the level; nothing on the overworld"
                 .to_string(),
             Draught::Polymorph => "You become another race for good, drawn at random among \
                  those you are not, as a [polymorph trap](traps.md#trap-polymorph) turns you \

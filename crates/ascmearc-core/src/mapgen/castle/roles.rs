@@ -1,4 +1,4 @@
-//! A castle's roles by depth (#2694; docs/design/level-generators.md §3.1 step 6): the rooms of
+//! A castle's roles by depth (#2694; #2640): the rooms of
 //! the ranges take the roles of `[[castle.roles]]` (`data/generators.toml`) by how many doors
 //! they lie from the floor's way in, counted over the room graph (`graph.rs`): guardrooms and
 //! stores shallow, the kitchen beside the hall, the chapel and the armoury in the middle, the

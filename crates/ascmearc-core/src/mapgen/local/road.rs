@@ -84,7 +84,7 @@ fn corner_cells((w, h): (i32, i32), corner: Dir) -> [Pos; 3] {
     [Pos::new(x, y), Pos::new(x - dx, y), Pos::new(x, y - dy)]
 }
 
-/// **The corner rule** (docs/design/level-generators.md §7.3): where a diagonal road crosses a
+/// **The corner rule** (#2640): where a diagonal road crosses a
 /// corner of the square (`crossed`, from the overworld: between this cell and the diagonal one,
 /// or between the two cells beside that corner), the corner's three rim cells are open in every
 /// square meeting there, so the rims facing each other carry on: the road's own square paves

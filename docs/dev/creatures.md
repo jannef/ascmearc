@@ -134,7 +134,7 @@ armour's skill in `weapon_skills`, or every gestured spell is skipped.
 Each is data on the type and one hook, in a module of `world/creatures/` (or `world/combat/` for
 the blow-side ones) whose docs are its rules:
 
-- **Rooted**: never moves or is moved; still strikes, shoots, breathes, gazes, casts, and
+- **Rooted**: never moves or is moved, but a teleport moves it; still strikes, shoots, breathes, gazes, casts, and
   summons. One with no natural attack and no weapon strikes no blow.
 - **Flying**: the `airborne` skip ice, floor traps, and anything that needs contact with floor
   or water (the owner, #3450); the brink stays closed. The incorporeal are `weightless` only:

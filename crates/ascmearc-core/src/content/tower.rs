@@ -1,4 +1,4 @@
-//! The tower kind of dungeon branch (#1783; docs/design/wizard-tower.md §3, §8): a branch whose
+//! The tower kind of dungeon branch (#1783; #1761): a branch whose
 //! floors go **up** from a hand-made clearing level instead of down from a way in.
 //!
 //! ```toml

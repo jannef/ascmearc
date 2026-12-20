@@ -8,9 +8,10 @@
 //!   gate, #1295) strikes no blow either: it has no hands to strike with, so a blow is a wait;
 //! - it never gives way to the player (`talk.rs::refusal`, as `budge = "never"`), so no swap;
 //! - it is never driven back (`weapon_active.rs::drive_back`: knockback, a shove, a spell's
-//!   push), teleported (`trap.rs::teleport_to`, so every teleport, a rod's or a trap's, and a
-//!   miscast's swap, which passes it by), or carried along on stairs, as a hostile follower
-//!   (`stair_followers.rs`) or as an ally (`ally.rs::follow_along`: it stays behind).
+//!   push) or carried along on stairs, as a hostile follower (`stair_followers.rs`) or as an
+//!   ally (`ally.rs::follow_along`: it stays behind).
+//!
+//! A teleport moves it all the same (`world/magic/teleport.rs`): it then stands where it lands.
 
 use super::ai::Plan;
 use crate::action::AttackKind;

@@ -136,7 +136,7 @@ impl World {
 
     /// The percent off attack `kind` by actor `id` made `with` the object at that position in its
     /// inventory, drawing on `skills`: the one pool of "faster" (#2834,
-    /// `docs/design/attack-speed.md` §7). The weapon skill's and the style's `speed` (with the
+    /// #2834). The weapon skill's and the style's `speed` (with the
     /// talents that add to it: Thrower), the attack speed of what it wears and of the object's
     /// own affixes (Celerity; not a thrown thing's), and Iron grip's on a blow with a two-handed
     /// weapon, added; at most `[attack_speed] most` in `actions.toml`. No curse slows attacks
@@ -169,7 +169,7 @@ impl World {
     }
 
     /// What attack `kind` by `actor` made with `stack` costs by what it is made with (#2834,
-    /// `docs/design/attack-speed.md` §4, §5), if that gives a cost: a weapon's or a missile
+    /// #2834), if that gives a cost: a weapon's or a missile
     /// weapon's own (its tier's, moved by its material, [`crate::object::Stack::attack_cost`]); a
     /// shield's bash the `shield_bash` skill's `attack_cost`; a blow with bare hands (no natural
     /// attack) the `unarmed` skill's; a throwing weapon (one with a range) thrown the `thrown`
@@ -261,7 +261,7 @@ impl World {
     }
 
     /// `cost` of attack `kind` by actor `id` made `with` the object at that position in its
-    /// inventory, made dearer by the shield on its arm (#2834, `docs/design/attack-speed.md` §8):
+    /// inventory, made dearer by the shield on its arm (#2834):
     /// by the shield's slowness ([`crate::object::Stack::shield_slow`]) less Sword and Board's
     /// `ease_shield` percent of it, each step rounded down. Only a blow or a throw beside a
     /// shield: never the shield's own bash, nor with two shields (their own slowness,

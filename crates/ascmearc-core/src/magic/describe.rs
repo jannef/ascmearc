@@ -724,12 +724,12 @@ pub fn base_stats(def: &ObjectDef, content: &Content) -> Vec<Msg> {
 }
 
 /// The swing ([`crate::variant::swing`]) at or below which a weapon of another material is said
-/// to be light in the hand, and at or above which heavy (`docs/design/attack-speed.md` §14).
+/// to be light in the hand, and at or above which heavy (#2834).
 const LIGHT_IN_HAND: u32 = 90;
 const HEAVY_IN_HAND: u32 = 110;
 
 /// The slowness ([`crate::object::Stack::shield_slow`]) from which a shield is said to slow the
-/// blows beside it (`docs/design/attack-speed.md` §14).
+/// blows beside it (#2834).
 const SLOWS_BLOWS: u32 = 20;
 
 /// [`base_stats`] of one made of another material: `damage` more to its damage dice (its dice

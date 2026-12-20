@@ -67,9 +67,9 @@ impl World {
         }
     }
 
-    /// Where what falls from cell `p` of level `level` comes to lie: `p` itself if it is
+    /// Where what drops from cell `p` of level `level` comes to lie: `p` itself if it is
     /// walkable, else the nearest walkable cell (by Chebyshev rings, each in row order), else `p`.
-    pub(in crate::world) fn landing(&self, level: &str, p: Pos) -> Pos {
+    pub(in crate::world) fn drop_cell(&self, level: &str, p: Pos) -> Pos {
         let Some(level) = self.state.levels.get(level) else {
             return p;
         };

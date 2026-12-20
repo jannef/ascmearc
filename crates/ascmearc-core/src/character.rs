@@ -183,7 +183,7 @@ pub struct RememberedFamiliar {
 }
 
 impl Character {
-    /// The racial table of their species (docs/design/polymorph.md §1): the creature type's they
+    /// The racial table of their species (#3022): the creature type's they
     /// were changed into for good ([`Character::species`]), else their race's.
     pub fn table<'c>(&self, content: &'c Content) -> Option<&'c RaceDef> {
         match self.species {
@@ -477,7 +477,7 @@ impl CharacterSpec {
         };
         let kit = kit::roll(content, &character, &trained, seed);
         // A lineage's character is of its race (a half-elf a human), and holds its template from
-        // the start (`World::start_run`, docs/design/polymorph.md §3).
+        // the start (`World::start_run`, #3022).
         if let Some(lineage) = &race.lineage {
             character.spec.race = lineage.race.clone();
         }

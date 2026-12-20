@@ -1021,7 +1021,7 @@ pub struct Content {
     /// The profane gifts (`data/profane/`), talents of the
     /// `profane` tree too; none without the files or the talents.
     profane: ProfaneTable,
-    /// The templates (`data/templates/`, docs/design/polymorph.md §3), talents of the `template`
+    /// The templates (`data/templates/`, #3022), talents of the `template`
     /// tree too; none without the files or the talents.
     templates: TemplateTable,
     /// Special rooms' effects (`data/room_effects/`).

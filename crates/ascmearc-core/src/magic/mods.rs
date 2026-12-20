@@ -134,7 +134,7 @@ fn add_by_kind(list: &mut Vec<(DamageTypeId, i32)>, kind: DamageTypeId, value: i
     }
 }
 
-/// The dice of a dice family's affixes summed (docs/design/item-level-40.md §4): as many dice
+/// The dice of a dice family's affixes summed (#2004): as many dice
 /// as the one that rolls most (`count`), their sides together as great as all the affixes' best
 /// (`most`, each one's dice times their sides): 1d8 and 1d6 are 1d14 (the sides add up, as they
 /// always have), 2d10 and 1d12 2d16. `None` below a die of two sides.

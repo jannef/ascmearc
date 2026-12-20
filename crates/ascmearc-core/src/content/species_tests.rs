@@ -1,4 +1,4 @@
-//! The species tables (docs/design/polymorph.md §1): a race's as written, a creature type's
+//! The species tables (#3022): a race's as written, a creature type's
 //! derived at load from its own fields and `data/rules/polymorph.toml` `[derive]`.
 
 use super::{Content, ContentFiles, Species};

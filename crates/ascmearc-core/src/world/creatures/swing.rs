@@ -1,4 +1,4 @@
-//! The AI on the heard square (docs/design/stealth.md §6; docs/dev/creatures.md "The unseen"):
+//! The AI on the heard square (#2552; docs/dev/creatures.md "The unseen"):
 //! what a creature does at the cell it goes to look into, and on its way there.
 //!
 //! - **The unseen** ([`unseen_by`]): an actor hostile to a creature that the creature does not

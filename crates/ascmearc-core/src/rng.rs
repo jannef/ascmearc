@@ -433,7 +433,7 @@ pub const WEIGHTS_OVERFLOW: &str = "the weights add up to more than 4294967295";
 /// [`stream_key`]'s FNV-1a over the seed, the name, the layer, and the point's little-endian
 /// bytes, then mixed (SplitMix64's finalizer) so every bit depends on every input. A world field's
 /// lattice value and a rim cell's tree are this, never a draw of a square's stream, so two
-/// squares side by side read one unbroken world (`mapgen/local/noise.rs`; docs/design/level-generators.md §7.2).
+/// squares side by side read one unbroken world (`mapgen/local/noise.rs`; #2640).
 pub fn lattice(run_seed: u64, name: &str, layer: u32, point: (i32, i32)) -> u64 {
     Lattice::new(run_seed, name, layer).at(point)
 }

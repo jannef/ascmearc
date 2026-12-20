@@ -1,10 +1,9 @@
-//! Heresy (`world/faith/heresy.rs`; the design `docs/design/prayer-streamlined.md` §2.4, its T4
-//! tests): the regard torn down to 0 and never below, the strain and one wrath roll on every
+//! Heresy (`world/faith/heresy.rs`; #2204):
+//! the regard torn down to 0 and never below, the strain and one wrath roll on every
 //! heretic prayer in the tier the strain gives, the alignment deed once a prayer, no conversion
 //! while regard is left, conversion at 0 and from below on the first prayer, none for the dead,
 //! none at a church closed to them or for a paladin, no refusal free of time on the way, no roll on a
-//! fall into Shunned by sin, and a converted priest's rite swapped by side (`docs/design/defile.md`
-//! §3).
+//! fall into Shunned by sin, and a converted priest's rite swapped by side (#2197).
 
 use crate::alignment::Score;
 use crate::content::{ContentFiles, FaithId, OutcomeDef, OutcomeTier};

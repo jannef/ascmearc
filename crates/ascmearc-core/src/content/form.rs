@@ -1,4 +1,4 @@
-//! Forms (docs/design/polymorph.md §1, §7; `world/health/form.rs`): a status's `form` names the
+//! Forms (#3022; `world/health/form.rs`): a status's `form` names the
 //! creature type whose body its bearer takes while it lasts, `data/rules/polymorph.toml`
 //! `[beast]` the actions a beast's body cannot take, and `[temporary]` those no temporary form
 //! can (its gear melded, it has no pack). Every body takes the stairs: `stairs` is refused in a

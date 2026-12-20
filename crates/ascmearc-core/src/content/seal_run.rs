@@ -1,4 +1,4 @@
-//! Marks of the run placed by content (docs/design/level-generators.md §5.5, #2693): a gate or a
+//! Marks of the run placed by content (#2640, #2693): a gate or a
 //! stone of a `run` mark is a glyph with a `mark` in a vault file or a hand-made level
 //! (`mark = "crown"` on the `seal_gate` or `seal_stone` terrain), never planned. A level or a
 //! vault places only marks of the run; the marks of the level are the planner's

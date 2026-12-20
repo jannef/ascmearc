@@ -1,4 +1,4 @@
-//! The steading (`steading.rs`, docs/design/level-generators.md §6.6): the Ascmearc's four lone
+//! The steading (`steading.rs`, #2640): the Ascmearc's four lone
 //! farms, each a location leading into its own square.
 
 use super::tests::{describe, port_cell_ok};

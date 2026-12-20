@@ -15,7 +15,7 @@
 //!   then a cut higher every `cut_step` (`data/recipes.toml`) from the roughest true cut, up to
 //!   the finest. A check failed by `cut_shatters_by` or more shatters the gem
 //!   ([`crate::check::fumbled`]).
-//! - **The outcome** ([`cut_outcome`], docs/design/spell-components.md §9.2): a check that
+//! - **The outcome** ([`cut_outcome`], #2783): a check that
 //!   reaches a finer cut than the gem's gives that cut at the same size, a first cut and a re-cut
 //!   alike; a failure, or a cut no finer, keeps the gem's cut a size smaller. A gem that would go
 //!   below the smallest size is lost. One gem of a stack is cut (set apart first).

@@ -1,4 +1,4 @@
-//! Templates (docs/design/polymorph.md §3, `world/character/template.rs`): given to any actor
+//! Templates (#3022, `world/character/template.rs`): given to any actor
 //! whose body fits, and the half-elf, a human given the `half_elf` template.
 
 use crate::character::CharacterSpec;

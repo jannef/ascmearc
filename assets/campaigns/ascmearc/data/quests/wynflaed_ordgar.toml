@@ -1,4 +1,4 @@
-# Master Ordgar's quest (#1785; docs/design/wizard-tower.md §10, §11; the fields: data/quests.toml):
+# Master Ordgar's quest (#1785; #1761; the fields: data/quests.toml):
 # the wizards' quarrel. Three wizards keep towers in the march, and two of them must fall. Ordgar
 # gives it once the rowan is handed over; whichever wizard the player ends allied with pays, and
 # teaches Spellcraft with their own second skill. The ally carries the hoard from then on, and the

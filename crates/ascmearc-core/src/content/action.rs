@@ -325,7 +325,7 @@ impl ActionKind {
     }
 }
 
-/// How quick a weapon is in the hand (#2834, `docs/design/attack-speed.md` §4): a weapon's or a
+/// How quick a weapon is in the hand (#2834): a weapon's or a
 /// missile weapon's own `attack_cost` lies in its tier's band (`[weapon_tiers]`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -438,7 +438,7 @@ pub struct ActionCosts {
 }
 
 /// `[shields]`: how much a shield on the arm slows every blow and throw beside it (#2834,
-/// `docs/design/attack-speed.md` §8), in percent: its `bulk` (its size) plus `slow_per_kg` for
+/// #2834), in percent: its `bulk` (its size) plus `slow_per_kg` for
 /// each kilogram it weighs as made, at most `most` ([`Shields::slow`]; `World::attack_price`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -482,7 +482,7 @@ impl Default for Shields {
 }
 
 /// `[attack_speed]`: everything that makes attacks quicker adds into one percent, at most `most`
-/// (#2834, `docs/design/attack-speed.md` §7; `World::attack_price`).
+/// (#2834; `World::attack_price`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AttackSpeed {

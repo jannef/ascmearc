@@ -279,7 +279,7 @@ open_door_odds = 20
 lit_area = 40
 lit_side = 14
 
-# A castle, built from the outside in (`mapgen/castle/`, docs/design/level-generators.md §3.1): the
+# A castle, built from the outside in (`mapgen/castle/`, #2640): the
 # curtain (a wall, a passage inside it, a wall), its towers, and its gatehouse are the branch's
 # site, the same on every floor (`mapgen/castle/site.rs`); each floor lays the great hall and the
 # ward along the middle, the ranges of rooms between them and the curtain, and the rooms' roles by

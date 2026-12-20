@@ -41,8 +41,8 @@ reach the trap's **difficulty**, the same one [disarming](#disarming-traps) it i
 [Dexterity](stats.md#stat-dexterity) modifier as your armour and [burden](burden.md#burden-levels) leave
 it (heavy armour and a heavy load cap it, as in [combat](combat.md)), plus every Dodge bonus you
 have: from Dodging, [talents](talents.md), [magic](magic-items.md),
-your [stance](stances.md#stances), and your state. A pit (13) is easy to step round, a teleport
-trap (18) hard. Nothing is certain at the middle of the range, but a trap far below your dodge
+your [stance](stances.md#stances), and your state. A pit (13) is easy to step round, a polymorph
+trap (20) hard. Nothing is certain at the middle of the range, but a trap far below your dodge
 never catches you, and one far above it always does.
 
 How often you step past each trap, by your dodge. Add what Dodging gives this check to your
@@ -102,8 +102,6 @@ The column is the danger the step starts at.
 - **[An alarm](traps.md#trap-alarm)** rings a bell that every creature within
   [earshot](hearing.md#what-makes-noise) hears. Those who have [enemies](creatures.md#factions) come
   to look (see [Hearing](hearing.md)).
-- **[A teleport trap](traps.md#trap-teleport)** moves you to another free place on the same level,
-  perhaps somewhere you have never seen ("You are wrenched elsewhere.").
 - **Charges.** Some traps go off only once or twice. Then they are spent and gone.
 - **The same spells** come on [scrolls](scrolls.md). A scroll of
   [fireball](scrolls.md#scroll-of-fireball), [lightning](scrolls.md#scroll-of-lightning), or
@@ -121,18 +119,7 @@ by a trap drops what it carried, as from any death. But a trap's kill earns you 
 there. A trap you [rigged](#rigging-traps) yourself is the exception. If a trap kills you, the death screen names it ("Killed by a fireball trap"). Someone who
 makes way for you onto a trap you stood on sets it off too.
 
-No trap lies on water that can [freeze](temperature.md#water-freezes), and a
-[teleport](traps.md#trap-teleport) never sets you down on [ice](temperature.md#walking-on-ice).
-
-A teleport never walls you in either. It sets you down only where you could walk to from the
-level's way in (its up staircase, or where you arrive), counting every door, locked or
-[secret](doors.md#secret-doors), as a way through. So it never drops you inside a
-[greater treasure room](special-rooms.md#the-rooms) that is still walled up. The same holds for the
-potion of blinking, the Blink spell, a spell or lesson gone wrong, and the rod of teleport
-other.
-
-On some levels every teleport fails, and no teleport trap is laid there (see
-[Levels where teleports fail](doors.md#levels-where-teleports-fail)).
+No trap lies on water that can [freeze](temperature.md#water-freezes).
 
 ## Disarming traps
 

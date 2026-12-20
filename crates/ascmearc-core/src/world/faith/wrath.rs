@@ -1,5 +1,5 @@
 //! Divine wrath (`docs/dev/magic.md` "Divine wrath"; the design
-//! `docs/design/prayer-streamlined.md` §2.5): the one source of divine punishment. Whatever
+//! #2204): the one source of divine punishment. Whatever
 //! angers a god calls [`World::divine_wrath`] with its [`Trigger`], and nothing punishes in a
 //! god's name any other way.
 //!
