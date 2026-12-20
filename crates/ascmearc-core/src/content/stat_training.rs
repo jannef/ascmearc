@@ -479,7 +479,7 @@ mod tests {
     use crate::content::table::Rules as _;
     use super::*;
 
-    fn parse(text: &str) -> Result<StatTraining, ContentError> {
+    fn parse(text: &str) -> Result<StatTraining, String> {
         StatTraining::read(text, &Default::default())
     }
 

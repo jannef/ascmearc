@@ -131,7 +131,7 @@ mod tests {
             ("passive_penalty = 4\nturns = 10\n", "missing field"),
         ] {
             let e = SearchRules::read(text, &Default::default()).unwrap_err();
-            assert!(e.message.contains(message), "{text}: {}", e.message);
+            assert!(e.contains(message), "{text}: {}", e);
         }
     }
 

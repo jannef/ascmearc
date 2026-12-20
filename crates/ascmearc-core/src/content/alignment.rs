@@ -298,7 +298,7 @@ mod tests {
         for (text, expected) in cases {
             assert_ne!(text, good, "the case changes the file: {expected}");
             let e = AlignmentRules::read(&text, &Default::default()).unwrap_err();
-            assert!(e.message.contains(expected), "{e} lacks {expected}");
+            assert!(e.contains(expected), "{e} lacks {expected}");
         }
     }
 }

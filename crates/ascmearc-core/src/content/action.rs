@@ -607,13 +607,13 @@ mod tests {
     #[test]
     fn an_attack_speed_cap_over_90_is_refused() {
         let err = ActionCosts::read("[attack_speed]\nmost = 91\n", &Default::default()).unwrap_err();
-        assert!(err.message.contains("`most`"), "{}", err.message);
+        assert!(err.contains("`most`"), "{}", err);
     }
 
     #[test]
     fn a_shield_slow_per_kg_over_10_is_refused() {
         let err = ActionCosts::read("[shields]\nslow_per_kg = 11\nmost = 50\n", &Default::default()).unwrap_err();
-        assert!(err.message.contains("`slow_per_kg`"), "{}", err.message);
+        assert!(err.contains("`slow_per_kg`"), "{}", err);
     }
 
     #[test]
@@ -635,7 +635,7 @@ mod tests {
             ("wait = \"slow\"", "invalid type"),
         ] {
             let err = ActionCosts::read(text, &Default::default()).unwrap_err();
-            assert!(err.message.contains(message), "{text}: {}", err.message);
+            assert!(err.contains(message), "{text}: {}", err);
         }
         let ids: Vec<_> = ActionKind::ALL.iter().map(|k| k.id()).collect();
         let mut unique = ids.clone();

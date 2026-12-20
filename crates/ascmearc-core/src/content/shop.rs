@@ -748,13 +748,13 @@ mod tests {
             assert!(good.contains(from), "{from}");
             let text = good.replacen(from, to, 1);
             let e = Shops::read(&text, &c).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            assert!(e.contains(why), "{why}: {}", e);
         }
         let twice = format!(
             "{good}\n[[shop]]\nid = \"fletcher\"\nname = \"x\"\ntitle = \"{{keeper}}\"\n\
              stock = [\"missiles\"]\nitems = [1, 2]\nmarkup = 100\npays = 0\n"
         );
         let e = Shops::read(&twice, &c).unwrap_err();
-        assert!(e.message.contains("duplicate shop id"), "{}", e.message);
+        assert!(e.contains("duplicate shop id"), "{}", e);
     }
 }

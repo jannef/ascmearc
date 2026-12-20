@@ -656,7 +656,7 @@ mod tests {
             (good.clone(), "missing field"),
         ] {
             let e = parse(&bad).expect_err(why);
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            assert!(e.contains(why), "{why}: {}", e);
         }
     }
 

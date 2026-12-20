@@ -152,7 +152,7 @@ mod tests {
         )
     }
 
-    fn parse(text: &str) -> Result<ChestRules, ContentError> {
+    fn parse(text: &str) -> Result<ChestRules, String> {
         ChestRules::read(text, &Default::default())
     }
 

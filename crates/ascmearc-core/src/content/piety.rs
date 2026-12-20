@@ -538,7 +538,7 @@ mod tests {
         content().piety().clone()
     }
 
-    fn parse(text: &str) -> Result<PietyRules, ContentError> {
+    fn parse(text: &str) -> Result<PietyRules, String> {
         PietyRules::read(text, &content())
     }
 

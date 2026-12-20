@@ -368,7 +368,7 @@ mod tests {
             ),
         ] {
             let e = Stances::read(&text, &Default::default()).unwrap_err();
-            assert!(e.message.contains(why), "{why}: {}", e.message);
+            assert!(e.contains(why), "{why}: {}", e);
         }
     }
 
