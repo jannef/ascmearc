@@ -35,5 +35,12 @@ ascmearc-sfx = { workspace = true, features = ["serde"] }
 ascmearc-synth = { workspace = true, features = ["serde"] }
 workspace-hack.workspace = true
 
+# `cargo xtask tui-capture`: the terminal host in a real pseudo-terminal (the OS's own calls),
+# its bytes decoded into cells, drawn with the game's font.
+[target.'cfg(unix)'.dependencies]
+rustix = { version = "1.1", features = ["pty", "termios"] }
+vt100 = "0.18"
+fontdue.workspace = true
+
 [lints]
 workspace = true
