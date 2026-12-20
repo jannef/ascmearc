@@ -22,7 +22,8 @@ pub struct FletchRules {
 }
 
 /// What shoots ammunition of one kind.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FletchMakes {
     /// What the launcher shoots (its `launches`, the ammunition's `ammo`).
     pub launches: String,
@@ -43,14 +44,7 @@ pub(super) struct FletchFile {
     count: Dice,
     value_per_count: u16,
     knives: String,
-    makes: Vec<MakesSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MakesSpec {
-    launches: String,
-    launcher: String,
+    makes: Vec<FletchMakes>,
 }
 
 impl super::table::Rules for FletchRules {
@@ -71,10 +65,7 @@ impl super::table::Rules for FletchRules {
             if spec.launcher.is_empty() {
                 return Err(format!("`{}`: an empty `launcher`", spec.launches));
             }
-            makes.push(FletchMakes {
-                launches: spec.launches,
-                launcher: spec.launcher,
-            });
+            makes.push(spec);
         }
         Ok(FletchRules {
             count: parsed.count,

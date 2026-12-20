@@ -55,7 +55,8 @@ pub struct Vein {
 
 /// One hardness band: walls at least this hard (and softer than the next band) give a check
 /// with this chance, against this difficulty.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct MiningBand {
     pub hardness: u16,
     /// Percent chance a check is made at all.
@@ -156,7 +157,7 @@ struct MiningFile {
     ore: String,
     more_every: i32,
     most: u32,
-    band: Vec<BandSpec>,
+    band: Vec<MiningBand>,
     find: Vec<FindSpec>,
     veins: Option<VeinsSpec>,
 }
@@ -174,14 +175,6 @@ struct VeinsSpec {
 struct VeinSpec {
     fg: Rgb,
     size: [u16; 2],
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BandSpec {
-    hardness: u16,
-    chance: u8,
-    difficulty: i32,
 }
 
 #[derive(Deserialize)]
@@ -239,11 +232,7 @@ impl MiningRules {
             if bands.last().is_some_and(|l| l.hardness >= b.hardness) {
                 return Err(err("bands must rise in `hardness`".into()));
             }
-            bands.push(MiningBand {
-                hardness: b.hardness,
-                chance: b.chance,
-                difficulty: b.difficulty,
-            });
+            bands.push(b);
         }
         if bands.is_empty() {
             return Err(err("there must be at least one `[[band]]`".into()));

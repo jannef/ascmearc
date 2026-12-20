@@ -35,7 +35,8 @@ pub enum SealScope {
 }
 
 /// One mark of `data/seals.toml`.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SealMark {
     pub id: String,
     /// The sign's name, as written ("hand"): the lexicon word `seal_mark:<id>`.
@@ -69,16 +70,7 @@ impl SealRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct File {
-    mark: Vec<MarkSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct MarkSpec {
-    id: String,
-    name: String,
-    fg: Rgb,
-    scope: SealScope,
+    mark: Vec<SealMark>,
 }
 
 impl super::table::Rules for SealRules {
@@ -97,12 +89,7 @@ impl super::table::Rules for SealRules {
             if spec.name.trim().is_empty() {
                 return Err(format!("mark `{}` needs a `name`", spec.id));
             }
-            marks.push(SealMark {
-                id: spec.id,
-                name: spec.name,
-                fg: spec.fg,
-                scope: spec.scope,
-            });
+            marks.push(spec);
         }
         let terrain = |id: &str, walkable: bool| {
             let t =

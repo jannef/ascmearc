@@ -21,7 +21,8 @@ pub struct CompanionRules {
 }
 
 /// The taming check's numbers (the design's C2 reads them).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TameRules {
     /// Actions beside the beast before the check.
     pub turns: u32,
@@ -33,7 +34,8 @@ pub struct TameRules {
 }
 
 /// How a companion grows with its master (`world/allies/companion.rs`, the hooks in `world/turn/actor.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Growth {
     /// The grade in percent of the master's level, never below the type's own level.
     pub grade_percent: u32,
@@ -69,30 +71,9 @@ impl Growth {
 #[serde(deny_unknown_fields)]
 pub(super) struct File {
     start: StartSpec,
-    tame: Tame,
-    growth: GrowthSpec,
+    tame: TameRules,
+    growth: Growth,
     names: Vec<String>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Tame {
-    turns: u32,
-    difficulty: i32,
-    per_level: i32,
-    food: i32,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct GrowthSpec {
-    grade_percent: u32,
-    hp_per_level: i32,
-    to_hit_every: i32,
-    damage_bonus_every: i32,
-    damage_dice_every: i32,
-    defence_every: i32,
-    stat_every: i32,
 }
 
 impl super::table::Rules for CompanionRules {
@@ -116,21 +97,8 @@ impl super::table::Rules for CompanionRules {
         }
         let rules = CompanionRules {
             start,
-            tame: TameRules {
-                turns: file.tame.turns,
-                difficulty: file.tame.difficulty,
-                per_level: file.tame.per_level,
-                food: file.tame.food,
-            },
-            growth: Growth {
-                grade_percent: g.grade_percent,
-                hp_per_level: g.hp_per_level,
-                to_hit_every: g.to_hit_every,
-                damage_bonus_every: g.damage_bonus_every,
-                damage_dice_every: g.damage_dice_every,
-                defence_every: g.defence_every,
-                stat_every: g.stat_every,
-            },
+            tame: file.tame,
+            growth: g,
             names: race_beasts::names(file.names)?,
         };
         Ok(rules)

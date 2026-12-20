@@ -180,7 +180,8 @@ pub struct Terraces {
 }
 
 /// A land's wild beast and how many roam (as the deer graze).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Beast {
     /// The creature's id (checked against `data/creatures/` when the file loads).
     pub creature: String,
@@ -333,16 +334,9 @@ struct LandSpec {
     ruins: u32,
     deer: (i32, i32),
     #[serde(default)]
-    beast: Option<BeastSpec>,
+    beast: Option<Beast>,
     glade: (i32, i32),
     give: i32,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BeastSpec {
-    creature: String,
-    count: (i32, i32),
 }
 
 impl super::table::Rules for Lands {

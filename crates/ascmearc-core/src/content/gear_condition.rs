@@ -105,11 +105,13 @@ impl ItemLevelRow {
 }
 
 /// One tribe's own odds.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TribeOdds {
     /// The creature tag that makes a creature of the tribe.
     pub tag: String,
     /// Its odds.
+    #[serde(flatten)]
     pub odds: Odds,
 }
 
@@ -158,19 +160,11 @@ impl GearConditions {
 pub(super) struct File {
     default: Odds,
     #[serde(default)]
-    tribe: Vec<TribeSpec>,
+    tribe: Vec<TribeOdds>,
     #[serde(default)]
     kinds: BTreeMap<String, Vec<ItemHarm>>,
     #[serde(default)]
     item_level: Vec<ItemLevelRow>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct TribeSpec {
-    tag: String,
-    #[serde(flatten)]
-    odds: Odds,
 }
 
 impl super::table::Rules for GearConditions {
@@ -213,10 +207,7 @@ impl GearConditions {
             if tribes.iter().any(|t| t.tag == spec.tag) {
                 return Err(format!("tribe `{}` is listed twice", spec.tag));
             }
-            tribes.push(TribeOdds {
-                tag: spec.tag,
-                odds: spec.odds,
-            });
+            tribes.push(spec);
         }
         let mut last = 0;
         for row in &parsed.item_level {

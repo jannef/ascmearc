@@ -37,34 +37,12 @@ pub(super) struct SideSpec {
     refuse: String,
 }
 
-/// The `[quest.parting]`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct PartingSpec {
-    text: String,
-    betray: String,
-}
-
-/// The `[quest.hoard]`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct HoardSpec {
-    #[serde(default)]
-    purse: Purse,
-    #[serde(default)]
-    rare: u8,
-    #[serde(default)]
-    item_level: u8,
-    #[serde(default)]
-    grimoires: u8,
-}
-
 /// The quarrel's fields of a quest as written.
 pub(super) struct QuarrelSpec {
     pub(super) takers: Vec<TakerSpec>,
     pub(super) sides: Vec<SideSpec>,
-    pub(super) parting: Option<PartingSpec>,
-    pub(super) hoard: Option<HoardSpec>,
+    pub(super) parting: Option<PartingDef>,
+    pub(super) hoard: Option<QuarrelHoard>,
     pub(super) feud: Option<String>,
 }
 
@@ -98,7 +76,8 @@ pub struct SideDef {
 }
 
 /// The question asked once, right after the hand-in: leave, or betray the one who paid.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PartingDef {
     /// What the one who paid says (a taker's own `parting` wins).
     pub text: String,
@@ -107,14 +86,19 @@ pub struct PartingDef {
 }
 
 /// What the winner carries from the hand-in on, dropped where they die.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct QuarrelHoard {
     /// Its coins (the purse table's `quarrel` row, [`crate::wealth`]), made after its items.
+    #[serde(default)]
     pub purse: Purse,
     /// Rare items, made at `item_level`.
+    #[serde(default)]
     pub rare: u8,
+    #[serde(default)]
     pub item_level: u8,
     /// Grimoires drawn among every grimoire of the content.
+    #[serde(default)]
     pub grimoires: u8,
 }
 
@@ -236,10 +220,7 @@ pub(super) fn resolve(
             refuse: s.refuse,
         });
     }
-    let parting = spec.parting.map(|p| PartingDef {
-        text: p.text,
-        betray: p.betray,
-    });
+    let parting = spec.parting;
     if parting.is_some() && takers.is_empty() {
         return Err("`parting` is asked by a taker: the quest has none".into());
     }
@@ -261,12 +242,7 @@ pub(super) fn resolve(
             if takers.is_empty() {
                 return Err("`hoard` is carried by a taker: the quest has none".into());
             }
-            Some(QuarrelHoard {
-                purse: h.purse,
-                rare: h.rare,
-                item_level: h.item_level,
-                grimoires: h.grimoires,
-            })
+            Some(h)
         }
         None => None,
     };

@@ -11,6 +11,7 @@
 use super::ContentError;
 use super::affix::ItemKind;
 use super::table::Table;
+use serde::Deserialize;
 use std::collections::BTreeSet;
 
 /// Index of a class in [`super::Content::item_classes`], in list order. Classes are not saved
@@ -21,38 +22,28 @@ pub struct ItemClassId(pub u8);
 /// The most classes there may be: [`ItemClassId`] is a `u8`.
 pub const MAX_ITEM_CLASSES: usize = 256;
 
-/// A class as written in `data/item_classes.toml`.
-#[derive(Clone, Debug, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct ItemClassSpec {
-    id: String,
-    name: String,
-    #[serde(default)]
-    kinds: Vec<ItemKind>,
-    #[serde(default)]
-    corpses: bool,
-    #[serde(default)]
-    group: Option<String>,
-}
-
-#[derive(serde::Deserialize)]
+#[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ItemClassFile {
-    class: Vec<ItemClassSpec>,
+    class: Vec<ItemClassDef>,
 }
 
 /// A resolved class.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct ItemClassDef {
     /// What objects and shops name it by: `melee_weapons`.
     pub id: String,
     /// The header item lists show: "Melee weapons".
     pub name: String,
     /// The magic item kinds its objects may be; an object of one of these kinds is of this class.
+    #[serde(default)]
     pub kinds: Vec<ItemKind>,
     /// Corpses are of this class.
+    #[serde(default)]
     pub corpses: bool,
     /// The word a vault's loot cell names it by with its fellows: `armour`, never a class's id.
+    #[serde(default)]
     pub group: Option<String>,
 }
 
@@ -75,14 +66,7 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Table<ItemClassDef>, Conte
                 kind.id()
             )));
         }
-        let def = ItemClassDef {
-            id: spec.id,
-            name: spec.name,
-            kinds: spec.kinds,
-            corpses: spec.corpses,
-            group: spec.group,
-        };
-        defs.push(file, def)?;
+        defs.push(file, spec)?;
     }
     if defs.iter().filter(|d| d.corpses).count() > 1 {
         return Err(err(

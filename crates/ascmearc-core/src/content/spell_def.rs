@@ -527,10 +527,10 @@ struct EffectSpec {
     /// A summon that calls the caster's familiar (`world/magic/familiar_spell.rs`).
     familiar: Option<FamiliarSpec>,
     /// A hex's charm: the creature it falls on is the caster's ally a while (Beguile).
-    charm: Option<CharmSpec>,
+    charm: Option<SpellCharm>,
     /// `"consumed"` or `"kept"`: it is aimed at a corpse the caster sees.
     corpse: Option<String>,
-    rise: Option<RiseSpec>,
+    rise: Option<SpellRise>,
     /// A heal's mana back: a roll.
     mana: Option<String>,
     /// A percent of the harm a single-target damage spell does that comes back to its caster.
@@ -562,28 +562,6 @@ struct EffectSpec {
     #[serde(default)]
     web: bool,
     arcs: Option<u8>,
-}
-
-/// A rising spell's `rise = { most, minutes, hit_points, berserk, berserk_faction,
-/// berserk_message }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct RiseSpec {
-    most: u8,
-    minutes: u16,
-    hit_points: u8,
-    berserk: u8,
-    berserk_faction: String,
-    berserk_message: String,
-}
-
-/// A hex's `charm = { minutes, message, ends }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct CharmSpec {
-    minutes: u16,
-    message: String,
-    ends: String,
 }
 
 /// A utility spell's `blink = { cells }` as written.
@@ -771,7 +749,8 @@ pub enum CorpseUse {
 
 /// A summon spell's raising of a corpse (`[spell.effect] rise`; `world/magic/corpse_spell.rs`): the
 /// corpse's own creature type stands up.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellRise {
     /// How many of this spell's risen the caster keeps at once: past it the oldest departs.
     pub most: u8,
@@ -791,7 +770,8 @@ pub struct SpellRise {
 
 /// A hex's charm (`[spell.effect] charm`; `world/allies/charm.rs`): the creature it falls on is the
 /// caster's ally for its degrees in minutes, then itself again where it stands.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellCharm {
     /// How long the charm holds at its base, in minutes (its `degrees` ladder grows it).
     pub minutes: u16,
@@ -1571,12 +1551,7 @@ fn effect(
         Some(s) => Some(summon_call(s)?),
         None => None,
     };
-    let rise = e.rise.map(spell_rise);
-    let charm = e.charm.map(|c| SpellCharm {
-        minutes: c.minutes,
-        message: c.message,
-        ends: c.ends,
-    });
+    let (rise, charm) = (e.rise, e.charm);
     let corpse = match e.corpse.as_deref() {
         None => None,
         Some("consumed") => Some(CorpseUse::Consumed),
@@ -1683,18 +1658,6 @@ fn corpse_fits(effect: &SpellEffect, kind: SpellPurpose, shape: Shape) -> Result
         );
     }
     Ok(())
-}
-
-/// A rising spell's `rise` table.
-fn spell_rise(r: RiseSpec) -> SpellRise {
-    SpellRise {
-        most: r.most,
-        minutes: r.minutes,
-        hit_points: r.hit_points,
-        berserk: r.berserk,
-        berserk_faction: r.berserk_faction,
-        berserk_message: r.berserk_message,
-    }
 }
 
 /// A summon spell's `summon` table, checked as far as it can be before the creature types are

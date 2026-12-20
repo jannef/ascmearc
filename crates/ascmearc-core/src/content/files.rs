@@ -225,6 +225,15 @@ impl ContentFiles {
             .ok_or_else(|| ContentError::new(path, "file is missing"))
     }
 
+    /// The required file at `path` as `parse` reads it, given its path and text.
+    pub(super) fn one<T>(
+        &self,
+        path: &str,
+        parse: impl FnOnce(&str, &str) -> Result<T, ContentError>,
+    ) -> Result<T, ContentError> {
+        parse(path, self.get(path)?)
+    }
+
     pub(super) fn get_optional(&self, path: &str) -> Option<&str> {
         self.mark([path]);
         self.files.get(path).map(AsRef::as_ref)

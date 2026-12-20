@@ -1299,7 +1299,7 @@ mod tests {
     }
 
     fn parse(text: &str) -> Result<WeaponSkillTable, String> {
-        WeaponSkillTable::read(text, &Default::default()).map_err(|e| e)
+        WeaponSkillTable::read(text, &Default::default())
     }
 
     /// `worth` (#3358): a skill's curve read at its value, straight between the points at each

@@ -87,17 +87,9 @@ pub fn touch_key(id: &str, unseen: bool) -> String {
     }
 }
 
-/// A cry as written: `cry = { kind = "hiss", loudness = 40, every = 60 }`.
-#[derive(Clone, Copy, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct CrySpec {
-    pub kind: SoundKind,
-    pub loudness: u16,
-    pub every: u32,
-}
-
 /// A creature type's cry.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Cry {
     pub kind: SoundKind,
     /// How loud it is where the crier stands.
@@ -137,11 +129,7 @@ pub(super) fn resolve(content: &Content, spec: &CreatureSpec) -> Result<Presence
             if c.every == 0 {
                 return Err("`every` is 0".into());
             }
-            Ok(Cry {
-                kind: c.kind,
-                loudness: c.loudness,
-                every: c.every,
-            })
+            Ok(c)
         })
         .transpose()
         .map_err(|m: String| format!("creature `{id}`: cry: {m}"))?;

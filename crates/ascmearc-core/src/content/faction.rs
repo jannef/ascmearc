@@ -134,20 +134,11 @@ impl Factions {
             ids.name(path, &spec.id)?;
         }
         let specs: Vec<FactionSpec> = specs.into_iter().map(|(_, spec)| spec).collect();
-        let defs = Self::rows(specs, &ids).map_err(|m| ContentError::new("data/factions/", m))?;
-        let (defs, struck, hostile) = defs;
-        ids.fill(defs);
-        Ok(Self {
-            defs: ids,
-            struck,
-            hostile,
-        })
+        Self::rows(specs, ids).map_err(|m| ContentError::new("data/factions/", m))
     }
 
-    fn rows(
-        specs: Vec<FactionSpec>,
-        ids: &Table<FactionDef>,
-    ) -> Result<(Vec<FactionDef>, Option<FactionId>, Vec<bool>), String> {
+    /// The factions of `specs`, whose ids `ids` holds already.
+    fn rows(specs: Vec<FactionSpec>, mut ids: Table<FactionDef>) -> Result<Self, String> {
         if ids.id(PLAYER_FACTION).is_none() {
             return Err(format!(
                 "a faction with id `{PLAYER_FACTION}` (the player's) is required"
@@ -214,7 +205,12 @@ impl Factions {
                 gear_names: s.gear,
             });
         }
-        Ok((defs, struck, hostile))
+        ids.fill(defs);
+        Ok(Self {
+            defs: ids,
+            struck,
+            hostile,
+        })
     }
 
     /// Resolves each faction's `gear` by `material` (a material's id and whether it has a

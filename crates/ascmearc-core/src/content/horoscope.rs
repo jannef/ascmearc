@@ -32,7 +32,7 @@ struct HoroscopeFile {
     #[serde(default)]
     element: Vec<SignSpec>,
     #[serde(default)]
-    lucky: Vec<LuckySpec>,
+    lucky: Vec<Lucky>,
     flavour: Option<FlavourSpec>,
 }
 
@@ -74,18 +74,6 @@ struct SignSpec {
     kit: Vec<KitLineSpec>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct LuckySpec {
-    animal: String,
-    element: String,
-    day: u32,
-    title: String,
-    description: String,
-    #[serde(default)]
-    grants: Vec<String>,
-}
-
 /// An animal or an element of the horoscope.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SignPart {
@@ -110,7 +98,8 @@ pub struct SignPart {
 
 /// A lucky day (`[[lucky]]`): those born in the year of `animal` and `element` on day `day` of
 /// any month have a title and the gifts of `grants` besides their sign's.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Lucky {
     pub animal: String,
     pub element: String,
@@ -120,6 +109,7 @@ pub struct Lucky {
     pub title: String,
     /// The reveal's line of legend.
     pub description: String,
+    #[serde(default)]
     pub grants: Vec<String>,
 }
 
@@ -324,14 +314,7 @@ impl Horoscope {
             {
                 return Err(err(format!("lucky day `{pair}` twice")));
             }
-            lucky.push(Lucky {
-                animal: spec.animal,
-                element: spec.element,
-                day: spec.day,
-                title: spec.title,
-                description: spec.description,
-                grants: spec.grants,
-            });
+            lucky.push(spec);
         }
         let flavour = parsed.flavour.map(Flavour::parse);
         Ok(Self {

@@ -283,7 +283,8 @@ content! {
     }
 
     fn load_files(files) -> content {
-        table weapon_abilities: WeaponAbility => all=weapon_abilities one=weapon_ability id=weapon_ability_id;
+        table weapon_abilities: WeaponAbility =>
+            all=weapon_abilities one=weapon_ability id=weapon_ability_id;
         table spells: SpellData => all=spells one=spell id=spell_id;
         table quests: QuestDef => all=quests one=quest id=quest_id;
         table item_classes: ItemClassDef => all=item_classes one=item_class id=item_class_id;
@@ -314,9 +315,7 @@ content! {
         }
         rules calendar: Calendar => calendar;
         do {
-            let path = "data/sky.toml";
-            let text = files.get(path)?;
-            content.sky = sky::parse(path, text)?;
+            content.sky = files.one("data/sky.toml", sky::parse)?;
             // The particle kinds: terrain, creatures, objects, effects, and weathers place them.
             content.particles = particles::load(files)?;
             content.sounds = sound::load(files)?;
@@ -328,12 +327,9 @@ content! {
         do {
             content.load_lights(files)?;
             content.load_vision(files)?;
-            let path = "data/sizes.toml";
-            let text = files.get(path)?;
-            content.sizes = size::parse(path, text)?;
-            let path = "data/creature_rarities.toml";
-            let text = files.get(path)?;
-            content.creature_rarities = creature_rarity::parse(path, text)?;
+            content.sizes = files.one("data/sizes.toml", size::parse)?;
+            content.creature_rarities =
+                files.one("data/creature_rarities.toml", creature_rarity::parse)?;
             content.skills = SkillBook::parse_table(files.table("skills"))?;
             // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills
             // (#2840): no id may be both.
@@ -345,33 +341,23 @@ content! {
                     format!("weapon skill `{}` has a skill's id (data/skills/)", def.id),
                 ));
             }
-            let path = "data/damage_types.toml";
-            let text = files.get(path)?;
-            content.damage_types = damage_type::parse(path, text)?;
-            let path = "data/scroll_labels.toml";
-            let text = files.get(path)?;
-            content.scroll_labels = ScrollLabelDef::parse(path, text)?.into();
-            let path = "data/wand_labels.toml";
-            let text = files.get(path)?;
-            content.wand_labels = ScrollLabelDef::parse(path, text)?.into();
-            let path = "data/rod_labels.toml";
-            let text = files.get(path)?;
-            content.rod_labels = ScrollLabelDef::parse(path, text)?.into();
-            let path = "data/potion_labels.toml";
-            let text = files.get(path)?;
-            content.potion_labels = ScrollLabelDef::parse(path, text)?.into();
+            content.damage_types = files.one("data/damage_types.toml", damage_type::parse)?;
+            content.scroll_labels =
+                files.one("data/scroll_labels.toml", ScrollLabelDef::parse)?.into();
+            content.wand_labels = files.one("data/wand_labels.toml", ScrollLabelDef::parse)?.into();
+            content.rod_labels = files.one("data/rod_labels.toml", ScrollLabelDef::parse)?.into();
+            content.potion_labels =
+                files.one("data/potion_labels.toml", ScrollLabelDef::parse)?.into();
         }
         rules stances: Stances => stances;
         do {
             stance::check_styles(&content.stances, &content.weapon_skills)?;
             // Faiths before the races, which name them.
             content.load_faiths(files)?;
-            let path = "data/races.toml";
-            let text = files.get(path)?;
-            content.races = Races::parse(path, text, &content)?;
-            let path = "data/names.toml";
-            let text = files.get(path)?;
-            content.names = Names::parse(path, text, &content)?;
+            content.races =
+                files.one("data/races.toml", |path, text| Races::parse(path, text, &content))?;
+            content.names =
+                files.one("data/names.toml", |path, text| Names::parse(path, text, &content))?;
             // The class table: optional, so fixtures may go without.
             if files.table("classes").next().is_some() {
                 content.classes = ClassDef::parse(files.table("classes"), &content)?;
@@ -388,9 +374,8 @@ content! {
             // Statuses before talents, which may name them (a cooldown, a critical's status).
             content.load_statuses(files)?;
             // Resources before talents, whose actives may cost them.
-            let path = "data/resources.toml";
-            let text = files.get(path)?;
-            content.resources = resource::parse(path, text, &content)?;
+            content.resources =
+                files.one("data/resources.toml", |path, text| resource::parse(path, text, &content))?;
             // The kinds of creature before the affixes, whose banes are made one per kind.
         }
         rules foes: FoeRules;
@@ -403,9 +388,7 @@ content! {
             // The loot sources, which name nothing: every item found or made reads its row.
         }
         rules loot_sources: LootSources => loot_sources;
-        do {
-            // The purse table, which names nothing: every source of coins and gems reads its row.
-        }
+        // The purse table, which names nothing: every source of coins and gems reads its row.
         rules purses: Purses => purses;
         do {
             content.check_follows_end()?;
@@ -532,9 +515,8 @@ content! {
         }
         rules shops: Shops => shops;
         do {
-            let path = "data/effects.toml";
-            let text = files.get(path)?;
-            content.effects = effect::parse(path, text, &content.particles)?;
+            content.effects =
+                files.one("data/effects.toml", |path, text| effect::parse(path, text, &content.particles))?;
             // A terrain's flames are a burst effect's.
             for t in content.terrain_defs() {
                 if let Some(id) = &t.flames
@@ -547,30 +529,20 @@ content! {
                 }
             }
             // The spell glow names statuses and the spells that lay them.
-            let path = "data/spell_glow.toml";
-            let text = files.get(path)?;
-            content.spell_glow = spell_glow::parse(path, text, &content)?;
+            content.spell_glow =
+                files.one("data/spell_glow.toml", |path, text| spell_glow::parse(path, text, &content))?;
             // The title scene names particle kinds.
-            let path = "data/title.toml";
-            let text = files.get(path)?;
-            content.title = title::parse(path, text, &content)?.into();
-            let path = "data/pace.toml";
-            let text = files.get(path)?;
-            content.pace = pace::parse(path, text)?.into();
+            content.title =
+                files.one("data/title.toml", |path, text| title::parse(path, text, &content))?.into();
+            content.pace = files.one("data/pace.toml", pace::parse)?.into();
             // The world's sway names statuses.
-            let path = "data/sway.toml";
-            let text = files.get(path)?;
-            content.view_sway = sway::parse(path, text, &content)?;
-            let path = "data/shape_light.toml";
-            let text = files.get(path)?;
-            content.shape_light = shape_light::parse(path, text)?;
+            content.view_sway =
+                files.one("data/sway.toml", |path, text| sway::parse(path, text, &content))?;
+            content.shape_light = files.one("data/shape_light.toml", shape_light::parse)?;
             // The air names terrains.
-            let path = "data/air_glow.toml";
-            let text = files.get(path)?;
-            content.air_glow = air_glow::parse(path, text, &content)?;
-            let path = "data/fire_look.toml";
-            let text = files.get(path)?;
-            content.fire_look = fire_look::parse(path, text)?.into();
+            content.air_glow =
+                files.one("data/air_glow.toml", |path, text| air_glow::parse(path, text, &content))?;
+            content.fire_look = files.one("data/fire_look.toml", fire_look::parse)?.into();
             scroll::check_spells(&content).map_err(|m| ContentError::new("data/objects", m))?;
             talent::check_heirlooms(&content).map_err(|m| ContentError::new("data/talents", m))?;
             talent::check_trades(&content).map_err(|m| ContentError::new("data/talents", m))?;
@@ -637,9 +609,7 @@ content! {
         rules webs: WebRules => webs;
         rules ranged: RangedRules => ranged;
         rules prayer: PrayerRules => prayer;
-        do {
-            // After the faiths, the creatures (tags), and the statuses it names.
-        }
+        // After the faiths, the creatures (tags), and the statuses it names.
         rules piety: PietyRules;
         rules allies: AllyRules => allies;
         rules stat_training: StatTraining => stat_training;
@@ -752,13 +722,9 @@ content! {
             // The companion's data names creatures, races, and the story's chapter.
         }
         rules companions: CompanionRules => companions;
-        do {
-            // The familiar's names creatures, races, and a hex spell.
-        }
+        // The familiar's names creatures, races, and a hex spell.
         rules familiars: FamiliarRules => familiars;
-        do {
-            // The crystals name objects, creature tags, and affix categories.
-        }
+        // The crystals name objects, creature tags, and affix categories.
         rules crystals: Crystals => crystals;
         rules enchanting: EnchantingRules => enchanting;
         do {
@@ -809,9 +775,8 @@ content! {
             }
             content.load_dungeons(files)?;
             // After the branches: their `ores` are checked against the table.
-            let path = "data/mining.toml";
-            let text = files.get(path)?;
-            content.mining = MiningRules::parse(path, text, &mut content)?.into();
+            content.mining =
+                files.one("data/mining.toml", |path, text| MiningRules::parse(path, text, &mut content))?.into();
             content.fill_generic();
             for v in &content.vaults {
                 (v.check_dungeons(&content)).map_err(|m| ContentError::new(&v.file(), m))?;

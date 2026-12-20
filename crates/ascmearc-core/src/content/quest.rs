@@ -148,15 +148,15 @@ struct QuestSpec {
     alignment: i32,
     #[serde(default)]
     repeatable: bool,
-    reveals: Option<OneOrMany<RevealSpec>>,
+    reveals: Option<OneOrMany<Reveal>>,
     #[serde(rename = "where")]
     where_: Option<String>,
     #[serde(default)]
     taker: Vec<super::quarrel::TakerSpec>,
     #[serde(default)]
     side: Vec<super::quarrel::SideSpec>,
-    parting: Option<super::quarrel::PartingSpec>,
-    hoard: Option<super::quarrel::HoardSpec>,
+    parting: Option<super::quarrel::PartingDef>,
+    hoard: Option<super::quarrel::QuarrelHoard>,
     feud: Option<String>,
 }
 
@@ -231,15 +231,6 @@ pub struct Waits {
     pub at: String,
 }
 
-/// A quest's `reveals = { location = "ID", when = "given" }`.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RevealSpec {
-    location: String,
-    #[serde(default)]
-    when: RevealWhen,
-}
-
 /// At which of a quest's stages its hidden location is revealed.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -262,10 +253,12 @@ impl RevealWhen {
 }
 
 /// The hidden location a quest reveals, and when.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Reveal {
     /// A hidden location of the overworld, by id.
     pub location: String,
+    #[serde(default)]
     pub when: RevealWhen,
 }
 
@@ -1205,7 +1198,7 @@ fn texts(spec: &QuestSpec, roll: Option<&Rolled>) -> Result<QuestTexts, String> 
 pub(super) fn reveal(
     content: &Content,
     campaign: Option<&str>,
-    r: RevealSpec,
+    r: Reveal,
 ) -> Result<Reveal, String> {
     if content
         .hidden_location(campaign.unwrap_or_default(), &r.location)
@@ -1216,10 +1209,7 @@ pub(super) fn reveal(
             r.location
         ));
     }
-    Ok(Reveal {
-        location: r.location,
-        when: r.when,
-    })
+    Ok(r)
 }
 
 /// The trait a kill quest of campaign `owner` (`None`: outside every campaign) names, checked:

@@ -30,7 +30,7 @@ use super::dialogue::{ID_SHAPE, is_id};
 use super::dialogue_line::DIALOGUE_FORMS;
 use super::item_class::ItemClassId;
 use super::object::ObjectId;
-use super::quest::{Goal, KillTarget, QuestDef, QuestKind, QuestTexts, Reveal, RevealSpec};
+use super::quest::{Goal, KillTarget, QuestDef, QuestKind, QuestTexts, Reveal};
 use super::traits::TRAIT_TARGET;
 use crate::lang::template::Template;
 use crate::lang::{Arg, Line, Phrase, Role, Segment, written_key};
@@ -115,7 +115,7 @@ pub(super) struct VariantSpec {
     weight: Option<u32>,
     #[serde(default)]
     fallback: bool,
-    reveals: Option<RevealSpec>,
+    reveals: Option<Reveal>,
     #[serde(rename = "where")]
     where_: Option<String>,
     offer: Option<String>,
