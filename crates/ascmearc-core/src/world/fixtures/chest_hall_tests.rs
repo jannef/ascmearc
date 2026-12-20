@@ -1,4 +1,4 @@
-//! The showcase's `chests` scenario (#619): the chest
+//! The showcase's `chests` scenario: the chest
 //! hall's coffer, locked chest, trapped chest, and mimic all look like chests; both treasure
 //! rooms are hinted on arrival; the secret door leads into the treasure room, and the pick-axe
 //! beside the breach digs into the greater one.

@@ -1,5 +1,5 @@
-//! Spell reflection (the combat progression design §4.3, §4.4, §5;
-//! #566): Sword and Board's capstone turns a spell its holder's shield blocked back at the
+//! Spell reflection (the combat progression design §4.3, §4.4, §5):
+//! Sword and Board's capstone turns a spell its holder's shield blocked back at the
 //! caster.
 //!
 //! - **Trigger**: a spell that rolls an attack against Defence (an `attack` or `touch`

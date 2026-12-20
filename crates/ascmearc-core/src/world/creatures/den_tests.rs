@@ -398,7 +398,7 @@ fn seconds_of(w: &mut World, action: &Action) -> u64 {
 
 /// The player asleep (a hex turned back on its caster, a night hag's Slumber) is unaware for as
 /// long as it lasts. The action they take asleep is followed by Asleep's `player_turns` (3) lost
-/// turns, a wait each, slept through; then they wake (#2674). One given during their own action
+/// turns, a wait each, slept through; then they wake. One given during their own action
 /// lasts through that action's turn and is slept off after the next. The kobolds' sleep goes on
 /// through every turn of theirs meanwhile.
 #[test]

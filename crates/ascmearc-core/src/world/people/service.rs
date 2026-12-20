@@ -1,4 +1,4 @@
-//! Services (the campaign design §6.1, #329, #432, #1391): a cure, a
+//! Services (the campaign design §6.1): a cure, a
 //! mending, an identification, or a skill taught, sold for gold by someone whose dialogue has a
 //! `[[dialogue.service]]`.
 //!
@@ -16,15 +16,15 @@
 //!   yet. The cure events say what ended.
 //! - **`mend`**: [`World::mend`]: every point of stat damage comes back at once, and every point
 //!   drains took (asked for with only drained points, it mends too).
-//! - **`identify`** (#432): every inventory stack the player does not fully know
+//! - **`identify`**: every inventory stack the player does not fully know
 //!   ([`World::unidentified`]: unknown magic, or an unidentified scroll type) is identified in
 //!   one go through [`World::identify`], each saying what it turned out to be. Its price is per
 //!   such stack (not per piece), so the total is the data's price times their count.
-//! - **`decurse`** (#1754): every cursed thing the player wears or wields comes off and falls
+//! - **`decurse`**: every cursed thing the player wears or wields comes off and falls
 //!   at their feet, still cursed ([`World::decurse`], `world/items/curse.rs`); the pack is never
 //!   looked at. Its price is per such thing ([`World::cursed_worn`]: a two-handed one counts
 //!   once), all at once or nothing.
-//! - **`train_skill`** (#1391): the player, untrained in the skill its `train` names, is trained
+//! - **`train_skill`**: the player, untrained in the skill its `train` names, is trained
 //!   in it at `train.value` ([`crate::skills::Skills::add`]; a fixed number, no roll), and told
 //!   "Alberich trains you in mining." Offered only while they are untrained in it
 //!   ([`World::service_offered`]: [`World::topics`] leaves it out once trained; asked for anyway,
@@ -33,8 +33,8 @@
 //! Then the speaker says the service's `reply`, and it takes the time of `chat`. The price is
 //! the data's, moved by the player's favour (their Presence, skills, and talents; a keeper's
 //! alignment is a shop's, not a service's) for a healer's or a sage's, and never for a
-//! `temple` service (a temple does not haggle, #1031): the price less the favour in percent,
-//! rounded up, at least 1. Then the goodwill of the speaker's town (`goodwill.rs`, #1247) takes
+//! `temple` service (a temple does not haggle): the price less the favour in percent,
+//! rounded up, at least 1. Then the goodwill of the speaker's town (`goodwill.rs`) takes
 //! its percent off that, rounded up: only 100% off makes it free, and a free service changes no
 //! hands and trains nothing. Every service paid trains Negotiation ([`Use::Deal`]). Pious halves
 //! a cure's or a mending's price (rounded up) first, and with Pious a cure also mends a point of each

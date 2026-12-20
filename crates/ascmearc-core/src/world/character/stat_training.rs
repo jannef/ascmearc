@@ -14,7 +14,7 @@
 //!   decay, no daily counter (the design).
 //! - **Checks** ([`World::settle`]): at every level gained ([`World::check_stats`], from
 //!   `World::level_up`, level by level, on the **levels** stream) and once a game day at 06:00
-//!   ([`World::daily_stat_check`], #562, a moment of `World::live`
+//!   ([`World::daily_stat_check`], a moment of `World::live`
 //!   ([`World::until_stat_check`]), on the **training** stream), each stat in display order
 //!   draws once, always (so the stream stays in step whatever the piles), and moves by 1 with
 //!   [`StatTraining::odds`](crate::content::StatTraining::odds) of its pile against its price.

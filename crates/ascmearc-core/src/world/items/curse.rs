@@ -1,4 +1,4 @@
-//! Curses (#1754; spec/11-magic.md "Curses", docs/dev/items.md "Curses"): an item with a
+//! Curses (spec/11-magic.md "Curses", docs/dev/items.md "Curses"): an item with a
 //! cursed affix ([`crate::content::AffixDef::cursed`]), once worn or wielded, will not come
 //! off.
 //!
@@ -127,8 +127,8 @@ impl World {
         Spent::Turn(price)
     }
 
-    /// How many bound things the player wears and wields (a two-handed one once, the owner on
-    /// #1758): what a `decurse` service is paid for.
+    /// How many bound things the player wears and wields (a two-handed one once): what a `decurse`
+    /// service is paid for.
     pub fn cursed_worn(&self) -> u32 {
         let me = self.state.player();
         let held = (me.equipment().items())

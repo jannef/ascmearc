@@ -1,4 +1,4 @@
-//! Extra limbs (#1808): what a grown hand holds (Three-armed's third hand, the Prehensile
+//! Extra limbs: what a grown hand holds (Three-armed's third hand, the Prehensile
 //! tail's tail; `grown` slots in `data/slots.toml`, opened by a profane gift's `opens_slot`).
 //!
 //! **The pair decides the grip; the extra limbs add to it.** The main and off hand fight as they

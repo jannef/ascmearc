@@ -1,8 +1,8 @@
-//! The ice of a square stored and loaded again (#3269; `world/levels/ice_curve.rs`): on the
+//! The ice of a square stored and loaded again (`world/levels/ice_curve.rs`): on the
 //! `walk` dev scenario's surface, what the player did to the ice of a square is gone once the
 //! square is stored, and a square loaded gets the ice the weather gives it then, whatever its
 //! history; what was in its water is on that ice, and what stood on ice that is gone when it
-//! loads swims out of the water (#3406).
+//! loads swims out of the water.
 
 use crate::chunk::Chunk;
 use crate::content::{Content, ContentFiles, Trait};
@@ -402,7 +402,7 @@ fn a_creature_on_lake_ice_stored_in_winter_and_loaded_in_summer_can_swim_out() {
 
 #[test]
 fn water_in_a_warm_room_gets_the_rooms_ice_as_its_square_loads() {
-    // One kind of water at two warmths in one square (#3416: its ice is worked out once per
+    // One kind of water at two warmths in one square (its ice is worked out once per
     // water and warmth, not per cell): the half of the pond in a warm room freezes as that room
     // leaves it, the half under the open sky as the sky does.
     let mut w = walk();

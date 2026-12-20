@@ -1,8 +1,7 @@
-//! The bows, crossbows, the sling, and the lute (docs/dev/items.md "Making a recipe";
-//! #1352): the stock each takes by the base's weight, the stock inputs (a bow's sinew, a
-//! crossbow's ingot of any metal) as wizard steps, spent and never a part of what is made, their
-//! greyings and refusals, a wooden composite bow named from its parts, and a lute that comes out
-//! plain whatever the margin.
+//! The bows, crossbows, the sling, and the lute (docs/dev/items.md "Making a recipe"): the stock
+//! each takes by the base's weight, the stock inputs (a bow's sinew, a crossbow's ingot of any
+//! metal) as wizard steps, spent and never a part of what is made, their greyings and refusals, a
+//! wooden composite bow named from its parts, and a lute that comes out plain whatever the margin.
 
 use super::craft::RecipeLack;
 use crate::content::{ContentFiles, RecipeId};
@@ -299,7 +298,7 @@ fn a_short_bow_made_at_the_forge_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-/// A failed recipe gives back at least one of each input (#2593): the long bow's one length of
+/// A failed recipe gives back at least one of each input: the long bow's one length of
 /// sinew comes back, half of one rounded up.
 #[test]
 fn a_failed_bow_gives_its_one_sinew_back() {

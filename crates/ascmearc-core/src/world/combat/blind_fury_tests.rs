@@ -1,4 +1,4 @@
-//! Blind fury (the stages design §4.1, #3216; `world/combat/blind_fury.rs`): while Kinbane's
+//! Blind fury (the stages design §4.1; `world/combat/blind_fury.rs`): while Kinbane's
 //! holder rages, no action of theirs spares a friend, a neutral, or an ally; calm, the guards
 //! stand as ever.
 

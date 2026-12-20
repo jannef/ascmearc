@@ -1,4 +1,4 @@
-//! Layer bosses (#1118): an endless branch's `[[dungeon.endless.boss]]`
+//! Layer bosses: an endless branch's `[[dungeon.endless.boss]]`
 //! rows give some depths a unique boss of its own and its lair, a vault (`content/layer_boss.rs`
 //! checks them).
 //!
@@ -42,7 +42,7 @@ impl World {
             to: hidden.to,
             name: None,
         });
-        // On any level: the cache keeps every level visited (#1518).
+        // On any level: the cache keeps every level visited.
         self.lights.terrain_changed(state, &self.content, at);
         if self.state.current_level != level {
             return;

@@ -1,20 +1,20 @@
 //! Every actor of the run, by id ([`Actors`], `WorldState::actors`), with an index of who is on
-//! which level (#1507), on a chunked level in which chunk (`docs/design/continuous-world.md`
-//! §7.1), and who is someone's ally (#3097): a run keeps the actors of every level it visited,
+//! which level, on a chunked level in which chunk (`docs/design/continuous-world.md`
+//! §7.1), and who is someone's ally: a run keeps the actors of every level it visited,
 //! and the rules that ask who is on one level or in focus (each creature, each turn), or who a
 //! master's allies are, read the index instead of all of them; and who carries which npc id
-//! (#3254): a named character is found by its id ([`Actors::named`]), never by a search of the
+//!: a named character is found by its id ([`Actors::named`]), never by a search of the
 //! whole map that would take the first of two.
 //!
-//! The actors themselves are kept in a [`Store`] (#3262): a lookup by id is cheap, and every
+//! The actors themselves are kept in a [`Store`]: a lookup by id is cheap, and every
 //! walk goes in id order. Reading is [`Actors::get`] and the walks; what changes the actors goes
 //! through the methods here, which keep the index. An actor's level changes only in
 //! [`Actors::set_level`], its position on a chunked level only in [`Actors::set_pos`] (every
 //! move goes through it), its ally only in [`Actors::set_ally`], and its npc id only in
 //! [`Actors::set_npc`]. The index is derived: never saved or hashed (the actors serialize as a
 //! map by id, the bytes a `BTreeMap` of them writes), rebuilt on load. So are the ids in focus
-//! kept for each chunked level as a turn begins ([`Actors::keep_focus`], `kept.rs`, #3267),
-//! which the same methods keep in step, and the ids loaded ([`Actors::keep_loaded`], #3382).
+//! kept for each chunked level as a turn begins ([`Actors::keep_focus`], `kept.rs`),
+//! which the same methods keep in step, and the ids loaded ([`Actors::keep_loaded`]).
 
 use crate::chunk::Chunk;
 use crate::geom::Pos;
@@ -35,10 +35,10 @@ mod kept;
 mod store;
 
 /// The ids a run's actors can have: below this. Ids are never reused, and a run makes some tens of
-/// thousands of actors (16,267 on a walk over 4,307 squares, #3326). The store's index holds a
+/// thousands of actors (16,267 on a walk over 4,307 squares). The store's index holds a
 /// place for every id up to the highest (`store.rs`), so a save is read only with ids below this:
 /// an index of at most 64 MiB, where a damaged or crafted id near `u32::MAX` would ask for 16 GiB
-/// before the state's own check against `WorldState::next_actor_id` could refuse it (#3283).
+/// before the state's own check against `WorldState::next_actor_id` could refuse it.
 pub(crate) const MAX_IDS: u32 = 1 << 24;
 
 /// The ids on each chunk of a chunked level.
@@ -53,10 +53,10 @@ pub struct Actors {
     by_level: BTreeMap<Ident, BTreeSet<ActorId>>,
     /// The ids on each chunk of each chunked level ([`Actors::chunk_level`]), by the level's id:
     /// a key for every chunked level, none for a dense one. Empty on a run of dense levels only,
-    /// so a move there pays one test of emptiness (#3072).
+    /// so a move there pays one test of emptiness.
     by_chunk: BTreeMap<Ident, ByChunk>,
     /// The ids of the actors who are someone's ally (`Actor::ally`), wherever they are: a
-    /// master's allies are found among them, never in the whole map (#3097). An actor's ally
+    /// master's allies are found among them, never in the whole map. An actor's ally
     /// changes only in [`Actors::set_ally`].
     allied: BTreeSet<ActorId>,
     /// The ids of the actors carrying each npc id (`Actor::npc`), by the npc id: one for a named
@@ -103,7 +103,7 @@ impl<'de> Deserialize<'de> for Actors {
 
 /// Reads the actors by id straight into a [`Store`], one by one. A map of them built first and
 /// freed once moved into the store left a large run's heap with tens of MB of holes between
-/// what was read after it (#3292, `docs/dev/saves.md` "Memory after a load"). The actors are
+/// what was read after it (`docs/dev/saves.md` "Memory after a load"). The actors are
 /// written in id order, so the store holds them in the order the map gave.
 struct ById;
 
@@ -584,7 +584,7 @@ impl Actors {
 /// What the actor map hands its readers, watched by a test (`cfg(test)` only: elsewhere
 /// [`probe::read`] is empty and inlined away). A test watches some ids ([`probe::watch`]) and
 /// asks whether any reader was handed one of them ([`probe::touched`]): the continuous world's
-/// rules read no actor outside their bound (`docs/design/continuous-world.md` §6.3, S4c).
+/// rules read no actor outside their bound (`docs/design/continuous-world.md` §6.3).
 pub(crate) mod probe {
     #[cfg(not(test))]
     #[inline(always)]
@@ -750,7 +750,7 @@ mod tests {
         agrees(&actors);
     }
 
-    /// A named character is found by its npc id through every change (#3254).
+    /// A named character is found by its npc id through every change.
     #[test]
     fn the_npc_index_follows_every_change() {
         let mut actors = actors();
@@ -769,7 +769,7 @@ mod tests {
     }
 
     /// Saved (and hashed) as a map of the actors by id alone, the bytes a `BTreeMap` of them
-    /// writes (#3262), and loaded with its index.
+    /// writes, and loaded with its index.
     #[test]
     fn saves_the_map_alone() {
         let mut actors = actors();
@@ -786,7 +786,7 @@ mod tests {
         agrees(&loaded);
     }
 
-    /// An actor saved under an id not its own is refused (#3292: read straight into the store,
+    /// An actor saved under an id not its own is refused (read straight into the store,
     /// each is checked as it is read).
     #[test]
     fn refuses_an_actor_under_another_id() {
@@ -801,7 +801,7 @@ mod tests {
     }
 
     /// An actor saved under an id at or past [`MAX_IDS`] is refused as it is read, before the
-    /// store's index is sized for it (#3283: an index of 4 bytes an id up to the highest).
+    /// store's index is sized for it (an index of 4 bytes an id up to the highest).
     #[test]
     fn refuses_an_actor_id_beyond_any_runs() {
         let mut actor = model().clone();
@@ -834,7 +834,7 @@ mod tests {
 
     proptest::proptest! {
         /// The store answers every lookup, walk, and save as a `BTreeMap` of the same actors
-        /// does, in the same order, through any inserts, replacements, and removals (#3262).
+        /// does, in the same order, through any inserts, replacements, and removals.
         #[test]
         fn behaves_as_a_map(ops in proptest::collection::vec(op(), 0..80)) {
             use proptest::prelude::*;

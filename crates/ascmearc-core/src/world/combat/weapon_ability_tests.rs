@@ -1,4 +1,4 @@
-//! Weapon abilities in the world (the combat progression design §4, §6; #561): each triggered
+//! Weapon abilities in the world (the combat progression design §4, §6): each triggered
 //! ability on a hand-made fight, for the player and for creatures with the rank alike, the abuse
 //! rules (Rend once an attack and never on a bash, Staggered refreshed never stacked, Pinned
 //! keeping the longer, Deep cut to bleeding's max, one riposte from the style and a switch
@@ -775,7 +775,7 @@ fn no_draws_while_no_rank_qualifies() {
     assert_eq!(run(true), run(false));
 }
 
-/// Skill scale (#2838): Brace (old rank 5) needs spears value 50.
+/// Skill scale: Brace (old rank 5) needs spears value 50.
 #[test]
 fn brace_is_taught_at_its_value_and_not_below() {
     let mut w = world("#####\n#@p.#\n#####\n");
@@ -834,7 +834,7 @@ fn the_menu_lists_what_ranks_teach_greyed_as_firing_by_itself() {
     assert_eq!(rows, 1);
 }
 
-// Spell reflection (#566): Sword and Board's capstone turns a spell its shield blocked back.
+// Spell reflection: Sword and Board's capstone turns a spell its shield blocked back.
 
 /// The game's content with the test objects and the wizard's Arcane bolt as `bolt` says (its
 /// shape, resolution, and dice); `abilities` false leaves the weapon abilities out.

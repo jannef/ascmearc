@@ -1,5 +1,5 @@
 //! A missile weapon whose shots leave a zone where they stop (the Zone power, [`Power::Zone`];
-//! Smoulder's smoke, #2139): every shot it looses, hit or miss, lays a zone of its kind around the
+//! Smoulder's smoke): every shot it looses, hit or miss, lays a zone of its kind around the
 //! cell the missile stopped at (within its radius, in that cell's line of sight; a miscast's
 //! zone, `zone.rs`'s `lay_zone_around`), by the shooter, for its turns. Asked once a shot's
 //! flight is over (`shoot.rs`, [`World::fly`]), for a shot only (never a throw), by the player

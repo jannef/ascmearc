@@ -1,4 +1,4 @@
-//! What an actor's hot numbers are made from, and those numbers, made as it changes (#3400).
+//! What an actor's hot numbers are made from, and those numbers, made as it changes.
 //!
 //! An actor's speed, its effective stats, its maximum hit points and mana, and its effective
 //! traits (`content/traits.rs`) are read many times
@@ -270,7 +270,7 @@ impl Actor {
     }
 
     /// How fed it is, changed by `change`, if it hungers (`None`, and `change` not run, if it
-    /// does not): the hot path of hunger, a step of every time step (#3445). Of hunger its numbers
+    /// does not): the hot path of hunger, a step of every time step. Of hunger its numbers
     /// read only whether it is Weak or worse ([`crate::hunger::Hunger::is_weak`]), so they are
     /// made again only when the change crosses that line, either way.
     pub fn change_satiation<R>(

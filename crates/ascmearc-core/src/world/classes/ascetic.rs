@@ -1,4 +1,4 @@
-//! The ascetic's tricks (Ki removed, #3010): class
+//! The ascetic's tricks (Ki removed): class
 //! actives of the ascetic's table, used from the abilities menu as [`Action::Use`] and paid in
 //! stamina by `class_ability.rs::use_class`, which also refuses them (no time, nothing spent) before
 //! the spend. Each trick is its own section below.
@@ -32,7 +32,7 @@ use crate::talent::PalmBlow;
 use crate::world::combat::fight;
 use crate::world::{ActorId, AttackSkills, Spent, World};
 
-// --- Roundhouse (#1733) -------------------------------------------------------------------------
+// --- Roundhouse -------------------------------------------------------------------------
 
 impl World {
     /// Roundhouse's refusal before its stamina is spent (no time; said): nobody hostile stands beside
@@ -71,7 +71,7 @@ impl World {
     }
 }
 
-// --- Step of the wind (#847) --------------------------------------------------------------------
+// --- Step of the wind --------------------------------------------------------------------
 
 impl World {
     /// Step of the wind's refusal before its stamina is spent (no time; said): the player is
@@ -109,7 +109,7 @@ impl World {
     }
 }
 
-// --- Diamond soul's catch (#851) ----------------------------------------------------------------
+// --- Diamond soul's catch ----------------------------------------------------------------
 
 impl World {
     /// Diamond soul's catch: a missile (a shot or a throw, `resolve`; a trap's, `trap_strikes`)
@@ -191,7 +191,7 @@ impl World {
     }
 }
 
-// --- Stunning strike and the palm blow (#848) ---------------------------------------------------
+// --- Stunning strike and the palm blow ---------------------------------------------------
 
 impl World {
     /// Stunning strike (`use:stunning_strike:E`): a blow of the player's bare hand at the
@@ -256,7 +256,7 @@ impl World {
     }
 }
 
-// --- Stillness (#850) ---------------------------------------------------------------------------
+// --- Stillness ---------------------------------------------------------------------------
 
 impl World {
     /// Stillness (`use:stillness`, Still mind's active at level 25): every status of its list

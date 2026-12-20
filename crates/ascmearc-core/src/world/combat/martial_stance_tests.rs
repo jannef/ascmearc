@@ -1,4 +1,4 @@
-//! Martial stances (#3012): `data/stances.toml` rows beyond the five fixed ids, held as
+//! Martial stances: `data/stances.toml` rows beyond the five fixed ids, held as
 //! [`CombatStance::Martial`], made known by a talent's `stance` effect. Built on a fixture stance
 //! (no shipped content has one yet).
 

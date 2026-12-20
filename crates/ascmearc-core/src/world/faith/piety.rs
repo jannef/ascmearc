@@ -1,8 +1,8 @@
-//! Piety's rules (#2181, `docs/dev/character.md`): what the player's god thinks of them.
+//! Piety's rules (`docs/dev/character.md`): what the player's god thinks of them.
 //!
 //! - **The score**: `Progress::piety`, a [`Piety`] per faith, saved; an
 //!   entry appears the first time a god has an opinion. A score with no entry is 0, where every
-//!   score starts (#2810: no class starts with a vow).
+//!   score starts (no class starts with a vow).
 //! - **Deeds**: [`World::please`] (from `player_did`, `quest_done`) and [`World::please_kill`]
 //!   (from `judge_kill`) add the deed's worth to the player's faith's score: its merged table
 //!   (`content/piety.rs`: the side's base and the faith's own), linearly, stopped at the ends of
@@ -67,7 +67,7 @@ pub struct PietyRow {
 }
 
 impl World {
-    /// The player's score with `faith`: its entry, else 0, where every score starts (#2810: no
+    /// The player's score with `faith`: its entry, else 0, where every score starts (no
     /// class starts with a vow).
     fn piety_of(&self, faith: FaithId) -> Piety {
         let saved = self.state.progress.piety.get(&faith).copied();

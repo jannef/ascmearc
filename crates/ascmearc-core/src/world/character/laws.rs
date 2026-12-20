@@ -1,4 +1,4 @@
-//! The two laws (#1764; `data/rules/laws.toml`, `content/laws.rs`; docs/dev/character.md "The
+//! The two laws (`data/rules/laws.toml`, `content/laws.rs`; docs/dev/character.md "The
 //! two laws"): the First Law, never call up a fiend; the Second Law, never eat the flesh of a thinking creature. Each time the
 //! player breaks one is counted in [`Progress`](super::experience::Progress), and the first time
 //! the law's `first` message is said. A player who craves (`craving.rs`, the ratfolk craving)

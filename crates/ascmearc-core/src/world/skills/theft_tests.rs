@@ -1,4 +1,4 @@
-//! Theft on a cooldown and the blink to reach you (#1130):
+//! Theft on a cooldown and the blink to reach you:
 //! `snatch.rs` and `blink.rs`, with the bearers' rows.
 
 use crate::action::AttackKind;
@@ -237,7 +237,7 @@ fn a_thief_s_shot_takes_nothing() {
 #[test]
 fn a_snatch_is_the_players_steal_contest_against_their_willpower() {
     // The roll a will of 10 loses to, a will of 18 keeps its loaf against: the one contest the
-    // player's Steal makes (#2582).
+    // player's Steal makes.
     let (mut w, nymph) = nymph();
     give(&mut w, "bread", 1);
     let willpower = |w: &mut World, score: u8| {
@@ -305,7 +305,7 @@ fn what_it_took_falls_where_it_dies() {
     );
 }
 
-/// #2672: a quest's object is never stolen; the thief picks among the rest, or takes nothing.
+/// A quest's object is never stolen; the thief picks among the rest, or takes nothing.
 /// The nymph's world with the player carrying 5 apples, which the showcase's quest asks for.
 fn nymph_and_apples() -> (World, ActorId) {
     let (mut w, nymph) = nymph();
@@ -315,7 +315,7 @@ fn nymph_and_apples() -> (World, ActorId) {
     (w, nymph)
 }
 
-/// #2672: a quest's object is never stolen.
+/// A quest's object is never stolen.
 #[test]
 fn a_snatch_never_takes_a_quests_object() {
     let (mut w, nymph) = nymph_and_apples();
@@ -340,7 +340,7 @@ fn beside_a_quests_object_a_snatch_takes_the_rest() {
     assert_eq!(carries(&w, w.state.player, "apple"), 5);
 }
 
-/// #2672: a thief that leaves nothing where it dies (risen, summoned) never steals, nor strikes
+/// A thief that leaves nothing where it dies (risen, summoned) never steals, nor strikes
 /// to steal.
 #[test]
 fn a_risen_or_summoned_thief_never_steals() {

@@ -1,4 +1,4 @@
-//! Trample (the stages design §4.3–§4.6, #3217; `world/combat/trample.rs`): raging with Kinbane,
+//! Trample (the stages design §4.3–§4.6; `world/combat/trample.rs`): raging with Kinbane,
 //! a kill beside the player, or a drive, may carry them into the cell left, and a cleave goes on
 //! from there: the chain with Cleave and Great cleave, what stops a step, and its draw.
 

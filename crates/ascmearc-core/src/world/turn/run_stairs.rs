@@ -1,9 +1,9 @@
-//! Running to the stairs (#1801): [`crate::action::Action::RunToStairs`], the run prefix then
+//! Running to the stairs: [`crate::action::Action::RunToStairs`], the run prefix then
 //! `<` or `>`. The player walks to the nearest stairs going that way that they know of, by the
 //! shortest walk over the level as they know it (the perception: what they see and remember,
 //! never ground truth), and stops on them without taking them. A dungeon's way out is the last
 //! choice: up, the run makes for the way on where the player knows a walk to one, as on a
-//! climbing castle's gate floor (#2815), and to the way out only where they know none.
+//! climbing castle's gate floor, and to the way out only where they know none.
 //!
 //! The walk is found over the cells in focus only ([`PerceptionView::focus`]): the whole of a
 //! dense level, the 3 × 3 chunks around the anchor on a chunked one, so its search never holds

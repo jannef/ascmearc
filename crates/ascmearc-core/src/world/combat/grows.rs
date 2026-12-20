@@ -1,4 +1,4 @@
-//! A unique weapon's Grows power (#2126, the Stick; docs/dev/items.md "Unique items"): its
+//! A unique weapon's Grows power (the Stick; docs/dev/items.md "Unique items"): its
 //! damage dice and to-hit are set by its wielder's level, not by its base.
 //! [`crate::magic::Mods::local`] marks the profile of every attack made with it
 //! ([`Profile::grows`]); the wielder's level is read where the attack meets its target

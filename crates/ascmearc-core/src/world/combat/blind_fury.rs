@@ -1,4 +1,4 @@
-//! Whom an action may strike (the stages design §4.1, #3216): [`World::may_strike`], the one
+//! Whom an action may strike (the stages design §4.1): [`World::may_strike`], the one
 //! predicate every guard on the actions of an actor reads, in place of asking the stance
 //! itself. It is "hostile, or in blind fury": Kinbane's `blind_fury` effect, held while raging
 //! (`MartialMods::blind_fury`), leaves no friend, neutral, or ally spared. The guards: moving

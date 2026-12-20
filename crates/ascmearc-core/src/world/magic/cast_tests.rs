@@ -1,4 +1,4 @@
-//! The one cast path (#395, the spell scaling design §13): resolution, no cap
+//! The one cast path (the spell scaling design §13): resolution, no cap
 //! (decision 16), the shapes, the cost's armour, the ladders' rungs, the roll and rider hooks,
 //! and the draws a cast makes. Spells the casters do not have are
 //! tried as the wizard's Arcane bolt, its file replaced (the ability's id is the spell's).
@@ -290,7 +290,7 @@ fn least(plain: i32) -> i32 {
 }
 
 /// School focus's tenth on the bolt's school, Frugal caster's fifth, and a ring of Thrift's
-/// two fifths stacked (#3038): more than half together.
+/// two fifths stacked: more than half together.
 fn take_every_cut(w: &mut World) {
     w.player_takes("school_focus", Some("evocation"));
     w.player_takes("frugal_caster", None);
@@ -359,7 +359,7 @@ fn armour_makes_spells_dearer() {
         .push(crate::object::Stack::new(plate, 1), &content);
     let item = me.inventory.len() - 1;
     run(&mut w, &format!("equip:body:{item}"));
-    // 22 kg at 2 % a kilogram (#2820).
+    // 22 kg at 2 % a kilogram.
     assert_eq!(w.state.player().armour_spell_cost(&content), 44);
     // 6 × 1.8 × 1.44 = 15.55.
     assert_eq!(w.state.player().spell_cost(&content, bolt), 16);

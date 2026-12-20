@@ -123,7 +123,7 @@ fn a_lake_square_is_all_deep_water_and_its_neighbours_rim_meets_it_deep() {
         }
     }
     // The grassland's east column, facing the lake, is as generated, and deep wherever the
-    // band's deep water reaches it: deep meets deep across the chunk line (#3343).
+    // band's deep water reaches it: deep meets deep across the chunk line.
     let grass = generated(&w, GRASS);
     let mut reached = 0;
     for y in 0..CHUNK {
@@ -137,7 +137,7 @@ fn a_lake_square_is_all_deep_water_and_its_neighbours_rim_meets_it_deep() {
     assert!(reached > 0, "the band's deep water reaches the rim");
 }
 
-/// The still-water strips along the chunk lines inside the pond's water (#3352): on each line
+/// The still-water strips along the chunk lines inside the pond's water: on each line
 /// between two of the land squares around it, the facing rim cells, how many pairs are still
 /// water (`water`) on both sides while the cells one in from each rim are deep. Such a pair is
 /// a two-cell stripe of shallows across deep water, straight along the line.
@@ -173,7 +173,7 @@ fn strips(w: &World) -> Vec<String> {
     found
 }
 
-/// One lake's water across two land squares reads as one body (#3352): no stripe of shallows
+/// One lake's water across two land squares reads as one body: no stripe of shallows
 /// runs along a chunk line between deep water on both sides, around the pond at (56, 25).
 #[test]
 fn no_still_strip_runs_along_a_chunk_line_inside_one_lake() {

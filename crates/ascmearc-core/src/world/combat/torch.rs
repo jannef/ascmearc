@@ -1,4 +1,4 @@
-//! A creature's torch as it dies (#3490): a creature whose type has a `torch` (a kobold's,
+//! A creature's torch as it dies: a creature whose type has a `torch` (a kobold's,
 //! `data/creatures/README.toml`) drops it burning, as that object, on its cell or an open one
 //! beside it ([`World::open_around`]), one draw of the gameplay stream
 //! (`torch`). There it is a fire like a burning arrow's (`shoot.rs`): it gives the object's

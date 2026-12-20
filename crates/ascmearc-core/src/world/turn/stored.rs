@@ -8,7 +8,7 @@
 //! (`terrain.rs`). Loading it back ([`LevelState::unstore`]) puts each back where it was, so a
 //! chunk stored and loaded against the same base is the chunk it was (`stored_tests.rs`).
 //!
-//! It keeps its layers' entries and nothing around them (#3298): the three layers stored chunks
+//! It keeps its layers' entries and nothing around them: the three layers stored chunks
 //! commonly hold (piles, the ground under features, placed lights) in it, and the others, which
 //! almost every chunk leaves empty, in one block behind a pointer (`stored_rare.rs`), made only
 //! where one of them holds anything.
@@ -322,7 +322,7 @@ fn take<V>(layer: &mut BTreeMap<Pos, V>, c: Chunk) -> BTreeMap<Pos, V> {
 mod tests {
     use super::*;
 
-    /// A stored chunk read back from a save holds room for its cells and no more (#3292): the
+    /// A stored chunk read back from a save holds room for its cells and no more: the
     /// decode reads a list with no length ahead of it, so a list kept as it grew keeps the room
     /// it grew to.
     #[test]

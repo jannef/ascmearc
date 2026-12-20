@@ -1,4 +1,4 @@
-//! Dēopgang and Gimmwīc (#1434): the branch's eleventh floor leads down to the deep gnomes' town,
+//! Dēopgang and Gimmwīc: the branch's eleventh floor leads down to the deep gnomes' town,
 //! a hand-made level (`bottom`), whose `<` leads back up onto that floor's `>`; the town's people
 //! are peaceful, and its keepers and unique characters are deep gnomes.
 
@@ -17,7 +17,7 @@ fn the_deepest_floor_leads_down_to_the_town_and_back() {
     assert_eq!(down.to.as_deref(), Some("gimmwic"));
     let player = w.state.player;
     w.state.actors.get_mut(&player).expect("the player").pos = down.pos;
-    // The levels the first arrivals' XP gave are taken first (#1850).
+    // The levels the first arrivals' XP gave are taken first.
     step(&mut w, "levelup:auto descend");
     assert_eq!(w.perception().level_id(), "gimmwic");
     let up = (w.state.levels["gimmwic"].record.stairs.iter())

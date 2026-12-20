@@ -1,4 +1,4 @@
-//! Pack tactics (`pack.rs`): the ranger's level 18 (and anyone's pick, #2793; Animal companion's
+//! Pack tactics (`pack.rs`): the ranger's level 18 (and anyone's pick; Animal companion's
 //! +1 added from level 1), flanking for the
 //! ranger's melee and the companion's blows, never for a shot; the table's row.
 
@@ -83,7 +83,7 @@ fn a_creature_beside_both_is_flanked_for_the_rangers_melee_and_the_companions() 
     let me = w.state.player().pos;
     let (pet, foe) = stand(&mut w, me, at(me, 2, 0), at(me, 1, 0));
     let player = w.state.player;
-    // Before level 18, Animal companion's own +1 (the ranger's stronger bond, #2793).
+    // Before level 18, Animal companion's own +1 (the ranger's stronger bond).
     assert_eq!(added(&w, player, foe, AttackKind::Melee), (1, 0));
     assert_eq!(added(&w, pet, foe, AttackKind::Melee), (1, 0));
     grant(&mut w, "pack_tactics");

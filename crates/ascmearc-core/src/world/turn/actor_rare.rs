@@ -1,4 +1,4 @@
-//! An actor's rare fields (#3271): the ones almost every actor leaves empty, kept together in one
+//! An actor's rare fields: the ones almost every actor leaves empty, kept together in one
 //! block behind a pointer, [`Actor::rare`]'s, which is `None` while every one of them is empty.
 //!
 //! Most creatures never fight beside the player, change form, carry a disease, hold a talent, or

@@ -1,4 +1,4 @@
-//! The surface held while the player is on the map (#3606, `walk_map.rs`): `<` leaves the walk
+//! The surface held while the player is on the map (`walk_map.rs`): `<` leaves the walk
 //! loaded and frozen, `>` straight back down finds it as it was with the player on the cell they
 //! left from, and the first step on the map stores it whole.
 //!

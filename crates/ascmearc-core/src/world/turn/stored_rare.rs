@@ -1,9 +1,9 @@
-//! The layers a stored chunk almost never holds (#3298): one block behind a pointer in
+//! The layers a stored chunk almost never holds: one block behind a pointer in
 //! [`Stored`](super::stored::Stored), made as the chunk is stored only when one of them holds
 //! anything, so a chunk holding none keeps a null pointer. Each field is [`LevelState`]'s of the
 //! same name, at the chunk's own cells, saved under the same name and rule; the common three
 //! (piles, the ground under features, placed lights) stay in `Stored` itself. Measured on a
-//! 3,848-chunk sweep (#3271's survey), the most any of these was held in was blood's 137 chunks.
+//! 3,848-chunk sweep, the most any of these was held in was blood's 137 chunks.
 //!
 //! [`LevelState`]: super::level::LevelState
 

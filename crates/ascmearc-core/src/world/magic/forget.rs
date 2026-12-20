@@ -1,5 +1,5 @@
 //! A miscast's lost value and forgetting (the miscasts design
-//! §5.1, #1289): what the `value_loss` and `forget` kinds of `data/miscasts/` do to the caster.
+//! §5.1): what the `value_loss` and `forget` kinds of `data/miscasts/` do to the caster.
 //!
 //! - **Value loss**: the spell cast's value falls by `points`, never below 10, its marks kept
 //!   (`spell_value.rs`); a spell at value 10 (a class's never trained among them) loses nothing

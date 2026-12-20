@@ -46,7 +46,7 @@ fn world(kobold: bool) -> World {
     );
     let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
     let mut w = World::new(content, "test_spring", None).expect("world");
-    // Everyone starts faithless (#2810); a prayer here is the Mynster's.
+    // Everyone starts faithless; a prayer here is the Mynster's.
     crate::test_support::profess(&mut w, "mynster");
     w
 }

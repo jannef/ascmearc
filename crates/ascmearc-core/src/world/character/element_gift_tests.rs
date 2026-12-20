@@ -1,4 +1,4 @@
-//! The element gifts (#268): Fire's Blaze (an active in the abilities
+//! The element gifts: Fire's Blaze (an active in the abilities
 //! menu's Birth sign group, with its cooldown) and Kindled (a brighter lantern), Metal's
 //! Forge-born (marks half again as fast), and Water's Tidal (mana a quarter faster).
 
@@ -274,7 +274,7 @@ fn the_forge_born_earn_marks_half_again_as_fast_in_every_skill() {
     ] {
         assert_eq!(mods(&metal).offence.marks(role, 100), 200, "{role:?}");
         assert_eq!(mods(&wood).offence.marks(role, 100), 150, "{role:?}");
-        // A blow's few marks, rounded to the nearest (#1704): a miss's 1 is 2 for a warrior
+        // A blow's few marks, rounded to the nearest: a miss's 1 is 2 for a warrior
         // not forge-born (1.5), a hit's 3 is 5 (4.5); forge-born, twice as many.
         assert_eq!(mods(&wood).offence.marks(role, 1), 2, "{role:?}");
         assert_eq!(mods(&wood).offence.marks(role, 3), 5, "{role:?}");

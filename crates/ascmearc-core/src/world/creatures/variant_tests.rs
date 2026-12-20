@@ -1,10 +1,10 @@
-//! Items made of another material than their base item (#193, #194): the
-//! materials' properties and construction lists are checked as content loads; a variant weighs,
-//! strikes, protects, and is worth what its material makes it, is drawn in its colour, and is
-//! named "[ornament] [material] base"; it is placed by level files, refused off its base item's
-//! list, and survives saves and replays. Loot and creatures' gear draw variants by how often
-//! materials are found, and the built-in materials and lists are #193's and #194's: every
-//! variant each list allows is valid and named, and only what suits an item's role is ever drawn.
+//! Items made of another material than their base item: the materials' properties and construction
+//! lists are checked as content loads; a variant weighs, strikes, protects, and is worth what its
+//! material makes it, is drawn in its colour, and is named "[ornament] [material] base"; it is
+//! placed by level files, refused off its base item's list, and survives saves and replays. Loot
+//! and creatures' gear draw variants by how often materials are found, and the built-in materials
+//! and lists are data: every variant each list allows is valid and named, and only
+//! what suits an item's role is ever drawn.
 
 use crate::action::parse_actions;
 use crate::color::Rgb;
@@ -33,7 +33,7 @@ map = '''
 "m" = { terrain = "floor", objects = ["chain_mail:tin", "dagger"] }
 "##;
 
-/// Materials on steel's scale, as #193 and #194 give them.
+/// Materials on steel's scale, as the built-in lists give them.
 const MATERIALS: &[(&str, &str)] = &[
     (
         "steel",
@@ -197,7 +197,7 @@ fn materials_check_their_properties() {
     let err = Content::load(&files).expect_err("a gem with a group");
     assert!(err.message.contains("never what one is made of"), "{err}");
     // Found weights: nothing below their own level, the weight there, and `per_level` for
-    // each level past it (counted from its own level, #2046), never below 0.
+    // each level past it (counted from its own level), never below 0.
     let found = crate::content::Found {
         weight: 80,
         per_level: -10,
@@ -723,7 +723,7 @@ fn made(content: &Content, id: &str, material: &str) -> Stack {
 
 #[test]
 fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
-    // #1444: a die more of the weapon's own size and its +1; twice steel's Protection; twice a
+    // A die more of the weapon's own size and its +1; twice steel's Protection; twice a
     // shield's Defence. The other metals roll their own dice.
     let content = builtin();
     let dice = |id: &str, m: &str| {
@@ -829,7 +829,7 @@ fn adamantium_rolls_a_die_more_and_doubles_armour_and_shields() {
 #[test]
 fn every_metal_is_a_weapon_and_armour_and_every_find_counts_from_its_level() {
     let content = builtin();
-    // Every metal (#193) can be a weapon's working part and armour, and is coloured and found.
+    // Every metal can be a weapon's working part and armour, and is coloured and found.
     let metals = (content.materials().iter()).filter(|d| d.group.as_deref() == Some("metal"));
     for def in metals {
         let id = &def.id;
@@ -842,7 +842,7 @@ fn every_metal_is_a_weapon_and_armour_and_every_find_counts_from_its_level() {
             "{id}"
         );
     }
-    // A material is found only from its own level (#2046), at its weight there.
+    // A material is found only from its own level, at its weight there.
     for def in content.materials() {
         for found in [def.rarity, def.gear].into_iter().flatten() {
             if found.level > 1 {

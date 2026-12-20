@@ -1,4 +1,4 @@
-//! The actor pokes and readers the world's tests share (#3669), named from
+//! The actor pokes and readers the world's tests share, named from
 //! `crate::test_support`: they live here because they reach what only `world` sees.
 
 use super::*;

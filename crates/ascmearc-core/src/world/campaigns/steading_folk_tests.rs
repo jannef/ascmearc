@@ -1,4 +1,4 @@
-//! The folk of the Ascmearc's steadings (#3391): entering a steading finds its household at home,
+//! The folk of the Ascmearc's steadings: entering a steading finds its household at home,
 //! at peace; they keep to the farm through a day; and they speak their own words.
 
 use crate::content::Stance;

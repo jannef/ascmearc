@@ -256,7 +256,7 @@ fn fall(w: &World) -> &crate::mapgen::Fall {
 
 #[test]
 fn a_run_on_the_surface_has_the_fall_of_its_campaign_and_seed_made_and_loaded() {
-    // Made once as the world is made or loaded, never saved (#3415).
+    // Made once as the world is made or loaded, never saved.
     let w = walk();
     let fresh = crate::mapgen::Fall::of_world(&w.content, &w.state.campaign, w.state.seed);
     assert!(fresh.is_some());

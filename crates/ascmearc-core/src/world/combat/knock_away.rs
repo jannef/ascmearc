@@ -1,4 +1,4 @@
-//! The disarming blow (#1166; a creature gimmick):
+//! The disarming blow (a creature gimmick):
 //! a creature type with `disarms = { chance, difficulty }` (`content/creature.rs`: the drow
 //! blademaster and captain, the death knight, the ultroloth, Wælcyrge the Chooser) may knock
 //! the weapon from the player's main hand as it fights them. Enemy-only: no creature disarms

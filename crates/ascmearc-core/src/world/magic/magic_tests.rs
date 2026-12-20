@@ -219,7 +219,7 @@ fn a_shield_bash_costs_a_blow_with_the_shield() {
     let plain_bash = bash_price(&w);
     // Neither the wielded weapon's own cost nor its affixes change a bash: a rapier's blows
     // are quicker, and so are those of a sword of celerity (quick enough that the shield's
-    // slowness beside it, #2834 §8, leaves it quicker), but the shield is neither.
+    // slowness beside it, leaves it quicker), but the shield is neither.
     for (object, affixes) in [
         ("rapier", &[][..]),
         ("long_sword", &[("of_celerity", 20)][..]),
@@ -636,7 +636,7 @@ fn a_creature_drops_the_same_loot_from_its_own_stream() {
 
 #[test]
 fn every_kobold_drop_is_unidentified_magic_or_a_gem_at_the_floors_level_or_higher() {
-    // At the level's item level (3) or, by the exploding roll (#2784), higher.
+    // At the level's item level (3) or, by the exploding roll, higher.
     let w = world();
     let kobold = a_kobold(&w);
     assert!(w.content().creature(kobold.creature).loot > 0, "it drops");
@@ -691,7 +691,7 @@ fn deeper_than_the_floor(w: &World) -> (Actor, u8) {
 
 #[test]
 fn every_drop_of_a_deeper_creature_is_at_its_level_or_higher() {
-    // Made at it, or by the exploding roll (#2784) higher; never at the floor's.
+    // Made at it, or by the exploding roll higher; never at the floor's.
     let w = world();
     let (mut a, level) = deeper_than_the_floor(&w);
     let mut seen = 0;
@@ -724,7 +724,7 @@ fn a_generated_levels_floor_finds_are_at_its_item_level_or_higher() {
                 (e.hoard.is_some() || e.swarm.is_some()) && r.contains(*p)
             }) || a.shops.iter().any(|s| s.contains(*p))
         };
-        // A find may be made higher by the exploding roll (#2784), never lower.
+        // A find may be made higher by the exploding roll, never lower.
         let floor = loot.iter().filter(|(p, _)| !hoard(p));
         for s in floor.filter_map(|(_, s)| s.magic()) {
             assert!(u32::from(s.level) >= depth, "depth {depth}: {}", s.level);

@@ -1,4 +1,4 @@
-//! A spider spinning (`world/creatures/spin.rs`, #1746): an idle spider spins a web beside it
+//! A spider spinning (`world/creatures/spin.rs`): an idle spider spins a web beside it
 //! by its chance, takes its cooldown, and is told; it spins none while webs crowd it, none as an
 //! ally, none on someone; it spins toward the foe it saw; and the web it spins catches.
 

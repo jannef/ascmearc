@@ -1,5 +1,5 @@
 //! Field forge (the craftsperson design §7.7):
-//! Metalcraft's active (#3126: anyone trained in `data/rules/mend.toml`'s `skill` has it),
+//! Metalcraft's active (anyone trained in `data/rules/mend.toml`'s `skill` has it),
 //! [`ClassActive::FieldForge`], aimed in a direction (`use:field_forge:E`).
 //!
 //! - **Takes**: one ingot of any metal carried (a [`crate::piece`] of a material of the `metal`
@@ -10,7 +10,7 @@
 //!   floor), with nobody on it, no trap the player knows of, and nothing lying there; a cell of
 //!   a level, never the overworld; and no cell whose blocking would cut the level's ways apart
 //!   ([`cuts_the_way`]: a 1-wide corridor, a doorway, the one way to the stairs), since the anvil
-//!   stands in the way for good (#2671). Refused with the reason, taking no time.
+//!   stands in the way for good. Refused with the reason, taking no time.
 //! - **The work**: `mend.toml`'s `[field_forge]` `seconds` (an hour) in turns of the `craft` action
 //!   ([`World::work`], the rest's machinery; the last turn cut short to end on time); a
 //!   creature coming into view, a message, or a blow stops it, and nothing is made (the time is
@@ -80,7 +80,7 @@ pub(crate) fn open_ground(
         && !level.shops().iter().any(|s| s.contains(p))
 }
 
-/// Whether an anvil at `at` on `level` would cut the level's ways apart (#2671): a cell beside
+/// Whether an anvil at `at` on `level` would cut the level's ways apart: a cell beside
 /// it that one may walk on or open (a door, closed or locked as well) can no longer be reached
 /// from `from`, the player's cell, round it. Ways are the eight steps over the level's terrain as
 /// it is (ground truth: the anvil must never wall anyone in, nor the stairs off). If every such

@@ -1,7 +1,7 @@
 //! Hunter's bond: the shared sight
 //! (the second viewpoint in `Perception::compute`: the companion's eyes plus its nose, memory,
 //! the retinue) and the shared buffs (`bond.rs`: a buff both ways, a hex and a harm never, the
-//! retinue, no echo). A greater familiar's senses (tier 2 and up, #932): the same viewpoint on the
+//! retinue, no echo). A greater familiar's senses (tier 2 and up): the same viewpoint on the
 //! familiar, a nose of its own for her, no buffs.
 
 use crate::content::{Content, ContentFiles};
@@ -430,8 +430,8 @@ fn a_buff_is_shared_both_ways_and_a_hex_never() {
     assert_eq!(has(&w, hound, "bleeding"), None);
 }
 
-/// A form is a buff spell's status, but no body crosses: the companion keeps its own (Bear shape,
-/// #3034), and *Resume your shape* ends only the player's.
+/// A form is a buff spell's status, but no body crosses: the companion keeps its own (Bear shape),
+/// and *Resume your shape* ends only the player's.
 #[test]
 fn a_form_is_never_shared() {
     let mut w = world(false);

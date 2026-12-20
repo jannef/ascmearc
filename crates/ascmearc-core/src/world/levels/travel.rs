@@ -568,7 +568,7 @@ impl World {
 
     /// The nearest walkable unoccupied cell around `p` that `allowed` lets in, from one cell
     /// away out to `reach` (ring search, in row order), and one could walk to from `p` ([`walk_from`],
-    /// #2644: never behind a wall, as inside a sealed room beside the stairs); `None` if there is
+    /// Never behind a wall, as inside a sealed room beside the stairs); `None` if there is
     /// none. A neighbour is a step away, so
     /// the walk is flooded only once the search goes past the first ring.
     pub(in crate::world) fn free_cell_within(
@@ -803,7 +803,7 @@ pub(in crate::world) fn make_creature(
     id: &str,
     spawn: &CreatureSpawn,
 ) -> ActorId {
-    // A named character is one actor a run (#3254): its placers ask first (`stipend.rs`,
+    // A named character is one actor a run: its placers ask first (`stipend.rs`,
     // `escort_waits.rs`), and a level places its own once; a second is a bug, never a choice.
     if let Some(npc) = spawn.npc.as_deref().filter(|n| !content.is_voice(n))
         && let Some(there) = state.actors.named(npc)
@@ -984,7 +984,7 @@ mod tests {
     use std::sync::Arc;
 
     /// A travel to a level with no way in (no stairs, no start) is refused and changes nothing:
-    /// the level is not made, and no stream has drawn (#1598).
+    /// the level is not made, and no stream has drawn.
     #[test]
     fn a_failed_travel_changes_nothing() {
         let mut files = ContentFiles::builtin();

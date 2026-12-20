@@ -1,4 +1,4 @@
-//! Active weapon abilities in the world (the combat progression design §4.5, §4.6, §6; #564):
+//! Active weapon abilities in the world (the combat progression design §4.5, §4.6, §6):
 //! each of the twelve on a hand-made fight, their costs (stamina spent after the refusals, time
 //! at the energy percent), the rows greyed short of stamina or not so held, Practised technique
 //! and Armour-breaker, and the pool granted with the first active a rank teaches.

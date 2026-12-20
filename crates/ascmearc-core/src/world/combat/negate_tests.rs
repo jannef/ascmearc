@@ -1,4 +1,4 @@
-//! The Masterpiece (#2100): a unique mithril chain mail shirt, very light, +5 Defence and +5
+//! The Masterpiece: a unique mithril chain mail shirt, very light, +5 Defence and +5
 //! Protection, no hindrance to casting, and its Negate power (`negate.rs`): half the hits that beat
 //! its wearer's Defence come to nothing, rolled only for a hit, and never on anything rolled.
 

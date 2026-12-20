@@ -1,4 +1,4 @@
-//! A dragon's breath (#1099): a `combat = "dragon"`
+//! A dragon's breath: a `combat = "dragon"`
 //! creature with `[creature.breath]` in its type (`content/breath.rs`) breathes a cone of its
 //! element. Enemy-only: no player ability.
 //!
@@ -16,7 +16,7 @@
 //! taking their share (the dragon's own kind, immune to its element, takes nothing); then
 //! its element's spell type falls on those it harmed (fire's burning, one in four;
 //! `spell_type.rs`), and its `riders`, each by its own chance, on everyone it harmed who still
-//! lives (`World::rider`: a status's degrees, a drain's check; the gorgon's stiffening, #1138).
+//! lives (`World::rider`: a status's degrees, a drain's check; the gorgon's stiffening).
 //! Its blows are the dragon's: one that kills the player is what killed them. The action costs a
 //! `cast`.
 //!

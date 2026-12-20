@@ -49,7 +49,7 @@ pub fn dig_work(power: u16, strength: u8) -> u32 {
     u32::from(power) * (u32::from(strength) + 10)
 }
 
-/// What the player is told when they would dig untrained in Mining (#1391).
+/// What the player is told when they would dig untrained in Mining.
 pub const UNTRAINED: MessageId = msg::crafting::UNTRAINED_MINING;
 
 /// Why `digger` cannot dig at all now, in the words the player is told, or `None` when they
@@ -172,7 +172,7 @@ impl World {
         };
         let strength = player.effective_stats().score(Stat::Strength);
         // Breaker, a Delving tool or gear, and
-        // Mining (#1343): more work a turn.
+        // Mining: more work a turn.
         let faster = player.talent_mods(&self.content).delving.dig_percent
             + player.mods().get(Effect::DigPercent)
             + player.skill_effect(&self.content, SkillEffect::Dig);

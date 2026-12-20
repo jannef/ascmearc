@@ -1,4 +1,4 @@
-//! Merchant's eye (#816, #2806): Appraise's use, had by anyone whose Appraise counts the
+//! Merchant's eye: Appraise's use, had by anyone whose Appraise counts the
 //! tuning's `from`; used on a stack the player carries (`use:merchants_eye:c`), it identifies it
 //! as the scroll of identify would, for the time of a reading, with nothing else spent.
 

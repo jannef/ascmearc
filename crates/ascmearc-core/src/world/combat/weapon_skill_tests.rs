@@ -140,7 +140,7 @@ ammo = "bolt"
 "##;
 
 /// A fully lit level on `map` with the fixtures above, every weapon skill's marks worth whole
-/// (so a blow's marks are its earned marks, #3358); the player has a thousand hit points.
+/// (so a blow's marks are its earned marks); the player has a thousand hit points.
 fn yard(map: &str) -> Scene {
     (scene(map.trim_end()).without_hunger().whole_weapon_marks())
         .without_noticing()
@@ -253,7 +253,7 @@ fn a_blow_that_hits_earns_a_hits_marks() {
     let rules = *w.content().weapon_skills().marks().expect("marks");
     let outcome = w.apply(&Action::Move(Dir::E));
     assert!(players_strike(&w, &outcome).is_some_and(|s| s.is_hit()));
-    // The first mark adds the skill at value 1 (#2840).
+    // The first mark adds the skill at value 1.
     let earned = rules.earned(true, UNLEVELLED, 0);
     assert_eq!(
         training(&w, "long_blades"),
@@ -341,7 +341,7 @@ fn in_an_aggressive_stance_a_hit_earns_the_stances_marks() {
 
 #[test]
 fn stronger_opponents_teach_no_more_than_the_full_marks() {
-    // A level-6 golem against long blades 1: five levels above, still the plain marks (#1095).
+    // A level-6 golem against long blades 1: five levels above, still the plain marks.
     let mut w = world_on("#####\n#.@g#\n#####\n");
     arm(&mut w, &["ws_sword"]);
     set(&mut w, "long_blades", 10, 0);
@@ -405,7 +405,7 @@ fn a_roll_is_said_and_raises_no_other_skill() {
     );
 }
 
-/// Shield bashing as the abilities menu (#156) lists it: greyed out with why, or not.
+/// Shield bashing as the abilities menu lists it: greyed out with why, or not.
 fn listed_bash(w: &World) -> Vec<crate::ability::OwnAbility> {
     use crate::ability::Ability;
     (w.perception().abilities().into_iter())

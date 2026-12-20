@@ -5,12 +5,11 @@
 //! - **Where, with what**: anywhere, with nothing.
 //! - **What**: a stack carried with at least one part of a material a profession works
 //!   ([`salvageable`]: `data/stock.toml`, [`World::profession_of`]), not a
-//!   unique (refused first, "It is unique: no craft of yours will change it.", and never listed;
-//!   #1975).
+//!   unique (refused first, "It is unique: no craft of yours will change it.", and never listed).
 //!   Refused, taking no time: one worn or wielded ("Take it off first."), one protected from
 //!   harm ([`World::item_protected`]: a quest's, of Proof; "It will not come apart."),
 //!   unpaid shop goods (`may_loose`), and one with nothing a profession works. Stock (a piece:
-//!   an ingot, a billet, a hide; a loose gem) is never salvageable, so never listed (#1777);
+//!   an ingot, a billet, a hide; a loose gem) is never salvageable, so never listed;
 //!   scrap is, as that is how it becomes stock.
 //! - **Time**: `seconds` (ten minutes), in turns of the `salvage` action ([`World::work`], as
 //!   Temper): interrupted, nothing happens to the item, but the time is spent.
@@ -20,7 +19,7 @@
 //!   modifier, the talents' checks of that stat, and the profession's own [`Effect::Craft`]
 //!   ([`Actor::skill_effect_of`]), against `difficulty` + the material's `work` (no sure ends,
 //!   [`crate::check`]). Untrained, the check is made all the same.
-//! - **How many** (#1777, [`crate::piece::salvage_batch`]): one of anything not stackable; of a
+//! - **How many** ([`crate::piece::salvage_batch`]): one of anything not stackable; of a
 //!   stackable thing as many as make a piece of stock (72 copper coins for a copper ingot, 100
 //!   arrowheads for an iron ingot, 500 steel scraps for a steel ingot), taken from the stack at the end;
 //!   with fewer, refused with no time ("You have too few copper coins to make a copper ingot."),
@@ -61,10 +60,10 @@ use crate::stats::Stat;
 use crate::world::items::stacks_arg;
 use crate::world::{Spent, World};
 
-/// Whether `stack` has anything to salvage: not a unique (#1975), with a part
+/// Whether `stack` has anything to salvage: not a unique, with a part
 /// of a material some profession works, not money (the currency is never melted down: gold
 /// ingots come from salvaged gold, never from gold coins, copper coins
-/// are not money), and not stock already (#1777): a piece (an ingot, a billet, a hide) or a
+/// are not money), and not stock already: a piece (an ingot, a billet, a hide) or a
 /// loose gem would only come back as itself, less the yield. Scrap is the one stock salvage
 /// takes, as that is how it becomes ingots and billets. Worn, protected, and unpaid stacks are
 /// the rules' to refuse.
@@ -181,7 +180,7 @@ impl World {
         self.craft_work(Task::Salvage(Salvaging { item }), rules.seconds)
     }
 
-    /// How many of `stack` salvage takes apart at once (#1777, [`crate::piece::salvage_batch`]):
+    /// How many of `stack` salvage takes apart at once ([`crate::piece::salvage_batch`]):
     /// one of anything not stackable; of a stackable thing the fewest that make a piece, so a
     /// copper ingot takes 72 copper coins; one of a magic stack whatever its materials give, for
     /// its magic. With fewer, the refusal's words.

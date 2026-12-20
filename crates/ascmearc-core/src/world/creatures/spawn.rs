@@ -273,7 +273,7 @@ impl World {
         }
         let once = &self.state.progress.uniques;
         let odds = (self.content.draw_odds_at(place)).unwrap_or(spawning.odds);
-        // Neutral animals weigh `odds.neutral` % (#1195).
+        // Neutral animals weigh `odds.neutral` %.
         let own = self
             .content
             .draw_candidates(&spawning.population, once, &odds);

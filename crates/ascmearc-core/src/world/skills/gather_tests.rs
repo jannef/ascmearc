@@ -1,6 +1,6 @@
-//! Gathering herbs from the glowing fungus (Herbalism; #1340,
+//! Gathering herbs from the glowing fungus (Herbalism,
 //! `world/skills/gather.rs`): Gather is listed only beside fungus, refused untrained in Herbalism
-//! (#1400), a gather takes its five minutes and finds herbs by the level's depth (`1d2` +
+//!, a gather takes its five minutes and finds herbs by the level's depth (`1d2` +
 //! Herbalism ÷ 50), a broken one finds nothing and leaves the fungus be, a refusal takes no
 //! time, a gather picks its fungus over for good (a level's fungus gives as many finds as it has
 //! cells), Herbalism is marked, and replays verify.

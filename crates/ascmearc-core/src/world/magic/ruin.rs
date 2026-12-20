@@ -1,4 +1,4 @@
-//! Ruin (#1100): what an area spell does to the items lying on the
+//! Ruin: what an area spell does to the items lying on the
 //! floor it reaches. A Fireball burns the scrolls on it, a blast of frost shatters the potions.
 //!
 //! - **Who**: an actor's area cast only ([`Caster::Actor`]): a spell's burst, cone, or line,
@@ -11,7 +11,7 @@
 //!   and the stack (`data/ruin.toml`, [`crate::content::RuinRules::row`]); no row, untouched.
 //!   Carried, worn, and chest-held things are not on the floor and never touched.
 //! - **Spared**: what is protected from all item damage (`item_damage.rs`,
-//!   [`World::item_protected`]; #1170): a unique item, an item of Proof, and every object a
+//!   [`World::item_protected`]): a unique item, an item of Proof, and every object a
 //!   quest asks to be brought or delivered, so no stray Fireball can break a quest. A quest's
 //!   reward is not spared unless another quest asks for it. Neither is anything of a `proof`
 //!   material (adamantium; `item_damage.rs`).

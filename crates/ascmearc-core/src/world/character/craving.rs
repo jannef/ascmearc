@@ -1,4 +1,4 @@
-//! The ratfolk craving (#1804; `docs/dev/character.md`;
+//! The ratfolk craving (`docs/dev/character.md`;
 //! `data/rules/craving.toml`, `content/craving.rs`): a player of the race that craves who eats
 //! the flesh of the thinking grows in power and loses themselves; and one of another race who
 //! takes Surrender to hunger (the talent with `craves`) likewise from the pick on, the corpses
@@ -11,8 +11,8 @@
 //! corpse the craving's `first` line in place of the law's; and at each row's count its talent
 //! given ([`World::bestow`]), its message said, the deed [`Deed::CravingThreshold`], the stance
 //! settled up to the row's floor ([`World::settle_craving_stance`]), the softeners stripped at the
-//! row that strips them ([`World::strip_softeners`]); at a row that draws (500), and at every
-//! `[again]` past the last row (600, 700, ...), a profane gift drawn and given, and the deed
+//! row that strips them ([`World::strip_softeners`]); at a row that draws, and at every
+//! `[again]` past the last row, a profane gift drawn and given, and the deed
 //! [`Deed::CravingGift`] ([`World::craving_draws`], each draw made once: `laws.craving_gifts`);
 //! and the band's news said with the meal. A gift that is the thirteenth ever received ends the
 //! character there (`bestow_gift`, `profane_taken.rs`), and the meal with them.

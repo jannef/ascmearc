@@ -170,7 +170,7 @@ range = 6
 "##;
 
 /// A fully lit level on `map` with the fixtures above, every weapon skill's marks worth whole
-/// (so a blow's marks are its earned marks, #3358); the player has a thousand hit points.
+/// (so a blow's marks are its earned marks); the player has a thousand hit points.
 fn ground(map: &str) -> Scene {
     (scene(map.trim_end()).without_hunger().whole_weapon_marks())
         .without_noticing()

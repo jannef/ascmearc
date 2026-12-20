@@ -1,4 +1,4 @@
-//! Unique items: made from their table, of their own rarity (#1975) with a set
+//! Unique items: made from their table, of their own rarity with a set
 //! name and affixes; hidden until identified, power and lore too; placed once in all content;
 //! and their powers, each read in its one place: Inflict (`World::after_blow`, through the
 //! attack's profile), Vision (the eyes), and Ward (`World::afflict`).
@@ -107,7 +107,7 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
     assert_eq!(magic.unique.as_deref(), Some("widowmaker"));
     assert_eq!(magic.level, 12);
     assert!(!magic.identified, "found unidentified");
-    // Each affix with its value as written (#2044), at the first tier that rolls it.
+    // Each affix with its value as written, at the first tier that rolls it.
     let affixes = |id: &str, value: i32| {
         let a = content.affixes().get(id).expect(id);
         let tier = (a.tiers.iter())
@@ -129,7 +129,7 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
         ]
     );
     assert_eq!(def.stack.count, 1);
-    // The owner's balance pass (#2001): the values set by hand ("mystic=30") and the tiers it
+    // The owner's balance pass: the values set by hand ("mystic=30") and the tiers it
     // moved, each as the item holds it.
     let value = |unique: &str, affix: &str| {
         let magic = content.unique(unique).expect(unique).magic();
@@ -157,11 +157,8 @@ fn a_unique_is_made_from_its_table_rare_with_its_name_and_affixes() {
     let mut other = bedes.magic().clone();
     other.unique = None;
     assert!(other.check(content.object(bedes.object), &content).is_err());
-    // The drop pool's of level 12 or more (#1976, #2095, #2097, #2098, #2100, #2109, #2115,
-    // #2117, #2123, #2124, #2125, #2127, #2131, #2132, #2133, #2137, #2139, #2141, the shared
-    // table first, #2110, #2111, #2113, #2114, #2116, #2118, #2121, #2122, #2128, #2129, #2130,
-    // #2134, #2135, #2136, #2140, #2142, #2143, #2144), the criminals' four, the pedlar's three (#808), and Sigeric's (#1787), each with its power (Swīge, #2112, has
-    // none: its rules are fields).
+    // The drop pool's of level 12 or more (the shared table first), the criminals' four, the
+    // pedlar's three, and Sigeric's, each with its power (Swīge, has none: its rules are fields).
     let powers: Vec<(&str, &str)> = (content.uniques())
         .filter(|u| u.stack.magic().is_some_and(|m| m.level >= 12))
         .map(|u| {
@@ -317,7 +314,7 @@ fn unidentified_it_hides_its_name_affixes_power_and_lore() {
     assert_eq!(affixes.count(), 3);
 }
 
-/// The form `"mystic=30"` (#2001, #2044): a unique's affixes are written so, never with a tier,
+/// The form `"mystic=30"`: a unique's affixes are written so, never with a tier,
 /// and take the first tier that rolls the value, or past the ladder its last; read at load.
 #[test]
 fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
@@ -345,12 +342,12 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
     let affix = &content.unique("test_set").expect("loaded").magic().affixes[0];
     let first = tiers(&content, "mystic").iter().position(|t| t.holds(7));
     assert_eq!((affix.value, Some(usize::from(affix.tier) - 1)), (7, first));
-    // A dice family's value is a die: its sides (#2044).
+    // A dice family's value is a die: its sides.
     let content = load("dagger", "\"heavy=1d12\", \"flaming=1d3\"").expect("dice");
     let magic = content.unique("test_set").expect("loaded").magic();
     let values: Vec<i32> = magic.affixes.iter().map(|a| a.value).collect();
     assert_eq!(values, [12, 3]);
-    // Two dice take the tier of two (#2004: Heavy's 2d8).
+    // Two dice take the tier of two (Heavy's 2d8).
     let content = load("dagger", "\"heavy=2d8\"").expect("two dice");
     let affix = &content.unique("test_set").expect("loaded").magic().affixes[0];
     let tier = &tiers(&content, "heavy")[usize::from(affix.tier) - 1];
@@ -376,7 +373,7 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
         let e = load(object, affixes).expect_err(affixes).to_string();
         assert!(e.contains(needle), "{affixes}: {e}");
     }
-    // Two dice of six sides (Gār's, #2124): a tier of one die that rolls 6, the count kept.
+    // Two dice of six sides (Gār's): a tier of one die that rolls 6, the count kept.
     let content = load("dagger", "\"heavy=2d6\"").expect("two dice of a tier of one");
     let unique = content.unique("test_set").expect("loaded");
     assert_eq!(unique.dice("heavy"), Some(2));
@@ -401,7 +398,7 @@ fn a_unique_sets_an_affix_value_by_hand_and_the_load_checks_it() {
     );
 }
 
-/// A unique follows no affix rule (the owner, #2152): its table is taken as written, any value,
+/// A unique follows no affix rule (the owner): its table is taken as written, any value,
 /// any dice, any light, any number of one kind or category, on any base, never trimmed; the one
 /// check left is that each affix exists.
 #[test]
@@ -458,7 +455,7 @@ fn a_unique_follows_no_affix_rule() {
     assert_eq!(rolled[0].light, content.light_id("radiant_hammer"));
 }
 
-/// A level's `[[item]]` may write an affix with its value (#2044), held within the ladder and
+/// A level's `[[item]]` may write an affix with its value, held within the ladder and
 /// the affix's bases as a rolled one is.
 #[test]
 fn an_item_writes_an_affix_with_its_value_within_the_ladder() {
@@ -504,7 +501,7 @@ fn a_unique_is_placed_by_its_id() {
         files.insert("levels/twice.toml", &level(objects));
         Content::load(&files).map(|_| ()).map_err(|e| e.to_string())
     };
-    // Placements are not counted: content places each once, the author's promise (#1205).
+    // Placements are not counted: content places each once, the author's promise.
     load(r#"["unique:test_blade", "unique:test_blade"]"#).expect("twice loads");
     load(r#"["unique:test_blade*2"]"#).expect("two at once loads");
     let unknown = load(r#"["unique:nobody"]"#).expect_err("unknown");
@@ -536,7 +533,7 @@ fn widowmaker() -> (World, ActorId, ActorId, usize) {
     (w, player, foe, item)
 }
 
-/// Widowmaker's 2d6 poison (#2001).
+/// Widowmaker's 2d6 poison.
 fn its_poison(w: &World) -> crate::damage::Rider {
     let poison = w.content().damage_type_id("poison").expect("poison");
     crate::damage::Rider {
@@ -782,7 +779,7 @@ fn the_turncoat_wards_off_fear() {
 }
 
 /// An aura of fear that a warded player fails to resist is told of the ward, as a blow's fear is
-/// (#2633): the ward is `afflict`'s, after the aura's own Willpower check.
+///: the ward is `afflict`'s, after the aura's own Willpower check.
 #[test]
 fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
     let mut w = world();
@@ -817,7 +814,7 @@ fn the_turncoat_wards_off_an_aura_of_fear_and_says_so() {
     assert!(told, "told of the ward");
 }
 
-/// The Light power (#1976): the Radiant lights its bearer's surroundings while wielded.
+/// The Light power: the Radiant lights its bearer's surroundings while wielded.
 #[test]
 fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
     let mut w = world();
@@ -851,7 +848,7 @@ fn the_radiant_lights_the_dark_while_wielded_and_not_after() {
     assert!(seen(&mut w), "the rat's own light shows it");
 }
 
-/// The Range power (#1976): Silverstrike shoots twice as far as a long bow.
+/// The Range power: Silverstrike shoots twice as far as a long bow.
 #[test]
 fn silverstrike_shoots_twice_as_far_as_its_bow() {
     let content = world().content().clone();
@@ -927,7 +924,7 @@ fn a_unique_survives_a_save() {
     );
 }
 
-/// #1975: every unique is of rarity unique, and only a unique may be, named, with its id.
+/// Every unique is of rarity unique, and only a unique may be, named, with its id.
 #[test]
 fn every_unique_is_of_its_own_rarity_and_only_uniques_are() {
     let w = world();
@@ -941,17 +938,14 @@ fn every_unique_is_of_its_own_rarity_and_only_uniques_are() {
         assert_eq!(magic.check(def, &content), Ok(()), "{}", u.id);
         ids.push(u.id.as_str());
     }
-    // The outlaws' four, Sigeric's Star, the pedlar's three, the drop pool's five (#1976, #2095,
-    // #2097), the Cracked Resurrection Stone (#2098), the test world's Stonebiter, and the
-    // Masterpiece (#2100), the Stick (#2126), Satisfaction (#2125), and the Eorðfæst (#2132);
-    // Hǣrsceorp, the Kettle Hat, and Scarhide (#2115, #2127, #2137); Smoulder, Tiptoe, and
-    // Hushfoot (#2139, #2141, #2133); Wergild, the Oath, and the Wrecend (#2109, #2117, #2131);
-    // Onrǣs (#2123) and Gār (#2124); Scrift, Swīge, and Wyrtruma (#2111-#2113); Beornhama
-    // (#2110), Gorthak (#2136), and the Dōmgeorn (#2130); the three launchers (#2114, #2134,
-    // #2118); the Fambles, the Stampers, and Snaffle (#2119, #2120, #2138); Twifeald, Smitte,
-    // and the Sonneles (#2121, #2122, #2140); Lēohtfōt, Fǣgerfōt, and the Friþwebbe (#2116,
-    // #2128, #2129); the Fyrwit, Sindertread, the Dierne, and Gorb (#2135, #2142, #2143, #2144);
-    // the Ducal Ring of Ascmearc (#2715).
+    // The outlaws' four, Sigeric's Star, the pedlar's three, the drop pool's five, the Cracked
+    // Resurrection Stone, the test world's Stonebiter, and the Masterpiece, the Stick,
+    // Satisfaction, and the Eorðfæst; Hǣrsceorp, the Kettle Hat, and Scarhide; Smoulder, Tiptoe,
+    // and Hushfoot; Wergild, the Oath, and the Wrecend; Onrǣs and Gār; Scrift, Swīge, and Wyrtruma;
+    // Beornhama, Gorthak, and the Dōmgeorn; the three launchers; the Fambles, the Stampers, and
+    // Snaffle; Twifeald, Smitte, and the Sonneles; Lēohtfōt,
+    // Fǣgerfōt, and the Friþwebbe; the Fyrwit, Sindertread, the Dierne, and Gorb; the Ducal Ring of
+    // Ascmearc.
     assert_eq!(ids.len(), 53, "{ids:?}");
     let widowmaker = unique(&w, "widowmaker");
     let magic = widowmaker.magic().expect("magic");
@@ -984,7 +978,7 @@ fn every_unique_is_of_its_own_rarity_and_only_uniques_are() {
     );
 }
 
-/// #1975: a chest kicked or blown apart never destroys a unique in it, and draws nothing for it.
+/// A chest kicked or blown apart never destroys a unique in it, and draws nothing for it.
 #[test]
 fn a_breaking_chest_spares_a_unique() {
     use crate::chest::{Breaking, destroyed};

@@ -10,7 +10,7 @@
 //!   (basis points an hour) × the step's seconds × the phase's percent × each matching table's
 //!   `rate_percent`, one `below(10_000)` of the `encounters` stream (made on the first roll);
 //!   then the matching tables' entries by weight (one `below`), and each group row's dice.
-//! - **Camping and foraging** ([`World::watch_roll`], #807; one line in each turn of a rest,
+//! - **Camping and foraging** ([`World::watch_roll`]; one line in each turn of a rest,
 //!   `rest.rs`, and of a forage, `forage.rs`): the same roll for each turn's time, drawn exactly
 //!   (`below(3_600_000_000)`, a chance in basis points × seconds × percent), a rest's at
 //!   `[rest] rate_percent` of the rate. A forager keeps a traveller's lookouts; a resting
@@ -168,13 +168,13 @@ pub struct Pending {
     pub members: Vec<CreatureId>,
     /// The step's energy price: a detour takes its share of it.
     pub step: i64,
-    /// The area holds this party already: one the player got away from (the owner, #796 Q10).
+    /// The area holds this party already: one the player got away from.
     pub known: bool,
-    /// Met while the player rested: they woke to the party (#807).
+    /// Met while the player rested: they woke to the party.
     pub woken: bool,
 }
 
-/// What the player was doing on the overworld when an encounter is rolled (#807).
+/// What the player was doing on the overworld when an encounter is rolled.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::world) enum Watch {
     /// A step: the rate for its time, both lookouts.
@@ -373,7 +373,7 @@ impl World {
     }
 
     /// The roll for a turn of a rest or a forage on the overworld whose energy price is
-    /// `price` (#807; one line in each one's turn): the rate for the turn's time (a rest's
+    /// `price` (one line in each one's turn): the rate for the turn's time (a rest's
     /// `[rest] rate_percent` of it), drawn exactly (`below` of 10 000 × 3600 × 100: the chance
     /// in basis points × seconds × percent), so turns of a few seconds add up to the rate an
     /// hour. Draws nothing where a step's roll draws nothing, or while an area is to open.
@@ -503,7 +503,7 @@ impl World {
     }
 
     /// Whether the cell is a location (its terrain has a way in, `stairs`: a town, a dungeon's
-    /// mouth, a steading), where nothing is rolled even when it has a local area (#3274).
+    /// mouth, a steading), where nothing is rolled even when it has a local area.
     fn location(&self, here: &Here) -> bool {
         self.content.terrain(here.terrain).stairs.is_some()
     }
@@ -828,7 +828,7 @@ impl World {
     /// (Spot's), against `difficulty` + the player's `stalk` + cover + the dark (only for a lead
     /// without darkvision) + rain − `light` while the player's lantern burns at night or twilight.
     ///
-    /// **The invisible player** (#2552; #2729), by the rule sight has in a
+    /// **The invisible player**, by the rule sight has in a
     /// dungeon: their lantern sheds no light, so no `light` (`light/cache.rs`); and the eyes of a
     /// lead that has them miss them (`unseen.rs::invisible_to`; nobody on the road is Seeing), so
     /// the party keeps watch by ear alone, as the resting player does
@@ -875,7 +875,7 @@ impl World {
         Some((edge, needed))
     }
 
-    /// The resting player's lookout (gameplay stream, two draws; #807): whether they wake in
+    /// The resting player's lookout (gameplay stream, two draws): whether they wake in
     /// time. By ear alone: Willpower modifier + talents' Willpower checks + their Listen
     /// ([`crate::world::Actor::listen`]: Listen's `listen`, their ears, and Keen ears; at most
     /// [`crate::skills::MAX_ENCOUNTER_BONUS`]; none for the deaf) + Alert's `notice`, against

@@ -1,4 +1,4 @@
-//! The one Pray (`docs/dev/magic.md`; #2204): the
+//! The one Pray (`docs/dev/magic.md`): the
 //! Faith group's ability, `pray`, had by everyone with a faith. On or beside an altar it prays at
 //! the altar (`altar.rs`: the prayer below at an altar of the player's own faith, heresy at the
 //! other side's, `heresy.rs`, the gamble at an old one, refused at any other); anywhere else it is
@@ -62,7 +62,7 @@ pub(crate) struct Strain {
     pub(crate) value: u16,
     pub(crate) at: GameTime,
     /// How fast it passes since `at`, in percent of the rules' `decay`: a worn unique's
-    /// `strain_decay` (Swīge's 200, #2112); `None` is 100 ([`World::keep_strain_pace`]).
+    /// `strain_decay`; `None` is the rules' own pace ([`World::keep_strain_pace`]).
     pub(crate) pace: Option<u16>,
 }
 
@@ -473,7 +473,7 @@ impl World {
 
 impl World {
     /// The pace the player's prayer strain passes at now, in percent, if not the usual 100: the
-    /// fastest a unique they wear sets (`strain_decay`, Swīge's 200, #2112).
+    /// fastest a unique they wear sets (`strain_decay`, Swīge's 200).
     pub(super) fn strain_pace(&self) -> Option<u16> {
         let content = &self.content;
         let fastest = (self.state.player().worn_uniques(content))
@@ -504,7 +504,7 @@ impl World {
     }
 
     /// Takes `amount` of the player's prayer strain off (`None`: all of it), never below 0: a
-    /// blow of Scrift's (#2111, `world/combat/shrive.rs`). Nothing without strain (one who has
+    /// blow of Scrift's (`world/combat/shrive.rs`). Nothing without strain (one who has
     /// never prayed).
     pub(in crate::world) fn ease_strain(&mut self, amount: Option<u16>) {
         let rules = self.content.prayer();

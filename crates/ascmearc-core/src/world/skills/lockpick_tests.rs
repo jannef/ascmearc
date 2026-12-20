@@ -1,4 +1,4 @@
-//! Picking locks (#233): only those trained in Open lock may try; a try is a
+//! Picking locks: only those trained in Open lock may try; a try is a
 //! Dexterity check plus Open lock against the lock's difficulty, deeper locks harder; a picked
 //! lock's door opens (and its trap goes off at the picker); every try takes its time and may be
 //! tried again; refusals take none; a status may block it; replays verify.
@@ -265,7 +265,7 @@ fn dexterity_and_open_lock_count_in_the_try() {
 
 #[test]
 fn a_lock_out_of_reach_is_never_picked_even_on_a_natural_24() {
-    // The hard lock (50) against Dexterity 18 and Open lock 100: no sure ends (#2578).
+    // The hard lock (50) against Dexterity 18 and Open lock 100: no sure ends.
     let mut w = picker("deft", 100, 2);
     let door = Pos::new(2, 2);
     assert!(modifier(&w) + 24 < w.lock_difficulty(door), "out of reach");

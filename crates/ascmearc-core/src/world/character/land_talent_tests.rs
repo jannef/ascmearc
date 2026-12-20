@@ -1,5 +1,6 @@
-//! The Shadow and Wayfarer talents (#239): effective eyes (Night eyes, Dark
-//! adaptation, which took in Owl eyes, #817), Blood scent, Lamplighter, Ambusher, and the land's: Swimmer, Marsh
+//! The Shadow and Wayfarer talents: effective eyes (Night eyes, Dark
+//! adaptation, which took in Owl eyes), Blood scent, Lamplighter, Ambusher, and the land's:
+//! Swimmer, Marsh
 //! walker, Beast-friend. Each changes the one rule it names.
 
 use crate::action::AttackKind;
@@ -252,7 +253,7 @@ fn ambusher_steps_up_the_sneak_attack_on_a_creature_that_has_not_seen_you() {
     assert_eq!(w.sneak_multiplier(player, None), 2, "without the talent");
     give(&mut w, "ambusher");
     assert_eq!(w.sneak_multiplier(player, None), 3);
-    // A creature hunting someone it has lost sight of is unaware of them all the same (#2656).
+    // A creature hunting someone it has lost sight of is unaware of them all the same.
     w.state.actors.get_mut(&rat).expect("rat").mind.last_seen = Some(Pos::new(1, 1));
     assert!(w.unaware(rat, player));
     assert!(w.sneaking(player, rat, false));

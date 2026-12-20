@@ -1,4 +1,4 @@
-//! Cutting a gem (#2783; `world/crafting/cut.rs`):
+//! Cutting a gem (`world/crafting/cut.rs`):
 //! the bands at their margin edges, a failure by enough shattering it, a finer cut keeping the
 //! size and a failure or a cut no finer losing one, the refusals with no time, an interruption,
 //! the marks, the odds the design gives, and a replay.
@@ -160,7 +160,7 @@ fn each_band_starts_at_its_margin_edge() {
     ] {
         assert_eq!(band(margin), CutBand::Cut(cut(&w, id)), "margin {margin}");
     }
-    // Failing by `cut_shatters_by` or more shatters it; less is a plain failure (#2578).
+    // Failing by `cut_shatters_by` or more shatters it; less is a plain failure.
     assert_eq!(band(-9), CutBand::Failed);
     assert_eq!(band(-10), CutBand::Shattered);
     assert_eq!(band(-30), CutBand::Shattered);
@@ -567,7 +567,7 @@ fn odds(w: &World, work: i32, bonus: i32) -> Vec<f64> {
 fn the_odds_are_the_designs() {
     let w = world(false, 1);
     // Shattered (failed by 10 or more), failed, crude, fair, fine, exquisite, flawless
-    // (#2578): an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
+    //: an uncut ruby (+4) by bonus, then a smokestone (0) at +16.
     for (work, bonus, want) in [
         (4, 4, [0.7, 37.5, 36.8, 20.8, 4.2, 0.0, 0.0]),
         (4, 8, [0.0, 14.6, 31.2, 34.7, 17.4, 2.1, 0.0]),
@@ -590,7 +590,7 @@ fn the_odds_are_the_designs() {
 #[test]
 fn a_cut_replays() {
     // As the scenario starts: a large uncut ruby lies east of the player.
-    // A gnome, trained in Jewelcraft from birth: the untrained make nothing (#1387).
+    // A gnome, trained in Jewelcraft from birth: the untrained make nothing.
     let gnome: crate::character::CharacterSpec = "gnome,commoner".parse().expect("spec");
     let mut w =
         World::with_character(FIXTURE.clone(), "test_alone", Some(8), Some(&gnome)).expect("world");

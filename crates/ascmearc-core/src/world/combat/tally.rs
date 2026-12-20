@@ -3,14 +3,14 @@
 //! harm is taken (`World::hurt`, [`World::tally_harm`]), and read in one place, where a blow
 //! is made with the weapon (`World::resolve`, [`World::tallied`] and [`World::tally_paid`]).
 //!
-//! - **Tally** (Wergild, #2109): while its wielder is Raging, every hit point a creature's attack
+//! - **Tally** (Wergild): while its wielder is Raging, every hit point a creature's attack
 //!   takes from them is owed to it ([`Tallies::owed`]), up to the power's `cap_per_level` times
 //!   their level. The next blow struck with it that lands (a hit, soaked or resisted too) adds the
 //!   whole debt to its roll once, after a critical multiplies the rest and before the soak
 //!   ([`crate::combat::Profile::once`]: the axe's own kind, soaked as its own damage is), and the
 //!   debt is paid; a miss keeps it. The debt is forgiven when the rage ends ([`World::debt_forgiven`],
 //!   from `World::ended`) and never counts while calm.
-//! - **Grudge** (the Wrecend, #2131): every hit a creature lands on one who carries it (wielded or
+//! - **Grudge** (the Wrecend): every hit a creature lands on one who carries it (wielded or
 //!   not) is a grudge against that creature ([`Tallies::grudges`], by its id: never its kind);
 //!   the blows struck with it deal `per_hit` more damage to that creature for each, uncapped
 //!   ([`crate::combat::Profile::bonus`]). A creature's grudges end with it ([`World::grudges_end`],

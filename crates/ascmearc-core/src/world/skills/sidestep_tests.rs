@@ -1,6 +1,7 @@
-//! Sidestepping a known trap (#476): a willing step onto a trap the player
+//! Sidestepping a known trap: a willing step onto a trap the player
 //! knows of may avoid it, by a check of their dodge (Dexterity capped by armour, plus Dodge) against
-//! the trap's difficulty (#2582), and what Dodging adds to it (#2829); a hidden trap, a step the player did not choose, and creatures keep the old
+//! the trap's difficulty, and what Dodging adds to it; a hidden trap, a step the player did not
+//! choose, and creatures keep the old
 //! rules; an avoided trap stays, trains Dodge, and replays.
 
 use crate::action::parse_actions;
@@ -133,7 +134,7 @@ fn a_roll_one_short_of_the_traps_difficulty_with_dodge_and_the_bonus_sets_it_off
 
 #[test]
 fn the_check_has_no_sure_ends() {
-    // #2578: out of reach is never, within it always.
+    // Out of reach is never, within it always.
     let avoid = TrapAvoid { bonus: 6 };
     assert_eq!([avoid.ways(-30, 19), avoid.ways(30, 19)], [0, 144]);
 }

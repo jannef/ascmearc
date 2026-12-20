@@ -1,4 +1,4 @@
-//! The feint rider (Bluff; the thief design §4.2, #2648): a free feint with each weapon attack
+//! The feint rider (Bluff; the thief design §4.2): a free feint with each weapon attack
 //! action of anyone trained in Bluff. There is no feint action: the rider is all of it.
 //!
 //! - **Who**: an actor trained in a skill with the `feint` benefit (`data/skills/`: Bluff).
@@ -15,7 +15,7 @@
 //! - **The roll**: the attacker's check ([`check::check`], two gameplay draws keyed
 //!   `feint/<attacker>/<target>`): 2d12 + Bluff's `feint` points ([`Effect::Feint`]) + its feint
 //!   talents (Practised feint, `TalentMods::stealth.feint`) against `data/rules/feint.toml`'s
-//!   `difficulty` + the target's Willpower check modifier. A check has no sure ends (#2578).
+//!   `difficulty` + the target's Willpower check modifier. A check has no sure ends.
 //! - **Made**: the target suffers the file's status (Staggered: its next action costs half again
 //!   as much), and "The kobold falls for it." is said if the player sees it. **Failed**: nothing,
 //!   and nothing is said. Staggered gives nothing else: not unaware, not flat-footed.

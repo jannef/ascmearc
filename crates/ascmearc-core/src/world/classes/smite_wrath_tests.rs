@@ -1,5 +1,5 @@
 //! Holy wrath (`world/classes/smite.rs`;
-//! the paladin design P4, #913).
+//! the paladin design P4).
 
 use super::class_active_tests::{at_normal_speed, beside, reach, world};
 use crate::action::parse_actions;

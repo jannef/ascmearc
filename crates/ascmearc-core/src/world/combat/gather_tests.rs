@@ -1,5 +1,5 @@
-//! Two unique boots that keep a count on their wearer (`gather.rs`): Lēohtfōt's Momentum (#2116),
-//! built by steps and spent by a bare-handed blow, and Fǣgerfōt's Gather (#2128), every miss
+//! Two unique boots that keep a count on their wearer (`gather.rs`): Lēohtfōt's Momentum,
+//! built by steps and spent by a bare-handed blow, and Fǣgerfōt's Gather, every miss
 //! against the wearer a point of Dodge until a blow lands.
 
 use crate::action::AttackKind;

@@ -1,4 +1,4 @@
-//! A level's terrain and the player's memory of it (#3269), one type whose fields no code outside
+//! A level's terrain and the player's memory of it, one type whose fields no code outside
 //! this file can reach: the cells are read through [`Terrain`]'s `Deref` to its grid (read-only)
 //! and changed only through the methods below, so the memory stays right by construction.
 //!

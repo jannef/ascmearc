@@ -1,4 +1,4 @@
-//! The ids in focus, and those loaded, on each chunked level, kept (#3267, #3382):
+//! The ids in focus, and those loaded, on each chunked level, kept:
 //! [`Actors::in_focus`](super::Actors) and [`Actors::loaded`](super::Actors) would otherwise
 //! build a new set from the chunk index on every call, and each creature's action, the light,
 //! and perception ask them many times a turn. A level's sets are made for its chunks as each
@@ -185,7 +185,7 @@ mod tests {
     use crate::world::turn::focus_tests::{anchor_at, rat_at};
 
     /// A look round within a reach reads the chunk index's sets of its chunks, never a set built
-    /// for them (#3382), and hands out the actors such a built one holds, in the same order.
+    /// for them, and hands out the actors such a built one holds, in the same order.
     #[test]
     fn a_look_round_reads_the_chunk_sets_and_hands_out_what_a_built_one_holds() {
         let loaded = [0, 1, 2].map(|x| Chunk::new(x, 0));

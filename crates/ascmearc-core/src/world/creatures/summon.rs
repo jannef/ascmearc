@@ -1,4 +1,4 @@
-//! Summoning (#520): a creature with `[creature.summon]` in its type
+//! Summoning: a creature with `[creature.summon]` in its type
 //! (`content/summon.rs`) calls forth creatures of its side. Enemy-only: no player ability.
 //!
 //! **When** ([`World::summons_at`], asked first in `ai.rs::fight`): it sees a hostile within its
@@ -11,8 +11,8 @@
 //! creature is one of the pool (`below(pool.len())`), made (`travel::make_creature`, its gear
 //! rolled as a spawn's) on the next of the free cells ([`World::summon_cells`]). Fewer cells than
 //! the roll, or than `most` leaves room for: fewer come. The summoned take the summoning's
-//! `faction`, else the summoner's (a gate's fiends come `loosed`, #1316); a summoner set on
-//! another side than its type's (a gate the Pit's warden opened, #1298) brings them to that side
+//! `faction`, else the summoner's (a gate's fiends come `loosed`); a summoner set on
+//! another side than its type's (a gate the Pit's warden opened) brings them to that side
 //! instead. They remember who called them ([`crate::world::Actor::summoner`]); a kill of one pays its
 //! experience like any other. The action costs a `cast`.
 //!
@@ -84,12 +84,12 @@ impl World {
         cells
     }
 
-    /// One creature drawn from summoning pool `pool` (not empty) on the gameplay stream, shared
-    /// by the enemy summoner and the player's summon spells (`summon_spell.rs`). Without a
-    /// `bias`, or with one that matches nothing, one `below(pool.len())`, each entry as likely.
-    /// With one (the owner's Q9 of #828: `AllyMods::summon_bias`), an entry whose type
-    /// carries a bias's tag weighs that bias's weight (several multiply), the rest 1, and the
-    /// draw is one `below(total)`; a total of 0 falls back to the plain draw.
+    /// One creature drawn from summoning pool `pool` (not empty) on the gameplay stream, shared by
+    /// the enemy summoner and the player's summon spells (`summon_spell.rs`). Without a `bias`, or
+    /// with one that matches nothing, one `below(pool.len())`, each entry as likely. With one
+    /// (`AllyMods::summon_bias`), an entry whose type carries a bias's tag
+    /// weighs that bias's weight (several multiply), the rest 1, and the draw is one
+    /// `below(total)`; a total of 0 falls back to the plain draw.
     pub(in crate::world) fn summon_draw(
         &mut self,
         by: ActorId,

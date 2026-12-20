@@ -121,7 +121,7 @@ fn every_shipped_bane_has_its_creatures() {
     }
 }
 
-/// Entbana's Feller (#2134): its shots have +6 to hit and damage against every creature larger
+/// Entbana's Feller: its shots have +6 to hit and damage against every creature larger
 /// than Small, nothing against the small, nothing in melee, and a plain sling has none.
 #[test]
 fn entbana_fells_the_big_and_spares_the_small() {

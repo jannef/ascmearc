@@ -1,6 +1,6 @@
-//! Weapon skills and styles grow by rolls (skill scale slice 3, #2840): a first mark makes a skill
+//! Weapon skills and styles grow by rolls: a first mark makes a skill
 //! appear at value 1, marks
-//! never roll by themselves (#3358), a level's roll may be spent on one
+//! never roll by themselves, a level's roll may be spent on one
 //! (`advance:long_blades`), and the roll is the regular skills' (the one ladder of marks, a
 //! step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).
 
@@ -75,8 +75,8 @@ fn advance_long_blades_spends_a_level_roll() {
     assert_eq!(w.due().map_or(0, |d| d.rolls), rolls - 1);
 }
 
-/// No weapon skill rolls by itself (#3358): marks far past what once rolled it (`auto_at`,
-/// #1328) only gather, up to 255, and stay there; the gameplay and levels streams untouched.
+/// No weapon skill rolls by itself: marks far past what once rolled it (`auto_at`) only gather, up
+/// to 255, and stay there; the gameplay and levels streams untouched.
 #[test]
 fn long_blades_never_rolls_by_itself() {
     let mut w = world("human,warrior");
@@ -105,7 +105,7 @@ fn long_blades_never_rolls_by_itself() {
     assert!(w.due().is_none(), "no level's rolls touched");
 }
 
-/// A weapon use's marks on the one scale (#3358): its earned marks times the skill's `worth` at
+/// A weapon use's marks on the one scale: its earned marks times the skill's `worth` at
 /// its value, in percent; each whole hundred a mark, the rest a chance of one more, drawn from
 /// the training stream.
 #[test]
@@ -131,7 +131,7 @@ fn a_blows_marks_are_its_earned_marks_at_the_skills_worth() {
 }
 
 /// The roll on a weapon skill is the regular one, its step read from the marks on the one
-/// ladder whatever the value (#3358): the most marks a skill holds, 255, throw the top die; +1
+/// ladder whatever the value: the most marks a skill holds, 255, throw the top die; +1
 /// for a weapon the class starts in.
 #[test]
 fn a_weapon_roll_reads_its_step_from_the_marks() {
@@ -161,7 +161,7 @@ fn a_weapon_roll_reads_its_step_from_the_marks() {
     assert_eq!(top.divisor, 2);
 }
 
-/// The player sees a held weapon skill's value and its meter (#2841): its marks' step on the
+/// The player sees a held weapon skill's value and its meter: its marks' step on the
 /// one ladder, in quarters, as a regular skill's (`own_skills`). The ladder's middle step is two
 /// quarters.
 #[test]

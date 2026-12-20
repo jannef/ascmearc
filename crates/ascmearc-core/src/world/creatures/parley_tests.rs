@@ -1,4 +1,4 @@
-//! The Friþwebbe's Parley (#2129, `parley.rs`): a hostile thinking creature that first becomes
+//! The Friþwebbe's Parley (`parley.rs`): a hostile thinking creature that first becomes
 //! aware of its wearer checks its Willpower, and failing holds its hand until the player's side
 //! strikes it, robs it, or casts at it.
 

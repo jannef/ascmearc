@@ -1,5 +1,5 @@
-//! A unique shield's Plant power (#2132, the Eorðfæst; docs/dev/items.md "Unique items"),
-//! and a stance's `plant` (#3015, `data/stances.toml`, held while it is fought in,
+//! A unique shield's Plant power (the Eorðfæst; docs/dev/items.md "Unique items"),
+//! and a stance's `plant` (`data/stances.toml`, held while it is fought in,
 //! `Actor::fought_as`): its bearer is planted by each of their turns that ends in the cell it
 //! began in.
 //!

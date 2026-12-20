@@ -1,6 +1,6 @@
 //! The buffs and hexes hall (`--scenario glow`): a scenario's `spells` are known from the
 //! start, a spawn's `status` is on the creature, and what the spell glow is drawn from shows in
-//! perception. The glow sheds no light (#2173).
+//! perception. The glow sheds no light.
 
 use crate::content::SpellPurpose;
 use crate::test_support::{CONTENT, run};
@@ -88,7 +88,7 @@ const ALCOVE: Pos = Pos::new(3, 6);
 
 #[test]
 fn a_buffed_creature_in_the_dark_sheds_no_light() {
-    // The glow is drawn, not shed (#2173): the swaying archer stays in the dark, unseen, and
+    // The glow is drawn, not shed: the swaying archer stays in the dark, unseen, and
     // no light stands on its cell.
     let world = hall();
     let view = world.perception();

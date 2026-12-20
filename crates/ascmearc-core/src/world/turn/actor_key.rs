@@ -1,5 +1,5 @@
 //! An actor's key for keyed draws ([`ActorKey`], `Actor::key`; `rng.rs`, "Actor keys"), kept as
-//! its parts (#3271): the level, the cell, the second, and the counter, with no text of its own.
+//! its parts: the level, the cell, the second, and the counter, with no text of its own.
 //! It reads, prints, saves, and hashes as the text it stands for (`depths:1/12,5@3600#0`,
 //! `player`), so every draw label and every save holds the bytes a `String` key gave.
 
@@ -17,7 +17,7 @@ pub const PLAYER_KEY: &str = "player";
 /// made only by the player's, [`ActorKey::made`], or from its text ([`ActorKey::parse`]), which
 /// gives the parts back whenever the text is a made key's.
 ///
-/// 24 bytes (#3354): the level (`None` for the player's), the cell, and one word holding the
+/// 24 bytes: the level (`None` for the player's), the cell, and one word holding the
 /// second and the counter of a made key (`MADE` set) or nothing (the player's, any other text).
 /// A made key whose second or counter does not fit (some 4 million years on, or 65 536 actors
 /// made on one cell in one second) is kept as its text: still equal to itself, read back as it was.
@@ -291,12 +291,12 @@ mod tests {
     }
 
     /// An actor keeps its level, key, npc id, and home as ids, with no text of its own
-    /// (#3271): 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
+    ///: 40 bytes smaller than with the four as `String`s (1,016 bytes); with the rare
     /// fields in their block (`actor_rare.rs`), 416 bytes; with its key's second and counter in
     /// one word (24 bytes, not 32), its patrol, equipment, and the moment it froze packed
-    /// (#3354), 376; with the sum of what it wears kept behind one pointer, `None` while that is
-    /// nothing (#3369), 384; with its speed, effective stats, and maximum hit points and mana
-    /// stored, and what it carries weighed (#3400), 424; with its effective traits (#3651), 448.
+    ///, 376; with the sum of what it wears kept behind one pointer, `None` while that is
+    /// nothing, 384; with its speed, effective stats, and maximum hit points and mana
+    /// stored, and what it carries weighed, 424; with its effective traits, 448.
     #[test]
     fn an_actor_keeps_its_ids_in_pointers() {
         assert!(std::mem::size_of::<ActorKey>() <= 24);

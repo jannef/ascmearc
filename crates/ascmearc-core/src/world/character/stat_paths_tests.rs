@@ -272,7 +272,7 @@ fn acting_while_hungry_trains_toughness_and_waiting_or_weakness_does_not() {
     };
     feed(&mut w, 1000);
     assert_eq!(w.player_hunger(), Some(crate::hunger::Hunger::Hungry));
-    // A wait is a search (#1326): it may earn a search's marks, but never Toughness's.
+    // A wait is a search: it may earn a search's marks, but never Toughness's.
     assert_eq!(earned(&mut w, |w| run(w, "wait"))[Stat::Toughness], 0);
     assert_eq!(earned(&mut w, |w| run(w, "move:S"))[Stat::Toughness], 1);
     feed(&mut w, 100);
@@ -329,7 +329,7 @@ fn a_weapon_ability_paid_in_stamina_trains_toughness() {
     let stamina = content.resource_id("stamina").expect("stamina");
     let player = w.player_id();
     w.grant_resource(player, stamina);
-    // The kobold outlasts the first blow (a starter has few hit points, #1200).
+    // The kobold outlasts the first blow (a starter has few hit points).
     for actor in w.state.actors.values_mut().filter(|a| a.id != player) {
         actor.edit(&content).hp_base += 20;
         actor.hp += 20;
@@ -405,7 +405,7 @@ fn a_drain_held_out_trains_willpower_and_a_creatures_trains_nothing_of_the_playe
 
 #[test]
 fn a_check_resisted_trains_the_stat_checked_and_never_holding_out() {
-    // A rider's, a grab's, a disease's, fear's: one stat's `resisted` rule each (#2654), and no
+    // A rider's, a grab's, a disease's, fear's: one stat's `resisted` rule each, and no
     // Willpower for holding out (a drain's alone).
     for (stat, want) in [
         (Stat::Strength, only(&[Stat::Strength], 1)),

@@ -1,4 +1,4 @@
-//! Songs (the Music skill's uses; #870, #2792): the one place a song is sung.
+//! Songs (the Music skill's uses): the one place a song is sung.
 //!
 //! A song is a `[[song]]` of `data/rules/songs.toml` ([`crate::content::SongDef`]), sung from
 //! the abilities menu ([`Ability::Song`], `sing:inspire`) by whoever is trained in Music (the
@@ -14,9 +14,9 @@
 //!
 //! **The pool.** The player holds the alternative resource a song they may sing is paid in from
 //! the moment they may sing it ([`World::hold_song_pools`], after every action and as a run
-//! begins): Inspiration comes with Inspire, at its start (0), and their kills build it.
+//! begins): Inspiration comes with Inspire, at its start, and their kills build it.
 //!
-//! A song on its hearers ([`SongOn::Hearers`], the Lullaby, #873) is sung over every creature
+//! A song on its hearers ([`SongOn::Hearers`], the Lullaby) is sung over every creature
 //! that **hears** it (the Sing noise's hearers, asked before it is made, as War cry asks them:
 //! ground truth, so an unseen or invisible foe in earshot is checked like any other) and is
 //! hostile to the singer ([`World::stance`]); friends, allies, and the peaceful only hear it.

@@ -1,4 +1,4 @@
-//! A creature's presence (`aura.rs`, #1128): its aura's reach by sight and by hearing, its check
+//! A creature's presence (`aura.rs`): its aura's reach by sight and by hearing, its check
 //! and its `every`; innate statuses refreshed and kept out of the look line; a cry heard by the
 //! hearing rules, through a door and at Listen's threshold, and drawn on the crier's turn only.
 

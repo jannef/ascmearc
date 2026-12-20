@@ -1,4 +1,4 @@
-//! Deep water (Swim; #1019, #1752, #1753): the one step `walkable = false` lets through, for
+//! Deep water (Swim): the one step `walkable = false` lets through, for
 //! the player and for a creature that `swims`, and what the water asks of the player. Everything
 //! else keeps out of it because it is not walkable: paths, travel, spawning, teleports, blinks,
 //! landings, and every creature without `swims`.
@@ -35,7 +35,7 @@
 //! makes its checks (it rolls none), and swims at a plain step's price (`step_price`). One
 //! without `swims` that is in deep water all the same (the ice went from under it: `ice.rs`,
 //! `ice_curve.rs`) swims as the untrained player does, at deep water's own price, until it is out
-//! (#3406): it is never stranded there. It too rolls no check; once out, the water is closed to
+//!: it is never stranded there. It too rolls no check; once out, the water is closed to
 //! it again.
 
 use crate::burden::Burden;

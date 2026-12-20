@@ -1,5 +1,5 @@
-//! Praying at an altar (`docs/dev/character.md` "Faiths, altars, and the rite"; the design
-//! #2204, narrowed by #2808): the Faith group's Pray on
+//! Praying at an altar (`docs/dev/character.md` "Faiths, altars, and the rite"; the design):
+//! the Faith group's Pray on
 //! or beside an altar prays at it. What happens is the **relation** between the player's faith
 //! and the altar's ([`Content::altar_relation`]):
 //!
@@ -11,7 +11,7 @@
 //! - **Every living altar** is refused to a faith that answers nothing (the Frogs Beyond, at
 //!   their own altar too), and while a status blocks casting.
 //! - **Convert** (the faithless at a living altar): taking up its faith, if their race may hold
-//!   it, else refused, no time (`convert.rs`, #2810).
+//!   it, else refused, no time (`convert.rs`).
 //! - **Own** (an altar of the player's own faith, their church's home altar no different): the
 //!   plain prayer (`pray.rs`) to their own god, in their faith's words and face (a faith with no
 //!   face, the Big Ones: the altar kind's), its standing asked, at the place's share of the price

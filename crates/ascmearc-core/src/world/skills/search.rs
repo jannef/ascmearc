@@ -10,7 +10,7 @@
 //! plus a modifier against the difficulty):
 //!
 //! - **Searching** ([`crate::Action::Search`]): each turn of it (the `search` action, and the
-//!   `wait` action, which is a turn of searching: #1326, waiting and searching are one) checks
+//!   `wait` action, which is a turn of searching: waiting and searching are one) checks
 //!   every hidden feature within reach, the cells around the player (farther with a high Search
 //!   skill, those of them in line of sight), with the **active** check: the Intelligence
 //!   modifier, plus what the Search skill gives (for a hidden trap, the Detect traps skill in its

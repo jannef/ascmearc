@@ -1,4 +1,4 @@
-//! The ratfolk craving's rows from 50 to 400 (#1825, S2; `world/character/craving.rs`): each at
+//! The ratfolk craving's rows from 50 to 400 (`world/character/craving.rs`): each at
 //! its exact count; the stance floor (refused, settled) and the shift (`Actor::fought_as`);
 //! hunger's harm doubled from 100; the softeners stripped there for good, and Sustenance doing
 //! nothing; never Bloated and immune to disease from 200; immune to poison from 400; the loader's

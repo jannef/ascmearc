@@ -1,4 +1,4 @@
-//! The companion's talents through Handle animal (#2793): Pack tactics, Hunter's bond, and Sic
+//! The companion's talents through Handle animal: Pack tactics, Hunter's bond, and Sic
 //! 'em are Wayfarer picks for anyone with the Handle animal and the level they ask; Sic 'em is
 //! paid in stamina; the full share of an ally's kill is a talent's (`ally_share`: Beast-bond for
 //! anyone, Wild kinship given to the ranger and the druid), never a class's; and the ranger's

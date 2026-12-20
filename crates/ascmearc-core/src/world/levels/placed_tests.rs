@@ -1,9 +1,8 @@
 //! Location squares and hand-made levels stamped in their chunks (`docs/design/continuous-world.md`
-//! §9.3, §9.4, §13 O16; #3222): a location's entrance in
-//! the middle of its square, leading on; a hidden one plain ground until revealed; Cēaptūn in its
-//! chunk, joined to the land on every side by its roads, its cellars' way down, its servant, and
-//! its shops' restocking while the chunk is stored; its outskirts (#3222,
-//! #3300), the town's own place, their houses reached from the square.
+//! §9.3, §9.4, §13 O16): a location's entrance in the middle of its square, leading on; a hidden
+//! one plain ground until revealed; Cēaptūn in its chunk, joined to the land on every side by its
+//! roads, its cellars' way down, its servant, and its shops' restocking while the chunk is stored;
+//! its outskirts, the town's own place, their houses reached from the square.
 
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};
@@ -18,7 +17,7 @@ use crate::world::turn::record::Residency;
 const HALL: Chunk = Chunk::new(46, 23);
 /// Cēaptūn's square on the Ascmearc's map.
 const CEAPTUN: Chunk = Chunk::new(18, 28);
-/// Cēaptūn's outskirts (`data/world.toml`, #3300): the squares north and south of the town's,
+/// Cēaptūn's outskirts (`data/world.toml`): the squares north and south of the town's,
 /// along the north and south roads, holding its private houses.
 const OUTSKIRTS: [Chunk; 2] = [Chunk::new(18, 27), Chunk::new(18, 29)];
 /// Fyrdelf's square, a hidden location in the hills of Ascdūn.
@@ -416,7 +415,7 @@ fn an_outskirts_chunk_stored_comes_back_alike_without_the_cache() {
 /// square, and the one the town's square runs on into.
 const BROOK: [Chunk; 2] = [Chunk::new(19, 27), Chunk::new(19, 29)];
 
-/// Cēaptūn's mill race is Mylenburna's course through the town (#3602), for every seed (the
+/// Cēaptūn's mill race is Mylenburna's course through the town, for every seed (the
 /// course is held to the race's ends whatever the winding): the race's water (or its ice, in the
 /// winter the run starts in) runs on, unbroken, into the brook's squares upstream and
 /// downstream.

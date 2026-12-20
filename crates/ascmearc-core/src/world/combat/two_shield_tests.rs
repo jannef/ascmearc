@@ -1,4 +1,4 @@
-//! Two-shield fighting (#611): a shield fits either hand, a plain
+//! Two-shield fighting: a shield fits either hand, a plain
 //! attack with two is a bash that trains shield bashing and Two Shields, the other shield
 //! follows up by the style's chance, the banes shrink with the rank (to hit to nothing at 9, the
 //! slowness evenly to nothing at 100), the style stays hidden until its first marks, and its talents.
@@ -93,7 +93,7 @@ fn a_shield_fits_either_hand_and_goes_to_the_off_hand_first() {
     let w = priest();
     let me = w.state.player();
     assert_eq!(me.grip(w.content()).map(|g| g.0), Some(Grip::TwoShields));
-    // Two small shields weigh 5 kg: a hindrance of 10 %, the armoured grip's (#2820), so Battle
+    // Two small shields weigh 5 kg: a hindrance of 10 %, the armoured grip's, so Battle
     // caster is in use beside them.
     let battle = (w.content().weapon_skills().id("battle_caster")).expect("Battle caster");
     let mut both = vec![style(&w), battle];
@@ -197,7 +197,7 @@ fn the_banes_shrink_with_the_rank_to_nothing_at_nine() {
     values(&mut w, &[("two_shields", 90)]);
     let top = banes(&w);
     assert_eq!(top.to_hit, 0);
-    // The slowness eases evenly, gone only at 100 (#2834 §6).
+    // The slowness eases evenly, gone only at 100.
     values(&mut w, &[("two_shields", 100)]);
     assert_eq!(banes(&w).slow, 0);
     // A shield and an empty hand: no banes, no style.

@@ -45,8 +45,7 @@ const GRIT: &str = "\n[[resource]]\nid = \"grit\"\nname = \"Grit\"\nshort = \"Gr
                     start = 0\nbuilds = [{ on = \"kill\", amount = 50 }, { on = \"hit\", amount = 1 }, \
                     { on = \"critical\", amount = 10 }, { on = \"struck\", amount = 2 }]\n";
 
-// Poise comes back a point a base turn, but not while resting (what the ranger's Focus was
-// before #3131): the one pool here that a rest stops.
+// Poise comes back a point a base turn, but not while resting: the one pool here that a rest stops.
 const POISE: &str = "\n[[resource]]\nid = \"poise\"\nname = \"Poise\"\nshort = \"Poise\"\nmax = 10\n\
                      regenerates = 6\nresting = false\n";
 

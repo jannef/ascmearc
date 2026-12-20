@@ -724,7 +724,7 @@ struct Resolved {
     spends: Vec<Spend>,
     /// The main chosen part's material: its `work` is on the difficulty.
     main: Option<MaterialId>,
-    /// The ornament's gem: its `work` is on the difficulty too (Set's, #2593).
+    /// The ornament's gem: its `work` is on the difficulty too (Set's).
     ornament: Option<MaterialId>,
     /// A counted recipe's batch at its most (capped by its `per_made` stacks); `None` graded.
     batch: Option<u32>,
@@ -1260,7 +1260,7 @@ impl World {
 
     /// Gives up what `spends` take when `made` are made (none: a failure), highest position
     /// first, so a stack used up leaves the others where they were; what is worn and wielded
-    /// follows the stacks after it up a place (#1770).
+    /// follows the stacks after it up a place.
     fn spend_out(&mut self, mut spends: Vec<Spend>, made: u32) {
         let content = self.content.clone();
         spends.sort_by_key(|s| std::cmp::Reverse(s.at));

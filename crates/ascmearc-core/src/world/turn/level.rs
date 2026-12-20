@@ -638,7 +638,8 @@ impl LevelState {
     }
 
     /// Whether every terrain, light, object, room effect, and trap id is valid for `content`,
-    /// the memory is the terrain's size (#1585, checked as it is read: `terrain.rs`), and the special rooms are well formed and apart
+    /// the memory is the terrain's size (checked as it is read: `terrain.rs`), and the special
+    /// rooms are well formed and apart
     /// (a guard for loaded saves).
     pub(crate) fn ids_valid_for(&self, content: &Content) -> bool {
         let effects = content.room_effects().defs().len();

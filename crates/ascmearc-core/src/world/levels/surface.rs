@@ -31,7 +31,7 @@
 //! a forgotten floor dropped) placed as a level's are when it is made (§9.3, §9.4, the design's
 //! O16; `mapgen/local/placed.rs`, [`level_at`]); its land alone while the level is one of its
 //! own in the run (a dev scenario that starts on it). A town's outskirts (its houses in the squares
-//! beside its own, #3222) are made as land with the houses sited
+//! beside its own) are made as land with the houses sited
 //! in them, under the town's id and name. A crossing is the river with the road across it,
 //! the pass rock with a way cut through it (§9.2, O15), each named as the map names its square.
 //! A made square the anchor leaves outside the 5 × 5 is
@@ -314,7 +314,7 @@ impl World {
         {
             record.name = Name::new(name);
         }
-        // A town's outskirts are the town's place (#3222): its
+        // A town's outskirts are the town's place: its
         // record's id and name, so a step between them is no arrival.
         let world = content.world_of(&state.campaign);
         if let Some((town, _)) = world.and_then(|w| w.outskirts(c))
@@ -358,11 +358,11 @@ impl World {
 
 /// How near the edge of the anchor's square, in cells, the player is when the worker is asked for
 /// what the anchor's move across it would make ([`World::ask_ahead`]): the move comes when they
-/// stand more than `MARGIN` (20) cells past the edge (`world/turn/focus.rs`), so a straight walk
+/// stand more than `MARGIN` cells past the edge (`world/turn/focus.rs`), so a straight walk
 /// asks ASK + MARGIN = 79 actions before it. A move makes up to 9 squares (a diagonal one),
 /// committed one an action from the move on; measured on the worker in release, a square takes
 /// about 9 ms (6 to 18), against a walking turn of about 1 ms, so that covers a diagonal move's
-/// squares at the median (#3413). The largest under half a chunk, so a player in the middle of
+/// squares at the median. The largest under half a chunk, so a player in the middle of
 /// the square asks for no move.
 const ASK: i32 = 59;
 

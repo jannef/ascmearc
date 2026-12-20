@@ -741,7 +741,7 @@ fn an_enchanting_trains_willpower() {
     );
 }
 
-/// Quick hands (#1425) halves an enchanting's hour, as the plan's time says.
+/// Quick hands halves an enchanting's hour, as the plan's time says.
 #[test]
 fn quick_hands_halves_the_hour() {
     let mut w = world(1);
@@ -767,7 +767,7 @@ fn quick_hands_halves_the_hour() {
 
 #[test]
 fn an_enchanting_replays() {
-    // A wizard, trained in Enchanting from birth here: the untrained make nothing (#1387).
+    // A wizard, trained in Enchanting from birth here: the untrained make nothing.
     let wizard: crate::character::CharacterSpec = "human,wizard".parse().expect("spec");
     let mut w = World::with_character(FIXTURE.clone(), "test_enchant", Some(8), Some(&wizard))
         .expect("world");
@@ -1063,7 +1063,7 @@ fn ennoble_asks_room_for_one_affix_more() {
 }
 
 /// A warp on a stack of arrows warps one of them, set apart, and the rest are as they were
-/// (#1487); a proof item that withstands a warp says so.
+///; a proof item that withstands a warp says so.
 #[test]
 fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     let mut w = world(2);
@@ -1098,7 +1098,7 @@ fn a_warp_on_a_stack_warps_one_and_a_proof_item_says_it_withstood() {
     assert_eq!(last(&w), "The work goes wrong, but no harm is done.");
 }
 
-/// Bread ahead of the sword rots away during the hour (#1564): the work finds the sword and the
+/// Bread ahead of the sword rots away during the hour: the work finds the sword and the
 /// crystal where they went and kindles the sword, never the crystal or the dagger after them.
 #[test]
 fn a_stack_gone_ahead_of_the_work_never_turns_it_on_the_next() {
@@ -1195,7 +1195,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
     assert_eq!(strength(&w), bare + 1);
 }
 
-/// The check is against the strongest tier the work rolled, not the reach (#2593): a roll of
+/// The check is against the strongest tier the work rolled, not the reach: a roll of
 /// first tiers adds little, a stronger tier its item level ÷ `level_step`; Unbind reads the
 /// tiers it takes off. So skill makes every tier below the reach easier.
 #[test]

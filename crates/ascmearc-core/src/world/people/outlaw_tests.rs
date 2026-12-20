@@ -1,4 +1,4 @@
-//! The outlaws (#424): the `outlaws` faction, the footpads,
+//! The outlaws: the `outlaws` faction, the footpads,
 //! and the four wanted criminals. Each criminal spawns with its unique item wielded or worn (and
 //! its power works for it as for the player); the outlaws and the things of their lairs are not
 //! hostile to each other, by type and in a fight left to run; named monsters are called by their
@@ -35,7 +35,7 @@ fn the_outlaws_hunt_only_the_player() {
     }
     // No faction lists the outlaws as hostile: they are hostile to the player alone.
     for (i, def) in CONTENT.creature_defs().iter().enumerate() {
-        // The loosed (a miscast's gates, #1295) hate everyone, the outlaws too.
+        // The loosed (a miscast's gates) hate everyone, the outlaws too.
         let loosed = def
             .faction
             .is_some_and(|f| CONTENT.factions().def(f).hates_everyone());

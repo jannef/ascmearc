@@ -17,7 +17,7 @@
 //! The player asleep (a hex turned back on its caster, a night hag's Slumber) is helpless as a
 //! sleeper is, but acts: the action they take asleep is followed by the sleep's `player_turns`
 //! lost turns, a wait's price each, through which they sleep on ([`World::doze`]); then they wake
-//! ("You wake up."; #2674). A blow wakes them sooner and gives back the lost turns not yet slept
+//! ("You wake up."). A blow wakes them sooner and gives back the lost turns not yet slept
 //! ([`World::roused`]). With no `player_turns`, the action itself wakes them
 //! (`World::spend_actions`). A creature's sleep never ends by time or by its turns.
 

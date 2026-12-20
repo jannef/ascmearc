@@ -1,4 +1,4 @@
-//! One pool of "faster" (#2834): the weapon skill's and the
+//! One pool of "faster": the weapon skill's and the
 //! style's speed, the talents that add to them (Thrower), Celerity, and Iron grip add into one
 //! percent off the attack's cost, capped (`[attack_speed] most` in `actions.toml`). Priced
 //! unburdened, in the plain stance: an energy price is the cost times 6.
@@ -167,7 +167,7 @@ fn thrower_joins_the_pool() {
     );
 }
 
-/// Speed curves (#2834): a skill's speed rises straight from 0 to its speed at 100, so
+/// Speed curves: a skill's speed rises straight from 0 to its speed at 100, so
 /// daggers at 50 take half their mastery's speed off (7 of 15, rounded down).
 #[test]
 fn daggers_at_50_take_half_their_speed_at_100_off() {

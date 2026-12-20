@@ -1,5 +1,5 @@
 //! The actor index by (level, chunk) and what reads it over focus
-//! (`docs/design/continuous-world.md` §7.1, §6.1, §13 S4a), on the world-sized fixture
+//! (`docs/design/continuous-world.md` §7.1, §6.1), on the world-sized fixture
 //! ([`crate::test_support::chunked_run`]).
 
 use crate::chunk::{CHUNK, Chunk};
@@ -134,7 +134,7 @@ fn kept(w: &World) -> Option<Vec<ActorId>> {
 }
 
 /// Focus kept as a turn begins is the one set every reader borrows, never built per reader
-/// (#3267), and it follows each actor that crosses its edge or leaves the run.
+///, and it follows each actor that crosses its edge or leaves the run.
 #[test]
 fn focus_kept_is_borrowed_and_follows_each_move_in_and_out() {
     let loaded = [Chunk::new(0, 0), Chunk::new(1, 0), Chunk::new(2, 0)];
@@ -187,7 +187,7 @@ fn loaded_scanned(w: &World) -> Vec<ActorId> {
 }
 
 /// Who is loaded, kept as a turn begins, is the one set every reader borrows, never built per
-/// reader (#3382), and it follows each actor that steps out of a loaded chunk or back, leaves
+/// reader, and it follows each actor that steps out of a loaded chunk or back, leaves
 /// the run, or comes into it.
 #[test]
 fn loaded_kept_is_borrowed_and_follows_each_move_in_and_out() {
@@ -231,14 +231,14 @@ fn a_chunk_stored_since_loaded_was_kept_is_read_afresh() {
     assert_eq!(kept_loaded(&w), Some(loaded_scanned(&w)));
 }
 
-/// Who stands beside `p` among `actors`, in their order: what the free-blow checks keep (#3396).
+/// Who stands beside `p` among `actors`, in their order: what the free-blow checks keep.
 fn beside<'a>(actors: impl Iterator<Item = &'a crate::world::Actor>, p: Pos) -> Vec<ActorId> {
     (actors.filter(|a| a.pos.chebyshev(p) == 1))
         .map(|a| a.id)
         .collect()
 }
 
-/// The free-blow checks read only the chunks that reach the mover's cell (#3396): they find
+/// The free-blow checks read only the chunks that reach the mover's cell: they find
 /// exactly the actors beside it that a walk over everyone in focus finds, in the same order,
 /// across a chunk's line too.
 #[test]

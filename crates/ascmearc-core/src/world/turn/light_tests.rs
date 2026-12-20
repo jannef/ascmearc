@@ -420,7 +420,7 @@ fn light_never_crosses_walls_and_wall_faces_take_their_sides_light() {
 fn light_beyond_a_sources_reach_is_dark_to_every_rule() {
     // A glaring light in the west room (x 1..3). The east room (x 5..7) opens onto it only through
     // (4, 3), which is out of the light's reach (d² = 13 ≥ R² = 12): no direct light gets in. No
-    // light bounces in either (#3373): the gap and the cell around the corner are dark to the
+    // light bounces in either: the gap and the cell around the corner are dark to the
     // player's sight, to creatures' sight, and to Stealth (noticing, nightside, and glare read the
     // same light), even for low-light eyes.
     let map = "#########\n#G..#..@#\n#...#...#\n#.......#\n#########\n";
@@ -629,7 +629,7 @@ fn door_changes_invalidate_cached_masks_of_lights_inside_the_room() {
 #[test]
 fn terrain_changed_on_another_level_drops_its_cached_masks() {
     // A wall between the player and a torch hides a lair's stairs, opened while the player is
-    // elsewhere (#1518): back on the level, the light is as a cold cache (a reload) makes it.
+    // elsewhere: back on the level, the light is as a cold cache (a reload) makes it.
     let map = "#########\n#@..#.T.#\n#########\n";
     let mut w = dark_world(map, "normal");
     let wall = Pos::new(4, 1);

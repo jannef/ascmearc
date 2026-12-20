@@ -1,4 +1,4 @@
-//! A unique weapon's Spread power (#2122, Smitte; docs/dev/items.md "Unique items"): a hit
+//! A unique weapon's Spread power (Smitte; docs/dev/items.md "Unique items"): a hit
 //! with it on a creature carrying hexes of its wielder's spreads them.
 //!
 //! - **The cut**: a hit on one it leaves alive, made with the weapon
@@ -12,7 +12,7 @@
 //!   its giver. One already carrying that hex keeps the longer of the two: nothing is laid where
 //!   it has as many degrees already, and a hex that stacks by adding is raised to the degrees
 //!   spread, no more.
-//! - **Fear** (a hex that flees: Frightened) spreads by the fear rule (`fear.rs`, #2633), at the
+//! - **Fear** (a hex that flees: Frightened) spreads by the fear rule (`fear.rs`), at the
 //!   difficulty of the hex spell that lays it (Fear's): the mindless pay it no heed, and the
 //!   rest make a Willpower check.
 //! - Once per cut, in actor id order; the player wielding it is told when it spread to anyone.

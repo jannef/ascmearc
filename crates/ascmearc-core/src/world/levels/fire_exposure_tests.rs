@@ -1,4 +1,4 @@
-//! Catching takes exposure (#2603; `world/levels/fire.rs`, docs/dev/world.md "Lighting,
+//! Catching takes exposure (`world/levels/fire.rs`, docs/dev/world.md "Lighting,
 //! spreading, burning out"): a burnable cell catches only after standing beside fire, without a
 //! break, for its terrain's `catch` time under the weather over it. Rain puts nothing out, but in
 //! rain a grass fire dies out while a tree still lights the grass around it.

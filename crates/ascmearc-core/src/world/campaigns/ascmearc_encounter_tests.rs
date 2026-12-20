@@ -1,9 +1,8 @@
-//! The Ascmearc's encounter tables (#806;
-//! `docs/dev/creatures.md`): every table names the overworld's regions and the march's land is
-//! covered, the road is the safest way, a forced encounter of each outcome replays exactly, the
-//! pedlar talks and tells the ways, the villagers on the road speak its lines, a `draw` entry
-//! brings a branch's folk, and the tables that change as the run goes on (a quest's variant, a
-//! quest under way, the days gone by).
+//! The Ascmearc's encounter tables (`docs/dev/creatures.md`): every table names the overworld's
+//! regions and the march's land is covered, the road is the safest way, a forced encounter of each
+//! outcome replays exactly, the pedlar talks and tells the ways, the villagers on the road speak
+//! its lines, a `draw` entry brings a branch's folk, and the tables that change as the run goes on
+//! (a quest's variant, a quest under way, the days gone by).
 
 use crate::action::parse_actions;
 use crate::content::{EntryStance, Landscape, local_area_id};
@@ -126,7 +125,7 @@ fn the_road_is_the_safest_way() {
 
 #[test]
 fn exactly_the_footpads_the_duergar_and_the_cultists_are_talked_past() {
-    // The owner: "be careful what to flag" (#1017).
+    // The owner: "be careful what to flag".
     let mut flagged: Vec<_> = (CONTENT.encounter_tables("ascmearc"))
         .flat_map(|t| &t.entries)
         .filter(|e| e.talk_past)
@@ -455,7 +454,7 @@ fn a_month_in_the_orcs_come_down_into_burnadenu() {
 }
 
 /// A steading's square is a location, as a town's is: a step onto it rolls nothing, so no draw
-/// of the encounters stream can start one (#3274).
+/// of the encounters stream can start one.
 #[test]
 fn a_step_onto_a_steading_rolls_no_encounter() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");

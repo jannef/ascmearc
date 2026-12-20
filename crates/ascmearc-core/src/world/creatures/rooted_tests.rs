@@ -1,4 +1,4 @@
-//! Rooted creatures (#1294, `rooted.rs`): a rooted type never moves, by its own turn or anyone
+//! Rooted creatures (`rooted.rs`): a rooted type never moves, by its own turn or anyone
 //! else's doing but a teleport's (`magic/teleport_tests.rs`), and still strikes and summons from
 //! where it stands.
 

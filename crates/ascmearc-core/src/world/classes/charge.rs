@@ -1,4 +1,4 @@
-//! The warrior's Charge (#1466): a class active aimed at a hostile
+//! The warrior's Charge: a class active aimed at a hostile
 //! creature the player sees ([`crate::action::Action::UseAt`], `use:charge:12,5`). The player
 //! rushes along the straight line to it ([`Pos::line_between`], the line a missile flies) and
 //! ends in the last cell before it, then strikes it once, as a step into it would
@@ -13,7 +13,7 @@
 //! - **Unseen in the way**: someone the player does not see on the line stops the charge short
 //!   in the cell before them ("You run into something!"); the cells moved are paid, and no blow
 //!   is struck. A trap unknown to them goes off as on any step, and the charge stops there too.
-//! - **Each step enters its cell** as a step does ([`World::enter_cell`], `enter.rs`; #1615):
+//! - **Each step enters its cell** as a step does ([`World::enter_cell`], `enter.rs`):
 //!   the noise, a shop entered or left, a zone's work, a marsh's wade and its disease, the marks
 //!   of a rough step or a deep wade, stairs, a feature, and what lies there told, a trap unknown
 //!   to them going off.
@@ -21,11 +21,11 @@
 //!   nobody passed or left gets an opportunist's blow, a gatekeeper's, a brace, or a
 //!   point-blank shot.
 //! - **Cost**: its talent's `resource` (1 stamina) and, for the cells moved, `per_cell` for the
-//!   first, twice that for the second, three times for the third, and so on (#2108: 1, 2, 3, ...;
+//!   first, twice that for the second, three times for the third, and so on (1, 2, 3, ...;
 //!   [`charge_price`]), all spent as the charge begins; refused while the player holds less than
 //!   the whole distance costs. **Time**: the steps' (each priced as the step onto its terrain
 //!   is); the blow comes free, with its exertion.
-//! - **The onset** (Onrǣs', #2123; `onset.rs`): worn, the charge costs nothing (so it reaches as
+//! - **The onset** (Onrǣs'; `onset.rs`): worn, the charge costs nothing (so it reaches as
 //!   far as the player sees a foe on an open way), its steps are as loud as the power says, and
 //!   its blow, if it hits, drives the foe back.
 //!
@@ -48,7 +48,7 @@ use crate::world::levels::ice::Footing;
 use crate::world::{ActorId, Spent, World};
 
 /// What a charge of `cells` cells costs: `base`, and `per_cell` times 1 for the first cell, 2
-/// for the second, 3 for the third, and so on (#2108), so `base + per_cell * cells * (cells + 1)
+/// for the second, 3 for the third, and so on, so `base + per_cell * cells * (cells + 1)
 /// / 2`.
 pub(crate) fn charge_price(base: u16, per_cell: u16, cells: u16) -> u16 {
     let steps = u32::from(cells) * (u32::from(cells) + 1) / 2;

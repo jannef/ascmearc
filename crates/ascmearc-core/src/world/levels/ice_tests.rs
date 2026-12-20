@@ -594,7 +594,7 @@ fn the_courtyard_pond_is_frozen_in_deep_winter_and_open_in_high_summer() {
 #[test]
 fn the_loader_refuses_ice_with_a_blank_glyph_among_its_variants() {
     // A lone cell of ice (a frozen well) is drawn by one variant: a blank one leaves a bare box
-    // of the ice's colour that reads as nothing (#3625), so every variant of ice is a mark.
+    // of the ice's colour that reads as nothing, so every variant of ice is a mark.
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/terrain/999-rime.toml",

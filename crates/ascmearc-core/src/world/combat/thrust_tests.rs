@@ -1,4 +1,4 @@
-//! Gār (#2124): a unique spear whose blow that lands also strikes whoever stands right behind
+//! Gār: a unique spear whose blow that lands also strikes whoever stands right behind
 //! the one struck, friend or foe, rolled on its own, for half the damage (`thrust.rs`).
 
 use crate::action::AttackKind;

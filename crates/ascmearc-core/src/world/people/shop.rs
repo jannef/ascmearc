@@ -25,7 +25,7 @@
 //!   walking out of the door does not steal by accident. [`crate::Action::Pay`] with a direction
 //!   pays and steps out at once. A player who owes more gold than they carry (goods used up,
 //!   which cannot be put back) is turned back once more with a warning (`warned`); their next
-//!   step out of the door goes through, and is theft (#2669: a debt never locks them in).
+//!   step out of the door goes through, and is theft (a debt never locks them in).
 //! - **Theft**: leaving the shop floor owing anything any other way (through a wall dug open) is
 //!   theft: the keeper joins the outraged faction (hostile to the player) and comes after them,
 //!   and so does a keeper the player attacks ([`ShopStatus::Outraged`]): it trades no more. A
@@ -183,7 +183,7 @@ impl Shop {
     }
 
     /// Adds `stack` to what the player owes, counted by goods: its object, what it is made of,
-    /// and its magic as the player knows it now, which it stays priced by (#1709: identifying it
+    /// and its magic as the player knows it now, which it stays priced by (identifying it
     /// later does not change the bill); food whatever its age, a gem by its gem.
     fn owe(&mut self, stack: &Stack) {
         match self.unpaid.iter_mut().find(|s| stack.billed_as(s)) {
@@ -236,9 +236,9 @@ pub fn favour(content: &Content, shops: &Shops, actor: &crate::world::Actor) -> 
 }
 
 /// What `actor`'s own gifts for haggling give, in percent, before the cap: their Presence (as
-/// the rules read it, #2583: raised by what they wear and wield, moved by status effects,
+/// the rules read it: raised by what they wear and wield, moved by status effects,
 /// lowered by stat damage), their skills, and their talents, without a keeper's view of their
-/// alignment. A service's price moves by it (`service.rs`: a healer's and a sage's, #1031).
+/// alignment. A service's price moves by it (`service.rs`: a healer's and a sage's).
 pub fn haggling(content: &Content, shops: &Shops, actor: &crate::world::Actor) -> i32 {
     let presence = actor.effective_stats().modifier(Stat::Presence);
     let presence = presence * i32::from(shops.presence);
@@ -697,8 +697,7 @@ impl World {
     ///
     /// Owing more gold than they carry, they are turned back once with a warning (the shop is
     /// `warned`); after that, still short, a step (not a run's) goes through (`None`), and leaving
-    /// is theft ([`World::shop_step`]): a debt for goods used up never locks them in the shop
-    /// (#2669).
+    /// is theft ([`World::shop_step`]): a debt for goods used up never locks them in the shop.
     pub(in crate::world) fn turned_back(&mut self, from: Pos, to: Pos) -> Option<Pos> {
         let shop = self.owing_exit(from, to)?.clone();
         let owed = shop.owed(self.shop_kinds(), &self.content, self.player_favour());

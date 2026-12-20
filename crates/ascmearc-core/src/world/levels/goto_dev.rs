@@ -1,6 +1,6 @@
 //! The dev action `goto:X,Y` ([`crate::action::Action::Goto`]): the player put on a cell of the
 //! level they are on at once, so a test, replay, or capture starts beside a person, in a shop,
-//! or on a pile without walking there (#2931). No time passes, nothing on the way is met, and
+//! or on a pile without walking there. No time passes, nothing on the way is met, and
 //! nothing is said.
 
 use crate::geom::Pos;

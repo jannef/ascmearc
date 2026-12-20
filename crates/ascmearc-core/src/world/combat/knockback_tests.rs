@@ -1,4 +1,4 @@
-//! Long knockback and the slam (#3015): a `knockback` of up
+//! Long knockback and the slam: a `knockback` of up
 //! to 10 `cells` drives a foe it hits cell by cell until it is stopped; stopped by a wall or a
 //! body, it takes the `slam` dice once for every cell it did not travel, doubled on a critical;
 //! one standing fast (planted, here by its stance, N7) is not moved. Built on a fixture ability

@@ -24,7 +24,8 @@
 //!   beast as the check is made (none carried, no bonus; an interrupted try eats none).
 //! - **Made**: the beast is the player's companion where it stands ([`World::adopt`]: their
 //!   side, its mind cleared, graded at their level, named); "The wolf comes to your hand. You
-//!   call it Græg.", and it is peace made (`Deed::MadePeace`, once; #2813). **Failed** (no deed): "The wolf snaps at you and backs away."; a hostile one has seen
+//!   call it Græg.", and it is peace made (`Deed::MadePeace`, once). **Failed** (no deed): "The
+//!   wolf snaps at you and backs away."; a hostile one has seen
 //!   the player now ([`crate::world::Mind::last_seen`]), so it may not be tried again until it loses
 //!   them, and one not hostile may be tried again at once (no cooldown). A
 //!   sleeper wakes either way.

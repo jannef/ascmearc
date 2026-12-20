@@ -1,4 +1,4 @@
-//! Smoulder's Zone power (#2139, `shot_zone.rs`): every bolt it shoots, hit or miss, leaves the
+//! Smoulder's Zone power (`shot_zone.rs`): every bolt it shoots, hit or miss, leaves the
 //! Fume's smoke (radius 1, 8 turns) where it stops; a plain crossbow's bolt and a throw leave
 //! none; the smoke blinds the shooter as well; and it fades.
 

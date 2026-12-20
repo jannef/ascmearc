@@ -1,4 +1,4 @@
-//! Materials (#2825, the spell components design §9): a spell with a `material` asks its caster's
+//! Materials (the spell components design §9): a spell with a `material` asks its caster's
 //! own cast for a loose gem worth enough (the least valuable that is) or for herbs (the biggest
 //! stack first); without them it is refused, taking no time and no mana; the material is used up
 //! only when the spell goes off, so a fizzle keeps it. The abilities menu counts the casts the pack

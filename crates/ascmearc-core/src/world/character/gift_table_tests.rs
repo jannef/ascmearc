@@ -1,4 +1,4 @@
-//! The rest of the gift table (P6, #1629): a fixture run
+//! The rest of the gift table (P6): a fixture run
 //! that eats all ten keepers and the pools after each meal, Twice-born's rising beside the
 //! Phoenix's, and the new relations at work.
 
@@ -83,7 +83,7 @@ fn profane_row(w: &World) -> String {
 /// The acceptance's fixture run: a meal of each keeper in turn, the progress dump's pools after
 /// each, the gifts held at the end. Every pool counts what may still be drawn of its tier, so
 /// each meal's draws and what they exclude show in the counts. The thirteenth gift received
-/// ends the run mid-meal (#1809, `profane_taken.rs`): the meals after it are refused.
+/// ends the run mid-meal (`profane_taken.rs`): the meals after it are refused.
 #[test]
 fn the_pools_after_each_of_ten_meals() {
     let mut w = eater();

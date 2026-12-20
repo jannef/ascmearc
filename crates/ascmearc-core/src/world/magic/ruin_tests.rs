@@ -1,4 +1,4 @@
-//! Ruin (#1100): an area spell's damage type ruins the items lying in
+//! Ruin: an area spell's damage type ruins the items lying in
 //! it by `data/ruin.toml`; quest objects, uniques, and what is carried are spared; the draws are
 //! the ruin stream's alone.
 
@@ -186,7 +186,7 @@ fn quest_objects_and_uniques_survive_any_number_of_casts() {
     pile.push(Stack::with_magic(sword, 1, magic));
     pile.push(Stack::with_magic(sword, 1, proof));
     pile.push(Stack::new(sword, 1));
-    // #1444: nor does adamantium, which nothing harms.
+    // Nor does adamantium, which nothing harms.
     let adamantium = w.content().material_id("adamantium").expect("adamantium");
     let part = crate::item_parts::ItemPart::material(w.content(), None, adamantium);
     pile.push(Stack::new(sword, 1).with_parts(vec![part]));

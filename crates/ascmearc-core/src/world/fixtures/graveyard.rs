@@ -1,6 +1,6 @@
-//! The dead of past runs, as statues' names (#1137) and on gravestones (#1258,
-//! `world/fixtures/graves.rs`); and those who left by an ending that was a loss, as statues on a
-//! burial ground's plinths (#2645).
+//! The dead of past runs, as statues' names and on gravestones (`world/fixtures/graves.rs`); and
+//! those who left by an ending that was a loss, as statues on a
+//! burial ground's plinths.
 //!
 //! The app keeps the graveyard file (every character who has died or left, `crates/ascmearc/src/
 //! graveyard.rs`); the core never reads it. When a run begins the app gives the run all of

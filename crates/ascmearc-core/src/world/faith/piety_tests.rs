@@ -18,7 +18,7 @@ fn world_of(who: &str) -> World {
     let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     w.player_mut().rare_mut().alignment = Some(Score::new(0));
-    // Everyone starts faithless (#2810): of the faith of their people, as if taken up.
+    // Everyone starts faithless: of the faith of their people, as if taken up.
     let race = w
         .state
         .character
@@ -70,8 +70,8 @@ fn creature(w: &World, id: &str) -> crate::content::CreatureId {
 
 #[test]
 fn no_class_starts_with_a_vow() {
-    // #2810 removed the class `piety` (the priest's 20, the paladin's 40): every score starts at
-    // 0, nothing written, the priest's and the paladin's too.
+    // No class has a `piety`: every score starts at 0,
+    // nothing written, the priest's and the paladin's too.
     for who in ["human,priest", "human,paladin", "human,warrior"] {
         let w = world_of(who);
         assert!(w.state.progress.piety.is_empty(), "{who}: nothing written");
@@ -121,7 +121,7 @@ fn deeds_are_linear_and_stop_at_the_play_range() {
     set(&mut w, "mynster", 500);
     w.player_did(Deed::Consecrated);
     assert_eq!(score(&w, "mynster"), Some(510), "no diminishing");
-    // The play range is -200 to 5000 (#2812): a deed stops at its ends.
+    // The play range is -200 to 5000: a deed stops at its ends.
     set(&mut w, "mynster", 4999);
     w.player_did(Deed::Consecrated);
     assert_eq!(score(&w, "mynster"), Some(5000), "stopped at the top");
@@ -374,7 +374,7 @@ fn piety_saves_and_loads() {
     let state = serde_json::from_str(&json).expect("loads");
     let back = World::from_state(BUILTIN.clone(), state).expect("restores");
     assert_eq!(back.state.progress.piety, w.state.progress.piety);
-    // From 0 (#2810: no class starts with a vow), the consecration's 10.
+    // From 0 (no class starts with a vow), the consecration's 10.
     assert_eq!(score(&back, "mynster"), Some(10));
     assert_eq!(back.state_hash(), w.state_hash());
     // A score off the scale does not load.

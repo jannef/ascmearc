@@ -63,7 +63,7 @@ fn a_gift_is_kept_when_piety_falls() {
     assert!(holds(&w, "smite"));
 }
 
-// The Howl (the stages design §3.1, #3214): Rage when taken up, then a stage of it at favoured,
+// The Howl (the stages design §3.1): Rage when taken up, then a stage of it at favoured,
 // blessed and exalted; open to every race.
 
 /// A faithless `race` warrior, as they start.

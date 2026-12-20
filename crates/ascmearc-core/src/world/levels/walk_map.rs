@@ -5,7 +5,7 @@
 //!
 //! - **`<` on the surface** is the quick leave (`quick_leave.rs`: refused with enemies about,
 //!   priced as stairs) to the campaign's map at the square under the player ([`World::walk_exit`]).
-//!   The surface is **held** while the player stays on that cell (#3606): its focus frozen
+//!   The surface is **held** while the player stays on that cell: its focus frozen
 //!   (`World::freeze_focus`, from `World::travel`), every chunk of it still loaded, nothing on
 //!   it changing, and the cell they left from kept (`WorldState::walk_left`). The first step on
 //!   the map, or any other way off it but straight back down, stores it whole

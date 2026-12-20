@@ -1,4 +1,4 @@
-//! Marking (Survival's Mark; #3146): a foe singled out for the hunt, [`crate::Action::Mark`]
+//! Marking (Survival's Mark): a foe singled out for the hunt, [`crate::Action::Mark`]
 //! (`mark:X,Y`), chosen from the abilities menu ([`crate::ability::Ability::Mark`]) and aimed at
 //! a creature the player sees. Its numbers are `data/rules/mark.toml`
 //! ([`crate::content::MarkingRules`]), each read at the player's value in the file's `skill`

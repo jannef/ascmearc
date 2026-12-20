@@ -1,4 +1,4 @@
-//! The fear rule (#2579): one rule for every source of fear, a status that `flees`
+//! The fear rule: one rule for every source of fear, a status that `flees`
 //! (Frightened). Everyone is equal before it, the player as any creature.
 //!
 //! - **Who pays no heed** ([`World::fearless`], no draw): the mindless (the trait `mindless`:

@@ -175,7 +175,7 @@ fn those_who_act_first_hear_the_steps_made_after_them_but_creatures_not_their_ow
     // Ids go by spawn order, row by row: #2 is the upper rat, #3 the lower. The player acted
     // first and heard both rats' steps after it (but sees them, so perceives none). The rats
     // and the mole, factionless, are hostile to no one: an awake creature pays no heed to the
-    // calm sounds of those not hostile to it (#3272), so none of them kept a step.
+    // calm sounds of those not hostile to it, so none of them kept a step.
     let (upper, lower) = (
         w.state.actors[&ActorId(2)].pos,
         w.state.actors[&ActorId(3)].pos,
@@ -252,7 +252,7 @@ fn footsteps_heard_are_said_but_do_not_stop_a_rest() {
     let mut rested = world_at("closet");
     rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     let said: Vec<_> = rested.messages().iter().map(|m| m.text.clone()).collect();
-    // Footsteps are calm (`SoundKind::calm`, #1779): each pass is said, and the rest goes on.
+    // Footsteps are calm (`SoundKind::calm`): each pass is said, and the rest goes on.
     assert!(hearing_messages(&rested).len() >= 4, "{said:?}");
     assert_eq!(
         said.last().map(String::as_str),

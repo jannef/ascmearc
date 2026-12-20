@@ -95,7 +95,7 @@ proptest! {
 }
 
 /// A stored chunk keeps its cells and its layers' entries, not a whole level of its size around
-/// them (#3298): no copy of its record, no empty grids, and the layers almost every chunk leaves
+/// them: no copy of its record, no empty grids, and the layers almost every chunk leaves
 /// empty behind one pointer. Its three common layers (piles, the ground under features, placed
 /// lights) and the pointer are 80 bytes of it.
 #[test]

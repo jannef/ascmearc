@@ -1,4 +1,4 @@
-//! Wriggling past (Escape artist; #1032): a step into a cell held by a
+//! Wriggling past (Escape artist): a step into a cell held by a
 //! creature that will not make way ([`Refusal::Budge`]: it keeps its post or never gives way)
 //! is, for a player trained in Escape artist, an automatic check instead of a refusal, as the
 //! check against bonds is part of the attempt (`hold.rs`): no action, no ability row, no key.
@@ -12,7 +12,7 @@
 //!
 //! Never for a hostile creature (the step is a blow then), one
 //! that cannot move at all (overloaded), or while swimming (those refusals stand), and never for a
-//! shop's keeper (the owner, #1032): it keeps its door, the refusal stands, and no draw, mark, or
+//! shop's keeper (the owner): it keeps its door, the refusal stands, and no draw, mark, or
 //! time is spent.
 
 use crate::check::check;

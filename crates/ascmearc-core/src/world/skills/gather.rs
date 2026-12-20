@@ -1,8 +1,8 @@
-//! Gathering herbs from the glowing fungus (Herbalism; #1340, the recipe
+//! Gathering herbs from the glowing fungus (Herbalism, the recipe
 //! design's §8): [`Action::Gather`], the Gather ability of the abilities menu's *Here* group,
 //! offered beside the fungus.
 //!
-//! - **Who**: one trained in the file's `skill` (Herbalism; #1400), while `data/herbs.toml`
+//! - **Who**: one trained in the file's `skill` (Herbalism), while `data/herbs.toml`
 //!   exists. Anyone else is refused beside the fungus, taking no time (`skills.gather_untrained`);
 //!   the menu lists the row greyed out ([`unskilled`], [`crate::ability::Unavailable::Untrained`]).
 //! - **Where**: the cell the way named, beside the player, whose terrain is the file's `terrain`

@@ -1,4 +1,4 @@
-//! What outlives a forgotten floor (#2667; `endless.rs`): a floor of an endless branch, or of a
+//! What outlives a forgotten floor (`endless.rs`): a floor of an endless branch, or of a
 //! Pit, is forgotten whole once the player leaves it, so whatever a quest still needs is taken off
 //! it first ([`World::save_from_floor`], from `World::forget_floor`), or the quest could never be
 //! done (spec 01: while the character lives, the victory stays reachable).

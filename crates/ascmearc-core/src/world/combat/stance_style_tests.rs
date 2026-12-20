@@ -1,4 +1,4 @@
-//! Stance styles (#3014): a fighting style that names a
+//! Stance styles: a fighting style that names a
 //! martial stance and the weapon skills it is fought with, counting for an attack of one of them
 //! made in its stance, ahead of the grip styles. Built on a fixture stance, style, and ability,
 //! so that the shipped styles' numbers stay data.
@@ -27,7 +27,7 @@ const ABILITY: &str = "[[weapon_ability]]\nid = \"gust\"\nname = \"Gust\"\n\
                        energy = { action = \"melee\", percent = 100 }\n\
                        systems = [\"weapon_abilities\", \"styles\", \"stamina\"]\n\
                        [weapon_ability.effect]\nkind = \"knockback\"\ncells = 1\n";
-/// The style's flurry (#3015, N5): a free blow that strikes twice with bare hands.
+/// The style's flurry (N5): a free blow that strikes twice with bare hands.
 const FLURRY: &str = "[[weapon_ability]]\nid = \"gale\"\nname = \"Gale\"\n\
                       description = \"Blows like a gale.\"\nskills = [\"zephyr_style\"]\n\
                       value = 1\nkind = \"triggered\"\n\

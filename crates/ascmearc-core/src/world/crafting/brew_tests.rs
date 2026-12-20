@@ -1,4 +1,4 @@
-//! Brewing (docs/dev/items.md "Brewing"; #1357): Alchemy's herb recipes as the design's table
+//! Brewing (docs/dev/items.md "Brewing"): Alchemy's herb recipes as the design's table
 //! gives them, a brew choosing nothing (its herbs taken from the pack, the dialog's plan naming
 //! the potion truly), twenty minutes' work, the potion made known for what it is, no grade at any
 //! margin, a failure spending the herbs for a murky draught and a failure by `fumble_by` for a brewer's
@@ -122,7 +122,7 @@ fn rows(w: &World) -> Vec<String> {
         .collect()
 }
 
-/// The essence rows (#1358): inputs, difficulty, from.
+/// The essence rows: inputs, difficulty, from.
 type Row = (&'static str, &'static [(&'static str, u32)], i32, u16);
 const ESSENCE_ROWS: [Row; 9] = [
     (
@@ -331,7 +331,7 @@ fn a_brew_is_refused_with_no_time_without_the_herbs_or_beyond_skill() {
     assert!(w.perception().recipes(id).is_empty());
 }
 
-/// #2739: a recipe never uses up a quest's object (`untakeable.rs`): the brew is refused with no
+/// A recipe never uses up a quest's object (`untakeable.rs`): the brew is refused with no
 /// time, the herbs kept.
 #[test]
 fn a_quests_herbs_are_never_brewed() {
@@ -410,7 +410,7 @@ fn a_flask_of_fire_from_a_found_essence_replays() {
     let mut w = World::new(content.clone(), "test_brewery", Some(3)).expect("world");
     let mut replay = Replay::new(&w);
     // Levels for Alchemy past the flask's 50 (the dev grant and the rolls), then the brew.
-    // The oil identified (the dev `identify`): an unknown flask is no input (#1383).
+    // The oil identified (the dev `identify`): an unknown flask is no input.
     let text = "xp:30000 advance:alchemy*40 levelup:auto move:S pickup identify \
                 craft:flask_of_fire wait";
     for action in crate::action::parse_actions(text).expect("actions") {
@@ -436,7 +436,7 @@ fn give_all(w: &mut World, inputs: &[(&str, u32)]) {
     }
 }
 
-/// The types of `inputs` known (a flask's; #1383), as if identified.
+/// The types of `inputs` known (a flask's), as if identified.
 fn know_all(w: &mut World, inputs: &[(&str, u32)]) {
     for (id, _) in inputs {
         let object = w.content.object_id(id).expect(id);
@@ -486,7 +486,7 @@ fn a_flask_of_fire_spends_an_essence_and_a_bought_flask_of_oil() {
 
 #[test]
 fn an_unknown_flask_of_oil_is_no_input_until_identified() {
-    // #1383: the flask of fire's row must not tell an unknown clear potion is oil.
+    // The flask of fire's row must not tell an unknown clear potion is oil.
     let mut w = world(100);
     give(&mut w, "flask_of_oil", 1);
     give(&mut w, "essence_of_fire", 1);

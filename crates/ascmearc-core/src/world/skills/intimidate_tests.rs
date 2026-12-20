@@ -1,4 +1,4 @@
-//! Intimidate (Intimidate; #868; `world/skills/intimidate.rs`): the skill's use at one
+//! Intimidate (Intimidate; `world/skills/intimidate.rs`): the skill's use at one
 //! foe, on War cry's check; its degrees by the ladder of `data/rules/intimidate.toml`; its
 //! refusals, with no time and no draw; a turn and a voice; each threat a mark of Intimidate.
 
@@ -166,7 +166,7 @@ fn refusals_take_no_time_and_no_draw() {
     let bones = foe_at(&mut w, "skeleton_warrior", at, 3);
     refused(&mut w, at, "The skeleton warrior has no heart to quail.");
     w.state.actors.remove(&bones);
-    // A mind, not vitals (#2580): vermin have none; an elemental, without vitals, has one.
+    // A mind, not vitals: vermin have none; an elemental, without vitals, has one.
     let rat = foe_at(&mut w, "rat", at, 3);
     refused(&mut w, at, "The giant rat has no heart to quail.");
     w.state.actors.remove(&rat);

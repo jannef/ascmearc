@@ -1,4 +1,4 @@
-//! What stands on the ground (#3450, #3651; docs/dev/creatures.md "Chokepoints"): a rule of weight
+//! What stands on the ground (docs/dev/creatures.md "Chokepoints"): a rule of weight
 //! passes the `weightless` by, a rule of being in something the `airborne`. Each test sets a
 //! fixture flyer (`kite`), a ghost (`wisp`: incorporeal, on foot), and their walking twin (`hob`)
 //! to the one rule.

@@ -1,5 +1,5 @@
 //! What an attack of the player's does to the one it is aimed at, whatever it is made with
-//! (#3249; `docs/dev/combat.md` "Who minds a blow"): [`World::provoke`], the one entry point
+//! (`docs/dev/combat.md` "Who minds a blow"): [`World::provoke`], the one entry point
 //! that every attack calls, hit or miss, and a kill too: a blow, a shot, a throw, a kick, a
 //! bash, blind fury's (`World::resolve`), a spell's strike (`World::spell_strikes`), a spell's
 //! shove (`spell_rule.rs`), a rod's bolt (`rod.rs`), and a foul cloud of theirs (`zone.rs`).

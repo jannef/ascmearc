@@ -17,7 +17,7 @@ use crate::world::{Spent, World, WorldState};
 
 impl World {
     /// Reveals hidden location `id` of the run's campaign (on its overworld, a hand-made
-    /// level, and the far end a generated level keeps, #1760): on each of its levels that has
+    /// level, and the far end a generated level keeps): on each of its levels that has
     /// been made, its cell becomes the entrance, leading on, and is marked on the player's map;
     /// on one not made yet, it will be as it is made ([`apply_revealed`]). Returns whether
     /// anything changed: `false` for a location revealed before, or one the campaign does not
@@ -40,7 +40,7 @@ impl World {
         }
         for level in levels {
             if let Some(at) = reveal_on(&mut self.state, &self.content, &level, id) {
-                // On any level: the cache keeps every level visited (#1518).
+                // On any level: the cache keeps every level visited.
                 let level = self.state.levels.get_mut(&level).expect("revealed on it");
                 self.lights.terrain_changed(level, &self.content, at);
             }

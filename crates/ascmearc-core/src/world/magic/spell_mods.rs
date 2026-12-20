@@ -4,12 +4,12 @@
 //!
 //! - its **talents**' `spell_mod` effects ([`crate::talent::MagicMods::spell_mods`]: Keen
 //!   mind, School focus, Scroll adept, Wand mastery, Sure hand, Brimming; none raises an own
-//!   cast's `rungs`, #3112);
-//! - its **worn items**' spell effects, unidentified too (#629): `spell_rungs`, `spell_bonus`
+//!   cast's `rungs`);
+//! - its **worn items**' spell effects, unidentified too: `spell_rungs`, `spell_bonus`
 //!   (Potent), `spell_sides`, `spell_dice`, `spell_reroll`, `wand_rungs` (of Wands), and
 //!   `spell_reach` (of Farcasting) as cells and `spell_duration` (of Lingering) as degrees.
 //!   Items carry no tag filter yet: each acts on every spell.
-//! - its **value** in the spell (`spell_value.rs`, #3359; the spell's own `[spell.ranks]` table
+//! - its **value** in the spell (`spell_value.rs`; the spell's own `[spell.ranks]` table
 //!   at the value), for a cast of its own only ([`Actor::spell_mods_by`]): a scroll read or a
 //!   wand used casts at value 10.
 //!

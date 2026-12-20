@@ -1,4 +1,4 @@
-//! Drȳtorr's tower folk (#1823; docs/dev/world.md "A tower's household"): the trap floors draw only
+//! Drȳtorr's tower folk (docs/dev/world.md "A tower's household"): the trap floors draw only
 //! the tower's roster (and a chest's mimic), as many as its count gives the floor's size; and none
 //! of the new folk strays into another branch or level (`Content::fill_generic` leaves a tower's
 //! population out, and they are `stray = false`).

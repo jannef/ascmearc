@@ -1,4 +1,4 @@
-//! Melding (`world/health/form.rs`, #3022): in a temporary form everything
+//! Melding (`world/health/form.rs`): in a temporary form everything
 //! the player carries is stashed under it and gives nothing; it all comes back as the form ends.
 
 use super::form_tests::{FORMS, shape, unshape};

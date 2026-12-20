@@ -1,4 +1,4 @@
-//! The caster style a spell is cast in (#571, #1251): decided by the
+//! The caster style a spell is cast in: decided by the
 //! spell and the caster's armour, never by where it is aimed.
 //!
 //! Any spell cast in **armour that hinders casting** past the armoured grip's threshold

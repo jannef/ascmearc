@@ -1,4 +1,4 @@
-//! The leaves on the levels (the model is [`crate::leaves`]; #3543): every plant with a year
+//! The leaves on the levels (the model is [`crate::leaves`]): every plant with a year
 //! under the open sky (the leafy trees and bushes, the grass and flowers) shows the terrain of
 //! its prototype's phase ([`crate::content::Seasons`]), so sight, shadows, the glyph, and the
 //! name follow the year as any terrain's do, and a feature standing on such a plant (its

@@ -1,5 +1,5 @@
-//! What a unique weapon keeps of the blows its bearer takes (`tally.rs`): Wergild's Tally (#2109),
-//! a debt while Raging paid by its next blow that lands, and the Wrecend's Grudge (#2131), more
+//! What a unique weapon keeps of the blows its bearer takes (`tally.rs`): Wergild's Tally,
+//! a debt while Raging paid by its next blow that lands, and the Wrecend's Grudge, more
 //! damage against each creature for every hit it landed.
 
 use crate::action::AttackKind;

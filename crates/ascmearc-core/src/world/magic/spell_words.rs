@@ -142,7 +142,7 @@ mod tests {
     use crate::test_support::CONTENT as BUILTIN;
 
     /// A dwarf wizard at Intelligence 19 with Brimming and Sure hand, knowing a harm, a heal,
-    /// and a buff besides the class's Burning hands (#3113).
+    /// and a buff besides the class's Burning hands.
     fn grown() -> World {
         let dwarf = "dwarf,wizard".parse().expect("a character");
         let mut w = world_of(BUILTIN.clone(), &dwarf);

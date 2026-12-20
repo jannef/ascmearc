@@ -1,6 +1,6 @@
 //! Blows that pick pockets (the Pilfer power, [`Power::Pilfer`]; docs/dev/items.md "Unique
-//! items"): Snaffle's own blows (#2138) and the blows with a dagger of whoever wears the Fambles
-//! (#2119). Asked once in `World::resolve` for a melee blow of the player's that hit, before its
+//! items"): Snaffle's own blows and the blows with a dagger of whoever wears the Fambles
+//!. Asked once in `World::resolve` for a melee blow of the player's that hit, before its
 //! damage is dealt, so a blow that kills takes before the body's carry falls.
 //!
 //! Each power that applies is asked in turn: Snaffle's when the blow is struck with it (the main

@@ -596,7 +596,7 @@ fn a_rest_stops_when_a_trap_goes_off_in_view() {
 }
 
 /// The trap hall's creatures walk into its hidden traps in view within fifteen turns, which are
-/// known from then on. The hall has no danger, so its traps deal their base damage (#1165): the
+/// known from then on. The hall has no danger, so its traps deal their base damage: the
 /// lightning strikes the beetle and leaves it alive.
 #[test]
 fn the_trap_hall_shows_hidden_traps_going_off() {

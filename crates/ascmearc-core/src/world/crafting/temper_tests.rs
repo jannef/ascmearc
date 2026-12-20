@@ -77,7 +77,7 @@ fn give(w: &mut World, id: &str) {
 
 #[test]
 fn a_failed_attempt_never_harms_a_sword_of_proof() {
-    // #1170: protected, a failure is withstood (`item_damage.rs`), its attempt still counted.
+    // Protected, a failure is withstood (`item_damage.rs`), its attempt still counted.
     let mut w = world(false);
     let id = object(&w, "long_sword");
     let magic = Magic {
@@ -104,7 +104,7 @@ fn a_failed_attempt_never_harms_a_sword_of_proof() {
 
 #[test]
 fn a_failed_attempt_never_harms_adamantium_but_it_may_fail_to_improve() {
-    // #1444: adamantium is never damaged; a failure is withstood, its attempt still counted.
+    // Adamantium is never damaged; a failure is withstood, its attempt still counted.
     let mut w = world(false);
     let id = object(&w, "long_sword");
     let m = w.content.material_id("adamantium").expect("adamantium");
@@ -211,7 +211,7 @@ fn temper_can_be_made_only_beside_an_anvil() {
     assert_eq!(w.state.time, before, "refused, no time");
 }
 
-/// #3663: the untrained temper too, against the check made harder by the rules' `untrained`;
+/// The untrained temper too, against the check made harder by the rules' `untrained`;
 /// walking into the anvil is a plain bump either way.
 #[test]
 fn the_untrained_temper_at_a_harder_check() {
@@ -300,7 +300,7 @@ fn the_main_part_says_what_it_is_made_of() {
     assert!(temperable(c, &sword) && !temperable(c, &dragonbone));
 }
 
-/// #1975: a unique is never worked, at the anvil or with a knife: refused first by its own line,
+/// A unique is never worked, at the anvil or with a knife: refused first by its own line,
 /// taking no time, and left off both lists, though its base would be on them.
 #[test]
 fn a_unique_is_never_worked() {
@@ -380,7 +380,7 @@ fn the_check_is_harder_for_every_attempt_and_the_extremes_stand() {
     assert_eq!(rules.against(5), 23);
     let made = crate::check::makes;
     assert!(made(13, 0, 13) && !made(12, 0, 13));
-    // No sure ends (#2578): a natural 24 out of reach fails, a natural 2 within it is made.
+    // No sure ends: a natural 24 out of reach fails, a natural 2 within it is made.
     assert!(!made(24, -50, 500));
     assert!(made(2, 50, 13));
 }
@@ -401,7 +401,7 @@ fn every_attempt_counts_through_damage_and_repair() {
     assert_eq!(worked_after(&w).expect("worked").attempts, 4);
 }
 
-/// No sure ends (#2578): with 200 attempts behind it, even a natural 24 fails.
+/// No sure ends: with 200 attempts behind it, even a natural 24 fails.
 #[test]
 fn many_attempts_behind_it_even_a_natural_24_fails() {
     let mut w = world(false);
@@ -539,7 +539,7 @@ fn corroded_sword() -> World {
     w
 }
 
-/// #1168: acid damages a fine sword exactly as a failure does, but for its word.
+/// Acid damages a fine sword exactly as a failure does, but for its word.
 #[test]
 fn acid_leaves_the_state_a_failed_attempt_does() {
     use crate::content::ItemHarm;
@@ -810,7 +810,7 @@ fn saves_and_the_hash_carry_it() {
     );
 }
 
-/// Temper and Whittle read the one crafting modifier (#2593): the stat of the item's main
+/// Temper and Whittle read the one crafting modifier: the stat of the item's main
 /// material's profession (`data/stock.toml`), the recipe's skill's `craft` points, and the
 /// material's `work` on the difficulty, as a recipe does.
 #[test]

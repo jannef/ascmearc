@@ -983,7 +983,7 @@ fn the_showcase_is_safe_and_the_arena_is_not() {
 
 #[test]
 fn the_arena_rats_keep_their_war_with_the_kobolds() {
-    // Monsters leave each other be (#612), but the arena's legend gives its rats a faction of
+    // Monsters leave each other be, but the arena's legend gives its rats a faction of
     // their own at war with the kobolds, so the brawl goes on.
     let w = World::new(builtin(), "arena", None).expect("arena");
     let of = |name: &str| {

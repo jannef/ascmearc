@@ -1,4 +1,4 @@
-//! The invisible shed no light (`world/creatures/unseen.rs`; #2552): every
+//! The invisible shed no light (`world/creatures/unseen.rs`): every
 //! light an actor carries goes out while it is invisible, by status, by type, or by a unique it
 //! wears, and comes back as the invisibility ends. One test per kind of source
 //! (`light/cache.rs`): a type's light, the player's lantern (open and hooded), glowing gear,

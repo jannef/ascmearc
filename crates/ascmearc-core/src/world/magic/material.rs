@@ -1,4 +1,4 @@
-//! A spell's material (#2825, the spell components design §9): what its caster's own cast uses
+//! A spell's material (the spell components design §9): what its caster's own cast uses
 //! up as it goes off (`material` in the spell's file, [`SpellMaterial`]).
 //!
 //! - **A gem** (`{ gem = N }`): a loose gem (the gems' object) whose value, its gem's × its

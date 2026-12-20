@@ -1,4 +1,4 @@
-//! Holds (#431): a status with a `hold` ([`crate::content::Hold`],
+//! Holds: a status with a `hold` ([`crate::content::Hold`],
 //! Held) is one actor holding another fast. Its effect's `by` is the holder (saved with the
 //! effect, as every cause is).
 //!
@@ -18,7 +18,7 @@
 //!   attack's `difficulty` (its `on_hit` entry), else the hold's own. Made, the hold ends and the
 //!   step goes ahead; failed, the turn is spent, a step's price ("You struggle, but the ghast
 //!   holds you fast."). Two draws of the gameplay stream. A held creature struggles by the same
-//!   check (#2582; [`World::creature_struggles`], asked by `World::held_back`, `lucky.rs`) when
+//!   check ([`World::creature_struggles`], asked by `World::held_back`, `lucky.rs`) when
 //!   it would step, unless it fights a hostile holder beside it instead.
 //! - **Bonds** (the owner: "any action that gets blocked by the webs, should instead be converted
 //!   into attempt to break free"): a status that is no hold carries `escape` as its difficulty in
@@ -31,7 +31,7 @@
 //!   nor bonds (Raging, Silenced) is refused by `refuse_blocked`, no time, as is a second status
 //!   blocking the same action, which asks on the next attempt.
 //! - **Escape artist** (no action, no ability row: the check is part of the attempt, the owner's
-//!   rule, #1015): trained, the check against a hold or bonds reads the better of its stat and
+//!   rule): trained, the check against a hold or bonds reads the better of its stat and
 //!   Dexterity and adds [`SkillEffect::Escape`]. A marked status that only slows (`cost` above
 //!   100; none in the data today) is checked for the trained only, and the action goes ahead
 //!   either way: made, at its plain price; failed, slowed, no worse. Every check marks
@@ -271,7 +271,7 @@ impl World {
     }
 
     /// Creature `id`, its steps blocked by `status`, struggles as the player does (the owner,
-    /// #2582: one rule for both): the same check, the hold's `check` stat against its holder's
+    /// One rule for both): the same check, the hold's `check` stat against its holder's
     /// grip (else the hold's own difficulty), or Strength against the bonds' `escape`, with
     /// Escape artist's better of the stat and Dexterity when it is trained in it. Two draws of
     /// the gameplay stream (`hold/struggle/<actor key>`); a status that is neither a hold nor

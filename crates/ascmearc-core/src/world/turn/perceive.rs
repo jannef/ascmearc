@@ -163,7 +163,7 @@ impl World {
 
     /// A long action's `end`, done after its last turn was perceived (a prayer answered and its
     /// altar spent, a fungus picked bare, an outcome's blast): then perceived, so the snapshot
-    /// shows what it changed at once, not a turn later (#2213). Only the end's own events are
+    /// shows what it changed at once, not a turn later. Only the end's own events are
     /// perceived and added to `events`: the last turn's were perceived and said with it.
     pub(in crate::world) fn end_seen(
         &mut self,

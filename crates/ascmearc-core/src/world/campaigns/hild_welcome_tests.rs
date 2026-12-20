@@ -1,4 +1,4 @@
-//! A quest's `on_accept` (#1991): Sister Hild gives one potion of healing, its kind known from
+//! A quest's `on_accept`: Sister Hild gives one potion of healing, its kind known from
 //! then on, the first time the player is given any of her quests (the shared `once` key
 //! `hild_welcome`); never again, and a save keeps the key.
 

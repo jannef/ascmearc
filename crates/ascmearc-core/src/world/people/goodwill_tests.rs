@@ -1,4 +1,4 @@
-//! Cēaptūn's goodwill (#1247; `goodwill.rs`): every quest its people give that the player
+//! Cēaptūn's goodwill (`goodwill.rs`): every quest its people give that the player
 //! completes makes their services 5% cheaper, after every other discount, up to free; the player
 //! is told as it rises; quests from elsewhere do not count; it is derived from the saved records.
 

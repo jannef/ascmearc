@@ -1,4 +1,4 @@
-//! Knowledge (Knowledge; #667): know your enemy.
+//! Knowledge (Knowledge): know your enemy.
 //!
 //! - **The bonus**: the player's check to resist a creature's ability (a drain, exposure to a
 //!   disease a creature's attack carries, struggling free of a creature's hold) adds what the
@@ -9,7 +9,7 @@
 //!   only a trained value past the creature's level helps (and an untrained skill gives nothing,
 //!   as every skill). Creatures resisting each other's abilities get nothing: the player's
 //!   Knowledge only. Nothing is said when it helps.
-//! - **What it knows of it** (#1030): what a creature's kind resists, is immune to, or suffers
+//! - **What it knows of it**: what a creature's kind resists, is immune to, or suffers
 //!   from, in words, once the same skills' value stands above its level at all
 //!   ([`Actor::known_resistances`], read by `PerceptionView::known_resistances` for look mode).
 //!   The kind's own (`resist` in its data): lore says nothing of what this one wears or drank.

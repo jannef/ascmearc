@@ -1,4 +1,4 @@
-//! A creature's patrol route ([`Patrol`], `Actor::patrol`), kept small (#3354): nearly every
+//! A creature's patrol route ([`Patrol`], `Actor::patrol`), kept small: nearly every
 //! creature walks one, and the generated ones are 18 steps at most (`mapgen::out_and_back`). A
 //! route of up to [`SHORT`] steps is kept inline, three bits a step in one word, with its length
 //! and the next step beside it: 16 bytes and no allocation. A longer one (a town's walk in level
@@ -127,7 +127,7 @@ mod tests {
         assert_eq!(Patrol::new(&[]), None);
     }
 
-    /// A patrol route of up to 21 steps is kept in the actor itself, its step beside it (#3354): 16
+    /// A patrol route of up to 21 steps is kept in the actor itself, its step beside it: 16
     /// bytes and no allocation, where a `Vec` and a `usize` took 32 and a heap chunk.
     #[test]
     fn a_patrol_route_is_kept_inline() {

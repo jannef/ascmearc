@@ -1,5 +1,5 @@
 //! Surprise (`world/combat/surprise.rs`): unaware both ways round, the target of a sneak attack
-//! aware after it with no draw of its own and no status (the thief design, #2562: no initiative
+//! aware after it with no draw of its own and no status (the thief design: no initiative
 //! check, no Surprised), a second blow plain, flat-footed by a status (Stunned), hidden traps that
 //! surprise nobody, the unseen archer and the player's memory, no draw while
 //! nobody is unaware, and Stalker's eye's word in the snapshot.
@@ -126,7 +126,7 @@ fn a_creature_is_unaware_of_what_its_eyes_miss() {
         !w.unaware(goblin(&w, 2), player),
         "beside them in the light"
     );
-    // Hunting the player, it is unaware of them all the same while it does not see them (#2656).
+    // Hunting the player, it is unaware of them all the same while it does not see them.
     let far = goblin(&w, 8);
     w.state.actors.get_mut(&far).expect("goblin").mind.last_seen = Some(Pos::new(1, 2));
     assert!(w.unaware(far, player));

@@ -1,6 +1,6 @@
 //! Statues named from the graveyard (`graveyard.rs`): one name a statue, the most recent first,
 //! never twice on a floor, the same every time, and out of the state hash. And the departed on
-//! the showcase mausoleum's plinths (`graves.rs`, #2712): the oldest first, never the dead nor
+//! the showcase mausoleum's plinths (`graves.rs`): the oldest first, never the dead nor
 //! the petrified, never a victory, the epitaphs cycling, down the chain, never opening a way
 //! down, out of the state hash, and kept by a save.
 
@@ -63,7 +63,7 @@ fn a_floor_s_statues_take_the_petrified_names_most_recent_first_never_twice() {
     let count = w.ground_truth().0.statues().len();
     let hash = w.state_hash();
     // Brakka twice: one statue of her only. Wynn is the oldest, left over on a small floor.
-    // Osk, the most recent, was not turned to stone: no statue of his (a gravestone's, #1258).
+    // Osk, the most recent, was not turned to stone: no statue of his (a gravestone's).
     let graveyard = vec![
         Fallen {
             petrified: false,

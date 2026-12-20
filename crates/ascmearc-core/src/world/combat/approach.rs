@@ -1,4 +1,4 @@
-//! The unseen approach (the Approach power, [`Power::Approach`]; the Stampers, #2120;
+//! The unseen approach (the Approach power, [`Power::Approach`]; the Stampers;
 //! docs/dev/items.md "Unique items").
 //!
 //! - **The steps counted** ([`World::count_unseen_step`], from `enter.rs::enter_cell` after the

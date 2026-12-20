@@ -1,4 +1,4 @@
-//! Escape artist (#1015, `hold.rs`, `trap.rs`): the automatic check when bonds stop or slow what
+//! Escape artist (`hold.rs`, `trap.rs`): the automatic check when bonds stop or slow what
 //! the player tries, what it adds up to, what it costs, its marks, and a pit's shorter climb.
 
 use crate::ability::Ability;

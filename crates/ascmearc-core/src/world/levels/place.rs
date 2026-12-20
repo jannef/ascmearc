@@ -1,4 +1,4 @@
-//! Which place the player is in (`docs/design/continuous-world.md` §3.2, §13 S3): on a dense
+//! Which place the player is in (`docs/design/continuous-world.md` §3.2): on a dense
 //! level the level itself, on a chunked one the place of the chunk they stand in (its record,
 //! [`crate::world::LevelState::record_at`]). A step across a chunk line into another place is an
 //! arrival there ([`World::cross_place`]): reach quests there are reached and its arrival line is

@@ -1,4 +1,4 @@
-//! Steorratorr, Master Sigeric's tower (#1787; #1761, slice C3): its hidden
+//! Steorratorr, Master Sigeric's tower: its hidden
 //! cell on the plain by Grægsæ, marked as Master Ordgar gives his quarrel; the plain whose tower
 //! is the ground floor; the five generated trap floors and the hand-made top with the wizard; his
 //! side of the quarrel (the offer on the first arrival, joining, refusing), his pay (Spellcraft

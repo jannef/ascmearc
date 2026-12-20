@@ -14,7 +14,7 @@ use crate::world::*;
 const ME: Pos = Pos::new(7, 15);
 
 /// A kitted human ranger in the showcase's lit, open hall (seed 7) with their companion beside
-/// them, Sic 'em, and a full pool of stamina (#2793).
+/// them, Sic 'em, and a full pool of stamina.
 fn ranger() -> World {
     let mut w = plain_ranger();
     grant(&mut w, "sic");
@@ -450,7 +450,7 @@ fn a_replay_of_it_verifies() {
     assert_eq!(again.state_hash(), w.state_hash());
 }
 
-/// A rift (#1316: of the `gates` faction, hostile to the player's side alone) at `at`, its
+/// A rift (of the `gates` faction, hostile to the player's side alone) at `at`, its
 /// summoning held back so no fiend comes between.
 fn rift_at(w: &mut World, at: Pos) -> ActorId {
     let gate = creature_at(w, "rift", at);

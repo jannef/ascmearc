@@ -1,4 +1,4 @@
-//! Floors above the ground (#1781, docs/dev/world.md), on the showcase's test tower (`tower`:
+//! Floors above the ground (docs/dev/world.md), on the showcase's test tower (`tower`:
 //! the clearing's ground-floor hall, the tower top one storey up): the air cells of the upper
 //! floor show the clearing by day and not on a dark night, what is seen below is terrain, the
 //! top of a pile, and a creature as it stood (never an actor the player could target), looking
@@ -212,7 +212,7 @@ fn the_climb_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-/// P1 (#1788): a dagger thrown out of the west window flies over the air, falls to the ground far
+/// P1: a dagger thrown out of the west window flies over the air, falls to the ground far
 /// below, and is lost (said, and on neither level); one thrown across the hall comes down on its
 /// floor as ever.
 #[test]
@@ -254,7 +254,7 @@ fn a_missile_out_of_a_window_is_lost_far_below_and_one_inside_lands() {
     assert_eq!(falls, 1);
 }
 
-/// Whether `t` is the grass, in whichever phase of its year (`crate::leaves`, #3599).
+/// Whether `t` is the grass, in whichever phase of its year (`crate::leaves`).
 fn is_grass(content: &crate::content::Content, t: crate::content::TerrainId) -> bool {
     let own = content
         .terrain(t)

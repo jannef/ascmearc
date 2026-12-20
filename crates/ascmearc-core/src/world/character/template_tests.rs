@@ -1,4 +1,4 @@
-//! Templates (#3022, `world/character/template.rs`): given to any actor
+//! Templates (`world/character/template.rs`): given to any actor
 //! whose body fits, and the half-elf, a human given the `half_elf` template.
 
 use crate::character::CharacterSpec;
@@ -156,7 +156,7 @@ fn a_skill_a_template_trains_rolls_as_a_races() {
     assert_eq!(roll.bonus, Some(crate::world::RollBonus::Race));
 }
 
-/// A creature sees with the eyes a template it holds gives it, as a character does (#3106: a
+/// A creature sees with the eyes a template it holds gives it, as a character does (a
 /// familiar's celestial darkvision).
 #[test]
 fn a_creature_sees_with_its_templates_eyes() {

@@ -1,6 +1,6 @@
-//! The gates (#1295, docs/dev/creatures.md):
+//! The gates (docs/dev/creatures.md):
 //! a gate row of the miscast table puts its gate beside the caster, and the gate, rooted and of
-//! the `gates` faction (#1316: friendly to every monster, hostile to the player's side), lets its
+//! the `gates` faction (friendly to every monster, hostile to the player's side), lets its
 //! fiends through on its cooldown at no cost, `loosed`, to its `most`; no creature but the
 //! player's side picks it for a target, and a blast hurts it as anything.
 

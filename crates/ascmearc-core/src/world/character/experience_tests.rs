@@ -349,7 +349,7 @@ fn showcase_as(character: &str) -> World {
 
 #[test]
 fn race_factors_scale_the_thresholds() {
-    // The race's factor alone (#2807: a class has none): an elf wizard needs 140 % of the XP, a
+    // The race's factor alone (a class has none): an elf wizard needs 140 % of the XP, a
     // half-orc commoner 90 %: level 2 at 179 and at 115.
     let mut wizard = showcase_as("elf,wizard");
     let mut commoner = showcase_as("half_orc,commoner");
@@ -471,7 +471,7 @@ fn experience_survives_a_save() {
     assert_eq!(loaded.player_level(), a.player_level());
 }
 
-/// Hit points and mana are the race's whatever the class (#2807): what the character starts
+/// Hit points and mana are the race's whatever the class: what the character starts
 /// with and what each level adds, for the same stats, are the same for every class a race may
 /// take, and the start is the race's own `hp` and `mana`.
 #[test]

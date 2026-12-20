@@ -1,6 +1,6 @@
-//! The layer bosses' signature gifts (P4, #1627): each corpse's
+//! The layer bosses' signature gifts (P4): each corpse's
 //! own gift held after the meal, its stats moved, its resistance totals; the two wyrms' sums
-//! (#1620: uncapped totals, 75 effective); one Fire breath, the larger; the abilities' source.
+//! (uncapped totals, 75 effective); one Fire breath, the larger; the abilities' source.
 
 use crate::ability::{Ability, Source};
 use crate::action::Meal;
@@ -221,7 +221,7 @@ fn the_two_wyrms_sum_and_a_hundred_counts_as_seventy_five() {
     let gift = |w: &World, id: &str| w.content.talents().id(id).expect(id);
     let rime = gift(&w, "rime_blooded");
     w.bestow_gift(rime);
-    // A hundred to cold: 75 of it counts (#1620), and no immunity; fire is 25 worse.
+    // A hundred to cold: 75 of it counts, and no immunity; fire is 25 worse.
     assert_eq!(resists(&w, "cold"), (100, 75));
     assert_eq!(resists(&w, "fire"), (-25, -25));
     // Hate-wyrm's heart's cold −25 is the curse the surplus covers: still 75 to cold.

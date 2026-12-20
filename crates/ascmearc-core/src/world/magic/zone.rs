@@ -1,4 +1,4 @@
-//! Zones (#1000):
+//! Zones:
 //! an area that lies on the floor for a time, laid by a spell's `[spell.effect] zone` over the
 //! cells of its shape, or by the dev action `zone:KIND@X,Y,R`. Kept in [`LevelState::zones`],
 //! saved and hashed. One reader a kind, each at an existing moment:
@@ -334,7 +334,7 @@ impl World {
 
     /// Whether a dev burst's centre `at` lies off the current level, said if so: the dev bursts
     /// (`zone:`, `freeze:`, `thaw:`) refuse it, with no time (a centre far off the map would
-    /// overflow their line of sight, #1569).
+    /// overflow their line of sight).
     pub(in crate::world) fn off_level_dev(&mut self, at: Pos) -> bool {
         let off = !self.state.current().terrain.in_bounds(at);
         if off {

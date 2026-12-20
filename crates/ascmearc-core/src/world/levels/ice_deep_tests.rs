@@ -1,6 +1,6 @@
-//! Ice on deep water (#3375): a lake freezes over only after days of hard frost, a mild night
+//! Ice on deep water: a lake freezes over only after days of hard frost, a mild night
 //! leaves it open, a fall through its ice leaves one swimming, and a creature that cannot swim
-//! left in the water when the ice goes swims out (#3406).
+//! left in the water when the ice goes swims out.
 
 use crate::content::{ContentFiles, Trait};
 use crate::test_support::{run, texts};

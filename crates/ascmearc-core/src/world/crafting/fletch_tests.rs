@@ -1,8 +1,7 @@
-//! Fletching on the recipes (docs/dev/items.md "Counted recipes"; #1021,
-//! #1336): the arrows and bolts of Woodcraft (`count = "fletch"`), headed by a metal arrowhead, a
-//! bone shard, a flint block, or nothing (brittle); the arrowheads of Metalcraft; the sling stones
-//! and the flaming arrows; wood free in the woods; the knife and the launcher; the ranger's
-//! Fletcher; the marks; and a replay.
+//! Fletching on the recipes (docs/dev/items.md "Counted recipes"): the arrows and bolts of
+//! Woodcraft (`count = "fletch"`), headed by a metal arrowhead, a bone shard, a flint block, or
+//! nothing (brittle); the arrowheads of Metalcraft; the sling stones and the flaming arrows; wood
+//! free in the woods; the knife and the launcher; the ranger's Fletcher; the marks; and a replay.
 
 use super::rigged::{recipe_seconds, rig_recipe};
 use crate::ability::Ability;
@@ -62,7 +61,7 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 /// A hall with no one in it, or with a kobold in sight. The player is a human commoner carrying
 /// nothing, every score 10 (a modifier of 0), trained in Woodcraft at 1 (the least, which adds
-/// nothing to a batch's count; the untrained make none, #1387), `seed` their fate.
+/// nothing to a batch's count; the untrained make none), `seed` their fate.
 fn world(kobold: bool, seed: u64) -> World {
     let scenario = if kobold { "test_watched" } else { "test_alone" };
     let mut w = World::new(FIXTURE.clone(), scenario, Some(seed)).expect("world");
@@ -414,7 +413,7 @@ fn bolts_are_the_twin_for_a_crossbow() {
     assert_eq!(last_message(&w), "You have no crossbow ready.");
 }
 
-/// #1387: every recipe is its skill's. Untrained in Woodcraft, with all a batch takes, the
+/// Every recipe is its skill's. Untrained in Woodcraft, with all a batch takes, the
 /// player has no Woodcraft row and makes no arrows, bolts, or sling stones, taking no time.
 #[test]
 fn the_untrained_make_no_arrows_bolts_or_sling_stones() {
@@ -573,7 +572,7 @@ fn flaming_arrows_take_an_arrow_each_and_a_flask_of_oil() {
     let arrows = Stack::new(object(&w, "arrow"), 12);
     carry(&mut w, arrows); // a
     give(&mut w, "flask_of_oil"); // b
-    // Unknown, the oil is no input (#1383): refused, with no time.
+    // Unknown, the oil is no input: refused, with no time.
     assert_eq!(craft(&mut w, "craft:flaming_arrows:a,b"), 0);
     assert_eq!(last_message(&w), "That will not do for the flasks of oil.");
     assert_eq!(count_of(&w, "flask_of_oil"), 1);
@@ -891,7 +890,7 @@ fn a_fine_arrow_hits_better_than_a_plain_one() {
     assert_eq!((h - hit, b - bonus), (3, 1));
 }
 
-/// The count's share reads Woodcraft with what talents and affixes add to it (#2593), as every
+/// The count's share reads Woodcraft with what talents and affixes add to it, as every
 /// other read of a skill does: Master of none's +5 lifts 20 to a share at 25.
 #[test]
 fn the_counts_share_reads_the_bonused_skill() {

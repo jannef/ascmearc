@@ -1,5 +1,5 @@
-//! The powers that answer a blow landing on their wearer (`struck.rs`): Hǣrsceorp's Pain (#2115),
-//! the Kettle Hat's Ring (#2127), and Scarhide's Scars (#2137).
+//! The powers that answer a blow landing on their wearer (`struck.rs`): Hǣrsceorp's Pain,
+//! the Kettle Hat's Ring, and Scarhide's Scars.
 
 use crate::action::AttackKind;
 use crate::combat::{Blow, Category, Strike};

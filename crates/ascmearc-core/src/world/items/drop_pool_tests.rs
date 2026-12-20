@@ -1,4 +1,4 @@
-//! The drop pool in play (#2103): what a creature drops, and the run's memory of what it found.
+//! The drop pool in play: what a creature drops, and the run's memory of what it found.
 
 use crate::content::CreatureId;
 use crate::magic::drop_pool::member;

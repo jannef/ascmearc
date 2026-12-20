@@ -1,4 +1,4 @@
-//! The endless branch (#1010): a dungeon branch with no last floor
+//! The endless branch: a dungeon branch with no last floor
 //! whose floors are never remembered. Level ids stay `branch:N`, the depth, so everything that
 //! reads a depth from an id (danger, item level, locks, names, the stairs' links) works as on any
 //! branch; only one floor is ever there, so an id comes back as a different floor.

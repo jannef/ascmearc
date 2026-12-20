@@ -1,5 +1,5 @@
 //! The store under [`Actors`](super::Actors): every actor of the run by id, as a sparse set
-//! (#3262). Ids are dense and never reused (`WorldState::next_actor_id`), so `index` maps an id
+//!. Ids are dense and never reused (`WorldState::next_actor_id`), so `index` maps an id
 //! to its actor's place in `living` by one bounds-checked index; `living` holds the actors
 //! packed, so a removed actor leaves only its 4-byte `index` entry behind. Every walk goes
 //! through `index`, in id order.

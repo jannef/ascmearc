@@ -1,7 +1,7 @@
-//! Armour by weight (#2820, the spell components design §5): every worn piece of an armour class
+//! Armour by weight (the spell components design §5): every worn piece of an armour class
 //! hinders a spell's gestures by its real weight, 2 % a kilogram; only a spell with a somatic
 //! component pays it, in mana and in miscast difficulty; from 10 % before any ease, every spell
-//! is cast in the armoured grip. The armour skills ease it (#2822, §7.3): each skill's `hinder`
+//! is cast in the armoured grip. The armour skills ease it (§7.3): each skill's `hinder`
 //! takes its percent off its own pieces' shares; Battle caster eases nothing (§7.5).
 
 use super::caster_tests::{quiet, world_with};

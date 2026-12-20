@@ -1,5 +1,5 @@
 //! Learning spells (the magic design §4, the spell scaling design §5.4): reading
-//! a grimoire ([`Action::Read`](crate::Action::Read) of one, `read.rs`; #1260).
+//! a grimoire ([`Action::Read`](crate::Action::Read) of one, `read.rs`).
 //!
 //! A character knows a set of spells for good: their class abilities' (talents) and those
 //! learned from grimoires ([`Actor::spells`], saved). A grimoire ([`crate::content::grimoire`])
@@ -10,7 +10,7 @@
 //!   no mana at all ("You have no gift for magic."), no training in Decipher script
 //!   ([`UNTRAINED`]), and whatever a status blocks (Raging blocks `study`).
 //! - **Who may study** ([`Actor::can_study`]): one trained in the skill with the `study` benefit
-//!   (Decipher script; #1270). A character not trained in it cannot learn at all, cantrips
+//!   (Decipher script). A character not trained in it cannot learn at all, cantrips
 //!   included; an item's or a talent's bonus alone trains nobody.
 //!   Reading a scroll to cast it, and the spells a class grants, need none of this.
 //! - **Time**: turn after turn of the `study` action ([`World::keep_at`], like a meal),
@@ -28,12 +28,12 @@
 //!   them; a death by it is [`Cause::Scroll`], the grimoire's), mana lost, a teleport (the trap's),
 //!   a stat training mark lost or won, a drain ([`World::drain`]: a Willpower check), a hostile
 //!   summoned next to the reader, or the spell learned anyway.
-//! - **The grimoire crumbles** (#1742, [`World::crumble`]): a read that teaches uses it up,
+//! - **The grimoire crumbles** ([`World::crumble`]): a read that teaches uses it up,
 //!   one of its stack ("The grimoire crumbles to dust."): a spell learned (the "learned anyway"
 //!   mishap too) or a deepening made, so one grimoire gives at most one step. A failed read uses it
 //!   up by [`StudyRules::crumble`] percent, one draw; else it may be read again at once (no
 //!   limit but the time). A refusal or an interrupted study keeps it.
-//! - **Deepening** (#3359, `spell_value.rs`): the grimoire of a spell already known, below
+//! - **Deepening** (`spell_value.rs`): the grimoire of a spell already known, below
 //!   [`MAX_VALUE`], is read again. The same reading, longer and harder by the value held
 //!   ([`StudyRules::deepening`]: one more reading of the book and `per_rank` harder for each 10
 //!   points, level from value 90), and the same check. Made: "The words settle deeper.", the
@@ -49,7 +49,7 @@
 //! roll from the `levels` stream, each its own.
 //! Training: the `study` use (Decipher script, Intelligence, the spell's school skill) at the
 //! end, whatever comes of it;
-//! casting, not learning, trains Spellcraft (#1270).
+//! casting, not learning, trains Spellcraft.
 
 use super::spell::Caster;
 use crate::action::Event;
@@ -350,7 +350,7 @@ impl World {
 
     /// The player learns `spell` for good, at value 10 (a spell known already keeps its
     /// value). A forgotten spell (`spell_value.rs`) is learned again as if for the first time,
-    /// no marks, its experience paid again: there is no guard against it (#1289).
+    /// no marks, its experience paid again: there is no guard against it.
     pub(super) fn learn_spell(&mut self, spell: SpellId) {
         let name = self.spell_name(spell);
         let new = !self.state.player().knows_spell(&self.content, spell);

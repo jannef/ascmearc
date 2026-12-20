@@ -1,7 +1,7 @@
 //! Training: meaningful uses of the player's skills earn training marks,
 //! which gather, up to 255, until a level-up roll spent on the skill drains them
 //! (`world/character/skill_roll.rs`). The more marks, the bigger the roll's die; nothing rolls
-//! by itself (#3358).
+//! by itself.
 //!
 //! A use ([`Use`]) is reported where it happens: a step within earshot of a creature
 //! (`make_noise`), a sound that is news (`hear`), a dodged attack (`fight.rs`), an action under a
@@ -44,7 +44,7 @@ impl World {
         self.train_some(used, Some(only));
     }
 
-    /// The marks a `percent` chance gives (#3358): each whole hundred a mark for certain, the
+    /// The marks a `percent` chance gives: each whole hundred a mark for certain, the
     /// rest a chance of one more, one draw of the training stream per hundred begun (a
     /// weapon blow's earned marks times its skill's `worth`, a regular skill's rule).
     pub(in crate::world) fn chance_marks(&mut self, mut percent: u32) -> u32 {
@@ -58,7 +58,7 @@ impl World {
     }
 
     /// `earned` marks of weapon skill `id` at `value` (`MarkRules::earned`, the stance's and the
-    /// talents' after) on the one scale of marks (#3358): times its `worth` there, in percent
+    /// talents' after) on the one scale of marks: times its `worth` there, in percent
     /// ([`World::chance_marks`]).
     pub(in crate::world) fn worth_marks(
         &mut self,

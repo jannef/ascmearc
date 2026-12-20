@@ -1,4 +1,4 @@
-//! A unique armour's Negate power (#2100, the Masterpiece; docs/dev/items.md "Unique
+//! A unique armour's Negate power (the Masterpiece; docs/dev/items.md "Unique
 //! items"): a hit on its wearer comes to nothing by a chance. Asked only once an attack rolled
 //! against Defence has hit (a blow, a shot, a throw: `World::resolve`; a trap's strike), and
 //! before anything comes of it, so a hit it negates does nothing at all: no damage, no status, no

@@ -81,7 +81,7 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
         set_intelligence(&mut w, intelligence);
         w.level_rolls()
     };
-    // Everyone 2 (#2807: no class adds any), a human 1 more; Intelligence 14 one more, and one
+    // Everyone 2 (no class adds any), a human 1 more; Intelligence 14 one more, and one
     // more every 4 points.
     assert_eq!(rolls("human,warrior", 10), 3);
     assert_eq!(rolls("human,warrior", 13), 3);
@@ -99,7 +99,7 @@ fn a_level_gives_the_base_the_races_and_intelligences_rolls() {
     assert_eq!(w.due(), None, "nothing due");
 }
 
-/// Every class gets the same base rolls a level (#2807): skills.toml's 2, before the race's
+/// Every class gets the same base rolls a level: skills.toml's 2, before the race's
 /// and Intelligence's.
 #[test]
 fn every_class_gets_two_base_rolls() {
@@ -112,7 +112,7 @@ fn every_class_gets_two_base_rolls() {
     }
 }
 
-/// The roll the level-up screen shows for `id` at `value` with `marks` (#543).
+/// The roll the level-up screen shows for `id` at `value` with `marks`.
 fn shown(character: &str, id: &str, value: u8, marks: u8) -> SkillRoll {
     let mut w = world(character);
     set(&mut w, id, value, marks);
@@ -313,8 +313,8 @@ fn rolls_survive_saves_and_replays() {
     );
 }
 
-/// No skill rolls by itself (#3358): marks past what once rolled a skill at once (`auto_at` 100,
-/// #1328) only gather, up to 255, and stay there until a spent roll drains them.
+/// No skill rolls by itself: marks past what once rolled a skill at once (`auto_at` 100) only
+/// gather, up to 255, and stay there until a spent roll drains them.
 #[test]
 fn marks_only_gather_and_stay_at_255() {
     let mut w = world("human,warrior");
@@ -350,9 +350,10 @@ fn marks_only_gather_and_stay_at_255() {
 
 #[test]
 fn the_professions_skills_load_can_be_trained_and_rolled() {
-    // Jewelcraft, Mining, Herbalism, Alchemy, and Enchanting (#1331): every one but Jewelcraft
-    // has its first effect (#1343); Mining, Herbalism, Alchemy (brewing, #1357), and Enchanting (salvage, #1428) mark, and Jewelcraft's craft and
-    // salvage mark (#1333, `world/crafting/salvage_tests.rs`).
+    // Jewelcraft, Mining, Herbalism, Alchemy, and Enchanting: every one but Jewelcraft
+    // has its first effect; Mining, Herbalism, Alchemy (brewing), and Enchanting (salvage) mark,
+    // and Jewelcraft's craft and
+    // salvage mark (`world/crafting/salvage_tests.rs`).
     let mut w = world("human,warrior");
     for id in ["alchemy", "enchanting", "herbalism", "mining"] {
         let def = w.content().skill(skill(&w, id));
@@ -382,7 +383,7 @@ fn the_professions_skills_load_can_be_trained_and_rolled() {
 
 /// The marks skill `id` holds after one mark given to an elf wizard (a plain race), trained in
 /// it from none, every chance of the training stream's first draw won; `talented`: holding
-/// Arcane training, else without it (#3114).
+/// Arcane training, else without it.
 fn wizard_one_mark(id: &str, talented: bool) -> u8 {
     let mut w = world("elf,wizard");
     if !talented {
@@ -419,7 +420,7 @@ fn four_appraise_marks(class: &str) -> u8 {
     trained(&w, "appraise").expect("trained").marks
 }
 
-/// A merchant counts a quarter more Appraise marks than anyone else, from level 1 (#2806):
+/// A merchant counts a quarter more Appraise marks than anyone else, from level 1:
 /// Haggler's `school_marks` named for Appraise.
 #[test]
 fn a_merchants_appraise_marks_are_a_quarter_more() {

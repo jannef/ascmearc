@@ -309,7 +309,7 @@ fn a_soaked_bite_is_said_to_glance_off_what_soaked_it() {
 
 #[test]
 fn a_soaked_bite_still_feeds_the_rage() {
-    // Rage builds on hits taken before mitigation (#842): in a leather jerkin every bite that
+    // Rage builds on hits taken before mitigation: in a leather jerkin every bite that
     // lands glances off, and each is a point of rage all the same.
     let mut w = world();
     wear(&mut w, &[(one("leather_jerkin"), "body")]);

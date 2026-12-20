@@ -1,4 +1,4 @@
-//! Running (#1325, `run.rs`): in the open to the wall, along a corridor through its bends to a
+//! Running (`run.rs`): in the open to the wall, along a corridor through its bends to a
 //! room, stopping at an intersection and at a side door, and for whatever stops a rest (a hostile
 //! coming within [`World::stop_within`] in view; never one farther off).
 
@@ -218,7 +218,7 @@ fn a_run_records_and_replays() {
 }
 
 /// A ring of corridor with no way off it: the run goes round once and stops where it comes back
-/// to a cell it has run over (#2674), never on for ever.
+/// to a cell it has run over, never on for ever.
 #[test]
 fn a_run_round_a_ring_stops_where_it_began() {
     let mut w = world(
@@ -241,7 +241,7 @@ fn a_run_round_a_ring_stops_where_it_began() {
     assert_eq!(w.state.turn - turn, 14, "the ring's fourteen steps");
 }
 
-/// A run taken a step a call (#3603, `stepwise.rs`) moves the player one cell a step, in order,
+/// A run taken a step a call (`stepwise.rs`) moves the player one cell a step, in order,
 /// and ends as the run [`World::apply`] takes in one call: the same cell, messages, and state.
 #[test]
 fn a_run_taken_step_by_step_is_the_run_apply_takes() {
@@ -265,7 +265,7 @@ fn a_run_taken_step_by_step_is_the_run_apply_takes() {
     assert_eq!(w.state_hash(), whole.state_hash());
 }
 
-/// A run halted after its second step (a key pressed, #3603) ends there, and is the run
+/// A run halted after its second step (a key pressed) ends there, and is the run
 /// [`World::apply_halted`] takes for two steps, as a replay holds it.
 #[test]
 fn a_halted_run_ends_after_the_step_it_took() {

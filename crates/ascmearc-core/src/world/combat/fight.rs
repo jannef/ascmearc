@@ -1230,7 +1230,7 @@ impl World {
 
     /// The player used weapon skill `skill` against an opponent of `level`: a `success` (a hit,
     /// a blow blocked) or not. It earns its marks ([`crate::content::MarkRules`],
-    /// [`World::mark_weapon`]), counted at the skill's `worth` (#3358). Nothing is said.
+    /// [`World::mark_weapon`]), counted at the skill's `worth`. Nothing is said.
     pub(in crate::world) fn practise(&mut self, skill: WeaponSkillId, success: bool, level: u32) {
         self.practise_at(skill, success, level, 100);
     }

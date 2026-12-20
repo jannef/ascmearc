@@ -6,7 +6,7 @@ use crate::lang::{Gender, Person, Phrase};
 use crate::world::{ActorId, World};
 
 impl World {
-    /// The player: their name, said "you" (`Person::You`), a person of no gender (#3546: none
+    /// The player: their name, said "you" (`Person::You`), a person of no gender (none
     /// is chosen; "they" in the third person).
     pub fn you(&self) -> Phrase {
         let name = self.character().map_or("", |c| c.name.as_str());

@@ -364,7 +364,7 @@ fn rebuke_takes_a_mindless_dead_whatever_its_will() {
     assert!(w.state.actors[&bones].effects.get(frightened).is_some());
 }
 
-/// Fear by the fear rule (#2633): the mindless pay it no heed, and a will of 40 (+15, and 2 at
+/// Fear by the fear rule: the mindless pay it no heed, and a will of 40 (+15, and 2 at
 /// least on the dice) always holds against its 17; a feeble one (-5) mostly breaks.
 #[test]
 fn a_fear_spell_passes_the_mindless_by_and_a_firm_will_holds() {

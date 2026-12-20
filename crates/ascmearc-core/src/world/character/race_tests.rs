@@ -87,7 +87,7 @@ const ROOM: &str = "\
 
 fn files() -> ContentFiles {
     let mut files = ContentFiles::builtin();
-    // The raced rows (the wizard's, #3113; the bard's, #3135) name every race: the test races
+    // The raced rows (the wizard's; the bard's) name every race: the test races
     // start as humans do.
     let ids: Vec<String> = (RACES.lines())
         .filter_map(|l| l.strip_prefix("id = "))
@@ -291,7 +291,7 @@ fn an_eye_for_traps_notices_traps_in_passing_but_not_secret_doors() {
     let mut w = world_in("traptest", "trapwise");
     let checked = |w: &World| draws(w) + 1;
     let once = checked(&w);
-    // A turn of rest: a wait would search (#1326).
+    // A turn of rest: a wait would search.
     run(&mut w, "rest:6s");
     assert_eq!(draws(&w), once, "one check, for the trap");
     // A warrior of a race without the eye notices neither.

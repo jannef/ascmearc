@@ -1,4 +1,4 @@
-//! Making out a scroll (#1024, the skill uses design §6.6): whether the
+//! Making out a scroll (the skill uses design §6.6): whether the
 //! reading the player has asked for, with nothing left to refuse it, goes ahead.
 //!
 //! A scroll of a spell the reader knows reads at once: no draw, and [`Use::Decipher`] still marks
@@ -15,7 +15,7 @@
 //! there: the scroll stays in the pack and a label stays unknown, with no draw for Scroll savant
 //! and no Intelligence mark for a read (`use_up` has both). Made: the scroll reads as any other.
 //!
-//! The Decipher ability (#1025, design §6.6 D2; [`Action::Decipher`], `decipher:b`): the same
+//! The Decipher ability (design §6.6 D2; [`Action::Decipher`], `decipher:b`): the same
 //! check on a scroll of a type not yet identified ([`undeciphered`]), without reading it.
 //! `data/rules/decipher.toml`'s `seconds` of turns of the `decipher` action ([`World::work`], as a
 //! forage); a creature coming into view or a blow stops it and nothing comes of it. Done, the

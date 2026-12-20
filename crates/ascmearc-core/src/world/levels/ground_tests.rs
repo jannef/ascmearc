@@ -203,7 +203,7 @@ fn a_level_file_names_its_floor_and_a_legend_entry_its_own() {
         .map(|(p, g)| (*p, Some(*g)))
         .collect();
     assert_eq!(named, [(Pos::new(2, 1), t("grass"))]);
-    // Without either, each feature stands on the plain ground beside it (#3623), not on its
+    // Without either, each feature stands on the plain ground beside it, not on its
     // own default (`floor`).
     let content = with_level("", "\"A\" = \"altar\"\n\"B\" = \"sconce\"").expect("it loads");
     let template = content.level("t").expect("the level");
@@ -385,7 +385,7 @@ fn the_ground_dump_says_what_is_remembered() {
 
 #[test]
 fn a_standing_stone_is_drawn_over_the_grass_it_stands_on() {
-    // Cēaptūn's standing stone, on the grass south of the square (#3623).
+    // Cēaptūn's standing stone, on the grass south of the square.
     let stone = Pos::new(35, 23);
     let mut w = world("ceaptun");
     run(&mut w, "goto:37,23");
@@ -399,7 +399,7 @@ fn a_standing_stone_is_drawn_over_the_grass_it_stands_on() {
 
 #[test]
 fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
-    // A wall torch is set in its wall; a stone by a wall is not (#3623).
+    // A wall torch is set in its wall; a stone by a wall is not.
     let stone = Pos::new(35, 23);
     let mut w = world("ceaptun");
     becomes(&mut w, Pos::new(35, 22), "wall");
@@ -413,7 +413,7 @@ fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
 }
 
 /// The background of the grass east of Cēaptūn's standing stone as the player sees it: the
-/// grass in its season's phase (#3599), withered in the winter.
+/// grass in its season's phase, withered in the winter.
 fn grass_beside(view: &crate::perception::PerceptionView<'_>) -> crate::color::Rgb {
     let east = Pos::new(36, 23);
     match view.cell(east) {
@@ -449,7 +449,7 @@ fn ground_around(content: &Content, template: &LevelTemplate, p: Pos) -> Vec<Ter
 fn every_object_in_a_hand_made_level_stands_on_the_ground_beside_it() {
     // An object that stands on ground (not walkable, not set in a wall) is drawn over the ground
     // its cell keeps; in every built-in level and vault that is the plain ground beside it, where
-    // there is any (#3623).
+    // there is any.
     let content = builtin();
     let vaults = content.vaults().iter().map(|v| &v.template);
     let mut wrong = Vec::new();
@@ -505,7 +505,7 @@ fn field(header: &str, map: &str, legend: &str) -> World {
 #[test]
 fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
     // Whatever names a `ground`, laid in the open: the view draws it over the grass its cell
-    // keeps, never over a colour of its own (#3626).
+    // keeps, never over a colour of its own.
     let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######", "");
     let p = Pos::new(3, 2);
     let grass = w
@@ -527,7 +527,7 @@ fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
 #[test]
 fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
     // Its eight neighbours are trees: the nearest plain ground is the grass beyond them, not
-    // the planks the level names for its houses (#3626).
+    // the planks the level names for its houses.
     let w = field(
         "ground = \"plank_floor\"",
         "#######\n#g@ggg#\n#gTTTg#\n#gTTTg#\n#gTTTg#\n#ggggg#\n#######",
@@ -542,7 +542,7 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
 
 #[test]
 fn the_loader_refuses_a_terrain_that_is_neither_ground_nor_feature_nor_a_declared_form() {
-    // A new tree written as the old ones were, a box of its own (#3626), and a shrub that
+    // A new tree written as the old ones were, a box of its own, and a shrub that
     // would pass for plain ground: each names the `ground` it stands on, or the loader stops.
     // What does fill its cell says so, and nothing says two things.
     let yew = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
@@ -586,7 +586,7 @@ fn the_loader_refuses_a_terrain_that_is_neither_ground_nor_feature_nor_a_declare
 #[test]
 fn a_thing_beside_its_own_ground_stands_on_it_whatever_floor_the_level_names() {
     // A tree with a road to its west and grass on its other sides stands on the grass, its own
-    // ground, though the level names planks for its houses (#3626: one of Cēaptūn's trees stood
+    // ground, though the level names planks for its houses (one of Cēaptūn's trees stood
     // in a road-coloured box).
     let w = field(
         "ground = \"plank_floor\"",
@@ -630,7 +630,7 @@ const STANDING: [&str; 5] = ["post", "shrub", "slab", "steps", "rock"];
 
 #[test]
 fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
-    // The one answer the snow's cap, the drop shadows, and the light's objects ask (#3626): a
+    // The one answer the snow's cap, the drop shadows, and the light's objects ask: a
     // post and a shrub stand up; a slab flat on its ground does not, nor steps under a roof
     // (their height is the roof's), nor a wall, which is no thing on a cell.
     let content = standing_things();
@@ -644,7 +644,7 @@ fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
 
 #[test]
 fn a_glyph_casts_its_sky_shadow_by_its_height_alone() {
-    // The drawn shadow and the game's sun read one height (#3650): a post with none casts
+    // The drawn shadow and the game's sun read one height: a post with none casts
     // nothing, standing up or not; a box casts the game's own shade, never its glyph's.
     let content = standing_things();
     let casts = |id: &str| {
@@ -659,7 +659,7 @@ fn a_glyph_casts_its_sky_shadow_by_its_height_alone() {
 
 #[test]
 fn what_is_lit_as_a_wall_casts_a_box() {
-    // The light draws a wall's body dim, ink and all (`console.wgsl`, #3634): what it lights as
+    // The light draws a wall's body dim, ink and all (`console.wgsl`): what it lights as
     // a wall (`form = "wall"`, or a feature set in one, `wall_beside`) casts its cell's square,
     // never its glyph's shadow, or its ink would go dim with the body.
     for def in builtin().terrain_defs() {

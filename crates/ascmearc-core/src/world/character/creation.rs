@@ -14,7 +14,7 @@
 //! would start, its picks still due, so prerequisites see the character the run gets before its
 //! background story (scores, skills, the class's level 1 abilities, the sign's gifts). The story
 //! is told after the picks, since it reads them, and never takes a score below what one needs
-//! (`background::tell`, #3054).
+//! (`background::tell`).
 
 use super::talent::Due;
 use crate::character::CharacterSpec;

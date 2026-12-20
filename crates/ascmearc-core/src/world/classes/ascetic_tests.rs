@@ -1,4 +1,4 @@
-//! The ascetic's tricks (the ki tricks design §6.2, §9), paid in stamina (#3010): each
+//! The ascetic's tricks (the ki tricks design §6.2, §9), paid in stamina: each
 //! refused before its stamina is spent, the spend, and what it gives.
 
 use super::class_active_tests::{
@@ -53,7 +53,7 @@ fn strikes(outcome: &Outcome) -> Vec<(ActorId, ActorId, Option<Strike>)> {
         .collect()
 }
 
-// Roundhouse (#1733).
+// Roundhouse.
 
 const ROUNDHOUSE: ClassActive = ClassActive::Roundhouse;
 
@@ -208,7 +208,7 @@ fn roundhouse_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-// Step of the wind (#847).
+// Step of the wind.
 
 const STEP: ClassActive = ClassActive::StepOfTheWind;
 
@@ -306,7 +306,7 @@ fn step_of_the_wind_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-// Stillness (#850).
+// Stillness.
 
 const STILL: ClassActive = ClassActive::Stillness;
 
@@ -455,7 +455,7 @@ fn stillness_replays() {
     assert_eq!(verified.state_hash(), w.state_hash());
 }
 
-// Diamond soul's catch (#851).
+// Diamond soul's catch.
 
 /// Arrows lying on cell `at`.
 fn arrows_at(w: &World, at: Pos) -> u32 {

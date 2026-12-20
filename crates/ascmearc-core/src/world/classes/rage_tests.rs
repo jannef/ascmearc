@@ -1,4 +1,4 @@
-//! Involuntary rage (#2998; `World::rage_provoked`, the rage design §4): harm by another that
+//! Involuntary rage (`World::rage_provoked`, the rage design §4): harm by another that
 //! takes at least 1/`big_share` of a raging kind's maximum hit points calls for a Willpower
 //! check against `difficulty` (`data/rules/rage.toml`); failed, the rage begins, free.
 
@@ -117,7 +117,7 @@ fn harm_not_by_another_draws_nothing() {
     assert_eq!(draws(&w), before);
 }
 
-// Stages of rage (the stages design §2, §3.3, #3213): Raging begins at as many degrees as the
+// Stages of rage (the stages design §2, §3.3): Raging begins at as many degrees as the
 // rager has stages, one a `rage` effect held and one a worn Wakes power of the same pool.
 
 /// The degree of the player's Raging, 0 when calm.
@@ -192,7 +192,7 @@ fn a_lent_rage_is_one_stage() {
     assert_eq!(raging_degree(&w), 1);
 }
 
-// The fury unbidden (the stages design §4.2, #3215): Kinbane's `rage_unbidden` makes a smaller
+// The fury unbidden (the stages design §4.2): Kinbane's `rage_unbidden` makes a smaller
 // harm a big hit and the check against it harder.
 
 /// A berserker who holds Kinbane (`fury_hearted`), and its fury unbidden.

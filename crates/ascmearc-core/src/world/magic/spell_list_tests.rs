@@ -1,4 +1,4 @@
-//! The first spell list (#397): a scroll of a spell casts it
+//! The first spell list: a scroll of a spell casts it
 //! through the one cast path at its own rungs, free of mana; the area hexes (Sleep, Web)
 //! and Haste; the list's content checks (one scroll a spell, the classes' guaranteed spells,
 //! mana for everyone).
@@ -179,7 +179,7 @@ fn every_spell_comes_on_one_scroll_and_every_scroll_names_a_spell() {
         // Loot by difficulty: the lower the difficulty, the sooner and the commoner.
         assert!(scroll.frequency > 0, "{} is loot", scroll.id);
     }
-    // The scroll of identify keeps its own loot (the commonest scroll, #592), whatever its
+    // The scroll of identify keeps its own loot (the commonest scroll), whatever its
     // difficulty, and so do the calls whose difficulty the spell difficulty design §4 raised
     // past their tier (their mana given outright: a price that is not their difficulty).
     let scrolls: Vec<(u8, u8, u32, &str)> = (content.object_defs().iter())
@@ -209,7 +209,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
     const FULL: [&str; 4] = ["druid", "priest", "witch", "wizard"];
     let content = builtin();
     let book = content.talents();
-    // Mana is the race's (#2807): every race has some, so every class can cast what it is given.
+    // Mana is the race's: every race has some, so every class can cast what it is given.
     for race in &content.races().list {
         assert!(race.mana >= 1, "{} has mana", race.id);
     }
@@ -226,10 +226,10 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
             }
         }
         // A full caster: a cantrip at level 1 and at most thirteen spells in all (the spell types
-        // design §8, Q13; the wizard's fewest: it starts with its spells and learns the rest from
-        // grimoires, the wizard design §4, #3112; the priest's rite is the prayer,
+        // design §8; the wizard's fewest: it starts with its spells and learns the rest from
+        // grimoires, the wizard design §4; the priest's rite is the prayer,
         // docs/dev/magic.md), the
-        // druid's calls (summons, #839) counted apart: they are its pack, not its spellbook. The
+        // druid's calls (summons) counted apart: they are its pack, not its spellbook. The
         // witch's thirteenth is Soulglass (the enchanting design §6, the owner's answer 11).
         let full = FULL.contains(&class.id.as_str());
         if full {
@@ -245,7 +245,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
         }
         // Only the casters and the hybrids have any, and a hybrid's are few (the bard's five:
         // Mend, Mesmerise, Thunderclap, Bind, Sense the quick): a class's row is a way to meet a
-        // spell, not what the spell is (the spell types design §8, Q13).
+        // spell, not what the spell is (the spell types design §8).
         if !full {
             assert!(spells.len() <= 5, "{}: {spells:?}", class.id);
         }

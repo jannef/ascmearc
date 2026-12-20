@@ -160,7 +160,7 @@ fn a_rotten_or_vomited_corpse_gives_nothing() {
     let before = marks(&w, Stat::Toughness);
     eat(&mut w, "kobold", 0);
     assert!(said(&w, "You vomit!"));
-    // The corpse gives nothing, and vomiting is a deed: it takes Toughness marks (#724).
+    // The corpse gives nothing, and vomiting is a deed: it takes Toughness marks.
     let after_vomit = before - 10;
     assert_eq!(marks(&w, Stat::Toughness), after_vomit);
     // Rotten: 10 hours dead, past its 8.
@@ -329,7 +329,7 @@ fn a_rotten_casters_corpse_teaches_nothing() {
 
 #[test]
 fn a_uniques_corpse_is_named_by_its_proper_name() {
-    // #1660: "Gnægan the Rat King's corpse", never "the Gnægan the Rat King corpse".
+    // "Gnægan the Rat King's corpse", never "the Gnægan the Rat King corpse".
     let content = content_with(&[]);
     let mut w = pantry(&content);
     let named = |id: &str| {
@@ -346,7 +346,7 @@ fn a_uniques_corpse_is_named_by_its_proper_name() {
 
 #[test]
 fn only_a_name_with_its_own_the_puts_the_corpse_first() {
-    // #2715: "the last duke" leaves "a corpse of the last duke"; every other creature's corpse
+    // "the last duke" leaves "a corpse of the last duke"; every other creature's corpse
     // keeps its name before "corpse".
     let content = content_with(&[]);
     let w = pantry(&content);

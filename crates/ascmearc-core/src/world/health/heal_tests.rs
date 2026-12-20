@@ -1,4 +1,4 @@
-//! Treating oneself with the Heal skill (#549): only those trained in Heal may
+//! Treating oneself with the Heal skill: only those trained in Heal may
 //! try, and only with something to treat; a try is an Intelligence check plus Heal against the
 //! data's difficulty; bleeding stops and may be tried again after a failure; a poison eases a
 //! degree and a disease is eased, each once only, the mark clearing as they end; refusals take
@@ -378,7 +378,7 @@ fn a_disease_may_be_tried_again_after_a_success_and_is_never_cured() {
 
 #[test]
 fn a_disease_named_with_its_own_article_is_not_given_another() {
-    // "the shakes", never "the the shakes" (#1944): the data writes its name with its article,
+    // "the shakes", never "the the shakes": the data writes its name with its article,
     // and `{disease:the}` adds none to it (`en::own_article`).
     let mut w = World::new(content(false), "room", Some(1)).expect("world");
     train(&mut w, 0);

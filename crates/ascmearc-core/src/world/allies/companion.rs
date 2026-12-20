@@ -8,7 +8,7 @@
 //!   character's race's list in `data/companions.toml`, or at `rare_per_mille` from the rares,
 //!   on the stream `companion/<race>,<class>` (two draws); its name on
 //!   `companion/name/<actor id>` (one draw). Nothing else moves. A run restored makes none;
-//!   with a companion already, none; the design's Tame (C2) is the other way to one;
+//!   with a companion already, none; the design's Tame is the other way to one;
 //! - **growth** ([`CompanionData::grade`]): its level is its master's ([`World::grow_companion`]
 //!   at every level-up, "Snel grows stronger."), never below its type's own; the hooks that
 //!   read the grade above the type's level sit in `actor.rs` (hit points, the blow, Defence,

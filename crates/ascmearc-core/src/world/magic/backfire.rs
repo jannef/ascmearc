@@ -1,4 +1,4 @@
-//! Miscast backfires (#1291):
+//! Miscast backfires:
 //! a `backfire` entry turns the spell just cast on its caster, at the spell's base roll, or the
 //! roll it was cast with when `full`. What it does goes by the spell's kind:
 //!
@@ -13,7 +13,7 @@
 //!   at least 1, at most the call's `most` and the free cells of its `spread`) of creatures
 //!   drawn from its pool as the call draws them (`summon.rs::summon_draw`, the caster's bias),
 //!   made beside the caster **hostile to everyone**: of `data/miscast.toml`'s `backfire_faction`
-//!   (the berserk, `hostile_to_all`: the caster, the caster's foes, and one another alike; #1311;
+//!   (the berserk, `hostile_to_all`: the caster, the caster's foes, and one another alike;
 //!   their type's own faction where it names none), no ally, no summoner, no gear. Only on the
 //!   level in play, never on the overworld.
 //! - Anything else (a cleanse, a utility, a rise, a heal or buff with no hostile in sight, a

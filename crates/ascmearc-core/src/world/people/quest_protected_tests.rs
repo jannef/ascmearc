@@ -1,4 +1,4 @@
-//! The objects protected for the quests' sake, stored with the quests (#3401): the stored set
+//! The objects protected for the quests' sake, stored with the quests: the stored set
 //! is the one a fresh look at the quests gives, as a world is made and restored and after each
 //! change of a quest's stage or draw.
 

@@ -1,4 +1,4 @@
-//! Alignment (#254) in play: starting bands, each deed that moves the score
+//! Alignment in play: starting bands, each deed that moves the score
 //! (kills by stance and alignment, shopkeepers, theft, paying, eating kin, quests), diminishing,
 //! band crossings said as notes, what reads it (cold greetings, quest offers, a good keeper's
 //! prices, abilities that ask for an alignment), saves, and replays.
@@ -543,7 +543,7 @@ fn quests_ask_for_an_alignment_and_the_good_offer_theirs_to_the_evil_too() {
         quest_topics(&w, Dir::W),
         ["quest-alms", "quest-chore", "quest-blessing"]
     );
-    // Evil: the priest scorns them but offers his alms all the same (#692); only the blessing's
+    // Evil: the priest scorns them but offers his alms all the same; only the blessing's
     // `requires_alignment` still shuts it.
     set_score(&mut w, -500);
     assert_eq!(quest_topics(&w, Dir::W), ["quest-alms", "quest-chore"]);

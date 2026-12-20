@@ -1,4 +1,4 @@
-//! Cackle (#904; `world/classes/witch.rs`): a Spellcraft pick at 6 (#3103), for the time of
+//! Cackle (`world/classes/witch.rs`): a Spellcraft pick at 6, for the time of
 //! a cast; every hex of hers on a creature she sees grows a degree (to its max) and starts
 //! afresh; another's hex and one out of sight untouched; refused with no time when none of hers
 //! is in sight; a voice 60 loud; no draws.
@@ -60,7 +60,7 @@ fn cackle(w: &mut World) -> Outcome {
     w.apply(&Action::Use(CACKLE, None))
 }
 
-/// Anyone may pick it (#3103): a ranger of 6 takes it at his pick, and it lengthens a web he
+/// Anyone may pick it: a ranger of 6 takes it at his pick, and it lengthens a web he
 /// laid.
 #[test]
 fn a_ranger_who_picks_cackle_lengthens_his_web() {
@@ -83,7 +83,7 @@ fn a_ranger_who_picks_cackle_lengthens_his_web() {
     assert_eq!(on(&w, foe, "webbed"), Some((2, 0)), "a degree more, fresh");
 }
 
-/// A picked Cackle is listed under Talents, no class's table giving it (#3103).
+/// A picked Cackle is listed under Talents, no class's table giving it.
 #[test]
 fn cackle_is_in_the_talents_group() {
     let w = witch();

@@ -1,5 +1,5 @@
 //! Which place the player is in, on a chunked level (`docs/design/continuous-world.md` §3.2,
-//! §13 S3): the record of the chunk at a cell decides its ambient, temperature, and sky, and a
+//!): the record of the chunk at a cell decides its ambient, temperature, and sky, and a
 //! step into another place's chunk is an arrival there. On the world-sized fixture made at the
 //! run's moment ([`crate::test_support::chunked_world_made`]), two places side by side and every
 //! chunk around them not loaded.

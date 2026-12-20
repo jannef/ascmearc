@@ -36,7 +36,7 @@ fn files_with(more: &[(&str, &str)]) -> ContentFiles {
     make_peace(&mut files);
     for gone in ["wit", "will", "presence"] {
         files.remove(&format!("data/objects/greater_potion_of_{gone}.toml"));
-        // And the brew that makes it (#1357).
+        // And the brew that makes it.
         files.remove(&format!(
             "data/recipes/alchemy/greater_potion_of_{gone}.toml"
         ));
@@ -349,7 +349,7 @@ fn content_refuses_a_flask_of_no_spell_and_nothing_else() {
     let files = files_with(&[("data/objects/odd_flask.toml", &bad)]);
     let err = Content::load(&files).expect_err("no spell").to_string();
     assert!(err.contains("no spell `no_such`"), "{err}");
-    // The data author is trusted (#1205): any spell, rung, and range load.
+    // The data author is trusted: any spell, rung, and range load.
     let odd = flask("spell = \"haste\"\nrungs = 9\nrange = 1");
     let files = files_with(&[("data/objects/odd_flask.toml", &odd)]);
     Content::load(&files).expect("loads");

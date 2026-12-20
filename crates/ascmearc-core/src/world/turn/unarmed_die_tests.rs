@@ -1,4 +1,4 @@
-//! The bare-hand die (#3011): bare hands and kicks roll one die
+//! The bare-hand die: bare hands and kicks roll one die
 //! whose sides grow with the Unarmed value (the skill's `die` curve), Clawed's `unarmed_die` a
 //! floor under it, and a `kick_die` (Mighty kick) the bigger of the two, its bonus on top when
 //! the bare hands' die is at least as big.

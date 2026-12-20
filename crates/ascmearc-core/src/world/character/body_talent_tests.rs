@@ -1,4 +1,4 @@
-//! The Vigour, Might, and Finesse talents (#237): each changes the one rule it
+//! The Vigour, Might, and Finesse talents: each changes the one rule it
 //! names, Vigour is an ability with a cooldown, and the prerequisites that ask for any of
 //! several weapon skills are checked and said in words.
 
@@ -386,7 +386,7 @@ fn light_step_keeps_traps_from_going_off_under_the_player() {
 
 #[test]
 fn quick_makes_the_player_quicker_once() {
-    // The talent's percent is read in `Actor::speed` only (#581): the energy gained per second
+    // The talent's percent is read in `Actor::speed` only: the energy gained per second
     // rises by exactly the stated percent, and prices stay what they were.
     let mut w = world();
     let id = w.state.player;

@@ -1,7 +1,7 @@
 //! The bombers (the potions wave 2 design §5, §7; `hurl.rs`): a creature whose throw is a flask
 //! hurls it, and it shatters and splashes as the player's does, its splash the thrower's; the
 //! player who sees it is told and learns the flask; up close it fights in melee; nothing of the
-//! throw lands; the three shipped bombers throw from a supply with a cooldown (#1794): made with
+//! throw lands; the three shipped bombers throw from a supply with a cooldown: made with
 //! it, a flask spent a throw, none left none thrown, the rest dropped; the content check; replays.
 
 use crate::action::parse_actions;
@@ -115,7 +115,7 @@ fn a_bomber_beside_its_foe_fights_in_melee() {
 
 #[test]
 fn a_bombers_flasks_are_its_supply_and_no_gear_lines() {
-    // #1794: a creature that throws flasks from a supply carries none in its gear.
+    // A creature that throws flasks from a supply carries none in its gear.
     let content = builtin();
     let bombers = (content.creature_defs().iter()).filter_map(|d| Some((d, d.throw.as_ref()?)));
     for (def, throw) in bombers {

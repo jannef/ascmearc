@@ -1,4 +1,4 @@
-//! The Dierne (#2143): a unique mace whose Silent power makes its blows quiet and bloodless:
+//! The Dierne: a unique mace whose Silent power makes its blows quiet and bloodless:
 //! nothing down the hall hears the fight, and no blood lands where it strikes or kills.
 
 use crate::action::AttackKind;
