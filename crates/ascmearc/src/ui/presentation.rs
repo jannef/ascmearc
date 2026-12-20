@@ -28,7 +28,6 @@ use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{self, LightMode, LightParams};
 use crate::game::{Game, GameContent};
 use crate::input::InputMode;
-use crate::render::Rect;
 use crate::render::anim::AnimTable;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::clouds;
@@ -243,24 +242,12 @@ impl MapPresentation {
         self.memory.marks.clear();
     }
 
-    /// Ends the run on screen: nothing of it stays (the map, motion, the creatures last seen).
+    /// Ends the run on screen: all of the map's state is made anew, so nothing of the run
+    /// stays, and each layer is sent in full again. Unlike at a start, the host holds the run's
+    /// solid field: the empty one is sent.
     pub(crate) fn leave_run(&mut self) {
-        self.grid.console.clear();
-        self.grid.free_terrain.clear();
-        self.grid.clip = Rect::default();
-        self.grid.forget_run();
-        self.motion = Motion::default();
-        self.dying = Dying::default();
-        self.eyes = SlowEyes::default();
-        self.vignette = Vignette::default();
-        self.sway = WorldSway::default();
-        self.memory.death = death_scene::Memory::default();
-        self.memory.burn = death_burn::Memory::default();
-        self.memory.fire = fire_burn::Fire::default();
-        let m = &mut self.memory;
-        for own in [&mut m.creatures, &mut m.sensed, &mut m.path] {
-            own.forget();
-        }
+        *self = Self::default();
+        self.grid.solid_changed = true;
     }
 
     /// Shows the title scene (`title_scene.rs`) on the map's layers: the frame of a client
@@ -326,9 +313,10 @@ impl MapPresentation {
                 brush: &title.brush,
             };
             let sheet = Sheet::take(scene, title.seed, grid, light, &glyphs, on, spot, work);
+            let death = std::mem::take(&mut self.memory.death);
+            self.leave_run();
+            self.memory.death = death;
             self.memory.death.keep(sheet, layout.generation);
-            self.begin();
-            self.grid.forget_run();
         }
         self.take(Layers::Death);
         let size = UVec2::new(shared.console.cols(), shared.console.rows());

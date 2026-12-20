@@ -1285,45 +1285,47 @@ mod tests {
         assert!(played.light.is_some(), "the run's light");
         assert_eq!(played.map.params.dim, 0.0);
 
-        client.run = None;
-        client.map.leave_run();
+        client.leave_run();
         let back = client.frame(&[], 0.0);
         assert_eq!(back.map.cells.expect("the land again").glyphs, land.glyphs);
         assert!(back.light.is_some());
     }
 
-    // A run left for the title (death, quit, load) leaves nothing of its look on the map's
-    // console: the title draws with the solid field and the effects it has on a fresh start,
-    // never the run's corner shadows, wall edges, drop shadows, or air over its art (#3608).
+    // Leaving a run leaves nothing of its drawing state, the map's or the UI's: the title after
+    // it draws as at a start, never the run's corner shadows, wall edges, drop shadows, or air
+    // over its art, with the run's solid field emptied on the host (#3608); and the next run
+    // draws as in a client that started with it (#3638). The atlas, the animation table, the
+    // sound, and the pace are the client's, not the run's.
     #[test]
-    fn the_title_after_a_run_draws_as_at_start() {
-        let mut client = client();
-        let resized = InputEvent::Resized {
-            size: [800, 600],
-            scale: 1.0,
+    fn leaving_a_run_draws_as_at_start() {
+        let shown = |client: &mut Client, input: &[InputEvent]| {
+            client.rendering.visual.seconds = 0.0;
+            let mut frame = client.frame(input, 0.0);
+            (frame.atlas, frame.anims, frame.audio, frame.wait) = Default::default();
+            frame
         };
+        let (mut left, mut fresh) = (client(), client());
+        let start = shown(&mut left, &[resized()]);
         // A fresh start sends no solid field: the engine's is the empty one.
-        let start = client.frame(&[resized], 0.0);
         assert!(start.solid.is_none());
-
-        client.run = Some(run());
-        let played = client.frame(&[], 0.0);
-        assert!(
-            played.map.params.occlusion > 0.0,
-            "the run's corner shadows"
-        );
-
-        client.run = None;
-        client.map.leave_run();
-        let back = client.frame(&[], 0.0);
-        let sent = back.solid.expect("the solid field, emptied");
+        let world = ascmearc_core::World::new(content(), "glow", None).expect("a run");
+        left.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
+        for _ in 0..8 {
+            let played = left.frame(&[], 0.25);
+            assert!(
+                played.map.params.occlusion > 0.0,
+                "the run's corner shadows"
+            );
+        }
+        left.leave_run();
+        let mut back = shown(&mut left, &[]);
+        let sent = back.solid.take().expect("the solid field, emptied");
         assert!(sent.size == [1, 1] && sent.cells == [0], "the empty field");
-        let time = start.map.params.time;
-        let params = crate::frontend::ConsoleParams {
-            time,
-            ..back.map.params
-        };
-        assert_eq!(params, start.map.params);
+        assert_eq!(back, start);
+
+        shown(&mut fresh, &[resized()]);
+        (left.run, fresh.run) = (Some(run()), Some(run()));
+        assert_eq!(shown(&mut left, &[]), shown(&mut fresh, &[]));
     }
 
     // The title scene's painting and the buffers it fills are freed while a run holds the map's
@@ -1352,8 +1354,7 @@ mod tests {
             "the free glyphs keep no room for the dabs: {room}"
         );
 
-        client.run = None;
-        client.map.leave_run();
+        client.leave_run();
         client.frame(&[], 0.0);
         assert_eq!(client.map.title_held(), title, "the scene again");
     }

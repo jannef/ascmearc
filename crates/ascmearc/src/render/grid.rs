@@ -51,13 +51,6 @@ impl MapGrid {
     pub fn to_console(&self, p: Pos) -> IVec2 {
         IVec2::new(p.x, p.y) - self.level_origin
     }
-
-    /// Forgets the run's solid field and the effects drawn over it (corner shadows, wall edges,
-    /// drop shadows, the air, the snow), as on a fresh start: the empty field is sent again.
-    pub fn forget_run(&mut self) {
-        (self.solid, self.solid_changed, self.shadows) = (None, true, false);
-        (self.air, self.snow) = (None, Default::default());
-    }
 }
 
 #[cfg(test)]
