@@ -157,7 +157,7 @@ fn altars_that_do_not_hold_together_are_refused() {
         ),
         (
             "\"A\" = \"floor\"",
-            "[[room]]\neffect = \"echoing\"\narea = [0, 0, 6, 3]\nfaith = \"mynster\"\n",
+            "[[room]]\neffect = \"hearth\"\narea = [0, 0, 6, 3]\nfaith = \"mynster\"\n",
             "no altar room",
         ),
     ];

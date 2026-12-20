@@ -970,8 +970,7 @@ pub fn outcome_otherwise(outcome: &OutcomeDef) -> String {
     format!("outcome:{}.outcome.{}.otherwise", outcome.table, outcome.id)
 }
 
-/// Room effect `def`'s line `field` (`enter`, `near`, `pervade`, `arrive`; a shrine's
-/// `shrine.welcome`, `shrine.unwelcome`).
+/// Room effect `def`'s line `field` (`enter`, `near`, `pervade`, `arrive`).
 pub fn room_effect(def: &RoomEffectDef, field: &str) -> String {
     format!("room_effect:{}.{field}", def.id)
 }
@@ -1006,10 +1005,6 @@ fn fixture_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             if let Some(line) = line {
                 add(room_effect(def, field), line);
             }
-        }
-        if let Some(shrine) = &def.shrine {
-            add(room_effect(def, "shrine.welcome"), &shrine.welcome);
-            add(room_effect(def, "shrine.unwelcome"), &shrine.unwelcome);
         }
     }
     for (_, def) in content.talents().iter() {

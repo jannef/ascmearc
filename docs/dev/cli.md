@@ -427,8 +427,7 @@ The test world (`assets/campaigns/showcase/`, the `showcase` feature):
 - `hellegeat`: on the first floor of Pit 1 of Hellegeat, the fiends' branch a `portal` miscast
   opens (its record made at the start: its `<` climbs out to the hub).
 - `shrine`: before three altars, the Mynster's (hallowed), an old one, and the Weaver's
-  (unhallowed), to pray at; south, three of the Mynster, the Hearth, and the Howl, between a good
-  and an evil shrine.
+  (unhallowed), to pray at; south, three of the Mynster, the Hearth, and the Howl.
 - `mausoleum`: in a stone house of twelve plinths and four grave plots (its own burial chain):
   the departed of `--departed` stand on the plinths, the dead of `--fallen` lie in the plots
   (docs/dev/graves.md).
@@ -899,7 +898,8 @@ On a level with a danger, `truth` and `actors` start with `danger 3 population 2
   the study check's points, `study +14 (Decipher script 108)` (the `study` points, then the
   skill's trained value) or `cannot learn: not trained in Decipher script`.
 - `rooms`: the level's special rooms: the terrain with their plain ground drawn as the effect's
-  `mark`, then a line per room, `s shadowed room at (34, 8)-(49, 13), entered`.
+  `mark`, then a line per room, `p sanctuary at (34, 8)-(49, 13), entered` (a sealed tempting
+  hoard adds `, sealed`).
 - `ice`: a line with the level's temperature and when its ice was last brought up to date, then
   the map with the thickness of the ice on its water in whole centimetres, `0`-`9`, `a`-`z` for
   10-35, `#` beyond, over the terrain.
@@ -1127,7 +1127,7 @@ thaw:X,Y,R web:X,Y,R`
   anywhere else it is the prayer of the player's faith at every tier (refused, with no time,
   without a faith, with one whose god does not answer there, or with nothing to pray for).
 - `drink` drinks at the healing spring beside the player (the Drink ability, Here too: ten
-  seconds, then an outcome from `data/outcomes/spring.toml`; a spring never runs dry; refused,
+  seconds, then an outcome from `data/outcomes/spring.toml`, after which it may run dry; refused,
   with no time, with no spring beside them).
 - `gather:NE` gathers herbs from the glowing fungus northeast of the player (the Gather ability,
   the Here group, for those trained in Herbalism: five minutes, then `1d2` + Herbalism ÷ 50

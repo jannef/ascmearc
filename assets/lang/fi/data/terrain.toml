@@ -114,11 +114,11 @@ description = { text = "Vyötärön korkuinen sileä kivilohkare, jonka kylkeen 
 [shelves]
 description = { text = "Hyllyjä täynnä lahoavia kääröjä, notkollaan vanhan kirjoituksen painosta. Suurin osa on murentunut tomuksi; jotain voi vielä lukea.", of = "3f0fc3" }
 
-[shrine_stone]
-description = { text = "Tanakka kivinen pyhäkkö, syvennys tyhjä ja kaiverrukset lukukelvottomiksi kuluneet. Se ei toivota kaikkia yhtä lailla tervetulleiksi.", of = "14fcae" }
-
 [spent_altar]
 description = { text = "Kulunut kivialttari, kylmä ja pimeä. Mikä täällä kuunteli, on lakannut.", of = "8e003e" }
+
+[dry_spring]
+description = { text = "Vanha, sileäksi kulunut kiviallas, jonka pohjalla vain kostea läikkä muistuttaa kerran kummunneesta vedestä.", of = "4557be" }
 
 [spring]
 description = { text = "Vanha, sileäksi kulunut kiviallas, jossa kirkas vesi kumpuaa alhaalta ja valuu pois sen reunan halkeamasta.", of = "a741e3" }

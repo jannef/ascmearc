@@ -47,8 +47,7 @@ reads a creature's old place: `Actor::home` (the level it first left) is what `f
 tallies a kill under, so `level`-scoped kill quests stay fair; `summon.rs::live_summons` counts a
 summoner's summons on its own level only; a hold (`hold.rs`) ends by itself if the holder stayed
 behind and goes on if it came. A den's sleepers don't follow until woken, a shop's keeper never;
-`hostiles_here` reads the level, so the spawn cap moves with the follower. Hoards, curses, and
-hauntings keep no ids, so losing a guardian to the stairs changes nothing there.
+`hostiles_here` reads the level, so the spawn cap moves with the follower. Hoards and curses keep no ids, so losing a guardian to the stairs changes nothing there.
 
 Auras, innate statuses, and cries (#1128) live in
 `world/creatures/aura.rs`, whose module docs are the rules, with the data in `content/aura.rs`
@@ -354,7 +353,7 @@ and `cast.rs::cast_single`, which now takes its caster's id, then `spell_type_sp
 `World::creature_aim` adds the level's quarter to an `attack` spell's to-hit. Spell reflection
 (`reflect.rs`) turns a caster's rays and bolts back at it. **Wiki**: `creature_spells`
 (`creature-spells.md`, "Spells" in `creature-numbers.md`). **Tests**:
-`world/creatures/creature_cast_tests.rs`, the silent vault's in `silent_tests.rs`. Adding a caster:
+`world/creatures/creature_cast_tests.rs`. Adding a caster:
 `combat = "caster"`, a `range`, `spells` (up to level 10 only level-1 harm and level ≤ 3 hexes,
 heals, and buffs, and `rarity = "very_rare"`), and `mana` for a
 handful of its main spell. Its gear obeys the spell components (#2827, the review of
@@ -387,7 +386,7 @@ walls, rock, closed doors), `World::in_wall`, `World::wall_defence` (read by
 a dying creature's things fall: `creature_dies` moves the dead actor's cell there before its
 pile and corpse). The hooks, one each: `ai.rs::route` (a solid cell costs `1 + WALL` and may be
 a goal), `ai.rs::creature_steps` (through a solid cell, a closed door left shut; `tread` and
-`step_onto_trap` spare it as `weightless`, and an unstable room warps it as it does a flyer), `travel.rs::player_moves` (a seen hostile inside a solid cell is struck at,
+`step_onto_trap` spare it as `weightless`), `travel.rs::player_moves` (a seen hostile inside a solid cell is struck at,
 `World::strike_at`), and `shoot.rs` (a missile reaching an opaque cell attacks whoever stands
 inside it). Sight is unchanged: the player's perception already sees a wall cell (and so an
 actor in it) by its lit face or darkvision; `sight::sees` sees opaque cells only within
@@ -489,8 +488,7 @@ anything else neutral by default; never Beast-friend's empathy, which is the pla
 type's) in `Content::draw_candidates`, at least 1 unless 0 %. The floor's population
 (`mapgen/population.rs`, the count's draws) and the spawner (`world/creatures/spawn.rs::draw_spawn`) draw
 by it; the count is unchanged, so the freed weight goes to the hostile types. Untouched, as
-places that mean what they draw: a vault's monster pools, teeming dens (a beast den's
-`swarm.factions` is animals by design), hoards' guardians (hostile anyway), outcomes' summons,
+places that mean what they draw: a vault's monster pools, teeming dens, hoards' guardians (hostile anyway), outcomes' summons,
 and overworld encounters (wildlife belongs outdoors). Tests:
 `mapgen::neutral_share_tests` (the share over every branch floor and many seeds; the ignored
 `print_neutral_shares` prints the per-branch table), `content::danger::tests` (the bounds).
@@ -660,7 +658,7 @@ airborne and the incorporeal); what being in something does asks `airborne`:
 
 | Rule | Site | Asks |
 |---|---|---|
-| a floor trap springs (an unstable room's warp still takes everyone) | `trap.rs::step_onto_trap` | `weightless` |
+| a floor trap springs | `trap.rs::step_onto_trap` | `weightless` |
 | ice gives, slick footing | `ice.rs::tread`, `zone.rs::zone_trips` | `weightless` |
 | a drive stops at a trap or ice | `weapon_active.rs::stops_at` | `weightless` |
 | snow: the print and the surcharge | `snow.rs::tread_snow`, `schedule.rs::priced_step` | `weightless` |

@@ -257,8 +257,7 @@ by its `Tracked::made`), and the next frame plays it:
   never who made it, when the turn is shown). The rest is read from the perception snapshot:
   where the player looks from (the listener), the player's id (`who`, `target`), the event
   map's creature traits each actor the player sees shows
-  (`SoundMap::creature`, asked of `SeenActor::is`, so a reflection in a hall of mirrors
-  never shows `breathing`), kept from the last turn for one that died or stepped out of sight
+  (`SoundMap::creature`, asked of `SeenActor::is`), kept from the last turn for one that died or stepped out of sight
   (`Known`), and a cell's terrain as the player sees or
   remembers it. No trigger reads the world. Only the last action a frame applied is heard: a
   frame that applies several sounds the turn the map ends on.

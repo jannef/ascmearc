@@ -34,7 +34,6 @@ cfg_if! {
         mod animated_panoply_tests;
         mod animated_tests;
         mod aura_tests;
-        mod beast_den_tests;
         mod bestiary_tests;
         mod breath_tests;
         mod court_tests;
@@ -43,7 +42,6 @@ cfg_if! {
         mod creature_flask_tests;
         mod creature_magic_tests;
         mod den_tests;
-        mod dwell_tests;
         mod first_sight_tests;
         pub(in crate::world) mod fixture_factions;
         mod weightless_tests;

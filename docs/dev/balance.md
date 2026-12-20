@@ -67,14 +67,14 @@ The code is `xtask/src/balance/`, the expected ranges `xtask/src/balance/ranges.
 - **Reading** (`decipher.rs`): a level-1 human warrior and wizard, as rolled, read a scroll of
   haste (level 11): how often they make it out.
 - **Special rooms** (`special_rooms.rs`): a generated Dēopgang floor, a branch on the shared odds
-  (`data/room_effects.toml`: about three levels in five), its rooms floors and its caves floors:
+  (`data/room_effects.toml`: one level in three), its rooms floors and its caves floors:
   how often it has a special room.
 
   These four were recovered from tests that the first ten areas of #2931 dropped before this
   tool existed (the later areas moved theirs here directly); each range's `from` names the old
   test and the PR that dropped it.
 - **Fixtures** (`fixtures.rs`): a level-1 human warrior one step from a fixture, each on a small
-  lit level of its own: how often a step into an unstable room warps them, a kick breaks a closed door, and a prayer at an old altar spends
+  lit level of its own: how often a kick breaks a closed door, and a prayer at an old altar spends
   it (a prayer that blew it apart, or cut short, does not count).
 - **Learning** (`study.rs`): a level-1 wizard studies the grimoire of Sleep (level 6): how often
   they learn it.

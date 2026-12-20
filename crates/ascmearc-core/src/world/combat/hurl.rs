@@ -86,7 +86,6 @@ impl World {
             self.spend_one(id, throw.object);
         }
         self.make_noise(id, Act::Attack(AttackKind::Thrown));
-        let at = self.aim_at(id, target, at);
         if content.object(throw.object).flask.is_some() {
             let from = self.state.actors[&id].pos;
             if self.perception.sees_actors_at(from) && !self.perception.conceals(id) {

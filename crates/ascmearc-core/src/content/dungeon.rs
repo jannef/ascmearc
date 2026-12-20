@@ -882,8 +882,6 @@ impl DungeonDef {
                 .collect()
         };
         let sealed = effects(&|e| e.sealed.is_some());
-        // A room that warps would only say each time that it cannot.
-        let warps = effects(&|e| e.warp > 0);
         let marks = (content.seals()).map_or(0, |s| {
             s.marks
                 .iter()
@@ -892,9 +890,6 @@ impl DungeonDef {
         });
         for plan in self.plans_mut() {
             check_seals(plan, marks)?;
-            if plan.no_teleport {
-                ban(plan, &warps, rooms, "`no_teleport` has no room that warps")?;
-            }
             let Some(id) = &plan.walls else {
                 continue;
             };

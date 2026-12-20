@@ -71,11 +71,6 @@ pub struct SeenActor {
     /// neither ([`crate::grade::word`] names it).
     #[serde(skip)]
     pub grade: i8,
-    /// It draws no breath, whatever its type: a reflection in a hall of mirrors
-    /// (`world/fixtures/mirrors.rs`), which looks like what it reflects in every way but this
-    /// one (the owner, #2346: a way to tell them apart in the cold). See [`SeenActor::is`].
-    #[serde(skip)]
-    pub breathless: bool,
 }
 
 /// One of the player's allies as they know it: never a number.
@@ -164,11 +159,9 @@ impl Shape {
 }
 
 impl SeenActor {
-    /// Whether it shows trait `t`: those of the type it is shown as, except that a
-    /// [breathless](Self::breathless) one does not breathe.
+    /// Whether it shows trait `t`: those of the type it is shown as.
     pub fn is(&self, content: &Content, t: impl Into<TraitId>) -> bool {
-        let t = t.into();
-        !(self.breathless && t == Trait::Breathing.into()) && content.kind_has(self.creature, t)
+        content.kind_has(self.creature, t)
     }
 
     /// The glyph it is drawn with: its shape's, else its type's.

@@ -43,7 +43,7 @@ pub(super) mod site;
 
 use super::graph::{self, Link, Opening, Plan, Role};
 use super::place;
-use super::{CARDINALS, Canvas, Needs, Palette, ruin, vault};
+use super::{CARDINALS, Canvas, Needs, Palette, ruin, special, vault};
 use crate::content::{CastleParams, CastleSpec, StairsDir, TerrainId};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -232,7 +232,9 @@ pub(super) fn build(
         room.depth = *depth;
     }
     roles::assign(rng, &mut floor, (&depths, s), (up_room, down_room));
-    roles::dress(canvas, rng, &floor, s);
+    // The floor's special rooms, its roles' first (`special.rs`).
+    let budget = special::budget(canvas, rng);
+    roles::dress(canvas, rng, (&floor, s), budget);
     if depth > 1 {
         pillars(canvas, &mut floor, s);
     }
@@ -250,7 +252,7 @@ pub(super) fn build(
     if let Some(key) = needs.key {
         finish::lock_rooms(canvas, rng, &floor, stairs, (key, s.max_locked));
     }
-    finish::special_rooms(canvas, rng, &floor, up_room);
+    finish::special_rooms(canvas, rng, (&floor, up_room), budget);
     finish::shops(canvas, rng, &floor, up_room);
     canvas.plan = Some(plan(canvas, &floor, Some(s)));
     Some(())

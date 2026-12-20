@@ -445,7 +445,7 @@ impl World {
             .filter(|_| me.ammunition_item(&self.content).is_some())
             .and_then(|(launcher, _)| self.content.object(launcher).range);
         // A caster closes to where its spells reach; one that can cast nothing at the target
-        // (out of mana, Silenced, in a silent vault) shoots if it can, else fights in melee.
+        // (out of mana, Silenced) shoots if it can, else fights in melee.
         let spells = (def.combat == Combat::Caster)
             .then(|| self.spell_reach_at(id, target))
             .flatten();

@@ -51,7 +51,7 @@ faction = "peaceful"
 "##;
 
 /// A cold, lit hall: thin ice (t), a pit (^), still water (~), deep water (D), a web (w),
-/// grass (g), and floor between them; its last row's east end is an unstable room.
+/// grass (g), and floor between them.
 const HALL: &str = r#"
 name = "Flight hall"
 temperature = -5
@@ -64,9 +64,6 @@ map = '''
 #.............#
 ###############
 '''
-[[room]]
-effect = "unstable"
-area = [10, 4, 13, 4]
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
 "t" = { terrain = "water", ice = 20 }
@@ -254,18 +251,6 @@ fn thin_ice_holds_under_a_ghost_swapped_onto_it() {
     let (w, wisp, events) = swapped_onto("wisp", THIN);
     assert!(!fell_in(&events, wisp));
     assert!(w.state.current().ice_at(THIN).is_some(), "the ice is whole");
-}
-
-#[test]
-fn an_unstable_room_warps_a_ghost_as_it_does_a_walker() {
-    for kind in ["hob", "wisp"] {
-        let mut w = hall();
-        let id = at(&mut w, kind, Pos::new(10, 4));
-        let label = format!("warp/{}", w.state.actors.key(id));
-        rig(&mut w, &label, |r| r.below(100) == 0);
-        w.creature_steps(id, Dir::E, &mut Vec::new());
-        assert_ne!(w.state.actors[&id].pos, Pos::new(11, 4), "{kind}");
-    }
 }
 
 #[test]

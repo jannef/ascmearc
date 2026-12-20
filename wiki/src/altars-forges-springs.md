@@ -2,7 +2,7 @@
 
 Three kinds of [special room](special-rooms.md) hold something you can use. An altar answers
 prayers, for good or ill. A forge's anvil lets you temper metal arms and armour. A healing
-spring can be drunk from as often as you like. The forge and the spring are used by walking
+spring can be drunk from until it runs dry. The forge and the spring are used by walking
 into them, or from the [abilities menu](abilities.md#the-abilities-menu) under *Here* while you
 stand beside them. An altar you can stand on: pray there with
 [Pray](abilities.md#ability-pray), under *Faith* (never under *Here*).
@@ -285,7 +285,7 @@ Every use of a rite is a deed: good for Consecrate, evil for Defile (see
 [What moves you](alignment.md#what-moves-you)). Some gods are pleased by it and some are not
 (see [What pleases your god](piety.md#what-pleases-your-god)).
 
-If you stand in a [cursed, draining, or haunted](cursed-and-hallowed.md#cursed-rooms) room with
+If you stand in a [cursed room](cursed-and-hallowed.md#cursed-rooms) with
 an altar in it, Consecrate lifts the room first; use it again for the altar. Defile works the
 other way round: it takes an altar first, and curses the ground only where there is none (see
 [Defiled ground](cursed-and-hallowed.md#defiled-ground)).
@@ -310,9 +310,9 @@ A forge is a cold smithy: soot on the walls and an **anvil**, its hammer chained
 more anvil stands in Cēaptūn, in Eadric's Smithy beside the smith's fire. It is free to use; it is
 not the shop's service.
 
-Tempering needs [Metalcraft](skills.md#skill-metalcraft). If you are not trained, walking into
-the anvil only tells you so. If you are, walking into the anvil opens your
-[Metalcraft…](abilities.md#ability-metalcraft) list of recipes; so does its row in the
+Anyone may temper, but without [Metalcraft](skills.md#skill-metalcraft) every check is 4 harder.
+Walking into the anvil opens your [Metalcraft…](abilities.md#ability-metalcraft) list of recipes
+if you are trained, else Temper alone; so does the row in the
 [abilities menu](abilities.md#the-abilities-menu). Choose **Temper** (a
 [recipe](skill-uses.md#professions); away from an anvil it is greyed out "no anvil beside you").
 Then pick something of metal you carry: a weapon, a missile weapon, armour, or a shield whose main part is metal, as its
@@ -323,8 +323,8 @@ never worked, at an anvil or with a knife.
 
 An attempt is ten minutes of work. Anything that would stop a
 [rest](resting.md#how-resting-works) stops it. The item is then untouched and the attempt does not
-count, but the time is gone. The more [Metalcraft](skills.md#skill-metalcraft) you have, the better it
-goes. Every finished attempt may train [Metalcraft](skills.md#skill-metalcraft) and
+count, but the time is gone. The more Metalcraft you have, the better it
+goes. Every finished attempt may train Metalcraft and
 [Strength](stats.md#stat-strength), whatever came of it.
 
 What an attempt does depends on the item:
@@ -392,8 +392,13 @@ walk into it and say yes when asked, or stand beside it and choose
 A drink takes ten seconds. Anything that would stop a [rest](resting.md#how-resting-works) breaks it
 off, and a broken drink gives nothing. Most drinks are good, and some taste only of stone. Now and
 then the water is foul and gives you [marsh ague](diseases.md#disease-marsh-ague). A prayer (a
-temple's [cure](npcs.md#services)) or a remedy cures it. A spring never runs dry: drink as often as
-you like, and take the risk each time.
+temple's [cure](npcs.md#services)) or a remedy cures it. Very rarely the water lights you up
+from within ("Cold light runs through you with the water."): one of your
+[stats](stats.md), drawn at random, rises by a point for good.
+
+A spring does not last. After each drink you finish, there is a 35% chance that it runs dry ("The
+water sinks into the stone, and the basin runs dry."), so it gives a few drinks on average. A dry
+spring gives nothing more.
 
 {{#include generated/spring-outcomes.md}}
 

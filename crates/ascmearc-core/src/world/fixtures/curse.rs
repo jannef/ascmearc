@@ -10,7 +10,7 @@
 //! picked up, eaten, or destroyed meanwhile does not rise; one carried out and dropped elsewhere
 //! is not cursed again. Levels the player is not on stay frozen, so what was due while they
 //! were away rises on their first turn back; on a world, a chunk out of focus pauses its risings
-//! instead (`world/turn/freeze.rs`). Old delver: what the player kills never rises.
+//! instead (`world/turn/freeze.rs`).
 
 use crate::content::{Content, CreatureId, CreatureSpawn, FactionId};
 use crate::geom::Pos;
@@ -115,27 +115,13 @@ pub fn rises_as(
 impl World {
     /// Creature `dead` has just died (its corpse, if any, left at its cell): if the effects there
     /// raise the dead and it may rise, its rising is kept; returns the line the player is told,
-    /// if they saw it. Old delver: never what the player (`by_player`) killed.
-    pub(in crate::world) fn curse_corpse(
-        &mut self,
-        dead: &crate::world::Actor,
-        by_player: bool,
-    ) -> Option<Msg> {
+    /// if they saw it.
+    pub(in crate::world) fn curse_corpse(&mut self, dead: &crate::world::Actor) -> Option<Msg> {
         let content = self.content.clone();
         let rise = self.effects_at(&dead.level, dead.pos).rise()?.clone();
         let faction = content.factions().id(&rise.faction)?;
         let def = content.creature(dead.creature);
         if def.faction == Some(faction) || content.corpse_of(dead.creature).is_none() {
-            return None;
-        }
-        if by_player
-            && self
-                .state
-                .player()
-                .talent_mods(&content)
-                .delving
-                .grave_warden
-        {
             return None;
         }
         let campaign = self.state.campaign.clone();

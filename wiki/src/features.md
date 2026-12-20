@@ -25,9 +25,8 @@ or riverbank), one land with no edges, made for your run as you walk it.
 The [dungeons](dungeons.md) lie under the barrows, the fen, and the hills. Their levels, rooms and
 corridors or caves, are made anew for each run, with hand-made vaults set into them. Creatures
 of the floor's [danger](dungeons.md#who-lives-there-and-how-many) keep coming. Some levels have a
-[special room](special-rooms.md) that changes the rules inside it, such as a [shadowed
-room](special-rooms.md#room-shadowed) that drains all light or a [sanctuary](special-rooms.md#room-sanctuary)
-where wounds heal fast and nothing hostile follows you in.
+[special room](special-rooms.md), such as a [sanctuary](special-rooms.md#room-sanctuary)
+where wounds heal fast and nothing hostile follows you in, or a hoard that locks you in.
 
 ![A generated dungeon level](images/m6-depths-rooms.png)
 

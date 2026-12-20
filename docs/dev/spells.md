@@ -956,7 +956,7 @@ cast path shares.
   the base reach, what the base does, **Grows with**: each ladder in words, `grows_with`, the
   roll's first and unnamed: `Intelligence 13: 3d6, 16: 4d6; range Willpower 14: 11, 18: 12`,
   mana, casts), `spell-components.md` (spell, difficulty, what it needs, material; `needs` is shared
-  with the status list's and the rooms' denies words), `spell-armour.md`; `does` is shared with the talents' table) for
+  with the status list's denies words), `spell-armour.md`; `does` is shared with the talents' table) for
   `wiki/src/magic.md`: the list by difficulty, then name; `class-spells.md` "(difficulty 19, from
   12)"; `scrolls.rs`'s "Casts at" (the roll at the scroll's rung); `talents.rs`'s
   `spell_mod_text` (each hook a talent uses, in the cast's order); `magic.rs`'s affix words and

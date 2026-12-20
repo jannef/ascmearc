@@ -76,17 +76,14 @@ rock. The current does not push you. Water glints with nearby [light](light.md#w
 quickly as they walk, and make no more noise than on a stone floor
 ([Cold-blooded](temperature.md#cold-blooded)). Deep water is another matter for them as for anyone.
 
-[Shallow water](#terrain-shallow-water), ankle-deep over a stone floor, covers the floor of a
-[flooded room](special-rooms.md#room-flooded) (see [Special rooms](special-rooms.md)). It is paler
-than a pool. Wading through it is slower than walking but quicker than wading a pool, and it
+[Shallow water](#terrain-shallow-water), ankle-deep over a stone floor, is paler than a pool. Wading through it is slower than walking but quicker than wading a pool, and it
 splashes just as loudly.
 
 Shallow water comes in three shades. Beside dry ground it is pale. Further from the shore it is
 [knee-deep water](#terrain-knee-deep-water), a little darker, and beside deep water it is
 [thigh-deep water](#terrain-thigh-deep-water), darker again. All three are waded alike, as slowly
 and as loudly, and [freeze](#ice) alike. Only [electricity](spell-types.md#water-carries-it) tells
-them apart: the deeper the water, the shorter the way it carries. A flooded room is pale along its walls
-and a shade darker in the middle.
+them apart: the deeper the water, the shorter the way it carries.
 
 ### Deep water
 

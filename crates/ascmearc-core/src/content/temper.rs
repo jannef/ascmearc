@@ -17,16 +17,19 @@ pub struct TemperRules {
     pub per_attempt: i32,
     /// The most improvements an item takes.
     pub most: u8,
+    /// What it must reach more for one untrained in the craft.
+    pub untrained: i32,
 }
 
 impl Default for TemperRules {
-    /// Ten minutes against 13, 2 harder an attempt, three improvements.
+    /// Ten minutes against 13, 2 harder an attempt, 4 harder untrained, three improvements.
     fn default() -> Self {
         Self {
             seconds: 600,
             difficulty: 13,
             per_attempt: 2,
             most: 3,
+            untrained: 4,
         }
     }
 }
@@ -67,19 +70,19 @@ mod tests {
 
     #[test]
     fn the_rules_parse_and_faults_are_refused() {
-        let good = "seconds = 600\ndifficulty = 13\nper_attempt = 2\nmost = 3\n";
+        let good = "seconds = 600\ndifficulty = 13\nper_attempt = 2\nmost = 3\nuntrained = 4\n";
         let rules = TemperRules::parse("t.toml", good).expect("valid");
         assert_eq!(rules, TemperRules::default());
         assert_eq!((rules.against(0), rules.against(3)), (13, 19));
         let bad = |text: &str| TemperRules::parse("t.toml", text).is_err();
         assert!(bad(
-            "seconds = 0\ndifficulty = 13\nper_attempt = 2\nmost = 3\n"
+            "seconds = 0\ndifficulty = 13\nper_attempt = 2\nmost = 3\nuntrained = 4\n"
         ));
         assert!(!bad(
-            "seconds = 1\ndifficulty = 13\nper_attempt = -1\nmost = 0\n"
+            "seconds = 1\ndifficulty = 13\nper_attempt = -1\nmost = 0\nuntrained = 4\n"
         ));
         assert!(bad(
-            "seconds = 1\ndifficulty = 13\nper_attempt = 2\nmost = 4\n"
+            "seconds = 1\ndifficulty = 13\nper_attempt = 2\nmost = 4\nuntrained = 4\n"
         ));
         assert!(bad("seconds = 1\ndifficulty = 13\nper_attempt = 2\n"));
     }

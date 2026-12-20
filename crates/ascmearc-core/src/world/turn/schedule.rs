@@ -471,7 +471,6 @@ impl World {
     /// pays for the turns lost too ([`World::faint`]), and so does one asleep ([`World::doze`]). A creature that dies leaves the schedule;
     /// the player's death ends the turn there and then.
     pub(in crate::world) fn run_turn(&mut self, price: i64, events: &mut Vec<Event>) {
-        let began = self.state.time;
         self.state.turn += 1;
         // The player has acted: what they heard before is spent, and they hear afresh (lines
         // muttered too: said only if heard this turn).
@@ -584,8 +583,6 @@ impl World {
         self.spawn_tick();
         // The dead that rise meanwhile (a cursed room).
         self.rise_tick();
-        // What haunts a rest (a haunted room).
-        self.haunt_tick(began);
         // The living the player feels about them (`spell_rule.rs`).
         self.heartbeats();
         // Zones past their end are dropped (`zone.rs`).

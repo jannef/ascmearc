@@ -236,12 +236,6 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
         causes.push("eating rotten food".into());
     }
     causes.extend(brought);
-    // The special rooms that give it to everyone inside (the Special rooms page).
-    causes.extend(
-        (content.room_effects().defs().iter())
-            .filter(|e| e.status.is_some_and(|s| usize::from(s.0) == status))
-            .map(|e| format!("standing in {}", e.with_article())),
-    );
     // The weapon abilities that leave it (the Weapon skills and Fighting styles pages).
     causes.extend(
         (content.weapon_abilities().iter())

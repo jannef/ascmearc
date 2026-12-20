@@ -37,22 +37,6 @@ impl World {
         movable
     }
 
-    /// Whether the player can step onto `to` under their load as it would be there: a heavy
-    /// hall halves the limit, so one may be unable to go in, yet always able to step out. If not,
-    /// says so.
-    fn can_step_to(&mut self, to: Pos) -> bool {
-        let player = &self.state.actors[&self.state.player];
-        let there = self.state.load_at(&self.content, player, to).penalty();
-        if there.can_move() {
-            return true;
-        }
-        match self.load_of(self.state.player).penalty().can_move() {
-            true => self.say(burden::HEAVY_REFUSED),
-            false => self.say(burden::MOVE_REFUSED),
-        }
-        false
-    }
-
     /// Changes terrain on the current level and invalidates light masks it may affect. A lock
     /// stays only on a closed door or a shut chest, a door's trap goes with the door (kicked in), and a secret
     /// door is gone with the wall it looked like.
@@ -156,11 +140,6 @@ impl World {
             return self.open_door(to, events);
         }
         if !def.walkable && !def.swim && !self.walks_on(self.state.player, def) {
-            // An anvil, untrained in its Metalcraft, says what it needs (`temper.rs`).
-            if let Some(text) = self.anvil_needs(terrain) {
-                self.say(text);
-                return Spent::Nothing;
-            }
             let what = Phrase::id(format!("terrain:{}", def.id));
             self.say(Msg::new(msg::levels::WAY_BLOCKED).role("what", what));
             return Spent::Nothing;
@@ -202,11 +181,8 @@ impl World {
                 }
             }
             swap = Some((target, seen));
-        } else if let Some(price) = self.meets_glass(to) {
-            // An image in a hall of mirrors (`mirrors.rs`).
-            return Spent::Turn(price);
         }
-        if !self.can_step_to(to) {
+        if !self.can_move() {
             return Spent::Nothing;
         }
         // A step is a walk, a stroke in deep water a swim, climbing out onto ice a climb
@@ -530,7 +506,6 @@ impl World {
         if let Some(line) = crate::world::fixtures::seal::arrive_line(&self.state) {
             self.say(line);
         }
-        let _ = self.settle_in();
         Ok(())
     }
 
@@ -671,11 +646,9 @@ pub(in crate::world) fn enter_room(state: &mut WorldState, content: &Content) ->
     }
     room.entered = true;
     room.glimpsed = true;
-    let room = room.clone();
-    Some(crate::world::fixtures::shrine::enter_line(
-        &room,
-        state.player(),
-        content,
+    let effect = content.room_effect(room.effect);
+    Some(crate::content::data_line::said(
+        crate::content::data_line::room_effect(effect, "enter"),
     ))
 }
 

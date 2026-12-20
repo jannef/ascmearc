@@ -3,8 +3,7 @@
 # the Weaver's (violet): each takes its faith from its altar room, and the glow shows it. A
 # prayer at the old one takes a minute and may spend it; data/outcomes/ has what it draws. South of the hall, a chapel of three
 # altars named for churches, each glowing as its church: the Mynster's (gold), the Hearth's
-# (red-gold), and the Howl's (red). Beside it two shrines of a side (no prayer; they treat
-# whoever stands in them by their side): west a good one (gold), east an evil one (red).
+# (red-gold), and the Howl's (red).
 arrival = "Three altars stand in a row of shrines, and below them a chapel of three more."
 name = "The Shrine"
 ambient = [6, 6, 8, 0]
@@ -20,7 +19,7 @@ map = '''
 #t...........@...........t#
 ####+########+########+####
 #.......#M...H...W#.......#
-#...S...#.........#...S...#
+#.......#.........#.......#
 #.......#.........#.......#
 ###########################
 '''
@@ -31,7 +30,6 @@ map = '''
 "M" = { terrain = "altar", faith = "mynster" }
 "H" = { terrain = "altar", faith = "hearth" }
 "W" = { terrain = "altar", faith = "howl" }
-"S" = "shrine_stone"
 "t" = "sconce"
 
 [[room]]
@@ -47,13 +45,3 @@ area = [9, 0, 17, 6]
 effect = "altar"
 area = [18, 0, 26, 6]
 faith = "weaver"
-
-[[room]]
-effect = "shrine"
-area = [0, 9, 8, 13]
-side = "good"
-
-[[room]]
-effect = "shrine"
-area = [18, 9, 26, 13]
-side = "evil"

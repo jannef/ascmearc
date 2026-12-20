@@ -691,8 +691,7 @@ impl SoundMap {
     }
 
     /// The value of a happening's [`Key::Creature`] for `actor`: the map's creature tags it
-    /// shows, a bit each, asked of [`SeenActor::is`] (so a reflection in a hall of mirrors
-    /// never shows `breathing`, #2346).
+    /// shows, a bit each, asked of [`SeenActor::is`].
     pub fn creature(&self, content: &Content, actor: &SeenActor) -> u32 {
         (self.tags.iter().enumerate())
             .filter(|(_, tag)| content.trait_id(tag).is_some_and(|t| actor.is(content, t)))

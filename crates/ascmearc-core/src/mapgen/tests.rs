@@ -120,22 +120,19 @@ fn caves_snapshot() {
     insta::assert_snapshot!("caves_seed_1_depth_3", describe(&level(1, 3)));
 }
 
-/// A rooms level with a flooded room and a caves level with a shadowed chamber, their plain ground
-/// drawn as the effect's mark.
+/// A rooms level and a caves level, each from the first seed with a special room, their plain
+/// ground drawn as the effect's mark.
 #[test]
 fn special_room_snapshots() {
-    let flooded = level(3, 2);
-    assert_eq!(flooded.rooms.len(), 1);
-    insta::assert_snapshot!("rooms_seed_3_depth_2_flooded", describe(&flooded));
-    let shadowed = level(18, 4);
-    assert_eq!(shadowed.rooms.len(), 1);
-    insta::assert_snapshot!("caves_seed_18_depth_4_shadowed", describe(&shadowed));
-    // Without the marks, the flooded room shows its water.
-    let map = ascii(&flooded, &CONTENT);
-    let water = CONTENT
-        .terrain(CONTENT.terrain_id("shallow_water").expect("terrain"))
-        .glyph;
-    assert!(map.contains(&water.to_string().repeat(5)), "{map}");
+    let first = |depth| {
+        (1..)
+            .map(|seed| level(seed, depth))
+            .find(|l| !l.rooms.is_empty())
+    };
+    let rooms = first(2).expect("a special room");
+    insta::assert_snapshot!("rooms_depth_2_special", describe(&rooms));
+    let caves = first(4).expect("a special chamber");
+    insta::assert_snapshot!("caves_depth_4_special", describe(&caves));
 }
 
 #[test]
@@ -260,9 +257,8 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
         crate::content::validate_route(level, content, spawn).map_err(TestCaseError::fail)?;
     }
 
-    // Special rooms: at most `per_level`, apart, never where the
-    // player arrives; a room's floor is its effect's floor, and creatures do not patrol through
-    // one they shun.
+    // Special rooms: at most `per_level`, apart, never where the player arrives, and creatures do
+    // not patrol through one they shun.
     let effects = content.room_effects();
     // A hidden cave is made by its own step (`hidden_cave.rs`), not drawn.
     let drawn = (level.rooms.iter())
@@ -277,19 +273,6 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
             "arrival in a special room"
         );
         let effect = content.room_effect(room.effect);
-        let floor = content.terrain_id("floor");
-        if let Some(own) = effect.floor {
-            let cells = room.cells();
-            prop_assert!(
-                cells.iter().any(|p| terrain[*p] == own),
-                "no {} floor",
-                effect.id
-            );
-            prop_assert!(
-                cells.iter().all(|p| Some(terrain[*p]) != floor),
-                "plain floor left"
-            );
-        }
         if effect.shunned {
             for spawn in &level.creatures {
                 let mut p = spawn.pos;
@@ -530,7 +513,7 @@ static EVERY_ROOM: LazyLock<Content> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        text.replace("chance = 12\n", "chance = 100\n")
+        text.replace("chance = 33\n", "chance = 100\n")
     });
     Content::load(&files).expect("fixture content")
 });
@@ -696,15 +679,15 @@ fn a_level_has_at_most_one_shop_and_a_cavern_none() {
 }
 
 /// The built-in content plus two branches with odds of their own: one whose special rooms are only
-/// ever flooded and that has no shops, rooms on top and caves below; one that always tries for a
+/// ever springs and that has no shops, rooms on top and caves below; one that always tries for a
 /// general store kept by a kobold, Durin, and has no special rooms.
 static FIXTURE: LazyLock<Content> = LazyLock::new(|| {
     let mut files = ContentFiles::builtin();
     let fixture = "\n\
-         [[dungeon]]\nid = \"fixture_flooded\"\ndepth = 2\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
+         [[dungeon]]\nid = \"fixture_springs\"\ndepth = 2\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
          size = [80, 21]\n\
          danger = 1\npopulation = [\"rat\"]\npopulation_count = 0\nspawn = { chance = 0 }\n\
-         room_effects = { chance = 60, per_level = 3, favoured = { flooded = 100 } }\n\
+         room_effects = { chance = 60, per_level = 3, favoured = { spring = 100 } }\n\
          shops = { chance = 0 }\n\
          [[dungeon.levels]]\nfrom = 2\ngenerator = { kind = \"caves\" }\nsize = [100, 40]\n\
          [[dungeon]]\nid = \"fixture_traders\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
@@ -720,10 +703,10 @@ static FIXTURE: LazyLock<Content> = LazyLock::new(|| {
     Content::load(&files).expect("fixture content")
 });
 
-/// A floor of the flooded fixture branch (rooms on 1, caves on 2) from the first seed with a
+/// A floor of the springs fixture branch (rooms on 1, caves on 2) from the first seed with a
 /// special room drawn (a hidden cave is made by its own step, `hidden_cave.rs`, not drawn).
-fn flooded_floor(depth: u32) -> (LevelTemplate, Vec<SpecialRoom>) {
-    let id = format!("fixture_flooded:{depth}");
+fn springs_floor(depth: u32) -> (LevelTemplate, Vec<SpecialRoom>) {
+    let id = format!("fixture_springs:{depth}");
     let drawn = |l: &LevelTemplate| -> Vec<SpecialRoom> {
         (l.rooms.iter())
             .filter(|r| FIXTURE.room_effect(r.effect).cave.is_none())
@@ -741,17 +724,17 @@ fn flooded_floor(depth: u32) -> (LevelTemplate, Vec<SpecialRoom>) {
 /// the only one drawn.
 #[test]
 fn a_branch_whose_odds_favour_one_feature_draws_only_it() {
-    let flooded = FIXTURE.room_effects().id("flooded").expect("flooded");
+    let spring = FIXTURE.room_effects().id("spring").expect("spring");
     for depth in 1..=2 {
-        let (_, rooms) = flooded_floor(depth);
-        assert!(rooms.iter().all(|r| r.effect == flooded), "depth {depth}");
+        let (_, rooms) = springs_floor(depth);
+        assert!(rooms.iter().all(|r| r.effect == spring), "depth {depth}");
     }
 }
 
 #[test]
 fn a_branch_draws_as_many_special_rooms_a_level_as_its_per_level_at_most() {
     for depth in 1..=2 {
-        let (_, rooms) = flooded_floor(depth);
+        let (_, rooms) = springs_floor(depth);
         assert!(rooms.len() <= 3, "depth {depth}: per_level");
     }
 }
@@ -760,7 +743,7 @@ fn a_branch_draws_as_many_special_rooms_a_level_as_its_per_level_at_most() {
 #[test]
 fn a_branch_whose_shop_chance_is_nought_has_no_shop() {
     for depth in 1..=2 {
-        let (level, _) = flooded_floor(depth);
+        let (level, _) = springs_floor(depth);
         assert!(level.shops.is_empty(), "depth {depth}");
     }
 }
@@ -1016,8 +999,8 @@ fn a_treasure_room_s_chest_never_covers_loot() {
     let mut files = ContentFiles::builtin();
     files.flatten_table("room_effects");
     files.edit_table("room_effects", |text| {
-        text.replace("chance = 12\n", "chance = 100\n").replace(
-            "weight = 4\nmin_cells = 9\nsecret_doors",
+        text.replace("chance = 33\n", "chance = 100\n").replace(
+            "weight = 3\nmin_cells = 9\nsecret_doors",
             "weight = 100\nmin_cells = 9\nsecret_doors",
         )
     });
