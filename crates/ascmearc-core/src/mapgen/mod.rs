@@ -93,6 +93,7 @@ use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::{Stack, add_to_pile};
 use crate::rng::Rng;
 use crate::wealth::{self, PurseSpec, Source};
+use place::Thing;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use contents::{Shape, Terrain, contents};
@@ -103,7 +104,7 @@ pub(crate) use local::Fall;
 /// build with another (`save::SaveError::GeneratorMismatch`), since a stored chunk is kept as its
 /// differences from regenerated terrain (docs/design/continuous-world.md §3.3); the golden chunk
 /// hashes (`golden_tests.rs`) fail until it is bumped.
-pub const MAPGEN_VERSION: u32 = 30;
+pub const MAPGEN_VERSION: u32 = 31;
 
 /// A level's attempts with its own generator (each with its own derived stream), before the
 /// last, which cannot fail.
@@ -390,12 +391,15 @@ impl<'a> Canvas<'a> {
             .is_some_and(|t| self.content.terrain(*t).walkable)
     }
 
-    /// Plain floor nothing has claimed yet: no vault, stairs, light, or creature.
+    /// Plain floor nothing has claimed yet: no vault, stairs, light, creature, pile, or trap
+    /// (the canvas's [`LevelTemplate::free_for`]).
     pub fn is_free_floor(&self, p: Pos) -> bool {
         self.get(p) == self.pal.floor
             && !self.is_stamped(p)
             && !self.lights.contains_key(&p)
             && !self.creatures.iter().any(|c| c.pos == p)
+            && !self.objects.contains_key(&p)
+            && !self.traps.contains_key(&p)
     }
 
     /// The 3×3 block around `p` is free floor (a roomy spot for stairs).
@@ -921,14 +925,14 @@ fn terrain_counting(
         // A level that keeps a hidden way's far end picks its cell now (`hidden.rs`).
         let hides = |t: &mut LevelTemplate| {
             (def.hidden_location(depth))
-                .is_none_or(|h| hidden::place(t, content, (seed, pal), h, &canvas.stamped))
+                .is_none_or(|h| hidden::place(t, content, seed, h, &canvas.stamped))
         };
         if connect::validate(&template, content).is_ok() && hides(&mut template) {
             // From its own stream, so a floor without them is exactly its old self.
             let hollows =
                 hidden_cave::place(&mut template, content, (seed, pal), plan, &canvas.stamped);
             treasury::seal(&mut template, content, pal);
-            hide_traps(&mut template, content, pal, seed, plan);
+            hide_traps(&mut template, content, seed, plan);
             hide_secrets(&mut template, content, seed, plan, &canvas.stamped);
             // From its own stream: only walls change (`vein.rs`), which no content reads.
             let danger = content.floor_danger(id, shape.player_level);
@@ -941,7 +945,7 @@ fn terrain_counting(
             );
             effort.plan = canvas.plan;
             shallows::grade(&mut template.terrain, content);
-            let floor = (pal, canvas.stamped, hollows);
+            let floor = (canvas.stamped, hollows);
             return Ok(Terrain::floor(seed, template, canvas.loot, floor));
         }
     }
@@ -1006,18 +1010,11 @@ fn endless_plan<'a>(
 /// Hides the branch's traps on a generated level: `traps_per_level` of them,
 /// each of a kind from the branch's list, all hidden. They are drawn from the level's own trap
 /// stream ([`Rng::traps`]), so the rest of the level is the same with or without them. A trap
-/// lies on plain floor that nothing else claims: never on or next to a staircase (the player
+/// lies where it lies alone ([`LevelTemplate::free_for`]), never next to a staircase (the player
 /// arrives there), never on a creature's patrol nor on a route a vault's monster pool writes
 /// ([`patrolled`]: creatures do not know where traps are, and would spring one every round), nor
-/// where objects lie or a light stands, nor in a shop, nor in a sealed room (a greater treasure
-/// room).
-fn hide_traps(
-    template: &mut LevelTemplate,
-    content: &Content,
-    pal: Palette,
-    seed: u64,
-    plan: &LevelPlan,
-) {
+/// in a sealed room (a greater treasure room).
+fn hide_traps(template: &mut LevelTemplate, content: &Content, seed: u64, plan: &LevelPlan) {
     let kinds = &plan.traps;
     if kinds.is_empty() {
         return;
@@ -1038,17 +1035,13 @@ fn hide_traps(
             .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
     };
     let mut free: Vec<Pos> = (template.terrain.iter())
-        .filter(|&(p, t)| {
-            *t == pal.floor
+        .map(|(p, _)| p)
+        .filter(|&p| {
+            template.free_for(Thing::Laid, p)
                 && !sealed(p)
                 && !near_stairs(p)
                 && !patrolled.contains(&p)
-                && !template.objects.contains_key(&p)
-                && !template.lights.contains_key(&p)
-                && !template.traps.contains_key(&p)
-                && !template.shops.iter().any(|s| s.contains(p))
         })
-        .map(|(p, _)| p)
         .collect();
     for _ in 0..count {
         if free.is_empty() {
@@ -1135,10 +1128,9 @@ fn hide_secrets(
     }
 }
 
-/// The floor loot of a generated level: how many items, the terrain they lie on, and its purse.
+/// The floor loot of a generated level: how many items and its purse.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Floor {
-    pub terrain: TerrainId,
     /// Fewest and most.
     pub count: [u8; 2],
     /// Its coins and loose gems (the dungeon's `purse`); `None`: none.
@@ -1172,8 +1164,8 @@ impl Loot {
 /// map is the same with or without it), for the finder `visit` describes: first each of
 /// `markers` (vaults' loot cells, [`LootCell::roll`], a fork each), then the floor's, one fork
 /// of the stream ([`Rng::fork`]): on its items' generator one draw for how many (between the
-/// fewest and the most, scaled by [`loot::count`]) and, for each, one for a cell of `floor`
-/// terrain where nothing lies, stands, shines, or leads away (in row order), then the item
+/// fewest and the most, scaled by [`loot::count`]) and, for each, one for a free cell
+/// ([`LevelTemplate::free_for`], in row order), then the item
 /// ([`loot::find`]); and apart from them the floor's purse ([`wealth::purse_placed`], the
 /// dungeon's `purse`), each stack on such a cell drawn on its kind's generator.
 pub(crate) fn place_loot(
@@ -1209,16 +1201,7 @@ pub(crate) fn place_loot(
         .collect();
     let mut free: Vec<Pos> = (template.terrain.iter())
         .map(|(p, _)| p)
-        .filter(|&p| {
-            template.terrain[p] == floor.terrain
-                && !hidden.iter().any(|r| r.contains(p))
-                && !template.objects.contains_key(&p)
-                && !template.lights.contains_key(&p)
-                && !template.stairs.iter().any(|s| s.pos == p)
-                && !template.creatures.iter().any(|c| c.pos == p)
-                && template.player_start != Some(p)
-                && !template.shops.iter().any(|s| s.contains(p))
-        })
+        .filter(|&p| template.free_for(Thing::Laid, p) && !hidden.iter().any(|r| r.contains(p)))
         .collect();
     for _ in 0..count {
         if free.is_empty() {

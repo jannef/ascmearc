@@ -911,7 +911,7 @@ fn lock_chambers(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, key: ObjectId)
             let front = c.door.step(c.out.opposite());
             c.cells().filter(move |p| *p != front)
         })
-        .filter(|p| canvas.is_free_floor(*p) && !canvas.objects.contains_key(p))
+        .filter(|p| canvas.is_free_floor(*p))
         .collect();
     let Some(&at) = rng.pick(&spots) else {
         return;

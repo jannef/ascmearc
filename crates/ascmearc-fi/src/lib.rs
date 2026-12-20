@@ -33,10 +33,11 @@
 //! ```
 //!
 //! Not inflected: classes 31 (`kaksi`), 36 (`sisin`), 37 (`vasen`), 45 (`kahdeksas`), 46
-//! (`tuhat`), and the compound types 50 and 51, which [`Word::parse`] refuses as "not
-//! implemented". Where Kotus allows several plurals (classes 2, 4, 6, 11, 13, 14) one of them is
-//! given. The module judges a word's shape, not its meaning: a word that fits its class inflects
-//! by it. Nothing here panics on any input.
+//! (`tuhat`), which [`Word::parse`] refuses as "not implemented"; Kotus's compound types 50 and 51
+//! are no class here, as a compound is written with `|` or as agreeing words. Where Kotus allows
+//! several plurals (classes 2, 4, 6, 11, 13, 14) one of them is given. The module judges a word's
+//! shape, not its meaning: a word that fits its class inflects by it. Nothing here panics on any
+//! input.
 
 #![cfg_attr(not(feature = "std"), no_std)]
 #![deny(missing_docs)]

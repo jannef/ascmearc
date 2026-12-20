@@ -11,7 +11,8 @@
 //! hoard; its items, coins, and gems each draw from the fork's own generator. A rare one may be
 //! a unique of the drop pool, none the level has laid already.
 
-use super::{Loot, Palette, Visit};
+use super::place::Thing;
+use super::{Loot, Visit};
 use crate::content::{Content, LevelTemplate};
 use crate::geom::Pos;
 use crate::magic::loot::{self, Finder, Origin, Spec};
@@ -26,7 +27,7 @@ use std::collections::BTreeSet;
 pub(super) fn fill(
     template: &mut LevelTemplate,
     content: &Content,
-    (pal, danger): (Palette, u8),
+    danger: u8,
     (visit, loot): (&Visit, &mut Loot),
 ) {
     let hoards: Vec<(usize, u8, u8, Option<wealth::Purse>)> = (template.rooms.iter().enumerate())
@@ -40,7 +41,7 @@ pub(super) fn fill(
     }
     let Loot { rng, taken } = loot;
     for (i, items, loot_level, purse) in hoards {
-        let floor = floor(template, pal, i);
+        let floor = floor(template, i);
         if floor.is_empty() {
             continue;
         }
@@ -59,14 +60,10 @@ pub(super) fn fill(
     }
 }
 
-/// The cells of room `i` of `template` a hoard or a special room's loot lies on: its plain floor
-/// but a staircase's, a light's, or a trap's cell.
-pub(super) fn floor(template: &LevelTemplate, pal: Palette, i: usize) -> Vec<Pos> {
+/// The cells of room `i` of `template` a hoard, a den's, or a special room's loot lies on.
+pub(super) fn floor(template: &LevelTemplate, i: usize) -> Vec<Pos> {
     (template.rooms[i].cells().into_iter())
-        .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
-        .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))
-        .filter(|&p| !template.lights.contains_key(&p))
-        .filter(|p| !template.traps.contains_key(p))
+        .filter(|&p| template.free_for(Thing::Laid, p))
         .collect()
 }
 

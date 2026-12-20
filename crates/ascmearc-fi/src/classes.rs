@@ -529,12 +529,6 @@ pub(crate) fn spec_of(class: u8) -> Option<&'static Spec> {
     SPECS.iter().find(|s| s.class == class)
 }
 
-/// Whether `class` is a Kotus number at all, compound types included: a refusal tells "not
-/// implemented" from "not a Kotus class" by it.
-pub(crate) fn is_kotus_class(class: u8) -> bool {
-    (1..=51).contains(&class)
-}
-
 fn last(w: &[char]) -> char {
     w.last().copied().unwrap_or(' ')
 }
@@ -602,11 +596,7 @@ pub(crate) fn stems(
     harmony: Harmony,
 ) -> Result<Stems, String> {
     let Some(spec) = spec_of(class) else {
-        return Err(if is_kotus_class(class) {
-            format!("class {class} not implemented")
-        } else {
-            format!("class {class} is not a Kotus class (1–49)")
-        });
+        return Err(format!("class {class} not implemented"));
     };
     let a = harmony.ending("A");
     let l = last(w);

@@ -40,6 +40,7 @@
 
 use super::connect;
 use super::growth::{self, Branching};
+use super::place::Thing;
 use super::{CARDINALS, Loot, Palette, Visit};
 use crate::content::{
     Cave, Content, CreatureId, HiddenCaves, LevelPlan, LevelTemplate, RoomEffectId, SpecialRoom,
@@ -514,13 +515,11 @@ fn lay(template: &mut LevelTemplate, content: &Content, pal: Palette, (p, t): (P
     template.terrain.set(p, t);
 }
 
-/// The cells of `cells` where a find or one of the dead may lie: walkable (floor or fungus, not
-/// a crystal), nothing lying or standing there. In row order.
-fn free(template: &LevelTemplate, content: &Content, cells: &[Pos]) -> Vec<Pos> {
+/// The cells of `cells` where a find or one of the dead may lie ([`LevelTemplate::free_for`]),
+/// in row order.
+fn free(template: &LevelTemplate, cells: &[Pos]) -> Vec<Pos> {
     let mut free: Vec<Pos> = (cells.iter().copied())
-        .filter(|&p| content.terrain(template.terrain[p]).walkable)
-        .filter(|p| !template.objects.contains_key(p))
-        .filter(|&p| !template.creatures.iter().any(|c| c.pos == p))
+        .filter(|&p| template.free_for(Thing::Laid, p))
         .collect();
     free.sort();
     free
@@ -548,7 +547,7 @@ pub(super) fn fill_loot(
             };
             let [least, most] = cave.finds;
             for _ in 0..rng.range(i32::from(least), i32::from(most)) {
-                let cells = free(template, content, pocket);
+                let cells = free(template, pocket);
                 let Some(&at) = rng.pick(&cells) else { break };
                 let cell = LootCell {
                     grade,
@@ -588,7 +587,7 @@ pub(super) fn fill_dead(
             let Some(&(creature, _)) = rng.weighted(&types, |(_, w)| *w) else {
                 break;
             };
-            let cells = free(template, content, &floor);
+            let cells = free(template, &floor);
             let Some(&pos) = rng.pick(&cells) else { break };
             template
                 .creatures
@@ -604,7 +603,7 @@ pub(super) fn fill_treasure(
     content: &Content,
     hollows: &mut Hollows,
     (visit, taken): (&Visit, &mut BTreeSet<String>),
-    (pal, plan, stamped): (Palette, &LevelPlan, &Grid<bool>),
+    (plan, stamped): (&LevelPlan, &Grid<bool>),
 ) {
     let Some(treasure) = content.room_effect(hollows.effect).treasure else {
         return;
@@ -620,7 +619,7 @@ pub(super) fn fill_treasure(
         else {
             continue;
         };
-        let free: Vec<Pos> = (super::treasury::floor(template, &room, pal).into_iter())
+        let free: Vec<Pos> = (super::treasury::floor(template, &room).into_iter())
             .filter(|p| last.contains(p))
             .collect();
         let rng = &mut hollows.rng;

@@ -83,6 +83,7 @@ recovered = "The fog lifts."
 const EXPERIENCE: &str = "max_level = 60\nhp_level = 50\nmana_level = 3\nbonus_percent = 5\n\
                           bonus_levels = 4\n[kills]\nplateau = 213\nramp = 5\n\
                           slope_per_100 = 285\nguideline = { per_level = 5, base = 10 }\n\
+                          scale = { times = 1, over = 1 }\n\
                           [[zero_difference]]\nfrom = 1\nzd = 5\n";
 
 // A lit hall; its east part (walls included) is a mana well.

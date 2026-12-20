@@ -19,6 +19,8 @@ Cargo's target directory: xtask follows `CARGO_TARGET_DIR` (`xtask/src/main.rs::
   raw frames, `--before-ref REF` records the same clip at REF in its own worktree and target dir
   (`<OUT>.before.gif`; `--side-by-side` adds `<OUT>.compare.gif`). Game path flags are read from
   the directory you run it in, for both runs.
+- `tui-capture`: the terminal client's screen as a PNG (`target/xtask/tui.png`); its flags as
+  `clip`'s, `--size COLSxROWS` (100x34); "The terminal client" below.
 - `pr-assets push <BRANCH | PR> FILE... [--table BEFORE AFTER]` uploads to the orphan branch
   `pr-assets/<branch>` and prints the markdown; `prune [--yes]` deletes merged and closed PRs'
   branches (`golden.md`).
@@ -162,9 +164,14 @@ those that open by themselves (death, level-up, the end) have none.
 
 `cargo dev-tui ARGS` (a plain `cargo run -p ascmearc-tui` is the release build) takes the game's
 flags, saves, and settings; capture and window flags mean nothing to it. `--ascii` draws only
-ASCII. It needs 24-bit colour; SIGTERM and SIGHUP save as the close button does. It opens no
-window, so an agent may run it in a pseudo-terminal (set the size with `TIOCSWINSZ`, answer the
-`ESC[c` and `ESC[6n` queries) with `--portable DIR`, so it writes nothing of the owner's.
+ASCII. It needs 24-bit colour; SIGTERM and SIGHUP save as the close button does. Its pictures
+come from `cargo xtask tui-capture` only (Linux and macOS): it runs the real binary in a real
+pseudo-terminal under its own `--portable` dir, decodes the bytes into cells, and draws them in
+the game's font, failing on a glyph the font lacks; it takes the screen once nothing is written
+for `--quiet` ms (1000) and fails if that never happens within `--timeout` s (60). `--text`
+writes the screen and its colours as text; `--check` captures twice and fails unless the PNGs
+are the same bytes and the first `@` is drawn in its cell's colours (`cargo xtask tui-capture
+--scenario showcase --check -- --freeze-time 1`).
 
 ## The headless dev loop: `ascmearc-cli`
 

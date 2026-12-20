@@ -100,4 +100,5 @@ panic and goes on (the surface's terrain worker, the music's helpers) leaves onl
 sound's panics end the sound for the run and write a report titled a problem report; the player
 is told "a problem was reported", not that the game crashed. `ASCMEARC_CRASH_TEST=1 cargo run -p
 ascmearc-app` panics on purpose. The files: `crates/ascmearc/src/logging.rs`; the host puts the
-`tracing` lines into the file.
+`tracing` lines into the file. The release `.exe` on Windows has no console (`windows_subsystem`), so
+the log file is the only log there; a debug build keeps its console.

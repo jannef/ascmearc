@@ -8,6 +8,9 @@
 //! - `smoke`: run the game with `--capture` and check that something was rendered.
 //! - `clip [--scenario NAME | --replay FILE] [--actions TEXT] [--from S] [--to S] ...`: record a
 //!   short animated GIF of the game for visual review (`clip.rs`).
+//! - `tui-capture [--scenario NAME | --replay FILE] [--actions TEXT] [--check] ...` (Linux,
+//!   macOS): the terminal host's screen, read through a real pseudo-terminal, as a PNG and as
+//!   text (`tui_capture.rs`).
 //! - `pr-assets push <BRANCH | PR> FILE... [--table BEFORE AFTER]...`, `pr-assets prune
 //!   [--merged] [--no-pr] [--yes]`: put pictures for a PR on its `pr-assets/` branch and print
 //!   their markdown; delete the branches of merged and closed PRs (`pr_assets.rs`).
@@ -92,6 +95,8 @@ mod music_surround;
 mod no_std;
 mod pr_assets;
 mod sfx;
+#[cfg(unix)]
+mod tui_capture;
 mod vast;
 mod wasm_check;
 mod web_audio;
@@ -108,6 +113,12 @@ fn main() -> ExitCode {
         Some("docs-check") => docs_check::run(),
         Some("clip") => clip::run(&args[1..]),
         Some("pr-assets") => pr_assets::run(&args[1..]),
+        #[cfg(unix)]
+        Some("tui-capture") => tui_capture::run(&args[1..]),
+        #[cfg(not(unix))]
+        Some("tui-capture") => {
+            Err("tui-capture runs on Linux and macOS: it needs a Unix pseudo-terminal".into())
+        }
         Some("smoke") => smoke(),
         Some("web") => web(),
         Some("web-smoke") => web_smoke(&args[1..]),
@@ -133,7 +144,7 @@ fn main() -> ExitCode {
         Some("bench-frames") => bench::frames(args.get(1).map_or("2560x1440", String::as_str)),
         _ => {
             eprintln!(
-                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
+                "usage: cargo xtask <docs-check | smoke | clip [FLAGS] | pr-assets <push BRANCH|PR FILE... | prune> | tui-capture [FLAGS] | web | web-smoke [--lang CODE] [CHROME] | window-smoke | engine-web | engine-web-smoke [CHROME] | abc-oracle [--check] | balance [--seeds N] [--only TEXT] [--strict] | music [PIECE.abc...] [--midi] [--dump] [--wav] [--rate HZ] [--seconds S] | fuzz <abc | timed> [--minutes N] | gen-vast [--check] | licenses [--check] | msrv [--install] | no-std [--install] | golden [--update | --local] | hygiene | icon [--out DIR] | mac-app [--version V] [--out DIR] | lang [--check] [--strict CODE] [--stamp CODE [--restamp]] [--forms fi [WORD...]] [--suggest fi <KOTUS_XML> [WORD...]] | sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--sheet] [--board] [--check] | wiki [--build | --check-links] | bench-turns [ROW...] | bench-frames [WxH]>"
             );
             return ExitCode::from(2);
         }
