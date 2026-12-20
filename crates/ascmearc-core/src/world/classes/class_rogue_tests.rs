@@ -386,9 +386,7 @@ fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     use crate::beside::Target;
     assert_eq!(own(&w, Ability::Disarm), none(Target::Trap));
     assert_eq!(own(&w, Ability::PickLock), none(Target::Lock));
-    if content.steal().is_some() {
-        assert_eq!(own(&w, Ability::Steal), none(Target::Mark));
-    }
+    assert_eq!(own(&w, Ability::Steal), none(Target::Mark));
     reach(&mut w, 60);
     assert_eq!(
         class_rows(&w),

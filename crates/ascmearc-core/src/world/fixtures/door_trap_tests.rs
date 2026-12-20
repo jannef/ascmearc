@@ -5,95 +5,61 @@
 //! levels may not put a pit on a door nor a trap on a secret one.
 
 use crate::action::{SpellShape, parse_actions};
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{Scene, builtin, run, said as texts, scene};
 use crate::world::*;
 
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "door_closed"
+id = "dt_door_closed"
 form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
 walkable = false
 transparent = false
-opens_to = "door_open"
+opens_to = "dt_door_open"
 toggle_noise = 60
 sturdiness = 30
 
 [[terrain]]
-id = "door_open"
+id = "dt_door_open"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
 ground = "floor"
-closes_to = "door_closed"
+closes_to = "dt_door_closed"
 toggle_noise = 70
 
 # A door any kick breaks.
 [[terrain]]
-id = "flimsy_door"
+id = "dt_flimsy_door"
 form = "wall"
 name = "flimsy door"
 glyph = "+"
 fg = "#a06030"
 walkable = false
 transparent = false
-opens_to = "door_open"
+opens_to = "dt_door_open"
 sturdiness = 1
 
 # A door no kick breaks.
 [[terrain]]
-id = "iron_door"
+id = "dt_iron_door"
 form = "wall"
 name = "iron door"
 glyph = "+"
 fg = "#a0a0a0"
 walkable = false
 transparent = false
-opens_to = "door_open"
-"##;
-
-const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "wildlife"
-name = "wildlife"
+opens_to = "dt_door_open"
 "##;
 
 // The dummy takes a lot and never fights; the porter goes its rounds and opens doors.
 const CREATURES: &str = r##"
 [[creature]]
 grades = false
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-grades = false
-id = "dummy"
+id = "dt_dummy"
 name = "training dummy"
 glyph = "D"
 fg = "#806040"
@@ -103,8 +69,8 @@ base_hp = 1000
 
 [[creature]]
 grades = false
-id = "porter"
-name = "porter"
+id = "dt_porter"
+name = "dt_porter"
 glyph = "p"
 fg = "#60a040"
 weight = 30000
@@ -114,7 +80,7 @@ traits = ["opens-doors"]
 
 [[creature]]
 grades = false
-id = "moth"
+id = "dt_moth"
 name = "moth man"
 glyph = "m"
 fg = "#a0a080"
@@ -124,27 +90,9 @@ base_hp = 1
 traits = ["opens-doors"]
 "##;
 
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-"##;
-
 const OBJECTS: &str = r##"
 [[object]]
-id = "arrow"
-name = "arrow"
-glyph = "/"
-fg = "#c0c0c0"
-class = "missiles"
-materials = ["wood"]
-weight = 30
-value = 0
-stackable = true
-
-[[object]]
-id = "iron_key"
+id = "dt_iron_key"
 name = "iron key"
 glyph = "("
 fg = "#b4b8bc"
@@ -218,67 +166,44 @@ kind = "alarm"
 noise = { sound = "bell", loudness = 300 }
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"+" = "door_closed"
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "door_closed", trap = "arrow" }
-"b" = { terrain = "door_closed", trap = "blade" }
-"o" = { terrain = "door_open", trap = "blade" }
-"I" = { terrain = "iron_door", trap = "blade" }
-"L" = { terrain = "door_closed", trap = "blade", lock = "pantry" }
-"f" = { terrain = "flimsy_door", trap = "blade" }
-"i" = { terrain = "iron_door", trap = "fireball" }
-"l" = { terrain = "door_closed", trap = "lightning" }
-"r" = { terrain = "door_closed", trap = "alarm" }
-"R" = { terrain = "door_open", trap = "alarm" }
-"F" = { terrain = "door_open", trap = "fireball" }
-"D" = { terrain = "floor", creature = "dummy" }
-"p" = { terrain = "floor", creature = "porter", route = "E4 W4" }
-"m" = { terrain = "floor", creature = "moth", route = "E4 W4" }
-"##;
+/// What the halls' letters stand for, on floor unless they name a terrain.
+const LEGEND: [(char, &str); 15] = [
+    ('+', "terrain = \"dt_door_closed\""),
+    ('a', "terrain = \"dt_door_closed\", trap = \"arrow\""),
+    ('b', "terrain = \"dt_door_closed\", trap = \"blade\""),
+    ('o', "terrain = \"dt_door_open\", trap = \"blade\""),
+    ('I', "terrain = \"dt_iron_door\", trap = \"blade\""),
+    (
+        'L',
+        "terrain = \"dt_door_closed\", trap = \"blade\", lock = \"pantry\"",
+    ),
+    ('f', "terrain = \"dt_flimsy_door\", trap = \"blade\""),
+    ('i', "terrain = \"dt_iron_door\", trap = \"fireball\""),
+    ('l', "terrain = \"dt_door_closed\", trap = \"lightning\""),
+    ('r', "terrain = \"dt_door_closed\", trap = \"alarm\""),
+    ('R', "terrain = \"dt_door_open\", trap = \"alarm\""),
+    ('F', "terrain = \"dt_door_open\", trap = \"fireball\""),
+    ('D', "creature = \"dt_dummy\""),
+    ('p', "creature = \"dt_porter\", route = \"E4 W4\""),
+    ('m', "creature = \"dt_moth\", route = \"E4 W4\""),
+];
 
-fn files(map: &str, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert_builtin_table("traits");
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/vision.toml", VISION),
-        ("data/objects.toml", OBJECTS),
-        ("data/traps.toml", TRAPS),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/hall.toml",
-        &format!("name = \"Hall\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\nhp = 1000\n{scenario}\n"),
-    );
-    files
+/// A hall of `map` with the fixture doors, traps, creatures, and key.
+fn hall(map: &str) -> Scene {
+    let hall = scene(map)
+        .file("data/terrain/zz_dt.toml", TERRAIN)
+        .file("data/traps.toml", &super::trap_tests::traps_with(TRAPS))
+        .file("data/creatures/zz_dt.toml", CREATURES)
+        .file("data/objects/zz_dt.toml", OBJECTS);
+    (LEGEND.iter()).fold(hall, |hall, &(glyph, fields)| hall.legend(glyph, fields))
 }
 
 fn content(map: &str, scenario: &str) -> Arc<Content> {
-    Arc::new(Content::load(&files(map, scenario)).expect("test content is valid"))
+    hall(map).start(scenario).content()
 }
 
 fn world_with(map: &str, scenario: &str) -> World {
-    World::new(content(map, scenario), "hall", None).expect("world")
+    World::new(content(map, scenario), "scene", None).expect("world")
 }
 
 fn world(map: &str) -> World {
@@ -322,7 +247,7 @@ fn opening_a_trapped_door_sets_it_off_at_the_opener_and_it_is_known() {
     let out = run(&mut w, "open:E");
     assert!(out[0].took_turn);
     assert_eq!(sprung_at(&out, DOOR), vec![player]);
-    assert_eq!(terrain(&w, DOOR), "door_open");
+    assert_eq!(terrain(&w, DOOR), "dt_door_open");
     let struck = (out[0].events.iter())
         .any(|e| matches!(e, Event::TrapStruck { target, .. } if *target == player));
     assert!(
@@ -350,7 +275,7 @@ fn walking_through_the_doorway_never_sets_it_off_but_opening_it_again_does() {
     assert_eq!(sprung_at(&out, DOOR), vec![player]);
     // Shut, it is set again: opening it, or walking into it, sets it off again.
     let out = run(&mut w, "close:E move:E");
-    assert_eq!(terrain(&w, DOOR), "door_open");
+    assert_eq!(terrain(&w, DOOR), "dt_door_open");
     assert_eq!(sprung_at(&out, DOOR), vec![player]);
 }
 
@@ -371,10 +296,10 @@ fn unlocking_a_trapped_door_sets_it_off_and_a_locked_one_stays_shut_and_quiet() 
     let out = run(&mut w, "move:E");
     assert!(!out[0].took_turn, "locked, no key");
     assert!(sprung_at(&out, DOOR).is_empty());
-    let mut w = world_with(map, "carry = [\"iron_key\"]");
+    let mut w = world_with(map, "carry = [\"dt_iron_key\"]");
     let player = w.state.player;
     let out = run(&mut w, "move:E");
-    assert_eq!(terrain(&w, DOOR), "door_open");
+    assert_eq!(terrain(&w, DOOR), "dt_door_open");
     assert_eq!(sprung_at(&out, DOOR), vec![player]);
 }
 
@@ -384,7 +309,7 @@ fn kicking_a_trapped_door_sets_it_off_and_a_door_kicked_in_takes_its_trap_along(
     let mut w = world("#####\n#@I.#\n#####\n");
     let player = w.state.player;
     let out = run(&mut w, "kick:E kick:E");
-    assert_eq!(terrain(&w, DOOR), "iron_door", "no kick breaks it");
+    assert_eq!(terrain(&w, DOOR), "dt_iron_door", "no kick breaks it");
     assert_eq!(sprung_at(&out, DOOR), vec![player, player]);
     // A door any kick breaks: the trap goes off, then is gone with the door.
     let mut w = world("#####\n#@f.#\n#####\n");
@@ -410,7 +335,7 @@ fn a_doors_fireball_bursts_out_on_both_sides_even_while_it_is_shut() {
     let dummy = creature_at(&w, Pos::new(4, 1));
     let door = Pos::new(3, 1);
     let out = run(&mut w, "kick:E");
-    assert_eq!(terrain(&w, door), "iron_door");
+    assert_eq!(terrain(&w, door), "dt_iron_door");
     assert_eq!(sprung_at(&out, door), vec![player]);
     let cells = (out[0].events.iter()).find_map(|e| match e {
         Event::Spell { cells, .. } => Some(cells.clone()),
@@ -484,7 +409,7 @@ fn creatures_set_it_off_as_they_open_the_door_and_never_as_they_walk_through() {
         vec![porter],
         "once, as it opened the door"
     );
-    assert_eq!(terrain(&w, door), "door_open");
+    assert_eq!(terrain(&w, door), "dt_door_open");
     let alarm = w.content().trap_id("alarm").expect("trap");
     assert_eq!(w.perception().known_traps(), vec![(door, alarm)]);
     assert!(texts(&w).contains(&"A loud bell rings!".to_string()));
@@ -502,7 +427,7 @@ fn a_creature_the_door_kills_as_it_opens_it_dies_there() {
     let died = (out.iter().flat_map(|o| &o.events))
         .any(|e| matches!(e, Event::Died { actor, .. } if *actor == moth));
     assert!(died);
-    assert_eq!(terrain(&w, door), "door_open");
+    assert_eq!(terrain(&w, door), "dt_door_open");
 }
 
 #[test]
@@ -590,7 +515,7 @@ fn opening_the_west_closet_door_shoots_its_arrow_at_the_player() {
 fn played_by_trapped_doors() -> (Arc<Content>, World, Replay) {
     let map = "#######\n#@b.r.#\n#######\n";
     let content = content(map, "");
-    let mut w = World::new(content.clone(), "hall", None).expect("world");
+    let mut w = World::new(content.clone(), "scene", None).expect("world");
     let mut replay = Replay::new(&w);
     for action in parse_actions("open:E move:E move:E kick:E close:W").expect("actions") {
         w.apply(&action);
@@ -613,28 +538,31 @@ fn door_traps_replay() {
     assert_eq!(played.state_hash(), w.state_hash());
 }
 
-fn load(legend: &str) -> Result<Content, String> {
-    let mut files = files("#####\n#@x.#\n#####\n", "");
-    files.insert("data/legend.toml", &format!("{LEGEND}{legend}\n"));
+/// The hall loaded with `x` standing for `fields`.
+fn load(fields: &str) -> Result<Content, String> {
+    let files = hall("#####\n#@x.#\n#####\n").legend('x', fields).files();
     Content::load(&files).map_err(|e| e.to_string())
 }
 
 #[test]
 fn levels_put_traps_on_doors_but_no_pit() {
     for ok in [
-        "\"x\" = { terrain = \"door_closed\", trap = \"alarm\", known = true }",
-        "\"x\" = { terrain = \"door_open\", trap = \"fireball\" }",
-        "\"x\" = { terrain = \"door_closed\", trap = \"lightning\", dir = \"E\" }",
+        "terrain = \"dt_door_closed\", trap = \"alarm\", known = true",
+        "terrain = \"dt_door_open\", trap = \"fireball\"",
+        "terrain = \"dt_door_closed\", trap = \"lightning\", dir = \"E\"",
     ] {
         assert!(load(ok).is_ok(), "{ok}: {:?}", load(ok).err());
     }
-    let pit = load("\"x\" = { terrain = \"door_closed\", trap = \"pit\" }").unwrap_err();
+    let pit = load("terrain = \"dt_door_closed\", trap = \"pit\"").unwrap_err();
     assert!(
-        pit.contains("places a pit on terrain `door_closed`"),
+        pit.contains("places a pit on terrain `dt_door_closed`"),
         "{pit}"
     );
-    let pit = load("\"x\" = { terrain = \"door_open\", trap = \"pit\" }").unwrap_err();
-    assert!(pit.contains("places a pit on terrain `door_open`"), "{pit}");
-    let wall = load("\"x\" = { terrain = \"wall\", trap = \"blade\" }").unwrap_err();
+    let pit = load("terrain = \"dt_door_open\", trap = \"pit\"").unwrap_err();
+    assert!(
+        pit.contains("places a pit on terrain `dt_door_open`"),
+        "{pit}"
+    );
+    let wall = load("terrain = \"wall\", trap = \"blade\"").unwrap_err();
     assert!(wall.contains("not walkable"), "{wall}");
 }

@@ -61,7 +61,7 @@ fn skill_at(w: &mut World, id: &str, value: u16) {
 }
 
 fn rules(w: &World) -> MarkingRules {
-    w.content().mark().expect("marking is in the game").clone()
+    w.content().mark().clone()
 }
 
 /// A kobold at `p` on the current level, with hit points to spare, seen.
@@ -123,7 +123,7 @@ fn marking_at_the_least_survival_gives_the_bonus_to_hit_and_damage() {
 #[test]
 fn below_the_least_survival_it_is_not_offered() {
     let content = BUILTIN.clone();
-    let from = content.mark().expect("marking").from;
+    let from = content.mark().from;
     let below = ranger(from - 1, false);
     assert!(!Ability::Mark.had_by(below.state.player(), &content));
     let at = ranger(from, false);

@@ -50,24 +50,20 @@ impl Actor {
 }
 
 /// What the player's familiar brings them by its tier: the tier of the one they remember
-/// (`Character::familiar`), which is the living one's while one lives; nothing without one or
-/// without the data. Whether it lives is the caller's to ask.
+/// (`Character::familiar`), which is the living one's while one lives; nothing without one.
+/// Whether it lives is the caller's to ask.
 pub fn powers(state: &WorldState, content: &Content) -> FamiliarPowers {
     let tier = (state.character.as_ref())
         .and_then(|c| c.familiar.as_ref())
         .map(|f| f.tier);
-    (content.familiars())
-        .zip(tier)
-        .map(|(rules, tier)| rules.powers(tier))
+    tier.map(|tier| content.familiars().powers(tier))
         .unwrap_or_default()
 }
 
 /// The name of the familiar that is actor `id` in the run of `seed`: one draw on
 /// `companion/name/<id>` (a kept beast's name stream) from the familiars' names.
 pub fn name_for(content: &Content, seed: u64, id: ActorId) -> String {
-    let Some(rules) = content.familiars() else {
-        return String::new();
-    };
+    let rules = content.familiars();
     let mut rng = Rng::stream(seed, &format!("companion/name/{}", id.0));
     let at = rng.below(u32::try_from(rules.names.len()).unwrap_or(u32::MAX));
     rules.names.get(at as usize).cloned().unwrap_or_default()
@@ -113,8 +109,8 @@ impl World {
         let overworld = self.state.current().record.kind == LevelKind::Overworld;
         let own = content.creature(creature).level;
         let master = self.player_level();
-        let grade = (content.companions()).map_or(master.max(own), |r| r.growth.grade(master, own));
-        let lift = (content.familiars()).map_or(0, |r| r.lift(rung));
+        let grade = content.companions().growth.grade(master, own);
+        let lift = content.familiars().lift(rung);
         let data = CompanionData {
             name: String::new(),
             grade: grade.saturating_add(lift),
@@ -125,8 +121,7 @@ impl World {
         let id = self.make_ally(creature, at, AllySource::Familiar(data), None);
         let me = self.state.player();
         let lean = (me.leans(Alignment::Good), me.leans(Alignment::Evil));
-        if let Some(template) = (content.familiars()).and_then(|r| r.template(rung, lean.0, lean.1))
-        {
+        if let Some(template) = content.familiars().template(rung, lean.0, lean.1) {
             self.bestow(id, template, None);
         }
         let back = returning.is_some();
@@ -152,7 +147,7 @@ impl World {
             });
         }
         let kind = fight::creature(content.creature(creature));
-        let arrives = (content.familiars()).and_then(|rules| rules.arrives(creature));
+        let arrives = content.familiars().arrives(creature);
         let said = match (back, arrives) {
             (true, _) => Msg::new(msg::allies::FAMILIAR_BACK),
             (false, Some(_)) => Msg::new(msg::allies::FAMILIAR_ARRIVES).role(
@@ -207,9 +202,7 @@ impl World {
             return;
         };
         let content = self.content.clone();
-        let Some(rules) = content.familiars() else {
-            return;
-        };
+        let rules = content.familiars();
         if target == master || !self.state.actors.get(&target).is_some_and(|a| a.hp > 0) {
             return;
         }
@@ -298,7 +291,7 @@ impl World {
     /// as a cast of Call familiar brings one (`familiar_spell.rs`).
     pub(in crate::world) fn give_familiar(&mut self) {
         let race = self.lineage_spec().expect("a character").race;
-        let rules = self.content.familiars().expect("familiars.toml");
+        let rules = self.content.familiars();
         let list = rules
             .tier(1)
             .and_then(|t| t.list_of(&race))

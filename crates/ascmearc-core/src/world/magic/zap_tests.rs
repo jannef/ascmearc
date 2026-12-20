@@ -425,21 +425,13 @@ fn charges_are_saved_and_change_the_state_hash() {
 }
 
 #[test]
-fn wand_labels_leave_the_scrolls_labels_as_they_were() {
+fn every_wand_type_has_its_own_label() {
     let with = builtin();
-    let mut files = ContentFiles::builtin();
-    files.remove("data/wand_labels.toml");
-    let without = Content::load(&files).expect("content");
     let a = crate::scroll_label::Labels::draw(&with, 7);
-    let b = crate::scroll_label::Labels::draw(&without, 7);
     let mut wands = Vec::new();
     for (i, o) in with.object_defs().iter().enumerate() {
         let id = crate::content::ObjectId(i as u16);
-        if o.read.is_some() {
-            assert_eq!(a.get(id), b.get(id), "{}", o.id);
-        }
         if o.wand.is_some() {
-            assert!(b.get(id).is_none());
             wands.push(a.get(id).expect("a label").to_string());
         }
     }

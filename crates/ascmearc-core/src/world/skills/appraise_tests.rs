@@ -90,7 +90,7 @@ fn the_skills_split_appraise_identifies_and_negotiation_bargains() {
 fn negotiation_moves_prices_and_appraise_no_longer_does() {
     let mut w = world("warrior");
     let content = BUILTIN.clone();
-    let shops = content.shops().expect("shops");
+    let shops = content.shops();
     let base = crate::world::people::shop::favour(&content, shops, w.state.player());
     w.edit_player().skills.add(skill("appraise"), 100);
     assert_eq!(

@@ -16,7 +16,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
 
 /// The beasts the first tier's spell calls, by the caster's race.
 pub(super) fn beasts(content: &Content) -> String {
-    let Some(first) = content.familiars().and_then(|r| r.tier(1)) else {
+    let Some(first) = content.familiars().tier(1) else {
         return String::new();
     };
     let mut out = String::from("| Race | Beasts |\n|---|---|\n");
@@ -37,9 +37,7 @@ pub(super) fn beasts(content: &Content) -> String {
 /// The growth table of the beasts a familiar may be that no one tames: the rest are in
 /// the companions' table.
 pub(super) fn growth(content: &Content) -> String {
-    let Some(rules) = content.familiars() else {
-        return String::new();
-    };
+    let rules = content.familiars();
     let mut beasts: Vec<CreatureId> = (rules.every_kind().into_iter())
         .filter(|&id| !content.kind_has(id, Trait::Tameable))
         .collect();
@@ -53,9 +51,7 @@ pub(super) fn growth(content: &Content) -> String {
 /// The familiar spells' tiers: the spell, the beasts of the tiers above the first (the first's
 /// are by race, `beasts`), and what each adds.
 pub(super) fn tiers(content: &Content) -> String {
-    let Some(rules) = content.familiars() else {
-        return String::new();
-    };
+    let rules = content.familiars();
     let mut out = String::from("| Tier | Spell | Beasts | Adds |\n|---|---|---|---|\n");
     for (at, tier) in rules.tiers.iter().enumerate() {
         let number = u8::try_from(at + 1).unwrap_or(u8::MAX);
@@ -93,9 +89,7 @@ pub(super) fn tiers(content: &Content) -> String {
 
 /// The familiar's rules in words and numbers.
 pub(super) fn rules(content: &Content) -> String {
-    let Some(r) = content.familiars() else {
-        return String::new();
-    };
+    let r = content.familiars();
     let spell = content.spell(r.touch);
     let status = spell
         .effect

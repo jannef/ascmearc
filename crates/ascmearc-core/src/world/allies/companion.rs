@@ -82,10 +82,10 @@ impl Actor {
 }
 
 /// The starting beast a character of `spec` draws in the run of `seed`: at `rare_per_mille` one
-/// of the rares, else one of the race's list (`None` without the data or a list for the race).
+/// of the rares, else one of the race's list (`None` without a list for the race).
 /// Two draws on `companion/<spec>`, and nothing else.
 pub fn draw(content: &Content, seed: u64, spec: &CharacterSpec) -> Option<CreatureId> {
-    let rules = &content.companions()?.start;
+    let rules = &content.companions().start;
     let list = rules.list_of(&spec.race)?;
     let mut rng = Rng::stream(seed, &format!("companion/{spec}"));
     let rare = rng.below(1000) < rules.rare_per_mille;
@@ -97,9 +97,7 @@ pub fn draw(content: &Content, seed: u64, spec: &CharacterSpec) -> Option<Creatu
 /// The name of the companion that is actor `id` in the run of `seed`: one draw on
 /// `companion/name/<id>`.
 pub fn name_for(content: &Content, seed: u64, id: ActorId) -> String {
-    let Some(rules) = content.companions() else {
-        return String::new();
-    };
+    let rules = content.companions();
     let mut rng = Rng::stream(seed, &format!("companion/name/{}", id.0));
     let at = rng.below(u32::try_from(rules.names.len()).unwrap_or(u32::MAX));
     rules.names.get(at as usize).cloned().unwrap_or_default()
@@ -151,10 +149,10 @@ impl World {
 
     /// Animal companion's beast as the run begins (the module docs): drawn, made beside the
     /// player (into the retinue on the overworld), named, and said. Nothing without the talent,
-    /// the data, the ally core, a character, or with a companion already.
+    /// a character, or with a companion already.
     pub(in crate::world) fn bring_companion(&mut self) {
         let content = self.content.clone();
-        if self.companion().is_some() || content.allies().is_none() {
+        if self.companion().is_some() {
             return;
         }
         // Keyed by the lineage (a half-elf's list), `character/template.rs`.
@@ -164,9 +162,7 @@ impl World {
         if !self.state.player().talent_mods(&content).beast.companion {
             return;
         }
-        let Some(rules) = content.companions() else {
-            return;
-        };
+        let rules = content.companions();
         let Some(creature) = draw(&content, self.state.seed, &spec) else {
             return;
         };
@@ -212,10 +208,10 @@ impl World {
     /// its `faction_override`, as [`World::make_ally`] gives a made one), forgets what it was
     /// about (`Mind` and its patrol cleared), and is graded at the player's level (its hit
     /// points rising with its maximum) and named (one draw on `companion/name/<id>`). Returns its name; `None`
-    /// without the data or the actor.
+    /// without the actor.
     pub(super) fn adopt(&mut self, id: ActorId) -> Option<String> {
         let content = self.content.clone();
-        let rules = content.companions()?;
+        let rules = content.companions();
         let player = self.state.player;
         let faction = self.state.player().faction(&content);
         let level = self.player_level();
@@ -252,9 +248,7 @@ impl World {
     /// its maximum; "Snel grows stronger." among the level's news, in actor id order.
     pub(in crate::world) fn grow_companion(&mut self) {
         let content = self.content.clone();
-        let Some(rules) = content.companions() else {
-            return;
-        };
+        let rules = content.companions();
         let level = self.player_level();
         for id in self.allies_of(self.state.player) {
             let Some(actor) = self.state.actors.get_mut(&id) else {
@@ -380,7 +374,7 @@ impl Actor {
         if above <= 0 {
             return None;
         }
-        Some((content.companions()?.growth, above))
+        Some((content.companions().growth, above))
     }
 
     /// Hit points above the type's: `hp_per_level` a level ([`Actor::max_hp`]).

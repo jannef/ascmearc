@@ -37,10 +37,7 @@ impl World {
     /// or a smoke until the rules' `seconds` from now ([`World::smoke`]).
     pub(in crate::world) fn start_smoke(&mut self) -> Spent {
         let content = self.content.clone();
-        let Some(rules) = content.pipe() else {
-            self.say(msg::health::CANNOT_SMOKE);
-            return Spent::Nothing;
-        };
+        let rules = content.pipe();
         let race = self.state.species_of(&content, self.state.player());
         if race.is_none_or(|r| r.id != rules.race) {
             let smoker = Phrase::id(format!("race:{}", rules.race));
@@ -63,9 +60,7 @@ impl World {
     /// was stopped early.
     pub(in crate::world) fn smoke(&mut self, until: GameTime, events: &mut Vec<Event>) {
         let content = self.content.clone();
-        let Some(rules) = content.pipe() else {
-            return;
-        };
+        let rules = content.pipe();
         let start = self.state.time;
         let wait = self.price_of(self.state.player, ActionKind::Wait);
         self.action.long = Long::Rest;
@@ -98,9 +93,7 @@ impl World {
     /// mark is drawn for every `per` points of it.
     fn draw_down(&mut self, share: u64, whole: u64) {
         let content = self.content.clone();
-        let (Some(rules), Some(def)) = (content.pipe(), content.hunger()) else {
-            return;
-        };
+        let (rules, def) = (content.pipe(), content.hunger());
         let Some(floor) = def.least(Hunger::NotHungry) else {
             return;
         };

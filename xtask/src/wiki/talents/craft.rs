@@ -33,7 +33,7 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
              (everyone else: {}%), and a [failed recipe](crafting.md#how-well-it-comes-out) gives back \
              {failed}% of its stock and inputs (everyone else: {}%; a failed brew is still spent \
              on its murky draught)",
-            content.salvage().map_or(0, |s| s.percent),
+            content.salvage().percent,
             content.recipes().settings().yield_percent
         ),
         CraftEffect::TemperSafe => "a failed [Temper](altars-forges-springs.md#forges) or \

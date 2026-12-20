@@ -1,7 +1,7 @@
 //! Gathering herbs (`assets/data/herbs.toml`: Herbalism; #1340): what the
 //! glowing fungus gives, how long a gather takes, and how many herbs it finds.
 //!
-//! The rule itself lives in `world/skills/gather.rs`. The file is optional: without it nobody gathers.
+//! The rule itself lives in `world/skills/gather.rs`.
 
 use super::{ContentError, ObjectId, TerrainId};
 use crate::dice::Dice;
@@ -176,7 +176,7 @@ mod tests {
     #[test]
     fn every_herb_is_a_stackable_material() {
         let content = crate::test_support::builtin();
-        let rules = content.herbs().expect("herbs.toml");
+        let rules = content.herbs();
         // Every herb is a known stackable material.
         for herb in &rules.herbs {
             assert!(content.object(herb.object).stackable);

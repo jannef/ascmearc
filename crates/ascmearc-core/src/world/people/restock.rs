@@ -46,9 +46,9 @@ impl World {
             .filter(|(q, _)| done(q))
             .map(|(_, &b)| b)
             .sum();
-        let invest = match (&restock.invest, self.content.restock()) {
-            (Some(share), Some(rules)) if share.after.as_deref().is_none_or(done) => {
-                rules.invest_bonus(self.state.fund.gold()) * share.share / 100
+        let invest = match &restock.invest {
+            Some(share) if share.after.as_deref().is_none_or(done) => {
+                (self.content.restock()).invest_bonus(self.state.fund.gold()) * share.share / 100
             }
             _ => 0,
         };
@@ -60,9 +60,7 @@ impl World {
     /// into focus (`anchor.rs`).
     pub(in crate::world) fn restock_shops(&mut self) {
         let content = self.content.clone();
-        let Some(rules) = content.restock() else {
-            return;
-        };
+        let rules = content.restock();
         let player = self.player_level();
         if player <= 1 {
             return;
@@ -106,9 +104,7 @@ impl World {
     /// Shop `i` of level `id` restocks for the player's level `level`, its new goods made at
     /// item level `made_at` (the module docs).
     fn restock(&mut self, content: &Content, (id, i): (&str, usize), level: u8, made_at: u8) {
-        let (Some(shops), Some(rules)) = (content.shops(), content.restock()) else {
-            return;
-        };
+        let (shops, rules) = (content.shops(), content.restock());
         let mut rng = Rng::stream(self.state.seed, &format!("restock/{id}/{i}/{level}"));
         let now = self.state.time;
         let Some(state) = self.state.levels.get_mut(id) else {

@@ -41,22 +41,20 @@ use crate::world::turn::rest::Ended;
 use crate::world::{LevelState, Spent, World};
 
 /// The ways from `at` on `level` to a cell of the fungus herbs are gathered from, in
-/// [`Dir::ALL`] order: none without `data/herbs.toml`.
+/// [`Dir::ALL`] order.
 pub(crate) fn fungus_ways(content: &Content, level: &LevelState, at: Pos) -> Vec<Dir> {
-    let Some(rules) = content.herbs() else {
-        return Vec::new();
-    };
+    let rules = content.herbs();
     (Dir::ALL.iter().copied())
         .filter(|&d| level.terrain_at(at.step(d)) == Some(rules.terrain))
         .collect()
 }
 
 /// The skill `gatherer` must be trained in to gather and is not (`data/herbs.toml`'s `skill`),
-/// or `None` when they may gather (or nobody gathers, without the file). The one check, read by
+/// or `None` when they may gather. The one check, read by
 /// [`World::start_gather`] and by the abilities menu
 /// ([`crate::ability::Unavailable::Untrained`]).
 pub fn unskilled(gatherer: &crate::world::Actor, content: &Content) -> Option<SkillId> {
-    let skill = content.herbs()?.skill;
+    let skill = content.herbs().skill;
     gatherer.skills.get(skill).is_none().then_some(skill)
 }
 
@@ -74,17 +72,16 @@ impl World {
         let content = self.content.clone();
         let here = self.player_pos();
         let ways = fungus_ways(&content, self.state.current(), here);
-        let Some(rules) = content.herbs().filter(|_| ways.contains(&dir)) else {
-            let picked = (content.herbs()).is_some_and(|rules| {
-                self.state.current().terrain_at(here.step(dir)) == Some(rules.picked)
-            });
+        let rules = content.herbs();
+        if !ways.contains(&dir) {
+            let picked = self.state.current().terrain_at(here.step(dir)) == Some(rules.picked);
             self.say(if picked {
                 msg::skills::PICKED_OVER
             } else {
                 msg::skills::NOTHING_TO_GATHER
             });
             return Spent::Nothing;
-        };
+        }
         if unskilled(self.state.player(), &content).is_some() {
             self.say(msg::skills::GATHER_UNTRAINED);
             return Spent::Nothing;
@@ -122,9 +119,7 @@ impl World {
     /// over (module docs).
     fn gathered(&mut self, fungus: Pos) {
         let content = self.content.clone();
-        let Some(rules) = content.herbs() else {
-            return;
-        };
+        let rules = content.herbs();
         let me = self.state.player();
         let value = me.skills.value(rules.skill).unwrap_or(0);
         let mut rng = draw!(self, "gather/player");

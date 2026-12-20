@@ -168,7 +168,7 @@ fn recipe(w: &World, id: &str) -> RecipeId {
 
 /// The families of colour `colour`.
 fn families(w: &World, colour: &str) -> Vec<String> {
-    let crystals = w.content.crystals().expect("crystals");
+    let crystals = w.content.crystals();
     crystals.colour(colour).expect(colour).families.clone()
 }
 
@@ -690,7 +690,7 @@ fn kindled(margin: i32) -> World {
     let kindle = content.recipe(recipe(&w, "kindle"));
     let against = enchant_difficulty(&content, kindle, 1);
     assert_eq!(against, kindle.difficulty);
-    let rules = content.enchanting().expect("rules");
+    let rules = content.enchanting();
     let natural = natural_for(margin, w.craft_check(rules.stat, kindle.skill), against);
     let seconds = u64::from(w.craft_seconds(kindle.seconds));
     rig_naturals(&mut w, seconds, "enchant/check/player", [natural]);
@@ -1201,7 +1201,7 @@ fn a_pipe_is_enchanted_as_armour_and_its_magic_works_in_the_tool_slot() {
 #[test]
 fn the_difficulty_adds_one_for_every_level_step_of_the_tier() {
     let content = FIXTURE.clone();
-    let rules = content.enchanting().expect("rules");
+    let rules = content.enchanting();
     let step = rules.level_step;
     let kindle = content.recipe(content.recipes().id("kindle").expect("kindle"));
     assert_eq!(enchant_difficulty(&content, kindle, 0), kindle.difficulty);

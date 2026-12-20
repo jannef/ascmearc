@@ -62,7 +62,7 @@ fn judge(
     if stack.is_unique() || quest.contains(&stack.object) {
         return None;
     }
-    let table = content.piety()?.table(faith)?;
+    let table = content.piety().table(faith)?;
     if let Some(offence) = table.offences.for_stack(content, stack) {
         return Some(Verdict::Offends(offence));
     }
@@ -72,7 +72,7 @@ fn judge(
 
 /// What a living creature of type `creature` on the altar is to `faith`'s god, if anything.
 fn judge_living(content: &Content, faith: FaithId, creature: CreatureId) -> Option<Verdict> {
-    let table = content.piety()?.table(faith)?;
+    let table = content.piety().table(faith)?;
     if let Some(offence) = table.offences.for_living(content, creature) {
         return Some(Verdict::Offends(offence));
     }
@@ -90,7 +90,7 @@ pub(crate) fn offerings_lie(
     pile: &[Stack],
     living: Option<CreatureId>,
 ) -> bool {
-    if content.piety().is_none_or(|p| p.sacrifice.is_none()) {
+    if content.piety().sacrifice.is_none() {
         return false;
     }
     let quest = quests.protected();
@@ -108,7 +108,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
         let content = self.content.clone();
-        let piety = content.piety()?;
+        let piety = content.piety();
         let rules = piety.sacrifice.as_ref()?;
         let faith = hearer.asks.filter(|_| hearer.worships)?;
         let quest = self.quest_objects().clone();

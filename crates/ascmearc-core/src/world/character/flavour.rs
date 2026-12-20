@@ -92,8 +92,8 @@ impl World {
         let Some(sign) = (self.state.character.as_ref()).and_then(|c| c.sign.as_ref()) else {
             return 0;
         };
-        let first = (self.content.horoscope())
-            .and_then(|h| h.elements.iter().find(|e| e.id == sign.element))
+        let first = (self.content.horoscope().elements.iter())
+            .find(|e| e.id == sign.element)
             .and_then(|e| e.grants.first());
         if first.is_none_or(|g| g != gift) || !self.state.player().rare().talents.has(gift) {
             return 0;

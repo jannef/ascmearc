@@ -11,9 +11,7 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[("oaths.md", oaths)];
 
 /// The oath table's bands, lowest first.
 pub(super) fn oaths(content: &Content) -> String {
-    let Some(rules) = content.oaths() else {
-        return "There are no oaths.\n".into();
-    };
+    let rules = content.oaths();
     let book = content.talents();
     let mut out =
         String::from("| Oath kills | You feel | Talent | What it gives |\n|:---:|---|---|---|\n");

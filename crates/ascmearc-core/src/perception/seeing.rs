@@ -50,9 +50,7 @@ pub(super) fn bond_view<'a>(
     let stops = level.sight_stops(content, beast.pos, state.time);
     let los = LineOfSight::compute(beast.pos, radius, stops);
     let eye = (beast.eyes(content, &content.vision_profiles()[def.vision])).into_owned();
-    let least = (beast.familiar())
-        .and_then(|_| content.familiars())
-        .map(|rules| rules.nose);
+    let least = beast.familiar().map(|_| content.familiars().nose);
     Some(BondView {
         beast,
         los,

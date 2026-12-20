@@ -227,8 +227,8 @@ pub fn kits_of<'c>(content: &'c Content, character: &Character) -> Vec<&'c Kit> 
     let mut kits = Vec::new();
     kits.extend(content.class(&spec.class).map(|c| &c.kit));
     kits.extend(content.race(&spec.race).map(|r| &r.kit));
-    let sign = (content.horoscope()).zip(character.sign.as_ref());
-    if let Some((animal, element)) = sign.and_then(|(h, s)| h.parts(s)) {
+    let sign = character.sign.as_ref();
+    if let Some((animal, element)) = sign.and_then(|s| content.horoscope().parts(s)) {
         kits.extend([&animal.kit, &element.kit]);
     }
     kits
@@ -596,16 +596,15 @@ mod tests {
         let spec = &character.character.spec;
         let (race, class) = (spec.race(content).unwrap(), spec.class(content).unwrap());
         let mut by = race.stats[stat].min() + class.stats[stat].min();
-        if let Some(h) = content.horoscope() {
-            by += (h.animals.iter())
-                .map(|a| a.stats[stat].min())
-                .min()
-                .unwrap_or(0);
-            by += (h.elements.iter())
-                .map(|e| e.stats[stat].min())
-                .min()
-                .unwrap_or(0);
-        }
+        let h = content.horoscope();
+        by += (h.animals.iter())
+            .map(|a| a.stats[stat].min())
+            .min()
+            .unwrap_or(0);
+        by += (h.elements.iter())
+            .map(|e| e.stats[stat].min())
+            .min()
+            .unwrap_or(0);
         (i32::from(AVERAGE) + by).clamp(i32::from(*SCORES.start()), i32::from(*SCORES.end())) as u8
     }
 
@@ -665,7 +664,7 @@ mod tests {
                         more * Stack::one(coin).weight(&CONTENT)
                     }
                     TalentEffect::Fortune(FortuneEffect::StartingGems { max, .. }) => {
-                        let gem = CONTENT.gems().expect("gems").object;
+                        let gem = CONTENT.gems().object;
                         u64::from(*max) * Stack::one(gem).weight(&CONTENT)
                     }
                     TalentEffect::Fortune(FortuneEffect::Heirloom {
@@ -685,9 +684,7 @@ mod tests {
     /// and its gold (a story is a line a chapter, and most are plain).
     fn heaviest_story_line() -> u64 {
         use crate::content::StoryEffect;
-        let Some(b) = CONTENT.background() else {
-            return 0;
-        };
+        let b = CONTENT.background();
         let coin = Stack::one(CONTENT.object_id(crate::content::GOLD).expect("gold"));
         let line_weight = |line: &crate::content::StoryLine| -> u64 {
             (line.effects.iter())

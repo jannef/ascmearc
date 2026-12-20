@@ -32,7 +32,7 @@ fn food(w: &World) -> u32 {
 
 /// Whether one forage found food; `None` when it was cut short or refused.
 fn foraged(content: &Arc<Content>, seed: u64) -> Option<bool> {
-    let seconds = u64::from(content.forage()?.seconds);
+    let seconds = u64::from(content.forage().seconds);
     let mut w = World::new(content.clone(), "forest", Some(seed)).ok()?;
     let (before, start) = (food(&w), w.time().seconds());
     w.apply(&Action::Forage);

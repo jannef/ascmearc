@@ -29,6 +29,15 @@ fn a_file_no_loader_reads_is_refused() {
 }
 
 #[test]
+fn a_missing_rules_file_is_refused_by_name() {
+    for path in ["data/rules/steal.toml", "data/lands.toml", "data/sky.toml"] {
+        let mut files = ContentFiles::builtin();
+        files.remove(path);
+        assert_eq!(load_err(&files), format!("{path}: file is missing"));
+    }
+}
+
+#[test]
 fn a_required_id_missing_from_its_table_is_refused() {
     let mut files = ContentFiles::builtin();
     let terrain = files.table_text("terrain");
@@ -46,6 +55,20 @@ fn a_required_id_missing_from_its_table_is_refused() {
     assert_eq!(ids.staggered, content.status_id("staggered"));
     assert_eq!(ids.player, content.creature_id("player"));
     assert!(ids.stairs_down.is_some() && ids.neck.is_some() && ids.bones.is_some());
+}
+
+/// The terrain the generators build with is checked with the dungeon branches that use it
+/// (`mapgen::Palette::resolve`).
+#[test]
+fn the_dungeons_refuse_terrain_the_generators_cannot_build_with() {
+    let mut files = ContentFiles::builtin();
+    let terrain = files.table_text("terrain");
+    let solid = terrain.replace("id = \"fungus\"\n", "id = \"fungus\"\nwalkable = false\n");
+    assert_ne!(solid, terrain);
+    files.replace_table("terrain", &solid);
+    let err = load_err(&files);
+    assert!(err.starts_with("data/dungeons.toml: "), "{err}");
+    assert!(err.contains("`fungus` must be walkable"), "{err}");
 }
 
 #[test]

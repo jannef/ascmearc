@@ -48,14 +48,14 @@ use crate::world::turn::rest::Ended;
 use crate::world::{LevelState, Spent, World};
 
 /// The ground a forage at `at` on `level` would search (module docs): `None` where nothing can
-/// be foraged, or without `data/forage.toml`.
+/// be foraged.
 pub(crate) fn forage_ground<'a>(
     content: &'a Content,
     run: (&str, u64),
     level: &LevelState,
     at: Pos,
 ) -> Option<&'a ForageGround> {
-    let rules = content.forage()?;
+    let rules = content.forage();
     if level.water_at(content, at).is_some() {
         return None;
     }
@@ -93,13 +93,11 @@ impl World {
     pub(in crate::world) fn start_forage(&mut self) -> Spent {
         let content = self.content.clone();
         let me = self.state.player();
-        if content.forage().is_none() || !crate::ability::Ability::Forage.had_by(me, &content) {
+        if !crate::ability::Ability::Forage.had_by(me, &content) {
             self.say(msg::skills::FORAGE_UNTRAINED);
             return Spent::Nothing;
         }
-        let Some(rules) = content.forage() else {
-            return Spent::Nothing;
-        };
+        let rules = content.forage();
         if forage_ground(
             &content,
             (&self.state.campaign, self.state.seed),

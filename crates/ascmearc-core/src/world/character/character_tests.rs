@@ -75,7 +75,7 @@ fn the_birth_counts_back_from_the_scenarios_start_date() {
             today.year() as i64 - i64::from(age) - i64::from(not_yet)
         );
         // The sign is the birth year's, and the flags answer for it.
-        let h = CONTENT.horoscope().expect("a horoscope");
+        let h = CONTENT.horoscope();
         let sign = h.sign_of_year(c.born.year);
         assert_eq!(c.sign.as_ref(), Some(&sign));
         assert!(c.born_of_element(&sign.element) && c.born_in_year_of(&sign.animal));

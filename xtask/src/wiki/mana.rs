@@ -93,14 +93,12 @@ pub(super) fn paces(content: &Content) -> String {
             );
         }
     }
-    if content.hunger().is_some() {
-        let _ = writeln!(
-            out,
-            "| {} | {} |",
-            word(Hunger::Starving.name(), "Bare"),
-            pace(0)
-        );
-    }
+    let _ = writeln!(
+        out,
+        "| {} | {} |",
+        word(Hunger::Starving.name(), "Bare"),
+        pace(0)
+    );
     for room in content.room_effects().defs() {
         if room.mana_regen != 100 {
             let _ = writeln!(

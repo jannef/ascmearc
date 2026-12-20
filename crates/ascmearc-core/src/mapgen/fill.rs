@@ -172,9 +172,8 @@ fn veins(
 ) {
     let (w, h) = (terrain.width(), terrain.height());
     let rim = |p: Pos| p.x == 0 || p.y == 0 || p.x == w - 1 || p.y == h - 1;
-    if let Some(rules) = content.mining()
-        && let Some(veins) = rules.veins
-    {
+    let rules = content.mining();
+    if let Some(veins) = rules.veins {
         // The danger of its square (§10.1: at depth, of the square above).
         let square = crate::content::local_area_id(Pos::new(c.x, c.y));
         let danger = content.floor_danger(&square, 0);

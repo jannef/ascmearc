@@ -30,12 +30,11 @@ pub(super) fn stat_rows(view: &PerceptionView<'_>) -> Vec<String> {
         (view.own_scores().iter())
             .map(|(stat, score)| format!("{} {score}", content.english_word(stat.name(), "Bare"))),
     );
-    if let Some(band) = view.own_alignment() {
-        rows.push(format!(
-            "Alignment {}",
-            content.english_word(band.name(), "Bare")
-        ));
-    }
+    let band = view.own_alignment();
+    rows.push(format!(
+        "Alignment {}",
+        content.english_word(band.name(), "Bare")
+    ));
     if let Some(faith) = view.own_faith() {
         rows.push(format!("Faith {}", content.faith(faith).name));
     }

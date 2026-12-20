@@ -227,8 +227,8 @@ pub struct Rule {
 }
 
 impl Rule {
-    /// The row of every source in content without `data/loot_sources.toml`: anything, the
-    /// finder, the drop pool, and curses left out, its own material, no make.
+    /// The row the table's parser starts each source from: anything, the finder, the drop
+    /// pool, and curses left out, its own material, no make.
     pub const PLAIN: Rule = Rule {
         grade: Some(LootGrade::Any),
         finder: false,
@@ -292,7 +292,7 @@ impl Origin {
         }
     }
 
-    /// Its row of the source table (`data/loot_sources.toml`; [`Rule::PLAIN`] without it).
+    /// Its row of the source table (`data/loot_sources.toml`).
     pub fn rule(self, content: &Content) -> Rule {
         content.loot_sources().rule(self)
     }

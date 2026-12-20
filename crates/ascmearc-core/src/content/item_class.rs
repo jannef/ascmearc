@@ -20,10 +20,6 @@ pub struct ItemClassId(pub u8);
 /// The most classes there may be: [`ItemClassId`] is a `u8`.
 pub const MAX_ITEM_CLASSES: usize = 256;
 
-/// The built-in classes, for test fixtures that bring their own objects but not their own classes.
-#[cfg(test)]
-pub(crate) const BUILTIN: &str = include_str!("../../../../assets/data/item_classes.toml");
-
 /// A class as written in `data/item_classes.toml`.
 #[derive(Clone, Debug, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -98,6 +94,8 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<ItemClassDef>, Content
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const BUILTIN: &str = include_str!("../../../../assets/data/item_classes.toml");
 
     #[test]
     fn the_builtin_classes_parse_in_order() {

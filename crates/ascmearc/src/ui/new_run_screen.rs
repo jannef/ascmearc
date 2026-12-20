@@ -497,41 +497,4 @@ mod tests {
         assert!(seeds.len() > 1, "{seeds:?}");
         assert!(seeds.iter().all(|&s| s <= u64::from(u32::MAX)), "{seeds:?}");
     }
-
-    #[test]
-    fn without_races_or_classes_enter_starts_the_scenario() {
-        let mut files = ascmearc_assets::files();
-        files.remove("data/races.toml");
-        files.remove("data/names.toml");
-        files.remove("data/classes/");
-        files.remove("data/background.toml");
-        files.remove("campaigns/ascmearc/");
-        files.remove("campaigns/showcase/scenarios/");
-        files.insert(
-            "campaigns/showcase/scenarios/plain.toml",
-            "name = \"Plain\"\nstart_level = \"hub\"\n",
-        );
-        files.insert(
-            "campaigns/showcase/campaign.toml",
-            "id = \"showcase\"\nname = \"Plain\"\nstart = \"plain\"\nkind = \"test\"\n",
-        );
-        let content = Content::load(&files).expect("valid");
-        let default = content.scenario("plain").expect("plain").seed;
-        for (fresh, seed) in [(None, default), (Some(77), 77)] {
-            let mut s = NewRunScreen::new(&content, fresh);
-            assert!(
-                !s.skips(),
-                "no character to create: Enter starts the run here"
-            );
-            assert_eq!(
-                s.handle(&Press::nav(Nav::Enter)),
-                ScreenAction::Choose(MenuChoice::NewRun {
-                    scenario: "plain".into(),
-                    seed: Some(seed),
-                    character: None,
-                    name: None,
-                })
-            );
-        }
-    }
 }

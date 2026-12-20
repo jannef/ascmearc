@@ -89,7 +89,7 @@ fn here(w: &World) -> Vec<Ability> {
 
 /// How many herbs the player carries (anything of the gather table).
 fn herbs(w: &World) -> u32 {
-    let rules = w.content().herbs().expect("herbs.toml");
+    let rules = w.content().herbs();
     (w.state.player().inventory.iter())
         .filter(|s| rules.herbs.iter().any(|h| h.object == s.object))
         .map(|s| s.count)
@@ -97,7 +97,7 @@ fn herbs(w: &World) -> u32 {
 }
 
 fn seconds(w: &World) -> u64 {
-    u64::from(w.content().herbs().expect("herbs.toml").seconds)
+    u64::from(w.content().herbs().seconds)
 }
 
 #[test]
@@ -188,7 +188,7 @@ fn the_untrained_are_refused_and_the_trained_find_more() {
 #[test]
 fn shallow_fungus_gives_only_the_common_herbs() {
     let content = world(1, false, false).content.clone();
-    let rules = content.herbs().expect("herbs.toml");
+    let rules = content.herbs();
     let common: Vec<_> = rules.at(1).into_iter().map(|(o, _)| o).collect();
     for seed in 0..6 {
         let mut w = World::new(content.clone(), "test_fungus", Some(seed)).expect("world");
@@ -223,7 +223,7 @@ fn a_broken_gather_finds_nothing_and_costs_the_time() {
 fn a_gather_picks_the_fungus_over_and_herbalism_is_marked() {
     let mut w = world(1, false, false);
     train(&mut w, Some(10));
-    let rules = w.content().herbs().expect("herbs.toml").clone();
+    let rules = w.content().herbs().clone();
     let mark = |w: &World| {
         let id = herbalism(w);
         w.state.player().skills.get(id).map(|t| (t.value, t.marks))
@@ -283,7 +283,7 @@ fn a_level_gives_at_most_a_find_a_cell_of_fungus() {
         }
     }
     assert_eq!(finds, 2);
-    let rules = w.content().herbs().expect("herbs.toml");
+    let rules = w.content().herbs();
     let fungus_left = (w.state.current().terrain.iter())
         .filter(|&(_, &t)| t == rules.terrain)
         .count();

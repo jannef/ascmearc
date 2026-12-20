@@ -7,9 +7,8 @@
 //! content and kept for the run: `seal_run.rs`, #2693).
 //!
 //! The rules are `world/fixtures/seal.rs`; a level keeps its gates and stones as [`Seals`]
-//! (`LevelTemplate::seals`, `LevelState::seals`). The file is optional: without it no level has a
-//! seal. With it, the three terrains must exist: the gates solid and see-through, the open gate
-//! walkable, the stone solid, none of them a door or with a `hardness`.
+//! (`LevelTemplate::seals`, `LevelState::seals`). The three terrains must exist: the gates solid
+//! and see-through, the open gate walkable, the stone solid, none of them a door or with a `hardness`.
 
 use super::{Content, ContentError, RulesFile, TerrainId};
 use crate::color::Rgb;

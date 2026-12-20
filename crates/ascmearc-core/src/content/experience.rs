@@ -2,8 +2,7 @@
 //! thresholds (a curve written in kills of the player's own level, scaled by their race's
 //! experience factor), the hit points and mana a level gives, what a kill is worth
 //! at the player's level (classic World of Warcraft scaling), and the small rewards for discovery
-//! (the first kill of a creature type, the first arrival on a level). Without the file the player
-//! stays at level 1, kills are scaled by a zero difference of 5, and nothing is discovered.
+//! (the first kill of a creature type, the first arrival on a level).
 
 use super::{Content, ContentError, DifficultyCurve, RaceDef};
 use crate::character::CharacterSpec;
@@ -242,27 +241,6 @@ pub struct Experience {
     /// The XP total needed to reach each level at a factor of 100 %: index 0 is level 1 (0),
     /// the last `max_level`.
     thresholds: Vec<u32>,
-}
-
-impl Default for Experience {
-    /// Without a file: no levels beyond the first, and no discovery.
-    fn default() -> Self {
-        Self {
-            max_level: 1,
-            hp_level: 0,
-            mana_level: 0,
-            bonus_percent: 5,
-            bonus_levels: 4,
-            kills: Kills::default(),
-            early: Vec::new(),
-            discovery: Discovery::default(),
-            levels: Levels::default(),
-            spell: SpellXp::default(),
-            score: Score::default(),
-            zero_difference: vec![(1, 5)],
-            thresholds: vec![0],
-        }
-    }
 }
 
 /// The percent of its curve level `n` costs: the `[early]` discount's, else 100.
@@ -681,7 +659,6 @@ mod tests {
         let without = format!("{}{}", &SHIPPED[..start], &SHIPPED[end..]);
         let x = Experience::parse("x", &without).expect("discovery is optional");
         assert_eq!((x.first_kill_xp(15), x.arrival_xp(4)), (0, 0));
-        assert_eq!(Experience::default().discovery(), Discovery::default());
     }
 
     #[test]

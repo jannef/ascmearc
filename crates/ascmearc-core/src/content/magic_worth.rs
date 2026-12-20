@@ -3,8 +3,6 @@
 //! the item level of its tier, a unique's by its own item level (#2048: its values are set by
 //! hand, so a regrade of the tiers never moves its price). Read by `Stack::worth` (`object.rs`), which shops and the
 //! craftsperson's patron price by.
-//!
-//! The file is optional: without it magic adds nothing.
 
 use super::{Content, ContentError, Rarity};
 use crate::magic::Magic;
@@ -97,9 +95,5 @@ mod tests {
         );
         let err = Content::load(&files).expect_err("a rarity left out");
         assert!(err.message.contains("rare"), "{}", err.message);
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the file is optional");
-        assert!(content.magic_worth().is_none());
     }
 }

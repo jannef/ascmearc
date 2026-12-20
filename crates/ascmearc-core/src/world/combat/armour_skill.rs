@@ -22,7 +22,7 @@ impl Actor {
     /// The armour skills of what it wears and holds, each once, in table order; with `hindering`
     /// only those of pieces that hinder casting (`[somatic]`).
     fn armour_skills_worn(&self, content: &Content, hindering: bool) -> Vec<WeaponSkillId> {
-        let somatic = content.spell_rules().and_then(|r| r.somatic.as_ref());
+        let somatic = content.spell_rules().somatic.as_ref();
         let mut skills: Vec<WeaponSkillId> = (self.equipment().items())
             .filter_map(|(_, item)| self.inventory.get(item))
             .map(|stack| content.object(stack.object))

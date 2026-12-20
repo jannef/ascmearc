@@ -43,18 +43,18 @@ pub(super) fn abilities(content: &Content) -> String {
                 None => sign_holders(content, active),
             },
             // Rigging is the rigs' skill's (#3125), not a class's.
-            Ability::Class(ClassActive::Rig) => content.rigs().map_or(String::new(), |r| {
-                format!("everyone trained in {}", content.skill(r.skill).name)
-            }),
+            Ability::Class(ClassActive::Rig) => format!(
+                "everyone trained in {}",
+                content.skill(content.rigs().skill).name
+            ),
             // Mending is the professions', the field forge Metalcraft's (#3126), not a class's.
             Ability::Class(ClassActive::MakeDo) => {
                 "everyone trained in a craft, on what that craft works".into()
             }
-            Ability::Class(ClassActive::FieldForge) => {
-                content.mend().map_or(String::new(), |m| {
-                    format!("everyone trained in {}", content.skill(m.forge_skill).name)
-                })
-            }
+            Ability::Class(ClassActive::FieldForge) => format!(
+                "everyone trained in {}",
+                content.skill(content.mend().forge_skill).name
+            ),
             // The identification look is Appraise's (#2806), not a class's.
             Ability::Class(ClassActive::MerchantsEye) => {
                 content.tuning().merchants_eye.map_or(String::new(), |bar| {
@@ -77,9 +77,9 @@ pub(super) fn abilities(content: &Content) -> String {
                 } else {
                     format!("{who}, or whoever learns it from a scroll")
                 };
-                let spell = content.spell_of(spell).zip(content.spell_rules());
-                let (difficulty, cost) =
-                    spell.map_or((0, 0), |(s, r)| (s.difficulty, r.mana(s, 0)));
+                let rules = content.spell_rules();
+                let (difficulty, cost) = (content.spell_of(spell))
+                    .map_or((0, 0), |s| (s.difficulty, rules.mana(s, 0)));
                 format!("{who} (a spell of difficulty {difficulty}, {cost} mana a cast)")
             }
             Ability::Skill(_) => "everyone trained in the skill".into(),
@@ -88,13 +88,11 @@ pub(super) fn abilities(content: &Content) -> String {
             Ability::PickLock => "everyone trained in Open lock".into(),
             Ability::Steal => "everyone trained in Steal".into(),
             Ability::Wedge => "everyone trained in Woodcraft".into(),
-            Ability::Mark => content.mark().map_or(String::new(), |r| {
-                format!(
-                    "everyone with {} {} or more, at any level",
-                    content.skill(r.skill).name,
-                    r.from
-                )
-            }),
+            Ability::Mark => format!(
+                "everyone with {} {} or more, at any level",
+                content.skill(content.mark().skill).name,
+                content.mark().from
+            ),
             Ability::Tame => {
                 "everyone trained in Handle animal, at any level (not while they have a companion; \
                  see [Taming](companions.md#taming))"
@@ -169,10 +167,9 @@ pub(super) fn abilities(content: &Content) -> String {
             }
             // A long action too: a study's turns of writing, by the spell's difficulty.
             Some(_) if a == Ability::Scribe => {
-                let points = (content.study_rules()).map_or(String::new(), |r| {
-                    let at = r.turns.points().iter().map(|(d, t)| format!("{t} at {d}"));
-                    at.collect::<Vec<_>>().join(", ")
-                });
+                let turns = content.study_rules().turns.points().iter();
+                let at = turns.map(|(d, t)| format!("{t} at {d}"));
+                let points = at.collect::<Vec<_>>().join(", ");
                 let turn = at_normal_pace(price(
                     content.action_costs().cost(ActionKind::Scribe),
                     BASE_TURN,
@@ -186,38 +183,37 @@ pub(super) fn abilities(content: &Content) -> String {
             // A long action too: the forage's time.
             // Survival's Mark: its own time, by Survival.
             Some(_) if a == Ability::Mark => {
-                let time = content.mark().map_or(String::new(), |r| {
-                    let fastest = r.cost.last().map_or(0, |c| u32::try_from(c.1).unwrap_or(0));
-                    format!(
-                        "{} at first, down to {} (the Marking table)",
-                        at_normal_pace(price(r.cost_at(r.from), BASE_TURN)),
-                        at_normal_pace(price(fastest, BASE_TURN))
-                    )
-                });
+                let r = content.mark();
+                let fastest = r.cost.last().map_or(0, |c| u32::try_from(c.1).unwrap_or(0));
+                let time = format!(
+                    "{} at first, down to {} (the Marking table)",
+                    at_normal_pace(price(r.cost_at(r.from), BASE_TURN)),
+                    at_normal_pace(price(fastest, BASE_TURN))
+                );
                 (aim(a.aim(content)), time)
             }
             Some(_) if a == Ability::Decipher => {
-                let minutes = content.decipher().map_or(0, |r| r.seconds / 60);
+                let minutes = content.decipher().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
             }
             Some(_) if a == Ability::Salvage => {
-                let minutes = content.salvage().map_or(0, |r| r.seconds / 60);
+                let minutes = content.salvage().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
             }
             Some(_) if a == Ability::Class(ClassActive::MakeDo) => {
-                let minutes = content.mend().map_or(0, |r| r.seconds / 60);
+                let minutes = content.mend().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a try)"))
             }
             Some(_) if a == Ability::Class(ClassActive::FieldForge) => {
-                let minutes = content.mend().map_or(0, |r| r.forge_seconds / 60);
+                let minutes = content.mend().forge_seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes"))
             }
             Some(_) if a == Ability::Forage => {
-                let minutes = content.forage().map_or(0, |r| r.seconds / 60);
+                let minutes = content.forage().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a forage)"))
             }
             Some(_) if a == Ability::Gather => {
-                let minutes = content.herbs().map_or(0, |r| r.seconds / 60);
+                let minutes = content.herbs().seconds / 60;
                 (aim(a.aim(content)), format!("{minutes} minutes (a gather)"))
             }
             // A spell of several casts (Cure wounds, Consecrate): each a cast's time.
@@ -439,9 +435,7 @@ fn source(content: &Content, a: Ability) -> Source {
 /// Who has the birth sign's active `active`: those born under the animals and elements (and on
 /// the lucky days) whose gifts name its talent ("those born in the year of the Unicorn").
 fn sign_holders(content: &Content, active: SignActive) -> String {
-    let Some(h) = content.horoscope() else {
-        return String::new();
-    };
+    let h = content.horoscope();
     let gives = |grants: &[String]| {
         (grants.iter()).any(|id| content.sign_active(active).is_some_and(|t| &t.id == id))
     };

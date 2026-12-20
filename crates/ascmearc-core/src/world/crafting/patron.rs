@@ -221,7 +221,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
         let words = self.patron_words(dialogue)?.clone();
-        let rules = *self.content.patron()?;
+        let rules = *self.content.patron();
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.rare_mut().talk.met = true;
         }
@@ -264,7 +264,8 @@ impl World {
                             .with("gold", i64::from(gold));
                         self.answer(id, line, None, events);
                         self.state.patron.open = None;
-                        if let Some(coin) = crate::wealth::currency(&content).filter(|_| gold > 0) {
+                        if gold > 0 {
+                            let coin = crate::wealth::currency(&content);
                             self.receive(vec![Stack::new(coin, gold)]);
                         }
                         self.train(Use::Deal);

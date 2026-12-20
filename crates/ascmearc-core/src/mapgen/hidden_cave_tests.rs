@@ -180,11 +180,7 @@ fn the_floor_is_its_own_self_without_them() {
 
 /// Whether ore lies on `p` of `level`.
 fn ore(level: &LevelTemplate, p: Pos) -> bool {
-    HOLLOW
-        .mining()
-        .expect("mining rules")
-        .vein_of(level.terrain[p])
-        .is_some()
+    HOLLOW.mining().vein_of(level.terrain[p]).is_some()
 }
 
 #[test]

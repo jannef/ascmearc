@@ -12,30 +12,6 @@ fn showcase() -> World {
     World::new(content, "showcase", None).expect("showcase")
 }
 
-/// Gives fixture content a lantern a scenario can ready (`wield = ["lantern"]`): a Tool slot,
-/// the item classes, and a lantern of light preset `lantern`, which the fixture brings.
-pub(in crate::world) fn with_lantern(files: &mut ContentFiles) {
-    let slots = files.table("slots").map(|(_, t)| t.to_string()).next();
-    let tool = "\n[[slot]]\nid = \"tool\"\nname = \"Tool\"\naction = \"ready\"\nmark = \"ready\"\n";
-    files.insert(
-        "data/slots.toml",
-        &format!("{}{tool}", slots.unwrap_or_default()),
-    );
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    files.insert(
-        "data/materials/zz_lantern_iron.toml",
-        "[[material]]\nid = \"lantern_iron\"\nname = \"iron\"\n",
-    );
-    files.insert(
-        "data/objects/zz_lantern.toml",
-        "[[object]]\nid = \"lantern\"\nname = \"lantern\"\nglyph = \"(\"\nfg = \"#7a7d80\"\n\
-         class = \"tools\"\nmaterials = [\"lantern_iron\"]\nweight = 1200\nvalue = 6\nslot = \"tool\"\nlight = \"lantern\"\n",
-    );
-}
-
 /// The mode of the light the player has ready, if any.
 pub(in crate::world) fn light_mode(w: &World) -> Option<LightMode> {
     let item = w.perception().ready_light()?;

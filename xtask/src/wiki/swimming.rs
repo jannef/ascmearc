@@ -20,9 +20,7 @@ fn kg(grams: u64) -> String {
 
 /// The rules of the check, what failing costs, and what swims.
 pub(super) fn swim_rules(content: &Content) -> String {
-    let Some(rules) = content.swim() else {
-        return "Nobody swims in this content.\n".into();
-    };
+    let rules = content.swim();
     let mut swimmers: Vec<String> = (content.creature_defs().iter())
         .filter(|c| c.traits.has(Trait::Aquatic))
         .map(|c| c.name.clone())
@@ -87,9 +85,7 @@ fn odds(modifier: i32, difficulty: i32) -> u32 {
 
 /// The chance to make the check, by burden and armour, untrained and trained, at Toughness +0.
 pub(super) fn swim_odds(content: &Content) -> String {
-    let Some(rules) = content.swim() else {
-        return "Nobody swims in this content.\n".into();
-    };
+    let rules = content.swim();
     let weight =
         |id: &str| (content.object_id(id)).map_or(0, |o| u64::from(content.object(o).weight));
     let gear = [

@@ -369,9 +369,7 @@ impl Content {
 
     pub(super) fn load_lights(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/lights.toml";
-        let Some(text) = files.get_optional(path) else {
-            return Ok(());
-        };
+        let text = files.get(path)?;
         let err = |m: String| ContentError::new(path, m);
         let parsed: LightFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if !(1..=MOST_LIGHT_SLOTS).contains(&parsed.slots) {
@@ -702,13 +700,9 @@ impl Content {
     pub(super) fn load_vision(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/vision.toml";
         let err = |m: String| ContentError::new(path, m);
-        let profiles = match files.get_optional(path) {
-            Some(text) => {
-                let parsed: VisionFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-                parsed.vision
-            }
-            None => vec![VisionProfile::needs_no_light()],
-        };
+        let parsed: VisionFile =
+            toml::from_str(files.get(path)?).map_err(|e| err(e.to_string()))?;
+        let profiles = parsed.vision;
         if profiles.is_empty() {
             return Err(err("at least one vision profile is required".into()));
         }

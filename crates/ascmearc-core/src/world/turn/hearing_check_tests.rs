@@ -230,8 +230,8 @@ fn a_closed_door_s_muffle_counts_as_cells() {
     let (noise, r) = step(&w, Some(player), Pos::new(5, 4), 90);
     assert_eq!(r.loudness, 90 - 30 - 30, "three steps and the muffle");
     let needed = w.hearing_odds(r, noise).expect("on").1;
-    let rules = w.content.surprise().and_then(|s| s.notice).expect("on");
-    let heard = w.content.surprise().and_then(|s| s.heard).expect("on");
+    let rules = w.content.surprise().notice.expect("on");
+    let heard = w.content.surprise().heard.expect("on");
     // Six cells' worth: the most the distance gives.
     assert_eq!(
         needed,

@@ -86,7 +86,7 @@ fn unknown_scrolls_show_by_their_labels_and_colour() {
     );
     let view = w.perception();
     let pack = view.inventory();
-    let plain = w.content.scroll_labels().expect("labels").fg;
+    let plain = w.content.scroll_labels().fg;
     assert_eq!(view.lore().fg(&pack[0]), plain);
     assert_eq!(view.lore().fg(&pack[2]), plain);
     assert_eq!(

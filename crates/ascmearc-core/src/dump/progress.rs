@@ -104,10 +104,8 @@ pub(super) fn progress_rows(world: &World) -> Vec<String> {
     }
     // The dwarves' oath kills and the bands crossed (`world/character/oath.rs`), once there are
     // any: `oath kills 75, 3 bands`.
-    if let Some(bands) = world
-        .oath_bands_crossed()
-        .filter(|_| world.oath_kills() > 0)
-    {
+    if world.oath_kills() > 0 {
+        let bands = world.oath_bands_crossed();
         rows.push(format!(
             "oath kills {}, {bands} band{}",
             world.oath_kills(),

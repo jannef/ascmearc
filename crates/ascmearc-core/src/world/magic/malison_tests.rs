@@ -27,7 +27,7 @@ fn witch() -> World {
 /// the fiend tier's `tithe`, at least 1.
 fn owed(w: &World, creature: &str) -> i32 {
     let content = w.content();
-    let rules = content.familiars().expect("familiars.toml");
+    let rules = content.familiars();
     let per = rules.powers(3).tithe.expect("tier 3 tithes");
     let level = content
         .creature(content.creature_id(creature).expect(creature))

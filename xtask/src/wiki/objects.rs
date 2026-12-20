@@ -161,7 +161,7 @@ pub(super) fn objects(content: &Content) -> String {
         "| Object | Glyph | Class | Made of | Weight (each) | Worth (each) | Stacks | Worn or wielded on |\n\
          |---|:---:|---|---|---:|---:|:---:|---|\n",
     );
-    let loose = content.gems().map(|g| g.object);
+    let gems = content.gems();
     for (id, o) in order::objects(content) {
         if o.corpse.is_some() {
             continue;
@@ -171,21 +171,20 @@ pub(super) fn objects(content: &Content) -> String {
             v => format!("{v} gold"),
         };
         // A loose gem is made of its gem, which weighs and prices it (Gems has the tables).
-        let (made, weight, worth) = match (loose == Some(id), content.gems()) {
-            (true, Some(gems)) => {
-                let grams = |s: Option<&ascmearc_core::content::GemSize>| s.map_or(0, |s| s.weight);
-                let (least, most) = (grams(gems.sizes().first()), grams(gems.sizes().last()));
-                (
-                    "its gem".to_string(),
-                    format!("{least}–{most} g"),
-                    "its gem's".to_string(),
-                )
-            }
-            _ => (
+        let (made, weight, worth) = if gems.object == id {
+            let grams = |s: Option<&ascmearc_core::content::GemSize>| s.map_or(0, |s| s.weight);
+            let (least, most) = (grams(gems.sizes().first()), grams(gems.sizes().last()));
+            (
+                "its gem".to_string(),
+                format!("{least}–{most} g"),
+                "its gem's".to_string(),
+            )
+        } else {
+            (
                 content.describe_parts(&o.parts),
                 format_weight(u64::from(o.weight)),
                 worth,
-            ),
+            )
         };
         let _ = writeln!(
             out,
@@ -205,9 +204,7 @@ pub(super) fn objects(content: &Content) -> String {
 pub(super) fn shops(content: &Content) -> String {
     let mut out =
         String::from("| Shop | Sign | Sells | Buys | Asks | Pays |\n|---|---|---|---|---:|---:|\n");
-    let Some(shops) = content.shops() else {
-        return out;
-    };
+    let shops = content.shops();
     let classes = |list: &[ItemClassId]| {
         let names: Vec<String> = (list.iter())
             .map(|&c| content.item_class(c).name.to_lowercase())
@@ -244,9 +241,7 @@ pub(super) fn shops(content: &Content) -> String {
 /// comes, the item level of the new goods by the player's level, and each town's bonuses
 /// (`data/towns/`, `[town.restock]`).
 pub(super) fn restock(content: &Content) -> String {
-    let Some(rules) = content.restock() else {
-        return "Shops never restock.\n".to_string();
-    };
+    let rules = content.restock();
     let hundredths = |n: u32| {
         let whole = format!("{}.{:02}", n / 100, n % 100);
         whole
@@ -327,9 +322,7 @@ pub(super) fn restock(content: &Content) -> String {
 /// (`data/shops.toml` `reach`, `floor`, `staples`; #2089): for each class whose goods have
 /// levels, the least and the most, staples aside; then the staples.
 pub(super) fn shop_levels(content: &Content) -> String {
-    let Some(shops) = content.shops() else {
-        return String::new();
-    };
+    let shops = content.shops();
     let Some(store) = shops.id("general_store") else {
         return String::new();
     };
@@ -385,9 +378,7 @@ pub(super) fn shop_levels(content: &Content) -> String {
 /// identified affix's tier level (a unique's by its own), through item level 40.
 pub(super) fn magic_worth(content: &Content) -> String {
     let mut out = String::from("| Rarity | Worth added |\n|---|---:|\n");
-    let Some(rules) = content.magic_worth() else {
-        return out;
-    };
+    let rules = content.magic_worth();
     let _ = writeln!(out, "| Magic | {}% |", rules.rarity.magic);
     let _ = writeln!(out, "| Rare or unique | {}% |", rules.rarity.rare);
     out.push_str("\n| Item level | Gold per affix |\n|---:|---:|\n");

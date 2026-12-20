@@ -18,9 +18,6 @@
 //!   as is one on an actor under any status with `flat_footed` in data (Stunned, the ascetic's
 //!   Stunning strike; read by the field, [`World::off_guard`], never the id), which also makes no
 //!   free blow out of its turn (`free_blow.rs::free_blows_of`, `weapon_ability.rs::approached`).
-//!
-//! Without `data/surprise.toml` the player is never unaware (a creature's half still decides
-//! sneak attacks, `ambush.rs`).
 
 use crate::action::{Caught, Event};
 use crate::combat::{Category, Target};
@@ -181,7 +178,7 @@ impl World {
     ) -> Target {
         // A planted shield is a wall all round (`plant.rs`): never caught unawares.
         let unaware = unaware && !self.stands_fast(target);
-        let caught = (unaware && self.content.surprise().is_some()) || self.off_guard(target);
+        let caught = unaware || self.off_guard(target);
         if caught {
             struck.without(FLAT_FOOTED)
         } else {

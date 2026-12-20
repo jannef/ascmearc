@@ -129,7 +129,7 @@ fn banked(w: &World) -> u64 {
 
 /// The intensity of `activity` in the data.
 fn intensity(w: &World, activity: Activity) -> u64 {
-    u64::from(w.content().hunger().expect("hunger").activity.of(activity))
+    u64::from(w.content().hunger().activity.of(activity))
 }
 
 /// An overworld step is a walk across the square's whole time: the clock burns its time at rest
@@ -344,7 +344,7 @@ fn a_faint_costs_five_turns_on_top_of_the_wait_and_comes_only_under_the_chance()
     let mut w = pantry().world();
     set_nutrition(&mut w, 100);
     assert_eq!(hunger(&w), Hunger::Fainting);
-    let chance = u32::from(w.content().hunger().expect("hunger").faint.chance);
+    let chance = u32::from(w.content().hunger().faint.chance);
     let wait = |w: &mut World| {
         let took = w.apply(&Action::Wait).elapsed;
         (took, said(w, "You faint from hunger."))
@@ -1005,7 +1005,7 @@ fn made_again_by_digesting(nutrition: i32, seconds: u64) -> (World, bool) {
 #[test]
 fn a_hunger_step_that_stays_on_one_side_of_weak_makes_no_numbers_again() {
     let content = crate::test_support::builtin();
-    let def = content.hunger().expect("hunger");
+    let def = content.hunger();
     let fed = def.least(Hunger::NotHungry).expect("a least") + 100;
     let (w, fresh) = made_again_by_digesting(fed, 60);
     assert!(nutrition(&w) < fed, "it burned");
@@ -1016,7 +1016,7 @@ fn a_hunger_step_that_stays_on_one_side_of_weak_makes_no_numbers_again() {
 #[test]
 fn a_hunger_step_into_weak_makes_the_numbers_again() {
     let content = crate::test_support::builtin();
-    let def = content.hunger().expect("hunger");
+    let def = content.hunger();
     let least = def.least(Hunger::Hungry).expect("a least");
     // The burn from the lowest Hungry nutrition to the first Weak point.
     let mut w = pantry().world();

@@ -3,8 +3,7 @@
 //! `factor` (in percent of a common type's) multiplies the type's weight in a draw
 //! ([`super::danger::weight`]): the dangerous and rewarding types are fewer.
 //!
-//! Every creature type has a rarity, [`COMMON`] unless it names another. Without the file there
-//! is only [`CreatureRarity::common`].
+//! Every creature type has a rarity, [`COMMON`] unless it names another.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -27,17 +26,6 @@ pub struct CreatureRarity {
     pub name: String,
     /// What a type's weight in a draw is multiplied by, in percent (100: as a common one).
     pub factor: u16,
-}
-
-impl CreatureRarity {
-    /// The one tier there is without `data/creature_rarities.toml`: common, at full weight.
-    pub fn common() -> Self {
-        Self {
-            id: COMMON.into(),
-            name: "Common".into(),
-            factor: 100,
-        }
-    }
 }
 
 /// Parses `data/creature_rarities.toml`.
@@ -72,7 +60,7 @@ mod tests {
         let text = "[[rarity]]\nid = \"common\"\nname = \"Common\"\nfactor = 100\n\
                     [[rarity]]\nid = \"rare\"\nname = \"Rare\"\nfactor = 25\n";
         let tiers = parse("creature_rarities.toml", text).expect("valid");
-        assert_eq!(tiers[0], CreatureRarity::common());
+        assert_eq!((tiers[0].id.as_str(), tiers[0].factor), ("common", 100));
         assert_eq!((tiers[1].id.as_str(), tiers[1].factor), ("rare", 25));
     }
 

@@ -141,9 +141,9 @@ pub(super) fn material_work(content: &Content) -> String {
          |---|---:|---:|---|\n",
     );
     // A loose gem is made of its gem, never of what its object would be without one.
-    let loose = content.gems().map(|g| g.object);
+    let loose = content.gems().object;
     let all: Vec<_> = (order::objects(content).into_iter())
-        .filter(|(id, _)| Some(*id) != loose)
+        .filter(|(id, _)| *id != loose)
         .collect();
     for (id, m) in by_group(content) {
         let of_it = |o: &&ObjectDef| o.parts.iter().any(|p| p.material == id);
@@ -155,7 +155,7 @@ pub(super) fn material_work(content: &Content) -> String {
         if objects.clone().any(|o| o.corpse.is_some()) {
             made.push("corpses");
         }
-        if m.gem.is_some() && loose.is_some() {
+        if m.gem.is_some() {
             made.push("loose gems, and items set with one");
         }
         let made = if made.is_empty() {

@@ -52,9 +52,10 @@ pub(super) fn lay(
     (stamped, lodes, hollows): (&Grid<bool>, &[Pos], Option<&Hollows>),
 ) {
     // A floor of walls nothing breaks has none (`walls`, #2640).
-    let Some(rules) = content.mining().filter(|_| plan.walls.is_none()) else {
+    if plan.walls.is_some() {
         return;
-    };
+    }
+    let rules = content.mining();
     let Some(veins) = rules.veins else {
         return;
     };

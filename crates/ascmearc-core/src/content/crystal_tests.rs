@@ -31,7 +31,7 @@ fn refused(from: &str, to: &str) -> String {
 #[test]
 fn the_colours_keep_the_owners_two_rules() {
     let content = builtin();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     let has = |colour: &str, family: &str| {
         let c = crystals.colour(colour).expect(colour);
         c.families.iter().any(|f| f == family)
@@ -51,7 +51,7 @@ fn the_colours_keep_the_owners_two_rules() {
 #[test]
 fn every_affix_has_a_colour_and_a_word_and_a_creature_its_first_tags() {
     let content = builtin();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     for def in content.affixes().all() {
         assert!(
             crystals.colour_of_affix(&content, &def.id).is_some(),
@@ -82,7 +82,7 @@ fn every_affix_has_a_colour_and_a_word_and_a_creature_its_first_tags() {
 #[test]
 fn every_family_is_an_affix_category() {
     let content = builtin();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     let is = |f: &str| content.affixes().all().iter().any(|a| a.category == f);
     for c in &crystals.colours {
         for f in &c.families {
@@ -99,7 +99,7 @@ fn every_family_is_an_affix_category() {
 #[test]
 fn every_colours_tag_is_carried() {
     let content = builtin();
-    for c in &content.crystals().expect("crystals").colours {
+    for c in &content.crystals().colours {
         for tag in &c.tags {
             assert!(content.trait_id(tag).is_some(), "{}: {tag}", c.id);
         }

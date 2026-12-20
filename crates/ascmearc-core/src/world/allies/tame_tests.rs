@@ -120,7 +120,7 @@ fn a_calm_beast_is_tamed_after_the_turns_and_becomes_a_companion() {
     let hound = beast(&w);
     let start = w.time();
     let out = tame(&mut w);
-    let turns = w.content().companions().expect("rules").tame.turns;
+    let turns = w.content().companions().tame.turns;
     let said = texts(&w);
     assert!(
         said.iter()
@@ -180,7 +180,7 @@ fn the_check_is_willpower_skill_food_and_the_rangers_bonus_against_the_beasts_le
         let mut w = world_with(kind, None, "commoner", "\"dried_meat\"");
         train(&mut w, Some(100));
         let content = w.content().clone();
-        let rules = content.companions().expect("rules").tame;
+        let rules = content.companions().tame;
         let me = w.state.player();
         let mods = me.talent_mods(&content);
         let base = me.effective_stats().modifier(Stat::Willpower)
@@ -425,7 +425,7 @@ fn a_beast_tamed_is_peace_made_once() {
     crate::test_support::rig_trial(&mut w, tame, |c, _| c.companion().is_some());
     tame(&mut w);
     assert!(w.companion().is_some(), "{:?}", texts(&w));
-    let made = w.content().alignment().expect("rules").shift.make_peace;
+    let made = w.content().alignment().shift.make_peace;
     assert_eq!(made, 5);
     assert_eq!(
         read(&w),

@@ -9,8 +9,6 @@
 //! `loot.keep` item classes, and otherwise thrown away; and apart from it its `purse`, the one
 //! shape of `data/purses.toml` (the purse table's `stipend` row, [`crate::wealth`]), for the same
 //! finder: its gold, and now and then a loose gem, kept.
-//!
-//! The file is optional: without it the stipend never grows.
 
 use super::{Content, ContentError, ItemClassId};
 use crate::magic::finder::Finder;
@@ -86,7 +84,7 @@ mod tests {
     #[test]
     fn the_stipend_keeps_potions_scrolls_and_gems() {
         let content = crate::test_support::builtin();
-        let rules = content.stipend().expect("the stipend is in the game");
+        let rules = content.stipend();
         assert!(rules.purse.coins.is_some_and(|c| c.dice.min() > 0) && rules.finder.rarity > 0);
     }
 
@@ -101,9 +99,5 @@ mod tests {
             "{}",
             err.message
         );
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the stipend is optional");
-        assert!(content.stipend().is_none());
     }
 }

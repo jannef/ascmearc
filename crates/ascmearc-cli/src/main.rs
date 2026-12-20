@@ -619,11 +619,8 @@ fn print_graph(plan: &mapgen::graph::Plan) {
 /// A generated level's seals in the order they open: each gate's mark, cell, and inner side,
 /// and its stone's cell.
 fn print_seals(content: &Content, level: &ascmearc_core::content::LevelTemplate) {
-    let Some(rules) = content.seals() else {
-        return;
-    };
     let seals = &level.seals;
-    for (n, mark) in rules.marks.iter().enumerate() {
+    for (n, mark) in content.seals().marks.iter().enumerate() {
         let gates: Vec<String> = (seals.gates.iter())
             .filter(|(_, g)| g.mark == mark.id)
             .map(|(p, g)| format!("{p} (opens from {:?})", g.inner))

@@ -1,9 +1,7 @@
 //! Names for new characters (`assets/data/names.toml`): one list by race id. Character
 //! creation's Name step offers one at random (`character::random_name`), and so does a run told
 //! no name for a character that is not its scenario's own (`character::default_name`).
-//!
-//! Optional: without the file (or a race's list) there is no name to offer, and a character
-//! without one is `character::NAMELESS`. Names are flavour: not in the content fingerprint.
+//! Names are flavour: not in the content fingerprint.
 
 use super::{Content, ContentError};
 use crate::character::check_name;

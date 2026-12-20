@@ -46,7 +46,7 @@ const LADDER: &[(&str, u32)] = &[
     ("5d12", 325),
 ];
 
-/// Animated objects as content defines them; empty without `data/animated.toml`.
+/// Animated objects as content defines them (`data/animated.toml`).
 #[derive(Clone, Debug, Default)]
 pub struct Animated {
     pub drops: Drops,
@@ -322,19 +322,13 @@ struct BodyFile {
 
 impl Animated {
     /// Reads `data/animated.toml` and the bodies of `data/animated/` (path order), checking them
-    /// against the objects, materials, and lights loaded before. None without the rules file;
-    /// bodies without it are an error.
+    /// against the objects, materials, and lights loaded before.
     pub(super) fn parse(files: &ContentFiles, content: &Content) -> Result<Self, ContentError> {
         let bodies: Vec<(&str, &str)> = files
             .table("animated")
             .filter(|(p, _)| *p != RULES)
             .collect();
-        let Some(text) = files.get_optional(RULES) else {
-            return match bodies.iter().find(|(_, t)| has_body(t)) {
-                Some((path, _)) => Err(ContentError::new(path, format!("bodies need {RULES}"))),
-                None => Ok(Self::default()),
-            };
-        };
+        let text = files.get(RULES)?;
         let err = |m: String| ContentError::new(RULES, m);
         let rules: RulesFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         let mut lines = Vec::new();
@@ -728,11 +722,6 @@ impl Content {
         }
         Ok(())
     }
-}
-
-/// Whether a body file's text defines anything (not a file of notes only).
-fn has_body(text: &str) -> bool {
-    toml::from_str::<BodyFile>(text).is_ok_and(|f| !f.body.is_empty())
 }
 
 /// An animated type's numbers at level L by its tier (the undead roster's formulas, #383, rounded

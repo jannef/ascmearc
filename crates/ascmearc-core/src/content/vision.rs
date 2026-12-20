@@ -22,18 +22,6 @@ pub struct VisionProfile {
 }
 
 impl VisionProfile {
-    /// The profile used when content defines none: it needs no light, so content without
-    /// lighting (e.g. small test fixtures) stays fully visible in line of sight.
-    pub(super) fn needs_no_light() -> Self {
-        Self {
-            id: "normal".into(),
-            name: "Normal".into(),
-            threshold: 0,
-            darkvision: 0,
-            sees_uv: false,
-        }
-    }
-
     /// The part of `light` this eye perceives: UV is dropped unless it sees UV.
     pub fn perceive(&self, light: Light) -> Light {
         if self.sees_uv {

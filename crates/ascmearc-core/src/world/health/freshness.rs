@@ -6,7 +6,7 @@
 //! hour: the chance in percent is what the player's skills give of [`Effect::Freshness`], summed
 //! (Appraise's and Survival's), and only a skill with the effect, trained, gives it at all; food
 //! that has rotted is plainer to tell, so it adds `rotten_ease` points; at most `most` and at least
-//! 0 (`[freshness]` in `data/hunger.toml`; no freshness without the file, as no rot). One draw from
+//! 0 (`[freshness]` in `data/hunger.toml`). One draw from
 //! the stream `freshness/<object id>/<made>/<hour>` settles it (named by the id string, not the
 //! load-order index, so a new object type re-decides nothing; #3185), so a food looked at again
 //! in the same hour is told the same way (the screens draw again at every frame), and an hour later
@@ -35,7 +35,7 @@ pub(crate) fn judged(
     if !actor.skills.trains_effect(content, Effect::Freshness) {
         return None;
     }
-    let rules = content.hunger()?.freshness;
+    let rules = content.hunger().freshness;
     let ease = if stage.is_rotten() {
         rules.rotten_ease
     } else {

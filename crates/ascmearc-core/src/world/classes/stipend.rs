@@ -67,8 +67,8 @@ pub(crate) fn of_level(
     seed: u64,
     level: u8,
     mods: &crate::talent::TalentMods,
-) -> Option<(u32, Vec<Stack>)> {
-    let rules = content.stipend()?;
+) -> (u32, Vec<Stack>) {
+    let rules = content.stipend();
     let fork = Rng::stream(seed, &format!("stipend/{level}")).fork();
     let mut rng = fork.items();
     // The stipend's own finder (data), Landed noble's odds and gold added.
@@ -103,12 +103,12 @@ pub(crate) fn of_level(
     let currency = wealth::currency(content);
     let mut gold = 0u64;
     for stack in wealth::purse(content, &spec, &finder, fork) {
-        match Some(stack.object) == currency {
+        match stack.object == currency {
             true => gold = gold.saturating_add(u64::from(stack.count)),
             false => kept.push(stack),
         }
     }
-    Some((u32::try_from(gold).unwrap_or(u32::MAX), kept))
+    (u32::try_from(gold).unwrap_or(u32::MAX), kept)
 }
 
 /// Places every town's class helper that waits on level `level` (just made) whose class ability
@@ -180,13 +180,11 @@ impl World {
     pub(in crate::world) fn grow_stipend(&mut self, before: u8, after: u8) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content).into_owned();
-        if !mods.fortune.stipend || content.stipend().is_none() {
+        if !mods.fortune.stipend {
             return;
         }
         for level in before + 1..=after {
-            let Some((gold, find)) = of_level(&content, self.state.seed, level, &mods) else {
-                return;
-            };
+            let (gold, find) = of_level(&content, self.state.seed, level, &mods);
             let stipend = &mut self.state.stipend;
             stipend.gold = stipend.gold.saturating_add(gold);
             object::add_to_pile(&mut stipend.items, &find, &content);
@@ -246,8 +244,8 @@ impl World {
         let content = self.content.clone();
         let stipend = std::mem::take(&mut self.state.stipend);
         let mut all = Vec::new();
-        if let Some(coin) = wealth::currency(&content).filter(|_| stipend.gold > 0) {
-            all.push(Stack::new(coin, stipend.gold));
+        if stipend.gold > 0 {
+            all.push(Stack::new(wealth::currency(&content), stipend.gold));
         }
         all.extend(stipend.items);
         self.receive(all);

@@ -61,13 +61,10 @@ pub(super) struct Caught {
 
 impl World {
     /// The player consumes one crystal of `stack`, found where `meal` says (module docs);
-    /// [`World::eat`] hands it here. Nothing for content without crystals or a stack that is
-    /// no crystal (the caller checks).
+    /// [`World::eat`] hands it here. Nothing for a stack that is no crystal (the caller checks).
     pub(in crate::world) fn consume_crystal(&mut self, meal: Meal, stack: &Stack) -> Spent {
         let content = self.content.clone();
-        let Some(crystals) = content.crystals() else {
-            return Spent::Nothing;
-        };
+        let crystals = content.crystals();
         let Some(colour) = crystals.colour_of_object(stack.object) else {
             return Spent::Nothing;
         };
@@ -119,9 +116,7 @@ impl World {
     pub(super) fn catch_magic(&mut self, stack: &Stack) -> Caught {
         let content = self.content.clone();
         let mut caught = Caught::default();
-        let (Some(crystals), Some(rules)) = (content.crystals(), content.enchanting()) else {
-            return caught;
-        };
+        let (crystals, rules) = (content.crystals(), content.enchanting());
         let Some(magic) = stack.magic() else {
             return caught;
         };
@@ -186,7 +181,7 @@ impl World {
             return None;
         }
         let content = self.content.clone();
-        let crystals = content.crystals()?;
+        let crystals = content.crystals();
         let def = content.creature(actor.creature);
         if content.corpse_of(actor.creature).is_none()
             || actor.is(Trait::Everlasting)

@@ -10,9 +10,6 @@
 //! description, a glow, a face) and the default weights a generated altar draws its kind by (a
 //! dungeon level's `altars` sets its own, `content/dungeon.rs`), the faith among the kind's
 //! faiths by their `altar_weight` ([`Content::altar_table`]).
-//!
-//! The file is optional: without it the weights are one hallowed to two old to one unhallowed,
-//! and every kind is a plain "altar" with no glow of its own.
 
 use super::{Content, ContentError, Face, FaithId, LightId, TerrainId};
 use crate::alignment::Alignment;
@@ -214,17 +211,6 @@ pub struct AltarKind {
     pub face: Option<Face>,
 }
 
-impl AltarKind {
-    fn plain(face: Option<Face>) -> Self {
-        Self {
-            name: TERRAIN.into(),
-            description: None,
-            glow: None,
-            face,
-        }
-    }
-}
-
 /// `data/altars.toml`, resolved.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Altars {
@@ -234,22 +220,6 @@ pub struct Altars {
     /// The default weights of a generated altar's kind.
     pub weights: AltarWeights,
     kinds: [AltarKind; 4],
-}
-
-impl Default for Altars {
-    fn default() -> Self {
-        Self {
-            terrain: None,
-            spent: None,
-            weights: AltarWeights::default(),
-            kinds: [
-                AltarKind::plain(Some(Face::Holy)),
-                AltarKind::plain(None),
-                AltarKind::plain(Some(Face::Dark)),
-                AltarKind::plain(None),
-            ],
-        }
-    }
 }
 
 impl Altars {
@@ -299,44 +269,42 @@ struct AltarsFile {
 }
 
 impl Content {
-    /// The altars' kinds and weights (`data/altars.toml`, optional): after the terrain and the
-    /// lights.
+    /// The altars' kinds and weights (`data/altars.toml`): after the terrain and the lights.
     pub(super) fn load_altars(
         &mut self,
         files: &crate::content::ContentFiles,
     ) -> Result<(), ContentError> {
-        let mut altars = Altars {
+        let err = |m: String| ContentError::new(PATH, m);
+        let file: AltarsFile = toml::from_str(files.get(PATH)?).map_err(|e| err(e.to_string()))?;
+        file.weights.check().map_err(err)?;
+        let specs = [file.good, file.unaligned, file.evil, file.crude];
+        let mut kinds = Vec::new();
+        for spec in specs {
+            let glow = match &spec.glow {
+                Some(name) => Some(
+                    self.light_id(name)
+                        .ok_or_else(|| err(format!("unknown light `{name}`")))?,
+                ),
+                None => None,
+            };
+            kinds.push(AltarKind {
+                name: spec.name,
+                description: spec.description,
+                glow,
+                face: spec.face.map(|f| match f {
+                    FaceSpec::Holy => Face::Holy,
+                    FaceSpec::Dark => Face::Dark,
+                    FaceSpec::Alien => Face::Alien,
+                }),
+            });
+        }
+        self.altars = Altars {
             terrain: self.terrain_id(TERRAIN),
             spent: self.terrain_id(SPENT),
-            ..Altars::default()
-        };
-        if let Some(text) = files.get_optional(PATH) {
-            let err = |m: String| ContentError::new(PATH, m);
-            let file: AltarsFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-            file.weights.check().map_err(err)?;
-            altars.weights = file.weights;
-            let specs = [file.good, file.unaligned, file.evil, file.crude];
-            for (i, spec) in specs.into_iter().enumerate() {
-                let glow = match &spec.glow {
-                    Some(name) => Some(
-                        self.light_id(name)
-                            .ok_or_else(|| err(format!("unknown light `{name}`")))?,
-                    ),
-                    None => None,
-                };
-                altars.kinds[i] = AltarKind {
-                    name: spec.name,
-                    description: spec.description,
-                    glow,
-                    face: spec.face.map(|f| match f {
-                        FaceSpec::Holy => Face::Holy,
-                        FaceSpec::Dark => Face::Dark,
-                        FaceSpec::Alien => Face::Alien,
-                    }),
-                };
-            }
+            weights: file.weights,
+            kinds: kinds.try_into().expect("four kinds"),
         }
-        self.altars = altars;
+        .into();
         Ok(())
     }
 
@@ -433,9 +401,7 @@ impl Content {
     /// altars (the Big Ones); 100 at any other.
     pub fn altar_price(&self, faith: FaithId, relation: Relation) -> u16 {
         match relation {
-            Relation::Own if self.faith(faith).hears_anywhere() => {
-                self.prayer().map(|r| r.place).unwrap_or_default().own
-            }
+            Relation::Own if self.faith(faith).hears_anywhere() => self.prayer().place.own,
             _ => 100,
         }
     }

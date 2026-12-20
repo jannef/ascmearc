@@ -87,7 +87,7 @@ fn a_miscast_row_above_safe_below_with_fizzle_is_refused() {
         Content::load(&files)
     };
     let c = builtin();
-    let rules = c.miscast_rules().expect("rules");
+    let rules = c.miscast_rules();
     let (first, last) = (&c.miscasts()[0], c.miscasts().last().expect("a last row"));
     assert!(rules.protects(first) && !rules.protects(last));
     assert!(with_fizzle(&first.id).is_ok(), "a protected row may fizzle");
@@ -105,7 +105,7 @@ fn a_miscast_row_above_safe_below_with_fizzle_is_refused() {
 #[test]
 fn every_built_in_fizzle_is_protected() {
     let c = builtin();
-    let rules = c.miscast_rules().expect("rules");
+    let rules = c.miscast_rules();
     assert!((c.miscasts().iter()).any(|m| m.fizzle));
     assert!((c.miscasts().iter()).all(|m| !m.fizzle || rules.protects(m)));
 }

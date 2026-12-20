@@ -12,7 +12,6 @@ use ascmearc_core::content::{
     Content, CutId, Cutting, InputKind, MaterialId, PartSource, RecipeCount, RecipeInput,
     RecipeUse, counted,
 };
-use ascmearc_core::dice::Dice;
 use ascmearc_core::skills::Effect;
 use ascmearc_core::talent::CraftEffect;
 use ascmearc_core::time::Duration;
@@ -134,8 +133,7 @@ pub(super) fn recipes_of(content: &Content, skill: &str) -> String {
             }
             RecipeCount::Dice(dice) => (dice.to_string(), dice.max().max(1).unsigned_abs()),
             RecipeCount::Fletch => {
-                let (dice, per) =
-                    fletch.map_or((Dice::fixed(1), 1), |f| (f.count, f.value_per_count));
+                let (dice, per) = (fletch.count, fletch.value_per_count);
                 (
                     format!("{dice} + {} ÷ {per}", skill_def.name),
                     dice.max().max(1).unsigned_abs(),
@@ -436,7 +434,7 @@ fn brew_input(
     id: &str,
     name: &str,
 ) -> String {
-    let herb = (content.herbs()).is_some_and(|h| h.herbs.iter().any(|h| h.object == object));
+    let herb = (content.herbs().herbs.iter()).any(|h| h.object == object);
     if herb {
         link(Term::Herb, id, name)
     } else if content.object(object).drink.is_some() {
@@ -651,8 +649,8 @@ const CUT_BONUSES: [(i32, &str); 4] = [
 /// to the size (`cut_outcome`), a large uncut ruby at each outcome with its worth, then the odds by bonus on a
 /// ruby and on a smokestone.
 pub(super) fn gem_cutting(content: &Content) -> String {
-    let (Some(gems), Some(recipe)) = (content.gems(), content.recipes().of_use(RecipeUse::Cut))
-    else {
+    let gems = content.gems();
+    let Some(recipe) = content.recipes().of_use(RecipeUse::Cut) else {
         return String::new();
     };
     let settings = content.recipes().settings();

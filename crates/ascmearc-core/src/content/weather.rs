@@ -1,8 +1,7 @@
 //! The climate (`assets/data/weather.toml`): how likely each
 //! weather is in each month, how warm each month is, how each weather changes the light from the
 //! sky, the temperature, and sight on the overworld, and how rain looks. What the weather is at a
-//! moment is [`crate::weather`], the temperature [`crate::temperature`]. Without the file the sky
-//! is always clear and every month mild ([`MILD`]).
+//! moment is [`crate::weather`], the temperature [`crate::temperature`].
 
 use super::particles::Host;
 use super::{Content, ContentError, Particles, Placement};
@@ -10,11 +9,6 @@ use crate::temperature::{LEVEL_TEMPERATURES, Temperature};
 use crate::time::{DAY, GameTime, MONTH, MONTHS_PER_YEAR, YEAR, parse_time_of_day};
 use crate::weather::Weather;
 use serde::Deserialize;
-
-/// Without a weather file, every month's mean temperature, in °C.
-pub const MILD: i8 = 10;
-/// Without a weather file, the day's swing of temperature under a clear sky, in °C.
-pub const MILD_SWING: u8 = 8;
 
 /// One weather's effects. Clear weather is the sky as it is: all of its light, no particles.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
@@ -240,27 +234,6 @@ pub struct Climate {
     spans: Vec<Span>,
     /// The year a run of this climate starts in: what a span's `year = "start"` means.
     start_year: u64,
-}
-
-impl Default for Climate {
-    /// Without a weather file the sky is always clear.
-    fn default() -> Self {
-        Self {
-            months: [[100, 0, 0, 0]; MONTHS_PER_YEAR as usize],
-            temperatures: [MILD; MONTHS_PER_YEAR as usize],
-            swings: [MILD_SWING; MONTHS_PER_YEAR as usize],
-            defs: [
-                WeatherDef::CLEAR,
-                WeatherDef::CLEAR,
-                WeatherDef::CLEAR,
-                WeatherDef::CLEAR,
-            ],
-            snow: None,
-            leaves: None,
-            spans: Vec::new(),
-            start_year: 1,
-        }
-    }
 }
 
 impl Climate {
@@ -556,7 +529,7 @@ impl Content {
                 let climate = Climate {
                     spans: spans.clone(),
                     start_year: s.start.year(),
-                    ..self.climate.clone()
+                    ..(*self.climate).clone()
                 };
                 self.run_climates.insert(s.id.clone(), climate);
             }
@@ -630,14 +603,12 @@ mod tests {
         assert_eq!(rain.particles.len(), 1);
         assert_eq!(rain.particles[0].spawn, crate::content::MaskSet::SKY);
         assert_eq!(climate.def(Weather::Overcast).scatter, 20);
-        assert_eq!(Climate::default().chances(5), [100, 0, 0, 0]);
         // Temperature: the months' means, the clear sky's swing, and what each weather keeps of
         // it and how much it cools the air.
         assert_eq!((climate.temperature(11), climate.swing(11)), (-4, 10));
         assert_eq!((rain.swing, rain.chill), (100, 0));
         assert_eq!(climate.def(Weather::Overcast).swing, 50);
         assert_eq!(climate.def(Weather::HeavyRain).chill, 3);
-        assert_eq!(Climate::default().temperature(0), MILD);
     }
 
     #[test]

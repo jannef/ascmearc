@@ -131,9 +131,7 @@ impl World {
     /// A fire area of `kind` reached `cells` of the current level: what burns among them catches
     /// fire now, if it is the rules' damage type (fire).
     pub(in crate::world) fn ignite(&mut self, kind: Option<DamageTypeId>, cells: &[Pos]) {
-        let Some(rules) = self.content.fire() else {
-            return;
-        };
+        let rules = self.content.fire();
         if kind == Some(rules.damage_type) {
             self.catch_fire(cells);
         }
@@ -141,9 +139,6 @@ impl World {
 
     /// A fire is on `cells` of the current level: what burns among them catches fire now.
     pub(in crate::world) fn catch_fire(&mut self, cells: &[Pos]) {
-        if self.content.fire().is_none() {
-            return;
-        }
         let now = self.state.time;
         for &p in cells {
             self.set_alight(p, now);
@@ -414,9 +409,7 @@ impl World {
             return;
         }
         let content = self.content.clone();
-        let Some(rules) = content.fire() else {
-            return;
-        };
+        let rules = content.fire();
         let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
@@ -456,8 +449,9 @@ impl World {
     /// Whether fire cannot hurt actor `id` at all (it is immune to the rules' damage type, walks
     /// fire, or flies above it): it neither goes round fire nor steps out of it.
     pub(in crate::world) fn fireproof(&self, id: ActorId) -> bool {
-        (self.content.fire())
-            .is_none_or(|rules| self.resistances_of(id).get(Some(rules.damage_type)) >= IMMUNE)
+        self.resistances_of(id)
+            .get(Some(self.content.fire().damage_type))
+            >= IMMUNE
             || self.walks_fire(id)
             || self.has_trait(id, Trait::Airborne)
     }

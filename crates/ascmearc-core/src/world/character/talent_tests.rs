@@ -195,24 +195,6 @@ fn several_levels_at_once_queue_their_picks_and_auto_spends_them_in_order() {
     assert_eq!(last(&w), "You learn Clotting.");
 }
 
-#[test]
-fn without_talents_a_level_asks_for_none() {
-    // Without talents in the content, a level asks for nothing and the player acts on.
-    let mut files = ContentFiles::builtin();
-    files.remove("data/talents.toml");
-    files.remove("data/talents/");
-    files.remove("data/background.toml");
-    // The familiar's top-rung templates are talents.
-    files.remove("data/familiars.toml");
-    let content = Arc::new(Content::load(&files).expect("content without talents"));
-    let mut w = world_with(content);
-    reach(&mut w, 3);
-    assert_eq!(w.due(), None);
-    let turn = w.turn();
-    run(&mut w, "wait");
-    assert_eq!(w.turn(), turn + 1);
-}
-
 /// A warrior trained in nothing (no rolls due) at level 3, its talent pick due.
 fn a_pick_due() -> World {
     let mut w = world();
@@ -305,7 +287,7 @@ fn each_talent_changes_the_rule_it_names() {
     assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, 0));
     take(&mut w, 21, "lean");
     assert_eq!(w.hunger_percent(), crate::test_support::pace_with(&w, -15));
-    let activity = w.content().hunger().expect("hunger").activity;
+    let activity = w.content().hunger().activity;
     w.exert(crate::content::Activity::Fight);
     assert_eq!(
         w.action.exertion,

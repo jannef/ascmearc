@@ -56,10 +56,7 @@ const SHORE_REACH: i32 = 16;
 
 /// Why the player, under `burden`, may not dive in, if they may not: the rules' words. Read by
 /// presentation too, which asks no question of one the rules would refuse.
-pub(crate) fn shore_refusal(content: &Content, burden: Burden) -> Option<MessageId> {
-    if content.swim().is_none() {
-        return Some(msg::levels::CANNOT_SWIM);
-    }
+pub(crate) fn shore_refusal(burden: Burden) -> Option<MessageId> {
     (burden_above(burden) >= 2).then_some(msg::levels::WOULD_SINK)
 }
 
@@ -153,7 +150,7 @@ impl World {
             return Some(Spent::NoTime);
         }
         let burden = self.load_of(self.state.player).penalty();
-        let said = shore_refusal(&self.content, burden)?;
+        let said = shore_refusal(burden)?;
         self.say(said);
         Some(Spent::Nothing)
     }
@@ -190,9 +187,7 @@ impl World {
     /// made. `stroke`: it was a step's, which a failure stops.
     fn swim_check(&mut self, stroke: bool, events: &mut Vec<Event>) -> bool {
         let content = self.content.clone();
-        let Some(rules) = content.swim() else {
-            return true;
-        };
+        let rules = content.swim();
         let player = self.state.player;
         let me = self.state.player();
         // Water walking: the water bears them up.

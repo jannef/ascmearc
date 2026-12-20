@@ -443,7 +443,7 @@ fn a_third_serving_rise_sends_the_oldest_back() {
 #[test]
 fn the_allies_cap_refuses_before_anything_is_spent() {
     let mut w = world(10);
-    let most = usize::from(w.content().allies().expect("allies").most);
+    let most = usize::from(w.content().allies().most);
     while w.allies_here(w.state.player).len() < most {
         run(&mut w, "ally:rat");
     }

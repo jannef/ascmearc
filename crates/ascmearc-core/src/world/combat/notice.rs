@@ -27,8 +27,7 @@
 //! - **Forgetting** ([`forget`], at the start of each look): an entry not refreshed for
 //!   `memory_turns` turns lapses, as does one for an actor dead or on another level.
 //!
-//! Without the surprise rules or with `[notice] enabled = false`, nobody hides and nothing here
-//! draws.
+//! With `[notice] enabled = false`, nobody hides and nothing here draws.
 
 use crate::check;
 use crate::content::{Content, NoticeRules, Stance, VisionProfile};
@@ -43,7 +42,7 @@ use crate::world::{Actor, ActorId, ActorKey, ActorKind, World, WorldState};
 
 /// The noticing rules, if anyone hides from anyone.
 pub(in crate::world) fn rules(content: &Content) -> Option<NoticeRules> {
-    content.surprise().and_then(|r| r.notice)
+    content.surprise().notice
 }
 
 /// Whether `other` is hostile to watcher `me`: an enemy by faction stance, not befriended (Beast

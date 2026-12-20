@@ -62,7 +62,7 @@ fn spell(w: &World) -> SpellId {
 fn identify_costs_its_own_large_mana_whatever_its_level() {
     let w = world(100);
     let content = &w.content;
-    let rules = content.spell_rules().expect("the cost table");
+    let rules = content.spell_rules();
     let def = content.spell(spell(&w));
     assert_eq!((def.difficulty, def.mana), (14, Some(60)));
     // Neither its difficulty nor the shape changes it; armour adds its share.

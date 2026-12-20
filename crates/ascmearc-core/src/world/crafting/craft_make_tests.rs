@@ -94,7 +94,7 @@ fn ingots(w: &mut World, material: &str, count: u32) {
 /// A loose `gem` of the plain size, cut `cut`, at the end of the pack.
 fn gem(w: &mut World, gem: &str, cut: &str) {
     let content = w.content.clone();
-    let gems = content.gems().expect("gems");
+    let gems = content.gems();
     let mut cutting = gems.plain();
     cutting.cut = gems.cut_id(cut).expect(cut);
     let m = content.material_id(gem).expect(gem);

@@ -55,9 +55,10 @@ impl World {
                 Some(Power::Roar(power)) => Some(power),
                 _ => None,
             });
-        let (Some(power), Some(rules)) = (power, content.intimidate()) else {
+        let Some(power) = power else {
             return;
         };
+        let rules = content.intimidate();
         let difficulty = crate::world::classes::war_cry::threat(me, &content, rules.difficulty);
         let (pos, level) = (me.pos, me.level);
         // Said after the blow's own lines, as a kill's news is.

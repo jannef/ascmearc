@@ -160,7 +160,7 @@ fn leech_leaves_the_corpse() {
 #[test]
 fn the_yield_grows_by_level_and_a_dragon_leaves_a_heart_crystal() {
     let content = content();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     assert_eq!(
         [1, 9, 10, 19, 20, 40].map(|l| crystals.yield_at(l)),
         [1, 1, 2, 2, 3, 3]
@@ -177,7 +177,7 @@ fn the_yield_grows_by_level_and_a_dragon_leaves_a_heart_crystal() {
 #[test]
 fn a_creature_of_no_colour_dies_as_ever() {
     let content = content();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     let plain = a_creature(&content, |c| crystals.colour_of(&content, c).is_none());
     let mut w = world(1);
     let pile = kill(&mut w, &plain, "soulglass");
@@ -188,7 +188,7 @@ fn a_creature_of_no_colour_dies_as_ever() {
 #[test]
 fn a_keeper_of_grundleas_leaves_its_corpse_never_glass() {
     let content = content();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     // The keepers with a colour, which glass would otherwise take; at least one.
     let keepers: Vec<String> = (0..content.creature_defs().len())
         .map(|i| CreatureId(u16::try_from(i).expect("few")))
@@ -215,7 +215,7 @@ fn a_keeper_of_grundleas_leaves_its_corpse_never_glass() {
 fn glassed(creature: &str, comes: bool) -> Vec<String> {
     let mut w = world(1);
     let id = beside(&mut w, creature, 1);
-    let rare = w.content().crystals().expect("crystals").rare.clone();
+    let rare = w.content().crystals().rare.clone();
     let label = "crystal/rare_unbind/player";
     crate::test_support::rig_all(&mut w, [label, label], |[mut c, mut pick]| {
         c.chance(u32::from(rare.chance)) == comes && pick.index(rare.materials.len()) == 0
@@ -231,7 +231,7 @@ fn glassed(creature: &str, comes: bool) -> Vec<String> {
 /// A coloured creature, no dragon, of `rare.level` or more, or below 10.
 fn coloured(strong: bool) -> String {
     let content = content();
-    let crystals = content.crystals().expect("crystals");
+    let crystals = content.crystals();
     let rare = &crystals.rare;
     let dragon = |c: CreatureId| content.kind_is(c, "dragon");
     let coloured = |c| crystals.colour_of(&content, c).is_some() && !dragon(c);
@@ -252,7 +252,7 @@ fn rares(pile: &[String]) -> usize {
 #[test]
 fn the_powerful_leave_a_rare_material_when_its_chance_comes_up() {
     let content = content();
-    let rare = &content.crystals().expect("crystals").rare;
+    let rare = &content.crystals().rare;
     let first = &content.object(rare.materials[0]).id;
     let pile = glassed(&coloured(true), true);
     assert_eq!((count(&pile, first), rares(&pile)), (1, 1), "{pile:?}");

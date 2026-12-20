@@ -260,7 +260,7 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
             character
         }),
         "stats": view.own_scores(),
-        "alignment": view.own_alignment().map(|b| b.id()),
+        "alignment": view.own_alignment().id(),
         "faith": view.own_faith().map(|f| content.faith(f).id.as_str()),
         "skills": skills_json(&view),
         "effects": effects,

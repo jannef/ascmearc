@@ -103,11 +103,6 @@ pub(super) fn resolve(
     if taken(&spec.id) {
         return Err(bad("its id is a topic's or a service's".into()));
     }
-    if content.shops().is_none() {
-        return Err(bad(
-            "it is paid in the shops' currency: data/shops.toml is needed".into(),
-        ));
-    }
     // The draw clamps the level to `least` and the top: `clamp` panics past the top.
     if spec.level.least > MAX_ITEM_LEVEL {
         return Err(bad(format!("`level.least` is at most {MAX_ITEM_LEVEL}")));

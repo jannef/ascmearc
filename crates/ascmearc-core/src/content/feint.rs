@@ -6,8 +6,6 @@
 //! hostile with a mind), the roll (the attacker's 2d12 + Bluff + feint talents against
 //! `difficulty` + the target's Willpower), and the status a made roll leaves. Talking past reads
 //! `talk_past_difficulty` (`world/levels/talk_past.rs`).
-//!
-//! The file is optional: without it nobody feints and nobody talks past a party.
 
 use super::{Content, ContentError, StatusId};
 use serde::Deserialize;
@@ -68,9 +66,5 @@ mod tests {
         files.insert(PATH, text);
         let err = Content::load(&files).expect_err(text);
         assert!(err.message.contains("unknown status"), "{}", err.message);
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("feinting is optional");
-        assert!(content.feint().is_none());
     }
 }

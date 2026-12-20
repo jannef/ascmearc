@@ -411,7 +411,7 @@ mod tests {
                 .1
                 .clone()
         };
-        let b = content.background().expect("stories");
+        let b = content.background();
         for chapter in b.chapters_for("ascmearc") {
             let table = text(&chapter.id);
             for line in &chapter.lines {

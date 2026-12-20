@@ -1,9 +1,7 @@
 //! The sky's frame (`assets/data/sky.toml`): where on its world the land lies (its latitude), how
 //! far that world's axis is tilted, the day of midsummer, and the moons: how many there are, how
 //! they look, how fast they wax and wane, and how far their paths lean from the sun's. Where the
-//! sun and the moons stand and the light they give at a moment is [`crate::light::Sky`]. Without
-//! the file the land lies on the equator of an untilted world (the sun rises at six and sets at
-//! six every day, straight overhead at noon) and there are no moons: nights are dark.
+//! sun and the moons stand and the light they give at a moment is [`crate::light::Sky`].
 
 use super::ContentError;
 use crate::light::Light;
@@ -47,7 +45,7 @@ pub struct SkyDef {
     pub alignment: f64,
     /// In file order.
     pub moons: Vec<MoonDef>,
-    /// How the sky's light reaches into roofed rooms (none without the file).
+    /// How the sky's light reaches into roofed rooms.
     pub indoors: IndoorLight,
 }
 

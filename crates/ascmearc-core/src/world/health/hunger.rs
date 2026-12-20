@@ -63,7 +63,7 @@ impl World {
     /// least 1): its next state ([`Hunger`]) while it is not Starving, else the next hit point
     /// starving costs it. `None` for an actor that does not hunger.
     pub(in crate::world) fn until_hungrier(&self, id: ActorId) -> Option<u64> {
-        let def = self.content.hunger()?;
+        let def = self.content.hunger();
         let fed = self.state.actors.get(&id)?.rare().satiation?;
         let state = def.state(fed.nutrition);
         Some(
@@ -87,9 +87,7 @@ impl World {
     /// hit points. Returns the hit points lost, and its state before.
     pub(in crate::world) fn digest(&mut self, id: ActorId, seconds: u64) -> (i32, Option<Hunger>) {
         let content = self.content.clone();
-        let Some(def) = content.hunger() else {
-            return (0, None);
-        };
+        let def = content.hunger();
         // An actor that does not hunger has nothing to digest: no edit, so nothing made again.
         if (self.state.actors.get(&id)).is_none_or(|a| a.rare().satiation.is_none()) {
             return (0, None);
@@ -161,9 +159,7 @@ impl World {
     /// action of several activities counts the hardest. Lean (`no_exertion`) counts none harder
     /// than walking.
     pub(in crate::world) fn exert(&mut self, activity: Activity) {
-        let Some(def) = self.content.hunger() else {
-            return;
-        };
+        let def = self.content.hunger();
         let mut intensity = def.activity.of(activity);
         if (self.state.player().talent_mods(&self.content).hunger).no_exertion {
             intensity = intensity.min(def.activity.of(Activity::Walk));
@@ -177,7 +173,8 @@ impl World {
     pub(in crate::world) fn burn_exertion(&mut self, price: i64) {
         let intensity = std::mem::take(&mut self.action.exertion);
         let content = self.content.clone();
-        let (Some(def), Some(before)) = (content.hunger(), self.player_hunger()) else {
+        let def = content.hunger();
+        let Some(before) = self.player_hunger() else {
             return;
         };
         if intensity <= IDLE {
@@ -205,9 +202,7 @@ impl World {
     /// faint).
     pub(in crate::world) fn faint(&mut self) -> i64 {
         let content = self.content.clone();
-        let Some(def) = content.hunger() else {
-            return 0;
-        };
+        let def = content.hunger();
         if def.faint.chance == 0 || !self.player_hunger().is_some_and(Hunger::faints) {
             return 0;
         }
@@ -230,9 +225,7 @@ impl World {
     /// up to a whole unit of energy), like a burden; as it is for anyone else. One whom Bloated
     /// never slows (`bloated_unslowed`, the halflings' Second breakfast) pays the price as it is.
     pub(in crate::world) fn bloated(&self, id: crate::world::ActorId, price: i64) -> i64 {
-        let Some(def) = self.content.hunger() else {
-            return price;
-        };
+        let def = self.content.hunger();
         let bloated = (self.state.actors.get(&id)).is_some_and(|a| {
             a.hunger(&self.content) == Some(Hunger::Bloated)
                 && !a.talent_mods(&self.content).hunger.bloated_unslowed

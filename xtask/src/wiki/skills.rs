@@ -488,9 +488,7 @@ pub(super) fn stealing(_content: &Content) -> String {
 /// and the foe's Willpower modifier. A check has no sure ends, so a foe out of reach is never
 /// fooled.
 pub(super) fn feinting(content: &Content) -> String {
-    let Some(rules) = content.feint() else {
-        return "Nobody feints.\n".into();
-    };
+    let rules = content.feint();
     let status = &content.status(rules.status).name;
     let benefit = (content.skills().iter())
         .flat_map(|s| s.benefits.iter())
@@ -538,9 +536,7 @@ pub(super) fn feinting(content: &Content) -> String {
 /// `data/rules/intimidate.toml`): each rung of the ladder, by the points Intimidate adds and the
 /// lowest value of the skill that adds them.
 pub(super) fn intimidating(content: &Content) -> String {
-    let Some(rules) = content.intimidate() else {
-        return "Nobody intimidates anyone.\n".into();
-    };
+    let rules = content.intimidate();
     let benefit = (content.skills().iter())
         .flat_map(|s| s.benefits.iter())
         .find(|b| b.effect == Effect::Intimidate);
@@ -564,9 +560,7 @@ pub(super) fn intimidating(content: &Content) -> String {
 /// a ladder rises, with the bonus, the time, and the marks held there, and the Handle animal the
 /// allies' share needs.
 pub(super) fn marking(content: &Content) -> String {
-    let Some(rules) = content.mark() else {
-        return "Nobody marks anyone.\n".into();
-    };
+    let rules = content.mark();
     let skill = &content.skill(rules.skill).name;
     let (allies, from) = rules.allies;
     let mut out = format!(
@@ -599,7 +593,7 @@ pub(super) fn marking(content: &Content) -> String {
 /// noticed at one look, for an untrained hider and a level-1 thief, by distance and light, from
 /// the dice exactly (`check::ways`).
 pub(super) fn noticing(content: &Content) -> String {
-    let Some(n) = content.surprise().and_then(|r| r.notice) else {
+    let Some(n) = content.surprise().notice else {
         return "Nobody hides from anyone: whoever a creature's sight reaches, it sees.\n".into();
     };
     let minus = |v: i32| {
@@ -790,9 +784,7 @@ A creature walking straight at you from 6 cells in a lit room (100), you with \
 /// What a forage finds on each land (`data/forage.toml`), by landscape:
 /// the chance before Survival, how many of a find, and each find's share, by name.
 pub(super) fn foraging(content: &Content) -> String {
-    let Some(rules) = content.forage() else {
-        return "Nobody forages.\n".into();
-    };
+    let rules = content.forage();
     let mut out = format!(
         "A forage takes {} minutes.\n\n| Land | Chance | How many | Finds | Herbs (Herbalism) |\n|---|:---:|:---:|---|---|\n",
         rules.seconds / 60
@@ -837,9 +829,7 @@ pub(super) fn foraging(content: &Content) -> String {
 /// `data/recipes.toml`'s bands, and Fletcher's effect): the time, the check, the count, the
 /// margin's bands, and what each head makes.
 pub(super) fn fletching(content: &Content) -> String {
-    let Some(rules) = content.fletch() else {
-        return "Nobody fletches.\n".into();
-    };
+    let rules = content.fletch();
     let recipes = content.recipes();
     let fletch =
         (recipes.list.iter()).find(|r| r.result.is_some_and(|x| x.count == RecipeCount::Fletch));

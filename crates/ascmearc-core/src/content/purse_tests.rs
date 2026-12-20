@@ -102,16 +102,3 @@ fn a_missing_row_an_unknown_row_and_a_wrong_purse_are_refused() {
     });
     assert!(chance.unwrap_err().contains("at most 100"));
 }
-
-#[test]
-fn without_the_file_every_purse_is_the_callers_or_none() {
-    let mut files = ContentFiles::builtin();
-    files.remove(PATH);
-    let content = Content::load(&files).expect("valid without the table");
-    for source in Source::ALL {
-        assert_eq!(
-            content.purses().purse(&content, source, 5, None),
-            Purse::default()
-        );
-    }
-}

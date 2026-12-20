@@ -225,17 +225,14 @@ impl Character {
     /// The birth sign as players say it (`Fire Manticore`); `None` without one.
     pub fn sign_name(&self, content: &Content) -> Option<String> {
         let sign = self.sign.as_ref()?;
-        Some(content.horoscope().map_or_else(
-            || format!("{} {}", sign.element, sign.animal),
-            |h| h.name(sign),
-        ))
+        Some(content.horoscope().name(sign))
     }
 
     /// The birth sign as a sentence names it: `sign:<element>.<animal>` where the horoscope has
     /// both parts, else [`Character::sign_name`]'s text; `None` without one.
     pub fn sign_arg(&self, content: &Content) -> Option<crate::lang::Arg> {
         let sign = self.sign.as_ref()?;
-        match content.horoscope().and_then(|h| h.parts(sign)) {
+        match content.horoscope().parts(sign) {
             Some(_) => Some(content.sign_phrase(sign).into()),
             // lang: id a sign the horoscope lacks a part of, by its ids
             None => self.sign_name(content).map(crate::lang::Arg::text),
@@ -272,21 +269,21 @@ impl Character {
     }
 
     /// The talents the character's sign gives them, by id: the animal's,
-    /// the element's, then a lucky day's. None without a sign or a horoscope.
+    /// the element's, then a lucky day's. None without a sign.
     pub fn grants<'c>(&self, content: &'c Content) -> Vec<&'c str> {
-        match (&self.sign, content.horoscope()) {
-            (Some(sign), Some(h)) => h.grants(sign, self.born.day),
-            _ => Vec::new(),
+        match &self.sign {
+            Some(sign) => content.horoscope().grants(sign, self.born.day),
+            None => Vec::new(),
         }
     }
 
     /// Whether `content` has everything this character names: race, class, and sign.
     pub fn check(&self, content: &Content) -> Result<(), String> {
         self.spec.check(content)?;
-        match (&self.sign, content.horoscope()) {
-            (None, _) => Ok(()),
-            (Some(sign), Some(h)) if h.parts(sign).is_some() => Ok(()),
-            (Some(sign), _) => Err(format!(
+        match &self.sign {
+            None => Ok(()),
+            Some(sign) if content.horoscope().parts(sign).is_some() => Ok(()),
+            Some(sign) => Err(format!(
                 "unknown birth sign `{} {}`",
                 sign.element, sign.animal
             )),
@@ -442,7 +439,7 @@ impl CharacterSpec {
         let class = self.class(content)?;
         let born = birth(race, seed, today);
         let horoscope = content.horoscope();
-        let sign = horoscope.map(|h| h.sign_of_year(born.year));
+        let sign = horoscope.sign_of_year(born.year);
         let mut rng = Rng::stream(seed, &format!("character/rolls/{self}"));
         let mut by = stats::roll(&race.stats, &mut rng);
         let mut add = |more: PerStat<i32>| {
@@ -451,14 +448,11 @@ impl CharacterSpec {
             }
         };
         add(stats::roll(&class.stats, &mut rng));
-        if let Some((animal, element)) = horoscope.zip(sign.as_ref()).and_then(|(h, s)| h.parts(s))
-        {
+        if let Some((animal, element)) = horoscope.parts(&sign) {
             add(stats::roll(&animal.stats, &mut rng));
             add(stats::roll(&element.stats, &mut rng));
         }
-        let nudge = horoscope
-            .zip(sign.as_ref())
-            .map_or(0, |(h, s)| h.alignment(s));
+        let nudge = horoscope.alignment(&sign);
         let potential = stats::roll(&race.potential, &mut rng);
         let mut skills = starting_skills(race, class, &mut rng);
         optional_skills((race, class), &mut skills, seed, self);
@@ -470,7 +464,7 @@ impl CharacterSpec {
             spec: self.clone(),
             born,
             height: height(race, seed),
-            sign,
+            sign: Some(sign),
             story: Vec::new(),
             familiar: None,
             species: None,
@@ -715,8 +709,8 @@ mod tests {
     }
 
     /// The builtin content plus a race `giant` and a class `brute` with fixed adjustments, and a
-    /// horoscope of one animal and one element; `horoscope: false` leaves the horoscope out.
-    fn fixed_content(horoscope: bool) -> Content {
+    /// horoscope of one animal and one element.
+    fn fixed_content() -> Content {
         // The stories' lines name the builtin animals and elements too.
         let mut files = scene("").without_stories().files();
         let races = include_str!("../../../assets/data/races.toml");
@@ -738,26 +732,22 @@ mod tests {
             "[[class]]\nid = \"brute\"\nname = \"Brute\"\ndescription = \"\"\n\
              stats = { strength = 2, intelligence = -3 }\n",
         );
-        if horoscope {
-            // The builtin signs' picks name animals and elements this horoscope lacks.
-            let picks: Vec<String> = (files.table("talents"))
-                .filter(|(_, text)| text.contains("animal = \"") || text.contains("element = \""))
-                .map(|(path, _)| path.to_string())
-                .collect();
-            for path in picks {
-                files.remove(&path);
-            }
-            files.insert(
-                "data/horoscope.toml",
-                "anchor_year = 1\n\
-                 [[animal]]\nid = \"ox\"\nname = \"Ox\"\ndescription = \"\"\n\
-                 stats = { toughness = 2, strength = 1 }\n\
-                 [[element]]\nid = \"stone\"\nname = \"Stone\"\ndescription = \"\"\n\
-                 stats = { willpower = 1 }\n",
-            );
-        } else {
-            files.remove("data/horoscope.toml");
+        // The builtin signs' picks name animals and elements this horoscope lacks.
+        let picks: Vec<String> = (files.table("talents"))
+            .filter(|(_, text)| text.contains("animal = \"") || text.contains("element = \""))
+            .map(|(path, _)| path.to_string())
+            .collect();
+        for path in picks {
+            files.remove(&path);
         }
+        files.insert(
+            "data/horoscope.toml",
+            "anchor_year = 1\n\
+             [[animal]]\nid = \"ox\"\nname = \"Ox\"\ndescription = \"\"\n\
+             stats = { toughness = 2, strength = 1 }\n\
+             [[element]]\nid = \"stone\"\nname = \"Stone\"\ndescription = \"\"\n\
+             stats = { willpower = 1 }\n",
+        );
         Content::load(&files).expect("valid content")
     }
 
@@ -789,7 +779,7 @@ mod tests {
 
     #[test]
     fn scores_add_race_class_animal_and_element_to_ten() {
-        let content = fixed_content(true);
+        let content = fixed_content();
         // Giant: St +4 Dx -2; brute: St +2 In -3; ox: St +1 To +2; stone: Wi +1.
         let giant = start(&content, "giant,brute", 1);
         assert_eq!(scores(&giant.stats), [17, 8, 12, 7, 11, 10]);
@@ -811,13 +801,6 @@ mod tests {
             giant.character.sign_name(&content).as_deref(),
             Some("Stone Ox")
         );
-        // Without a horoscope there is no sign, and nothing from it.
-        let content = fixed_content(false);
-        let signless = start(&content, "giant,brute", 1);
-        assert_eq!(signless.character.sign, None);
-        assert_eq!(scores(&signless.stats), [16, 8, 10, 7, 10, 10]);
-        assert!(!signless.character.born_of_element("stone"));
-        assert_eq!(signless.character.sign_name(&content), None);
     }
 
     #[test]
@@ -885,7 +868,7 @@ mod tests {
     #[test]
     fn rolled_scores_stay_within_what_the_dice_allow() {
         let content = content();
-        let h = content.horoscope().expect("a horoscope");
+        let h = content.horoscope();
         for seed in 0..40 {
             let s = start(&content, "half_orc,berserker", seed);
             let race = content.race("half_orc").expect("race");
@@ -1017,7 +1000,7 @@ mod tests {
     #[test]
     fn the_sign_follows_the_birth_year_and_changes_on_the_first_of_frostmere() {
         let content = content();
-        let h = content.horoscope().expect("a horoscope");
+        let h = content.horoscope();
         assert_eq!(h.anchor_year, 1);
         assert_eq!(h.great_cycle(), 60);
         let name = |year| h.name(&h.sign_of_year(year));
@@ -1111,21 +1094,11 @@ mod tests {
         );
     }
 
-    /// Without names to pick from there is none, and the character is nameless.
-    #[test]
-    fn without_names_a_character_is_nameless() {
-        let mut files = ContentFiles::builtin();
-        files.remove("data/names.toml");
-        let bare = Content::load(&files).expect("valid");
-        assert_eq!(random_name(&bare, 7, &spec("dwarf,warrior"), 0), None);
-        assert_eq!(start(&bare, "dwarf,warrior", 7).character.name, NAMELESS);
-    }
-
     #[test]
     fn names_never_move_a_roll() {
         let content = content();
         let mut files = ContentFiles::builtin();
-        files.remove("data/names.toml");
+        files.insert("data/names.toml", "");
         let bare = Content::load(&files).expect("valid");
         for text in ["dwarf,warrior", "human,thief", "gnome,bard"] {
             let (named, unnamed) = (start(&content, text, 11), start(&bare, text, 11));
@@ -1243,40 +1216,15 @@ mod tests {
         assert!(!json.contains("faith"), "{json}");
     }
 
-    /// The built-in content without skills: no skills file, and no race or class training any.
+    /// The built-in content with no race or class training a skill, and no story starting one.
     fn skill_free_content() -> Content {
         let mut files = scene("").without_stories().files();
-        files.remove("data/skills.toml");
-        files.remove("data/skills/");
-        // Background stories start skills.
-        // Mining names its skill.
-        files.remove("data/mining.toml");
-        // Gathering herbs names its skill.
-        files.remove("data/herbs.toml");
-        // Enchanting names its skill (#1493).
-        files.remove("data/rules/enchanting.toml");
-        // Marking names its skills (Survival, Handle animal).
-        files.remove("data/rules/mark.toml");
-        // Rigging names its skill (Woodcraft).
-        files.remove("data/rigs.toml");
-        // The field forge names its skill (Metalcraft, #3126).
-        files.remove("data/rules/mend.toml");
-        // So does the identification look (Appraise, #2806): its table goes.
-        let look = "[merchants_eye]\nskill = \"appraise\"\nfrom = 50\n";
-        files.replace_in_table("rules/tuning", look, "");
-        // Skill affixes go with the skills, and the uniques that have them.
-        files.remove("campaigns/ascmearc/data/uniques");
-        // And the endings and errand after the Ascmearc's ring (#2715).
-        files.remove("campaigns/ascmearc/data/endings");
-        // Wyrtruma (#2113, placed in the quarry) keeps its other affixes.
-        files.replace_in_table("uniques", "\"of_balance=30\", ", "");
-        files.replace_in_table("uniques", ", \"of_the_wanderer=30\"", "");
         let untrained = |text: &str| -> String {
             let kept: Vec<&str> = (text.lines())
                 .filter(|l| {
                     !l.starts_with("skills = ")
                         && !l.starts_with("class_skill = ")
-                        && !l.starts_with("known_for = ")
+                        && !l.starts_with("school_dice = ")
                         && !l.starts_with("optional_skills = ")
                         && !l.starts_with("skill_choice = ")
                 })
@@ -1285,67 +1233,6 @@ mod tests {
         };
         files.edit_table("races", untrained);
         files.edit_table("classes", untrained);
-        files.edit_table("creatures", untrained);
-        // Quest rewards teach none (Grave goods' Heal, #1329): the reward's other fields kept.
-        files.edit_table("quests", |text| {
-            let kept: Vec<String> = (text.lines())
-                .map(|l| match l.split_once(", skills = ") {
-                    Some((reward, _)) if l.starts_with("reward = ") => format!("{reward} }}"),
-                    _ => l.to_string(),
-                })
-                // Nor does a binding's boon name a skill (the crystal guardian's, #1446).
-                .filter(|l| !l.starts_with("boon = "))
-                .collect();
-            kept.join("\n")
-        });
-        // A trader's offer names no unique then (the pedlar's, #808).
-        files.edit_table("dialogue", |text| {
-            let kept: Vec<&str> = (text.lines())
-                .filter(|l| !l.starts_with("uniques = "))
-                .collect();
-            kept.join("\n")
-        });
-        // The creatures that carry a unique carry its plain base item instead.
-        let full = content();
-        let bases: Vec<(String, String)> = (full.uniques())
-            .map(|u| {
-                (
-                    format!("\"unique:{}\"", u.id),
-                    format!("\"{}\"", full.object(u.object).id),
-                )
-            })
-            .collect();
-        // So do the quests that pay one (Sigeric's Star, #1787).
-        for table in ["creatures", "quests"] {
-            files.edit_table(table, |text| {
-                (bases.iter()).fold(text.to_string(), |text, (unique, base)| {
-                    text.replace(unique, base)
-                })
-            });
-        }
-        // The shared uniques keep their other affixes: their skill ones go (Hushfoot's of the
-        // Fox, #2133).
-        let skilled: Vec<String> = (full.affixes().all().iter())
-            .filter(|a| a.skill.is_some())
-            .map(|a| a.id.clone())
-            .collect();
-        files.edit_table("uniques", |text| {
-            let kept: Vec<String> = (text.lines())
-                .map(|l| match l.strip_prefix("affixes = [") {
-                    Some(list) => {
-                        let left: Vec<&str> = (list.trim_end_matches(']').split(", "))
-                            .filter(|a| {
-                                let id = a.trim_matches('"').split('=').next().unwrap_or("");
-                                !skilled.iter().any(|s| s == id)
-                            })
-                            .collect();
-                        format!("affixes = [{}]", left.join(", "))
-                    }
-                    None => l.to_string(),
-                })
-                .collect();
-            kept.join("\n")
-        });
         Content::load(&files).expect("valid content")
     }
 

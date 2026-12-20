@@ -17,19 +17,16 @@ impl World {
         self.state.progress.oath_kills
     }
 
-    /// The bands of the oath table the player has crossed; `None` without the table.
-    pub fn oath_bands_crossed(&self) -> Option<usize> {
-        let rules = self.content.oaths()?;
-        Some(rules.crossed_by(self.state.progress.oath_kills))
+    /// The bands of the oath table the player has crossed.
+    pub fn oath_bands_crossed(&self) -> usize {
+        (self.content.oaths()).crossed_by(self.state.progress.oath_kills)
     }
 
     /// The player killed a creature of type `creature` by their own hand: an oath kill if its
     /// type carries a tag they hold the oath for, and the band it reaches crossed (module docs).
     pub(in crate::world) fn oath_kill(&mut self, creature: CreatureId) {
         let content = self.content.clone();
-        let Some(rules) = content.oaths() else {
-            return;
-        };
+        let rules = content.oaths();
         let me = self.state.player();
         if me.rare().talents.is_empty() {
             return;

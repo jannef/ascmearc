@@ -13,7 +13,7 @@
 //!   wrath rolls so far (`Progress::wrath`, which the roll raises); it befalls the player where
 //!   they stand (`World::befall`, as an old altar's bane does), with whatever the outcome draws.
 //!
-//! Nothing without the prayer's rules or the table (fixtures).
+//! Nothing without the table.
 
 use crate::action::Event;
 use crate::content::{OutcomeDef, OutcomeTier};
@@ -54,7 +54,8 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        let (Some(rules), Some(table)) = (content.prayer(), content.divine_wrath()) else {
+        let rules = content.prayer();
+        let Some(table) = content.divine_wrath() else {
             return;
         };
         let tier = rules.wrath.tier(self.strain_now()).max(least);

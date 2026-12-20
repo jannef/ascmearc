@@ -16,8 +16,8 @@
 //! in thousandths of a floor's inner box, so a floor of another size keeps them where they are
 //! relative to the whole; the station's and the plot's sizes, and a lode's width and lean, are in
 //! cells. While it is drawn, a plot's place that meets the station on some floor is drawn again,
-//! and so is a lode that crosses the station or the plot or is too short on some floor, a few
-//! times at most: the check that follows only confirms it.
+//! and so is a lode that crosses the station or the plot or is too short on some floor (the cells
+//! of the lodes before it left out, as the floor lays them), a few times at most: the check that follows only confirms it.
 
 use crate::content::{Content, DungeonDef, Generator, MinesParams};
 use crate::geom::Pos;
@@ -185,11 +185,11 @@ impl MineSite {
         let want = rng.range(p.lodes.0, p.lodes.1).max(1);
         for k in 0..want {
             for _ in 0..LODE_TRIES {
-                let lode = Lode::new(rng, p, (k, want));
-                if site.lode_fits(&lode, floors) {
-                    site.lodes.push(lode);
+                site.lodes.push(Lode::new(rng, p, (k, want)));
+                if site.lode_fits(site.lodes.len() - 1, floors) {
                     break;
                 }
+                site.lodes.pop();
             }
         }
         site
@@ -244,13 +244,16 @@ impl MineSite {
         })
     }
 
-    /// Whether `lode` is long enough on every floor, and clear of the station and the plot.
-    fn lode_fits(&self, lode: &Lode, floors: &[SiteFloor]) -> bool {
+    /// Whether the `k`th lode is long enough on every floor without the cells the lodes before it
+    /// claim there (as [`MineSite::at`] lays them), and clear of the station and the plot.
+    fn lode_fits(&self, k: usize, floors: &[SiteFloor]) -> bool {
         floors.iter().all(|f| {
             let (_, station, plot) = self.places(f.size);
-            let band = lode
-                .on(f.size, f.down, &mut Grid::new(f.size.0, f.size.1, false))
-                .band;
+            let claimed = &mut Grid::new(f.size.0, f.size.1, false);
+            for l in &self.lodes[..k] {
+                l.on(f.size, f.down, claimed);
+            }
+            let band = self.lodes[k].on(f.size, f.down, claimed).band;
             band.len() >= MIN_LODE
                 && (band.iter()).all(|(p, _)| {
                     !boxes_meet((*p, *p), station, CLEAR)
@@ -264,7 +267,7 @@ impl MineSite {
     pub(super) fn check(&self, floors: &[SiteFloor]) -> bool {
         self.places_fit(floors)
             && self.lodes.len() >= self.least
-            && self.lodes.iter().all(|l| self.lode_fits(l, floors))
+            && (0..self.lodes.len()).all(|k| self.lode_fits(k, floors))
     }
 }
 

@@ -107,9 +107,7 @@ impl Actor {
         spell: &SpellData,
         mods: &SpellMods,
     ) -> Reach {
-        let Some(rules) = content.spell_rules() else {
-            return Reach::default();
-        };
+        let rules = content.spell_rules();
         let stats = self.effective_stats();
         let grown = |base: Option<u8>, ladder: Option<&Ladder>, more: i32, most: u8| {
             let base = i32::from(base?);

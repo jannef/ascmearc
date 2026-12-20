@@ -4,53 +4,13 @@
 use crate::action::{MissileEnd, SpellShape, parse_actions};
 use crate::content::{ContentFiles, TrapId};
 use crate::replay::Replay;
-use crate::test_support::{builtin, run, said as texts};
+use crate::test_support::{Scene, builtin, run, said as texts, scene};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
-const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "kobolds"
-name = "kobolds"
-hostile = ["player"]
-
-[[faction]]
-id = "wildlife"
-name = "wildlife"
-"##;
 
 // Dummies take a lot and never fight; the guard, hostile, hears well and sees little.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-ears = 1
-
-[[creature]]
-id = "dummy"
+id = "trap_dummy"
 name = "training dummy"
 glyph = "D"
 fg = "#806040"
@@ -59,7 +19,7 @@ faction = "wildlife"
 base_hp = 1000
 
 [[creature]]
-id = "guard"
+id = "trap_guard"
 name = "kobold"
 glyph = "k"
 fg = "#60a040"
@@ -68,26 +28,6 @@ faction = "kobolds"
 ears = 3
 sight = 3
 base_hp = 1000
-"##;
-
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-"##;
-
-const OBJECTS: &str = r##"
-[[object]]
-id = "arrow"
-name = "arrow"
-glyph = "/"
-fg = "#c0c0c0"
-class = "missiles"
-materials = ["wood"]
-weight = 30
-value = 0
-stackable = true
 "##;
 
 const TRAPS: &str = r##"
@@ -155,71 +95,57 @@ kind = "alarm"
 noise = { sound = "bell", loudness = 300 }
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", trap = "arrow" }
-"s" = { terrain = "floor", trap = "spear" }
-"S" = { terrain = "floor", trap = "spear", known = true }
-"f" = { terrain = "floor", trap = "fireball" }
-"F" = { terrain = "floor", trap = "fireball", known = true }
-"l" = { terrain = "floor", trap = "lightning" }
-"e" = { terrain = "floor", trap = "lightning", dir = "E" }
-"p" = { terrain = "floor", trap = "pit" }
-"b" = { terrain = "floor", trap = "alarm" }
-"D" = { terrain = "floor", creature = "dummy" }
-"W" = { terrain = "floor", creature = "dummy", route = "E2 W2" }
-"k" = { terrain = "floor", creature = "guard" }
-"##;
+/// What the halls' letters stand for, each on floor.
+const LEGEND: [(char, &str); 12] = [
+    ('a', "trap = \"arrow\""),
+    ('s', "trap = \"spear\""),
+    ('S', "trap = \"spear\", known = true"),
+    ('f', "trap = \"fireball\""),
+    ('F', "trap = \"fireball\", known = true"),
+    ('l', "trap = \"lightning\""),
+    ('e', "trap = \"lightning\", dir = \"E\""),
+    ('p', "trap = \"pit\""),
+    ('b', "trap = \"alarm\""),
+    ('D', "creature = \"trap_dummy\""),
+    ('W', "creature = \"trap_dummy\", route = \"E2 W2\""),
+    ('k', "creature = \"trap_guard\""),
+];
 
-fn files(map: &str, dark: bool, scenario: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/vision.toml", VISION),
-        ("data/objects.toml", OBJECTS),
-        ("data/traps.toml", TRAPS),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/materials.toml",
-            "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    let ambient = if dark { 0 } else { 255 };
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nambient = [{ambient}, {ambient}, {ambient}, 0]\nmap = '''\n{map}'''\n"
-        ),
-    );
-    let scenario = if scenario.is_empty() {
-        "hp = 1000"
+/// The built-in trap rows that `traps` does not define by id, after `traps`, under no rules table
+/// (every rule at its default): what the built-in vaults and rigs name still loads.
+pub(super) fn traps_with(traps: &str) -> String {
+    let builtin = ContentFiles::builtin().table_text("traps");
+    let kept = builtin.split("\n[[trap]]").skip(1).filter(|row| {
+        let id = row.trim_start().lines().next().unwrap_or_default();
+        !traps.contains(&format!("\n{id}\n"))
+    });
+    kept.fold(traps.to_string(), |text, row| text + "\n[[trap]]" + row)
+}
+
+/// A hall of `map` with the fixture traps and creatures, `q` standing for `q`.
+fn hall(map: &str, q: &str) -> Scene {
+    let hall = scene(map)
+        .file("data/traps.toml", &traps_with(TRAPS))
+        .file("data/creatures/zz_trap.toml", CREATURES);
+    let hall = (LEGEND.iter()).fold(hall, |hall, &(glyph, fields)| hall.legend(glyph, fields));
+    if q.is_empty() {
+        hall
     } else {
-        scenario
-    };
-    files.insert(
-        "scenarios/hall.toml",
-        &format!("name = \"Hall\"\nstart_level = \"hall\"\n{scenario}\n"),
-    );
-    files
+        hall.legend('q', q)
+    }
 }
 
 fn content(map: &str, dark: bool, scenario: &str) -> Arc<Content> {
-    Arc::new(Content::load(&files(map, dark, scenario)).expect("test content is valid"))
+    let hall = hall(map, "").start(scenario);
+    if dark {
+        hall.level("ambient = [0, 0, 0, 0]").content()
+    } else {
+        hall.content()
+    }
 }
 
 fn world(map: &str) -> World {
-    World::new(content(map, false, ""), "hall", None).expect("world")
+    hall(map, "").world()
 }
 
 fn trap_id(world: &World, id: &str) -> TrapId {
@@ -289,10 +215,10 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
         } else {
             "#####\n#@.q#\n#####\n"
         };
-        let mut f = files(map, false, "");
-        f.insert("data/traps.toml", traps);
-        f.insert("data/legend.toml", &format!("{LEGEND}{legend}"));
-        Content::load(&f).map(|_| ()).map_err(|e| e.to_string())
+        let scene = hall(map, legend).file("data/traps.toml", &traps_with(traps));
+        Content::load(&scene.files())
+            .map(|_| ())
+            .map_err(|e| e.to_string())
     };
     let trap =
         |body: &str| format!("[[trap]]\nid = \"t\"\nname = \"t trap\"\nfg = \"#ffffff\"\n{body}");
@@ -306,7 +232,7 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
             "spell",
         ),
         (
-            "kind = \"shot\"\nobject = \"rock\"\ndamage = \"1d6\"\n",
+            "kind = \"shot\"\nobject = \"trap_rock\"\ndamage = \"1d6\"\n",
             "object",
         ),
         ("kind = \"pit\"\ndamage = \"1d6\"\nto_hit = 2\n", "to_hit"),
@@ -331,22 +257,10 @@ fn builtin_traps_load_and_bad_ones_are_reported() {
         assert!(err.contains(why), "{body}: {err}");
     }
     for (legend, why) in [
-        (
-            "\"q\" = { terrain = \"wall\", trap = \"spear\" }\n",
-            "not walkable",
-        ),
-        (
-            "\"q\" = { terrain = \"floor\", trap = \"spear\", dir = \"E\" }\n",
-            "bolt",
-        ),
-        (
-            "\"q\" = { terrain = \"floor\", trap = \"dragon\" }\n",
-            "unknown trap",
-        ),
-        (
-            "\"q\" = { terrain = \"floor\", known = true }\n",
-            "no `trap`",
-        ),
+        ("terrain = \"wall\", trap = \"spear\"", "not walkable"),
+        ("terrain = \"floor\", trap = \"spear\", dir = \"E\"", "bolt"),
+        ("terrain = \"floor\", trap = \"dragon\"", "unknown trap"),
+        ("terrain = \"floor\", known = true", "no `trap`"),
     ] {
         let err = bad(TRAPS, legend).expect_err(legend);
         assert!(err.contains(why), "{legend}: {err}");
@@ -394,7 +308,7 @@ fn traps_creatures_set_off_are_known_only_if_the_player_saw_it() {
     let map = "#########\n#@...W.s#\n#########\n";
     let at = Pos::new(7, 1);
     for dark in [false, true] {
-        let mut w = World::new(content(map, dark, ""), "hall", None).expect("world");
+        let mut w = World::new(content(map, dark, ""), "scene", None).expect("world");
         let outs = run(&mut w, "wait wait");
         let (level, _) = w.ground_truth();
         assert!(level.trap_at(at).is_some(), "the spear trap is still there");
@@ -633,7 +547,7 @@ fn an_alarm_rings_and_draws_creatures_that_hear_it() {
 fn a_trap_can_kill_and_the_death_names_it() {
     let map = "######\n#@f..#\n######\n";
     let content = content(map, false, "hp = 0\nstats = { toughness = 1 }");
-    let mut w = World::new(content, "hall", None).expect("world");
+    let mut w = World::new(content, "scene", None).expect("world");
     w.apply(&Action::Move(Dir::E));
     let death = w.death().expect("dead");
     assert_eq!(
@@ -707,7 +621,7 @@ fn the_trap_hall_shows_hidden_traps_going_off() {
 fn played_by_traps() -> (Arc<Content>, World, Replay) {
     let map = "##########\n#@.s.l.F.#\n#........#\n##########\n";
     let content = content(map, false, "");
-    let mut w = World::new(content.clone(), "hall", None).expect("world");
+    let mut w = World::new(content.clone(), "scene", None).expect("world");
     let mut replay = Replay::new(&w);
     for action in parse_actions("move:E move:E move:E move:E wait").expect("actions") {
         w.apply(&action);

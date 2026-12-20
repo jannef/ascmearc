@@ -269,20 +269,21 @@ fn with_no_one_beside_it_an_arc_makes_no_draw_and_with_one_it_makes_one() {
     kobold(&mut w, 6, 3);
     let before = draws(&w);
     cast(&mut w, "zz_zap", cell(6, 3));
-    assert_eq!(draws(&w), before + 1, "the cast's roll; no one to jump to");
+    // The Spellcraft check and the cast's roll are each a draw.
+    assert_eq!(draws(&w), before + 2, "no one to jump to");
     let mut w = hall(1);
     kobold(&mut w, 6, 3);
     w.player_takes("conductor", None);
     kobold(&mut w, 6, 4);
     let before = draws(&w);
     cast(&mut w, "zz_zap", cell(6, 3));
-    assert_eq!(draws(&w), before + 1, "a chance of 100 draws nothing");
+    assert_eq!(draws(&w), before + 2, "a chance of 100 draws nothing");
     let mut w = hall(1);
     kobold(&mut w, 6, 3);
     kobold(&mut w, 6, 4);
     let before = draws(&w);
     cast(&mut w, "zz_zap", cell(6, 3));
-    assert_eq!(draws(&w), before + 2, "the type's chance draws");
+    assert_eq!(draws(&w), before + 3, "the type's chance draws");
 }
 
 #[test]

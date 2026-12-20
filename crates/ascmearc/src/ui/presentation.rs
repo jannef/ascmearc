@@ -259,8 +259,8 @@ impl MapPresentation {
         overlays: &Tracked<DevOverlays>,
         shared: Shared,
     ) {
-        let Some((title, scene)) = (content.0.title()).and_then(|t| Some((t, t.death.as_ref()?)))
-        else {
+        let title = content.0.title();
+        let Some(scene) = title.death.as_ref() else {
             return self.present(game, settings, mode, overlays, shared);
         };
         let (layout, effects) = (shared.layout, shared.effects);
@@ -712,7 +712,7 @@ impl MapPresentation {
     /// title scene under it moves) until its next frame, `rate` a second
     /// (`title_scene::frame_rate`, `title_scene::still_for`; infinite with no rate). None while
     /// they change every frame: over a run, and while the death scene burns.
-    pub(crate) fn still_for(&self, time: f32, rate: Option<f32>) -> Option<f32> {
+    pub(crate) fn still_for(&self, time: f32, rate: f32) -> Option<f32> {
         let still = || Some(title_scene::still_for(time, rate));
         match self.memory.owner? {
             Layers::Title => still(),

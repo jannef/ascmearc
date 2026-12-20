@@ -128,7 +128,7 @@ impl World {
 
 /// A loose gem found at item level `level`: a stack of one.
 fn loose_gem(content: &Content, rng: &mut Rng, level: u8) -> Option<Stack> {
-    let gems = content.gems()?;
+    let gems = content.gems();
     let (gem, cutting) = gem::roll(content, rng, level, false)?;
     Some(Stack::one(gems.object).with_parts(vec![ItemPart::gem(content, None, gem, cutting)]))
 }
