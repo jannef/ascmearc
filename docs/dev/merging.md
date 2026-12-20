@@ -40,15 +40,17 @@ add it to the script's `read_by` list; when a job starts reading more, widen its
 - `ops/agents/merge-check.sh PR` is the check before every merge: it waits for the required
   checks, works out the squash locally (`git merge-tree` onto `origin/main`), and fails on a
   failing check, a conflict, a file list that differs from the PR's, a file only a merge commit
-  changed, a **revert** (a file, hunk, or deletion that sets back what main changed since the
-  fork), a code PR without a `Review` comment, or a draft. `--merge` squash-merges pinned to the
-  head it checked; `--no-wait` reads CI as it stands; `--local REF [--onto MAIN]` runs the
-  merge-tree, scope, and revert checks without GitHub. `--help` lists the rest.
+  changed, a **revert** (a file or hunk that sets back, or a deletion of, what main changed
+  after the merge base, the last main the branch merged), a code PR without a `Review` comment,
+  or a draft. `--merge` squash-merges pinned to the head it checked; `--no-wait` reads CI as it
+  stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, and revert checks without
+  GitHub. `--help` lists the rest.
 - A fix made only inside a merge commit's conflict resolution fails the scope check. Only the
   integrator lets it through, when scope is the sole `FAIL` and the file's diff has been read:
   `merge-check.sh --merge --allow-merge-only <PATH> "<REASON>" PR`. A finisher reports it instead.
-- A revert failure is read, never overridden: a deliberate revert says so in the PR, and the
-  integrator merges it by hand.
+- The revert check judges only main's changes after the merge base: what the branch already has
+  of main is its own to change, as a deliberate deletion is (#3681). A revert failure is read,
+  never overridden: a deliberate revert says so in the PR, and the integrator merges it by hand.
 
 ## The false-conflict trick
 

@@ -216,6 +216,10 @@ pub(in crate::world) enum Harm {
     /// What never kills: it leaves the last hit point (the plunge into freezing water; a disease
     /// that does not kill).
     Spared,
+    /// Blood magic's price, paid by the actor itself: not a wound, so no pain or shield soaks it
+    /// (a shield would turn Lay on hands' overheal into mana without end). Refused before it
+    /// could take the last hit point, so its death arm is only the plain one.
+    Price,
 }
 
 /// What an attack is made with, in words: what it is called (a phrase: the weapon's object, a
@@ -1279,7 +1283,7 @@ impl World {
     }
 
     /// Actor `id` loses `damage` hit points to `harm`, the one way hit points go down (blows,
-    /// traps, status effects, diseases, starving, the plunge through the ice); at 0 it dies of
+    /// traps, status effects, diseases, starving, the plunge through the ice, blood magic); at 0 it dies of
     /// it, unless the harm spares the last hit point. Returns whether it died.
     pub(in crate::world) fn hurt(
         &mut self,
@@ -1308,7 +1312,10 @@ impl World {
         };
         // A shield takes what it can first (`health/shield.rs`); a blow it takes whole costs no
         // hit points, but wakes a sleeper.
-        let left = self.shield_takes(id, damage);
+        let left = match harm {
+            Harm::Price => damage,
+            _ => self.shield_takes(id, damage),
+        };
         if left < damage && left <= 0 {
             self.wake(id);
             return false;
@@ -1360,7 +1367,7 @@ impl World {
                 self.die_of(Cause::Starvation, when);
             }
             Harm::Starving(when) => self.dies(id, None, None, when, events),
-            Harm::Barbs => self.dies(id, None, None, self.state.time, events),
+            Harm::Barbs | Harm::Price => self.dies(id, None, None, self.state.time, events),
             Harm::Drowning if id == self.state.player => {
                 self.die_of(Cause::Drowned, self.state.time);
             }
