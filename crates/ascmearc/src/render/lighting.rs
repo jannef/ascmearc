@@ -60,7 +60,7 @@ use crate::frontend::{
 };
 use crate::game::Game;
 use ascmearc_core::Pos;
-use ascmearc_core::content::{Content, LightId, MAX_DARKEN, Stability, ZoneKind};
+use ascmearc_core::content::{Content, Form, LightId, MAX_DARKEN, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, PerceptionView, SeenLight};
@@ -109,9 +109,9 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     let terrain = view.content().terrain(t);
     if !terrain.transparent {
         let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
-        // An object standing in the open (a solid feature in no wall: a standing stone, a
-        // boulder) stops light, but its ground is lit as the ground about it (#3623).
-        if terrain.stands_up() && in_wall == 0 {
+        // Only a wall, or what is set in one, is lit as a wall: anything else that stops light
+        // (a standing stone, a tree, a mountain) is lit as the ground about it (#3623).
+        if terrain.form != Some(Form::Wall) && in_wall == 0 {
             return LIT | OCCUPIED | BLOCKS;
         }
         return LIT | OPAQUE | BLOCKS | in_wall;
@@ -1687,17 +1687,23 @@ mod tests {
         }
     }
 
-    // A standing stone stops light but is no wall (#3623): the ground under it is lit as the
-    // ground about it, not flat as a wall's face.
+    // What stops light but is no wall (a standing stone, #3623; a mountain) is lit as the ground
+    // about it, not flat as a wall's face, whatever lies on it.
     #[test]
-    fn a_standing_stone_in_the_open_is_no_wall_to_the_light() {
+    fn only_a_wall_is_a_wall_to_the_light() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
-        let mut world = World::new(content, "ceaptun", None).expect("world");
-        for action in ascmearc_core::action::parse_actions("goto:37,23").expect("parses") {
-            world.apply(&action);
+        let cases = [
+            ("ceaptun", "goto:37,23", (35, 23), "a standing stone"),
+            ("world", "goto:82,13", (82, 11), "a mountain"),
+        ];
+        for (scenario, goto, (x, y), what) in cases {
+            let mut world = World::new(content.clone(), scenario, None).expect("world");
+            for action in ascmearc_core::action::parse_actions(goto).expect("parses") {
+                world.apply(&action);
+            }
+            let flags = cell_flags(&world.perception(), Pos::new(x, y));
+            assert_eq!(flags, LIT | OCCUPIED | BLOCKS, "{what}");
         }
-        let view = world.perception();
-        assert_eq!(cell_flags(&view, Pos::new(35, 23)), LIT | OCCUPIED | BLOCKS);
     }
 
     /// In the darkness chamber with darkvision and no lantern, at (37, 7).
