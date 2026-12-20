@@ -100,7 +100,7 @@ pub(super) fn free_glyph() -> String {
 /// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
 /// shadows').
 pub(super) fn sky_shadow() -> String {
-    join(&[FRAME, FULLSCREEN, SKY_SHADOW])
+    join(&[FRAME, FULLSCREEN, LIGHT_TABLE, SKY_SHADOW])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.

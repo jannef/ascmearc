@@ -20,7 +20,7 @@
 //! ([`World::resource_rate`]) are the one hooks for the talents and class
 //! features that move onto resources (the progression design §4.18; R1–R5), and the maximum and
 //! the pace the hooks for the affixes that name a pool (Tireless, of Breath, of Fury; the
-//! affixes design, `docs/design/affixes-systems.md` §5): never a grant, so one without the
+//! affixes design): never a grant, so one without the
 //! pool gets nothing. Taking off what raised a maximum lowers what is held at once
 //! ([`World::keep_resources_within_max`], called in `World::apply`). Mana is separate: nothing
 //! converts between them.

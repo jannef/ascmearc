@@ -1,4 +1,4 @@
-# O3 (docs/design/generic-vaults.md §4): a burnt farmhouse, half its roof still on, its goods inside.
+# O3: a burnt farmhouse, half its roof still on, its goods inside.
 # The decision: whether to shelter here (the roofed halves keep the rain off).
 name = "The Burnt Steading"
 kind = "outdoor"

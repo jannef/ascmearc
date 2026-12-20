@@ -1,5 +1,5 @@
-//! The rite in a town (`world/classes/rite.rs`, `world/people/town_outrage.rs`; the designs
-//! `docs/design/defile.md` §6 and `docs/design/faithless-priest-paladin.md` §1): an altar made
+//! The rite in a town (`world/classes/rite.rs`, `world/people/town_outrage.rs`; the design
+//! `docs/design/defile.md` §6): an altar made
 //! old there turns the town, its people, shops, and a creature made later, the player's allies
 //! left alone; it asks first; a town never forgives; a save.
 

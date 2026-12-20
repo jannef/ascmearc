@@ -1,4 +1,4 @@
-//! The unseen (docs/design/monster-dread.md §5.10, §5.11; docs/dev/creatures.md "The unseen"):
+//! The unseen (docs/dev/creatures.md "The unseen"):
 //! creatures the player does not see though their cell is in sight.
 //!
 //! - **Shadowy** (the trait `shadowy`): on a cell **dim** to the player's eyes

@@ -450,16 +450,12 @@ struct TableSpec {
     id: String,
     #[serde(default)]
     when: WhenSpec,
-    #[serde(default = "hundred")]
+    #[serde(default = "super::de::n_u32::<100>")]
     rate_percent: u32,
     #[serde(default)]
     replaces: Vec<String>,
     #[serde(default)]
     entry: Vec<EntrySpec>,
-}
-
-fn hundred() -> u32 {
-    100
 }
 
 #[derive(Deserialize)]

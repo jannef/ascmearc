@@ -122,7 +122,7 @@ fn rows(w: &World) -> Vec<String> {
         .collect()
 }
 
-/// The design's essence rows (recipes.md §6; #1358): inputs, difficulty, from.
+/// The essence rows (#1358): inputs, difficulty, from.
 type Row = (&'static str, &'static [(&'static str, u32)], i32, u16);
 const ESSENCE_ROWS: [Row; 9] = [
     (

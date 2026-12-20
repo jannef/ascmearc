@@ -70,6 +70,7 @@ fn minimal_files(level_map: &str, extra_legend: &str) -> ContentFiles {
         r##"
         [[terrain]]
         id = "void"
+        form = "wall"
         name = "rock"
         glyph = " "
         fg = "#000000"
@@ -82,6 +83,7 @@ fn minimal_files(level_map: &str, extra_legend: &str) -> ContentFiles {
         fg = "#808080"
         [[terrain]]
         id = "wall"
+        form = "wall"
         name = "wall"
         glyph = "#"
         fg = "#a0a0a0"

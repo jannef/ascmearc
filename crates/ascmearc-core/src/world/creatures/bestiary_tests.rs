@@ -1,4 +1,4 @@
-//! The campaign's creature waves (docs/design/campaign.md §10): the shipped types load where
+//! The campaign's creature waves: the shipped types load where
 //! their data says, with the factions they fight in and the gear they carry. Each wave adds its
 //! types to [`WAVES`].
 

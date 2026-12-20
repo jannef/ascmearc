@@ -1,4 +1,4 @@
-//! The purse (docs/design/wealth.md §3.2–§3.5, docs/dev/wealth.md): what one source's coins and
+//! The purse (docs/dev/wealth.md): what one source's coins and
 //! loose gems are, as data in one shape ([`Purse`]: `{ coins = { chance, heaps, dice, each },
 //! gems = { chance, dice } }`), and the one function that rolls it, [`purse`].
 //!
@@ -132,12 +132,12 @@ pub struct Purse {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Coins {
-    #[serde(default = "certain")]
+    #[serde(default = "crate::content::de::n_u8::<100>")]
     pub chance: u8,
     #[serde(default = "one")]
     pub heaps: Dice,
     pub dice: Dice,
-    #[serde(default = "one_each")]
+    #[serde(default = "crate::content::de::n_u32::<1>")]
     pub each: u32,
 }
 
@@ -145,22 +145,14 @@ pub struct Coins {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Gems {
-    #[serde(default = "certain")]
+    #[serde(default = "crate::content::de::n_u8::<100>")]
     pub chance: u8,
     #[serde(default = "one")]
     pub dice: Dice,
 }
 
-fn certain() -> u8 {
-    100
-}
-
 fn one() -> Dice {
     Dice::fixed(1)
-}
-
-fn one_each() -> u32 {
-    1
 }
 
 impl Purse {

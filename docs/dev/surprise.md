@@ -1,9 +1,8 @@
 # Surprise
 
 Developer notes for working on this part of Ascmearc; the rules it implements are in
-spec/10-combat.md ("Sneak attacks", "Surprise"), the designs in
-`docs/design/surprise-and-sneak-attacks.md` (its slices: #681 S1, then #682–#688, all landed)
-and `docs/design/thief.md` (the multiplier, #2653; the initiative check and Surprised retired,
+spec/10-combat.md ("Sneak attacks", "Surprise"), the design
+`docs/design/thief.md` (the multiplier, #2653; the initiative check and Surprised retired,
 #2650).
 
 ## Modules and data

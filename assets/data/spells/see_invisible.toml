@@ -1,4 +1,4 @@
-# See invisible (docs/design/monster-dread.md §5.11, D8): Seeing, five minutes in which the
+# See invisible: Seeing, five minutes in which the
 # invisible and the shadowy are plain to the caster's eyes (a status that `sees_unseen`).
 [[spell]]
 id = "see_invisible"

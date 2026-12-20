@@ -63,7 +63,7 @@ water-bound behaviour, knockback, whirlwind, engulf, breath, elements at war, ge
 
 Presence (#1128, `world/creatures/aura.rs`): the fire salamander is made with `fire_cloaked` and keeps it (innate: whoever strikes it burns; never shown in the look line).
 
-The invisible stalker (#1132, docs/design/monster-dread.md §5.11): the air line's kin of level 22
+The invisible stalker (#1132): the air line's kin of level 22
 (uncommon, dread), `invisible = true` and `hunts = true` (docs/dev/creatures.md "The unseen"):
 never seen, it comes to the player wherever they are on its level; a quick role (1500, `3d8`
 slashing), no corpse, no blood, and, as every elemental now, no heartbeat for Sense the quick. No

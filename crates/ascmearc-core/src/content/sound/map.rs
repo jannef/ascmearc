@@ -15,6 +15,7 @@
 //! is silent, and that is not an error.
 
 use super::super::Content;
+use super::super::de::OneOrMany;
 use crate::noise::{SoundKind, Volume};
 use crate::perception::SeenActor;
 use serde::Deserialize;
@@ -407,14 +408,6 @@ impl Word {
     }
 }
 
-/// A selector as written: one value or a list of them.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum Written {
-    One(Word),
-    Many(Vec<Word>),
-}
-
 /// A rule as written: the trigger, the sounds, and the rest are its selectors.
 #[derive(Deserialize)]
 struct RuleForm {
@@ -422,7 +415,7 @@ struct RuleForm {
     sound: Option<String>,
     play: Option<Vec<Entry>>,
     #[serde(flatten)]
-    selectors: BTreeMap<String, Written>,
+    selectors: BTreeMap<String, OneOrMany<Word>>,
 }
 
 /// The file as written.
@@ -463,10 +456,7 @@ impl RuleForm {
                     trigger.name()
                 ));
             };
-            let names: Vec<String> = match written {
-                Written::One(word) => vec![word.text()],
-                Written::Many(words) => words.into_iter().map(Word::text).collect(),
-            };
+            let names: Vec<String> = written.into_vec().into_iter().map(Word::text).collect();
             if names.is_empty() {
                 return Err(format!(
                     "`{name}` is empty: leave it out to match every one"

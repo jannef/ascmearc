@@ -1,4 +1,4 @@
-//! The unseen (`world/creatures/unseen.rs`; docs/design/monster-dread.md §5.10, §5.11): the shadowy by
+//! The unseen (`world/creatures/unseen.rs`): the shadowy by
 //! the light and beside the player, the invisible by status and by type, what shows them (Seeing,
 //! Blood scent, the companion's nose, a blow that found it), striking at the unseen, the sound of
 //! its blows, the self-buff step, the wisp's light, the stalker's hunt, creature sight of the

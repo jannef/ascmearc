@@ -1,4 +1,4 @@
-# A sister of Cēaptūn's Mynster, the temple (docs/design/campaign.md §6): Sister Hild, who cures
+# A sister of Cēaptūn's Mynster, the temple: Sister Hild, who cures
 # and mends for gold (her npc dialogue, campaigns/ascmearc/data/dialogue/ceaptun.toml).
 [[creature]]
 id = "sister"

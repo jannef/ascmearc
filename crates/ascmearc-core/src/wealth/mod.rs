@@ -1,5 +1,5 @@
 //! Wealth: coins and loose gems, found by their own rules beside the items of the loot pipeline
-//! (docs/dev/wealth.md; the design, docs/design/wealth.md). Every source of wealth has a row of
+//! (docs/dev/wealth.md; the design). Every source of wealth has a row of
 //! the purse table (`data/purses.toml`, [`Source`], `content/purse.rs`), and what a source's
 //! purse holds is one pure function, [`purse`] (`wealth/purse.rs`).
 //!
@@ -24,8 +24,8 @@ pub fn currency(content: &Content) -> Option<ObjectId> {
     (content.shops().map(|s| s.currency)).or_else(|| content.object_id(GOLD))
 }
 
-/// A kind's chance and amount scaled by a finder's percent: the one modifier rule
-/// (docs/design/wealth.md §3.5), [`scale`]'s result.
+/// A kind's chance and amount scaled by a finder's percent: the one modifier rule,
+///[`scale`]'s result.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Scaled {
     /// The chance, in percent: raised (or lowered) by the percent, at most 100.

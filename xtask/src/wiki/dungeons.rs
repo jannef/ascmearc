@@ -547,7 +547,7 @@ fn one_in(n: u16) -> String {
     format!("1 in {n} ({})", percent(100.0 / f64::from(n.max(1))))
 }
 
-/// How often a draw is dread, place by place (docs/design/monster-dread.md §8): every branch with
+/// How often a draw is dread, place by place: every branch with
 /// a danger by id, its floors grouped where the chance is the same (an endless branch's curve by
 /// its steps, each at the first floor of its danger, then floors past the last until the least),
 /// then every hand-made level with a danger by id.

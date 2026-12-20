@@ -1,4 +1,4 @@
-//! Splitting, dying into, and breeding (docs/design/monster-dread.md §5.5, §5.7; #1129): a
+//! Splitting, dying into, and breeding (#1129): a
 //! blade cuts the charnel heap in two and a mace does not, a half's kill pays a quarter and
 //! counts for no quest, worms crawl out of a dead wormhost on its side, the wormlord sheds worms
 //! up to its cap, and the engulfing statuses hold, hurt, and block as data says.

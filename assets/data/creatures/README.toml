@@ -327,14 +327,14 @@
 #             giggle, hiss, rattle, scream, or wail; loudness 1 to 300; every the seconds between
 #             cries on average, 6 to 3600 (a chance of 6 in every on a turn it does not fight)
 #   splits    a blow of a listed damage type that leaves it alive with at least twice `least`
-#             hit points cuts it in two (docs/design/monster-dread.md §5.5): { on = ["slashing",
+#             hit points cuts it in two: { on = ["slashing",
 #             "piercing"], least = 8 } (least 1 to 500). It keeps the greater half; the other,
 #             no gear, stands beside it; a half's kill pays a quarter and counts for no quest
 #   dies_into what crawls out of its corpse as it dies: { creatures = ["grave_worm"], count =
 #             "2d4", spread = 1 } (ids, each as likely, never the player or a unique; spread in
 #             cells, default 1), of its faction, each paying a tenth
 #             and counting for no quest; look mode calls it "writhing"
-#   steals    a thief (docs/design/monster-dread.md §5.6; enemy-only; a type with hands):
+#   steals    a thief (enemy-only; a type with hands):
 #             { what = "small" | "any", hand = -7, cooldown = 60 }. A melee hit on the player
 #             that leaves them alive, while the `theft` status of status/ is off, takes one stack
 #             from their pack if the thief wins the player's own Steal contest: its Dexterity
@@ -344,7 +344,7 @@
 #             "small": coins, gems, potions, rings, scrolls), and the thief takes the status for
 #             cooldown seconds (6 to 600, a degree per 6 s). It fights on; what it took is in its
 #             pack and falls where it dies. It never steals from a creature
-#   blinks    a blinker (docs/design/monster-dread.md §5.6; the blink dog's): { range = 6,
+#   blinks    a blinker (the blink dog's): { range = 6,
 #             cooldown = 30 }. A melee fighter whose path to its target is blocked, while the
 #             `blink` status is off, moves at once to a free cell beside the target within range
 #             (2 to 12, Chebyshev) and in its own line of sight, and takes the status for

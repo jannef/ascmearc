@@ -1,4 +1,4 @@
-# The gates (#1295, docs/design/miscasts-review.md §6; docs/dev/creatures/gates.md). An iron gate
+# The gates (#1295, docs/dev/creatures/gates.md). An iron gate
 # ground open on the hells, the greater devils marching out of it. Made only by a miscast
 # (miscasts/iron_gate.toml): rooted, with no attack of its own, it lets fiends through on its
 # cooldown at no cost, `loosed`, at peace with them. Killing it is the fix: what came through stays, but no

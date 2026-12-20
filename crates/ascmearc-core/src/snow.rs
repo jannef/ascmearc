@@ -1,5 +1,5 @@
 //! Snow: how the snow cover under the open sky grows while it snows, settles, and melts
-//! (`docs/design/snow.md`; the numbers are `[snow]` in `data/weather.toml`, [`SnowDef`]).
+//! (the numbers are `[snow]` in `data/weather.toml`, [`SnowDef`]).
 //!
 //! **When it snows**: while it rains or pours and the open air is at or below `snow_below`, the
 //! rain falls as snow ([`crate::weather::snows`]). Nothing else changes: everything rain does,
@@ -166,10 +166,9 @@ pub(crate) fn share(
     t: crate::content::TerrainId,
 ) -> u32 {
     let terrain = content.terrain(t);
-    // A feature holds the snow of the ground it stands on.
+    // A feature holds the snow of the ground it is drawn over: its cell's, else its default.
     let terrain = match terrain.ground {
-        Some(_) => level
-            .ground_at(content, p)
+        Some(_) => (level.ground_at(content, p).or(content.default_ground(t)))
             .map_or(terrain, |g| content.terrain(g)),
         None => terrain,
     };
@@ -202,7 +201,7 @@ pub(crate) fn on_cell(
     (u64::from(lying) * share / 100) as u32
 }
 
-/// Whether blood spilled at `spilled` on `p` is buried (`docs/design/snow.md` §5): the cell
+/// Whether blood spilled at `spilled` on `p` is buried: the cell
 /// holds snow, and the snow fallen on it since, as it fell (at the `fresh` density), is deeper
 /// than `buries`. Fallen snow only grows, so a buried stain stays buried this season.
 pub(crate) fn buries(

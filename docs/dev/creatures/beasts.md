@@ -2,8 +2,7 @@
 
 General conventions: `docs/dev/creatures.md`.
 
-The beasts (#839, the druid design `docs/design/druid-and-summons.md` §7.3; #916, the ranger's
-`docs/design/ranger-companion.md` §12.2): the wild animals the druid's calls bring to the
+The beasts (#839, #916): the wild animals the druid's calls bring to the
 player's side and the ranger's companions (`docs/dev/allies.md`, `docs/dev/companion.md`),
 shared types, one file each in `assets/data/creatures/`, on the conventions of that directory's
 `README.toml`: faction `wildlife` (neutral to everyone; an animal faction, so Beast-friend reads

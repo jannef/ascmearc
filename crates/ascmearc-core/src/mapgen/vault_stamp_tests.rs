@@ -336,8 +336,7 @@ fn check_doors_and_traps(
         let door = shift(*door);
         assert!(reach.contains(&door), "{}: {door}", vault.id());
     }
-    // The Spiteful Coffer's trap is known, as on a floor (the catalogue's unchecked point,
-    // docs/design/generic-vaults.md A3).
+    // The Spiteful Coffer's trap is known, as on a floor (the catalogue's unchecked point).
     for (p, trap) in &turned.template.traps {
         let stamped = level.traps.get(&shift(*p));
         if trap.known {
@@ -518,7 +517,7 @@ fn check_pools(
 /// Old Enemies' two halls fight each other with no help from the player: a faction's `hostile`
 /// list binds both sides (`content/faction.rs`), and the AI's target is the nearest hostile in
 /// sight of either side (`World::nearest_hostile_in_sight`), so a devil needs no `demon` line of
-/// its own to strike back (the catalogue's unchecked point, docs/design/generic-vaults.md E1).
+/// its own to strike back (the catalogue's unchecked point).
 #[test]
 fn old_enemies_halls_are_hostile_both_ways() {
     let drawn = |tag| (CONTENT.kinds_in(tag, None)).filter(|&c| CONTENT.may_stray(c));

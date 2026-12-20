@@ -1,5 +1,5 @@
-//! Stat training (`assets/data/stats.toml`; the design is
-//! `docs/design/stat-training.md`): uses of the player's stats earn training marks into a signed
+//! Stat training (`assets/data/stats.toml`): uses of the player's stats earn training marks into a
+//! signed
 //! pile per stat, and at every level gained and every day at 06:00 each stat gets one check,
 //! its chance set by its pile against the price of its next point.
 //!

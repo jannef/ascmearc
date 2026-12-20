@@ -19,6 +19,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -27,6 +28,7 @@ transparent = false
 
 [[terrain]]
 id = "chasm"
+form = "air"
 name = "chasm"
 glyph = ":"
 fg = "#202020"

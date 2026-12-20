@@ -1,4 +1,4 @@
-//! Material stock in the world (docs/design/professions.md §3, §4; docs/dev/objects.md "Stock"):
+//! Material stock in the world (docs/dev/objects.md "Stock"):
 //! the profession that works a material, as `data/stock.toml` names it. Salvage and recipes read
 //! it; nothing in code names a group or a skill.
 
@@ -64,7 +64,7 @@ mod tests {
         assert_eq!(loaded.state_hash(), world.state_hash());
     }
 
-    /// The herbs and the essences (docs/design/recipes.md §8, §9).
+    /// The herbs and the essences.
     const HERBS: [&str; 9] = [
         "glowcap",
         "moonwort",

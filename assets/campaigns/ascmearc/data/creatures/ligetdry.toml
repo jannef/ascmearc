@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The sixth layer boss of Grundlēas (#1122): Līgetdrȳ (Old English
@@ -38,7 +38,7 @@ base_hp = 200
 skills = { concentration = 190, spellcraft = 195, spot = 60 }
 natural = { defence = 5, protection = 6, name = "skin" }
 immune = ["electricity"]
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and two draws; and a
+# A profane corpse: its signature, sure, and two draws; and a
 # caster's Decipher script.
 on_eat = { message = "It crackles on the tongue.", skills = { decipher_script = { gives = 10, up_to = 60 } }, gives = "storm_wrights_marrow", profane = { rolls = 2, tiers = { lesser = 20, greater = 55, dire = 25 } } }
 [creature.attack]

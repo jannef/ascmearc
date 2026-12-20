@@ -1,6 +1,6 @@
 //! Rooted creatures (docs/dev/creatures.md "Rooted", #1294): a creature with the trait `rooted`
 //! ([`Trait::Rooted`]) stands where it was made for as long
-//! as it lives, as a miscast's gate does (docs/design/miscasts-review.md §6.2). It still strikes,
+//! as it lives, as a miscast's gate does. It still strikes,
 //! shoots, breathes, gazes, casts, and summons from there. One check a place that moves an actor:
 //! - its own turn ([`World::creature_turn`] through [`World::rooted_plan`]): a step, a patrol, or
 //!   a blink its AI or its fear chose is a wait instead; a coarse turn while the player rests

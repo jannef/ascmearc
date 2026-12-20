@@ -1,4 +1,4 @@
-//! Rolled quests (docs/design/adventurers-guild.md §5, #422): a `[[quest]]`
+//! Rolled quests (#422): a `[[quest]]`
 //! whose target is drawn as the quest is given, from a **`pick`** (a pool drawn by a rule from
 //! data that already exists) or a list of authored **`[[quest.variant]]`**s. The quest stays one
 //! template in data; what was drawn is a [`Roll`], kept in the quest's record (saved), and

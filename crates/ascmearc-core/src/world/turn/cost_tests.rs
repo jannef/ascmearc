@@ -11,6 +11,7 @@ use crate::world::*;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "void"
+form = "wall"
 name = "rock"
 glyph = " "
 fg = "#000000"
@@ -25,6 +26,7 @@ fg = "#808080"
 
 [[terrain]]
 id = "wall"
+form = "wall"
 name = "wall"
 glyph = "#"
 fg = "#a0a0a0"
@@ -40,6 +42,7 @@ move_cost = 90
 
 [[terrain]]
 id = "door_closed"
+form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
@@ -49,6 +52,7 @@ opens_to = "door_open"
 
 [[terrain]]
 id = "door_open"
+ground = "floor"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
@@ -56,6 +60,7 @@ closes_to = "door_closed"
 
 [[terrain]]
 id = "stairs_down"
+ground = "floor"
 name = "staircase down"
 glyph = ">"
 fg = "#ffffff"
@@ -63,6 +68,7 @@ stairs = "down"
 
 [[terrain]]
 id = "stairs_up"
+ground = "floor"
 name = "staircase up"
 glyph = "<"
 fg = "#ffffff"
@@ -84,6 +90,7 @@ walk_percent = 400
 
 [[terrain]]
 id = "tower"
+form = "land"
 name = "tower"
 glyph = "T"
 fg = "#c0c0c0"
@@ -689,6 +696,17 @@ fn costs_come_from_data_and_are_validated() {
         "{}",
         err.message
     );
+    // A bad cost, or a table under a mistyped name, is refused by its own id.
+    for (text, says) in [
+        (
+            "wait = \"x\"",
+            "`wait`: invalid type: a cost is a whole number",
+        ),
+        ("[weapon_tier]\nquick = 1", "unknown action `weapon_tier`"),
+    ] {
+        let err = load("data/actions.toml", text).unwrap_err();
+        assert!(err.message.contains(says), "{text}: {}", err.message);
+    }
     // Without the file every action costs 1000.
     let mut files = files(1000);
     files.remove("data/actions.toml");

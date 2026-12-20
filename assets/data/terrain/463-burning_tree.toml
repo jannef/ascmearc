@@ -3,6 +3,7 @@
 # light-giving terrain is. Never laid by a generator.
 [[terrain]]
 id = "burning_tree"
+form = "glow"
 name = "burning tree"
 description = "Fire climbs the trunk and roars in the branches."
 glyph = "♣"

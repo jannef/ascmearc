@@ -1,7 +1,7 @@
 # Gates (the miscast's fiend portals)
 
 General conventions: `docs/dev/creatures.md`; the summoning: `docs/dev/summoning.md`; the
-miscast table: `docs/dev/spells.md` "Miscasts". Design: `docs/design/miscasts-review.md` §6.
+miscast table: `docs/dev/spells.md` "Miscasts".
 
 The gates (#1295): nine shared creature types in `assets/data/creatures/`, one file each, made
 only by a miscast. Each is opened by the miscast row of its own id (`assets/data/miscasts/<id>.toml`,

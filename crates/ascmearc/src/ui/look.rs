@@ -520,7 +520,7 @@ fn creature(view: &PerceptionView<'_>, actor: &SeenActor) -> Arg {
         .chain([unaware, rooted].into_iter().flatten())
         .collect();
     let state = joined(T::LISTED, state).unwrap_or_else(none);
-    // What lives in it shows (docs/design/monster-dread.md §5.5): "writhing".
+    // What lives in it shows: "writhing".
     let writhing = match content.creature(actor.creature).dies_into {
         Some(_) => clause(T::WRITHING, []),
         None => none(),

@@ -1,4 +1,4 @@
-//! Snow on the levels (the model is [`crate::snow`]; `docs/design/snow.md`): how much a cell
+//! Snow on the levels (the model is [`crate::snow`]): how much a cell
 //! holds, the marks steps, heat, and digging leave in it, and the snow cover kept up with the
 //! clock.
 //!

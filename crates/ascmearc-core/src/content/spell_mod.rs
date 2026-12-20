@@ -1,5 +1,4 @@
-//! What talents and items do to a spell (the spell scaling design
-//! `docs/design/spell-scaling.md` §7.1): six named hooks, the fields of one [`SpellMods`], summed
+//! What talents and items do to a spell: six named hooks, the fields of one [`SpellMods`], summed
 //! once a cast from the caster's talents and worn items, each source filtered by the spell's tags
 //! (`world/magic/spell_mods.rs`, `Actor::spell_mods`), and read by the cast path in one order: the
 //! rung, then the dice, then the roll, then the harm, then the riders; the reach and the degrees
@@ -122,12 +121,8 @@ impl SpellMod {
 #[serde(deny_unknown_fields)]
 pub struct RiderSpec {
     pub status: String,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u16::<1>")]
     pub severity: u16,
-}
-
-const fn one() -> u16 {
-    1
 }
 
 /// `{ kind = "spell_mod", ... }` as a talent writes it (module docs).

@@ -1,7 +1,6 @@
 # Campaigns
 
-Developer notes for campaigns, the seam between worlds (#325, design `docs/design/campaign.md`
-§3). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
+Developer notes for campaigns, the seam between worlds (#325). The rules are in spec/02-worlds.md (campaigns, the showcase, the Ascmearc) and
 spec/06-content.md (scenarios, saves).
 
 ## What is a campaign's
@@ -336,7 +335,7 @@ move:E descend`). Tests: `world/campaigns/lictun_tests.rs` and `lictun_mausoleum
 
 ## The steadings, the Ascmearc's lone farms (#2706)
 
-Four of the design's reserved "farms and hamlets" (`campaign.md` §5.5) are steadings
+Four of the reserved "farms and hamlets" are steadings
 (`docs/dev/overworld.md`, `mapgen/local/steading.rs`): Hwætestede (12, 19), Æppelstede (30, 36),
 Berewīc (52, 29), and Ēastede (46, 44), legend `H`, `A`, `B`, `J` (terrain `steading`, `⌂`).
 Each leads into its own square, generated with a farm: a house, one or two outbuildings, a yard,
@@ -421,7 +420,7 @@ order in release and developer builds), the `new-run-screen` text snapshot, and
 `crates/ascmearc-assets/tests/release_content.rs` (compiled only in the release configuration).
 
 Vaults (#337): `Vault::stamps_on(def, depth)` keeps a campaign's vaults to its own branches, and
-to the branches or branch levels its file's `dungeons` names (`vault::parse_dungeons`, checked by
+to the branches or branch levels its file's `dungeons` names (`vault::VaultFields`, checked by
 `Vault::check_dungeons` once the branches are loaded: they must exist and be the vault's own
 campaign's; a level file giving `dungeons` is refused). `generate_for` puts the level's list on
 the `Canvas` (`Canvas::vaults`), which `vault::shuffled` shuffles, so a branch that no campaign

@@ -1,5 +1,5 @@
 //! `cargo xtask lang [--check] [--strict CODE]... [--stamp CODE [--restamp]] [--dir PATH]
-//! [--mod DIR]...` (`docs/design/localization.md` §15, `docs/dev/localization.md` "The checker").
+//! [--mod DIR]...` (`docs/dev/localization.md` "The checker").
 //!
 //! Reads `assets/lang/<code>/` (or `--dir`) with the `ascmearc-lang` parsers, never a parser of
 //! its own, and reports per language: missing ids (a warning; an error for a `--strict`

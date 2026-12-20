@@ -212,7 +212,7 @@ impl<'a> PerceptionView<'a> {
         }
     }
 
-    /// The snow at `p` as the player knows it, in mm (`docs/design/snow.md` §6): on a seen cell
+    /// The snow at `p` as the player knows it, in mm: on a seen cell
     /// what lies there, a footprint's or a melted patch's mark counted; on a remembered one
     /// today's snow on its remembered terrain; none where they know nothing, or are not under the
     /// open sky.

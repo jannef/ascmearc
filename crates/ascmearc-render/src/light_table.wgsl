@@ -89,6 +89,8 @@ const BRIGHT: u32 = 2u;
 // The most cells a light's way crosses (`MAX_STEPS` in light_sources.rs): more than any light's
 // reach.
 const MAX_STEPS: i32 = 64;
+// A colour's luminance weights (Rec. 709).
+const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
 fn flags_at(t: vec2<i32>) -> vec2<u32> {
     let size = vec2<i32>(textureDimensions(light_flags));
@@ -98,6 +100,39 @@ fn flags_at(t: vec2<i32>) -> vec2<u32> {
     return textureLoad(light_flags, t, 0).rg;
 }
 
+fn is_open(t: vec2<i32>) -> bool {
+    return (flags_at(t).r & (LIT | OPAQUE)) == LIT;
+}
+
+// The cells the grid's light is read between at `frac` (0 to 1 each way) in light grid cell `t`,
+// an open one, and their weights, summing to 1: bilinear between the centres of its cell and the
+// three nearest, leaving out those not open (and the diagonal unless an orthogonal one next to
+// it is open): `interpolation_weights` and `VisualLight::sample` in lighting.rs. The one
+// weighting of the grid's light (`grid_light_at`), the point lights' reach (`sources_at`), and
+// the share of it the glyphs' shadows take (`sky_shadow.wgsl`'s `sky_share`), so a shadow takes
+// that share of the very light it darkens.
+struct GridWeights {
+    cells: array<vec2<i32>, 4>,
+    weights: vec4<f32>,
+}
+
+fn grid_weights(t: vec2<i32>, frac: vec2<f32>) -> GridWeights {
+    let f = frac - vec2(0.5);
+    let step = select(vec2(1), vec2(-1), f < vec2(0.0));
+    let a = abs(f);
+    let cells = array(t, t + vec2(step.x, 0), t + vec2(0, step.y), t + step);
+    let open_x = is_open(cells[1]);
+    let open_y = is_open(cells[2]);
+    let open_d = (open_x || open_y) && is_open(cells[3]);
+    let weights = vec4(
+        (1.0 - a.x) * (1.0 - a.y),
+        select(0.0, a.x * (1.0 - a.y), open_x),
+        select(0.0, (1.0 - a.x) * a.y, open_y),
+        select(0.0, a.x * a.y, open_d),
+    );
+    return GridWeights(cells, weights / dot(weights, vec4(1.0)));
+}
+
 // The share of light `light`'s colour it gives at `p` (cells of the light grid):
 // `PointLight::falloff`.
 fn light_falloff(light: PointLight, p: vec2<f32>) -> f32 {
@@ -105,6 +140,15 @@ fn light_falloff(light: PointLight, p: vec2<f32>) -> f32 {
     let r2 = light.place.z;
     let share = max(r2 - dot(d, d), 0.0) / max(r2, 1e-6);
     return select(share, share * share, (light.kind.y & SOFT) != 0u);
+}
+
+// The share of a point light's light that shows over `steady`, the cell's light without the
+// table's (#3643): eyes take in what the day already lights, so a lamp lights the dark nearly
+// whole, about half of it at dusk, a faint warmth at an overcast noon, and none in full light,
+// never a white blob on noon snow. The headroom to full light, squared.
+fn adapted(steady: vec3<f32>) -> f32 {
+    let room = max(1.0 - dot(steady, LUMA), 0.0);
+    return room * room;
 }
 
 // Whether light `i` is among the lights of a cell's `reach` (`light_reach`'s texel).

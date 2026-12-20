@@ -1,7 +1,7 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (docs/design/adventurers-guild.md §8.2, #424): Black Wystan, the Gentleman of the
+# The wanted (#424): Black Wystan, the Gentleman of the
 # Road, highwayman of the Fennhām road, famous for his manners, who killed a carter for his
 # boots. A commoner who apes the gentry. Once a run (`unique`), in no population: only his
 # lair's pinned vault on Wulfeshol's fourth floor places him. He shoots from afar with High Toby,

@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The seventh layer boss of Grundlēas (#1122): Stānēoten (Old
@@ -32,7 +32,7 @@ base_hp = 420
 weapon_skills = { thrown = 60 }
 natural = { defence = 2, protection = 7, name = "hide" }
 resist = { cold = 25, electricity = 25 }
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and two draws.
+# A profane corpse: its signature, sure, and two draws.
 on_eat = { message = "Like chewing the hill itself.", gives = "hurlers_arm", profane = { rolls = 2, tiers = { lesser = 10, greater = 50, dire = 40 } } }
 blood = "#7a3a1a"
 [creature.attack]

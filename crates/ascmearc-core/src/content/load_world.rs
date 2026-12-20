@@ -139,6 +139,7 @@ impl Content {
                 fg: spec.fg,
                 bg: spec.bg.unwrap_or_default(),
                 ground: resolve(file, &spec.ground)?,
+                form: spec.form,
                 walkable: spec.walkable,
                 transparent: spec.transparent,
                 move_cost: spec.move_cost,
@@ -228,12 +229,12 @@ impl Content {
                 flames: spec.flames.clone(),
             });
         }
+        check_chests(&defs).map_err(err)?;
+        check_door_ground(&defs).map_err(err)?;
         ground_features(&specs, &mut defs)?;
         seasons(&specs, &mut defs, &self.terrain_ids)?;
-        check_chests(&defs).map_err(err)?;
         check_burning(&defs).map_err(err)?;
         mark_remains(&mut defs);
-        check_door_ground(&defs).map_err(err)?;
         super::burial::check_terrain(&defs).map_err(err)?;
         if let Some(def) = (defs.iter()).find(|d| {
             d.works_as
@@ -1007,6 +1008,9 @@ fn check_terrain_ice(spec: &terrain::TerrainSpec) -> Result<(), String> {
                 .into(),
         );
     }
+    if spec.ice.is_some() && spec.variants.chars().any(char::is_whitespace) {
+        return Err("ice shows a mark on every cell: no blank among its `variants`".into());
+    }
     Ok(())
 }
 
@@ -1075,17 +1079,36 @@ fn check_chests(defs: &[TerrainDef]) -> Result<(), String> {
     Ok(())
 }
 
-/// Features (`ground`): each names plain ground, has no `bg` of its own, and takes its default
-/// ground's as the colour it has where nothing draws it over its cell's ground.
+/// What a cell of each terrain is drawn as (#3626): plain ground, a feature on its `ground`, or
+/// a declared `form` that fills the cell, and only one of them. A feature names plain ground, has
+/// no `bg` of its own, and takes its default ground's as the colour it has where nothing draws
+/// it over its cell's ground. So nothing that stands on a cell can own a background: what is
+/// solid, opaque, tall, lit, a door, or stairs is no plain ground, and must say which it is.
 fn ground_features(
     specs: &[(&str, terrain::TerrainSpec)],
     defs: &mut [TerrainDef],
 ) -> Result<(), ContentError> {
     for (i, (file, spec)) in specs.iter().enumerate() {
-        let Some(ground) = defs[i].ground else {
-            continue;
-        };
         let err = |m: &str| ContentError::new(file, format!("terrain `{}`: {m}", spec.id));
+        let def = &defs[i];
+        let Some(ground) = def.ground else {
+            return Err(err(match (def.is_ground(), def.form) {
+                (true, Some(_)) => "plain ground has no `form`",
+                (true, None) if def.height > 0 && !def.roofed => {
+                    "plain ground has no `height`: what stands on a cell names its `ground`"
+                }
+                (false, None) => {
+                    "it is no plain ground (walkable, transparent, no door, stairs, or light): \
+                     name the `ground` it stands on, or the `form` that fills its cell"
+                }
+                _ => continue,
+            }));
+        };
+        if spec.form.is_some() {
+            return Err(err(
+                "a feature (`ground`) has no `form`: it stands on its ground",
+            ));
+        }
         if spec.bg.is_some() {
             return Err(err(
                 "a feature (`ground`) is drawn over its ground: it has no `bg`",

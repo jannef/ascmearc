@@ -1,5 +1,5 @@
-# The guildmaster of the Weyfarers' Gilde, in Cēaptūn's Gildhalle (docs/design/adventurers-guild.md
-# §4): Wat One-Eye (his npc dialogue, campaigns/ascmearc/data/dialogue/ceaptun.toml), a one-eyed
+# The guildmaster of the Weyfarers' Gilde, in Cēaptūn's Gildhalle: Wat One-Eye (his npc dialogue,
+# campaigns/ascmearc/data/dialogue/ceaptun.toml), a one-eyed
 # old delver who has stopped going down. A retired fighter's Strength and Toughness; peaceful, he
 # never fights, and keeps his post by the far wall.
 [[creature]]

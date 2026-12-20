@@ -1,5 +1,7 @@
 //! Helpers shared by the core's tests (#1509): the built-in content, loaded once per test binary,
-//! action text applied, and the message log read back.
+//! action text applied, and the message log read back; a test's own place and content
+//! ([`scene`]), the actors' pokes and readers (`world/test_actors.rs`), and the checks every
+//! module repeats ([`refused`], [`replays_and_saves`], [`at_the_edge`]) (#3669).
 //!
 //! The message readers render the log in English (`World::messages`) and come in two forms that
 //! differ when a line repeats: [`said`] and [`last`] read a message with its counted repeats
@@ -15,6 +17,14 @@ use crate::messages::english;
 use crate::rng::Rng;
 use crate::world::{ActorId, World};
 use std::sync::{Arc, LazyLock};
+
+mod scene;
+mod tables;
+pub(crate) use crate::world::test_actors::{
+    actor_at, carried, held, object, put_player, status, take, train, wear,
+};
+pub(crate) use scene::{Scene, scene};
+pub(crate) use tables::{at_the_edge, refused, replays_and_saves};
 
 /// The built-in content (`assets/`), loaded once for every test that shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =

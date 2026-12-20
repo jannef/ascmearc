@@ -13,7 +13,7 @@
 //! prices (attack and step speed),
 //! burden (carrying limit and weight), noise (stealth), and light (a glowing item's wearer
 //! carries its light). The system effects (spells, resources, doors, digging, hunger, traps,
-//! diseases, potions; docs/design/affixes-systems.md) are summed here, the resource ones by
+//! diseases, potions) are summed here, the resource ones by
 //! their pool ([`Mods::resource`]), and get their readers with their hooks.
 
 use super::worked::{Aspect, Worked};

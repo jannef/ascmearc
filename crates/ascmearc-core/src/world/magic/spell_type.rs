@@ -1,5 +1,5 @@
-//! What every spell of a damage type does beyond its damage (the spell types design
-//! `docs/design/spell-types-and-new-spells.md` §3, §4): the rules `[types]` in `data/spells.toml`
+//! What every spell of a damage type does beyond its damage: the rules `[types]` in
+//! `data/spells.toml`
 //! gives each type, read at one hook each on the cast path, whether the spell comes from mana, a
 //! scroll, or a wand. Magic's alone: no blow reads them. They spare no one.
 //!

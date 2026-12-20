@@ -89,12 +89,8 @@ struct ShopSpec {
     items: [u8; 2],
     markup: u16,
     pays: u8,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     generated: bool,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// A kind of shop.

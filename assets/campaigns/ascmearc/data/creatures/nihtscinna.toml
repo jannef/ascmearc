@@ -1,4 +1,4 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
 # The eighth layer boss of Grundlēas (#1122): Nihtscinna (Old
@@ -35,7 +35,7 @@ skills = { spot = 90 }
 natural = { defence = 9, protection = 0, name = "insubstantial form", body = "none" }
 resist = { slashing = 50, piercing = 50, bludgeoning = 50, cold = 50 }
 immune = ["necrotic", "poison"]
-# A profane corpse (docs/design/profane-gifts.md §4): its signature, sure, and three draws.
+# A profane corpse: its signature, sure, and three draws.
 on_eat = { message = "A husk of shadow that weighs next to nothing.", gives = "hollow_of_the_night", profane = { rolls = 3, tiers = { greater = 50, dire = 50 } } }
 blood = "none"
 [creature.attack]

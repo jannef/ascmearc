@@ -1,4 +1,4 @@
-//! Material stock (`assets/data/stock.toml`; the design: docs/design/professions.md §3, §4): what a
+//! Material stock (`assets/data/stock.toml`): what a
 //! piece of each material group is called, and the profession that works it.
 //!
 //! The stock is the one [`crate::piece`] object, by weight; this file gives each group its form
@@ -279,10 +279,6 @@ struct MaterialSpec {
     plural: Option<String>,
 }
 
-fn one() -> u32 {
-    1
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ProfessionSpec {
@@ -299,7 +295,7 @@ struct GroupSpec {
     plural: String,
     #[serde(default)]
     of: bool,
-    #[serde(default = "one")]
+    #[serde(default = "super::de::n_u32::<1>")]
     unit: u32,
     #[serde(default)]
     skill: Option<String>,

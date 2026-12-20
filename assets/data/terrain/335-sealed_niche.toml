@@ -2,6 +2,7 @@
 # the slab, which look mode reads.
 [[terrain]]
 id = "sealed_niche"
+form = "wall"
 name = "sealed niche"
 stone = true
 grave = true

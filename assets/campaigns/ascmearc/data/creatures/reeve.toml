@@ -1,4 +1,4 @@
-# The reeve of Cēaptūn, who keeps the town's peace and its coin (docs/design/campaign.md §6):
+# The reeve of Cēaptūn, who keeps the town's peace and its coin:
 # Reeve Leofric (his npc dialogue, campaigns/ascmearc/data/dialogue/ceaptun.toml).
 [[creature]]
 id = "reeve"

@@ -1,14 +1,16 @@
-//! Snow on the map grid (#3544; `docs/design/snow.md` §5): the snow each cell holds as the
+//! Snow on the map grid (#3544): the snow each cell holds as the
 //! player perceives it ([`PerceptionView::snow`]), sent to the host as raw facts
 //! (`Console::set_snow`), which the map shader draws over the ground per pixel: patchy when thin,
 //! whole when deeper, white in light and blue-white in shade (`console.wgsl`'s `snow_white`).
 //! A ground's glyph pales as the snow buries it, down to a faint trace at its terrain's
 //! `snow_hides`, so the land still reads as what it is; a thing standing in the snow (no
-//! `snow_hides`: a fence, a hedge, a tree) keeps its glyph with a little snow on top; and what the
-//! player acts on or finds the way by (an object, a trap, a feature, a door, stairs) is left as it
-//! is. It is gameplay information, so no switch hides it.
+//! `snow_hides`: a fence, a hedge, a tree, a stone) keeps its glyph with a little snow on top;
+//! and what the player acts on or finds the way by (an object, a trap, a flat feature, a door,
+//! stairs) is left as it is ([`left_whole`]). It is gameplay information, so no switch hides it.
 //!
 //! [`PerceptionView::snow`]: ascmearc_core::perception::PerceptionView::snow
+
+use ascmearc_core::content::TerrainDef;
 
 /// [`bytes`]' glyph byte for a glyph the snow leaves as it is.
 const KEEP: u8 = 255;
@@ -24,6 +26,15 @@ pub fn bytes(mm: u32, hides: Option<u8>, keep: bool) -> [u8; 2] {
         Some(cm) => (1 + mm * 253 / (u32::from(cm.max(1)) * 10)).min(254) as u8,
     };
     [depth, glyph]
+}
+
+/// Whether the snow leaves the glyph of terrain `def` whole: what the player acts on or finds
+/// the way by, a door or a gate, stairs, and a feature flat on its ground that the player walks
+/// onto (an altar, a rune). What stands up on its cell (a tree, a bush, a stone, a fence) stands
+/// in the snow with a little on top, as a wall does.
+pub fn left_whole(def: &TerrainDef) -> bool {
+    let flat = def.ground.is_some() && !def.stands_up();
+    flat || def.stairs.is_some() || def.opens_to.is_some() || def.closes_to.is_some()
 }
 
 #[cfg(test)]
@@ -45,5 +56,29 @@ mod tests {
             KEEP,
             "a gate is left as it is"
         );
+    }
+
+    #[test]
+    fn stairs_and_a_door_that_stand_up_on_their_cell_are_left_whole() {
+        // What `left_whole` adds to `stands_up`: steps with a height and a gate nobody walks
+        // onto stand up, yet the player finds the way by them (#3626).
+        let mut files = ascmearc_assets::files();
+        let terrain = |id: &str, fields: &str| {
+            format!(
+                "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\nground = \"grass\"\n{fields}\n"
+            )
+        };
+        let text = [
+            terrain("steps", "stairs = \"down\"\nheight = 1"),
+            terrain("gate", "walkable = false\nopens_to = \"gap\""),
+            terrain("gap", "closes_to = \"gate\""),
+        ]
+        .concat();
+        files.insert("data/terrain/999-snow.toml", &text);
+        let content = ascmearc_core::content::Content::load(&files).expect("content");
+        let def = |id: &str| content.terrain(content.terrain_id(id).expect(id));
+        for id in ["steps", "gate"] {
+            assert!(def(id).stands_up() && left_whole(def(id)), "{id}");
+        }
     }
 }

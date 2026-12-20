@@ -9,34 +9,25 @@ documents record what was decided and why. The process is in `docs/dev/merging.m
 documents".
 
 **A built design is deleted** by the PR that finishes building it (`docs/dev/merging.md`
-"Design documents"); #3667 deletes those listed under "Built".
+"Design documents"); git keeps it (`git log --all -- docs/design/<name>.md`). A design a comment
+or a doc names that is not in this folder is one of those: the game is described by `spec/` and
+`docs/dev/`. How far a design's slices have come is tracked in its issues, not here.
 
 ## Approved, being built
 
 - `piety.md` (#2181): a score per god, deeds by side, favour that waxes and wanes, anger,
-  offerings; altars by side (amending `prayer.md`).
-- `profane-gifts.md` (#1471): the layer bosses' corpses and the gift table.
+  offerings; altars by side.
 - `music.md` (#2304): scores in ABC 2.1 and a performance file, compiled to an event list and
-  played by our synthesiser; the *Vorspiel* on the title (builds on `audio.md`).
-- `title-scene.md`: the painting behind the main menu (a night skyline in small glyphs), with
-  its prototype.
+  played by our synthesiser; the *Vorspiel* on the title (builds on `audio.md`), with the
+  orchestra's notes in `synth-orchestra/`.
 
-## Built
+## The others
 
-`adventurers-guild.md`, `affixes-systems.md`, `animated-objects.md`, `background-story.md`,
-`bard-jack-of-all-trades.md`, `berserker.md`, `buff-circles.md`, `campaign.md`,
-`chests-and-treasure.md`, `combat-progression.md`, `craftsperson.md`, `druid-and-summons.md`,
-`enchanting.md`, `fire-transitions.md`, `generic-vaults.md`, `horoscope.md`, `ki-tricks.md`, `localization.md`,
-`loot-pipeline.md`, `magic.md`, `miscasts-review.md`, `monster-dread.md`, `no-caster-level.md`,
-`overworld-encounters.md`, `paladin-smites.md`, `potions-wave-2.md`, `prayer.md` (partly
-superseded by `prayer-streamlined.md`), `priest.md`, `professions.md`, `progression.md`, `ranger-companion.md`, `recipes.md`, `skill-scale.md`, `skill-uses.md`, `special-rooms.md`,
-`spell-scaling.md`, `spell-types-and-new-spells.md`, `spells-as-skills.md`, `stat-training.md`,
-`surprise-and-sneak-attacks.md`, `talent-ranks.md`, `thief-openings.md`, `wealth.md`,
-`witch-and-wizard.md`, `witch-familiar.md`.
-
-## Removed
-
-Built, then taken out of the game by the owner; kept as history.
-
-- `prestige-classes.md` (#819): the prestige classes, the Hunter, and the calling; removed
-  2026-11-27 (#2174).
+Each file's opening lines give its state: `attack-speed.md`, `audio.md`, `ceaptun-chunks.md`,
+`class-aristocrat.md`, `class-bard.md`, `class-berserker.md`, `class-craftsperson.md`,
+`class-druid.md`, `class-merchant.md`, `class-priest-paladin.md`, `class-warrior.md`,
+`class-witch.md`, `class-wizard.md`, `continuous-world.md`, `creature-hearing.md`,
+`creature-traits.md`, `defile.md`, `engine-crates.md`, `first-victory.md`, `fx-eye-candy.md`,
+`item-level-40.md`, `level-generators.md`, `owner-rules-audit.md`, `particles.md`, `polymorph.md`,
+`prayer-streamlined.md`, `rage-degrees.md`, `rage.md`, `religions.md`, `spell-components.md`,
+`stealth.md`, `thief.md`, `tui-client.md`, `winners-statues.md`, `wizard-tower.md`.

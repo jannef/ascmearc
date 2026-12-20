@@ -1,7 +1,7 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The wanted (docs/design/adventurers-guild.md §8.2, #424): Mother Sallow, the Fennhām
+# The wanted (#424): Mother Sallow, the Fennhām
 # Poisoner, the herb-wife who sold death to heirs (three dead at one wedding feast). A commoner;
 # her name is a byname. Once a run (`unique`), in no population: only her lair's pinned vault on
 # Wyrtholm's fourth floor places her. Quick and quiet, she wields Widowmaker, whose every cut

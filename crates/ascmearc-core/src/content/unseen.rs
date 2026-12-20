@@ -1,4 +1,4 @@
-//! The unseen (docs/design/monster-dread.md §5.10, §5.11; docs/dev/creatures.md "The unseen"):
+//! The unseen (docs/dev/creatures.md "The unseen"):
 //! how a creature type keeps out of the player's sight. `shadowy` (unseen in the dark) and
 //! `invisible` (never seen: the invisible stalker) are traits; `[creature.fades]` is a fading
 //! it gives itself on a cooldown (the duergar, the imp, the quasit, the will-o'-wisp). The

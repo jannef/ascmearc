@@ -1,5 +1,5 @@
-//! How a spell of a type that arcs or conducts spreads from those it harmed (the spell types
-//! design `docs/design/spell-types-and-new-spells.md` §3, §4, §7 entry 1; `arc` and `conducts` in
+//! How a spell of a type that arcs or conducts spreads from those it harmed (`arc` and `conducts`
+//! in
 //! `[types]`, `data/spells.toml`): [`World::spell_type_spreads`], one line in `cast_damage`, before
 //! `spell_lands` says and walks all it struck. It reads the cast's events in order, each new strike
 //! appended and read in its turn, so every creature harmed conducts and then arcs once, however it

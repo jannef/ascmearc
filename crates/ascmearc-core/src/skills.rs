@@ -124,7 +124,7 @@ pub const MAX_FORAGE_BONUS: i32 = 30;
 /// The most a profession adds to a check of its craft (making a recipe, `world/crafting/craft_make.rs`;
 /// salvage, `world/crafting/salvage.rs`; tempering and whittling, `world/crafting/temper.rs`).
 pub const MAX_CRAFT_BONUS: i32 = 20;
-/// The highest item level an enchanting recipe's reach gives (docs/design/enchanting.md §7: the
+/// The highest item level an enchanting recipe's reach gives (the
 /// ladders' top; docs/design/item-level-40.md §8).
 pub const MAX_ENCHANT_LEVEL: i32 = 40;
 /// The most a skill adds to reading a scroll (`world/magic/decipher.rs`).
@@ -311,14 +311,14 @@ pub enum Effect {
     /// Points added to the sturdiness of a door the actor wedges shut (`world/skills/wedge.rs`); a
     /// skill with it, trained, lets the actor wedge doors at all (the Wedge ability).
     Wedge,
-    /// Points a profession adds to the checks of its craft (docs/design/professions.md §4; a
+    /// Points a profession adds to the checks of its craft (a
     /// recipe made, `world/crafting/craft_make.rs`; salvage, `world/crafting/salvage.rs`; Temper
     /// and Whittle, `world/crafting/temper.rs`): read for the one skill
     /// whose material is worked ([`crate::world::Actor::skill_effect_of`]), never summed across
     /// skills.
     Craft,
     /// The item level an enchanting recipe rolls its affixes at, before the item's own
-    /// (docs/design/enchanting.md §7, the reach; `world/crafting/enchant.rs`): Enchanting's, at most
+    /// (the reach; `world/crafting/enchant.rs`): Enchanting's, at most
     /// [`MAX_ENCHANT_LEVEL`].
     EnchantLevel,
     /// Points added to a Swim check (Swim; `world/levels/ice.rs`, a plunge through the

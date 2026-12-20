@@ -1,6 +1,5 @@
 //! Magic crystals (`assets/data/crystals.toml`) and Enchanting's numbers
-//! (`assets/data/rules/enchanting.toml`): docs/design/enchanting.md §5, §9, §10;
-//! docs/dev/enchanting.md.
+//! (`assets/data/rules/enchanting.toml`): docs/dev/enchanting.md.
 //!
 //! Six colours, in file order, each a crystal object, the creature tags whose nature it is, and
 //! the affix categories (families) an enchanter may roll with it. The order is the rule: a
@@ -42,7 +41,7 @@ pub struct CrystalColour {
     pub families: Vec<String>,
 }
 
-/// The rare materials (docs/design/enchanting.md §9).
+/// The rare materials.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RareMaterials {
     /// The two objects, at even odds where one is given.

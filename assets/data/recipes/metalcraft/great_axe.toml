@@ -1,5 +1,5 @@
 # A great axe (never of stone: a knapped head that size shatters), forged at an anvil from the
-# smith's metal stock (docs/design/recipes.md §6 "Melee weapons", the metal route;
+# smith's metal stock (the metal route;
 # docs/dev/crafting.md). The stock is priced by the weight.
 [[recipe]]
 id = "great_axe"

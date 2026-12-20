@@ -41,7 +41,7 @@ pub struct MaterialDef {
     pub precious: bool,
     /// What it is worth, in percent of steel (100, the default): an object's value follows its
     /// parts' materials by their shares ([`super::ObjectDef::value_with`]).
-    #[serde(default = "steel")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub value: u32,
     /// A gem: its colour, what a plain one is worth, and how often loot finds
     /// it. A gem is precious.
@@ -58,7 +58,7 @@ pub struct MaterialDef {
     pub color: Option<Rgb>,
     /// What an item of it weighs, in percent of the same item of steel (100, the default): an
     /// item's weight scales by it against its base item's material, part by part.
-    #[serde(default = "steel")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub weight: u32,
     /// To hit as a weapon's working part (a blade, a head), steel 0. None with no `damage`
     /// either: it cannot be one.
@@ -77,7 +77,7 @@ pub struct MaterialDef {
     pub protection: Option<u32>,
     /// What of a shield's Defence a shield of it gives, in percent (steel 100, the default;
     /// adamantium 200; [`crate::variant::shield`]).
-    #[serde(default = "steel")]
+    #[serde(default = "super::de::n_u32::<100>")]
     pub defence: u32,
     /// How often loot makes an item of it ([`Found`]); none: never.
     #[serde(default)]
@@ -91,10 +91,10 @@ pub struct MaterialDef {
     #[serde(default)]
     pub fit: Fits,
     /// How hard it is to work, a signed modifier on the check of every salvage and recipe that
-    /// works it (docs/design/professions.md §4; steel 0, the default; tin −3, adamantium +8).
+    /// works it (steel 0, the default; tin −3, adamantium +8).
     #[serde(default)]
     pub work: i32,
-    /// How well it holds magic (docs/design/enchanting.md §3): a term of the affix capacity of
+    /// How well it holds magic: a term of the affix capacity of
     /// an item whose main part is of it ([`crate::magic::capacity`]), −2 to +2; steel 0, the
     /// default; silver −2, mithril +2.
     #[serde(default)]
@@ -116,13 +116,8 @@ pub struct MaterialDef {
     /// Presentation-only: how many separate surfaces of it catch the light, each a highlight of
     /// its own: 1 (smooth, the default: one gleam) or more (scales, mail, a cut gem: a scatter
     /// of points).
-    #[serde(default = "smooth")]
+    #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
-}
-
-/// The default `facets`, a material's, a terrain's, and a creature's: one smooth surface.
-pub(super) fn smooth() -> u8 {
-    1
 }
 
 /// A kind of item damage (`world/combat/item_damage.rs`): what leaves an item
@@ -255,16 +250,8 @@ pub struct Found {
     pub weight: u32,
     #[serde(default)]
     pub per_level: i32,
-    #[serde(default = "first")]
+    #[serde(default = "super::de::n_u8::<1>")]
     pub level: u8,
-}
-
-fn steel() -> u32 {
-    100
-}
-
-fn first() -> u8 {
-    1
 }
 
 impl Found {

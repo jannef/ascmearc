@@ -1,4 +1,4 @@
-# The keeper of Cēaptūn's inn, the Gæsthūs (docs/design/campaign.md §6): Godgifu, who hears every
+# The keeper of Cēaptūn's inn, the Gæsthūs: Godgifu, who hears every
 # rumour in the march (her npc dialogue, campaigns/ascmearc/data/dialogue/ceaptun.toml).
 [[creature]]
 id = "innkeeper"

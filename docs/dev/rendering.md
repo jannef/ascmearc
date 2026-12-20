@@ -44,7 +44,8 @@ so a room has depth without a glyph changing.
   it: a cell seen by its shown terrain (the fire's), one remembered by its remembered terrain,
   and, seen or not, one the snapshot names (`PerceptionView::near_solid`: the solid cells not
   seen within `SHADE_REACH`, 2, of an open cell seen, from the true map, spec/04-perception.md
-  "The perception snapshot"), so seen floor shades by a wall the player has not seen; any other
+  "The perception snapshot"; an object standing in the open is none there either), so seen floor
+  shades by a wall the player has not seen; any other
   unknown cell is open. Nothing is drawn on an unseen cell. When the death scene takes its
   sheet, and when the run is left (`MapPresentation::leave_run`: death, quit, load),
   `MapGrid::forget_run` drops the field with the switches drawn from it (corner shadows, wall
@@ -63,8 +64,8 @@ so a room has depth without a glyph changing.
   pixel reads the field between texels and keeps `1 − occlusion · share` of the grid's light
   (the ambient and the sky; in basic light, where the grid holds them, the point lights too)
   and of the readability floor, so the floor does not lift the contact shade back up; dynamic
-  light's point sources (torches, lanterns, spells) are added whole, as an engine shades only
-  the ambient term. A solid cell takes none. Remembered cells keep as much of their dimmed
+  light's point sources (torches, lanterns, spells) are added past it (as much as shows over
+  the grid's light, `adapted`), as an engine shades only the ambient term. A solid cell takes none. Remembered cells keep as much of their dimmed
   colour, so the lit and remembered looks stay apart. `occlusion` is the client's `OCCLUSION`,
   0.9 (`ConsoleParams::occlusion`, 0 off): 45 % at a wall's face, 67 % in a corner.
 - **Switches**: never on the overworld, where a cell is a journey. On at Medium and Max, off at
@@ -80,9 +81,9 @@ a little down, so what stands on the floor sits on it.
 - **The input**: the solid mask's casts and creatures, sent with it while the corner shadows
   are on (`Solid::casts`, `Solid::creatures`, `Solid::creature_glyphs`; the cells are
   `Rgba16Uint`). `casts` (`render/casts.rs`, made in `draw_map`) has `CAST_DROP` on a cell seen
-  that holds an item, a chest, or a fixture: a feature on its ground that blocks the way (a
-  statue, a brazier, a table; an altar, an open door, stairs, a rune, a web, or fungus lie flat
-  and cast none); its glyph is the one the grid draws there. `creatures`
+  that holds an item, a chest, or a fixture: a feature that stands up on its ground
+  (`TerrainDef::stands_up`: a statue, a brazier, a table, a tree, a fence, a bush; an altar, an
+  open door, stairs, a rune, a web, or fungus lie flat and cast none); its glyph is the one the grid draws there. `creatures`
   (`ui::place_creature_shadows`, every frame, sent only when it changed) marks where each
   creature in the snapshot's `actors` (noticed ones only: an unnoticed or unseen creature casts
   none) is drawn now, sliding and lunging included: the cell its glyph is nearest and its place
@@ -136,8 +137,9 @@ takes a dark outline.
 - **The input** (`ui/snow.rs`, made in `draw_map`; `Console::set_snow`, `frontend::Cells::snow`,
   an `Rg8Uint` texture beside the console's, binding 19): two bytes a cell, the depth
   (`PerceptionView::snow`, in 2 mm) and what it does to the glyph: 255 left as it is (an object,
-  a trap, a feature on its ground, a door or a gate, stairs), 0 it stands out of the snow (a
-  terrain without `snow_hides`: a fence, a hedge, a tree, a wall), else how deep the snow buries
+  a trap, a door or a gate, stairs, a feature flat on its ground the player walks onto, such as an
+  altar: `snow::left_whole`), 0 it stands out of the snow (a wall, or a feature that stands up,
+  `TerrainDef::stands_up`: a tree, a bush, a stone, a fence), else how deep the snow buries
   it, 254 at its terrain's `snow_hides` cm (`data/terrain/`: grass at 3, furrows at 6 to 7, crops
   and tall grass deeper, roads at 30). Empty with no snow; the UI console's is.
 - **The look** (`console.wgsl`'s `snow_white`, before the light): the background drawn toward
@@ -158,18 +160,35 @@ takes a dark outline.
   `SNOW_CONTRAST` (0.4) of the snow's under it turns dark in its own hue, to `SNOW_INK` (0.12) of
   the snow's, so a way in or a peak reads on the white, lit or remembered; a darker glyph (a
   tree) keeps its colour. Doors and gates stand in walls, which hold no snow.
-- **Opaque cells with snow** (a mountain, an opaque tree, pine, or spruce: `snow = 100` on a
-  terrain that blocks sight): no shape light's wall light (`wall_light`) on them, so the snow
-  under them is lit as the snowy ground about them, white, not a dim box with lit faces. Building
-  walls and crags hold no snow and keep it.
+- **Opaque cells with snow** (the overworld's mountains, `snow = 100` on a terrain that blocks
+  sight): no shape light's wall light (`wall_light`) on them, so the snow under them is lit as
+  the snowy ground about them, white, not a dim box with lit faces. Building walls hold no snow
+  and keep it; what stands on a cell (a tree, a crag) is no wall cell to the light at all.
 - **Char and blood** stay on the CPU: on a cell with either, the background is the snow's colour
   under them and the shader draws no snow there.
 - **Not here**: the terminal host draws none of it; core's snow depth and its rules are
   unchanged (`docs/dev/sky.md` "Snow").
 
 **Features and their ground** (#2191). A terrain with `ground` in `data/terrain/` is a
-*feature* (an altar, a sconce, an open door, stairs, a chest, furniture): it has no `bg` of its
-own and is drawn, glyph and `fg`, over the background of the plain ground its cell stands on.
+*feature* (an altar, a sconce, an open door, stairs, a chest, furniture, and everything that
+stands on its cell in the open: a tree in every phase of its year, a bush, a pine, a spruce, a
+dead or charred tree, a crag, reeds, a fence and its gate, a standing stone, a boulder): it has
+no `bg` of its own and is drawn, glyph and `fg`, over the background of the plain ground its
+cell stands on, and holds that ground's snow (`snow::share`). **The one rule** (#3626): every
+terrain is exactly one of plain ground (`TerrainDef::is_ground`), a feature on its `ground`, or
+a declared `form` (`content::Form`: `wall`, `liquid`, `glow`, `land`, `air`), and only plain
+ground and a form own a background. The loader enforces it (`content/load_world.rs`'s
+`ground_features`): it refuses a terrain that is none of the three (anything solid, opaque, lit,
+a door, or stairs that names neither a `ground` nor a `form`), plain ground with a `height`
+unless `roofed` (the roof's height), a feature with a `bg` or a `form`, and plain ground with a
+`form`. So a new tree, bush, or outcrop cannot be given a box of its own: it loads only with its
+`ground`, or by calling itself a wall. A feature's shadow is its glyph's by default. **What
+stands up** (`TerrainDef::stands_up`): a feature nobody walks onto, or one with a height of its
+own (a bush, reeds); a feature flat on its ground (an altar, a rune, an open door) and one
+walked onto under a roof (cellar stairs, whose height is the roof's) do not. The snow's cap
+(`snow::left_whole`), the drop shadows and the least glyph shadow (`render/casts.rs`), and the
+objects in the open of the light and the shade (`cell_flags`, `draw_map`'s solid cells,
+`near_solid`) all ask it and nothing else.
 A cell knows that ground (`crate::ground`, `ascmearc-core/src/ground.rs`):
 
 - **Where it is kept.** `LevelState::ground` (and `LevelTemplate::ground`) holds a ground
@@ -382,7 +401,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
    it sheds no light (core has no rule about it; the status's own `light`, Lit's or a fire
    cloak's, is separate), and it is not in the content fingerprint.
 
-   **Altar halo** (#2194; `docs/design/prayer.md` §6.1): a living altar's glyph has the same
+   **Altar halo** (#2194): a living altar's glyph has the same
    halo, in its glow light's colour, so its faith (each its own colour) or an old altar's grey
    reads at a glance up close, where the cast light is drowned by the player's lantern and
    the terrain's own `glow` blooms every altar gold alike. `ui/altar_halo.rs::emit` (after
@@ -454,7 +473,7 @@ Rendering is three layers, bottom to top, all positioned in framebuffer pixels:
 3. **UI console**: the same console material over the whole window; unwritten cells are
    transparent.
 
-**The title scene** (`docs/design/title-scene.md`; `assets/data/title.toml`, whose header has
+**The title scene** (`assets/data/title.toml`, whose header has
 every field): while there is no run, the map's layers are free, and the painting behind the
 main menu and the screens opened from it is drawn on them: a night skyline seen from the side
 (Grægweall under the moon, Cēaptūn's lights on the shore, Fyrbeorg smoking in the east), made
@@ -560,7 +579,7 @@ of small glyphs as a painter lays dabs. `Client::frame` calls
   fingerprint), `render/title/tests.rs` (any size painted and the same every time, the grain
   at small windows, still without motion, the skyline at the bottom, the flashes).
 
-**The death scene** (#2391; `docs/design/death-scene.md`; `[death]` in `assets/data/title.toml`,
+**The death scene** (#2391; `[death]` in `assets/data/title.toml`,
 whose header has every field): behind the death screen the world where the run ended drains of
 colour, turns to an old map drawn on parchment, and burns away, from where the player died
 outwards, into the title scene's night. `Client::frame` calls `MapPresentation::present_death` while the death screen is
@@ -665,7 +684,7 @@ feature is the map console's burn mask (`Frame::burn`, below).
   field, when it is sent, off without motion), `content/title.rs`; the mask itself on a GPU,
   the engine's `crates/ascmearc-render/src/burn_tests.rs`.
 
-**Fire transitions** (#2463; `docs/design/fire-transitions.md`; `assets/data/fire_look.toml`,
+**Fire transitions** (#2463; `assets/data/fire_look.toml`,
 whose header has every field, `content/fire_look.rs`): fire on the ground (docs/dev/fire.md)
 plays out finer than a cell, a little behind the game, by the burn mask's map mode
 (`BurnMode::Map`; `Frame::burn`, `docs/dev/client.md` "The frame"). Display only, from the
@@ -827,7 +846,8 @@ saturation; the field light), the **light table** (the snapshot's point sources,
 `slots` of `assets/data/lights.toml`, 64: place, falloff, colour, key, and the preset's stability)
 with each cell's **reach** (a bit a light, where the game lets it reach the cell) and **share**
 (the perceived contributions over the falloff at the cell's centre, so the GPU's steady sum there
-is the game's light: `the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
+is the game's light, before what shows of the lights over the day's, below:
+`the_packed_light_is_the_perceived_light`), the **sky's light** apart (the
 sun's, or by night the brighter moon's; on an open cell in sight the game shades from it, the
 light that would reach it, marked for the GPU to shade: "Sun and moon shadows" below), and, where
 light rose, the share it **eases** in from. It is sent in `Frame::light` when it changed (the
@@ -847,8 +867,13 @@ still scene makes nothing, `a_still_light_is_made_once_and_a_moving_one_every_fr
 writes each light's flicker now (one texel a light: its hue's tint times its fade, the darkening,
 and the eyes; its intensity in alpha), and `compose` writes the light texture, one texel a cell:
 base + sky · clouds + Σ over the cell's reach of a light's colour ·
-falloff at the centre · share · modulation · what the creatures in its way keep, all of that
-eased; then the bright lights (a flash, a spell's own, which
+falloff at the centre · share · modulation · what the creatures in its way keep · what shows,
+all of that eased. **What shows** (`light_table.wgsl`'s `adapted`, #3643): eyes take in the
+light the day already gives, so a table's light adds `(1 − luma(steady))²` of itself over the
+cell's steady light (base and sky): nearly all of it in the dark, about half at dusk, a faint
+warmth at an overcast noon, none in full light. Added whole, a brazier at noon doubled the
+daylight and washed snow out to white blobs. The game's light is unchanged (it decides what is
+seen): only what is drawn takes the lights in; then the bright lights (a flash, a spell's own, which
 the darkening leaves alone and which never ease); alpha is the intensity gain (the mean of the
 lights' intensities weighed by the light they draw, base light = 1), applied after shading so a
 flicker reads the same in dim and in overbright light. Walls take the table's lights here in
@@ -910,7 +935,9 @@ the glyph the sweep of a hollow glyph is that of its whole width (a `U`'s shadow
 is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind it), as it is.
 
 - **The input** (raw facts): `Solid::casts` per cell, `render/casts.rs`: the terrain's `height`
-  in quarter cells, a fixture at least a cell tall, a cell seen or remembered, with the corner
+  in quarter cells, what stands up (`TerrainDef::stands_up`) at least a cell tall (a fence, its gate,
+  and a leafless tree too, which have no height in the game), a cell seen or remembered, with
+  the corner
   shadows (never on the overworld). Only the cell's terrain glyph casts (a fixture, a tree, a
   stone): a creature, an item, and a chest cast none from the sky for now (the owner,
   2026-12-17), only their drop shadows; a creature takes the fixtures' shadows. All of it off at
@@ -924,13 +951,21 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   covers its caster's cell swept by the shadow, and `PENUMBRA_MOST` round it. A pixel finds its
   strip and how far along it lies, and its shade is the strips under the penumbra's width
   averaged by how much of it each covers, each shading from its ink's start to its end plus the
-  shadow's length; the penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
+  shadow's length. Things side by side cast one shadow (#3630): where a caster's neighbour (any of
+  the eight, abreast or staggered) half a cell or more across the shadow casts too, the caster's outermost strip
+  with ink on that side runs on over the font's margin to its cell's side and past it for the
+  penumbra's width, so no pale seam shows between their inks and no two half penumbras meet at
+  their cells' edge in a faint stripe; the vertex stage finds the outer strips and the
+  neighbours (`casts`, `inked_strips`). A thing alone keeps its ink's width: nothing is tuned to a
+  font's margins. The penumbra is `PENUMBRA` (0.02 cells) at the caster's middle, wider by
   `SPREAD` (0.05) a cell along it, at most 0.2. It takes from the grid's light there, each
   channel's, what the compose pass would take on a cell the game shades whole: the compose pass
   writes that part of each cell's light apart (`compose_sky`: the sky's light, less the grey
   `DIFFUSE / (sin h + DIFFUSE)` of it a shadow keeps, under the clouds, eased and scaled as the
-  steady light), and the shadow takes its share of the cell's composed light, between the open
-  cells' centres. So a full shadow is as deep and as blue as the terrain's, under a cloud too;
+  steady light), and the shadow takes its share of the cell's composed light, both read between
+  the cells with the grid's own weights (`grid_weights` in `light_table.wgsl`, which
+  `grid_light_at` and `sources_at` use too): weighed apart, the share and the light it darkens
+  ramped the shadow's depth across a cell beside a tree's or a game-shaded cell (#3630). So a full shadow is as deep and as blue as the terrain's, under a cloud too;
   the console and the free glyphs scale the grid's light by it before dynamic light's point
   sources are added, so a torch's light in it stays (`light_kept`). A wall's cell takes none.
   The ink of a thing standing on a cell (`Solid::casts`' height; its distance field,
@@ -967,11 +1002,16 @@ is a block's); a thin footprint casts a thin shadow (an `I` with the sun behind 
   Reading a standing thing's shadow once over its cell's width (#3628) costs, the same way in
   three alternated rounds: 1.17 to 1.19 ms before, 1.22 to 1.23 after at scale 1; 1.42 to 1.44
   before, 1.52 to 1.54 after at scale 2.
-  The console's fragment stage binds 15 sampled textures (the default limit of WebGPU and
-  WebGL2 is 16): the distance field and the sky layer it reads in the vertex stage only.
+  The console's fragment stage binds 16 sampled textures, the default limit of WebGPU and
+  WebGL2 (the 16th, the sun's light a shadow takes, for shape light's sides): the
+  distance field and the sky layer it reads in the vertex stage only. Another texture there
+  needs one of these moved to the vertex stage or packed into another.
 - **Tests**: `cast_tests` (a glyph's shadow down one side of the cells above it; one at 45° with
   no gaps; a hollow `U`'s as whole as its box's past its cell; a drop shadow under the ink;
-  GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
+  two things side by side casting one shadow across their margins, and without a seam where the
+  penumbra is wide; a thing alone keeping its ink's width with the sun off noon, and one with a neighbour on one
+  side only on the other; staggered things casting one shadow; a full shadow
+  even up to the edge of a caster's game-shaded cell; GPU), `lighting::tests::a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole`.
 
 **Cloud shadows** (`render/clouds.rs`, #2290; `docs/design/fx-eye-candy.md` 4.3,
 visual only): under the open sky (the overworld and every outdoor level, never a dungeon), with
@@ -1018,7 +1058,10 @@ picture every run); the crystals, fungus, runes, and altar must stay constant.
 with reduced effects; `--lighting`): the same packed light and the same table (`LightMode`,
 `Settings::light_mode`), but on open cells the compose pass leaves the table's lights out of the
 light texture and `lighting.wgsl`'s `sources_at` sums them per pixel with the gameplay falloff
-from each light's position (fractional for a moving light), times its modulation texel. A light
+from each light's position (fractional for a moving light), times its modulation texel and
+what shows of it over the grid's light kept there (`adapted`, over the light the ambient
+occlusion and the glyphs' sky shadows leave, so a torch shows alike in a glyph's shadow and in
+one the game shades whole). A light
 lights only the lit cells its bit in the cell's reach names (the cells it reaches in the game),
 weighed between cells by `grid_light_at`'s bilinear weights, so a cell the game calls dark never
 looks lit and a light's reach ends as softly as basic light does. **2D shadows**: a light adds to
@@ -1103,6 +1146,10 @@ The light around a glyph is its cell's **sides**
 brighter its light (luma) is than the cell's, never below 0 (a side not lit counts as the cell
 itself), halved, over the cell's own over `lean` (the share at which a side lights its half
 fully), at most 1; one set a cell, so a glyph is lit by one set whole, and none in even light.
+The brightness leaves out the sun's light a shadow would take (the compose pass's `taken`,
+`compose_sky`, bound at 21): it comes from the sky, never from the next cell, so a thing in a
+shadow beside a sunlit cell is lit alike on both sides (#3633: a boulder at January noon dark on
+one side, lit on the other). Test: `shape_tests::a_sunlit_cell_beside_an_object_in_shadow_lights_neither_half`.
 `shape.wgsl::shape_gain` then scales the lit ink by `1 + tilt · (|across| · lit)`, at least 0,
 where `across` is where the pixel lies in its cell (−1 to 1 from the middle to either edge) and
 each half's `lit` is its own side less what the far side has more (`near − max(far − near,

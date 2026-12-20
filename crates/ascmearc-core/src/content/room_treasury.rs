@@ -1,4 +1,4 @@
-//! A treasure room's fields (docs/design/chests-and-treasure.md §6):
+//! A treasure room's fields:
 //! `secret_doors = "all"` (every door of the room is a secret door, `mapgen/treasury.rs`),
 //! `sealed = "dig"` (a greater treasure room: no door at all, a box in the rock opened by breaking
 //! a wall, its one wall guaranteed thin the room's breach, `SpecialRoom::breach`), and `treasure`

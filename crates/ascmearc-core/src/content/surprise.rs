@@ -36,7 +36,7 @@ pub struct SurpriseRules {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NoticeRules {
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     enabled: bool,
     /// What the watcher needs at even sides (every term 0).
     pub base: i32,
@@ -99,10 +99,6 @@ impl HeardRules {
             _ => Volume::Loud,
         }
     }
-}
-
-fn yes() -> bool {
-    true
 }
 
 impl NoticeRules {

@@ -1,4 +1,4 @@
-# Mining (Mining; #1389, docs/design/professions.md §9): what a
+# Mining (Mining; #1389): what a
 # wall a miner digs through gives. Only one trained in `skill` gets anything, and only on a floor
 # of a dungeon branch (data/dungeons.toml), never on a hand-made level or the overworld; a wall a
 # blast or a rod breaks gives nothing, nor does a statue.

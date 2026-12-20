@@ -66,7 +66,7 @@ const UNJUDGED_REST: [&str; 4] = ["d-pet", "l-1", "long", WALK_LONG];
 
 /// The same cave floor at danger 40, all of it animated panoplies:
 /// each wears and wields its pieces, whose magic every rule reads through `Mods::worn`, the
-/// design's open performance risk (docs/design/animated-objects.md §12); the budget is the
+/// design's open performance risk; the budget is the
 /// vast level's.
 const PANOPLY_BRANCH: &str = r#"
 [[dungeon]]

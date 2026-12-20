@@ -1,5 +1,5 @@
-//! Gazes (#1125, design `docs/design/monster-dread.md`
-//! §5.1): a creature with `[creature.gaze]` in its type (`content/gaze.rs`) gives its riders at
+//! Gazes (#1125): a creature with `[creature.gaze]` in its type (`content/gaze.rs`) gives its
+//! riders at
 //! sight, not at touch. Enemy-only: no player ability.
 //!
 //! **When** ([`World::gazes_at`], asked in `ai.rs::fight` after a summoning and before a

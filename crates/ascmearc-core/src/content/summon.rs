@@ -3,8 +3,8 @@
 //!
 //! The pool is a list of creature ids (`creatures`), each as likely, or every type carrying a
 //! tag within a level window (`tag`, `levels`), uniques and the summoner itself left out, in
-//! creature order. A list may name the summoner's own type: a breeder
-//! (docs/design/monster-dread.md §5.5 G5c), whose `most` is the cap. `mana` may be left out,
+//! creature order. A list may name the summoner's own type: a breeder,
+//! whose `most` is the cap. `mana` may be left out,
 //! for a summoning that costs none (its cooldown is limit enough). It resolves once every creature type is known ([`resolve`]): a shared summoner
 //! may call only shared types, a campaign's its own and shared ones. The cooldown is a status
 //! (as every ability limit is, `ability.rs`): [`STATUS`], given `ceil(cooldown / eases)`

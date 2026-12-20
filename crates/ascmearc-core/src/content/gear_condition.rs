@@ -8,6 +8,7 @@
 
 use super::{Content, ContentError, ItemHarm};
 use serde::Deserialize;
+use std::collections::BTreeMap;
 
 /// What the chances are out of.
 pub const PER_MILLE: u32 = 1000;
@@ -159,7 +160,7 @@ struct File {
     #[serde(default)]
     tribe: Vec<TribeSpec>,
     #[serde(default)]
-    kinds: toml::Table,
+    kinds: BTreeMap<String, Vec<ItemHarm>>,
     #[serde(default)]
     item_level: Vec<ItemLevelRow>,
 }
@@ -219,13 +220,6 @@ impl GearConditions {
                 odds: spec.odds,
             });
         }
-        let mut kinds = Vec::new();
-        for (group, list) in parsed.kinds {
-            let list: Vec<ItemHarm> = list
-                .try_into()
-                .map_err(|e: toml::de::Error| err(format!("kinds of `{group}`: {e}")))?;
-            kinds.push((group, list));
-        }
         let mut last = 0;
         for row in &parsed.item_level {
             let level = row.level;
@@ -254,7 +248,7 @@ impl GearConditions {
         Ok(Self {
             default: parsed.default,
             tribes,
-            kinds,
+            kinds: parsed.kinds.into_iter().collect(),
             item_level: parsed.item_level,
         })
     }

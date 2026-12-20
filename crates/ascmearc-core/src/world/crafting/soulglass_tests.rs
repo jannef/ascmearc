@@ -1,4 +1,4 @@
-//! Soulglass (docs/design/enchanting.md §6; `world/crafting/crystal.rs`): a kill leaves its colour's
+//! Soulglass (`world/crafting/crystal.rs`): a kill leaves its colour's
 //! crystals and no corpse or crafting stock, the yield by level, a dragon's heart-crystal, the
 //! rare material's chance from level 15, a creature of no colour dying as ever, another spell's
 //! kill leaving its corpse, and the witch's grant at 16.

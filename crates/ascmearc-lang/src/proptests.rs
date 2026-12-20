@@ -1,4 +1,4 @@
-//! Rendering is total (`docs/design/localization.md` decision 14): arbitrary Unicode through the
+//! Rendering is total: arbitrary Unicode through the
 //! template parser, the renderer, `en`, `generic`, and `fi` gives a string and never a panic. The
 //! assertions are deliberately weak (a string back; non-empty where the input was); the unit
 //! tests say what the strings are.

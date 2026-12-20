@@ -1,7 +1,7 @@
 # Guilds
 
-Developer notes for guilds and their ranks (#425; the guild design `docs/design/adventurers-guild.md`
-§4, §7.6, §10); the rules are in spec/09-creatures.md ("Quests").
+Developer notes for guilds and their ranks (#425); the rules are in spec/09-creatures.md
+("Quests").
 
 ## Data
 

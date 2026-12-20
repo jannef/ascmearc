@@ -1,6 +1,7 @@
 # Too thick to see through.
 [[terrain]]
 id = "dense_forest"
+form = "land"
 name = "dense forest"
 # The thick canopy catches much of the snow.
 snow = 40

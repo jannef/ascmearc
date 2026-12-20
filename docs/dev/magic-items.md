@@ -44,7 +44,7 @@ and ` (numbers)`, which the object screens, the equipment screen and its choice,
 choices, and the `inventory` dump layer render; look mode's piles tag the phrase with `words`;
 messages keep the phrase), `lines` the description's (`describe::lines` adds them after the
 base stats); `dice_text` is the one damage-dice form, which `OwnAttack::damage_text` uses too).
-**Loot** (#2161; the history is docs/design/loot-pipeline.md): every item a source yields is
+**Loot** (#2161): every item a source yields is
 one pure function of a stated parameter set, with no world access inside: `loot::find` (one) and
 `loot::finds` (the count) of a `Spec` (the source's `Origin`, the item level, the grade, the
 classes, the count) for a `Finder`, with the drop pool's uniques found so far and the stream;
@@ -141,7 +141,7 @@ read of #637 (re-tiering a save's affixes after a ladder was
 regraded) is gone with #840: saves are pinned to the version that wrote them
 (docs/dev/saves.md), so a regraded ladder needs nothing for saves.
 
-**The system effects** (#628, docs/design/affixes-systems.md §4–§6): `Effect` holds, by group,
+**The system effects** (#628): `Effect` holds, by group,
 the spell ones (`mana_cost`, `spell_ease`, `spell_to_hit`, `spell_threat`, `spell_rungs`,
 `spell_bonus`, `spell_sides`, `spell_dice`, `spell_reroll`, `spell_reach`, `spell_duration`,
 `mana_on_kill`, `wand_rungs`; S2 replaced `spell_lift` and `wand_level`), the resource ones
@@ -336,7 +336,7 @@ and onto the player's cell, still cursed, as `shed_unworn` drops). Shops never s
 
 ## Unique items
 
-Unique items (#423, docs/design/adventurers-guild.md §9) are data in
+Unique items (#423) are data in
 `content/unique.rs` (`data/uniques/` and each campaign's `data/uniques/`, one file per item,
 read through `ContentFiles::table("uniques")` after objects, affixes, and gems and before
 everything that places objects): `UniqueDef` with its `name`, base `object`, the template

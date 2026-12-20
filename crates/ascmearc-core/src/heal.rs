@@ -13,8 +13,8 @@
 //!
 //! In status order, then disease order: what a bare `heal` treats is the first of them.
 //!
-//! The patient is the player or an **ally of theirs beside them** (design ranger-companion.md §9,
-//! "Tending"): the same rules on the ally's own ailments, for anyone trained in Heal. The
+//! The patient is the player or an **ally of theirs beside them** ("Tending"): the same rules on
+//! the ally's own ailments, for anyone trained in Heal. The
 //! player knows their own allies' hurts, poison and sickness too, as they know their own.
 
 use crate::content::{Content, DiseaseId, StatusId};

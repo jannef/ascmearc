@@ -1,4 +1,4 @@
-//! The snow the player perceives (`docs/design/snow.md` §6; the model is [`crate::snow`]):
+//! The snow the player perceives (the model is [`crate::snow`]):
 //! under the open sky only, as the weather is, whether it snows, the pack's depth, and each seen
 //! cell's snow with its mark counted. A remembered cell shows today's pack on its remembered
 //! terrain, without marks: the pack is the same everywhere, so nothing leaks. Seen blood the

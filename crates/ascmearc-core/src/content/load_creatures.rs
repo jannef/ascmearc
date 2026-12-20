@@ -291,7 +291,7 @@ impl Content {
                     spec.id
                 )));
             }
-            // A profane corpse (docs/design/profane-gifts.md §4): its signature and its draws
+            // A profane corpse: its signature and its draws
             // together, everlasting, and it always takes.
             if let Some(on_eat) =
                 (spec.on_eat.as_ref()).filter(|e| e.gives.is_some() || e.profane.is_some())

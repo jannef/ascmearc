@@ -111,7 +111,7 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
         let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
         // An object standing in the open (a solid feature in no wall: a standing stone, a
         // boulder) stops light, but its ground is lit as the ground about it (#3623).
-        if terrain.ground.is_some() && in_wall == 0 {
+        if terrain.stands_up() && in_wall == 0 {
             return LIT | OCCUPIED | BLOCKS;
         }
         return LIT | OPAQUE | BLOCKS | in_wall;
@@ -919,7 +919,7 @@ mod tests {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
         let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
-        assert!(src.contains(&luma), "LUMA");
+        assert!(table.contains(&luma), "LUMA");
     }
 
     /// The LOS mask's flags and margin (`sight.wgsl`) are the composite's.

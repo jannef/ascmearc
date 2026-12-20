@@ -16,8 +16,7 @@ impl Content {
             if def.portal.is_none() && !creature.unique {
                 return Err(format!("layer boss `{id}` is not `unique`"));
             }
-            // Every keeper of an endless branch leaves a corpse that never rots
-            // (docs/design/profane-gifts.md §3).
+            // Every keeper of an endless branch leaves a corpse that never rots.
             if def.portal.is_none() && !(creature.traits.has(Trait::Everlasting)) {
                 return Err(format!(
                     "layer boss `{id}` must leave an everlasting corpse (`everlasting`)"

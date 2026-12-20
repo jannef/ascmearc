@@ -2,7 +2,7 @@
 
 General conventions: `docs/dev/creatures.md`.
 
-The dread design's second-wave types (#1138; `docs/design/monster-dread.md` §15 and §12 D14):
+The dread design's second-wave types (#1138):
 five dread types, content on the mechanisms the dread slices built, and the hydra's heads. Shared
 types, one file each in `assets/data/creatures/`, on that directory's `README.toml`. All come as
 strays (the dread draw's, `dread_one_in`, and the out-of-depth draws); no population names them

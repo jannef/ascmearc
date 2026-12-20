@@ -52,6 +52,23 @@ pub enum ShadowShape {
     Glyph,
 }
 
+/// What fills the whole cell of a terrain that is neither plain ground nor a feature on its
+/// `ground`, and so owns its background (docs/dev/rendering.md "Features and their ground").
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Form {
+    /// A wall or a piece of one: rock, a niche, a closed door, a window, a parapet.
+    Wall,
+    /// A liquid's surface nobody stands on: deep water, a basin of it, lava.
+    Liquid,
+    /// Its own light: fire, a portal of light.
+    Glow,
+    /// Land seen from afar: an overworld cell that is no plain ground, the way out of the land.
+    Land,
+    /// Nothing: the open air.
+    Air,
+}
+
 /// A terrain type as written in content files.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -82,7 +99,7 @@ pub(super) struct TerrainSpec {
     #[serde(default)]
     pub shine: f32,
     /// Presentation-only: how many surfaces of it catch the light apart; default 1 (#3419).
-    #[serde(default = "super::material::smooth")]
+    #[serde(default = "super::de::n_u8::<1>")]
     pub facets: u8,
     pub fg: Rgb,
     /// Its background; default black. A feature (`ground`) has none of its own.
@@ -92,12 +109,15 @@ pub(super) struct TerrainSpec {
     /// neither its cell nor its level says (docs/dev/rendering.md "Features and their ground").
     #[serde(default)]
     pub ground: Option<String>,
-    #[serde(default = "yes")]
+    /// What fills its cell, for a terrain that is neither plain ground nor a feature.
+    #[serde(default)]
+    pub form: Option<Form>,
+    #[serde(default = "super::de::yes")]
     pub walkable: bool,
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub transparent: bool,
     /// What a step onto this terrain costs, in percent of a normal step.
-    #[serde(default = "full_cost")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub move_cost: u16,
     /// Overworld terrain: how long walking its square takes, in percent of a square of open
     /// ground (`CHUNK` steps of 6 s); a map step onto it takes that, slowed by the map's percent.
@@ -164,7 +184,7 @@ pub(super) struct TerrainSpec {
     /// stands out of any snow with a little on top.
     pub snow_hides: Option<u8>,
     /// Whether blood stains it; water, lava, and fire do not hold it.
-    #[serde(default = "yes")]
+    #[serde(default = "super::de::yes")]
     pub stains: bool,
     /// Whether it is stone (dwarves notice what is hidden on stone).
     #[serde(default)]
@@ -181,7 +201,7 @@ pub(super) struct TerrainSpec {
     /// How it burns (`world/levels/fire.rs`); none: fire never takes it.
     pub burn: Option<BurnSpec>,
     /// How loud steps onto it are, in percent of the walker's footsteps.
-    #[serde(default = "full_noise")]
+    #[serde(default = "super::de::n_u16::<100>")]
     pub step_noise: u16,
     /// For a door: how loud opening or closing it is; none: silent.
     #[serde(default)]
@@ -223,10 +243,6 @@ pub(super) struct TerrainSpec {
     #[serde(default)]
     pub particles: Vec<Placement>,
     pub flames: Option<String>,
-}
-
-fn yes() -> bool {
-    true
 }
 
 /// How long a burnable terrain must stand beside fire, without a break, before it catches, in
@@ -303,7 +319,7 @@ pub struct Burn {
 #[serde(deny_unknown_fields)]
 pub struct FreezeSpec {
     pub below: i8,
-    #[serde(default = "full_rate")]
+    #[serde(default = "super::de::n_u8::<100>")]
     pub rate: u8,
     pub plunge: Dice,
     /// The kind of damage the plunge does (cold).
@@ -335,18 +351,6 @@ pub struct Freeze {
     /// The kind of damage the plunge does (cold), which the one who
     /// falls in resists; `None`: untyped.
     pub kind: Option<super::DamageTypeId>,
-}
-
-fn full_rate() -> u8 {
-    100
-}
-
-fn full_cost() -> u16 {
-    100
-}
-
-fn full_noise() -> u16 {
-    100
 }
 
 /// The most a terrain's `walk_percent` may be: a square ten times as slow as open ground.
@@ -487,6 +491,9 @@ pub struct TerrainDef {
     /// on, with no background of its own. The ground it stands on where neither its cell
     /// (`LevelState::ground`) nor its level (`LevelState::floor`) says: plain ground itself.
     pub ground: Option<TerrainId>,
+    /// What fills its cell and owns its background: every terrain is plain ground
+    /// ([`TerrainDef::is_ground`]), a feature on its `ground`, or says its form.
+    pub form: Option<Form>,
     pub walkable: bool,
     /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
     /// (`LevelState::is_opaque`).
@@ -681,6 +688,15 @@ impl TerrainDef {
     /// background of its own, an open one is a feature).
     pub fn stands_on_ground(&self) -> bool {
         self.ground.is_some() || self.is_door()
+    }
+
+    /// Stands up on the ground of its cell: a feature nobody walks onto (a tree, a stone, a
+    /// fence, a table), or one with a height of its own (a bush, reeds). A feature flat on its
+    /// ground does not (an altar, a rune, an open door), nor one walked onto under a roof
+    /// (cellar stairs), whose height is the roof's. The one answer the snow's cap, the drop
+    /// shadows, and the light's objects in the open all ask.
+    pub fn stands_up(&self) -> bool {
+        self.ground.is_some() && (!self.walkable || (self.height > 0 && !self.roofed))
     }
 
     pub fn is_closed_door(&self) -> bool {

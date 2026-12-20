@@ -1,5 +1,5 @@
-//! A town turned on the player (#2197; the designs `docs/design/defile.md` §6 and
-//! `docs/design/faithless-priest-paladin.md` §1): the rite making an altar old on a town's level
+//! A town turned on the player (#2197; the design `docs/design/defile.md` §6): the rite making an
+//! altar old on a town's level
 //! (`world/classes/rite.rs`), or Defile cursing its ground (`world/classes/defile_ground.rs`),
 //! turns the town
 //! ([`World::outrage_town_here`]), a town being its data's `levels` (`Content::town_at`); so

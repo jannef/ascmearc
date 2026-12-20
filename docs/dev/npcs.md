@@ -217,7 +217,7 @@ left out when the table gave stock; never a gem) through `World::receive`; an em
 `World::patron_dies` (one line in `fight.rs::dies`) drops the open one. The `progress` dump's
 row: `patron 2 taken, open long_sword`. Tests: `world/crafting/patron_tests.rs`, `content/patron.rs`.
 
-**A trader's offer** (#808, docs/design/overworld-encounters.md §15 Q7):
+**A trader's offer** (#808):
 `content/offer.rs` (`TradeOffer`, a dialogue's `[dialogue.offer]`: `id`, `name`, `reply` said on
 a sale, `sold` said after, `level = { bonus, least }`, `affixes` as `[count, weight]` pairs,
 `price = { affix, unique }`, `uniques = { chance, items }` with the chance in basis points),
