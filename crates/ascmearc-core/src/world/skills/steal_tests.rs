@@ -6,7 +6,6 @@ use crate::ability::Ability;
 use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::geom::Dir;
-use crate::replay::Replay;
 use crate::stats::{Stat, Stats};
 use crate::test_support::draws;
 use crate::test_support::last_text as last;
@@ -366,16 +365,6 @@ fn a_shopkeeper_who_catches_a_thief_is_outraged() {
 #[test]
 fn thefts_save_replay_and_hash() {
     // Signed: a replay restarts the character from its spec, under the sign the seed gives.
-    let mut w = world_signed("den", THIEF);
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("steal:E steal:W wait steal:E").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let (again, divergence) = replay.play(content()).expect("plays");
-    assert!(divergence.is_none(), "the replay verifies");
-    assert_eq!(again.state_hash(), w.state_hash());
-    let bytes = crate::save::encode_state(w.state(), w.fingerprint());
-    let loaded = crate::save::decode(&bytes, content()).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
+    let w = world_signed("den", THIEF);
+    crate::test_support::replays_and_saves(w, "steal:E steal:W wait steal:E");
 }

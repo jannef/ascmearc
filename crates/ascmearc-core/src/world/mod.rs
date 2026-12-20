@@ -1790,6 +1790,9 @@ impl World {
         // The player's stake takes every week's return begun meanwhile (`invest.rs`).
         self.tick_fund();
         self.encounter_tick(&mut events);
+        // What the action earned is said with it: the news is not saved, so news left for the
+        // next action would be lost to a save between them (a spell learned by study, #3653).
+        self.say_news();
         if !self.run_over() {
             self.burden_news(burden);
             self.quest_news(&quests);

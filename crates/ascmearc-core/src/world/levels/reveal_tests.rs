@@ -5,10 +5,8 @@
 //! hidden barrow in the Wildlands' Mirefen leading into the Depths, revealed by the hermit's
 //! second quest.
 
-use crate::action::parse_actions;
 use crate::content::{ContentFiles, RevealWhen};
 use crate::dump::{self, Layer};
-use crate::replay::Replay;
 use crate::test_support::{last_text as last, texts};
 use crate::world::*;
 
@@ -316,21 +314,9 @@ fn the_quest_log_says_where() {
 
 #[test]
 fn reveals_survive_a_save_and_replay_exactly() {
-    let mut w = run_of("world", Some(RevealWhen::Given));
-    let mut replay = Replay::new(&w);
-    for action in parse_actions("wait reveal:old_barrow wait").expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let w = run_of("world", Some(RevealWhen::Given));
+    let (w, _) = crate::test_support::replays_and_saves(w, "wait reveal:old_barrow wait");
     let content = w.content().clone();
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), w.state_hash());
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
     // A save naming a location this content does not have is refused.
     let mut state = w.state().clone();
     state.revealed.insert("nowhere".into());

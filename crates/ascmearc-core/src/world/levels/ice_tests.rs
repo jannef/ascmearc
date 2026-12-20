@@ -7,7 +7,6 @@
 use crate::content::{Content, ContentFiles, TerrainId};
 use crate::ice::{self, Shock};
 use crate::perception::CellView;
-use crate::replay::Replay;
 use crate::temperature::{self, Temperature};
 use crate::test_support::draws;
 use crate::test_support::{run, texts};
@@ -548,28 +547,10 @@ fn blasts_shatter_only_thin_enough_ice() {
 
 #[test]
 fn ice_survives_a_save_and_replays_reproduce_it() {
-    let mut w = world("pond");
-    run(
-        &mut w,
-        "move:S move:SE move:E freeze:6,2,1 rest:3h move:W thaw:2,3,0 wait",
-    );
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, CONTENT.clone()).expect("the save loads");
-    assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.state_hash(), w.state_hash());
-    let actions = crate::action::parse_actions(
+    crate::test_support::replays_and_saves(
+        world("pond"),
         "move:S move:SE move:E freeze:6,2,1 rest:3h move:W thaw:2,3,0 wait move:E*3",
-    )
-    .expect("actions");
-    let mut a = world("pond");
-    let mut replay = Replay::new(&a);
-    for action in &actions {
-        a.apply(action);
-        replay.push(action, &a);
-    }
-    let replayed = replay.run(CONTENT.clone()).expect("the replay verifies");
-    assert_eq!(replayed.state_hash(), a.state_hash());
-    assert_eq!(replayed.state(), a.state());
+    );
 }
 
 #[test]
