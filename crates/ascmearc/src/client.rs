@@ -195,7 +195,6 @@ impl Client {
             ui: Queue::default(),
             sound: crate::audio::Sound::new(args.no_audio),
         };
-        client.map.morph_demo = args.morph;
         client.start(start.notice.as_deref());
         crate::logging::log_early_warnings();
         client

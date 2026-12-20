@@ -129,6 +129,8 @@ tracing = "0.1"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+# `cargo fuzz` builds with `--cfg fuzzing` (the score crate's ABC printer).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(fuzzing)"] }
 missing_debug_implementations = "warn"
 
 [workspace.lints.clippy]

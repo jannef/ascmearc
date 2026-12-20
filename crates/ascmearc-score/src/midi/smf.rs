@@ -56,8 +56,7 @@ const DRUMS: u8 = 9;
 /// and its gain as channel volume; a note's gain is its velocity. A voice that sounds one
 /// pitch twice at once, or bends one note while others sound, takes spare channels for those
 /// notes, and a piece of more than 15 channels spreads its voices over ports (RP-019's MIDI
-/// Port event). A pitch off the twelve-tone grid is refused ([`Error::Pitch`]): the
-/// [`clip`](super::clip) holds it, to 1/512 of a semitone.
+/// Port event). A pitch off the twelve-tone grid is refused ([`Error::Pitch`]).
 ///
 /// ```
 /// use ascmearc_score::expand::Limits;
@@ -375,7 +374,7 @@ fn conductor(score: &Score, clock: &Clock) -> Result<Vec<u8>, Error> {
     }
     for (t, period) in tempos(score) {
         let tick = clock.at(t, TICK_MAX)?;
-        let us = per_quarter(period, 1_000_000)
+        let us = per_quarter(period)
             .filter(|&us| (1..=0xFF_FFFF).contains(&us))
             .ok_or_else(|| Error::Tempo {
                 place: clock.place(t),

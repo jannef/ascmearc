@@ -37,9 +37,6 @@ const TINT: &str = include_str!("tint.wgsl");
 const BLOOM: &str = include_str!("bloom.wgsl");
 const FROST: &str = include_str!("frost.wgsl");
 const PARTICLES: &str = include_str!("particles.wgsl");
-/// The reference test's own entry points (`particle_tests.rs`).
-#[cfg(test)]
-const PARTICLES_PROBE: &str = include_str!("particles_probe.wgsl");
 
 /// A module's source: its parts in order.
 fn join(parts: &[&str]) -> String {
@@ -136,12 +133,6 @@ pub(super) fn frost() -> String {
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
     join(&[FRAME, LIGHT_TABLE, LIGHTING, PARTICLES])
-}
-
-/// The particles with the reference test's stages after them: `probe` and `probed` too.
-#[cfg(test)]
-pub(super) fn particles_probe() -> String {
-    join(&[FRAME, LIGHT_TABLE, LIGHTING, PARTICLES, PARTICLES_PROBE])
 }
 
 #[cfg(test)]

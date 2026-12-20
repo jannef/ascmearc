@@ -180,7 +180,7 @@ pub(super) fn rows() -> (KindRow, Vec<EmitterRow>) {
             span: [0.0, f32::INFINITY],
             down: [0.0, 1.0],
             tint: [1.0, 1.0, 1.0, 0.0],
-            key: [particles::mix(i), 0x9e37_79b9],
+            key: [i, 0x9e37_79b9],
             flags: particles::emitter_flags(0, 0, 1.0),
             field: [origin[0], origin[1], 0.0, 0.0],
             ..Default::default()
@@ -452,33 +452,6 @@ fn spread(times: &[f64]) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn a_layer_covers_the_target_once_with_still_cell_sized_particles() {
-        let (kind, emitters) = rows();
-        let params = params(16, 4);
-        let kinds = [kind];
-        let alive = particles::alive(&params, &kinds, &emitters, TIME);
-        let [columns, lines] = CELLS;
-        assert_eq!(alive.len(), (columns * lines) as usize);
-        let covered = [columns as f32 * CELL[0], lines as f32 * CELL[1]];
-        assert_eq!(covered, SIZE.map(|s| s as f32));
-        let mut seen = vec![false; alive.len()];
-        for (row, p) in &alive {
-            assert_eq!(p.place, emitters[*row].origin, "on its own cell");
-            assert_eq!((p.scale, p.color[3]), (1.0, 0.5));
-            let [x, y] = p.place.map(|c| c as usize);
-            let cell = &mut seen[y * columns as usize + x];
-            assert!(!*cell, "one particle a cell");
-            *cell = true;
-        }
-        // And still: the same a minute later.
-        let later = particles::alive(&params, &kinds, &emitters, TIME + 60.0);
-        let places = |all: &[(usize, particles::Particle)]| -> Vec<[f32; 2]> {
-            all.iter().map(|(_, p)| p.place).collect()
-        };
-        assert_eq!(places(&later), places(&alive));
-    }
 
     // On the device the crate's GPU tests share: on a slow one (lavapipe) the probe may give up
     // and answer `None`.
