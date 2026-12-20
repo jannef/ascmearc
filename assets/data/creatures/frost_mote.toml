@@ -6,14 +6,13 @@ level = 5
 xp = 35
 rarity = "uncommon"
 name = "frost mote"
-flies = true
 glyph = "e"
 shine = 0.7
 facets = 3
 fg = "#c0f0ff"
 speed = 1100
 faction = "elemental"
-tags = ["elemental", "ice"]
+traits = ["elemental", "ice", "airborne", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 8
@@ -26,7 +25,6 @@ base_hp = 5
 natural = { protection = 2, name = "ice", body = "armoured" }
 resist = { piercing = 25, fire = -50 }
 immune = ["cold", "poison"]
-corpse = false
 blood = "none"
 # A vortex (the dread design §5.3): beside its target it bursts instead of attacking, and is
 # gone; killed from afar it goes out quietly.

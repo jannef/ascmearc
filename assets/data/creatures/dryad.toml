@@ -12,7 +12,7 @@ name = "dryad"
 glyph = "n"
 fg = "#6aa04a"
 factions = { seelie = 90, unseelie = 10 }
-tags = ["fey", "caster", "sapient", "breathing"]
+traits = ["fey", "caster", "sapient", "breathing", "opens-doors"]
 alignment = "good"
 vision = "low_light"
 sight = 10
@@ -20,7 +20,6 @@ combat = "caster"
 range = 6
 spells = ["barkskin", "bind", "acid_arrow"]
 mana = 30
-opens_doors = true
 footsteps = 20
 ears = -3
 weight = 50000

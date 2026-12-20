@@ -1,7 +1,7 @@
 # Beguile (the spell types design §7 entry 34; `docs/dev/creatures.md` "Allies"): a creature you see
 # becomes your ally for a while, against its own band, and is itself again where it stands when
 # the charm ends, or as soon as you leave its level. No check, no level limit; refused on a
-# unique, an animated thing, and what has no mind (`rules/mind_and_eyes.toml`).
+# unique, an animated thing, and what has no mind (the trait `mindless`).
 [[spell]]
 id = "beguile"
 name = "Beguile"

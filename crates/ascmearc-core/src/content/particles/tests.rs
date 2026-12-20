@@ -609,7 +609,7 @@ fn masks_and_tags_are_checked_against_the_world() {
     assert_eq!(err.file, "data/particles/zz_test.toml");
     assert_eq!(
         err.message,
-        "placement: `zz_breath`: no creature has the tag `koboldd`"
+        "placement: `zz_breath`: no trait `koboldd` in data/traits/"
     );
 }
 

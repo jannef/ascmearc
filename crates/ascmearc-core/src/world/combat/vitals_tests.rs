@@ -1,14 +1,14 @@
-//! Vitals (`Content::has_vitals`, `ambush.rs`): against what has none the critical and the
+//! Vitals (the trait `no-vitals`, `ambush.rs`): against what has none the critical and the
 //! sneak multipliers are each one less, never below ×1 (a threat still confirmed), but it is
 //! sneak-attacked like anyone; without the surprise rules everything has them.
 
 use crate::action::{AttackKind, Event};
 use crate::combat::Strike;
-use crate::content::ContentFiles;
+use crate::content::{ContentFiles, Trait};
 use crate::skills::Trained;
 use crate::world::*;
 
-/// A creature that says it has no vitals (`vitals = false`), none of the rules' kinds.
+/// A creature that says it has no vitals (the trait `no-vitals`), of no kind that implies it.
 const STONE: &str = r##"
 [[creature]]
 id = "vt_stone"
@@ -19,7 +19,7 @@ weight = 60000
 faction = "vermin"
 speed = 100
 base_hp = 1000
-vitals = false
+traits = ["no-vitals"]
 "##;
 
 /// A lit hall: the player, then a goblin, a skeleton, a ghost, a draugr, a mud golem, and a
@@ -144,14 +144,14 @@ fn what_has_no_vitals_by_rule_and_by_data() {
         ("air_elemental", false),
     ] {
         let creature = content.creature_id(id).expect(id);
-        assert_eq!(content.has_vitals(creature), vitals, "{id}");
+        assert_eq!(!content.kind_has(creature, Trait::NoVitals), vitals, "{id}");
     }
     // Animated objects have none.
     let animated = (content.creature_defs().iter())
         .find(|c| c.animated.is_some())
         .and_then(|c| content.creature_id(&c.id))
         .expect("an animated object");
-    assert!(!content.has_vitals(animated));
+    assert!(content.kind_has(animated, Trait::NoVitals));
     // The sides the blows strike say so: one less.
     for (id, less) in [("goblin", 0), ("skeleton", 1), ("draugr", 0)] {
         assert_eq!(w.target_of(one(&w, id)).vitals_less, less, "{id}");

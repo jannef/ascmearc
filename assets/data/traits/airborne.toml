@@ -1,0 +1,4 @@
+[[trait]]
+id = "airborne"
+means = "It flies or floats, clear of the ground and the water."
+implies = ["weightless", "web-proof"]

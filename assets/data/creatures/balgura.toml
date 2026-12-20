@@ -10,7 +10,7 @@ glyph = "u"
 fg = "#9a7a3a"
 speed = 1200
 faction = "demon"
-tags = ["demon", "fiend", "breathing"]
+traits = ["demon", "fiend", "breathing", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 12
@@ -22,6 +22,5 @@ base_hp = 157
 natural = { defence = 1, protection = 1, name = "hide" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
-corpse = false
 blood = "#3a1a10"
 attack = { damage = "3d10", damage_type = "slashing", name = "claws", verb = "rakes", to_hit = 3, threat = 24, crit = 3 }

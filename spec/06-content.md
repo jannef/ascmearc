@@ -50,7 +50,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 - Shop stock is always of its base material. A hand-made level keeps its legend's gear as written unless a placement names a material.
 - Gems are materials. A loose gem has a size and a cut that set its worth. A gem set in an item adds only worth, no rules effect.
 - Pieces (ingots, billets, hides, and the like) are the only raw material. The professions use them as stock. Breaking an item gives its parts back as pieces and loose gems and loses its magic.
-- A creature's body leaves crafting stock decided by its tags. A body turned to stone and a summoned ally leave none.
+- A creature's body leaves crafting stock decided by its traits. A body turned to stone and a summoned ally leave none.
 - Corpses are made from the creature types. Levels never place them: only a death does.
 - A unique item exists once in all content.
 - Plurals come from one dictionary: a word is looked up whole, then by its last word, else it takes an "s".

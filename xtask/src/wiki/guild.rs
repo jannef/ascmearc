@@ -75,14 +75,14 @@ pub(super) fn guild_draws(content: &Content) -> String {
                         (capital(&content.creature(id).name), "—".into(), lives)
                     }
                     Rolled::Pick(Pick::Tags(_)) => {
-                        let tag = c.target.strip_prefix("tag:").unwrap_or(&c.target);
+                        let tag = c.target.strip_prefix("trait:").unwrap_or(&c.target);
                         let campaign = q.campaign.as_deref();
-                        let mut members: Vec<&str> = (content.tagged_in(tag, campaign))
+                        let mut members: Vec<&str> = (content.kinds_in(tag, campaign))
                             .map(|m| content.creature(m).name.as_str())
                             .collect();
                         members.sort_by_cached_key(|n| n.to_lowercase());
                         let all: Vec<String> = all_branches(content, campaign);
-                        let lives = lives_in(content, &all, |t| content.has_tag(t, tag));
+                        let lives = lives_in(content, &all, |t| content.kind_is(t, tag));
                         let said = content.plural(&tag.replace('-', " "));
                         (capital(&said), members.join(", "), lives)
                     }

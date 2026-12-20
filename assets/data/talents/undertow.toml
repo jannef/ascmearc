@@ -6,5 +6,5 @@ name = "Undertow"
 tree = "stars"
 description = "Water bears you: wading costs you no more than a step on dry land, and a plunge through the ice never hurts you."
 needs = { element = "water", level = 6 }
-effects = [{ kind = "wades_free" }, { kind = "plunge_proof" }]
+effects = [{ kind = "trait", id = "wades-free" }, { kind = "plunge_proof" }]
 systems = ["wading", "ice"]

@@ -170,8 +170,7 @@ impl Crystals {
     /// A creature type's colour: the first colour one of whose tags it carries; `None` when it
     /// carries none of them.
     pub fn colour_of(&self, content: &Content, creature: CreatureId) -> Option<&CrystalColour> {
-        let tags = &content.creature(creature).tags;
-        (self.colours.iter()).find(|c| c.tags.iter().any(|t| tags.contains(t)))
+        (self.colours.iter()).find(|c| c.tags.iter().any(|t| content.kind_is(creature, t)))
     }
 
     /// The colour of an affix's category: the first colour whose families hold it.
@@ -229,7 +228,7 @@ impl Crystals {
                     c.id, c.object
                 )));
             }
-            if let Some(m) = c.tags.iter().find_map(|t| super::tag::check(t).err()) {
+            if let Some(m) = (c.tags.iter()).find_map(|t| content.declared("tags", t).err()) {
                 return Err(err(format!("colour `{}`: {m}", c.id)));
             }
             colours.push(CrystalColour {
@@ -278,9 +277,7 @@ impl Crystals {
             return Err(err("[rare] a rare material is no crystal".into()));
         }
         let dragon = object(&r.dragon)?;
-        if let Err(m) = super::tag::check(&r.tag) {
-            return Err(err(format!("[rare] `tag`: {m}")));
-        }
+        content.declared("[rare] tag", &r.tag).map_err(err)?;
         let (heart, fetter) = (object(&r.heart)?, object(&r.fetter)?);
         if !materials.contains(&heart) || !materials.contains(&fetter) || heart == fetter {
             return Err(err(

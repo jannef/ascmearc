@@ -537,6 +537,9 @@ impl TalentEffect {
                 .ok_or_else(|| format!("`{kind}`: {field} is at least 1"))
         };
         match self {
+            TalentEffect::Movement(MovementEffect::Trait { id }) => {
+                content.declared("trait", id).map(|_| ())
+            }
             TalentEffect::Martial(MartialEffect::Rage { stages: 0, .. }) => {
                 Err("`rage`: `stages` is at least 1".into())
             }
@@ -825,13 +828,12 @@ impl TalentEffect {
                 .map(|_| ())
                 .ok_or_else(|| format!("`vision`: names an unknown vision profile `{profile}`")),
             TalentEffect::Beast(BeastEffect::KinTo { tag }) => {
-                super::tag::check(tag).map_err(|m| format!("`kin_to`: {m}"))
+                content.declared("kin_to", tag).map(|_| ())
             }
             TalentEffect::Movement(MovementEffect::TemperatureSpeed { bands }) => {
                 crate::talent::WarmthBand::check(bands)
             }
-            // Slots are checked once the objects load ([`check_slots`]), the creatures' tags
-            // `kin_to` names once the creatures do ([`check_kin`]).
+            // Slots are checked once the objects load ([`check_slots`]).
             // Terrain is checked once it has loaded ([`TalentBook::check_terrain`]); the weapon
             // abilities `weapon_stamina` names once they have (`content/weapon_ability.rs`).
             _ => Ok(()),
@@ -1665,27 +1667,6 @@ pub(super) fn check_slots(content: &Content) -> Result<(), String> {
                     ));
                 }
                 _ => {}
-            }
-        }
-    }
-    Ok(())
-}
-
-/// Every `kin_to` names a tag some creature carries (creatures load after the talents): the
-/// first that does not, in words.
-pub(super) fn check_kin(content: &Content) -> Result<(), String> {
-    if content.creature_defs().is_empty() {
-        return Ok(());
-    }
-    for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
-            if let TalentEffect::Beast(BeastEffect::KinTo { tag }) = effect
-                && content.tagged(tag).next().is_none()
-            {
-                return Err(format!(
-                    "talent `{}`: `kin_to`: no creature carries tag `{tag}`",
-                    def.id
-                ));
             }
         }
     }

@@ -121,7 +121,7 @@ fg = "#60a040"
 weight = 1000
 base_hp = 500
 faction = "kobolds"
-opens_doors = true
+traits = ["opens-doors"]
 
 [[creature]]
 id = "archer"
@@ -263,6 +263,7 @@ mark = "quivered"
 
 fn files() -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,
@@ -374,7 +375,7 @@ fn creatures_name_known_factions_and_read_their_combat() {
             "the player belongs to the faction `player`",
         ),
         (
-            CREATURES.replace("opens_doors = true", "opens_doors = true\nrange = 3"),
+            CREATURES.replace("sight = 2", "sight = 2\nrange = 3"),
             "only `ranged` and `caster` creatures have a `range`",
         ),
         (
@@ -391,6 +392,7 @@ fn creatures_name_known_factions_and_read_their_combat() {
     files.replace_table("factions", "");
     assert!(Content::load(&files).is_err(), "an empty factions file");
     let mut bare = ContentFiles::default();
+    bare.insert_builtin_table("traits");
     for (path, text) in [
         ("data/terrain.toml", TERRAIN),
         ("data/legend.toml", LEGEND),
@@ -958,6 +960,7 @@ map = '''
 /// The dark room above, with lights and eyes: the player (normal eyes) has an unlit lantern.
 fn dark_world(level: &str) -> World {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.replace_table("terrain", LIT_TERRAIN);
     files.replace_table("factions", FACTIONS);
     files.insert("data/creatures.toml", LIT_CREATURES);

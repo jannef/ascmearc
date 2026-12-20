@@ -1,0 +1,3 @@
+[[trait]]
+id = "vermin"
+implies = ["mindless"]

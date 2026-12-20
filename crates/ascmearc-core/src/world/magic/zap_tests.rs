@@ -221,14 +221,10 @@ fn an_attack_wand_rolls_to_hit_and_can_hit() {
     assert!(strikes[0].is_hit(), "{strikes:?}");
 }
 
-/// `stack` with its wand rung set to `rung` (`None` leaves it out), as a save writes it.
+/// `stack` (a wand, its rung drawn) with its wand rung set to `rung`, through its save form.
 fn with_rung(stack: &Stack, rung: Option<u8>) -> Stack {
     let mut json = serde_json::to_value(stack).expect("json");
-    let map = json.as_object_mut().expect("a stack is an object");
-    match rung {
-        Some(r) => map.insert("wand_rung".into(), r.into()),
-        None => map.remove("wand_rung"),
-    };
+    json["rare"]["wand_rung"] = rung.into();
     serde_json::from_value(json).expect("a stack")
 }
 
@@ -347,16 +343,17 @@ fn a_non_wand_draws_nothing_and_saves_as_before() {
 fn a_wand_saved_without_a_rung_casts_at_rung_0_and_a_rung_is_saved() {
     let mut w = world();
     let content = w.content.clone();
-    // A wand of a save made before rungs were drawn: no `wand_rung`, read as 0.
-    let old = with_rung(&w.state.player().inventory[4], None);
+    // A wand without a drawn rung reads as rung 0.
+    let wand = w.state.player().inventory[4].clone();
+    let old = with_rung(&wand, None);
     assert_eq!(old.wand_rung(&content), Some(0));
     w.edit_player()
         .inventory
-        .change(4, &content, |s| *s = with_rung(&old, Some(2)));
+        .change(4, &content, |s| *s = with_rung(&wand, Some(2)));
     let before = w.state_hash();
     w.edit_player()
         .inventory
-        .change(4, &content, |s| *s = with_rung(&old, Some(1)));
+        .change(4, &content, |s| *s = with_rung(&wand, Some(1)));
     assert_ne!(w.state_hash(), before, "hashed");
     let loaded = crate::save::decode(&crate::save::encode(&w), content.clone()).expect("decodes");
     let rung = |w: &World| w.state.player().inventory[4].wand_rung(&content);

@@ -42,7 +42,7 @@
 
 use crate::action::Meal;
 use crate::combat;
-use crate::content::{ActionKind, AffixKind, Content, ObjectId, StatUse};
+use crate::content::{ActionKind, AffixKind, Content, ObjectId, StatUse, Trait};
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
 use crate::object::Stack;
@@ -188,7 +188,9 @@ impl World {
         let content = self.content.clone();
         let crystals = content.crystals()?;
         let def = content.creature(actor.creature);
-        if content.corpse_of(actor.creature).is_none() || def.everlasting || def.animated.is_some()
+        if content.corpse_of(actor.creature).is_none()
+            || actor.is(Trait::Everlasting)
+            || def.animated.is_some()
         {
             return None;
         }
@@ -197,7 +199,7 @@ impl World {
         // The rare material: a dragon's (`[rare] tag`) always, else one chance draw from `level`
         // on and an even pick between the two (a second draw).
         let rare = &crystals.rare;
-        if def.tags.contains(&rare.tag) {
+        if content.kind_is(actor.creature, &rare.tag) {
             left.push(Stack::new(rare.dragon, 1));
         } else if def.level >= rare.level
             && draw!(self, "crystal/rare_unbind/player").chance(u32::from(rare.chance))

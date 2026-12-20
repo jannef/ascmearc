@@ -397,7 +397,7 @@ impl Seeing {
         let there = state.loaded(&beast.level);
         let noticed = (state.actors.of(&there))
             .filter(|a| beast.noticed.contains_key(&a.key) && hostile(state, content, beast, a))
-            .filter(|a| !world::invisible_to(content, beast, a))
+            .filter(|a| !world::invisible_to(beast, a))
             .filter(|a| bond.los.contains(a.pos))
             .filter(|a| {
                 sight::sees_by(state, content, lights, &bond.los, &bond.eye, a.pos).is_some()

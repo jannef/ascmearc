@@ -16,11 +16,10 @@ glyph = "X"
 fg = "#8c8c96"
 speed = 1100
 faction = "animated"
-tags = ["construct"]
+traits = ["construct", "lurker", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 10
-lurks = true
 footsteps = 60
 ears = 1
 weight = 200000
@@ -29,7 +28,6 @@ base_hp = 30
 natural = { defence = 1, protection = 2, name = "stone hide", body = "armoured" }
 resist = { slashing = 25, piercing = 25 }
 immune = ["poison", "diseased", "bleeding"]
-corpse = false
 blood = "none"
 [creature.attack]
 damage = "1d8"

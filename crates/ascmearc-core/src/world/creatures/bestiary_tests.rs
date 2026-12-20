@@ -2,7 +2,7 @@
 //! their data says, with the factions they fight in and the gear they carry. Each wave adds its
 //! types to [`WAVES`].
 
-use crate::content::Stance;
+use crate::content::{Stance, Trait};
 use crate::gear;
 use crate::rng::Rng;
 use crate::test_support::{CONTENT, rig_seed};
@@ -240,7 +240,10 @@ fn the_barrow_dead_resist_by_their_nature() {
     assert_eq!(resist("barrow_wight", "cold"), 50);
     for id in ["skeleton", "barrow_wight"] {
         let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-        assert!(!def.corpse && def.blood.is_none(), "{id}");
+        assert!(
+            def.traits.has(Trait::NoCorpse) && def.blood.is_none(),
+            "{id}"
+        );
     }
 }
 
@@ -397,7 +400,10 @@ fn the_fen_dead_and_the_mud_shrug_off_blows() {
     // Scales are a bony body: level 6 ÷ 6 (#563).
     assert_eq!(hide("crocodile"), Some((2, 1)));
     for id in ["ghost", "mud_golem", "will_o_wisp"] {
-        assert!(!def(id).corpse && def(id).blood.is_none(), "{id}");
+        assert!(
+            def(id).traits.has(Trait::NoCorpse) && def(id).blood.is_none(),
+            "{id}"
+        );
     }
     assert!(def("will_o_wisp").light.is_some());
     // Only the bog hag comes once a run (of the fen's types).
@@ -451,7 +457,7 @@ fn the_fire_things_shrug_off_fire_and_the_cold_cracks_them() {
     assert_eq!(resist("ash_wraith", "cold"), 50);
     for id in ["magma_crawler", "ash_wraith", "cinder_elemental"] {
         let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
-        assert!(!def.corpse, "{id}");
+        assert!(def.traits.has(Trait::NoCorpse), "{id}");
     }
     let drake = CONTENT.creature(CONTENT.creature_id("fire_drake").expect("drake"));
     assert!(drake.unique);
@@ -499,10 +505,10 @@ fn the_surprise_creatures_carry_their_craft_and_some_lurk() {
     ] {
         let def = CONTENT.creature(CONTENT.creature_id(id).expect(id));
         assert_eq!(skill(def, "spot"), spot, "{id}");
-        assert_eq!(def.lurks, lurks, "{id}");
+        assert_eq!(def.traits.has(Trait::Lurker), lurks, "{id}");
     }
     let mut lurkers: Vec<&str> = (CONTENT.creature_defs().iter())
-        .filter(|c| c.lurks)
+        .filter(|c| c.traits.has(Trait::Lurker))
         .map(|c| c.id.as_str())
         .collect();
     lurkers.sort_unstable();

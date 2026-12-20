@@ -10,8 +10,8 @@ use crate::combat::{self, Attack, Category, Defence, Health, Profile, Target};
 use crate::content::Effect as ItemEffect;
 use crate::content::{
     ActionKind, Benefit, CombatStance, Content, CreatureId, DamageTypeId, FactionId, Grip, Hide,
-    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SpellId, StatusId, TwoWeapons, VisionProfile,
-    WeaponSkillId,
+    MAX_SPEED, ObjectDef, ObjectId, RaceDef, Role, SpellId, StatusId, Trait, TwoWeapons,
+    VisionProfile, WeaponSkillId,
 };
 use crate::damage::{Protection, Resistances};
 use crate::door::{Key, Lock};
@@ -327,9 +327,10 @@ impl Actor {
         }
     }
 
-    /// Whether its body has equipment slots (a `sapient` type), which the talents' sum reads.
+    /// Whether its body has equipment slots (a `sapient` type), which the talents' sum reads:
+    /// asked of the body's type, since its effective traits are made from that sum.
     pub(crate) fn slotted(&self, content: &Content) -> bool {
-        content.has_tag(self.creature, crate::content::SAPIENT)
+        content.kind_has(self.creature, crate::content::Trait::Sapient)
     }
 
     /// Takes talent `id` for `choice` ([`Talents::take`]), its sum made again for its body.
@@ -895,7 +896,7 @@ impl Actor {
             defence: self.defence(content, burden, race),
             protection: self.protection(content, race),
             resistances: self.resistances(content, race),
-            vitals_less: content.vitals_less(self.creature),
+            vitals_less: content.vitals_less(self.is(Trait::NoVitals)),
         }
     }
 
@@ -1503,18 +1504,6 @@ impl Actor {
         profile.bonus += talents.offence.melee_damage;
         profile.penetration += talents.offence.penetration_for(&profile.kinds);
         self.stanced(content, profile)
-    }
-
-    /// Whether it wades as if on dry land: Undertow's talent, or a status's (Water walking).
-    pub fn wades_free(&self, content: &Content) -> bool {
-        self.effects.any(content, |s| s.wades_free)
-            || (!self.rare().talents.is_empty() && self.talent_mods(content).movement.wades_free)
-    }
-
-    /// Whether ice never gives way under it: a status's (Water walking; `World::tread` and
-    /// `World::shock`).
-    pub fn ice_holds(&self, content: &Content) -> bool {
-        self.effects.any(content, |s| s.ice_holds)
     }
 
     /// `profile` with the to-hit and damage of its combat stance, and of its status effects

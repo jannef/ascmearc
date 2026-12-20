@@ -496,7 +496,7 @@ fn the_generic_list_is_every_hostile_type_without_uniques_or_people() {
         let offspring = (content.creature_defs().iter())
             .any(|d| d.dies_into.as_ref().is_some_and(|i| i.pool.contains(&c)));
         // A Pit's warden only through its hall (#1298).
-        let gate = (def.tags.iter().any(|t| t == "gate") || content.is_layer_boss(c)) && !def.stray;
+        let gate = (content.kind_is(c, "gate") || content.is_layer_boss(c)) && !def.stray;
         // A wizard's tower's own household only on its floors (#1786, #1823; docs/dev/world.md
         // "A tower's household").
         let household = !def.stray

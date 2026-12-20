@@ -23,7 +23,7 @@
 use super::cast::Cast;
 use super::spell::burst_cells;
 use crate::action::{Event, SpellShape};
-use crate::content::{Content, OnlyTerrain, SpellData};
+use crate::content::{OnlyTerrain, SpellData, Trait};
 use crate::fov::radius2;
 use crate::geom::{Dir, Pos};
 use crate::lang::Msg;
@@ -32,9 +32,6 @@ use crate::noise::{Heard, Volume};
 use crate::rng::draw;
 use crate::weather::{Override, Weather};
 use crate::world::{Actor, ActorId, World};
-
-/// The tags of what has no heartbeat, beside the animated things (Sense the quick).
-const LIFELESS: [&str; 3] = ["undead", "construct", "elemental"];
 
 impl World {
     /// `by`'s single-target spell `def` took `harm` hit points: its `leech` share, rounded down,
@@ -58,17 +55,17 @@ impl World {
         }
     }
 
-    /// Whether actor `a` carries one of the tags `only` (none: anyone will do).
+    /// Whether actor `a` has one of the traits `only` (none: anyone will do).
     pub(in crate::world) fn is_of_tags(&self, a: &Actor, only: &[String]) -> bool {
-        only.is_empty() || (only.iter()).any(|t| self.content.has_tag(a.creature, t))
+        only.is_empty() || (only.iter()).any(|t| a.is_named(&self.content, t))
     }
 
     /// Whether `a` is reached by a hex that reaches `only_sighted` (Flare): any creature with
-    /// eyes (`Content::has_eyes`), never one wearing a Nightside unique (the Sonneles,
+    /// eyes (not `eyeless`), never one wearing a Nightside unique (the Sonneles,
     /// `world/combat/nightside.rs`).
     pub(in crate::world) fn sees_flash(&self, a: &Actor, only_sighted: bool) -> bool {
         let dark_eyed = crate::world::combat::nightside::nightside(a, &self.content).is_some();
-        !only_sighted || (self.content.has_eyes(a.creature) && !dark_eyed)
+        !only_sighted || (!a.is(Trait::Eyeless) && !dark_eyed)
     }
 
     /// Whether cell `p` of the current level is the ground `only` asks for (none: anywhere).
@@ -100,7 +97,7 @@ impl World {
             .filter(|a| cells.contains(&a.pos) && !a.in_retinue())
             .collect();
         let undead: Vec<ActorId> = (within.iter())
-            .filter(|a| a.id != player && self.is_undead(a))
+            .filter(|a| a.id != player && a.is(Trait::Undead))
             .map(|a| a.id)
             .collect();
         let hurt: Vec<ActorId> = (within.iter())
@@ -195,7 +192,7 @@ impl World {
         let Some(at) = self.state.actors.get(&id).map(|a| a.pos) else {
             return false;
         };
-        let Some(dir) = Dir::toward(from, at).filter(|_| !self.rooted(id)) else {
+        let Some(dir) = Dir::toward(from, at).filter(|_| !self.held_fast(id)) else {
             return false;
         };
         let mut moved = false;
@@ -311,7 +308,7 @@ impl World {
         let at: Vec<Pos> = (self.state.actors.of(&near))
             .filter(|a| a.id != player && !a.in_retinue())
             .filter(|a| a.pos.dist2(here) <= radius2(senses.reach))
-            .filter(|a| living(&content, a))
+            .filter(|a| !a.is(Trait::Lifeless))
             .map(|a| a.pos)
             .collect();
         for source in at {
@@ -326,10 +323,4 @@ impl World {
             self.player_mut().heard.push(beat);
         }
     }
-}
-
-/// Whether `a` has a heartbeat to feel: no undead, animated thing, or construct.
-fn living(content: &Content, a: &Actor) -> bool {
-    content.creature(a.creature).animated.is_none()
-        && !LIFELESS.iter().any(|t| content.has_tag(a.creature, t))
 }

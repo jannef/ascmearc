@@ -35,7 +35,7 @@ pub(crate) fn calms(content: &Content, player: &Actor, creature: CreatureId) -> 
     let beasts = &player.talent_mods(content).beast;
     (beasts.beast_friend
         && (content.creature(creature).faction).is_some_and(|f| content.factions().def(f).animal))
-        || (beasts.kin_tags.iter()).any(|tag| content.has_tag(creature, tag))
+        || (beasts.kin_tags.iter()).any(|tag| content.kind_is(creature, tag))
 }
 
 impl World {

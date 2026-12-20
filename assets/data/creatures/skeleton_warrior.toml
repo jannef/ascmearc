@@ -11,7 +11,7 @@ glyph = "z"
 shine = 0.25
 fg = "#c0c8d0"
 faction = "undead"
-tags = ["undead", "skeleton"]
+traits = ["undead", "skeleton", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
@@ -24,7 +24,6 @@ attack = { damage = "1d10", damage_type = "slashing", name = "claw", verb = "cla
 resist = { piercing = 50, bludgeoning = -50 }
 immune = ["poison"]
 weapon_skills = { long_blades = 20, spears = 10 }
-corpse = false
 blood = "none"
 # Its gear: the arms it was buried with.
 [[creature.gear]]

@@ -71,7 +71,7 @@ glyph = "s"
 fg = "#e0e0d0"
 weight = 20000
 faction = "undead"
-tags = ["undead"]
+traits = ["undead"]
 level = 3
 xp = 25
 speed = 100
@@ -83,7 +83,7 @@ glyph = "S"
 fg = "#e0e0d0"
 weight = 20000
 faction = "undead"
-tags = ["undead"]
+traits = ["undead"]
 level = 9
 unique = true
 
@@ -94,7 +94,7 @@ glyph = "N"
 fg = "#7ab05a"
 weight = 70000
 faction = "cult"
-tags = ["summoner"]
+traits = ["summoner"]
 sight = 20
 base_hp = 1000
 mana = {mana}
@@ -117,6 +117,7 @@ const HALL: &str = "##########\n#@.....N.#\n#........#\n#........#\n##########\n
 
 fn files(summon: &str, mana: u16, map: &str) -> ContentFiles {
     let mut files = ContentFiles::default();
+    files.insert_builtin_table("traits");
     files.insert(
         "data/item_classes.toml",
         crate::content::BUILTIN_ITEM_CLASSES,

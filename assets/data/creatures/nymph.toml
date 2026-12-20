@@ -16,7 +16,7 @@ glyph = "n"
 fg = "#80c0e0"
 speed = 1400
 factions = { seelie = 90, unseelie = 10 }
-tags = ["fey", "caster", "sapient", "breathing"]
+traits = ["fey", "caster", "sapient", "breathing", "opens-doors"]
 alignment = "good"
 vision = "low_light"
 sight = 10
@@ -24,7 +24,6 @@ combat = "caster"
 range = 6
 spells = ["mesmerise", "magic_missile"]
 mana = 25
-opens_doors = true
 footsteps = 15
 ears = -3
 weight = 50000

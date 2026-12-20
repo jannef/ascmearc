@@ -1,9 +1,9 @@
-# Material drops (content/drops.rs, world/items/material_drops.rs): the crafting stock a creature's
-# body leaves where
-# it dies, after what it carried falls and its `loot` rolls. One file per creature tag, named by
-# the tag (`beast.toml`); a tag with nothing bodily to take (spirit, demon, fey, caster, ...) has
-# no file. The loader refuses a file whose tag no creature carries (a typo would drop nothing), so
-# a tag only a campaign's creatures carry has its file in that campaign's data/drops/ (outlaw).
+# Material drops (content/drops.rs, world/items/material_drops.rs): the crafting stock a creature's body leaves where
+# it dies, after what it carried falls and its `loot` rolls. One file per creature trait, named by
+# the trait (`beast.toml`); a trait with nothing bodily to take (spirit, demon, fey, caster, ...) has
+# no file. The loader refuses a file whose trait no file of traits/ declares (a typo would drop
+# nothing); a trait only a campaign's creatures have has its file in that campaign's data/drops/
+# (outlaw).
 #
 #   bodiless  true: the rows apply to a creature that leaves no corpse too (the skeleton's bone,
 #             an elemental's essence); default false: only to one with `corpse` true
@@ -14,9 +14,9 @@
 #     count     how many, as dice ("1d2", "1"); a roll below 1 gives nothing
 #     chance    the chance in percent, 1 to 100
 #
-# Which rows apply: every file of every tag the creature carries (a union, in path order), then
+# Which rows apply: every file of every trait the creature's type has (a union, in path order), then
 # its own `[[creature.drops]]` rows (the same shape; creatures/README.toml); its file's
-# `drops_from_tags = false` switches its tags' rows off, and an animated object takes none (it
+# `drops_from_tags = false` switches its traits' rows off, and an animated object takes none (it
 # breaks into its own pieces). Each chance is scaled by its size's `drops` (sizes.toml: a small
 # body rolls at half). Pieces of one material from several rows join one stack. No cap; the
 # player's kills and everyone else's alike. Nothing drops from a body turned to stone, nor from

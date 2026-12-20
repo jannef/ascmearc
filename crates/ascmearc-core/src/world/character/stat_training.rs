@@ -426,12 +426,11 @@ pub(super) enum Check {
     Daily,
 }
 
-/// Schedules the daily stat check for a new or loaded run: the next 06:00 after now when the
-/// content has training rules and none is scheduled (a run just begun), none without the rules.
+/// Schedules a new run's first daily stat check: the next 06:00 after now when the content has
+/// training rules, none without them.
 pub(in crate::world) fn schedule(state: &mut WorldState, content: &Content) {
-    if !content.stat_training().is_active() {
-        state.next_stat_check = None;
-    } else if state.next_stat_check.is_none() {
-        state.next_stat_check = Some(state.time.next_at(DAWN));
-    }
+    state.next_stat_check = content
+        .stat_training()
+        .is_active()
+        .then(|| state.time.next_at(DAWN));
 }

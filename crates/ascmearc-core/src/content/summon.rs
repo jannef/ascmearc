@@ -105,7 +105,7 @@ pub(super) fn resolve(
                 !other.unique
                     && may_call(other)
                     && (lo..=hi).contains(&other.level)
-                    && other.tags.iter().any(|t| t == tag)
+                    && content.kind_is(c, tag)
             })
             .collect(),
         _ => (spec.creatures.iter())

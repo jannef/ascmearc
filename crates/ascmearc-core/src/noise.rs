@@ -46,7 +46,7 @@
 use crate::action::AttackKind;
 use crate::burden::Burden;
 use crate::content::Effect as ItemEffect;
-use crate::content::{Content, TerrainId};
+use crate::content::{Content, TerrainId, Trait};
 use crate::geom::{Dir, Pos};
 use crate::lang::{MessageId, Msg};
 use crate::msg;
@@ -474,11 +474,13 @@ pub fn plain_noise(
                     .find(|(from, _)| *from == t)
                     .map_or(t, |&(_, like)| like)
             };
-            // A flyer sounds the same over every terrain (`world/creatures/flight.rs`).
-            let flies = content.creature(actor.creature).flies;
-            let percent = (level.terrain.get(to)).filter(|_| !flies).map_or(100, |t| {
-                u32::from(content.terrain(sounds_as(*t)).step_noise)
-            });
+            // The weightless sound the same over every terrain.
+            let weightless = actor.is(Trait::Weightless);
+            let percent = (level.terrain.get(to))
+                .filter(|_| !weightless)
+                .map_or(100, |t| {
+                    u32::from(content.terrain(sounds_as(*t)).step_noise)
+                });
             let load = burden.footsteps();
             (
                 SoundKind::Footsteps,

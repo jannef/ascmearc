@@ -14,11 +14,10 @@ glyph = "U"
 fg = "#7a8a4a"
 speed = 700
 faction = "demon"
-tags = ["demon", "fiend", "sapient", "breathing"]
+traits = ["demon", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 10
-opens_doors = true
 footsteps = 70
 ears = -1
 weight = 400000
@@ -28,7 +27,6 @@ natural = { defence = 2, protection = 2, name = "warty hide" }
 resist = { fire = 50, cold = 25, electricity = 25 }
 immune = ["poison"]
 corrodes = { chance = 25, what = "armour", kind = "acid" }
-corpse = false
 blood = "#3a4a1a"
 [creature.aura]
 status = "poisoned"

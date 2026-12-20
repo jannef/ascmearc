@@ -137,18 +137,15 @@ fn hooded_in_the_dark_the_player_gets_too_little_light_for_any_eyes() {
 #[test]
 fn the_mode_is_saved_with_the_item() {
     let mut w = showcase();
-    let item = |w: &World| {
-        let at = w.perception().ready_light().expect("ready");
-        serde_json::to_value(&w.state().player().inventory[at]).expect("stack")
-    };
-    assert_eq!(item(&w)["light"], "unlit");
+    assert_eq!(light_mode(&w), Some(LightMode::Unlit));
     let unlit = w.state_hash();
     w.apply(&Action::UseTool);
-    assert_eq!(item(&w)["light"], "lit");
+    assert_eq!(light_mode(&w), Some(LightMode::Lit));
     w.apply(&Action::UseTool);
-    assert_eq!(item(&w)["light"], "hooded");
+    assert_eq!(light_mode(&w), Some(LightMode::Hooded));
     assert_ne!(w.state_hash(), unlit);
-    let restored = World::from_state(w.content().clone(), w.state().clone()).expect("restored");
+    let saved = crate::save::encode(&w);
+    let restored = crate::save::decode(&saved, w.content().clone()).expect("restored");
     assert_eq!(light_mode(&restored), Some(LightMode::Hooded));
     assert_eq!(restored.perception, w.perception, "the same light, cold");
 }

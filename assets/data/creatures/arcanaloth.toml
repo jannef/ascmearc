@@ -12,7 +12,7 @@ name = "arcanaloth"
 glyph = "&"
 fg = "#c8a040"
 speed = 1100
-tags = ["yugoloth", "fiend", "caster", "sapient", "breathing"]
+traits = ["yugoloth", "fiend", "caster", "sapient", "breathing", "opens-doors", "no-corpse"]
 faction = "yugoloth"
 alignment = "evil"
 vision = "darkvision"
@@ -21,7 +21,6 @@ combat = "caster"
 range = 8
 spells = ["fire_cloak", "chain_lightning", "fireball", "magic_missile"]
 mana = 130
-opens_doors = true
 footsteps = 40
 ears = -2
 weight = 70000
@@ -31,7 +30,6 @@ skills = { concentration = 148, spellcraft = 153 }
 natural = { defence = 3, protection = 4, name = "fur" }
 resist = { fire = 50, cold = 50, electricity = 50 }
 immune = ["acid", "poison"]
-corpse = false
 blood = "#3a2a10"
 [creature.attack]
 damage = "4d8"

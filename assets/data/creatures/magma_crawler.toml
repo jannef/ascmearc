@@ -12,7 +12,7 @@ glyph = "w"
 fg = "#ff5a1a"
 speed = 800
 faction = "fire"
-tags = ["fire-thing"]
+traits = ["fire-thing", "no-corpse"]
 alignment = "neutral"
 vision = "darkvision"
 sight = 6
@@ -26,7 +26,6 @@ base_hp = 36
 natural = { defence = 0, protection = 4, name = "slag hide", body = "armoured" }
 resist = { fire = 75, cold = -50 }
 immune = ["poison"]
-corpse = false
 blood = "#c83a0a"
 [creature.attack]
 damage = "2d8"

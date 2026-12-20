@@ -50,7 +50,7 @@ pub(crate) fn apply(
     pack: &mut Pack,
 ) {
     let rules = content.gear_condition();
-    let tribe = rules.odds(&content.creature(creature).tags);
+    let tribe = rules.odds(|t| content.kind_is(creature, t));
     let odds = tribe.with_row(&rules.at_item_level(level));
     if odds == Default::default() {
         return;

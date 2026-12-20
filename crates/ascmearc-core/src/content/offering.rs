@@ -158,9 +158,9 @@ fn by_tags<V: Copy + Ord>(
     content: &Content,
     creature: CreatureId,
 ) -> Option<V> {
-    let tags = content.creature(creature).tags.iter().map(String::as_str);
-    (std::iter::once(ANY).chain(tags))
-        .filter_map(|t| rows.get(t).copied())
+    (rows.iter())
+        .filter(|(t, _)| *t == ANY || content.kind_is(creature, t))
+        .map(|(_, v)| *v)
         .max()
 }
 
@@ -173,9 +173,9 @@ fn key(
     corpse: &Option<String>,
     living: &Option<String>,
 ) -> Result<Key, String> {
-    let tag = |t: &String| match t == ANY || content.tagged(t).next().is_some() {
+    let tag = |t: &String| match t == ANY || content.trait_id(t).is_some() {
         true => Ok(t.clone()),
-        false => Err(format!("no creature carries the tag `{t}`")),
+        false => Err(format!("no trait `{t}` in data/traits/")),
     };
     match (class, object, corpse, living) {
         (Some(class), None, None, None) => (content.item_class_id(class))
@@ -314,7 +314,7 @@ mod tests {
         ];
         let merged = offerings(&content, &rows);
         let kobold = content.creature_id("kobold").expect("a kobold");
-        let sapient = content.has_tag(kobold, "sapient");
+        let sapient = content.kind_has(kobold, crate::content::Trait::Sapient);
         let corpse = Stack::new(content.corpse_of(kobold).expect("a corpse"), 1);
         let expected = if sapient { 100 } else { 50 };
         assert_eq!(merged.for_stack(&content, &corpse), Some(expected));

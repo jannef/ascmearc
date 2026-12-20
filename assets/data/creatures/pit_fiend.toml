@@ -15,11 +15,10 @@ facets = 5
 fg = "#e02a2a"
 speed = 1400
 faction = "devil"
-tags = ["devil", "fiend", "sapient", "breathing"]
+traits = ["devil", "fiend", "sapient", "breathing", "opens-doors", "no-corpse"]
 alignment = "evil"
 vision = "darkvision"
 sight = 18
-opens_doors = true
 footsteps = 100
 ears = 2
 weight = 400000
@@ -29,7 +28,6 @@ natural = { defence = 5, protection = 10, name = "scales", body = "bony" }
 resist = { cold = 50 }
 immune = ["fire", "poison"]
 loot = 13
-corpse = false
 blood = "#4a1010"
 innate = ["fire_cloaked"]
 [creature.aura]

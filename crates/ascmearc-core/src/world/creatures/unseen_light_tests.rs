@@ -4,7 +4,7 @@
 //! (`light/cache.rs`): a type's light, the player's lantern (open and hooded), glowing gear,
 //! Inner light, and a status's light (Lit, Burning, a fire cloak).
 
-use crate::content::{Content, ContentFiles};
+use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::test_support::run;
 use crate::world::*;
@@ -157,7 +157,7 @@ fn a_statuss_light_goes_out_while_invisible() {
 fn the_innately_invisible_shed_no_light_of_a_status() {
     let mut w = room("invisible_stalker");
     let stalker = creature_id(&w);
-    assert!(w.state.actors[&stalker].invisible(w.content()));
+    assert!(w.state.actors[&stalker].is(Trait::Invisible));
     afflict(&mut w, stalker, "lit");
     assert!(!sheds(&mut w, stalker), "Lit, and still dark");
     assert!(!lit_about(&mut w, stalker));

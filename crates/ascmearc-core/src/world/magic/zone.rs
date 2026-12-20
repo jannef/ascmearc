@@ -6,7 +6,7 @@
 //! - **fire** (Balefire): a creature that starts its turn on it ([`World::zone_turn_start`], from
 //!   `creature_turn` and `run_turn`) or steps onto it ([`World::zone_tread`], from `after_tread`)
 //!   takes its harm, one number rolled as it is laid, through `spell_hurts`, then the fire type's
-//!   rule. A flyer (`world/creatures/flight.rs`) keeps above it, as above rime and slick. Each
+//!   rule. A flyer keeps above it, as above rime and slick. Each
 //!   cell sheds a fire's light (`LightCache::sources`); ice under it melts as it is laid; a cold
 //!   spell's `douses` puts it out cell by cell ([`LevelState::clear_zone_cells`]).
 //! - **fouled** (Reek): a creature that starts its turn in it suffers the poison type's rule, no
@@ -44,7 +44,7 @@ use super::spell::{Caster, burst_cells};
 use crate::action::{AttackKind, Event, SpellShape};
 use crate::check;
 use crate::combat::Strike;
-use crate::content::{BurstIce, Content, LightId, Shape, SpellId, ZoneKind};
+use crate::content::{BurstIce, Content, LightId, Shape, SpellId, Trait, ZoneKind};
 use crate::damage::Damage;
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
@@ -421,9 +421,8 @@ impl World {
     /// Fire at `at` burns actor `id` as a spell of its caster's: Evasion, resistance, the blow
     /// said, its kill the caster's, then the fire type's rule on one it harmed.
     fn zone_burns(&mut self, id: ActorId, at: Pos, zone: ZoneOf, events: &mut Vec<Event>) {
-        // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it
-        // (`flight.rs`).
-        if self.walks_fire(id) || self.flies(id) {
+        // Fire on the ground never burns a firewalker (`firewalk.rs`), nor a flyer above it.
+        if self.walks_fire(id) || self.has_trait(id, Trait::Airborne) {
             return;
         }
         let content = self.content.clone();
@@ -463,8 +462,8 @@ impl World {
     /// takes nothing of; rime chills it by the cold type's (`of`: the zone's kind). A creature
     /// the player's zone reaches turns on them, as their spells do.
     fn zone_fouls(&mut self, id: ActorId, of: ZoneKind, zone: ZoneOf, events: &mut Vec<Event>) {
-        // Rime is ice on the ground, below a flyer (`flight.rs`).
-        if of == ZoneKind::Rime && self.flies(id) {
+        // Rime is ice on the ground, below a flyer.
+        if of == ZoneKind::Rime && self.has_trait(id, Trait::Airborne) {
             return;
         }
         let kind = (self.content).damage_type_id(of.damage_type().unwrap_or_default());
@@ -475,7 +474,7 @@ impl World {
     }
 
     /// A step on slick ground: actor `id` makes its check, or slips, Staggered. Nothing
-    /// incorporeal presses on the ground, and a flyer keeps off it (`flight.rs`).
+    /// incorporeal presses on the ground, and a flyer keeps off it.
     fn zone_trips(&mut self, id: ActorId, zone: ZoneOf, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let Some(actor) = self.state.actors.get(&id) else {
@@ -484,7 +483,7 @@ impl World {
         let Some(staggered) = content.ids().staggered else {
             return;
         };
-        if content.incorporeal(actor.creature).is_some() || content.creature(actor.creature).flies {
+        if actor.is(Trait::Weightless) {
             return;
         }
         let modifier = actor.check_modifier(&content, Stat::Dexterity);

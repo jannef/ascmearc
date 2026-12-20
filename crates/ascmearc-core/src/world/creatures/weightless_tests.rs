@@ -1,7 +1,7 @@
-//! Flying (`flight.rs`, #3450): every rule that needs a foot on the ground or the water passes
-//! a creature that `flies` by. Each test sets a fixture flyer (`kite`) and its walking twin
-//! (`hob`, the same but for `flies`) to the one rule, so the rule is seen to hold for the one and
-//! not for the other.
+//! What stands on the ground (#3450, #3651; docs/dev/creatures.md "Chokepoints"): a rule of weight
+//! passes the `weightless` by, a rule of being in something the `airborne`. Each test sets a
+//! fixture flyer (`kite`), a ghost (`wisp`: incorporeal, on foot), and their walking twin (`hob`)
+//! to the one rule.
 
 use crate::action::{AttackKind, Event};
 use crate::burden::Burden;
@@ -26,7 +26,18 @@ weight = 400000
 base_hp = 100
 footsteps = 20
 faction = "peaceful"
-flies = true
+traits = ["airborne"]
+
+[[creature]]
+id = "wisp"
+name = "wisp"
+glyph = "w"
+fg = "#a08060"
+weight = 400000
+base_hp = 100
+footsteps = 20
+faction = "peaceful"
+traits = ["incorporeal"]
 
 [[creature]]
 id = "hob"
@@ -193,10 +204,11 @@ fn the_water_never_quenches_a_flyer() {
 }
 
 #[test]
-fn a_flyer_sounds_the_same_over_any_terrain() {
+fn the_weightless_sound_the_same_over_any_terrain() {
     let mut w = hall();
     let hob = at(&mut w, "hob", Pos::new(1, 2));
     let kite = at(&mut w, "kite", Pos::new(1, 4));
+    let wisp = at(&mut w, "wisp", Pos::new(2, 4));
     let loudness = |id: ActorId, p| {
         let actor = &w.state.actors[&id];
         plain_noise(
@@ -210,6 +222,35 @@ fn a_flyer_sounds_the_same_over_any_terrain() {
     };
     assert_ne!(loudness(hob, WATER), loudness(hob, FLOOR), "water splashes");
     assert_eq!(loudness(kite, WATER), loudness(kite, FLOOR));
+    assert_eq!(loudness(wisp, WATER), loudness(wisp, FLOOR));
+}
+
+/// A creature of type `kind` makes way for the player onto `to`, from the cell west of it.
+fn swapped_onto(kind: &str, to: Pos) -> (World, ActorId, Vec<Event>) {
+    let mut w = hall();
+    let from = Pos::new(to.x - 1, to.y);
+    let id = at(&mut w, kind, from);
+    let mut events = Vec::new();
+    w.swap_places(id, from, to, true, &mut events);
+    (w, id, events)
+}
+
+#[test]
+fn a_ghost_swapped_onto_a_floor_trap_springs_none() {
+    assert!(
+        swapped_onto("hob", PIT).0.sprung > 0,
+        "the walker springs it"
+    );
+    assert_eq!(swapped_onto("wisp", PIT).0.sprung, 0);
+}
+
+#[test]
+fn thin_ice_holds_under_a_ghost_swapped_onto_it() {
+    let (_, hob, events) = swapped_onto("hob", THIN);
+    assert!(fell_in(&events, hob), "the walker breaks through");
+    let (w, wisp, events) = swapped_onto("wisp", THIN);
+    assert!(!fell_in(&events, wisp));
+    assert!(w.state.current().ice_at(THIN).is_some(), "the ice is whole");
 }
 
 #[test]
