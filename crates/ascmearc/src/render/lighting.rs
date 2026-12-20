@@ -919,7 +919,7 @@ mod tests {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
         let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
-        assert!(src.contains(&luma), "LUMA");
+        assert!(table.contains(&luma), "LUMA");
     }
 
     /// The LOS mask's flags and margin (`sight.wgsl`) are the composite's.
