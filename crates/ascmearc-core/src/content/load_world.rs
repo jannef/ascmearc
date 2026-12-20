@@ -891,9 +891,7 @@ fn seasons(
         let mut phases = [own; 7];
         for (look, phase) in phases.iter_mut().zip(seasons.phases()) {
             let name = phase.id().expect("given (`phase_terrains`)");
-            *look = *ids
-                .get(name)
-                .ok_or_else(|| err(format!("unknown terrain `{name}`")))?;
+            *look = (ids.id(name)).ok_or_else(|| err(format!("unknown terrain `{name}`")))?;
         }
         if phases[Phase::Summer as usize] != own {
             return Err(err("the plant itself is summer's terrain".into()));

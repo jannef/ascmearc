@@ -289,7 +289,7 @@ pub(super) fn parse(
                 })
             }
         };
-        list.push(ResourceDef {
+        let def = ResourceDef {
             id: spec.id,
             name: spec.name,
             short: spec.short,
@@ -306,7 +306,8 @@ pub(super) fn parse(
             status: tied,
             builds,
             everyone: spec.everyone,
-        });
+        };
+        list.push(file, def)?;
     }
     if list.len() > usize::from(u16::MAX) {
         return Err(err("too many resources".into()));
