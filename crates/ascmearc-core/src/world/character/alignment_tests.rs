@@ -8,41 +8,20 @@ use crate::alignment::{Alignment, Band, Score};
 use crate::content::{ClassActive, ContentFiles};
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{Rolled, builtin, last_text as last, rig_blow, run};
+use crate::test_support::{Rolled, Scene, builtin, last_text as last, rig_blow, run, scene};
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "folk"
+id = "align_folk"
 name = "folk"
 
 [[faction]]
-id = "wild"
+id = "align_wild"
 name = "wild beasts"
 
 [[faction]]
-id = "foes"
+id = "align_foes"
 name = "foes"
 hostile = ["player"]
 "##;
@@ -50,100 +29,84 @@ hostile = ["player"]
 // Everyone but the player is frail (one hit point), so a kick or two kills.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "priest"
+id = "align_priest"
 name = "priest"
 glyph = "@"
 fg = "#ffffc0"
-faction = "folk"
+faction = "align_folk"
 alignment = "good"
 weight = 60000
 stats = { toughness = 1, dexterity = 1 }
 
 [[creature]]
-id = "warlock"
+id = "align_warlock"
 name = "warlock"
 glyph = "@"
 fg = "#c040c0"
-faction = "folk"
+faction = "align_folk"
 alignment = "evil"
 weight = 60000
 stats = { toughness = 1, dexterity = 1 }
 
 [[creature]]
-id = "deer"
+id = "align_deer"
 name = "deer"
 plural = "deer"
 glyph = "d"
 fg = "#a07040"
-faction = "wild"
+faction = "align_wild"
 weight = 50000
 stats = { toughness = 1, dexterity = 1 }
 
 [[creature]]
-id = "imp"
+id = "align_imp"
 name = "imp"
 glyph = "i"
 fg = "#e04040"
-faction = "foes"
+faction = "align_foes"
 alignment = "evil"
 weight = 5000
 stats = { toughness = 1, dexterity = 1, strength = 1 }
 
 [[creature]]
-id = "wolf"
+id = "align_folk_imp"
+name = "imp"
+glyph = "i"
+fg = "#e04040"
+faction = "align_folk"
+alignment = "evil"
+weight = 5000
+stats = { toughness = 1, dexterity = 1, strength = 1 }
+
+[[creature]]
+id = "align_wolf"
 name = "wolf"
 glyph = "C"
 fg = "#909090"
-faction = "foes"
+faction = "align_foes"
 weight = 30000
 stats = { toughness = 1, dexterity = 1, strength = 1 }
 
 [[creature]]
-id = "knight"
+id = "align_knight"
 name = "knight"
 glyph = "K"
 fg = "#c0c0ff"
-faction = "foes"
+faction = "align_foes"
 alignment = "good"
 weight = 80000
 stats = { toughness = 1, dexterity = 1, strength = 1 }
 "##;
 
-const MATERIALS: &str = r##"
-[[material]]
-id = "plant"
-name = "plant"
-"##;
-
-const OBJECTS: &str = r##"
-[[object]]
-id = "apple"
-name = "apple"
-glyph = "%"
-fg = "#d84838"
-class = "food"
-materials = ["plant"]
-weight = 150
-value = 0
-stackable = true
-"##;
-
 const DIALOGUE: &str = r##"
 [[dialogue]]
-creature = "priest"
+creature = "align_priest"
 greet = "Bless you, child."
 greet_evil = ["Begone, foul one.", "I will pray for you. From afar."]
 lines = ["Peace be with you."]
 
 [[dialogue]]
-creature = "warlock"
+creature = "align_warlock"
 greet = "Well met, friend."
 greet_good = ["Your light offends me."]
 lines = ["Heh."]
@@ -153,7 +116,7 @@ const QUESTS: &str = r##"
 [[quest]]
 id = "alms"
 name = "Alms"
-giver = "priest"
+giver = "align_priest"
 type = "bring"
 target = "apple"
 alignment = 40
@@ -165,7 +128,7 @@ done = "The poor thank you."
 [[quest]]
 id = "chore"
 name = "A chore"
-giver = "priest"
+giver = "align_priest"
 type = "bring"
 target = "apple"
 offer = "An apple for my own table?"
@@ -176,7 +139,7 @@ done = "Crunchy."
 [[quest]]
 id = "blessing"
 name = "A blessing"
-giver = "priest"
+giver = "align_priest"
 type = "bring"
 target = "apple"
 requires_alignment = { min = "kind" }
@@ -188,7 +151,7 @@ done = "Blessed be."
 [[quest]]
 id = "dark"
 name = "A dark errand"
-giver = "warlock"
+giver = "align_warlock"
 type = "bring"
 target = "apple"
 alignment = -60
@@ -199,63 +162,28 @@ reminder = "The apple."
 done = "Heh heh."
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"P" = { terrain = "floor", creature = "priest" }
-"V" = { terrain = "floor", creature = "warlock" }
-"d" = { terrain = "floor", creature = "deer" }
-"i" = { terrain = "floor", creature = "imp" }
-"C" = { terrain = "floor", creature = "wolf" }
-"K" = { terrain = "floor", creature = "knight" }
-"k" = { terrain = "floor", creature = "imp", faction = "folk" }
-"g" = { terrain = "floor", creature = "imp", alignment = "good" }
-"##;
-
-/// Fixture content with the built-in alignment rules, the yard on `map`.
-fn files_with(map: &str) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/materials.toml", MATERIALS),
-        ("data/objects.toml", OBJECTS),
-        ("data/dialogue.toml", DIALOGUE),
-        ("data/quests.toml", QUESTS),
-        ("data/legend.toml", LEGEND),
-        (
-            "data/alignment.toml",
-            include_str!("../../../../../assets/data/alignment.toml"),
-        ),
-        (
-            "data/vision.toml",
-            "[[vision]]\nid = \"normal\"\nname = \"Normal\"\nthreshold = 40\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/yard.toml",
-        &format!("name = \"The Yard\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/yard.toml",
-        "name = \"Yard\"\nstart_level = \"yard\"\nhp = 30\n\
-         stats = { strength = 30, dexterity = 30 }\ncarry = [\"apple*5\"]\n",
-    );
-    files
+/// A lit yard of `map` (`P` a good priest, `V` an evil warlock, `d` a deer, `i` an imp, `C` a
+/// wolf, `K` a good knight, all frail; `k` an imp of the folk, `g` a good imp), the player strong,
+/// quick, and with five apples.
+fn yard_of(map: &str) -> Scene {
+    (scene(map.trim_end()).without_hunger())
+        .start("hp = 30\nstats = { strength = 30, dexterity = 30 }\ncarry = [\"apple*5\"]")
+        .legend('P', "creature = \"align_priest\"")
+        .legend('V', "creature = \"align_warlock\"")
+        .legend('d', "creature = \"align_deer\"")
+        .legend('i', "creature = \"align_imp\"")
+        .legend('C', "creature = \"align_wolf\"")
+        .legend('K', "creature = \"align_knight\"")
+        .legend('k', "creature = \"align_folk_imp\"")
+        .legend('g', "creature = \"align_imp\", alignment = \"good\"")
+        .file("data/factions/zz_align.toml", FACTIONS)
+        .file("data/creatures/zz_align.toml", CREATURES)
+        .file("data/dialogue/zz_align.toml", DIALOGUE)
+        .file("data/quests/zz_align.toml", QUESTS)
 }
 
 fn yard(map: &str) -> World {
-    let content = Content::load(&files_with(map)).expect("test content is valid");
-    World::new(Arc::new(content), "yard", None).expect("world")
+    yard_of(map).world()
 }
 
 fn score(w: &World) -> i32 {
@@ -297,11 +225,11 @@ fn said(w: &World, text: &str) -> bool {
 /// Kicks whoever stands in `dir` (one hit point), the kick rigged to hit: they die of it.
 fn kick_to_death(w: &mut World, dir: Dir) {
     let at = w.player_pos().step(dir);
-    let target = w.state.actor_at("yard", at).expect("someone there").id;
+    let target = w.state.actor_at("scene", at).expect("someone there").id;
     rig_blow(w, (w.state.player, target), Rolled::Hit);
     w.apply(&Action::Kick(dir));
     assert!(
-        w.state.actor_at("yard", at).is_none(),
+        w.state.actor_at("scene", at).is_none(),
         "nobody died at {at}"
     );
 }
@@ -415,10 +343,9 @@ fn a_run_without_a_character_starts_neutral_and_dumps_say_the_band_only() {
     let actors = crate::dump::layer_rows(&w, crate::dump::Layer::Actors).join("\n");
     assert!(actors.contains("; alignment 0 (neutral)"), "{actors}");
     // Without the rules, nobody has a score and nothing is shown.
-    let mut files = files_with("#####\n#@..#\n#####\n");
-    files.remove("data/alignment.toml");
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let w = World::new(content, "yard", None).expect("world");
+    let w = (yard_of("#####\n#@..#\n#####\n").without_stories())
+        .without("data/alignment.toml")
+        .world();
     assert_eq!(w.state.player().rare().alignment, None);
     assert_eq!(w.perception().own_alignment(), None);
     let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Stats);
@@ -432,7 +359,7 @@ fn killing_a_good_priest_who_talks_is_the_worst() {
 
 #[test]
 fn killing_a_peaceful_evil_creature_is_evil_still() {
-    // An imp the level made folk.
+    // An imp of the folk.
     let w = yard("#####\n#k@.#\n#####\n");
     assert_eq!(w.stance(w.player_id(), ActorId(1)), Stance::Neutral);
     assert_eq!(after_killing("#####\n#k@.#\n#####\n"), -100);
@@ -456,14 +383,11 @@ fn killing_a_peaceful_neutral_person_is_evil() {
 fn killing_a_peaceful_person_in_a_beasts_form_is_no_hunt() {
     // In a beast's form (Sheep's, here a deer's), the warlock is still a person who talks:
     // killing them is no beast's hunt.
-    let mut files = files_with("#####\n#V@.#\n#####\n");
-    files.insert(
-        "data/status/790-deer_shaped.toml",
-        "[[status]]\nid = \"deer_shaped\"\nname = \"Deer-shaped\"\nmax = 1\neases = 60\n\
-         form = \"deer\"\n",
-    );
-    let content = Content::load(&files).expect("test content is valid");
-    let mut w = World::new(Arc::new(content), "yard", None).expect("world");
+    let deer = "[[status]]\nid = \"deer_shaped\"\nname = \"Deer-shaped\"\nmax = 1\neases = 60\n\
+                form = \"align_deer\"\n";
+    let mut w = (yard_of("#####\n#V@.#\n#####\n"))
+        .file("data/status/zz_deer_shaped.toml", deer)
+        .world();
     let warlock = ActorId(1);
     w.state
         .actors
@@ -612,7 +536,7 @@ fn good_folk_greet_the_evil_coldly_and_evil_folk_the_good() {
 /// The quest topics the creature in `dir` offers now.
 fn quest_topics(w: &World, dir: Dir) -> Vec<String> {
     let at = w.player_pos().step(dir);
-    let id = w.state.actor_at("yard", at).expect("someone there").id;
+    let id = w.state.actor_at("scene", at).expect("someone there").id;
     (w.topics(id).into_iter())
         .map(|t| t.id)
         .filter(|t| t.starts_with("quest-"))

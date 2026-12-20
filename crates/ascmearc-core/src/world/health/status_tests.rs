@@ -4,112 +4,69 @@
 
 use crate::action::{AttackKind, parse_actions};
 use crate::combat::{Blow, Strike};
-use crate::content::{ContentFiles, StatusId};
+use crate::content::StatusId;
 use crate::replay::Replay;
 use crate::stats::Stat;
 use crate::status::Effect;
 use crate::test_support::draws;
-use crate::test_support::{run, said as messages};
+use crate::test_support::{Scene, run, said as messages, scene};
 use crate::world::*;
 
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
-"##;
-
+// The kobolds fight the vermin too.
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
+id = "status_vermin"
 name = "vermin"
 hostile = ["player"]
 
 [[faction]]
-id = "kobolds"
+id = "status_kobolds"
 name = "kobolds"
-hostile = ["player", "vermin"]
+hostile = ["player", "status_vermin"]
 "##;
 
 // The rat is frail; the brute hits hard (every blow a big hit on a small target); the biter's
 // bite always poisons, the nipper's half the time.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "rat"
+id = "status_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
 weight = 4000
-faction = "vermin"
+faction = "status_vermin"
 stats = { toughness = 4 }
 attack = { damage = "1d2", name = "bite", verb = "bites" }
 level = 1
 xp = 5
 
 [[creature]]
-id = "brute"
+id = "status_brute"
 name = "kobold brute"
 glyph = "k"
 fg = "#60a040"
 weight = 30000
-faction = "kobolds"
+faction = "status_kobolds"
 stats = { strength = 30, toughness = 20 }
 base_hp = 20
 
 [[creature]]
-id = "biter"
+id = "status_biter"
 name = "biter"
 glyph = "b"
 fg = "#60a040"
 weight = 3000
-faction = "vermin"
+faction = "status_vermin"
 stats = { strength = 1, dexterity = 30 }
 attack = { damage = "1d2", name = "bite", verb = "bites", on_hit = [{ status = "poisoned", chance = 100, severity = 4 }] }
 
 [[creature]]
-id = "nipper"
+id = "status_nipper"
 name = "nipper"
 glyph = "n"
 fg = "#60a040"
 weight = 3000
-faction = "vermin"
+faction = "status_vermin"
 stats = { strength = 1, dexterity = 30 }
 attack = { damage = "1d2", name = "bite", verb = "bites", on_hit = [{ status = "poisoned", chance = 50, severity = 1 }] }
 "##;
@@ -117,10 +74,7 @@ attack = { damage = "1d2", name = "bite", verb = "bites", on_hit = [{ status = "
 // Round numbers: bleeding costs a hit point every 10 s per degree and eases a degree every 30 s;
 // poison a hit point every 60 s per degree, easing every 60 s, and weakens from 4 degrees on.
 // Weariness only halves healing, until cured.
-const STATUS: &str = r##"
-[healing]
-resting = 200
-
+const BLEEDING: &str = r##"
 [[status]]
 id = "bleeding"
 name = "Bleeding"
@@ -136,7 +90,9 @@ start = "You are bleeding."
 end = "The bleeding stops."
 dies = "bleeds to death"
 death = "Bled to death"
+"##;
 
+const POISONED: &str = r##"
 [[status]]
 id = "poisoned"
 name = "Poisoned"
@@ -148,65 +104,37 @@ regen = 50
 penalty = { from = 4, strength = -1, dexterity = -1 }
 start = "You feel sick."
 end = "The poison wears off."
+"##;
 
+const WEARY: &str = r##"
 [[status]]
-id = "weary"
+id = "status_weary"
 name = "Weary"
 max = 1
 regen = 50
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-">" = { terrain = "stairs_down", to = "below" }
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"k" = { terrain = "floor", creature = "brute" }
-"b" = { terrain = "floor", creature = "biter" }
-"n" = { terrain = "floor", creature = "nipper" }
-"##;
-
-/// The test content with a level "fight" on `map` (fully lit) and a scenario "fight" with
-/// `scenario` lines; `extra` files added or replaced.
-fn files(map: &str, scenario: &str, extra: &[(&str, &str)]) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    for (path, text) in [
-        ("data/terrain.toml", TERRAIN),
-        ("data/factions.toml", FACTIONS),
-        ("data/creatures.toml", CREATURES),
-        ("data/status.toml", STATUS),
-        ("data/legend.toml", LEGEND),
-        (
-            "levels/below.toml",
-            "name = \"Below\"\nambient = [255, 255, 255, 0]\nmap = '''\n####\n#<.#\n####\n'''\n\
-             [legend]\n\"<\" = { terrain = \"stairs_up\", to = \"fight\" }\n",
-        ),
-    ] {
-        files.insert(path, text);
-    }
-    files.insert(
-        "levels/fight.toml",
-        &format!("name = \"The Pit\"\nambient = [255, 255, 255, 0]\nmap = '''\n{map}'''\n"),
-    );
-    files.insert(
-        "scenarios/fight.toml",
-        &format!("name = \"Fight\"\nstart_level = \"fight\"\n{scenario}\n"),
-    );
-    for (path, text) in extra {
-        files.insert(path, text);
-    }
-    files
-}
-
-fn world_with(map: &str, scenario: &str, extra: &[(&str, &str)]) -> World {
-    let content = Content::load(&files(map, scenario, extra)).expect("test content is valid");
-    World::new(Arc::new(content), "fight", None).expect("world")
+/// A lit level of `map` (`r` a rat, `k` a brute, `b` a biter, `n` a nipper, `>` the stairs down
+/// to a room) and the player with `scenario`'s lines.
+fn pit(map: &str, scenario: &str) -> Scene {
+    let below = "name = \"Below\"\nambient = [255, 255, 255, 0]\nmap = '''\n####\n#<.#\n####\n'''\n\
+                 [legend]\n\"<\" = { terrain = \"stairs_up\", to = \"scene\" }\n";
+    (scene(map.trim_end()).without_hunger().start(scenario))
+        .legend('>', "terrain = \"stairs_down\", to = \"status_below\"")
+        .legend('r', "creature = \"status_rat\"")
+        .legend('k', "creature = \"status_brute\"")
+        .legend('b', "creature = \"status_biter\"")
+        .legend('n', "creature = \"status_nipper\"")
+        .file("data/factions/zz_status.toml", FACTIONS)
+        .file("data/creatures/zz_status.toml", CREATURES)
+        .file("data/status/010-bleeding.toml", BLEEDING)
+        .file("data/status/040-poisoned.toml", POISONED)
+        .file("data/status/zz_weary.toml", WEARY)
+        .file("levels/status_below.toml", below)
 }
 
 fn world_on(map: &str, scenario: &str) -> World {
-    world_with(map, scenario, &[])
+    pit(map, scenario).world()
 }
 
 /// A room to oneself.
@@ -276,11 +204,10 @@ fn time_cut_up_differently_ends_the_same() {
     // Waits of 6 s against waits of a minute (cost 10000): two minutes of bleeding and poison
     // in a hurt body, healing as the bleeding stops and the poison lets it.
     let mut quick = world_on(ALONE, "hp = 30");
-    let mut slow = world_with(
-        ALONE,
-        "hp = 30",
-        &[("data/actions.toml", "wait = 10000\nsearch = 10000\n")],
-    );
+    let mut slow = (pit(ALONE, "hp = 30"))
+        .edit("actions", "wait = 1000", "wait = 10000")
+        .edit("actions", "search = 1000", "search = 10000")
+        .world();
     for w in [&mut quick, &mut slow] {
         let player = w.player_id();
         set_hp(w, 30);
@@ -312,19 +239,23 @@ fn time_cut_up_differently_ends_the_same() {
 }
 
 /// The pit's player beside the kobold brute (every blow of its a big hit on 20 hit points), its
-/// blow rigged to land, no critical, in the turn a wait passes (the premise), and that wait.
+/// blow rigged to land once, no critical, in the turn a wait passes (the premise), and that wait.
 fn struck_by_the_brute() -> World {
     let mut w = world_on("#####\n#@k.#\n#####\n", "hp = 20");
     let (player, brute) = (w.player_id(), ActorId(1));
     let wait = |w: &mut World| w.apply(&Action::Wait).events;
     crate::test_support::rig_trial(&mut w, wait, |_, events| {
-        (events.iter()).any(|e| {
-            matches!(
-                e,
-                Event::Attacked { attacker, target, strike: Some(Strike::Hit { critical: false }), .. }
-                    if *attacker == brute && *target == player
-            )
-        })
+        let hits: Vec<_> = (events.iter())
+            .filter_map(|e| match e {
+                Event::Attacked { attacker, target, strike: Some(hit @ Strike::Hit { .. }), .. }
+                    if *attacker == brute && *target == player =>
+                {
+                    Some(*hit)
+                }
+                _ => None,
+            })
+            .collect();
+        hits == [Strike::Hit { critical: false }]
     });
     w.apply(&Action::Wait);
     w
@@ -607,8 +538,8 @@ fn healing_is_twice_as_fast_resting_and_slower_or_none_with_statuses() {
     };
     assert_eq!(hour(false, None), 15);
     assert_eq!(hour(true, None), 30, "twice as fast resting");
-    assert_eq!(hour(false, Some("weary")), 7, "half as fast");
-    assert_eq!(hour(true, Some("weary")), 15, "the two together");
+    assert_eq!(hour(false, Some("status_weary")), 7, "half as fast");
+    assert_eq!(hour(true, Some("status_weary")), 15, "the two together");
     // Bleeding stops it while it lasts (half a minute here), then it costs and heals as usual.
     let mut w = world_on(ALONE, "hp = 1000");
     let player = w.player_id();
@@ -645,10 +576,8 @@ fn creatures_bleed_to_death_where_the_player_sees_it() {
 
 #[test]
 fn a_creature_bled_to_death_by_the_players_wound_is_their_kill() {
-    let experience = include_str!("../../../../../assets/data/experience.toml");
     let bleed_out = |by: Option<ActorId>| {
-        let extra = [("data/experience.toml", experience)];
-        let mut w = world_with("#####\n#@.r#\n#####\n", "hp = 1000", &extra);
+        let mut w = world_on("#####\n#@.r#\n#####\n", "hp = 1000");
         let rat = ActorId(1);
         afflict(&mut w, rat, "bleeding", 5, by);
         for _ in 0..5 {
@@ -822,7 +751,8 @@ fn status_effects_are_saved_and_in_the_state_hash() {
     let effects = &mut me.inputs_unmade().effects;
     *effects = Default::default();
     effects.add(StatusId(0), w.content().status(StatusId(0)), 1, None);
-    effects.iter_mut().for_each(|e| e.status = StatusId(9));
+    let unknown = u16::try_from(w.content().status_defs().len()).expect("a status id");
+    effects.iter_mut().for_each(|e| e.status = StatusId(unknown));
     assert!(matches!(
         World::from_state(w.content().clone(), state),
         Err(WorldError::InconsistentState(_))
@@ -832,8 +762,8 @@ fn status_effects_are_saved_and_in_the_state_hash() {
 #[test]
 fn wounds_and_poison_replay() {
     let map = "#######\n#@k.n.#\n#..b..#\n#######\n";
-    let content = Arc::new(Content::load(&files(map, "hp = 1000", &[])).expect("content"));
-    let mut w = World::new(content.clone(), "fight", None).expect("world");
+    let mut w = world_on(map, "hp = 1000");
+    let content = w.content().clone();
     let mut replay = Replay::new(&w);
     let actions = "afflict:poisoned*4 afflict:bleeding*2 wait*5";
     for action in parse_actions(actions).expect("actions") {

@@ -116,6 +116,13 @@ impl Scene {
         self.without_rows("encounters", "data/encounters.toml")
     }
 
+    /// No star sign moves a stat: the horoscope's animals and elements without their `stats`.
+    pub(crate) fn without_sign_stats(self) -> Self {
+        let horoscope = ContentFiles::builtin().table_text("horoscope");
+        let lines = horoscope.lines().filter(|l| !l.starts_with("stats = "));
+        self.file("data/horoscope.toml", &lines.collect::<Vec<_>>().join("\n"))
+    }
+
     /// Nobody has a background story: no chapter and no epilogue (the settings stay).
     pub(crate) fn without_stories(self) -> Self {
         self.without_rows("background", "data/background.toml").without_rows("epilogue", "")

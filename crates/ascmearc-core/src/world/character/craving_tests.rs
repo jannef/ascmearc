@@ -53,12 +53,17 @@ pub(super) fn ratfolk() -> World {
     world_of(&files(), "ratfolk,thief")
 }
 
-/// A ratfolk where nothing craves (no `craving.toml`): the control whose marks are everything
-/// but the craving's (a vomit costs Toughness marks, `stats.toml`).
-pub(super) fn uncraving() -> World {
+/// The craving an elf's: a ratfolk or a human craves nothing.
+fn uncraved() -> ContentFiles {
     let mut files = files();
-    files.remove("data/rules/craving.toml");
-    world_of(&files, "ratfolk,thief")
+    files.replace_in_table("rules/craving", "race = \"ratfolk\"", "race = \"elf\"");
+    files
+}
+
+/// A ratfolk who craves nothing ([`uncraved`]): the control whose marks are everything but the
+/// craving's (a vomit costs Toughness marks, `stats.toml`).
+pub(super) fn uncraving() -> World {
+    world_of(&uncraved(), "ratfolk,thief")
 }
 
 pub(super) fn human() -> World {
@@ -149,9 +154,7 @@ fn every_sapient_corpse_trains_one_mark_and_a_rat_none() {
 #[test]
 fn a_human_is_untouched() {
     let mut w = human();
-    let mut files = files();
-    files.remove("data/rules/craving.toml");
-    let mut control = world_of(&files, "human,thief");
+    let mut control = world_of(&uncraved(), "human,thief");
     assert!(!w.craves());
     for _ in 0..30 {
         eat(&mut w, "kobold");
