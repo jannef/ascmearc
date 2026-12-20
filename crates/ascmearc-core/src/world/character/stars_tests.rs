@@ -1,6 +1,5 @@
 //! The birth sign's gifts: a sign grants its animal's and its element's
-//! talents, a lucky day one more and a title; they are computed, never stored as a choice, so a
-//! restored run gets them afresh; and each of the first gifts changes the one rule it names.
+//! talents, a lucky day one more and a title; a save holds them as they were; and each of the first gifts changes the one rule it names.
 
 use crate::burden::Burden;
 use crate::character::CharacterSpec;
@@ -14,23 +13,21 @@ use crate::world::skills::search::{Hidden, Look};
 use crate::world::*;
 
 /// A human warrior in the showcase, born under the `element` `animal` on day `day` of the
-/// month (the run restored with that birth, so the gifts are granted as a load grants them).
+/// month.
 fn born_under(animal: &str, element: &str, day: u32) -> World {
     born_with(BUILTIN.clone(), animal, element, day)
 }
 
 fn born_with(content: Arc<Content>, animal: &str, element: &str, day: u32) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w =
-        World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
+    let mut w = World::with_character(content, "showcase", Some(7), Some(&spec)).expect("world");
+    w.state.character.as_mut().expect("a character").born.day = day;
+    let sign = Sign {
         animal: animal.into(),
         element: element.into(),
-    });
-    character.born.day = day;
-    World::from_state(content, state).expect("restores")
+    };
+    crate::test_support::born_under(&mut w, Some(sign));
+    w
 }
 
 /// The talents held except a class's abilities (a warrior's come with the character: its
@@ -116,44 +113,18 @@ fn every_scenario_character_keeps_the_birth_and_sign_it_had() {
 }
 
 #[test]
-fn gifts_are_granted_afresh_on_restore_and_picks_are_kept() {
+fn a_load_holds_the_gifts_as_saved() {
     let w = born_under("roc", "earth", 9);
-    let content = w.content.clone();
-    assert_eq!(
-        held(&w),
-        [
-            "rocs_strength",
-            "eyes_of_the_heights",
-            "heedless",
-            "stone_hide",
-            "stonewise"
-        ]
-    );
-    // A save that lost them (or predates them) gets them back; a picked talent stays after.
-    let mut state = w.state().clone();
-    let actor = state.actors.get_mut(&state.player).expect("player");
-    actor.edit(&content).rare().talents = Default::default();
-    actor.take_talent(w.content(), "drilled", None); // the warrior's own ability, held before the pick
-    actor.take_talent(w.content(), "charge", None); // and its table's Charge
-    actor.take_talent(w.content(), "hardy", None);
-    let restored = World::from_state(w.content().clone(), state).expect("restores");
-    assert_eq!(
-        held(&restored),
-        [
-            "rocs_strength",
-            "eyes_of_the_heights",
-            "heedless",
-            "stone_hide",
-            "stonewise",
-            "hardy"
-        ]
-    );
-    // And the hash is the same as the run's that never lost them... once the pick is the same.
-    let mut picked = w.state().clone();
-    let actor = picked.actors.get_mut(&picked.player).expect("player");
-    actor.take_talent(w.content(), "hardy", None);
-    let picked = World::from_state(w.content().clone(), picked).expect("restores");
-    assert_eq!(picked.state_hash(), restored.state_hash());
+    let talents = |w: &World| w.state.player().rare().talents.clone();
+    let loaded = crate::save::decode(&crate::save::encode(&w), w.content().clone()).expect("loads");
+    assert_eq!(talents(&loaded), talents(&w));
+    // A gift gone from the saved run stays gone: a load grants nothing.
+    let mut w = w;
+    let content = w.content().clone();
+    let slotted = w.state.player().slotted(&content);
+    (w.edit_player().rare().talents).forget(&content, slotted, "stone_hide");
+    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
+    assert_eq!(talents(&loaded), talents(&w));
 }
 
 #[test]

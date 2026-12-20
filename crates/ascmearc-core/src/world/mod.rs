@@ -1226,8 +1226,7 @@ impl World {
         Ok(world)
     }
 
-    /// Restores a world from saved state. The player's sign's gifts are granted afresh
-    /// (`world/character/stars.rs`), as the content now has them.
+    /// Restores a world from saved state, as it was saved: only what is derived is made afresh.
     pub fn from_state(content: Arc<Content>, mut state: WorldState) -> Result<Self, WorldError> {
         state.check()?;
         let Some(scenario) = content.scenario(&state.scenario) else {
@@ -1326,8 +1325,7 @@ impl World {
             )));
         }
         // What is derived and never saved, made afresh from what was read back, once it is
-        // known to fit the content: each level's room index and what is derived of each actor
-        // (`World::assemble` makes the actors' again, once the player's gifts are granted).
+        // known to fit the content: each level's room index and what is derived of each actor.
         for level in state.levels.values_mut() {
             level.index_rooms();
         }
@@ -1342,19 +1340,6 @@ impl World {
                 "npc `{npc}` is actors {}: a named character is one actor",
                 ids.join(", ")
             )));
-        }
-        // A birth sign's gifts and the boons, granted afresh.
-        if let Some(player) = state.actors.get_mut(&state.player) {
-            let boons = std::mem::take(&mut player.rare_mut().boons);
-            let slotted = player.slotted(&content);
-            character::stars::grant(
-                &content,
-                state.character.as_ref(),
-                &boons,
-                &state.progress.stripped,
-                (slotted, &mut player.edit(&content).rare().talents),
-            );
-            player.rare_mut().boons = boons;
         }
         let mut world = Self::assemble(content, state);
         // The save was made after this turn's look: whom it missed stays missed (`notice.rs`).

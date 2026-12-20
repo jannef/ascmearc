@@ -43,11 +43,9 @@ pub(in crate::world) fn world_with(content: Arc<Content>, class: &str) -> World 
 
 /// [`world`] as the character `spec`, with `content`.
 pub(in crate::world) fn world_of(content: Arc<Content>, spec: &CharacterSpec) -> World {
-    let w = World::start_run(content.clone(), "showcase", Some(7), Some(spec), None, true)
+    let mut w = World::start_run(content.clone(), "showcase", Some(7), Some(spec), None, true)
         .expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;

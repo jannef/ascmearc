@@ -19,8 +19,8 @@
 //!   not hold (by id and choice, [`talent::offers`]), drawn, given with what it hands
 //!   out, and recorded in [`Actor::boons`](crate::world::Actor): never a level's pick.
 //! - **Forsaken** ([`World::bestow_flaw`]): one of the flaw talents (a birth sign's `flaw`) the
-//!   player lacks, drawn, given likewise, and recorded in `Actor::boons`, which a restored run
-//!   puts back beside the race's and the sign's gifts (`world/character/stars.rs`).
+//!   player lacks, drawn, given likewise, recorded in `Actor::boons`, and held among the
+//!   race's and the sign's gifts (`world/character/stars.rs`).
 //!
 //! Each returns whether it did anything (an outcome's `otherwise` line is said when none did)
 //! and calls `found` first. The draws are from the gameplay stream.
@@ -171,8 +171,8 @@ impl World {
 
     /// Talent `id` for `choice` is given to `actor` for life, with what it hands out, and kept
     /// among its boons (an altar's, a story's talent and flaw, `world/character/background.rs`; a
-    /// template, `world/character/template.rs`): the player's granted talents are put back in the
-    /// order a restored run gives them; a creature holds it as its own. A template whose `needs`
+    /// template, `world/character/template.rs`): the player's granted talents are put back in
+    /// grant order (`World::regrant`); a creature holds it as its own. A template whose `needs`
     /// the body lacks, or that one held excludes, is refused. Whether it was given.
     pub(in crate::world) fn bestow(
         &mut self,
@@ -205,21 +205,8 @@ impl World {
             choice: choice.map(str::to_string),
         });
         if player {
-            // Put in the order a restored run gives them (a flaw among the granted talents).
-            let character = self.state.character.clone();
-            let stripped = std::mem::take(&mut self.state.progress.stripped);
-            let me = self.player_mut();
-            let boons = std::mem::take(&mut me.rare_mut().boons);
-            let slotted = me.slotted(&content);
-            crate::world::character::stars::grant(
-                &content,
-                character.as_ref(),
-                &boons,
-                &stripped,
-                (slotted, &mut me.edit(&content).rare().talents),
-            );
-            me.rare_mut().boons = boons;
-            self.state.progress.stripped = stripped;
+            // A flaw goes among the granted talents.
+            self.regrant();
             self.take_up_skills(def.effects.iter().cloned());
         }
         self.train_skills(actor, &def.effects);

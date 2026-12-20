@@ -35,20 +35,19 @@ const PICKS: [(&str, Option<&str>, Option<&str>); 14] = [
 ];
 
 /// A human warrior in the showcase (seed 7), born under the `element` `animal` on an unlucky
-/// day, every score 14 and every hit point there; the run restored, so the gifts are granted
-/// as a load grants them.
+/// day, every score 14 and every hit point there.
 fn born(animal: &str, element: &str) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w =
+    let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: animal.into(),
-        element: element.into(),
-    });
-    character.born.day = 2;
-    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    w.state.character.as_mut().expect("a character").born.day = 2;
+    crate::test_support::born_under(
+        &mut w,
+        Some(Sign {
+            animal: animal.into(),
+            element: element.into(),
+        }),
+    );
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;

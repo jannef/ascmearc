@@ -30,14 +30,12 @@ fn world() -> World {
 
 fn world_with(content: Arc<Content>) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w =
+    let mut w =
         World::with_character(content.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     // Born under no sign, so the talents held are the ones picked (a sign's gifts are talents
     // too: world/character/stars_tests.rs).
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content.clone(), state).expect("restores");
-    // Nor the race's grant (a human's Versatile, world/character/racial_tests.rs) until a restore.
+    crate::test_support::born_under(&mut w, None);
+    // Nor the race's grant (a human's Versatile, world/character/racial_tests.rs).
     let slotted = w.state.player().slotted(&content);
     w.edit_player()
         .rare()

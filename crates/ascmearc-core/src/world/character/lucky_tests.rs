@@ -16,19 +16,19 @@ use crate::world::combat::fight::Harm;
 use crate::world::*;
 
 /// A human warrior in the showcase (seed 7) born under the `element` `animal` on day `day`, every
-/// score 14 and at full hit points; the run restored, so the gifts are granted as a load does.
+/// score 14 and at full hit points.
 fn born(element: &str, animal: &str, day: u32) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w =
+    let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: animal.into(),
-        element: element.into(),
-    });
-    character.born.day = day;
-    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    w.state.character.as_mut().expect("a character").born.day = day;
+    crate::test_support::born_under(
+        &mut w,
+        Some(Sign {
+            animal: animal.into(),
+            element: element.into(),
+        }),
+    );
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;

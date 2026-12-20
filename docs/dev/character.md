@@ -90,14 +90,14 @@ through them), then the rules that span modules.
 
 - `TalentMods`: the one aggregation every rule reads, one read per effect where the rules read
   what magic items do.
-- **Granted talents are never a stored choice.** `stars::grant` (through `Talents::regrant`) puts
-  the race's talents and the birth sign's gifts into `Actor::talents` at the start and again on
-  every restore (`World::from_state`), so a gift added to the data reaches a saved character and
-  a removed one leaves it. Granted talents are never offered (`may_take` refuses them).
+- **Granted talents** are never offered (`may_take` refuses them): `stars::grant` (through
+  `Talents::regrant`) puts the race's talents and the birth sign's gifts into `Actor::talents`
+  at the start, and a save holds them.
 - **Boons** (`Actor::boons`) are talents given for life outside every pick: an altar's Chosen and
   Forsaken, a story's talent and flaw, oath and craving rows, profane gifts, templates. All are
-  given by `World::bestow` (`World::bestow_gift` for a profane gift) and put back by
-  `stars::grant` on every restore. A stripped talent (`Progress::stripped`) is never granted again.
+  given by `World::bestow` (`World::bestow_gift` for a profane gift) and kept in grant order by
+  `stars::grant` whenever the granted talents change. A stripped talent (`Progress::stripped`)
+  is never granted again.
 - Class tables: `class::grant` gives each talent the table names up to the level that the player
   lacks, whatever its `needs`, at creation and each level; nothing is taken away. A table naming
   a talent already held gives a pick in its place (`class::held_already`).

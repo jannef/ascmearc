@@ -56,10 +56,8 @@ fn world_asking(map: &str, trained: bool, race: &str, class: &str, asking: Optio
         ),
     );
     let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    let w = World::new(content.clone(), "rig_hall", None).expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    let mut w = World::new(content.clone(), "rig_hall", None).expect("world");
+    crate::test_support::born_under(&mut w, None);
     if trained {
         let disable = w
             .content

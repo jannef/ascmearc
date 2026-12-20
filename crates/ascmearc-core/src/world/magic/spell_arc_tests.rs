@@ -127,11 +127,9 @@ fn hall(seed: u64) -> World {
     let content = Arc::new(Content::load(&files()).expect("content"));
     let spec: CharacterSpec = "human,wizard".parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    let w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
+    let mut w = World::start_run(content.clone(), "hall", Some(seed), Some(&spec), None, true)
         .expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     crate::test_support::noticed(&mut w);
     // Below every rung of Chain lightning's ladders.
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));

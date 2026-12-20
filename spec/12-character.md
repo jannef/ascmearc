@@ -36,7 +36,7 @@ Part of the design document; the index is [`specification.md`](../specification.
 ## Birth sign
 
 - Every year has an animal (12) and an element (5); both advance on the new year, so every pair comes once in a 60-year great cycle. The sign is the birth year's; the player never chooses it.
-- Each animal gives two gifts and a flaw, each element two gifts, as granted talents. They are computed from the sign whenever a run starts or loads, never stored as a choice, so new data reaches old saves.
+- Each animal gives two gifts and a flaw, each element two gifts, as granted talents, given as the run starts.
 - A flaw is shown dimmed, after "but", and is never a prerequisite.
 - Some gifts are actives, used from the abilities menu's Birth sign group, each with a cooldown.
 - Each animal and element also has one talent that is picked, not granted, offered only to those born under it.

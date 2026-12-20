@@ -67,7 +67,7 @@ fn world(class: &str) -> World {
     let content = content();
     let spec: CharacterSpec = format!("human,{class}").parse().expect("a character");
     let spec = spec.with_talents(vec!["keen_ears".into(), "lean".into(), "pious".into()]);
-    let w = World::start_run(
+    let mut w = World::start_run(
         content.clone(),
         "showcase",
         Some(7),
@@ -76,9 +76,7 @@ fn world(class: &str) -> World {
         true,
     )
     .expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }

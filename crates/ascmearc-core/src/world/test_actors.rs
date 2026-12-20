@@ -75,3 +75,11 @@ pub(crate) fn train(w: &mut World, id: ActorId, skill: &str, value: u16) {
     *skills = all.into_iter().collect();
     drop(edit);
 }
+
+/// The player born under `sign` (none: under no sign): the sign's gifts in place of the old
+/// sign's, the scores and kit as they were rolled, and looked around with them.
+pub(crate) fn born_under(w: &mut World, sign: Option<crate::content::Sign>) {
+    w.state.character.as_mut().expect("a character").sign = sign;
+    w.regrant();
+    w.perceive(&mut Vec::new());
+}

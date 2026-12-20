@@ -38,11 +38,9 @@ fn hall(race: &str) -> World {
     let mut picks = vec!["keen_ears".into(), "lean".into(), "pious".into()];
     picks.truncate(if race == "human" { 3 } else { 2 });
     let spec = spec.with_talents(picks);
-    let w =
+    let mut w =
         World::start_run(content.clone(), "hall", Some(1), Some(&spec), None, true).expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(40));
     for spell in ["lightning_bolt", "ray_of_frost"] {
         let id = w.content.spell_id(spell).expect("a spell");

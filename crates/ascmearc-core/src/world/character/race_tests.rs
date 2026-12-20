@@ -156,11 +156,10 @@ fn world_in(scenario: &str, race: &str) -> World {
 /// leave the race's rules alone).
 fn seeded(scenario: &str, race: &str, seed: u64) -> World {
     let spec: CharacterSpec = format!("{race},warrior").parse().expect("spec");
-    let w =
+    let mut w =
         World::with_character(CONTENT.clone(), scenario, Some(seed), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    World::from_state(CONTENT.clone(), state).expect("restores")
+    crate::test_support::born_under(&mut w, None);
+    w
 }
 
 fn said(w: &World, text: &str) -> bool {
