@@ -332,7 +332,7 @@ fn each_talent_changes_the_rule_it_names() {
     );
 
     // Light step: Quiet +2 on the listener's check; the step itself as loud as anyone's
-    // (docs/design/stealth.md §9.2: talents add flat points, never a percent).
+    // (#2552: talents add flat points, never a percent).
     let level = w.state.current().clone();
     let step = Act::Step(w.player_pos());
     let loud = |w: &World| {
@@ -348,8 +348,8 @@ fn each_talent_changes_the_rule_it_names() {
 
 #[test]
 fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
-    // Hide, Quiet, Notice, Listen (docs/design/stealth.md §9.1): each a flat sum, a talent
-    // named for one sense moving only that sense's stats (§9.2).
+    // Hide, Quiet, Notice, Listen (#2552): each a flat sum, a talent
+    // named for one sense moving only that sense's stats (#2552 §9.2).
     let content = BUILTIN.clone();
     let stats = |w: &World| {
         let p = player(w);
@@ -379,7 +379,7 @@ fn the_four_stats_sum_skills_and_talents_each_to_its_own_sense() {
         let moved: Vec<i32> = (0..4).map(|i| held[i] - base[i]).collect();
         assert_eq!(moved, moves, "{id}");
     }
-    // The six of §9.2's test together.
+    // The six of #2552 §9.2's test together.
     let mut w = world();
     for id in [
         "shadow_wise",

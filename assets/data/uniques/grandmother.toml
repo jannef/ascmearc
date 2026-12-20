@@ -1,6 +1,6 @@
 # The Grandmother (#1976, #2091): a mithril great sword for the drop pool (#2103; placed
 # nowhere else but the test world's quarry). Raw weight past any rare great sword's at item level
-# 40 (docs/design/item-level-40.md §10): +10 damage and six more d6 (Sharp and Heavy far above
+# 40 (#2004): +10 damage and six more d6 (Sharp and Heavy far above
 # their top tiers, +7 and 2d10), a sure, strong arm (+6 to hit, +6 Strength), and a blade so
 # heavy it drags its wielder down (−2 to Dodge, so −2 Defence against every attack: a penalty
 # only a unique carries; Dodge adds up, so it always counts). Every value set by hand (`=`), so

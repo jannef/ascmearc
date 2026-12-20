@@ -1,4 +1,4 @@
-//! The castle (#2694; docs/design/level-generators.md §3.1; `docs/dev/mapgen.md` "The castle"):
+//! The castle (#2694; #2640; `docs/dev/mapgen.md` "The castle"):
 //! a built place with an outside and an inside, a front and a back, laid from the outside in.
 //! You move through rooms, never along corridors, and the rooms grow more private the more
 //! doors lie between them and the way in.

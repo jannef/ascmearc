@@ -41,7 +41,7 @@ fn going_out_dialog(view: &PerceptionView<'_>, dir: Dir) -> Option<Dialog> {
 }
 
 /// The dialog `<` asks where an ending is offered ([`PerceptionView::departure`];
-/// docs/design/first-victory.md §5.3): titled by the place's name, asking the row's `ask` (in
+/// #2645): titled by the place's name, asking the row's `ask` (in
 /// the words of the run's motive, where the row has them);
 /// leave (`y`: `Action::Depart`, which ends the run) or stay (`n`, Esc; selected first). None
 /// where no ending is offered: `<` is a plain ascent there.

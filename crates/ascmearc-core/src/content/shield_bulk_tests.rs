@@ -1,4 +1,4 @@
-//! A shield's `bulk` (#2834, `docs/design/attack-speed.md` §8): every shield has one, 0 to 50,
+//! A shield's `bulk` (#2834): every shield has one, 0 to 50,
 //! and nothing else does.
 
 #[test]

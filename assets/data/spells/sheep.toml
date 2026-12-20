@@ -1,4 +1,4 @@
-# Sheep (docs/design/polymorph.md §6): the hostile polymorph. Its target takes a sheep's body
+# Sheep (#3022): the hostile polymorph. Its target takes a sheep's body
 # for a while (the status `sheeped`): melded gear, a butt for a blow, no spells. Balance later.
 [[spell]]
 id = "sheep"

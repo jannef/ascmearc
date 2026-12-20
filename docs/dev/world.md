@@ -157,8 +157,8 @@ extra cost and kicks it; opening it pulls the wedge.
 
 - `World::bump_seal` is one line at the top of the player's move. A gate is no door: every door
   action and digging refuses it as a wall. Creatures never open a gate.
-- `no_teleport`: `World::teleport` asks `World::teleport_barred` first; Blink and a miscast's
-  swap ask it too; a creature's blink does not.
+- `no_teleport`: everyone there holds the anchor status (`World::level_anchor`), so
+  `World::teleport` moves no one there.
 - Marks of the run are placed by content, never planned. The loader requires every mark with a
   gate to have a stone its campaign's runs always reach, never behind its own gate.
   Generation never reads the run's state, so a level made before a strike and one made after are
@@ -192,10 +192,6 @@ Chokepoints:
 - `World::know_trap` is the one way the player learns a trap.
 - Bursts and bolts go through the spell code scrolls share (`World::cast_burst`,
   `World::cast_bolt`), so what is drawn is what is hit.
-- `World::teleport` is every random landing but a fall's: its cells are those reached on foot
-  from the level's way in (`World::foot_reach`, #2644), so no teleport lands in a sealed room or
-  anywhere cut off. Blink and an arrival's free cell filter the same way; `World::lands_on`
-  (walkable, no trap, no ice) is shared.
 - `World::trap_deals`: a trap's blow is dealt like any other; its kills earn nothing, unless
   rigged.
 
@@ -298,8 +294,7 @@ Each effect does its work at one hook, one line where the rule happens:
 
 Sealing a treasure room never breaks `connect::validate` (its eligibility asks it). A sealed
 greater treasure room is exempt from "every walkable cell reached" only with a sound breach; stairs,
-keys, and creatures are never inside it. Teleports and blinks never land in it while its breach
-stands.
+keys, and creatures are never inside it. A teleport may land inside.
 
 ### Ammunition's make
 

@@ -9,7 +9,7 @@
 //! [`World::difficulty_of`]). Made, the trap is gone; failed, it stays, and failed by
 //! the `[disarm]` `springs_short_by` of `data/traps.toml` or more it goes off at the player
 //! ([`World::spring_trap`]: an arrow from its slit at them, spears at them, its blast, its bolt
-//! through them, a pit's fall and climb, an alarm, a teleport of them; a burst on a chest blows the
+//! through them, a pit's fall and climb, an alarm; a burst on a chest blows the
 //! chest apart). Every try takes the `disarm` action's time and may earn Disable device a training
 //! mark (training stream), whatever comes of it; nothing remembers a failed one, so the next try
 //! may make it (no limit on trying again).

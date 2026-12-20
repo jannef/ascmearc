@@ -384,7 +384,6 @@ impl World {
         // A line of data, by its key (`docs/dev/localization.md` "Lines of data").
         self.say(data_line::said(data_line::mishap_message(&mishap.id)));
         let player = self.state.player;
-        let here = self.player_pos();
         match mishap.effect {
             MishapEffect::Nothing => {}
             MishapEffect::Status {
@@ -402,7 +401,7 @@ impl World {
                 me.mana = (me.mana - lost).max(0);
             }
             MishapEffect::Teleport => {
-                self.teleport(player, here, events);
+                self.teleport_away(player, events);
             }
             MishapEffect::LoseMark => {
                 let marked: Vec<Stat> = (Stat::ALL.iter().copied())

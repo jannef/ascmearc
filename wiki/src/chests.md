@@ -139,8 +139,8 @@ You cannot [dig into](digging.md#digging) a chest.
 Some chests are **trapped**, with the same [traps](traps.md) that [doors](doors.md#trapped-doors)
 have: an [arrow](traps.md#trap-arrow), [spears](traps.md#trap-spear), a
 [fireball](traps.md#trap-fireball), [frost](traps.md#trap-frost),
-[lightning](traps.md#trap-lightning-bolt), an [alarm bell](traps.md#trap-alarm), or a
-[teleport](traps.md#trap-teleport), but never a [pit](traps.md#trap-pit). The trap is hidden, and
+[lightning](traps.md#trap-lightning-bolt), or an [alarm bell](traps.md#trap-alarm), but never a
+[pit](traps.md#trap-pit). The trap is hidden, and
 goes off at you:
 
 - when you **open** the chest, with a key, without one, or after picking its lock.

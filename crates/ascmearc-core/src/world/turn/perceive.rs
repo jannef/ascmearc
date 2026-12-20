@@ -527,12 +527,6 @@ impl World {
                         (TrapEffect::Pit { .. }, false, Some(who)) => {
                             Some(Msg::new(msg::turn::FALL_INTO_PIT).role("who", who))
                         }
-                        (TrapEffect::Teleport, true, _) => {
-                            Some(msg::turn::WRENCHED_ELSEWHERE.into())
-                        }
-                        (TrapEffect::Teleport, false, Some(who)) => {
-                            Some(Msg::new(msg::turn::VANISHES).role("who", who))
-                        }
                         _ => None,
                     };
                     reports.extend(said.map(|said| (said, true)));

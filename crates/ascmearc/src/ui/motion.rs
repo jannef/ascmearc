@@ -317,7 +317,7 @@ pub(super) fn track(
         let turn = game.world.turn();
         if motion.turn.replace(turn) != Some(turn) {
             let events = &game.last_outcome.events;
-            // A level change, or the player moved farther than a step (a teleport trap).
+            // A level change, or the player moved farther than a step (a teleport).
             let player = game.world.player_id();
             snap |= events.iter().any(|e| match *e {
                 Event::LevelChanged { .. } => true,

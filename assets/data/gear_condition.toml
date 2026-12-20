@@ -108,7 +108,7 @@ marvellous = 300
 masterwork = 150
 ornament = 18
 
-# The ladders' top (docs/design/item-level-40.md §6): Fine gives way as Marvellous and Masterwork
+# The ladders' top (#2004): Fine gives way as Marvellous and Masterwork
 # grow. Past 40 this row holds.
 [[item_level]]
 level = 40

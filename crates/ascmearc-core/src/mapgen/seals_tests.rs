@@ -1,5 +1,5 @@
 //! The seal planner and validator (`seals.rs`) on Grundlēas's fifth floor, its seal puzzle
-//! (docs/design/level-generators.md §5.3, §5.4, §5.6): §5.4's properties checked by a walk of
+//! (#2640): the puzzle's properties checked by a walk of
 //! this file's own, as the player moves (eight ways, a gate opened from its inner side by
 //! [`SealGate::from_inside`]), and the validator refusing floors made to break them.
 
@@ -88,7 +88,7 @@ fn play(level: &LevelTemplate) -> (Vec<(Pos, bool)>, Grid<bool>) {
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(24))]
 
-    /// §5.4 on the puzzle floor, by the walk above: two or three gates, each with one stone of its
+    /// The puzzle's properties on the puzzle floor, by the walk above: two or three gates, each with one stone of its
     /// own mark; they open in order from the `<` and every one opens; none from its inner side
     /// first; the stairs and every walkable cell reached once they are open; and from any
     /// walkable cell, with every gate shut, the player walks out to the `<`.

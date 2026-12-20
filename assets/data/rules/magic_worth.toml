@@ -20,7 +20,7 @@
 # and 45 + 60 = 105 identified with Sharp's first tier (level 1), three and a half times its base;
 # a rare long sword (worth 80) with four affixes of level 8 tiers is worth 160 + 4 × 130 = 680.
 # The gold grows slowly with the tier's level so that a rare of item level 40 stays a purchase a
-# level-40 character can imagine (docs/design/item-level-40.md §9).
+# level-40 character can imagine (#2004).
 
 rarity = { magic = 50, rare = 100 }
 affix = { each = 50, per_level = 10 }

@@ -61,6 +61,7 @@ epitaph_own = "Killed by their own {what:bare}"
 epitaph_own_spell = "Killed by their own {noun:bare}"
 epitaph_profane = "Taken by the Profane"
 epitaph_starvation = "Starved to death"
+epitaph_teleport = "Crushed against another at a teleport's end"
 epitaph_trap = "Killed by {trap:a}"
 # `feel`: the stat's comparative ("stronger").
 elixir_rise = "You feel {feel:bare}."

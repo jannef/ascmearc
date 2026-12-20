@@ -14,8 +14,8 @@
 //!   most it, the same in anyone's hands.
 //! - **Effects**, each on existing code: `dig` breaks the walls on its line
 //!   ([`World::break_wall`], as dug through) until one too hard for its `power`, a door, or the
-//!   level's edge stops it; `teleport` moves the first creature on its bolt to a free cell of the
-//!   level ([`World::teleport`], the teleport trap's), an attack on it as a blow is (a shopkeeper
+//!   level's edge stops it; `teleport` teleports the first creature on its bolt elsewhere on the
+//!   level ([`World::teleport_away`]), an attack on it as a blow is (a shopkeeper
 //!   turns on the user); `status` gives everyone in its burst but the user its status
 //!   ([`World::afflict`], as an area hex does).
 //! - **Identification**: a rod type is unknown ("a bone rod", [`crate::scroll_label`]) until one
@@ -25,7 +25,7 @@
 //! No skill applies (there is no Use magic device skill): a rod costs its own mana and
 //! reaches by its user's Willpower, whoever holds it.
 //!
-//! Determinism: nothing here draws; a teleport's landing cell is the teleport trap's hash.
+//! Determinism: nothing here draws but a teleport's landing ([`World::draw_landing`]).
 
 use super::spell::burst_cells;
 use crate::action::{Breach, Event};
@@ -208,14 +208,11 @@ impl World {
         let pos = self.state.actors[&target].pos;
         let seen = self.perception.sees_actors_at(pos);
         let who = self.called_phrase(&self.state.actors[&target]);
-        // Where teleports fail (`fixtures/seal.rs`), the failure is said and it stays.
-        let moved = self.teleport(target, pos, events);
+        // An anchored one's failure is said and it stays (`teleport.rs`).
+        let moved = self.teleport_away(target, events);
         // An attack, as a blow is (`provoke.rs`).
         self.provoke(target);
-        if seen && self.is_rooted(target) {
-            // A rooted one is never moved (`rooted.rs`).
-            self.say(Msg::new(msg::magic::HOLDS_FAST).role("who", who));
-        } else if seen && moved {
+        if seen && moved {
             self.say(Msg::new(msg::magic::VANISHES).role("who", who));
         }
     }

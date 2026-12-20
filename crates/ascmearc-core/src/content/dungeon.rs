@@ -78,8 +78,8 @@
 //! key = "rusty_key"             # optional: rooms levels lock a few rooms with its lock
 //! walls = "adamant"             # optional: a wall terrain nothing breaks, in place of the
 //!                               # generators' (no veins, no sealed rooms; not beside `ores`)
-//! no_teleport = true            # optional: every teleport there fails, and no teleport trap is
-//!                               # laid, nor a room that warps (`world/fixtures/seal.rs`);
+//! no_teleport = true            # optional: everyone there holds the teleport anchor
+//!                               # (`world/magic/teleport.rs`);
 //!                               # default false
 //! seals = [2, 3]                # optional: seal gates, fewest and most, each with its stone
 //!                               # (`mapgen/seals.rs`); a `rooms` floor with `walls` and
@@ -702,7 +702,7 @@ pub struct LevelPlan {
     /// breaks; such a floor has no veins and no sealed rooms ([`DungeonDef::check_walls`]).
     /// `None`: the generators' own.
     pub walls: Option<String>,
-    /// Whether teleports fail on it, and no teleport trap is laid there.
+    /// Whether everyone on it holds the teleport anchor.
     pub no_teleport: bool,
     /// The seal gates it gets, fewest and most, each with its stone (`mapgen/seals.rs`; only a
     /// `rooms` floor with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
@@ -791,8 +791,8 @@ pub struct DungeonDef {
     pub campaign: Option<String>,
 }
 
-/// Refuses a plan's `seals` without what makes the puzzle hold (docs/design/level-generators.md
-/// §5.1, §5.3): a `rooms` floor (the one kind with the planner), `walls` nothing breaks,
+/// Refuses a plan's `seals` without what makes the puzzle hold (#2640):
+/// a `rooms` floor (the one kind with the planner), `walls` nothing breaks,
 /// `no_teleport`, and enough marks of scope `level` (`marks`) for its most gates.
 fn check_seals(plan: &LevelPlan, marks: usize) -> Result<(), String> {
     let [fewest, most] = plan.seals;
@@ -868,7 +868,7 @@ impl DungeonDef {
         self.endless.is_some() && self.row(depth).is_some_and(|r| r > 0)
     }
 
-    /// Checks every plan's `walls` (docs/design/level-generators.md §5.1): a solid, opaque
+    /// Checks every plan's `walls` (#2640): a solid, opaque
     /// terrain nothing breaks (`breaks`, the burn), on a floor with no veins and no sealed rooms.
     /// `ores` beside it, or a favoured sealed room, is refused; the sealed rooms are banned from
     /// its draws, and its veins are never laid (`mapgen/vein.rs`).

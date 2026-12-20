@@ -1,4 +1,4 @@
-//! The `woods` kind (`woods.rs`, docs/design/level-generators.md §6.1), step by step on the
+//! The `woods` kind (`woods.rs`, #2640), step by step on the
 //! showcase's forest and dense forest squares: the trees keep their stand's gap, the trails join
 //! every attractor on dry footing, a loop is laid only where it cuts a detour, and the rim is what
 //! the field passes made of it.

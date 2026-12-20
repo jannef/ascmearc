@@ -702,8 +702,8 @@ pub struct LevelTemplate {
     /// (`mapgen/seals.rs`) and its vaults', a level file's or a vault file's of the run, by their
     /// legends' `mark` (`seal_run.rs`).
     pub seals: super::Seals,
-    /// Whether every teleport that starts or would end here fails (a branch plan's
-    /// `no_teleport`); `false` in a level file.
+    /// Whether everyone here holds the teleport anchor (a branch plan's `no_teleport`,
+    /// `world/magic/teleport.rs`); `false` in a level file.
     pub no_teleport: bool,
 }
 

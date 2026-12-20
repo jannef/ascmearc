@@ -15,7 +15,9 @@ what the picture may read, the order of the layers, how effects are made, and wh
 - **A shadow from a hidden cause may show; its cause may not.** The game says which cells the
   terrain shades from the sun or a moon, whole cells, from causes seen or not; the GPU draws how
   (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from the
-  snapshot's `PerceptionView::near_solid`.
+  snapshot's `PerceptionView::near_solid`; a glyph caster out of sight whose sky shadow falls
+  on open ground seen, from `PerceptionView::hidden_casters` (its glyph and heights only, the
+  glyph in `Solid::creature_glyphs` where no creature stands).
 - **Only a creature the player has noticed casts a shadow**: an unnoticed one must not show
   through its shadow.
 - **Presentation data is not in the content fingerprint** (`data/effects.toml`, `title.toml`,
@@ -164,7 +166,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 - **Air that glows** (`ui/air_glow.rs`, `data/air_glow.toml`): only what is airborne; a wall
   stops it and holds none. The sun, the moons, and the ambient light light no air. Behind
   `glow`; none at Low.
-- **Depth blur** (`docs/design/wizard-tower.md` §6): cells seen from storeys up; behind
+- **Depth blur**: cells seen from storeys up; behind
   `distortion`; free glyphs are never blurred.
 - **Post** (`render/post.rs`): with `glow` off the scene is pixel-identical to no effects. The
   vignette and a hard blow's shadow only darken; behind `screen_fades`.

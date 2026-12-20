@@ -1,4 +1,4 @@
-//! Weapon tiers (#2834, `docs/design/attack-speed.md` §4): every weapon and missile weapon has a
+//! Weapon tiers (#2834): every weapon and missile weapon has a
 //! tier and a cost in its band, a material moves the cost within its bound, and the loader
 //! refuses a cost outside the band.
 

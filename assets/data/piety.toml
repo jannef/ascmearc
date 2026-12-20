@@ -3,8 +3,7 @@
 # every move (a deed) stops at those ends; what lies beyond is kept for something rare later.
 # Every number is hidden in the game and stated in the wiki.
 #
-# A score starts at 0, or for the player's own faith at their class's `piety` (classes/: the
-# priest's 20, the paladin's 40). Deeds move it by their worth, whole (no diminishing): each
+# A score starts at 0 (no class starts with a vow: spec/12-character.md "Piety"). Deeds move it by their worth, whole (no diminishing): each
 # side's base table below, with a faith's own `[faith.piety]` (faiths/) over it. Nothing else
 # moves it but prayer's price (prayer.toml) and heresy: a prayer at a living altar of the other
 # side tears `heresy` from the score with the player's god, never below 0 (a score at 0 or below

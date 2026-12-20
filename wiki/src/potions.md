@@ -61,10 +61,10 @@ Five potions do one thing at once:
   damage](diseases.md#stat-damage) is mended, every [drained](stats.md#drained-stats) point comes
   back, and [Stiffening](status-list.md#status-stiffening) ends. Unlike the scroll, it is
   drunk even when there is nothing to restore ("You feel whole.").
-- The **potion of blinking** moves you at once to a random free cell of the level, as a
-  [teleport trap](traps.md#trap-teleport) does: anywhere, in sight or not, near danger or far
-  from it. On the [overworld](overworld.md) it does nothing, and on a level where
-  [teleports fail](doors.md#levels-where-teleports-fail) it fails.
+- The **potion of blinking** [teleports](magic.md#teleports) you at once to a random cell of the
+  level: anywhere, in sight or not, near danger or far from it. On the
+  [overworld](overworld.md) it does nothing, and while you are
+  [anchored](status-list.md#status-anchored) it fails.
 - The **potion of polymorph** changes your race for good, to one drawn at random among those you
   are not, as a [polymorph trap](traps.md#trap-polymorph) does (see [A change for
   good](polymorph.md#a-change-for-good)).

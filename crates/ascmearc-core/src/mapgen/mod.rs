@@ -79,8 +79,8 @@ use crate::chest::Chest;
 use crate::content::{
     Altar, AltarWeights, Content, CreatureId, CreatureSpawn, DungeonDef, FaithId, Flow, Generator,
     GeneratorKind, LevelKind, LevelPlan, LevelTemplate, LightId, ObjectId, Place, RoomOdds, Seals,
-    Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId, Trap, TrapEffect,
-    TrapId, Vault, VaultMonsters, secret_look, sibling,
+    Secret, ShopOdds, ShopPlan, SpecialRoom, StairsDir, StairsLink, TerrainId, Trap, Vault,
+    VaultMonsters, secret_look, sibling,
 };
 use crate::door::Lock;
 use crate::geom::{Dir, Pos};
@@ -855,7 +855,7 @@ fn terrain_counting(
             name: def.level_name(depth),
             arrival: None,
             ambient: plan.ambient,
-            // A tower's floors stand under the sky (docs/design/wizard-tower.md §7), and so does a
+            // A tower's floors stand under the sky (#1761), and so does a
             // climbing castle's roof.
             kind: match def.tower.is_some() || def.is_roof(depth) {
                 true => LevelKind::Outdoor,
@@ -1007,14 +1007,7 @@ fn hide_traps(
     seed: u64,
     plan: &LevelPlan,
 ) {
-    // No teleport trap where teleports fail (`no_teleport`), a vault's neither.
-    let teleport = |t: TrapId| content.trap(t).effect == TrapEffect::Teleport;
-    if plan.no_teleport {
-        template.traps.retain(|_, trap| !teleport(trap.kind));
-    }
-    let kinds: Vec<TrapId> = (plan.traps.iter().copied())
-        .filter(|&t| !(plan.no_teleport && teleport(t)))
-        .collect();
+    let kinds = &plan.traps;
     if kinds.is_empty() {
         return;
     }

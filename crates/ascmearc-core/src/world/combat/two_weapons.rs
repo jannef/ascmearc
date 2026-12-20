@@ -1,4 +1,4 @@
-//! What an attack with a weapon in each hand costs (#2834, `docs/design/attack-speed.md` §9):
+//! What an attack with a weapon in each hand costs (#2834):
 //! both blows ([`World::second_blow`]) for the two hands' prices together, each hand's cost less
 //! its own pool of "faster" (its own weapon skill's speed and affixes, the style and what the
 //! actor wears shared), times the two-weapon style's `pair` percent by its value (Twin Blades:

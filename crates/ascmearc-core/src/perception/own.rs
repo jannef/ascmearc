@@ -109,7 +109,7 @@ pub struct OwnTalent {
     pub craving: bool,
     /// A band of the dwarves' oath table gave it (docs/dev/character.md): "(oath)"; never an altar's.
     pub oath: bool,
-    /// A template (the half-elf's, docs/design/polymorph.md §3): "(template)"; never an altar's.
+    /// A template (the half-elf's, #3022): "(template)"; never an altar's.
     pub template: bool,
 }
 
