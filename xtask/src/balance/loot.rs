@@ -60,12 +60,14 @@ fn saved(stack: &Stack) -> serde_json::Value {
 
 /// How many affixes `stack` rolled, if it is magic.
 fn affixes(stack: &Stack) -> Option<usize> {
-    saved(stack)["magic"]["affixes"].as_array().map(Vec::len)
+    saved(stack)["rare"]["magic"]["affixes"]
+        .as_array()
+        .map(Vec::len)
 }
 
 /// Whether `stack` is made finer than plain (Fine, Marvellous, or Masterwork).
 fn improved(stack: &Stack) -> bool {
-    (saved(stack)["worked"]["improved"].as_array()).is_some_and(|a| !a.is_empty())
+    (saved(stack)["rare"]["worked"]["improved"].as_array()).is_some_and(|a| !a.is_empty())
 }
 
 /// Whether `stack` is a unique of the drop pool.

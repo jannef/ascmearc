@@ -60,12 +60,13 @@ use std::borrow::Cow;
 /// has done to it (Temper; [`Worked`]), or the make of a stack of ammunition (a worked item is
 /// like no other and never stacks, but for ammunition of one make); and the scars a unique with
 /// the Scars power took from its wearers' critical hits ([`crate::magic::scars`]).
-#[derive(Clone, PartialEq, Eq, Hash)]
+#[derive(Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub struct Stack {
     pub object: ObjectId,
     /// At least 1; always 1 for objects that do not stack.
     pub count: u32,
     /// The fields most stacks leave empty (`object/rare.rs`); `None` while every one is.
+    #[serde(deserialize_with = "rare::read")]
     rare: Option<Box<rare::Rare>>,
 }
 
@@ -935,25 +936,10 @@ mod tests {
         assert!(std::mem::size_of::<Stack>() <= 16);
     }
 
-    /// A stack as every field inline saved it (#3354): the fields in that order.
-    #[derive(Serialize)]
-    struct Old {
-        object: ObjectId,
-        count: u32,
-        magic: Option<Box<Magic>>,
-        parts: Option<Box<[ItemPart]>>,
-        died: Option<GameTime>,
-        charges: Option<Charges>,
-        wand_rung: Option<u8>,
-        light: LightMode,
-        worked: Option<Box<Worked>>,
-        scars: Option<Box<Scars>>,
-    }
-
-    /// A stack with every rare field set saves the bytes and the text its fields inline wrote,
-    /// and reads back as itself; a plain one holds no block.
+    /// A stack with every rare field set reads back from its save as itself, and a saved block
+    /// that holds nothing reads back as none.
     #[test]
-    fn a_stack_saves_every_field_as_before() {
+    fn a_stack_reads_back_as_it_saved() {
         let magic = Magic {
             rarity: Rarity::Rare,
             level: 12,
@@ -993,33 +979,22 @@ mod tests {
         let mut stack = Stack::new(ObjectId(4), 3);
         {
             let mut rare = stack.rare_mut();
-            rare.magic = Some(Box::new(magic.clone()));
-            rare.parts = Some(vec![part.clone()].into_boxed_slice());
+            rare.magic = Some(Box::new(magic));
+            rare.parts = Some(vec![part].into_boxed_slice());
             rare.died = Some(GameTime::from_seconds(77));
             rare.charges = Some(charges);
             rare.wand_rung = Some(1);
             rare.light = LightMode::Hooded;
-            rare.worked = Some(Box::new(worked.clone()));
+            rare.worked = Some(Box::new(worked));
             rare.scars = Some(Box::new(scars));
         }
-        let old = Old {
-            object: ObjectId(4),
-            count: 3,
-            magic: Some(Box::new(magic)),
-            parts: Some(vec![part].into_boxed_slice()),
-            died: Some(GameTime::from_seconds(77)),
-            charges: Some(charges),
-            wand_rung: Some(1),
-            light: LightMode::Hooded,
-            worked: Some(Box::new(worked)),
-            scars: Some(Box::new(scars)),
-        };
         let bytes = postcard::to_allocvec(&stack).expect("writes");
-        assert_eq!(bytes, postcard::to_allocvec(&old).expect("writes"));
         assert_eq!(postcard::from_bytes::<Stack>(&bytes).expect("reads"), stack);
-        let json = serde_json::to_string(&stack).expect("writes");
-        assert_eq!(json, serde_json::to_string(&old).expect("writes"));
-        assert_eq!(serde_json::from_str::<Stack>(&json).expect("reads"), stack);
+        let corpse = Stack::corpse(ObjectId(4), GameTime::EPOCH);
+        let mut emptied = serde_json::to_value(corpse).expect("writes");
+        emptied["rare"]["died"] = serde_json::Value::Null;
+        let read: Stack = serde_json::from_value(emptied).expect("reads");
+        assert!(read.rare.is_none());
     }
 
     /// A write that leaves every rare field empty drops the block: no stack holds an empty one.

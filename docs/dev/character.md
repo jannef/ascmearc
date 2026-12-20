@@ -99,9 +99,8 @@ through them), then the rules that span modules.
   given by `World::bestow` (`World::bestow_gift` for a profane gift) and put back by
   `stars::grant` on every restore. A stripped talent (`Progress::stripped`) is never granted again.
 - Class tables: `class::grant` gives each talent the table names up to the level that the player
-  lacks, whatever its `needs`, at creation, each level, and on `from_state` (a grown table
-  reaches saves; nothing is taken away). A table naming a talent already held gives a pick in
-  its place (`class::held_already`), but not on a restore.
+  lacks, whatever its `needs`, at creation and each level; nothing is taken away. A table naming
+  a talent already held gives a pick in its place (`class::held_already`).
 - **A talent is taken once** (#952); a talent with a `choice` once per choice.
 - The stored sum (`Talents::summed`) is resummed by every `&mut` method of `Talents`, and by
   `World::reshape` and `from_state`; it is never saved or hashed (debug builds check it before
