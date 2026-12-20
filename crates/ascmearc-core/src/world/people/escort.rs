@@ -83,7 +83,7 @@ impl World {
         dialogue: DialogueId,
         events: &mut Vec<Event>,
     ) -> bool {
-        if self.content.allies().is_none() || self.state.actors[&id].rare().ally.is_some() {
+        if self.state.actors[&id].rare().ally.is_some() {
             return false;
         }
         let Some(q) = self.escort_quest(dialogue) else {

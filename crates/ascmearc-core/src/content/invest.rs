@@ -6,8 +6,6 @@
 //! partner's own `bonus` for each quest it names completed (a campaign's: its
 //! `[dialogue.partner]` words, `content/dialogue.rs`). The fees are percents of the amount put in or taken
 //! out, rounded up.
-//!
-//! The file is optional: without it no one invests.
 
 use super::ContentError;
 use crate::dice::Dice;

@@ -8,8 +8,7 @@
 //! neighbors, and river and lake cells have no local area. One more table, `[mountains]`, holds
 //! the springs and the elevation of the cells that are neither walkable nor water (mountains, the
 //! volcano), which have no local area but where streams rise (`mapgen/local/fall.rs`), and
-//! `[rivers]` the bands rivers and brooks run in. Without the file the lands are
-//! [`Lands::default`], the numbers the file held when it was made.
+//! `[rivers]` the bands rivers and brooks run in.
 
 use super::{ContentError, Landscape};
 use serde::Deserialize;
@@ -25,23 +24,6 @@ const LANDS: [Landscape; 7] = [
     Landscape::Swamp,
     Landscape::Farmland,
 ];
-
-/// The mountains without the file.
-const MOUNTAINS: Mountains = Mountains {
-    springs: 40,
-    elevation: 600,
-    rise: 50,
-    give: 24,
-};
-
-/// The rivers without the file.
-const RIVERS: Rivers = Rivers {
-    speed: 100,
-    river: RiverBand::new((9, 14), 3, (30, 15)),
-    brook: RiverBand::new((3, 3), 0, (12, 6)),
-    calm: 40,
-    lead: 8,
-};
 
 /// The most a land gives in to another, in columns: a square (no square is entered past its
 /// middle).
@@ -283,16 +265,6 @@ pub struct Borders {
     pub jitter: i32,
 }
 
-impl Default for Borders {
-    fn default() -> Self {
-        Self {
-            octaves: vec![(60, 3), (20, 1)],
-            spread: 200,
-            jitter: 300,
-        }
-    }
-}
-
 /// The cells that are neither walkable nor water (mountains, the volcano): their springs and
 /// their elevation, above every land's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -329,12 +301,6 @@ pub struct RiverBand {
     pub wind: (u8, u8),
 }
 
-impl RiverBand {
-    const fn new(half: (u8, u8), bend: u8, wind: (u8, u8)) -> Self {
-        Self { half, bend, wind }
-    }
-}
-
 impl Lands {
     /// The land of `landscape`; `None` for a road, a river, or a lake.
     pub fn get(&self, landscape: Landscape) -> Option<&LandDef> {
@@ -353,163 +319,6 @@ impl Lands {
 
     pub fn rivers(&self) -> &Rivers {
         &self.rivers
-    }
-}
-
-impl Default for Lands {
-    fn default() -> Self {
-        let open = |water, hollow, crest, flowers, boulders| {
-            LandKind::Open(Open {
-                water,
-                hollow,
-                crest,
-                flowers,
-                boulders,
-                trees: 700,
-                undergrowth: 20,
-                leafy: 30,
-            })
-        };
-        let terraces = |shelves, scree, pines, stones| {
-            LandKind::Terraces(Terraces {
-                shelves,
-                scree,
-                pines,
-                stones,
-                trees: 600,
-                undergrowth: 10,
-                leafy: 30,
-            })
-        };
-        let land = |kind,
-                    [canopy, age, height, wetness]: [i32; 4],
-                    (pond, springs, ruins),
-                    elevation,
-                    (deer, glade, give)| {
-            LandDef {
-                kind,
-                levels: FieldLevels {
-                    canopy,
-                    age,
-                    height,
-                    wetness,
-                },
-                pond,
-                springs,
-                elevation,
-                ruins,
-                deer,
-                beast: None,
-                glade,
-                give,
-            }
-        };
-        let beast = |creature: &str| {
-            Some(Beast {
-                creature: creature.to_string(),
-                count: (0, 1),
-            })
-        };
-        let lands = [
-            land(
-                open(140, 380, 560, 780, 6),
-                [760, 675, 880, 1000],
-                (25, 8, 15),
-                (200, 260),
-                ((0, 1), (4, 6), 64),
-            ),
-            land(
-                open(190, 440, 660, 700, 3),
-                [680, 715, 920, 1000],
-                (45, 12, 15),
-                (220, 280),
-                ((1, 2), (4, 6), 64),
-            ),
-            LandDef {
-                beast: beast("boar"),
-                ..land(
-                    LandKind::Woods(Woods {
-                        clearings: 6,
-                        loops: 2,
-                        leafy: 10,
-                        young: 40,
-                        spruce: 50,
-                    }),
-                    [405, 590, 900, 1000],
-                    (25, 15, 15),
-                    (260, 330),
-                    ((0, 2), (7, 10), 80),
-                )
-            },
-            LandDef {
-                beast: beast("lynx"),
-                ..land(
-                    LandKind::Woods(Woods {
-                        clearings: 2,
-                        loops: 1,
-                        leafy: 5,
-                        young: 30,
-                        spruce: 65,
-                    }),
-                    [320, 445, 900, 1000],
-                    (15, 15, 10),
-                    (300, 370),
-                    ((0, 1), (6, 8), 80),
-                )
-            },
-            LandDef {
-                beast: beast("badger"),
-                ..land(
-                    terraces([380, 500, 620], 150, 120, 1),
-                    [770, 410, 880, 1000],
-                    (15, 30, 30),
-                    (380, 480),
-                    ((0, 0), (4, 6), 56),
-                )
-            },
-            land(
-                LandKind::Fen(Fen {
-                    deep: 140,
-                    shore: 60,
-                    reeds: 450,
-                    hummock: 250,
-                    trees: 600,
-                    dead_trees: 40,
-                }),
-                [740, 1000, 1000, 605],
-                (0, 0, 10),
-                (100, 140),
-                ((0, 0), (4, 6), 64),
-            ),
-            land(
-                LandKind::Fields(FieldBlocks {
-                    block: (18, 9),
-                    uses: FieldUses {
-                        plough: 3,
-                        stubble: 2,
-                        crop: 3,
-                        pasture: 3,
-                        fallow: 1,
-                        orchard: 1,
-                    },
-                    bounds: FieldBounds {
-                        fence: 3,
-                        wall: 2,
-                        hedge: 3,
-                    },
-                }),
-                [880, 600, 1000, 1000],
-                (10, 8, 35),
-                (210, 270),
-                ((0, 0), (2, 3), 24),
-            ),
-        ];
-        Self {
-            lands: LANDS.into_iter().zip(lands).collect(),
-            mountains: MOUNTAINS,
-            borders: Borders::default(),
-            rivers: RIVERS,
-        }
     }
 }
 
@@ -544,57 +353,45 @@ impl Lands {
         let err = |m: String| ContentError::new(file, m);
         let mut parsed: BTreeMap<String, toml::Value> =
             toml::from_str(text).map_err(|e| err(e.to_string()))?;
-        let mountains = match parsed.remove("mountains") {
-            Some(table) => {
-                let spec = Mountains::deserialize(table)
-                    .map_err(|e| err(format!("`[mountains]`: {e}")))?;
-                if spec.springs > 1000 {
-                    let n = spec.springs;
-                    return Err(err(format!(
-                        "`mountains.springs`: {n} is over 1000 per thousand"
-                    )));
-                }
-                if spec.rise < 1 {
-                    let n = spec.rise;
-                    return Err(err(format!(
-                        "`mountains.rise`: {n} must be 1 or more: a range rises inwards"
-                    )));
-                }
-                spec
-            }
-            None => MOUNTAINS,
-        };
+        let mut table =
+            |key: &str| (parsed.remove(key)).ok_or_else(|| err(format!("`[{key}]` is missing")));
+        let mountains = Mountains::deserialize(table("mountains")?)
+            .map_err(|e| err(format!("`[mountains]`: {e}")))?;
+        if mountains.springs > 1000 {
+            let n = mountains.springs;
+            return Err(err(format!(
+                "`mountains.springs`: {n} is over 1000 per thousand"
+            )));
+        }
+        if mountains.rise < 1 {
+            let n = mountains.rise;
+            return Err(err(format!(
+                "`mountains.rise`: {n} must be 1 or more: a range rises inwards"
+            )));
+        }
         let give = |key: &str, n: i32| match n {
             0..=MOST_GIVE => Ok(n),
             _ => Err(err(format!("`{key}`: {n} is not from 0 to {MOST_GIVE}"))),
         };
         give("mountains.give", mountains.give)?;
-        let borders = match parsed.remove("borders") {
-            Some(table) => {
-                let spec =
-                    Borders::deserialize(table).map_err(|e| err(format!("`[borders]`: {e}")))?;
-                if spec.octaves.is_empty() || spec.octaves.iter().any(|&(s, w)| s < 1 || w < 0) {
-                    return Err(err(
-                        "`borders.octaves`: at least one, each a step of 1 or more and a weight \
-                         from 0"
-                            .to_string(),
-                    ));
-                }
-                if !(0..=1000).contains(&spec.spread) {
-                    let n = spec.spread;
-                    return Err(err(format!("`borders.spread`: {n} is not from 0 to 1000")));
-                }
-                if !(0..=1000).contains(&spec.jitter) {
-                    let n = spec.jitter;
-                    return Err(err(format!("`borders.jitter`: {n} is not from 0 to 1000")));
-                }
-                spec
-            }
-            None => Borders::default(),
-        };
-        let rivers = (parsed.remove("rivers").map(Rivers::deserialize).transpose())
-            .map_err(|e| err(format!("`[rivers]`: {e}")))?
-            .unwrap_or(RIVERS);
+        let borders = Borders::deserialize(table("borders")?)
+            .map_err(|e| err(format!("`[borders]`: {e}")))?;
+        if borders.octaves.is_empty() || borders.octaves.iter().any(|&(s, w)| s < 1 || w < 0) {
+            return Err(err(
+                "`borders.octaves`: at least one, each a step of 1 or more and a weight from 0"
+                    .to_string(),
+            ));
+        }
+        if !(0..=1000).contains(&borders.spread) {
+            let n = borders.spread;
+            return Err(err(format!("`borders.spread`: {n} is not from 0 to 1000")));
+        }
+        if !(0..=1000).contains(&borders.jitter) {
+            let n = borders.jitter;
+            return Err(err(format!("`borders.jitter`: {n} is not from 0 to 1000")));
+        }
+        let rivers =
+            Rivers::deserialize(table("rivers")?).map_err(|e| err(format!("`[rivers]`: {e}")))?;
         let deep = crate::mapgen::local::DEEP;
         if i32::from(rivers.brook.half.1) + i32::from(rivers.brook.bend) > deep {
             return Err(err(format!(

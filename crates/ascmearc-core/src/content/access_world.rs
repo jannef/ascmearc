@@ -346,13 +346,12 @@ impl Content {
         &self.calendar
     }
 
-    /// The moons, in `data/sky.toml` order (none without the file).
+    /// The moons, in `data/sky.toml` order.
     pub fn moons(&self) -> &[MoonDef] {
         &self.sky.moons
     }
 
-    /// The sky's frame and the moons (`data/sky.toml`; the equator of an untilted world and no
-    /// moons without it).
+    /// The sky's frame and the moons (`data/sky.toml`).
     pub fn sky(&self) -> &SkyDef {
         &self.sky
     }
@@ -386,7 +385,7 @@ impl Content {
     }
 
     /// The effect `id` of a special room.
-    /// The shops of `data/shops.toml`; `None` without the file.
+    /// The shops of `data/shops.toml`.
     pub fn shops(&self) -> &Shops {
         &self.shops
     }
@@ -410,8 +409,8 @@ impl Content {
         let particles = (self.particles.kinds().iter()).flat_map(|k| k.glyphs.chars());
         let effects = self.effects.iter().flat_map(EffectDef::glyphs);
         let traps = self.traps.iter().map(|t| t.glyph);
-        let title = self.title.iter().flat_map(|t| t.glyphs());
-        let fire = self.fire_look.iter().flat_map(|f| f.dab_glyphs.chars());
+        let title = self.title.glyphs();
+        let fire = self.fire_look.dab_glyphs.chars();
         terrain
             .chain(creatures)
             .chain(objects)

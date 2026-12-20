@@ -3,8 +3,7 @@
 //! races (halflings, gnomes) carry three quarters of what a medium one does. Its `blood` percent
 //! scales how much blood it spills (presentation only).
 //!
-//! Every race and creature type has a size, [`MEDIUM`] unless it names another. Without the file
-//! there is only [`SizeDef::medium`].
+//! Every race and creature type has a size, [`MEDIUM`] unless it names another.
 
 use super::ContentError;
 use serde::Deserialize;

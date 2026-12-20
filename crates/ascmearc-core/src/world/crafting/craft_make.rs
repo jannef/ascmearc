@@ -435,7 +435,7 @@ fn steps(content: &Content, recipe: &RecipeDef, free: impl Fn(usize) -> bool) ->
     }
     if recipe.ornament {
         let def = content.object(result.object);
-        let placed = (content.gems()).and_then(|g| g.ornament(def.class));
+        let placed = content.gems().ornament(def.class);
         steps.push(Step::Ornament(def.ornament.or(placed.map(|o| o.part))?));
     }
     (steps.len() <= MAX_PICKS).then_some(steps)
@@ -500,7 +500,7 @@ pub(super) fn cut_gem(
     content: &Content,
     stack: &Stack,
 ) -> Option<(MaterialId, crate::content::Cutting)> {
-    let gems = content.gems()?;
+    let gems = content.gems();
     if stack.object != gems.object {
         return None;
     }

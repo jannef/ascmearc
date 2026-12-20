@@ -425,8 +425,8 @@ impl Stack {
     /// weight affix takes off, times the count.
     pub fn weight(&self, content: &Content) -> u64 {
         let def = content.object(self.object);
-        let each = match (self.gem(content), content.gems()) {
-            (Some((_, cutting)), Some(gems)) => u64::from(gems.size(cutting.size).weight),
+        let each = match self.gem(content) {
+            Some((_, cutting)) => u64::from(content.gems().size(cutting.size).weight),
             _ if self.rare().parts.is_some() => {
                 u64::from(variant::weight(def, &self.parts(content), content))
             }
@@ -523,8 +523,7 @@ impl Stack {
     /// The gem it is, if it is a loose gem (the gems' object): its material and
     /// its size and cut.
     pub fn gem(&self, content: &Content) -> Option<(MaterialId, Cutting)> {
-        let gems = content.gems()?;
-        if self.object != gems.object {
+        if self.object != content.gems().object {
             return None;
         }
         let main = *self.parts(content).first()?;
@@ -549,9 +548,10 @@ impl Stack {
     /// identified), then a maker's mark's percent on top of it all, times the count. A plain item
     /// is worth its value.
     pub fn worth(&self, content: &Content) -> u64 {
-        let (Some(magic), Some(rules)) = (self.magic(), content.magic_worth()) else {
+        let Some(magic) = self.magic() else {
             return self.value(content);
         };
+        let rules = content.magic_worth();
         let made = self.each_of_parts(content);
         let made = self.worked().map_or(made, |w| w.made(made));
         let each = rules.add(content, made, magic);
@@ -596,7 +596,7 @@ impl Stack {
         if self.rare().parts.is_none() {
             // The ore is one object for every metal: its own (iron) is said too, as another's is,
             // where a language's word for it names no metal ("malmikimpale").
-            if content.mining().is_some_and(|m| m.ore == self.object) {
+            if content.mining().ore == self.object {
                 return object.with(Modifier::Made(material(def.material())));
             }
             return object;
@@ -639,7 +639,7 @@ impl Stack {
             if let Some((gem, cutting)) = self.gem(content) {
                 return crate::gem::color(content, gem, cutting);
             }
-            if !content.gems()?.ornament(def.class)?.colour {
+            if !content.gems().ornament(def.class)?.colour {
                 return None;
             }
             let set = (self.parts(content).iter())
@@ -746,7 +746,7 @@ impl Stack {
             return false;
         }
         let def = content.object(self.object);
-        let loose = content.gems().is_some_and(|g| g.object == self.object);
+        let loose = content.gems().object == self.object;
         self.count >= 1
             && (self.count == 1 || def.stackable)
             && (self.magic()).is_none_or(|m| m.check(def, content).is_ok())

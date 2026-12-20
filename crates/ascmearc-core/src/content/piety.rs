@@ -5,8 +5,6 @@
 //! offerings each god takes and the offences it will not bear (`offerings`, `offences`,
 //! `content/offering.rs`; the sacrifice, `[sacrifice]`, [`SacrificeRules`],
 //! `world/faith/sacrifice.rs`).
-//!
-//! Optional: without the file no god has an opinion and every standing is heard.
 
 use super::offering::{self, OffenceRow, Offences, OfferingRow, Offerings};
 use super::{Content, ContentError, CreatureId, FaithDef, FaithId, ObjectId, StatusId};
@@ -532,9 +530,9 @@ impl super::RulesFile for PietyRules {
 }
 
 impl Content {
-    /// Piety's rules (`data/piety.toml`); `None` without the file, when no god has an opinion.
-    pub fn piety(&self) -> Option<&PietyRules> {
-        self.piety.as_ref()
+    /// Piety's rules (`data/piety.toml`).
+    pub fn piety(&self) -> &PietyRules {
+        &self.piety
     }
 }
 

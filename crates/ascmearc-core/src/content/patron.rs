@@ -1,8 +1,6 @@
 //! The craftsperson's patron (`assets/data/rules/patron.toml`: Patron;
 //! #1421, the craftsperson design §7.4): what a patron pays for a commission delivered
 //! (`world/crafting/patron.rs`).
-//!
-//! The file is optional: without it no one commissions work.
 
 use super::ContentError;
 use serde::Deserialize;

@@ -75,9 +75,7 @@ impl Content {
             self.resources.iter().map(|r| r.id.as_str()).collect(),
             (self.stances.all().iter()).map(|s| s.id.as_str()).collect(),
             self.spells.iter().map(|s| s.id.as_str()).collect(),
-            (self.shops.iter().flat_map(|s| s.defs()))
-                .map(|d| d.id.as_str())
-                .collect(),
+            self.shops.defs().iter().map(|d| d.id.as_str()).collect(),
         ];
         for ids in groups {
             for id in ids {

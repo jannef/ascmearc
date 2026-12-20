@@ -133,7 +133,7 @@ impl Content {
         &self.healing
     }
 
-    /// Diseases (`data/diseases.toml`), in file order; empty without the file.
+    /// Diseases (`data/diseases.toml`), in file order.
     pub fn disease_defs(&self) -> &[DiseaseDef] {
         &self.diseases
     }

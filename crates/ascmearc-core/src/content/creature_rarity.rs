@@ -3,8 +3,7 @@
 //! `factor` (in percent of a common type's) multiplies the type's weight in a draw
 //! ([`super::danger::weight`]): the dangerous and rewarding types are fewer.
 //!
-//! Every creature type has a rarity, [`COMMON`] unless it names another. Without the file there
-//! is only [`CreatureRarity::common`].
+//! Every creature type has a rarity, [`COMMON`] unless it names another.
 
 use super::ContentError;
 use serde::Deserialize;

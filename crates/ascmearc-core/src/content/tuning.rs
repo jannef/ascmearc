@@ -5,10 +5,7 @@
 //! here; a rule with a data file of its own keeps its numbers there (`data/rules/swim.toml`,
 //! `data/traps.toml`, ...).
 //!
-//! The file is optional: without it (a test's bare content) every rule reads
-//! [`Tuning::default`], the numbers the file held when they moved into it. The file is what the
-//! game plays by: tune it, not the default. One table names a skill (`[merchants_eye]`), which
-//! the default cannot know: without the file or the table, no one has that use; and one a status
+//! One table names a skill (`[merchants_eye]`): without it, no one has that use; and one a status
 //! (`[teleport]`): without it, no one is anchored and a landing on someone harms neither.
 
 use super::{BodyKind, ContentError, StatusId};
@@ -58,12 +55,11 @@ pub struct Tuning {
     /// The chance a potion drunk is kept (`world/health/potion.rs`).
     pub potion_kept: PotionKept,
     /// The identification look, Merchant's eye (`world/classes/merchants_eye.rs`, #2806): read
-    /// from the file's `[merchants_eye]` apart, its skill named; none without the file or the
-    /// table (content without the skill).
+    /// from the file's `[merchants_eye]` apart, its skill named; none without the table.
     #[serde(skip)]
     pub merchants_eye: Option<SkillBar>,
     /// Teleports (`world/magic/teleport.rs`, #3662): read from the file's `[teleport]` apart, its
-    /// anchor status named; none without the file or the table.
+    /// anchor status named; none without the table.
     #[serde(skip)]
     pub teleport: Option<TeleportRules>,
 }
@@ -244,59 +240,6 @@ pub struct PotionKept {
     /// The most the worn items raise it to with a talent's, in percent (a talent's own chance
     /// above it stands).
     pub most: u8,
-}
-
-/// The numbers for content without the file (bare test content): what
-/// `assets/data/rules/tuning.toml` held when they moved into it (#1541).
-impl Default for Tuning {
-    fn default() -> Self {
-        Self {
-            wriggle: Difficulty { difficulty: 11 },
-            slick: Difficulty { difficulty: 12 },
-            plunge: Difficulty { difficulty: 11 },
-            throw_voice: Range { range: 6 },
-            siphon: Range { range: 3 },
-            pit: PitRules { mouth_reach: 3 },
-            quick_leave: QuickLeave { reach: 10 },
-            map: MapRules { percent: 125 },
-            long_action: LongAction { stop_within: 5 },
-            spawn: SpawnRules { away: 8 },
-            unseen: UnseenRules {
-                to_hit: -4,
-                draught: 2,
-            },
-            body: BodyRules {
-                hide: BodyRule {
-                    from: 10,
-                    every: 8,
-                    plus: 0,
-                },
-                bony: BodyRule {
-                    from: 0,
-                    every: 6,
-                    plus: 0,
-                },
-                armoured: BodyRule {
-                    from: 0,
-                    every: 4,
-                    plus: 1,
-                },
-            },
-            averted: ToHit { to_hit: -4 },
-            flurry: ToHit { to_hit: -2 },
-            knock_away: KnockAway {
-                two_handed: 2,
-                shield: 1,
-                skill_per: 10,
-            },
-            read: Floor { least_percent: 25 },
-            weapon_active: Floor { least_percent: 50 },
-            listen: ListenRules { keener: 1 },
-            potion_kept: PotionKept { most: 50 },
-            merchants_eye: None,
-            teleport: None,
-        }
-    }
 }
 
 /// The widest a range, reach, or distance of the file may be, in cells.

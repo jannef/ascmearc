@@ -7,8 +7,6 @@
 //! percent of the level's own item level (its danger) for a shop in no town, plus the town's
 //! bonus (its `[town.restock]`, `content/town.rs`), of which the player's stake with the
 //! business partner gives `invest.step` for each `invest.per` gold, at most `invest.most`.
-//!
-//! The file is optional: without it no shop restocks, and generated stock is made at item level 1.
 
 use super::ContentError;
 use super::affix::MAX_ITEM_LEVEL;

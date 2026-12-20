@@ -523,7 +523,7 @@ pub fn plain_noise(
         }
         Act::Sing => (SoundKind::Voice, actor.pos, u32::from(SONG_NOISE)),
         Act::Order => {
-            let loudness = content.allies().map_or(VOICE_NOISE, |r| r.order_noise);
+            let loudness = content.allies().order_noise;
             (SoundKind::Voice, actor.pos, u32::from(loudness))
         }
         Act::Kick(p) => (SoundKind::Banging, p, u32::from(KICK_NOISE)),
@@ -744,10 +744,7 @@ pub(crate) fn steady(
         return None;
     }
     let surprise = content.surprise();
-    let (Some(rules), Some(heard)) = (
-        surprise.and_then(|s| s.notice),
-        surprise.and_then(|s| s.heard),
-    ) else {
+    let (Some(rules), Some(heard)) = (surprise.notice, surprise.heard) else {
         return Some(Volume::Loud);
     };
     let cells = i32::from(at_source.saturating_sub(at_listener) / STEP_LOSS);

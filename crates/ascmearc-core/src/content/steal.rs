@@ -6,9 +6,6 @@
 //! the contest (their Dexterity and Steal against its Willpower), and what is
 //! taken. A creature that catches them joins the faction named here and turns on them; a
 //! shopkeeper is outraged as a robbed one is (`data/shops.toml`'s `outraged`).
-//!
-//! The file is optional: without it nobody steals, and the Steal skill stays a skill whose use
-//! is not in the game yet (the abilities menu's "not usable yet").
 
 use super::{ContentError, FactionId};
 use serde::Deserialize;

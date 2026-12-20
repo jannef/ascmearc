@@ -64,7 +64,7 @@ impl Job for Rigging {
     }
 
     fn stat(&self, w: &World) -> Option<Stat> {
-        w.content.rigs().map(|rules| rules.stat)
+        Some(w.content.rigs().stat)
     }
 
     fn deed(&self) -> Option<crate::world::Deed> {
@@ -263,11 +263,9 @@ impl PerceptionView<'_> {
 
     /// The rigs the player could rig (trained in the rigs' skill), in file order, each with
     /// what it takes, how long it takes, and what they lack for it: what the rig list shows.
-    /// Empty without the ability or `rigs.toml`.
+    /// Empty without the ability.
     pub fn rigs(&self) -> Vec<RigRow> {
-        let Some(rules) = self.content.rigs() else {
-            return Vec::new();
-        };
+        let rules = self.content.rigs();
         if !Ability::Class(ClassActive::Rig).had_by(self.player, self.content) {
             return Vec::new();
         }
@@ -297,7 +295,7 @@ impl World {
             return Some(msg::crafting::NO_ROOM_FOR_TRAP);
         };
         let def = content.terrain(terrain);
-        let fungus = content.herbs().is_some_and(|h| h.terrain == terrain);
+        let fungus = content.herbs().terrain == terrain;
         if level.is_door(content, at) || def.stairs.is_some() || level.stairs_at(at).is_some() {
             return Some(msg::crafting::TRAP_NOT_IN_WAY_THROUGH);
         }
@@ -330,9 +328,7 @@ impl World {
             return Spent::Nothing;
         }
         let content = self.content.clone();
-        let Some(rules) = content.rigs() else {
-            return Spent::Nothing;
-        };
+        let rules = content.rigs();
         let Some(rig) = rules.id(name) else {
             self.say(Msg::new(msg::crafting::NO_SUCH_RIG).role("name", Arg::id(name.to_string())));
             return Spent::Nothing;
@@ -380,11 +376,9 @@ impl World {
 
     /// What the player adds to a rig's check (module docs): the rigs' `stat` modifier, the
     /// rigs' skill's points of the rigs' `effect`, and what bound creatures add to that skill's
-    /// crafts (`lure.rs`); 0 without `rigs.toml`.
+    /// crafts (`lure.rs`).
     pub(in crate::world) fn rig_modifier(&self) -> i32 {
-        let Some(rules) = self.content.rigs() else {
-            return 0;
-        };
+        let rules = self.content.rigs();
         let me = self.state.player();
         me.check_modifier(&self.content, rules.stat)
             + me.skill_effect_of(&self.content, rules.skill, rules.effect)
@@ -395,9 +389,7 @@ impl World {
     /// it (module docs).
     fn rigged(&mut self, work: Rigging, events: &mut Vec<Event>) {
         let content = self.content.clone();
-        let Some(rules) = content.rigs() else {
-            return;
-        };
+        let rules = content.rigs();
         let def = rules.rig(work.rig);
         let at = work.at;
         // A hidden trap there is found as the ground is worked.

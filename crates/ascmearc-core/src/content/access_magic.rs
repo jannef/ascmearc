@@ -8,7 +8,7 @@ use super::{
 };
 
 impl Content {
-    /// The spells' cost table (`data/spells.toml`): none without the file.
+    /// The spells' cost table (`data/spells.toml`).
     pub fn spell_rules(&self) -> &SpellRules {
         &self.spell_rules
     }
@@ -16,29 +16,25 @@ impl Content {
     /// What every spell of damage type `kind` does beyond its damage (`[types]` in
     /// `data/spells.toml`): none for a type without an entry.
     pub fn spell_type(&self, kind: Option<DamageTypeId>) -> Option<&SpellType> {
-        self.spell_rules.as_ref()?.types.get(&kind?)
+        self.spell_rules.types.get(&kind?)
     }
 
-    /// The study check and its time (`data/study.toml`): none without it,
-    /// and then nothing can be studied.
+    /// The study check and its time (`data/study.toml`).
     pub fn study_rules(&self) -> &StudyRules {
         &self.study
     }
 
-    /// The check of reading a scroll (`data/rules/decipher.toml`): none without
-    /// it, and then every scroll simply reads.
+    /// The check of reading a scroll (`data/rules/decipher.toml`).
     pub fn decipher(&self) -> &DecipherRules {
         &self.decipher
     }
 
-    /// The magic crystals' colours (`data/crystals.toml`): none without it, and then no crystal
-    /// is caught or consumed.
+    /// The magic crystals' colours (`data/crystals.toml`).
     pub fn crystals(&self) -> &Crystals {
         &self.crystals
     }
 
-    /// Enchanting's numbers (`data/rules/enchanting.toml`): none without it, and then salvage makes
-    /// no affix checks.
+    /// Enchanting's numbers (`data/rules/enchanting.toml`).
     pub fn enchanting(&self) -> &EnchantingRules {
         &self.enchanting
     }
@@ -48,8 +44,7 @@ impl Content {
         &self.mishaps
     }
 
-    /// The Spellcraft check every cast makes (`data/miscast.toml`): none without it, and then no
-    /// cast miscasts.
+    /// The Spellcraft check every cast makes (`data/miscast.toml`).
     pub fn miscast_rules(&self) -> &MiscastRules {
         &self.miscast
     }
@@ -105,50 +100,48 @@ impl Content {
         Some(SpellId(u16::try_from(i).ok()?))
     }
 
-    /// The spell effects of `data/effects.toml`, in file order (none without the file).
+    /// The spell effects of `data/effects.toml`, in file order.
     /// Presentation only: no rule reads them.
     pub fn effects(&self) -> &[EffectDef] {
         &self.effects
     }
 
-    /// The glowing statuses of `data/spell_glow.toml` (none without the file): the renderer makes
+    /// The glowing statuses of `data/spell_glow.toml`: the renderer makes
     /// their bearers' glyphs glow. Presentation only.
     pub fn spell_glow(&self) -> &SpellGlow {
         &self.spell_glow
     }
 
-    /// The scene behind the main menu (`data/title.toml`; none without the file). Presentation
-    /// only.
+    /// The scene behind the main menu (`data/title.toml`). Presentation only.
     pub fn title(&self) -> &TitleScene {
         &self.title
     }
 
-    /// How often a window draws, by the graphics quality (`data/pace.toml`; none without the
-    /// file). Presentation only.
+    /// How often a window draws, by the graphics quality (`data/pace.toml`). Presentation only.
     pub fn pace(&self) -> &FramePace {
         &self.pace
     }
 
-    /// How the whole map view sways while the player reels or is under water (`data/sway.toml`;
-    /// nothing sways without the file). Presentation only.
+    /// How the whole map view sways while the player reels or is under water (`data/sway.toml`).
+    /// Presentation only.
     pub fn view_sway(&self) -> &ViewSway {
         &self.view_sway
     }
 
-    /// How much each scene's lit glyphs are lit by their shape (`data/shape_light.toml`; not
-    /// at all without the file). Presentation only.
+    /// How much each scene's lit glyphs are lit by their shape (`data/shape_light.toml`).
+    /// Presentation only.
     pub fn shape_light(&self) -> &ShapeLight {
         &self.shape_light
     }
 
-    /// What the air holds and how it glows in the light (`data/air_glow.toml`; nothing without
-    /// the file). Presentation only.
+    /// What the air holds and how it glows in the light (`data/air_glow.toml`). Presentation
+    /// only.
     pub fn air_glow(&self) -> &AirGlow {
         &self.air_glow
     }
 
-    /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`; whole cells
-    /// at the turn's end without the file). Presentation only.
+    /// How fire on the ground is drawn finer than a cell (`data/fire_look.toml`). Presentation
+    /// only.
     pub fn fire_look(&self) -> &FireLook {
         &self.fire_look
     }

@@ -114,13 +114,12 @@ impl World {
         self.content.dialogue(d).partner.as_ref()
     }
 
-    /// Whether the player deals with the business partner: the merchant's Invest, and the rules
-    /// (#3101: the merchant's own).
+    /// Whether the player deals with the business partner: the merchant's Invest (#3101: the
+    /// merchant's own).
     fn invests(&self) -> bool {
-        self.content.invest().is_some()
-            && (self.state.player().talent_mods(&self.content))
-                .fortune
-                .invest
+        (self.state.player().talent_mods(&self.content))
+            .fortune
+            .invest
     }
 
     /// The words of a business partner the player deals with, if dialogue `d` is one's.
@@ -140,9 +139,7 @@ impl World {
 
     /// The weekly bonus, in basis points, the player's quests earn (the module docs).
     pub fn invest_bonus(&self) -> i32 {
-        let Some(rules) = self.content.invest() else {
-            return 0;
-        };
+        let rules = self.content.invest();
         let Some((town, partner)) = self.partner_town() else {
             return 0;
         };
@@ -167,9 +164,7 @@ impl World {
         if self.state.fund.cents == 0 || self.state.fund.week >= now {
             return;
         }
-        let Some(rules) = self.content.invest().cloned() else {
-            return;
-        };
+        let rules = self.content.invest().clone();
         let bonus = self.invest_bonus();
         let seed = self.state.seed;
         let fund = &mut self.state.fund;
@@ -183,9 +178,10 @@ impl World {
     /// The partner's topics (the module docs); none for anyone else, nor for a player who does
     /// not invest.
     pub(in crate::world) fn invest_topics(&self, dialogue: DialogueId) -> Vec<TopicView> {
-        let (Some(_), Some(rules)) = (self.dealing_words(dialogue), self.content.invest()) else {
+        if self.dealing_words(dialogue).is_none() {
             return Vec::new();
-        };
+        }
+        let rules = self.content.invest();
         let topic = |id: String, name: TopicName| TopicView {
             id,
             name,
@@ -255,7 +251,7 @@ impl World {
     ) -> Option<Spent> {
         let words = self.dealing_words(dialogue)?.clone();
         let (put, amount) = deal(topic)?;
-        let rules = self.content.invest()?.clone();
+        let rules = self.content.invest().clone();
         let (gold, fee) = if put {
             let carried = self.gold_carried();
             let gold = match amount {

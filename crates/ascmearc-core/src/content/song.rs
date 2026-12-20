@@ -6,8 +6,6 @@
 //! and holds `least` of it, and the singer holds the alternative resource a song is paid in
 //! from then on (Inspire's Inspiration; `world/skills/song.rs`). A class enhances a song
 //! through its talents (`talent/song.rs`: the bard's Rousing song and Virtuoso), never owns it.
-//!
-//! The file is optional: without it nobody sings, and Music is a skill read by rules alone.
 
 use super::{Content, ContentError, ResourceCost, SongOn, StatusId};
 use crate::stats::Stat;

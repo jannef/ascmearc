@@ -8,7 +8,7 @@
 //! `hp_percent` and `mana_percent`, each rounded to the nearest (a half up); size, eyes, natural
 //! armour, and resistances are the type's own; its talents are the kin talents of the tags it
 //! carries (`kin`, in tag order). The rest of a race's fields act only when a character is made,
-//! and keep their defaults. Without the file no type has a table of its own.
+//! and keep their defaults.
 //! The derivation reads only the type's own fields: a new creature field a table should carry is
 //! one more line there.
 
@@ -90,10 +90,9 @@ impl Content {
         self.race(id).is_some() || self.creature_id(id).is_some()
     }
 
-    /// How the creature types' tables are derived (`[derive]`); `None` without
-    /// `data/rules/polymorph.toml`.
-    pub fn species_rules(&self) -> Option<&SpeciesRules> {
-        self.species_rules.as_ref()
+    /// How the creature types' tables are derived (`[derive]`).
+    pub fn species_rules(&self) -> &SpeciesRules {
+        &self.species_rules
     }
 
     /// Derives every creature type's table from `data/rules/polymorph.toml`, once the creatures,

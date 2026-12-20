@@ -292,9 +292,7 @@ pub(crate) fn may_roll_on(content: &Content, a: &AffixDef, def: &ObjectDef) -> b
         // (`world/magic/hindrance.rs`); clothing and a pipe do not.
         Effect::SpellEase => {
             def.weight > 0
-                && (content.spell_rules())
-                    .and_then(|r| r.somatic.as_ref())
-                    .is_some_and(|s| s.hinders(def))
+                && (content.spell_rules().somatic.as_ref()).is_some_and(|s| s.hinders(def))
         }
         _ => true,
     }

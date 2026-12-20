@@ -227,8 +227,8 @@ pub fn kits_of<'c>(content: &'c Content, character: &Character) -> Vec<&'c Kit> 
     let mut kits = Vec::new();
     kits.extend(content.class(&spec.class).map(|c| &c.kit));
     kits.extend(content.race(&spec.race).map(|r| &r.kit));
-    let sign = (content.horoscope()).zip(character.sign.as_ref());
-    if let Some((animal, element)) = sign.and_then(|(h, s)| h.parts(s)) {
+    let sign = character.sign.as_ref();
+    if let Some((animal, element)) = sign.and_then(|s| content.horoscope().parts(s)) {
         kits.extend([&animal.kit, &element.kit]);
     }
     kits

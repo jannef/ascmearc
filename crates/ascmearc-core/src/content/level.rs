@@ -1570,9 +1570,7 @@ fn parse_shops(
 ) -> Result<Vec<ShopPlan>, String> {
     let mut plans: Vec<ShopPlan> = Vec::new();
     for spec in specs {
-        let Some(shops) = content.shops() else {
-            return Err("levels mark shops only when there is a data/shops.toml".into());
-        };
+        let shops = content.shops();
         let kind = (shops.id(&spec.kind))
             .ok_or_else(|| format!("shop at {:?} is of unknown kind `{}`", spec.area, spec.kind))?;
         let bad = |m: &str| format!("shop `{}` at {:?}: {m}", spec.kind, spec.area);
@@ -1876,9 +1874,7 @@ pub(super) fn item_part(spec: &ItemPartSpec, content: &Content) -> Result<ItemPa
         }
         return Ok(ItemPart::material(content, part, gem));
     }
-    let gems = content
-        .gems()
-        .ok_or("an item's gem `parts` need data/gems.toml")?;
+    let gems = content.gems();
     let plain = gems.plain();
     let size = match &spec.size {
         Some(id) => gems

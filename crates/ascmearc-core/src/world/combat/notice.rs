@@ -43,7 +43,7 @@ use crate::world::{Actor, ActorId, ActorKey, ActorKind, World, WorldState};
 
 /// The noticing rules, if anyone hides from anyone.
 pub(in crate::world) fn rules(content: &Content) -> Option<NoticeRules> {
-    content.surprise().and_then(|r| r.notice)
+    content.surprise().notice
 }
 
 /// Whether `other` is hostile to watcher `me`: an enemy by faction stance, not befriended (Beast

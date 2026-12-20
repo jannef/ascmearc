@@ -1,8 +1,6 @@
 //! Webs (`assets/data/rules/webs.toml`; docs/dev/world.md): the numbers of the web terrain's catch.
 //! The rule itself lives in `world/levels/web.rs`; a web burns as any burnable terrain does, by
 //! its own `burn` table (docs/dev/world.md).
-//!
-//! The file is optional: without it no web catches.
 
 use super::{Content, ContentError, StatusId, TerrainId};
 use serde::Deserialize;

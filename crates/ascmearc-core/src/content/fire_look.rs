@@ -4,7 +4,7 @@
 //! fire damage type's char.
 //!
 //! The client reads it (`crates/ascmearc/src/ui/fire_burn.rs`, docs/dev/rendering.md "Fire
-//! transitions"). Without the file a cell's fire changes whole at the turn's end. Presentation
+//! transitions"). Presentation
 //! only: no rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: every number finite and at least 0; `catch_up`, `grain`, `settle`, and

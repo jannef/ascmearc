@@ -39,16 +39,14 @@ pub(super) fn is_fletch(recipe: &RecipeDef) -> bool {
 /// What `actor`'s skill in `recipe` (Woodcraft) adds to its count: one for every full
 /// `value_per_count` of its value with what affixes and talents add ([`Actor::skill_value_of`]).
 pub(super) fn share(content: &Content, actor: &Actor, recipe: &RecipeDef) -> i32 {
-    let Some(rules) = content.fletch() else {
-        return 0;
-    };
+    let rules = content.fletch();
     i32::from(actor.skill_value_of(content, recipe.skill)) / i32::from(rules.value_per_count)
 }
 
 /// The most a batch of `recipe` by `actor` can make: the dice's most and the skill's share,
 /// times Fletcher's.
 pub(super) fn fletch_most(content: &Content, actor: &Actor, recipe: &RecipeDef) -> u32 {
-    let dice = content.fletch().map_or(1, |rules| rules.count.max().max(1));
+    let dice = content.fletch().count.max().max(1);
     let most = (dice + share(content, actor, recipe)) * count_times(content, actor, recipe);
     most.max(1).unsigned_abs()
 }
@@ -56,10 +54,7 @@ pub(super) fn fletch_most(content: &Content, actor: &Actor, recipe: &RecipeDef) 
 /// The count a batch rolls before the margin (one gameplay draw a die): `data/fletch.toml`'s
 /// dice, at least 1, and the skill's `share`.
 pub(super) fn fletch_count(rng: &mut Rng, content: &Content, share: i32) -> i32 {
-    content
-        .fletch()
-        .map_or(1, |rules| rules.count.roll(rng).max(1))
-        + share
+    content.fletch().count.roll(rng).max(1) + share
 }
 
 /// What Fletcher multiplies a `count = "fletch"` batch's count by (1 without it, or for another

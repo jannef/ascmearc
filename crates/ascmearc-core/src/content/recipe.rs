@@ -888,7 +888,7 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
     }
     parts.sort_by_key(|p| p.part);
     if spec.ornament {
-        let placed = (content.gems()).and_then(|g| g.ornament(def.class));
+        let placed = content.gems().ornament(def.class);
         if def.ornament.is_none() && placed.is_none() {
             return Err(format!("`{}` has no ornament part", result.object));
         }

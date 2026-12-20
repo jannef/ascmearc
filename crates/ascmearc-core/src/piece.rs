@@ -323,9 +323,7 @@ fn falls(stack: &Stack, content: &Content) -> Vec<Fall> {
     for (i, made) in parts.iter().enumerate() {
         let material = content.material(made.material);
         if material.gem.is_some() {
-            let Some(gems) = content.gems() else {
-                continue;
-            };
+            let gems = content.gems();
             let cutting = made.gem.unwrap_or(gems.plain());
             let part = ItemPart::gem(content, None, made.material, cutting);
             let gem = Stack::new(gems.object, stack.count).with_parts(vec![part]);

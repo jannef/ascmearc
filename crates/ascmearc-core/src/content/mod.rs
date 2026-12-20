@@ -594,8 +594,7 @@ pub use weapon_skill::{
     TwoShields, TwoWeapons, WeaponSkillDef, WeaponSkillId, WeaponSkillTable,
 };
 pub use weather::{
-    AirDef, Climate, LeavesDef, MILD, MILD_SWING, OverrideDef, SnowBand, SnowDef, WeatherDef,
-    YearDef,
+    AirDef, Climate, LeavesDef, OverrideDef, SnowBand, SnowDef, WeatherDef, YearDef,
 };
 pub use webs::WebRules;
 pub use world_data::{
@@ -698,13 +697,17 @@ impl<T> std::ops::Deref for Loaded<T> {
     type Target = T;
 
     fn deref(&self) -> &T {
-        self.0.as_ref().expect("read by an earlier step of the load")
+        self.0
+            .as_ref()
+            .expect("read by an earlier step of the load")
     }
 }
 
 impl<T> std::ops::DerefMut for Loaded<T> {
     fn deref_mut(&mut self) -> &mut T {
-        self.0.as_mut().expect("read by an earlier step of the load")
+        self.0
+            .as_mut()
+            .expect("read by an earlier step of the load")
     }
 }
 
@@ -974,8 +977,8 @@ pub struct Content {
     skills: SkillBook,
     /// The faiths (`data/faiths/`): none without the files.
     faiths: Faiths,
-    /// The altars' kinds and weights (`data/altars.toml`; the defaults without it).
-    altars: Altars,
+    /// The altars' kinds and weights (`data/altars.toml`).
+    altars: Loaded<Altars>,
     races: Races,
     /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
     /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
@@ -1486,8 +1489,9 @@ impl Content {
             danger::DefaultsFile::parse(text).map_err(|m| ContentError::new(path, m))?;
         let path = "data/generators.toml";
         let text = files.get(path)?;
-        content.generators =
-            GeneratorDefaults::parse(text).map_err(|m| ContentError::new(path, m))?.into();
+        content.generators = GeneratorDefaults::parse(text)
+            .map_err(|m| ContentError::new(path, m))?
+            .into();
         // Before the levels, the vaults, and the branches: their seals are checked against the
         // marks.
         content.seals = content.load_rules(files)?;

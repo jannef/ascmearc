@@ -1267,7 +1267,7 @@ fn draw(template: &LevelTemplate, content: &Content, rooms: bool) -> String {
                     '&'
                 } else if template.secrets.contains_key(&p) {
                     'S'
-                } else if veins.is_some_and(|m| m.vein_of(t).is_some()) {
+                } else if veins.vein_of(t).is_some() {
                     'V'
                 } else if let Some(room) = room {
                     content.room_effect(room.effect).mark

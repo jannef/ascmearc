@@ -33,10 +33,7 @@ impl World {
         let Some(tier) = cast.def.effect.familiar else {
             return false;
         };
-        let Some(rules) = content.familiars().filter(|_| content.allies().is_some()) else {
-            self.say(msg::magic::NOTHING_ANSWERS);
-            return false;
-        };
+        let rules = content.familiars();
         let remembered = (self.state.character.as_ref()).and_then(|c| c.familiar.clone());
         // While one lives it is the one remembered (`make_familiar`).
         let alive = self.familiar();

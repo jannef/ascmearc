@@ -56,7 +56,7 @@ pub(in crate::world) struct Writing {
 /// How many turns of the `scribe` action writing a scroll of `spell` takes: a study's
 /// (`data/study.toml`), without Quick study's cut; `None` without the study rules.
 pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
-    let rules = content.study_rules()?;
+    let rules = content.study_rules();
     Some(crate::world::study_turns(rules, spell.difficulty, 0))
 }
 
@@ -64,7 +64,7 @@ pub fn scribe_turns(content: &Content, spell: &SpellData) -> Option<u32> {
 /// as a first learning's ([`crate::world::study_bonus`]) against the spell's difficulty and the rules'
 /// `offset`; `None` without the study rules.
 pub fn scribe_odds(actor: &Actor, content: &Content, spell: &SpellData) -> Option<(i32, i32)> {
-    let rules = content.study_rules()?;
+    let rules = content.study_rules();
     let bonus = crate::world::study_bonus(actor, content, spell.school);
     Some((bonus, i32::from(spell.difficulty) + rules.scribe.offset))
 }
@@ -74,7 +74,7 @@ impl Actor {
     /// ([`Actor::spell_base`]) times the study rules' `[scribe] mana_times`; `None` without the
     /// study rules.
     pub fn scribe_base(&self, content: &Content, spell: &SpellData) -> Option<ManaPrice> {
-        let times = i32::from(content.study_rules()?.scribe.mana_times);
+        let times = i32::from(content.study_rules().scribe.mana_times);
         let ManaPrice { full, asked } = self.spell_base(content, spell);
         Some(ManaPrice {
             full: full.saturating_mul(times),
@@ -183,9 +183,7 @@ impl World {
         });
         self.mark_uses(Use::Study, None);
         self.train_stat(StatUse::Scribe);
-        let spoil_by = content
-            .study_rules()
-            .map_or(i32::MAX, |r| r.scribe.spoil_by);
+        let spoil_by = content.study_rules().scribe.spoil_by;
         match checked {
             Checked::Made => {}
             Checked::Failed { by } if by >= spoil_by => {

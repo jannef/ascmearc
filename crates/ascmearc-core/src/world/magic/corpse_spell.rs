@@ -130,10 +130,7 @@ impl World {
         let (Some(rise), Some(at)) = (cast.def.effect.rise.as_ref(), at) else {
             return false;
         };
-        let Some(rules) = content.allies() else {
-            self.say(msg::magic::NOTHING_ANSWERS);
-            return false;
-        };
+        let rules = content.allies();
         if self.state.current().record.kind == LevelKind::Overworld {
             self.say(msg::magic::NOTHING_ANSWERS_OUT_HERE);
             return false;

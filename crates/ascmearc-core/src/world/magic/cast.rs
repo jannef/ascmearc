@@ -114,9 +114,7 @@ impl Actor {
     /// what the cap of every cut is counted from (#3038). What a cast gives
     /// [`World::spend_mana`], which takes [`Actor::mana_cost`] (Frugal caster) off it.
     pub fn spell_base(&self, content: &Content, spell: &SpellData) -> ManaPrice {
-        let Some(rules) = content.spell_rules() else {
-            return ManaPrice::from(1);
-        };
+        let rules = content.spell_rules();
         let mods = self.talent_mods(content);
         let armour = self.spell_hindrance(content, spell);
         let price = rules.mana(spell, armour);
@@ -151,7 +149,7 @@ impl World {
         let player = self.state.player;
         let me = self.state.player();
         let spell = content.spell_id(name);
-        let (Some(spell), Some(_)) = (spell, content.spell_rules()) else {
+        let Some(spell) = spell else {
             self.say(msg::magic::NO_SUCH_ABILITY);
             return Spent::Nothing;
         };
@@ -207,7 +205,7 @@ impl World {
                 self.train_school(crate::skills::Use::Cast, def.school);
                 self.practise_cast(&cast);
                 // The spell's own marks (#3359), after its school's and its style's.
-                let marks = content.spell_rules().map_or(0, |r| r.cast_marks);
+                let marks = content.spell_rules().cast_marks;
                 self.mark_spell(spell, u32::from(marks));
             }
             // The miscast it drew, if any: in its place, or after it (`miscast.rs`).
@@ -254,10 +252,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> bool {
         let content = self.content.clone();
-        let (def, Some(_)) = (content.spell(spell), content.spell_rules()) else {
-            self.say(msg::magic::NOTHING_HAPPENS);
-            return false;
-        };
+        let def = content.spell(spell);
         let usage = format!("read:{}", position_text(item));
         let Some(target) = self.cast_aim(def, target, &usage) else {
             return false;
@@ -279,10 +274,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> bool {
         let content = self.content.clone();
-        let (def, Some(_)) = (content.spell(spell), content.spell_rules()) else {
-            self.say(msg::magic::NOTHING_HAPPENS);
-            return false;
-        };
+        let def = content.spell(spell);
         let target = Some(ReadTarget::Cell(at));
         let pay = Pay::Wand(item, rungs);
         let cast = Cast::settle(self.state.player(), &content, (spell, def), pay);

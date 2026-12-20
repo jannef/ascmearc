@@ -74,7 +74,8 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        let (Some(rules), Some(actor)) = (content.rage_rules(), self.state.actors.get(&id)) else {
+        let rules = content.rage_rules();
+        let Some(actor) = self.state.actors.get(&id) else {
             return;
         };
         let martial = &actor.talent_mods(&content).martial;

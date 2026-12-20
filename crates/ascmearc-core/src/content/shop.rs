@@ -12,8 +12,6 @@
 //! Where a shop lies on a level is a [`ShopPlan`]: from a level file's `[[shop]]` (a hand-made
 //! shop, its goods placed like any objects) or from the generator (`mapgen/shop.rs`). Its
 //! keeper is spawned at its post from the `[keeper]` template, so every shopkeeper is alike.
-//!
-//! Without the file there are no shops, and level files may not mark any.
 
 use super::creature::CreatureId;
 use super::faction::FactionId;

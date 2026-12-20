@@ -36,15 +36,11 @@ impl World {
     ) -> Spent {
         let content = self.content.clone();
         let spent = Spent::Turn(self.price_of(self.state.player, ActionKind::Cast));
-        if let Some(rules) = content.piety() {
-            let score = self.piety_score(faith);
-            if score > 0 {
-                self.pay_piety(faith, score.min(rules.heresy));
-            }
+        let score = self.piety_score(faith);
+        if score > 0 {
+            self.pay_piety(faith, score.min(content.piety().heresy));
         }
-        if let Some(rules) = content.prayer() {
-            self.raise_strain(rules.heresy_strain);
-        }
+        self.raise_strain(content.prayer().heresy_strain);
         if let Some(deed) = Deed::prayed(altar.side) {
             self.player_did(deed);
         }

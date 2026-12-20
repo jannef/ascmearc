@@ -36,30 +36,33 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Labels(BTreeMap<ObjectId, String>);
 
 impl Labels {
-    /// The labels of the run with `seed` (module docs): none without `data/scroll_labels.toml`.
+    /// The labels of the run with `seed` (module docs).
     pub(crate) fn draw(content: &Content, seed: u64) -> Self {
-        let Some(def) = content.scroll_labels() else {
-            return Self::default();
-        };
         let mut rng = Rng::stream(seed, "identification");
         let mut labels = BTreeMap::new();
         let scrolls = |o: &crate::content::ObjectDef| o.read.is_some();
-        draw_into(&mut labels, &mut rng, content, def, scrolls);
+        draw_into(
+            &mut labels,
+            &mut rng,
+            content,
+            content.scroll_labels(),
+            scrolls,
+        );
         // Wands after scrolls, from the same stream: the scrolls' labels stay as they were.
-        if let Some(def) = content.wand_labels() {
-            let wands = |o: &crate::content::ObjectDef| o.wand.is_some();
-            draw_into(&mut labels, &mut rng, content, def, wands);
-        }
+        let wands = |o: &crate::content::ObjectDef| o.wand.is_some();
+        draw_into(&mut labels, &mut rng, content, content.wand_labels(), wands);
         // Rods after wands, from the same stream: the scrolls' and wands' labels stay too.
-        if let Some(def) = content.rod_labels() {
-            let rods = |o: &crate::content::ObjectDef| o.rod.is_some();
-            draw_into(&mut labels, &mut rng, content, def, rods);
-        }
+        let rods = |o: &crate::content::ObjectDef| o.rod.is_some();
+        draw_into(&mut labels, &mut rng, content, content.rod_labels(), rods);
         // Potions after rods, from the same stream: every earlier label stays as it was.
-        if let Some(def) = content.potion_labels() {
-            let potions = |o: &crate::content::ObjectDef| o.drink.is_some();
-            draw_into(&mut labels, &mut rng, content, def, potions);
-        }
+        let potions = |o: &crate::content::ObjectDef| o.drink.is_some();
+        draw_into(
+            &mut labels,
+            &mut rng,
+            content,
+            content.potion_labels(),
+            potions,
+        );
         Self(labels)
     }
 
@@ -236,8 +239,8 @@ impl<'a> Lore<'a> {
     /// keeps its type's own, the hint its colour gives), else [`Stack::fg`].
     pub fn fg(&self, stack: &Stack) -> Rgb {
         let potion = self.content.object(stack.object).drink.is_some();
-        match (self.label(stack.object), self.label_def(stack.object)) {
-            (Some(_), Some(def)) if !potion => def.fg,
+        match self.label(stack.object) {
+            Some(_) if !potion => self.label_kind(stack.object).1.fg,
             _ => stack.fg(self.content),
         }
     }
@@ -249,7 +252,6 @@ impl<'a> Lore<'a> {
     fn label_phrase(&self, object: ObjectId) -> Option<Phrase> {
         let label = self.label(object)?;
         let (kind, _) = self.label_kind(object);
-        self.label_def(object)?;
         let word = match kind {
             "scroll" => Word::literal(label),
             // lang: label an unknown item's label word
@@ -265,14 +267,9 @@ impl<'a> Lore<'a> {
         })
     }
 
-    /// How labels of type `object` are made and shown: a wand's, or a scroll's.
-    fn label_def(&self, object: ObjectId) -> Option<&'a crate::content::ScrollLabelDef> {
-        self.label_kind(object).1
-    }
-
     /// The kind of label type `object` shows (`scroll`, `wand`, `rod`, `potion`), and how its
     /// labels are made.
-    fn label_kind(&self, object: ObjectId) -> (&'static str, Option<&'a ScrollLabelDef>) {
+    fn label_kind(&self, object: ObjectId) -> (&'static str, &'a ScrollLabelDef) {
         let def = self.content.object(object);
         if def.wand.is_some() {
             ("wand", self.content.wand_labels())

@@ -13,7 +13,7 @@ use crate::skills::SkillId;
 use crate::talent::{AllyEffect, MartialEffect};
 
 impl Content {
-    /// The combat stances of `data/stances.toml` (all plain without the file).
+    /// The combat stances of `data/stances.toml`.
     pub fn stances(&self) -> &Stances {
         &self.stances
     }
@@ -23,7 +23,7 @@ impl Content {
         self.stances.get(stance)
     }
 
-    /// The races of `data/races.toml`, in the order offered (none without the file).
+    /// The races of `data/races.toml`, in the order offered.
     pub fn races(&self) -> &Races {
         &self.races
     }
@@ -33,8 +33,7 @@ impl Content {
         self.races.list.iter().find(|r| r.id == id)
     }
 
-    /// The names offered to new characters, by race (`data/names.toml`; none without
-    /// the file).
+    /// The names offered to new characters, by race (`data/names.toml`).
     pub fn names(&self) -> &Names {
         &self.names
     }
@@ -108,8 +107,7 @@ impl Content {
         self.spells.get(usize::from(spell.0))
     }
 
-    /// The alignment rules of `data/alignment.toml`; `None` without the
-    /// file: nobody has a score and nothing moves it.
+    /// The alignment rules of `data/alignment.toml`.
     pub fn alignment(&self) -> &AlignmentRules {
         &self.alignment
     }
@@ -192,14 +190,14 @@ impl Content {
         &self.skills.rolls
     }
 
-    /// The horoscope of `data/horoscope.toml` (none without the file).
+    /// The horoscope of `data/horoscope.toml`.
     pub fn horoscope(&self) -> &Horoscope {
         &self.horoscope
     }
 
     /// The horoscope's calendar and moon flavour (`[flavour]`), if it has the table.
     pub fn flavour(&self) -> Option<&Flavour> {
-        self.horoscope.as_ref()?.flavour.as_ref()
+        self.horoscope.flavour.as_ref()
     }
 
     /// The cells a full moon adds at `time` to the reaches of a birth sign's gifts: the flavour's
@@ -211,10 +209,10 @@ impl Content {
     /// The lucky day of those born under `sign` on `born`, if it is
     /// one.
     pub fn lucky(&self, sign: &Sign, born: &crate::character::BirthDate) -> Option<&Lucky> {
-        self.horoscope()?.lucky(sign, born.day)
+        self.horoscope().lucky(sign, born.day)
     }
 
-    /// The weapon skills (`data/weapon_skills.toml`; empty without the file).
+    /// The weapon skills (`data/weapon_skills.toml`).
     pub fn weapon_skills(&self) -> &WeaponSkillTable {
         &self.weapon_skills
     }

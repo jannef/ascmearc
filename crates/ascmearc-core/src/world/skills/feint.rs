@@ -42,9 +42,7 @@ impl World {
         events: &mut Vec<Event>,
     ) {
         let content = self.content.clone();
-        let Some(rules) = content.feint().copied() else {
-            return;
-        };
+        let rules = *content.feint();
         if self.state.death.is_some() {
             return;
         }

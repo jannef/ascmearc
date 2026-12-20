@@ -3,7 +3,7 @@
 //! would have spilled) lives in `crate::scorch`; which damage types char, and in what colours, is
 //! their `char` in `data/damage_types.toml`; ground fire's soot is the fire rules' (`fire.rs`).
 //!
-//! Presentation: no rule reads char. The file is optional: without it nothing chars.
+//! Presentation: no rule reads char.
 
 use super::{Content, ContentError};
 use serde::Deserialize;

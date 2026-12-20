@@ -1079,7 +1079,7 @@ pub(super) fn parse<'a>(
             }
             let id = spec.id.clone();
             list.push(
-                resolve(spec, rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?,
+                resolve(spec, &rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?,
             );
         }
     }

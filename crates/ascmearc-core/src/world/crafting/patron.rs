@@ -221,7 +221,7 @@ impl World {
         events: &mut Vec<Event>,
     ) -> Option<Spent> {
         let words = self.patron_words(dialogue)?.clone();
-        let rules = *self.content.patron()?;
+        let rules = *self.content.patron();
         if let Some(actor) = self.state.actors.get_mut(&id) {
             actor.rare_mut().talk.met = true;
         }

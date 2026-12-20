@@ -1,7 +1,6 @@
 //! The title scene (`assets/data/title.toml`, whose header has every field): the painting behind
 //! the main menu, a night skyline seen from the side and painted in small glyphs by the client
-//! (`crates/ascmearc/src/render/title/`, docs/dev/rendering.md "The title scene"). Without the
-//! file there is no scene: the menu stands on black. Presentation only: no rule reads it, so it
+//! (`crates/ascmearc/src/render/title/`, docs/dev/rendering.md "The title scene"). Presentation only: no rule reads it, so it
 //! is not in the content fingerprint.
 //!
 //! Measures: a place across is a share of the window's width; a height is measured up from the

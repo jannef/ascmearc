@@ -43,10 +43,7 @@ impl World {
         let Some(call) = cast.def.effect.summon.as_ref() else {
             return false;
         };
-        let Some(rules) = content.allies() else {
-            self.say(msg::magic::NOTHING_ANSWERS);
-            return false;
-        };
+        let rules = content.allies();
         if self.state.current().record.kind == LevelKind::Overworld {
             self.say(msg::magic::NOTHING_ANSWERS_OUT_HERE);
             return false;

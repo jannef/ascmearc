@@ -509,7 +509,7 @@ impl<'a> PerceptionView<'a> {
             CellView::Visible(t) | CellView::Remembered(t) => t,
             CellView::Unknown => return None,
         };
-        let rules = self.content.seals()?;
+        let rules = self.content.seals();
         if !rules.holds(terrain) {
             return None;
         }
@@ -636,10 +636,7 @@ impl<'a> PerceptionView<'a> {
         if self.reads_make(stack) {
             let percent = crate::world::salvage_percent(self.content, self.player);
             let protected = crate::world::protected_in(self.content, self.quests, stack);
-            // "Or your own hands": one who reads its make is trained in its material's profession,
-            // so mends it too (`world/crafting/make_do.rs`), while mending is in the game.
-            let mends = self.content.mend().is_some();
-            let make = describe::make_lines(stack, self.lore, percent, protected, mends);
+            let make = describe::make_lines(stack, self.lore, percent, protected);
             let at = (lines.iter())
                 .rposition(|l| !matches!(l.kind, LineKind::Power | LineKind::Lore))
                 .map_or(lines.len(), |i| i + 1);
@@ -1088,9 +1085,7 @@ impl<'a> PerceptionView<'a> {
     /// the top value (a reading would deepen it), each with its chance in words; none
     /// for a character not trained in Decipher script. What the read list tells of a grimoire.
     pub fn studies(&self) -> Vec<OwnStudy> {
-        let Some(rules) = self.content.study_rules() else {
-            return Vec::new();
-        };
+        let rules = self.content.study_rules();
         (self.player.inventory.iter().enumerate())
             .filter_map(|(item, stack)| {
                 let spell = self.content.object(stack.object).grimoire?;
@@ -1557,10 +1552,9 @@ impl<'a> PerceptionView<'a> {
             .collect()
     }
 
-    /// The player's alignment band, which they know; `None` without
-    /// alignment rules. Never the score.
-    pub fn own_alignment(&self) -> Option<crate::alignment::Band> {
-        (self.content.alignment()).map(|_| self.player.band(self.content))
+    /// The player's alignment band, which they know. Never the score.
+    pub fn own_alignment(&self) -> crate::alignment::Band {
+        self.player.band(self.content)
     }
 
     /// The faith the player professes, which they know; `None`: none (or no faiths).
@@ -1569,11 +1563,10 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Where the player stands with their faith's god, which they feel: a word, never the score
-    /// (`docs/dev/character.md`); `None` without a faith, without the piety rules, or for a faith
-    /// that notices nothing.
+    /// (`docs/dev/character.md`); `None` without a faith, or for a faith that notices nothing.
     pub fn own_standing(&self) -> Option<crate::content::Standing> {
         let faith = self.player.rare().faith?;
-        self.content.piety()?.table(faith)?;
+        self.content.piety().table(faith)?;
         let piety = &self.progress.piety;
         Some(crate::world::standing_of(self.content, piety, faith))
     }
@@ -1656,9 +1649,7 @@ impl<'a> PerceptionView<'a> {
     /// they feel. Whether something ails them that a prayer could mend is not asked: a curse
     /// they have not found is not theirs to know.
     fn worships_here(&self, faith: crate::content::FaithId) -> bool {
-        let Some(rules) = self.content.piety() else {
-            return false;
-        };
+        let rules = self.content.piety();
         rules.worship.is_some()
             && rules.table(faith).is_some()
             && !crate::world::standing_of(self.content, &self.progress.piety, faith).answers()
@@ -1670,7 +1661,7 @@ impl<'a> PerceptionView<'a> {
     /// strain.
     pub fn pray_tired(&self) -> Option<crate::lang::Msg> {
         use crate::content::data_line;
-        let rules = self.content.prayer()?;
+        let rules = self.content.prayer();
         let strain = self.progress.prayer?.now(rules, self.time);
         if !rules.asks_too_much(strain) {
             return None;
@@ -1805,7 +1796,7 @@ impl<'a> PerceptionView<'a> {
         if matches!(self.cell(p), CellView::Unknown) {
             return None;
         }
-        let shops = self.content.shops()?;
+        let shops = self.content.shops();
         let shop = (self.level.shops.iter()).find(|s| s.is_open() && s.contains(p))?;
         Some(ShopView {
             shop,
@@ -1844,7 +1835,7 @@ impl<'a> PerceptionView<'a> {
         swim(to)
             && !swim(self.viewer())
             && self.actor_at(to).is_none()
-            && crate::world::shore_refusal(self.content, self.own_load().penalty()).is_none()
+            && crate::world::shore_refusal(self.own_load().penalty()).is_none()
     }
 
     /// What the shop the player stands in offers for their own things among the inventory stacks
@@ -1876,8 +1867,8 @@ impl<'a> PerceptionView<'a> {
         (!sale.stacks.is_empty()).then_some(sale)
     }
 
-    /// How much gold the player carries (the shops' currency; none without shops).
+    /// How much gold the player carries (the shops' currency).
     pub fn own_gold(&self) -> u32 {
-        (self.content.shops()).map_or(0, |s| count_of(&self.player.inventory, s.currency))
+        count_of(&self.player.inventory, self.content.shops().currency)
     }
 }

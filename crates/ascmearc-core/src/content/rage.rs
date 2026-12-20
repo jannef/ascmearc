@@ -1,8 +1,6 @@
 //! Involuntary rage (`assets/data/rules/rage.toml`; the rage design §4, #2998): the numbers of
 //! the big hit and the Willpower check against it. The rule itself lives in
 //! `world/classes/rage.rs` (`World::rage_provoked`).
-//!
-//! The file is optional: without it no hit provokes a rage.
 
 use super::ContentError;
 use serde::Deserialize;

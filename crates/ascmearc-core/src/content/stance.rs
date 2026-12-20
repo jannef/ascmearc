@@ -4,7 +4,7 @@
 //! shown to the player: only the stance's name is.
 //!
 //! The file has at most one entry for each of the five fixed stances; a fixed stance it leaves
-//! out (and every one without the file) is plain (no effect at all). The frenzy is never chosen:
+//! out is plain (no effect at all). The frenzy is never chosen:
 //! only one's own rage (the Rage ability) puts them in it, and its end puts them in the aggressive
 //! stance (`world/combat/frenzy.rs`). Every other row is a **martial stance**
 //! ([`CombatStance::Martial`], #3012), its id and name the row's: a talent's `stance` effect makes

@@ -174,8 +174,7 @@ pub(super) fn parse(
 /// `immune_kinds`, so all that reads them knows (the blow, the status's dose, the Knowledge skill,
 /// the description, the wiki) and no creature file need say it. Once the creature types are in.
 pub(super) fn lay_immunities(content: &mut Content) {
-    let rules: Vec<(DamageTypeId, Vec<String>)> = (content.spell_rules.iter())
-        .flat_map(|rules| &rules.types)
+    let rules: Vec<(DamageTypeId, Vec<String>)> = (content.spell_rules.types.iter())
         .filter(|(_, rule)| !rule.immune_tags.is_empty())
         .map(|(&kind, rule)| (kind, rule.immune_tags.clone()))
         .collect();

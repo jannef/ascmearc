@@ -21,19 +21,6 @@ pub struct TemperRules {
     pub untrained: i32,
 }
 
-impl Default for TemperRules {
-    /// Ten minutes against 13, 2 harder an attempt, 4 harder untrained, three improvements.
-    fn default() -> Self {
-        Self {
-            seconds: 600,
-            difficulty: 13,
-            per_attempt: 2,
-            most: 3,
-            untrained: 4,
-        }
-    }
-}
-
 impl TemperRules {
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);

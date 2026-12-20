@@ -69,9 +69,9 @@ use crate::world::{Spent, World};
 /// takes, as that is how it becomes ingots and billets. Worn, protected, and unpaid stacks are
 /// the rules' to refuse.
 pub fn salvageable(content: &Content, stack: &Stack) -> bool {
-    let money = content.shops().is_some_and(|s| s.currency == stack.object);
+    let money = content.shops().currency == stack.object;
     let stock = content.object(stack.object).id == crate::piece::ID
-        || content.gems().is_some_and(|g| g.object == stack.object);
+        || content.gems().object == stack.object;
     !stack.is_unique()
         && !money
         && !stock
@@ -84,7 +84,7 @@ pub fn salvageable(content: &Content, stack: &Stack) -> bool {
 /// craftsperson design §7.3). The one read, for the work and for the make lines
 /// (`PerceptionView::describe_item`).
 pub fn salvage_percent(content: &Content, actor: &crate::world::Actor) -> u8 {
-    let percent = content.salvage().map_or(0, |s| s.percent);
+    let percent = content.salvage().percent;
     percent.max(actor.talent_mods(content).craft.salvage_percent)
 }
 
@@ -144,9 +144,7 @@ struct Check {
 impl World {
     /// The player begins to take the stack at `item` apart; refused, taking no time (module docs).
     pub(in crate::world) fn start_salvage(&mut self, item: usize) -> Spent {
-        let Some(rules) = self.content.salvage().copied() else {
-            return Spent::Nothing;
-        };
+        let rules = *self.content.salvage();
         let Some(stack) = self.state.player().inventory.get(item) else {
             self.say(msg::crafting::CARRY_NO_SUCH_THING);
             return Spent::Nothing;
@@ -223,9 +221,7 @@ impl World {
     /// marks (module docs).
     fn salvaged(&mut self, item: usize) {
         let content = self.content.clone();
-        let Some(rules) = content.salvage().copied() else {
-            return;
-        };
+        let rules = *content.salvage();
         let me = self.state.player();
         let still = (me.inventory.get(item)).filter(|s| {
             salvageable(&content, s) && !me.equipment().holds(item) && !self.item_protected(s)
@@ -298,7 +294,7 @@ impl World {
             let gem_name = Phrase::id(format!("material:{}", content.material(material).id));
             match fall.gem(&content) {
                 Some((gem, cutting)) => {
-                    let gems = content.gems().expect("a loose gem has gems");
+                    let gems = content.gems();
                     let left = (!crate::check::fumbled(check.margin, rules.shatters_by))
                         .then(|| chipped(gems, cutting))
                         .flatten();
@@ -330,8 +326,8 @@ impl World {
             }
         }
         let mut practised: Vec<SkillId> = Vec::new();
-        if let Some(enchanting) = (content.enchanting().map(|r| r.skill)).filter(|_| caught.checked)
-        {
+        if caught.checked {
+            let enchanting = content.enchanting().skill;
             practised.push(enchanting);
             self.train_skill(Use::Salvage, enchanting);
         }

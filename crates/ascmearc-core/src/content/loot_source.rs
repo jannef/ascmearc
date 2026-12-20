@@ -71,17 +71,6 @@ impl Explode {
     }
 }
 
-impl Default for LootSources {
-    /// Content without the file: every row [`Rule::PLAIN`], ammunition one at a time.
-    fn default() -> Self {
-        Self {
-            rules: [Rule::PLAIN; Origin::ALL.len()],
-            ammo: [1, 1],
-            explode: Explode::default(),
-        }
-    }
-}
-
 impl LootSources {
     /// The row of `origin`.
     pub fn rule(&self, origin: Origin) -> Rule {

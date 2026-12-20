@@ -1085,7 +1085,7 @@ impl World {
                 summoner: None,
                 split_from: None,
                 risen: None,
-                alignment: content.alignment().map(|_| alignment),
+                alignment: Some(alignment),
                 alignment_override: None,
                 // Everyone starts faithless (#2810): a faith is taken up at an altar (`faith/convert.rs`),
                 // or is the class's own, professed below.
@@ -1104,7 +1104,7 @@ impl World {
                 boons: Vec::new(),
                 stat_marks: Default::default(),
                 inputs: Locked::new(RareInputs {
-                    satiation: content.hunger().map(|h| Satiation::new(h.start)),
+                    satiation: Some(Satiation::new(content.hunger().start)),
                     ..RareInputs::NONE
                 }),
             }

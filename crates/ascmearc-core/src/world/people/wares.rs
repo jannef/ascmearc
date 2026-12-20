@@ -150,8 +150,10 @@ impl World {
             self.answer(id, sold, Some(topic.to_string()), events);
             return Some(Spent::Nothing);
         };
-        let currency = self.content.shops().map(|s| s.currency);
-        let gold = currency.map_or(0, |c| count_of(&self.state.player().inventory, c));
+        let gold = count_of(
+            &self.state.player().inventory,
+            self.content.shops().currency,
+        );
         if gold < wares.price {
             self.say(msg::people::CANNOT_PAY);
             return Some(Spent::Nothing);

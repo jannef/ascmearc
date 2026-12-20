@@ -9,8 +9,6 @@
 //! `loot.keep` item classes, and otherwise thrown away; and apart from it its `purse`, the one
 //! shape of `data/purses.toml` (the purse table's `stipend` row, [`crate::wealth`]), for the same
 //! finder: its gold, and now and then a loose gem, kept.
-//!
-//! The file is optional: without it the stipend never grows.
 
 use super::{Content, ContentError, ItemClassId};
 use crate::magic::finder::Finder;

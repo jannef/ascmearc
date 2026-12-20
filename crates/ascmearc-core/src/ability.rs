@@ -521,7 +521,7 @@ impl Ability {
                     .map(|(s, _)| Ability::Song(s))
                     .collect();
             }
-            match Ability::use_of(def, content) {
+            match Ability::use_of(def) {
                 Some(ability) => vec![ability],
                 None => def
                     .is_active()
@@ -530,30 +530,26 @@ impl Ability {
                     .collect(),
             }
         });
-        // Rigging traps: the use of the rigs' skill (Disable device, #3125), while rigs.toml exists.
-        let rig = content.rigs().map(|_| Ability::Class(ClassActive::Rig));
+        // Rigging traps: the use of the rigs' skill (Disable device, #3125).
+        let rig = Ability::Class(ClassActive::Rig);
         // Woodcraft's second use: wedging a door, while some skill gives it.
         let wedge = (content.skills().iter())
             .any(|def| def.benefits.iter().any(|b| b.effect == Effect::Wedge))
             .then_some(Ability::Wedge);
-        // Survival's second use: marking a foe, while its rules exist.
-        let mark = content.mark().map(|_| Ability::Mark);
+        // Survival's second use: marking a foe.
+        let mark = Ability::Mark;
         // Appraise's use: the identification look, while the tuning names its skill (#2806).
         let eye =
             (content.tuning().merchants_eye).map(|_| Ability::Class(ClassActive::MerchantsEye));
-        // Writing scrolls, while there are blank scrolls and the study rules.
-        let scribe = (content.blank_scroll().is_some() && content.study_rules().is_some())
-            .then_some(Ability::Scribe);
-        // Every profession's: salvage, while its rules exist.
-        let salvage = content.salvage().is_some().then_some(Ability::Salvage);
-        // Mending in the field (the material's profession's) and the field forge (Metalcraft's),
-        // while their rules exist (#3126).
-        let mend = (content.mend().into_iter()).flat_map(|_| {
-            [
-                Ability::Class(ClassActive::MakeDo),
-                Ability::Class(ClassActive::FieldForge),
-            ]
-        });
+        // Writing scrolls, while there are blank scrolls.
+        let scribe = content.blank_scroll().map(|_| Ability::Scribe);
+        // Mending in the field (the material's profession's) and the field forge (Metalcraft's)
+        // (#3126), and every profession's salvage.
+        let crafts = [
+            Ability::Salvage,
+            Ability::Class(ClassActive::MakeDo),
+            Ability::Class(ClassActive::FieldForge),
+        ];
         // Birth sign: the active gifts some sign grants, in their order.
         let signs = (SignActive::ALL.iter())
             .filter(|&&a| content.sign_active(a).is_some())
@@ -605,27 +601,21 @@ impl Ability {
         // Faith: Pray, while the game has faiths or an altar to pray at.
         let faith = (!content.faiths().is_empty() || offered(content, Offer::Pray))
             .then_some(Ability::Pray);
-        // The glowing fungus offers Gather, while herbs.toml exists.
-        let gather = content.herbs().map(|_| Ability::Gather);
         let mut all: Vec<Ability> = (signs.chain(classes))
             .chain(faith)
             .chain(spells)
             .chain(talents)
             .chain(skills)
-            .chain(rig)
+            .chain([rig])
             .chain(wedge)
-            .chain(mark)
+            .chain([mark])
             .chain(eye)
             .chain(scribe)
-            .chain(salvage)
-            .chain(mend)
+            .chain(crafts)
             .chain(weapon_skills)
             .chain(here)
-            .chain(gather)
-            .chain(Ability::orders(
-                content.allies().is_some(),
-                content.allies().is_some(),
-            ))
+            .chain([Ability::Gather])
+            .chain(Ability::orders(true, true))
             .collect();
         all.sort_by_key(|a| a.source());
         all.dedup();
@@ -634,42 +624,25 @@ impl Ability {
 
     /// The ability that is the use of skill `def`, once that use is in the game: Disable device's
     /// (the disarm effect's) is [`Ability::Disarm`], Open lock's (the pick effect's)
-    /// [`Ability::PickLock`], the Steal skill's (the `steal` benefit, with `data/rules/steal.toml`)
-    /// [`Ability::Steal`], Heal's (the heal effect's) [`Ability::Heal`], Handle animal's (the
-    /// `tame` benefit, with `data/companions.toml` and `data/allies.toml`) [`Ability::Tame`],
-    /// Intimidate's (the
-    /// `intimidate` benefit, with `data/rules/intimidate.toml`) [`Ability::Intimidate`], Survival's
-    /// (the `forage` benefit, with `data/forage.toml`) [`Ability::Forage`], Decipher script's (the
-    /// `decipher` benefit, with `data/rules/decipher.toml`) [`Ability::Decipher`], Bluff's (the
+    /// [`Ability::PickLock`], the Steal skill's (the `steal` benefit) [`Ability::Steal`], Heal's
+    /// (the heal effect's) [`Ability::Heal`], Handle animal's (the `tame` benefit)
+    /// [`Ability::Tame`], Intimidate's (the `intimidate` benefit) [`Ability::Intimidate`],
+    /// Survival's (the `forage` benefit) [`Ability::Forage`], Decipher script's (the `decipher`
+    /// benefit) [`Ability::Decipher`], Bluff's (the
     /// `throw_voice` benefit) [`Ability::ThrowVoice`]. `None` for a
     /// skill whose use is to come, or that has none.
-    fn use_of(def: &SkillDef, content: &Content) -> Option<Ability> {
+    fn use_of(def: &SkillDef) -> Option<Ability> {
         let gives = |effect| def.benefits.iter().any(|b| b.effect == effect);
         (gives(Effect::Disarm).then_some(Ability::Disarm))
             .or_else(|| gives(Effect::Listen).then_some(Ability::Listen))
             .or_else(|| gives(Effect::Pick).then_some(Ability::PickLock))
             .or_else(|| gives(Effect::Heal).then_some(Ability::Heal))
-            .or_else(|| {
-                (gives(Effect::Tame)
-                    && content.companions().is_some()
-                    && content.allies().is_some())
-                .then_some(Ability::Tame)
-            })
-            .or_else(|| {
-                (gives(Effect::Intimidate) && content.intimidate().is_some())
-                    .then_some(Ability::Intimidate)
-            })
-            .or_else(|| {
-                (gives(Effect::Steal) && content.steal().is_some()).then_some(Ability::Steal)
-            })
+            .or_else(|| gives(Effect::Tame).then_some(Ability::Tame))
+            .or_else(|| gives(Effect::Intimidate).then_some(Ability::Intimidate))
+            .or_else(|| gives(Effect::Steal).then_some(Ability::Steal))
             .or_else(|| gives(Effect::ThrowVoice).then_some(Ability::ThrowVoice))
-            .or_else(|| {
-                (gives(Effect::Decipher) && content.decipher().is_some())
-                    .then_some(Ability::Decipher)
-            })
-            .or_else(|| {
-                (gives(Effect::Forage) && content.forage().is_some()).then_some(Ability::Forage)
-            })
+            .or_else(|| gives(Effect::Decipher).then_some(Ability::Decipher))
+            .or_else(|| gives(Effect::Forage).then_some(Ability::Forage))
     }
 
     /// The abilities the place offers to whoever stands at `at` on `level`: what the feature on a
@@ -737,17 +710,14 @@ impl Ability {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
             // Rigging is the rigs' skill's: anyone trained in it rigs (#3125).
-            Ability::Class(ClassActive::Rig) => {
-                (content.rigs()).is_some_and(|r| actor.skills.get(r.skill).is_some())
-            }
+            Ability::Class(ClassActive::Rig) => actor.skills.get(content.rigs().skill).is_some(),
             // Mending is the professions', each its materials' (#3126).
             Ability::Class(ClassActive::MakeDo) => {
-                content.mend().is_some()
-                    && (actor.skills.iter()).any(|(s, _)| content.stock().profession(s).is_some())
+                (actor.skills.iter()).any(|(s, _)| content.stock().profession(s).is_some())
             }
             // The field forge is Metalcraft's (#3126).
             Ability::Class(ClassActive::FieldForge) => {
-                (content.mend()).is_some_and(|m| actor.skills.get(m.forge_skill).is_some())
+                actor.skills.get(content.mend().forge_skill).is_some()
             }
             // The identification look is Appraise's from the tuning's `from`, what lifts the
             // skill counted (#2806).
@@ -796,9 +766,10 @@ impl Ability {
             Ability::Heal => actor.skills.trains_effect(content, Effect::Heal),
             Ability::Intimidate => actor.skills.trains_effect(content, Effect::Intimidate),
             // At the least of its skill that marks, what lifts the skill counted.
-            Ability::Mark => content
-                .mark()
-                .is_some_and(|r| actor.skill_value_of(content, r.skill) >= r.from),
+            Ability::Mark => {
+                let r = content.mark();
+                actor.skill_value_of(content, r.skill) >= r.from
+            }
             Ability::Vigour => actor.talent_mods(content).vigour.vigour.is_some(),
             Ability::BloodMagic => actor.talent_mods(content).magic.blood_magic.is_some(),
             Ability::Fade => actor.talent_mods(content).stealth.fade.is_some(),
@@ -1132,7 +1103,7 @@ impl Ability {
     pub fn reach(self, content: &Content) -> Option<i32> {
         match self {
             Ability::Spell(spell) => content.spell_of(spell).and_then(|s| s.base_range()),
-            Ability::Intimidate => content.intimidate().map(|r| r.range),
+            Ability::Intimidate => Some(content.intimidate().range),
             Ability::Class(ClassActive::Sic) => content.sic_range(),
             Ability::ThrowVoice => Some(content.tuning().throw_voice.range),
             Ability::Sign(active) => (content.talents().iter())

@@ -17,17 +17,6 @@ pub struct Calendar {
     months: Vec<String>,
 }
 
-impl Default for Calendar {
-    /// Without a calendar file months are numbered: `Month 1` to `Month 12`.
-    fn default() -> Self {
-        Self {
-            months: (1..=MONTHS_PER_YEAR)
-                .map(|m| format!("Month {m}"))
-                .collect(),
-        }
-    }
-}
-
 impl Calendar {
     pub(super) fn parse(file: &str, text: &str) -> Result<Self, ContentError> {
         let err = |m: String| ContentError::new(file, m);

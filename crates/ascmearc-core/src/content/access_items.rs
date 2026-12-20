@@ -141,7 +141,7 @@ impl Content {
         self.trap_ids.get(name).copied()
     }
 
-    /// Every trap type, in file order (by [`TrapId`]; none without `data/traps.toml`).
+    /// Every trap type, in file order (by [`TrapId`]; `data/traps.toml`).
     pub fn trap_defs(&self) -> &[TrapDef] {
         &self.traps
     }
@@ -167,8 +167,7 @@ impl Content {
     /// Whether `object` is a knife, to fletch with (`data/fletch.toml`'s `knives`, a weapon
     /// skill: "Daggers and knives", so a dagger, a stiletto, or a knife; a short sword is not).
     pub fn is_knife(&self, object: ObjectId) -> bool {
-        let knives = self.fletch().map(|f| f.knives);
-        knives.is_some() && self.object(object).skill == knives
+        self.object(object).skill == Some(self.fletch().knives)
     }
 
     pub fn material(&self, id: MaterialId) -> &MaterialDef {
@@ -184,14 +183,13 @@ impl Content {
         &self.materials
     }
 
-    /// Gem sizes, cuts, and ornaments (`data/gems.toml`); `None` without the
-    /// file: no gems are found or set.
+    /// Gem sizes, cuts, and ornaments (`data/gems.toml`).
     pub fn gems(&self) -> &Gems {
         &self.gems
     }
 
     /// Material stock's form words and professions (`data/stock.toml`; docs/dev/items.md
-    /// "Stock"); empty without the file.
+    /// "Stock").
     pub fn stock(&self) -> &Stock {
         &self.stock
     }

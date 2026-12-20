@@ -225,17 +225,14 @@ impl Character {
     /// The birth sign as players say it (`Fire Manticore`); `None` without one.
     pub fn sign_name(&self, content: &Content) -> Option<String> {
         let sign = self.sign.as_ref()?;
-        Some(content.horoscope().map_or_else(
-            || format!("{} {}", sign.element, sign.animal),
-            |h| h.name(sign),
-        ))
+        Some(content.horoscope().name(sign))
     }
 
     /// The birth sign as a sentence names it: `sign:<element>.<animal>` where the horoscope has
     /// both parts, else [`Character::sign_name`]'s text; `None` without one.
     pub fn sign_arg(&self, content: &Content) -> Option<crate::lang::Arg> {
         let sign = self.sign.as_ref()?;
-        match content.horoscope().and_then(|h| h.parts(sign)) {
+        match content.horoscope().parts(sign) {
             Some(_) => Some(content.sign_phrase(sign).into()),
             // lang: id a sign the horoscope lacks a part of, by its ids
             None => self.sign_name(content).map(crate::lang::Arg::text),
@@ -272,21 +269,21 @@ impl Character {
     }
 
     /// The talents the character's sign gives them, by id: the animal's,
-    /// the element's, then a lucky day's. None without a sign or a horoscope.
+    /// the element's, then a lucky day's. None without a sign.
     pub fn grants<'c>(&self, content: &'c Content) -> Vec<&'c str> {
-        match (&self.sign, content.horoscope()) {
-            (Some(sign), Some(h)) => h.grants(sign, self.born.day),
-            _ => Vec::new(),
+        match &self.sign {
+            Some(sign) => content.horoscope().grants(sign, self.born.day),
+            None => Vec::new(),
         }
     }
 
     /// Whether `content` has everything this character names: race, class, and sign.
     pub fn check(&self, content: &Content) -> Result<(), String> {
         self.spec.check(content)?;
-        match (&self.sign, content.horoscope()) {
-            (None, _) => Ok(()),
-            (Some(sign), Some(h)) if h.parts(sign).is_some() => Ok(()),
-            (Some(sign), _) => Err(format!(
+        match &self.sign {
+            None => Ok(()),
+            Some(sign) if content.horoscope().parts(sign).is_some() => Ok(()),
+            Some(sign) => Err(format!(
                 "unknown birth sign `{} {}`",
                 sign.element, sign.animal
             )),
@@ -442,7 +439,7 @@ impl CharacterSpec {
         let class = self.class(content)?;
         let born = birth(race, seed, today);
         let horoscope = content.horoscope();
-        let sign = horoscope.map(|h| h.sign_of_year(born.year));
+        let sign = horoscope.sign_of_year(born.year);
         let mut rng = Rng::stream(seed, &format!("character/rolls/{self}"));
         let mut by = stats::roll(&race.stats, &mut rng);
         let mut add = |more: PerStat<i32>| {
@@ -451,14 +448,11 @@ impl CharacterSpec {
             }
         };
         add(stats::roll(&class.stats, &mut rng));
-        if let Some((animal, element)) = horoscope.zip(sign.as_ref()).and_then(|(h, s)| h.parts(s))
-        {
+        if let Some((animal, element)) = horoscope.parts(&sign) {
             add(stats::roll(&animal.stats, &mut rng));
             add(stats::roll(&element.stats, &mut rng));
         }
-        let nudge = horoscope
-            .zip(sign.as_ref())
-            .map_or(0, |(h, s)| h.alignment(s));
+        let nudge = horoscope.alignment(&sign);
         let potential = stats::roll(&race.potential, &mut rng);
         let mut skills = starting_skills(race, class, &mut rng);
         optional_skills((race, class), &mut skills, seed, self);
@@ -470,7 +464,7 @@ impl CharacterSpec {
             spec: self.clone(),
             born,
             height: height(race, seed),
-            sign,
+            sign: Some(sign),
             story: Vec::new(),
             familiar: None,
             species: None,

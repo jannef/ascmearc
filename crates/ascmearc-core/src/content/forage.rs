@@ -4,8 +4,6 @@
 //! The rule itself lives in `world/skills/forage.rs`: who forages (anyone trained in a skill with the
 //! `forage` benefit, Survival), where (the overworld and its local areas, on land with a row
 //! here, never in water), and what comes of it.
-//!
-//! The file is optional: without it nobody forages, and Survival stays a passive skill.
 
 use super::{ContentError, Landscape, ObjectId};
 use crate::dice::Dice;

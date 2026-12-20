@@ -67,7 +67,7 @@ impl Content {
         }
     }
 
-    /// The sizes of `data/sizes.toml`, in file order (only medium without the file).
+    /// The sizes of `data/sizes.toml`, in file order.
     pub fn sizes(&self) -> &[SizeDef] {
         &self.sizes
     }
@@ -77,8 +77,7 @@ impl Content {
         &self.sizes[index]
     }
 
-    /// The creature rarities of `data/creature_rarities.toml`, in file order (only common
-    /// without the file).
+    /// The creature rarities of `data/creature_rarities.toml`, in file order.
     pub fn creature_rarities(&self) -> &[CreatureRarity] {
         &self.creature_rarities
     }
@@ -174,7 +173,7 @@ impl Content {
         (self.dialogues.iter().position(|d| d.speaker == speaker)).map(|i| DialogueId(i as u16))
     }
 
-    /// What every action costs (`data/actions.toml`; 1000 each without it).
+    /// What every action costs (`data/actions.toml`).
     pub fn action_costs(&self) -> &ActionCosts {
         &self.actions
     }

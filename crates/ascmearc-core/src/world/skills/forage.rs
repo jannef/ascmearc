@@ -55,7 +55,7 @@ pub(crate) fn forage_ground<'a>(
     level: &LevelState,
     at: Pos,
 ) -> Option<&'a ForageGround> {
-    let rules = content.forage()?;
+    let rules = content.forage();
     if level.water_at(content, at).is_some() {
         return None;
     }
@@ -93,13 +93,11 @@ impl World {
     pub(in crate::world) fn start_forage(&mut self) -> Spent {
         let content = self.content.clone();
         let me = self.state.player();
-        if content.forage().is_none() || !crate::ability::Ability::Forage.had_by(me, &content) {
+        if !crate::ability::Ability::Forage.had_by(me, &content) {
             self.say(msg::skills::FORAGE_UNTRAINED);
             return Spent::Nothing;
         }
-        let Some(rules) = content.forage() else {
-            return Spent::Nothing;
-        };
+        let rules = content.forage();
         if forage_ground(
             &content,
             (&self.state.campaign, self.state.seed),

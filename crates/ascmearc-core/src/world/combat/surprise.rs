@@ -181,7 +181,7 @@ impl World {
     ) -> Target {
         // A planted shield is a wall all round (`plant.rs`): never caught unawares.
         let unaware = unaware && !self.stands_fast(target);
-        let caught = (unaware && self.content.surprise().is_some()) || self.off_guard(target);
+        let caught = unaware || self.off_guard(target);
         if caught {
             struck.without(FLAT_FOOTED)
         } else {

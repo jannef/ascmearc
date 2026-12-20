@@ -6,9 +6,6 @@
 //! hostile creature they see within `range`, with vitals), the check (its Willpower against
 //! `difficulty` + their Strength modifier + their Intimidate), and the status a failed check
 //! leaves, at the degrees the ladder gives for what their Intimidate adds.
-//!
-//! The file is optional: without it nobody intimidates, and the Intimidate skill stays a skill
-//! whose use is not in the game yet (the abilities menu's "not usable yet").
 
 use super::{Content, ContentError, StatusId};
 use serde::Deserialize;

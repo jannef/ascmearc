@@ -883,12 +883,9 @@ impl DungeonDef {
                 .collect()
         };
         let sealed = effects(&|e| e.sealed.is_some());
-        let marks = (content.seals()).map_or(0, |s| {
-            s.marks
-                .iter()
-                .filter(|m| m.scope == SealScope::Level)
-                .count()
-        });
+        let marks = (content.seals().marks.iter())
+            .filter(|m| m.scope == SealScope::Level)
+            .count();
         for plan in self.plans_mut() {
             check_seals(plan, marks)?;
             let Some(id) = &plan.walls else {
@@ -1261,15 +1258,11 @@ impl LevelSpec {
         let room_odds = (self.room_effects.clone().unwrap_or_default())
             .resolve(&content.room_effects)
             .map_err(|m| format!("room_effects: {m}"))?;
-        let shop_odds = match &content.shops {
-            Some(shops) => Some(
-                (self.shops.clone().unwrap_or_default())
-                    .resolve(shops, |name| content.creature_id(name))
-                    .map_err(|m| format!("shops: {m}"))?,
-            ),
-            None if self.shops.is_some() => return Err("`shops` needs data/shops.toml".into()),
-            None => None,
-        };
+        let shop_odds = Some(
+            (self.shops.clone().unwrap_or_default())
+                .resolve(&content.shops, |name| content.creature_id(name))
+                .map_err(|m| format!("shops: {m}"))?,
+        );
         let hidden = match &self.hidden {
             Some(h) => Some(super::level::parse_generated_hidden(h, content)?),
             None => None,
@@ -1352,8 +1345,7 @@ impl DungeonFile {
         content: &Content,
     ) -> Result<Vec<DungeonDef>, ContentError> {
         let err = |m: String| ContentError::new(file, m);
-        let generators = (content.generators.as_ref())
-            .ok_or_else(|| err("dungeon branches need data/generators.toml".into()))?;
+        let generators = &content.generators;
         let mut defs: Vec<DungeonDef> = Vec::new();
         for mut spec in self.dungeon {
             let id = spec.id;

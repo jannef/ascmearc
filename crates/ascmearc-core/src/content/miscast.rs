@@ -248,20 +248,19 @@ pub(super) fn parse<'a>(
                 fizzle: spec.fizzle,
                 effect,
             };
-            if let Some(rules) = content.miscast_rules() {
-                if rules.protects(&entry) {
-                    check_protected(content, entry.effect).map_err(|m| {
-                        err(format!(
-                            "{m}, which an entry below {} may not do",
-                            rules.safe_below
-                        ))
-                    })?;
-                } else if entry.fizzle {
-                    return Err(err(format!(
-                        "`fizzle` on an entry that reaches {}: fizzles are protected",
+            let rules = content.miscast_rules();
+            if rules.protects(&entry) {
+                check_protected(content, entry.effect).map_err(|m| {
+                    err(format!(
+                        "{m}, which an entry below {} may not do",
                         rules.safe_below
-                    )));
-                }
+                    ))
+                })?;
+            } else if entry.fizzle {
+                return Err(err(format!(
+                    "`fizzle` on an entry that reaches {}: fizzles are protected",
+                    rules.safe_below
+                )));
             }
             all.push(entry);
         }

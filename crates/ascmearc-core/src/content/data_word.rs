@@ -74,10 +74,10 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
         "chest" => content.chests().band(key)?.name.clone(),
         "chest_state" => CHEST_STATES.contains(&key).then(|| key.to_string())?,
         "rig" => {
-            let rules = content.rigs()?;
+            let rules = content.rigs();
             rules.rig(rules.id(key)?).name.to_lowercase()
         }
-        "launcher" => content.fletch()?.makes_for(key)?.launcher.clone(),
+        "launcher" => content.fletch().makes_for(key)?.launcher.clone(),
         "status_seen" => content.status(content.status_id(key)?).seen.clone()?,
         "spell_noun" => {
             let def = content.spell(content.spell_id(key)?);
@@ -135,12 +135,12 @@ pub(super) fn word(content: &Content, kind: &str, key: &str) -> Option<LexWord> 
             _ => return None,
         },
         "seal_family" => {
-            let table = content.crystals()?;
+            let table = content.crystals();
             table.family_word(key).unwrap_or(key).to_string()
         }
-        "seal_mark" => content.seals()?.mark(key)?.name.clone(),
+        "seal_mark" => content.seals().mark(key)?.name.clone(),
         "crystal" => {
-            let table = content.crystals()?;
+            let table = content.crystals();
             table.colours.iter().find(|c| c.id == key)?.name.clone()
         }
         "material_group" | "ammo" => key.to_string(),
@@ -208,7 +208,7 @@ impl Content {
     /// ("bow"), else "launcher".
     pub fn launcher_phrase(&self, object: ObjectId) -> Phrase {
         let ammo = self.object(object).ammo.as_deref();
-        match (self.fletch().zip(ammo)).and_then(|(rules, ammo)| rules.makes_for(ammo)) {
+        match ammo.and_then(|ammo| self.fletch().makes_for(ammo)) {
             Some(makes) => Phrase::id(format!("launcher:{}", makes.launches)),
             None => Phrase::id("word:launcher"),
         }
@@ -416,8 +416,7 @@ pub fn spell_verb(id: &str, you: bool) -> String {
 
 /// Every line of data above, by its key.
 pub(super) fn lines(content: &Content, add: &mut impl FnMut(String, &str)) {
-    let types = content.spell_rules().into_iter().flat_map(|r| &r.types);
-    for (&kind, def) in types {
+    for (&kind, def) in &content.spell_rules().types {
         if let Some(words) = &def.words {
             add(spell_type_words(&content.damage_type(kind).id), words);
         }

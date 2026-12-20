@@ -30,7 +30,7 @@ fn kind_of(content: &Content, class: ItemClassId) -> Kind {
     let of = |object: ObjectId| content.object(object).class == class;
     if wealth::currency(content).is_some_and(of) {
         Kind::Coins
-    } else if content.gems().is_some_and(|g| of(g.object)) {
+    } else if of(content.gems().object) {
         Kind::Gem
     } else {
         Kind::Item

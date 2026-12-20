@@ -6,8 +6,6 @@
 //! wall ([`secret_look`]), and the door it really is waits beside it ([`Secret`], ground truth
 //! like a lock). Level legends make one with `secret = true` (the default difficulty,
 //! [`SearchRules::secret_door`]) or `secret = N` (difficulty N) on a closed door.
-//!
-//! Without the file the rules are [`SearchRules::default`].
 
 use super::{Content, ContentError, TerrainId};
 use crate::geom::{Dir, Pos};
@@ -31,16 +29,6 @@ pub struct SearchRules {
     /// A secret door's difficulty where its level gives none (`secret = true`, and the doors a
     /// generator hides): 15.
     pub secret_door: u8,
-}
-
-impl Default for SearchRules {
-    fn default() -> Self {
-        Self {
-            passive_penalty: 4,
-            turns: 10,
-            secret_door: 15,
-        }
-    }
 }
 
 impl SearchRules {

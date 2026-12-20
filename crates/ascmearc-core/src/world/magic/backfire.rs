@@ -164,7 +164,7 @@ impl World {
         }
         let level = level.record.id;
         let bias = me.talent_mods(&content).ally.summon_bias.clone();
-        let faction = content.miscast_rules().and_then(|r| r.backfire_faction);
+        let faction = content.miscast_rules().backfire_faction;
         let cells = self.summon_cells(caster, call.spread);
         let mut rng = draw!(self, "backfire/call/{}", self.state.actors.key(caster));
         let rolled = if full {
@@ -242,8 +242,7 @@ impl World {
         full: bool,
         events: &mut Vec<Event>,
     ) {
-        let rules = self.content.miscast_rules();
-        let count = rules.map_or(1, |r| r.backfire_dice(difficulty, full));
+        let count = (self.content.miscast_rules()).backfire_dice(difficulty, full);
         let dice = Dice::of(count, 6);
         let mut rng = draw!(self, "backfire/harm/{}", self.state.actors.key(caster));
         let amount = dice.roll(&mut rng).max(1);

@@ -1,8 +1,7 @@
 //! The numbers of mending in the field and of the field forge (`assets/data/rules/mend.toml`;
 //! #3126): Make do and mend (`world/crafting/make_do.rs`), anyone's trained in the profession of
 //! the thing's material, and Field forge (`world/crafting/field_forge.rs`), anyone's trained in
-//! the file's `skill` (Metalcraft). The file is optional: without it nobody mends in the field or
-//! sets a makeshift anvil.
+//! the file's `skill` (Metalcraft).
 
 use super::{Content, ContentError, SkillId};
 use serde::Deserialize;

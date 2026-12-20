@@ -361,7 +361,8 @@ impl World {
     /// it lands in: never past Satiated, never into Starving; one already there is left as is.
     fn feed_by_states(&mut self, states: i8) {
         let content = self.content.clone();
-        let (Some(def), Some(before)) = (content.hunger(), self.player_hunger()) else {
+        let def = content.hunger();
+        let Some(before) = self.player_hunger() else {
             return;
         };
         // Hunger::ALL is the most fed first.

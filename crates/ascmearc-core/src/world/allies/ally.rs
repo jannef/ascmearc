@@ -224,12 +224,9 @@ impl World {
 
     /// What an ally's kill pays the player, in percent of their own kill (#2793): the highest
     /// `ally_share` of their talents (Beast-bond, Wild kinship: 100), never below `[xp]
-    /// ally_percent` (50); with no allies data, in full. The rule is the master's talents, whatever
-    /// the ally's source.
+    /// ally_percent` (50). The rule is the master's talents, whatever the ally's source.
     pub(in crate::world) fn ally_share(&self) -> u8 {
-        let Some(rules) = self.content.allies() else {
-            return 100;
-        };
+        let rules = self.content.allies();
         let talent = self.state.player().talent_mods(&self.content).ally.share;
         talent.map_or(rules.ally_percent, |t| t.max(rules.ally_percent))
     }
@@ -279,13 +276,13 @@ impl World {
     /// Whether the player may lead one more ally on the current level: fewer than the rules'
     /// `most` there now.
     pub(super) fn may_lead_more(&self) -> bool {
-        let most = self.content.allies().map_or(0, |r| usize::from(r.most));
+        let most = usize::from(self.content.allies().most);
         self.allies_here(self.state.player).len() < most
     }
 
     /// The dev `ally:CREATURE[:N][:DURATION]`: `count` allies of type `creature` beside the
-    /// player, following, for `lasts` if given, no time. Refused without `data/allies.toml`,
-    /// for an unknown type or the player's, at the cap (`[allies] most`), and without a free
+    /// player, following, for `lasts` if given, no time. Refused for an unknown type or the
+    /// player's, at the cap (`[allies] most`), and without a free
     /// cell beside the player.
     pub(in crate::world) fn ally_dev(
         &mut self,
@@ -293,10 +290,6 @@ impl World {
         count: u8,
         lasts: Option<Duration>,
     ) -> Spent {
-        if self.content.allies().is_none() {
-            self.say(msg::allies::NO_ALLIES);
-            return Spent::Nothing;
-        }
         let Some(kind) =
             (self.content.creature_id(creature)).filter(|&c| Some(c) != self.content.ids().player)
         else {
@@ -376,9 +369,7 @@ impl World {
         }) else {
             return Plan::Wait;
         };
-        let Some(rules) = self.content.allies().cloned() else {
-            return Plan::Wait;
-        };
+        let rules = self.content.allies().clone();
         let Some(home) = (self.state.actors.get(&master))
             .filter(|m| m.level == self.state.current_level)
             .map(|m| m.pos)
@@ -578,9 +569,7 @@ impl World {
     /// left on `to` earlier whose time has passed. Called by `World::travel` once the player
     /// stands on `to`.
     pub(in crate::world) fn follow_along(&mut self, from: &str, to: &str, old: Pos, arrival: Pos) {
-        let Some(rules) = self.content.allies().cloned() else {
-            return;
-        };
+        let rules = self.content.allies().clone();
         let player = self.state.player;
         let now = self.state.time;
         let overworld =

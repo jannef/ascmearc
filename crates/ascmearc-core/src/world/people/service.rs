@@ -82,9 +82,10 @@ impl World {
         } else {
             service.price
         };
-        let Some(shops) = self.content.shops().filter(|_| !service.temple) else {
+        if service.temple {
             return price;
-        };
+        }
+        let shops = self.content.shops();
         let favour =
             haggling(&self.content, shops, self.state.player()).clamp(-MAX_FAVOUR, MAX_FAVOUR);
         let percent = u64::from((100 - favour).unsigned_abs());
@@ -168,8 +169,10 @@ impl World {
         }
         let items = self.service_items(&service).unwrap_or(1);
         let price = self.service_price(dialogue, &service).saturating_mul(items);
-        let currency = self.content.shops().map(|s| s.currency);
-        let gold = currency.map_or(0, |c| count_of(&self.state.player().inventory, c));
+        let gold = count_of(
+            &self.state.player().inventory,
+            self.content.shops().currency,
+        );
         if gold < price {
             self.say(msg::people::CANNOT_PAY);
             return Some(Spent::Nothing);

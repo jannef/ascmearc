@@ -2,7 +2,7 @@
 //! sides, each scene on its own.
 //!
 //! The client sends these to the console and the free glyphs (`render/free_glyph.rs`,
-//! docs/dev/rendering.md "Light"). Without the file nothing is. Presentation only: no
+//! docs/dev/rendering.md "Light"). Presentation only: no
 //! rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band at
