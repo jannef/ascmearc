@@ -1,4 +1,4 @@
-//! Placement by walking distance (#2683, docs/design/level-generators.md §2.4): on `rooms`
+//! Placement by walking distance (#2683, #2640): on `rooms`
 //! floors the key of a locked room lies at least a third of the floor's longest walk from that
 //! room's door (the `>`: `rooms_tests.rs`); on every kind of floor the initial population keeps
 //! [`population::AWAY`] steps on foot from every staircase.

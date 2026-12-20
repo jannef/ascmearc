@@ -106,3 +106,5 @@ and a named place there), its words (lines of data), and its conditions (`carrie
 - The Ascmearc's place is Beorggeat: the road home (a loss, always met), the ring in exile, and
   over Beorggeat; the exile ranks below the duke slain (the owner).
 - Dēopgang's way in is an ordinary location with no quest gate (the owner).
+- No ending row needs an NPC: nobody must be met to find a place of leaving or to leave by it
+  (the owner).

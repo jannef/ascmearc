@@ -1,4 +1,4 @@
-# Seals (docs/design/level-generators.md §5.2; `content/seal.rs`, `world/fixtures/seal.rs`): the
+# Seals (#2640; `content/seal.rs`, `world/fixtures/seal.rs`): the
 # marks a seal gate and a seal-stone bear. Striking a stone opens every gate of its mark, for
 # good. Optional: without this file no level has a seal; with it, the terrains `seal_gate`,
 # `seal_gate_open`, and `seal_stone` must exist.
@@ -46,7 +46,7 @@ scope = "level"
 
 # Marks of the run. The showcase's pair bears the crown (its test tower's top holds the stone, a
 # vault on the sixth floor of the Depths the gate); which the game's own dungeons get is their
-# story's (docs/design/level-generators.md §5.6).
+# story's (#2640).
 [[mark]]
 id = "crown"
 name = "crown"

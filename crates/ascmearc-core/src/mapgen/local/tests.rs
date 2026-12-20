@@ -610,7 +610,7 @@ pub(super) fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     }
 }
 
-/// The edge test for ports (docs/design/level-generators.md §9): for the square of `cell` and
+/// The edge test for ports (#2640): for the square of `cell` and
 /// its neighbour on `side`, every port is on both facing rims at the same offset, kind, and
 /// width, what its kind says on both, and under no band (no water) on either.
 fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {

@@ -1396,7 +1396,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
     }
 
     /// A dice family's tier may roll more than one die (`dice = 2`: 2d8); the count defaults to
-    /// one and is at least one (docs/design/item-level-40.md §4).
+    /// one and is at least one (#2004).
     #[test]
     fn a_dice_tier_names_its_count() {
         let heavy = |tiers: &str| one("prefix", "x", "extra_damage", "\"weapon\"", "", tiers);

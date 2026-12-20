@@ -140,7 +140,7 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "⇙" = { terrain = "brook", flow = "SW" }
 "⇘" = { terrain = "brook", flow = "SE" }
 "^" = { terrain = "volcano", name = "Fyrbeorg" }
-# The pass is open (docs/design/first-victory.md §5): a step from it into the mountains, or `<`
+# The pass is open (#2645): a step from it into the mountains, or `<`
 # on it, leaves the march, which ends the run by one of its endings (data/endings/beorggeat.toml);
 # on the walk, a step out onto the way out at its far end does the same.
 "P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }
@@ -163,14 +163,14 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 # The fairy mound in the holly wood over Ælfhām, the Unseelie court's hall (#1140): hidden until
 # Holtwīc's wise-woman tells of it (her quest, #1141).
 "E" = { terrain = "forest", hidden = { id = "aelfham", terrain = "barrow", to = "aelfham:1", name = "Ælfhām" } }
-# Drȳtorr, Master Ordgar's tower (#1784; docs/design/wizard-tower.md), at the holly wood's western
+# Drȳtorr, Master Ordgar's tower (#1784; #1761), at the holly wood's western
 # edge north-west of the mound: hidden until the wise-woman sends her rowan to him (her second
 # quest). It leads into the tower's clearing, whose tower is the ground floor.
 "I" = { terrain = "forest", hidden = { id = "drytorr", terrain = "tower", to = "drytorr", name = "Drȳtorr" } }
-# Wedertorr, Mistress Ælfswīð's tower (#1786; docs/design/wizard-tower.md), high on Hlāwdūn
+# Wedertorr, Mistress Ælfswīð's tower (#1786; #1761), high on Hlāwdūn
 # north of Bānfeld: hidden until Ordgar's quarrel marks it. It leads into the tower's clearing.
 "W" = { terrain = "hills", hidden = { id = "wedertorr", terrain = "tower", to = "wedertorr", name = "Wedertorr" } }
-# Steorratorr, Master Sigeric's tower (#1787; docs/design/wizard-tower.md), on the plain of
+# Steorratorr, Master Sigeric's tower (#1787; #1761), on the plain of
 # Ēastmearc where it runs down to Grægsæ: hidden until Ordgar's quarrel marks it. It leads into the
 # tower's clearing.
 "S" = { terrain = "plains", hidden = { id = "steorratorr", terrain = "tower", to = "steorratorr", name = "Steorratorr" } }
@@ -184,7 +184,7 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "6" = { terrain = "hills", hidden = { id = "banfeld", terrain = "barrow", to = "banfeld:1", name = "Bānfeld" } }
 "7" = { terrain = "forest", hidden = { id = "brocenburg", terrain = "dungeon_entrance", to = "brocenburg:1", name = "Brocenburg" } }
 # The four steadings, lone farms on the design's reserved farm sites (#2706,
-# docs/design/level-generators.md §6.6): each leads into its own square, made by the `steading`
+# #2640): each leads into its own square, made by the `steading`
 # kind (`mapgen/local/steading.rs`), so it has no `to`. Hwætestede by the fields west of the north
 # road, Æppelstede on the grass south-east of the town, Berewīc beside the east road, Ēastede
 # beside the south road past the river. Each has its household (`folk`, #3391; `content/folk.rs`),
@@ -216,7 +216,7 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
     { creature = "cottar", npc = "aebbe", at = "house" },
     { creature = "hound", at = "yard" },
 ] }
-# Heretogaburg, the seat of the dukes of Ascmearc (docs/design/first-victory.md §8.2, #2715): on an
+# Heretogaburg, the seat of the dukes of Ascmearc (#2645, #2715): on an
 # island in Grægsæ in the march's south-east corner, reached by a causeway of road from the west
 # shore at (99, 51). Open from the start; the last duke keeps his hall at its top with the ducal
 # ring, which the run's errand is after.

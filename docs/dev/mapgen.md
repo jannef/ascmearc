@@ -39,13 +39,13 @@ step, as animated GIFs: [mapgen-gifs/](mapgen-gifs/README.md).
 - A valid level then hides its branch's traps (`mapgen::hide_traps`) and a few doors
   (`mapgen::hide_secrets`: never a locked door, a patrol's, a shop's, or a vault's, and only
   where `connect::validate` still passes, which treats a secret door as a door for reaching
-  every cell and as a wall for reaching the stairs and the keys). A plan with `no_teleport`
-  draws no teleport trap.
+  every cell and as a wall for reaching the stairs and the keys).
 - *Far* means far to walk (`walks`, eight ways), never a straight line.
 - Each step after the first lays things only where nothing earlier lies, stands, or is trapped,
   and never turns a cell with something on it into terrain that cannot hold it.
 - A hand-made level has no check at load, so a test checks every shipped one: from its arrival,
-  the teleport's flood reaches each of its stairs and hidden locations.
+  the flood an arrival's free cell is found in (`travel.rs::walk_from`) reaches each of its
+  stairs and hidden locations.
 - The insta snapshots (`src/mapgen/snapshots/`, `src/mapgen/local/snapshots/`) hold terrain and
   stairs only, not what is put on them. A changed layout: review the maps in the diff, then
   accept deliberately.
@@ -71,6 +71,8 @@ seal-stone are never taken.
 
 ## Generator parameters
 
+- Data picks a generator's kind and its numbers; the order of its steps is code, as the order
+  is the algorithm: no pipeline type, pass registry, or steps listed in data.
 - Every tunable is data, not a const: `data/generators.toml` gives every kind's full table, a
   branch's or row's `generator` overrides only the fields it names, and a row of another kind
   starts from that kind's defaults. **Changing a default changes every branch of that kind**:
@@ -217,8 +219,8 @@ secret doors, locks, or veins (`world.md` "Towers").
 ### Hidden caves
 
 Small sealed caves in the rock of caves, tunnels, and mines floors, each a sealed special room
-with one breach, from `hidden_caves/<level id>` after validation. Nothing tells the player one
-is there.
+with one breach, from `hidden_caves/<level id>` after validation. Arriving, the player is told one
+is on the level (its room effect's `arrive`), never where.
 
 ### The fill and the rock chunk
 

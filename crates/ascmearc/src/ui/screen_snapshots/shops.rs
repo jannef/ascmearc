@@ -86,7 +86,7 @@ cases! {
         actions: "afflict:bleeding*5 wait*40",
         ..BASE
     },
-    // Leaving by an ending (docs/design/first-victory.md §5.3): `<` on the quarry's cart road
+    // Leaving by an ending (#2645): `<` on the quarry's cart road
     // asks the one dialog, titled by the place, in the row's words; without Stonebiter it is
     // the loss.
     depart_dialog_loss: Case {
@@ -132,7 +132,7 @@ cases! {
         keys: Some("Left"),
         ..BASE
     },
-    // The end screen of a victory, with its epilogue (§7) and its coda (§5.5).
+    // The end screen of a victory, with its epilogue (#2645 §7) and its coda (#2645 §5.5).
     ending_screen: Case {
         name: "ending-screen",
         scenario: "quarry",

@@ -1,4 +1,4 @@
-//! Loops that cut a detour (#2684, docs/design/level-generators.md §2.5): a wall is opened only
+//! Loops that cut a detour (#2684, #2640): a wall is opened only
 //! where two places are close through it and far apart on foot, so every loop shortens a real
 //! walk, which is what fleeing and flanking need.
 //!

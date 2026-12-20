@@ -1,7 +1,7 @@
-//! The ladders to item level 40 (docs/design/item-level-40.md §12) and the trim,
+//! The ladders to item level 40 (#2004) and the trim,
 //! checked exactly: an affix is picked by its weight among those that may
 //! roll there (each band's edges rigged), every tier rolled is one the item level reaches, and
-//! a trimmed find keeps its rarity and fits its capacity. That the tiers reached roll flat (§4)
+//! a trimmed find keeps its rarity and fits its capacity. That the tiers reached roll flat (#2004 §4)
 //! is `magic::tests::tiers_roll_flat_over_every_tier_the_item_level_reaches`'s. How many affixes
 //! rares keep at each item level, a share over many finds, is a balance probe (`cargo xtask
 //! balance --only loot_rare_kept`, docs/dev/balance.md), not a test.

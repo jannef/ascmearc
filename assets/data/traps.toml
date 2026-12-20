@@ -32,7 +32,6 @@
 #                `damage`; presentation shows the `spell` effect
 #     pit        `damage`, and the next action is lost climbing out
 #     alarm      only its noise, which draws creatures that hear it
-#     teleport   whoever steps on it is moved to a free cell of the level
 #     polymorph  the player who steps on it becomes another race for good, drawn at random
 #                among those they are not; a creature is untouched
 #   damage_type  the kind of damage it does (an id in damage_types.toml):
@@ -179,14 +178,6 @@ fg = "#e8d060"
 message = "A loud bell rings!"
 kind = "alarm"
 noise = { sound = "bell", loudness = 300 }
-
-[[trap]]
-id = "teleport"
-name = "teleport trap"
-difficulty = 18
-sign = "faint runes"
-fg = "#c890ff"
-kind = "teleport"
 
 # It goes off once: the player who steps on it becomes another race for good
 # (`world/character/polymorph.rs`).

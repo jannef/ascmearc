@@ -1,12 +1,12 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The stealth probes: the approach of `docs/design/stealth.md` §2 and §8. A human thief starts
+//! The stealth probes: the approach of #2552. A human thief starts
 //! 8 cells west of a creature standing still and walks straight at it; the sample is whether
-//! the creature had not noticed them when they stood beside it. Rows are §8's situations, kits
+//! the creature had not noticed them when they stood beside it. Rows are #2552's situations, kits
 //! the Stealth levels of its columns and the gear levels of #2552's measurements.
 //!
-//! As §8's figures are, the thief is without Skulk (their level-1 talent: the fixture's content
+//! As #2552's figures are, the thief is without Skulk (their level-1 talent: the fixture's content
 //! leaves it out of the class, `rig.rs`), so its targets apply.
 
 use super::rig::{self, DARK, DIM, LIT, START};
@@ -29,7 +29,7 @@ const POST: Pos = Pos::new(START.x + 8, START.y);
 /// so the helper holds the watcher's attention and neither dies of it.
 const UNHURT: i32 = 1_000_000;
 
-/// A situation of §8.
+/// A situation of #2552's.
 #[derive(Clone, Copy)]
 struct Row {
     id: &'static str,
@@ -109,9 +109,9 @@ const ROWS: [Row; 8] = [
 /// The thief's Stealth and gear.
 #[derive(Clone, Copy)]
 enum Kit {
-    /// Level 1 as rolled (Stealth 2d6+10), no gear: §8's "level-1 thief".
+    /// Level 1 as rolled (Stealth 2d6+10), no gear: #2552's "level-1 thief".
     L1,
-    /// Stealth 100 or 200 with level-1 stats, no gear: §8's columns.
+    /// Stealth 100 or 200 with level-1 stats, no gear: #2552's columns.
     Bare(u16),
     /// Stealth 100 (about level 10–12): Dexterity 5 past its start, a cloak of the Lynx +2
     /// (item level 10).
@@ -136,7 +136,7 @@ impl Kit {
     }
 }
 
-/// §8's rows at its three columns, and the lit room with the gear kits.
+/// #2552's rows at its three columns, and the lit room with the gear kits.
 pub(super) fn probes() -> Vec<Probe> {
     let mut all = Vec::new();
     for row in ROWS {
@@ -179,14 +179,14 @@ fn approach(content: &Arc<Content>, row: Row, kit: Kit, seed: u64) -> Option<f64
     let c = content.clone();
     let mut w = rig::edit(w, |actors| {
         rig::ungrade(&c, actors, player);
-        // It stands at its post, as §2's watcher, rather than wandering off.
+        // It stands at its post, as #2552's watcher, rather than wandering off.
         actors.get_mut(&watcher).expect("the watcher").mind.post = Some(POST);
         if let Some(side) = side.and_then(|id| actors.get_mut(&id)) {
             side.rare_mut().faction_override = c.factions().id("player");
             side.hp = UNHURT;
         }
         if side.is_some() {
-            // The two keep each other busy and neither dies of it, as §8's busy watcher.
+            // The two keep each other busy and neither dies of it, as #2552's busy watcher.
             actors.get_mut(&watcher).expect("the watcher").hp = UNHURT;
         }
         let me = actors.get_mut(&player).expect("the player");

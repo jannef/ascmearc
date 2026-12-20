@@ -3,7 +3,7 @@
 # itself has no traps. `<` leads back up to the hub. The `traps` scenario starts here.
 #
 # The proving row (north): seven bays, each with a known trap to try: an arrow trap (a), a spear
-# trap (s), a pit (p), an alarm (b), a teleport trap (x), a lightning trap (l, its bolt runs south
+# trap (s), a pit (p), an alarm (b), a frost trap (x), a lightning trap (l, its bolt runs south
 # out of its bay and across the hall), and a fireball trap (f). Stepping onto a known trap asks
 # first ("Really step onto the fireball trap?"); the fireball goes off once, the lightning twice.
 #
@@ -66,7 +66,7 @@ map = '''
 "s" = { terrain = "floor", trap = "spear", known = true }
 "p" = { terrain = "floor", trap = "pit", known = true }
 "b" = { terrain = "floor", trap = "alarm", known = true }
-"x" = { terrain = "floor", trap = "teleport", known = true }
+"x" = { terrain = "floor", trap = "frost", known = true }
 "l" = { terrain = "floor", trap = "lightning_bolt", known = true, dir = "S" }
 "f" = { terrain = "floor", trap = "fireball", known = true }
 # The crossing: creatures on their rounds, and the hidden traps across their way.

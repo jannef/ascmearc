@@ -106,7 +106,7 @@ pub enum Draught {
     /// The scroll of restoration's cleanse: stat damage mended, drained points back, Stiffening
     /// ended ([`crate::world::World`]'s one cleanse).
     Restore,
-    /// The drinker is elsewhere on the level at once, as a teleport trap moves its victim.
+    /// The drinker is teleported elsewhere on the level at once.
     Blink,
     /// The drinker becomes another race for good, drawn at random, as a polymorph trap's victim
     /// does (`world/character/polymorph.rs`).

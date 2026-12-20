@@ -159,7 +159,7 @@ impl World {
         true
     }
 
-    /// Takes layer `layer` (a profane gift or a template, docs/design/polymorph.md §3) away from
+    /// Takes layer `layer` (a profane gift or a template, #3022) away from
     /// `actor` (§7.4), saying its `undone` line to the player: out of its talents and boons, its
     /// `stat` effects given back in the negative (never below [`DRAIN_FLOOR`]), hit points and
     /// mana kept within their maxima; what the player wore in a slot no longer theirs falls.

@@ -113,7 +113,10 @@ of 1 (two drawables) saved one drawable's memory only, and risks lost frames on 
 
 Measured: the whole look is 1.9 % of a `walk` turn and 2.8 % of a `delf` turn; hearing was
 50.8 %. Rejected by the owner (2026-12-12) for a change in play and a new tuning number; hearing
-was fixed instead.
+was fixed instead, by the one skip that paid (no heed to the calm sounds of those not hostile,
+about 22 % of `delf`, computed). Rejected beside it: a hunter skipping its target's or every
+noise (0.2 and 1.6 %, computed, each a new field in `Mind`), and wildlife not listening (little
+past the first, and it would stop wildlife's missed checks training the player's Sneak).
 
 ### The worn sum kept lazily, keyed by a copy of the equipment (PR #3376), 2026-12-12
 

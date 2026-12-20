@@ -1,4 +1,4 @@
-//! Lanes: farmland's courses (docs/design/level-generators.md §6.5, §7.3). The map router gives a
+//! Lanes: farmland's courses (#2640). The map router gives a
 //! lane port on each edge of the lane tree (`ports.rs`, `Lanes`): from each farmland cell to the
 //! one neighbour nearer a road or a location. Each square lays its lane ports' rim cells and runs
 //! a lane, one cell of dirt road, from each a few cells straight in and on to its junction (the

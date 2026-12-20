@@ -1,5 +1,5 @@
 //! A ruin laid over a built plan of boxed rooms (the minster's, #1837 and #2690; the castle's
-//! will be too, `docs/design/level-generators.md` §3.1): pillars fallen to rubble, walls fallen
+//! will be too, #2640): pillars fallen to rubble, walls fallen
 //! into the next room, heaps of rubble, and the fen pushing through, marsh and reeds in open
 //! courts and where an outer wall broke. `ruin` runs from 0 (whole) to 100 (fallen).
 //!

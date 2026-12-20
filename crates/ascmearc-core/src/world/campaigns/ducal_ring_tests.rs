@@ -1,4 +1,4 @@
-//! The last duke and his ring (#2715; docs/design/first-victory.md §4, §8): the duke in his hall on
+//! The last duke and his ring (#2715; #2645): the duke in his hall on
 //! Heretogaburg's last floor, carrying the ducal ring of Ascmearc, a unique quest object
 //! (`quest = true`) whose ward keeps its wearer from turning to stone; the duke immune to it too;
 //! the ring left where he dies; and every quest-object rule covering it once the player holds it.

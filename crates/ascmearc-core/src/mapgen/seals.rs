@@ -1,4 +1,4 @@
-//! Seals of the level (docs/design/level-generators.md §5.3, §5.4): the planner that sets a
+//! Seals of the level (#2640): the planner that sets a
 //! floor's seal gates and seal-stones on its room graph (`graph.rs`), and the validator that
 //! checks the finished grid without trusting it. The rules of a gate and a stone are
 //! `world/fixtures/seal.rs`.

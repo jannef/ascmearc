@@ -1,4 +1,4 @@
-//! Fields (`farm.rs`, `lanes.rs`, docs/design/level-generators.md §6.5): farmland squares of the
+//! Fields (`farm.rs`, `lanes.rs`, #2640): farmland squares of the
 //! Ascmearc round Cēaptūn and Holtwīc, read against the block grid the test reads itself.
 
 use super::farm::Blocks;

@@ -177,4 +177,5 @@ margin of land on every side, one level to a chunk, in the square of the locatio
 into it, with no water on its map's edge; a run of road on its edge is a track end (one cell) or
 a road end (two), and a square with a road beside it on the map has a road end. An outskirts
 square is one of the eight around its town, a land square, and takes the town's place, so no
-arrival line between them.
+arrival line between them. An outskirts vault is left out when it finds no clear site, so nothing
+a quest, a service, or a shop needs stands there: the town's own level holds all of it.

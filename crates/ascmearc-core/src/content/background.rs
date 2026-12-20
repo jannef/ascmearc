@@ -14,7 +14,7 @@
 //! in every chapter; paragraphs non-decreasing in chapter order. Content without
 //! `data/background.toml` tells no story.
 //!
-//! The epilogue (docs/design/first-victory.md §7) is chapters of the same format in
+//! The epilogue (#2645) is chapters of the same format in
 //! `data/epilogue/` and `campaigns/<id>/data/epilogue/`, told as the run ends by an ending: kept
 //! as a second list ([`Background::epilogue`]), read after the endings, its lines without `tier`,
 //! `effects`, or `set` and its chapters without `defaults` (the run is over; the words are the

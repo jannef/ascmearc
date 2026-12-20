@@ -1,5 +1,5 @@
 //! The prayer (`assets/data/prayer.toml`; `docs/dev/magic.md`, the design
-//! `docs/design/prayer-streamlined.md` §2.2, §2.5): the price an answered prayer takes of the
+//! #2204): the price an answered prayer takes of the
 //! player's piety and the place's share of it, the strain a prayer adds, how fast it passes, and
 //! the patience a god has before its wrath falls, the wrath's tiers by the strain, the statuses
 //! the release use ends, the bands of favour (what a prayer can mend at each standing, its

@@ -1,4 +1,4 @@
-//! The AI on the heard square (`world/creatures/swing.rs`; docs/design/stealth.md §6): the swing
+//! The AI on the heard square (`world/creatures/swing.rs`; #2552): the swing
 //! at the guessed cell (empty air or someone unseen), the bump into one it does not see, paths
 //! that ignore the unseen, and newest knowledge winning over where it last saw them.
 
