@@ -1,4 +1,4 @@
-//! The martial talents (#1495): the warrior's, berserker's, and ascetic's class actives
+//! The martial talents: the warrior's, berserker's, and ascetic's class actives
 //! and what changes them: Rage, War cry, Charge, and the ascetic's strikes and steps. [`MartialEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`MartialEffect::KINDS`]), [`MartialMods`] the sum every rule reads
 //! (`TalentMods::martial`). A new effect of the area is a variant here, its field and its arm in
@@ -45,7 +45,7 @@ pub enum MartialEffect {
     /// The class active Charge (the warrior's, `world/classes/charge.rs`): a rush along the line to a
     /// hostile the player sees, ending beside it with a blow, provoking no free blows on the
     /// way: it costs the talent's `resource` (Stamina) and `per_cell` times 1 for the first
-    /// cell moved, 2 for the second, 3 for the third, and so on (#2108).
+    /// cell moved, 2 for the second, 3 for the third, and so on.
     Charge { per_cell: u16 },
     /// Charge also strikes every hostile beside a cell it passes, each once, a free blow (the
     /// warrior's Whirling charge, `world/classes/charge.rs`); the one charged at gets only its own.
@@ -54,18 +54,18 @@ pub enum MartialEffect {
     /// leaves the target `severity` degrees of `status` (what it costs is the talent's
     /// `resource`: stamina).
     QuiveringPalm { status: String, severity: u16 },
-    /// The class active Roundhouse (the ascetic's, #1733): a kick at every hostile beside the
+    /// The class active Roundhouse (the ascetic's): a kick at every hostile beside the
     /// player, clockwise from the north, for the time of one kick (what it costs is the
     /// talent's `resource`: stamina; `world/classes/ascetic.rs`).
     Roundhouse,
-    /// The class active Stunning strike (the ascetic's, #848): an unarmed blow in a direction;
+    /// The class active Stunning strike (the ascetic's): an unarmed blow in a direction;
     /// a hit that wounds leaves the target `severity` degrees of `status` (Stunned; what it
     /// costs is the talent's `resource`: stamina). Quivering palm's blow with another status.
     StunningStrike { status: String, severity: u16 },
     /// The class active Step of the wind: a degree of `status` (Light-footed) on the player,
     /// taking no time (what it costs is the talent's `resource`: stamina; `world/classes/ascetic.rs`).
     WindStep { status: String },
-    /// The class active Stillness (the ascetic's, on Still mind, #850): every status of
+    /// The class active Stillness (the ascetic's, on Still mind): every status of
     /// `statuses` the player suffers ends at once, taking no time (what it costs is the talent's
     /// `resource`: stamina; `world/classes/ascetic.rs`). `name` is the abilities menu's, as the talent that
     /// carries it has a passive name of its own.
@@ -125,7 +125,7 @@ pub struct MartialMods {
     /// last hit point costs; `None` without Unstoppable.
     pub unstoppable: Option<Unstoppable>,
     /// The active Charge (`world/classes/charge.rs`): what the first cell moved costs on top of
-    /// its talent's `resource` (the second twice that, the third three times, #2108), if it has
+    /// its talent's `resource` (the second twice that, the third three times), if it has
     /// it.
     pub charge: Option<u16>,
     /// Whirling charge: Charge strikes the hostiles beside its way (`world/classes/charge.rs`).

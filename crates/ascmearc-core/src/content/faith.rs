@@ -1,7 +1,7 @@
 //! Faiths (`assets/data/faiths/`, one faith a file; `docs/dev/character.md`): what a character
 //! professes, the faith of their people
-//! from creation (`races.toml`'s `faith`; #2566). A faithless character or a heretic may be taken
-//! in by another of their race's open faiths (`faiths`); no class plays a part (#2927).
+//! from creation (`races.toml`'s `faith`). A faithless character or a heretic may be taken
+//! in by another of their race's open faiths (`faiths`); no class plays a part.
 //!
 //! A faith's **face** is who answers its prayers, one of the prayer's [`Face`]s (holy: the
 //! Light's churches; dark: the Dark and the deep powers) or none (the Frogs Beyond, the Big Ones).
@@ -41,7 +41,7 @@ enum FaceSpec {
     Holy,
     /// The Dark and the powers under the hills.
     Dark,
-    /// The thing that hums at a crude altar (#2887): of no side.
+    /// The thing that hums at a crude altar: of no side.
     Alien,
     /// Nothing that answers as a god does (the Frogs Beyond, the Big Ones).
     None,
@@ -211,7 +211,7 @@ pub(super) struct FaithSpec {
     glow: Option<String>,
     /// What look mode says of an altar named for it.
     altar_description: Option<String>,
-    /// How often a generated altar of its kind is its, beside the kind's other faiths (#2808).
+    /// How often a generated altar of its kind is its, beside the kind's other faiths.
     #[serde(default = "super::de::n_u32::<1>")]
     altar_weight: u32,
     #[serde(default = "super::de::yes")]
@@ -495,7 +495,6 @@ impl Content {
 
     /// The faiths a character of `race` may take up, in the order the faiths are listed: the
     /// race's own and its others open (`faiths` in `data/races.toml`). No class plays a part
-    /// (#2927). A faithless character or a heretic is taken in only by one of them
     /// (`world/faith/convert.rs`, `heresy.rs`).
     pub fn faiths_open(&self, race: &super::RaceDef) -> Vec<FaithId> {
         (self.faiths.list())

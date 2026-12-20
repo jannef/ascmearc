@@ -105,7 +105,7 @@ impl LevelKind {
 }
 
 /// A level's `danger` rule, or a vault's range of floors: any other table, read as a
-/// [`DangerRange`] apart so a bad one is refused with why (#1588).
+/// [`DangerRange`] apart so a bad one is refused with why.
 #[derive(Debug, Deserialize)]
 #[serde(untagged)]
 enum DangerField {
@@ -194,11 +194,11 @@ struct ShopSpec {
     area: [i32; 4],
     /// `[x, y]`: where the keeper stands, on the shop floor beside the way in.
     post: [i32; 2],
-    /// The unique character the keeper is (`npc = "eadric"`, #1394): it speaks that npc's
+    /// The unique character the keeper is (`npc = "eadric"`): it speaks that npc's
     /// dialogue, not the shopkeepers'; default none.
     npc: Option<String>,
     /// The keeper's creature type, carrying `data/shops.toml`'s `[keeper]` kit (Gimmwīc's deep
-    /// gnomes, #1434); default the `[keeper]`'s own.
+    /// gnomes); default the `[keeper]`'s own.
     creature: Option<String>,
     /// The keeper's faction instead of its creature type's (a town's folk, `faction =
     /// "ceaptun"`); an id in `data/factions/`.
@@ -216,10 +216,10 @@ struct PileSpec {
 /// An item placed by hand: a magic or rare one, `[[item]] at = [x, y] object = "long_sword"
 /// affixes = ["sharp:2", "of_the_bear"]`, each affix an id with an optional tier (default 1)
 /// whose value is the top of the tier's range, or with its value, `"sharp=3"`, `"heavy=1d6"`
-/// ([`magic_of`], #2044) (a rare one has a `name`); and an item set with a
+/// ([`magic_of`]) (a rare one has a `name`); and an item set with a
 /// gem or a loose gem, `parts = [{ part = "pommel", of = "emerald", size = "small", cut = "fine"
 /// }]` (a loose gem's gem is its main part, no `part`), or made of another
-/// material, `parts = [{ of = "bronze" }]` (a variant, #193: no size or cut), with affixes or
+/// material, `parts = [{ of = "bronze" }]` (a variant: no size or cut), with affixes or
 /// without; of a `quality` (`"masterwork"`) or plain. Trimmed to its capacity at load like any
 /// item made ([`hand_made`]).
 #[derive(Debug, Deserialize)]
@@ -849,7 +849,7 @@ pub(super) fn parse_level(
     // The seal gates and stones placed, with their marks (`seal_run.rs`).
     let mut sealed: Vec<(Pos, String)> = Vec::new();
 
-    // Each legend character's terrain, looked up once for the map's cells (#3367); an unknown
+    // Each legend character's terrain, looked up once for the map's cells; an unknown
     // one is an error only where a cell uses it.
     let legend: BTreeMap<char, (&LegendEntry, Option<TerrainId>)> = (legend.iter())
         .map(|(&ch, entry)| (ch, (entry, content.terrain_id(entry.terrain()))))
@@ -892,7 +892,7 @@ pub(super) fn parse_level(
             if let Some(um) = parse_ice(ch, entry, content.terrain(terrain)).map_err(err)? {
                 ice.insert(pos, um);
             }
-            // Its key is made only for a named place (#3367).
+            // Its key is made only for a named place.
             let key = || format!("{kind}:{id}.legend.{ch}");
             let place = detail
                 .and_then(|d| parse_place(key, d).transpose())
@@ -1430,7 +1430,7 @@ pub(super) fn parse_level(
 }
 
 /// Every way out of a hand-made level is reached on foot from where it is entered, its first `<`,
-/// else its start, else its first staircase (#2674; spec 01: while the character lives, the
+/// else its start, else its first staircase (spec 01: while the character lives, the
 /// victory stays reachable): its stairs, its start, its burial ground's way down, and a cell
 /// beside each hidden location (one may show as ground no one walks on until a quest reveals it).
 /// Reached through the level's ways (`mapgen::connect::Ways`).
@@ -1484,7 +1484,7 @@ fn parse_altar(
 /// The altar of `faith` (an id) and of `side`: a faith's side is the altar's (a faith of no
 /// side's is unaligned, a crude altar), and a `side` given beside it must be the same; with
 /// neither, or `side = "unaligned"` alone, an old altar. A hallowed or unhallowed altar names its
-/// faith (#2808: every living altar but an old one is a faith's).
+/// faith (every living altar but an old one is a faith's).
 fn room_altar(
     content: &Content,
     faith: Option<&str>,
@@ -1776,7 +1776,7 @@ fn parse_item(spec: &ItemSpec, content: &Content) -> Result<Stack, String> {
 /// `quality` if given (refused for an item with no aspect to better, a ring), then trimmed to its
 /// capacity (docs/dev/items.md) from the stream `trim/<key>` of seed 0. The shipped ones are
 /// given the make their affixes need, so the trim never fires on them (a test holds it). A
-/// unique item is never trimmed: it holds what its table sets (#2115).
+/// unique item is never trimmed: it holds what its table sets.
 pub(super) fn hand_made(
     mut stack: Stack,
     quality: Option<Quality>,
@@ -1789,7 +1789,7 @@ pub(super) fn hand_made(
             .ok_or_else(|| format!("`quality`: {} have nothing to better", def.plural))?;
         stack.set_worked(worked);
     }
-    // A unique holds every affix its table sets (#2115): no trim, whatever its capacity.
+    // A unique holds every affix its table sets: no trim, whatever its capacity.
     if stack.is_unique() {
         return Ok(stack);
     }
@@ -1817,9 +1817,9 @@ fn parse_magic(spec: &ItemSpec, content: &Content) -> Result<Magic, String> {
 /// ([`Magic::check`]). An `[[item]]` and a unique item (`super::unique`) are made so.
 ///
 /// An affix is written with its value, `"mystic=30"`, `"heavy=1d8"`, `"of_light=item_glow"`
-/// ([`super::affix_value`], #2044), or, an `[[item]]`'s alone, as an id with an optional tier
+/// ([`super::affix_value`]), or, an `[[item]]`'s alone, as an id with an optional tier
 /// (default 1) whose value is the top of the tier's range. A `unique` item's are always written
-/// with their values and follow no rule but that each affix exists (#2152): [`Magic::check_set`]
+/// with their values and follow no rule but that each affix exists: [`Magic::check_set`]
 /// asks no more of them.
 pub(super) fn magic_of(
     def: &super::ObjectDef,
@@ -1883,7 +1883,7 @@ pub(super) fn magic_of(
 }
 
 /// A part an `[[item]]` names: a gem, of the plain size and cut unless it says otherwise, or
-/// another material in place of one of its base item's parts (a variant, #193; no size or cut).
+/// another material in place of one of its base item's parts (a variant; no size or cut).
 pub(super) fn item_part(spec: &ItemPartSpec, content: &Content) -> Result<ItemPart, String> {
     let gem = (content.material_id(&spec.of))
         .ok_or_else(|| format!("`of = \"{}\"`: no such material", spec.of))?;

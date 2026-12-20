@@ -81,11 +81,11 @@ pub(crate) fn bare(content: &Content, level: &LevelState, terrain: TerrainId, p:
 }
 
 /// Names the ground of each feature of a hand-made level or vault whose legend names none: the
-/// plain ground beside it in `terrain` (#3623), so a standing stone on a town's grass stands on
+/// plain ground beside it in `terrain`, so a standing stone on a town's grass stands on
 /// the grass, not on the planks its houses' furniture stands on. What the level (`floor`) or the
 /// terrain itself says wins where it lies beside the feature; else the first ground beside it,
 /// west, east, north, south, then the corners. With no plain ground beside it (a tree inside a
-/// grove, #3626) the nearest ring of cells around it that holds plain ground decides, row by
+/// grove) the nearest ring of cells around it that holds plain ground decides, row by
 /// row; with none on the level its floor, else its default, stays its ground.
 pub(crate) fn beside(
     content: &Content,

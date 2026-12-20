@@ -1,4 +1,4 @@
-//! Shops restocking as the player gains levels (`assets/data/rules/restock.toml`, #1735; the
+//! Shops restocking as the player gains levels (`assets/data/rules/restock.toml`; the
 //! rules in play are `world/people/restock.rs`): how many stacks of goods go and come at each
 //! level gained, and the item level the new goods are made at.
 //!
@@ -80,7 +80,7 @@ mod tests {
     fn the_quality_climbs_slowly() {
         let content = crate::test_support::builtin();
         let rules = content.restock();
-        // A town's shops lag the ladder (#2004): 12 at 20, 24 at 40,
+        // A town's shops lag the ladder: 12 at 20, 24 at 40,
         // 36 at 60, never its top.
         assert_eq!(rules.item_level(1, 0, 0), 1);
         assert_eq!(rules.item_level(10, 0, 0), 6);

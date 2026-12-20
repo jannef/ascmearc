@@ -1,5 +1,5 @@
 //! Which stacks each item list offers: the eligibility of the lists an action or ability chooses
-//! a stack from, on the perception side, so the screens and the rules share one answer (#1547).
+//! a stack from, on the perception side, so the screens and the rules share one answer.
 //! An ability that asks for a stack names its list ([`crate::ability::Aim::Item`]); the app's
 //! item-list screens read their rows from here.
 //!

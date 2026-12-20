@@ -76,7 +76,7 @@ fn the_built_in_stories_load_with_every_effect_kind_and_tier() {
 
 #[test]
 fn no_story_teaches_bluff() {
-    // The thief design's Bluff access (#2649): the two lines that gave it give what their text
+    // The thief design's Bluff access: the two lines that gave it give what their text
     // names instead.
     let b = CONTENT.background();
     let bluff = CONTENT.skill_id("bluff").expect("the skill");

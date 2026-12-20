@@ -1,4 +1,4 @@
-//! The four lairs of the wanted (#426): Wyrtholm, Wulfeshol,
+//! The four lairs of the wanted: Wyrtholm, Wulfeshol,
 //! Bānfeld, and Brocenburg, each four floors at danger 6 to 9 with its criminal's pinned vault at
 //! the bottom (a snapshot of each bottom floor), their hidden ways in on reserved sites of the
 //! Ascmearc, and the descent from each once the dev reveal marks it.

@@ -1,7 +1,7 @@
 //! Light, the second step of [`Perception::compute`](super::Perception::compute) (the module
 //! docs): base light (ambient, sky, a room's glow) and every source's light on the cells in line
 //! of sight ([`light`]), then on the wall faces the player sees ([`Lighting::light_faces`]), and
-//! what of each source they see ([`Lighting::sources`]). Light does not bounce (#3373).
+//! what of each source they see ([`Lighting::sources`]). Light does not bounce.
 
 use super::seeing::{Los, Seeing};
 use super::{Emitter, SeenLight, Sight, Viewing};
@@ -195,7 +195,7 @@ impl Lighting {
     /// lights.
     ///
     /// The faces are found once, in position order; each source then looks only at those beside
-    /// the cells it lights that the player sees (#3396: stepping round every such cell of every
+    /// the cells it lights that the player sees (stepping round every such cell of every
     /// source took over a quarter of a turn in the hub).
     pub(super) fn light_faces(&mut self, v: &Viewing, los: &Los, seeing: &Seeing) {
         let sight = &seeing.sight;

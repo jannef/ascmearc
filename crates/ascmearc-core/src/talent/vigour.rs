@@ -1,4 +1,4 @@
-//! The vigour talents (#1495): what a talent does to the holder's body: hit points, healing, stats
+//! The vigour talents: what a talent does to the holder's body: hit points, healing, stats
 //! and checks, statuses, diseases, and the once-in-a-life escapes from death. [`VigourEffect`] is
 //! the data (a talent's `[[effect]]` of one of [`VigourEffect::KINDS`]), [`VigourMods`] the sum
 //! every rule reads (`TalentMods::vigour`). A new effect of the area is a variant here, its field

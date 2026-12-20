@@ -1,4 +1,4 @@
-//! The game's pieces through the music crates (#2444): each expands, performs, and is counted
+//! The game's pieces through the music crates: each expands, performs, and is counted
 //! as its transcription and the design's tables state. The score and music crates' own tests
 //! read fixtures of their own and nothing of `assets/`; what holds the shipped pieces
 //! themselves is here, beside the loader's tests (`tests.rs`, which loads every piece the way
@@ -183,7 +183,7 @@ fn the_vorspiel_performs() {
 
 #[test]
 fn the_death_music_performs_with_its_performance() {
-    // The death scene's score (#2392) with the performance that sits beside it (M4b): looped
+    // The death scene's score with the performance that sits beside it (M4b): looped
     // from bar 16 after the held close.
     let abc = DEATH;
     let file = DEATH_FILE;
@@ -202,7 +202,7 @@ fn the_death_music_performs_with_its_performance() {
 
 #[test]
 fn the_tavern_set_plays_its_three_tunes_in_turn_and_loops_to_the_first() {
-    // The tavern's set (#2457): the estampie with its two endings (bars 1-46 twice, then each
+    // The tavern's set: the estampie with its two endings (bars 1-46 twice, then each
     // ending, and our bar of rest: 118 bars of 4/4), the saltarello's four partes each
     // repeated (82 bars of 6/8), and the rota's 48 bars of 3/2; then round to bar 1.
     let abc = TAVERN;
@@ -338,7 +338,7 @@ fn the_vorspiels_peak_by_tail() {
     assert_eq!(written_peak(s), 37);
 }
 
-/// The death music (#2392) with a stand-in performance (every voice on one patch, the defaults,
+/// The death music with a stand-in performance (every voice on one patch, the defaults,
 /// looped from bar 16 with 3 s of rest), counted as the *Vorspiel*'s above: its peak at the
 /// sine's decay is what `limits.toml`'s `voices` was first set from (design §9.4).
 #[test]

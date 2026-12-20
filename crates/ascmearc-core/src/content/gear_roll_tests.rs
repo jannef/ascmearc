@@ -1,5 +1,5 @@
 //! What a creature type's gear lines roll (`gear::roll`) for a roster's tests: its racial weapon
-//! on the first draw of its line, and what it rolls for a slot held (#2931: rigged, not counted
+//! on the first draw of its line, and what it rolls for a slot held (rigged, not counted
 //! over seeds).
 
 use super::Content;

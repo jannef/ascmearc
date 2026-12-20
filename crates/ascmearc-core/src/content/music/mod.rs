@@ -10,7 +10,7 @@
 //! - `file.rs`: a performance file's schema, its `[score]` and `[play]` halves, and their join
 //!   by the voices' ids.
 //! - `limits.rs`: `limits.toml`, every number under a ceiling in the code.
-//! - `cues.rs`: `cues.toml`, which piece plays where, and which a performer plays (#2457).
+//! - `cues.rs`: `cues.toml`, which piece plays where, and which a performer plays.
 //! - `voices.rs`: the voice check's refusals (a piece's peak against `limits.toml`'s `voices`,
 //!   each voice's against its `[[play.voice]].voices`; the check is `ascmearc_music::fit`),
 //!   placed at the note.

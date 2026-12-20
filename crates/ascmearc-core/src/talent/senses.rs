@@ -1,4 +1,4 @@
-//! The senses talents (#1495): what a talent does to the holder's senses: Notice, Listen,
+//! The senses talents: what a talent does to the holder's senses: Notice, Listen,
 //! sight, darkvision, scent, and the lights it sheds. [`SensesEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`SensesEffect::KINDS`]), [`SensesMods`] the sum every rule reads
 //! (`TalentMods::senses`). A new effect of the area is a variant here, its field and its arm in

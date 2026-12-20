@@ -18,7 +18,7 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
     .expect("generates")
 }
 
-/// The showcase's square at `(x, y)` as the world makes it (a river's square too, #3433).
+/// The showcase's square at `(x, y)` as the world makes it (a river's square too).
 fn world_square(seed: u64, x: i32, y: i32) -> LevelTemplate {
     let id = local_area_id(Pos::new(x, y));
     let fall = fall::Fall::of_world(&CONTENT, "showcase", seed).expect("an overworld");
@@ -127,7 +127,7 @@ fn debug_map(level: &LevelTemplate) -> String {
 }
 
 /// Header (name, flow speeds) plus the map, for snapshots: the terrain, the start, and the
-/// water's flow, never the creatures or lights put on it (#1526: those churn with the rosters;
+/// water's flow, never the creatures or lights put on it (those churn with the rosters;
 /// creatures are checked instead, on walkable ground, one to a cell).
 pub(super) fn describe(level: &LevelTemplate) -> String {
     let mut stood = BTreeSet::new();
@@ -174,7 +174,7 @@ fn swamp_snapshot() {
     insta::assert_snapshot!("swamp_seed_7", describe(&area(7, 60, 44)));
 }
 
-/// The Wildlands' river's east square (59, 12): land with the river through it (#3433).
+/// The Wildlands' river's east square (59, 12): land with the river through it.
 #[test]
 fn river_snapshot() {
     insta::assert_snapshot!("river_seed_1", describe(&world_square(1, 59, 12)));
@@ -347,7 +347,7 @@ proptest! {
     #[test]
     fn landscapes_keep_their_fixed_features(seed: u64) {
         prop_assert!(share(&area(seed, 40, 23), &["dirt_road"]) > 0, "a road on roads");
-        // The river runs through its two squares (#3433; its course on the line between them,
+        // The river runs through its two squares (its course on the line between them,
         // winding into either), downstream (south, as on the overworld), never back up; the land
         // beside it is dry.
         let (river, other) = (world_square(seed, 58, 12), world_square(seed, 59, 12));
@@ -358,7 +358,7 @@ proptest! {
         }
         prop_assert!(share(&area(seed, 57, 12), &["deep_water"]) == 0, "a dry bank");
         let east = river.terrain.width() - 1;
-        // The lake's deep water reaches the east side, facing the lake's square (#3343).
+        // The lake's deep water reaches the east side, facing the lake's square.
         let lake = area(seed, 65, 28);
         prop_assert_eq!(lake.terrain[Pos::new(east, 20)], id("deep_water"));
     }
@@ -482,8 +482,8 @@ fn print_areas() {
     }
 }
 
-/// A lake has deep water inside and a wadeable shore (#1020): water lies between the deep and
-/// the land, in this square and across its rim, as the band's world function lays it (#3352).
+/// A lake has deep water inside and a wadeable shore: water lies between the deep and
+/// the land, in this square and across its rim, as the band's world function lays it.
 #[test]
 fn lakes_have_deep_water_and_a_wadeable_shore() {
     let deep = id("deep_water");
@@ -610,7 +610,7 @@ pub(super) fn port_cell_ok(level: &LevelTemplate, port: &Port, p: Pos) -> bool {
     }
 }
 
-/// The edge test for ports (#2640): for the square of `cell` and
+/// The edge test for ports: for the square of `cell` and
 /// its neighbour on `side`, every port is on both facing rims at the same offset, kind, and
 /// width, what its kind says on both, and under no band (no water) on either.
 fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
@@ -888,7 +888,7 @@ fn streams_run_on_from_spring_to_water() {
                     );
                     if setting.course.is_empty() && setting.lakes.is_empty() {
                         // A square in a filled hollow has a pond the stream runs through: its
-                        // still water joins the courses there (#2781).
+                        // still water joins the courses there.
                         let still = if streams.pond { id("water") } else { shallow };
                         let joined = flood_over(&level, &into, &[shallow, bridge, still]);
                         assert!(out.iter().all(|p| joined[*p]), "seed {seed}: {cell}");
@@ -909,7 +909,7 @@ fn streams_run_on_from_spring_to_water() {
     assert!(squares > 15, "{squares} squares followed");
 }
 
-/// Water runs downhill (#2781): a stream that leaves a square never goes out on a side facing a
+/// Water runs downhill: a stream that leaves a square never goes out on a side facing a
 /// mountain or the volcano, the highest ground, in either campaign. Streams may come down out of
 /// the mountains into a square; they never run back up into them.
 #[test]
@@ -941,7 +941,7 @@ fn no_stream_leaves_a_square_towards_a_mountain() {
         }
     }
     assert!(out > 200, "{out} streams leaving a square");
-    // The squares O4 (#2774) found with a stream leaving towards a mountain: none leaves one now.
+    // The squares O4 found with a stream leaving towards a mountain: none leaves one now.
     for (campaign, seed, x, y) in [
         ("ascmearc", 1, 13, 25),
         ("ascmearc", 1, 17, 10),

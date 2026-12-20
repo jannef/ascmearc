@@ -1,4 +1,4 @@
-//! The stealth talents (#1495): what a talent does to the holder's stealth and surprise: noise,
+//! The stealth talents: what a talent does to the holder's stealth and surprise: noise,
 //! sneak attacks, the feint, and the rogue's skill abilities.
 //! [`StealthEffect`] is the data (a talent's `[[effect]]` of one of [`StealthEffect::KINDS`]),
 //! [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of the area is a

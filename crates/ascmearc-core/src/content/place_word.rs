@@ -1,4 +1,4 @@
-//! The names of places as lexicon words (#2062; `docs/dev/localization.md` "The names of
+//! The names of places as lexicon words (`docs/dev/localization.md` "The names of
 //! places"): a place a line names is a phrase, `place:<key>`, so a language inflects it
 //! (`{place:ill}`, "Cēaptūniin") where a line of data could only be said whole. English's word is
 //! the data's name as written, a proper name.

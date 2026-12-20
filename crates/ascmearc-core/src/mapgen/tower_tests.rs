@@ -1,4 +1,4 @@
-//! The tower kind (#1783; `content/tower.rs`, `tower.rs`): the showcase's test tower, four floors
+//! The tower kind (`content/tower.rs`, `tower.rs`): the showcase's test tower, four floors
 //! (`campaigns/showcase/data/dungeons/tower_climb.toml`): its two generated floors on the
 //! clearing's footprint, their stairs swapped (up to climb), their traps hidden, and a climb to the
 //! top and back down that replays exactly.
@@ -209,7 +209,7 @@ fn the_inside_is_rooms_and_halls_every_one_reached() {
     }
 }
 
-/// Drȳtorr's floors (#1823), on its big footprint: many rooms and halls.
+/// Drȳtorr's floors, on its big footprint: many rooms and halls.
 #[test]
 fn drytorrs_floors_are_many_rooms_and_halls() {
     let def = CONTENT.dungeon("drytorr_tower").expect("Drȳtorr");

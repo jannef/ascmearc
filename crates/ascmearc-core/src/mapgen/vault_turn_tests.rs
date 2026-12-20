@@ -1,4 +1,4 @@
-//! Random vaults come turned on real floors (#959); pinned ones do not. The turn itself:
+//! Random vaults come turned on real floors; pinned ones do not. The turn itself:
 //! `content/vault_turn_tests.rs`.
 
 use super::*;
@@ -181,8 +181,8 @@ fn a_pinned_vault_keeps_its_orientation() {
     }
 }
 
-/// A vault whose shallows the floor graded deeper (`shallows.rs`, #3148) is still found where it
-/// lies: the Drowned Stair's shallow hall runs along its water, so it is graded thigh-deep (#3260).
+/// A vault whose shallows the floor graded deeper (`shallows.rs`) is still found where it
+/// lies: the Drowned Stair's shallow hall runs along its water, so it is graded thigh-deep.
 #[test]
 fn a_vault_is_found_with_its_shallows_graded() {
     let vault = shared("drowned_stair");

@@ -1,4 +1,4 @@
-//! Marks of the run placed by content (`seal_run.rs`; #2640): the
+//! Marks of the run placed by content (`seal_run.rs`): the
 //! showcase's pair loads (the Crown cell's gate on the Depths, its stones in the Frost Grotto and
 //! on the Depths' seventh floor), each load check refuses a file made to break it, and a turned
 //! vault's gate keeps its inner side.

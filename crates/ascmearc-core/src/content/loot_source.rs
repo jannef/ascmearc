@@ -18,7 +18,7 @@ pub struct LootSources {
     pub explode: Explode,
 }
 
-/// The exploding item-level roll (#2784): a find is made one item level higher by a chance, and
+/// The exploding item-level roll: a find is made one item level higher by a chance, and
 /// from there one more by the same chance, and so on, with no cap. Built at load from the per
 /// mille chance into the share of the 2^32 values of one `u32` draw that reaches each step, as
 /// far as a step's share is above 0 (integers only: exact for a chance of 1 in 4, the shares

@@ -130,7 +130,7 @@ impl FromStr for Duration {
 /// 00:00). Calendar fields are 1-based like dates are written (`day` 1 to 30, `month` 1 to 12);
 /// hours, minutes, and seconds start at 0.
 ///
-/// Kept with its top bit flipped in a `NonZeroU64` (#3354), so the one second it cannot hold,
+/// Kept with its top bit flipped in a `NonZeroU64`, so the one second it cannot hold,
 /// [`HOLE`] (some 290 billion years on), is the niche that keeps an `Option<GameTime>` at 8
 /// bytes. It reads, orders, hashes, prints, and saves as its seconds, as a plain `u64` did.
 #[derive(Clone, Copy)]
@@ -337,7 +337,7 @@ mod tests {
     use proptest::prelude::*;
 
     /// A moment leaves one value of its 64 bits unused, so a moment that may be missing is still
-    /// 8 bytes (#3354): `Actor::frozen_at`, a food's `died`, a square's `frozen_at`.
+    /// 8 bytes: `Actor::frozen_at`, a food's `died`, a square's `frozen_at`.
     #[test]
     fn an_optional_moment_takes_eight_bytes() {
         assert_eq!(std::mem::size_of::<Option<GameTime>>(), 8);

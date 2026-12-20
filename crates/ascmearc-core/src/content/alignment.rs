@@ -1,4 +1,4 @@
-//! Alignment (`assets/data/alignment.toml`, #254): the edges of the seven
+//! Alignment (`assets/data/alignment.toml`): the edges of the seven
 //! bands and what crossing into each says, how far each kind of deed moves the score, and how a
 //! good shopkeeper's prices follow the band.
 
@@ -93,7 +93,7 @@ pub struct Shifts {
     #[serde(default)]
     pub consume_crystal: i32,
     /// Peace made: a thinking creature holding its hand under the player's Parley (the
-    /// Friþwebbe, #2129), an overworld party talked past, or a beast tamed (#2813).
+    /// Friþwebbe), an overworld party talked past, or a beast tamed.
     #[serde(default)]
     pub make_peace: i32,
     /// A heretic prayer at a hallowed altar (`world/faith/heresy.rs`).

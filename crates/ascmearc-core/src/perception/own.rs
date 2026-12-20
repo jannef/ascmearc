@@ -16,7 +16,7 @@ pub struct OwnSkill {
     pub progress: u8,
 }
 
-/// One of the player's own weapon skills or fighting styles, held (#2841): its value and how
+/// One of the player's own weapon skills or fighting styles, held: its value and how
 /// practised it is, as an [`OwnSkill`]'s. Never its marks or what it gives.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct OwnWeaponSkill {
@@ -27,8 +27,8 @@ pub struct OwnWeaponSkill {
     pub progress: u8,
 }
 
-/// What the player's unique boots have gathered, as the status bar shows it (#2116, #2128;
-/// `world/combat/gather.rs`): Lēohtfōt's momentum in words, Fǣgerfōt's misses as a count.
+/// What the player's unique boots have gathered, as the status bar shows it
+/// (`world/combat/gather.rs`): Lēohtfōt's momentum in words, Fǣgerfōt's misses as a count.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OwnGathered {
     /// One step, or two, of momentum.
@@ -109,7 +109,7 @@ pub struct OwnTalent {
     pub craving: bool,
     /// A band of the dwarves' oath table gave it (docs/dev/character.md): "(oath)"; never an altar's.
     pub oath: bool,
-    /// A template (the half-elf's, #3022): "(template)"; never an altar's.
+    /// A template (the half-elf's): "(template)"; never an altar's.
     pub template: bool,
 }
 

@@ -1,4 +1,4 @@
-//! The magic talents (#1495): what a talent does to the holder's mana and spells: regeneration,
+//! The magic talents: what a talent does to the holder's mana and spells: regeneration,
 //! costs, the spells given and their hooks, hexes, scrolls, and potions. [`MagicEffect`] is the
 //! data (a talent's `[[effect]]` of one of [`MagicEffect::KINDS`]), [`MagicMods`] the sum every
 //! rule reads (`TalentMods::magic`). A new effect of the area is a variant here, its field and its
@@ -262,7 +262,7 @@ impl MagicMods {
     /// caster's −20: a fifth less) and the items' less, the two summed before the one rounding;
     /// rounded to the nearest, never below 1 for a cost above 0. The one cap of every cut: never
     /// more than [`MAX_MANA_CUT`] off what is asked, nor off the full price before the spell's or
-    /// the rod's own talents ([`ManaPrice`]; #3038).
+    /// the rod's own talents ([`ManaPrice`]).
     pub fn mana_cost(&self, price: impl Into<ManaPrice>, worn_off: i32) -> i32 {
         let ManaPrice { full, asked } = price.into();
         if asked <= 0 {

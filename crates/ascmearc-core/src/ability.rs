@@ -1,4 +1,4 @@
-//! Abilities (#156): what a character can do beyond the commands every run
+//! Abilities: what a character can do beyond the commands every run
 //! has, because of who they are — racial, class, skill, weapon skill and fighting style, and
 //! item abilities. Unlike ADOM, they do not get a key each: they all go into one abilities menu,
 //! which lists [`PerceptionView::abilities`] grouped by [`Source`], asks for what each needs
@@ -39,8 +39,8 @@ use std::borrow::Cow;
 /// An ability, as the abilities menu lists it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum Ability {
-    /// Throw your voice (#235): [`Action::ThrowVoice`] at a cell the player
-    /// sees. Bluff's use (the bard design §2, #3132): had by whoever is trained in a skill with
+    /// Throw your voice: [`Action::ThrowVoice`] at a cell the player
+    /// sees. Bluff's use (the bard design §2): had by whoever is trained in a skill with
     /// the `throw_voice` benefit.
     ThrowVoice,
     /// A birth sign's active gift: [`Action::Gift`], had by whoever's
@@ -66,7 +66,7 @@ pub enum Ability {
     /// Listen at a closed door next to the actor (`world/skills/listen.rs`):
     /// [`Action::Listen`], the use of Listen (the skill with the hearing effect, listed as this
     /// in its place). Had by whoever is trained in it; listed only while a closed door is beside
-    /// them (the owner, #1327; [`crate::beside`]).
+    /// them (the owner; [`crate::beside`]).
     Listen,
     /// Pick the lock of a door next to the actor: [`Action::PickLock`], the
     /// use of Open lock (the skill with the pick effect, listed as this in its place). Had by
@@ -80,9 +80,9 @@ pub enum Ability {
     /// Wedge shut the closed door next to the actor (`world/skills/wedge.rs`):
     /// [`Action::Wedge`], Woodcraft's second use (the skill with the `wedge` effect). Had by
     /// whoever is trained in it; listed only while a closed door not wedged already is beside
-    /// them (the owner, #1327; [`crate::beside`]).
+    /// them (the owner; [`crate::beside`]).
     Wedge,
-    /// Sing a song (`world/skills/song.rs`; #2792): [`Action::Sing`], a use of Music (the skill
+    /// Sing a song (`world/skills/song.rs`): [`Action::Sing`], a use of Music (the skill
     /// with the `song_degrees` benefit), each song of `data/rules/songs.toml` listed in its place
     /// in file order. Had by whoever is trained in it and holds the song's `least` of it, at any
     /// level and of any class (a talent only enhances a song); unavailable while it cannot be
@@ -95,20 +95,21 @@ pub enum Ability {
     /// (the perception knows); otherwise the rules refuse, taking no time, without a beast there
     /// that may be tamed now.
     Tame,
-    /// Threaten a foe you see (Intimidate; #868): [`Action::Intimidate`] at
+    /// Threaten a foe you see (Intimidate): [`Action::Intimidate`] at
     /// its cell, the Intimidate skill's use (the skill with the `intimidate` benefit, listed as
     /// this in its place while `data/rules/intimidate.toml` exists). Had by whoever is trained in
     /// it; usable whenever they have it (the rules refuse, taking no time, without a foe there).
     Intimidate,
-    /// Mark a foe you see (Mark; #3146, `world/skills/mark.rs`): [`Action::Mark`] at its cell,
+    /// Mark a foe you see (Mark, `world/skills/mark.rs`): [`Action::Mark`] at its cell,
     /// Survival's second use (the skill `data/rules/mark.toml` names, while the file exists).
     /// Had by whoever holds that skill at the file's `from`; usable whenever they have it (the
     /// rules refuse, taking no time, without a foe there).
     Mark,
     /// A profession: a skill with a directory
     /// of recipes (`data/recipes/<skill>/`), listed in that skill's place as "Metalcraft…". Had
-    /// by whoever is trained in the skill (every recipe is its skill's, #1387); never unavailable: it opens the profession's screen
-    /// ([`Aim::Recipes`]), which says why each recipe cannot be made now.
+    /// by whoever is trained in the skill (every recipe is its skill's); never unavailable: it
+    /// opens the profession's screen ([`Aim::Recipes`]), which says why each recipe cannot be made
+    /// now.
     Profession(SkillId),
     /// Break an item into its materials, anywhere (docs/dev/items.md; `world/crafting/salvage.rs`):
     /// [`Action::Salvage`], every profession's at once, listed after the skills' own uses while
@@ -164,7 +165,7 @@ pub enum Ability {
     /// A weapon ability (`data/weapon_abilities/`),
     /// listed under the weapon skill or style named first whose rank teaches it ("Long blades:
     /// Deep cut"). Had by whoever's ranks teach it ([`Actor::weapon_abilities`]); a triggered one
-    /// fires by itself and is never used ([`Unavailable::FiresByItself`]). An active one (#564)
+    /// fires by itself and is never used ([`Unavailable::FiresByItself`]). An active one
     /// is used as [`Action::Act`] (aimed in a direction) or [`Action::Cast`] (aimed at nothing or
     /// a cell; the rules read a `use:ID` that names no spell as an active), for its stamina and
     /// time; unavailable while what the actor holds is not for it ([`Unavailable::NotSoHeld`])
@@ -233,7 +234,7 @@ pub enum Source {
     /// feature offers next to it (Drink at a spring; Pray at an altar is the Faith
     /// group's).
     Place,
-    /// The character's allies: the orders given to them, and Sic 'em (#2793).
+    /// The character's allies: the orders given to them, and Sic 'em.
     Ally,
 }
 
@@ -349,7 +350,7 @@ pub enum Unavailable {
     /// One the place does not allow: foraging anywhere but in the wild.
     NotHere,
     /// One a place offers that asks for a skill the actor is not trained in: Gather without
-    /// Herbalism (#1400, `world/skills/gather.rs`).
+    /// Herbalism (`world/skills/gather.rs`).
     Untrained(SkillId),
     /// The Heal ability with nothing to treat: no bleeding, poison, or disease that shows.
     NothingToTreat,
@@ -373,7 +374,7 @@ pub enum Unavailable {
     /// time).
     HaveCompanion,
     /// One aimed in a direction with nothing beside the player it may act on, as they know it
-    /// (#1327, [`crate::beside`]): "no lock beside you".
+    /// ([`crate::beside`]): "no lock beside you".
     NoTarget(crate::beside::Target),
     /// Pray without a faith.
     Faithless,
@@ -530,7 +531,7 @@ impl Ability {
                     .collect(),
             }
         });
-        // Rigging traps: the use of the rigs' skill (Disable device, #3125).
+        // Rigging traps: the use of the rigs' skill (Disable device).
         let rig = Ability::Class(ClassActive::Rig);
         // Woodcraft's second use: wedging a door, while some skill gives it.
         let wedge = (content.skills().iter())
@@ -538,13 +539,13 @@ impl Ability {
             .then_some(Ability::Wedge);
         // Survival's second use: marking a foe.
         let mark = Ability::Mark;
-        // Appraise's use: the identification look, while the tuning names its skill (#2806).
+        // Appraise's use: the identification look, while the tuning names its skill.
         let eye =
             (content.tuning().merchants_eye).map(|_| Ability::Class(ClassActive::MerchantsEye));
         // Writing scrolls, while there are blank scrolls.
         let scribe = content.blank_scroll().map(|_| Ability::Scribe);
-        // Mending in the field (the material's profession's) and the field forge (Metalcraft's)
-        // (#3126), and every profession's salvage.
+        // Mending in the field (the material's profession's) and the field forge (Metalcraft's),
+        // and every profession's salvage.
         let crafts = [
             Ability::Salvage,
             Ability::Class(ClassActive::MakeDo),
@@ -709,18 +710,18 @@ impl Ability {
     pub(crate) fn had_by(self, actor: &Actor, content: &Content) -> bool {
         match self {
             Ability::Sign(active) => actor.talent_mods(content).sign.has_sign_active(active),
-            // Rigging is the rigs' skill's: anyone trained in it rigs (#3125).
+            // Rigging is the rigs' skill's: anyone trained in it rigs.
             Ability::Class(ClassActive::Rig) => actor.skills.get(content.rigs().skill).is_some(),
-            // Mending is the professions', each its materials' (#3126).
+            // Mending is the professions', each its materials'.
             Ability::Class(ClassActive::MakeDo) => {
                 (actor.skills.iter()).any(|(s, _)| content.stock().profession(s).is_some())
             }
-            // The field forge is Metalcraft's (#3126).
+            // The field forge is Metalcraft's.
             Ability::Class(ClassActive::FieldForge) => {
                 actor.skills.get(content.mend().forge_skill).is_some()
             }
             // The identification look is Appraise's from the tuning's `from`, what lifts the
-            // skill counted (#2806).
+            // skill counted.
             Ability::Class(ClassActive::MerchantsEye) => (content.tuning().merchants_eye)
                 .is_some_and(|bar| actor.skill_value_of(content, bar.skill) >= bar.from),
             // A power held for a side is had only while the user leans to it (Smite).
@@ -831,7 +832,7 @@ impl Ability {
 
     /// Its name in the menu (a weapon ability's after its skill's: "Long blades: Deep cut"), in
     /// English: the data's, or for an ability the data does not name English's own word
-    /// (`lang/en/lexicon/ability.toml`, #3151).
+    /// (`lang/en/lexicon/ability.toml`).
     pub fn name(self, content: &Content) -> Cow<'_, str> {
         let name: &str = match self {
             Ability::Weapon(skill, id) => {
@@ -865,7 +866,7 @@ impl Ability {
 
     /// What it does, in a line: the data's `description` as a line of data
     /// (`<kind>:<id>.description`), or for an ability the data does not describe its message
-    /// (`lang/en/messages/ability_description.toml`, #3151).
+    /// (`lang/en/messages/ability_description.toml`).
     pub fn description(self, content: &Content) -> Msg {
         use crate::content::data_line::{description, profession_description, said};
         let talent = |def: Option<&crate::content::TalentDef>| {
@@ -931,10 +932,10 @@ impl Ability {
     pub const fn source(self) -> Source {
         match self {
             Ability::Sign(_) => Source::Sign,
-            // Sic 'em is an order to one's companion, anyone's with the talent (#2793).
+            // Sic 'em is an order to one's companion, anyone's with the talent.
             Ability::Class(ClassActive::Sic) => Source::Ally,
-            // Rigging is Disable device's (#3125); mending and the field forge are the
-            // professions' (#3126); the identification look is Appraise's (#2806).
+            // Rigging is Disable device's; mending and the field forge are the
+            // professions'; the identification look is Appraise's.
             Ability::Class(
                 ClassActive::MakeDo
                 | ClassActive::FieldForge
@@ -972,7 +973,7 @@ impl Ability {
     /// Where it comes from for `actor`: [`Ability::source`], but a sign's or a class's active
     /// that only a profane gift of theirs gives is [`Source::Profane`] (a talent of theirs that
     /// gives it too keeps it its own: Hate-wyrm's heart's Fire breath, Kinbane's Rage), and
-    /// a class active picked as a talent, no class's table giving it (War cry, #2999), is
+    /// a class active picked as a talent, no class's table giving it (War cry), is
     /// [`Source::Talent`].
     pub fn source_for(self, actor: &Actor, content: &Content) -> Source {
         let gives: fn(&TalentEffect, Self) -> bool = match self {
@@ -1436,7 +1437,7 @@ pub(crate) fn class_cooldown(
     cooldowns.into_iter().find(|&s| actor.effects.has(s))
 }
 
-/// Stillness with nothing to end (the ascetic's, #850): `actor` suffers none of its statuses.
+/// Stillness with nothing to end (the ascetic's): `actor` suffers none of its statuses.
 fn still(actor: &Actor, content: &Content, active: ClassActive) -> Option<Unavailable> {
     if active != ClassActive::Stillness {
         return None;
@@ -1643,7 +1644,7 @@ mod tests {
             .expect("pray");
         assert_eq!(every[pray + 1].source(), Source::Spell);
         assert_eq!(every.iter().filter(|&&a| a == Ability::Pray).count(), 1);
-        // Sic 'em is the Allies group's (#2793), before the orders.
+        // Sic 'em is the Allies group's, before the orders.
         let last: Vec<Ability> = every.iter().rev().take(7).rev().copied().collect();
         assert_eq!(
             last,
@@ -1695,7 +1696,7 @@ mod tests {
     }
 
     /// Every ability's description is said by a key English has, a message or a line of data
-    /// each language translates (#3151), never English written in code.
+    /// each language translates, never English written in code.
     #[test]
     fn every_ability_says_its_description_by_a_key() {
         let content = crate::test_support::builtin();
@@ -1730,7 +1731,7 @@ mod tests {
         // The showcase's thief is trained in Steal; a warrior is not.
         let thief = crate::World::new(content.clone(), "showcase", None).expect("thief");
         let mine = thief.perception().abilities();
-        // Nobody beside them to rob at the start (#1327).
+        // Nobody beside them to rob at the start.
         let none = Unavailable::NoTarget(crate::beside::Target::Mark);
         assert!(
             mine.iter()

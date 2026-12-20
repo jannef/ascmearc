@@ -3,7 +3,7 @@
 //! tree, prerequisites ([`Needs`]) that must all hold when it is chosen, and typed effects ([`TalentEffect`]) summed by [`crate::talent::TalentMods`] and
 //! read where the rules already read what magic items do. A talent may name the systems it
 //! touches from the list in the settings file (the wiki's matrix reads them). The loader checks
-//! only that the data is well formed: what it names resolves (#1205). Without the files there
+//! only that the data is well formed: what it names resolves. Without the files there
 //! are no talents, and no level asks for one.
 
 use super::de::OneOrMany;
@@ -189,7 +189,7 @@ impl Choice {
     }
 }
 
-/// What a talent does, one typed effect, of one area (#1495): each area's enum is in its own
+/// What a talent does, one typed effect, of one area: each area's enum is in its own
 /// module under `talent/` with its sum ([`crate::talent::TalentMods`]'s field of the area) and
 /// its one read per kind. A new kind is a variant of its area's enum, its field and its arm in
 /// the area's sum, its wiki words in `xtask/src/wiki/talents/<area>.rs`, and its one read.
@@ -249,7 +249,7 @@ pub enum TalentEffect {
 
 /// A talent's own active (the abilities menu's Talents group), used as
 /// [`crate::action::Action::UseTalent`] with the one verb every ability use has
-/// (`use:vigour`, `use:blood_magic`; #644).
+/// (`use:vigour`, `use:blood_magic`).
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, Deserialize,
 )]
@@ -308,7 +308,7 @@ pub enum SongOn {
     /// The singer suffers its status (Inspire).
     #[serde(rename = "self")]
     Singer,
-    /// Every hostile creature that hears it checks against it (the Lullaby, #873).
+    /// Every hostile creature that hears it checks against it (the Lullaby).
     Hearers,
 }
 
@@ -503,7 +503,7 @@ impl TalentEffect {
     /// Whether what it names resolves in `content` (statuses, resources, damage types, skills,
     /// weapon skills, races, lights, spells, effects), its times parse, and its choice-keyed
     /// forms have the choice they read; content without a table has nothing to check those ids
-    /// by: they stay, and do nothing. Numbers are the data author's (#1205): only a die's sides
+    /// by: they stay, and do nothing. Numbers are the data author's: only a die's sides
     /// and a divisor are kept from 0.
     pub(super) fn check(&self, content: &Content, choice: Option<Choice>) -> Result<(), String> {
         let status = |id: &str| {
@@ -903,7 +903,7 @@ impl Need {
 
     /// The prerequisite in words, as a refusal and the Talents page say it, a
     /// `character.talent_needs_*` message: "Toughness 14", "Hardy", "Stealth 25", "to be a
-    /// dwarf". A weapon skill is said as its label (#2000); an `any_weapon_skill`'s words are the
+    /// dwarf". A weapon skill is said as its label; an `any_weapon_skill`'s words are the
     /// data's text inside it.
     pub fn message(&self, content: &Content) -> Msg {
         use crate::msg;
@@ -921,7 +921,7 @@ impl Need {
             Need::Skill(id, value) => Msg::new(msg::character::TALENT_NEEDS_SKILL)
                 .role("skill", content.skill_phrase(*id))
                 .role("value", number(u32::from(*value))),
-            // The weapon skill as a label, as the data writes it ("Twin Blades", #2000).
+            // The weapon skill as a label, as the data writes it ("Twin Blades").
             Need::WeaponSkill(id, rank) => Msg::new(msg::character::TALENT_NEEDS_WEAPON_SKILL)
                 .role("skill", content.weapon_skill_phrase(*id))
                 .role("rank", number(u32::from(*rank))),
@@ -2007,7 +2007,7 @@ systems = ["hit_points"]
         );
     }
 
-    /// `ally_mod` that gives its allies nothing is refused (#3020).
+    /// `ally_mod` that gives its allies nothing is refused.
     #[test]
     fn an_ally_mod_of_nothing_is_refused() {
         let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
@@ -2020,7 +2020,7 @@ systems = ["hit_points"]
     }
 
     /// A stamina discount names the weapon actives it cheapens: none for every one is gone with
-    /// Drillmaster (#3009).
+    /// Drillmaster.
     #[test]
     fn a_weapon_stamina_naming_no_abilities_is_refused() {
         let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
@@ -2032,7 +2032,7 @@ systems = ["hit_points"]
         assert!(e.contains("missing field `abilities`"), "{e}");
     }
 
-    /// No talent raises its own casts' rungs any more (#3112: Empower and Archmage are gone): a
+    /// No talent raises its own casts' rungs any more (Empower and Archmage are gone): a
     /// `spell_mod` with `rungs` is refused at load.
     #[test]
     fn spell_mod_refuses_rungs() {
@@ -2045,7 +2045,7 @@ systems = ["hit_points"]
         assert!(e.contains("unknown field `rungs`"), "{e}");
     }
 
-    /// Hallowed ground is gone with Sanctuary (#3118): a `sanctuary` effect is refused at load.
+    /// Hallowed ground is gone with Sanctuary: a `sanctuary` effect is refused at load.
     #[test]
     fn a_sanctuary_effect_is_unknown() {
         let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
@@ -2100,7 +2100,7 @@ systems = ["hit_points"]
         assert!(
             bad("effects = [{ kind = \"skill\", value = 25 }]").contains("`choice = \"skill\"`")
         );
-        // The Shadow and Wayfarer effects name what exists (#239).
+        // The Shadow and Wayfarer effects name what exists.
         assert!(
             bad("effects = [{ kind = \"terrain_as\", terrains = [\"lava\", \"bog\"], like = \"floor\" }]")
                 .contains("unknown terrain `bog`")
@@ -2109,7 +2109,7 @@ systems = ["hit_points"]
             bad("effects = [{ kind = \"lantern_light\", light = \"sun\" }]")
                 .contains("unknown light preset")
         );
-        // The element gifts' (#268): Blaze names what exists.
+        // The element gifts': Blaze names what exists.
         let blaze = |fields: &str| bad(&format!("effects = [{{ kind = \"blaze\", {fields} }}]"));
         let ok = "damage = \"2d6\", damage_type = \"fire\", spell = \"blaze\", \
                   fire = \"arrow_fire\", burns = 60, cooldown = \"burnt_out\"";
@@ -2270,10 +2270,10 @@ systems = ["hit_points"]
     }
 
     /// Every effect kind of [`TalentEffect`] is documented in `data/talents/README.toml`, the
-    /// content's schema notes (#1535): a comment line `#   kind ...` names it. The kinds are
-    /// read from the sources, each area's enum's variants in snake case as serde names them
-    /// (#1495), and each area's `KINDS` are checked against them; together they are
-    /// [`TalentEffect::kinds`], every kind once.
+    /// content's schema notes: a comment line `#   kind ...` names it. The kinds are
+    /// read from the sources, each area's enum's variants in snake case as serde names them, and
+    /// each area's `KINDS` are checked against them; together they are [`TalentEffect::kinds`],
+    /// every kind once.
     #[test]
     fn readme_documents_every_effect_kind() {
         let readme = include_str!("../../../../assets/data/talents/README.toml");

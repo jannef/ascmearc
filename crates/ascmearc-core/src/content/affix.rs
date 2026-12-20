@@ -33,7 +33,7 @@ pub const MAX_ITEM_LEVEL: u8 = 99;
 /// The most an item's attack speed or its wearer's moving speed may be raised, in percent off
 /// the cost.
 pub const MAX_SPEED: i32 = 50;
-/// The most a curse may slow or weigh down (#1754), in percent more: at most double.
+/// The most a curse may slow or weigh down, in percent more: at most double.
 pub const MAX_HINDRANCE: i32 = 100;
 
 /// What kind of item an object is, for magic (`kind` in `data/objects.toml`).
@@ -486,12 +486,12 @@ impl Effect {
     }
 
     /// Whether its value is the sides of a die it adds (Heavy, of Wounding, the elements), so
-    /// content written by hand gives it as dice, `"heavy=1d8"` (#2044).
+    /// content written by hand gives it as dice, `"heavy=1d8"`.
     pub const fn is_dice(self) -> bool {
         matches!(self, Effect::ExtraDamage | Effect::Elemental)
     }
 
-    /// Whether a curse may have it (`cursed = true`, #1754): an effect whose reader takes it the
+    /// Whether a curse may have it (`cursed = true`): an effect whose reader takes it the
     /// other way, as a hindrance: hunger comes faster, the piece is heavier, its wearer steps
     /// slower.
     pub const fn may_be_cursed(self) -> bool {
@@ -616,13 +616,13 @@ impl Tier {
     }
 
     /// Whether `value` lies past its top, away from zero: where a unique's value written by hand
-    /// may lie on its affix's last tier (#2044; [`crate::magic::Magic::check`]).
+    /// may lie on its affix's last tier ([`crate::magic::Magic::check`]).
     pub fn passed_by(&self, value: i32) -> bool {
         self.max != 0 && value.signum() == self.max.signum() && value.abs() > self.max.abs()
     }
 
     /// Whether `value` works against its ladder, below zero where the tier rolls above: a
-    /// unique's penalty written by hand on its affix's last tier (#2091, the Grandmother's
+    /// unique's penalty written by hand on its affix's last tier (the Grandmother's
     /// −2 to Parry). Loot never rolls one: every rolled value lies within a tier.
     pub fn opposed_by(&self, value: i32) -> bool {
         self.max != 0 && value != 0 && value.signum() == -self.max.signum()
@@ -662,7 +662,7 @@ pub struct AffixDef {
     pub bases: Vec<ItemKind>,
     /// How often it rolls among those that may (default 100).
     pub weight: u32,
-    /// Whether it is a curse (#1754): its effect works the other way (hunger comes faster, the
+    /// Whether it is a curse: its effect works the other way (hunger comes faster, the
     /// piece is heavier, its wearer slower: [`Effect::may_be_cursed`]), only found loot rolls it,
     /// and what has one will not come off once worn or wielded.
     pub cursed: bool,
@@ -722,7 +722,7 @@ impl AffixDef {
 
 /// What an item may be: normal (no affixes), magic (a prefix, a suffix, or one of each), rare
 /// (up to three of each, and a name), or unique (as a rare, made once by the data,
-/// `content/unique.rs`: never rolled, never harmed, never crafted; #1975).
+/// `content/unique.rs`: never rolled, never harmed, never crafted).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Rarity {
@@ -1360,7 +1360,7 @@ tiers = [{ level = 1, min = 1, max = 2 }]
     }
 
     /// A dice family's tier may roll more than one die (`dice = 2`: 2d8); the count defaults to
-    /// one and is at least one (#2004).
+    /// one and is at least one.
     #[test]
     fn a_dice_tier_names_its_count() {
         let heavy = |tiers: &str| one("prefix", "x", "extra_damage", "\"weapon\"", "", tiers);

@@ -1,4 +1,4 @@
-//! What a command or an ability that acts on a cell beside the player may act on (#1327): the
+//! What a command or an ability that acts on a cell beside the player may act on: the
 //! ways to its legal targets, as the player knows them (the perception snapshot only: hidden
 //! traps, secret doors, and unseen creatures never count). The input code and the abilities menu
 //! both read it, so the keys and the menu agree: with no target beside the player the action is

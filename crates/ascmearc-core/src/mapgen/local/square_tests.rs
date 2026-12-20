@@ -1,5 +1,5 @@
 //! The square generator at the continuous world's size, 120 × 120 (docs/design/continuous-world.md
-//! §3.1, §8.6 "O8's terms", #3027): every square of every map with a local area is made, for
+//! §3.1, §8.6 "O8's terms"): every square of every map with a local area is made, for
 //! three seeds, with no `Exhausted`; its ports meet its neighbours' on both rims; and none takes
 //! more than twice the median's attempts (the time `sweep --time --area-size` reports follows the
 //! attempts: each costs about the same).

@@ -1,4 +1,4 @@
-//! Terraces: the hills (#2640). **The lie of the land**, the
+//! Terraces: the hills. **The lie of the land**, the
 //! world field of long low waves open country reads too (`lie`, `open.rs`), is cut into four
 //! **shelves** at the land's levels in `data/lands.toml` (`generator = { kind = "terraces", ...
 //! }`, [`Terraces`]), closer together than open country's bands, so the hills rise in steps:

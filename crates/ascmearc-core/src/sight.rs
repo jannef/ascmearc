@@ -191,7 +191,7 @@ pub(crate) fn lit_for(
 /// The light `eye` perceives on transparent cell `p` of the current level: exactly the light the
 /// player's perception finds there with the same eye (ambient light, the overworld's night light,
 /// sky light, a special room's glow, every source's contribution, and the sun's). Source masks come from, and
-/// go into, `lights`. Light does not bounce in any rule (#3373).
+/// go into, `lights`. Light does not bounce in any rule.
 pub(crate) fn light(
     state: &WorldState,
     content: &Content,

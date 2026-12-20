@@ -1,5 +1,5 @@
-//! Rivers, crossings, and the pass on the world (docs/design/continuous-world.md §9.2, §13 O15;
-//! #3433): a river's square is land with the river through it as a band, a bridge or a ford
+//! Rivers, crossings, and the pass on the world (docs/design/continuous-world.md §9.2, §13 O15):
+//! a river's square is land with the river through it as a band, a bridge or a ford
 //! square that with the road across it, the pass rock with a cut through it, each made by
 //! `mapgen::square_terrain` at 120 × 120 from the seed and the place alone, its rims meeting its
 //! neighbours'.
@@ -310,7 +310,7 @@ fn the_pass_is_a_way_cut_through_rock_from_the_west_rim_to_the_east_port() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
-/// A road that ends at a pass runs into its cut (#3452): for every pass of every campaign's map,
+/// A road that ends at a pass runs into its cut: for every pass of every campaign's map,
 /// each road square beside it on a straight side lays a road port on that edge, its road reaches
 /// the rim there, and the pass is open at the port's cells, so walking the road leads straight
 /// into the pass.
@@ -549,10 +549,10 @@ fn a_made_ford_passes_the_port_check_of_a_first_attempt() {
     }
 }
 
-/// #3433: a river's square is land with the river through it, not a whole square of water: in
+/// A river's square is land with the river through it, not a whole square of water: in
 /// every river's square of every campaign's map, for three seeds, at least half the cells are dry
 /// (the river is a band some twenty columns wide, its course drawn through the squares,
-/// `course.rs`; beside a range, the mountain's rock reaches in as well, #3503).
+/// `course.rs`; beside a range, the mountain's rock reaches in as well).
 #[test]
 fn a_river_square_is_land_with_the_river_through_it() {
     let mut faults = Vec::new();
@@ -574,7 +574,7 @@ fn a_river_square_is_land_with_the_river_through_it() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
-/// #3433: a crossing spans the river's band, not the square: on the road's row across a crossing
+/// A crossing spans the river's band, not the square: on the road's row across a crossing
 /// pair, both ends are road on dry ground, and the crossing's own surface (the bridge, the ford's
 /// shallows) takes less than half of the row, all of it between the two banks.
 fn spans_the_band(
@@ -618,7 +618,7 @@ fn a_ford_spans_the_river_s_band() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
-/// #3621: a brook is a river one wades, and a crossing has no say in it: in every campaign's
+/// A brook is a river one wades, and a crossing has no say in it: in every campaign's
 /// course, no brook's piece starts in a crossing's square or one of a river no one wades (the
 /// bridge over Beorhtburna made the river on from it a brook).
 #[test]
@@ -647,7 +647,7 @@ fn a_brook_starts_in_no_crossing_or_unwadeable_river() {
     assert!(faults.is_empty(), "{faults:#?}");
 }
 
-/// #3621: a brook runs into a river without bending it: every campaign's river pieces (those not
+/// A brook runs into a river without bending it: every campaign's river pieces (those not
 /// held at a placed level's watercourse) are the same with its brooks' squares made land.
 #[test]
 fn a_brook_bends_no_river_it_runs_into() {
@@ -678,7 +678,7 @@ fn a_brook_bends_no_river_it_runs_into() {
     }
 }
 
-/// #3602: a placed level's watercourse is a river's course through its square: in every
+/// A placed level's watercourse is a river's course through its square: in every
 /// campaign's course, a river runs into each watercourse's lead in and on from its lead out.
 #[test]
 fn a_watercourse_runs_from_a_river_on_into_a_river() {

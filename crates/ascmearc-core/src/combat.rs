@@ -66,7 +66,7 @@ pub const THREATS: std::ops::RangeInclusive<u8> = 2..=24;
 /// The damage multipliers an attack may have.
 pub const CRITS: std::ops::RangeInclusive<u8> = 2..=5;
 
-/// The sides of bare hands' die without an Unarmed `die` curve (data/weapon_skills.toml, #3011).
+/// The sides of bare hands' die without an Unarmed `die` curve (data/weapon_skills.toml).
 pub const UNARMED_SIDES: u32 = 3;
 
 /// Bare hands' dice without an Unarmed `die` curve: 1d3 (plus the Strength modifier, as every
@@ -298,7 +298,7 @@ pub struct Profile {
     /// target (`World::resolve`), only when the target's type carries the tag.
     pub banes: Vec<(String, i32)>,
     /// The prayer strain its hits take off its wielder: the power of the unique weapon it is
-    /// made with (Scrift's Shrive, #2111; `world/combat/shrive.rs`).
+    /// made with (Scrift's Shrive; `world/combat/shrive.rs`).
     pub shrive: Option<crate::content::Shrive>,
     /// Damage added once to a hit's roll, after a critical has multiplied it and before the
     /// soak (a Tally's debt paid: `world/combat/tally.rs`).
@@ -381,7 +381,7 @@ impl Profile {
         Self::of(attack, attack.to_hit + aim, strength)
     }
 
-    /// A thrown weapon (ranged combat, #117): to-hit adds the Dexterity modifier, damage the
+    /// A thrown weapon (ranged combat): to-hit adds the Dexterity modifier, damage the
     /// Strength modifier.
     pub fn thrown(attack: &Attack, stats: &Stats) -> Self {
         let (dexterity, strength) = (
@@ -863,7 +863,7 @@ mod tests {
         assert_eq!(rng, expected);
     }
 
-    /// The table in #113: the hit chance by what the roll needs (Defence − to-hit).
+    /// The table of the hit chance by what the roll needs (Defence − to-hit).
     #[test]
     fn hit_chances_follow_the_2d12_bell() {
         let percent = |needed: i32| f64::from(hit_ways(0, needed)) * 100.0 / 144.0;
@@ -938,7 +938,7 @@ mod tests {
         assert!(Dodge.stacks() && Category::ALL.iter().filter(|c| c.stacks()).count() == 1);
     }
 
-    /// The example in #113: against Defence 16 (Dexterity 2, Armour 3, Shield 1) an attacker at
+    /// The example: against Defence 16 (Dexterity 2, Armour 3, Shield 1) an attacker at
     /// +0 misses 69 % of the time: 36 % of the misses are plain, 32 % the armour, 21 % a dodge,
     /// and 11 % the shield. Exhaustive over every natural roll and every draw.
     #[test]
@@ -980,7 +980,7 @@ mod tests {
         assert_eq!(dv.why_missed(9, 0), None, "below 10: a plain miss");
     }
 
-    /// #113: against Defence 10 at +0 a default weapon confirms a critical on 3.1 % of attacks,
+    /// Against Defence 10 at +0 a default weapon confirms a critical on 3.1 % of attacks,
     /// a 19–24 weapon on 10.9 %. Exhaustive over the attack roll and the confirmation roll.
     #[test]
     fn criticals_threaten_and_confirm() {
@@ -1565,7 +1565,7 @@ mod tests {
 
     #[test]
     fn hit_points_and_regeneration_follow_toughness() {
-        // #113: a dwarf berserker (6 + 8) with To 16 has 30; a human warrior (4 + 7) with To 12
+        // A dwarf berserker (6 + 8) with To 16 has 30; a human warrior (4 + 7) with To 12
         // has 23; an elf wizard (2 + 0) with To 8 has 10; a giant rat (0) with To 8 has 8.
         assert_eq!(max_hp(16, 14), 30);
         assert_eq!(max_hp(12, 11), 23);

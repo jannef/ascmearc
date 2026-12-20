@@ -59,7 +59,7 @@
 //!
 //! Light on a transparent cell is the ambient light of the place the viewer is in (the level's;
 //! on a chunked level the viewer's chunk's), plus the light of every source that reaches it
-//! (light does not bounce, #3373). On a level under the open sky ([`Sky`]) the **sun** by day and
+//! (light does not bounce). On a level under the open sky ([`Sky`]) the **sun** by day and
 //! the **moons** by night are more sources (directional, shaded by tall terrain; see
 //! [`crate::light::Sun`] and [`crate::light::Moon`]), and the **sky** lights every cell that is
 //! not roofed. Ambient plus sky (plus a sanctuary's glow, below) is the cell's *base light*:
@@ -89,7 +89,7 @@
 //! is not visible are perceived with their kind, volume, and a rough place (a cell the player
 //! does not see, near the source); never with who made them. The music a performer plays is
 //! heard by the same loudness rules, but placed at its instrument's own cell, a fixed piece of
-//! scenery, seen or not (`played.rs`, #2457).
+//! scenery, seen or not (`played.rs`).
 //!
 //! **The below view** (`below.rs`, docs/dev/world.md): on a floor above the ground, a seen cell
 //! of open air shows the cell of the level below at the same coordinates, and looking down
@@ -349,7 +349,7 @@ pub const SHADE_REACH: i32 = 2;
 /// within [`SHADE_REACH`] of an open cell seen, from the true map, in position order: what the
 /// shade on the cells seen is drawn from. An object standing in the open (a tree, a stone: what
 /// stands up on its ground, set in no wall) is none, as it is none in sight. Each cell of the open cells' box is looked at once
-/// (#3601: a town's open view looked at each 25 times, into a set): the reach is marked down
+/// (a town's open view looked at each 25 times, into a set): the reach is marked down
 /// each column, then read across the columns, in position order (by x, then y).
 fn near_solid(v: &Viewing, seeing: &Seeing) -> Vec<Pos> {
     let seen = |p: Pos| seeing.sight.get(p).is_some_and(|s| *s != Sight::Hidden);

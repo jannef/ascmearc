@@ -1,4 +1,4 @@
-//! The condition creature gear spawns in (#1193): a rolled piece of
+//! The condition creature gear spawns in: a rolled piece of
 //! arms or armour is often damaged and rarely improved, by the creature's tribe
 //! (`data/gear_condition.toml`, [`crate::content::GearConditions`]). The states are the smith's
 //! ([`Worked`]): damaged, a point worse with its harm's word ("rusted"), or Fine, Marvellous,
@@ -24,7 +24,7 @@
 //!   id, drawn in spawn order, or a placed creature's actor id): the gear's draws and everything
 //!   else on the level are the same with or without it.
 //!
-//! **Loot's make** (#1436) reads the same `[[item_level]]` rows: [`crate::magic::make`].
+//! **Loot's make** reads the same `[[item_level]]` rows: [`crate::magic::make`].
 
 use crate::content::{Content, CreatureId, ItemHarm, ObjectId, PER_MILLE};
 use crate::kit::Pack;

@@ -54,7 +54,7 @@ pub struct Hold {
 }
 
 /// How a creature's rider of a status is resisted when the rider names no check of its own
-/// (`rider_check` in data, #2581): a check of `check` against `difficulty` plus a point for every
+/// (`rider_check` in data): a check of `check` against `difficulty` plus a point for every
 /// `levels` levels of the creature ([`RiderCheck::at`]). The rider's `chance` stays
 /// whether the blow carries it at all; the check is whether it takes hold (`World::rider`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -297,7 +297,7 @@ pub(super) fn fear_riders<'a>(
 }
 
 /// A creature's riders (its blows', gaze's, breath's, and throw's `on_hit` entries) that name no
-/// check of their own take their status's `rider_check` at the creature's `level` (#2581); one
+/// check of their own take their status's `rider_check` at the creature's `level`; one
 /// whose status has none stays unchecked (every built-in rider status has one: a test in
 /// `world/health/rider_check_tests.rs` keeps it so). Diseases and drains keep their own checks.
 pub(super) fn rider_checks<'a>(
@@ -588,7 +588,7 @@ pub struct StatusDef {
     #[serde(default)]
     pub sleeps: bool,
     /// With `sleeps`: the turns the player sleeps on through the action they take asleep, each
-    /// the price of a wait, before they wake; a blow wakes them at once (`World::doze`, #2674).
+    /// the price of a wait, before they wake; a blow wakes them at once (`World::doze`).
     /// 0 (the default): that action wakes them.
     #[serde(default)]
     pub player_turns: u8,
@@ -681,7 +681,7 @@ pub struct StatusDef {
     /// never immunity.
     #[serde(default, deserialize_with = "by_kind")]
     pub resist: Vec<(DamageTypeId, i32)>,
-    /// How a creature's rider of it is resisted when the rider names no check (#2581).
+    /// How a creature's rider of it is resisted when the rider names no check.
     pub rider_check: Option<RiderCheck>,
     /// The body it gives its bearer while it lasts (`form` in data, a creature type's id;
     /// `world/health/form.rs`): resolved once the creatures are known (`content/form.rs`).

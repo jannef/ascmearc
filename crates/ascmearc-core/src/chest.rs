@@ -15,7 +15,7 @@
 //! **Smashing** (a kick that breaks it) destroys each stack inside with `[smash] destroyed`
 //! percent, one gameplay draw a stack, sparing coins and loose gems; **blowing up** (a blast
 //! that beats its band's hardness) rolls every stack at the same percent and spares nothing but
-//! a unique, which no breaking harms and which is never rolled (#1975)
+//! a unique, which no breaking harms and which is never rolled
 //! ([`destroyed`]).
 //!
 //! What a **generated** chest holds is rolled by [`roll_contents`] from its band's loot table, on
@@ -110,8 +110,8 @@ pub enum Breaking {
 /// Splits `holds` into what survives and what is destroyed as a chest breaks `how`: each stack
 /// in order is destroyed with `percent`, one draw of `rng` per stack rolled; on a smash, the
 /// stacks `spared` says are coins or gems are never rolled. Returns (kept, destroyed), each in
-/// the order they were held. A unique is always kept, never rolled (#1975), and so is what
-/// `protected` says is (a quest's object, #2674), however the chest breaks.
+/// the order they were held. A unique is always kept, never rolled, and so is what
+/// `protected` says is (a quest's object), however the chest breaks.
 pub fn destroyed(
     holds: Vec<Stack>,
     how: Breaking,

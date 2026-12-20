@@ -1,4 +1,4 @@
-//! Gems in play (#191; the data is [`crate::content::Gems`]): what a loose gem is
+//! Gems in play (the data is [`crate::content::Gems`]): what a loose gem is
 //! called and looks like, and how loot finds gems and sets them in items.
 //!
 //! **Names**: a loose gem is called by its gem, with its size and cut unless they are the plain

@@ -1,4 +1,4 @@
-//! The bands of lakes and rivers as one world function (#3352): a square's band depends only on
+//! The bands of lakes and rivers as one world function: a square's band depends only on
 //! the map and the seed, so two squares give one answer for one world cell, and the water runs on
 //! across a chunk line as one body.
 
@@ -38,7 +38,7 @@ fn world_beside_water(campaign: &str, seed: u64) -> Vec<(Pos, Setting)> {
 
 /// The guard of the owner's rule (a square depends on the map and the seed only, never on
 /// another square's cells) for the bands: for every square of the world beside water (a river's
-/// own too, #3433) and every such square around it, both read the same water, depth, flow, and
+/// own too) and every such square around it, both read the same water, depth, flow, and
 /// deep water at every world cell both reach, the shared rims and one cell beyond each. A band
 /// that read anything of its own square (which of its sides has water, how it is thinned at a
 /// corner, a field read from its own corner, the part of a river's course it sees) would differ

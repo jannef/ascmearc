@@ -4,7 +4,7 @@ use super::*;
 use crate::content::Trait;
 
 /// An actor's weapon skills (ground truth): `daggers 20 (marks 13), thrown 10 (marks 0)`, the
-/// marks of 255 (#3358), the held ones only; `None` without any.
+/// marks of 255, the held ones only; `None` without any.
 pub(super) fn actor_weapon_skills(
     content: &crate::content::Content,
     a: &crate::world::Actor,
@@ -324,7 +324,7 @@ pub(super) fn actor_rows(world: &World) -> Vec<String> {
                 _ => talk,
             };
             // What it resists, in percent by kind, as it counts (ground truth: never shown in
-            // play), and the total behind it where the cap cuts it (#1620): `fire 75 (of 200)`.
+            // play), and the total behind it where the cap cuts it: `fire 75 (of 200)`.
             let resistances = world.resistances_of(a.id);
             let resists: Vec<String> = (resistances.iter())
                 .map(|(k, p)| {

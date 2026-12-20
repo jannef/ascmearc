@@ -1,4 +1,4 @@
-//! Parts (`assets/data/parts.toml`, #199): what objects are
+//! Parts (`assets/data/parts.toml`): what objects are
 //! made of. Every object lists its parts in `materials`, each of one material, the first the
 //! main one: `materials = [{ part = "chain", of = "gold" }, { part = "setting", of = "ruby",
 //! share = 10 }]`; a plain material id is one unnamed part, so `materials = ["steel"]` is an
@@ -6,7 +6,7 @@
 //!
 //! The main part decides what a single material decides ([`ObjectDef::material`]): the material
 //! a description names first, the material word a name begins with, and, made of another
-//! material than its base item's (#193, #194; [`crate::variant`]), the weapon and armour
+//! material than its base item's ([`crate::variant`]), the weapon and armour
 //! modifiers and the glyph colour. Every other part names its part and has a share of the
 //! object's weight (percent); the main part's share is what the others leave. What an object
 //! weighs and is worth follows its parts' shares and their materials' weights and values
@@ -17,7 +17,7 @@
 //! Part names are a small vocabulary, so naming can refer to them; a part's `adjective` is how a
 //! notable one is written before a name ("ruby-pommelled long sword"). Without `data/parts.toml`
 //! there are none, and every object is of one unnamed part, as the shorthand writes it. Each
-//! part may say what else it may be made of, by group or material (`made_of`, #194:
+//! part may say what else it may be made of, by group or material (`made_of`:
 //! [`construction`]); an item of another material is made only from that list.
 //!
 //! [`ObjectDef::material`]: super::ObjectDef::material
@@ -92,7 +92,7 @@ pub(super) struct PartTable {
     of: String,
     /// Its share of the object's weight, in percent (not for the main part).
     share: Option<u32>,
-    /// What it may be made of (#194): groups and materials ([`construction`]).
+    /// What it may be made of: groups and materials ([`construction`]).
     made_of: Option<Vec<String>>,
 }
 
@@ -211,7 +211,7 @@ pub enum PartRole {
     Any,
 }
 
-/// The construction lists of an object of `parts` (#194): for each part, the materials it may be
+/// The construction lists of an object of `parts`: for each part, the materials it may be
 /// made of, sorted by id; empty when no part has one (then each part is made only of its own
 /// material). A part's list is its table's `made_of`, or for the main part `main` (the object's
 /// own `made_of`, the shorthand); each entry names a group (every material of that `group`),
@@ -353,7 +353,7 @@ pub fn phrase(parts: &[Part], materials: &[MaterialDef], names: &[PartDef]) -> S
 /// a word ("gold ring", "ruby") is not said again.
 ///
 /// `written_for` is the main part's material the name was written for (its base item's): a main
-/// part of another material (a variant, #193) is named first, in place of that material's word
+/// part of another material (a variant) is named first, in place of that material's word
 /// if the name says it ("iron helm": "bronze helm"; "iron-shod boots": "bronze-shod boots"),
 /// else before the name ("bronze long sword"), so the order is [ornament] [material] name.
 pub fn names(

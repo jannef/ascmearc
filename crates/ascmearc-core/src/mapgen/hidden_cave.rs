@@ -1,4 +1,4 @@
-//! Hidden caves (#2640, #2688): small caves sealed in the rock beside
+//! Hidden caves: small caves sealed in the rock beside
 //! a caves, tunnels, or mines floor, and now and then a chain of them, for the player who digs.
 //! Each is a sealed special room of the effect with a `cave` (`hidden_cave`, `sealed = "dig"`):
 //! its floor and the walls round it are the room's cells, its one thin wall its breach, so every
@@ -110,7 +110,7 @@ pub(super) fn place(
     plan: &LevelPlan,
     stamped: &Grid<bool>,
 ) -> Option<Hollows> {
-    // A floor of walls nothing breaks has none (`walls`, #2640).
+    // A floor of walls nothing breaks has none (`walls`).
     let params = plan
         .generator
         .hidden_caves()

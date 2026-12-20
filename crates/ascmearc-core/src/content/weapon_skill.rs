@@ -6,19 +6,19 @@
 //! - **Skills** come in file order, each with an `id`, a `name` for the Skills screen, a
 //!   `phrase` for the message of a value gained ("You feel more skilled *with long blades*."),
 //!   a [`Role`] (what uses it), the `curve` of its marks' `worth`, and its benefits ([`Benefit`]),
-//!   each a curve over value (#2839): 11 numbers are the points at value 0, 10, ..., 100, or
+//!   each a curve over value: 11 numbers are the points at value 0, 10, ..., 100, or
 //!   `[value, amount]` pairs; straight between points, rounded down, level after the last (the
 //!   regular skills' [`Growth::Curve`]). Value 0 is untrained: no benefits (the bare-hand `die`
-//!   aside, which reads 1d3 there: what bare hands roll, not a bonus; #3011).
+//!   aside, which reads 1d3 there: what bare hands roll, not a bonus).
 //! - **Fighting styles** are skills of role [`Role::Style`]: the same values, marks, curve, and
 //!   benefits, and a [`Style`]: the [`Grip`] they are fought in (what the hands hold for a blow,
-//!   or the kind of attack), or the martial stance (a **stance style**, #3014), and the weapon
+//!   or the kind of attack), or the martial stance (a **stance style**), and the weapon
 //!   skills they are fought with. Fighting with two weapons has its penalties here too
 //!   ([`TwoWeapons`]), and so has fighting with two shields ([`TwoShields`]).
 //! - **Marks** ([`MarkRules`]): every attempt earns some, a success more, scaled by how the
 //!   opponent's level compares with the value (`level_value` of it a level), and counted at the
 //!   skill's **`worth`**, a percent curve over value per `curve` name (`[worth] melee`), onto
-//!   the regular skills' scale of 0 to 255 marks (#3358). They gather as the regular skills' do:
+//!   the regular skills' scale of 0 to 255 marks. They gather as the regular skills' do:
 //!   a level-up roll may be spent on the skill, and adds its result divided by
 //!   [`WeaponSkillTable::gain`]'s divisor (`[rolls] gain`). Nothing rolls by itself.
 //!
@@ -31,7 +31,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 /// The value of one step of the 11-number shorthand of the benefits and `worth` (what was a
-/// rank, #2828): its numbers are the points at value 0, `STEP`, ..., 100.
+/// rank): its numbers are the points at value 0, `STEP`, ..., 100.
 pub const STEP: u16 = 10;
 /// The last step (value 100, a master's).
 const LAST_STEP: usize = 10;
@@ -117,7 +117,7 @@ impl Role {
         !matches!(self, Role::Style | Role::Armour)
     }
 
-    /// The section of the Skills screen it is listed in (#2841).
+    /// The section of the Skills screen it is listed in.
     pub const fn section(self) -> Section {
         match self {
             Role::Melee | Role::Unarmed | Role::Launcher | Role::Thrown | Role::ShieldBash => {
@@ -135,7 +135,7 @@ impl Role {
 pub enum Section {
     /// The weapon skills: melee, missile and thrown, shield bashing.
     Weapons,
-    /// The armour skills (#2821).
+    /// The armour skills.
     Armour,
     /// The fighting styles, the caster styles among them.
     Styles,
@@ -154,7 +154,7 @@ pub enum Grip {
     TwoHanded,
     /// A one-handed weapon and a shield.
     WeaponAndShield,
-    /// A shield in each of two hands: every blow is a shield bash (two-shield fighting, #611).
+    /// A shield in each of two hands: every blow is a shield bash (two-shield fighting).
     TwoShields,
     /// Nothing in the hands.
     Unarmed,
@@ -246,14 +246,14 @@ const STANCE_WEAPON_ROLES: &[Role] = &[Role::Unarmed, Role::Melee];
 pub struct Style {
     /// The grip it is fought in; `None` for a stance style.
     pub grip: Option<Grip>,
-    /// A stance style's martial stance, by id (#3014): it counts for an attack of one of its
+    /// A stance style's martial stance, by id: it counts for an attack of one of its
     /// `weapons` made in that stance, ahead of any grip's style, and the stance's trade counts
     /// only with them (`world/combat/stance_style.rs`). The one home of a martial stance's
     /// weapons.
     pub stance: Option<String>,
     pub weapons: Vec<WeaponSkillId>,
     /// A style of grip [`Grip::TwoWeapons`] only: the percent of both hands' prices together that
-    /// one attack with a weapon in each hand costs, by value (#2834 §9); none: 100.
+    /// one attack with a weapon in each hand costs, by value; none: 100.
     pub pair: Option<Growth>,
 }
 
@@ -286,7 +286,7 @@ impl TwoWeapons {
     }
 }
 
-/// Fighting with a shield in each hand (#611): every blow is a
+/// Fighting with a shield in each hand: every blow is a
 /// shield bash, at `to_hit` (a penalty), and each attack `slow` percent dearer. The style eases
 /// each (`ease_bash`, `ease_slow`), never past nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
@@ -365,7 +365,7 @@ pub struct Benefit {
     /// An armour skill's: Protection while the body armour worn names it.
     pub protection: i32,
     /// The skill of bare hands': the sides of the one die bare hands and kicks roll (0: not
-    /// given, bare hands' own 1d3; `Actor::fist_sides`, #3011).
+    /// given, bare hands' own 1d3; `Actor::fist_sides`).
     pub die: u8,
 }
 
@@ -434,7 +434,7 @@ impl Benefit {
 /// blow blocked), scaled by `100 + per_level × (opponent's level − value ÷ level_value)` percent
 /// (the division rounded down), kept within 0 and 100 ([`MOST_PERCENT`]), rounded to the nearest
 /// mark (halves up): fewer against weak opponents and as the value rises, never more than the
-/// full marks against strong ones (#1095).
+/// full marks against strong ones.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MarkRules {
@@ -448,7 +448,7 @@ pub struct MarkRules {
     pub spell_from: u8,
 }
 
-/// The most percent of its base marks a use earns, however strong the opponent (#1095).
+/// The most percent of its base marks a use earns, however strong the opponent.
 pub const MOST_PERCENT: u32 = 100;
 
 impl MarkRules {
@@ -492,10 +492,10 @@ pub struct WeaponSkillDef {
     /// Its benefits: each a field of [`Benefit`] (an index in [`FIELDS`]) and its curve over
     /// value; a field left out gives 0.
     benefits: Vec<(u8, Growth)>,
-    /// No choice for a talent (Stylist) until its owner holds it (`hidden = true`: Two Shields,
-    /// #611; `talent::may_take`). Every unheld skill is unlisted (#2840).
+    /// No choice for a talent (Stylist) until its owner holds it (`hidden = true`: Two Shields;
+    /// `talent::may_take`). Every unheld skill is unlisted.
     pub hidden: bool,
-    /// What an attack of its role costs instead of the action's (an implicit role's only, #2834):
+    /// What an attack of its role costs instead of the action's (an implicit role's only):
     /// a blow with bare hands (unarmed), a throw of a throwing weapon (thrown), a shield bash.
     pub attack_cost: Option<u32>,
 }
@@ -619,7 +619,7 @@ struct Rolls {
 }
 
 /// One benefit as the file gives it: the 11-number shorthand, the points at value 0, 10, ...,
-/// 100, or `[value, amount]` pairs, the first at 0 (#2839).
+/// 100, or `[value, amount]` pairs, the first at 0.
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum ListSpec {
@@ -862,7 +862,7 @@ impl SkillSpec {
             "cells" => is(Grip::RangedSpell),
             // The attack's weapon skill steps the sneak multiplier, never its style.
             "sneak" => role != Role::Style,
-            // Bare hands' die grows with the skill of bare hands alone (#3011).
+            // Bare hands' die grows with the skill of bare hands alone.
             "die" => role == Role::Unarmed,
             _ => true,
         };
@@ -1031,7 +1031,7 @@ impl WeaponSkillTable {
         (named.or_else(|| of_grip().find(|(_, _, s)| s.weapons.is_empty()))).map(|(id, ..)| id)
     }
 
-    /// The stance style of the martial stance of id `stance`, if one names it (#3014).
+    /// The stance style of the martial stance of id `stance`, if one names it.
     pub fn stance_style(&self, stance: &str) -> Option<(WeaponSkillId, &Style)> {
         (self.styles())
             .find(|(_, _, s)| s.stance.as_deref() == Some(stance))
@@ -1077,7 +1077,7 @@ impl WeaponSkillTable {
     }
 
     /// The percent of a use's earned marks that become marks of skill `id` at `value` (its
-    /// `worth` curve read there, 0 to 255; #3358).
+    /// `worth` curve read there, 0 to 255).
     pub fn worth(&self, id: WeaponSkillId, value: u16) -> u32 {
         (self.skills.get(usize::from(id.0)))
             .map_or(0, |s| u32::try_from(s.worth.at(value)).unwrap_or(0))
@@ -1269,7 +1269,7 @@ mod tests {
         WeaponSkillTable::read(text, &Default::default())
     }
 
-    /// `worth` (#3358): a skill's curve read at its value, straight between the points at each
+    /// `worth`: a skill's curve read at its value, straight between the points at each
     /// ten, level after 100.
     #[test]
     fn worth_reads_the_skills_curve_straight_between_its_points() {
@@ -1297,7 +1297,7 @@ mod tests {
             [1, 1, 2, 2, 4, 4, 5, 5, 10, 10]
         );
         // Untrained gives nothing; the bare-hand die is what bare hands roll, not a bonus: it
-        // reads 1d3 at 0 (#3011).
+        // reads 1d3 at 0.
         for (skill, _) in table.ids() {
             let untrained = Benefit {
                 die: 0,
@@ -1340,7 +1340,7 @@ mod tests {
     }
 
     /// Twin Blades and Two Shields shed their banes at rank 9, a rank before mastery; Two
-    /// Shields' slowness eases evenly to 100 instead (#2834 §6).
+    /// Shields' slowness eases evenly to 100 instead.
     #[test]
     fn twin_blades_and_two_shields_ease_their_banes_at_rank_nine() {
         let text = include_str!("../../../../assets/data/weapon_skills.toml");
@@ -1354,7 +1354,7 @@ mod tests {
         assert_eq!(banes.to_hit + i32::from(nine.ease_bash), 0);
     }
 
-    /// A two-weapon style's `pair` (#2834 §9) is its own: refused on any other grip.
+    /// A two-weapon style's `pair` is its own: refused on any other grip.
     #[test]
     fn pair_is_only_for_a_two_weapon_style() {
         let style = |grip: &str| {
@@ -1522,7 +1522,7 @@ mod tests {
         }
     }
 
-    /// The loader's refusals of a stance style (#3014) beyond those of a grip's: the martial
+    /// The loader's refusals of a stance style beyond those of a grip's: the martial
     /// stance itself is `content/stance.rs::check_styles`'s.
     #[test]
     fn stance_styles_are_checked() {
@@ -1572,7 +1572,7 @@ mod tests {
         };
         assert_eq!(rules.percent(3, 30), 100);
         assert_eq!(rules.percent(2, 30), 80);
-        // A stronger opponent never speeds training (#1095): the full marks at most.
+        // A stronger opponent never speeds training: the full marks at most.
         assert_eq!(rules.percent(5, 30), 100);
         assert_eq!(rules.percent(50, 0), 100);
         assert_eq!(rules.percent(70, 100), 100);
@@ -1626,7 +1626,7 @@ mod tests {
         assert_eq!(Benefit::saving(1, 50), 1, "never free");
     }
 
-    /// Skill scale slice 2 (#2839): a benefit list is a curve over value, straight between its
+    /// A benefit list is a curve over value, straight between its
     /// points and rounded down, so a list that jumps by more than 1 between the tens spreads
     /// finer: great blades' damage 9 at 90 and 12 at 100 gives 10 at 94.
     #[test]
@@ -1650,7 +1650,7 @@ mod tests {
         assert_eq!(table.benefit(great, 400), table.benefit(great, 100));
     }
 
-    /// Skill scale slice 2 (#2839): the pair form `[[value, amount], ...]` puts a step off the
+    /// The pair form `[[value, amount], ...]` puts a step off the
     /// tens: a `sneak` step at 25.
     #[test]
     fn a_pair_form_sneak_step_at_25() {
@@ -1669,7 +1669,7 @@ mod tests {
         assert_eq!(table.skill(a).points(), [0, 24, 25, 80]);
     }
 
-    /// A curve that falls, or goes below 0, still rounds down between its points (#2839): a
+    /// A curve that falls, or goes below 0, still rounds down between its points: a
     /// `to_hit` of 0 at 0 and -3 at 10 gives -2 at 5, not -1.
     #[test]
     fn a_falling_curve_rounds_down() {
@@ -1949,7 +1949,7 @@ mod tests {
         }
     }
 
-    /// The bare-hand die (#3011) grows on the skill of bare hands alone.
+    /// The bare-hand die grows on the skill of bare hands alone.
     #[test]
     fn a_die_is_for_the_unarmed_skill_only() {
         let die = "die = [[0, 3], [90, 12]]";

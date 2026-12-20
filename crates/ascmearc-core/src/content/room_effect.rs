@@ -389,8 +389,8 @@ impl RoomEffectDef {
         format!("{} {}", crate::text::article(&self.name), self.name)
     }
 
-    /// Whether a room of `cells` floor cells may get it. Every generated floor has a danger
-    /// (#2067), which what a room draws reads.
+    /// Whether a room of `cells` floor cells may get it. Every generated floor has a danger, which
+    /// what a room draws reads.
     pub fn eligible(&self, cells: usize) -> bool {
         cells >= usize::from(self.min_cells)
             && self.max_cells.is_none_or(|most| cells <= usize::from(most))

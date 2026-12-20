@@ -54,7 +54,7 @@ pub fn name_phrase(content: &Content, def: &ObjectDef, material: MaterialId) -> 
 }
 
 /// `count` pieces of any one of `materials`, all of one group, as a recipe that takes any of them
-/// says it (#1767), said `counted`. The whole group is its form word alone, for the stack spent
+/// says it, said `counted`. The whole group is its form word alone, for the stack spent
 /// may be of any of it ("an ingot"/"3 ingots"; "a block of stone", by the group
 /// (`material_group:<group>`), where the material comes after the word; "a hide or pelt" where
 /// its materials' words differ); some of it names them ("an iron or brass ingot", "a block of
@@ -260,7 +260,7 @@ pub fn break_up(stack: &Stack, content: &Content, percent: u8) -> Vec<Stack> {
         .collect()
 }
 
-/// What salvage gives for `stack` (`world/crafting/salvage.rs`, #1777): as [`break_up`], but a
+/// What salvage gives for `stack` (`world/crafting/salvage.rs`): as [`break_up`], but a
 /// material gives no more pieces than its grams hold whole, `min(round(grams × percent / 100 /
 /// one piece's grams), floor(grams / one piece's grams))`, and where that is none, its grams as
 /// scrap, a gram each ([`crate::scrap`]). So what is saved never outweighs what is taken apart.
@@ -280,7 +280,7 @@ pub fn salvage(stack: &Stack, content: &Content, percent: u8) -> Vec<Stack> {
         .collect()
 }
 
-/// How many of `stack`'s items salvage takes at once (#1777), with the material that decides it.
+/// How many of `stack`'s items salvage takes at once, with the material that decides it.
 /// One of anything not stackable (what makes no piece comes out as scrap, [`salvage`]). Of a
 /// stackable thing, the fewest whose [`salvage`] at `percent` makes a piece of stock, by the
 /// material needing the fewest (a gem's own: one item always gives its gem): for a material of
@@ -391,7 +391,7 @@ mod tests {
 
     #[test]
     fn any_of_a_whole_group_is_its_form_word_and_some_of_it_names_them() {
-        // #1767: a recipe that takes any metal never names one.
+        // A recipe that takes any metal never names one.
         let content = content();
         let piece = content.object(content.object_id(ID).expect("piece"));
         let said = |ids: &[&str]| {

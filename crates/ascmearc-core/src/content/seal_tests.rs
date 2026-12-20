@@ -1,5 +1,5 @@
 //! Seals' content (`seal.rs`, `data/seals.toml`) and a level plan's `walls` and `no_teleport`
-//! (`dungeon.rs`; #2640): what loads, what the loader
+//! (`dungeon.rs`): what loads, what the loader
 //! refuses, and the floors made with them, on the showcase's Depths.
 
 use super::*;

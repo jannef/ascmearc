@@ -1,4 +1,4 @@
-//! How fire on the ground is drawn, finer than a cell (`assets/data/fire_look.toml`, #2463):
+//! How fire on the ground is drawn, finer than a cell (`assets/data/fire_look.toml`):
 //! the display clock that plays each turn's fire a little behind the game, and the times and
 //! amounts of the burn mask's map mode. No colours: they are the burning terrains' and the
 //! fire damage type's char.
@@ -47,13 +47,13 @@ pub struct FireLook {
     pub settle: f32,
     /// How long the front's heat lasts behind it.
     pub flare: f32,
-    /// How strongly the flames' dabs show where a place has caught (#2604: the flames are
+    /// How strongly the flames' dabs show where a place has caught (the flames are
     /// glyphs, not painted): their opacity at the full (0 to 1).
     pub flame: f32,
     /// How much of the paint and the flames stays over a cell while it burns all over, its
     /// burning look showing through the rest (0 to 1).
     pub body: f32,
-    /// The flames' dabs (#2604): how many to a burning cell (on average), their size against a
+    /// The flames' dabs: how many to a burning cell (on average), their size against a
     /// cell, their glyphs, and how many times a second each changes its glyph.
     pub dabs: f32,
     pub dab_size: f32,

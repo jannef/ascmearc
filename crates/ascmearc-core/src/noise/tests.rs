@@ -4,7 +4,7 @@ use crate::test_support::scene;
 use crate::world::ActorKind;
 use std::sync::Arc;
 
-// A pane of glass (#2480): no built-in terrain has `blocks_sound`, a mod's may.
+// A pane of glass: no built-in terrain has `blocks_sound`, a mod's may.
 const GLASS: &str = r##"
 [[terrain]]
 id = "noise_glass"
@@ -177,7 +177,7 @@ fn closed_doors_muffle_and_open_doors_do_not() {
 
 #[test]
 fn blocks_sound_stops_sound_where_sight_passes() {
-    // Two rooms whose wall has a pane of glass in it (#2480; no built-in terrain, a mod's): it
+    // Two rooms whose wall has a pane of glass in it (no built-in terrain, a mod's): it
     // lets light through, never sound.
     let glass = "#######\n#..!..#\n#######\n";
     let wall = "#######\n#..#..#\n#######\n";

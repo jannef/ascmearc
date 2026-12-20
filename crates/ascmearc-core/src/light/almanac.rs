@@ -1,4 +1,4 @@
-//! The sky as the almanac tells it (#3381): each moon's phase and whether it is up, and the sky's
+//! The sky as the almanac tells it: each moon's phase and whether it is up, and the sky's
 //! events ([`super::events`]), now (the pause menu) and on the day a character was born (Born
 //! under the stars, and the story's birth paragraph). What an almanac knows: the content's sky
 //! and the time, nothing of the world's state, so it tells the same under the sky and under the

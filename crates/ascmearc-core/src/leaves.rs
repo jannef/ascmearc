@@ -1,4 +1,4 @@
-//! Leaves: the year of the deciduous trees and bushes (#3543; the numbers are `[leaves]` in
+//! Leaves: the year of the deciduous trees and bushes (the numbers are `[leaves]` in
 //! `data/weather.toml`, [`LeavesDef`]). Pines and the other evergreens keep theirs.
 //!
 //! **The phases**: bare, buds, mouse-ear (the first leaves, a haze of bright yellow-green),

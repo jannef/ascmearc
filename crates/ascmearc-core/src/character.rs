@@ -183,7 +183,7 @@ pub struct RememberedFamiliar {
 }
 
 impl Character {
-    /// The racial table of their species (#3022): the creature type's they
+    /// The racial table of their species: the creature type's they
     /// were changed into for good ([`Character::species`]), else their race's.
     pub fn table<'c>(&self, content: &'c Content) -> Option<&'c RaceDef> {
         match self.species {
@@ -360,7 +360,7 @@ pub struct Start {
     pub stats: Stats,
     /// The player's vision profile: the race's.
     pub vision: String,
-    /// What the race adds to the hit points (a class adds none, #2807).
+    /// What the race adds to the hit points (a class adds none).
     pub hp: i32,
     /// What the race adds to the mana (a class adds none).
     pub mana: i32,
@@ -471,7 +471,7 @@ impl CharacterSpec {
         };
         let kit = kit::roll(content, &character, &trained, seed);
         // A lineage's character is of its race (a half-elf a human), and holds its template from
-        // the start (`World::start_run`, #3022).
+        // the start (`World::start_run`).
         if let Some(lineage) = &race.lineage {
             character.spec.race = lineage.race.clone();
         }
@@ -603,7 +603,7 @@ fn skill_choice(class: &ClassDef, skills: &mut Skills, seed: u64, spec: &Charact
 }
 
 /// The school a character of `spec` in a run with `seed` starts trained in by its class's raced
-/// row (the wizard's spell by race, #3113; [`ClassDef::school`]), its `school_dice` added to
+/// row (the wizard's spell by race; [`ClassDef::school`]), its `school_dice` added to
 /// `skills` (summed with what the class's `skills` gave it), from the stream
 /// `character/school/<spec>`, so no other roll moves; nothing drawn without one.
 fn raced_school(
@@ -722,7 +722,7 @@ mod tests {
                  stats = {{ strength = 4, dexterity = -2 }}\npotential = {{ strength = 3 }}\n"
             ),
         );
-        // The raced rows (the wizard's, #3113; the bard's, #3135) name every race: the giant
+        // The raced rows (the wizard's; the bard's) name every race: the giant
         // starts as a human does.
         files.edit_table("classes", |text| {
             text.replace("races = [\"human\"", "races = [\"human\", \"giant\"")
@@ -760,7 +760,7 @@ mod tests {
         assert_eq!(spec(" elf , wizard "), spec("elf,wizard"));
         for (bad, why) in [
             ("dwarf", "expected RACE,CLASS"),
-            // No gender is chosen (#3546), nor a faith (#2566): a third word is refused.
+            // No gender is chosen, nor a faith: a third word is refused.
             ("dwarf,female,warrior", "expected RACE,CLASS"),
             ("dwarf,warrior,spark", "expected RACE,CLASS"),
             ("dwarf,warrior,", "expected RACE,CLASS"),
@@ -1040,7 +1040,7 @@ mod tests {
         assert!(check_name("Bra\nkka").is_err());
     }
 
-    /// A random name is one the race offers, from its whole pool (#3546: no gender narrows it;
+    /// A random name is one the race offers, from its whole pool (no gender narrows it;
     /// an invariant of each draw).
     #[test]
     fn a_random_name_is_one_the_race_offers() {
@@ -1176,7 +1176,7 @@ mod tests {
     fn classes_are_closed_to_some_races() {
         let content = content();
         let refused = |text: &str| spec(text).check_open(&content).err();
-        // A class is closed by race alone (#3546): any drow may be a priest.
+        // A class is closed by race alone: any drow may be a priest.
         assert_eq!(refused("drow,priest"), None);
         assert_eq!(
             refused("elf,witch").as_deref(),
@@ -1209,7 +1209,7 @@ mod tests {
 
     #[test]
     fn a_start_carries_no_faith() {
-        // Everyone starts faithless (#2810), and the spec names none.
+        // Everyone starts faithless, and the spec names none.
         let content = content();
         let start = start(&content, "human,priest", 3);
         let json = serde_json::to_string(&start.character.spec).expect("serializes");
@@ -1262,7 +1262,7 @@ mod tests {
 
     /// Every combination of the content with no optional skills and no skill choice, with and
     /// without skills at all, from one seed: (the race, the class, with, without). The class's
-    /// `skills` hold the school its raced row trains for the race beside its own (#3113), so
+    /// `skills` hold the school its raced row trains for the race beside its own, so
     /// they are all the class grants that race.
     fn guaranteed() -> Vec<(RaceDef, ClassDef, Start, Start)> {
         let content = without(
@@ -1294,7 +1294,7 @@ mod tests {
     }
 
     /// A wizard whose race's spell is not Evocation starts trained in that spell's school and
-    /// Evocation, and no other school (the wizard design §4, #3113).
+    /// Evocation, and no other school (the wizard design §4).
     #[test]
     fn a_wizards_starting_school_is_trained_beside_evocation() {
         let content = content();
@@ -1318,7 +1318,7 @@ mod tests {
     }
 
     /// A bard starts trained in its race's spell's school and no other school: one school, no
-    /// Evocation beside it (the bard design §4, #3135).
+    /// Evocation beside it (the bard design §4).
     #[test]
     fn a_bard_starts_trained_in_its_spells_school_alone() {
         let content = content();
@@ -1332,9 +1332,9 @@ mod tests {
     }
 
     /// A raced row's school is trained by the class's `school_dice`, added to what its `skills`
-    /// give that school: a wizard whose spell is Evocation rolls Evocation twice, summed (the
-    /// owner on #3113). On fixed dice, so every value is exact; the human's extra class skill
-    /// may land anywhere, so humans are left out.
+    /// give that school: a wizard whose spell is Evocation rolls Evocation twice, summed. On
+    /// fixed dice, so every value is exact; the human's extra class skill may land anywhere, so
+    /// humans are left out.
     #[test]
     fn a_raced_school_adds_the_school_dice_to_the_class_skill() {
         let mut files = ContentFiles::builtin();
@@ -1563,7 +1563,7 @@ mod tests {
     }
 
     /// The commoner's skill choice is every profession but Enchanting, which binds magic and
-    /// works no trade's material (#1430): no commoner grew up an enchanter.
+    /// works no trade's material: no commoner grew up an enchanter.
     #[test]
     fn the_commoners_choice_is_every_trade() {
         let content = content();

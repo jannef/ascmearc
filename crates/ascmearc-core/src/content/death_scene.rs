@@ -1,4 +1,4 @@
-//! The death scene (`[death]` in `assets/data/title.toml`, whose header has every field; #2391):
+//! The death scene (`[death]` in `assets/data/title.toml`, whose header has every field):
 //! behind the death screen, the world where the run ended drains of colour, turns to an old
 //! map drawn on parchment, and burns away from its edges into the title's night. Drawn by the
 //! client (`crates/ascmearc/src/ui/death_scene.rs`, docs/dev/rendering.md "The death scene").
@@ -97,7 +97,7 @@ pub struct DeathScene {
     pub flame: Vec<Rgb>,
     pub flame_glyphs: String,
     /// How many flames' dabs to a dab of the paper (1 to 4, on average): past 1, dabs that
-    /// show only as flames, between the others (#2606).
+    /// show only as flames, between the others.
     pub flame_dabs: f32,
     /// A burning cell's glow (1: the most a cell glows).
     pub glow: f32,

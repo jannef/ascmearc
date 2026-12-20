@@ -1,4 +1,4 @@
-//! Fields (`farm.rs`, `lanes.rs`, #2640): farmland squares of the
+//! Fields (`farm.rs`, `lanes.rs`): farmland squares of the
 //! Ascmearc round Cēaptūn and Holtwīc, read against the block grid the test reads itself.
 
 use super::farm::Blocks;
@@ -41,7 +41,7 @@ fn blocks(seed: u64) -> Blocks {
 }
 
 /// Which cells of the Ascmearc's square `cell` are farmland for `seed`: a border gives some of
-/// them another land (#3503, `borders.rs`).
+/// them another land (`borders.rs`).
 fn farmland(seed: u64, cell: (i32, i32)) -> Grid<bool> {
     let map = CONTENT.overworld_of("ascmearc").expect("the map");
     let around = super::borders::Around::of(&CONTENT, map, Pos::new(cell.0, cell.1));

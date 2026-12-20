@@ -11,7 +11,8 @@
 //! `greet_evil.<n>`, `greet_good.<n>`, `lines.<n>`, `after.<quest>.<n>`, `economy.hard.<n>`,
 //! `economy.better.<n>`, `topic.<id>`, `topic_name.<id>` (what the player picks), `service.<id>.reply`,
 //! `service.<id>.nothing`, `service_name.<id>`,
-//! `offer.reply`, `offer.sold`, `offer_name` (#2062), `mutter.<n>`, `mutter_verb`, `stipend.handover`, `partner.<field>`,
+//! `offer.reply`, `offer.sold`, `offer_name`, `mutter.<n>`, `mutter_verb`, `stipend.handover`,
+//! `partner.<field>`,
 //! `patron.<field>`, and `address`, the dialogue's `address` word. A translation's `dialogue/` file keys by the same path.
 
 use super::dialogue::Dialogue;
@@ -272,7 +273,7 @@ mod tests {
         bad("lines = [\"Hi, {player:plural}.\"]", "base form only");
         bad("lines = [\"Hi, {work:a}.\"]", "names only player");
         bad("lines = [\"Hi, {player:address}.\"]", "no `address`");
-        // `{address}` is `{address:bare}` (#1945): a role no line here is given.
+        // `{address}` is `{address:bare}`: a role no line here is given.
         bad("lines = [\"Hi, {address}.\"]", "names only player");
         bad(
             "lines = [{ by = \"work.number\", one = \"Hi.\" }]",
@@ -294,7 +295,7 @@ mod tests {
 
     #[test]
     fn a_form_less_slot_is_the_base_form() {
-        // `{role}` is `{role:bare}` (#1945), and `bare` is the base form, as `name` is.
+        // `{role}` is `{role:bare}`, and `bare` is the base form, as `name` is.
         let mut files = ContentFiles::builtin();
         let ok = "[[dialogue]]\nnpc = \"talk_test\"\n\
                   lines = [\"Hi, {player}.\", \"Hi, {player:name}.\", \

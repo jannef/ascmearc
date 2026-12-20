@@ -1,4 +1,4 @@
-//! The last of a castle floor (#2694; `mod.rs` step 9): loops, sconces, patrols, locked dead
+//! The last of a castle floor (`mod.rs` step 9): loops, sconces, patrols, locked dead
 //! ends, and the special rooms and a shop on the rooms the roles left plain.
 
 use super::site::{BAILEY, INNER, PASSAGE};

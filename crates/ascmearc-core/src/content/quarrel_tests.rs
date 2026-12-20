@@ -1,4 +1,4 @@
-//! What the loader refuses of a quarrel's quest data (#1785, `quarrel.rs`), on the showcase's
+//! What the loader refuses of a quarrel's quest data (`quarrel.rs`), on the showcase's
 //! test quarrel (`campaigns/showcase/data/quests/quarrel.toml`), and what it reads.
 
 #[test]

@@ -283,7 +283,7 @@ impl Content {
     }
 
     /// The scenario a run starts when none is named (`--scenario` left out): the showcase where
-    /// the test world is built in, else the first campaign's start (a release build, #331);
+    /// the test world is built in, else the first campaign's start (a release build);
     /// `None` without any campaign.
     pub fn default_scenario(&self) -> Option<&str> {
         const SHOWCASE: &str = "showcase";

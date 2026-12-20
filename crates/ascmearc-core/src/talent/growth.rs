@@ -1,4 +1,4 @@
-//! The growth talents (#1495): what a talent does to how the holder grows: experience, skill rolls,
+//! The growth talents: what a talent does to how the holder grows: experience, skill rolls,
 //! talent picks, weapon ranks, and skills. [`GrowthEffect`] is the data (a talent's `[[effect]]` of
 //! one of [`GrowthEffect::KINDS`]), [`GrowthMods`] the sum every rule reads (`TalentMods::growth`).
 //! A new effect of the area is a variant here, its field and its arm in [`GrowthMods::add`] here,
@@ -64,7 +64,7 @@ pub enum GrowthEffect {
     /// The training marks of a school's skill (one with the `school` benefit), this percent
     /// more, added to the race's `skill_marks_percent` in `World::mark_skill` (Arcane training;
     /// the skills' twin of the weapon skills' `weapon_marks`); with `skill`, that one skill's
-    /// instead (Haggler's Appraise, #2806).
+    /// instead (Haggler's Appraise).
     SchoolMarks {
         #[serde(default)]
         skill: Option<String>,

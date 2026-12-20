@@ -1,9 +1,9 @@
 //! The beast talents: what a talent does with the holder's companion, its
 //! familiar, and beasts. [`BeastEffect`] is the data (a talent's `[[effect]]` of one of
 //! [`BeastEffect::KINDS`]), [`BeastMods`] the sum every rule reads (`TalentMods::beast`). One
-//! of the areas of [`crate::content::TalentEffect`] and [`crate::talent::TalentMods`]
-//! (#1495): a new beast effect is a variant here, its field and its arm in [`BeastMods::add`]
-//! here, its wiki text in `xtask/src/wiki/talents/beast.rs`, and its one read.
+//! of the areas of [`crate::content::TalentEffect`] and [`crate::talent::TalentMods`]: a new beast
+//! effect is a variant here, its field and its arm in [`BeastMods::add`] here, its wiki text in
+//! `xtask/src/wiki/talents/beast.rs`, and its one read.
 
 use serde::Deserialize;
 

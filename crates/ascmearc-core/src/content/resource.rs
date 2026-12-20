@@ -1,4 +1,4 @@
-//! Alternative resources (`assets/data/resources.toml`, #225): integer
+//! Alternative resources (`assets/data/resources.toml`): integer
 //! pools beside hit points and mana that a character holds once something grants them (a class
 //! ability, a talent), or from creation for the one marked `everyone` (stamina), each with its own rules: it may regenerate toward its maximum or decay
 //! toward 0 over time, build up from events (a kill, a hit, a critical, being hit, a sneak
@@ -156,7 +156,7 @@ struct BuildSpec {
 pub struct MaxFrom {
     pub stat: Stat,
     /// A point more per this many character levels (1 or more), if the level adds any (stamina:
-    /// none, #3078).
+    /// none).
     pub per_levels: Option<u8>,
     /// The least the maximum may come to by the stat and the level.
     pub least: u16,

@@ -1,4 +1,4 @@
-//! Caves: cellular-automata caverns, or branching ones (`growth = "branching"`, #2687).
+//! Caves: cellular-automata caverns, or branching ones (`growth = "branching"`).
 //!
 //! 1. The cave grows one of two ways (`CavesParams::growth`):
 //!    - **automata** (the default): random noise (55 % floor), smoothed five times with the 4-5
@@ -30,7 +30,7 @@ use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::rng::Rng;
 
-// The tunables are [`CavesParams`] (`content/generator.rs`, `data/generators.toml`, #1834); the
+// The tunables are [`CavesParams`] (`content/generator.rs`, `data/generators.toml`); the
 // helpers the tunnels and the passage share (`place_vaults`, `light`) take theirs as arguments.
 
 pub(super) fn build(
@@ -212,7 +212,7 @@ fn largest(pieces: &[(usize, Grid<bool>)]) -> Option<usize> {
     pieces.iter().position(|(s, _)| *s == most)
 }
 
-/// Makes room for a vault the level names when no rock is left big enough to hold it (#582): fills
+/// Makes room for a vault the level names when no rock is left big enough to hold it: fills
 /// the spot that takes the least of the cave (a random one of those) with rock, the vault and its
 /// ring, then keeps the largest cave again, as the fill may cut a corner of it off. Only a
 /// spot whose ring lies inside the floor's outline is taken (`Canvas::is_inner`). `None` if every

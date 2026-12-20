@@ -38,7 +38,7 @@ pub struct ChestBand {
     pub loot: ChestLoot,
 }
 
-/// A band's loot table (rolled by a later slice).
+/// A band's loot table.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ChestLoot {

@@ -1,4 +1,4 @@
-//! The event map's seen triggers (docs/design/audio.md §5.2, PR 7) and its heard one (PR 8):
+//! The event map's seen triggers (docs/design/audio.md §5.2) and its heard one:
 //! the shipped rules, the selectors that name the content and their refusals once it is loaded,
 //! and the clash of two rules found only then (two creature tags one creature carries).
 

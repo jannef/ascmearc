@@ -1,4 +1,4 @@
-//! The fortune talents (#1495): what a talent does to the holder's wealth and standing: the
+//! The fortune talents: what a talent does to the holder's wealth and standing: the
 //! stipend, investments, quest gold, prices, gems, loot, what is handed down, and who trusts it.
 //! [`FortuneEffect`] is the data (a talent's `[[effect]]` of one of [`FortuneEffect::KINDS`]),
 //! [`FortuneMods`] the sum every rule reads (`TalentMods::fortune`). A new effect of the area is a
@@ -32,7 +32,7 @@ pub enum FortuneEffect {
     /// percent more items: each count scaled, the fraction by chance (`magic::finder`).
     LootQuantityPercent { value: i32 },
     /// A rare find it makes is a unique of the drop pool this percent more often: `rare.unique`
-    /// scaled (`magic::finder`; read from #2161 S4).
+    /// scaled (`magic::finder`).
     LootUniquePercent { value: i32 },
     /// The gold a quest gives, this percent more.
     QuestGoldPercent { value: i32 },

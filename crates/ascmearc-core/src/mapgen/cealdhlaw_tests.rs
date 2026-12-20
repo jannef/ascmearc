@@ -1,4 +1,4 @@
-//! Cealdhlāw, the Ascmearc's first dungeon (#337): the branch's
+//! Cealdhlāw, the Ascmearc's first dungeon: the branch's
 //! floors and danger, its population, its first level (a snapshot), the way in from Hlāwdūn,
 //! and the barrow chamber, a campaign vault stamped on its second floor for certain, with the
 //! silver chalice of Sister Hild's quest on its plinth.

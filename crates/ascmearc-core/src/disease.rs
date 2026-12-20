@@ -41,7 +41,7 @@ pub struct Infection {
 
 impl Infection {
     /// Whether the sufferer knows which disease it is: after its first progression. (Heal or
-    /// Knowledge, #132, could tell it sooner later.)
+    /// Knowledge, could tell it sooner later.)
     pub fn is_known(&self) -> bool {
         self.progressions > 0
     }

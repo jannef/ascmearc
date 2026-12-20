@@ -218,7 +218,7 @@ fn the_heritage_talents_force_their_lines() {
 
 #[test]
 fn a_story_never_takes_a_score_a_held_talent_needs() {
-    // #3054: one holding a talent that needs exactly the score they have is never told a line
+    // One holding a talent that needs exactly the score they have is never told a line
     // taking a point of it (the creation picks are taken before the story); one without it is.
     let (talent, stat, score) = (CONTENT.talents().iter())
         .find_map(|(_, t)| {
@@ -294,7 +294,7 @@ fn texts_fill_their_slots() {
     // A line's own `set` is read from the next line on.
     c.story = story(&["parents/foundling", "birth/quiet_birth"]);
     assert!(retell(CONTENT.view("ascmearc"), &c)[0].contains("which the sisters counted"));
-    // The lines and their words are a translation's (#2062): the slot words in their cases.
+    // The lines and their words are a translation's: the slot words in their cases.
     let shown = CONTENT.shown_chain("fi");
     let chain = shown.chain();
     let in_fi = |msg: &crate::lang::Msg| {
@@ -314,7 +314,7 @@ fn texts_fill_their_slots() {
         "{}",
         in_fi(&told[1])
     );
-    // The name and the pronouns: a character of no gender is "they" (#3546).
+    // The name and the pronouns: a character of no gender is "they".
     let text = "{They} told {them} {their} name, {name}, at {Home}.";
     let template = crate::content::story_template(text);
     assert_eq!(

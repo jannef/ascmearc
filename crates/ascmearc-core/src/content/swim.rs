@@ -1,4 +1,4 @@
-//! Swimming (`assets/data/rules/swim.toml`: Swim; #1019, #1752, #1753): the numbers of a turn
+//! Swimming (`assets/data/rules/swim.toml`: Swim): the numbers of a turn
 //! in deep water. The rule itself lives in `world/levels/swim.rs`.
 
 use serde::Deserialize;

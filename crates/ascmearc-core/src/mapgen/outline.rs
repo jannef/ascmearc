@@ -1,4 +1,4 @@
-//! Level outlines (#3237): the shape a caves floor grows
+//! Level outlines: the shape a caves floor grows
 //! inside, drawn once per floor from its own stream by the weights of [`Outline`]. Outside it is
 //! plain rock. The shape is a mask on the [`super::Canvas`] that `Canvas::is_inner` also asks, in
 //! the floor's box less its one-cell edge, integer only:

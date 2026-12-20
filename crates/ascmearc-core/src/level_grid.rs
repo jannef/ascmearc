@@ -10,7 +10,7 @@
 //! A chunked grid keeps a slot for every chunk on it, row-major, empty while the chunk is not
 //! loaded: a cell's chunk is found by its index, never searched for. Sight and light read every
 //! cell in view this way, and a search of a map of the loaded chunks per cell was a third of a
-//! walking turn on the surface (#3256).
+//! walking turn on the surface.
 
 use crate::chunk::{CHUNK, CHUNK_CELLS, Chunk};
 use crate::geom::Pos;
@@ -21,7 +21,7 @@ use serde::{Deserialize, Serialize};
 /// which only the loaded ones are stored, each row-major. A cell of a chunk not loaded reads as
 /// `None`, as one off the grid does. Read back (a save), a dense one's cells must fill its
 /// dimensions and a chunked one's chunks must be whole and on it, or it is an error, never a grid
-/// that panics when indexed (#1585).
+/// that panics when indexed.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(try_from = "RawLevelGrid<T>")]
 pub struct LevelGrid<T> {
@@ -144,16 +144,16 @@ fn chunk_sized(width: i32, height: i32) -> bool {
     width >= 0 && height >= 0 && width % CHUNK == 0 && height % CHUNK == 0
 }
 
-/// The most chunks a chunked grid read back may have (#3283): a slot of 24 bytes each, at most
+/// The most chunks a chunked grid read back may have: a slot of 24 bytes each, at most
 /// 24 MiB, where the Ascmearc's surface has 7,200.
 const MAX_CHUNKS: i64 = 1 << 20;
 
-/// The most cells a dense grid read back may have (#3283): a level's every cell takes at least a
+/// The most cells a dense grid read back may have: a level's every cell takes at least a
 /// byte of its save, whose state is at most 64 MiB (`save.rs`, `MAX_BYTES`).
 const MAX_CELLS: i64 = 1 << 26;
 
 /// Whether a grid read back (a save) of `width × height`, chunked or dense, is no larger than a
-/// level can be, so a damaged or crafted size is refused before room is made for it (#3283).
+/// level can be, so a damaged or crafted size is refused before room is made for it.
 pub(crate) fn readable(width: i32, height: i32, chunked: bool) -> bool {
     let (w, h) = (i64::from(width), i64::from(height));
     match chunked {
@@ -424,7 +424,7 @@ mod tests {
     use super::*;
 
     /// A chunked grid larger than any world (a damaged or crafted size) is refused as it is read,
-    /// before a slot is made for each of its chunks (#3283): here 50,000 × 50,000 chunks.
+    /// before a slot is made for each of its chunks: here 50,000 × 50,000 chunks.
     #[test]
     fn refuses_a_grid_beyond_any_worlds() {
         let none = None::<Vec<u8>>;

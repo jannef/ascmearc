@@ -1,4 +1,4 @@
-//! The sky's light indoors (#3483): daylight and moonlight come into roofed rooms through open
+//! The sky's light indoors: daylight and moonlight come into roofed rooms through open
 //! doors, windows, and gaps in a roof. A roofed cell that lets light through, `n` steps from the
 //! nearest cell under the open sky (each step to one of the eight neighbours, through roofed cells
 //! that let light through), gets the light of open ground ([`super::Sky::open_ground`]) less a

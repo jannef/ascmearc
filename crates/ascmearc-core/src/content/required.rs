@@ -1,4 +1,4 @@
-//! The content ids the engine names in code (#1546): one list, resolved once at load into typed
+//! The content ids the engine names in code: one list, resolved once at load into typed
 //! ids ([`Content::ids`]), so a renamed `staggered` or `stairs_down` is a load error instead of a
 //! rule that silently stops working.
 //!

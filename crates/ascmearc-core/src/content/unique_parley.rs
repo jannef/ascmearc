@@ -1,4 +1,4 @@
-//! The parse of three worn uniques' powers (#2116, #2128, #2129): Lēohtfōt's Momentum and
+//! The parse of three worn uniques' powers: Lēohtfōt's Momentum and
 //! Fǣgerfōt's Gather (a count on the wearer, `world/combat/gather.rs`), and the Friþwebbe's Parley
 //! (`world/creatures/parley.rs`). The `power` table's other fields are `unique.rs`'s.
 

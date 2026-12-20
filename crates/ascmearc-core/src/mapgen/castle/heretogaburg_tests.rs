@@ -1,4 +1,4 @@
-//! Heretogaburg, the last duke's seat (#2695; `campaigns/ascmearc/data/dungeons/heretogaburg.toml`)
+//! Heretogaburg, the last duke's seat (`campaigns/ascmearc/data/dungeons/heretogaburg.toml`)
 //! on the castle generator: eight castle floors of 120×48, danger 26 at the gate to 40 on the
 //! roof. The castle climbs (`climbs`): the gate floor is entered at the gatehouse, each floor's
 //! way on is a `<` up, under the next floor's `>` back down in a tower; the eighth floor is the

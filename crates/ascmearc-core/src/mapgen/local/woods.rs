@@ -1,4 +1,4 @@
-//! The `woods` kind (#2640): forest and dense forest, one
+//! The `woods` kind: forest and dense forest, one
 //! algorithm and two tables in `data/lands.toml`. Stands by age, then trails worn between the
 //! places animals go.
 //!
@@ -6,7 +6,7 @@
 //!    the land's level there is a clearing, grassy away from the woods' edge. The age picks the
 //!    stand: **old** (big trees four or five cells apart, bare floor, bluebells), **middle**
 //!    (trees two or three apart, bushes), **young** (a thicket of bushes packed close, a few
-//!    trees). The woods are conifers, the clear majority (#3543), spruces and pines (the land's
+//!    trees). The woods are conifers, the clear majority, spruces and pines (the land's
 //!    `spruce` percent of them spruces): leafy trees grow at the woods' edge, a clearing's too,
 //!    and by a hash of the place the land's `young` percent of a young stand's trees (birch
 //!    springs up first) and its `leafy` percent of the rest. Ground cover and bushes are field passes (world fields and hashes of the cell's

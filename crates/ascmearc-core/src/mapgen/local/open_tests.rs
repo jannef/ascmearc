@@ -1,4 +1,4 @@
-//! Open country (`open.rs`, #2640): what it puts where, read
+//! Open country (`open.rs`): what it puts where, read
 //! against the lie of the land the test reads itself, on bare squares of plains and grassland
 //! with no neighbours (so every level is the land's own).
 

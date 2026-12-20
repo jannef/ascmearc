@@ -1,5 +1,5 @@
-//! The gates (#1295, docs/dev/creatures.md):
-//! rooted summoners of the `gates` faction (#1316) with no attack and no mana, letting
+//! The gates (docs/dev/creatures.md):
+//! rooted summoners of the `gates` faction with no attack and no mana, letting
 //! their fiends through `loosed`, met only through a miscast, each opened by the one miscast row
 //! of its id.
 

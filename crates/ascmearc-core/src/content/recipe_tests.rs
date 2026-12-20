@@ -1,4 +1,4 @@
-//! Recipes as data (`data/recipes/<skill>/<id>.toml`, #1334): the
+//! Recipes as data (`data/recipes/<skill>/<id>.toml`): the
 //! built-in ones load, a generic one of every field loads, and every check at load refuses.
 
 use super::{Content, ContentFiles, InputKind, PartSource, RecipeCount, RecipeUse};
@@ -433,7 +433,7 @@ fn every_check_of_the_formats_second_half_refuses() {
             "[[recipe]]\nid = \"polish\"\nuse = \"polish\"\n".into(),
             "(temper, whittle, cut, set, enchant)",
         ),
-        // Enchanting's (#1430): a kind, once, with the crystals it takes.
+        // Enchanting's: a kind, once, with the crystals it takes.
         (
             "data/recipes/enchanting/glow.toml",
             "[[recipe]]\nid = \"glow\"\nuse = \"enchant\"\ndifficulty = 9\nseconds = 60\n".into(),
@@ -546,7 +546,7 @@ fn the_settings_file_refuses_an_unknown_skill_a_profession_twice_or_bands_out_of
 }
 
 /// What the recipes read from other files is required where a recipe reads it, so no code
-/// stands in for data (#2593): a profession's stat.
+/// stands in for data: a profession's stat.
 #[test]
 fn the_recipes_require_the_data_they_read() {
     let refused = |files: &mut ContentFiles| match Content::load(files) {
@@ -563,7 +563,7 @@ fn the_recipes_require_the_data_they_read() {
     assert!(got.contains("no stat for `alchemy`"), "{got}");
 }
 
-/// The shipped missiles (#1336): the arrows' head from
+/// The shipped missiles: the arrows' head from
 /// arrowheads, then bone and stone, or none (the brittle arrow); counted; and the head's sources
 /// checked against the arrow's `made_of`.
 #[test]

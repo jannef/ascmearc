@@ -88,7 +88,7 @@ pub struct AllyView {
     pub lasts: Option<u32>,
     /// Travelling with the player off any level.
     pub retinue: bool,
-    /// Held past its time by the Root power the player bears (Wyrtruma's, #2113).
+    /// Held past its time by the Root power the player bears (Wyrtruma's).
     pub rooted: bool,
     /// On the level the player is on, acting.
     pub here: bool,

@@ -1,4 +1,4 @@
-//! Checks every module repeats, as one call (#3669): a load refusal by its message, a run that
+//! Checks every module repeats, as one call: a load refusal by its message, a run that
 //! replays and survives a save, and both sides of a rigged chance.
 
 use super::{rig, scene};

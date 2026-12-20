@@ -1,4 +1,4 @@
-//! The castle's site (#2694; #2640): what every floor of a
+//! The castle's site: what every floor of a
 //! castle branch shares, so the castle is one place. Made by `site::draw` from the stream
 //! `site/<branch id>/<n>`, a pure function of the run's seed and the branch's data, never saved,
 //! and the same on every floor and attempt; nothing in it comes from a finished floor.
