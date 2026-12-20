@@ -12,7 +12,8 @@
 //! - one of a **town's folk** (its faction a town's, `data/towns/`'s `faction`) turns the town
 //!   ([`World::outrage_town`]): never forgiven, said once;
 //! - the player's own **ally** leaves their side (`Actors::set_ally`), said when seen; a
-//!   summoned one keeps its time as `Actor::risen`, departing then and leaving nothing;
+//!   charmed one's charm ends (`charm.rs`); a summoned one keeps its time as `Actor::risen`,
+//!   departing then and leaving nothing;
 //! - and any creature still not hostile to the player after all that (a deer, a hermit, the ally
 //!   just gone) turns on them alone: it joins the faction marked `struck` in `data/factions/`
 //!   (the outraged) as its `faction_override`, as a robbed shopkeeper or one who caught the
@@ -63,6 +64,8 @@ impl World {
         };
         if ally {
             let who = self.phrase_of(target);
+            // A charmed one is itself again, so it is judged by its own faction, not the player's.
+            self.charm_ends(target, false);
             let was = self.state.actors.set_ally(&self.content, target, None);
             // A called one keeps its time: it departs then, and leaves nothing when it falls,
             // as a risen one serving no one does (`Actor::risen`).

@@ -174,6 +174,20 @@ fn the_charm_ends_and_it_is_hostile_where_it_stands() {
 }
 
 #[test]
+fn struck_it_is_itself_again_so_its_kill_is_of_a_foe() {
+    let (mut w, near, _) = charmed();
+    w.provoke(near);
+    let kobold = &w.state.actors[&near];
+    assert!(kobold.rare().ally.is_none());
+    assert_eq!(
+        kobold.rare().faction_override,
+        None,
+        "not the struck faction"
+    );
+    assert_eq!(w.stance(w.state.player, near), Stance::Hostile);
+}
+
+#[test]
 fn what_it_summoned_while_charmed_goes_back_with_it() {
     let (mut w, near, far) = charmed();
     // The far kobold stands for one the charmed one called: on the player's side with it.

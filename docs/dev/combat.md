@@ -93,9 +93,10 @@ it. A blow at a non-hostile costs what any attack by the player does.
 
 `World::provoke` runs, in order: a Parley's truce breaks, a quarrel's wizard turns, an open
 shop's keeper is outraged, a court with `provoked` takes its creature, a Beast-friend's bond
-breaks. Then a town's folk turn their town, the player's ally leaves their side, and any other
-creature not yet hostile takes the `struck` faction as its override. A creature already
-hostile changes nothing. A group never turns this way, only a town. Nothing here draws.
+breaks. Then a town's folk turn their town, the player's ally leaves their side (a charmed one is
+itself again), and any other creature not yet hostile takes the `struck` faction as its override.
+A creature already hostile changes nothing. A group never turns this way, only a town. Nothing
+here draws.
 
 **A kill is judged by the victim's own stance**: a creature hostile only because of the
 player's own deed counts as not hostile, so the order of the provoking and the harm never

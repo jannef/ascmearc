@@ -118,7 +118,7 @@ impl World {
 
     /// Charmed creature `id`'s charm ends (the module docs): its faction is put back and it is
     /// no one's ally, where it stands; said when the player sees it and `told`.
-    pub(super) fn charm_ends(&mut self, id: ActorId, told: bool) {
+    pub(in crate::world) fn charm_ends(&mut self, id: ActorId, told: bool) {
         let Some(actor) = self.state.actors.get_mut(&id) else {
             return;
         };
