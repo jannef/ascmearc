@@ -1,7 +1,7 @@
-//! Unison and the plucked string (docs/design/synth-orchestra/strings.md): a pluck is in tune
-//! to a quarter of a cent and rings as long as it says, a section's copies sit where its detune and its
-//! spread put them and are as loud as one, both are the same sound at every rate, and both are
-//! held by golden hashes at three rates.
+//! Unison and the plucked string (docs/design/synth-orchestra/strings.md): a pluck is in tune to a
+//! quarter of a cent and rings as long as it says, a section's copies sit where its detune and its
+//! spread put them and are as loud as one, both are the same sound at every rate, and both are held
+//! by golden hashes at three rates.
 
 use core::f64::consts::TAU;
 use core::fmt::Write;

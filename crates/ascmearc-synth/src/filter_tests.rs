@@ -222,7 +222,7 @@ fn the_state_never_grows_on_its_own_whatever_the_corner_does() {
 }
 
 // A moving corner at full resonance, swept on random noise, peaking no higher than a fixed
-// one: the balance probe `filter_sweep_peak` (#2931).
+// one: the balance probe `filter_sweep_peak`.
 
 #[test]
 fn a_moving_corner_is_where_its_move_says() {
@@ -526,7 +526,7 @@ fn muffled_power(freq: f64, corner: Option<f64>) -> f64 {
 #[test]
 fn a_muffle_is_a_two_pole_low_pass_at_its_corner() {
     // The bilinear transform of the two-pole Butterworth: `1 / (1 + w⁴)` in power, `w` the
-    // warped ratio to the corner. As it was well below the corner, 3 dB down at it, and 12 dB an
+    // warped ratio to the corner. Unchanged well below the corner, 3 dB down at it, 12 dB an
     // octave above (more near half the rate, where the transform bends the axis).
     let corner = 1200.0;
     let loss = |freq: f64| decibels(muffled_power(freq, Some(corner)) / muffled_power(freq, None));

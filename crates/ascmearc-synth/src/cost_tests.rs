@@ -29,8 +29,8 @@ fn unison(voices: u32, spread: f64) -> Option<Unison> {
 #[test]
 fn the_planning_voice_is_priced_at_its_stages_above_the_unit() {
     // `tests/pool_cost.rs`'s `patch()`: a saw with a vibrato through a moving resonant
-    // low-pass, and a pulse. Its moving corner is priced in full (#2423's review), so the sum
-    // of its stages is more than it measures as a whole.
+    // low-pass, and a pulse. Its moving corner is priced in full, so the sum of its stages is
+    // more than it measures as a whole.
     let planning = sound(vec![
         Layer {
             vibrato: Some(Vibrato {

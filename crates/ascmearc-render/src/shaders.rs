@@ -1,6 +1,6 @@
-//! The renderer's shaders: plain WGSL beside this file, embedded as text and joined here into
-//! the seven modules the pipelines are built from (`pipelines.rs`). There is no import: a module
-//! is its parts one after another, so a part names what the parts before it declare.
+//! The renderer's shaders: plain WGSL beside this file, embedded as text and joined here into the
+//! modules the pipelines are built from (`pipelines.rs`). There is no import: a module is its parts
+//! one after another, so a part names what the parts before it declare.
 //!
 //! The tests parse and validate every module with naga, the compiler wgpu uses, so a shader
 //! that does not compile fails `cargo test` with no GPU.
@@ -51,8 +51,7 @@ pub(super) fn console() -> String {
             "const BURN_SKIP: bool = true;",
             "const BURN_SKIP: bool = false;",
         );
-        // A renamed or reworded switch would leave the skips on, and the test comparing
-        // nothing.
+        // A renamed or reworded switch would leave the skips on, and the test comparing nothing.
         assert_ne!(burn, BURN, "no `BURN_SKIP` switch in burn.wgsl");
         return join(&[
             FRAME,

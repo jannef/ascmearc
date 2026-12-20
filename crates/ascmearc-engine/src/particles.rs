@@ -1,4 +1,4 @@
-//! The particles a [`Frame`](super::Frame) carries (docs/design/particles.md, #2268): a table
+//! The particles a [`Frame`](super::Frame) carries (docs/design/particles.md): a table
 //! of **kinds** (how one sort of particle is born, moves, and looks: a row of numbers), a list
 //! of **emitters** (one placed source right now), and a **cell mask** (where particles may
 //! spawn and show). A host draws every particle from these and the frame's visual time alone:
@@ -156,8 +156,8 @@ pub struct EmitterRow {
     pub kind: u32,
     /// [`emitter_flags`].
     pub flags: u32,
-    /// A field: columns, rows, and the range of the cell's field light it spawns in
-    /// ([`Light::flags`](super::Light::flags)). Any other emitter: its source's last move (where it came from, and when the slide began and ended).
+    /// A field: columns, rows, and its field light range ([`Light::flags`](super::Light::flags)).
+    /// Any other emitter: its source's last move (from where, and when it began and ended).
     pub field: [f32; 4],
 }
 

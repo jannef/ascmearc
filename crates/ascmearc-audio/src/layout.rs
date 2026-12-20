@@ -1,8 +1,8 @@
 //! The device's channels (docs/design/audio.md §6.7): the one place that knows speakers.
 //!
 //! Inside, the mixer has five channels: left, right, the LFE feed, and the **rear plane**, a
-//! left and a right that only a stream with a hall writes (music's hall, #2452; no effect
-//! does). A layout writes them to the device's channels, however many it has, in two steps
+//! left and a right that only a stream with a hall writes (music's hall; no effect does). A
+//! layout writes them to the device's channels, however many it has, in two steps
 //! around the limiter:
 //!
 //! 1. [`Layout::fold`]: the five as the layout plays them: the feed folded into the ears where

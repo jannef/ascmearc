@@ -12,9 +12,8 @@ use crate::report::Compiled;
 use crate::score::{ChanParam, ChannelRamp, Loop, Note, NoteParam, NoteRamp, Score, WireEvent};
 use crate::time::{Segment, Time};
 
-/// A defaults file: [`Defaults::standard`]'s numbers written as a text, which the tests that
-/// take a field out of it, or place an error in it, need (`standard_tests.rs` holds the two
-/// equal). The crate's own: its tests read nothing outside it (#2444).
+/// [`Defaults::standard`] as a text, for the tests that take a field out of it or place an
+/// error in it (`standard_tests.rs` holds the two equal).
 pub(super) const DEFAULTS: &str = r#"[dynamics]
 pppp = -25.1
 ppp = -25.1
@@ -202,7 +201,7 @@ fn dynamics_accents_and_sfz_set_the_gains() {
             // An accent: 3 dB over f.
             Fixed(-216_269 + 196_608),
             // A dynamic on a rest is the voice's from there: mp, 40 log10(75 / 127) =
-            // -9.1497..., rounded to a tenth (#2431).
+            // -9.1497..., rounded to a tenth.
             db(-91),
         ]
     );

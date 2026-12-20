@@ -40,13 +40,12 @@
 // scales it as the client's `glyph_instances` would (the curves are `anim.wgsl`'s), and draws
 // it from the smooth atlas while it is off its rest.
 //
-// A glyph with a look (`BREATH`, `SWAY`, `SHIMMER`, `CYCLE`: a creature's unaware mark, its
-// bands' sway, a `shimmer` or a `cycle`) names a row of `looks`, and the vertex shader makes its
-// colours, its bands' drift, and its atlas slot from the row and the frame's visual time, as
-// the client's `ui/glyphs.rs` did before (#2587): so the instance and the row stay the same
-// frame after frame while the glyph only animates. The row's colours are unlit, as the
-// instance's are: the breath goes from the instance's colours to the row's far ones and a
-// shimmer moves them toward the row's tint (`looked_colours`), and then the light lights what
+// A glyph with a look (`BREATH`, `SWAY`, `SHIMMER`, `CYCLE`: a creature's unaware mark, its bands'
+// sway, a `shimmer` or a `cycle`) names a row of `looks`, and the vertex shader makes its colours,
+// its bands' drift, and its atlas slot from the row and the frame's visual time, so the instance
+// and the row stay the same frame after frame while the glyph only animates. The row's colours are
+// unlit, as the instance's are: the breath goes from the instance's colours to the row's far ones
+// and a shimmer moves them toward the row's tint (`looked_colours`), and then the light lights what
 // they made (`lit_colours`), as it lights a glyph without a look.
 
 
@@ -162,7 +161,7 @@ struct Look {
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
 // The map's snow (`Cells::snow`; the console's `snow_on`): a glyph standing on a cell with snow
-// takes a dark outline, so a creature reads on the white (#3544).
+// takes a dark outline, so a creature reads on the white.
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (none on a standing thing's ink as tall as the
@@ -252,9 +251,8 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
         }
     }
     let at = vec2(select(lo.x, hi.x, right), select(lo.y, hi.y, down));
-    // Turned about the centre with the same operations in the same order as the client's
-    // `Vec2::rotate` before (#2535), so the corners are where its vertices were, to the bit:
-    // an upright glyph's are its rectangle's.
+    // Turned about the centre with the same operations in the same order as `Vec2::rotate`, so
+    // an upright glyph's corners are its rectangle's, to the bit.
     let centre = (lo + hi) * 0.5;
     let d = at - centre;
     let c = glyph.turn.x;
@@ -329,7 +327,7 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
 }
 
 // The light an `IN_LIGHT` glyph takes: where it is, or at its home where that is not lit; less
-// what the casters' shadows from the sky take of it there (#3600), none of its own.
+// what the casters' shadows from the sky take of it there, none of its own.
 fn glyph_light(glyph: Instance) -> CellLight {
     var at = glyph.light.xy;
     var light = light_kept(vec2<i32>(floor(at)), fract(at), sky_kept(at));
@@ -407,9 +405,9 @@ fn lit_colours(glyph: Instance, flags: u32, colours: array<vec3<f32>, 4>) -> arr
     return c;
 }
 
-// The glyph's colour and its three bands' (`colours`, unlit) as its look makes them at `t`:
-// the breath (`BREATH`) between the instance's and the look's far ones, then the shimmer
-// (`SHIMMER`) toward the look's tint, in the order the client made them in before (#2587).
+// The glyph's colour and its three bands' (`colours`, unlit) as its look makes them at `t`: the
+// breath (`BREATH`) between the instance's and the look's far ones, then the shimmer (`SHIMMER`)
+// toward the look's tint.
 fn looked_colours(colours: array<vec3<f32>, 4>, look: Look, flags: u32, t: f32) -> array<vec3<f32>, 4> {
     var c = colours;
     if (flags & BREATH) != 0u {
@@ -438,9 +436,9 @@ fn band(in: VertexOutput, i: u32) -> vec3<f32> {
     }
 }
 
-// The glyph's colour at this pixel: its own, or for a composite
-// horizontal bands of its colours over the rows a capital letter covers, top first, with soft
-// borders that the drift moves up and down (the top and bottom bands always stay).
+// The glyph's colour at this pixel: its own, or for a composite horizontal bands of its colours
+// over the rows a capital letter covers, top first, with soft borders that the drift moves up and
+// down (the top and bottom bands always stay).
 fn banded(in: VertexOutput) -> vec3<f32> {
     let n = in.glyph.z;
     if n < 2u {

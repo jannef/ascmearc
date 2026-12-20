@@ -1,4 +1,4 @@
-//! The Dock's icon on macOS, set at run time ([`Window::icon`](super::Window::icon)): a
+//! The Dock's icon on macOS, set at run time ([`Window::icons`](super::Window::icons)): a
 //! binary outside an app bundle (`cargo install`, `cargo run`) has no icon file for the
 //! system to find, and a window has no icon there, so the application is told its picture.
 //! The Dock and the app switcher show it for as long as the process runs.

@@ -23,7 +23,7 @@ pub const MAX_WAIT: Duration = Duration::from_millis(100);
 
 /// A frame due within this is made now. A page's animation frames come a display refresh
 /// apart, give or take a little, so a [`Frame::wait`] of one refresh would otherwise skip
-/// every other one that came a few microseconds early (#2574). Under half of a 240 Hz
+/// every other one that came a few microseconds early. Under half of a 240 Hz
 /// refresh.
 pub const EARLY: Duration = Duration::from_millis(2);
 
@@ -109,7 +109,7 @@ impl Pump {
     /// is never called again.
     ///
     /// The next frame is due its [`Frame::wait`] after the moment this one was due, not after
-    /// this tick (#2617): a tick that came late (a timer wakes a little after its deadline) or
+    /// this tick: a tick that came late (a timer wakes a little after its deadline) or
     /// early (within [`EARLY`]) has the next wait that much shorter or longer, so the lateness
     /// does not add up from frame to frame until a tick slips past a display refresh and its
     /// frame is shown twice. A tick off by half the wait or more (a stall, a frame of a
@@ -409,7 +409,7 @@ mod tests {
     /// client at `fps` on a display of `hz`, the surface `Fifo` (a frame drawn is shown at the
     /// next refresh). The loop's timer wakes up to half a millisecond after its deadline, and
     /// one wake in eight up to 0.1 ms before it, as `window.rs` waits: until the tick's start
-    /// and [`Pump::wait`], or with `from_tick` the frame's own wait (as before #2617).
+    /// and [`Pump::wait`], or with `from_tick` the frame's own wait.
     fn window(fps: f32, hz: u64, from_tick: bool) -> Vec<u64> {
         let refresh = Duration::from_nanos(1_000_000_000 / hz);
         let mut app = Paced(Duration::from_secs_f32(1.0 / fps));
@@ -474,10 +474,10 @@ mod tests {
         held
     }
 
-    /// #2617: a window at 60, 40, and 20 frames a second on a display of 60 or 120 Hz, its
-    /// timer late by up to half a millisecond each time, shows every frame for the same number
-    /// of refreshes for 20 seconds: none twice as long, none skipped. Counted from each tick,
-    /// as before, the lateness adds up until ticks slip past a refresh.
+    /// A window at 60, 40, and 20 frames a second on a display of 60 or 120 Hz, its timer late
+    /// by up to half a millisecond each time, shows every frame for the same number of
+    /// refreshes: none twice as long, none skipped. Counted from each tick, the lateness adds up
+    /// until ticks slip past a refresh.
     #[test]
     fn a_late_timer_doubles_no_frame() {
         for (fps, hz) in [
@@ -506,8 +506,8 @@ mod tests {
         }
     }
 
-    /// The page's animation frames (#2574's `EARLY`) with the schedule: still exactly 60, 40,
-    /// and 20 frames a second, each shown for the same number of refreshes.
+    /// The page's animation frames ([`EARLY`]) with the schedule: still exactly 60, 40, and 20
+    /// frames a second, each shown for the same number of refreshes.
     #[test]
     fn a_page_keeps_its_pace_on_jittered_animation_frames() {
         for (fps, hz) in [

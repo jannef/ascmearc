@@ -2,7 +2,7 @@
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
 //! Ascmearc's engine seam: what a host hands the client each frame ([`InputEvent`]) and what
-//! the client hands back ([`Frame`]) (#2227; `docs/dev/client.md` has the whole picture).
+//! the client hands back ([`Frame`]) (`docs/dev/client.md` has the whole picture).
 //!
 //! **It depends on nothing but `std`**: no `ascmearc-core`, no other crate (its `Cargo.toml`
 //! has no dependencies). The client depends on it and names it as `crate::frontend`, a

@@ -1,4 +1,4 @@
-//! A free glyph's look (#2587) on a real device: the vertex shader makes its colours and its
+//! A free glyph's look on a real device: the vertex shader makes its colours and its
 //! glyph from its row of the looks and the frame's visual time, and it draws exactly as the
 //! glyph made so by hand. The frame is `tests::frame`'s: four by four pixels, cells of two,
 //! atlas slot 0 blank and slot 1 all ink.

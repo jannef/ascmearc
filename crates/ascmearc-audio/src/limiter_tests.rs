@@ -3,8 +3,8 @@
 //! defined to be, and it lets go.
 
 use super::limiter::{LOOKAHEAD_MAX, Limits};
-/// The tests' limiter is a stereo one; the mixer's has three channels, which change nothing
-/// but the peak a frame's gain is measured on (`the_largest_of_any_count_of_channels_sets_the_gain`).
+/// The tests' limiter is a stereo one; the mixer's channel count changes nothing but the peak
+/// a frame's gain is measured on (`the_largest_of_any_count_of_channels_sets_the_gain`).
 type Limiter = super::limiter::Limiter<2>;
 use proptest::prelude::*;
 
@@ -142,8 +142,8 @@ fn a_steady_overload_is_held_at_the_ceiling() {
     }
 }
 
-/// The mixer's limiter has three channels (the ears and the feed): a peak in any one lowers
-/// every one by the same gain, and a frame of two channels and a zero is the stereo frame.
+/// A limiter of three channels (the ears and the feed): a peak in any one lowers every one by
+/// the same gain, and a frame of two channels and a zero is the stereo frame.
 #[test]
 fn the_largest_of_any_count_of_channels_sets_the_gain() {
     let mut three = super::limiter::Limiter::<3>::new(RATE, limits());

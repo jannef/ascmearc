@@ -888,7 +888,7 @@ fn a_note_of_no_patch_is_not_played() {
     assert_eq!(player.order.len(), 0);
 }
 
-/// Golden renders of single notes (docs/design/music.md §16, M3a): each patch of [`busy`] and
+/// Golden renders of single notes (docs/design/music.md §16): each patch of [`busy`] and
 /// the sine, a note with its ramps and its channel's curves, at the three rates the hashes are
 /// held at (§11.5), by the hash of the player's output and what its numbers say.
 #[test]

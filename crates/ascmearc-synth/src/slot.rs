@@ -27,8 +27,8 @@ pub fn seed(id: &str, slot: u32) -> u64 {
     hash.finish()
 }
 
-/// The generator stream a slot's jitter is drawn from. A layer's noise takes the stream of the
-/// layer's number, and there are at most eight layers.
+/// The generator stream a slot's jitter is drawn from: past every layer's, as a layer's noise
+/// takes the stream of the layer's number.
 const JITTER_STREAM: usize = 64;
 
 /// What a slot's draws do to a sound's numbers.

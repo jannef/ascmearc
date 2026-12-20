@@ -1,8 +1,8 @@
-//! Streams rendered ahead (#2451): a reader plays its stream's frames to the bit in any cut
-//! into blocks; a ring that runs dry is a block of silence, counted, and the stream goes on
-//! where it was (the render held by the stream's gate, never by the clock: #2931); its end is the stream's; a control reaches the stream a lead later; its mark
-//! is the batch the audio has got to; a stream whose reader is gone is dropped on the render
-//! thread; and the render thread ends with its handle.
+//! Streams rendered ahead: a reader plays its stream's frames to the bit in any cut into
+//! blocks; a ring run dry is a block of silence, counted, and the stream goes on where it was
+//! (held by the stream's gate, never by the clock); its end is the stream's; a control reaches
+//! it a lead later; its mark is the batch the audio has got to; a stream whose reader is gone
+//! is dropped on the render thread, which ends with its handle.
 
 use super::{Ahead, Reader};
 use crate::priority::{self, Qos};
@@ -269,7 +269,7 @@ fn a_reader_whose_render_thread_ended_plays_its_ring_then_silence() {
     assert_eq!(out[..2], [0.0; 2]);
 }
 
-/// A stream with rears (#2452): frame `k` is `value(k)` and its negation in front, and half
+/// A stream with rears: frame `k` is `value(k)` and its negation in front, and half
 /// and a quarter of it behind.
 struct Four(u64);
 
@@ -330,7 +330,7 @@ fn a_stream_with_rears_is_carried_four_samples_a_frame_to_the_bit() {
     assert_eq!(ahead.dry(), (0, 0));
 }
 
-/// #2468: the render thread is raised before it renders anything (macOS's user-interactive
+/// The render thread is raised before it renders anything (macOS's user-interactive
 /// class; nothing elsewhere), so that a busy machine or a window in the background does not
 /// starve it.
 #[test]

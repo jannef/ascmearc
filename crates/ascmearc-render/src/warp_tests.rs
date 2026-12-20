@@ -1,7 +1,6 @@
-//! The warp (`Post::warp`, the screen pass's displacement) on a real device: a map of
-//! two-pixel cells, each its own colour, read where the warp moves it, pixel by pixel against
-//! the CPU reference (`Warp::source`, bilinear between the picture's pixels), with bloom and
-//! without.
+//! The warp (`Post::warp`, the screen pass's displacement) on a real device: a map of two-pixel
+//! cells, each its own colour, read where the warp moves it, pixel by pixel against the CPU
+//! reference (`Warp::source`, bilinear between the picture's pixels), with bloom and without.
 
 use super::tests::{console, fresh, linear, painted, srgb};
 use super::*;
