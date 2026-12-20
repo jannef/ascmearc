@@ -25,7 +25,8 @@ Resting is a single action that waits turn after turn, each wait a normal action
 works the same on the [overworld](overworld.md#travel). [Creatures](creatures.md) keep acting and
 the world keeps changing. The last wait is cut short, so the rest ends exactly at its goal. A rest's waits do not
 [search](searching.md#how-to-search), as a single wait does. A rest
-never lasts more than a day.
+until dawn or dusk always reaches it, even when the days lengthen or shorten and the next sunrise
+or sunset lies a few minutes more than a day away.
 
 While you rest, creatures away from you take their turns in larger steps, so a night's rest on a
 level full of them goes quickly. A creature counts as away unless it is

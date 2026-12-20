@@ -394,32 +394,37 @@ fn move_costs_are_validated_and_levels_set_no_turn_length() {
 #[test]
 fn rests_to_dawn_and_dusk_end_at_the_sun_from_any_start() {
     // From each start through the day, and a second either side of the crossing itself, a rest
-    // nothing stops ends at the sun's next rising or setting and says so (#3605).
-    let sky = world("camp").content().sky().clone();
-    for hours in [0, 2, 5, 7, 10, 12, 15, 17, 20, 23] {
-        for (goal, said) in [
-            (Rest::Dawn, "You rest until dawn."),
-            (Rest::Dusk, "You rest until dusk."),
-        ] {
-            let crossing = |w: &World| match goal {
-                Rest::Dawn => crate::light::Sun::next_rise(w.time(), &sky),
-                _ => crate::light::Sun::next_set(w.time(), &sky),
-            };
-            for nudge in [None, Some(-1), Some(0)] {
-                let mut w = world("camp");
-                run(&mut w, &"move:E ".repeat(6));
-                run(&mut w, "descend"); // The cellar: no creatures.
-                w.apply(&Action::SkipTime(Duration::hours(hours)));
-                if let Some(nudge) = nudge {
-                    let to = crossing(&w).expect("the sun crosses");
-                    let wait = to.since(w.time()).as_seconds() as i64 + nudge;
-                    w.apply(&Action::SkipTime(Duration::seconds(wait as u64)));
+    // nothing stops ends at the sun's next rising or setting and says so (#3605), on the
+    // equator and under the built-in sky (#3706).
+    let mut north = files();
+    north.insert("data/sky.toml", &ContentFiles::builtin().table_text("sky"));
+    for content in [content(), Arc::new(Content::load(&north).expect("valid"))] {
+        let sky = content.sky().clone();
+        for hours in [0, 2, 5, 7, 10, 12, 15, 17, 20, 23] {
+            for (goal, said) in [
+                (Rest::Dawn, "You rest until dawn."),
+                (Rest::Dusk, "You rest until dusk."),
+            ] {
+                let crossing = |w: &World| match goal {
+                    Rest::Dawn => crate::light::Sun::next_rise(w.time(), &sky),
+                    _ => crate::light::Sun::next_set(w.time(), &sky),
+                };
+                for nudge in [None, Some(-1), Some(0)] {
+                    let mut w = World::new(content.clone(), "camp", None).expect("world");
+                    run(&mut w, &"move:E ".repeat(6));
+                    run(&mut w, "descend"); // The cellar: no creatures.
+                    w.apply(&Action::SkipTime(Duration::hours(hours)));
+                    if let Some(nudge) = nudge {
+                        let to = crossing(&w).expect("the sun crosses");
+                        let wait = to.since(w.time()).as_seconds() as i64 + nudge;
+                        w.apply(&Action::SkipTime(Duration::seconds(wait as u64)));
+                    }
+                    let want = crossing(&w).expect("the sun crosses");
+                    w.apply(&Action::Rest(goal));
+                    let start = (sky.latitude, hours, goal, nudge);
+                    assert_eq!(w.time(), want, "{start:?}: {}", last_message(&w));
+                    assert_eq!(last_message(&w), said, "{start:?}");
                 }
-                let want = crossing(&w).expect("the sun crosses");
-                w.apply(&Action::Rest(goal));
-                let start = (hours, goal, nudge);
-                assert_eq!(w.time(), want, "{start:?}: {}", last_message(&w));
-                assert_eq!(last_message(&w), said, "{start:?}");
             }
         }
     }
