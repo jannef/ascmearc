@@ -1114,30 +1114,53 @@ fn nothing_on_a_wall_in(content: &Content, level: &LevelTemplate) -> Result<(), 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(16))]
 
-    /// [`nothing_on_a_wall`] on every floor of every branch, and off its vaults (hand-made,
-    /// exempt) no two things share a cell they can't share ([`Canvas::is_free_floor`],
-    /// `LevelTemplate::free_for`).
+    /// [`every_floor_is_laid_right`] on many seeds.
     #[test]
     fn nothing_lies_or_stands_on_a_wall_or_shares_a_cell(seed: u64) {
-        for dungeon in CONTENT.dungeons() {
-            let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
-            let depth = if dungeon.endless.is_some() { 2 } else { dungeon.depth };
-            for floor in 1..=depth {
-                let id = match dungeon.portal {
-                    Some(_) => dungeon.pit_level_id(1, floor),
-                    None => dungeon.level_id(floor),
-                };
-                let shape = Shape::of(&CONTENT, &id, &Visit::default());
-                let Ok(made) = terrain(&CONTENT, (campaign, seed), &id, None, shape) else {
-                    continue;
-                };
-                let stamped = made.stamped().expect("a branch floor").clone();
-                let level = contents(&CONTENT, made, &Visit { campaign, ..Visit::default() });
-                nothing_on_a_wall(&level)?;
-                shares_nothing(&level, &stamped)?;
-            }
+        every_floor_is_laid_right(seed)?;
+    }
+}
+
+/// A seed whose floor loot lay on a hidden trap (fennmynster:8, before `free_for`).
+#[test]
+fn loot_keeps_off_a_trap() {
+    every_floor_is_laid_right(3_471_564_449_816_087_300).expect("laid right");
+}
+
+/// [`nothing_on_a_wall`] on every floor of every branch, and off its vaults (hand-made, exempt)
+/// no two things share a cell they can't share ([`Canvas::is_free_floor`],
+/// `LevelTemplate::free_for`).
+fn every_floor_is_laid_right(seed: u64) -> Result<(), TestCaseError> {
+    for dungeon in CONTENT.dungeons() {
+        let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
+        let depth = if dungeon.endless.is_some() {
+            2
+        } else {
+            dungeon.depth
+        };
+        for floor in 1..=depth {
+            let id = match dungeon.portal {
+                Some(_) => dungeon.pit_level_id(1, floor),
+                None => dungeon.level_id(floor),
+            };
+            let shape = Shape::of(&CONTENT, &id, &Visit::default());
+            let Ok(made) = terrain(&CONTENT, (campaign, seed), &id, None, shape) else {
+                continue;
+            };
+            let stamped = made.stamped().expect("a branch floor").clone();
+            let level = contents(
+                &CONTENT,
+                made,
+                &Visit {
+                    campaign,
+                    ..Visit::default()
+                },
+            );
+            nothing_on_a_wall(&level)?;
+            shares_nothing(&level, &stamped)?;
         }
     }
+    Ok(())
 }
 
 /// Off `stamped` cells, a trap or a light shares its cell with nothing, a pile or a creature

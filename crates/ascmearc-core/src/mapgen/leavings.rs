@@ -4,9 +4,9 @@
 //! it, so a room with three statues is a room with a basilisk.
 //!
 //! Drawn from the level's population stream, after its draws ([`super::population::populate`]),
-//! so nothing drawn before moves. A leaving goes on plain floor (the palette's) that nothing else
-//! claims: no creature or the walk it keeps, no object, trap, light, lock, chest, shop, or room
-//! kept clear of the population. A statue (solid) stands only where all eight cells about it are
+//! so nothing drawn before moves. A leaving goes where it lies alone
+//! ([`LevelTemplate::free_for`]), off the walk a creature keeps and any room kept clear of the
+//! population. A statue (solid) stands only where all eight cells about it are
 //! open ground, so it never cuts a way; it is a nobody of the floor's own population (not unique,
 //! not dread, with a body), holding nothing, and through the placement step (`place.rs`). Torn
 //! cloth lies on its cell.

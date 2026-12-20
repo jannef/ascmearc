@@ -8,8 +8,8 @@
 //! the generator's own patrols. Everything comes from the level's own stream
 //! [`Rng::population`] (`population/<level id>`), drawn after its loot and before its gear, so
 //! the map, traps, secrets, and loot are the same with any population. Per creature: its type,
-//! its cell, and its route. The cell is plain floor (the palette's), free of creatures, lights,
-//! traps, and shops, outside a sanctuary or a teeming den (its sleepers come on top,
+//! its cell, and its route. The cell is one a creature may stand on
+//! ([`LevelTemplate::free_for`]), outside a sanctuary or a teeming den (its sleepers come on top,
 //! `den.rs`), and at least [`AWAY`] steps on foot from every staircase (the player arrives
 //! on one; [`super::connect::walks`]: eight ways round walls, through doors and secret doors, so
 //! a creature behind a wall near a stair is not near it); the route is a short out-and-back walk
