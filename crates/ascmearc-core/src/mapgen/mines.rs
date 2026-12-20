@@ -925,7 +925,14 @@ fn lock_chambers(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, key: ObjectId)
 }
 
 /// Chambers may be special, as rooms are on a rooms floor: the chamber with its walls and way in.
+/// A floor worked so open that no chamber fits makes its special rooms as a cave does.
 fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine) {
+    if mine.chambers.is_empty() {
+        if let Some(up) = canvas.up {
+            special::cave_rooms(canvas, rng, up);
+        }
+        return;
+    }
     let budget = special::budget(canvas, rng);
     let spots: Vec<special::Spot> = (mine.chambers.iter())
         .map(|chamber| special::Spot {
