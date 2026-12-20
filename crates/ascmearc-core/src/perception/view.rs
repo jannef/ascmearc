@@ -85,6 +85,13 @@ impl<'a> PerceptionView<'a> {
         &self.snapshot.hidden_casters
     }
 
+    /// The cells the player does not see whose air (`data/air_glow.toml`) may drift into cells
+    /// they see, and the cells it passes on the way, in position order: the air is drawn on the
+    /// cells seen, never on these.
+    pub fn hidden_air(&self) -> &'a [super::HiddenAir] {
+        &self.snapshot.hidden_air
+    }
+
     /// The creatures the player does not see whose shadows may fall on a cell they see, in
     /// position order: the shadow is drawn, never the creature (spec/04-perception.md "The
     /// perception snapshot").

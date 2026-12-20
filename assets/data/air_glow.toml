@@ -4,8 +4,8 @@
 # carried lights that reaches it, fading with the distance from each through the air: a lamp in
 # falling snow gets a soft ball of lit air, a fire's smoke glows over it, a torch lights a cloud
 # of smoke. The sun, the moons, and
-# the ambient light no air, so a bright day stays clear. Only cells in sight, only what the
-# player perceives; walls stop it. Drawn per pixel on the GPU from each cell's density.
+# the ambient light no air, so a bright day stays clear. Shown on cells in sight only, a fire's
+# smoke drifting in from out of sight too; walls stop it. Drawn per pixel on the GPU from each cell's density.
 # Presentation only: no rule reads it, so it is not in the content fingerprint. Behind the
 # `glow` effect switch (off with reduced effects), not at the lowest graphics quality, and never
 # on the overworld. Without the file the air holds nothing.
@@ -22,8 +22,8 @@
 #   [snow]    the air's density under the open sky while a weather falls as snow (rain, heavy:
 #             data/weather.toml [snow]), 0 to 1
 #   [[terrain]]  the air over terrains: `density` on their own cells (0 to 1), thinning evenly
-#             with the distance over `reach` cells past them (0 to 3, default 0) to none one cell beyond; seen
-#             cells only, and only where air goes: round walls and shut doors by its shortest
+#             with the distance over `reach` cells past them (0 to 3, default 0) to none one cell beyond; shown
+#             on seen cells only, and only where air goes (through cells not seen too): round walls and shut doors by its shortest
 #             way, never through them. A terrain is named once.
 #
 # Subtle by design: felt as a haze, lit about a light, never a fog bank.

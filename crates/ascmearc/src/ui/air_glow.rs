@@ -1,6 +1,8 @@
 //! The air on the map (`data/air_glow.toml`, `content/air_glow.rs`; docs/dev/rendering.md
 //! "The effects, one line each"): how thick the air is with smoke, gas, or falling snow on each cell in
-//! sight, from what the player perceives, a byte a cell ([`of_view`]). The GPU does the rest
+//! sight, from what the player perceives, a byte a cell ([`of_view`]); the smoke of a fire out of
+//! sight drifts in through the cells not seen (`PerceptionView::hidden_air`), shown only on those
+//! seen. The GPU does the rest
 //! (`console.wgsl`'s `through_air`, the engine's solid field): soft across cells, stopped by
 //! walls, it dims what lies in it and glows with the point lights' light that reaches it.
 
@@ -10,7 +12,7 @@ use ascmearc_core::content::{AirGlow, MaskSet, TerrainId, ZoneKind};
 use ascmearc_core::perception::{CellView, PerceptionView};
 use glam::{IVec2, UVec2};
 
-/// What is known of a cell in sight, as the air mask reads it.
+/// What is known of a cell, as the air mask reads it.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) struct Known {
     pub terrain: TerrainId,
@@ -51,9 +53,24 @@ pub(super) fn of_view(
                 def.walkable || def.transparent
             },
         }),
-        _ => None,
+        _ => {
+            let hidden = view.hidden_air();
+            let a = hidden[hidden.binary_search_by_key(&p, |a| a.pos).ok()?];
+            Some(Known {
+                terrain: a.terrain,
+                zone: None,
+                sky: false,
+                open: a.open,
+            })
+        }
     };
-    let density = density(def, origin, size, snow, known);
+    let mut density = density(def, origin, size, snow, known);
+    for (i, d) in (0..).zip(density.iter_mut()) {
+        let p = Pos::new(origin.x + i % size.x as i32, origin.y + i / size.x as i32);
+        if !matches!(view.cell(p), CellView::Visible(_)) {
+            *d = 0.0;
+        }
+    }
     if density.iter().all(|&d| d <= 0.0) {
         return Vec::new();
     }
@@ -61,7 +78,7 @@ pub(super) fn of_view(
 }
 
 /// The density of the air on each of the `size` cells from `origin`, row-major, 0 to 1: where
-/// `known` says a cell is in sight, the densest of its zone's air, the falling snow's (`snow`,
+/// `known` says what a cell holds, the densest of its zone's air, the falling snow's (`snow`,
 /// on cells under the open sky), and the air of the terrains on it and around it (a terrain's
 /// air thins evenly with the distance over its `reach` to none one cell beyond). 0 elsewhere.
 pub(super) fn density(
@@ -120,7 +137,7 @@ pub(super) fn density(
 
 /// How far a terrain's air goes to each cell within `r` of it, the `2r + 1` square about it,
 /// row-major: the shortest way through cells air passes (`open`, by the offset from the
-/// terrain; out of sight counts as shut), a step 1 straight and √2 diagonal, never between two
+/// terrain; unknown counts as shut), a step 1 straight and √2 diagonal, never between two
 /// shut cells that meet at a corner. Infinite where it cannot go within `r` (a fire's
 /// smoke stops at a wall instead of landing on the cells behind it).
 fn spread(r: i32, open: impl Fn(i32, i32) -> bool) -> Vec<f32> {
@@ -264,5 +281,30 @@ mod tests {
         };
         let d = density(&air(), IVec2::ZERO, UVec2::new(3, 3), 0.0, known);
         assert_eq!(d[3 + 1], 0.0, "the cell between them: {d:?}");
+    }
+
+    #[test]
+    fn the_smoke_of_a_fire_out_of_sight_drifts_round_the_bend_into_sight() {
+        let mut files = ascmearc_assets::files();
+        files.insert(
+            "levels/bend.toml",
+            "name = \"Bend\"\nambient = [255, 255, 255, 0]\nmap = '''\n\
+             ######\n#@..##\n###.##\n##F.##\n######\n'''\n[legend]\n\".\" = \"floor\"\n\
+             \"#\" = \"wall\"\n\"F\" = \"burning_wood\"\n\
+             \"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
+        );
+        files.insert(
+            "scenarios/bend.toml",
+            "name = \"B\"\nstart_level = \"bend\"\n",
+        );
+        let content =
+            std::sync::Arc::new(ascmearc_core::content::Content::load(&files).expect("content"));
+        let world = ascmearc_core::World::new(content, "bend", None).expect("world");
+        let view = world.perception();
+        let d = of_view(&view, &[], IVec2::ZERO, UVec2::new(6, 5));
+        let (fire, seen) = (Pos::new(2, 3), Pos::new(3, 2));
+        assert!(!view.is_visible(fire) && view.is_visible(seen));
+        assert!(d.get(2 * 6 + 3).is_some_and(|&d| d > 0), "{d:?}");
+        assert_eq!(d[3 * 6 + 2], 0, "nothing on the fire's own cell");
     }
 }

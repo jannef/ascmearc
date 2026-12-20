@@ -1,8 +1,10 @@
 //! The snapshot's solid cells near sight (`near_solid`): a wall not seen shades the floor seen
-//! within two cells of it, so it is in the snapshot; one further off, or one seen, is not.
+//! within two cells of it, so it is in the snapshot; one further off, or one seen, is not. So
+//! too the air a fire not seen sends into sight (`hidden_air`).
 
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
+use crate::test_support::scene;
 use crate::world::World;
 use std::sync::Arc;
 
@@ -50,4 +52,17 @@ fn a_tree_not_seen_shades_no_more_than_one_seen() {
     let view = world.perception();
     assert!(!view.is_visible(Pos::new(2, 1)), "the second row is unseen");
     assert!(!view.near_solid(Pos::new(2, 1)));
+}
+
+#[test]
+fn a_fire_not_seen_within_its_airs_reach_of_floor_seen_is_in_the_snapshot() {
+    // A fire round the bend of a passage, and one shut away further off.
+    let world = scene("##########\n#@..######\n###.######\n##F.######\n##########\n#########F")
+        .legend('F', "terrain = \"burning_wood\"")
+        .world();
+    let view = world.perception();
+    let (corner, far) = (Pos::new(2, 3), Pos::new(9, 5));
+    assert!(!view.is_visible(corner) && view.is_visible(Pos::new(3, 2)));
+    let air: Vec<Pos> = view.hidden_air().iter().map(|a| a.pos).collect();
+    assert!(air.contains(&corner) && !air.contains(&far), "{air:?}");
 }

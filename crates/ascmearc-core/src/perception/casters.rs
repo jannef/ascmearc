@@ -2,11 +2,12 @@
 //! the player does not see still shades the ground they see from the sun or a moon, so the
 //! snapshot holds each cell not seen whose shadow, drawn by its glyph, falls on open ground seen
 //! under the sky, with only what that shadow's shape needs; nothing of it is drawn. A box's
-//! shadow (a wall's) is the game's light already.
+//! shadow (a wall's) is the game's light already. A fire not seen likewise sends its smoke into
+//! sight round a corner, so the snapshot holds it and the open cells between ([`hidden_air`]).
 
 use super::Viewing;
 use super::seeing::Seeing;
-use crate::content::ShadowShape;
+use crate::content::{ShadowShape, TerrainId};
 use crate::geom::Pos;
 use crate::light::{Area, ShadowSteps};
 
@@ -89,4 +90,52 @@ pub(super) fn hidden(v: &Viewing, seeing: &Seeing) -> Vec<HiddenCaster> {
     casters.sort_unstable();
     casters.dedup();
     casters
+}
+
+/// A cell not seen near open ground seen whose air may drift into sight ([`hidden_air`]): the
+/// terrain the air comes from, or an open cell it passes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct HiddenAir {
+    pub pos: Pos,
+    pub terrain: TerrainId,
+    /// Whether air passes it (walkable or see-through).
+    pub open: bool,
+}
+
+/// The cells not seen within the air's reach (`AirGlow::reach`) of an open cell seen whose
+/// terrain gives air, and the open cells not seen within the reach of those, in position order.
+/// None on the overworld, which holds no air.
+pub(super) fn hidden_air(v: &Viewing, seeing: &Seeing) -> Vec<HiddenAir> {
+    let air = v.content.air_glow();
+    let r = i32::from(air.reach());
+    if v.overworld || r == 0 {
+        return Vec::new();
+    }
+    let around = move |p: Pos| {
+        (-r..=r).flat_map(move |dy| (-r..=r).map(move |dx| Pos::new(p.x + dx, p.y + dy)))
+    };
+    let hidden = |p: Pos| {
+        let t = *v.level.terrain.get(p).filter(|_| !seeing.is_visible(p))?;
+        let def = v.content.terrain(t);
+        Some(HiddenAir {
+            pos: p,
+            terrain: t,
+            open: def.walkable || def.transparent,
+        })
+    };
+    let gives = |a: &HiddenAir| air.terrain(a.terrain).is_some();
+    let mut sources: Vec<Pos> = (seeing.visible_cells.iter().copied())
+        .filter(|&p| !v.is_opaque(p))
+        .flat_map(around)
+        .filter(|&p| hidden(p).is_some_and(|a| gives(&a)))
+        .collect();
+    sources.sort_unstable();
+    sources.dedup();
+    let mut cells: Vec<HiddenAir> = (sources.into_iter().flat_map(around))
+        .filter_map(hidden)
+        .filter(|a| a.open || gives(a))
+        .collect();
+    cells.sort_unstable();
+    cells.dedup();
+    cells
 }

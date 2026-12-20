@@ -167,7 +167,8 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
 - **Glow and heat haze**: overbright light alone never blooms; only glowing glyphs do. None over
   a cell out of sight (`client.md` "The LOS mask").
 - **Air that glows** (`ui/air_glow.rs`, `data/air_glow.toml`): only what is airborne; a wall
-  stops it and holds none. The sun, the moons, and the ambient light light no air. Behind
+  stops it and holds none. A terrain's air out of sight drifts in through cells not seen
+  (`PerceptionView::hidden_air`). The sun, the moons, and the ambient light light no air. Behind
   `glow`; none at Low.
 - **Depth blur**: cells seen from storeys up; behind
   `distortion`; free glyphs are never blurred.
