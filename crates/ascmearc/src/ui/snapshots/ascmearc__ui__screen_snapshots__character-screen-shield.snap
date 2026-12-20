@@ -4,6 +4,9 @@ expression: shown
 ---
  You gain Smite.
  Warmth flows from your hands.
+
+
+
 ┌─ Character ─────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Hal                                                                                             │
@@ -20,25 +23,22 @@ expression: shown
 │ Wi  Willpower     15                                                                            │
 │ Pr  Presence       8                                                                            │
 │                                                                                                 │
-│ Lv  Level         1                                                                             │
-│ XP  Experience    0 / 128                                                                       │
-│     Talents       11                                                                            │
-│ HP  Hit points    15/15   MP  Mana       0/6                                                    │
-│ Dv  Defence       14      Pv  Protection  4                                                     │
-│     Stance        Neutral                                                                       │
-│     Stamina       10/10                                                                         │
-│     Shield        12                                                                            │
+│ Lv  Level         1           Talents    11       Faith         the Mynster                     │
+│ XP  Experience    0 / 128                                       The humans' church of the       │
+│ HP  Hit points    15/15   MP  Mana       0/6                    Light: mercy, burial, and the   │
+│ Dv  Defence       14      Pv  Protection  4                     sick, and penance before        │
+│     Stance        Neutral                                       healing.                        │
+│     Stamina       10/10                           Standing      Blessed                         │
+│     Shield        12                              Resistant to  acid                            │
 │     Alignment     Good                                                                          │
-│     Faith         the Mynster                                                                   │
-│                   The humans' church of the Light: mercy, burial, and the sick, and penance     │
-│                   before healing.                                                               │
-│     Standing      Blessed                                                                       │
-│     Resistant to  acid                                                                          │
 │                                                                                                 │
 │ Carrying 13.6 kg                                                                                │
 │ Burdened over 20.9 kg, strained over 41.8 kg, overloaded over 62.7 kg                           │
 │                                                                                                 │
 │ @ or Esc close   A skills                                                                       │
 └─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘
+
+
+
 
  The Hub  HP 15/15 +12  MP 0/6  Lv 1  08:00                                              ? controls
