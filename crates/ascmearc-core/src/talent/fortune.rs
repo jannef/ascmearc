@@ -73,7 +73,7 @@ pub enum FortuneEffect {
         max: u8,
         level: u8,
         /// Its make (`quality = "masterwork"`), so its capacity holds its affixes
-        /// (docs/dev/enchanting.md); none: plain.
+        /// (docs/dev/items.md); none: plain.
         #[serde(default)]
         quality: Option<crate::magic::Quality>,
     },

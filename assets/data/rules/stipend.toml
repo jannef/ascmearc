@@ -9,7 +9,7 @@
 #          ../purses.toml: its coins (150 + 10d10, about 200 a level, the owner's "plentiful")
 #          and, 4 times in 100, a loose gem at the level as item level, kept
 #   loot   by `chance` percent, one loot roll per level reached, at the level as item level, through the loot code
-#          (docs/dev/magic-items.md): finder is the roll's and the purse's own finder
+#          (docs/dev/items.md): finder is the roll's and the purse's own finder
 #          (magic/finder.rs: `rarity` the percent more likely the magic and rare rarities are,
 #          100: twice as likely; `quantity`, `unique`, `coins`, and `gems` as a talent's; the
 #          player's own finder never counts here); what comes up is kept when it is magic or rare, or of one of the `keep` item

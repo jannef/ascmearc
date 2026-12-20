@@ -1,4 +1,4 @@
-# The familiar (docs/dev/familiar.md): a small beast of the old craft at its caster's heel, called
+# The familiar (docs/dev/creatures.md): a small beast of the old craft at its caster's heel, called
 # by a familiar spell (spells/call_familiar.toml), a kept beast of the ally core as the ranger's
 # companion is. This file holds only the familiar's own data; the allies' rules are allies.toml,
 # the kept beasts' growth companions.toml. Without this file no familiar can be made: a familiar

@@ -6,7 +6,7 @@
 //! share (of its finds, purses, or arms), so the table's mean is the share over all of them.
 //!
 //! - `loot_magic_cursed`: magic and rare floor finds at item levels 1, 4, 8, and 12 that are
-//!   cursed (`docs/dev/magic-items.md`: rare, never none);
+//!   cursed (`docs/dev/items.md`: rare, never none);
 //! - `loot_own_material_l1`, `_l5`: floor finds that may be made of another material (gems
 //!   aside) made of their own (#1191: the base material dominates);
 //! - `purse_drop_gem_l1`, `_l8`: a creature's drop purse holding a gem (#191);

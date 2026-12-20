@@ -1,5 +1,5 @@
 //! The tower kind's fields and what the loader refuses (`tower.rs`), on the showcase's test tower;
-//! and the towers' terrain and level fields (#1781, docs/dev/towers.md): the six terrain types,
+//! and the towers' terrain and level fields (#1781, docs/dev/world.md): the six terrain types,
 //! their flags (nothing of the shell breaks; air and windows pass sight), the two-storey test
 //! tower's shape, and what the loader refuses of `below` and `storey`.
 

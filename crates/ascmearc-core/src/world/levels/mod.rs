@@ -1,5 +1,4 @@
-//! Travel, levels, and the overworld (docs/dev/overworld.md, encounters.md, mapgen.md,
-//! temperature.md, fire.md, webs.md).
+//! Travel, levels, and the overworld (docs/dev/overworld.md, creatures.md, mapgen.md, world.md).
 
 mod blood_dev;
 pub(in crate::world) mod chunk_cache;

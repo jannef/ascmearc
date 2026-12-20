@@ -90,7 +90,7 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 '''
 
-# The winners' statues (#3224, docs/dev/graves.md): the square is the head of the burial chain
+# The winners' statues (#3224, docs/dev/world.md): the square is the head of the burial chain
 # `ceaptun`. Its 21 pedestals stand on every other cell of its north and south edges either side
 # of the north-south road, clear of the patrols (rows 10, 12, 19, and 21), the lanes, and the
 # road; the head one (Q), beside the north road where it comes onto the square (#3300), holds

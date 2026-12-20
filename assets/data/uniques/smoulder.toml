@@ -5,11 +5,11 @@
 # shooter's own neither. +5 damage (Sharp, which rolls on no launcher: a unique's hand), Keen 4
 # (past the ladder's 2), Steady 6, and +4 to hit. Steady lowers a bow's Strength to draw, and a
 # crossbow has none, so it does nothing here: the owner's number, kept as written (a unique
-# follows no affix rule, #2152). Every value set by hand (docs/dev/magic-items.md "Unique items").
+# follows no affix rule, #2152). Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "smoulder"
 name = "Smoulder"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "heavy_crossbow"
 affixes = ["sharp=5", "keen=4", "steady=6", "of_precision=4"]

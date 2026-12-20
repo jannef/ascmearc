@@ -18,7 +18,7 @@
 # loss (over Beorggeat without the ring) stand on them as statues, the oldest first, row by row;
 # the dead are never there, and these never in a grave.
 #
-# The burial ground (`docs/dev/graves.md`): the top of the chain `lictun`, its
+# The burial ground (`docs/dev/world.md`): the top of the chain `lictun`, its
 # crypts below (`lictun_crypt_01`, ...). Every one of the graveyard's dead but the petrified gets a
 # plot, the oldest death first; once all forty are filled the slab at the end of the flagged path
 # (v) opens as the stairs down to the first crypt. The plinths never open it.

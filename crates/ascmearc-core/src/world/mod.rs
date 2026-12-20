@@ -99,54 +99,49 @@ macro_rules! cfg_if {
 #[cfg(test)]
 pub(crate) mod test_actors;
 
-// The run, the turn, and time (docs/dev/time.md, saves.md, rendering.md's perception).
+// The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 mod turn;
 
-// Travel, levels, and the overworld (docs/dev/overworld.md, encounters.md, mapgen.md,
-// temperature.md).
+// Travel, levels, and the overworld (docs/dev/overworld.md, creatures.md, mapgen.md, world.md).
 mod levels;
 
-// Combat (docs/dev/combat.md, ranged-combat.md, weapon-skills.md, weapon-abilities.md, blood.md,
-// surprise.md).
+// Combat (docs/dev/combat.md).
 pub(crate) mod combat;
 
-// Statuses, healing, hunger, and potions (docs/dev/status-effects.md, hunger.md, potions.md,
-// burden.md).
+// Statuses, healing, hunger, and potions (docs/dev/character.md, items.md).
 pub(crate) mod health;
 
-// Magic: mana, spells, scrolls, wands (docs/dev/mana.md, spells.md, caster-styles.md, scrolls.md).
+// Magic: mana, spells, scrolls, wands (docs/dev/magic.md, items.md).
 mod magic;
 
-// Creatures (docs/dev/creatures.md, summoning.md, animated.md).
+// Creatures (docs/dev/creatures.md).
 mod creatures;
 
-// Allies (docs/dev/allies.md, companion.md, familiar.md).
+// Allies (docs/dev/creatures.md).
 mod allies;
 
-// The character: creation, progression, stats (docs/dev/character-creation.md, background.md,
-// progression.md, experience.md, stats.md, skills.md, alignment.md, resources.md).
+// The character: creation, progression, stats (docs/dev/character.md, magic.md).
 mod character;
 
-// Classes and their abilities (docs/dev/progression.md).
+// Classes and their abilities (docs/dev/character.md).
 mod classes;
 
-// Faith and prayer (docs/dev/faith.md, prayer.md).
+// Faith and prayer (docs/dev/character.md, magic.md).
 mod faith;
 
-// Skill uses (docs/dev/skills.md, searching.md, stealing.md, hearing.md).
+// Skill uses (docs/dev/character.md, world.md, magic.md).
 mod skills;
 
-// Objects, equipment, and magic items (docs/dev/objects.md, equipment.md, magic-items.md).
+// Objects, equipment, and magic items (docs/dev/items.md).
 pub(crate) mod items;
 
-// Crafting, enchanting, and digging (docs/dev/crafting.md, enchanting.md, digging.md).
+// Crafting, enchanting, and digging (docs/dev/items.md, world.md).
 pub(crate) mod crafting;
 
-// Doors, chests, traps, and special rooms (docs/dev/doors.md, chests.md, traps.md,
-// special-rooms.md).
+// Doors, chests, traps, and special rooms (docs/dev/world.md, items.md).
 pub(crate) mod fixtures;
 
-// People: talk, quests, shops, guilds (docs/dev/npcs.md, quests.md, shops.md, guild.md).
+// People: talk, quests, shops, guilds (docs/dev/creatures.md, items.md, character.md).
 mod people;
 
 // The campaigns' places and people, end to end.
@@ -557,6 +552,7 @@ impl WorldState {
     /// The racial table of `actor`'s body: the player's race when the run has a character, or
     /// in a form the form's (`world/health/form.rs`); `None` for anyone else, who goes by its
     /// body's creature type. What stays their own species' reads [`WorldState::species_of`].
+    /// The one lookup of the player's race: every race trait reads through it.
     pub(crate) fn race_of<'c>(&self, content: &'c Content, actor: &Actor) -> Option<&'c RaceDef> {
         let player = self.character.is_some() && actor.kind == ActorKind::Player;
         match &actor.rare().underneath {

@@ -1,4 +1,4 @@
-//! Treasure rooms in generated levels (`docs/dev/special-rooms.md`): a special room whose effect
+//! Treasure rooms in generated levels (`docs/dev/world.md`): a special room whose effect
 //! has `secret_doors = "all"` hides
 //! every door it has, and one whose effect has `treasure` gets its chests, heaps of gold, and
 //! gems.

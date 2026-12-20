@@ -63,7 +63,7 @@ pub(super) fn inventory_rows(view: &PerceptionView<'_>) -> Vec<String> {
         let owed = (unpaid.get(i).copied().flatten())
             .map_or(String::new(), |p| format!(" (unpaid, {p} gold)"));
         // Last, the affixes it holds against its capacity, as they truly are
-        // (docs/dev/enchanting.md).
+        // (docs/dev/items.md).
         let holds = s.holds_text(content).unwrap_or_default();
         rows.push(format!(
             "{} - {name}{mark}{owed} ({weight}){holds}",

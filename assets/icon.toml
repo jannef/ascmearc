@@ -1,4 +1,4 @@
-# The app icon, "the ember" (#2294, docs/dev/icon.md): Fyrbeorg's crater up close, as a mosaic of
+# The app icon, "the ember" (#2294, `crates/ascmearc-icon/src/lib.rs`): Fyrbeorg's crater up close, as a mosaic of
 # JuliaMono glyphs. `crates/ascmearc-icon` draws it from these numbers for every size and
 # platform; no picture of it is committed. After a change, look at `cargo xtask icon`'s sheet.
 #
@@ -49,7 +49,7 @@ no_lava = 32
 coarse_across = 16
 stars_across = 40
 
-# The shape (docs/dev/icon.md, "The shape, by platform"): a rounded square, its corner radius a
+# The shape (`crates/ascmearc-icon/src/lib.rs`): a rounded square, its corner radius a
 # share of its side; on macOS the body is `mac_body` of the picture, centred in a transparent
 # margin. The rim is a faint light line inside the edge, `rim_width` of the side (a pixel at
 # least), so a dark square keeps its shape on a dark Dock or taskbar.

@@ -1,4 +1,4 @@
-//! The wizards' quarrel's parting (#1785; `docs/dev/towers.md` "The quarrel"): while the world
+//! The wizards' quarrel's parting (#1785; `docs/dev/world.md` "The quarrel"): while the world
 //! holds one pending ([`ascmearc_core::perception::PerceptionView::parting`]), the one dialog asks
 //! it: the wizard's name, their words, and the rows Leave and Betray <name>, each sending
 //! `Action::Parting(choice)`. It opens once no screen is up, so the dialogue screen with the

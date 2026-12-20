@@ -1,5 +1,5 @@
 //! The unseen approach (the Approach power, [`Power::Approach`]; the Stampers, #2120;
-//! docs/dev/magic-items.md "Unique items").
+//! docs/dev/items.md "Unique items").
 //!
 //! - **The steps counted** ([`World::count_unseen_step`], from `enter.rs::enter_cell` after the
 //!   step's noise): while the player wears the power, each step they take is unseen when no

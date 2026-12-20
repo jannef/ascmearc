@@ -1,5 +1,5 @@
-//! The slots a body bars and opens (`docs/dev/equipment.md`
-//! "Barred and opened slots"): the slot talents' one read (`talent/slots.rs`).
+//! The slots a body bars and opens (`docs/dev/items.md`
+//! "Slots and equipment"): the slot talents' one read (`talent/slots.rs`).
 //!
 //! - **Owned**: a slot is the player's when it is everyone's, their class's own, or one a talent
 //!   opens ([`has_slot`]: Many-fingered's extra ring). Wearing, the equipment screen

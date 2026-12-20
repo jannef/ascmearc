@@ -4,11 +4,11 @@
 # every light within ten cells of them while it is worn (`douse`: lamps, fires, and lights carried,
 # their own too; nothing is used up, and a light shines again once they are gone or the cloak is
 # off), and gives them darkvision to see by (its Vision power) and +4 Dexterity. Every value set
-# by hand (docs/dev/magic-items.md "Unique items").
+# by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "deep_night"
 name = "Deep Night"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "wool_cloak"
 affixes = ["of_the_lynx=4"]

@@ -1,6 +1,6 @@
 //! Building on Windows for Windows, draws the app icon as `OUT_DIR/ascmearc.ico`
 //! (`ascmearc-icon`, from `assets/icon.toml`) and embeds it in the game's `.exe` as its
-//! icon resource, which Explorer and the taskbar's pins show (`docs/dev/icon.md`, "Windows").
+//! icon resource, which Explorer and the taskbar's pins show (`crates/ascmearc-icon/src/lib.rs`).
 //! Its dependencies are Windows hosts' alone, so no other build compiles them; a cross build
 //! from another system gets no resource (the run-time window icon is there all the same).
 

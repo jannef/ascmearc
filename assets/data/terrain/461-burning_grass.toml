@@ -1,4 +1,4 @@
-# Grass on fire (`world/levels/fire.rs`, docs/dev/fire.md): what grass, flowers, and the forest
+# Grass on fire (`world/levels/fire.rs`, docs/dev/world.md): what grass, flowers, and the forest
 # floor are while they burn (their `burn` tables). Never laid by a generator.
 [[terrain]]
 id = "burning_grass"

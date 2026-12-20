@@ -1,4 +1,4 @@
-//! The run, the turn, and time (docs/dev/time.md, saves.md, rendering.md's perception).
+//! The run, the turn, and time (docs/dev/world.md, saves.md, rendering.md's perception).
 
 pub(in crate::world) mod actor;
 pub(in crate::world) mod actor_derived;

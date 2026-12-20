@@ -1,4 +1,4 @@
-//! A profession's recipe rows and `craft:` (docs/dev/crafting.md; #1334): who sees which row,
+//! A profession's recipe rows and `craft:` (docs/dev/items.md; #1334): who sees which row,
 //! what each takes in words, why one cannot be made now, the abilities menu's profession rows,
 //! and `craft:` refused with no time.
 

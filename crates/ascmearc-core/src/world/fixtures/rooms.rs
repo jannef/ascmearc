@@ -1,4 +1,4 @@
-//! Special rooms in play (`docs/dev/special-rooms.md`): what the
+//! Special rooms in play (`docs/dev/world.md`): what the
 //! player is told of them besides the first entry (`travel.rs::enter_room`): a room's `near`
 //! line the first time a cell of it comes into view, and a whole level's `pervade` line on each
 //! arrival. The rules' one question is [`World::effects_at`].

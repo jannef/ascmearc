@@ -1,5 +1,5 @@
 # A travelling cloak of hides or pelts: Woodcraft's, with a knife carried and no station
-# (the hand route; docs/dev/crafting.md "Hide
+# (the hand route; docs/dev/items.md "Hide
 # gear"). The stock is priced by the weight.
 [[recipe]]
 id = "travelling_cloak"

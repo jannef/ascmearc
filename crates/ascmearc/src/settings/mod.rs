@@ -355,7 +355,7 @@ impl Settings {
     }
 
     /// Whether open cells beside solid terrain are drawn shadowed (docs/dev/rendering.md
-    /// "Shadowed corners"):
+    /// "The effects, one line each"):
     /// never with reduced effects (`force_reduced` as above), nor at the lowest graphics
     /// quality, which draws the game's light and no more.
     pub fn corner_shadows(&self, force_reduced: bool) -> bool {

@@ -1,4 +1,4 @@
-//! Creatures (docs/dev/creatures.md, summoning.md, animated.md).
+//! Creatures (docs/dev/creatures.md).
 
 pub(in crate::world) mod ai;
 mod animated;

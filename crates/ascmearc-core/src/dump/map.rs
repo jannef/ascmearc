@@ -2,7 +2,7 @@
 
 use super::*;
 
-/// The ground below as an air cell shows it (docs/dev/towers.md): who stands there, else the
+/// The ground below as an air cell shows it (docs/dev/world.md): who stands there, else the
 /// top of the pile there, else its terrain; `None` off the air, and on the ground.
 fn below_glyph(view: &PerceptionView<'_>, p: Pos) -> Option<char> {
     let content = view.content();

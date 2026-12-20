@@ -1,4 +1,4 @@
-# Altars (content/altar.rs; docs/dev/faith.md "Altars", #2808): every altar but an old one belongs
+# Altars (content/altar.rs; docs/dev/character.md "Faiths, altars, and the rite", #2808): every altar but an old one belongs
 # to one faith, and its kind, seen by its glow and named by its words, follows the faith's side: a
 # hallowed altar (good) is a goodly faith's, an unhallowed one (evil) a wicked faith's, a crude one
 # a faith's of no side (the Big Ones, the Frogs Beyond). An old altar (unaligned) is no living

@@ -1,4 +1,4 @@
-//! Surprise (`docs/dev/surprise.md`): who is unaware of whom, and the target of an attack that
+//! Surprise (`docs/dev/combat.md`): who is unaware of whom, and the target of an attack that
 //! found it unaware made aware of the attacker (the thief design, #2562: no initiative check, no
 //! status).
 //!

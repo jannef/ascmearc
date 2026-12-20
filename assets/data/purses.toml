@@ -1,7 +1,7 @@
-# The purse table (docs/dev/wealth.md; crates/ascmearc-core/src/wealth/): every place
+# The purse table (docs/dev/items.md; crates/ascmearc-core/src/wealth/): every place
 # that gives coins or loose gems, one row each, and its purse. Coins and loose gems are found by
 # their own rule, apart from items: a place's purse is rolled after its items, each kind on a
-# generator of its own (docs/dev/wealth.md "Streams"), and never takes from them. The sources
+# generator of its own (docs/dev/items.md "Chests and purses"), and never takes from them. The sources
 # are fixed in code (`Source` in wealth/purse.rs):
 # every source has exactly one row here, and a row names a source (a load error either way).
 # Fields:

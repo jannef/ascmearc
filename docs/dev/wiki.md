@@ -16,7 +16,7 @@ per section, worked examples tested) are in CLAUDE.md "Wiki"; this file holds th
   names its tables in its own `TABLES` list (file name and function); `TOPICS` in `wiki/mod.rs`
   lists the modules' `TABLES`, one line per module, alphabetically. A new table is its own
   function in its topic's module plus one line in that module's `TABLES`; a new topic module adds
-  its `mod` line and its `TOPICS` line, both in alphabetical order (#2274).
+  its `mod` line and its `TOPICS` line, both in alphabetical order.
 - CI runs `cargo xtask wiki --check-links` (generate, build, check links) in the "Linux (wiki,
   smoke, golden)" job, and the release workflow does the same before publishing; mdBook is pinned
   in both. To preview: `cargo xtask wiki --build`, then open `wiki/book/index.html`.
@@ -25,7 +25,7 @@ per section, worked examples tested) are in CLAUDE.md "Wiki"; this file holds th
 
 - New pages go into `wiki/src/SUMMARY.md` by topic, never at the end, in the part where a player
   would look. The parts run in the order a player meets things: Getting started first, How the
-  world works, the reference last (#1522).
+  world works, the reference last.
 - A page that grows past about 250 lines is split into sub-pages by topic: flat files in
   `wiki/src/`, nested under the parent in `SUMMARY.md`, the parent keeping a short overview that
   links them. Its moved anchors are fixed everywhere they are linked (pages, `xtask/src/wiki/`,

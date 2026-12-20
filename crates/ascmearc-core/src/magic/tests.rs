@@ -54,7 +54,7 @@ fn roll_many(c: &Content, n: usize, level: u8, grade: LootGrade) -> Vec<Stack> {
 }
 
 /// `n` items made as loot makes them at `level` but short of the trim (`loot::finished`): what
-/// the rolls give before an item is held to its capacity (docs/dev/enchanting.md).
+/// the rolls give before an item is held to its capacity (docs/dev/items.md).
 fn roll_untrimmed(c: &Content, n: usize, level: u8, grade: LootGrade) -> Vec<Stack> {
     let mut rng = Rng::stream(7, "magic-test");
     let mut classes: Vec<_> = (c.object_defs().iter())

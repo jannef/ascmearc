@@ -1,5 +1,4 @@
-//! The Credits screen's generated part (`src/ui/credits_screen.rs`; `docs/dev/screens.md`
-//! "Credits"), written by the build script to `OUT_DIR/credits.rs`, never committed:
+//! The Credits screen's generated part (`src/ui/credits_screen.rs`; `docs/dev/screens.md`), written by the build script to `OUT_DIR/credits.rs`, never committed:
 //!
 //! - `THIRD_PARTY`: the Rust crates the game ships, read from the committed
 //!   `THIRD_PARTY_LICENSES.html` (`cargo xtask licenses`, cargo-about): one entry per licence

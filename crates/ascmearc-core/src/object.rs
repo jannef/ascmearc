@@ -702,7 +702,7 @@ impl Stack {
     }
 
     /// The affixes it holds against its capacity, as they truly are, for a base item (one with a
-    /// `kind`): ` (holds 1/2)` (docs/dev/enchanting.md). For dev tools only.
+    /// `kind`): ` (holds 1/2)` (docs/dev/items.md). For dev tools only.
     pub(crate) fn holds_text(&self, content: &Content) -> Option<String> {
         content.object(self.object).kind?;
         let held = self.magic().map_or(0, |m| m.affixes.len());

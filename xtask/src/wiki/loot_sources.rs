@@ -1,4 +1,4 @@
-//! The loot sources (`data/loot_sources.toml`, docs/dev/magic-items.md "Loot"): every place
+//! The loot sources (`data/loot_sources.toml`, docs/dev/items.md "Loot"): every place
 //! an item is found or made, the least rarity of what it gives, whether the finder's talents
 //! count, whether a curse may roll, and whether arms and armour may come Fine or better; then
 //! which of them may give a unique of the drop pool. And the odds of one find by its least

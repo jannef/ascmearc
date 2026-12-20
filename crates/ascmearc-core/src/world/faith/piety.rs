@@ -1,4 +1,4 @@
-//! Piety's rules (#2181, `docs/dev/piety.md`): what the player's god thinks of them.
+//! Piety's rules (#2181, `docs/dev/character.md`): what the player's god thinks of them.
 //!
 //! - **The score**: `Progress::piety`, a [`Piety`] per faith, saved; an
 //!   entry appears the first time a god has an opinion. A score with no entry is 0, where every
@@ -123,6 +123,7 @@ impl World {
     /// Adds what `worth` says `faith`'s table makes of a deed to the player's score with it: a
     /// gain grown by the player's talents' percent (Anointed's `piety_gain`), rounded down, then
     /// never taking the score past `cap` (worship's); a loss whole.
+    /// Every move of a piety score goes through this.
     pub(super) fn please_god(
         &mut self,
         faith: FaithId,

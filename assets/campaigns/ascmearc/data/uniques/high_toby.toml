@@ -1,7 +1,7 @@
 # Black Wystan's long bow (thieves' cant, "the high
 # toby": robbery on the highway): sure, hard shots from far off, and now and then one that leaves
 # the foe bleeding (the owner's balance pass, #2001). A long bow rolls no flat damage, so its +2
-# is set by hand (`sharp=2`, docs/dev/magic-items.md "Unique items").
+# is set by hand (`sharp=2`, docs/dev/items.md "Unique items").
 [[unique]]
 id = "high_toby"
 name = "High Toby"
