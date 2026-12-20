@@ -1,6 +1,7 @@
 # A road wading through a river: slower than a bridge.
 [[terrain]]
 id = "ford"
+form = "ground"
 name = "ford"
 # Snow falls into the water: none lies on it.
 snow = 0

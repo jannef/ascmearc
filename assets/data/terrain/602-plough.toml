@@ -2,6 +2,7 @@
 # grown in strips on the blocks of the field grid.
 [[terrain]]
 id = "plough"
+form = "ground"
 name = "ploughland"
 description = "Earth turned in long furrows, heavy underfoot."
 glyph = "≡"

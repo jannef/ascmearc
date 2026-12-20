@@ -111,7 +111,7 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
         let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
         // Only a wall, or what is set in one, is lit as a wall: anything else that stops light
         // (a standing stone, a tree, a mountain) is lit as the ground about it.
-        if terrain.form != Some(Form::Wall) && in_wall == 0 {
+        if terrain.form != Form::Wall && in_wall == 0 {
             return LIT | OCCUPIED | BLOCKS;
         }
         return LIT | OPAQUE | BLOCKS | in_wall;

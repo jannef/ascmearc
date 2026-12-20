@@ -251,10 +251,10 @@ fn ports_meet_round_a_steading() {
 #[test]
 fn the_farmhouse_is_no_ruin() {
     for land in [Landscape::Plains, Landscape::Forest, Landscape::Farmland] {
-        let ruins = ruins_of(&CONTENT, land);
+        let ruins = ruins_of(CONTENT.view("showcase"), land);
         assert!(ruins.iter().all(|v| v.id() != "farmhouse"), "{land:?}");
     }
-    let plains = ruins_of(&CONTENT, Landscape::Plains);
+    let plains = ruins_of(CONTENT.view("showcase"), Landscape::Plains);
     assert!(plains.iter().any(|v| v.id() == "burnt_steading"));
 }
 

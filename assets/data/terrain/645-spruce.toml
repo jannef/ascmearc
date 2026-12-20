@@ -5,7 +5,7 @@ id = "spruce"
 name = "spruce"
 glyph = "↟"
 fg = "#2c7048"
-ground = "grass"
+form = { stands = "grass" }
 walkable = false
 transparent = false
 height = 3

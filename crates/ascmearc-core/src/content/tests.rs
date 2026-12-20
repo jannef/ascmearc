@@ -914,7 +914,7 @@ fn water_animations_are_checked() {
         let mut files = ContentFiles::builtin();
         files.insert(
             "data/terrain/zz_ct.toml",
-            &format!("[[terrain]]\nid = \"ct_pool\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
+            &format!("[[terrain]]\nid = \"ct_pool\"\nform = \"ground\"\nname = \"pool\"\nglyph = \".\"\nfg = \"#808080\"\n{more}\n"),
         );
         Content::load(&files).unwrap_err()
     };

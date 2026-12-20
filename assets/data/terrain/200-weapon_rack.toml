@@ -7,7 +7,7 @@ description = "A wooden rack for spears and blades. Most of its pegs are empty."
 glyph = "‡"
 shine = 0.6
 fg = "#a07850"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 

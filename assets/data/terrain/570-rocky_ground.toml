@@ -1,5 +1,6 @@
 [[terrain]]
 id = "rocky_ground"
+form = "ground"
 name = "rocky ground"
 stone = true
 glyph = "⋅"

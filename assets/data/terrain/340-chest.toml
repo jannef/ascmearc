@@ -9,7 +9,7 @@ chest = "shut"
 glyph = "⊟"
 shine = 0.3
 fg = "#9a7a48"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 # The lid creaks up.

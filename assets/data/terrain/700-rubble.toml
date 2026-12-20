@@ -1,6 +1,7 @@
 # What a broken wall becomes (and what ruins are strewn with).
 [[terrain]]
 id = "rubble"
+form = "ground"
 name = "rubble"
 stone = true
 glyph = ","

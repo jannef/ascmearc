@@ -275,7 +275,7 @@ fn the_join_goes_through_a_gate() {
         seed: 1,
         origin: Pos::new(0, 0),
     };
-    let mut land = Land::new(&CONTENT, kit, world, kit.grass, SIZE);
+    let mut land = Land::new(CONTENT.view("showcase"), kit, world, kit.grass, SIZE);
     // A fenced pen of 9 × 5 cells, its gate in its west side.
     let pen = |p: Pos| (30..=40).contains(&p.x) && (10..=16).contains(&p.y);
     let rim = |p: Pos| pen(p) && !(31..=39).contains(&p.x) || pen(p) && !(11..=15).contains(&p.y);
@@ -292,10 +292,10 @@ fn the_join_goes_through_a_gate() {
 /// only those that name no land.
 #[test]
 fn farmland_stamps_its_own_vaults_and_no_other_land_does() {
-    let farm = ruins_of(&CONTENT, Landscape::Farmland);
+    let farm = ruins_of(CONTENT.view("showcase"), Landscape::Farmland);
     assert!(!farm.is_empty(), "farmland has vaults of its own");
     assert!(farm.iter().all(|v| v.lands.contains(&Landscape::Farmland)));
-    let plains = ruins_of(&CONTENT, Landscape::Plains);
+    let plains = ruins_of(CONTENT.view("showcase"), Landscape::Plains);
     assert!(!plains.is_empty() && plains.iter().all(|v| v.lands.is_empty()));
 }
 
@@ -351,7 +351,7 @@ fn a_lane_enters_as_few_cells_inside_the_blocks_as_it_must() {
     for side in [Dir::N, Dir::E, Dir::S, Dir::W] {
         let len = ports::length(SIZE, side);
         for at in (4..len - 4).step_by(3) {
-            let mut land = Land::new(&CONTENT, kit, world, kit.grass, SIZE);
+            let mut land = Land::new(CONTENT.view("showcase"), kit, world, kit.grass, SIZE);
             let port = Port {
                 side,
                 kind: PortKind::Lane,

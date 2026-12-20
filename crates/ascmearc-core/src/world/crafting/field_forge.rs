@@ -6,8 +6,7 @@
 //!   group, the first such stack in the pack that is not unpaid goods), spent at the end; a
 //!   quest's object refused ("You keep an iron ingot for a quest.", `untakeable.rs`).
 //! - **The cell**: the one the way named, beside the player: open ground ([`open_ground`]:
-//!   walkable floor that is no door, chest, stairs, grave, water, ice, glowing fungus, or shop
-//!   floor), with nobody on it, no trap the player knows of, and nothing lying there; a cell of
+//!   bare ground, no shop floor), with nobody on it, no trap the player knows of, and nothing lying there; a cell of
 //!   a level, never the overworld; and no cell whose blocking would cut the level's ways apart
 //!   ([`cuts_the_way`]: a 1-wide corridor, a doorway, the one way to the stairs), since the anvil
 //!   stands in the way for good. Refused with the reason, taking no time.
@@ -57,27 +56,15 @@ impl Job for Forging {
 }
 
 /// Whether `p` on `level`, of terrain `terrain`, is open ground an anvil may be set on (module
-/// docs): walkable, and no door, chest, stairs, grave, water or ice, glowing fungus, or shop
-/// floor. Who or what stands there is asked apart.
+/// docs): bare ground ([`crate::ground::bare`]) and no shop floor. Who or what stands there is
+/// asked apart.
 pub(crate) fn open_ground(
     content: &Content,
     level: &LevelState,
     terrain: TerrainId,
     p: Pos,
 ) -> bool {
-    let def = content.terrain(terrain);
-    let fungus = content.herbs().terrain == terrain;
-    def.walkable
-        && !def.is_door()
-        && def.chest.is_none()
-        && def.stairs.is_none()
-        && !def.grave
-        && def.freeze.is_none()
-        && def.ice.is_none()
-        && !def.swim
-        && !fungus
-        && level.stairs_at(p).is_none()
-        && !level.shops().iter().any(|s| s.contains(p))
+    crate::ground::bare(content, level, terrain, p) && !level.shops().iter().any(|s| s.contains(p))
 }
 
 /// Whether an anvil at `at` on `level` would cut the level's ways apart: a cell beside

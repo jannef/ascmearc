@@ -2,6 +2,7 @@
 # frost on every cell (ice has no blank variant: a lone frozen cell must read as ice).
 [[terrain]]
 id = "ice"
+form = "ground"
 name = "ice"
 glyph = "·"
 snow_hides = 1

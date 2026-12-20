@@ -12,4 +12,4 @@ height = 1
 glyph = "Ω"
 shine = 0.25
 fg = "#b8b0a0"
-ground = "floor"
+form = { stands = "floor" }

@@ -10,5 +10,5 @@ walkable = false
 height = 1
 glyph = "▭"
 fg = "#8c7656"
-ground = "grass"
+form = { stands = "grass" }
 burial = "gravestone"

@@ -2,6 +2,7 @@
 
 [[terrain]]
 id = "plains"
+form = "ground"
 name = "plains"
 glyph = "⋅"
 snow_hides = 3

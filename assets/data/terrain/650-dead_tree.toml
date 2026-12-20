@@ -3,7 +3,7 @@ id = "dead_tree"
 name = "dead tree"
 glyph = "ψ"
 fg = "#a08e6c"
-ground = "grass"
+form = { stands = "grass" }
 walkable = false
 height = 2
 shadow = "canopy"

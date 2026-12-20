@@ -3,6 +3,7 @@
 
 [[terrain]]
 id = "forest_floor"
+form = "ground"
 plants = true
 name = "forest floor"
 # The canopy catches some of the snow.

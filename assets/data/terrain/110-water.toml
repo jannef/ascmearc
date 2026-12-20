@@ -1,6 +1,7 @@
 # Still water (pools, ponds): a slow, faint swell and now and then a glint of the light on it.
 [[terrain]]
 id = "water"
+form = "ground"
 name = "still water"
 # Snow falls into the water: none lies on it.
 snow = 0

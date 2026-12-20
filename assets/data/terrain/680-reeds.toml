@@ -4,7 +4,7 @@ plants = true
 name = "reeds"
 glyph = "¦"
 fg = "#9aac5e"
-ground = "marsh"
+form = { stands = "marsh" }
 tint = 0.08
 move_cost = 150
 step_noise = 130

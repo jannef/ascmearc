@@ -3,7 +3,7 @@ id = "gazebo_post"
 name = "wooden post"
 glyph = "○"
 fg = "#d8a470"
-ground = "gazebo_floor"
+form = { stands = "gazebo_floor" }
 walkable = false
 transparent = false
 height = 2

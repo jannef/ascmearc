@@ -3,6 +3,7 @@
 # `flagstones`; a tower's own floor is `tower_floor`.
 [[terrain]]
 id = "flagged_floor"
+form = "ground"
 name = "flagged floor"
 stone = true
 glyph = "⋅"

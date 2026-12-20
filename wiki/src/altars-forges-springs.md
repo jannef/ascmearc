@@ -364,9 +364,9 @@ like no other and never stacks; from a stack, one is worked at a time. The anvil
 Anyone trained in [Metalcraft](skills.md#skill-metalcraft) can build an anvil anywhere with
 **Field forge**. Choose it in the
 [abilities menu](abilities.md#the-abilities-menu) and pick a cell beside you. You need one
-[ingot](crafting.md) of any metal. The cell must be open floor with nothing on it: no one standing
-there, nothing lying there, no trap you know of, and no door, chest, stairs, grave, water, ice,
-glowing fungus, or shop floor. It cannot be done on the overworld map.
+[ingot](crafting.md) of any metal. The cell must be bare ground with nothing on it: no one standing
+there, nothing lying there, no trap you know of, and no door, chest, stairs, altar, web, glowing
+fungus, or other thing on the ground, no water, ice, or shop floor. It cannot be done on the overworld map.
 
 The anvil also may not block the way. A cell is refused if an anvil there would cut off any part
 of the level you could otherwise walk to: the mouth of a corridor one cell wide, a gap in a wall

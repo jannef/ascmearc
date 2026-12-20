@@ -186,7 +186,7 @@ fn plan(land: &Land, rng: &mut Rng, tier: Tier) -> Layout {
     let compact = tier == Tier::House;
     let content = land.content;
     let of = |part: SteadingPart| {
-        let mut v: Vec<&Vault> = (content.vaults().iter())
+        let mut v: Vec<&Vault> = (content.view(land.campaign).vaults())
             .filter(|v| v.is_outdoor() && v.steading == Some(part))
             .collect();
         v.sort_by(|a, b| a.id().cmp(b.id()));

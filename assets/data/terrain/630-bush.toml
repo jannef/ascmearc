@@ -6,7 +6,7 @@ plants = true
 name = "bush"
 glyph = "♧"
 fg = "#5cae4c"
-ground = "grass"
+form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
 height = 1
@@ -34,7 +34,7 @@ plants = true
 name = "bare bush"
 glyph = "♧"
 fg = "#8a7462"
-ground = "grass"
+form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
 height = 1
@@ -52,7 +52,7 @@ plants = true
 name = "leafing bush"
 glyph = "♧"
 fg = "#a8d860"
-ground = "grass"
+form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
 height = 1
@@ -70,7 +70,7 @@ plants = true
 name = "autumn bush"
 glyph = "♧"
 fg = "#d8b840"
-ground = "grass"
+form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
 height = 1
