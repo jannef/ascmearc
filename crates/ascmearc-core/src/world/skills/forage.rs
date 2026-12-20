@@ -48,7 +48,7 @@ use crate::world::turn::rest::Ended;
 use crate::world::{LevelState, Spent, World};
 
 /// The ground a forage at `at` on `level` would search (module docs): `None` where nothing can
-/// be foraged, or without `data/forage.toml`.
+/// be foraged.
 pub(crate) fn forage_ground<'a>(
     content: &'a Content,
     run: (&str, u64),

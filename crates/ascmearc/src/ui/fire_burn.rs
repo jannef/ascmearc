@@ -25,7 +25,7 @@
 //!   flames are not painted: they are glyph dabs over the paint (`fire_dabs.rs`, #2604), read
 //!   from the same field and clock ([`Fire::flaming`], [`Fire::texel`], [`Fire::now`]).
 //!
-//! Display only, from the perception only. With `motion` off, or without the file, there is no
+//! Display only, from the perception only. With `motion` off there is no
 //! field: cells change whole at the turn's end, as the game has them. With `glow` off nothing
 //! glows (the front's heat, the embers); the colours stay.
 

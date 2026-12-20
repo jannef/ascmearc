@@ -234,15 +234,4 @@ mod tests {
         let ammo = load(|t| t.replace("ammo = [8, 20]", "ammo = [8, 2]"));
         assert!(ammo.unwrap_err().contains("`item.ammo`"));
     }
-
-    #[test]
-    fn without_the_file_every_source_is_plain() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("valid without the table");
-        for origin in Origin::ALL {
-            assert_eq!(content.loot_sources().rule(origin), Rule::PLAIN);
-        }
-        assert_eq!(content.loot_sources().ammo, [1, 1]);
-    }
 }

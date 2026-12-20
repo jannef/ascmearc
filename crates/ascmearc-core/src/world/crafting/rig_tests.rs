@@ -415,19 +415,6 @@ fn untrained_it_is_refused() {
     assert_eq!(last(&w), "You have no such ability.");
 }
 
-/// Without `rigs.toml` nobody rigs, trained or not.
-#[test]
-fn without_the_rigs_nobody_rigs() {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/rigs.toml");
-    let content = Arc::new(Content::load(&files).expect("content"));
-    let me = World::new(content.clone(), "showcase", None).expect("world");
-    let mut actor = me.state.player().clone();
-    let disable = content.skill_id("disable_device").expect("disable_device");
-    actor.edit(&content).skills.add(disable, 10);
-    assert!(!Ability::Class(ClassActive::Rig).had_by(&actor, &content));
-}
-
 #[test]
 fn the_menu_and_the_rig_list_say_what_is_lacking() {
     let mut w = world(HALL);

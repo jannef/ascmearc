@@ -19,7 +19,6 @@ cannot_go = { text = "Et voi mennä sinne ({error:bare}).", of = "18b48b" }
 cannot_go_dev = { text = "Et voi mennä sinne: {error:bare}.", of = "d0f250" }
 cannot_go_that_way = { text = "Siihen suuntaan ei pääse.", of = "fa6e76" }
 cannot_leave = { text = "Et voi lähteä tätä kautta ({error:bare}).", of = "167ee7" }
-cannot_swim = { text = "Et osaa uida.", of = "bc339f" }
 climb_out_onto_ice = { text = "Kiipeät jään päälle.", of = "e6c56a" }
 # `place`: the level's name.
 climb_out_to = { text = "Kiipeät ulos {place:ill}.", of = "16a22a" }

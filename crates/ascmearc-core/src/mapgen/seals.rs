@@ -275,8 +275,7 @@ fn stone_rooms(
 /// Why a level's seals are not sound (module docs, the validator's checks).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Fault {
-    /// Seals on a level of content without `data/seals.toml`, or a gate or stone of a mark it
-    /// does not have.
+    /// A gate or stone of a mark `data/seals.toml` does not have.
     Unknown(Pos),
     /// A `level` gate that never opens (check 1).
     Shut(Pos),

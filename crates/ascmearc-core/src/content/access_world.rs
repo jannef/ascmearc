@@ -356,7 +356,7 @@ impl Content {
         &self.sky
     }
 
-    /// The weather's chances and effects (always clear without `data/weather.toml`). A draw of
+    /// The weather's chances and effects (`data/weather.toml`). A draw of
     /// the weather takes the run's climate instead (`WorldState::climate`, with its spans).
     pub fn climate(&self) -> &Climate {
         &self.climate

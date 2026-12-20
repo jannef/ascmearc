@@ -31,12 +31,9 @@ const HALL: &str = "\
 ################
 ";
 
-/// The built-in content with [`HALL`], with the surprise rules or (`rules` false) without.
-pub(super) fn world(rules: bool) -> World {
+/// The built-in content with [`HALL`].
+pub(super) fn world() -> World {
     let mut files = ContentFiles::builtin();
-    if !rules {
-        files.remove("data/surprise.toml");
-    }
     files.insert("data/creatures/zz_vt_test.toml", STONE);
     files.insert(
         "levels/test_vitals.toml",
@@ -132,7 +129,7 @@ fn blow(w: &mut World, target: ActorId, sure: bool, crit: u8) -> Strike {
 
 #[test]
 fn what_has_no_vitals_by_rule_and_by_data() {
-    let w = world(true);
+    let w = world();
     let content = w.content();
     for (id, vitals) in [
         ("goblin", true),
@@ -156,11 +153,6 @@ fn what_has_no_vitals_by_rule_and_by_data() {
     for (id, less) in [("goblin", 0), ("skeleton", 1), ("draugr", 0)] {
         assert_eq!(w.target_of(one(&w, id)).vitals_less, less, "{id}");
     }
-    // Without the surprise rules everything has vitals.
-    let plain = world(false);
-    for id in ["skeleton", "ghost", "mud_golem", "vt_stone"] {
-        assert_eq!(plain.target_of(one(&plain, id)).vitals_less, 0, "{id}");
-    }
 }
 
 #[test]
@@ -168,7 +160,7 @@ fn a_critical_on_a_thing_without_vitals_is_one_less() {
     // A ×2 critical comes to ×1 on the skeleton: a plain hit; a ×3 one to ×2, still a critical;
     // the goblin has vitals. Sure criticals and confirmed ones alike (the roll and its
     // confirmation both 12).
-    let w = world(true);
+    let w = world();
     let (goblin, skeleton) = (one(&w, "goblin"), one(&w, "skeleton"));
     let struck = |target: ActorId, sure: bool, crit: u8| {
         let mut w = w.clone();
@@ -204,7 +196,7 @@ fn a_critical_on_a_thing_without_vitals_is_one_less() {
 #[test]
 fn a_thing_without_vitals_is_sneak_attacked_like_anyone() {
     // It is a sneak attack all the same: its multiplier is one less (`combat.rs`).
-    let mut w = world(true);
+    let mut w = world();
     let player = w.state.player;
     for id in ["goblin", "skeleton", "ghost", "draugr", "mud_golem"] {
         let them = one(&w, id);

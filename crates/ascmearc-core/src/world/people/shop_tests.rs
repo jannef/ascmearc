@@ -1023,10 +1023,6 @@ fn level_files_mark_shops_with_known_kinds_and_posts() {
         let err = level(&text).expect_err(&text);
         assert!(err.message.contains(why), "{why}: {}", err.message);
     }
-    let mut files = ContentFiles::builtin();
-    files.remove("data/shops.toml");
-    let err = Content::load(&files).expect_err("the courtyard has a shop");
-    assert!(err.message.contains("data/shops.toml"), "{}", err.message);
 }
 
 /// The Depths begun on a seed whose first level has a shop (rigged: the generator decides it

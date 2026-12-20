@@ -145,7 +145,10 @@ mod tests {
     #[test]
     fn a_secret_spec_is_the_default_or_a_difficulty() {
         let rules = crate::test_support::builtin().search().clone();
-        assert_eq!(SecretSpec::Default(true).difficulty(&rules), Some(15));
+        assert_eq!(
+            SecretSpec::Default(true).difficulty(&rules),
+            Some(rules.secret_door)
+        );
         assert_eq!(SecretSpec::Default(false).difficulty(&rules), None);
         assert_eq!(SecretSpec::Difficulty(22).difficulty(&rules), Some(22));
     }

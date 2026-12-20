@@ -83,14 +83,4 @@ mod tests {
         assert!(err.contains("no trait `elf`"), "{err}");
         assert!(with("kinds = []\n").is_ok(), "no kinds");
     }
-
-    #[test]
-    fn without_the_file_there_is_no_kind_and_no_bane() {
-        let mut files = without_banes();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("content");
-        assert!(content.foe_kinds().is_empty());
-        let banes = (content.affixes().all().iter()).filter(|d| d.tag.is_some());
-        assert_eq!(banes.count(), 0);
-    }
 }

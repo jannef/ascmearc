@@ -498,24 +498,6 @@ mod tests {
             pieces(&content, "glass", 2).describe(&content),
             "2 pieces of glass"
         );
-        // Without the file at all, every piece is a piece (and no recipe or rig takes stock, or
-        // reads its stat from it: only Enchanting's are left).
-        files.remove("data/stock.toml");
-        files.remove("data/rigs.toml");
-        let made: Vec<String> = (files.table("recipes"))
-            .filter(|(path, text)| {
-                *path != "data/recipes.toml" && !text.contains("use = \"enchant\"")
-            })
-            .map(|(path, _)| path.to_string())
-            .collect();
-        for path in made {
-            files.remove(&path);
-        }
-        let content = Content::load(&files).expect("content");
-        assert_eq!(
-            pieces(&content, "steel", 1).describe(&content),
-            "a piece of steel"
-        );
     }
 
     #[test]

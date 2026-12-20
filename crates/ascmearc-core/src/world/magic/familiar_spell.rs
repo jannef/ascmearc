@@ -5,8 +5,7 @@
 //! **The cast** ([`World::cast_familiar`], the summon arm of `cast.rs::perform`, after the cast
 //! path's own refusals):
 //!
-//! - refused, with no time and no mana, without `data/familiars.toml` or `data/allies.toml`
-//!   ("Nothing answers your call."), and while a familiar of this tier or a higher lives,
+//! - refused, with no time and no mana, while a familiar of this tier or a higher lives,
 //!   wherever it is ("Your familiar lives yet, and no other answers.");
 //! - else paid, said (`[spell.cast] message`), and heard (`[spell.cast] noise`); a familiar of a
 //!   lower tier alive departs ([`World::familiar_departs`]);

@@ -3,8 +3,8 @@
 //! faith; a prayer is answered at `heard` or better (`Standing::answers`).
 //!
 //! The body of `standing` is piety's (`world/faith/piety.rs`, `docs/dev/character.md`): the band of
-//! the player's score with the faith (`data/piety.toml`), `heard` without the rules or for a
-//! faith that notices nothing.
+//! the player's score with the faith (`data/piety.toml`), `heard` for a faith that
+//! notices nothing.
 
 use crate::content::{FaithId, Standing};
 use crate::world::World;

@@ -39,7 +39,7 @@
 //! Determinism: the check's two draws and the table's die as the cast is paid, before the spell's
 //! own draws; the effect's own draws after them (after the spell's, when it went off). Each is
 //! keyed by its name and the caster's key (`miscast/check/{key}`, `miscast/total/{key}`, ...), so
-//! moving the check before the spell moves no other stream; no draw without `data/miscast.toml`.
+//! moving the check before the spell moves no other stream.
 
 use super::cast::Cast;
 use super::spell::Caster;

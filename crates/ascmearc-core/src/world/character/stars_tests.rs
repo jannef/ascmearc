@@ -130,19 +130,12 @@ fn a_load_holds_the_gifts_as_saved() {
 }
 
 #[test]
-fn a_run_without_a_sign_holds_no_gifts() {
+fn a_run_holds_exactly_its_signs_gifts() {
     let w = World::new(BUILTIN.clone(), "showcase", Some(3)).expect("world");
     let c = w.character().expect("the showcase's character");
     let granted = c.grants(w.content());
     let held = held(&w);
     assert_eq!(held.len(), granted.len(), "exactly the sign's gifts");
-    let mut files = ContentFiles::builtin();
-    files.remove("data/horoscope.toml");
-    // The stories' lines name elements: without a horoscope, no stories either.
-    files.remove("data/background.toml");
-    let fixture = Content::load(&files).expect("content without a horoscope");
-    let w = World::new(Arc::new(fixture), "showcase", Some(3)).expect("world");
-    assert!(self::held(&w).is_empty());
 }
 
 #[test]

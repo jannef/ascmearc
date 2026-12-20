@@ -141,7 +141,7 @@ mod tests {
     }
 
     #[test]
-    fn a_bad_file_is_refused_and_none_ruins_nothing() {
+    fn a_bad_file_is_refused() {
         let row = |body: &str| format!("[[ruin]]\ntype = \"fire\"\n{body}\n");
         for (text, why) in [
             (
@@ -158,9 +158,5 @@ mod tests {
             let error = Content::load(&files).expect_err(why);
             assert!(error.to_string().contains(why), "{error} lacks {why}");
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("content without the file");
-        assert!(content.ruin().rows.is_empty());
     }
 }

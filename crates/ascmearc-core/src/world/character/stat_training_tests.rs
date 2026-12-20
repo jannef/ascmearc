@@ -375,19 +375,6 @@ fn a_toughness_rise_brings_its_hit_point_at_once() {
 }
 
 #[test]
-fn without_training_data_nothing_trains_and_a_level_draws_nothing() {
-    let mut files = ContentFiles::builtin();
-    files.remove("data/stats.toml");
-    let content = Arc::new(Content::load(&files).expect("content without stats.toml"));
-    let mut w = world_with(content);
-    w.train_stat(StatUse::Identified);
-    w.train(Use::Kick);
-    assert_eq!(marks(&w), PerStat::splat(0));
-    grant(&mut w, 2);
-    assert!(w.state.levels_rng.is_none());
-}
-
-#[test]
 fn marks_are_saved_hashed_and_shown_only_in_the_dev_dump() {
     let mut w = world_with(SURE.clone());
     set_stats(&mut w, 18);
@@ -732,22 +719,12 @@ fn a_rise_at_six_stops_a_rest() {
 }
 
 #[test]
-fn the_next_check_is_saved_and_absent_without_the_data() {
+fn the_next_check_is_saved() {
     let w = daily_world();
     let json = serde_json::to_string(&w.state).expect("json");
     assert!(json.contains("next_stat_check"));
     let restored: WorldState = serde_json::from_str(&json).expect("state");
     assert_eq!(restored.next_stat_check, w.state.next_stat_check);
-    // Without stats.toml nothing is scheduled, saved, or drawn.
-    let mut files = ContentFiles::builtin();
-    files.remove("data/stats.toml");
-    let content = Arc::new(Content::load(&files).expect("content without stats.toml"));
-    let mut w = world_with(content);
-    assert_eq!(w.state.next_stat_check, None);
-    w.edit_player().rare().satiation = None;
-    let training = w.state.training.clone();
-    live_for(&mut w, 2 * DAY, 3600);
-    assert_eq!(w.state.training, training);
 }
 
 #[test]

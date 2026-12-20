@@ -3,7 +3,7 @@
 //! attack (aware: nothing), a shot and a spell; nothing for an aware target or one the player
 //! does not see, and one line an attack.
 
-use super::surprise_tests::{Rules, goblin, lull, world};
+use super::surprise_tests::{goblin, lull, world};
 use crate::action::{AttackKind, Caught};
 use crate::content::ContentFiles;
 use crate::test_support::texts;
@@ -43,7 +43,7 @@ fn caught(events: &[Event]) -> Option<Caught> {
 
 #[test]
 fn a_blow_on_a_sleeper_says_so_once() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let id = goblin(&w, 2);
     lull(&mut w, id);
     let said = strike(&mut w);
@@ -58,7 +58,7 @@ fn a_blow_on_a_sleeper_says_so_once() {
 #[test]
 fn a_blow_that_catches_the_awake_unawares_says_so_in_its_own_line() {
     // The goblin has not noticed the player: no check, no other line.
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let said = strike(&mut w);
     assert_eq!(naming(&said, "unsuspecting").len(), 1, "{said:?}");
     assert!(
@@ -70,7 +70,7 @@ fn a_blow_that_catches_the_awake_unawares_says_so_in_its_own_line() {
 
 #[test]
 fn a_blow_on_the_stunned_says_so() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     // It has noticed the player (`notice.rs`): only the status makes it flat-footed.
     crate::test_support::noticed(&mut w);
     let id = goblin(&w, 2);
@@ -82,7 +82,7 @@ fn a_blow_on_the_stunned_says_so() {
 
 #[test]
 fn the_blow_after_the_sneak_attack_finds_it_aware() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let (player, id) = (w.state.player, goblin(&w, 2));
     w.state.actors.get_mut(&id).expect("goblin").hp = 10_000;
     let blow = |w: &mut World| {
@@ -98,7 +98,7 @@ fn the_blow_after_the_sneak_attack_finds_it_aware() {
 #[test]
 fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marked() {
     // Behind the wall the goblin has not seen the player: the shot catches it unawares.
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     let (player, far) = (w.state.player, goblin(&w, 8));
     w.state.actors.get_mut(&far).expect("goblin").hp = 10_000;
     let profile = w.state.player().melee(&w.content);
@@ -117,12 +117,12 @@ fn a_shot_from_out_of_sight_finds_it_unaware_and_a_creatures_attack_is_not_marke
 
 #[test]
 fn nothing_is_told_of_an_aware_target_or_one_unseen() {
-    let mut w = world(120, Rules::Shipped);
+    let mut w = world(120);
     crate::test_support::noticed(&mut w);
     let said = strike(&mut w);
     assert!(!told(&said), "aware: {said:?}");
     // In the dark the player sees nothing of the sleeper they strike.
-    let mut w = world(0, Rules::Shipped);
+    let mut w = world(0);
     let id = goblin(&w, 2);
     lull(&mut w, id);
     let said = strike(&mut w);

@@ -3,7 +3,7 @@
 //! of 6 s), exactly over any run of actions; resting ends exactly at its goal at any speed.
 
 use crate::action::parse_actions;
-use crate::content::{ActionCosts, NORMAL_COST};
+use crate::content::NORMAL_COST;
 use crate::replay::Replay;
 use crate::test_support::{Scene, builtin, scene};
 use crate::world::*;
@@ -602,7 +602,4 @@ fn costs_come_from_data_and_are_validated() {
         let err = refusal(text);
         assert!(err.contains(says), "{text}: {err}");
     }
-    // Without the file every action costs 1000.
-    let content = scene("").without("data/actions.toml").content();
-    assert_eq!(content.action_costs(), &ActionCosts::default());
 }

@@ -31,7 +31,6 @@ has_seen_you = { text = "{who:Nom} on nähnyt sinut: sitä ei voi nyt kesyttää
 have_companion = { text = "Sinulla on jo seuralainen.", of = "bc3426" }
 lead_no_more = { text = "Et voi johtaa useampia.", of = "bbc4bd" }
 looks_back = { text = "{who:Nom} katsahtaa sinuun.", of = "fb9177" }
-no_allies = { text = "Tämä maailma ei tunne liittolaisia.", of = "b9dc5f" }
 no_beast_kept = { text = "Sinulla ei ole eläintä, jolle sen antaisit.", of = "c5b47d" }
 no_beast_that_way = { text = "Siinä suunnassa ei ole eläintäsi.", of = "1c2e48" }
 no_beast_to_tame = { text = "Siellä ei ole kesytettävää eläintä.", of = "fadefb" }
@@ -44,7 +43,6 @@ no_room_beside_you = { text = "Vierelläsi ei ole niille tilaa.", of = "4985c5" 
 no_such_creature = { text = "Olentoa `{creature:bare}` ei ole.", of = "eea0db" }
 no_use_for_that = { text = "{who:Ade} ei ole sille käyttöä.", of = "1229d0" }
 not_beside_you = { text = "{who:Nom} ei ole vierelläsi.", of = "87a31a" }
-nothing_answers = { text = "Mikään ei vastaa kutsuusi.", of = "8c9f72" }
 nothing_comes = { text = "Mitään ei tule.", of = "ec35ac" }
 nothing_to_set_on = { text = "Siellä ei ole mitään, minkä kimppuun {who:nom} voisi käydä.", of = "6bda79" }
 set_on = { by = "pack.number", one = "{pack:Nom} käy käskystäsi {target:gen} kimppuun.", other = "{pack:Nom} käyvät käskystäsi {target:gen} kimppuun.", of = "d7ce69" }

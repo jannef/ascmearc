@@ -114,14 +114,6 @@ fn a_unique_is_priced_by_its_own_item_level_not_its_tiers() {
 }
 
 #[test]
-fn without_the_rules_file_magic_adds_nothing() {
-    let mut files = crate::content::ContentFiles::builtin();
-    files.remove("data/rules/magic_worth.toml");
-    let c = Content::load(&files).expect("content");
-    assert_eq!(magic_dagger(&c, Rarity::Rare, true).worth(&c), 30);
-}
-
-#[test]
 fn the_bill_keeps_a_magic_item_as_it_was_taken() {
     let mut w = super::shop_tests::in_shop();
     let content = w.content.clone();

@@ -136,22 +136,6 @@ fn food_is_made_as_it_comes_into_the_world_and_ages_from_then() {
     run(&mut w, "skip:1h");
     assert!(find(&w, &underfoot(&w), "bread").is_none(), "gone");
     assert!(find(&w, &underfoot(&w), "ration").is_some());
-    // Food does not rot without hunger.
-    let mut files = ContentFiles::builtin();
-    files.insert("levels/larder.toml", LARDER);
-    files.insert("levels/cellar.toml", CELLAR);
-    files.insert(
-        "scenarios/larder.toml",
-        "name = \"l\"\nstart_level = \"larder\"\n",
-    );
-    files.remove("data/hunger.toml");
-    let content = Arc::new(Content::load(&files).expect("valid"));
-    let mut w = larder(&content);
-    run(&mut w, "skip:300h");
-    let bread = find(&w, &underfoot(&w), "bread")
-        .cloned()
-        .expect("still there");
-    assert_eq!(w.stage(&bread), None);
 }
 
 /// A larder world in which the player has picked up the bread and the ration, and how long

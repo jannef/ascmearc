@@ -411,8 +411,6 @@ pub use hunger::{
 };
 pub use intimidate::IntimidateRules;
 pub use invest::InvestRules;
-#[cfg(test)]
-pub(crate) use item_class::BUILTIN as BUILTIN_ITEM_CLASSES;
 pub use item_class::{ItemClassDef, ItemClassId, MAX_ITEM_CLASSES};
 pub use kit::{Keep, Kit, KitItem, KitLineSpec, RandomScrolls};
 pub use lands::{

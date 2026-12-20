@@ -41,7 +41,7 @@ use crate::world::turn::rest::Ended;
 use crate::world::{LevelState, Spent, World};
 
 /// The ways from `at` on `level` to a cell of the fungus herbs are gathered from, in
-/// [`Dir::ALL`] order: none without `data/herbs.toml`.
+/// [`Dir::ALL`] order.
 pub(crate) fn fungus_ways(content: &Content, level: &LevelState, at: Pos) -> Vec<Dir> {
     let rules = content.herbs();
     (Dir::ALL.iter().copied())

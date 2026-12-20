@@ -393,7 +393,7 @@ fn willpower_climbs_the_reach_ladder_to_its_last_rung() {
 }
 
 #[test]
-fn a_spell_without_a_roll_draws_nothing() {
+fn a_spell_without_a_roll_draws_its_spellcraft_check_alone() {
     let mut w = world_with(Arc::new(super::caster_tests::quiet()), "priest");
     reach(&mut w, 3);
     let rng = draws(&w);
@@ -401,7 +401,7 @@ fn a_spell_without_a_roll_draws_nothing() {
     let spent = w.cast_spell("blessing", None, &mut events);
     assert!(matches!(spent, Spent::Turn(_)));
     assert!(w.state.player().effects.iter().next().is_some(), "blessed");
-    assert_eq!(draws(&w), rng, "the cast itself drew nothing");
+    assert_eq!(draws(&w), rng + 1, "the Spellcraft check alone");
 }
 
 /// Sets the player's scores in `scores` (every other 10, so its modifier is 0).
@@ -473,9 +473,9 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
                 (rolled - 1..=rolled).contains(&hurt),
                 "Intelligence {score}: {hurt}"
             );
-            assert_eq!(
-                draws(&w),
-                before + 1,
+            // The Spellcraft check and the roll, and a failed check's total.
+            assert!(
+                (before + 2..=before + 3).contains(&draws(&w)),
                 "nothing more drawn at Intelligence {score}"
             );
         }
@@ -545,7 +545,7 @@ fn a_die_sent_back_and_showing_1_again_stands() {
 #[test]
 fn a_reroll_is_drawn_on_the_casts_own_stream() {
     let (_, drawn) = sure_hand_sends_back(|again| again > 1);
-    assert_eq!(drawn, 1, "nothing more drawn");
+    assert_eq!(drawn, 2, "the Spellcraft check and the roll");
 }
 
 #[test]

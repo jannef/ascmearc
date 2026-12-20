@@ -110,8 +110,11 @@ fn a_table_directory_loads_in_path_order_after_the_single_file() {
     );
     let table: Vec<&str> = files.table("creatures").map(|(p, _)| p).collect();
     assert_eq!(table[0], "data/creatures.toml");
+    let own: Vec<&str> = (table.iter().copied())
+        .filter(|p| p.starts_with("data/creatures/zz/"))
+        .collect();
     assert_eq!(
-        table[table.len() - 4..],
+        own,
         [
             "data/creatures/zz/README.toml",
             "data/creatures/zz/a.toml",
@@ -140,7 +143,7 @@ fn a_table_directory_loads_in_path_order_after_the_single_file() {
     }
     // Removing the directory leaves no creature file at all.
     files.remove("data/creatures");
-    assert_eq!(files.table("creatures").count(), 0);
+    assert!(!(files.table("creatures")).any(|(p, _)| p.starts_with("data/creatures/")));
     assert!(Content::load(&files).is_err());
 }
 
@@ -1175,26 +1178,26 @@ fn creature_types_have_stats_that_default_to_average() {
 fn bad_creature_stats_are_reported() {
     let cases = [
         (
-            "rat",
+            "ct_rat",
             "stats = { strength = 41 }",
-            "creature `rat`: stats: strength 41",
+            "creature `ct_rat`: stats: strength 41",
         ),
         (
-            "rat",
+            "ct_rat",
             "stats = { presence = 0 }",
             "presence 0 is out of range (1 to 40)",
         ),
         (
-            "rat",
+            "ct_rat",
             "potential = { toughness = 50 }",
             "potential: toughness 50",
         ),
         (
-            "rat",
+            "ct_rat",
             "stats = { dexterity = 16 }\npotential = { dexterity = 12 }",
             "dexterity 12 is below its score 16",
         ),
-        ("rat", "stats = { luck = 3 }", "unknown stat `luck`"),
+        ("ct_rat", "stats = { luck = 3 }", "unknown stat `luck`"),
         (
             "player",
             "stats = { strength = 12 }",
@@ -1208,26 +1211,30 @@ fn bad_creature_stats_are_reported() {
         ("player", "base_hp = 3", "come from the scenario"),
         ("player", "mana = 3", "come from the scenario"),
         (
-            "rat",
+            "ct_rat",
             "attack = { damage = \"1d1\", name = \"bite\", verb = \"bites\" }",
             "2 to 1000 sides",
         ),
-        // Without data/sizes.toml there is only medium.
         (
-            "rat",
+            "ct_rat",
             "size = \"ct_size\"",
-            "creature `rat`: unknown size `ct_size`",
+            "creature `ct_rat`: unknown size `ct_size`",
         ),
         (
-            "rat",
+            "ct_rat",
             "rarity = \"ct_rarity\"",
-            "creature `rat`: unknown rarity `ct_rarity`",
+            "creature `ct_rat`: unknown rarity `ct_rarity`",
         ),
     ];
     for (creature, fields, expected) in cases {
         let mut files = ContentFiles::builtin();
-        let marker = format!("id = \"{creature}\"\n");
-        files.replace_in_table("creatures", &marker, &format!("{marker}{fields}\n"));
+        if creature == "player" {
+            let marker = "id = \"player\"\n";
+            files.replace_in_table("creatures", marker, &format!("{marker}{fields}\n"));
+        } else {
+            let rat = format!("{}{fields}\n", creature_entry(creature, 'r'));
+            files.insert("data/creatures/zz_ct.toml", &rat);
+        }
         let err = Content::load(&files).unwrap_err();
         assert!(err.file.starts_with("data/creatures/"), "{fields}");
         assert!(err.message.contains(expected), "{fields}: {}", err.message);
