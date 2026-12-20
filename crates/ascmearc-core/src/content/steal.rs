@@ -7,34 +7,19 @@
 //! taken. A creature that catches them joins the faction named here and turns on them; a
 //! shopkeeper is outraged as a robbed one is (`data/shops.toml`'s `outraged`).
 
-use super::FactionId;
+use super::{FactionDef, Ref};
 use serde::Deserialize;
 
 /// The rules of stealing that live in data.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StealRules {
     /// The faction a creature that catches the player stealing joins (its `faction_override`):
     /// by custom one hostile to the player, so it turns on them.
-    pub caught: FactionId,
+    pub caught: Ref<FactionDef>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct StealFile {
-    caught: String,
-}
-
-impl super::table::Rules for StealRules {
-    const PATH: &'static str = "data/rules/steal.toml";
-    type File = StealFile;
-
-    fn resolve(parsed: StealFile, content: &super::Content) -> Result<Self, String> {
-        let factions = &content.factions;
-        let caught = (factions.id(&parsed.caught))
-            .ok_or_else(|| format!("unknown faction `{}`", parsed.caught))?;
-        Ok(Self { caught })
-    }
-}
+super::table::rules!(StealRules, "data/rules/steal.toml");
 
 #[cfg(test)]
 mod tests {

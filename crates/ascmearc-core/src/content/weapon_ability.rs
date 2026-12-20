@@ -39,6 +39,7 @@
 //! reach = 2
 //! ```
 
+use super::table::Table;
 use super::de::OneOrMany;
 use super::{ActionKind, Content, ContentError, StatusId, WeaponSkillId, duplicate_id};
 use crate::combat::Category;
@@ -391,6 +392,8 @@ pub struct WeaponAbility {
     pub active: Option<Active>,
 }
 
+super::table::record!(WeaponAbility: WeaponAbilityId = "weapon ability");
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WeaponAbilityFile {
@@ -452,21 +455,16 @@ struct EffectSpec {
 pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<WeaponAbility>, ContentError> {
-    let mut all = Vec::new();
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
+) -> Result<Table<WeaponAbility>, ContentError> {
+    let mut all: Table<WeaponAbility> = Table::default();
     for (path, text) in files {
         let file: WeaponAbilityFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in file.weapon_ability {
-            if let Some(first) = seen.get(&spec.id) {
-                return Err(duplicate_id("weapon ability", &spec.id, path, first));
-            }
-            seen.insert(spec.id.clone(), path.to_string());
             let id = spec.id.clone();
             let ability = resolve(spec, content)
                 .map_err(|m| ContentError::new(path, format!("weapon ability `{id}`: {m}")))?;
-            all.push(ability);
+            all.push(path, ability)?;
         }
     }
     check_talents(&all, content)?;

@@ -44,6 +44,7 @@
 //! (`world/magic/miscast.rs`). Fizzles are low-severity by rule: the loader refuses `fizzle` on
 //! an entry that is not protected.
 
+use super::table::Table;
 use super::learning::{EffectSpec, resolve_effect};
 use super::{Content, ContentError, FactionId, MishapEffect, ZoneKind, duplicate_id};
 use crate::dice::Dice;
@@ -174,6 +175,8 @@ pub struct Miscast {
     pub effect: MishapEffect,
 }
 
+super::table::record!(Miscast = "miscast");
+
 /// The role a miscast's `seen` names the caster by.
 pub const WHO: &str = "who";
 
@@ -215,17 +218,12 @@ struct MiscastSpec {
 pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<Miscast>, ContentError> {
-    let mut all: Vec<Miscast> = Vec::new();
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
+) -> Result<Table<Miscast>, ContentError> {
+    let mut all: Table<Miscast> = Table::default();
     for (path, text) in files {
         let file: MiscastFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in file.miscast {
-            if let Some(first) = seen.get(&spec.id) {
-                return Err(duplicate_id("miscast", &spec.id, path, first));
-            }
-            seen.insert(spec.id.clone(), path.to_string());
             let id = spec.id.clone();
             let err = |m: String| ContentError::new(path, format!("miscast `{id}`: {m}"));
             let effect = resolve_effect(spec.effect, content, true).map_err(err)?;
@@ -257,7 +255,7 @@ pub(super) fn parse<'a>(
                     rules.safe_below
                 )));
             }
-            all.push(entry);
+            all.push(path, entry)?;
         }
     }
     all.sort_by_key(|m| m.from);

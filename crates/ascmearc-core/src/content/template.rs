@@ -120,7 +120,7 @@ pub(super) fn parse<'a>(
         for effect in &spec.effects {
             effect.check(content, None).map_err(err)?;
         }
-        let talent = book.add(TalentDef {
+        let talent = book.add(file, TalentDef {
             id: spec.id.clone(),
             name: spec.name.clone(),
             tree,
@@ -138,7 +138,7 @@ pub(super) fn parse<'a>(
             flaw: false,
             resource: None,
             side: None,
-        });
+        })?;
         table.by_talent.insert(talent, table.templates.len());
         table.templates.push(TemplateDef {
             talent,

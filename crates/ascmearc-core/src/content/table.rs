@@ -15,6 +15,15 @@ pub trait TableId: Copy + Ord + 'static {
     fn index(self) -> usize;
 }
 
+impl TableId for usize {
+    fn from_index(index: usize) -> Option<Self> {
+        Some(index)
+    }
+    fn index(self) -> usize {
+        self
+    }
+}
+
 /// One kind of thing other data names by id.
 pub trait Record: 'static {
     type Id: TableId;
@@ -24,7 +33,8 @@ pub trait Record: 'static {
 }
 
 /// Makes a row type with an `id: String` field a [`Record`] and its id newtype over an integer a
-/// [`TableId`]: `record!(TerrainDef: TerrainId = "terrain");`.
+/// [`TableId`]: `record!(TerrainDef: TerrainId = "terrain");`. Without an id type the rows are
+/// numbered by `usize`.
 macro_rules! record {
     ($row:ty: $id:ty = $kind:literal) => {
         impl $crate::content::table::TableId for $id {
@@ -35,7 +45,12 @@ macro_rules! record {
                 usize::from(self.0)
             }
         }
-
+        $crate::content::table::record!($row, $id, $kind);
+    };
+    ($row:ty = $kind:literal) => {
+        $crate::content::table::record!($row, usize, $kind);
+    };
+    ($row:ty, $id:ty, $kind:literal) => {
         impl $crate::content::table::Record for $row {
             type Id = $id;
             const KIND: &'static str = $kind;
@@ -48,7 +63,7 @@ macro_rules! record {
 pub(crate) use record;
 
 /// The rows of one kind in id order, found by name, each with the file it came from.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Table<T: Record> {
     rows: Vec<T>,
     names: BTreeMap<String, T::Id>,
@@ -94,13 +109,7 @@ impl<T: Record> Table<T> {
             return Err(err(format!("a {kind}'s `id` must not be empty")));
         }
         if let Some(&first) = self.names.get(name) {
-            let first = self.file(first);
-            let also = if first == file {
-                String::new()
-            } else {
-                format!(" (also in {first})")
-            };
-            return Err(err(format!("duplicate {kind} id `{name}`{also}")));
+            return Err(duplicate_id(kind, name, file, self.file(first)));
         }
         let index = self.files.len();
         let id = T::Id::from_index(index)
@@ -178,6 +187,17 @@ impl<T: Record> std::ops::DerefMut for Table<T> {
     fn deref_mut(&mut self) -> &mut [T] {
         &mut self.rows
     }
+}
+
+/// The error for an id defined twice: in `path`, and before that in `first` (the same file, or
+/// another).
+pub(super) fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> ContentError {
+    let also = if first == path {
+        String::new()
+    } else {
+        format!(" (also in {first})")
+    };
+    ContentError::new(path, format!("duplicate {kind} id `{id}`{also}"))
 }
 
 thread_local! {

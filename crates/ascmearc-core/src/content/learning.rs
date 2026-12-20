@@ -43,6 +43,7 @@
 //! `radius`, `turns`), `value_loss` (`points`), `forget` (`spells` or `all = true`), and
 //! `backfire`'s `full`; `learn` is the study's only.
 
+use super::table::Table;
 use super::{
     Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId, ZoneKind,
     duplicate_id,
@@ -323,6 +324,8 @@ pub struct Mishap {
     pub effect: MishapEffect,
 }
 
+super::table::record!(Mishap = "mishap");
+
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MishapFile {
@@ -369,21 +372,16 @@ pub(super) struct EffectSpec {
 pub(super) fn parse<'a>(
     files: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<Mishap>, ContentError> {
-    let mut all: Vec<Mishap> = Vec::new();
-    let mut seen: BTreeMap<String, String> = BTreeMap::new();
+) -> Result<Table<Mishap>, ContentError> {
+    let mut all: Table<Mishap> = Table::default();
     for (path, text) in files {
         let file: MishapFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in file.mishap {
-            if let Some(first) = seen.get(&spec.id) {
-                return Err(duplicate_id("mishap", &spec.id, path, first));
-            }
-            seen.insert(spec.id.clone(), path.to_string());
             let id = spec.id.clone();
             let mishap = resolve(spec, content)
                 .map_err(|m| ContentError::new(path, format!("mishap `{id}`: {m}")))?;
-            all.push(mishap);
+            all.push(path, mishap)?;
         }
     }
     Ok(all)

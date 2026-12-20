@@ -21,6 +21,7 @@
 //! (stats, hit points, mana, Dodge, Deflection, natural armour, regeneration, moving, carrying,
 //! stealth, light) always global. Effects apply while the item is worn or wielded.
 
+use super::table::Table;
 use super::{Content, ContentError, DamageTypeId, LightId, ResourceId};
 use crate::skills::SkillId;
 use crate::stats::Stat;
@@ -669,6 +670,8 @@ pub struct AffixDef {
     pub tiers: Vec<Tier>,
 }
 
+super::table::record!(AffixDef = "affix");
+
 /// What an affix changes: its effect, the skill a skill affix raises, the damage type an
 /// elemental or resistance affix names, and the resource a pooled one changes. An item has at
 /// most one affix of each (one per category, `check_category`), and [`crate::magic::Mods`] sums
@@ -764,8 +767,7 @@ impl Rarity {
 #[derive(Clone, Debug, Default)]
 pub struct Affixes {
     /// Prefixes, then suffixes, each in file order.
-    defs: Vec<AffixDef>,
-    ids: BTreeMap<String, usize>,
+    defs: Table<AffixDef>,
     /// Weights of normal, magic, and rare loot.
     pub rarity: [u32; 3],
     /// The weights of what a magic item has: a prefix only, a suffix only, or one of each.
@@ -792,7 +794,7 @@ impl Affixes {
 
     /// The affix with id `id`.
     pub fn get(&self, id: &str) -> Option<&AffixDef> {
-        self.ids.get(id).map(|&i| &self.defs[i])
+        self.defs.id(id).map(|i| self.defs.get(i))
     }
 
     /// Whether there are any affixes (else loot is always normal).
@@ -996,7 +998,6 @@ pub(super) fn parse<'a>(
         second_names,
         ..Affixes::default()
     };
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
     for (file, kind, spec) in specs {
         // Without skills (no `data/skills/`) skill affixes have nothing to raise: left out;
         // so are typed affixes without damage types (nothing to add or resist), and pooled ones
@@ -1013,12 +1014,7 @@ pub(super) fn parse<'a>(
             ContentError::new(file, format!("{} `{id}`: {m}", kind.name().to_lowercase()))
         })?;
         for def in defs {
-            let id = def.id.clone();
-            if let Some(first) = seen.insert(id.clone(), file) {
-                return Err(super::duplicate_id("affix", &id, file, first));
-            }
-            affixes.ids.insert(id, affixes.defs.len());
-            affixes.defs.push(def);
+            affixes.defs.push(file, def)?;
         }
     }
     Ok(affixes)

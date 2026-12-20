@@ -606,6 +606,7 @@ pub use world_data::{
 
 pub use registry::Content;
 pub use table::{Record, Ref, Table, TableId};
+use table::duplicate_id;
 
 use crate::skills::SkillId;
 use level::{LegendEntry, legend_char};
@@ -651,17 +652,6 @@ fn load_table<'a, F: serde::de::DeserializeOwned, T>(
         all.extend(entries(parsed).into_iter().map(|e| (path, e)));
     }
     Ok(all)
-}
-
-/// The error for an id defined twice in a table: in `path`, and before that in `first` (another
-/// file of the table, or the same one).
-fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> ContentError {
-    let also = if first == path {
-        String::new()
-    } else {
-        format!(" (also in {first})")
-    };
-    ContentError::new(path, format!("duplicate {kind} id `{id}`{also}"))
 }
 
 #[derive(Deserialize)]

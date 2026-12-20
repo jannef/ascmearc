@@ -431,15 +431,7 @@ impl Content {
             return Ok(());
         }
         let specs = load_table(files, "factions", |f: faction::FactionFile| f.faction)?;
-        let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
-        for (path, spec) in &specs {
-            if let Some(first) = seen.insert(&spec.id, path) {
-                return Err(duplicate_id("faction", &spec.id, path, first));
-            }
-        }
-        let specs = specs.into_iter().map(|(_, spec)| spec).collect();
-        self.factions =
-            Factions::resolve(specs).map_err(|m| ContentError::new("data/factions/", m))?;
+        self.factions = Factions::resolve(specs)?;
         Ok(())
     }
 

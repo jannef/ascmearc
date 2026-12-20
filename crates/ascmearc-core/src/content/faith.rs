@@ -20,6 +20,7 @@
 //!
 //! The table is optional: without it nobody has a faith, and a race may not name one.
 
+use super::table::Table;
 use super::{Content, ContentError, Face, LightId, PrayerUse, Races, Standing, load_table};
 use crate::alignment::Alignment;
 use serde::{Deserialize, Serialize};
@@ -280,6 +281,8 @@ pub struct FaithDef {
     pub gifts: Vec<Gift>,
 }
 
+super::table::record!(FaithDef: FaithId = "faith");
+
 impl FaithDef {
     /// Whether its god hears a prayer away from an altar: it answers, it listens anywhere, and
     /// it has a face.
@@ -291,8 +294,7 @@ impl FaithDef {
 /// Every faith, in path order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Faiths {
-    defs: Vec<FaithDef>,
-    ids: BTreeMap<String, FaithId>,
+    defs: Table<FaithDef>,
 }
 
 impl Faiths {
@@ -313,7 +315,7 @@ impl Faiths {
 
     /// The faith with id `id`.
     pub fn id(&self, id: &str) -> Option<FaithId> {
-        self.ids.get(id).copied()
+        self.defs.id(id)
     }
 
     /// Resolves the faiths of `data/faiths/`: unique ids, a `glow` naming a light (`light`), and
@@ -323,14 +325,9 @@ impl Faiths {
         specs: Vec<(&str, FaithSpec)>,
         light: impl Fn(&str) -> Option<LightId>,
     ) -> Result<Self, ContentError> {
-        let mut ids = BTreeMap::new();
-        let mut seen: BTreeMap<&str, &str> = BTreeMap::new();
-        for (i, (path, spec)) in specs.iter().enumerate() {
-            if let Some(first) = seen.insert(&spec.id, path) {
-                return Err(super::duplicate_id("faith", &spec.id, path, first));
-            }
-            let id = u8::try_from(i).map_err(|_| ContentError::new(DIR, "too many faiths"))?;
-            ids.insert(spec.id.clone(), FaithId(id));
+        let mut table: Table<FaithDef> = Table::default();
+        for (path, spec) in &specs {
+            table.name(path, &spec.id)?;
         }
         let mut defs = Vec::new();
         for (path, spec) in specs {
@@ -379,7 +376,8 @@ impl Faiths {
                 gifts: spec.gifts,
             });
         }
-        Ok(Self { defs, ids })
+        table.fill(defs);
+        Ok(Self { defs: table })
     }
 }
 

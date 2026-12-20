@@ -14,6 +14,7 @@
 //!
 //! The file is optional: without it there are no factions and everyone is neutral to everyone.
 
+use super::table::Table;
 use super::MaterialId;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -102,6 +103,8 @@ pub struct FactionDef {
     gear_names: BTreeMap<String, u8>,
 }
 
+super::table::record!(FactionDef: FactionId = "faction");
+
 impl FactionDef {
     /// Hostile to every other faction (`hostile_to_all` or `hostile_to_others`).
     pub fn hates_everyone(&self) -> bool {
@@ -112,8 +115,7 @@ impl FactionDef {
 /// Every faction and the hostility between them.
 #[derive(Clone, Debug, Default)]
 pub struct Factions {
-    defs: Vec<FactionDef>,
-    ids: BTreeMap<String, FactionId>,
+    defs: Table<FactionDef>,
     /// The faction with `struck`, if any: the one a creature the player strikes joins when it
     /// would not fight them otherwise (`World::provoke`).
     struck: Option<FactionId>,
@@ -126,15 +128,27 @@ pub struct Factions {
 impl Factions {
     /// Resolves the factions of `data/factions/`: unique ids, known hostile and provoked ids,
     /// and a [`PLAYER_FACTION`].
-    pub(super) fn resolve(specs: Vec<FactionSpec>) -> Result<Self, String> {
-        let mut ids = BTreeMap::new();
-        for (i, spec) in specs.iter().enumerate() {
-            let id = FactionId(u16::try_from(i).map_err(|_| "too many factions".to_string())?);
-            if ids.insert(spec.id.clone(), id).is_some() {
-                return Err(format!("duplicate faction id `{}`", spec.id));
-            }
+    pub(super) fn resolve(specs: Vec<(&str, FactionSpec)>) -> Result<Self, ContentError> {
+        let mut ids: Table<FactionDef> = Table::default();
+        for (path, spec) in &specs {
+            ids.name(path, &spec.id)?;
         }
-        if !ids.contains_key(PLAYER_FACTION) {
+        let specs: Vec<FactionSpec> = specs.into_iter().map(|(_, spec)| spec).collect();
+        let defs = Self::defs(specs, &ids).map_err(|m| ContentError::new("data/factions/", m))?;
+        let (defs, struck, hostile) = defs;
+        ids.fill(defs);
+        Ok(Self {
+            defs: ids,
+            struck,
+            hostile,
+        })
+    }
+
+    fn defs(
+        specs: Vec<FactionSpec>,
+        ids: &Table<FactionDef>,
+    ) -> Result<(Vec<FactionDef>, Option<FactionId>, Vec<bool>), String> {
+        if ids.id(PLAYER_FACTION).is_none() {
             return Err(format!(
                 "a faction with id `{PLAYER_FACTION}` (the player's) is required"
             ));
@@ -147,7 +161,7 @@ impl Factions {
                 spec.id
             ));
         }
-        let mut marked = (specs.iter()).filter(|s| s.struck).map(|s| ids[&s.id]);
+        let mut marked = (specs.iter()).filter(|s| s.struck).filter_map(|s| ids.id(&s.id));
         let struck = marked.next();
         if marked.next().is_some() {
             return Err("one faction at most is `struck`".to_string());
@@ -156,7 +170,7 @@ impl Factions {
         let mut hostile = vec![false; n * n];
         for (a, spec) in specs.iter().enumerate() {
             for other in &spec.hostile {
-                let Some(b) = ids.get(other) else {
+                let Some(b) = ids.id(other) else {
                     return Err(format!(
                         "faction `{}` is hostile to unknown faction `{other}`",
                         spec.id
@@ -179,7 +193,7 @@ impl Factions {
         for s in specs {
             let provoked = match &s.provoked {
                 None => None,
-                Some(other) => Some(*ids.get(other).ok_or_else(|| {
+                Some(other) => Some(ids.id(other).ok_or_else(|| {
                     format!(
                         "faction `{}` is provoked into unknown faction `{other}`",
                         s.id
@@ -198,12 +212,7 @@ impl Factions {
                 gear_names: s.gear,
             });
         }
-        Ok(Self {
-            defs,
-            ids,
-            struck,
-            hostile,
-        })
+        Ok((defs, struck, hostile))
     }
 
     /// Resolves each faction's `gear` by `material` (a material's id and whether it has a
@@ -241,11 +250,11 @@ impl Factions {
     }
 
     pub fn id(&self, name: &str) -> Option<FactionId> {
-        self.ids.get(name).copied()
+        self.defs.id(name)
     }
 
     pub fn def(&self, id: FactionId) -> &FactionDef {
-        &self.defs[usize::from(id.0)]
+        self.defs.get(id)
     }
 
     /// The faction a creature the player strikes joins when it would not fight them otherwise
@@ -394,7 +403,8 @@ hostile_to_all = true
 
     fn resolve(text: &str) -> Result<Factions, String> {
         let file: FactionFile = toml::from_str(text).map_err(|e| e.to_string())?;
-        Factions::resolve(file.faction)
+        let specs = file.faction.into_iter().map(|f| ("f.toml", f)).collect();
+        Factions::resolve(specs).map_err(|e| e.message)
     }
 
     const FILE: &str = r#"

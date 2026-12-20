@@ -203,7 +203,7 @@ content! {
         pub(super) temporary_blocks: Vec<action::ActionKind>,
         /// Names offered to new characters, by race (`data/names.toml`): flavour, not fingerprinted.
         pub(super) names: Names,
-        pub(super) classes: Vec<ClassDef>,
+        pub(super) classes: Table<ClassDef>,
         pub(super) horoscope: Loaded<Horoscope>,
         /// Background stories (`data/background.toml`, `data/background/`).
         pub(super) background: Loaded<Background>,
@@ -229,17 +229,17 @@ content! {
         pub(super) corpses: Vec<Option<ObjectId>>,
         /// What weapon skill and style ranks teach (`data/weapon_abilities/`, the combat
         /// progression design §4), in path order.
-        pub(super) weapon_abilities: Vec<WeaponAbility>,
+        pub(super) weapon_abilities: Table<WeaponAbility>,
         /// The spells' cost table (`data/spells.toml`).
         pub(super) spell_rules: Loaded<SpellRules>,
         /// What a failed study may bring (`data/mishaps/`), in path order.
-        pub(super) mishaps: Vec<Mishap>,
+        pub(super) mishaps: Table<Mishap>,
         /// The miscast table (`data/miscasts/`), ordered by its totals.
-        pub(super) miscasts: Vec<Miscast>,
+        pub(super) miscasts: Table<Miscast>,
         /// What rods do (`data/rod_effects/`), in path order.
-        pub(super) rod_effects: Vec<RodEffect>,
+        pub(super) rod_effects: Table<RodEffect>,
         /// Spells (`data/spells/`), in path order; none without the files.
-        pub(super) spells: Vec<SpellData>,
+        pub(super) spells: Table<SpellData>,
         /// The statuses `kind = "hex"` spells lay, in status order (computed from `spells`).
         pub(super) hex_statuses: Vec<StatusId>,
         /// Talents (`data/talents/`, its trees and systems too); none without the
@@ -279,12 +279,12 @@ content! {
         /// shown beside English, loaded (`languages.rs`).
         pub(super) languages: languages::Languages,
         /// What people ask of the player (`data/quests.toml`), in file order.
-        pub(super) quests: Vec<QuestDef>,
+        pub(super) quests: Table<QuestDef>,
         /// The ways a run ends other than by death (each campaign's `data/endings/`), in table
         /// order.
-        pub(super) endings: Vec<EndingDef>,
+        pub(super) endings: Table<EndingDef>,
         /// Guilds and their ranks (`data/guilds/`, each campaign's too), in table order.
-        pub(super) guilds: Vec<GuildDef>,
+        pub(super) guilds: Table<GuildDef>,
         /// Towns and the goodwill their quests earn (each campaign's `data/towns/`), in table order.
         pub(super) towns: Vec<TownDef>,
         /// Each campaign's errand, the quest log's first entry (its `data/endings/`), in table order.

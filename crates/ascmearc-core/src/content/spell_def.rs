@@ -14,6 +14,7 @@
 //! - **Tags**: a spell's school, kind, shape, and damage type ([`SpellData::tags`]); talents,
 //!   abilities, and items key on them.
 
+use super::table::Table;
 use super::effect::EffectShape;
 use super::somatic::Somatic;
 use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
@@ -953,6 +954,8 @@ pub struct SpellData {
     pub aim: Stat,
 }
 
+super::table::record!(SpellData: SpellId = "spell");
+
 impl SpellData {
     /// Whether it rolls to hit: a damage spell, a ray, a bolt, or a touch,
     /// resolved by the attack roll. Such a cast trains the spell attack skill and a caster
@@ -1063,28 +1066,21 @@ pub(super) fn parse<'a>(
     (path, text): (&str, &str),
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<(SpellRules, Vec<SpellData>), ContentError> {
+) -> Result<(SpellRules, Table<SpellData>), ContentError> {
     let rules = SpellRules {
         types: super::spell_type::parse(path, text, content)?,
         ..SpellRules::parse(path, text)?
     };
-    let mut list = Vec::new();
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
+    let mut list = Table::default();
     for (file, text) in files {
         let err = |m: String| ContentError::new(file, m);
         let parsed: SpellFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         for spec in parsed.spell {
-            if let Some(first) = seen.insert(spec.id.clone(), file) {
-                return Err(duplicate_id("spell", &spec.id, file, first));
-            }
             let id = spec.id.clone();
-            list.push(
-                resolve(spec, &rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?,
-            );
+            let spell =
+                resolve(spec, &rules, content).map_err(|m| err(format!("spell `{id}`: {m}")))?;
+            list.push(file, spell)?;
         }
-    }
-    if list.len() > usize::from(u16::MAX) {
-        return Err(ContentError::new("data/spells/", "too many spells"));
     }
     Ok((rules, list))
 }

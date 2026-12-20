@@ -44,6 +44,7 @@
 //! A kill or bring quest may draw its target as it is given instead of naming it: a `pick` or
 //! `[[quest.variant]]`s ([`super::quest_roll`]), its texts naming the roll through placeholders.
 
+use super::table::Table;
 use super::creature::CreatureId;
 use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
@@ -490,6 +491,8 @@ pub struct QuestDef {
     pub words: BTreeMap<Role, Arg>,
 }
 
+super::table::record!(QuestDef: QuestId = "quest");
+
 impl QuestDef {
     /// Its words `field` ([`super::data_line::QUEST_TEXTS`]: `offer`, `where`) as said, by its
     /// key, with what they name: a drawn variant's where it says its own.
@@ -736,9 +739,8 @@ impl Content {
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<QuestDef>, ContentError> {
-    let mut quests: Vec<QuestDef> = Vec::new();
-    let mut seen: std::collections::BTreeMap<String, &str> = std::collections::BTreeMap::new();
+) -> Result<Table<QuestDef>, ContentError> {
+    let mut quests: Table<QuestDef> = Table::default();
     let mut last = "data/quests.toml";
     for (file, text) in table {
         last = file;
@@ -750,16 +752,13 @@ pub(super) fn parse<'a>(
             if !is_id(&spec.id) {
                 return Err(bad(ID_SHAPE.into()));
             }
-            if let Some(first) = seen.insert(spec.id.clone(), file) {
-                return Err(super::duplicate_id("quest", &spec.id, file, first));
-            }
             let campaign = super::campaign::of_path(file);
             let mut quest = resolve(spec, &quests, (content, campaign)).map_err(bad)?;
             quest.campaign = campaign.map(str::to_string);
             if quest.is_rolled() {
                 super::quest_roll::check(content, &quest).map_err(bad)?;
             }
-            quests.push(quest);
+            quests.push(file, quest)?;
         }
     }
     let err = |m: String| ContentError::new(last, m);

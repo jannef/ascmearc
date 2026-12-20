@@ -4,6 +4,7 @@
 //! the player's is derived from their quest records ([`GuildDef::rank`]), never saved, and no
 //! rule reads it.
 
+use super::table::Table;
 use super::{Content, ContentError, DialogueId, MaterialId, QuestId};
 use crate::color::Rgb;
 use serde::Deserialize;
@@ -42,6 +43,8 @@ pub struct GuildDef {
     /// The campaign whose table it is in (`None`: shared, `data/guilds/`).
     pub campaign: Option<String>,
 }
+
+super::table::record!(GuildDef = "guild");
 
 impl GuildDef {
     /// Its name without a leading article ("Weyfarers' Gilde"), for labels.
@@ -102,21 +105,17 @@ struct RankSpec {
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
     content: &Content,
-) -> Result<Vec<GuildDef>, ContentError> {
-    let mut guilds = Vec::new();
-    let mut seen: BTreeMap<String, &str> = BTreeMap::new();
+) -> Result<Table<GuildDef>, ContentError> {
+    let mut guilds: Table<GuildDef> = Table::default();
     for (path, text) in table {
         let parsed: GuildFile =
             toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         for spec in parsed.guild {
-            if let Some(first) = seen.insert(spec.id.clone(), path) {
-                return Err(super::duplicate_id("guild", &spec.id, path, first));
-            }
             let id = spec.id.clone();
             let campaign = super::campaign::of_path(path);
             let def = resolve(spec, campaign, content)
                 .map_err(|m| ContentError::new(path, format!("guild `{id}`: {m}")))?;
-            guilds.push(def);
+            guilds.push(path, def)?;
         }
     }
     Ok(guilds)
