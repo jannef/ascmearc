@@ -1202,8 +1202,10 @@ mod tests {
     // in the next frame, the same as it had, and then only what changes.
     #[test]
     fn a_lost_surface_gets_everything_again() {
-        // A map laid out, as a run has: the glowing glyphs' atlas is made for its cell.
+        // A map laid out, as a run has: the glowing glyphs' atlas is made for its cell (after
+        // the title took the layers, which makes the map's state anew).
         let mut client = client();
+        client.frame(&[], 0.0);
         let glows = &mut client.map.glows;
         (glows.cell_height, glows.glyph_px) = (22.0, 18.0);
         let resized = InputEvent::Resized {
@@ -1306,8 +1308,8 @@ mod tests {
         };
         let (mut left, mut fresh) = (client(), client());
         let start = shown(&mut left, &[resized()]);
-        // A fresh start sends no solid field: the engine's is the empty one.
-        assert!(start.solid.is_none());
+        let sent = start.solid.as_ref().expect("the solid field, empty");
+        assert!(sent.size == [1, 1] && sent.cells == [0], "the empty field");
         let world = ascmearc_core::World::new(content(), "glow", None).expect("a run");
         left.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
         for _ in 0..8 {
@@ -1318,10 +1320,7 @@ mod tests {
             );
         }
         left.leave_run();
-        let mut back = shown(&mut left, &[]);
-        let sent = back.solid.take().expect("the solid field, emptied");
-        assert!(sent.size == [1, 1] && sent.cells == [0], "the empty field");
-        assert_eq!(back, start);
+        assert_eq!(shown(&mut left, &[]), start);
 
         shown(&mut fresh, &[resized()]);
         (left.run, fresh.run) = (Some(run()), Some(run()));

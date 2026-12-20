@@ -28,8 +28,9 @@ pub struct MapGrid {
     /// The solid cells of the grid and a margin as the player knows them, and the air on them,
     /// for the shader's shadowed corners and fog (`ui::draw_map`); `None` with both off.
     pub solid: Option<crate::frontend::Solid>,
-    /// [`MapGrid::solid`] changed since it was last packed for the host.
-    pub solid_changed: bool,
+    /// [`MapGrid::solid`] was packed for the host since it last changed; at a start it was not,
+    /// so the empty field replaces whatever the host held.
+    pub solid_sent: bool,
     /// Whether the shadowed corners are on: the solid cells are sent for the air too.
     pub shadows: bool,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,

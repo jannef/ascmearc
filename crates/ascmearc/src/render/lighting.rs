@@ -287,8 +287,7 @@ pub struct VisualLight {
     ease: Option<LightEase>,
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
     shown: bool,
-    /// What the last pack was made for; `None` when the next must be made whatever it reads
-    /// ([`VisualLight::invalidate`]).
+    /// What the last pack was made for; `None` before the first.
     made: Option<(IVec2, UVec2, [bool; 2], bool)>,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
@@ -845,13 +844,6 @@ impl VisualLight {
                 self.dirty.1 = true;
             }
         }
-    }
-
-    /// Forgets what the last pack was made for, so the next frame packs anew and nothing eases:
-    /// the light was another's meanwhile (the map's layers changed hands, `ui/presentation.rs`).
-    pub fn invalidate(&mut self) {
-        self.made = None;
-        self.easing.clear();
     }
 
     /// Whether the light changed since [`VisualLight::take`] last gave it.

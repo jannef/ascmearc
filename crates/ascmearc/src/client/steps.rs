@@ -108,10 +108,10 @@ impl Client {
         );
     }
 
-    /// Leaves the run, on screen too: the map's and the UI's drawing state are made anew.
+    /// Leaves the run, on screen too: the UI's drawing state is made anew, as the map's is when
+    /// the title takes its layers (`MapPresentation::take`).
     pub(crate) fn leave_run(&mut self) {
         self.run = None;
-        self.map.leave_run();
         self.drawn = Default::default();
     }
 
