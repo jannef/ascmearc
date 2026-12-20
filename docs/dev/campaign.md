@@ -14,7 +14,7 @@ A campaign is a directory `assets/campaigns/<id>/` holding one world: `campaign.
 (`kind = "campaign"`, the world to play) and the showcase (`kind = "test"`, the test world). The
 release build, New run, and the wiki describe only campaigns of kind `campaign`.
 
-- Ids are global slugs, unique across every campaign (`content::duplicate_id`); namespacing, if
+- Ids are global slugs, unique across every campaign (`Table`, `content/table.rs`); namespacing, if
   ever wanted, is a prefix in the slug.
 - `ContentFiles::campaign_order`: kind `campaign` in path order, then the test ones. Every table
   reads in this order, shared entries first, so a build without the test world numbers a real

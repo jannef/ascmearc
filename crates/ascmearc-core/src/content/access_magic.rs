@@ -2,9 +2,8 @@
 //! enchanting, rods, and spell effects.
 
 use super::{
-    AirGlow, Content, DamageTypeId, EffectDef, FireLook, FramePace, Miscast, Mishap, RodEffect,
-    ShapeLight, SpellData, SpellGlow, SpellId, SpellRules, SpellType, StatusId, TitleScene,
-    ViewSway,
+    AirGlow, Content, DamageTypeId, EffectDef, FireLook, FramePace, Miscast, Mishap, ShapeLight,
+    SpellGlow, SpellId, SpellRules, SpellType, StatusId, TitleScene, ViewSway,
 };
 
 impl Content {
@@ -29,30 +28,6 @@ impl Content {
         &self.miscasts
     }
 
-    /// What rods do (`data/rod_effects/`), in path order: a [`Rod`]'s `effect` is an index.
-    pub fn rod_effects(&self) -> &[RodEffect] {
-        &self.rod_effects
-    }
-
-    /// Rod effect `index` (a [`Rod`]'s `effect`).
-    pub fn rod_effect(&self, index: usize) -> &RodEffect {
-        &self.rod_effects[index]
-    }
-
-    /// The index of rod effect `id`, if there is one.
-    pub fn rod_effect_index(&self, id: &str) -> Option<usize> {
-        self.rod_effects.iter().position(|e| e.id == id)
-    }
-
-    /// The spells (`data/spells/`), in path order: a [`SpellId`] is an index.
-    pub fn spells(&self) -> &[SpellData] {
-        &self.spells
-    }
-
-    pub fn spell(&self, id: SpellId) -> &SpellData {
-        &self.spells[usize::from(id.0)]
-    }
-
     /// The statuses a hex lays: those of every `kind = "hex"` spell,
     /// in status order. An actor with one of them is "under a hex" (the witch's Cackle reads it,
     /// `world/classes/witch.rs`).
@@ -68,11 +43,6 @@ impl Content {
             .collect();
         ids.sort_by_key(|&id| (self.spell(id).difficulty, id));
         ids
-    }
-
-    pub fn spell_id(&self, name: &str) -> Option<SpellId> {
-        let i = self.spells.iter().position(|s| s.id == name)?;
-        Some(SpellId(u16::try_from(i).ok()?))
     }
 
     /// The spell effects of `data/effects.toml`, in file order.

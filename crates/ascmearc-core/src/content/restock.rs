@@ -12,7 +12,8 @@ use super::affix::MAX_ITEM_LEVEL;
 use serde::Deserialize;
 
 /// What restocking is, from data.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct RestockRules {
     /// How many stacks of goods go at each level gained, least and most.
     pub gone: (u8, u8),
@@ -33,16 +34,6 @@ pub struct InvestScale {
     pub per: u32,
     pub step: u32,
     pub most: u32,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RestockFile {
-    gone: [u8; 2],
-    come: [u8; 2],
-    per_level: u32,
-    danger: u32,
-    invest: InvestScale,
 }
 
 impl RestockRules {
@@ -67,23 +58,16 @@ impl RestockRules {
 
 impl super::table::Rules for RestockRules {
     const PATH: &'static str = "data/rules/restock.toml";
-    type File = RestockFile;
+    type File = Self;
 
-    fn resolve(parsed: RestockFile, _: &super::Content) -> Result<Self, String> {
-        let [gone, come] = [parsed.gone, parsed.come];
-        if gone[0] > gone[1] || come[0] > come[1] {
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
+        if parsed.gone.0 > parsed.gone.1 || parsed.come.0 > parsed.come.1 {
             return Err("`gone` and `come` are [least, most]".to_string());
         }
         if parsed.invest.per == 0 {
             return Err("`invest.per` must be above 0".to_string());
         }
-        Ok(Self {
-            gone: (gone[0], gone[1]),
-            come: (come[0], come[1]),
-            per_level: parsed.per_level,
-            danger: parsed.danger,
-            invest: parsed.invest,
-        })
+        Ok(parsed)
     }
 }
 
@@ -91,8 +75,6 @@ impl super::table::Rules for RestockRules {
 mod tests {
     use super::RestockRules;
     use crate::content::table::Rules as _;
-
-    const PATH: &str = "data/rules/restock.toml";
 
     #[test]
     fn the_quality_climbs_slowly() {

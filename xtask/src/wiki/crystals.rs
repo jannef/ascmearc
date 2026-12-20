@@ -43,7 +43,7 @@ pub(super) fn crystal_colours(content: &Content) -> String {
 /// chance in salvage.
 pub(super) fn crystal_rules(content: &Content) -> String {
     let (crystals, rules) = (content.crystals(), content.enchanting());
-    let (stat, skill) = (stat_name(rules.stat), &content.skill(rules.skill).name);
+    let (stat, skill) = (stat_name(rules.stat), &content.skill(rules.skill.id()).name);
     let rare: Vec<String> = (crystals.rare.materials.iter())
         .map(|&m| content.object(m).describe(1))
         .collect();

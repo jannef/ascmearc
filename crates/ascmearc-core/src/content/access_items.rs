@@ -2,28 +2,15 @@
 //! stock, recipes, uniques, parts, labels, and affixes.
 
 use super::{
-    Affixes, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL, ObjectDef,
-    ObjectId, Part, PartDef, PartId, Reading, RecipeDef, RecipeId, Recipes, ScrollLabelDef,
-    SlotDef, SlotId, SpellId, TrapAvoid, TrapDisarm, TrapHarm, UniqueDef, part,
+    Affixes, Content, Gems, ItemClassId, ItemKind, MAX_ITEM_LEVEL, ObjectDef, ObjectId, Part,
+    Reading, RecipeDef, RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid,
+    TrapDisarm, TrapHarm, UniqueDef, part,
 };
 
 use crate::object::Stack;
 use std::collections::BTreeSet;
 
 impl Content {
-    /// The item classes, in the order item lists group by (by [`ItemClassId`]).
-    pub fn item_classes(&self) -> &[ItemClassDef] {
-        &self.item_classes
-    }
-
-    pub fn item_class(&self, id: ItemClassId) -> &ItemClassDef {
-        &self.item_classes[usize::from(id.0)]
-    }
-
-    pub fn item_class_id(&self, name: &str) -> Option<ItemClassId> {
-        (self.item_classes.iter().position(|c| c.id == name)).map(|i| ItemClassId(i as u8))
-    }
-
     /// The classes a vault loot cell's `name` stands for: the class of that id, or every class of that
     /// `group`, in list order. Empty for neither.
     pub fn cell_classes(&self, name: &str) -> Vec<ItemClassId> {
@@ -33,23 +20,9 @@ impl Content {
             .collect()
     }
 
-    /// The equipment slots, in display order (by [`SlotId`]).
-    pub fn slots(&self) -> &[SlotDef] {
-        &self.slots
-    }
-
-    pub fn slot(&self, id: SlotId) -> &SlotDef {
-        &self.slots[usize::from(id.0)]
-    }
-
-    pub fn slot_id(&self, name: &str) -> Option<SlotId> {
-        let i = self.slots.iter().position(|s| s.id == name)?;
-        u8::try_from(i).ok().map(SlotId)
-    }
-
     /// Every slot, with its id, in display order.
     pub fn slot_ids(&self) -> impl Iterator<Item = (SlotId, &SlotDef)> {
-        (0u8..).zip(&self.slots).map(|(i, s)| (SlotId(i), s))
+        self.slots.ids()
     }
 
     /// The slots one of class `class` has (`None`: no character, a creature), with their ids, in
@@ -197,16 +170,6 @@ impl Content {
     /// for a second placement anywhere in the content.
     pub(super) fn place_unique(&self, id: &str) -> Result<crate::object::Stack, String> {
         self.uniques.place(id)
-    }
-
-    /// The part names of `data/parts.toml`, in file order (by [`PartId`]).
-    pub fn part_defs(&self) -> &[PartDef] {
-        &self.parts
-    }
-
-    pub fn part_id(&self, name: &str) -> Option<PartId> {
-        let i = self.parts.iter().position(|p| p.id == name)?;
-        Some(PartId(u8::try_from(i).ok()?))
     }
 
     /// `parts` in words, every part, the main one first: "steel blade, leather grip", "iron".

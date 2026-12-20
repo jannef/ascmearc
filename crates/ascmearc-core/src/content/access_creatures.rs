@@ -3,7 +3,7 @@
 
 use super::{
     ActionKind, Animated, Body, Content, CreatureId, CreatureRarity, Dialogue, DialogueId,
-    FactionId, Factions, ObjectId, SizeDef, Speaker, Stance, danger, faction, required,
+    FactionId, Factions, ObjectId, Speaker, Stance, danger, faction, required,
 };
 use std::collections::BTreeSet;
 
@@ -52,16 +52,6 @@ impl Content {
             (Some(a), Some(b)) => self.factions.stance(a, b),
             _ => Stance::Neutral,
         }
-    }
-
-    /// The sizes of `data/sizes.toml`, in file order.
-    pub fn sizes(&self) -> &[SizeDef] {
-        &self.sizes
-    }
-
-    /// The size at `index` in [`Content::sizes`] (a race's or creature type's `size`).
-    pub fn size(&self, index: usize) -> &SizeDef {
-        &self.sizes[index]
     }
 
     /// The creature rarities of `data/creature_rarities.toml`, in file order.
@@ -124,11 +114,6 @@ impl Content {
             }
         }
         candidates
-    }
-
-    /// The index of size `id` in [`Content::sizes`].
-    pub fn size_index(&self, id: &str) -> Option<usize> {
-        self.sizes.iter().position(|s| s.id == id)
     }
 
     /// The corpse a creature of type `creature` leaves when it dies, if any.

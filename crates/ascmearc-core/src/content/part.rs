@@ -26,6 +26,7 @@
 use super::ContentError;
 use super::gem::Cutting;
 use super::material::{ANY, MaterialDef, MaterialId};
+use super::table::Table;
 
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -36,28 +37,20 @@ use std::collections::BTreeSet;
 pub struct PartId(pub u8);
 
 /// The most part names there may be: a [`PartId`] is a `u8`.
-pub const MAX_PARTS: usize = 256;
 /// The most parts one object may have.
 pub const MAX_OBJECT_PARTS: usize = 8;
 
 /// A part as written in `data/parts.toml`.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct PartSpec {
-    id: String,
-    name: String,
-    adjective: Option<String>,
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct PartFile {
     #[serde(default)]
-    part: Vec<PartSpec>,
+    part: Vec<PartDef>,
 }
 
 /// A part name: what a part of an object is.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct PartDef {
     /// What objects name it by in their `materials`: `pommel`.
     pub id: String,
@@ -69,27 +62,13 @@ pub struct PartDef {
     pub adjective: Option<String>,
 }
 
+super::table::record!(PartDef: PartId = "part");
+
 /// Parses `data/parts.toml`.
-pub(super) fn parse(file: &str, text: &str) -> Result<Vec<PartDef>, ContentError> {
-    let err = |m: String| ContentError::new(file, m);
-    let parsed: PartFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    if parsed.part.len() > MAX_PARTS {
-        return Err(err(format!("at most {MAX_PARTS} parts")));
-    }
-    let mut ids = BTreeSet::new();
-    let mut defs = Vec::with_capacity(parsed.part.len());
-    for spec in parsed.part {
-        let bad = |m: &str| err(format!("part `{}`: {m}", spec.id));
-        if !ids.insert(spec.id.clone()) {
-            return Err(bad("duplicate part id"));
-        }
-        defs.push(PartDef {
-            id: spec.id,
-            name: spec.name,
-            adjective: spec.adjective,
-        });
-    }
-    Ok(defs)
+pub(super) fn parse(file: &str, text: &str) -> Result<Table<PartDef>, ContentError> {
+    let parsed: PartFile =
+        toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
+    Table::new(parsed.part.into_iter().map(|part| (file, part)))
 }
 
 /// One part of an object as written in its `materials`: a material id (an unnamed part, the

@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 /// A table's id: a row's index, in file order (saves and the fingerprint hold it).
-pub trait TableId: Copy + Ord + 'static {
+pub trait TableId: Copy + Ord + std::fmt::Debug + 'static {
     /// `None` past what the id's integer holds.
     fn from_index(index: usize) -> Option<Self>;
     fn index(self) -> usize;
@@ -63,11 +63,18 @@ macro_rules! record {
 pub(crate) use record;
 
 /// The rows of one kind in id order, found by name, each with the file it came from.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub struct Table<T: Record> {
     rows: Vec<T>,
     names: BTreeMap<String, T::Id>,
     files: Vec<String>,
+}
+
+/// As the list of its rows: the names and files only repeat them.
+impl<T: Record + std::fmt::Debug> std::fmt::Debug for Table<T> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.rows.fmt(f)
+    }
 }
 
 impl<T: Record> Default for Table<T> {
@@ -257,7 +264,7 @@ impl<T: Record> Ord for Ref<T> {
 
 impl<T: Record> std::fmt::Debug for Ref<T> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{} #{}", T::KIND, self.0.index())
+        self.0.fmt(f)
     }
 }
 

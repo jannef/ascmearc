@@ -54,7 +54,8 @@ use serde::Deserialize;
 const DEEPEST: u8 = 9;
 
 /// The study check and its time (`data/study.toml`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudyRules {
     /// Harder for each 10 points of value held, for a deepening ([`StudyRules::deepening`]).
     pub per_rank: i32,
@@ -87,20 +88,6 @@ pub struct ScribeRules {
     pub offset: i32,
     /// A check failed by this much or more spoils the blank scroll too (at least 1).
     pub spoil_by: i32,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct StudyFile {
-    per_rank: i32,
-    marks: u8,
-    turns: DifficultyCurve,
-    bad_from: i32,
-    terrible_from: i32,
-    crumble: u8,
-    easy: u32,
-    struggle: u32,
-    scribe: ScribeRules,
 }
 
 impl StudyRules {
@@ -141,9 +128,9 @@ impl StudyRules {
 
 impl super::table::Rules for StudyRules {
     const PATH: &'static str = "data/study.toml";
-    type File = StudyFile;
+    type File = Self;
 
-    fn resolve(f: StudyFile, _: &super::Content) -> Result<Self, String> {
+    fn resolve(f: Self, _: &super::Content) -> Result<Self, String> {
         // A miss is at least 1.
         if f.bad_from < 1 || f.terrible_from < 1 {
             let why = "`bad_from` and `terrible_from` are misses, at least 1";
@@ -157,17 +144,7 @@ impl super::table::Rules for StudyRules {
             let why = "`[scribe]`: `mana_times` and `spoil_by` are at least 1";
             return Err(why.to_string());
         }
-        Ok(Self {
-            per_rank: f.per_rank,
-            marks: f.marks,
-            turns: f.turns,
-            bad_from: f.bad_from,
-            terrible_from: f.terrible_from,
-            crumble: f.crumble,
-            easy: f.easy,
-            struggle: f.struggle,
-            scribe: f.scribe,
-        })
+        Ok(f)
     }
 }
 

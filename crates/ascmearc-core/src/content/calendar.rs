@@ -4,14 +4,9 @@
 use crate::time::{GameTime, MONTHS_PER_YEAR};
 use serde::Deserialize;
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct CalendarFile {
-    months: Vec<String>,
-}
-
 /// Month names, in calendar order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Calendar {
     months: Vec<String>,
 }
@@ -47,18 +42,16 @@ impl Calendar {
 
 impl super::table::Rules for Calendar {
     const PATH: &'static str = "data/calendar.toml";
-    type File = CalendarFile;
+    type File = Self;
 
-    fn resolve(parsed: CalendarFile, _: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
         if parsed.months.len() as u64 != MONTHS_PER_YEAR {
             return Err(format!(
                 "expected {MONTHS_PER_YEAR} month names, found {}",
                 parsed.months.len()
             ));
         }
-        Ok(Self {
-            months: parsed.months,
-        })
+        Ok(parsed)
     }
 }
 

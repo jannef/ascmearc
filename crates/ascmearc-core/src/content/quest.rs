@@ -639,20 +639,6 @@ impl QuestDef {
 }
 
 impl Content {
-    /// The quests (`data/quests.toml`; none without it), in file order.
-    pub fn quests(&self) -> &[QuestDef] {
-        &self.quests
-    }
-
-    pub fn quest(&self, id: QuestId) -> &QuestDef {
-        &self.quests[usize::from(id.0)]
-    }
-
-    /// The quest with id `id`.
-    pub fn quest_id(&self, id: &str) -> Option<QuestId> {
-        (self.quests.iter().position(|q| q.id == id)).map(|i| QuestId(i as u16))
-    }
-
     /// Whether level `level` is `place`: the level itself, or a level of the branch `place`.
     pub fn is_in(&self, level: &str, place: &str) -> bool {
         level == place || (self.branch_level(level)).is_some_and(|(branch, _)| branch.id == place)

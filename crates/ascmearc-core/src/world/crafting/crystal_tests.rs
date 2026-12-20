@@ -275,7 +275,7 @@ fn salvage_seconds(w: &World) -> u64 {
 fn rig_affixes<const N: usize>(w: &mut World, stack: &Stack, margins: [i32; N]) {
     let c = w.content.clone();
     let rules = c.enchanting();
-    let modifier = w.craft_check(rules.stat, rules.skill);
+    let modifier = w.craft_check(rules.stat, rules.skill.id());
     let affixes = &stack.magic().expect("magic").affixes;
     let naturals: [i32; N] = std::array::from_fn(|i| {
         natural_for(margins[i], modifier, rules.salvage_against(&affixes[i]))

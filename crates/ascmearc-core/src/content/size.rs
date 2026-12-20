@@ -6,6 +6,7 @@
 //! Every race and creature type has a size, [`MEDIUM`] unless it names another.
 
 use super::ContentError;
+use super::table::Table;
 use serde::Deserialize;
 
 /// The size of every race and creature type that names none; the file must have it.
@@ -36,17 +37,13 @@ pub struct SizeDef {
     pub drops: u16,
 }
 
+super::table::record!(SizeDef = "size");
+
 /// Parses `data/sizes.toml`.
-pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SizeDef>, ContentError> {
+pub(super) fn parse(file: &str, text: &str) -> Result<Table<SizeDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
     let parsed: SizeFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    let mut sizes: Vec<SizeDef> = Vec::new();
-    for size in parsed.size {
-        if sizes.iter().any(|s| s.id == size.id) {
-            return Err(err(format!("duplicate size id `{}`", size.id)));
-        }
-        sizes.push(size);
-    }
+    let sizes = Table::new(parsed.size.into_iter().map(|size| (file, size)))?;
     if !sizes.iter().any(|s| s.id == MEDIUM) {
         return Err(err(format!(
             "a size with id `{MEDIUM}` is required: it is the size of whatever names none"

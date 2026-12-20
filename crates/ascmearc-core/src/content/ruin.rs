@@ -6,7 +6,9 @@
 //! The rule itself lives in `world/magic/ruin.rs`: which casts ruin, what is spared, the draws, and
 //! what the player is told.
 
-use super::{Content, DamageTypeId, ItemClassId, MaterialId};
+use super::{
+    Content, DamageTypeDef, DamageTypeId, ItemClassDef, ItemClassId, MaterialDef, MaterialId, Ref,
+};
 use crate::object::Stack;
 use serde::Deserialize;
 
@@ -50,9 +52,9 @@ pub(super) struct RuinFile {
 #[serde(deny_unknown_fields)]
 struct RowSpec {
     #[serde(rename = "type")]
-    kind: String,
-    class: Option<String>,
-    material: Option<String>,
+    kind: Ref<DamageTypeDef>,
+    class: Option<Ref<ItemClassDef>>,
+    material: Option<Ref<MaterialDef>>,
     group: Option<String>,
     percent: u32,
     says: [String; 2],
@@ -79,27 +81,19 @@ impl super::table::Rules for RuinRules {
     const PATH: &'static str = "data/ruin.toml";
     type File = RuinFile;
 
-    fn resolve(parsed: RuinFile, content: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: RuinFile, _: &super::Content) -> Result<Self, String> {
         let mut rows = Vec::new();
         for (i, row) in parsed.ruin.into_iter().enumerate() {
             let at = |m: String| format!("ruin {}: {m}", i + 1);
-            let kind = (content.damage_type_id(&row.kind))
-                .ok_or_else(|| at(format!("unknown damage type `{}`", row.kind)))?;
             let of = match (row.class, row.material, row.group) {
-                (Some(class), None, None) => RuinOf::Class(
-                    (content.item_class_id(&class))
-                        .ok_or_else(|| at(format!("unknown item class `{class}`")))?,
-                ),
-                (None, Some(material), None) => RuinOf::Material(
-                    (content.material_id(&material))
-                        .ok_or_else(|| at(format!("unknown material `{material}`")))?,
-                ),
+                (Some(class), None, None) => RuinOf::Class(class.id()),
+                (None, Some(material), None) => RuinOf::Material(material.id()),
                 (None, None, Some(group)) => RuinOf::Group(group),
                 _ => return Err(at("name one of `class`, `material`, or `group`".into())),
             };
             let [one, many] = row.says;
             rows.push(RuinRow {
-                kind,
+                kind: row.kind.id(),
                 of,
                 percent: row.percent,
                 one,

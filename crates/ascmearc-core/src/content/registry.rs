@@ -114,10 +114,6 @@ content! {
         /// Mimics (`data/mimics.toml`): a family generated into
         /// [`Content::creatures`] after the animated types.
         pub(super) mimics: mimic::Mimics,
-        /// Part names (`data/parts.toml`), in file order.
-        pub(super) parts: Vec<PartDef>,
-        /// Item classes, in the order item lists group by.
-        pub(super) item_classes: Vec<ItemClassDef>,
         /// Grimoires (`data/grimoires.toml`): generated into
         /// [`Content::objects`] after every object file, one for each spell scroll.
         pub(super) grimoires: grimoire::Grimoires,
@@ -129,8 +125,6 @@ content! {
         pub(super) uniques: Uniques,
         /// Every object any quest may ask for, gathered once at load ([`Content::quest_objects`]).
         pub(super) quest_objects: BTreeMap<Option<String>, BTreeSet<ObjectId>>,
-        /// Equipment slots, in display order.
-        pub(super) slots: Vec<SlotDef>,
         /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
         pub(super) trap_avoid: TrapAvoid,
         /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
@@ -149,8 +143,6 @@ content! {
         pub(super) light_slots: usize,
         pub(super) visions: Vec<VisionProfile>,
         pub(super) vision_ids: BTreeMap<String, usize>,
-        /// In `data/sizes.toml` order.
-        pub(super) sizes: Vec<SizeDef>,
         /// In `data/creature_rarities.toml` order.
         pub(super) creature_rarities: Vec<CreatureRarity>,
         /// The campaigns, in [`ContentFiles::campaign_order`].
@@ -227,19 +219,12 @@ content! {
         pub(super) hunger: Loaded<HungerDef>,
         /// The corpse object of each creature type, by creature id (`None`: it leaves none).
         pub(super) corpses: Vec<Option<ObjectId>>,
-        /// What weapon skill and style ranks teach (`data/weapon_abilities/`, the combat
-        /// progression design §4), in path order.
-        pub(super) weapon_abilities: Table<WeaponAbility>,
         /// The spells' cost table (`data/spells.toml`).
         pub(super) spell_rules: Loaded<SpellRules>,
         /// What a failed study may bring (`data/mishaps/`), in path order.
         pub(super) mishaps: Table<Mishap>,
         /// The miscast table (`data/miscasts/`), ordered by its totals.
         pub(super) miscasts: Table<Miscast>,
-        /// What rods do (`data/rod_effects/`), in path order.
-        pub(super) rod_effects: Table<RodEffect>,
-        /// Spells (`data/spells/`), in path order; none without the files.
-        pub(super) spells: Table<SpellData>,
         /// The statuses `kind = "hex"` spells lay, in status order (computed from `spells`).
         pub(super) hex_statuses: Vec<StatusId>,
         /// Talents (`data/talents/`, its trees and systems too); none without the
@@ -278,8 +263,6 @@ content! {
         /// The languages under `lang/` with a `lang.toml`: their names and files, and the one
         /// shown beside English, loaded (`languages.rs`).
         pub(super) languages: languages::Languages,
-        /// What people ask of the player (`data/quests.toml`), in file order.
-        pub(super) quests: Table<QuestDef>,
         /// The ways a run ends other than by death (each campaign's `data/endings/`), in table
         /// order.
         pub(super) endings: Table<EndingDef>,
@@ -300,6 +283,14 @@ content! {
     }
 
     fn load_files(files) -> content {
+        table weapon_abilities: WeaponAbility => all=weapon_abilities one=weapon_ability id=weapon_ability_id;
+        table spells: SpellData => all=spells one=spell id=spell_id;
+        table quests: QuestDef => all=quests one=quest id=quest_id;
+        table item_classes: ItemClassDef => all=item_classes one=item_class id=item_class_id;
+        table slots: SlotDef => all=slots one=slot id=slot_id;
+        table sizes: SizeDef => all=sizes one=size id=size_index;
+        table rod_effects: RodEffect => all=rod_effects one=rod_effect id=rod_effect_index;
+        table parts: PartDef => all=part_defs id=part_id;
         table terrain: TerrainDef => all=terrain_defs one=terrain id=terrain_id;
         table creatures: CreatureDef => all=creature_defs one=creature id=creature_id;
         table materials: MaterialDef => all=materials one=material id=material_id;

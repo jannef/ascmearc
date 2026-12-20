@@ -7,7 +7,8 @@
 use serde::Deserialize;
 
 /// The amounts of blood that live in data.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct BloodRules {
     /// Blood a kill spills (before size, overkill, a critical, and a missile), in stain amounts.
     pub kill: u32,
@@ -21,20 +22,11 @@ pub struct BloodRules {
     pub rage_stage: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct BloodFile {
-    kill: u32,
-    big_hit: u32,
-    big_share: i32,
-    rage_stage: u32,
-}
-
 impl super::table::Rules for BloodRules {
     const PATH: &'static str = "data/rules/blood.toml";
-    type File = BloodFile;
+    type File = Self;
 
-    fn resolve(f: BloodFile, _: &super::Content) -> Result<Self, String> {
+    fn resolve(f: Self, _: &super::Content) -> Result<Self, String> {
         let cap = u32::from(crate::blood::CAP);
         for (key, value) in [("kill", f.kill), ("big_hit", f.big_hit)] {
             if !(1..=cap).contains(&value) {
@@ -49,12 +41,7 @@ impl super::table::Rules for BloodRules {
             let stage = f.rage_stage;
             return Err(format!("`rage_stage` must be from 0 to 100, not {stage}"));
         }
-        Ok(Self {
-            kill: f.kill,
-            big_hit: f.big_hit,
-            big_share: f.big_share,
-            rage_stage: f.rage_stage,
-        })
+        Ok(f)
     }
 }
 

@@ -8,7 +8,8 @@
 use serde::Deserialize;
 
 /// The amounts of char that live in data, each before the jitter.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct CharRules {
     /// Char a burst leaves on each cell it fully reaches (half at its edge) and a cone on each
     /// of its cells.
@@ -23,20 +24,11 @@ pub struct CharRules {
     pub blow: u32,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct CharFile {
-    area: u32,
-    zone: u32,
-    wall: u32,
-    blow: u32,
-}
-
 impl super::table::Rules for CharRules {
     const PATH: &'static str = "data/rules/char.toml";
-    type File = CharFile;
+    type File = Self;
 
-    fn resolve(f: CharFile, _: &super::Content) -> Result<Self, String> {
+    fn resolve(f: Self, _: &super::Content) -> Result<Self, String> {
         let cap = u32::from(crate::blood::CAP);
         let checks = [
             ("area", f.area, cap),
@@ -49,12 +41,7 @@ impl super::table::Rules for CharRules {
                 return Err(format!("`{key}` must be from 1 to {max}, not {value}"));
             }
         }
-        Ok(Self {
-            area: f.area,
-            zone: f.zone,
-            wall: f.wall,
-            blow: f.blow,
-        })
+        Ok(f)
     }
 }
 

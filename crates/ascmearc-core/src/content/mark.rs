@@ -6,7 +6,7 @@
 //! and to damage, to the marker and, from the `allies` skill's rung, to their allies), what it
 //! takes (the `cost` rung of energy), and how many are held (the `count` rung).
 
-use super::StatusId;
+use super::{Ref, SkillDef, StatusDef, StatusId};
 use crate::skills::SkillId;
 use serde::Deserialize;
 
@@ -35,9 +35,9 @@ pub struct MarkingRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct MarkFile {
-    skill: String,
+    skill: Ref<SkillDef>,
     from: u16,
-    status: String,
+    status: Ref<StatusDef>,
     bonus: Rungs,
     cost: Rungs,
     count: Rungs,
@@ -47,7 +47,7 @@ pub(super) struct MarkFile {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AlliesSpec {
-    skill: String,
+    skill: Ref<SkillDef>,
     from: u16,
 }
 
@@ -81,13 +81,7 @@ impl super::table::Rules for MarkingRules {
     const PATH: &'static str = "data/rules/mark.toml";
     type File = MarkFile;
 
-    fn resolve(parsed: MarkFile, content: &super::Content) -> Result<Self, String> {
-        let skill_of =
-            |id: &str| (content.skill_id(id)).ok_or_else(|| format!("unknown skill `{id}`"));
-        let skill = skill_of(&parsed.skill)?;
-        let allies = (skill_of(&parsed.allies.skill)?, parsed.allies.from);
-        let status = (content.status_id(&parsed.status))
-            .ok_or_else(|| format!("unknown status `{}`", parsed.status))?;
+    fn resolve(parsed: MarkFile, _: &super::Content) -> Result<Self, String> {
         for (name, rungs) in [
             ("bonus", &parsed.bonus),
             ("cost", &parsed.cost),
@@ -105,13 +99,13 @@ impl super::table::Rules for MarkingRules {
             return Err("a `cost` is 0 or more, a `count` 1 or more".into());
         }
         Ok(Self {
-            skill,
+            skill: parsed.skill.id(),
             from: parsed.from,
-            status,
+            status: parsed.status.id(),
             bonus: parsed.bonus,
             cost: parsed.cost,
             count: parsed.count,
-            allies,
+            allies: (parsed.allies.skill.id(), parsed.allies.from),
         })
     }
 }

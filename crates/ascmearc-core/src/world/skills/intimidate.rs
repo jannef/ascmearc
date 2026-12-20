@@ -83,7 +83,7 @@ impl World {
                 .skill_effect(&content, Effect::Intimidate);
             let degrees = rules.degrees_at(points);
             let difficulty = self.threat_difficulty(rules.difficulty);
-            if self.cow(foe, difficulty, rules.status, degrees, events) == Fright::NoHeed {
+            if self.cow(foe, difficulty, rules.status.id(), degrees, events) == Fright::NoHeed {
                 self.say(about(msg::skills::NO_HEED));
             }
         } else {

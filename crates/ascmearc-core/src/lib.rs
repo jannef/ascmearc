@@ -9,6 +9,8 @@
 //!
 //! Entry points: load [`content::Content`], create a [`World`], feed it [`Action`]s, and read what
 //! the player perceives through [`World::perception`].
+// `content!` (content/registry.rs) recurses once per line of its list.
+#![recursion_limit = "256"]
 
 pub mod ability;
 pub mod action;

@@ -456,7 +456,7 @@ pub use outcome::{
 };
 pub use overworld::{Landscape, LocalArea, local_area_id, parse_local_area};
 pub use pace::FramePace;
-pub use part::{MAX_OBJECT_PARTS, MAX_PARTS, Part, PartDef, PartId, PartRole};
+pub use part::{MAX_OBJECT_PARTS, Part, PartDef, PartId, PartRole};
 pub use particles::{
     ALPHA_POINTS, AlphaPoint, COLORS as PARTICLE_COLORS, CONTENT_MASKS, ContentMask,
     GLYPHS as PARTICLE_GLYPHS, GlyphPick, GraphicsQuality, Lean, MaskSet, ParticleKind,

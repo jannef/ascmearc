@@ -2,7 +2,7 @@
 //! The rule itself lives in `world/levels/web.rs`; a web burns as any burnable terrain does, by
 //! its own `burn` table (docs/dev/world.md).
 
-use super::{StatusId, TerrainId};
+use super::{Ref, StatusDef, StatusId, TerrainDef, TerrainId};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -23,8 +23,8 @@ pub struct WebRules {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct WebFile {
-    web: String,
-    status: String,
+    web: Ref<TerrainDef>,
+    status: Ref<StatusDef>,
     severity: u16,
     difficulty: i32,
     #[serde(default)]
@@ -43,14 +43,10 @@ impl super::table::Rules for WebRules {
     type File = WebFile;
 
     fn resolve(f: WebFile, content: &super::Content) -> Result<Self, String> {
-        let terrain =
-            |id: &str| (content.terrain_id(id)).ok_or_else(|| format!("unknown terrain `{id}`"));
-        let web = terrain(&f.web)?;
-        if !content.terrain(web).walkable {
-            return Err(format!("terrain `{}` must be walkable", f.web));
+        let web = content.terrain(f.web.id());
+        if !web.walkable {
+            return Err(format!("terrain `{}` must be walkable", web.id));
         }
-        let status = (content.status_id(&f.status))
-            .ok_or_else(|| format!("unknown status `{}`", f.status))?;
         if f.severity == 0 {
             return Err("`severity` is at least 1".into());
         }
@@ -61,8 +57,8 @@ impl super::table::Rules for WebRules {
             size[i] = *add;
         }
         Ok(Self {
-            web,
-            status,
+            web: f.web.id(),
+            status: f.status.id(),
             severity: f.severity,
             difficulty: f.difficulty,
             size,

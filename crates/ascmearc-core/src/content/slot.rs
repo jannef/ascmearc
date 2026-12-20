@@ -17,9 +17,9 @@
 //!
 //! A new slot is one entry in `slots.toml`, and no code (saves change).
 
+use super::table::Table;
 use super::{ActionKind, ContentError};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
 
 /// Index of a slot in [`super::Content::slots`], in display order.
 ///
@@ -98,6 +98,8 @@ pub struct SlotDef {
     pub light_only: bool,
 }
 
+super::table::record!(SlotDef: SlotId = "slot");
+
 impl SlotDef {
     /// Whether one of class `class` (`None`: no character, a creature) has this slot without a
     /// talent opening it: never a grown one.
@@ -107,7 +109,7 @@ impl SlotDef {
 }
 
 /// Parses `data/slots.toml`.
-pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SlotDef>, ContentError> {
+pub(super) fn parse(file: &str, text: &str) -> Result<Table<SlotDef>, ContentError> {
     let err = |m: String| ContentError::new(file, m);
     let parsed: SlotFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     if parsed.slot.len() > MAX_SLOTS {
@@ -116,13 +118,9 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SlotDef>, ContentError
             parsed.slot.len()
         )));
     }
-    let mut ids = BTreeSet::new();
-    let mut slots = Vec::with_capacity(parsed.slot.len());
+    let mut slots = Table::default();
     for spec in parsed.slot {
         let bad = |m: &str| err(format!("slot `{}`: {m}", spec.id));
-        if !ids.insert(spec.id.clone()) {
-            return Err(err(format!("slot ids must be unique: `{}`", spec.id)));
-        }
         let action = ActionKind::ALL
             .iter()
             .copied()
@@ -140,7 +138,7 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SlotDef>, ContentError
             return Err(bad("`light_only` is for a `grown` `hand` slot"));
         }
         let fits = spec.fits.unwrap_or_else(|| spec.id.clone());
-        slots.push(SlotDef {
+        let def = SlotDef {
             id: spec.id,
             name: spec.name,
             fits,
@@ -152,7 +150,8 @@ pub(super) fn parse(file: &str, text: &str) -> Result<Vec<SlotDef>, ContentError
             class: spec.class,
             grown: spec.grown,
             light_only: spec.light_only,
-        });
+        };
+        slots.push(file, def)?;
     }
     Ok(slots)
 }
@@ -186,10 +185,6 @@ mod tests {
         let one = |fields: &str| format!("[[slot]]\nid = \"x\"\nname = \"X\"\n{fields}\n");
         for (text, message) in [
             (one("action = \"wait\"\nmark = \"m\""), "`action` must be"),
-            (
-                one("action = \"wear\"\nmark = \"m\"").repeat(2),
-                "slot ids must be unique",
-            ),
             (
                 one("action = \"wear\"\nmark = \"m\"\nsize = 2"),
                 "unknown field",

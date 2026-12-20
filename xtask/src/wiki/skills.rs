@@ -540,7 +540,7 @@ pub(super) fn intimidating(content: &Content) -> String {
     let benefit = (content.skills().iter())
         .flat_map(|s| s.benefits.iter())
         .find(|b| b.effect == Effect::Intimidate);
-    let status = &content.status(rules.status).name;
+    let status = &content.status(rules.status.id()).name;
     let mut out = format!(
         "Within {} cells; the check is {} + your Strength modifier + what Intimidate adds.\n\n\
          | Intimidate | Adds | {status} for |\n|---:|---:|:---:|\n",

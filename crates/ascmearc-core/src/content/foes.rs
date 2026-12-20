@@ -8,32 +8,25 @@ use super::Content;
 use serde::Deserialize;
 
 /// The kinds of creature as the file gives them, in its order.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct FoeRules {
     /// Creature tags, each once.
     pub kinds: Vec<String>,
 }
 
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct FoeFile {
-    kinds: Vec<String>,
-}
-
 impl super::table::Rules for FoeRules {
     const PATH: &'static str = "data/rules/foes.toml";
-    type File = FoeFile;
+    type File = Self;
 
-    fn resolve(parsed: FoeFile, content: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: Self, content: &super::Content) -> Result<Self, String> {
         for (i, kind) in parsed.kinds.iter().enumerate() {
             content.declared("kinds", kind)?;
             if parsed.kinds[..i].contains(kind) {
                 return Err(format!("`kinds`: `{kind}` twice"));
             }
         }
-        Ok(Self {
-            kinds: parsed.kinds,
-        })
+        Ok(parsed)
     }
 }
 

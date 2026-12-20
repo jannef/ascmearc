@@ -7,30 +7,22 @@
 //! `difficulty` + their Strength modifier + their Intimidate), and the status a failed check
 //! leaves, at the degrees the ladder gives for what their Intimidate adds.
 
-use super::StatusId;
+use super::{Ref, StatusDef};
 use serde::Deserialize;
 
 /// The rules of intimidating that live in data.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct IntimidateRules {
     /// How far the foe may stand, in cells (a disc, as ranges are).
     pub range: i32,
     /// The check's base difficulty, before the Strength modifier and Intimidate are added.
     pub difficulty: i32,
     /// What a foe that fails suffers (one that `flees`: Frightened).
-    pub status: StatusId,
+    pub status: Ref<StatusDef>,
     /// The degrees of it, by what the intimidator's Intimidate adds (the `intimidate` benefit's
     /// points): `(points, degrees)`, from 0 points, rising both ways.
     pub degrees: Vec<(i32, u16)>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct IntimidateFile {
-    range: i32,
-    difficulty: i32,
-    status: String,
-    degrees: Vec<(i32, u16)>,
 }
 
 impl IntimidateRules {
@@ -46,20 +38,13 @@ impl IntimidateRules {
 
 impl super::table::Rules for IntimidateRules {
     const PATH: &'static str = "data/rules/intimidate.toml";
-    type File = IntimidateFile;
+    type File = Self;
 
-    fn resolve(parsed: IntimidateFile, content: &super::Content) -> Result<Self, String> {
-        let status = (content.status_id(&parsed.status))
-            .ok_or_else(|| format!("unknown status `{}`", parsed.status))?;
+    fn resolve(parsed: Self, _: &super::Content) -> Result<Self, String> {
         if !parsed.degrees.windows(2).all(|w| w[0].0 < w[1].0) {
             return Err("`degrees`: [points, degrees] rungs, the points rising".into());
         }
-        Ok(Self {
-            range: parsed.range,
-            difficulty: parsed.difficulty,
-            status,
-            degrees: parsed.degrees,
-        })
+        Ok(parsed)
     }
 }
 

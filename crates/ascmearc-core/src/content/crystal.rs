@@ -16,9 +16,8 @@
 //! to both.
 
 use super::creature::CreatureId;
-use super::{Content, ObjectId};
+use super::{Content, ObjectId, Ref, SkillDef};
 use crate::magic::Affix;
-use crate::skills::SkillId;
 use crate::stats::Stat;
 use serde::Deserialize;
 
@@ -78,11 +77,12 @@ pub struct Crystals {
 }
 
 /// Enchanting's numbers (`data/rules/enchanting.toml`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct EnchantingRules {
     /// The skill that enchants: its `craft` points add to every check, its `enchant_level` is
     /// the reach, and salvage's affix checks mark it.
-    pub skill: SkillId,
+    pub skill: Ref<SkillDef>,
     /// The stat of every enchanting check, salvage's affix checks too.
     pub stat: Stat,
     /// What a salvaged affix's check must reach, before its tier.
@@ -97,19 +97,6 @@ pub struct EnchantingRules {
     pub seal_seconds: u32,
 }
 
-/// `data/rules/enchanting.toml` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RulesFile {
-    skill: String,
-    stat: Stat,
-    salvage_difficulty: i32,
-    salvage_tier_step: u8,
-    level_step: u8,
-    warps_by: i32,
-    seal_seconds: u32,
-}
-
 impl EnchantingRules {
     /// What the salvage check of `affix` must reach: the difficulty plus a point per
     /// `salvage_tier_step` tiers.
@@ -120,26 +107,16 @@ impl EnchantingRules {
 
 impl super::table::Rules for EnchantingRules {
     const PATH: &'static str = "data/rules/enchanting.toml";
-    type File = RulesFile;
+    type File = Self;
 
-    fn resolve(spec: RulesFile, content: &super::Content) -> Result<Self, String> {
-        let skill = (content.skill_id(&spec.skill))
-            .ok_or_else(|| format!("unknown skill `{}`", spec.skill))?;
+    fn resolve(spec: Self, _: &super::Content) -> Result<Self, String> {
         if spec.salvage_tier_step == 0 || spec.level_step == 0 {
             return Err("`salvage_tier_step` and `level_step` must be at least 1".into());
         }
         if spec.warps_by < 1 {
             return Err("`warps_by` must be at least 1".into());
         }
-        Ok(EnchantingRules {
-            skill,
-            stat: spec.stat,
-            salvage_difficulty: spec.salvage_difficulty,
-            salvage_tier_step: spec.salvage_tier_step,
-            level_step: spec.level_step,
-            warps_by: spec.warps_by,
-            seal_seconds: spec.seal_seconds,
-        })
+        Ok(spec)
     }
 }
 

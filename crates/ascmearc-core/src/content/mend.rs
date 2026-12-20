@@ -3,7 +3,7 @@
 //! the thing's material, and Field forge (`world/crafting/field_forge.rs`), anyone's trained in
 //! the file's `skill` (Metalcraft).
 
-use super::SkillId;
+use super::{Ref, SkillDef, SkillId};
 use serde::Deserialize;
 
 /// The numbers of a mend in the field and of a field forge.
@@ -37,50 +37,41 @@ struct Mend {
 #[serde(deny_unknown_fields)]
 struct Forge {
     seconds: u32,
-    skill: String,
+    skill: Ref<SkillDef>,
 }
 
 impl super::table::Rules for MendRules {
     const PATH: &'static str = "data/rules/mend.toml";
     type File = MendFile;
 
-    fn resolve(parsed: MendFile, content: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: MendFile, _: &super::Content) -> Result<Self, String> {
         // No time would pass.
         if parsed.mend.seconds == 0 || parsed.field_forge.seconds == 0 {
             return Err("`seconds` must be at least 1".into());
         }
-        let skill = &parsed.field_forge.skill;
-        let forge_skill = (content.skill_id(skill)).ok_or_else(|| format!("no skill `{skill}`"))?;
         Ok(Self {
             seconds: parsed.mend.seconds,
             difficulty: parsed.mend.difficulty,
             forge_seconds: parsed.field_forge.seconds,
-            forge_skill,
+            forge_skill: parsed.field_forge.skill.id(),
         })
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::content::table::Rules as _;
-
     #[test]
     fn faults_are_refused() {
-        let content = crate::test_support::builtin();
-        let bad = |text: &str| MendRules::read(text, &content).is_err();
-        let forge = "[field_forge]\nseconds = 3600\nskill = \"metalcraft\"\n";
-        assert!(!bad(&format!(
-            "[mend]\nseconds = 600\ndifficulty = 10\n{forge}"
-        )));
-        assert!(bad(&format!(
-            "[mend]\nseconds = 0\ndifficulty = 10\n{forge}"
-        )));
-        assert!(bad(
-            "[mend]\nseconds = 600\ndifficulty = 10\n[field_forge]\nseconds = 0\nskill = \"metalcraft\"\n"
-        ));
-        assert!(bad(
-            "[mend]\nseconds = 600\ndifficulty = 10\n[field_forge]\nseconds = 3600\nskill = \"nothing\"\n"
-        ));
+        let seconds = "`seconds` must be at least 1";
+        crate::test_support::refused(&[
+            ("rules/mend", "seconds = 600", "seconds = 0", seconds),
+            ("rules/mend", "seconds = 3600", "seconds = 0", seconds),
+            (
+                "rules/mend",
+                "\"metalcraft\"",
+                "\"nothing\"",
+                "unknown skill `nothing`",
+            ),
+        ]);
     }
 }
