@@ -431,7 +431,7 @@ fn a_marked_cell_holds_the_snow_since_never_more() {
     level
         .snow_marks
         .insert(FOREST, GameTime::from_seconds(2 * HOUR));
-    let on = |p| crate::snow::on_cell(&level, &content, &cover, p);
+    let on = |p| crate::snow::on_cell(&level, &content, &cover, p, true);
     // 4 mm of water fell since the second hour, 20 mm of snow at the pack's density, more than
     // the pack's 15 mm now: the pack.
     assert_eq!(on(GRASS), cover.pack.depth());
@@ -483,13 +483,14 @@ fn a_stored_squares_marks_are_gone() {
 }
 
 #[test]
-fn a_step_into_a_fresh_track_costs_nothing_for_snow() {
+fn a_marked_cell_costs_what_the_field_does() {
     let mut w = field();
     lay(&mut w, 35);
-    assert!(w.snow_step(GRASS) > 0, "deep enough to slow a walker");
+    let player = w.state.player;
+    let unmarked = w.step_price_at(player, GRASS, false);
     let now = w.state.time;
     w.state.current_mut().snow_marks.insert(GRASS, now);
-    assert_eq!(w.snow_step(GRASS), 0);
+    assert_eq!(w.step_price_at(player, GRASS, false), unmarked);
 }
 
 #[test]

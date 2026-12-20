@@ -15,8 +15,8 @@
 //! any). A marked cell holds only the snow fallen since T
 //! (times its terrain's percent), never more than an unmarked cell would. A mark is dropped once
 //! fresh snow has filled it (at once when the pack has melted), as the clock moves
-//! ([`World::update_snow`]); a square stored keeps none (`world/turn/stored.rs`). The rules and
-//! perception read the same snow, marks counted: a step into a track costs only its snow.
+//! ([`World::update_snow`]); a square stored keeps none (`world/turn/stored.rs`). No rule reads
+//! marks: what is drawn, look mode, and the dump do (perception counts them).
 
 use crate::content::Content;
 use crate::geom::Pos;
@@ -65,10 +65,11 @@ impl crate::world::LevelState {
 }
 
 impl World {
-    /// The snow at `p` on the player's level, in µm (module docs).
+    /// The snow at `p` on the player's level as the rules know it, in µm: marks not counted
+    /// (module docs).
     pub(in crate::world) fn snow_at(&self, p: Pos) -> u32 {
         let cover = self.ice_curves.cover().unwrap_or(Cover::NONE);
-        crate::snow::on_cell(self.state.current(), &self.content, &cover, p)
+        crate::snow::on_cell(self.state.current(), &self.content, &cover, p, false)
     }
 
     /// How much dearer a step onto `p` is for its snow, in percent: its depth band's `step`

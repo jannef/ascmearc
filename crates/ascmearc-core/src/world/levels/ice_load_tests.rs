@@ -276,8 +276,9 @@ fn water_frozen_while_its_square_was_stored_holds_only_the_snow_since() {
     run(&mut w, "skip:720h");
     go(&mut w, home);
     assert!(um(&w, p) > 0, "the pond froze");
-    let pack = w.ice_curves.cover().expect("snow").pack.depth();
-    let on_ice = w.snow_at(p);
+    let cover = w.ice_curves.cover().expect("snow");
+    let pack = cover.pack.depth();
+    let on_ice = crate::snow::on_cell(w.state.current(), &w.content, &cover, p, true);
     assert!(on_ice > 0 && on_ice < pack / 2, "{on_ice} of {pack}");
 }
 
