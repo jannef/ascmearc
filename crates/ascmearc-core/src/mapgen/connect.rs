@@ -13,9 +13,9 @@ use std::collections::{BTreeMap, BinaryHeap};
 
 /// A level's ways, the one definition every check and placement asks of what the player reaches
 /// (#3637): walkable ground, every closed door (a locked one too), a secret door, and a seal gate
-/// (the order gates open in is `seals.rs`'s). What a generator must reach is reached
-/// 4-connected ([`Ways::reached`]); what must not be, and a hand-made level's ways out, 8
-/// ([`Ways::walked`]).
+/// (the order gates open in is `seals.rs`'s). Two reaches, as a generator is held stricter than
+/// the player's 8-way walk ([`Ways::reached`], 4-connected) while a hand-made level's drawn
+/// diagonal causeways are walked as drawn ([`Ways::walked`], 8-connected).
 #[derive(Clone, Copy)]
 pub(crate) struct Ways<'a> {
     content: &'a Content,
