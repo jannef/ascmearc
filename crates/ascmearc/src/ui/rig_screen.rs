@@ -85,8 +85,7 @@ impl RigScreen {
         self.rigs.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if self.rigs.is_empty() && fits(panel.y + 2) {
+        if self.rigs.is_empty() && panel.fits(panel.y + 2) {
             console.print_in(
                 x + 2,
                 panel.y + 2,
@@ -96,7 +95,7 @@ impl RigScreen {
             );
         }
         for (row, y) in self.rigs.rows().into_iter().zip(panel.y + 2..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {

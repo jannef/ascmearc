@@ -117,9 +117,8 @@ impl StanceScreen {
         let panel = Panel::new(console, &title, WIDTH, count + 5);
         self.entries.draw_label(console, &panel);
         let x = panel.inner_x();
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         for (row, y) in self.entries.rows().into_iter().zip(panel.y + 2..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {

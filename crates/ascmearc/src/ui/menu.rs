@@ -559,6 +559,12 @@ impl Panel {
         (self.w - 4).max(1)
     }
 
+    /// Whether a body row may be drawn at `y`: above the gap over the footer, so a page cut
+    /// short by a small console still keeps the gap.
+    pub fn fits(&self, y: i32) -> bool {
+        y < self.y + self.h - 3
+    }
+
     /// Rows available between the top margin and the footer.
     pub fn body_rows(&self) -> i32 {
         (self.h - 4).max(0)

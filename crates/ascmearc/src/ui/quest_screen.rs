@@ -150,9 +150,8 @@ impl QuestScreen {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, body + 5);
         info_tabs_line(console, &panel);
         let x = panel.inner_x();
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         let mut y = panel.y + 2;
-        if list.is_empty() && fits(y) {
+        if list.is_empty() && panel.fits(y) {
             console.print_in(x, y, &ui(T::NONE), TEXT_DIM, inner);
             y += 1;
         }
@@ -161,7 +160,7 @@ impl QuestScreen {
         let at = list.iter().position(|(i, _)| *i == Some(self.selected));
         let first = at.unwrap_or(0).saturating_sub(room - 1);
         for (i, text) in list.iter().skip(first).take(room) {
-            if fits(y) {
+            if panel.fits(y) {
                 match i {
                     None => {
                         console.print(x, y, text, TEXT_DIM);
@@ -178,7 +177,7 @@ impl QuestScreen {
         }
         y += 1;
         for (line, strong) in &details {
-            if fits(y) {
+            if panel.fits(y) {
                 console.print(x, y, line, if *strong { TEXT } else { TEXT_DIM });
             }
             y += 1;

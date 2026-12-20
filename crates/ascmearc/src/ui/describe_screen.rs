@@ -130,8 +130,7 @@ impl DescribeScreen {
         let title = format!(" {} ", ui(T::TITLE));
         let panel = Panel::new(console, &title, WIDTH, h);
         let x = panel.inner_x();
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if fits(panel.y + 2) {
+        if panel.fits(panel.y + 2) {
             match &self.title {
                 Some(title) => self.draw_name(console, (x, panel.y + 2), title, width),
                 None => {
@@ -142,7 +141,7 @@ impl DescribeScreen {
         }
         for (i, row) in rows.iter().enumerate() {
             let y = panel.y + 4 + i as i32;
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             if let Some(label) = row.label {

@@ -370,15 +370,14 @@ impl ChargenTalentsScreen {
         panel.glaze(console);
         list.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if list.is_empty() && fits(top) {
+        if list.is_empty() && panel.fits(top) {
             console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
         }
         let name_w = (list.iter().map(|e| e.name.chars().count()).max()).unwrap_or(0) as i32;
         let cursor = list.cursor();
         let visible = (panel.h - EXTRA).max(1) as usize;
         for (row, y) in list.rows().into_iter().take(visible).zip(top..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {
@@ -414,7 +413,7 @@ impl ChargenTalentsScreen {
         let words: Vec<String> = text.split(' ').map(String::from).collect();
         let lines = fit_joined(&words, " ", panel.inner_w());
         for (line, y) in lines.iter().take(3).zip(panel.y + panel.h - 6..) {
-            if fits(y) && y >= top + count {
+            if panel.fits(y) && y >= top + count {
                 console.print(x, y, line, color);
             }
         }

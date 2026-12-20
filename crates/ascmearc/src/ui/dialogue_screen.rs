@@ -285,11 +285,9 @@ impl DialogueScreen {
         };
         let panel = Panel::new(console, &title, WIDTH, h);
         let x = panel.inner_x();
-        // Rows from the footer's down would draw over it, or the frame, of a panel cut short.
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         let mut y = panel.y + 2;
         for line in &said {
-            if fits(y) {
+            if panel.fits(y) {
                 console.print_in(x, y, line, TEXT, panel.inner_w());
             }
             y += 1;
@@ -298,7 +296,7 @@ impl DialogueScreen {
         let rows =
             (self.topics.iter().enumerate()).map(|(i, (_, name))| format!("{}  {name}", i + 1));
         for (i, row) in rows.enumerate() {
-            if fits(y) {
+            if panel.fits(y) {
                 let selected = i == self.selected;
                 let color = if selected { ACCENT } else { TEXT };
                 if selected {

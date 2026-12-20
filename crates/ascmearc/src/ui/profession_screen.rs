@@ -200,7 +200,6 @@ impl ProfessionScreen {
         self.recipes.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 2;
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         let top = panel.y + 2;
         // The name column fits the longest name ("x - Greater potion of presence") and a gap.
         let longest = (self.recipes.iter())
@@ -208,11 +207,11 @@ impl ProfessionScreen {
             .max()
             .unwrap_or(0);
         let name_w = NAME_W.max(longest + 5);
-        if self.recipes.is_empty() && fits(top) {
+        if self.recipes.is_empty() && panel.fits(top) {
             console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
         }
         for (row, y) in self.recipes.rows().into_iter().zip(top..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {
@@ -245,7 +244,7 @@ impl ProfessionScreen {
         }
         // Under the list: what the selected recipe takes, in full.
         let under = panel.y + panel.h - 4;
-        if let Some(entry) = self.recipes.selected().filter(|_| fits(under)) {
+        if let Some(entry) = self.recipes.selected().filter(|_| panel.fits(under)) {
             let text = ui_with(T::TAKES, &[("takes", entry.takes.clone().into())]);
             console.print_in(x, under, &text, TEXT_DIM, panel.inner_w());
         }
