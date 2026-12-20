@@ -14,11 +14,12 @@ use std::sync::LazyLock;
 
 static BUILTIN: LazyLock<Arc<Content>> = LazyLock::new(|| Arc::new(quiet()));
 
-/// The built-in files without `data/miscast.toml`: no Spellcraft check after a cast, so the tests
-/// of a cast's own draws and effects read the cast alone (miscasts are `miscast_tests.rs`').
+/// The built-in files without the miscast table (`data/miscasts/`): a failed Spellcraft check
+/// befalls nothing, so the tests of a cast's own draws and effects read the cast alone (miscasts
+/// are `miscast_tests.rs`').
 pub(in crate::world) fn files() -> crate::content::ContentFiles {
     let mut files = crate::content::ContentFiles::builtin();
-    files.remove("data/miscast.toml");
+    files.remove("data/miscasts/");
     files
 }
 

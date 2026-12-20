@@ -1,18 +1,17 @@
 //! Sunlight and sky light through the whole turn pipeline.
 
 use super::light_tests::{check_invariants, check_wall_completion};
-use crate::content::ContentFiles;
 use crate::light::{Light, Sun};
 use crate::perception::{CellView, Emitter, PerceptionView, SeenLight};
 use crate::replay::Replay;
-use crate::test_support::builtin;
+use crate::test_support::{builtin, scene};
 use crate::world::*;
 use proptest::prelude::*;
 use std::collections::BTreeSet;
 
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
+id = "sun_void"
 form = "wall"
 name = "rock"
 glyph = " "
@@ -21,24 +20,24 @@ walkable = false
 transparent = false
 
 [[terrain]]
-id = "grass"
-name = "grass"
+id = "sun_grass"
+name = "sun_grass"
 glyph = "."
 fg = "#80a060"
 
 [[terrain]]
-id = "wall"
+id = "sun_wall"
 form = "wall"
-name = "wall"
+name = "sun_wall"
 glyph = "#"
 fg = "#a0a0a0"
 walkable = false
 transparent = false
 
 [[terrain]]
-id = "tree"
-ground = "grass"
-name = "tree"
+id = "sun_tree"
+ground = "sun_grass"
+name = "sun_tree"
 glyph = "T"
 fg = "#40a040"
 walkable = false
@@ -47,59 +46,52 @@ height = 2
 
 # Transparent casters, so a viewer sees the shadows on every side of them.
 [[terrain]]
-id = "bush"
-ground = "grass"
-name = "bush"
+id = "sun_bush"
+ground = "sun_grass"
+name = "sun_bush"
 glyph = "b"
 fg = "#40a040"
 walkable = false
 height = 2
 
 [[terrain]]
-id = "stump"
-ground = "grass"
-name = "stump"
+id = "sun_stump"
+ground = "sun_grass"
+name = "sun_stump"
 glyph = "s"
 fg = "#806040"
 walkable = false
 height = 1
 
 [[terrain]]
-id = "porch"
-name = "porch"
+id = "sun_porch"
+name = "sun_porch"
 glyph = "="
 fg = "#a08060"
 roofed = true
 
 [[terrain]]
-id = "door_closed"
+id = "sun_door_closed"
 form = "wall"
 name = "closed door"
 glyph = "+"
 fg = "#a06030"
 walkable = false
 transparent = false
-opens_to = "door_open"
+opens_to = "sun_door_open"
 
 [[terrain]]
-id = "door_open"
-ground = "grass"
+id = "sun_door_open"
+ground = "sun_grass"
 name = "open door"
 glyph = "'"
 fg = "#a06030"
-closes_to = "door_closed"
+closes_to = "sun_door_closed"
 "##;
 
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-
-[[creature]]
-id = "rat"
+id = "sun_rat"
 name = "rat"
 glyph = "r"
 fg = "#806040"
@@ -108,37 +100,39 @@ weight = 4000
 
 const LIGHTS: &str = r##"
 [[light]]
-id = "lantern"
+id = "sun_lantern"
 color = [255, 255, 255, 0]
 radius = 3
 "##;
 
-const VISION: &str = r##"
-[[vision]]
-id = "normal"
-name = "Normal"
-threshold = 40
-
-[[vision]]
-id = "low_light"
-name = "Low-light"
-threshold = 12
+const LANTERN: &str = r##"
+[[object]]
+id = "sun_lantern"
+name = "lantern"
+glyph = "("
+fg = "#7a7d80"
+class = "tools"
+materials = ["iron"]
+weight = 1200
+value = 6
+slot = "tool"
+light = "sun_lantern"
 "##;
 
 const LEGEND: &str = r##"
 [legend]
-" " = "void"
-"." = "grass"
-"#" = "wall"
-"T" = "tree"
-"b" = "bush"
-"s" = "stump"
-"=" = "porch"
-"+" = "door_closed"
-"'" = "door_open"
-"@" = { terrain = "grass", spawn = "player" }
-"P" = { terrain = "porch", spawn = "player" }
-"r" = { terrain = "grass", creature = "rat" }
+" " = "sun_void"
+"." = "sun_grass"
+"#" = "sun_wall"
+"T" = "sun_tree"
+"b" = "sun_bush"
+"s" = "sun_stump"
+"=" = "sun_porch"
+"+" = "sun_door_closed"
+"'" = "sun_door_open"
+"@" = { terrain = "sun_grass", spawn = "player" }
+"P" = { terrain = "sun_porch", spawn = "player" }
+"r" = { terrain = "sun_grass", creature = "sun_rat" }
 "##;
 
 /// A world on one level of `kind` with `map`, starting at `time` (`hh:mm`) with normal eyes and an
@@ -149,30 +143,24 @@ fn world(map: &str, kind: &str, time: &str) -> World {
 
 /// A world on one level of `kind` with `map`, starting on `date` (`[year, month, day]`) at `time`
 /// (`hh:mm`) with normal eyes and an unlit lantern, under the moons of `sky` (a `data/sky.toml`)
-/// at 30° N on an untilted world: every day the sun rises at about six, stands 60° high in the
-/// south at noon, and sets at about six, so these tests read one plain day.
+/// and a clear sky at 30° N on an untilted world: every day the sun rises at about six, stands
+/// 60° high in the south at noon, and sets at about six, so these tests read one plain day.
 pub(super) fn sky_world(map: &str, kind: &str, date: [u32; 3], time: &str, sky: &str) -> World {
-    let mut files = ContentFiles::default();
-    files.insert("data/sky.toml", &format!("latitude = 30.0\n{sky}"));
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/lights.toml", LIGHTS);
-    files.insert("data/vision.toml", VISION);
-    crate::world::items::lamp_tests::with_lantern(&mut files);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert(
-        "levels/test.toml",
-        &format!("name = \"Test\"\nkind = \"{kind}\"\nmap = '''\n{map}'''\n"),
+    let level = format!("name = \"Test\"\nkind = \"{kind}\"\nmap = '''\n{map}'''\n{LEGEND}");
+    let scenario = format!(
+        "name = \"T\"\nstart_level = \"sun\"\nwield = [\"sun_lantern\"]\n\
+         start_time = \"{time}\"\nstart_date = {date:?}\n"
     );
-    files.insert(
-        "scenarios/test.toml",
-        &format!(
-            "name = \"T\"\nstart_level = \"test\"\nwield = [\"lantern\"]\nstart_time = \"{time}\"\n\
-             start_date = {date:?}\n"
-        ),
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    World::new(content, "test", None).expect("world")
+    let lights = crate::content::ContentFiles::builtin().table_text("lights") + LIGHTS;
+    (scene("").without_weather())
+        .file("data/sky.toml", &format!("latitude = 30.0\n{sky}"))
+        .file("data/terrain/zz_sun.toml", TERRAIN)
+        .file("data/creatures/zz_sun.toml", CREATURES)
+        .file("data/lights.toml", &lights)
+        .file("data/objects/zz_sun.toml", LANTERN)
+        .file("levels/sun.toml", &level)
+        .file("scenarios/sun.toml", &scenario)
+        .world_of("sun")
 }
 
 fn outdoors(map: &str, time: &str) -> World {

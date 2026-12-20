@@ -83,7 +83,7 @@ const MIMIC: Pos = Pos::new(3, 1);
 fn files() -> ContentFiles {
     let mut files = ContentFiles::builtin();
     // No miscasts: Knock goes off when cast.
-    files.remove("data/miscast.toml");
+    files.remove("data/miscasts/");
     files.insert("levels/mimic_hall.toml", HALL);
     files.insert("levels/mimic_twin.toml", TWIN);
     files.insert("levels/mimic_kobolds.toml", KOBOLDS);
