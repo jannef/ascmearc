@@ -4,6 +4,7 @@
 #
 #   slot.sh acquire SLUG [BRANCH]       take a free slot; prints its worktree and the env to build with
 #   slot.sh release SLUG [--discard]    give SLUG's slot back (refuses unpushed or uncommitted work)
+#   slot.sh mine SLUG                   print the worktree of the slot SLUG holds; fail if it holds none
 #   slot.sh status                      each slot: lock owner and age, branch, target and incremental size
 #   slot.sh trim [N] [--max-gb G] [--force]  delete target/**/incremental; say if a target is still over G GB
 #   slot.sh init N                      create slots 1..N (skips those that exist)
@@ -31,7 +32,7 @@ fi
 die() { echo "slot.sh: $*" >&2; exit 1; }
 
 usage() {
-  sed -n '5,9p' "$0" | sed 's/^# *//' >&2
+  sed -n '5,10p' "$0" | sed 's/^# *//' >&2
   exit 2
 }
 
@@ -164,6 +165,19 @@ cmd_release() {
   echo "released $d"
 }
 
+cmd_mine() {
+  local slug=${1:-} d
+  [ -n "$slug" ] || usage
+  if d=$(slot_of "$slug"); then
+    echo "$d/wt"
+  else
+    # A path that does not exist, so `cd "$(slot.sh mine SLUG)"` fails: `cd ""` would succeed
+    # and leave the caller where it was.
+    echo "/nonexistent/$slug-holds-no-slot"
+    die "$slug holds no slot under $ROOT; acquire one, or wait, never borrow another's"
+  fi
+}
+
 cmd_status() {
   local d now
   now=$(date +%s)
@@ -224,6 +238,7 @@ cmd=${1:-}
 case "$cmd" in
   acquire) cmd_acquire "$@" ;;
   release) cmd_release "$@" ;;
+  mine) cmd_mine "$@" ;;
   status) cmd_status ;;
   trim) cmd_trim "$@" ;;
   init) cmd_init "$@" ;;
