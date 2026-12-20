@@ -29,8 +29,9 @@
 use super::{Canvas, Palette, connect};
 use crate::chest::ChestState;
 use crate::content::{
-    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom, secret_look,
+    Content, LevelPlan, LevelTemplate, RoomEffectId, Secret, SpecialRoom, has_key_for, secret_look,
 };
+use crate::door::Lock;
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::add_to_pile;
@@ -71,9 +72,10 @@ pub(super) fn fits_room(canvas: &Canvas, (min, max): (Pos, Pos), doors: &[Pos]) 
         && aside(canvas, doors)
 }
 
-/// Whether the down staircase and every key lying outside a vault are still reached from the up
-/// staircase without `doors`, a locked door, or a secret one: a room whose doors are hidden is
-/// never on the way anywhere the level must lead (`connect::validate`).
+/// Whether the down staircase, and a key for every lock but a chest's, are still reached from the
+/// up staircase without `doors`, a locked door, or a secret one, as `connect::validate` asks once
+/// the doors are hidden: a room whose doors are hidden is never on the way anywhere the level
+/// must lead.
 fn aside(canvas: &Canvas, doors: &[Pos]) -> bool {
     let Some(up) = canvas.up else {
         return false;
@@ -87,12 +89,12 @@ fn aside(canvas: &Canvas, doors: &[Pos]) -> bool {
             && (canvas.is_walkable(p) || content.terrain(canvas.get(p)).is_closed_door())
     };
     let reached = connect::flood(canvas.width(), canvas.height(), up, open);
-    let keys = (canvas.objects.iter())
-        .filter(|(p, pile)| {
-            !canvas.is_stamped(**p) && pile.iter().any(|s| content.object(s.object).key.is_some())
-        })
-        .map(|(p, _)| *p);
-    canvas.down.into_iter().chain(keys).all(|p| reached[p])
+    let holders = (&canvas.objects, &canvas.monsters[..], &canvas.creatures[..]);
+    let keyed = |(p, lock): (&Pos, &Lock)| {
+        content.terrain(canvas.get(*p)).is_shut_chest()
+            || has_key_for(content, lock, holders, |q| reached[q])
+    };
+    canvas.down.is_none_or(|p| reached[p]) && canvas.locks.iter().all(keyed)
 }
 
 /// The top-left corners of the interior of every box of `size` that fits in the level's rock: the

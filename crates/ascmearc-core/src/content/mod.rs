@@ -426,6 +426,7 @@ pub use languages::{LanguageName, Shown};
 pub use laws::{Law, LawRules};
 pub use learning::{Band, Mishap, MishapEffect, ScribeRules, StudyRules, drawn_among};
 pub use leaving::{Laid, Leaving};
+pub(crate) use level::has_key_for;
 pub(crate) use level::validate_route;
 pub use level::{
     CreatureSpawn, HiddenLocation, LevelKind, LevelTemplate, Place, Region, StairsLink, parse_route,
