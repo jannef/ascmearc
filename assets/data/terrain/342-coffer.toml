@@ -5,6 +5,7 @@ id = "coffer"
 name = "coffer"
 description = "An iron-bound coffer, its lock heavy and its key nowhere to be seen."
 walkable = false
+height = 1
 glyph = "▣"
 shine = 0.4
 fg = "#8a7a60"

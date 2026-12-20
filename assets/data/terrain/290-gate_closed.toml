@@ -5,6 +5,7 @@ id = "gate_closed"
 name = "closed gate"
 description = "A gate of rails on leather hinges, tied shut with a loop of rope."
 walkable = false
+height = 1
 glyph = "+"
 fg = "#a07a4a"
 ground = "grass"

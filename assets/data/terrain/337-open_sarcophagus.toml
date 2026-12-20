@@ -6,6 +6,7 @@ name = "open sarcophagus"
 description = "A stone coffin with its lid leant beside it. It is empty."
 stone = true
 walkable = false
+height = 1
 glyph = "□"
 shine = 0.25
 fg = "#8a8274"

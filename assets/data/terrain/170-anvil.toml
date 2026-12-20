@@ -6,6 +6,7 @@ name = "anvil"
 description = "An old anvil, its face pitted and dark, its hammer chained beside it. The forge behind it has been cold for years, but the iron still rings when struck."
 stone = true
 walkable = false
+height = 1
 glyph = "π"
 shine = 0.7
 fg = "#8c8f96"

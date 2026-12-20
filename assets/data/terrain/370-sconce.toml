@@ -9,6 +9,7 @@ shine = 0.5
 fg = "#ffb860"
 ground = "floor"
 walkable = false
+height = 1
 light = "sconce"
 glow = 0.4
 stains = false

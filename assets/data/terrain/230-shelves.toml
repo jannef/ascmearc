@@ -6,6 +6,7 @@ name = "shelves"
 description = "Shelves of rotting scrolls, sagging under the weight of old writing. Most of it has crumbled to dust; some may still be read."
 stone = true
 walkable = false
+height = 1
 glyph = "≡"
 fg = "#a08458"
 ground = "floor"
