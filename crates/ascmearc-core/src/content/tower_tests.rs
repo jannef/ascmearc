@@ -6,26 +6,18 @@
 use super::tower::far_corner;
 use super::*;
 use crate::geom::Pos;
+use crate::test_support::refused;
 use std::sync::Arc;
 
 const BRANCH: &str = "campaigns/showcase/data/dungeons/tower_climb.toml";
 const CLEARING: &str = "campaigns/showcase/levels/tower_climb.toml";
 const TOP: &str = "campaigns/showcase/levels/tower_climb_top.toml";
 
-/// The load error with `path`'s text `from` replaced by `to`.
-fn refused(path: &str, from: &str, to: &str) -> String {
-    let mut files = ContentFiles::builtin();
-    let text = files.get(path).expect("the file").to_string();
-    assert!(text.contains(from), "{from}");
-    files.insert(path, &text.replacen(from, to, 1));
-    match Content::load(&files) {
-        Ok(_) => panic!("`{to}` loads"),
-        Err(e) => e.to_string(),
-    }
-}
-
 #[test]
 fn a_tower_refuses_what_belongs_to_a_dungeon() {
+    let no = |from: &str, to: &str, field: &str| {
+        refused(&[(BRANCH, from, to, &format!("a tower has no `{field}`"))]);
+    };
     // The branch fields, after `kind`.
     let kind = "kind = \"tower\"\n";
     for (field, line) in [
@@ -33,8 +25,7 @@ fn a_tower_refuses_what_belongs_to_a_dungeon() {
         ("bottom", "bottom = \"tower_climb_top\""),
         ("below", "below = \"depths:3\""),
     ] {
-        let err = refused(BRANCH, kind, &format!("{kind}{line}\n"));
-        assert!(err.contains(&format!("a tower has no `{field}`")), "{err}");
+        no(kind, &format!("{kind}{line}\n"), field);
     }
     // The level fields, in the template.
     let generator = "generator = { kind = \"tower\" }\n";
@@ -45,72 +36,88 @@ fn a_tower_refuses_what_belongs_to_a_dungeon() {
         ("ores", "ores = []"),
         ("temperature", "temperature = 9"),
     ] {
-        let err = refused(BRANCH, generator, &format!("{generator}{line}\n"));
-        assert!(err.contains(&format!("a tower has no `{field}`")), "{err}");
+        no(generator, &format!("{generator}{line}\n"), field);
     }
     // And in a row of the floors' own, after the template's fields.
     let last = "room_effects = { chance = 0 }\n";
     let row = |text: &str| format!("{last}[[dungeon.levels]]\nfrom = 1\n{text}\n");
-    let err = refused(BRANCH, last, &row("vaults = [\"barrow_chamber\"]"));
-    assert!(err.contains("a tower has no `vaults`"), "{err}");
-    let err = refused(BRANCH, last, &row("temperature = 9"));
-    assert!(err.contains("a tower has no `temperature`"), "{err}");
-    let err = refused(BRANCH, last, &row("generator = { kind = \"rooms\" }"));
-    assert!(err.contains("a tower's `generator` is \"tower\""), "{err}");
+    no(last, &row("vaults = [\"barrow_chamber\"]"), "vaults");
+    no(last, &row("temperature = 9"), "temperature");
+    refused(&[(
+        BRANCH,
+        last,
+        &row("generator = { kind = \"rooms\" }"),
+        "a tower's `generator` is \"tower\"",
+    )]);
 }
 
 #[test]
 fn a_tower_takes_the_tower_generator_and_only_a_tower_does() {
-    let err = refused(
-        BRANCH,
-        "generator = { kind = \"tower\" }",
-        "generator = { kind = \"rooms\" }",
-    );
-    assert!(err.contains("a tower's `generator` is \"tower\""), "{err}");
-    let err = refused(BRANCH, "kind = \"tower\"\n", "");
-    assert!(err.contains("belong to `kind = \"tower\"`"), "{err}");
-    let err = refused(BRANCH, "floors = 4", "floors = 2");
-    assert!(
-        err.contains("no floor between its ground and its top"),
-        "{err}"
-    );
-    let err = refused(BRANCH, "top = \"tower_climb_top\"\n", "");
-    assert!(
-        err.contains("needs `floors`, `clearing`, and `top`"),
-        "{err}"
-    );
-    // The Depths are no tower.
-    let depths = "campaigns/showcase/data/dungeons/showcase.toml";
-    let err = refused(
-        depths,
-        "generator = { kind = \"rooms\" }",
-        "generator = { kind = \"tower\" }",
-    );
-    assert!(err.contains("only `kind = \"tower\"` takes"), "{err}");
+    refused(&[
+        (
+            BRANCH,
+            "generator = { kind = \"tower\" }",
+            "generator = { kind = \"rooms\" }",
+            "a tower's `generator` is \"tower\"",
+        ),
+        (
+            BRANCH,
+            "kind = \"tower\"\n",
+            "",
+            "belong to `kind = \"tower\"`",
+        ),
+        (
+            BRANCH,
+            "floors = 4",
+            "floors = 2",
+            "no floor between its ground and its top",
+        ),
+        (
+            BRANCH,
+            "top = \"tower_climb_top\"\n",
+            "",
+            "needs `floors`, `clearing`, and `top`",
+        ),
+        // The Depths are no tower.
+        (
+            "campaigns/showcase/data/dungeons/showcase.toml",
+            "generator = { kind = \"rooms\" }",
+            "generator = { kind = \"tower\" }",
+            "only `kind = \"tower\"` takes",
+        ),
+    ]);
 }
 
 #[test]
 fn the_clearing_and_the_top_must_fit() {
-    let err = refused(BRANCH, "clearing = \"tower_climb\"", "clearing = \"hub\"");
-    assert!(err.contains("is no outdoor level of its campaign"), "{err}");
-    // The clearing's `<` must climb to the first floor from inside the tower.
-    let err = refused(CLEARING, "to = \"tower_climb_floors:1\"", "to = \"hub\"");
-    assert!(
-        err.contains("no `<` to `tower_climb_floors:1` inside"),
-        "{err}"
-    );
-    // The top's `>` must lead back to the highest floor where its `<` stands.
-    let err = refused(TOP, "pppppp>W", "ppppp>pW");
-    assert!(
-        err.contains("with a `>` back to `tower_climb_floors:2` at (32, 14)"),
-        "{err}"
-    );
-    let err = refused(
-        TOP,
-        "to = \"tower_climb_floors:2\"",
-        "to = \"tower_climb_floors:1\"",
-    );
-    assert!(err.contains("`top = \"tower_climb_top\"`"), "{err}");
+    refused(&[
+        (
+            BRANCH,
+            "clearing = \"tower_climb\"",
+            "clearing = \"hub\"",
+            "is no outdoor level of its campaign",
+        ),
+        // The clearing's `<` must climb to the first floor from inside the tower.
+        (
+            CLEARING,
+            "to = \"tower_climb_floors:1\"",
+            "to = \"hub\"",
+            "no `<` to `tower_climb_floors:1` inside",
+        ),
+        // The top's `>` must lead back to the highest floor where its `<` stands.
+        (
+            TOP,
+            "pppppp>W",
+            "ppppp>pW",
+            "with a `>` back to `tower_climb_floors:2` at (32, 14)",
+        ),
+        (
+            TOP,
+            "to = \"tower_climb_floors:2\"",
+            "to = \"tower_climb_floors:1\"",
+            "`top = \"tower_climb_top\"`",
+        ),
+    ]);
 }
 
 #[test]

@@ -4,6 +4,7 @@
 
 use super::*;
 use crate::mapgen::{Visit, generate_for};
+use crate::test_support::refused;
 
 const DEPTHS: &str = "campaigns/showcase/data/dungeons/showcase.toml";
 /// The last line of the Depths' template.
@@ -49,19 +50,27 @@ fn a_run_mark_loads_and_a_broken_file_is_refused() {
     let content = load_with(file, hand, &hand.replace("\"level\"", "\"run\"")).expect("loads");
     let seals = content.seals();
     assert_eq!(seals.mark("hand").expect("hand").scope, SealScope::Run);
-    let err = load_with(file, "id = \"eye\"", "id = \"hand\"").expect_err("twice");
-    assert!(err.contains("mark `hand` is given twice"), "{err}");
-    let err = load_with(file, "scope = \"level\"", "scope = \"floor\"").expect_err("scope");
-    assert!(err.contains("data/seals.toml"), "{err}");
-    // The gate a door: refused.
-    let gate = "data/terrain/996-seal_gate.toml";
-    let err = load_with(
-        gate,
-        "walkable = false\n",
-        "walkable = false\nopens_to = \"seal_gate_open\"\n",
-    )
-    .expect_err("a door");
-    assert!(err.contains("`seal_gate` is solid, no door"), "{err}");
+    refused(&[
+        (
+            file,
+            "id = \"eye\"",
+            "id = \"hand\"",
+            "mark `hand` is given twice",
+        ),
+        (
+            file,
+            "scope = \"level\"",
+            "scope = \"floor\"",
+            "data/seals.toml",
+        ),
+        // The gate a door: refused.
+        (
+            "data/terrain/996-seal_gate.toml",
+            "walkable = false\n",
+            "walkable = false\nopens_to = \"seal_gate_open\"\n",
+            "`seal_gate` is solid, no door",
+        ),
+    ]);
 }
 
 #[test]
@@ -87,14 +96,14 @@ fn walls_are_a_solid_terrain_nothing_breaks_with_no_veins_beside_them() {
             "walls = \"adamant\"\nores = [\"iron\"]",
             "not both `walls` and `ores`",
         ),
+        (
+            "walls = \"adamant\"\nroom_effects = { favoured = { great_treasury = 10 } }",
+            "no sealed room",
+        ),
     ] {
-        let err = depths_with(walls).expect_err(walls);
-        assert!(err.contains(wants), "{walls}: {err}");
+        let to = format!("{TEMPLATE_END}{walls}\n");
+        refused(&[(DEPTHS, TEMPLATE_END, &to, wants)]);
     }
-    let err =
-        depths_with("walls = \"adamant\"\nroom_effects = { favoured = { great_treasury = 10 } }");
-    let err = err.expect_err("a favoured sealed room");
-    assert!(err.contains("no sealed room"), "{err}");
 }
 
 /// Floor `depth` of the Depths of `content` made from `seed`.
@@ -160,7 +169,6 @@ fn seals_are_refused_without_what_holds_the_puzzle() {
             "a `rooms` floor only",
         ),
     ] {
-        let err = load_with(GRUNDLEAS, row, to).expect_err(to);
-        assert!(err.contains(wants), "{to}: {err}");
+        refused(&[(GRUNDLEAS, row, to, wants)]);
     }
 }

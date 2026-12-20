@@ -164,14 +164,21 @@ impl ContentFiles {
     }
 
     /// Replaces `from` with `to` in every file of table `name` (tests: a built-in entry changed,
-    /// whichever file holds it). Panics when no file holds `from`, so a test never edits nothing.
+    /// whichever file holds it; a `name` ending in `.toml` is one file's path). Panics when no file
+    /// holds `from`, so a test never edits nothing.
     #[cfg(test)]
     pub(crate) fn replace_in_table(&mut self, name: &str, from: &str, to: &str) {
         let mut found = false;
-        self.edit_table(name, |text| {
+        let mut edit = |text: &str| {
             found |= text.contains(from);
             text.replace(from, to)
-        });
+        };
+        if name.ends_with(".toml") {
+            let edited = edit(self.get(name).expect("the file"));
+            self.insert(name, &edited);
+        } else {
+            self.edit_table(name, edit);
+        }
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
