@@ -73,17 +73,7 @@ impl Content {
 
     /// The vision profile with id `name`.
     pub fn vision(&self, name: &str) -> Option<&VisionProfile> {
-        self.vision_index(name).map(|i| &self.visions[i])
-    }
-
-    /// Index of profile `name` in [`Content::vision_profiles`].
-    pub fn vision_index(&self, name: &str) -> Option<usize> {
-        self.vision_ids.get(name).copied()
-    }
-
-    /// Every vision profile in file order; never empty.
-    pub fn vision_profiles(&self) -> &[VisionProfile] {
-        &self.visions
+        self.vision_index(name).map(|i| self.visions.at(i))
     }
 
     /// A hand-made level. Generated levels (`depths:3`, `local:12,30`) are not stored here; see

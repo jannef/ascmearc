@@ -698,12 +698,7 @@ impl Content {
         if profiles.is_empty() {
             return Err(err("at least one vision profile is required".into()));
         }
-        for (i, profile) in profiles.into_iter().enumerate() {
-            if self.vision_ids.insert(profile.id.clone(), i).is_some() {
-                return Err(err(format!("duplicate vision id `{}`", profile.id)));
-            }
-            self.visions.push(profile);
-        }
+        self.visions = Table::new(profiles.into_iter().map(|p| (path, p)))?;
         Ok(())
     }
 

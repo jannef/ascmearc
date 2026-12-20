@@ -7,7 +7,7 @@ impl Content {
     /// `data/status/`, in path order (`NNN-<id>.toml`: the number keeps their order).
     pub(super) fn load_statuses(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/status/";
-        let (healing, mut list) = status::parse_table(files.table("status"), self)?;
+        let (healing, mut list) = status::parse_table(files.table("status"))?;
         for def in list.iter_mut() {
             def.grants = (self.traits.granted(&def.grants_spec))
                 .map_err(|m| ContentError::new(path, format!("status `{}`: {m}", def.id)))?;
@@ -22,7 +22,7 @@ impl Content {
     pub(super) fn load_diseases(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
         let path = "data/diseases.toml";
         let text = files.get(path)?;
-        let (status, list) = disease::parse(path, text, self)?;
+        let (status, list) = disease::parse(path, text)?;
         if let Some(status) = status {
             let def = self.status(status);
             if def.tick.is_some()
@@ -41,7 +41,11 @@ impl Content {
                     ),
                 ));
             }
-            if let Some(other) = self.statuses.iter().find(|s| s.follows == Some(status)) {
+            if let Some(other) = self
+                .statuses
+                .iter()
+                .find(|s| s.follows.map(|r| r.id()) == Some(status))
+            {
                 return Err(ContentError::new(
                     path,
                     format!(

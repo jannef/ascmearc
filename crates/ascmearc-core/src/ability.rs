@@ -1410,7 +1410,7 @@ pub(crate) fn class_cooldown(
     let mods = actor.talent_mods(content);
     let cooldowns: Vec<StatusId> = match active {
         ClassActive::Rage => (mods.martial.rage_status(content).into_iter())
-            .flat_map(|s| [Some(s), content.status(s).follows])
+            .flat_map(|s| [Some(s), content.status(s).follows.map(|r| r.id())])
             .flatten()
             .collect(),
         // The ascetic's tricks and Smite cost

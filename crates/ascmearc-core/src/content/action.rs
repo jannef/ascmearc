@@ -142,6 +142,18 @@ pub enum ActionKind {
     Climb,
 }
 
+/// Read by its id (`"read"`).
+impl<'de> Deserialize<'de> for ActionKind {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let id = String::deserialize(d)?;
+        (Self::ALL.iter().copied())
+            .find(|k| k.id() == id)
+            .ok_or_else(|| {
+                serde::de::Error::custom(format!("unknown action `{id}` (an id in actions.toml)"))
+            })
+    }
+}
+
 impl ActionKind {
     /// Every kind, in `data/actions.toml` order (a slice: a new kind goes next to its group).
     pub const ALL: &[ActionKind] = &[

@@ -98,7 +98,7 @@ impl World {
             self.say(Msg::new(msg::uniques::RAGE_WAKES).role("who", who));
         }
         // Exhausted, what follows the rage, ends first.
-        let after = content.status(raging).follows;
+        let after = content.status(raging).follows.map(|r| r.id());
         let tired = (self.state.actors.get_mut(&id)).and_then(|a| {
             let effect = a.effects.get(after?).copied()?;
             a.edit(&content).effects.remove(effect.status);

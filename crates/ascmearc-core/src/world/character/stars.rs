@@ -57,7 +57,11 @@ pub(in crate::world) fn wading(content: &Content, terrain: &TerrainDef) -> bool 
     let Some(id) = content.terrain_id(&terrain.id) else {
         return false;
     };
-    (content.disease_ids()).any(|(_, d)| d.wading.as_ref().is_some_and(|w| w.terrain.contains(&id)))
+    (content.disease_ids()).any(|(_, d)| {
+        d.wading
+            .as_ref()
+            .is_some_and(|w| w.terrain.iter().any(|t| t.id() == id))
+    })
 }
 
 /// What [`Progress::once`](crate::world::Progress) records once the Phoenix has risen.

@@ -259,7 +259,7 @@ fn own_power(content: &Content, u: &UniqueDef) -> String {
                 format!("{}% of the hits that leave", hit.chance)
             };
             let resisted = (content.status(status).damage_type).map_or(String::new(), |k| {
-                let kind = &content.damage_type(k).name;
+                let kind = &content.damage_type(k.id()).name;
                 format!(" (less for what resists {kind}, none for what is immune)")
             });
             let status =

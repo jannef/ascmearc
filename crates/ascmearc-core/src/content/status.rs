@@ -22,11 +22,12 @@
 
 use super::action::ActionKind;
 use super::disease::DiseaseId;
-use super::table::Table;
-use super::{Content, ContentError, DamageTypeId, LightId, TraitSet};
+use super::table::{Ref, Table};
+use super::{ContentError, DamageTypeDef, DamageTypeId, LightPreset, TraitSet, VisionProfile};
 use crate::damage::Rider;
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
+use serde::de::Error as _;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -140,7 +141,8 @@ impl Stacking {
 /// What a status does to stats from a severity on: `penalty = { from = 4, strength = -1 }`.
 /// Every rule that reads a stat reads it lowered (raised) by this ([`crate::world::Actor::
 /// effective_stats`]); penalties of several statuses add up.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(from = "PenaltySpec")]
 pub struct Penalty {
     /// The lowest severity it applies at.
     pub from: u16,
@@ -188,23 +190,14 @@ impl CombatBonus {
 /// none named: every kind.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WoundSpec {
-    #[serde(default)]
-    big_hit: u16,
-    #[serde(default)]
-    critical: u16,
-    #[serde(default)]
-    from: Vec<String>,
-}
-
-/// Which blows cause a status, and how many degrees of it: a big hit
-/// or a confirmed critical, of one of `kinds` (every kind when none are named).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Wound {
+    #[serde(default)]
     pub big_hit: u16,
+    #[serde(default)]
     pub critical: u16,
     /// The kinds of damage that wound this way; empty: every kind.
-    pub kinds: Vec<DamageTypeId>,
+    #[serde(default, rename = "from")]
+    pub kinds: Vec<Ref<DamageTypeDef>>,
 }
 
 impl Wound {
@@ -220,7 +213,7 @@ impl Wound {
     /// untyped blow always (content without damage types).
     pub fn caused_by(&self, kind: Option<DamageTypeId>) -> bool {
         match kind {
-            Some(k) if !self.kinds.is_empty() => self.kinds.contains(&k),
+            Some(k) if !self.kinds.is_empty() => self.kinds.iter().any(|r| r.id() == k),
             _ => true,
         }
     }
@@ -479,86 +472,7 @@ pub struct Healing {
 struct StatusFile {
     healing: Option<Healing>,
     #[serde(default)]
-    status: Vec<StatusSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct StatusSpec {
-    id: String,
-    name: String,
-    seen: Option<String>,
-    #[serde(default)]
-    stacking: Stacking,
-    max: u16,
-    tick: Option<u32>,
-    #[serde(default)]
-    damage: u16,
-    eases: Option<u32>,
-    #[serde(default = "super::de::n_u16::<100>")]
-    regen: u16,
-    #[serde(default = "super::de::n_u16::<100>")]
-    mana_regen: u16,
-    #[serde(default)]
-    mana_damage: u16,
-    penalty: Option<PenaltySpec>,
-    #[serde(default)]
-    combat: CombatBonus,
-    #[serde(default = "super::de::n_u32::<100>")]
-    cost: u32,
-    #[serde(default = "super::de::n_u32::<100>")]
-    attack_cost: u32,
-    #[serde(default)]
-    blocks: Vec<String>,
-    #[serde(default)]
-    denies: Vec<super::Component>,
-    #[serde(default)]
-    flees: bool,
-    #[serde(default)]
-    sleeps: bool,
-    #[serde(default)]
-    player_turns: u8,
-    #[serde(default)]
-    hides: bool,
-    #[serde(default)]
-    grants: Vec<String>,
-    #[serde(default)]
-    flat_footed: bool,
-    #[serde(default)]
-    auto_critical: bool,
-    #[serde(default)]
-    per_action: bool,
-    follows: Option<String>,
-    wound: Option<WoundSpec>,
-    /// The kind of damage it is (poison): a target immune to it never suffers it, and a
-    /// resistance shrinks every dose.
-    damage_type: Option<String>,
-    #[serde(default)]
-    cured_by: Vec<String>,
-    start: Option<String>,
-    end: Option<String>,
-    dies: Option<String>,
-    death: Option<String>,
-    #[serde(default)]
-    stages: Vec<String>,
-    #[serde(default)]
-    kills_at_max: bool,
-    #[serde(default)]
-    statue: bool,
-    hold: Option<Hold>,
-    escape: Option<i32>,
-    treat: Option<Treat>,
-    light: Option<String>,
-    #[serde(default)]
-    quenched: bool,
-    senses: Option<Senses>,
-    retaliates: Option<RiderSpec>,
-    blows: Option<RiderSpec>,
-    vision: Option<String>,
-    #[serde(default)]
-    resist: BTreeMap<String, i32>,
-    rider_check: Option<RiderCheck>,
-    form: Option<String>,
+    status: Vec<StatusDef>,
 }
 
 /// Dice of a damage type, as a status's `retaliates` and `blows` write them: `{ damage = "1d6",
@@ -567,9 +481,19 @@ struct StatusSpec {
 #[serde(deny_unknown_fields)]
 struct RiderSpec {
     damage: Dice,
-    damage_type: String,
+    damage_type: Ref<DamageTypeDef>,
 }
 
+impl<'de> Deserialize<'de> for Rider {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let spec = RiderSpec::deserialize(d)?;
+        if spec.damage.min() < 0 {
+            return Err(D::Error::custom("`damage` must be dice that never heal"));
+        }
+        let (kind, dice) = (spec.damage_type.id(), spec.damage);
+        Ok(Rider { kind, dice })
+    }
+}
 /// `{ from = 4, strength = -1 }`: every key but `from` is a stat.
 #[derive(Deserialize)]
 struct PenaltySpec {
@@ -580,8 +504,24 @@ struct PenaltySpec {
     stats: BTreeMap<Stat, i8>,
 }
 
+impl From<PenaltySpec> for Penalty {
+    fn from(spec: PenaltySpec) -> Self {
+        let mut by = PerStat::splat(0i8);
+        for (stat, value) in spec.stats {
+            by[stat] = value;
+        }
+        let (from, per_degree) = (spec.from, spec.per_degree);
+        Penalty {
+            from,
+            by,
+            per_degree,
+        }
+    }
+}
+
 /// A status effect, in file order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StatusDef {
     pub id: String,
     /// As the status bar and the character screen show it: `Bleeding`.
@@ -589,6 +529,7 @@ pub struct StatusDef {
     /// How look mode names it on a creature the player sees (`bleeding`); `None`: it does not
     /// show on others.
     pub seen: Option<String>,
+    #[serde(default)]
     pub stacking: Stacking,
     /// The most degrees of severity it reaches.
     pub max: u16,
@@ -596,20 +537,25 @@ pub struct StatusDef {
     /// times as often. `None`: it does not tick.
     pub tick: Option<u32>,
     /// Hit points each tick costs.
+    #[serde(default)]
     pub damage: u16,
     /// Seconds of game time for it to ease by one degree; at none it is gone. `None`: it lasts
     /// until cured.
     pub eases: Option<u32>,
     /// How fast hit points come back while it lasts, in percent of normal: 0 not at all, 100 as
     /// usual. With several statuses the slowest counts.
+    #[serde(default = "super::de::n_u16::<100>")]
     pub regen: u16,
     /// How fast mana comes back while it lasts, in percent of normal, the same
     /// way.
+    #[serde(default = "super::de::n_u16::<100>")]
     pub mana_regen: u16,
     /// Mana each tick drains: none below 0, and never a death.
+    #[serde(default)]
     pub mana_damage: u16,
     pub penalty: Option<Penalty>,
     /// What it adds to the actor's fighting while it lasts.
+    #[serde(default)]
     pub combat: CombatBonus,
     /// What every action costs the actor while it lasts, in percent of its price (above 0):
     /// 150 half again as much (Slowed), 100 as usual, 75 hastened. Only a spell's buff on its
@@ -617,58 +563,72 @@ pub struct StatusDef {
     /// refuses a hex's or a damage spell's that would), so the quickest step of a creature that
     /// disturbs a rest is what it always was (a rest's batching counts on it,
     /// `World::out_of_view_for`; an ally never disturbs one).
+    #[serde(default = "super::de::n_u32::<100>")]
     pub cost: u32,
     /// What every attack costs the actor while it lasts, in percent of its price, on top of
     /// `cost` (above 0; Walled: 125). Several multiply.
+    #[serde(default = "super::de::n_u32::<100>")]
     pub attack_cost: u32,
     /// The actions refused while it lasts, by their kind (`read`: a raging berserker cannot
     /// read); an ability that costs one of them cannot be used.
+    #[serde(default)]
     pub blocks: Vec<ActionKind>,
     /// The spell components refused while it lasts (Silenced: `verbal`): a spell needing one of
     /// them cannot be cast, the player's or a creature's (`spell_component.rs`); `blocks =
     /// ["cast"]` refuses every spell.
+    #[serde(default)]
     pub denies: Vec<super::Component>,
     /// A creature suffering it runs from the one who gave it, or from the nearest foe it sees,
     /// instead of fighting, while a step takes it farther away (Frightened; Hound's bay).
+    #[serde(default)]
     pub flees: bool,
     /// A creature suffering it sleeps (Asleep, a teeming den's): it
     /// takes no turn and is unaware of everyone until noise, a blow, or a cry wakes it, which
     /// ends the status (`world/creatures/den.rs`).
+    #[serde(default)]
     pub sleeps: bool,
     /// With `sleeps`: the turns the player sleeps on through the action they take asleep, each
     /// the price of a wait, before they wake; a blow wakes them at once (`World::doze`, #2674).
     /// 0 (the default): that action wakes them.
+    #[serde(default)]
     pub player_turns: u8,
     /// A creature suffering it hides as something else (Disguised, a mimic's): it takes no turn, is
     /// unaware of everyone, no creature sets on it, and the perception snapshot shows a shut chest
     /// in its place, never it (`world/creatures/mimic.rs`). Nothing ends it but being found out.
+    #[serde(default)]
     pub hides: bool,
     /// The traits its sufferer has while it lasts (`grants`: Invisible's `invisible`, Seeing's
     /// `sees-invisible`, Water walking's), each with what it implies (`content/traits.rs`).
+    #[serde(skip)]
     pub grants: TraitSet,
     /// `grants` as written, resolved by `Content::load_statuses`.
+    #[serde(default, rename = "grants")]
     pub(crate) grants_spec: Vec<String>,
     /// Its sufferer is flat-footed while it lasts (Stunned): its Dexterity and Dodge
     /// count nothing toward its Defence, it makes no free blow out of its turn, and an attack
     /// on it is a sneak attack (`world/combat/surprise.rs`).
+    #[serde(default)]
     pub flat_footed: bool,
     /// Its sufferer's blows that hit are criticals without the confirmation roll, and each such
     /// hit spends a degree (Savage, Sic 'em's; `world/allies/sic.rs`).
+    #[serde(default)]
     pub auto_critical: bool,
     /// It eases a degree with each action its sufferer takes, instead of with time (Staggered,
     /// Pinned, Light-footed; the combat progression design §6): at one degree it is the next
     /// action's, which is priced with it. One given during an action is not eased by that
     /// action (`World::spend_actions`).
+    #[serde(default)]
     pub per_action: bool,
     /// The status that begins (at one degree) as this one ends, worn off or cured: Raging is
     /// followed by Exhausted. A chain never leads back to where it began.
-    pub follows: Option<StatusId>,
+    pub follows: Option<Ref<StatusDef>>,
     /// The blows that cause it, if any.
     pub wound: Option<Wound>,
     /// The kind of damage it is (poison): a resistance to it shrinks
     /// every dose, immunity refuses it. `None`: nothing resists it (bleeding).
-    pub damage_type: Option<DamageTypeId>,
+    pub damage_type: Option<Ref<DamageTypeDef>>,
     /// The means that cure it (`bandage`): [`crate::World`]'s cure takes one of these.
+    #[serde(default)]
     pub cured_by: Vec<String>,
     /// Said when the player comes to suffer it: "You are bleeding."
     pub start: Option<String>,
@@ -682,12 +642,15 @@ pub struct StatusDef {
     /// What the player is told as each degree is reached (Stiffening's "Your skin greys and
     /// hardens."): the line for degree `n` is `stages[n - 1]`, the first its `start`. Empty: only
     /// `start` is said.
+    #[serde(default)]
     pub stages: Vec<String>,
     /// Its bearer dies as it reaches its `max` (Stiffening, to stone; `World::afflict`'s degree
     /// step): of it, by whoever gave the last degree.
+    #[serde(default)]
     pub kills_at_max: bool,
     /// A creature it kills leaves no corpse but a statue holding what it carried (Stiffening's;
     /// `world/creatures/statue.rs`). Only with `kills_at_max`.
+    #[serde(default)]
     pub statue: bool,
     /// What makes it a hold (Held), if it is one.
     pub hold: Option<Hold>,
@@ -697,8 +660,9 @@ pub struct StatusDef {
     /// How the Heal skill treats it, if it can (bleeding, poison).
     pub treat: Option<Treat>,
     /// The light its bearer sheds while it lasts (Lit, the Light spell's), if any.
-    pub light: Option<LightId>,
+    pub light: Option<Ref<LightPreset>>,
     /// A step or a fall into water ends it (Burning).
+    #[serde(default)]
     pub quenched: bool,
     /// What its bearer, the player, feels about them while it lasts (Quick-sensed).
     pub senses: Option<Senses>,
@@ -711,17 +675,20 @@ pub struct StatusDef {
     /// The eyes it lends while it lasts (a potion's Owl-eyed): an index into
     /// [`super::Content::vision_profiles`], bettering its sufferer's eyes part by part as a
     /// unique item's Vision power does (`Actor::eyes`).
-    pub vision: Option<usize>,
+    pub vision: Option<Ref<VisionProfile>>,
     /// What it makes its sufferer resist while it lasts, in percent per damage type (a potion's
     /// Fire-proof: `{ fire = 50 }`), counted with what it wears (`Actor::resistances`): gear-like,
     /// never immunity.
+    #[serde(default, deserialize_with = "by_kind")]
     pub resist: Vec<(DamageTypeId, i32)>,
     /// How a creature's rider of it is resisted when the rider names no check (#2581).
     pub rider_check: Option<RiderCheck>,
     /// The body it gives its bearer while it lasts (`form` in data, a creature type's id;
     /// `world/health/form.rs`): resolved once the creatures are known (`content/form.rs`).
+    #[serde(skip)]
     pub form: Option<super::CreatureId>,
     /// `form` as written, until it is resolved.
+    #[serde(rename = "form")]
     pub form_spec: Option<String>,
 }
 
@@ -746,30 +713,37 @@ impl StatusDef {
     }
 }
 
-/// Parses one file's `text` as the status table, after a `[healing]` of its own (tests).
+/// Parses one file's `text` as the status table, after a `[healing]` of its own, naming the
+/// built-in damage types, lights, and vision profiles (tests).
 #[cfg(test)]
 pub(super) fn parse(file: &str, text: &str) -> Result<(Healing, Table<StatusDef>), ContentError> {
     let healing = "[healing]\nresting = 200\nmana_resting = 200\n";
-    parse_table(
-        [("data/status.toml", healing), (file, text)],
-        &crate::test_support::builtin(),
-    )
+    let content = crate::test_support::builtin();
+    super::table::scope(|| {
+        use super::table::tests::named;
+        named(content.damage_types());
+        named(content.light_presets());
+        named(content.vision_profiles());
+        parse_table([("data/status.toml", healing), (file, text)])
+    })
 }
 
 /// Parses the status table (`data/status.toml`, the healing rules, then a file per status in
 /// `data/status/`; `ContentFiles::table`): the healing rules and the statuses in the table's
-/// order, naming the damage types (`damage_type`, a wound's `from`, `resist`), lights, and vision
-/// profiles of `content`. `[healing]` is set in exactly one file.
+/// order. `[healing]` is set in exactly one file.
 pub(super) fn parse_table<'a>(
     files: impl IntoIterator<Item = (&'a str, &'a str)>,
-    content: &Content,
 ) -> Result<(Healing, Table<StatusDef>), ContentError> {
-    let damage = |id: &str| content.damage_type_id(id);
-    let light = |id: &str| content.light_id(id);
-    let vision = |id: &str| content.vision_index(id);
-    let mut healing: Option<(&str, Healing)> = None;
+    let files: Vec<_> = files.into_iter().collect();
     let mut list: Table<StatusDef> = Table::default();
-    let mut follows = Vec::new();
+    // Every status is named before any is read, so `follows` may name a later one.
+    for &(file, text) in &files {
+        let ids: Ids = toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
+        for status in ids.status {
+            list.name(file, &status.id)?;
+        }
+    }
+    let mut healing: Option<(&str, Healing)> = None;
     for (file, text) in files {
         let err = |m: String| ContentError::new(file, m);
         let parsed: StatusFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -779,16 +753,12 @@ pub(super) fn parse_table<'a>(
             }
             healing = Some((file, h));
         }
-        for spec in parsed.status {
-            let id = spec.id.clone();
-            follows.push(spec.follows.clone());
-            let def = resolve(spec, (&damage, &light, &vision))
-                .map_err(|m| err(format!("status `{id}`: {m}")))?;
-            list.push(file, def)?;
+        for mut def in parsed.status {
+            check(&mut def).map_err(|m| err(format!("status `{}`: {m}", def.id)))?;
+            list.fill([def]);
         }
     }
-    resolve_follows(&mut list, &follows)
-        .map_err(|(i, m)| ContentError::new(list.file(StatusId(i as u16)), m))?;
+    check_follows(&list)?;
     let Some((_, healing)) = healing else {
         return Err(ContentError::new(
             "data/status.toml",
@@ -798,209 +768,109 @@ pub(super) fn parse_table<'a>(
     Ok((healing, list))
 }
 
-/// Resolves each status's `follows` (`names`, in list order) to the status it names, which may
-/// come later in the table; none may lead back to itself, at once or down a chain. An error
-/// comes with the index of the status it is about.
-fn resolve_follows(
-    list: &mut [StatusDef],
-    names: &[Option<String>],
-) -> Result<(), (usize, String)> {
-    for (i, name) in names.iter().enumerate() {
-        let Some(name) = name else {
-            continue;
-        };
-        let at = (list.iter().position(|s| s.id == *name)).ok_or_else(|| {
-            let m = format!("status `{}`: follows: unknown status `{name}`", list[i].id);
-            (i, m)
-        })?;
-        let id = u16::try_from(at).map_err(|_| (i, "too many statuses".to_string()))?;
-        list[i].follows = Some(StatusId(id));
-    }
-    for (i, def) in list.iter().enumerate() {
+/// A status file's ids alone.
+#[derive(Deserialize)]
+struct Ids {
+    #[serde(default)]
+    status: Vec<Named>,
+}
+
+#[derive(Deserialize)]
+struct Named {
+    id: String,
+}
+
+/// Percents per damage type written by name (`{ fire = 50 }`), in id order.
+fn by_kind<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(DamageTypeId, i32)>, D::Error> {
+    let map = BTreeMap::<Ref<DamageTypeDef>, i32>::deserialize(d)?;
+    Ok(map.into_iter().map(|(kind, n)| (kind.id(), n)).collect())
+}
+
+/// No `follows` chain leads back to where it began.
+fn check_follows(list: &Table<StatusDef>) -> Result<(), ContentError> {
+    for (id, def) in list.ids() {
         let mut next = def.follows;
         // A chain that loops without coming back here is found from one of its own.
         for _ in 0..list.len() {
             let Some(status) = next else {
                 break;
             };
-            if usize::from(status.0) == i {
-                return Err((
-                    i,
-                    format!("status `{}`: follows: it leads back to itself", def.id),
-                ));
+            if status.id() == id {
+                let m = format!("status `{}`: follows: it leads back to itself", def.id);
+                return Err(ContentError::new(list.file(id), m));
             }
-            next = list[usize::from(status.0)].follows;
+            next = list.at(status.id()).follows;
         }
     }
     Ok(())
 }
 
-fn resolve(
-    spec: StatusSpec,
-    (damage, light, vision): (
-        &impl Fn(&str) -> Option<DamageTypeId>,
-        &impl Fn(&str) -> Option<LightId>,
-        &impl Fn(&str) -> Option<usize>,
-    ),
-) -> Result<StatusDef, String> {
-    if spec.id.is_empty() {
-        return Err("`id` must not be empty".into());
-    }
+/// What serde cannot say about a status; its `start` defaults to its first stage.
+fn check(def: &mut StatusDef) -> Result<(), String> {
     // Degrees run 1 to `max`; one that kills at its max is lived through to `max - 1`.
-    if spec.max == 0 {
+    if def.max == 0 {
         return Err("max must be at least 1".into());
     }
     // A tick or an easing every 0 seconds would never let time pass.
-    if spec.tick == Some(0) || spec.eases == Some(0) {
+    if def.tick == Some(0) || def.eases == Some(0) {
         return Err("`tick` and `eases` are seconds and must be at least 1".into());
     }
-    if spec.damage > 0 && spec.tick.is_none() {
+    if def.damage > 0 && def.tick.is_none() {
         return Err("`damage` needs a `tick`".into());
     }
-    if spec.mana_damage > 0 && spec.tick.is_none() {
+    if def.mana_damage > 0 && def.tick.is_none() {
         return Err("`mana_damage` needs a `tick`".into());
     }
-    let penalty = spec.penalty.map(|p| penalty(p, spec.max)).transpose()?;
+    // One from past the status's max would never count.
+    if let Some(p) = def.penalty
+        && p.from > def.max
+    {
+        return Err(format!("penalty: from must be at most {} (max)", def.max));
+    }
     // A price of 0 percent would let its sufferer act without end in no time.
-    if spec.cost == 0 || spec.attack_cost == 0 {
+    if def.cost == 0 || def.attack_cost == 0 {
         return Err("`cost` and `attack_cost` are percents above 0".into());
     }
-    if spec.per_action && (spec.eases.is_some() || spec.tick.is_some()) {
+    if def.per_action && (def.eases.is_some() || def.tick.is_some()) {
         return Err("per_action: it eases by actions, so no `eases` and no `tick`".into());
     }
-    if spec.player_turns > 0 && !spec.sleeps {
+    if def.player_turns > 0 && !def.sleeps {
         return Err("player_turns: only a status that `sleeps` has them".into());
     }
-    let blocks = blocks(&spec.blocks)?;
-    let denies = super::spell_component::checked(spec.denies, "denies", false)?;
-    let kind = |name: &str| damage(name).ok_or_else(|| format!("unknown damage type `{name}`"));
-    let wound = match spec.wound {
-        None => None,
-        Some(w) => {
-            let mut kinds = Vec::new();
-            for name in &w.from {
-                kinds.push(kind(name).map_err(|m| format!("wound: from: {m}"))?);
-            }
-            Some(Wound {
-                big_hit: w.big_hit,
-                critical: w.critical,
-                kinds,
-            })
-        }
-    };
-    let damage_type = spec.damage_type.as_deref().map(kind).transpose()?;
-    if let Some(hold) = &spec.hold {
+    def.denies = super::spell_component::checked(std::mem::take(&mut def.denies), "denies", false)?;
+    if let Some(hold) = &def.hold {
         check_hold(hold)?;
     }
     check_escape(
-        spec.escape,
-        spec.hold.is_some(),
-        blocks.is_empty() && spec.cost <= 100,
+        def.escape,
+        def.hold.is_some(),
+        def.blocks.is_empty() && def.cost <= 100,
     )?;
-    let rider = |what: &str, spec: &Option<RiderSpec>| {
-        spec.as_ref()
-            .map(|r| {
-                if r.damage.min() < 0 {
-                    return Err(format!("{what}: `damage` must be dice that never heal"));
-                }
-                let kind = kind(&r.damage_type).map_err(|m| format!("{what}: {m}"))?;
-                Ok(Rider {
-                    kind,
-                    dice: r.damage,
-                })
-            })
-            .transpose()
-    };
-    let retaliates = rider("retaliates", &spec.retaliates)?;
-    let blows = rider("blows", &spec.blows)?;
-    let light = (spec.light.as_deref())
-        .map(|name| light(name).ok_or_else(|| format!("light: unknown light `{name}`")))
-        .transpose()?;
-    let vision = (spec.vision.as_deref())
-        .map(|name| vision(name).ok_or_else(|| format!("vision: unknown vision profile `{name}`")))
-        .transpose()?;
-    let mut resist = Vec::new();
-    for (name, &percent) in &spec.resist {
-        let id = kind(name).map_err(|m| format!("resist: {m}"))?;
-        resist.push((id, percent));
-    }
-    resist.sort_by_key(|&(id, _)| id);
     // Stages: a line per degree, the first the start; one that kills at its max has none for it.
-    let lived = spec.max - u16::from(spec.kills_at_max);
-    if !spec.stages.is_empty() {
-        if spec.start.is_some() {
+    let lived = def.max - u16::from(def.kills_at_max);
+    if !def.stages.is_empty() {
+        if def.start.is_some() {
             return Err(
                 "stages: the first stage is the `start` line; give one or the other".into(),
             );
         }
         // A line past the degrees it is lived through would never be said.
-        if spec.stages.len() > usize::from(lived) {
+        if def.stages.len() > usize::from(lived) {
             return Err(format!(
                 "stages: at most {lived} lines (one a degree it is lived through)"
             ));
         }
     }
-    if let Some(r) = &spec.rider_check
+    if let Some(r) = &def.rider_check
         && (!(1..=40).contains(&r.difficulty) || r.levels == 0)
     {
         return Err("rider_check: `difficulty` 1 to 40 and `levels` at least 1".into());
     }
-    if spec.statue && !spec.kills_at_max {
+    if def.statue && !def.kills_at_max {
         return Err("statue: only a status that `kills_at_max` leaves a statue".into());
     }
-    let start = spec.start.or_else(|| spec.stages.first().cloned());
-    Ok(StatusDef {
-        id: spec.id,
-        name: spec.name,
-        seen: spec.seen,
-        stacking: spec.stacking,
-        max: spec.max,
-        tick: spec.tick,
-        damage: spec.damage,
-        eases: spec.eases,
-        regen: spec.regen,
-        mana_regen: spec.mana_regen,
-        mana_damage: spec.mana_damage,
-        penalty,
-        combat: spec.combat,
-        cost: spec.cost,
-        attack_cost: spec.attack_cost,
-        blocks,
-        denies,
-        flees: spec.flees,
-        sleeps: spec.sleeps,
-        player_turns: spec.player_turns,
-        hides: spec.hides,
-        flat_footed: spec.flat_footed,
-        auto_critical: spec.auto_critical,
-        per_action: spec.per_action,
-        follows: None,
-        wound,
-        damage_type,
-        cured_by: spec.cured_by,
-        start,
-        end: spec.end,
-        dies: spec.dies,
-        death: spec.death,
-        stages: spec.stages,
-        kills_at_max: spec.kills_at_max,
-        statue: spec.statue,
-        hold: spec.hold,
-        escape: spec.escape,
-        treat: spec.treat,
-        light,
-        quenched: spec.quenched,
-        senses: spec.senses,
-        retaliates,
-        blows,
-        grants: TraitSet::NONE,
-        grants_spec: spec.grants,
-        vision,
-        resist,
-        rider_check: spec.rider_check,
-        form: None,
-        form_spec: spec.form,
-    })
+    def.start = def.start.take().or_else(|| def.stages.first().cloned());
+    Ok(())
 }
 
 /// Checks a hold: its turns are drawn as degrees, so they never roll below 1.
@@ -1024,34 +894,6 @@ fn check_escape(escape: Option<i32>, hold: bool, idle: bool) -> Result<(), Strin
         return Err("escape: the status must block an action or slow every action".into());
     }
     Ok(())
-}
-
-/// The action kinds `ids` names (`["read"]`).
-pub(super) fn blocks(ids: &[String]) -> Result<Vec<ActionKind>, String> {
-    let mut kinds = Vec::new();
-    for id in ids {
-        let kind = (ActionKind::ALL.iter().copied())
-            .find(|k| k.id() == id)
-            .ok_or_else(|| format!("blocks: unknown action `{id}` (an id in actions.toml)"))?;
-        kinds.push(kind);
-    }
-    Ok(kinds)
-}
-
-fn penalty(spec: PenaltySpec, max: u16) -> Result<Penalty, String> {
-    // One from past the status's max would never count.
-    if spec.from > max {
-        return Err(format!("penalty: from must be at most {max} (max)"));
-    }
-    let mut by = PerStat::splat(0i8);
-    for (stat, value) in spec.stats {
-        by[stat] = value;
-    }
-    Ok(Penalty {
-        from: spec.from,
-        by,
-        per_degree: spec.per_degree,
-    })
 }
 
 #[cfg(test)]
@@ -1166,7 +1008,7 @@ mod tests {
         );
         assert_eq!(raging.cost, 150);
         assert_eq!(raging.blocks, [ActionKind::Read, ActionKind::Cast]);
-        assert_eq!(raging.follows, Some(StatusId(2)));
+        assert_eq!(raging.follows.map(|r| r.id()), Some(StatusId(2)));
         // A penalty may raise a stat.
         let by = raging.penalty_at(1).expect("from 1");
         assert_eq!((by[Stat::Strength], by[Stat::Intelligence]), (2, -2));
@@ -1179,14 +1021,8 @@ mod tests {
         let raging = |from: &str, to: &str| format!("{}{EXHAUSTED}", RAGING.replace(from, to));
         for (text, why) in [
             (raging("dodge = -2", "luck = 1"), "unknown field `luck`"),
-            (
-                raging("\"cast\"", "\"sleep\""),
-                "blocks: unknown action `sleep`",
-            ),
-            (
-                raging("\"exhausted\"", "\"calm\""),
-                "status `raging`: follows: unknown status `calm`",
-            ),
+            (raging("\"cast\"", "\"sleep\""), "unknown action `sleep`"),
+            (raging("\"exhausted\"", "\"calm\""), "unknown status `calm`"),
             (
                 raging("\"exhausted\"", "\"raging\""),
                 "status `raging`: follows: it leads back to itself",
@@ -1428,7 +1264,10 @@ mod tests {
         };
         let text = status("vision = \"darkvision\"\nresist = { fire = 50 }");
         let (_, list) = parse("status.toml", &text).expect("valid");
-        assert_eq!(list[0].vision, content.vision_index("darkvision"));
+        assert_eq!(
+            list[0].vision.map(|r| r.id()),
+            content.vision_index("darkvision")
+        );
         let fire = content.damage_type_id("fire").expect("fire");
         assert_eq!(list[0].resist, vec![(fire, 50)]);
         for (extra, why) in [

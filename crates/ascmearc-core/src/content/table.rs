@@ -318,8 +318,17 @@ macro_rules! rules {
 pub(crate) use rules;
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use super::*;
+
+    /// Names `rows` in the load running, as their table did (another file's tests read a `Ref`
+    /// to them so).
+    pub(in crate::content) fn named<T: Record>(rows: &[T]) {
+        let mut table = Table::<T>::default();
+        for row in rows {
+            table.name("", row.id()).expect("a loaded table's names");
+        }
+    }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
     struct Small(u8);

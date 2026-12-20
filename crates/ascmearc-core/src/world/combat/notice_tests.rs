@@ -291,7 +291,7 @@ fn a_beacon_loses_its_bonuses_and_its_own_light_is_counted_once() {
     let def = w.content.status(lit).clone();
     w.edit_player().effects.add(lit, &def, 1, None);
     let preset = def.light.expect("it sheds light");
-    assert_eq!(w.content.light(preset).beacon, None, "the fallback");
+    assert_eq!(w.content.light(preset.id()).beacon, None, "the fallback");
     assert_eq!(passive(&mut w, k, player), -rules.beacon);
 }
 
