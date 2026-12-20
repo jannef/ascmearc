@@ -291,7 +291,7 @@ fn ice(w: &mut World, p: Pos, um: u32) {
     let content = w.content().clone();
     let level = w.state.current_mut();
     let water = level.terrain[p];
-    level.set_ice(&content, p, water, um);
+    level.set_ice((&content, &mut w.lights), p, water, um);
 }
 
 #[test]

@@ -1067,7 +1067,9 @@ impl World {
             state.pits.insert(s, levels::pit::Pit::new(from));
         }
         match &start {
-            Some(start) => instantiate_level(&mut state, &content, start),
+            Some(start) => {
+                instantiate_level(&mut state, &content, &mut LightCache::default(), start)
+            }
             None => {
                 let surface = levels::surface::surface(&content, (&state.campaign, def.start))
                     .ok_or_else(|| WorldError::UnknownLevel(start_id.clone()))?;
@@ -1290,7 +1292,7 @@ impl World {
         levels::snow::bring_cover(&mut ice_curves, &state, &content);
         // The plants in their phases of the year, for the first look (`world/levels/leaves.rs`).
         let (leaf_hour, leaves_shown) =
-            levels::leaves::bring(&mut ice_curves, &mut state, &content);
+            levels::leaves::bring(&mut ice_curves, &mut state, (&content, &mut lights));
         let cover = ice_curves.cover().unwrap_or(crate::snow::Cover::NONE);
         let sky = state.current().record.kind.is_sky_exposed();
         let leaves = leaf_hour.map(|(_, s)| s).filter(|_| sky);

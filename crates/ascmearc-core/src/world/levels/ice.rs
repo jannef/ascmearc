@@ -34,6 +34,7 @@ use crate::fov::compute_fov;
 use crate::geom::Pos;
 use crate::ice::{self, Ice, Shock};
 use crate::lang::Msg;
+use crate::light::LightCache;
 use crate::msg;
 use crate::object::Stack;
 use crate::rng::draw;
@@ -71,24 +72,23 @@ impl LevelState {
         self.record.ice_until
     }
 
-    /// Shows the ice at `p` as thick as it is: the ice terrain its thickness reaches, else the
-    /// water beneath. (Ice and water are transparent and give no light, so light masks keep.)
-    pub(crate) fn show_ice(&mut self, content: &Content, p: Pos) {
-        if let Some(ice) = self.ice.get(&p) {
-            let look = content.ice_look(ice.um).unwrap_or(ice.water);
-            self.put_terrain(content, p, look);
-        }
-    }
-
-    /// Makes the ice at `p`, on `water`, `um` thick (none at all at 0), and shows it.
-    pub(crate) fn set_ice(&mut self, content: &Content, p: Pos, water: TerrainId, um: u32) {
-        if um == 0 {
+    /// Makes the ice at `p`, on `water`, `um` thick (none at all at 0), and shows it: the ice
+    /// terrain its thickness reaches, else the water beneath.
+    pub(crate) fn set_ice(
+        &mut self,
+        (content, lights): (&Content, &mut LightCache),
+        p: Pos,
+        water: TerrainId,
+        um: u32,
+    ) {
+        let look = if um == 0 {
             self.ice.remove(&p);
-            self.put_terrain(content, p, water);
+            water
         } else {
             self.ice.insert(p, Ice { water, um });
-            self.show_ice(content, p);
-        }
+            content.ice_look(um).unwrap_or(water)
+        };
+        self.set_terrain((content, lights), [(p, look)]);
     }
 
     /// The water at `p` if it is water that freezes, under ice or open.
@@ -138,7 +138,7 @@ impl LevelState {
     /// at each warmth), not the cells.
     pub(crate) fn advance_ice(
         &mut self,
-        content: &Content,
+        (content, lights): (&Content, &mut LightCache),
         to: GameTime,
         place: Option<Chunk>,
         outdoors: impl Fn(GameTime) -> Temperature,
@@ -287,15 +287,16 @@ impl LevelState {
                 shown.push((p, look, um == 0));
             }
         }
-        for (p, look, melted) in shown {
+        for &(p, _, melted) in &shown {
             if melted {
                 self.ice.remove(&p);
             }
-            self.put_terrain(content, p, look);
         }
+        let shown = shown.into_iter().map(|(p, look, _)| (p, look));
+        self.set_terrain((content, lights), shown);
         for (p, water, w) in open {
             let (um, k) = groups[&(water, 0, w)];
-            self.set_ice(content, p, water, um);
+            self.set_ice((content, lights), p, water, um);
             formed.extend(k.map(|k| (p, k)));
         }
         for (p, k) in formed {
@@ -337,17 +338,17 @@ impl WorldState {
 
     /// Brings the ice on the current level up to the clock: on a chunked level, each made
     /// chunk's by its own record.
-    pub(crate) fn update_ice(&mut self, content: &Content) {
+    pub(crate) fn update_ice(&mut self, content: &Content, lights: &mut LightCache) {
         let Some(level) = self.levels.get(&self.current_level) else {
             return;
         };
         if !level.chunks.is_empty() {
-            return self.update_chunk_ice(content);
+            return self.update_chunk_ice(content, lights);
         }
         let over = self.weather_over(content, &self.current_level);
         let (seed, now) = ((self.seed, self.climate(content)), self.time);
         if let Some(level) = self.levels.get_mut(&self.current_level) {
-            advance(level, content, now, seed, (None, over.as_ref()));
+            advance(level, (content, lights), now, seed, (None, over.as_ref()));
         }
     }
 
@@ -357,7 +358,7 @@ impl WorldState {
     /// without the weather that would ask (a long run stores thousands, #3209).
     #[cold]
     #[inline(never)]
-    fn update_chunk_ice(&mut self, content: &Content) {
+    fn update_chunk_ice(&mut self, content: &Content, lights: &mut LightCache) {
         let level = &self.levels[&self.current_level];
         let (seed, now) = ((self.seed, self.climate(content)), self.time);
         // Most turns no chunk's ice has a tick due: nothing to bring up, no weather to ask.
@@ -373,7 +374,13 @@ impl WorldState {
         }
         if let Some(level) = self.levels.get_mut(&self.current_level) {
             for (c, over) in places {
-                advance(level, content, now, seed, (Some(c), over.as_ref()));
+                advance(
+                    level,
+                    (content, lights),
+                    now,
+                    seed,
+                    (Some(c), over.as_ref()),
+                );
             }
             for c in stored {
                 if let Some(record) = level.chunks.get_mut(&c) {
@@ -386,20 +393,20 @@ impl WorldState {
     /// A level under the open sky seen for the first time has had [`ice::PRE_ROLL`] of weather:
     /// its water froze and thawed with it. So has one with a hot or a cold room (a cold room's
     /// pool is frozen when one first comes upon it).
-    pub(crate) fn pre_roll_ice(&mut self, content: &Content, id: &str) {
+    pub(crate) fn pre_roll_ice(&mut self, content: &Content, lights: &mut LightCache, id: &str) {
         let seed = (self.seed, self.climate(content));
         let (over, now) = (self.weather_over(content, id), self.time);
         let Some(level) = self.levels.get_mut(id) else {
             return;
         };
-        pre_roll(level, content, (now, seed), over.as_ref());
+        pre_roll(level, (content, lights), (now, seed), over.as_ref());
     }
 }
 
 /// [`WorldState::pre_roll_ice`] on `level` at `now` in the run with `seed` and its climate.
 fn pre_roll(
     level: &mut LevelState,
-    content: &Content,
+    (content, lights): (&Content, &mut LightCache),
     (now, seed): (GameTime, (u64, &Climate)),
     over: Option<&crate::weather::Override>,
 ) {
@@ -408,7 +415,7 @@ fn pre_roll(
     }
     let since = now.seconds().saturating_sub(ice::PRE_ROLL.as_seconds());
     level.record.ice_until = ice::tick_floor(GameTime::from_seconds(since));
-    advance(level, content, now, seed, (None, over));
+    advance(level, (content, lights), now, seed, (None, over));
 }
 
 /// Brings the ice of place `place` on `level` up to `to` ([`LevelState::advance_ice`]) at its
@@ -416,12 +423,12 @@ fn pre_roll(
 /// (with the override `over`).
 fn advance(
     level: &mut LevelState,
-    content: &Content,
+    (content, lights): (&Content, &mut LightCache),
     to: GameTime,
     (seed, climate): (u64, &Climate),
     (place, over): (Option<Chunk>, Option<&crate::weather::Override>),
 ) {
-    level.advance_ice(content, to, place, |t| {
+    level.advance_ice((content, lights), to, place, |t| {
         temperature::outdoors(seed, t, climate, over)
     });
 }
@@ -449,7 +456,7 @@ impl World {
         let tick = self.state.time.seconds() / crate::ice::TICK;
         let level = &self.state.current_level;
         if !(self.ice_ticked.as_ref()).is_some_and(|(id, t)| *t == tick && id == level) {
-            self.state.update_ice(&self.content);
+            self.state.update_ice(&self.content, &mut self.lights);
             let chunked = self.state.current().terrain.dense().is_none();
             self.ice_ticked = chunked.then(|| (self.state.current_level.clone(), tick));
         }
@@ -590,7 +597,7 @@ impl World {
         let content = self.content.clone();
         let level = self.state.current_mut();
         if let Some(water) = level.water_at(&content, p) {
-            level.set_ice(&content, p, water, 0);
+            level.set_ice((&content, &mut self.lights), p, water, 0);
         }
         level.objects_at(p).to_vec()
     }
@@ -666,7 +673,7 @@ impl World {
             };
             let now = level.ice_at(p).map_or(0, |i| i.um);
             if um > now {
-                level.set_ice(&content, p, water, um.min(ice::MAX));
+                level.set_ice((&content, &mut self.lights), p, water, um.min(ice::MAX));
                 if now == 0 {
                     level.ice_formed(p, tick);
                 }

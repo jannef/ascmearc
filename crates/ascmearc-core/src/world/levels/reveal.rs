@@ -10,8 +10,8 @@
 //! the dispatch line.
 
 use crate::content::{Content, SURFACE, StairsDir, StairsLink, place_word};
-use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
+use crate::light::LightCache;
 use crate::msg;
 use crate::world::{Spent, World, WorldState};
 
@@ -39,11 +39,7 @@ impl World {
             levels.push(SURFACE.to_owned());
         }
         for level in levels {
-            if let Some(at) = reveal_on(&mut self.state, &self.content, &level, id) {
-                // On any level: the cache keeps every level visited (#1518).
-                let level = self.state.levels.get_mut(&level).expect("revealed on it");
-                self.lights.terrain_changed(level, &self.content, at);
-            }
+            reveal_on(&mut self.state, &self.content, &mut self.lights, &level, id);
         }
         true
     }
@@ -86,19 +82,30 @@ impl World {
 /// Level `level_id` as it is made: the locations revealed before it was are revealed on
 /// it now (called by `instantiate_level`; a layer boss's lair keeps its hidden stairs under the
 /// boss's id, never revealed this way: `world/levels/layer_boss.rs`).
-pub(super) fn apply_revealed(state: &mut WorldState, content: &Content, level_id: &str) {
+pub(super) fn apply_revealed(
+    state: &mut WorldState,
+    content: &Content,
+    lights: &mut LightCache,
+    level_id: &str,
+) {
     let revealed: Vec<String> = state.revealed.iter().cloned().collect();
     for id in revealed {
-        reveal_on(state, content, level_id, &id);
+        reveal_on(state, content, lights, level_id, &id);
     }
 }
 
 /// Reveals hidden location `id` on level `level_id`, if it lies there unrevealed: the cell
 /// becomes its entrance (stairs down, or up as its terrain is), linked to where it leads under
-/// the location's name, and the player remembers it. Returns the cell. The two ends of a hidden
+/// the location's name, and the player remembers it. The two ends of a hidden
 /// way between levels (one of them generated) go by the levels they lead to, so their links
 /// carry no name ("You climb the stairs to Lytelscræf 2.").
-fn reveal_on(state: &mut WorldState, content: &Content, level_id: &str, id: &str) -> Option<Pos> {
+fn reveal_on(
+    state: &mut WorldState,
+    content: &Content,
+    lights: &mut LightCache,
+    level_id: &str,
+    id: &str,
+) -> Option<()> {
     let two_ends = (content.generated_hidden_locations(&state.campaign)).any(|(_, h)| h.id == id);
     // A location's square on the surface goes by the map's name for it.
     let named = match level_id {
@@ -110,7 +117,7 @@ fn reveal_on(state: &mut WorldState, content: &Content, level_id: &str, id: &str
     let level = state.levels.get_mut(level_id)?;
     let at = (level.hidden.iter()).find_map(|(p, h)| (h.id == id).then_some(*p))?;
     let location = level.hidden.remove(&at)?;
-    level.put_terrain(content, at, location.terrain);
+    level.set_terrain((content, lights), [(at, location.terrain)]);
     level.terrain.remember(at, location.terrain);
     level.record_at_mut(at).stairs.push(StairsLink {
         pos: at,
@@ -118,5 +125,5 @@ fn reveal_on(state: &mut WorldState, content: &Content, level_id: &str, id: &str
         to: location.to,
         name: (!two_ends).then(|| Arg::from(place_word::hidden(named, id))),
     });
-    Some(at)
+    Some(())
 }

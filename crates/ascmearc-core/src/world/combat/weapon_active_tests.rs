@@ -686,7 +686,9 @@ fn breakers_kick_drives_nobody_back_where_the_cell_is_not_free() {
     assert_eq!(kick_post(&mut trapped), 2, "a trap");
     let mut iced = breaker(OPEN);
     let water = content.terrain_id("water").expect("water");
-    (iced.state.current_mut()).set_ice(&content, Pos::new(3, 1), water, 200_000);
+    iced.state
+        .current_mut()
+        .set_ice((&content, &mut iced.lights), Pos::new(3, 1), water, 200_000);
     assert_eq!(kick_post(&mut iced), 2, "ice");
 }
 

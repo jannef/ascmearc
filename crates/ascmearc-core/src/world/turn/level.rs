@@ -55,7 +55,7 @@ pub struct LevelState {
     /// floods and scans. `None` on a dense level, whose bound is the whole level.
     pub(crate) anchor: Option<Chunk>,
     /// Its terrain and what the player remembers of it (`terrain.rs`): read freely, changed
-    /// only through [`LevelState::put_terrain`] and the few writers named there.
+    /// only through [`LevelState::set_terrain`] and the few writers named there.
     pub(crate) terrain: super::terrain::Terrain,
     /// The ground under features and doors, by position, where it is not the level's `floor`
     /// (`crate::ground`): what the map draws a feature over. Kept through every terrain change.
@@ -227,14 +227,16 @@ impl LevelState {
         content: &Content,
         (campaign, now): (&str, GameTime),
     ) -> Self {
-        // Made now: nobody has seen it.
-        let terrain = super::terrain::Terrain::generated(LevelGrid::from(template.terrain.clone()));
-        let ice = (template.ice.iter())
-            .map(|(&p, &um)| {
-                let water = terrain[p];
-                (p, Ice { water, um })
-            })
+        // Its ice shown as thick as it is (`world/levels/ice.rs`).
+        let mut grid = template.terrain.clone();
+        let ice: BTreeMap<Pos, Ice> = (template.ice.iter())
+            .map(|(&p, &um)| (p, Ice { water: grid[p], um }))
             .collect();
+        for (&p, ice) in &ice {
+            grid[p] = content.ice_look(ice.um).unwrap_or(ice.water);
+        }
+        // Made now: nobody has seen it.
+        let terrain = super::terrain::Terrain::generated(LevelGrid::from(grid));
         let mut level = Self {
             record: ChunkRecord {
                 id: Ident::new(&template.id),
@@ -308,10 +310,6 @@ impl LevelState {
             below: template.below.as_deref().map(Ident::new),
             storey: template.storey,
         };
-        let iced: Vec<Pos> = level.ice.keys().copied().collect();
-        for p in iced {
-            level.show_ice(content, p);
-        }
         level.index_rooms();
         level
     }

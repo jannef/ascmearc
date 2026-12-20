@@ -66,7 +66,7 @@ proptest! {
             let p = Pos::new(o.x + i as i32 % CHUNK, o.y + i as i32 / CHUNK);
             match change {
                 Change::Terrain(t) => {
-                    level.put_terrain(&content, p, TerrainId(t));
+                    level.set_terrain((&content, &mut crate::light::LightCache::default()), [(p, TerrainId(t))]);
                 }
                 Change::Remembered(t) => {
                     level.terrain.remember(p, TerrainId(t));

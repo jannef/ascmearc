@@ -35,15 +35,13 @@ impl World {
         let Some(hidden) = state.hidden.remove(&at) else {
             return;
         };
-        state.put_terrain(&self.content, at, hidden.terrain);
         state.record.stairs.push(StairsLink {
             pos: at,
             dir: StairsDir::Down,
             to: hidden.to,
             name: None,
         });
-        // On any level: the cache keeps every level visited (#1518).
-        self.lights.terrain_changed(state, &self.content, at);
+        self.set_terrain_on(level, [(at, hidden.terrain)]);
         if self.state.current_level != level {
             return;
         }

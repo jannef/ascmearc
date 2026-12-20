@@ -101,7 +101,7 @@ fn a_stored_chunks_ice_clock_keeps_up_with_the_run_while_it_is_stored() {
     assert_eq!(w.state.current().residency(stored), Residency::Stored);
     w.state.time += crate::time::Duration::hours(5);
     let content = w.content.clone();
-    w.state.update_ice(&content);
+    w.state.update_ice(&content, &mut w.lights);
     let clock = |c: Chunk| w.state.current().chunks[&c].ice_until;
     assert_eq!(clock(stored), crate::ice::tick_floor(w.state.time));
     assert_eq!(clock(stored), clock(loaded));

@@ -334,7 +334,7 @@ impl World {
         state.levels.get_mut(on)?.stamp(c, part, record);
         make_creatures(state, &content, (on, &template), by);
         // The hidden locations revealed before it was made, its own among them.
-        super::reveal::apply_revealed(state, &content, on);
+        super::reveal::apply_revealed(state, &content, &mut self.lights, on);
         if let Some((level, ..)) = level {
             // Its people waiting as a level's are when it is made.
             crate::world::people::escort_waits::place_waiting(state, &content, level);

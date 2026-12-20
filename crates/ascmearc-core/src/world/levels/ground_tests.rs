@@ -110,6 +110,20 @@ fn a_feature_laid_on_plain_ground_stands_on_it() {
     let wall = Pos::new(DOOR.x - 3, DOOR.y);
     becomes(&mut w, wall, "door_open");
     assert_eq!(w.state.current().ground.get(&wall), None);
+    // A lair's way down opened while the player is on another level stands on its grass too.
+    let at = Pos::new(GRASS.x + 1, GRASS.y);
+    let grass = w.state.current().terrain_at(at).expect("on the level");
+    let lair = crate::content::HiddenLocation {
+        id: "lair".into(),
+        terrain: id(&w, "stairs_down"),
+        to: None,
+        name: "the lair".into(),
+        opens: None,
+    };
+    w.state.current_mut().hidden.insert(at, lair);
+    let here = std::mem::replace(&mut w.state.current_level, "elsewhere".into());
+    w.open_lair(&here, "lair");
+    assert_eq!(w.state.levels[&here].ground.get(&at), Some(&grass));
 }
 
 #[test]

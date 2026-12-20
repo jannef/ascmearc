@@ -96,9 +96,8 @@ fn open_water_freezes_in_the_cold_place_alone() {
     record(&mut w, EAST).temperature = Some(Temperature::degrees(20));
     let water = w.content.terrain_id("water").expect("water");
     let (cold, warm) = (west_edge().step(Dir::W), east_edge().step(Dir::E));
-    let content = w.content().clone();
     for p in [cold, warm] {
-        w.state.current_mut().put_terrain(&content, p, water);
+        w.set_terrain(p, water);
     }
     run(&mut w, "skip:1h");
     let level = w.state.current();
@@ -115,7 +114,9 @@ fn iced_at(w: &mut World, um: u32, degrees: i32) -> Pos {
     let content = w.content.clone();
     let water = content.terrain_id("water").expect("water");
     let cold = west_edge().step(Dir::W);
-    (w.state.current_mut()).set_ice(&content, cold, water, um);
+    w.state
+        .current_mut()
+        .set_ice((&content, &mut w.lights), cold, water, um);
     cold
 }
 
