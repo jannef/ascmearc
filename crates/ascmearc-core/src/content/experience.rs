@@ -86,23 +86,16 @@ pub struct Kills {
     pub slope_per_100: u32,
     /// What a creature of a level is worth, which turns kills into XP.
     pub guideline: Guideline,
-    /// What the whole curve is scaled by, exactly (owner, #1468: two thirds); 1 without it.
-    #[serde(default)]
+    /// What the whole curve is scaled by, exactly (owner, #1468: two thirds).
     pub scale: Scale,
 }
 
 /// An exact fraction `times ÷ over` the level curve is scaled by (`[kills] scale`).
-#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Scale {
     pub times: u32,
     pub over: u32,
-}
-
-impl Default for Scale {
-    fn default() -> Self {
-        Self { times: 1, over: 1 }
-    }
 }
 
 /// The creature XP guideline: a creature of level n is worth about `per_level × n + base` XP.
@@ -766,8 +759,8 @@ mod tests {
                 "scale = { times = 2, over = 1 }",
             );
         assert!(Experience::parse("x", &steep).is_err());
-        // Without a scale the curve is unscaled: level 2 at the discount, 38.35 × 20 × 25 %.
-        let unscaled = SHIPPED.replace("scale = { times = 2, over = 3 }\n", "");
+        // Scaled by 1 the curve is unscaled: level 2 at the discount, 38.35 × 20 × 25 %.
+        let unscaled = SHIPPED.replace("times = 2, over = 3", "times = 1, over = 1");
         assert_ne!(unscaled, SHIPPED, "the scale is in the file");
         let unscaled = Experience::parse("x", &unscaled).expect("valid");
         assert_eq!(
