@@ -596,16 +596,15 @@ mod tests {
         let spec = &character.character.spec;
         let (race, class) = (spec.race(content).unwrap(), spec.class(content).unwrap());
         let mut by = race.stats[stat].min() + class.stats[stat].min();
-        if let Some(h) = content.horoscope() {
-            by += (h.animals.iter())
-                .map(|a| a.stats[stat].min())
-                .min()
-                .unwrap_or(0);
-            by += (h.elements.iter())
-                .map(|e| e.stats[stat].min())
-                .min()
-                .unwrap_or(0);
-        }
+        let h = content.horoscope();
+        by += (h.animals.iter())
+            .map(|a| a.stats[stat].min())
+            .min()
+            .unwrap_or(0);
+        by += (h.elements.iter())
+            .map(|e| e.stats[stat].min())
+            .min()
+            .unwrap_or(0);
         (i32::from(AVERAGE) + by).clamp(i32::from(*SCORES.start()), i32::from(*SCORES.end())) as u8
     }
 
@@ -685,9 +684,7 @@ mod tests {
     /// and its gold (a story is a line a chapter, and most are plain).
     fn heaviest_story_line() -> u64 {
         use crate::content::StoryEffect;
-        let Some(b) = CONTENT.background() else {
-            return 0;
-        };
+        let b = CONTENT.background();
         let coin = Stack::one(CONTENT.object_id(crate::content::GOLD).expect("gold"));
         let line_weight = |line: &crate::content::StoryLine| -> u64 {
             (line.effects.iter())

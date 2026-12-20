@@ -227,12 +227,6 @@ fn chapters_are_checked_together() {
         .filter(|c| c.id == "road")
         .count();
     assert_eq!(roads, 2);
-    // Without the settings file, no story and nothing checked.
-    let mut files = ContentFiles::builtin();
-    files.remove(SETTINGS);
-    files.insert("data/background/99-t.toml", "nonsense = 1\n");
-    let content = Content::load(&files).expect("no stories");
-    assert!(content.background().is_none());
 }
 
 #[test]

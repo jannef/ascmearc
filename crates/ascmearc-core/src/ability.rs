@@ -1804,7 +1804,7 @@ mod tests {
         let disable = (content.skills().iter())
             .find(|s| s.id == "disable_device")
             .expect("Disable device");
-        assert_eq!(Ability::use_of(disable, &content), Some(Ability::Disarm));
+        assert_eq!(Ability::use_of(disable), Some(Ability::Disarm));
         let disarm = Ability::Disarm;
         assert_eq!(disarm.aim(&content), Aim::Direction);
         assert_eq!(disarm.source(), Source::Skill);
@@ -1833,10 +1833,7 @@ mod tests {
         let open_lock = (content.skills().iter())
             .find(|s| s.id == "open_lock")
             .expect("Open lock");
-        assert_eq!(
-            Ability::use_of(open_lock, &content),
-            Some(Ability::PickLock)
-        );
+        assert_eq!(Ability::use_of(open_lock), Some(Ability::PickLock));
         let pick = Ability::PickLock;
         assert_eq!(pick.aim(&content), Aim::Direction);
         assert_eq!(pick.source(), Source::Skill);

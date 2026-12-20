@@ -210,9 +210,7 @@ fn a_struck_deer_killed_is_hunted() {
     alone(&mut w);
     let elder = w.content().faiths().id("elder_light").expect("a faith");
     w.player_mut().rare_mut().faith = Some(elder);
-    let table = (w.content().piety())
-        .and_then(|p| p.table(elder))
-        .expect("its table");
+    let table = w.content().piety().table(elder).expect("its table");
     let (hunted, hostile_kill) = (table.worth(Deed::Hunted), table.worth(Deed::KilledHostile));
     assert_ne!(
         hunted, hostile_kill,

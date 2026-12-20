@@ -750,11 +750,6 @@ mod tests {
         bad("ground = \"cursed\"", "ground = \"teeming\"");
         bad("reach = 4", "reach = 0");
         bad("patience = 200", "fizzle_per_100 = 10");
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        files.remove(&format!("data/outcomes/{DIVINE_WRATH}.toml"));
-        let content = Content::load(&files).expect("content without the file");
-        assert!(content.prayer().is_none());
     }
 
     #[test]

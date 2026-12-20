@@ -603,14 +603,12 @@ mod tests {
         assert_eq!(rain.particles.len(), 1);
         assert_eq!(rain.particles[0].spawn, crate::content::MaskSet::SKY);
         assert_eq!(climate.def(Weather::Overcast).scatter, 20);
-        assert_eq!(Climate::default().chances(5), [100, 0, 0, 0]);
         // Temperature: the months' means, the clear sky's swing, and what each weather keeps of
         // it and how much it cools the air.
         assert_eq!((climate.temperature(11), climate.swing(11)), (-4, 10));
         assert_eq!((rain.swing, rain.chill), (100, 0));
         assert_eq!(climate.def(Weather::Overcast).swing, 50);
         assert_eq!(climate.def(Weather::HeavyRain).chill, 3);
-        assert_eq!(Climate::default().temperature(0), MILD);
     }
 
     #[test]

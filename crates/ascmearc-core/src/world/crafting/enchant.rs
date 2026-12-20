@@ -1123,9 +1123,5 @@ pub(super) fn rolled_level_for_test(w: &mut World, recipe: &str, picks: &[Option
 /// The object a crystal of colour `id` is (tests).
 #[cfg(test)]
 pub(super) fn crystal_object(content: &Content, id: &str) -> crate::content::ObjectId {
-    content
-        .crystals()
-        .and_then(|c| c.colour(id))
-        .expect("colour")
-        .object
+    content.crystals().colour(id).expect("colour").object
 }

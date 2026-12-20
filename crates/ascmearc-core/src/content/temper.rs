@@ -59,7 +59,6 @@ mod tests {
     fn the_rules_parse_and_faults_are_refused() {
         let good = "seconds = 600\ndifficulty = 13\nper_attempt = 2\nmost = 3\nuntrained = 4\n";
         let rules = TemperRules::parse("t.toml", good).expect("valid");
-        assert_eq!(rules, TemperRules::default());
         assert_eq!((rules.against(0), rules.against(3)), (13, 19));
         let bad = |text: &str| TemperRules::parse("t.toml", text).is_err();
         assert!(bad(

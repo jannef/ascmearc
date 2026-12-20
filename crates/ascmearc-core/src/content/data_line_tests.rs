@@ -24,8 +24,8 @@ fn each_line_is_english_by_its_key_and_reads_as_the_data_writes_it() {
     assert_eq!(said(status_treat(bleeding, false)), treat.failed);
     let fever = content.disease(content.disease_id("filth_fever").expect("fever"));
     assert_eq!(said(disease_recovered(&fever.id)), fever.recovered);
-    let corpses = content.hunger().and_then(|h| h.corpses.as_ref());
-    let spellcraft = &corpses.expect("corpses").skills["spellcraft"];
+    let corpses = content.hunger().corpses.as_ref().expect("corpses");
+    let spellcraft = &corpses.skills["spellcraft"];
     assert_eq!(said(skill_gift("spellcraft", false)), spellcraft.rise);
     // The fragments said inside a template are English by their keys too.
     let lines = content.english().data_lines();

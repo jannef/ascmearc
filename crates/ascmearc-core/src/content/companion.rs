@@ -204,10 +204,5 @@ mod tests {
             ))
             .contains("to_hit_every")
         );
-        // Without the file, no companion at all, and nothing else minds.
-        let mut files = ContentFiles::builtin();
-        files.remove("data/companions.toml");
-        let content = Content::load(&files).expect("loads without");
-        assert!(content.companions().is_none());
     }
 }

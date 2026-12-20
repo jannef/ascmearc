@@ -66,9 +66,5 @@ mod tests {
         files.insert(PATH, text);
         let err = Content::load(&files).expect_err(text);
         assert!(err.message.contains("unknown status"), "{}", err.message);
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("feinting is optional");
-        assert!(content.feint().is_none());
     }
 }

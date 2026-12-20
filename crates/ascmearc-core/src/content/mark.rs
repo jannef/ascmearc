@@ -139,14 +139,4 @@ mod tests {
         let err = Content::load(&files).expect_err("bonus starts at 20");
         assert!(err.message.contains("`bonus`"), "{}", err.message);
     }
-
-    #[test]
-    fn without_the_file_nobody_marks() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("marking is optional");
-        assert!(content.mark().is_none());
-        let every = crate::ability::Ability::every(&content);
-        assert!(!every.contains(&crate::ability::Ability::Mark));
-    }
 }

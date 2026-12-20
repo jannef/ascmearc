@@ -62,10 +62,5 @@ mod tests {
             "{}",
             err.message
         );
-        // Without the file nobody steals.
-        let mut files = ContentFiles::builtin();
-        files.remove("data/rules/steal.toml");
-        let content = Content::load(&files).expect("stealing is optional");
-        assert!(content.steal().is_none());
     }
 }

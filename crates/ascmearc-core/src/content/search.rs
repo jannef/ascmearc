@@ -125,7 +125,7 @@ mod tests {
     fn rules_parse_and_turns_stay_an_action_s() {
         let rules = SearchRules::parse("s", "passive_penalty = 4\nturns = 10\nsecret_door = 15\n")
             .expect("valid");
-        assert_eq!(rules, SearchRules::default());
+        assert_eq!(rules.turns, 10);
         for (text, message) in [
             (
                 "passive_penalty = 4\nturns = 0\nsecret_door = 15\n",
@@ -144,7 +144,7 @@ mod tests {
 
     #[test]
     fn a_secret_spec_is_the_default_or_a_difficulty() {
-        let rules = SearchRules::default();
+        let rules = crate::test_support::builtin().search().clone();
         assert_eq!(SecretSpec::Default(true).difficulty(&rules), Some(15));
         assert_eq!(SecretSpec::Default(false).difficulty(&rules), None);
         assert_eq!(SecretSpec::Difficulty(22).difficulty(&rules), Some(22));

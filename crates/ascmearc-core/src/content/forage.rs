@@ -188,9 +188,5 @@ mod tests {
             let err = Content::load(&files).expect_err(why);
             assert!(err.message.contains(why), "{why}: {}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove("data/forage.toml");
-        let content = Content::load(&files).expect("foraging is optional");
-        assert!(content.forage().is_none());
     }
 }

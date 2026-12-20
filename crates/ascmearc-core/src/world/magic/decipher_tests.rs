@@ -396,20 +396,6 @@ fn study_odds_read_decipher_scripts_study_points_not_its_reading_points() {
 }
 
 #[test]
-fn without_the_file_every_scroll_simply_reads() {
-    let mut files = files(HASTE);
-    files.remove("data/rules/decipher.toml");
-    let content = Arc::new(Content::load(&files).expect("test content is valid"));
-    assert!(content.decipher().is_none());
-    let mut w = World::new(content, "hall", None).expect("world");
-    let rng = draws(&w);
-    run(&mut w, "read:a");
-    assert_eq!(rng, draws(&w));
-    assert!(!said(&w, SWIMS));
-    assert_eq!(carried(&w, "scroll_of_haste"), 1);
-}
-
-#[test]
 fn a_read_by_the_check_saves_and_replays() {
     let mut w = World::new(content(HASTE), "hall", Some(5)).expect("world");
     let content = w.content.clone();

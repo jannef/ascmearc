@@ -1776,7 +1776,7 @@ mod tests {
     /// Parses spell files `text` against the shipped cost table and the built-in content.
     fn spells(text: &str) -> Result<Vec<SpellData>, ContentError> {
         let content = crate::test_support::builtin();
-        let (_, list) = parse(Some(("data/spells.toml", SHIPPED)), [("s", text)], &content)?;
+        let (_, list) = parse(("data/spells.toml", SHIPPED), [("s", text)], &content)?;
         Ok(list)
     }
 
@@ -2286,9 +2286,6 @@ damage = "2d6"
             "{}",
             e.message
         );
-        let content = crate::test_support::builtin();
-        let e = parse(None, [("s", fireball(good).as_str())], &content).unwrap_err();
-        assert!(e.message.contains("need data/spells.toml"), "{}", e.message);
     }
 
     #[test]

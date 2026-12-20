@@ -54,12 +54,4 @@ mod tests {
         let err = Content::load(&files).expect_err("a share of 0");
         assert!(err.message.contains("big_share"), "{}", err.message);
     }
-
-    #[test]
-    fn without_the_file_no_hit_provokes() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the file is optional");
-        assert!(content.rage_rules().is_none());
-    }
 }

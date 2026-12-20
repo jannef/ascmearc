@@ -466,8 +466,6 @@ fn a_grown_companion_one_hit_point_short_is_not_whole() {
 #[test]
 fn the_body_rule_at_a_grade() {
     let rule = BUILTIN.tuning().body;
-    // The file's numbers are the default's (a test's bare content plays by the same).
-    assert_eq!(rule, crate::content::Tuning::default().body);
     for (kind, grade, protection) in [
         (BodyKind::Hide, 1, 0),
         (BodyKind::Hide, 30, 2),

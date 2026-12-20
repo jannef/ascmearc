@@ -87,9 +87,5 @@ mod tests {
             let err = Content::load(&files).expect_err(text);
             assert!(err.message.contains(key), "{}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("char is optional");
-        assert!(content.scorch().is_none());
     }
 }

@@ -685,13 +685,6 @@ mod tests {
     }
 
     #[test]
-    fn without_the_file_there_is_no_scene() {
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        assert!(Content::load(&files).unwrap().title().is_none());
-    }
-
-    #[test]
     fn bad_files_are_refused() {
         let shipped = shipped();
         let cases = [

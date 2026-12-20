@@ -181,7 +181,7 @@ mod tests {
     /// The shipped file loads with the built-in content.
     #[test]
     fn the_shipped_file_loads() {
-        let look = content().fire_look().cloned().expect("the shipped file");
+        let look = content().fire_look().clone();
         assert!(look.replay <= look.jump && look.catch_up > 0.0, "{look:?}");
     }
 }

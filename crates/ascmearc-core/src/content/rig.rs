@@ -295,12 +295,4 @@ mod tests {
             "`seconds`",
         );
     }
-
-    #[test]
-    fn without_the_file_there_are_no_rigs() {
-        let mut files = ContentFiles::builtin();
-        files.remove("data/rigs.toml");
-        let content = Content::load(&files).expect("content");
-        assert!(content.rigs().is_none());
-    }
 }

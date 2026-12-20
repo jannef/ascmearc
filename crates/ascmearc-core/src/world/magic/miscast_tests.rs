@@ -142,16 +142,16 @@ fn each_rank_above_the_first_eases_the_check() {
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(10));
-    let first = (w.state.player().cast_difficulty(&content, (spark, def)));
+    let first = w.state.player().cast_difficulty(&content, (spark, def));
     w.player_mut()
         .spells
         .insert(spark, crate::skills::Trained::at(50));
-    let fifth = (w.state.player().cast_difficulty(&content, (spark, def)));
+    let fifth = w.state.player().cast_difficulty(&content, (spark, def));
     assert_eq!(first - fifth, 4, "four tens above 10, four easier");
     // A creature's spells are value 10.
     let k = kobold(&mut w, 2, 10);
     let kobold = &w.state.actors[&k];
-    assert_eq!(kobold.cast_difficulty(&content, (spark, def)), Some(first));
+    assert_eq!(kobold.cast_difficulty(&content, (spark, def)), first);
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn a_spell_of_difficulty_30_is_cast_against_30() {
         .spells
         .insert(spark, crate::skills::Trained::at(10));
     let me = w.state.player();
-    assert_eq!(me.cast_difficulty(&content, (spark, &def)), Some(30));
+    assert_eq!(me.cast_difficulty(&content, (spark, &def)), 30);
 }
 
 #[test]

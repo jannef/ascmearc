@@ -331,10 +331,5 @@ mod tests {
         let end = FAMILIARS.find("[arrives]").expect("the arrivals");
         let none = |t: &str| format!("{}{}", &t[..first], &t[end..]);
         assert!(err(familiars(none)).contains("calls a familiar of a tier"));
-        // Without the file, no familiar at all, and nothing else minds.
-        let mut files = ContentFiles::builtin();
-        files.remove("data/familiars.toml");
-        let content = Content::load(&files).expect("loads without");
-        assert!(content.familiars().is_none());
     }
 }

@@ -578,11 +578,10 @@ impl super::RulesFile for Lands {
 
 #[cfg(test)]
 mod tests {
-    use super::Lands;
     use crate::content::{Content, ContentFiles};
 
     #[test]
-    fn bad_files_are_refused_and_the_file_is_optional() {
+    fn bad_files_are_refused() {
         let builtin = ContentFiles::builtin();
         let text = builtin
             .get("data/lands.toml")
@@ -732,16 +731,6 @@ mod tests {
             assert!(err.message.contains(why), "{why}: {}", err.message);
             assert!(err.file.contains("data/lands.toml"), "{}", err.file);
         }
-        let shipped = Content::load(&ContentFiles::builtin()).expect("the built-in content");
-        assert_eq!(
-            shipped.lands(),
-            &Lands::default(),
-            "the default is the file"
-        );
-        let mut files = ContentFiles::builtin();
-        files.remove("data/lands.toml");
-        let content = Content::load(&files).expect("the lands' file is optional");
-        assert_eq!(content.lands(), &Lands::default());
     }
 
     /// A terrain's `levels` (the mountains' side) are levels too: each from 0 to 1000.

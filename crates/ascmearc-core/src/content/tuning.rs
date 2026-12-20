@@ -346,13 +346,12 @@ impl super::RulesFile for Tuning {
 
 #[cfg(test)]
 mod tests {
-    use super::Tuning;
     use crate::content::{Content, ContentFiles};
 
     const PATH: &str = "data/rules/tuning.toml";
 
     #[test]
-    fn a_number_out_of_bounds_is_refused_and_none_is_the_default() {
+    fn a_number_out_of_bounds_is_refused() {
         let files = ContentFiles::builtin();
         let text = files.get(PATH).expect("the file").to_string();
         for (from, to, says) in [
@@ -380,9 +379,5 @@ mod tests {
             let err = Content::load(&files).expect_err(to);
             assert!(err.message.contains(says), "{}", err.message);
         }
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the file is optional");
-        assert_eq!(*content.tuning(), Tuning::default());
     }
 }

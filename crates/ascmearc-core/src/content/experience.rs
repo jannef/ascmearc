@@ -659,7 +659,6 @@ mod tests {
         let without = format!("{}{}", &SHIPPED[..start], &SHIPPED[end..]);
         let x = Experience::parse("x", &without).expect("discovery is optional");
         assert_eq!((x.first_kill_xp(15), x.arrival_xp(4)), (0, 0));
-        assert_eq!(Experience::default().discovery(), Discovery::default());
     }
 
     #[test]

@@ -46,7 +46,7 @@ impl Seen {
             lineage: &c.spec.race,
             age: c.age_on(date),
             lucky: c.lucky(content).is_some(),
-            band: content.alignment().map(|r| r.band(self.start.alignment)),
+            band: Some(content.alignment().band(self.start.alignment)),
             skills: &self.start.skills,
             talents: &self.talents,
             trained: &self.trained,

@@ -150,7 +150,7 @@ fn the_town_bonuses_follow_the_quests_and_the_stake() {
 fn a_town_bonus_makes_better_goods() {
     // Cēaptūn's general store at level 20, as the town is and once the drake is dealt with and
     // a stake is large: the same draws, a higher item level.
-    let rules = content().restock().cloned().expect("shops restock");
+    let rules = content().restock().clone();
     let plain = rules.item_level(20, 0, 0);
     let mut w = town();
     done(&mut w, &["fire_deep", "gnome_letter"]);
@@ -168,7 +168,7 @@ fn a_town_restocks_no_base_item_above_its_item_level() {
     assert!(shops_here > 0, "Cēaptūn has shops");
     let before: Vec<Floor> = (0..shops_here).map(|i| floor(&w, "ceaptun", i)).collect();
     to_level(&mut w, 8);
-    let rules = w.content().restock().cloned().expect("shops restock");
+    let rules = w.content().restock().clone();
     let top = rules.item_level(8, 0, bonus(&w, "ceaptun"));
     assert_eq!(top, 5);
     let mut came = 0;
@@ -199,7 +199,7 @@ fn a_town_shop_sheds_what_it_has_outgrown() {
     // outgrown goes first at each restock.
     let mut w = town();
     to_level(&mut w, 50);
-    let rules = w.content().restock().cloned().expect("shops restock");
+    let rules = w.content().restock().clone();
     let made_at = rules.item_level(50, 0, bonus(&w, "ceaptun"));
     assert!(made_at >= 30, "{made_at}");
     let c = w.content().clone();

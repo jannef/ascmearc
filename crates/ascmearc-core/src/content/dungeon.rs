@@ -1624,13 +1624,9 @@ mod tests {
     use crate::test_support::builtin;
 
     fn resolve(text: &str) -> Result<Vec<DungeonDef>, ContentError> {
-        resolve_on(text, &builtin())
-    }
-
-    fn resolve_on(text: &str, content: &Content) -> Result<Vec<DungeonDef>, ContentError> {
         let file: DungeonFile =
             toml::from_str(text).map_err(|e| ContentError::new("d", e.to_string()))?;
-        file.resolve("d", content)
+        file.resolve("d", &builtin())
     }
 
     /// Room effect `id` of the built-in content.
@@ -1668,11 +1664,6 @@ mod tests {
             );
         }
         assert_eq!(shared[0].room_odds(5), None);
-        // The built-in content without its shops.
-        let mut shopless = Content::builtin().expect("content");
-        shopless.shops = None;
-        let shared = resolve_on(&branch("a", 4, ""), &shopless).unwrap();
-        assert_eq!(shared[0].shop_odds(1), None, "no shops.toml");
         let own = resolve(&branch(
             "a",
             4,
@@ -1723,11 +1714,8 @@ mod tests {
                 "unknown field",
             ),
             ("room_effects = { odds = 3 }\n", "unknown field"),
-            ("shops = { chance = 0 }\n", "shops.toml"),
         ] {
-            let e = resolve_on(&branch("a", 4, bad), &shopless)
-                .unwrap_err()
-                .message;
+            let e = resolve(&branch("a", 4, bad)).unwrap_err().message;
             assert!(e.contains(says), "{bad}: {e}");
         }
     }

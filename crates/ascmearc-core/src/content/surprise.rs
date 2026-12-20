@@ -255,9 +255,5 @@ mod tests {
         files.insert(PATH, &good.replacen("enabled = true", "enabled = false", 1));
         let content = Content::load(&files).expect("noticing switched off");
         assert_eq!(content.surprise().notice, None);
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("surprise is optional");
-        assert!(content.surprise().is_none());
     }
 }

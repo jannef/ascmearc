@@ -99,9 +99,5 @@ mod tests {
             "{}",
             err.message
         );
-        let mut files = ContentFiles::builtin();
-        files.remove(PATH);
-        let content = Content::load(&files).expect("the stipend is optional");
-        assert!(content.stipend().is_none());
     }
 }

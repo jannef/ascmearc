@@ -331,14 +331,6 @@ fn a_run_without_a_character_starts_neutral_and_dumps_say_the_band_only() {
     // The dev layer has the number and every creature's nature.
     let actors = crate::dump::layer_rows(&w, crate::dump::Layer::Actors).join("\n");
     assert!(actors.contains("; alignment 0 (neutral)"), "{actors}");
-    // Without the rules, nobody has a score and nothing is shown.
-    let w = (yard_of("#####\n#@..#\n#####\n").without_stories())
-        .without("data/alignment.toml")
-        .world();
-    assert_eq!(w.state.player().rare().alignment, None);
-    assert_eq!(w.perception().own_alignment(), None);
-    let rows = crate::dump::layer_rows(&w, crate::dump::Layer::Stats);
-    assert!(!rows.iter().any(|r| r.starts_with("Alignment")), "{rows:?}");
 }
 
 #[test]
@@ -773,7 +765,7 @@ fn the_score_survives_a_save() {
     let bytes = crate::save::encode(&w);
     let loaded = crate::save::decode(&bytes, w.content().clone()).expect("loads");
     assert_eq!(loaded.state(), w.state());
-    assert_eq!(loaded.perception().own_alignment(), Some(Band::Neutral));
+    assert_eq!(loaded.perception().own_alignment(), Band::Neutral);
 }
 
 #[test]
