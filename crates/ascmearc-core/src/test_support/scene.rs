@@ -5,7 +5,7 @@ use super::builtin;
 use crate::character::CharacterSpec;
 use crate::content::{Content, ContentFiles};
 use crate::world::World;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
 
 #[derive(Clone, Debug)]
@@ -239,10 +239,12 @@ impl Scene {
         files
     }
 
-    /// The content, shared by every world of the same level and changes while one is alive: held
-    /// weakly, so the memory is bounded by the test threads, and a later test loads it again.
+    /// The content, shared by every world of the same level and changes while one is alive or
+    /// among the last few loaded (a file's tests run together): held weakly otherwise, so the
+    /// memory is bounded by the test threads, and a later test loads it again.
     pub(crate) fn content(&self) -> Arc<Content> {
         static LOADED: Mutex<BTreeMap<String, Weak<Content>>> = Mutex::new(BTreeMap::new());
+        static RECENT: Mutex<VecDeque<Arc<Content>>> = Mutex::new(VecDeque::new());
         if self.map.is_empty() && self.changes.is_empty() {
             return builtin();
         }
@@ -254,6 +256,11 @@ impl Scene {
         }
         let content = Arc::new(Content::load(&self.files()).expect("the scene's content loads"));
         loaded().insert(key, Arc::downgrade(&content));
+        let mut recent = RECENT.lock().unwrap_or_else(PoisonError::into_inner);
+        if recent.len() == 4 {
+            recent.pop_front();
+        }
+        recent.push_back(content.clone());
         content
     }
 

@@ -286,21 +286,17 @@ fn speeds_come_from_content_and_the_player_has_normal_speed() {
 
 #[test]
 fn a_speed_of_0_is_refused() {
-    for (speed, ok) in [(0, false), (1, true), (100_000, true)] {
-        let creatures = CREATURES.replace("speed = 900", &format!("speed = {speed}"));
-        let grounds = grounds_of(&creatures);
-        if ok {
-            let content = grounds.content();
-            assert!(
-                content.creature_id("pace_slow").is_some(),
-                "speed {speed} accepted"
-            );
-        } else {
-            let e = grounds.refusal();
-            assert!(!ok, "speed {speed} rejected: {e}");
-            assert!(e.contains("speed 0"));
-        }
+    let with =
+        |speed: u32| grounds_of(&CREATURES.replace("speed = 900", &format!("speed = {speed}")));
+    for speed in [1, 100_000] {
+        let content = with(speed).content();
+        assert!(
+            content.creature_id("pace_slow").is_some(),
+            "speed {speed} accepted"
+        );
     }
+    let e = with(0).refusal();
+    assert!(e.contains("speed 0"), "{e}");
 }
 
 #[test]

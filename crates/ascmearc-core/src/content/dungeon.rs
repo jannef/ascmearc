@@ -1066,9 +1066,6 @@ impl DungeonDef {
     }
 }
 
-/// An endless branch's `[[dungeon.endless.boss]]` rows, or a portal branch's `boss`, by depth:
-/// each depth once and one the branch has (`deepest`: none for an endless branch), each creature
-/// known. What the content alone can tell (unique, the lair's marks) `Content` checks.
 /// A creature's id and level by name.
 fn creature_of(content: &Content, name: &str) -> Option<(CreatureId, u8)> {
     content
@@ -1076,6 +1073,9 @@ fn creature_of(content: &Content, name: &str) -> Option<(CreatureId, u8)> {
         .map(|c| (c, content.creature(c).level))
 }
 
+/// An endless branch's `[[dungeon.endless.boss]]` rows, or a portal branch's `boss`, by depth:
+/// each depth once and one the branch has (`deepest`: none for an endless branch), each creature
+/// known. What the content alone can tell (unique, the lair's marks) `Content` checks.
 fn resolve_bosses(
     id: &str,
     rows: &[BossSpec],
