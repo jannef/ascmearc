@@ -12,7 +12,7 @@ what the picture may read, the order of the layers, how effects are made, and wh
   visual from it.** Core's light serves sight and the rules; the client packs the perceived
   light once a turn (`VisualLight::pack`), and the GPU composes the drawn light from it. What
   the GPU adds (flicker, easing, soft shadows, cloud shadows) is never read back.
-- **A shadow from a hidden cause may show; its cause may not.** The game says which cells the
+- **A light, shade, or shadow from a hidden cause shows as it truly falls.** The game says which cells the
   terrain shades from the sun or a moon, whole cells, from causes seen or not; the GPU draws how
   (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from the
   snapshot's `PerceptionView::near_solid`; a glyph caster out of sight whose sky shadow falls

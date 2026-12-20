@@ -38,6 +38,11 @@ follows as new PRs (the owner, 2026-12-02). A design is a draft PR ("Writing a d
 
 On top of CLAUDE.md's hard rules:
 
+- **Game rules never break realism or looks** (the owner, 2026-12-20, #3757): a realistic
+  effect is never a leak or a defect, so file no issue against an honest result (a shadow, a
+  light, a dark cell, an emergent outcome) and add no code that hides or degrades one to keep a
+  game rule pure. Looks may bend realism for a better picture (a wow effect, a readable glyph);
+  neither realism nor looks gives way to rule purity.
 - Hidden numbers stay hidden in the game and are exact in the wiki's generated tables (CLAUDE.md
   "Wiki"). Player text (UI, messages, wiki) never says randomness comes from the seed: call it
   chance, fate, or random. Developer text describes determinism exactly.
