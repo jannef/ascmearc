@@ -1998,7 +1998,7 @@ impl World {
             Action::Rig { rig, dir } => return self.start_rig(rig, *dir),
             Action::Give { item, ally } => return self.give_collar(*item, *ally),
             Action::UseTalent(TalentActive::Vigour) => return self.vigour(events),
-            Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(),
+            Action::UseTalent(TalentActive::BloodMagic) => return self.blood_magic(events),
             Action::UseTalent(TalentActive::Fade) => return self.fade_from_sight(events),
             Action::Resume => return self.resume_shape(events),
             Action::Use(active, dir) => return self.use_class(*active, *dir, events),
