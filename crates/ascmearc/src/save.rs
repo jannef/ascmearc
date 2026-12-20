@@ -441,12 +441,9 @@ pub(crate) fn saved_characters_fixture() -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::content;
     use ascmearc_core::character::CharacterSpec;
     use ascmearc_core::{Action, Dir};
-
-    fn content() -> Arc<Content> {
-        Arc::new(ascmearc_assets::content().expect("content"))
-    }
 
     fn store(name: &str) -> SaveStore {
         let dir = std::env::temp_dir().join(format!("ascmearc-test-{}-{name}", std::process::id()));

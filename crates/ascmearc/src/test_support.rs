@@ -2,7 +2,14 @@
 
 use ascmearc_core::content::Content;
 use ascmearc_core::{Action, World};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
+
+/// The built-in content, loaded once for all the tests that share it.
+pub(crate) fn content() -> Arc<Content> {
+    static CONTENT: LazyLock<Arc<Content>> =
+        LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("the built-in content loads")));
+    CONTENT.clone()
+}
 
 /// A run of the arena that ended in death: the player bleeds out, unseen in the dark corner,
 /// with no fight waited out (#2931; as `ui/screens.rs`'s `pip_dead`).

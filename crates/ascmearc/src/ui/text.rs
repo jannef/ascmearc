@@ -8,7 +8,10 @@
 //! check that it fits in every language.
 //!
 //! The text comes from the content the game loaded ([`use_content`]: with `--content-dir` and the
-//! mods), else from the built-in content (the tests, which never set one).
+//! mods), set before the client starts (`Prepared::start`). Before then the built-in content
+//! speaks: what a file command prints (`--paths`, `--export-keys`), and the settings file's
+//! warnings, rendered before the game's content can load (it needs the settings' mods). The
+//! tests, which set none, read the built-in too.
 
 use ascmearc_core::content::Content;
 use ascmearc_core::lang::{Arg, Entry, Keys, MessageId, Msg, written_key};
@@ -52,7 +55,8 @@ pub fn use_content(content: Arc<Content>) {
     }
 }
 
-/// The content in use: the game's, else the built-in, loaded once.
+/// The content in use: the game's, else (before the client starts, and in the tests) the
+/// built-in, loaded once and only when asked for.
 fn content() -> Arc<Content> {
     static BUILTIN: LazyLock<Arc<Content>> =
         LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("the built-in content loads")));

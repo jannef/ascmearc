@@ -1368,14 +1368,11 @@ mod tests {
     use crate::frontend::ButtonState;
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
+    use crate::test_support::content;
     use crate::ui::menu::Nav;
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
     use std::sync::Arc;
-
-    fn content() -> Arc<Content> {
-        Arc::new(ascmearc_assets::content().expect("content"))
-    }
 
     fn press(stack: &mut ScreenStack, press: Press) -> ScreenAction {
         let (mut s, mut b) = (Settings::default(), Bindings::default());
