@@ -637,3 +637,16 @@ fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
         [true, true, false, false, false]
     );
 }
+
+#[test]
+fn what_is_lit_as_a_wall_casts_a_box() {
+    // The light draws a wall's body dim, ink and all (`console.wgsl`, #3634): what it lights as
+    // a wall (`form = "wall"`, or a feature set in one, `wall_beside`) casts its cell's square,
+    // never its glyph's shadow, or its ink would go dim with the body.
+    for def in builtin().terrain_defs() {
+        let set_in_wall = def.ground.is_some() && !def.transparent && def.light.is_some();
+        if def.form == Some(crate::content::Form::Wall) || set_in_wall {
+            assert_eq!(def.shadow, crate::content::ShadowShape::Box, "{}", def.id);
+        }
+    }
+}

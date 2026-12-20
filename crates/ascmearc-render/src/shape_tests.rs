@@ -177,6 +177,24 @@ fn a_wall_is_lit_on_its_faces_to_open_space_only() {
     assert_eq!(wall(&gpu, 0, TILT), wall(&gpu, WALL, TILT));
 }
 
+/// Snow on a wall leaves it a wall: with no open side its body, snow and all, is dim.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn snow_on_a_wall_leaves_its_body_dim() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let snowy = |tilt| {
+        let mut frame = map(true, false, tilt);
+        frame.map.params.snow_color = [1.0; 3];
+        frame.map.cells.as_mut().unwrap().snow = [0, 0, 255, 0, 0, 0, 0, 0].to_vec();
+        let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], WALL)]);
+        TestLight::Grid(grid).put(&mut frame);
+        drawn(&gpu, &frame)[16 + 4][0]
+    };
+    assert!(snowy(TILT) < snowy(0.0));
+}
+
 /// A wall between two open cells lit in different colours shows each one's colour on its own
 /// half only: the light on one side does not show through on the other.
 #[test]

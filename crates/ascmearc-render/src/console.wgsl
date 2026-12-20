@@ -529,16 +529,10 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Shape light on a wall in basic light: each face lit by its open neighbour, the body dim
     // (`wall_light`). Dynamic light keeps the tilt toward the open sides below. A wall torch
     // (`in_wall`) is lit so behind its glyph, which keeps its own light: the cell reads as its
-    // wall, not as a box of the torch's light (#2508). A wall with snow on it (the overworld's
-    // mountains) is lit as the snowy ground about it. A thing that stands on its cell and casts its glyph's shadow
-    // (a standing stone, `Solid::casts`) is no wall block: its ink keeps the cell's light, not
-    // the faces' with the dim body between them (#3600).
-    let snow = textureLoad(snow_cells, cell, 0).rg;
-    let solid_here = textureLoad(solid_cells, cell + vec2(i32(SOLID_MARGIN)), 0);
-    // Its height bits (`Solid::casts`, not the drop shadow's): a wall sconce casts none.
-    let stands = ((solid_here.g >> 8u) & 127u) != 0u;
+    // wall, not as a box of the torch's light (#2508). What stops light but is no wall (a tree,
+    // a stone, a mountain) is none to `is_wall`: lit as the ground about it.
     var bg_light = light;
-    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) && snow.r == 0u {
+    if !REAL_LIGHTS && params.shape_tilt > 0.0 && light.lit && is_wall(cell) {
         let tilted = fg_texel.a < TILTED_ALPHA;
         if !tilted || in_wall(cell) {
             bg_light.rgb = wall_light(
@@ -547,12 +541,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
                 params.shape_face_band,
                 params.shape_face_fall,
             );
-            if !tilted && !stands {
+            if !tilted {
                 light.rgb = bg_light.rgb;
             }
         }
     }
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
+    let snow = textureLoad(snow_cells, cell, 0).rg;
     if snow.r > 0u {
         let cm = f32(snow.r) * 0.2;
         // In cell widths across and down, so the patches are round on the screen.
