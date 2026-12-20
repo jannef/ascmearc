@@ -265,3 +265,28 @@ impl Placing for Level<'_> {
         })
     }
 }
+
+/// What a generator lays without blocking the way, by what it may share a cell with
+/// ([`LevelTemplate::free_for`]).
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Thing {
+    /// A creature's start: it may stand on a pile.
+    Creature,
+    /// A pile, a trap, a chest, a hidden way: alone on its cell.
+    Laid,
+}
+
+impl LevelTemplate {
+    /// Whether `thing` may go on `p`: the level's floor (no wall, door, stairs, or chest), where
+    /// no light hangs, no trap lies, no shop is kept, and no creature starts or pile lies but
+    /// one it may share ([`Thing`]). Every placer of a thing that does not block asks it; what
+    /// it keeps clear of besides (a patrol, the stairs, a room) is its own.
+    pub(super) fn free_for(&self, thing: Thing, p: Pos) -> bool {
+        self.floor.is_some_and(|f| self.terrain.get(p) == Some(&f))
+            && !self.lights.contains_key(&p)
+            && !self.traps.contains_key(&p)
+            && !self.shops.iter().any(|s| s.contains(p))
+            && (thing == Thing::Creature || !self.objects.contains_key(&p))
+            && !self.creatures.iter().any(|c| c.pos == p)
+    }
+}

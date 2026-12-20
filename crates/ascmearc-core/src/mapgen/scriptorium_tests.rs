@@ -109,16 +109,15 @@ fn hoard_and_scriptorium(content: &Content) -> (u64, LevelTemplate) {
 #[test]
 fn a_hoard_and_a_scriptorium_go_on_drawing_from_one_loot_stream() {
     let content = content(true);
-    let pal = Palette::resolve(&content).expect("palette");
     let visit = Visit::default();
     let (seed, base) = hoard_and_scriptorium(&content);
     let fresh = Loot::new(seed, &base.id, &visit).rng;
     let mut on = base.clone();
     let mut loot = Loot::new(seed, &on.id, &visit);
-    hoard::fill(&mut on, &content, (pal, 3), (&visit, &mut loot));
+    hoard::fill(&mut on, &content, 3, (&visit, &mut loot));
     let after_hoard = loot.rng.clone();
     assert_ne!(after_hoard, fresh, "the hoard drew from the stream");
-    room_loot::fill(&mut on, &content, pal, &mut loot);
+    room_loot::fill(&mut on, &content, &mut loot);
     assert_ne!(
         loot.rng, after_hoard,
         "the scrolls drew on from the hoard's place"
@@ -128,14 +127,13 @@ fn a_hoard_and_a_scriptorium_go_on_drawing_from_one_loot_stream() {
 #[test]
 fn a_hoard_and_a_scriptorium_lay_the_same_loot_from_the_same_seed() {
     let content = content(true);
-    let pal = Palette::resolve(&content).expect("palette");
     let visit = Visit::default();
     let (seed, base) = hoard_and_scriptorium(&content);
     let lay = || {
         let mut t = base.clone();
         let mut loot = Loot::new(seed, &t.id, &visit);
-        hoard::fill(&mut t, &content, (pal, 3), (&visit, &mut loot));
-        room_loot::fill(&mut t, &content, pal, &mut loot);
+        hoard::fill(&mut t, &content, 3, (&visit, &mut loot));
+        room_loot::fill(&mut t, &content, &mut loot);
         t.objects
     };
     assert_eq!(lay(), lay());

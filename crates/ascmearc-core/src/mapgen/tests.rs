@@ -1114,13 +1114,56 @@ fn nothing_on_a_wall_in(content: &Content, level: &LevelTemplate) -> Result<(), 
 proptest! {
     #![proptest_config(ProptestConfig::with_cases(16))]
 
-    /// [`nothing_on_a_wall`] on every depth of many seeds.
+    /// [`nothing_on_a_wall`] on every floor of every branch, and off its vaults (hand-made,
+    /// exempt) no two things share a cell they can't share ([`Canvas::is_free_floor`],
+    /// `LevelTemplate::free_for`).
     #[test]
-    fn nothing_lies_or_stands_on_a_wall(seed: u64) {
-        for depth in 1..=8 {
-            nothing_on_a_wall(&level(seed, depth))?;
+    fn nothing_lies_or_stands_on_a_wall_or_shares_a_cell(seed: u64) {
+        for dungeon in CONTENT.dungeons() {
+            let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
+            let depth = if dungeon.endless.is_some() { 2 } else { dungeon.depth };
+            for floor in 1..=depth {
+                let id = match dungeon.portal {
+                    Some(_) => dungeon.pit_level_id(1, floor),
+                    None => dungeon.level_id(floor),
+                };
+                let shape = Shape::of(&CONTENT, &id, &Visit::default());
+                let Ok(made) = terrain(&CONTENT, (campaign, seed), &id, None, shape) else {
+                    continue;
+                };
+                let stamped = made.stamped().expect("a branch floor").clone();
+                let level = contents(&CONTENT, made, &Visit { campaign, ..Visit::default() });
+                nothing_on_a_wall(&level)?;
+                shares_nothing(&level, &stamped)?;
+            }
         }
     }
+}
+
+/// Off `stamped` cells, a trap or a light shares its cell with nothing, a pile or a creature
+/// with nothing but each other, and no trap lies in a shop.
+fn shares_nothing(level: &LevelTemplate, stamped: &Grid<bool>) -> Result<(), TestCaseError> {
+    let stood: BTreeSet<Pos> = level.creatures.iter().map(|c| c.pos).collect();
+    let cells =
+        (level.objects.keys().chain(&stood).chain(level.traps.keys())).filter(|p| !stamped[**p]);
+    for p in cells {
+        let what = [
+            level.objects.contains_key(p),
+            stood.contains(p),
+            level.traps.contains_key(p),
+            level.lights.contains_key(p),
+        ];
+        let things = what.iter().filter(|b| **b).count();
+        let alone = !(what[2] || what[3]);
+        prop_assert!(things == 1 || alone, "{what:?} share {p} on {}", level.id);
+        let shop = level.shops.iter().any(|s| s.contains(*p));
+        prop_assert!(
+            !(what[2] && shop),
+            "a trap in a shop at {p} on {}",
+            level.id
+        );
+    }
+    Ok(())
 }
 
 /// A branch offers a random vault on one floor in four, so none repeats within four floors

@@ -11,8 +11,8 @@
 //!   met. Each part draws from streams of its own, so the level is the one a single call made.
 
 use super::{
-    Floor, Loot, Palette, Visit, chest, den, floor_plan, hidden_cave, hoard, place_loot,
-    population, room_loot, treasury,
+    Floor, Loot, Visit, chest, den, floor_plan, hidden_cave, hoard, place_loot, population,
+    room_loot, treasury,
 };
 use crate::content::{Content, LevelTemplate, Spawning};
 use crate::geom::Pos;
@@ -55,7 +55,6 @@ pub struct Terrain {
 
 /// What a branch floor's contents need of its making.
 struct Kept {
-    pal: Palette,
     /// Its vaults' cells.
     stamped: Grid<bool>,
     hollows: Option<hidden_cave::Hollows>,
@@ -85,18 +84,13 @@ impl Terrain {
         seed: u64,
         template: LevelTemplate,
         loot: Vec<(Pos, LootCell)>,
-        (pal, stamped, hollows): (Palette, Grid<bool>, Option<hidden_cave::Hollows>),
+        (stamped, hollows): (Grid<bool>, Option<hidden_cave::Hollows>),
     ) -> Self {
-        let kept = Kept {
-            pal,
-            stamped,
-            hollows,
-        };
         Self {
             seed,
             template,
             loot,
-            floor: Some(kept),
+            floor: Some(Kept { stamped, hollows }),
         }
     }
 
@@ -152,12 +146,10 @@ fn fill_floor(
         return;
     };
     let Kept {
-        pal,
         stamped,
         mut hollows,
     } = kept;
     let floor = Floor {
-        terrain: pal.floor,
         count: plan.loot,
         purse: plan.purse,
     };
@@ -176,15 +168,20 @@ fn fill_floor(
             template,
             content,
             seed,
-            (pal, danger, spawning),
+            (danger, spawning),
             (visit, &monsters, &stamped),
         );
-        let fill = (pal, danger, spawning);
-        den::fill(template, content, seed, fill, (visit, &mut loot));
-        hoard::fill(template, content, (pal, danger), (visit, &mut loot));
+        den::fill(
+            template,
+            content,
+            seed,
+            (danger, spawning),
+            (visit, &mut loot),
+        );
+        hoard::fill(template, content, danger, (visit, &mut loot));
     }
     population::leave_unborne(template, content, &monsters);
-    room_loot::fill(template, content, pal, &mut loot);
+    room_loot::fill(template, content, &mut loot);
     if let Some(hollows) = &mut hollows {
         hidden_cave::fill_loot(template, content, hollows, (&mut loot, visit));
         let danger = content.floor_danger(&id, visit.player_level);
@@ -192,21 +189,10 @@ fn fill_floor(
     }
     let taken = &mut loot.taken;
     chest::fill_vaults(template, content, (seed, visit), taken);
-    chest::fill(
-        template,
-        content,
-        (seed, visit, taken),
-        (pal, plan),
-        &stamped,
-    );
-    treasury::fill(
-        template,
-        content,
-        (seed, visit, taken),
-        (pal, plan, &stamped),
-    );
+    chest::fill(template, content, (seed, visit, taken), plan, &stamped);
+    treasury::fill(template, content, (seed, visit, taken), (plan, &stamped));
     if let Some(hollows) = &mut hollows {
         let fill = (visit, &mut *taken);
-        hidden_cave::fill_treasure(template, content, hollows, fill, (pal, plan, &stamped));
+        hidden_cave::fill_treasure(template, content, hollows, fill, (plan, &stamped));
     }
 }

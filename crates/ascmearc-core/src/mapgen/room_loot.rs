@@ -9,14 +9,14 @@
 //! level is the same with or without such a room. Draws, per room: the count, then per item the
 //! base, its making, and its cell.
 
-use super::{Loot, Palette};
+use super::Loot;
 use crate::content::{Content, LevelTemplate};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::add_to_pile;
 
 /// Lays the loot of every special room of generated level `template` whose effect has one (see
 /// the module docs), `loot` the level's loot as laid so far.
-pub(super) fn fill(template: &mut LevelTemplate, content: &Content, pal: Palette, loot: &mut Loot) {
+pub(super) fn fill(template: &mut LevelTemplate, content: &Content, loot: &mut Loot) {
     let rooms: Vec<_> = (template.rooms.iter().enumerate())
         .filter_map(|(i, r)| Some((i, content.room_effect(r.effect).loot?)))
         .collect();
@@ -26,7 +26,7 @@ pub(super) fn fill(template: &mut LevelTemplate, content: &Content, pal: Palette
     let Loot { rng, taken } = loot;
     let level = template.item_level;
     for (i, room_loot) in rooms {
-        let floor = super::hoard::floor(template, pal, i);
+        let floor = super::hoard::floor(template, i);
         if floor.is_empty() {
             continue;
         }

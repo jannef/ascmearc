@@ -29,7 +29,8 @@
 //! when no one was).
 
 use super::connect::{band, walks};
-use super::{Palette, Visit, out_and_back};
+use super::place::Thing;
+use super::{Visit, out_and_back};
 use crate::content::danger::{self, Spawning};
 use crate::content::{
     Content, CreatureId, CreatureSpawn, LevelTemplate, MonsterPool, VaultMonsters,
@@ -51,7 +52,7 @@ pub(super) fn populate(
     template: &mut LevelTemplate,
     content: &Content,
     seed: u64,
-    (pal, danger, spawning): (Palette, u8, &Spawning),
+    (danger, spawning): (u8, &Spawning),
     (visit, monsters, stamped): (&Visit, &[VaultMonsters], &Grid<bool>),
 ) {
     if danger == 0 {
@@ -92,12 +93,10 @@ pub(super) fn populate(
     };
     let near = near_stairs(template, content);
     let near_stairs = |p: Pos| near[p];
-    let vaults = monsters.iter().flat_map(|m| m.cells.iter().copied());
-    let taken: BTreeSet<Pos> = (template.creatures.iter().map(|c| c.pos))
-        .chain(vaults)
-        .collect();
+    let vaults: BTreeSet<Pos> = monsters.iter().flat_map(|m| m.cells.clone()).collect();
     let mut cells: Vec<Pos> = (template.terrain.iter())
-        .filter(|&(p, t)| *t == pal.floor && free_of(p) && !near_stairs(p) && !taken.contains(&p))
+        .filter(|&(p, _)| template.free_for(Thing::Creature, p) && !shunned(p))
+        .filter(|&(p, _)| !near_stairs(p) && !vaults.contains(&p))
         .map(|(p, _)| p)
         .collect();
     let walks = |p: Pos| {
@@ -166,13 +165,7 @@ pub(super) fn populate(
         placed.push(spawn_of(creature, pos, route));
     }
     // Then what the placed leave about them (`leavings.rs`), from the same stream.
-    super::leavings::lay(
-        template,
-        content,
-        &mut rng,
-        (pal, spawning, stamped),
-        &placed,
-    );
+    super::leavings::lay(template, content, &mut rng, (spawning, stamped), &placed);
     template.creatures.extend(placed);
     template.outside_cap = outside;
 }
