@@ -96,8 +96,8 @@ impl World {
             };
             let price = self.price_of(id, ActionKind::Stairs);
             self.cross_to(id, &to, pos);
+            self.pay_energy(id, price);
             if let Some(a) = self.state.actors.get_mut(&id) {
-                a.energy = a.energy.saturating_sub(price);
                 a.patrol = None;
                 a.mind = Mind {
                     last_seen: Some(arrival),

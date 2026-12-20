@@ -131,9 +131,7 @@ impl World {
         };
         let climb = self.enter_cell(entry, events);
         // At no price, but a pit's climb out is still lost.
-        if let Some(me) = self.state.actors.get_mut(&player) {
-            me.energy = me.energy.saturating_sub(climb);
-        }
+        self.pay_energy(player, climb);
         self.chain.onward = Some(dir);
         if self.state.death.is_none() {
             self.step_up(player, from, events);

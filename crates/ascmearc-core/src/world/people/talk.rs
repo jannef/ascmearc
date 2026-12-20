@@ -633,9 +633,7 @@ impl World {
         self.say(swapped);
         self.train_stat(StatUse::Swapped);
         let extra = self.tread_price(id, footing) + self.step_onto_trap(to, id, events);
-        if let Some(actor) = self.state.actors.get_mut(&id) {
-            actor.energy = actor.energy.saturating_sub(extra);
-        }
+        self.pay_energy(id, extra);
     }
 }
 
