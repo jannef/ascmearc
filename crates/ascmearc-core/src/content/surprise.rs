@@ -121,7 +121,7 @@ impl NoticeRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SurpriseFile {
+pub(super) struct SurpriseFile {
     sneak: SneakTable,
     #[serde(default)]
     notice: Option<NoticeRules>,

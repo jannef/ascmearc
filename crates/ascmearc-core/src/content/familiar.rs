@@ -79,7 +79,7 @@ impl FamiliarTier {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     names: Vec<String>,
     touch: String,
     nose: i32,

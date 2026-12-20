@@ -94,7 +94,7 @@ impl RigRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RigsFile {
+pub(super) struct RigsFile {
     difficulty: i32,
     snaps_by: i32,
     skill: String,

@@ -137,7 +137,7 @@ impl fmt::Display for CombatStance {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StanceFile {
+pub(super) struct StanceFile {
     stance: Vec<StanceDef>,
 }
 

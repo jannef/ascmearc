@@ -79,7 +79,7 @@ impl Purses {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     source: BTreeMap<String, RowSpec>,
 }
 

@@ -39,7 +39,7 @@ impl FletchRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FletchFile {
+pub(super) struct FletchFile {
     count: Dice,
     value_per_count: u16,
     knives: String,

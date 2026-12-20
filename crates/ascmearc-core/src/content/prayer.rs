@@ -396,7 +396,7 @@ pub struct PrayerRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PrayerFile {
+pub(super) struct PrayerFile {
     strain: u16,
     decay: String,
     patience: u16,

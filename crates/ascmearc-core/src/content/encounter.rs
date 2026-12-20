@@ -147,7 +147,7 @@ pub struct Evade {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RulesFile {
+pub(super) struct RulesFile {
     rate: Option<BTreeMap<String, u32>>,
     phase: Option<PhaseRates>,
     checks: Option<ChecksSpec>,

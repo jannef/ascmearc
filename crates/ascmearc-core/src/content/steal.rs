@@ -20,7 +20,7 @@ pub struct StealRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StealFile {
+pub(super) struct StealFile {
     caught: String,
 }
 

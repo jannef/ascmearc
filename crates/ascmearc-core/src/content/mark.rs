@@ -34,7 +34,7 @@ pub struct MarkingRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MarkFile {
+pub(super) struct MarkFile {
     skill: String,
     from: u16,
     status: String,

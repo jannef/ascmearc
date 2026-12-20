@@ -31,7 +31,7 @@ pub struct InvestRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct InvestFile {
+pub(super) struct InvestFile {
     fees: FeesSpec,
     week: WeekSpec,
     bonus: BonusSpec,

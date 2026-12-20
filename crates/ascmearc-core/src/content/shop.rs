@@ -38,7 +38,7 @@ pub const MOST_FAVOUR: i32 = 90;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ShopFile {
+pub(super) struct ShopFile {
     currency: String,
     outraged: String,
     #[serde(default)]

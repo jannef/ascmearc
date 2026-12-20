@@ -21,7 +21,7 @@ pub struct MendRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct MendFile {
+pub(super) struct MendFile {
     mend: Mend,
     field_forge: Forge,
 }

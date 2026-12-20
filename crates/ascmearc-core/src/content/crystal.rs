@@ -100,7 +100,7 @@ pub struct EnchantingRules {
 /// `data/rules/enchanting.toml` as written.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RulesFile {
+pub(super) struct RulesFile {
     skill: String,
     stat: Stat,
     salvage_difficulty: i32,
@@ -302,7 +302,7 @@ impl super::table::Rules for Crystals {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     #[serde(default)]
     colour: Vec<ColourSpec>,
     #[serde(default)]

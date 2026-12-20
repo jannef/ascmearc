@@ -68,7 +68,7 @@ impl Growth {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     start: StartSpec,
     tame: Tame,
     growth: GrowthSpec,

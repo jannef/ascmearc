@@ -31,7 +31,7 @@ pub struct StipendRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StipendFile {
+pub(super) struct StipendFile {
     purse: Purse,
     loot: LootSpec,
 }

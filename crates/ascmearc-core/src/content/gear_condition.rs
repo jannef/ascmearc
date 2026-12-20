@@ -155,7 +155,7 @@ impl GearConditions {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     default: Odds,
     #[serde(default)]
     tribe: Vec<TribeSpec>,

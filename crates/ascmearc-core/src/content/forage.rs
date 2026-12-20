@@ -49,7 +49,7 @@ impl ForageGround {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ForageFile {
+pub(super) struct ForageFile {
     seconds: u32,
     #[serde(default)]
     ground: Vec<GroundSpec>,

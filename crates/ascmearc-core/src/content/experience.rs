@@ -23,7 +23,7 @@ const MAX_SCALE: u64 = (*FACTORS.end() as u64).div_ceil(100);
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ExperienceFile {
+pub(super) struct ExperienceFile {
     max_level: u8,
     hp_level: u8,
     #[serde(default)]

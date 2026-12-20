@@ -26,7 +26,7 @@ pub struct IntimidateRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct IntimidateFile {
+pub(super) struct IntimidateFile {
     range: i32,
     difficulty: i32,
     status: String,

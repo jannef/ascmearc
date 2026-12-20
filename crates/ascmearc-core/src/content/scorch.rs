@@ -26,7 +26,7 @@ pub struct CharRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CharFile {
+pub(super) struct CharFile {
     area: u32,
     zone: u32,
     wall: u32,

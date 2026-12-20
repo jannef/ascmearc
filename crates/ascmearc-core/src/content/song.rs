@@ -55,7 +55,7 @@ pub struct Songs {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SongsFile {
+pub(super) struct SongsFile {
     #[serde(default)]
     song: Vec<SongEntry>,
 }

@@ -24,7 +24,7 @@ pub struct BloodRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct BloodFile {
+pub(super) struct BloodFile {
     kill: u32,
     big_hit: u32,
     big_share: i32,

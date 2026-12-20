@@ -512,7 +512,7 @@ impl Default for ActionCosts {
 /// `data/actions.toml` as written: the tables, and a cost per action id (each read apart, so a
 /// bad one is refused by its id: a flattened field's error loses its key).
 #[derive(Deserialize)]
-struct ActionsFile {
+pub(super) struct ActionsFile {
     weapon_tiers: Option<WeaponTiers>,
     attack_speed: Option<AttackSpeed>,
     shields: Option<Shields>,

@@ -80,7 +80,7 @@ impl LootSources {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     item: ItemSpec,
     source: BTreeMap<String, RowSpec>,
 }

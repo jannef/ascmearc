@@ -247,7 +247,7 @@ impl super::table::Rules for Stock {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StockFile {
+pub(super) struct StockFile {
     #[serde(default)]
     gems: Option<ProfessionSpec>,
     #[serde(default)]

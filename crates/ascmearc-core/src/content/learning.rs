@@ -94,7 +94,7 @@ pub struct ScribeRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct StudyFile {
+pub(super) struct StudyFile {
     per_rank: i32,
     marks: u8,
     turns: DifficultyCurve,

@@ -22,7 +22,7 @@ pub struct WebRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WebFile {
+pub(super) struct WebFile {
     web: String,
     status: String,
     severity: u16,

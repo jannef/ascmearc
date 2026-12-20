@@ -158,7 +158,7 @@ impl CravingRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CravingFile {
+pub(super) struct CravingFile {
     race: String,
     first: String,
     mark: u16,

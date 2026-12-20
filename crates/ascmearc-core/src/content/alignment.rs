@@ -9,7 +9,7 @@ use std::collections::BTreeMap;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct AlignmentFile {
+pub(super) struct AlignmentFile {
     band: Vec<BandSpec>,
     shift: Shifts,
     #[serde(default)]

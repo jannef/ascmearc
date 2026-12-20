@@ -68,7 +68,7 @@ impl SealRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     mark: Vec<MarkSpec>,
 }
 

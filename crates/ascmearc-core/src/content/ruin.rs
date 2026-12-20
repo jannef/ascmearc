@@ -42,7 +42,7 @@ pub struct RuinRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RuinFile {
+pub(super) struct RuinFile {
     ruin: Vec<RowSpec>,
 }
 

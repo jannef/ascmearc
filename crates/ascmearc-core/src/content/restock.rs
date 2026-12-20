@@ -38,7 +38,7 @@ pub struct InvestScale {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct RestockFile {
+pub(super) struct RestockFile {
     gone: [u8; 2],
     come: [u8; 2],
     per_level: u32,

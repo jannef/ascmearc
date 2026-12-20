@@ -51,7 +51,7 @@ impl OathRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct OathFile {
+pub(super) struct OathFile {
     talent: String,
     #[serde(default)]
     band: Vec<BandSpec>,

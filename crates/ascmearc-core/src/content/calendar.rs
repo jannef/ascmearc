@@ -7,7 +7,7 @@ use serde::Deserialize;
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct CalendarFile {
+pub(super) struct CalendarFile {
     months: Vec<String>,
 }
 

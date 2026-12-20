@@ -590,7 +590,7 @@ pub struct WeaponSkillTable {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct SkillFile {
+pub(super) struct SkillFile {
     marks: MarkRules,
     worth: BTreeMap<String, ListSpec>,
     #[serde(default)]

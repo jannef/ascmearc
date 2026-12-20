@@ -365,7 +365,7 @@ pub struct StatTraining {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct File {
+pub(super) struct File {
     training: StatTraining,
 }
 

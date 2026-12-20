@@ -25,7 +25,7 @@ pub struct FireRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FireFile {
+pub(super) struct FireFile {
     damage_type: String,
     harm: Dice,
     avoid: u32,

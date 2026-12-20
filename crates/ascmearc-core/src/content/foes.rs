@@ -16,7 +16,7 @@ pub struct FoeRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FoeFile {
+pub(super) struct FoeFile {
     kinds: Vec<String>,
 }
 

@@ -131,7 +131,7 @@ pub struct PietyBand {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct PietyFile {
+pub(super) struct PietyFile {
     least: i32,
     most: i32,
     heresy: i32,

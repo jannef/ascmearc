@@ -67,7 +67,7 @@ pub struct ChestRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct ChestFile {
+pub(super) struct ChestFile {
     band: Vec<ChestBand>,
     smash: SmashSpec,
 }

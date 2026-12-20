@@ -66,7 +66,7 @@ impl HerbRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct HerbsFile {
+pub(super) struct HerbsFile {
     terrain: String,
     picked: String,
     seconds: u32,

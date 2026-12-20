@@ -24,7 +24,7 @@ pub struct FeintRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct FeintFile {
+pub(super) struct FeintFile {
     difficulty: i32,
     status: String,
     talk_past_difficulty: i32,

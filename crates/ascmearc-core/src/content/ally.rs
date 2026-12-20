@@ -28,7 +28,7 @@ pub struct AllyRules {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct AllyFile {
+pub(super) struct AllyFile {
     follow: Follow,
     stay: Reach,
     hunt: Reach,

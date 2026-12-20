@@ -200,7 +200,7 @@ struct MonthSpec {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct WeatherFile {
+pub(super) struct WeatherFile {
     /// The day's swing of temperature under a clear sky, in °C: from the coldest hour, before
     /// dawn, to the warmest, in the afternoon.
     swing: u8,
