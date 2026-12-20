@@ -14,18 +14,19 @@ use crate::test_support::{CONTENT as BUILTIN, last, run};
 use crate::world::*;
 
 /// A human warrior in `scenario` (seed 7), born under the `element` `animal` (`None`: under no
-/// sign), every score 14; the run restored, so the gifts are granted as a load grants them.
+/// sign), every score 14.
 fn born(scenario: &str, sign: Option<(&str, &str)>) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w = World::with_character(BUILTIN.clone(), scenario, Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = sign.map(|(element, animal)| Sign {
-        animal: animal.into(),
-        element: element.into(),
-    });
-    character.born.day = 2;
-    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    let mut w =
+        World::with_character(BUILTIN.clone(), scenario, Some(7), Some(&spec)).expect("world");
+    w.state.character.as_mut().expect("a character").born.day = 2;
+    crate::test_support::born_under(
+        &mut w,
+        sign.map(|(element, animal)| Sign {
+            animal: animal.into(),
+            element: element.into(),
+        }),
+    );
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;

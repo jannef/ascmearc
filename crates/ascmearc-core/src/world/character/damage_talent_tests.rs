@@ -16,13 +16,11 @@ use crate::world::*;
 fn world() -> World {
     let content = crate::test_support::builtin();
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w =
+    let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
     // Born under no sign, so the talents held are the ones picked (a sign's gifts are talents
     // too: world/character/stars_tests.rs).
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     let me = w.player_mut();
     me.edit(&content).stats = Stats::new(PerStat::splat(14), PerStat::splat(14));
     me.edit(&content)

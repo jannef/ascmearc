@@ -119,16 +119,16 @@ fn the_pools_after_each_of_ten_meals() {
 /// A human warrior in the showcase (seed 7) born under the fire `animal`, every score 14, whole.
 fn born(animal: &str) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w =
+    let mut w =
         World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: animal.into(),
-        element: "fire".into(),
-    });
-    character.born.day = 2;
-    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    w.state.character.as_mut().expect("a character").born.day = 2;
+    crate::test_support::born_under(
+        &mut w,
+        Some(Sign {
+            animal: animal.into(),
+            element: "fire".into(),
+        }),
+    );
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;

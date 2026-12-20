@@ -369,15 +369,14 @@ fn from_a_hundred_bloated_is_unchanged() {
 /// A ratfolk thief born under the wood (Evergreen, a sign's gift) holding Lean and Long fast,
 /// at 99 sapients eaten.
 fn softened() -> World {
-    let w = ratfolk_at(50);
-    let content = w.content().clone();
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: "salamander".into(),
-        element: "wood".into(),
-    });
-    let mut w = World::from_state(content, state).expect("restores");
+    let mut w = ratfolk_at(50);
+    crate::test_support::born_under(
+        &mut w,
+        Some(Sign {
+            animal: "salamander".into(),
+            element: "wood".into(),
+        }),
+    );
     w.player_takes("lean", None);
     w.player_takes("long_fast", None);
     w

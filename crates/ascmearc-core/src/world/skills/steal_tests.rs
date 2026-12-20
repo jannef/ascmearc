@@ -63,10 +63,9 @@ fn world_signed(scenario: &str, character: &str) -> World {
 /// A world with the character born under no sign, so a sign's gifts (talents granted on the
 /// run's start) leave the theft's odds and takings as the tests rig them.
 fn world_as(scenario: &str, character: &str) -> World {
-    let w = world_signed(scenario, character);
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    World::from_state(content(), state).expect("restores")
+    let mut w = world_signed(scenario, character);
+    crate::test_support::born_under(&mut w, None);
+    w
 }
 
 fn den() -> World {

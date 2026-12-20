@@ -5,7 +5,7 @@
 //! draws on the table (§7.2, [`World::draw_gift`]), and the pull toward evil.
 //!
 //! A gift held is a talent in [`Actor::talents`](crate::world::Actor) and [`Actor::boons`](crate::world::Actor),
-//! so a restored run puts it back (`stars::grant`) and the state hash covers it. Its `stat`
+//! so a save holds it and the state hash covers it. Its `stat`
 //! effects are handed out as it takes and taken back as it goes; every other effect is read at its
 //! hook and is simply there or not, but for what is worn in a slot it bars or opened, which falls
 //! as it takes or goes (`body_slots.rs`).
@@ -205,9 +205,9 @@ impl World {
         true
     }
 
-    /// The player's granted talents put back from their character and boons (a gift added or
-    /// gone), as a restored run puts them.
-    pub(super) fn regrant(&mut self) {
+    /// The player's granted talents put back from their character and boons, in grant order
+    /// (`stars::grant`), as a gift, a boon, or a race comes or goes.
+    pub(in crate::world) fn regrant(&mut self) {
         let content = self.content.clone();
         let character = self.state.character.clone();
         let stripped = std::mem::take(&mut self.state.progress.stripped);

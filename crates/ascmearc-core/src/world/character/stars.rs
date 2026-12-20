@@ -1,8 +1,7 @@
 //! The birth sign's gifts in the world: the talents a character's sign
 //! grants ([`crate::character::Character::grants`]) are put into the player's
-//! [`Actor::talents`](crate::world::Actor) when a run starts and again whenever one is restored, so they
-//! are never stored as a choice: a gift added to the data reaches a saved character, one taken
-//! out leaves it, and no save breaks. What each gift does is read through
+//! [`Actor::talents`](crate::world::Actor) when a run starts, and saved with them: a save holds
+//! exactly the talents it was made with (`docs/dev/saves.md`). What each gift does is read through
 //! [`crate::talent::TalentMods`] where its rule lives, as every talent is.
 
 use crate::action::{Event, SpellShape};

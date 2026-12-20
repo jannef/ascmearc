@@ -14,20 +14,21 @@ use crate::test_support::{CONTENT as BUILTIN, said};
 use crate::time::Duration;
 use crate::world::*;
 
-/// A human warrior in `scenario` born under the `element` `animal` (`None`: under no sign), the
-/// run restored with that birth, so the gifts are granted as a load grants them.
+/// A human warrior in `scenario` born under the `element` `animal` (`None`: under no sign).
 fn born_in(content: Arc<Content>, scenario: &str, sign: Option<(&str, &str)>) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w = World::with_character(content.clone(), scenario, Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = sign.map(|(animal, element)| Sign {
-        animal: animal.into(),
-        element: element.into(),
-    });
+    let mut w =
+        World::with_character(content.clone(), scenario, Some(7), Some(&spec)).expect("world");
     // Never a lucky day: the 2nd is none's.
-    character.born.day = 2;
-    World::from_state(content, state).expect("restores")
+    w.state.character.as_mut().expect("a character").born.day = 2;
+    crate::test_support::born_under(
+        &mut w,
+        sign.map(|(animal, element)| Sign {
+            animal: animal.into(),
+            element: element.into(),
+        }),
+    );
+    w
 }
 
 fn born_under(animal: &str, element: &str) -> World {

@@ -103,8 +103,8 @@ fn half_elf_template_survives_a_change_of_race() {
     if let Some(c) = w.state.character.as_mut() {
         c.spec.race = "dwarf".into();
     }
-    // A restored run gives the talents of its race and layers afresh (`stars::grant`).
-    let w = World::from_state(CONTENT.clone(), (*w.state).clone()).expect("restores");
+    // The talents of its race and layers given afresh, as a change of race gives them.
+    w.regrant();
     assert!(holds(&w, w.state.player, "half_elf"));
 }
 

@@ -21,11 +21,9 @@ fn bard_in(scenario: &str) -> World {
     // Creation picks that no test here reads (a bard's one more, a human's Versatile one more).
     let picks = ["keen_ears", "lean", "healthy", "tunneler"];
     let spec = spec.with_talents(picks.iter().map(|p| p.to_string()).collect());
-    let w = World::start_run(content.clone(), scenario, Some(7), Some(&spec), None, true)
+    let mut w = World::start_run(content.clone(), scenario, Some(7), Some(&spec), None, true)
         .expect("world");
-    let mut state = w.state().clone();
-    state.character.as_mut().expect("a character").sign = None;
-    let mut w = World::from_state(content, state).expect("restores");
+    crate::test_support::born_under(&mut w, None);
     w.edit_player().stats = Stats::new(PerStat::splat(14), PerStat::splat(40));
     w
 }

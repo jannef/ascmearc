@@ -13,18 +13,18 @@ use crate::world::*;
 
 const BLAZE: Action = Action::Gift(SignActive::Blaze, None);
 
-/// A human warrior in `scenario`, born under the `element` Salamander (the run restored with
-/// that sign, so the gifts are granted as a load grants them).
+/// A human warrior in `scenario`, born under the `element` Salamander.
 fn born_in(scenario: &str, element: &str) -> World {
     let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-    let w = World::with_character(BUILTIN.clone(), scenario, Some(7), Some(&spec)).expect("world");
-    let mut state = w.state().clone();
-    let character = state.character.as_mut().expect("a character");
-    character.sign = Some(Sign {
-        animal: "salamander".into(),
-        element: element.into(),
-    });
-    let mut w = World::from_state(BUILTIN.clone(), state).expect("restores");
+    let mut w =
+        World::with_character(BUILTIN.clone(), scenario, Some(7), Some(&spec)).expect("world");
+    crate::test_support::born_under(
+        &mut w,
+        Some(Sign {
+            animal: "salamander".into(),
+            element: element.into(),
+        }),
+    );
     let max = w.state.player().max_hp();
     w.player_mut().hp = max;
     w
