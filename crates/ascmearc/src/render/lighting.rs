@@ -1275,13 +1275,16 @@ mod tests {
     /// The GPU draws the terrain's shadows from the sun (#3563): each open cell in sight the
     /// game shades from it is marked (alpha 1) with the light that would reach it, every other
     /// cell keeps the game's light unmarked, and the frame carries the sun's direction, height,
-    /// and disc; flat light marks nothing, drawing the game's light as it is.
+    /// disc, and the share the perceived clouds let through; flat light marks nothing, drawing
+    /// the game's light as it is.
     #[test]
     fn the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu() {
         let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
         let mut world = World::new(content, "courtyard", None).expect("world");
-        // Noon in Darkening: a low sun and long shadows.
-        for action in ascmearc_core::action::parse_actions("skip:210m weather:clear").expect("ok") {
+        // Noon in Darkening: a low sun and long shadows, under clouds.
+        for action in
+            ascmearc_core::action::parse_actions("skip:210m weather:overcast").expect("ok")
+        {
             world.apply(&action);
         }
         let view = world.perception();
@@ -1320,6 +1323,8 @@ mod tests {
         assert_eq!(params.sky.step, [x / major, y / major]);
         assert_eq!(params.sky.elevation, f32::from(sun.elevation) / 10.0);
         assert_eq!(params.sky.disc, world.content().sky().sun_diameter as f32);
+        let clouds = view.sky().expect("the sky").conditions.clouds;
+        assert_eq!(params.sky.direct, f32::from(clouds.direct) / 1000.0);
 
         let flat = Setup {
             mode: LightMode::Flat,

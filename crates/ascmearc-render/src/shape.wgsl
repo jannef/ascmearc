@@ -106,7 +106,7 @@ fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
     }
     let count = min(light_table.count, arrayLength(&light_table.lights));
     let reach = textureLoad(light_reach, t, 0);
-    let shows = textureLoad(light_taken, t, 0).a;
+    let shows = lights_shown(t);
     for (var i = 0u; i < count; i++) {
         let named = i < light_table.reached;
         if named && !reached(reach, i) {

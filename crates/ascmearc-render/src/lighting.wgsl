@@ -279,6 +279,12 @@ fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
     return dot(textureLoad(light_values, t, 0).rgb - textureLoad(light_taken, t, 0).rgb, LUMA);
 }
 
+// The share of the table's lights that shows over light grid cell `t`'s steady light
+// (`compose_sky`'s alpha).
+fn lights_shown(t: vec2<i32>) -> f32 {
+    return textureLoad(light_taken, t, 0).a;
+}
+
 // The grid's light at a point of console cell `cell`, `frac` its position inside the cell. Walls
 // take their own light flat; open cells interpolate between the centers of their cell and the
 // nearest open neighbors (`grid_weights`).
