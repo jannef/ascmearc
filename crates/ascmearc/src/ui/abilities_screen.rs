@@ -286,8 +286,7 @@ impl AbilitiesScreen {
         let description = description.min(panel.h - FRAME - count).max(0);
         self.entries.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if self.entries.is_empty() && fits(top) {
+        if self.entries.is_empty() && panel.fits(top) {
             console.print_in(x + 2, top, &ui(T::NONE), TEXT_DIM, panel.inner_w() - 2);
         }
         // The name column: the longest name (with its tag) on any page, so turning the page
@@ -298,7 +297,7 @@ impl AbilitiesScreen {
         let cursor = self.entries.cursor();
         let visible = (panel.h - FRAME).max(1) as usize;
         for (row, y) in self.entries.rows().into_iter().take(visible).zip(top..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {
@@ -349,7 +348,7 @@ impl AbilitiesScreen {
             } else {
                 lines[i].clone()
             };
-            if fits(y) && y >= top + count {
+            if panel.fits(y) && y >= top + count {
                 console.print_in(x, y, &line, color, panel.inner_w());
             }
         }

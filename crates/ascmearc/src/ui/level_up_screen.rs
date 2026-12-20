@@ -365,15 +365,14 @@ impl LevelUpScreen {
         let panel = Panel::new(console, &self.title, WIDTH, count + extra);
         list.draw_label(console, &panel);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if list.is_empty() && fits(top) {
+        if list.is_empty() && panel.fits(top) {
             console.print(x + 2, top, &ui(T::NOTHING), TEXT_DIM);
         }
         let name_w = (list.iter().map(|e| e.name.chars().count()).max()).unwrap_or(0) as i32;
         let cursor = list.cursor();
         let visible = (panel.h - extra).max(1) as usize;
         for (row, y) in list.rows().into_iter().take(visible).zip(top..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {
@@ -418,12 +417,12 @@ impl LevelUpScreen {
         };
         if let Some(sources) = &self.sources {
             let y = first - 2;
-            if fits(y) && y >= top + count {
+            if panel.fits(y) && y >= top + count {
                 console.print(x, y, sources, TEXT);
             }
         }
         for (line, y) in lines.iter().take(shown).zip(first..) {
-            if fits(y) && y >= top + count {
+            if panel.fits(y) && y >= top + count {
                 console.print(x, y, line, color);
             }
         }

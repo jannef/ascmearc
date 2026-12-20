@@ -166,12 +166,11 @@ impl SkillsScreen {
         let panel = Panel::new(console, &format!(" {} ", ui(T::TITLE)), width, list + 8);
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Skills);
         let x = panel.inner_x();
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         // A list taller than the panel scrolls to keep the chosen row in view.
         let room = (panel.h - 8).max(1);
         let first = self.first(room as usize);
         let top = panel.y + 2;
-        if self.lines.is_empty() && fits(top) {
+        if self.lines.is_empty() && panel.fits(top) {
             console.print_in(x, top, &ui(T::NONE), TEXT_DIM, inner);
         }
         let name_w = (self.lines.iter())
@@ -186,7 +185,7 @@ impl SkillsScreen {
         let chosen = self.skills.get(self.selected).copied();
         let shown = self.lines.iter().enumerate().skip(first);
         for ((i, line), y) in shown.zip(top..).take(room as usize) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             match line {
@@ -225,7 +224,7 @@ impl SkillsScreen {
         if let Some(Line::Skill(skill)) = chosen.map(|i| &self.lines[i]) {
             let words: Vec<String> = skill.description.split(' ').map(String::from).collect();
             for line in fit_joined(&words, " ", inner).iter().take(2) {
-                if fits(y) && y > panel.y + 1 {
+                if panel.fits(y) && y > panel.y + 1 {
                     console.print(x, y, line, TEXT_DIM);
                 }
                 y += 1;

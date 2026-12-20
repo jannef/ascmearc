@@ -144,31 +144,29 @@ impl DeathScreen {
         panel.glaze(console);
         let cx = |text: &str| panel.x + (panel.w - text.chars().count() as i32) / 2;
         let title = &ui(T::TITLE);
-        // Rows from the footer's down would draw over it, or the frame, of a panel cut short.
-        let fits = |y: i32| y < panel.y + panel.h - 2;
         let mut y = panel.y + 2;
-        if fits(y) {
+        if panel.fits(y) {
             console.print(cx(title), y, title, ACCENT);
         }
         y += 1;
-        if fits(y) {
+        if panel.fits(y) {
             let rule = "═".repeat(title.chars().count());
             console.print(cx(&rule), y, &rule, TEXT_DIM);
         }
         y += 2;
         for line in &text {
-            if fits(y) {
+            if panel.fits(y) {
                 console.print(cx(line), y, line, TEXT);
             }
             y += 1;
         }
         y += 1;
         let gone = &ui(T::RUN_OVER);
-        if fits(y) {
+        if panel.fits(y) {
             console.print(cx(gone), y, gone, TEXT_DIM);
         }
         let remembered = &ui(T::REMEMBERED);
-        if self.remembered && fits(y + 1) {
+        if self.remembered && panel.fits(y + 1) {
             console.print(cx(remembered), y + 1, remembered, TEXT_DIM);
         }
         let footer = ui_with(T::FOOTER, &[("confirm", Arg::text(HINTS.confirm))]);

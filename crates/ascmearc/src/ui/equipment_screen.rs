@@ -233,15 +233,13 @@ impl EquipmentScreen {
         super::info_tabs::draw_tabs(console, &panel, super::ScreenName::Equipment);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        // Rows from the footer's down would draw over it, or the frame, of a panel cut short.
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if self.rows.is_empty() && fits(panel.y + 2) {
+        if self.rows.is_empty() && panel.fits(panel.y + 2) {
             let none = ui(T::EMPTY_SLOTS);
             console.print_in(x + 2, panel.y + 2, &none, TEXT_DIM, panel.inner_w() - 2);
         }
         for (i, row) in self.rows.iter().enumerate() {
             let y = panel.y + 2 + i as i32;
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let selected = i == self.cursor;
@@ -271,7 +269,7 @@ impl EquipmentScreen {
         // What it all gives: the player's Dv and Pv in all (each slot's own numbers are after
         // its item's name).
         let y = panel.y + panel.h - 5;
-        if fits(y) && y > panel.y + 1 + count {
+        if panel.fits(y) && y > panel.y + 1 + count {
             let (dv, pv) = self.totals;
             let totals = format!(
                 "{}   ·   {}",
@@ -281,7 +279,7 @@ impl EquipmentScreen {
             console.print_in(x, y, &totals, TEXT, panel.inner_w());
         }
         let y = panel.y + panel.h - 4;
-        if fits(y) && y > panel.y + 1 + count {
+        if panel.fits(y) && y > panel.y + 1 + count {
             let weight = |grams| Arg::text(format_weight(grams));
             let summary = format!(
                 "{}   ·   {}",
@@ -442,13 +440,12 @@ impl ItemScreen {
         self.choices.draw_label(console, &panel);
         let x = panel.inner_x();
         let right = panel.x + panel.w - 3;
-        let fits = |y: i32| y < panel.y + panel.h - 2;
-        if self.choices.is_empty() && fits(panel.y + 2) {
+        if self.choices.is_empty() && panel.fits(panel.y + 2) {
             let text = (self.barred.clone()).unwrap_or_else(|| ui(T::EMPTY_CHOICE));
             console.print_in(x + 2, panel.y + 2, &text, TEXT_DIM, panel.inner_w() - 2);
         }
         for (row, y) in self.choices.rows().into_iter().zip(panel.y + 2..) {
-            if !fits(y) {
+            if !panel.fits(y) {
                 break;
             }
             let (index, letter) = match row {
@@ -476,7 +473,7 @@ impl ItemScreen {
         }
         let (put_on, take_off) = verbs(self.kind);
         let y = panel.y + panel.h - 4;
-        if self.choices.iter().any(|c| c.here) && fits(y) && y > panel.y + 1 + count {
+        if self.choices.iter().any(|c| c.here) && panel.fits(y) && y > panel.y + 1 + count {
             console.print_in(x, y, &ui(take_off), TEXT_DIM, panel.inner_w());
         }
         let keys = HINTS;
