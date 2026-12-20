@@ -241,8 +241,9 @@ pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 /// point sources, and their reach; `burn.wgsl`: the burn mask's parameters and its field. All
 /// read per pixel by the console's draw; the painted highlights' vertex stage reads some of
 /// them too, and alone the atlas's distance field; the solid field and the solid cells
-/// (`solid.rs`), the map's ambient occlusion; the snow on the cells; the glyphs' shadows from the
-/// sky (`sky_shadow.wgsl`).
+/// (`solid.rs`), the map's ambient occlusion; the snow on the cells; the sun's light a shadow
+/// takes (`compose_sky`, which shape light's sides leave out); the glyphs' shadows from the sky
+/// (`sky_shadow.wgsl`).
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -265,6 +266,7 @@ pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, F),
     uints(19, F),
     texels(20, V),
+    texels(21, F),
     texels(24, VF),
 ];
 
@@ -298,8 +300,9 @@ pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints
 /// `lighting.wgsl`: the map's light, its flags, the point sources, and their reach (a glyph's
 /// light and shape light, read by the vertex stage); the solid field and the solid cells
 /// (`solid.rs`), the air a glyph stands in (read by the vertex stage); the map's snow, which
-/// outlines a glyph standing in it (read by the vertex stage); the glyphs' shadows from the sky
-/// a glyph stands in (`sky_shadow.wgsl`, read by the vertex stage).
+/// outlines a glyph standing in it (read by the vertex stage); the sun's light a shadow takes,
+/// which shape light's sides leave out (read by the vertex stage); the glyphs' shadows from the
+/// sky a glyph stands in (`sky_shadow.wgsl`, read by the vertex stage).
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
@@ -317,6 +320,7 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(18, V),
     uints(19, V),
     texels(20, V),
+    texels(21, V),
     texels(24, V),
 ];
 
