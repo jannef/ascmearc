@@ -7,12 +7,12 @@
 //!
 //! The cell is drawn from its own stream, `hidden/<level id>`, after the level has passed
 //! `connect::validate`, so the map is the same with or without it; only what is placed after it
-//! and keeps clear of stairs (the traps) may move. It lies on floor reachable from the `<`, on no
-//! vault, room, shop, light, object, or creature, at least half the level's farthest walk from
+//! and keeps clear of stairs (the traps) may move. It lies alone (`LevelTemplate::free_for`) on
+//! floor reachable from the `<`, on no vault or room, at least half the level's farthest walk from
 //! the `<` and [`AWAY`] cells from every staircase where it can, and never beside one.
 
-use super::Palette;
 use super::connect::distances;
+use super::place::Thing;
 use crate::content::{Content, HiddenLocation, LevelTemplate, StairsDir};
 use crate::geom::Pos;
 use crate::grid::Grid;
@@ -26,7 +26,7 @@ const AWAY: i32 = 5;
 pub(super) fn place(
     template: &mut LevelTemplate,
     content: &Content,
-    (seed, pal): (u64, Palette),
+    seed: u64,
     location: &HiddenLocation,
     stamped: &Grid<bool>,
 ) -> bool {
@@ -44,16 +44,12 @@ pub(super) fn place(
             .unwrap_or(i32::MAX)
     };
     let free: Vec<(Pos, u32)> = (terrain.iter())
-        .filter(|&(p, t)| {
-            *t == pal.floor
+        .filter(|&(p, _)| {
+            template.free_for(Thing::Laid, p)
                 && dist[p] != u32::MAX
                 && !stamped[p]
                 && from_stairs(p) > 1
                 && !template.rooms.iter().any(|r| r.contains(p))
-                && !template.shops.iter().any(|s| s.contains(p))
-                && !template.lights.contains_key(&p)
-                && !template.objects.contains_key(&p)
-                && !template.creatures.iter().any(|c| c.pos == p)
         })
         .map(|(p, _)| (p, dist[p]))
         .collect();

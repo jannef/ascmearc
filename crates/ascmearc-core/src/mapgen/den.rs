@@ -25,7 +25,8 @@
 //! sleepers roll their gear after the population's, with the rest ([`crate::gear::arm`]). The
 //! population and the generator's patrols keep out of a den (`population.rs`, `special::make`).
 
-use super::{Loot, Palette, Visit};
+use super::place::Thing;
+use super::{Loot, Visit};
 use crate::content::danger::{self, Candidate, Spawning};
 use crate::content::{Content, CreatureId, CreatureSpawn, LevelTemplate, Stance, Swarm};
 use crate::geom::Pos;
@@ -40,7 +41,7 @@ pub(super) fn fill(
     template: &mut LevelTemplate,
     content: &Content,
     seed: u64,
-    (pal, danger, spawning): (Palette, u8, &Spawning),
+    (danger, spawning): (u8, &Spawning),
     (visit, loot): (&Visit, &mut Loot),
 ) {
     let dens: Vec<(usize, &Swarm)> = (template.rooms.iter().enumerate())
@@ -64,14 +65,9 @@ pub(super) fn fill(
         };
         let danger = deeper(danger, swarm);
         let room = template.rooms[i].clone();
-        let floor: Vec<Pos> = (room.cells().into_iter())
-            .filter(|&p| template.terrain.get(p) == Some(&pal.floor))
-            .filter(|&p| !template.stairs.iter().any(|s| s.pos == p))
-            .filter(|&p| !template.lights.contains_key(&p))
-            .collect();
-        let mut cells: Vec<Pos> = (floor.iter().copied())
-            .filter(|p| !template.traps.contains_key(p))
-            .filter(|&p| !template.creatures.iter().any(|c| c.pos == p))
+        let floor = super::hoard::floor(template, i);
+        let mut cells: Vec<Pos> = (room.cells().into_iter())
+            .filter(|&p| template.free_for(Thing::Creature, p))
             .collect();
         let count = swarm.sleepers(cells.len());
         let theme = Theme::roll(&mut rng, content, (&own, &generic), danger, spawning, swarm);

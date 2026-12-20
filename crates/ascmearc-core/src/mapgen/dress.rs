@@ -69,7 +69,6 @@ pub(super) fn spots(canvas: &Canvas, cells: &[Pos]) -> Vec<Pos> {
     let out = |q: Pos| canvas.is_walkable(q) && !room.contains(&q);
     (cells.iter().copied())
         .filter(|&p| canvas.is_free_floor(p) && !walked.contains(&p))
-        .filter(|p| !canvas.traps.contains_key(p) && !canvas.objects.contains_key(p))
         .filter(|&p| around(p, &super::CARDINALS, &wall))
         .filter(|&p| !around(p, &Dir::ALL, &door) && !around(p, &Dir::ALL, &out))
         .collect()

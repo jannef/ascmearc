@@ -17,15 +17,16 @@
 //!
 //! A chest's cell is plain floor whose eight neighbours are all walkable and none a door, so a
 //! chest never stands in a doorway or a corridor and never cuts a room apart; at least
-//! [`AWAY`] from every staircase (the arrival room keeps clear), never in a vault, a shop, or a
-//! special room with a feature, sleepers, or a hoard, and nowhere anything lies, stands,
-//! shines, patrols, or is trapped. Two chests never touch. Each stands through the placement
+//! [`AWAY`] from every staircase (the arrival room keeps clear), alone on it
+//! (`LevelTemplate::free_for`), never in a vault or a special room with a feature, sleepers, or
+//! a hoard, and on no patrol. Two chests never touch. Each stands through the placement
 //! step (`place.rs`), which nudges one that would cut a way to the nearest such cell.
 //!
 //! A vault's chests are stamped with it, of the floor's level, locked and trapped as its legend
 //! says; [`fill_vaults`] rolls what the empty ones hold, from a stream of their own.
 
-use super::{Palette, patrolled};
+use super::patrolled;
+use super::place::Thing;
 use crate::chest::{Chest, ChestState, roll_contents};
 use crate::content::{Content, CreatureSpawn, LevelPlan, LevelTemplate, TerrainId, Trap, TrapId};
 use crate::door::Lock;
@@ -45,7 +46,7 @@ pub(super) fn fill(
     template: &mut LevelTemplate,
     content: &Content,
     (seed, visit, taken): (u64, &super::Visit, &mut BTreeSet<String>),
-    (pal, plan): (Palette, &LevelPlan),
+    plan: &LevelPlan,
     stamped: &Grid<bool>,
 ) {
     let Some(shut) = content.chest_terrain(ChestState::Shut) else {
@@ -60,7 +61,7 @@ pub(super) fn fill(
     }
     let [least, most] = plan.chests.count.map(i32::from);
     let count = rng.range(least, most);
-    let mut free = cells(template, content, pal, stamped);
+    let mut free = cells(template, content, stamped);
     let traps: Vec<_> = (plan.traps.iter().copied())
         .filter(|&t| content.trap(t).effect.fits_fixture())
         .collect();
@@ -166,12 +167,7 @@ pub(super) fn lay(
 }
 
 /// The cells a chest may stand on, in row order (see the module docs).
-fn cells(
-    template: &LevelTemplate,
-    content: &Content,
-    pal: Palette,
-    stamped: &Grid<bool>,
-) -> Vec<Pos> {
+fn cells(template: &LevelTemplate, content: &Content, stamped: &Grid<bool>) -> Vec<Pos> {
     let patrolled = patrolled(template);
     let open = |q: Pos| {
         (template.terrain.get(q)).is_some_and(|&t| {
@@ -187,18 +183,13 @@ fn cells(
         })
     };
     (template.terrain.iter())
-        .filter(|&(p, t)| {
-            *t == pal.floor
+        .filter(|&(p, _)| {
+            template.free_for(Thing::Laid, p)
                 && !stamped[p]
                 && Dir::ALL.iter().all(|d| open(p.step(*d)))
                 && template.stairs.iter().all(|s| s.pos.chebyshev(p) >= AWAY)
                 && template.player_start.is_none_or(|s| s.chebyshev(p) >= AWAY)
                 && !patrolled.contains(&p)
-                && !template.objects.contains_key(&p)
-                && !template.lights.contains_key(&p)
-                && !template.traps.contains_key(&p)
-                && !template.locks.contains_key(&p)
-                && !template.shops.iter().any(|s| s.contains(p))
                 && !kept(p)
         })
         .map(|(p, _)| p)

@@ -177,7 +177,6 @@ fn floors() -> Vec<(String, String)> {
 /// a creature stands nearer a stair than that as the crow flies.
 #[test]
 fn the_population_keeps_its_steps_from_the_stairs() {
-    let pal = Palette::resolve(&CONTENT).expect("palette");
     let mut behind_a_wall = 0;
     for (campaign, id) in floors() {
         let Some((rule, depth, spawning)) = CONTENT.spawning(&id) else {
@@ -187,7 +186,7 @@ fn the_population_keeps_its_steps_from_the_stairs() {
             let mut level = generate(&CONTENT, (&campaign, seed), &id, None).expect("generates");
             level.creatures.clear();
             let stamped = Grid::new(level.terrain.width(), level.terrain.height(), false);
-            let fill = (pal, rule.at(depth, 1), spawning);
+            let fill = (rule.at(depth, 1), spawning);
             population::populate(
                 &mut level,
                 &CONTENT,
