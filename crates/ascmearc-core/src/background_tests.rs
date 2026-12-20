@@ -274,7 +274,7 @@ fn texts_fill_their_slots() {
     // A slot nothing set reads the chapter's default; a set one, what was set, capitalised at a
     // sentence's start.
     c.story = story(&["parents/plain_folk", "birth/quiet_birth"]);
-    let told = retell(&CONTENT, "ascmearc", &c);
+    let told = retell(CONTENT.view("ascmearc"), &c);
     assert_eq!(told.len(), 1, "one paragraph: {told:?}");
     assert!(
         told[0].contains("which your family counted a mercy."),
@@ -285,7 +285,7 @@ fn texts_fill_their_slots() {
         "birth/quiet_birth",
         "trial/the_debt",
     ]);
-    let told = retell(&CONTENT, "ascmearc", &c);
+    let told = retell(CONTENT.view("ascmearc"), &c);
     assert!(
         told[0].contains("which your father counted a mercy"),
         "{told:?}"
@@ -293,7 +293,7 @@ fn texts_fill_their_slots() {
     assert!(told[1].starts_with("Your father died owing"), "{told:?}");
     // A line's own `set` is read from the next line on.
     c.story = story(&["parents/foundling", "birth/quiet_birth"]);
-    assert!(retell(&CONTENT, "ascmearc", &c)[0].contains("which the sisters counted"));
+    assert!(retell(CONTENT.view("ascmearc"), &c)[0].contains("which the sisters counted"));
     // The lines and their words are a translation's (#2062): the slot words in their cases.
     let shown = CONTENT.shown_chain("fi");
     let chain = shown.chain();
@@ -301,14 +301,14 @@ fn texts_fill_their_slots() {
         let entry = crate::lang::Entry::new(0, msg.clone());
         crate::lang::render_entry(&chain, &entry, CONTENT.lexicon(), &crate::lang::written_key)
     };
-    let told = retold(&CONTENT, "ascmearc", &c);
+    let told = retold(CONTENT.view("ascmearc"), &c);
     assert!(
         in_fi(&told[0]).contains("minkä sisarkunta katsoi armoksi."),
         "{}",
         in_fi(&told[0])
     );
     c.story = story(&["parents/smiths_child", "trial/the_debt"]);
-    let told = retold(&CONTENT, "ascmearc", &c);
+    let told = retold(CONTENT.view("ascmearc"), &c);
     assert!(
         in_fi(&told[1]).starts_with("Isä kuoli velkaisena"),
         "{}",
@@ -342,17 +342,17 @@ fn texts_fill_their_slots() {
         "birth/gone_line",
         "childhood/ordinary_child",
     ]);
-    let told = retell(&CONTENT, "ascmearc", &c);
+    let told = retell(CONTENT.view("ascmearc"), &c);
     assert_eq!(told.len(), 2);
     assert!(!told[0].contains("mercy"));
     assert_eq!(
-        unknown_line(&CONTENT, "ascmearc", &c).as_deref(),
+        unknown_line(CONTENT.view("ascmearc"), &c).as_deref(),
         Some("birth/gone_line")
     );
     // The road is the campaign's: outside the Ascmearc its line is not there.
     c.story = story(&["road/the_last_cart"]);
-    assert_eq!(retell(&CONTENT, "ascmearc", &c).len(), 1);
-    assert!(retell(&CONTENT, "", &c).is_empty());
+    assert_eq!(retell(CONTENT.view("ascmearc"), &c).len(), 1);
+    assert!(retell(CONTENT.view(""), &c).is_empty());
 }
 
 /// A line asking `when`, and nothing else.
@@ -545,7 +545,7 @@ fn sample(character: &str, name: &str, seed: u64) -> (Vec<String>, Vec<String>) 
     .expect("starts");
     let c = world.state().character.as_ref().expect("a character");
     let ids = c.story.iter().map(Told::id).collect();
-    (retell(&CONTENT, &world.state().campaign, c), ids)
+    (retell(CONTENT.view(&world.state().campaign), c), ids)
 }
 
 /// The design's three samples (§12), one of each kind: a common story, one with a rare line,
@@ -631,7 +631,7 @@ fn find_samples() {
             let lines: Vec<String> = (told.iter())
                 .map(|id| {
                     let (chapter, line) = id.split_once('/').expect("chapter/line");
-                    let l = (b.chapter("ascmearc", chapter))
+                    let l = (CONTENT.view("ascmearc").chapter(chapter))
                         .and_then(|c| c.line(line))
                         .expect("a line");
                     let (boons, banes) = l.worth(&b.points);
@@ -794,7 +794,7 @@ fn the_epilogue_starts_from_the_opening_story() {
     let mut c = seen.start.character.clone();
     c.story = foundling.clone();
     let told: Vec<Told> = tell_epilogue(&content, 5, &w, &foundling);
-    let text = retell_epilogue(&content, "showcase", &c, &told);
+    let text = retell_epilogue(content.view("showcase"), &c, &told);
     assert!(
         text.iter()
             .any(|p| p.contains("You never went back to the minster.")),
@@ -803,10 +803,10 @@ fn the_epilogue_starts_from_the_opening_story() {
     // Nothing without the stories.
     let none = crate::test_support::scene("").without_stories().content();
     assert!(tell_epilogue(&none, 5, &w, &foundling).is_empty());
-    assert_eq!(unknown_epilogue_line(&content, "showcase", &told), None);
+    assert_eq!(unknown_epilogue_line(content.view("showcase"), &told), None);
     let lost = lines_told(&["crossing/no_such"]);
     assert_eq!(
-        unknown_epilogue_line(&content, "showcase", &lost).as_deref(),
+        unknown_epilogue_line(content.view("showcase"), &lost).as_deref(),
         Some("crossing/no_such")
     );
 }

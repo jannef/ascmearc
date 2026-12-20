@@ -165,7 +165,10 @@ impl World {
             (way.0 + across.0, way.1 + across.1),
             (way.0 - across.0, way.1 - across.1),
         ];
-        let entry = (content.encounter_entry(&self.state.campaign, &pending.entry)).map(|(_, e)| e);
+        let entry = (content
+            .view(&self.state.campaign)
+            .encounter_entry(&pending.entry))
+        .map(|(_, e)| e);
         let known = self.known_party(&pending.entry, pending.cell);
         let count = if known.is_empty() {
             pending.members.len()

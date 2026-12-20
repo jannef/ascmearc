@@ -148,7 +148,7 @@ fn the_dead_rise_after_two_minutes_as_undead_of_their_level() {
     let rat = w.content().creature(rising.dead());
     assert_eq!(into.faction, Some(undead(&w)));
     assert!(!into.unique);
-    let candidates = rise_candidates(w.content(), undead(&w), "", rat.level);
+    let candidates = rise_candidates(w.view(), undead(&w), rat.level);
     assert!(candidates.contains(&rising.risen()));
     assert!(
         candidates
@@ -217,23 +217,24 @@ fn the_nearest_level_stands_in_when_none_has_the_dead_s() {
     let content = builtin();
     let undead = content.factions().id("undead").expect("undead");
     let level_of = |c: CreatureId| content.creature(c).level;
-    let highest = (content.creature_defs().iter())
-        .filter(|d| d.faction == Some(undead) && !d.unique && d.campaign.is_none())
-        .map(|d| d.level)
+    let view = content.view("ascmearc");
+    let highest = (view.creatures())
+        .filter(|(_, d)| d.faction == Some(undead) && !d.unique)
+        .map(|(_, d)| d.level)
         .max()
         .expect("undead");
-    let top = rise_candidates(&content, undead, "", u8::MAX);
+    let top = rise_candidates(view, undead, u8::MAX);
     assert!(!top.is_empty() && top.iter().all(|&c| level_of(c) == highest));
     // Every level gets the nearest: none nearer than what is picked.
     for level in 0..=u8::MAX {
-        let picked = rise_candidates(&content, undead, "", level);
+        let picked = rise_candidates(view, undead, level);
         let d = level_of(picked[0]).abs_diff(level);
         assert!(picked.iter().all(|&c| level_of(c).abs_diff(level) == d));
         // On a tie the lower level.
         let lower = level.checked_sub(d).filter(|_| d > 0);
         if let Some(lower) = lower {
-            let has_lower = !rise_candidates(&content, undead, "", lower).is_empty()
-                && rise_candidates(&content, undead, "", lower)
+            let has_lower = !rise_candidates(view, undead, lower).is_empty()
+                && rise_candidates(view, undead, lower)
                     .iter()
                     .all(|&c| level_of(c) == lower);
             if has_lower {
@@ -250,8 +251,8 @@ fn the_nearest_level_stands_in_when_none_has_the_dead_s() {
     });
     if let Some(own) = own {
         let id = content.creature_id(&own.id).expect("id");
-        assert!(rise_candidates(&content, undead, "ascmearc", own.level).contains(&id));
-        assert!(!rise_candidates(&content, undead, "showcase", own.level).contains(&id));
+        assert!(rise_candidates(content.view("ascmearc"), undead, own.level).contains(&id));
+        assert!(!rise_candidates(content.view("showcase"), undead, own.level).contains(&id));
     }
 }
 

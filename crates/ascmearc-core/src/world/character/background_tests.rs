@@ -330,11 +330,8 @@ fn the_player_perceives_their_story_as_paragraphs() {
     .expect("world");
     let view = kitted.perception();
     let c = view.character().expect("a character");
-    let told = crate::background::retell(kitted.content(), kitted.campaign(), c);
-    assert_eq!(
-        view.story(),
-        crate::background::retold(kitted.content(), kitted.campaign(), c)
-    );
+    let told = crate::background::retell(kitted.view(), c);
+    assert_eq!(view.story(), crate::background::retold(kitted.view(), c));
     assert!((1..=4).contains(&told.len()), "{told:?}");
     assert!(told.iter().all(|p| !p.is_empty() && !p.contains('{')));
     let plain = World::new(BUILTIN.clone(), "showcase", None).expect("world");
@@ -382,7 +379,7 @@ fn a_save_keeps_the_story() {
 fn a_saved_story_is_told_again_from_the_content() {
     let (world, _) = told_run();
     let character = world.state().character.clone().expect("a character");
-    let told = crate::background::retell(&BUILTIN, "ascmearc", &character);
+    let told = crate::background::retell(BUILTIN.view("ascmearc"), &character);
     assert_eq!(told.len(), 4, "{told:?}");
 }
 
@@ -392,8 +389,8 @@ fn an_edited_sentence_reaches_the_saved_character() {
     let bytes = crate::save::encode(&world);
     let character = world.state().character.clone().expect("a character");
     let first = character.story[0].clone();
-    let chapter = (BUILTIN.background())
-        .chapter("ascmearc", &first.chapter)
+    let chapter = (BUILTIN.view("ascmearc"))
+        .chapter(&first.chapter)
         .expect("chapter");
     let text = chapter.line(&first.line).expect("line").text.clone();
     let mut files = ContentFiles::builtin();
@@ -404,7 +401,7 @@ fn an_edited_sentence_reaches_the_saved_character() {
     let loaded = crate::save::decode(&bytes, edited.clone()).expect("loads");
     let c = loaded.state().character.as_ref().expect("a character");
     assert!(
-        crate::background::retell(&edited, "ascmearc", c)[0]
+        crate::background::retell(edited.view("ascmearc"), c)[0]
             .starts_with("You were someone else entirely.")
     );
 }

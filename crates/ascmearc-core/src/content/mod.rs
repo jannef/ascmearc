@@ -329,7 +329,7 @@ pub use breath::Breath;
 pub use burial::{Burial, BurialStairs, DEPARTED_EPITAPH_ROLES, EPITAPH_ROLES, Holds};
 pub use burst::{BurstWhen, CreatureBurst};
 pub use calendar::Calendar;
-pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound};
+pub use campaign::{CAMPAIGNS, CampaignDef, CampaignKind, LostAndFound, View};
 pub use chest::{ChestBand, ChestLoot, ChestRules};
 #[cfg(test)]
 pub(crate) use class::strip_tables as strip_class_tables;

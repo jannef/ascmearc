@@ -48,8 +48,7 @@ impl World {
     pub fn ending_here(&self) -> Vec<&EndingDef> {
         let level = &self.state.current_level;
         let at = self.player_pos();
-        let mut met: Vec<&EndingDef> = (self.content.endings().iter())
-            .filter(|e| e.campaign == self.state.campaign)
+        let mut met: Vec<&EndingDef> = (self.view().endings())
             .filter(|e| (e.level == *level && e.pos == at) || self.on_walk_at(e, at))
             .filter(|e| self.ending_met(e))
             .collect();

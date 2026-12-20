@@ -378,9 +378,10 @@ pub(super) fn risings(content: &Content) -> String {
         .unwrap_or(1);
     let mut rows: Vec<(u8, u8, Vec<String>)> = Vec::new();
     for level in 1..=top {
-        let mut names: Vec<String> = (rise_candidates(content, faction, "", level).into_iter())
-            .map(|c| content.creature(c).name.clone())
-            .collect();
+        let mut names: Vec<String> = (rise_candidates(content.view("ascmearc"), faction, level)
+            .into_iter())
+        .map(|c| content.creature(c).name.clone())
+        .collect();
         names.sort();
         match rows.last_mut() {
             Some((_, to, last)) if *last == names => *to = level,

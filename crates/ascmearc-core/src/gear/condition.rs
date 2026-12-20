@@ -55,7 +55,7 @@ pub(crate) fn apply(
     if odds == Default::default() {
         return;
     }
-    let quest = content.quest_objects(campaign);
+    let quest = content.view(campaign).quest_objects();
     for stack in &mut pack.items {
         if !conditioned(content, &quest, stack) {
             continue;

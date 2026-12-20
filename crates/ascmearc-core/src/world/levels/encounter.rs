@@ -28,7 +28,7 @@
 use crate::check;
 use crate::content::{
     ActionKind, BASE_TURN, Content, CreatureId, EncounterEntry, EncounterTable, EncounterWhen,
-    EntryStance, Landscape, LevelKind, SURFACE, Trait, local_area_id,
+    EntryStance, Landscape, LevelKind, SURFACE, Trait, View, local_area_id,
 };
 use crate::daylight::{self, DayPhase};
 use crate::geom::{Dir, Pos};
@@ -428,11 +428,11 @@ impl World {
         {
             return None;
         }
-        let campaign = &self.state.campaign;
-        content.encounter_tables(campaign).next()?;
+        let view = content.view(&self.state.campaign);
+        view.encounter_tables().next()?;
         let cell = self.player_pos();
         let here = self.here(cell).filter(|h| !self.location(h))?;
-        let tables = self.matching(content, campaign, &here);
+        let tables = self.matching(view, &here);
         let percent = (tables.iter()).fold(u64::from(rules.phase.of(here.phase)), |p, t| {
             p * u64::from(t.rate_percent) / 100
         });
@@ -509,13 +509,8 @@ impl World {
     }
 
     /// The campaign's tables whose `when` holds here, less those a kept one `replaces`.
-    fn matching<'c>(
-        &self,
-        content: &'c Content,
-        campaign: &str,
-        here: &Here,
-    ) -> Vec<&'c EncounterTable> {
-        let kept: Vec<&EncounterTable> = (content.encounter_tables(campaign))
+    fn matching<'c>(&self, view: View<'c, '_>, here: &Here) -> Vec<&'c EncounterTable> {
+        let kept: Vec<&EncounterTable> = (view.encounter_tables())
             .filter(|t| self.when_holds(&t.when, here))
             .collect();
         let replaced: Vec<&String> = kept.iter().flat_map(|t| &t.replaces).collect();
@@ -559,13 +554,12 @@ impl World {
 
     /// The ids of the tables that match the player's overworld cell now (dev dumps).
     pub fn encounter_tables_here(&self) -> Vec<String> {
-        let content = self.content.clone();
         match self.here(self.player_pos()) {
-            Some(here) if self.state.current().record.kind == LevelKind::Overworld => (self
-                .matching(&content, &self.state.campaign, &here)
-                .into_iter())
-            .map(|t| t.id.clone())
-            .collect(),
+            Some(here) if self.state.current().record.kind == LevelKind::Overworld => {
+                (self.matching(self.view(), &here).into_iter())
+                    .map(|t| t.id.clone())
+                    .collect()
+            }
             _ => Vec::new(),
         }
     }
@@ -574,15 +568,14 @@ impl World {
     /// matching tables' entries whose own `when` holds (dev; tests).
     #[cfg(test)]
     pub fn encounter_entries_here(&self) -> Vec<String> {
-        let content = self.content.clone();
         match self.here(self.player_pos()) {
-            Some(here) if self.state.current().record.kind == LevelKind::Overworld => (self
-                .matching(&content, &self.state.campaign, &here)
-                .into_iter())
-            .flat_map(|t| &t.entries)
-            .filter(|e| self.when_holds(&e.when, &here))
-            .map(|e| e.id.clone())
-            .collect(),
+            Some(here) if self.state.current().record.kind == LevelKind::Overworld => {
+                (self.matching(self.view(), &here).into_iter())
+                    .flat_map(|t| &t.entries)
+                    .filter(|e| self.when_holds(&e.when, &here))
+                    .map(|e| e.id.clone())
+                    .collect()
+            }
             _ => Vec::new(),
         }
     }
@@ -592,15 +585,13 @@ impl World {
     pub fn encounter_rate_here(&self) -> Option<u64> {
         let content = self.content.clone();
         let rules = content.meetings()?;
-        let tabled = content
-            .encounter_tables(&self.state.campaign)
-            .next()
-            .is_some();
+        let view = content.view(&self.state.campaign);
+        let tabled = view.encounter_tables().next().is_some();
         if !tabled || self.state.current().record.kind != LevelKind::Overworld {
             return None;
         }
         let here = (self.here(self.player_pos())).filter(|h| !self.location(h))?;
-        let tables = self.matching(&content, &self.state.campaign, &here);
+        let tables = self.matching(view, &here);
         let percent = (tables.iter()).fold(u64::from(rules.phase.of(here.phase)), |p, t| {
             p * u64::from(t.rate_percent) / 100
         });
@@ -967,7 +958,10 @@ impl World {
             return Spent::Nothing;
         };
         let content = self.content.clone();
-        let Some((_, entry)) = content.encounter_entry(&self.state.campaign, &pending.entry) else {
+        let Some((_, entry)) = content
+            .view(&self.state.campaign)
+            .encounter_entry(&pending.entry)
+        else {
             // Content changed under a save: the encounter is gone.
             self.state.encounter = None;
             return Spent::NoTime;
@@ -1072,7 +1066,7 @@ impl World {
     /// or while one is pending.
     pub(in crate::world) fn meet_dev(&mut self, id: &str, forced: Option<Forced>) -> Spent {
         let content = self.content.clone();
-        let Some((_, entry)) = content.encounter_entry(&self.state.campaign, id) else {
+        let Some((_, entry)) = content.view(&self.state.campaign).encounter_entry(id) else {
             self.say(Msg::new(msg::levels::NO_ENCOUNTER_DEV).role("id", Arg::id(id)));
             return Spent::Nothing;
         };

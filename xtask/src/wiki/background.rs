@@ -34,7 +34,7 @@ const CAMPAIGN: &str = "ascmearc";
 /// The chapters every story in the Ascmearc has: those told to everyone (the companion's is
 /// told only with a starting beast, and counts for no one's odds).
 fn chapters(content: &Content) -> Vec<&Chapter> {
-    (content.background().chapters_for(CAMPAIGN))
+    (content.view(CAMPAIGN).chapters())
         .filter(|c| c.when == ascmearc_core::content::ChapterWhen::default())
         .collect()
 }
@@ -142,17 +142,13 @@ pub(super) fn points(content: &Content) -> String {
 /// The chapter `id` of a story of the first campaign: every line with its kind, weight,
 /// conditions, text, effects, and the words it leaves for later lines.
 fn chapter(content: &Content, id: &str) -> String {
-    lines_table(content, content.background().chapter(CAMPAIGN, id), None)
+    lines_table(content, content.view(CAMPAIGN).chapter(id), None)
 }
 
 /// The epilogue's chapter `id` of the first campaign, as [`chapter`] (its lines have no kind
 /// and no effects: every one is common, and gives nothing).
 fn epilogue(content: &Content, id: &str) -> String {
-    lines_table(
-        content,
-        content.background().epilogue_chapter(CAMPAIGN, id),
-        None,
-    )
+    lines_table(content, content.view(CAMPAIGN).epilogue_chapter(id), None)
 }
 
 /// Every line of `chapter`, commonest first. With `reason`, the last column is "Reason" and each
@@ -452,7 +448,7 @@ pub(super) fn road(content: &Content) -> String {
 pub(super) fn errand(content: &Content) -> String {
     lines_table(
         content,
-        content.background().chapter(CAMPAIGN, "errand"),
+        content.view(CAMPAIGN).chapter("errand"),
         Some(reason),
     )
 }

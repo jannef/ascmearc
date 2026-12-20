@@ -213,7 +213,7 @@ fn a_wanted_unique_on_a_forgotten_floor_counts_as_slain() {
     let mut w = start(5);
     let sallow = far_away(&mut w, "sallow", None);
     assert!(super::forgotten::wanted(
-        &CONTENT,
+        w.view(),
         w.state.actors[&sallow].creature
     ));
     jump(&mut w, 2);
@@ -226,4 +226,23 @@ fn a_wanted_unique_on_a_forgotten_floor_counts_as_slain() {
         w.state.progress.uniques.contains("sallow"),
         "and never made again"
     );
+}
+
+/// A run reads its own campaign's content and the shared, never another campaign's (#3636): a
+/// unique only the showcase's kill quest names is not wanted in a run of the Ascmearc, so it may
+/// come again.
+#[test]
+fn another_campaigns_kill_quest_wants_no_unique() {
+    let mut files = crate::content::ContentFiles::builtin();
+    files.insert(
+        "campaigns/showcase/data/quests/far.toml",
+        "[[quest]]\nid = \"far\"\nname = \"Far\"\ngiver = \"gardener\"\ntype = \"kill\"\n\
+         target = \"demilich\"\noffer = \"O.\"\naccept = \"A.\"\nreminder = \"R.\"\ndone = \"D.\"\n",
+    );
+    let content = std::sync::Arc::new(crate::content::Content::load(&files).expect("loads"));
+    let mut w = World::new(content, BRANCH, Some(5)).expect("world");
+    far_away(&mut w, "demilich", None);
+    jump(&mut w, 2);
+    assert!(!w.state.quests.slain().any(|s| s == "demilich"));
+    assert!(!w.state.progress.uniques.contains("demilich"));
 }

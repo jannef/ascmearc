@@ -569,28 +569,6 @@ pub struct Background {
     pub epilogue: Vec<Chapter>,
 }
 
-impl Background {
-    /// The chapters of a story told in `campaign`, in order: the shared ones, then its own.
-    pub fn chapters_for<'a>(&'a self, campaign: &'a str) -> impl Iterator<Item = &'a Chapter> {
-        (self.chapters.iter()).filter(move |c| c.campaign.as_deref().is_none_or(|o| o == campaign))
-    }
-
-    /// Chapter `id` of a story told in `campaign`.
-    pub fn chapter<'a>(&'a self, campaign: &'a str, id: &str) -> Option<&'a Chapter> {
-        self.chapters_for(campaign).find(|c| c.id == id)
-    }
-
-    /// The epilogue's chapters told in `campaign`, in order: the shared ones, then its own.
-    pub fn epilogue_for<'a>(&'a self, campaign: &'a str) -> impl Iterator<Item = &'a Chapter> {
-        (self.epilogue.iter()).filter(move |c| c.campaign.as_deref().is_none_or(|o| o == campaign))
-    }
-
-    /// The epilogue's chapter `id` told in `campaign`.
-    pub fn epilogue_chapter<'a>(&'a self, campaign: &'a str, id: &str) -> Option<&'a Chapter> {
-        self.epilogue_for(campaign).find(|c| c.id == id)
-    }
-}
-
 impl Content {
     /// The background stories' data (`data/background.toml`, `data/background/`).
     pub fn background(&self) -> &Background {

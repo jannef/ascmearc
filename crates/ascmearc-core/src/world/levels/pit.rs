@@ -196,7 +196,7 @@ impl World {
                 n += 1;
                 s = pit_integer(self.state.seed, n);
             }
-            let Some(def) = self.content.dungeons().find(|d| d.portal.is_some()) else {
+            let Some(def) = self.view().dungeons().find(|d| d.portal.is_some()) else {
                 return;
             };
             let to = def.pit_level_id(s, 1);

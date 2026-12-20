@@ -59,7 +59,7 @@ fn party(w: &World) -> Vec<&Actor> {
 fn every_table_names_the_overworlds_regions_and_the_march_is_covered() {
     let map = CONTENT.overworld_of("ascmearc").expect("the overworld");
     let names: BTreeSet<&str> = map.regions.iter().map(|r| r.name.as_str()).collect();
-    let tables: Vec<_> = CONTENT.encounter_tables("ascmearc").collect();
+    let tables: Vec<_> = CONTENT.view("ascmearc").encounter_tables().collect();
     for t in &tables {
         let whens = std::iter::once(&t.when).chain(t.entries.iter().map(|e| &e.when));
         for when in whens {
@@ -112,7 +112,8 @@ fn the_road_is_the_safest_way() {
     }
     // The road's hostile rows are a third of its weight by day.
     let (table, _) = CONTENT
-        .encounter_entry("ascmearc", "road_pedlar")
+        .view("ascmearc")
+        .encounter_entry("road_pedlar")
         .expect("the pedlar");
     let by_day = |e: &&crate::content::EncounterEntry| !e.when.phase.contains(&DayPhase::Night);
     let day: Vec<_> = (table.entries.iter()).filter(by_day).collect();
@@ -127,7 +128,7 @@ fn the_road_is_the_safest_way() {
 #[test]
 fn exactly_the_footpads_the_duergar_and_the_cultists_are_talked_past() {
     // The owner: "be careful what to flag" (#1017).
-    let mut flagged: Vec<_> = (CONTENT.encounter_tables("ascmearc"))
+    let mut flagged: Vec<_> = (CONTENT.view("ascmearc").encounter_tables())
         .flat_map(|t| &t.entries)
         .filter(|e| e.talk_past)
         .map(|e| e.id.as_str())
@@ -330,7 +331,8 @@ fn villagers_on_the_road_speak_its_lines() {
     }
     // Villagers in the vale's roads only.
     let (_, entry) = CONTENT
-        .encounter_entry("ascmearc", "road_villagers")
+        .view("ascmearc")
+        .encounter_entry("road_villagers")
         .expect("the villagers");
     assert_eq!(entry.when.regions, ["Cēapdenu", "Burnadenu"]);
 }

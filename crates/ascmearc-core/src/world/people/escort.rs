@@ -68,9 +68,9 @@ impl Actor {
 impl World {
     /// The active escort quest whose escort speaks dialogue `dialogue`.
     pub(in crate::world) fn escort_quest(&self, dialogue: DialogueId) -> Option<QuestId> {
-        (self.content.quests().iter().enumerate())
+        (self.view().quests())
             .find(|(_, def)| def.escort() == Some(dialogue) && self.state.quests.is_active(def))
-            .map(|(i, _)| QuestId(i as u16))
+            .map(|(i, _)| i)
     }
 
     /// Creature `id`, who speaks `dialogue`, is chatted with: if it is the escort of an active
@@ -128,7 +128,8 @@ impl World {
         let content = self.content.clone();
         let here = self.state.current_level.clone();
         let player = self.state.player;
-        for (i, def) in content.quests().iter().enumerate() {
+        let campaign = self.state.campaign.clone();
+        for (i, def) in content.view(&campaign).quests() {
             let home = matches!(&def.goal, Goal::Escort { level, .. } if *level == here);
             if !home || !self.state.quests.is_active(def) {
                 continue;
@@ -160,7 +161,7 @@ impl World {
                     a.id != escort && !a.in_retinue() && self.dialogue_of(a) == Some(def.giver)
                 })
                 .map(|a| a.id);
-            self.complete_saying(giver.unwrap_or(escort), QuestId(i as u16), None);
+            self.complete_saying(giver.unwrap_or(escort), i, None);
         }
     }
 

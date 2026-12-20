@@ -178,7 +178,7 @@ fn an_ambush_met_on_the_map_opens_on_the_walk_in_its_square() {
     let mut w = world("ascmearc");
     assert_eq!(act(&mut w, "move:E move:E"), [true, true]);
     let cell = w.player_pos();
-    let entry = (w.content.encounter_tables(&w.state.campaign))
+    let entry = (w.view().encounter_tables())
         .flat_map(|t| &t.entries)
         .find(|e| e.stance == crate::content::EntryStance::Hostile)
         .map(|e| e.id.clone())

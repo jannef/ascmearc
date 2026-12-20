@@ -10,10 +10,7 @@ pub(super) fn story_json(world: &World) -> Vec<Value> {
     let Some(c) = view.character() else {
         return Vec::new();
     };
-    told_json(
-        world,
-        crate::background::lines(world.content(), world.campaign(), c),
-    )
+    told_json(world, crate::background::lines(world.view(), c))
 }
 
 /// The epilogue told as the run ended by an ending, as [`story_json`]: empty before one.
@@ -22,7 +19,7 @@ pub(super) fn epilogue_json(world: &World) -> Vec<Value> {
     let (Some(c), Some(e)) = (view.character(), view.ending()) else {
         return Vec::new();
     };
-    let lines = crate::background::epilogue_lines(world.content(), world.campaign(), c, &e.told);
+    let lines = crate::background::epilogue_lines(world.view(), c, &e.told);
     told_json(world, lines)
 }
 

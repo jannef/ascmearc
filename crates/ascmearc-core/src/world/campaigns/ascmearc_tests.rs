@@ -578,8 +578,7 @@ fn departing_ends_the_run_alive() {
 fn every_epilogue_chapter_tells_something_for_each_beorggeat_row() {
     // Each chapter keeps a line that asks nothing but the way out (or nothing at all), so whoever
     // leaves by any row is told every chapter (design §7.3).
-    let b = CONTENT.background();
-    let chapters: Vec<_> = b.epilogue_for("ascmearc").collect();
+    let chapters: Vec<_> = CONTENT.view("ascmearc").epilogue().collect();
     assert_eq!(
         chapters.iter().map(|c| c.id.as_str()).collect::<Vec<_>>(),
         ["crossing", "after", "remembered"]
@@ -646,7 +645,7 @@ fn departed(character: &str, seed: u64, ring: bool, slain: bool) -> (String, Vec
     act(&mut w, "depart");
     let ending = w.ending().expect("ended");
     let c = w.state.character.as_ref().expect("a character");
-    let told = crate::background::retell_epilogue(&w.content, w.campaign(), c, &ending.told);
+    let told = crate::background::retell_epilogue(w.view(), c, &ending.told);
     (ending.id.clone(), told)
 }
 

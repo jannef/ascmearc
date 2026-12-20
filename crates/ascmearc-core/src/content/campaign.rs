@@ -14,6 +14,7 @@
 
 use super::{Content, ContentError, ContentFiles, LevelKind};
 use serde::Deserialize;
+use std::collections::BTreeSet;
 
 /// The directory campaigns live in, under the assets root.
 pub const CAMPAIGNS: &str = "campaigns";
@@ -150,7 +151,106 @@ fn misplaced(file: &str, what: &str, id: &str, campaign: &str) -> ContentError {
     )
 }
 
+/// What a run of campaign `campaign` reads: the entries of its own and the shared ones, never
+/// another campaign's (a test's run outside every campaign, `""`, reads them all, as its files
+/// may name anything). It
+/// filters and never renumbers, as ids index the whole tables; for the rest it is the whole
+/// content. The whole tables are the loader's, for its checks across campaigns, and the tools'.
+#[derive(Clone, Copy, Debug)]
+pub struct View<'c, 's> {
+    content: &'c Content,
+    campaign: &'s str,
+}
+
+impl std::ops::Deref for View<'_, '_> {
+    type Target = Content;
+    fn deref(&self) -> &Content {
+        self.content
+    }
+}
+
+impl<'c, 's> View<'c, 's> {
+    /// Whether an entry of campaign `owner` (`None`: shared) is the run's to read.
+    fn ours(self, owner: Option<&str>) -> bool {
+        self.campaign.is_empty() || owner.is_none_or(|c| c == self.campaign)
+    }
+
+    pub fn quests(self) -> impl Iterator<Item = (super::QuestId, &'c super::QuestDef)> {
+        (self.content.quests.ids()).filter(move |(_, q)| self.ours(q.campaign.as_deref()))
+    }
+
+    pub fn creatures(self) -> impl Iterator<Item = (super::CreatureId, &'c super::CreatureDef)> {
+        (self.content.creatures.ids()).filter(move |(_, c)| self.ours(c.campaign.as_deref()))
+    }
+
+    pub fn dungeons(self) -> impl Iterator<Item = &'c super::DungeonDef> {
+        (self.content.dungeons.values()).filter(move |d| self.ours(d.campaign.as_deref()))
+    }
+
+    pub fn endings(self) -> impl Iterator<Item = &'c super::EndingDef> {
+        (self.content.endings.iter()).filter(move |e| self.ours(Some(&e.campaign)))
+    }
+
+    /// The background's chapters: the shared ones, then the campaign's. Chapter ids repeat
+    /// across campaigns, so a story outside every campaign reads the shared ones alone.
+    pub fn chapters(self) -> impl Iterator<Item = &'c super::Chapter> {
+        (self.content.background().chapters.iter()).filter(move |c| self.told(c))
+    }
+
+    /// The epilogue's chapters, as [`View::chapters`].
+    pub fn epilogue(self) -> impl Iterator<Item = &'c super::Chapter> {
+        (self.content.background().epilogue.iter()).filter(move |c| self.told(c))
+    }
+
+    fn told(self, chapter: &super::Chapter) -> bool {
+        chapter
+            .campaign
+            .as_deref()
+            .is_none_or(|c| c == self.campaign)
+    }
+
+    pub fn chapter(self, id: &str) -> Option<&'c super::Chapter> {
+        self.chapters().find(|c| c.id == id)
+    }
+
+    pub fn epilogue_chapter(self, id: &str) -> Option<&'c super::Chapter> {
+        self.epilogue().find(|c| c.id == id)
+    }
+
+    pub fn encounter_tables(self) -> impl Iterator<Item = &'c super::EncounterTable> {
+        (self.content.encounter_tables.iter()).filter(move |t| self.ours(Some(&t.campaign)))
+    }
+
+    /// Entry `id` of the campaign's encounter tables, with its table.
+    pub fn encounter_entry(
+        self,
+        id: &str,
+    ) -> Option<(&'c super::EncounterTable, &'c super::EncounterEntry)> {
+        (self.encounter_tables())
+            .find_map(|t| t.entries.iter().find(|e| e.id == id).map(|e| (t, e)))
+    }
+
+    /// Every object a quest of the run may ask to be brought or delivered: a fixed quest's, any
+    /// object a rolled one may draw, and a quest unique's ([`Content::quest_unique_objects`]);
+    /// given or not, as creatures' gear is made before a quest is given (`gear/condition.rs`).
+    /// Gathered once at load.
+    pub(crate) fn quest_objects(self) -> BTreeSet<super::ObjectId> {
+        (self.content.quest_objects.iter())
+            .filter(|(c, _)| self.ours(c.as_deref()))
+            .flat_map(|(_, objects)| objects.iter().copied())
+            .collect()
+    }
+}
+
 impl Content {
+    /// What a run of campaign `campaign` reads ([`View`]).
+    pub fn view<'c, 's>(&'c self, campaign: &'s str) -> View<'c, 's> {
+        View {
+            content: self,
+            campaign,
+        }
+    }
+
     /// The campaigns, in [`ContentFiles::campaign_order`].
     pub fn campaigns(&self) -> &[CampaignDef] {
         &self.campaigns

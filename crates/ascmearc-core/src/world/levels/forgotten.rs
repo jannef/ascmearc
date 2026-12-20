@@ -30,7 +30,7 @@
 //! Nothing here draws from any stream; the floor's stores are walked in a fixed order (actors by
 //! id, then piles, chests, and statues by position).
 
-use crate::content::{Content, CreatureId, KillTarget, LevelKind, ObjectId, Rolled};
+use crate::content::{Content, CreatureId, KillTarget, LevelKind, ObjectId, Rolled, View};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -39,11 +39,11 @@ use crate::world::fixtures::outcome::remove_stacks;
 use crate::world::{ActorId, Mind, Order, World, WorldState};
 use std::collections::BTreeSet;
 
-/// Whether unique creature type `creature` is one a kill quest of `content` names: a quest's
-/// own target, or one of its variants'. A pick never draws a unique (`quest_roll.rs`).
-pub(in crate::world) fn wanted(content: &Content, creature: CreatureId) -> bool {
-    let id = &content.creature(creature).id;
-    (content.quests().iter()).any(|def| match &def.roll {
+/// Whether unique creature type `creature` is one a kill quest of the run names: a quest's own
+/// target, or one of its variants'. A pick never draws a unique (`quest_roll.rs`).
+pub(in crate::world) fn wanted(view: View, creature: CreatureId) -> bool {
+    let id = &view.creature(creature).id;
+    view.quests().any(|(_, def)| match &def.roll {
         Some(Rolled::Variants(variants)) => variants.iter().any(|v| v.target == *id),
         Some(Rolled::Pick(_)) => false,
         None => def.kill_target() == Some(&KillTarget::Creature(creature)),

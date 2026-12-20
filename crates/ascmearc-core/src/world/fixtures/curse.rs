@@ -12,7 +12,7 @@
 //! were away rises on their first turn back; on a world, a chunk out of focus pauses its risings
 //! instead (`world/turn/freeze.rs`).
 
-use crate::content::{Content, CreatureId, CreatureSpawn, FactionId};
+use crate::content::{Content, CreatureId, CreatureSpawn, FactionId, View};
 use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
@@ -65,22 +65,13 @@ impl Rising {
     }
 }
 
-/// The types the dead of `level` may rise as in `campaign`: the types of `faction`, never
-/// unique, shared or the campaign's own, of `level` if any is, else of the nearest level that has
+/// The types the dead of `level` may rise as in a run that reads `view`: the types of `faction`,
+/// never unique, of `level` if any is, else of the nearest level that has
 /// one (the lower on a tie), in id order. Empty when the faction has none at all.
-pub fn rise_candidates(
-    content: &Content,
-    faction: FactionId,
-    campaign: &str,
-    level: u8,
-) -> Vec<CreatureId> {
-    let of_faction: Vec<(CreatureId, u8)> = (content.creature_defs().iter().enumerate())
-        .filter(|(_, d)| {
-            d.faction == Some(faction)
-                && !d.unique
-                && d.campaign.as_deref().is_none_or(|c| c == campaign)
-        })
-        .filter_map(|(i, d)| Some((CreatureId(u16::try_from(i).ok()?), d.level)))
+pub fn rise_candidates(view: View, faction: FactionId, level: u8) -> Vec<CreatureId> {
+    let of_faction: Vec<(CreatureId, u8)> = (view.creatures())
+        .filter(|(_, d)| d.faction == Some(faction) && !d.unique)
+        .map(|(id, d)| (id, d.level))
         .collect();
     let distance = |l: u8| (l.abs_diff(level), l);
     let Some(nearest) = of_faction.iter().map(|&(_, l)| distance(l)).min() else {
@@ -94,14 +85,8 @@ pub fn rise_candidates(
 
 /// What a creature of `level` rises as: one of [`rise_candidates`], drawn alike from `rng`
 /// (one draw, none when there is a single candidate or none).
-pub fn rises_as(
-    content: &Content,
-    rng: &mut Rng,
-    faction: FactionId,
-    campaign: &str,
-    level: u8,
-) -> Option<CreatureId> {
-    let candidates = rise_candidates(content, faction, campaign, level);
+pub fn rises_as(view: View, rng: &mut Rng, faction: FactionId, level: u8) -> Option<CreatureId> {
+    let candidates = rise_candidates(view, faction, level);
     match candidates.len() {
         0 => None,
         1 => Some(candidates[0]),
@@ -124,9 +109,13 @@ impl World {
         if def.faction == Some(faction) || content.corpse_of(dead.creature).is_none() {
             return None;
         }
-        let campaign = self.state.campaign.clone();
         let mut rng = draw!(self, "curse/rises/{}", dead.key);
-        let into = rises_as(&content, &mut rng, faction, &campaign, def.level)?;
+        let into = rises_as(
+            content.view(&self.state.campaign),
+            &mut rng,
+            faction,
+            def.level,
+        )?;
         let rising = Rising {
             at: self.state.time + rise.after,
             pos: dead.pos,

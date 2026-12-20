@@ -216,7 +216,7 @@ fn kitted_quarry(character: &str, seed: u64) -> World {
 fn epilogue(w: &World) -> Vec<String> {
     let c = w.state.character.as_ref().expect("a character");
     let told = &w.ending().expect("ended").told;
-    crate::background::retell_epilogue(&w.content, w.campaign(), c, told)
+    crate::background::retell_epilogue(w.view(), c, told)
 }
 
 #[test]

@@ -30,7 +30,7 @@
 //! and post) and the quest's record.
 
 use super::escort_waits::spot;
-use crate::content::{CombatStance, CreatureSpawn, QuestId, data_line};
+use crate::content::{CombatStance, CreatureSpawn, data_line};
 use crate::equipment::Equipment;
 use crate::lang::{Arg, Msg, Phrase};
 use crate::msg;
@@ -46,7 +46,8 @@ impl World {
             return;
         }
         let content = self.content.clone();
-        for def in content.quests() {
+        let campaign = self.state.campaign.clone();
+        for (_, def) in content.view(&campaign).quests() {
             let Some((creature, _, waits, binding)) = def.lure() else {
                 continue;
             };
@@ -89,7 +90,8 @@ impl World {
     pub(in crate::world) fn lure_home(&mut self, events: &mut Vec<Event>) {
         let content = self.content.clone();
         let here = self.state.current_level.clone();
-        for (i, def) in content.quests().iter().enumerate() {
+        let campaign = self.state.campaign.clone();
+        for (i, def) in content.view(&campaign).quests() {
             let Some((creature, level, _, binding)) = def.lure() else {
                 continue;
             };
@@ -114,7 +116,7 @@ impl World {
                 self.say(data_line::said(key));
             }
             self.bind(lured, binding, events);
-            self.complete_saying(giver, QuestId(i as u16), None);
+            self.complete_saying(giver, i, None);
         }
     }
 
@@ -183,8 +185,8 @@ impl World {
     /// `actor` died: a lure quest's creature, unbound while the quest is active, has its
     /// `shatters` line told (it forms anew: the module docs). The lines to say.
     pub(in crate::world) fn lured_dies(&self, actor: &Actor) -> Vec<Msg> {
-        (self.content.quests().iter())
-            .filter_map(|def| {
+        (self.view().quests())
+            .filter_map(|(_, def)| {
                 let (creature, _, _, binding) = def.lure()?;
                 let unbound = actor.creature == creature && !actor.effects.has(binding.status);
                 let shatters = data_line::quest(&def.id, "binding.shatters");
@@ -199,8 +201,8 @@ impl World {
     /// skill whose creature stands there bound.
     pub(in crate::world) fn binding_boon(&self, skill: SkillId) -> i32 {
         let near = self.state.in_focus(&self.state.current_level);
-        (self.content.quests().iter())
-            .filter_map(|def| {
+        (self.view().quests())
+            .filter_map(|(_, def)| {
                 let (creature, _, _, binding) = def.lure()?;
                 let boon = binding.boon.filter(|b| b.skill == skill)?;
                 let bound = (self.state.actors.of(&near))

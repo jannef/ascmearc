@@ -326,7 +326,7 @@ fn a_unique_on_a_floor_left_may_come_again() {
     let unique = CONTENT.creature_id("gnaegan").expect("a unique type");
     assert!(CONTENT.creature(unique).unique);
     // No quest wants it: a wanted one counts as slain (`forgotten_tests.rs`).
-    assert!(!super::forgotten::wanted(&CONTENT, unique));
+    assert!(!super::forgotten::wanted(w.view(), unique));
     let spawn = crate::content::CreatureSpawn {
         creature: unique,
         faction: None,
