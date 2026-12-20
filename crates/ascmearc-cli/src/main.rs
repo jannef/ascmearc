@@ -8,7 +8,7 @@
 //! ascmearc-cli dump --scenario showcase --character dwarf,warrior --name Brakka --layers stats
 //! ascmearc-cli dump --character dwarf,warrior --talents healthy,lean --layers talents
 //! ascmearc-cli replay --create --scenario showcase --actions "move:N wait" -o run.json
-//! ascmearc-cli replay --verify run.json
+//! ascmearc-cli replay --verify run.json [--explain]
 //! ascmearc-cli save brakka-1.sav > brakka-1.json
 //! ascmearc-cli gen --level depths:3 --seed ascmearc
 //! ascmearc-cli gen --level local:25,20 --edge "E:way@17,W:road@30"
@@ -199,6 +199,10 @@ struct ReplayArgs {
     /// Verify the state hash after every step of this replay file.
     #[arg(long, value_name = "FILE", conflicts_with = "create")]
     verify: Option<PathBuf>,
+    /// With `--verify`: play a twin saved and loaded after every step too, and at the first
+    /// step where it differs name the parts of the state that differ.
+    #[arg(long, requires = "verify")]
+    explain: bool,
     /// Record a new replay from `--scenario`, `--seed`, `--character`, and `--actions`.
     #[arg(long, requires = "output")]
     create: bool,
@@ -458,6 +462,17 @@ fn replay_command(content: Arc<Content>, args: ReplayArgs) -> Result<(), String>
         // Not pinned: another build's replay is played until its hashes diverge.
         if let Some(note) = replay.build_note(&content) {
             eprintln!("warning: {}: {note}", path.display());
+        }
+        if args.explain {
+            let start = replay.start(content.clone()).map_err(|e| e.to_string())?;
+            if let Some((step, parts)) = replay.save_divergence(start) {
+                return Err(format!(
+                    "{}: saved and loaded, step {step} (`{}`) differs in {}",
+                    path.display(),
+                    replay.steps[step].action,
+                    parts.join(", ")
+                ));
+            }
         }
         replay.run(content).map_err(|e| e.to_string())?;
         println!(

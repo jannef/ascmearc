@@ -3,7 +3,6 @@
 //! and Haste; the list's content checks (one scroll a spell, the classes' guaranteed spells,
 //! mana for everyone).
 
-use crate::action::parse_actions;
 use crate::content::{ActionKind, Reading, SpellPurpose, TalentEffect};
 use crate::talent::MagicEffect;
 use crate::test_support::scene;
@@ -153,20 +152,11 @@ fn a_spell_scroll_that_kills_its_reader_is_what_killed_them() {
 
 #[test]
 fn reading_spell_scrolls_replays_and_saves_the_same() {
-    let mut w = world();
-    let content = w.content.clone();
-    let mut replay = crate::replay::Replay::new(&w);
+    let w = world();
     let here = w.player_pos();
     let (x, y) = (here.x + 2, here.y);
     let text = format!("read:b read:a:{x},{y} wait read:c:{x},{y}");
-    for action in parse_actions(&text).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
-    let played = replay.run(content.clone()).expect("replays");
-    assert_eq!(played.state_hash(), w.state_hash());
-    let loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
-    assert_eq!(loaded.state(), w.state());
+    crate::test_support::replays_and_saves(w, &text);
 }
 
 #[test]

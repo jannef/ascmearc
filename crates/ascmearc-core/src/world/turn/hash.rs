@@ -1,6 +1,7 @@
 //! Stable state hashing for replays and regression checks.
 
 use crate::world::{World, WorldState};
+use serde_json::Value;
 
 pub(crate) use crate::unhashed::HASHING;
 
@@ -73,6 +74,38 @@ impl WorldState {
         let hasher = postcard::to_io(self, Fnv(FNV_OFFSET)).expect("the world state serializes");
         hasher.0
     }
+
+    /// Where `self` and `other` differ as [`WorldState::hash`] sees them: the path of each
+    /// differing value, through struct fields and map keys down to the first value that is
+    /// neither (`turn`, `levels.depths:1.cells`, `actors.3.hp`).
+    pub(crate) fn differing_parts(&self, other: &Self) -> Vec<String> {
+        fn differ(path: String, a: &Value, b: &Value, parts: &mut Vec<String>) {
+            match (a, b) {
+                (Value::Object(a), Value::Object(b)) => {
+                    for key in a.keys().chain(b.keys().filter(|k| !a.contains_key(*k))) {
+                        let (at, bt) = (a.get(key), b.get(key));
+                        let null = &Value::Null;
+                        differ(
+                            format!("{path}.{key}"),
+                            at.unwrap_or(null),
+                            bt.unwrap_or(null),
+                            parts,
+                        );
+                    }
+                }
+                _ if a != b => parts.push(path.trim_start_matches('.').to_string()),
+                _ => {}
+            }
+        }
+        let hashed = |state: &Self| {
+            HASHING.with(|h| h.set(true));
+            let _reset = Hashing;
+            serde_json::to_value(state).expect("the world state serializes")
+        };
+        let mut parts = Vec::new();
+        differ(String::new(), &hashed(self), &hashed(other), &mut parts);
+        parts
+    }
 }
 
 impl World {
@@ -103,5 +136,20 @@ mod tests {
         let bytes = postcard::to_allocvec(&world.state).expect("serializes");
         HASHING.with(|h| h.set(false));
         assert_eq!(world.state_hash(), fnv1a(&bytes));
+    }
+
+    /// Two states are told apart by the paths of what differs.
+    #[test]
+    fn differing_parts_name_the_paths_the_hash_sees() {
+        let world = World::new(crate::test_support::builtin(), "showcase", None).expect("world");
+        let mut other = world.state.clone();
+        assert_eq!(world.state.differing_parts(&other), Vec::<String>::new());
+        other.turn += 1;
+        other
+            .messages
+            .push(1, crate::lang::Msg::new(crate::msg::world::WELCOME));
+        let mut parts = world.state.differing_parts(&other);
+        parts.sort();
+        assert_eq!(parts, ["messages.entries", "turn"]);
     }
 }

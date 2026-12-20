@@ -3,12 +3,10 @@
 //! each talent changes the one rule it names, picks nothing can be spent on are dropped, and
 //! all of it survives saves and replays while runs without talents hash as before.
 
-use crate::action::parse_actions;
 use crate::character::CharacterSpec;
 use crate::content::{ContentFiles, Factor};
 use crate::dump::{self, Layer};
 use crate::noise::{self, Act};
-use crate::replay::Replay;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{last, run};
 use crate::world::skills::search::{Hidden, Look};
@@ -463,37 +461,18 @@ systems = ["free_blows"]
 
 #[test]
 fn talents_survive_saves_and_replays_and_runs_without_them_hash_as_before() {
-    let play = || {
-        // Born under the sign the seed gives (a replay restarts the character from its spec),
-        // with whatever gifts it grants before the pick.
-        let spec: CharacterSpec = "human,warrior".parse().expect("a character");
-        let mut w = World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec))
-            .expect("world");
-        let mut replay = Replay::new(&w);
-        let spec = w.state.character.as_ref().map(|c| c.spec.clone());
-        let need =
-            (w.content().experience()).threshold_for(3, Factor::of(w.content(), spec.as_ref()));
-        for action in
-            parse_actions(&format!("xp:{need} talent:healthy move:E wait")).expect("actions")
-        {
-            w.apply(&action);
-            replay.push(&action, &w);
-        }
-        (w, replay)
-    };
-    let (a, replay) = play();
+    // Born under the sign the seed gives (a replay restarts the character from its spec), with
+    // whatever gifts it grants before the pick.
+    let spec: CharacterSpec = "human,warrior".parse().expect("a character");
+    let w =
+        World::with_character(BUILTIN.clone(), "showcase", Some(7), Some(&spec)).expect("world");
+    let spec = w.state.character.as_ref().map(|c| c.spec.clone());
+    let need = (w.content().experience()).threshold_for(3, Factor::of(w.content(), spec.as_ref()));
+    let (a, loaded) =
+        crate::test_support::replays_and_saves(w, &format!("xp:{need} talent:healthy move:E wait"));
     // The sign's gifts and the race's Versatile, then the pick.
     let gifts = (a.character()).map_or(0, |c| c.grants(a.content()).len()) + 1;
     assert_eq!(player(&a).rare().talents.len(), gifts + 1);
-    let content = a.content().clone();
-    let verified = Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content.clone())
-        .expect("the replay verifies");
-    assert_eq!(verified.state_hash(), a.state_hash());
-    let bytes = crate::save::encode(&a);
-    let loaded = crate::save::decode(&bytes, content).expect("loads");
-    assert_eq!(loaded.state(), a.state());
     assert_eq!(loaded.perception().own_talents()[gifts].name, "Healthy");
 
     // A run that picked nothing makes no levels stream: it is made on its first draw.

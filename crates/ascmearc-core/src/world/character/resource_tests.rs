@@ -5,11 +5,10 @@
 
 use crate::ability::{Ability, Unavailable};
 use crate::action::AttackKind;
-use crate::action::{Rest, parse_actions};
+use crate::action::Rest;
 use crate::character::CharacterSpec;
 use crate::combat::Strike;
 use crate::content::{Build, ClassActive, ContentFiles, ResourceId};
-use crate::replay::Replay;
 use crate::test_support::scene;
 use crate::test_support::{Rolled, last, rig_blow, run};
 use crate::time::Duration;
@@ -501,18 +500,13 @@ fn creatures_are_shown_none_and_the_dumps_show_the_players_own() {
 #[test]
 fn resources_are_saved_and_hashed_and_replay() {
     let content = content(false);
-    let mut w = World::new(content.clone(), "hall", None).expect("world");
-    let mut replay = Replay::new(&w);
-    let actions = "resource:rage resource:poise wait*2 rest:30s wait*8";
-    for action in parse_actions(actions).expect("actions") {
-        w.apply(&action);
-        replay.push(&action, &w);
-    }
+    let w = World::new(content.clone(), "hall", None).expect("world");
+    let (w, _) = crate::test_support::replays_and_saves(
+        w,
+        "resource:rage resource:poise wait*2 rest:30s wait*8",
+    );
     assert_eq!(held(&w, "rage"), None, "it ran out");
     assert_eq!(held(&w, "poise"), Some(10));
-    let bytes = crate::save::encode(&w);
-    let loaded = crate::save::decode(&bytes, content.clone()).expect("loads");
-    assert_eq!(loaded.state(), w.state());
     let mut other = World::new(content.clone(), "hall", None).expect("world");
     run(&mut other, "resource:rage wait wait");
     let state = other.state().clone();
@@ -526,8 +520,4 @@ fn resources_are_saved_and_hashed_and_replay() {
         other.state_hash(),
         "the pool is in the hash"
     );
-    Replay::from_json(&replay.to_json())
-        .expect("json")
-        .run(content)
-        .expect("the replay verifies");
 }

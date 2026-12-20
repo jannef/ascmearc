@@ -2,10 +2,8 @@
 //! everything the player carries for 100 gold per unidentified stack; the count, the refusals,
 //! magic items and scroll types identified, Pious left out, saves, and replays.
 
-use crate::action::parse_actions;
 use crate::content::ContentFiles;
 use crate::magic::{Affix, Magic, Rarity};
-use crate::replay::Replay;
 use crate::test_support::{run, texts};
 use crate::world::*;
 
@@ -200,16 +198,9 @@ fn nothing_to_identify_or_too_little_gold_is_refused_for_nothing() {
 
 #[test]
 fn an_appraisal_is_saved_and_replayed() {
-    let mut w = world(300, SCROLLS);
-    let mut replay = Replay::new(&w);
-    for action in &parse_actions("ask:E:identify wait ask:E:identify").expect("text") {
-        w.apply(action);
-        replay.push(action, &w);
-    }
+    let (w, _) = crate::test_support::replays_and_saves(
+        world(300, SCROLLS),
+        "ask:E:identify wait ask:E:identify",
+    );
     assert!(knows_all(&w));
-    let played = replay.run(content(300, SCROLLS)).expect("replay verifies");
-    assert_eq!(played.state(), w.state());
-    let loaded =
-        crate::save::decode(&crate::save::encode(&w), content(300, SCROLLS)).expect("loads");
-    assert_eq!(loaded.state_hash(), w.state_hash());
 }

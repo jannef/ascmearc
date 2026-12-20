@@ -178,6 +178,7 @@ No window, no engine. `replay --create` records the `--mod`s given; `replay --ve
 | Dump a replay's end | `... dump --replay runs/x.json [--actions "wait"] --format ascii\|json [--state]` |
 | Create a replay | `... replay --create --scenario showcase --actions "move:N wait" -o runs/x.json` |
 | Verify a replay | `... replay --verify runs/x.json` (the first diverging step on a mismatch) |
+| Verify it saved and loaded too | `... replay --verify runs/x.json --explain` (played again with a save and load after every step: the first step that differs, and the parts of the state that do) |
 | Print a save as JSON | `... save saves/brakka-1.sav` (this version's saves only) |
 | Preview a generated level | `... gen --level depths:3 --seed ascmearc` (`--campaign`, default `showcase`) |
 | A local area with given ports | `... gen --level local:25,20 --edge "E:way@17,W:road@30"` |
