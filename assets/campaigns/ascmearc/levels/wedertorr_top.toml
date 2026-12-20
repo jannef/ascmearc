@@ -1,4 +1,4 @@
-# The top of Wedertorr (#1786; docs/design/wizard-tower.md §3, §7, §10.2; docs/dev/towers.md):
+# The top of Wedertorr (#1786; docs/design/wizard-tower.md §3, §7, §10.2; docs/dev/world.md):
 # Mistress Ælfswīð's workroom and quarters, the hand-made level the highest trap floor's `<` leads
 # to (data/dungeons/wedertorr_tower.toml's `top`). The clearing's size, the tower on the same
 # cells, and its `>` back down in the south-east corner, where the stair through the tower ends

@@ -1,4 +1,4 @@
-# The tower top (#1781, docs/dev/towers.md): the upper floor of the clearing's test tower, one
+# The tower top (#1781, docs/dev/world.md): the upper floor of the clearing's test tower, one
 # storey above it (`below = "clearing"`, `storey = 1`), the same size as the clearing with the
 # tower's footprint on the same cells; everything outside the footprint is open air (_), which
 # shows the clearing's cell below it when seen (`Perception::below`): by day the sun lights the

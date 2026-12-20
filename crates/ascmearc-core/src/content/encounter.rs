@@ -1,4 +1,4 @@
-//! Encounters on the overworld (`assets/data/encounters.toml`; `docs/dev/encounters.md`): the
+//! Encounters on the overworld (`assets/data/encounters.toml`; `docs/dev/creatures.md`): the
 //! numbers of meeting someone on the way ([`Meetings`]); and each campaign's encounter tables
 //! (`campaigns/<id>/data/encounters/*.toml`, [`EncounterTable`]).
 //!

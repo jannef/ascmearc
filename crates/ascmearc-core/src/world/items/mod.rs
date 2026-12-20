@@ -1,4 +1,4 @@
-//! Objects, equipment, and magic items (docs/dev/objects.md, equipment.md, magic-items.md).
+//! Objects, equipment, and magic items (docs/dev/items.md).
 
 pub(in crate::world) mod body_slots;
 mod carry;

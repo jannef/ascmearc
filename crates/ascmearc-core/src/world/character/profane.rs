@@ -1,4 +1,4 @@
-//! The profane gifts in the world (`docs/dev/profane-gifts.md`): giving one
+//! The profane gifts in the world (`docs/dev/character.md`): giving one
 //! ([`World::bestow_gift`], its relations applied) and
 //! taking one away ([`World::rescind`]), with the dev actions `gift:ID` and `rescind:ID`; and
 //! the meal that gives them ([`World::profane_meal`], §4): a profane corpse's signature, its

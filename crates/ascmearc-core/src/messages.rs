@@ -3,6 +3,7 @@
 //! An [`Entry`] is a template id and its arguments, as core composed the line when it said it;
 //! the log never holds a language. The app renders it in the player's language, dumps and tests
 //! in English ([`english`], [`Message`]).
+//! So a reworded line in `assets/lang/` moves no state hash and loads in any save.
 
 use crate::content::Content;
 use crate::lang::render::LINES_FORM;

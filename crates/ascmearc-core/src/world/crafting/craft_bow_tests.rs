@@ -1,4 +1,4 @@
-//! The bows, crossbows, the sling, and the lute (docs/dev/crafting.md "Stock inputs";
+//! The bows, crossbows, the sling, and the lute (docs/dev/items.md "Making a recipe";
 //! #1352): the stock each takes by the base's weight, the stock inputs (a bow's sinew, a
 //! crossbow's ingot of any metal) as wizard steps, spent and never a part of what is made, their
 //! greyings and refusals, a wooden composite bow named from its parts, and a lute that comes out

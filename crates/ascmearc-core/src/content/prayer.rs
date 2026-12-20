@@ -1,4 +1,4 @@
-//! The prayer (`assets/data/prayer.toml`; `docs/dev/prayer.md`, the design
+//! The prayer (`assets/data/prayer.toml`; `docs/dev/magic.md`, the design
 //! `docs/design/prayer-streamlined.md` §2.2, §2.5): the price an answered prayer takes of the
 //! player's piety and the place's share of it, the strain a prayer adds, how fast it passes, and
 //! the patience a god has before its wrath falls, the wrath's tiers by the strain, the statuses
@@ -752,8 +752,8 @@ mod tests {
         bad("own = 50", "own = 0");
         bad("moderate = 401", "moderate = 601");
         bad("ground = \"cursed\"", "ground = \"nowhere\"");
-        bad("ground = \"cursed\"", "ground = \"shadowed\"");
-        bad("ground = \"cursed\"", "ground = \"haunted\"");
+        bad("ground = \"cursed\"", "ground = \"sanctuary\"");
+        bad("ground = \"cursed\"", "ground = \"teeming\"");
         bad("reach = 4", "reach = 0");
         bad("patience = 200", "fizzle_per_100 = 10");
         let mut files = ContentFiles::builtin();

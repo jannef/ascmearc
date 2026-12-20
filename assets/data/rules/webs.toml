@@ -1,4 +1,4 @@
-# Webs (`world/levels/web.rs`; docs/dev/webs.md): the `web` terrain catches whoever walks into it.
+# Webs (`world/levels/web.rs`; docs/dev/world.md): the `web` terrain catches whoever walks into it.
 # A spider's leaving and the Web spell's strands are the same web.
 #
 # The catch: a creature stepping into a web, or standing where a web appears, makes a check: 2d12

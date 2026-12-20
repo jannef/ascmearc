@@ -49,7 +49,7 @@
 #                           everything else worn)
 #             max_mana      + maximum mana
 #             mana_regeneration  mana comes back N% faster
-#             the spell hooks (the spell scaling design §7.1, docs/dev/spells.md "The hooks";
+#             the spell hooks (the spell scaling design §7.1, docs/dev/magic.md "The cast";
 #                           on every spell of the wearer's, no tag filter): spell_rungs (rungs
 #                           higher on its own casts' damage and heal ladders), spell_bonus (+ on
 #                           every spell's roll, harm or healing: Potent), spell_sides (every

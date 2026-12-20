@@ -153,7 +153,6 @@ must_know_first = { text = "Sinun on ensin tiedettävä, mitä siihen on sidottu
 need_an_anvil = { text = "Et voi korjata sitä täällä; siihen tarvitaan alasin.", of = "e4bd59" }
 # `skill`: the profession's name; `station`: the anvil's terrain, in its local case (`loc`:
 # "alasimella", "vuorisolassa"; `docs/dev/localization.md` "Forms").
-need_skill_at = { text = "Tarvitset {skill:gen} taitoa työskennelläksesi {station:loc}.", of = "b28a4d" }
 no_anvil_here = { text = "Täällä ei ole alasinta.", of = "4411e7" }
 no_craft_to_mend = { text = "Et osaa mitään taitoa, jolla sen voisi korjata.", of = "7fb575" }
 no_crystal = { text = "Se ei ole kristalli.", of = "5274b5" }

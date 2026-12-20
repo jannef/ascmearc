@@ -1,4 +1,4 @@
-//! The thirteenth profane gift (#1809; `docs/dev/profane-gifts.md` "Taken by the Profane"): a
+//! The thirteenth profane gift (#1809; `docs/dev/character.md` "Profane gifts, templates, and the craving"): a
 //! character who has ever received [`TAKEN_AT`] gifts, held or lost since
 //! (`WorldState::gifts_received`, #1805), is taken by the Profane as the last one takes, and the
 //! run ends there: [`Cause::Profane`].

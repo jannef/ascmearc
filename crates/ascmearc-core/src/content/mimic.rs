@@ -1,4 +1,4 @@
-//! Mimics (docs/dev/creatures/mimics.md): `data/mimics.toml`, a generated family of creature
+//! Mimics (docs/dev/creatures.md): `data/mimics.toml`, a generated family of creature
 //! types, one a level, `mimic_<L>` (`mimic_1` … `mimic_60`), each an ordinary creature type every
 //! rule reads as it reads a kobold. A mimic's level is the floor's item level, as a chest's; its
 //! band (the last whose `from` it reaches) names it and matches the chest bands

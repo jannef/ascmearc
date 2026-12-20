@@ -1,6 +1,6 @@
 # A composite bow, backed with two lengths of sinew: of horn the real one, of wood a cheaper
 # variant (the wizard offers what is carried). Woodcraft's, with a knife carried and no station
-# (docs/dev/crafting.md). The stock is priced by the
+# (docs/dev/items.md). The stock is priced by the
 # weight.
 [[recipe]]
 id = "composite_bow"

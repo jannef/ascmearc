@@ -1,4 +1,4 @@
-//! Text mods (#1892; docs/dev/mods.md "Text mods"): a mod whose files all lie under `lang/` is
+//! Text mods (#1892; docs/dev/mods.md "Text mods and saves"): a mod whose files all lie under `lang/` is
 //! told apart by its paths, merges its language files with the game's by id, and leaves the
 //! fingerprint and the saved mods alone; a mod with content as well pins saves by its content.
 

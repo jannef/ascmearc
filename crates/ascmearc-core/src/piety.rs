@@ -1,4 +1,4 @@
-//! Piety (#2181, `docs/dev/piety.md`): what a god thinks of the player, a hidden [`Piety`] score
+//! Piety (#2181, `docs/dev/character.md`): what a god thinks of the player, a hidden [`Piety`] score
 //! per faith from −[`LIMIT`] to [`LIMIT`], and the one vocabulary of [`Deed`]s that moves it and
 //! alignment's score alike. Everyday play happens within a few hundred points of 0; the far ends
 //! of the scale are room for something rare, and nothing reads them yet.
@@ -53,7 +53,7 @@ impl From<Piety> for i32 {
 
 /// What the player did that a score may notice: one closed list, read by alignment's `[shift]`
 /// (`data/alignment.toml`) and by the piety tables (`data/piety.toml`'s `[side.*]`, a faith's
-/// `[faith.piety]`), each where it happens through one call (`docs/dev/alignment.md` "Hooks").
+/// `[faith.piety]`), each where it happens through one call (`docs/dev/character.md` "Alignment and the two laws").
 /// Its id is the key the tables use.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

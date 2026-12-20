@@ -1,5 +1,5 @@
 //! The Ascmearc's encounter tables (#806;
-//! `docs/dev/encounters.md`): every table names the overworld's regions and the march's land is
+//! `docs/dev/creatures.md`): every table names the overworld's regions and the march's land is
 //! covered, the road is the safest way, a forced encounter of each outcome replays exactly, the
 //! pedlar talks and tells the ways, the villagers on the road speak its lines, a `draw` entry
 //! brings a branch's folk, and the tables that change as the run goes on (a quest's variant, a

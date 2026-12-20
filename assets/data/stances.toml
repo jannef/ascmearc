@@ -2,7 +2,7 @@
 # The numbers are first guesses, kept here to tune after playtesting. None is shown in the game:
 # only the stance's name is. Creatures stay neutral. A stance left out is plain.
 # The frenzy is never chosen: one's own rage (the Rage ability) puts them in it and holds them there, and
-# when the rage ends they are aggressive (docs/dev/creatures.md "Stances").
+# when the rage ends they are aggressive (docs/dev/creatures.md "Factions and stance").
 # A row of any other id is a martial stance: taken by its id once a talent's `stance` effect
 # names it, stepped from by + and - as from neutral (docs/dev/combat.md). The weapons it is fought
 # with are its style's (weapon_skills.toml `stance`): only with them in hand is it taken, and

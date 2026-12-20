@@ -1,4 +1,4 @@
-//! Char (`assets/data/rules/char.toml`; docs/dev/blood.md "Char"): how much fire leaves where
+//! Char (`assets/data/rules/char.toml`; docs/dev/combat.md "Blood and char"): how much fire leaves where
 //! it burns. The pattern itself (the jitter, the walls' faces, a blow's share of the blood it
 //! would have spilled) lives in `crate::scorch`; which damage types char, and in what colours, is
 //! their `char` in `data/damage_types.toml`; ground fire's soot is the fire rules' (`fire.rs`).

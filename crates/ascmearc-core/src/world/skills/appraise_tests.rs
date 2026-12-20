@@ -312,7 +312,7 @@ fn untrained_nobody_tells_a_potion_or_magic() {
     assert_eq!(w.state_hash(), hash, "nothing trained, nothing told");
 }
 
-/// An item's capacity (docs/dev/enchanting.md) is told only to one trained in Appraise, and the
+/// An item's capacity (docs/dev/items.md) is told only to one trained in Appraise, and the
 /// count of an unidentified item's affixes never.
 #[test]
 fn the_capacity_line_is_told_only_to_one_trained_in_appraise() {

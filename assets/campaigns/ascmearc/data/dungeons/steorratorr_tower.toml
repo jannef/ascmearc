@@ -5,11 +5,11 @@
 # hand-made top, the wizard's workshop and quarters with the balcony (levels/steorratorr_top.toml).
 # Each floor's `<` climbs, its `>` goes back down; the floors are the clearing's tower, 41×19,
 # the tower on the same cells, and their windows look out over the plain and the sea below
-# (docs/dev/towers.md).
+# (docs/dev/world.md).
 #
 # Pitched at Fyrdelf's lower half, where Ūtgang and Dēopgang start: the ground floor's traps at
 # danger 9, the trap floors at 10 to 14. A wizard's household keeps them (#1823's rule,
-# docs/dev/towers.md "A tower's household"): the maker's own works, the brass peacocks, the
+# docs/dev/world.md "A tower's household"): the maker's own works, the brass peacocks, the
 # quicksilver hounds, and the gilded likenesses of himself (campaigns/ascmearc/data/creatures/,
 # in no other population and never strays); blades and suits of armour he has set walking; the
 # imps and quasits he has bound to his service; and a little of his household gone lively,

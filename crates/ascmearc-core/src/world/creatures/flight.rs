@@ -1,11 +1,10 @@
-//! Flying (#3450; docs/dev/creatures.md "Flying"): a creature whose type `flies` (a bat, a
+//! Flying (#3450; docs/dev/creatures.md "Gimmicks"): a creature whose type `flies` (a bat, a
 //! mote, a skull) keeps off the ground and the water, so no rule that needs a foot on them
 //! reaches it. Each rule asks [`World::flies`] where it decides:
 //!
 //! - **Ice** never bears it, so never gives way under it ([`World::tread`], `ice.rs`), and a
 //!   burst that breaks the ice under it leaves it where it was, over the water ([`World::shock`]).
-//! - **Traps** on the floor never go off under it (`trap.rs`, `step_onto_trap`). An unstable
-//!   room's warp is the room's, not a trap's: it still moves it.
+//! - **Traps** on the floor never go off under it (`trap.rs`, `step_onto_trap`).
 //! - **Deep water** is open to its steps and paths as ground is ([`World::opens_to`],
 //!   `swim.rs`): it never swims, and the water never quenches it (`after_tread`).
 //! - **A step's price** is a plain step's off the overworld, whatever the terrain or the snow

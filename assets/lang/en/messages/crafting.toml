@@ -145,8 +145,6 @@ must_choose_gem = "You must choose the gem."
 must_choose_item = "You must choose the item."
 must_know_first = "You must know what is bound in it first."
 need_an_anvil = "You cannot make it good here; it will need an anvil."
-# `skill`: the profession's name; `station`: the anvil's terrain.
-need_skill_at = "You need {skill:Bare} to work at {station:the}."
 no_anvil_here = "There is no anvil here."
 no_craft_to_mend = "You know no craft that would mend it."
 no_crystal = "That is no crystal."

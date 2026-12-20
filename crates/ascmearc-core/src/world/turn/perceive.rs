@@ -42,7 +42,7 @@ impl World {
         self.weather_now() != self.weather_seen()
     }
 
-    /// Creatures (not the player) the player sees, not their images in a hall of mirrors.
+    /// Creatures (not the player) the player sees.
     pub(in crate::world) fn creatures_in_view(&self) -> Vec<ActorId> {
         self.perception()
             .actors()

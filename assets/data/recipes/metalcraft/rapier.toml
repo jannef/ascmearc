@@ -1,4 +1,4 @@
-# A rapier, forged at an anvil from the smith's metal stock (the metal route; docs/dev/crafting.md).
+# A rapier, forged at an anvil from the smith's metal stock (the metal route; docs/dev/items.md).
 # The stock is priced by the weight.
 [[recipe]]
 id = "rapier"

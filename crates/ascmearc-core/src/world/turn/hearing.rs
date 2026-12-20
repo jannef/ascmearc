@@ -1,5 +1,5 @@
 //! The noise an action makes (the loudness and its reach are [`crate::noise`]) and the hearing
-//! check (`docs/dev/hearing.md` "The hearing check"; the design, `docs/design/stealth.md` §5):
+//! check (`docs/dev/world.md` "Hearing"; the design, `docs/design/stealth.md` §5):
 //! made where the action happens, heard at once by everyone it reaches.
 //!
 //! - **Who listens**: everyone a noise arrives at ([`noise::hearers`]: loudness left above 0

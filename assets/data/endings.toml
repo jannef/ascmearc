@@ -14,8 +14,8 @@
 #   title      its name ("The road home")
 #   ask        what the player is asked before leaving
 #   motives    (optional, a table after the row's fields) `ask` by the run's motive: a story tag a
-#              line of the campaign's story sets, and what is asked for it (docs/dev/quests.md
-#              "The errand")
+#              line of the campaign's story sets, and what is asked for it (docs/dev/creatures.md
+#              "Quests")
 #   coda       (optional) a line told after the epilogue
 #   record     what the record of the run says of it
 #   score      (optional) what leaving by it adds to the run's score (experience.toml [score]);

@@ -1,4 +1,4 @@
-//! Floors above the ground (#1781, docs/dev/towers.md), on the showcase's test tower (`tower`:
+//! Floors above the ground (#1781, docs/dev/world.md), on the showcase's test tower (`tower`:
 //! the clearing's ground-floor hall, the tower top one storey up): the air cells of the upper
 //! floor show the clearing by day and not on a dark night, what is seen below is terrain, the
 //! top of a pile, and a creature as it stood (never an actor the player could target), looking

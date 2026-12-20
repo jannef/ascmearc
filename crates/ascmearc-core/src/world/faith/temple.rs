@@ -1,4 +1,4 @@
-//! Temples by faith (docs/dev/faith.md "Temples"): a temple's speaker names the church it serves
+//! Temples by faith (docs/dev/character.md "Faiths, altars, and the rite"): a temple's speaker names the church it serves
 //! (its dialogue's `faith`), and besides the band rule ([`World::scorns`]) it turns away a player
 //! whose faith is answered by the other face: the Mynster's sister greets a cultist of the Dark
 //! coldly whatever their band, and serves a dwarf of the Spark as one of the Light. Only the

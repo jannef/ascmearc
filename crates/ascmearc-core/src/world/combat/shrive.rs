@@ -1,6 +1,6 @@
-//! A unique weapon's Shrive power (#2111, Scrift; docs/dev/magic-items.md "Unique items"):
+//! A unique weapon's Shrive power (#2111, Scrift; docs/dev/items.md "Unique items"):
 //! penance by blows. Every blow it lands takes prayer strain off its wielder
-//! (`docs/dev/prayer.md`): its `per_hit`, a critical's `per_crit`, and a blow that kills one of
+//! (`docs/dev/magic.md`): its `per_hit`, a critical's `per_crit`, and a blow that kills one of
 //! the undead or a fiend all of it. The strain never goes below 0. Only the player prays, so a
 //! creature wielding it feels nothing; nor does a player who has never prayed (no strain). Read
 //! once a blow is resolved (`World::resolve`), from the attack's profile (`Profile::shrive`,

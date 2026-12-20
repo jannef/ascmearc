@@ -5,7 +5,7 @@
 //! softlocks the win.
 //!
 //! [`walk_from`] is the flood, 8-way like a step, from the arrival: a **teleport**
-//! ([`World::teleport`]: a trap, a potion of blinking, a mishap, a warp, a rod) and the **Blink**
+//! ([`World::teleport`]: a trap, a potion of blinking, a mishap, a rod) and the **Blink**
 //! spell pass walkable cells and every door, closed or locked or not yet found, as a generated
 //! level's check does (`mapgen/connect.rs`): a locked door kicks open and a secret one is searched
 //! for, from either side ([`World::foot_reach`]).

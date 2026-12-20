@@ -92,7 +92,6 @@ mod profession_screen;
 mod quest_screen;
 mod rain;
 mod rig_screen;
-mod room_fx;
 mod scorch;
 #[cfg(test)]
 mod screen_snapshots;
@@ -443,7 +442,6 @@ fn draw_map_layer(
         if effects.glow || effects.distortion {
             effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
         }
-        room_fx::draw(grid, &view, anims, effects);
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
     }
@@ -464,7 +462,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// pile, in place of the terrain's glyph (over its background, lit like terrain): a known trap
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
 /// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
-/// the ground below it instead ([`below_cell`], docs/dev/towers.md). Creatures are on the free-glyph
+/// the ground below it instead ([`below_cell`], docs/dev/world.md). Creatures are on the free-glyph
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
 /// slide starts from or passes through keeps an object or a trap lying there (#2277: a corpse
 /// does not blink out as a creature steps off it), only its bare terrain glyph gives way; so do
@@ -806,7 +804,7 @@ fn shown_top<'a>(pile: &'a [Stack], p: Pos, left: &[(Pos, ObjectId)]) -> Option<
         })
 }
 
-/// The ground below an air cell as the map draws it (docs/dev/towers.md): seen now, the creature
+/// The ground below an air cell as the map draws it (docs/dev/world.md): seen now, the creature
 /// standing there as it stood, else the top of the pile there (known stairs keep their glyph
 /// over a pile, as on the ground), else its terrain, over that terrain's background (a feature's
 /// ground's, `PerceptionView::below_bg`), in base

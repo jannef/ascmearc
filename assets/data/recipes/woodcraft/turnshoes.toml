@@ -1,5 +1,5 @@
 # A pair of turnshoes of hide (clothing: plain at any margin): Woodcraft's, with a knife carried and
-# no station (the hand route; docs/dev/crafting.md "Hide
+# no station (the hand route; docs/dev/items.md "Hide
 # gear"). The stock is priced by the weight.
 [[recipe]]
 id = "turnshoes"

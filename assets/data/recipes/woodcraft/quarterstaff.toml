@@ -1,5 +1,5 @@
 # A quarterstaff of any wood, with a tip: Woodcraft's, with a knife carried and no station
-# (the hand route; docs/dev/crafting.md). The stock is
+# (the hand route; docs/dev/items.md). The stock is
 # priced by the weight.
 [[recipe]]
 id = "quarterstaff"

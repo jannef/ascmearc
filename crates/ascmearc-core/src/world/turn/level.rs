@@ -212,7 +212,7 @@ pub struct LevelState {
     /// Shops, none overlapping another: who keeps each, what the player owes
     /// there, and how its keeper stands toward them.
     pub(crate) shops: Vec<Shop>,
-    /// A floor above the ground (docs/dev/towers.md): the level its `air` cells show at the same
+    /// A floor above the ground (docs/dev/world.md): the level its `air` cells show at the same
     /// coordinates, once that level exists. `None`: the air shows nothing.
     pub(crate) below: Option<Ident>,
     /// How many storeys above `below` it stands; 0 without one.
@@ -582,13 +582,6 @@ impl LevelState {
         }
         let room = self.room_at(p).map(|r| content.room_effect(r.effect));
         Here { room, level }
-    }
-
-    /// `light` at `p` as the special rooms there leave it: a shadowed room keeps only part of it.
-    /// Every part of a cell's light goes through this: its base light and each source's
-    /// contribution, so they still add up to the whole.
-    pub(crate) fn room_shade(&self, content: &Content, p: Pos, light: Light) -> Light {
-        self.effects_at(content, p).shade(light)
     }
 
     /// The glow the special rooms add at `p` (a sanctuary's), lighting it like ambient light.

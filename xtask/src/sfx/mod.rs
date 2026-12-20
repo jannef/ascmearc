@@ -1,6 +1,6 @@
 //! `cargo xtask sfx [ID...] [--from PATH] [--out DIR] [--rate HZ] [--layout 2.0|2.1] [--muffle HZ]
 //! [--sheet] [--board] [--check] [--play] [--map]`: renders sounds with the synthesiser, for the ear and for review
-//! (docs/design/audio.md §8.4; docs/dev/cli.md "`cargo xtask sfx`").
+//! (docs/design/audio.md §8.4; docs/dev/cli.md).
 //!
 //! - no flag: every slot of the named sounds (or of all) to `<out>/<id>.<slot>.wav`, a line of
 //!   numbers for each. A stereo sound is a two-channel file, a feed for a subwoofer folded in

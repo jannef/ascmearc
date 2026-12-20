@@ -3,37 +3,26 @@
 # (their ids are indices in that order), in steps of 10 so a new one fits between two.
 #
 # Fields of an effect:
-#   id       the effect's id (level files name it: `[[room]] effect = "hushed"`)
-#   name     what it is called, without an article ("echoing hall"), in look mode and the wiki
+#   id       the effect's id (level files name it: `[[room]] effect = "sanctuary"`)
+#   name     what it is called, without an article ("tempting hoard"), in look mode and the wiki
 #   mark     one character marking its cells in the `rooms` dev dump layer
 #   enter    the message the first time the player enters such a room
 #   weight   how often it is drawn against the others where no dungeon says otherwise;
 #            default 10
 #   near     the message the first time a cell of such a room comes into view from outside it;
 #            default none
-#   level_chance  percent of the levels that draw it for a room that it covers whole instead
-#            (the room stays plain); default 0. Needs `pervade`, and never with
-#            `shunned` or `floor`
-#   pervade  the message each time the player arrives on a level it covers whole
+#   pervade  the message each time the player arrives on a level it covers whole (a level file's
+#            `effect`, Defile's cursed level)
 #   min_cells, max_cells  drawn only for a room of at least / at most this many floor cells;
 #            default no limit
-#   light    percent of all light kept inside (ambient, sky, every source: placed lights,
-#            carried ones, fires, the sun and the moons); default 100
 #   glow     light added over the room, [r, g, b, uv] (it lights the room like ambient light);
 #            default none
-#   noise    percent of the loudness of every noise made inside (steps, doors, attacks);
-#            default 100. Louder noises carry farther; at most 300 still.
 #   regen    percent of the usual pace at which hit points come back inside;
 #            default 100
 #   mana_regen  percent of the usual pace at which mana comes back inside; default
 #            100
 #   shunned  creatures hostile to the player do not step into the room (they may still reach in
 #            with a blow from its edge, or shoot into it); default false
-#   floor    terrain generators lay over the room's floor (walkable, not stairs, doors, or
-#            running water); a hand-made level draws its own
-#   status   a status (status/) everyone inside holds, at least at one degree, while they
-#            stay, creatures too; it eases by its own `eases` once they leave. One immune to its kind of damage never holds it; one with no mana
-#            never holds a status that only touches mana
 #   swarm    a teeming den (never a whole level): generators fill the room
 #            with sleepers (status/ `sleeps`: Asleep) drawn by the floor's danger from the
 #            branch's population (hostile types, no uniques), and their hoard.
@@ -42,37 +31,17 @@
 #            "clear", "loud"; data/surprise.toml [heard]);
 #            `cry`: how loud a waking sleeper cries out, which may wake the next
 #            (at most 300, the loudest noise); `loot_level`: the hoard is this many item levels
-#            above the floor's; `per_sleepers`: the hoard holds one thing (an item, or a corpse
-#            and its bones) per this many sleepers, at least one; `themes = { kind, faction }`: percent
+#            above the floor's; `per_sleepers`: the hoard holds one item per this many
+#            sleepers, at least one; `themes = { kind, faction }`: percent
 #            chances that every sleeper is of one type (a warren) or of one faction (a tribe);
-#            `factions`: faction ids (factions/): its sleepers are only of these, hostile or
-#            not, and it is drawn only in a branch whose own population holds one (a beast den);
-#            `hoard`: `items` (the default) or `corpses`: per piece of the hoard a
-#            fresh corpse of a creature drawn from the branch's population and a pile of bones;
 #            `population`: creature ids (families by their own id, `animated_blade`): its
-#            sleepers are drawn only among these (hostile or not, no strays, never with
-#            `factions`), whatever the branch's population, and it is drawn only where one of them
+#            sleepers are drawn only among these (hostile or not, no strays), whatever the branch's population, and it is drawn only where one of them
 #            weighs something at the floor's least danger (an armoury); `danger`: its sleepers are
 #            drawn this many dangers deeper than the floor's (default 0); `purse`: the hoard's
 #            coins and loose gems after its items (the one shape of ../purses.toml; default none)
 #   temperature  degrees Celsius added to the level's temperature inside; default 0.
 #            The room sets its cells' temperature and nothing else: what the temperature does
 #            (ice today) is the environment's; the status bar shows it
-#   glint    presentation only: percent strength of a glint now and then on some of its bare
-#            floor cells the player sees, in the light on them (frost; none in the dark);
-#            default 0. Off without glyph animation
-#   haze     presentation only: how strongly its air wavers on the cells the player sees, in
-#            percent of the full heat haze (lava's plume is 60 at its strongest); default 0.
-#            Off without distortion
-#   burden   percent of everyone's carrying limit inside; default 100 (a heavy
-#            hall's 50 halves it: what is carried weighs on one as if it were twice as heavy)
-#   mirrors  a hall of mirrors: `{ images = N }` reflections of everyone inside the player
-#            sees, on free floor of the room, moving each turn; they look just like what they
-#            reflect. A blow or a step into one meets only glass; a missile aimed at one flies on;
-#            creatures outside shooting at the player inside may aim at one. Never the whole level
-#   warp     percent chance, every step onto a cell inside (the player's or a creature's), that
-#            the stepper is moved to a free cell of the level as a teleport trap moves its victim;
-#            default 0
 #   hoard    a tempting hoard (never a whole level): generators lay `items`
 #            items on its floor, `loot_level` item levels above the floor's. The first
 #            stack the player lifts inside seals the room: every door of it shuts and locks (a lock
@@ -95,7 +64,8 @@
 #            { good = LIGHT, evil = LIGHT } (lights.toml; a side left out keeps the terrain's)
 #   offers   what the player may do beside the feature, in the abilities menu's Here group:
 #            { pray = TABLE }, an outcome table in data/outcomes/ (Pray),
-#            or { drink = TABLE } (Drink at a healing spring); one of them
+#            { drink = TABLE } (Drink at a healing spring), or { temper = true } (Temper at an
+#            anvil); one of them
 #   dressing pieces of a terrain (not walkable, transparent) generators stand along the room's
 #            walls: { terrain, per_cells, most }, one per `per_cells` floor cells, at least one
 #            and at most `most`, never beside a door or where it would cut the room's

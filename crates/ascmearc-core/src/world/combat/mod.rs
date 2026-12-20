@@ -1,5 +1,4 @@
-//! Combat (docs/dev/combat.md, ranged-combat.md, weapon-skills.md, weapon-abilities.md, blood.md,
-//! surprise.md).
+//! Combat (docs/dev/combat.md).
 
 mod ambush;
 mod approach;
@@ -92,7 +91,6 @@ cfg_if! {
         mod shot_range_tests;
         mod shot_zone_tests;
         mod silent_blow_tests;
-        mod silent_tests;
         mod sneak_steps_tests;
         mod spread_tests;
         mod stance_menu_tests;

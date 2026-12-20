@@ -18,6 +18,7 @@ id = "hidden_cave"
 name = "hidden cave"
 mark = "C"
 enter = "The air here has not stirred in a long age. Others found this place before you."
+arrive = "A cold draught from the rock tells of a sealed cave somewhere on this level."
 weight = 0
 sealed = "dig"
 treasure = { chests = "1", purse = { coins = { chance = 60, heaps = "1d2", dice = "3d6", each = 5 }, gems = { chance = 40, dice = "1d2" } } }

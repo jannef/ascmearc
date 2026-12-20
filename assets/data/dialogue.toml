@@ -31,7 +31,7 @@
 #   address  how it addresses you, one word ("guv'nor"); any of its lines may say
 #            `{player:address}` (optional)
 #   register the register it speaks in where its race's is not it: `posh` for the better-off,
-#            `cornish` for the deep gnomes (optional; docs/dev/npcs.md)
+#            `cornish` for the deep gnomes (optional; docs/dev/creatures.md)
 #
 # A line is a string, or whole-line variants by a feature of a role: `{ by = "work.number",
 # one = "...", else = "..." }`. Its slots name roles and take the base form only:

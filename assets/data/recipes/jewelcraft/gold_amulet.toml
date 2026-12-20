@@ -1,5 +1,5 @@
 # A gold amulet: its chain of gold, its setting a cut gem it cannot do without ("a gold and
-# sapphire amulet"): Jewelcraft's, by Dexterity (docs/dev/crafting.md "Jewellery"). No grade.
+# sapphire amulet"): Jewelcraft's, by Dexterity (docs/dev/items.md "Gems at the bench"). No grade.
 [[recipe]]
 id = "gold_amulet"
 name = "Gold amulet"

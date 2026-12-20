@@ -1,6 +1,5 @@
-# Places' statuses (special rooms, room_effects/ `status`): held while one stays inside, then
-# eased away. Ebbing, a draining room's: a point of mana drained every 20 seconds and none coming
-# back, half a minute after leaving.
+# Ebbing, a will-o'-wisp's spark's: a point of mana drained every 20 seconds and none coming
+# back, eased away over half a minute.
 [[status]]
 id = "ebbing"
 name = "Ebbing"

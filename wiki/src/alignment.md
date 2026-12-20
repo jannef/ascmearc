@@ -71,7 +71,7 @@ the other way, or from 0, moves it by its whole worth. The score never passes âˆ
   meant you no harm, is very evil, fresh or rotten.
 - **[Quests](quests.md)** that help someone are a little good; a dark errand would be evil.
 - **The rites.** Every use of [Consecrate](magic.md#spell-consecrate) is good, whether it
-  lifts a cursed, draining, or haunted place or leaves an altar old. Every use of
+  lifts a curse or leaves an altar old. Every use of
   [Defile](magic.md#spell-defile) is evil, whether it curses the ground or leaves an altar
   old. They are spells the [priest](class-priest.md) and the [paladin](class-paladin.md) learn,
   and anyone can learn from a scroll; see

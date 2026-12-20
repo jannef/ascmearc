@@ -7,9 +7,12 @@
 #   difficulty + per_attempt × (every attempt ever made on the item, made or failed)
 #     + the `work` of the item's main material (materials/)
 #
+# One untrained in the craft (no Metalcraft) works at the check made `untrained` harder.
+#
 # Made, an item takes one improvement, up to `most` (Fine, Marvellous, Masterwork), and a damaged
 # one is repaired. Failed, an item is damaged and loses them all, and a damaged one is destroyed.
 seconds = 600
 difficulty = 13
 per_attempt = 2
 most = 3
+untrained = 4

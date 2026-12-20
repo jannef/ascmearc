@@ -1,4 +1,4 @@
-//! Recipes (`assets/data/recipes/<skill>/<id>.toml`, `data/recipes.toml`; docs/dev/crafting.md):
+//! Recipes (`assets/data/recipes/<skill>/<id>.toml`, `data/recipes.toml`; docs/dev/items.md):
 //! what a
 //! profession makes, as data.
 //!
@@ -253,7 +253,7 @@ pub struct RecipeResult {
     pub count: RecipeCount,
 }
 
-/// One recipe (the module docs; docs/dev/crafting.md has the fields).
+/// One recipe (the module docs; docs/dev/items.md has the fields).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RecipeDef {
     /// The file name: what `craft:ID` names.
@@ -575,7 +575,7 @@ pub(super) const SETTINGS: &str = "data/recipes.toml";
 
 /// Parses the settings file `settings` and every recipe file of `files` (path order; the settings
 /// file among them is skipped), checking each as
-/// docs/dev/crafting.md's table lists: a file in a skill's
+/// docs/dev/items.md's table lists: a file in a skill's
 /// directory, one recipe a file, its id its file name and unique, then [`resolve`]'s checks. The
 /// settings file: known skills, each once, non-empty descriptions, each band above the last.
 pub(super) fn parse<'a>(

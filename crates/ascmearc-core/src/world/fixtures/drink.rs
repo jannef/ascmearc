@@ -8,8 +8,9 @@
 //!   rest's machinery; the last cut short to end on time): a creature coming into view, a
 //!   message, or a blow stops it, and a broken drink gives nothing, but the time is spent.
 //! - **The answer**: one outcome drawn from the table by its kinds' weights (a spring has no
-//!   side, so nothing leans), and its hooks (`outcome.rs`). A spring never runs dry: its table's
-//!   `exhaust` is 0 and nothing is saved.
+//!   side, so nothing leans), and its hooks (`outcome.rs`). Then, unless the spring is gone, one
+//!   draw of the table's `exhaust` runs it dry: its cell the table's `spent` terrain ("The water
+//!   sinks into the stone, and the basin runs dry."). Nothing else is saved.
 //!
 //! Every draw is from the gameplay stream.
 //!
@@ -91,6 +92,9 @@ impl World {
         };
         if let Some(outcome) = self.draw_outcome(table, table.kinds) {
             self.befall(outcome, spring, events);
+        }
+        if self.wear_out(("drink", spring), table, terrain) {
+            self.say(msg::fixtures::DRY);
         }
     }
 }

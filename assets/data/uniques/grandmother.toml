@@ -4,11 +4,11 @@
 # their top tiers, +7 and 2d10), a sure, strong arm (+6 to hit, +6 Strength), and a blade so
 # heavy it drags its wielder down (−2 to Dodge, so −2 Defence against every attack: a penalty
 # only a unique carries; Dodge adds up, so it always counts). Every value set by hand (`=`), so
-# a regrade of the tiers leaves it as it is (docs/dev/magic-items.md "Unique items").
+# a regrade of the tiers leaves it as it is (docs/dev/items.md "Unique items").
 [[unique]]
 id = "grandmother"
 name = "the Grandmother"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/magic-items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
 pool = true
 object = "great_sword"
 affixes = ["sharp=10", "heavy=6d6", "nimble=-2", "of_precision=6", "of_the_bear=6"]

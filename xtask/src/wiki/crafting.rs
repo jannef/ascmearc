@@ -1,4 +1,4 @@
-//! Crafting (docs/dev/crafting.md): which skill works each material
+//! Crafting (docs/dev/items.md): which skill works each material
 //! group (`data/stock.toml`), how hard each material is to work (`work` in `materials/`), and the
 //! odds and numbers of a salvage (`data/rules/salvage.toml` and the 2d12 rules).
 

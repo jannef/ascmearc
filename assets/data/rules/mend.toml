@@ -1,4 +1,4 @@
-# Mending in the field and the field forge (#3126; docs/dev/crafting.md "Make do and mend" and
+# Mending in the field and the field forge (#3126; docs/dev/items.md "The craftsperson" and
 # "Stations and the makeshift anvil"): two actives of the abilities menu's Skill group, the
 # professions' and not a class's. The file is optional: without it nobody mends in the field or
 # sets a makeshift anvil.

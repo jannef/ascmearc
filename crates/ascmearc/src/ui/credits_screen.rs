@@ -1,5 +1,4 @@
-//! The Credits screen (`ScreenName::Credits`, from the main menu; `docs/dev/screens.md`
-//! "Credits"): the game's Appropriate Legal Notices (GPL-3.0 §0, §5(d)) and the notices of what
+//! The Credits screen (`ScreenName::Credits`, from the main menu; `docs/dev/screens.md`): the game's Appropriate Legal Notices (GPL-3.0 §0, §5(d)) and the notices of what
 //! it ships. A read-only panel of sections, wrapped to its width and scrolled as the message
 //! history is: the menu's up and down keys a line, the list page keys (`>`/PageDown,
 //! `<`/PageUp) a panel's height; Enter and Esc close it. Nothing on it can be chosen.

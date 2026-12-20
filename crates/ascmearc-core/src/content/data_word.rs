@@ -1,4 +1,4 @@
-//! The data's words beside a name (#1995; `docs/dev/localization.md` "The data's words"): what
+//! The data's words beside a name (#1995; `docs/dev/localization.md` "Phrases"): what
 //! the data writes next to a thing's name, given a key a translation overlays instead of being
 //! said as English text or a `word:<English>` phrase. A noun or an adjective a phrase is built
 //! of is a lexicon id ([`word`]); a verb, or a part of a sentence written with its own article,

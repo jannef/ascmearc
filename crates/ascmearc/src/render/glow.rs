@@ -1,4 +1,4 @@
-//! The glow layer (docs/dev/rendering.md "The glow layer"): a glyph on the map glowing in a
+//! The glow layer (docs/dev/rendering.md "The layers"): a glyph on the map glowing in a
 //! colour, its halo about it and its glints on it. It draws the **spell glow**
 //! (`ui/spell_glow.rs`: a buffed or hexed actor's glyph, in its first effect's school's colour)
 //! and the **altar halos** (`ui/altar_halo.rs`: an own halo, about an altar's ink alone, no

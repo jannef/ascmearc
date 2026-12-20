@@ -90,7 +90,7 @@ fn noise(w: &World, x: i32, loudness: u16) -> Noise {
 #[test]
 fn bad_swarms_are_refused() {
     let shipped = ContentFiles::builtin().table_text("room_effects");
-    let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 1, per_sleepers = 4, \
+    let good = "swarm = { per_cells = 4, min = 4, max = 16, wake = \"loud\", cry = 60, loot_level = 2, per_sleepers = 3, \
                 themes = { kind = 10, faction = 20 }, purse = { gems = { chance = 12 } } }";
     assert!(shipped.contains(good), "the shipped den");
     for bad in [
