@@ -494,25 +494,16 @@ mod tests {
     use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
     use crate::ui::ScreenName;
+    use crate::ui::text::builtin as content;
     use clap::Parser;
     use glam::Vec2;
     use std::ffi::OsString;
     use std::path::PathBuf;
-    use std::sync::LazyLock;
 
     /// The command line with `flags`, as a capture's: no file of the player's is read or
     /// written.
     fn args(flags: &[&str]) -> Args {
         Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags))
-    }
-
-    fn content() -> Arc<Content> {
-        static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-            ascmearc_assets::content()
-                .expect("built-in content loads")
-                .into()
-        });
-        CONTENT.clone()
     }
 
     /// A client with the settings' defaults, no run, no screen open, and nowhere to write.
