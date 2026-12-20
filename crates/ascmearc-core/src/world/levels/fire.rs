@@ -209,16 +209,10 @@ impl World {
     }
 
     /// Whether cell `p` of the current level is out of the weather: below ground (its place's,
-    /// [`crate::world::LevelState::record_at`]), or under a roof (its terrain's, or the ground a
-    /// feature on it stands on).
+    /// [`crate::world::LevelState::record_at`]), or under a roof.
     fn sheltered(&self, p: Pos) -> bool {
         let level = self.state.current();
-        let roofed = |t: Option<crate::content::TerrainId>| {
-            t.is_some_and(|t| self.content.terrain(t).roofed)
-        };
-        !level.record_at(p).kind.is_sky_exposed()
-            || roofed(level.terrain_at(p))
-            || roofed(level.ground_at(&self.content, p))
+        !level.record_at(p).kind.is_sky_exposed() || level.roofed_at(&self.content, p)
     }
 
     /// The weather under the open sky over cell `p` at `at`: its place's own, else the run's

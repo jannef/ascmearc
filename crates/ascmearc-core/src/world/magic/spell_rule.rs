@@ -272,10 +272,8 @@ impl World {
     /// it, [`crate::world::LevelState::record_at`], and under no roof).
     fn rain_begins(&mut self, events: &mut Vec<Event>) {
         let (content, level) = (self.content.clone(), self.state.current());
-        let open = |p: Pos| {
-            level.record_at(p).kind.is_sky_exposed()
-                && (level.terrain.get(p)).is_some_and(|t| !content.terrain(*t).roofed)
-        };
+        let open =
+            |p: Pos| level.record_at(p).kind.is_sky_exposed() && !level.roofed_at(&content, p);
         let fires: Vec<Pos> = level.fires.keys().copied().filter(|&p| open(p)).collect();
         let near = self.state.in_focus(&level.record.id);
         let wet: Vec<ActorId> = (self.state.actors.of(&near))

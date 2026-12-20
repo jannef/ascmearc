@@ -39,8 +39,9 @@ impl SkyView {
             return None;
         }
         let terrain = |p: Pos| level.terrain.get(p).map(|t| content.terrain(*t));
-        let open = |p: Pos| terrain(p).is_some_and(|t| t.transparent && !t.roofed);
-        let passes = |p: Pos| terrain(p).is_some_and(|t| t.transparent && t.roofed);
+        let clear = |p: Pos| terrain(p).is_some_and(|t| t.transparent);
+        let open = |p: Pos| clear(p) && !level.roofed_at(content, p);
+        let passes = |p: Pos| clear(p) && level.roofed_at(content, p);
         if !read.iter().any(|&p| passes(p)) {
             return None;
         }

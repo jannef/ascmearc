@@ -372,6 +372,13 @@ impl LevelState {
         )
     }
 
+    /// Whether the cell at `p` is under a roof now (`crate::ground::roofed`; ground truth, `false`
+    /// out of bounds).
+    pub(crate) fn roofed_at(&self, content: &Content, p: Pos) -> bool {
+        (self.terrain.get(p))
+            .is_some_and(|&t| crate::ground::roofed(content, t, self.ground_at(content, p)))
+    }
+
     /// The background of the cell at `p` as it is now, fully lit: its terrain's, or under a
     /// feature its ground's (ground truth, `None` out of bounds). Only reachable through
     /// [`crate::World::ground_truth`], **for developer tools only**.
