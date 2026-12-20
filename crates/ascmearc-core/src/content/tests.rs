@@ -1077,10 +1077,7 @@ fn bad_equipment_is_reported() {
             "burns = 30",
             "`light` goes with `burns` (a thing burning where it lies) or with a `slot` (a carried light)",
         ),
-        (
-            "light = \"ct_sun\"\nburns = 30",
-            "unknown light preset `ct_sun`",
-        ),
+        ("light = \"ct_sun\"\nburns = 30", "unknown light `ct_sun`"),
         // Combat: weapons have damage, and only things worn or wielded fight or protect.
         ("damage = \"1d4\"", "a weapon (`damage`) must go in a slot"),
         (

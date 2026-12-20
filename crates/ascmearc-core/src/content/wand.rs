@@ -17,14 +17,15 @@
 //! `Stack::draw_wand_rung`), and casts at it plus the user's wand rungs (Wand mastery, of
 //! Wands).
 
-use super::{Content, SpellId};
+use super::table::Ref;
+use super::{Content, SpellData, SpellId};
 use serde::Deserialize;
 
 /// `[object.wand]` as data writes it.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct WandSpec {
-    spell: String,
+    spell: Ref<SpellData>,
     charges: u8,
     rungs: Option<RungsSpec>,
 }
@@ -54,13 +55,12 @@ impl WandSpec {
     /// aimed as a missile weapon is) and its `rungs` (by default the whole of the spell's damage or
     /// heal ladder; the cast clamps a rung to the ladder, `world/magic/spell_rung.rs`).
     pub(super) fn resolve(self, content: &Content) -> Result<Wand, String> {
-        let spell = (content.spell_id(&self.spell))
-            .ok_or_else(|| format!("`wand`: no spell `{}` in data/spells/", self.spell))?;
+        let spell = self.spell.id();
         let def = content.spell(spell);
         if !def.aimed() {
             return Err(format!(
                 "`wand`: spell `{}` is cast on oneself; a wand's spell is aimed",
-                self.spell
+                def.id
             ));
         }
         let charges = self.charges;

@@ -781,7 +781,9 @@ struct Named {
 }
 
 /// Percents per damage type written by name (`{ fire = 50 }`), in id order.
-fn by_kind<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<(DamageTypeId, i32)>, D::Error> {
+pub(super) fn by_kind<'de, D: serde::Deserializer<'de>>(
+    d: D,
+) -> Result<Vec<(DamageTypeId, i32)>, D::Error> {
     let map = BTreeMap::<Ref<DamageTypeDef>, i32>::deserialize(d)?;
     Ok(map.into_iter().map(|(kind, n)| (kind.id(), n)).collect())
 }

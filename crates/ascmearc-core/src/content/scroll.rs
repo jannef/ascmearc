@@ -18,7 +18,8 @@
 //! restores = true       # every point drains took comes back (default false)
 //! ```
 
-use super::{Content, SpellId};
+use super::table::Ref;
+use super::{Content, SpellData, SpellId};
 use crate::talent::HungerEffect;
 use serde::Deserialize;
 
@@ -36,7 +37,7 @@ enum Kind {
 pub(super) struct ReadSpec {
     kind: Kind,
     /// The spell of `data/spells/` it casts.
-    spell: Option<String>,
+    spell: Option<Ref<SpellData>>,
     /// The rung of the spell's roll ladder a read casts at (default 0).
     rungs: Option<u8>,
     /// A `cleanse` reading's: it mends stat damage.
@@ -137,11 +138,9 @@ impl ReadSpec {
         if self.mends || self.restores {
             return Err("`read`: `mends` and `restores` belong to a `cleanse` reading".into());
         }
-        let id = self
-            .spell
-            .ok_or("`read`: a `spell` reading needs its `spell`")?;
-        let spell = (content.spell_id(&id))
-            .ok_or_else(|| format!("`read`: no spell `{id}` in data/spells/"))?;
+        let spell = (self.spell)
+            .ok_or("`read`: a `spell` reading needs its `spell`")?
+            .id();
         let def = content.spell(spell);
         let rungs = self.rungs.unwrap_or(0);
         Ok(Reading::Cast(SpellScroll {
