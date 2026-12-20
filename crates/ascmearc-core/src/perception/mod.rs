@@ -104,6 +104,7 @@
 
 mod actors;
 mod below;
+mod casters;
 mod lighting;
 #[cfg(test)]
 mod make_tests;
@@ -187,6 +188,9 @@ pub(crate) struct Perception {
     /// (`near_solid`): seen floor shades by walls the player has not seen (spec/04-perception.md
     /// "The perception snapshot"), never drawn themselves.
     near_solid: Vec<Pos>,
+    /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, with
+    /// their terrain, in position order ([`casters::hidden`]).
+    hidden_casters: Vec<(Pos, TerrainId)>,
     /// Perceived light; meaningful on visible cells only.
     light: Window<Light>,
     sources: Vec<SeenLight>,
@@ -513,6 +517,7 @@ impl Perception {
         seeing.see_walls(&v, &los, &lighting.light);
         let sources = lighting.sources(&seeing);
         let near_solid = near_solid(&v, &seeing);
+        let hidden_casters = casters::hidden(&v, &seeing);
         let zones = zones_seen(&v, &los, &seeing);
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
         let blood = snow::unburied(&v, cover, stained(&v, &seeing, &level.blood));
@@ -550,6 +555,7 @@ impl Perception {
             sight,
             visible_cells,
             near_solid,
+            hidden_casters,
             light,
             sources,
             actors: Vec::new(),

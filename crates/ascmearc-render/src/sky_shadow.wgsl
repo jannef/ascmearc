@@ -179,16 +179,18 @@ fn shadow_vertex(
     if shadow_params.length <= 0.0 || c.y >= size.y {
         return out;
     }
-    // The grid's glyph, on the grid alone (past it no glyph is known).
+    // The grid's glyph, on the grid alone (past it no glyph is known), or one out of sight the
+    // grid does not draw, given in the cell's creature glyph where no creature is.
     let grid = c - vec2(SHADOW_MARGIN);
     let corner = vec2<f32>(grid);
-    let height = f32((textureLoad(solid_cells, c, 0).g >> 8u) & SHADOW_HEIGHT) / 4.0;
+    let texel = textureLoad(solid_cells, c, 0);
+    let height = f32((texel.g >> 8u) & SHADOW_HEIGHT) / 4.0;
     let inside = all(grid >= vec2(0)) && all(grid < vec2<i32>(textureDimensions(glyphs)));
     if height <= 0.0 || !inside {
         return out;
     }
     let g = textureLoad(glyphs, grid, 0);
-    out.slot = g.r | (g.g << 8u);
+    out.slot = select(g.r | (g.g << 8u), texel.b, texel.a == 0u && texel.b != 0u);
     let way = shadow_params.way;
     let side = side_of(way);
     // A side joins where any of its eight neighbours half a cell or more across it that way casts:
