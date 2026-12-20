@@ -12,6 +12,7 @@ use crate::perception::VIEW_RADIUS;
 use crate::sight::{self, LineOfSight};
 use crate::time::GameTime;
 use crate::world::levels::encounter::Watch;
+use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Spent, World};
 
 /// The player's line of sight as a long action keeps it: for the terrain changes made so far
@@ -76,9 +77,9 @@ impl World {
     /// end exactly at `until`, whatever the player's speed ([`World::price_until`]); then says
     /// how long the player rested. The player heals faster all the while.
     pub(in crate::world) fn rest(&mut self, until: GameTime, goal: Rest, events: &mut Vec<Event>) {
-        self.resting = true;
+        self.action.long = Long::Rest;
         self.rest_until(until, goal, events);
-        self.resting = false;
+        self.action.long = Long::None;
     }
 
     pub(in crate::world) fn rest_until(
@@ -157,10 +158,10 @@ impl World {
     /// A long action's watch as it begins ([`World::keep_at`]): who is in view, and what was said.
     pub(in crate::world) fn keep_begin(&mut self) -> Keep {
         Keep {
-            said: self.said,
+            said: self.counts.said,
             // What is noted meanwhile passes the message line by (#1789), but for the last
             // stretch's (from its first turn on): what came with the end is read with it.
-            working: self.working,
+            working: self.action.working,
             last_stretch: self.state.turn + 1,
             in_view: self.watched_in_view(),
             seen: self.hostiles_in_view(),
@@ -177,7 +178,7 @@ impl World {
         more(self)
             && keep.came.is_none()
             && !keep.stirred
-            && self.said == keep.said
+            && self.counts.said == keep.said
             && self.state.death.is_none()
     }
 
@@ -185,7 +186,7 @@ impl World {
     /// where the change happens, or a creature made anywhere (`make_creature` is the one place
     /// that numbers them).
     pub(in crate::world) fn stamp(&self) -> u64 {
-        self.perceivable + u64::from(self.state.next_actor_id)
+        self.counts.perceivable + u64::from(self.state.next_actor_id)
     }
 
     /// One stretch of a long action ([`World::keep_at`]): turns of `act` until one that must be
@@ -199,7 +200,7 @@ impl World {
     ) {
         let said = keep.said;
         let alive = |w: &Self| w.state.death.is_none();
-        self.working = true;
+        self.action.working = true;
         // What was perceived was said.
         events.clear();
         keep.last_stretch = self.state.turn + 1;
@@ -214,11 +215,11 @@ impl World {
             });
             // Each turn of it is an action of the player's: a flash goes out (`flash.rs`).
             self.take_flashes();
-            let before = self.said;
+            let before = self.counts.said;
             let price = act(self, events);
             // A line the action says itself (a rest's encounter on the map, `watch_roll`) is
             // logged before the turn is counted: it is read with the end all the same (#3605).
-            if self.said != before {
+            if self.counts.said != before {
                 keep.last_stretch = keep.last_stretch.min(self.state.turn);
             }
             self.run_turn(price, events);
@@ -226,7 +227,7 @@ impl World {
             // Within the stretch, a hostile in view but not yet close may shoot or cast, or a
             // fight be seen near: what perception would stop the action for is looked at.
             if !more(self)
-                || self.said != said
+                || self.counts.said != said
                 || !alive(self)
                 || self.stamp() != stamp
                 || events.iter().any(|e| self.may_stop(e))
@@ -253,7 +254,7 @@ impl World {
         keep.stirred = saw_flash || stir.is_some();
         // What stirred the player is said when nothing else was: a stop always says why (#3605).
         let unsaid = match stir {
-            _ if self.said != keep.said => None,
+            _ if self.counts.said != keep.said => None,
             Some(Event::Missile { .. }) => Some(msg::turn::FLIES_PAST),
             Some(Event::Spell { .. }) => Some(msg::turn::MAGIC_FLARES),
             _ => saw_flash.then_some(msg::turn::MAGIC_FLARES),
@@ -268,7 +269,7 @@ impl World {
         });
         keep.in_view = now_in_view;
         keep.seen = self.hostiles_in_view();
-        self.working = keep.working;
+        self.action.working = keep.working;
     }
 
     /// How a long action ended ([`World::keep_at`]), after its last stretch: its last stretch's
@@ -277,13 +278,13 @@ impl World {
         let ended = match keep.came {
             _ if self.state.death.is_some() => Ended::Died,
             Some(came) => Ended::Came(came),
-            None if self.said != keep.said || keep.stirred => Ended::Said,
+            None if self.counts.said != keep.said || keep.stirred => Ended::Said,
             None => Ended::Done,
         };
         self.state.messages.settle(keep.last_stretch);
         // Seen through to its end, longer than a turn: it trains Willpower.
         // A run is no such effort (`run.rs`).
-        if ended == Ended::Done && keep.turns > 1 && !self.running {
+        if ended == Ended::Done && keep.turns > 1 && self.action.long != Long::Run {
             self.train_stat(StatUse::Endured);
         }
         ended
@@ -358,7 +359,7 @@ impl World {
         if near.is_empty() {
             return Some(Vec::new());
         }
-        let key = (self.reshaped, viewer);
+        let key = (self.counts.reshaped, viewer);
         let los = match kept.take() {
             Some((k, los)) if k == key => los,
             _ => LineOfSight::compute(viewer, VIEW_RADIUS, |p| level.is_opaque(&content, p)),

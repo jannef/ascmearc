@@ -1,5 +1,5 @@
-//! What the resource talents do, in the wiki's words (`ascmearc_core::talent::ResourceEffect`,
-//! #1495): one arm a variant, beside the area's enum and sum in
+//! What the resource talents do, in the wiki's words (`ascmearc_core::talent::ResourceEffect`):
+//! one arm a variant, beside the area's enum and sum in
 //! `ascmearc-core/src/talent/resource.rs`.
 
 use super::resource_name;

@@ -1,4 +1,4 @@
-//! What the beast talents do, in the wiki's words (`ascmearc_core::talent::BeastEffect`, #1495):
+//! What the beast talents do, in the wiki's words (`ascmearc_core::talent::BeastEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/beast.rs`.
 
 use crate::wiki::util::signed;

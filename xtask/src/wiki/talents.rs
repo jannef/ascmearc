@@ -45,10 +45,10 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("class-levels.md", class_levels),
 ];
 
-/// The tree of the birth signs' gifts: on the horoscope page, not the talents page (#1554).
+/// The tree of the birth signs' gifts: on the horoscope page, not the talents page.
 const STARS: &str = "stars";
 
-/// The pages the pickable trees are on (#1668: the talents page split by tree group), each with
+/// The pages the pickable trees are on (the talents page split by tree group), each with
 /// its trees in display order. Every pickable tree is on one (a test checks).
 const PAGES: [(&str, &[&str]); 5] = [
     ("talents-origins.md", &["heritage", "crafts", "racial"]),
@@ -65,7 +65,7 @@ fn tree_page(tree: &str) -> Option<&'static str> {
         .map(|&(page, _)| page)
 }
 
-/// The page a talent's row is on (#1554): a birth sign's gift on the horoscope page, a class
+/// The page a talent's row is on: a birth sign's gift on the horoscope page, a class
 /// ability in its first class's level table, on that class's page, a profane gift on the profane gifts page, a craving's talent in the craving's table
 /// on the food page, an oath band's in the oath table and a template in the templates' table on the
 /// races page, any other on its tree group's page.
@@ -103,7 +103,7 @@ fn home_class<'c>(content: &'c Content, id: &str) -> Option<&'c ClassDef> {
     (content.classes().iter()).find(|c| c.abilities.iter().any(|(_, a)| a == id))
 }
 
-/// A link to the row that defines talent `id`, on whichever page it is (#1554): its tree
+/// A link to the row that defines talent `id`, on whichever page it is: its tree
 /// group's page, the horoscope page, or a class's level table.
 pub(super) fn talent_link(content: &Content, id: &str, name: &str) -> String {
     let anchor = link(Term::Talent, id, name);
@@ -118,7 +118,7 @@ pub(super) fn talent_link(content: &Content, id: &str, name: &str) -> String {
 
 /// The trees of page `page` of [`PAGES`], in its order: a heading, its description, and its
 /// talents (name, what it needs, and what it does as the rule). The stars' gifts are on the
-/// horoscope page and the class abilities in the class tables (#1554).
+/// horoscope page and the class abilities in the class tables.
 fn trees_of(content: &Content, page: &str) -> String {
     let book = content.talents();
     let trees = (PAGES.iter())
@@ -195,7 +195,7 @@ pub(super) fn creation(content: &Content) -> String {
     out
 }
 
-/// The heirlooms (#697: Father's sword): each race's weapon, races by name, then the one every
+/// The heirlooms (Father's sword): each race's weapon, races by name, then the one every
 /// other race gets.
 pub(super) fn heirlooms(content: &Content) -> String {
     let mut out = String::from("| Race | Heirloom |\n|---|---|\n");
@@ -373,7 +373,7 @@ pub(super) fn class_levels(content: &Content) -> String {
 /// creation bonus picks, then each row's ability with what it does, between mdBook
 /// anchors named by its id, so a page can include one class's section
 /// (`{{#include generated/class-levels.md:paladin}}`) and follow it with prose. A class with no
-/// rows (the berserker, #3214) says so in a line.
+/// rows (the berserker) says so in a line.
 fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
     let book = content.talents();
     let _ = writeln!(out, "<!-- ANCHOR: {} -->\n", class.id);
@@ -402,7 +402,7 @@ fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
         let def = book.get(talent);
         let effects = effects_text(content, def);
         // A class ability's row is anchored in every class's table that gives it, at its first
-        // level there (#1554), so each class's page links its own row (#2854); the rest of the
+        // level there, so each class's page links its own row; the rest of the
         // wiki links its first class's ([`talent_link`]). A later row of the same table names it.
         let home = book.tree(def.tree).class;
         let ability = if home && !seen.contains(&id.as_str()) {
@@ -413,7 +413,7 @@ fn level_table(content: &Content, class: &ClassDef, out: &mut String) {
             talent_link(content, &def.id, &def.name)
         };
         seen.push(id);
-        // A raced row (#3113) names the races it is given to.
+        // A raced row names the races it is given to.
         let ability = match super::character::race_names(content, class.races_of(id)) {
             races if races.is_empty() => ability,
             races => format!("{ability} ({races})"),
@@ -470,7 +470,7 @@ fn name(def: &TalentDef) -> String {
     }
 }
 
-/// A class-tree talent that no class's table names and no god gives (#3009: Champion, Battle
+/// A class-tree talent that no class's table names and no god gives (Champion, Battle
 /// rhythm, Weapon mastery): kept in data, granted to nobody, picked by nobody.
 fn parked(content: &Content, def: &TalentDef) -> bool {
     def.granted
@@ -751,7 +751,7 @@ fn spell_text(content: &Content, def: &SpellData) -> String {
 mod tests {
     use super::*;
 
-    /// Every tree a talent may be picked from is on one of the tree groups' pages (#1668), so
+    /// Every tree a talent may be picked from is on one of the tree groups' pages, so
     /// none falls off the wiki when a tree is added.
     #[test]
     fn every_pickable_tree_has_a_page() {

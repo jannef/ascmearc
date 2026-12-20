@@ -1,6 +1,6 @@
-//! Miscasts (#1271): the Spellcraft check's chance of a miscast by the spell's difficulty and
+//! Miscasts: the Spellcraft check's chance of a miscast by the spell's difficulty and
 //! bonus, what Spellcraft gives it, and the whole miscast
-//! table with its exact ranges, its fizzles marked (#2819).
+//! table with its exact ranges, its fizzles marked.
 
 use super::util::stat_name;
 use ascmearc_core::check;

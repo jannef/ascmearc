@@ -42,7 +42,7 @@ impl World {
             if def.held_for(self.state.player()) {
                 let gain =
                     Msg::new(msg::classes::GAIN_TALENT).role("talent", content.talent_phrase(id));
-                self.notes.push(gain);
+                self.action.notes.push(gain);
             }
         }
     }

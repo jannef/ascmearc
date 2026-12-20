@@ -1,7 +1,6 @@
 //! `cargo xtask msrv [--install]`: each library crate (the `MIT OR Apache-2.0` ones,
 //! `licence_files::PERMISSIVE`) builds on the Rust version its manifest declares
-//! (`rust-version`), as another program uses it (#2446; docs/dev/releases.md "Minimum Rust
-//! versions").
+//! (`rust-version`), as another program uses it (docs/dev/releases.md "Minimum Rust versions").
 //!
 //! The crate is checked as a path dependency of a throwaway package under
 //! `target/xtask/msrv/`, not inside the workspace: Cargo loads the whole workspace for any

@@ -1,4 +1,4 @@
-//! What the fortune talents do, in the wiki's words (`ascmearc_core::talent::FortuneEffect`, #1495):
+//! What the fortune talents do, in the wiki's words (`ascmearc_core::talent::FortuneEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/fortune.rs`.
 
 use crate::wiki::util::signed;

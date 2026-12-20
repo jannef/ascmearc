@@ -13,7 +13,7 @@
 //!   choosing to rage: how often a big hit sets their rage loose (the rage design §4) before the
 //!   fight ends.
 //! - A level-5 warrior with nothing worn or wielded against an orc warrior from 6 cells, at Unarmed 0,
-//!   50, and 90 (the bare-hand die, #3011): the turns a win takes.
+//!   50, and 90 (the bare-hand die): the turns a win takes.
 
 use super::rig::{self, LIT, PIT, START};
 use super::{Probe, Unit};

@@ -117,7 +117,8 @@ impl World {
         let (max_hp, max_mana) = (me.max_hp(), me.max_mana());
         me.hp = me.hp.min(max_hp).max(1);
         me.mana = me.mana.min(max_mana).max(0);
-        (self.news).push(Msg::new(msg::fixtures::LEVEL_AGAIN).role("level", i64::from(below)));
+        (self.action.news)
+            .push(Msg::new(msg::fixtures::LEVEL_AGAIN).role("level", i64::from(below)));
         true
     }
 

@@ -1,6 +1,6 @@
 // Dev tool for `cargo xtask web-smoke` (and CI's `web-smoke` job): drive headless Chromium over
-// CDP, load the web build, and walk character creation by its signals, not by counting keys
-// (#2234): press Enter (every step has its choice preselected: New run, which a release build
+// CDP, load the web build, and walk character creation by its signals, not by counting keys:
+// press Enter (every step has its choice preselected: New run, which a release build
 // skips as it lists one scenario; race, the stars, class, talents (Random), name
 // (empty: a random one), summary) until the new character's save appears in localStorage
 // (`ascmearc/saves/<id>.sav`, written as the run starts). Then the story opens once over the
@@ -42,7 +42,7 @@ if (lang) {
 }
 const focus = () => evaluate("document.querySelector('canvas')?.focus()");
 const enter = () => key('Enter', 'Enter', 13);
-const wait = () => key('s', 'KeyS', 83);   // Wait/search (`s`; `.` is no default key since #1326)
+const wait = () => key('s', 'KeyS', 83);   // Wait/search (`s`; `.` is no default key)
 // The characters' saves: [[key, value] of each `ascmearc/saves/*.sav`, every key].
 const saves = async () => JSON.parse(await evaluate(
   "JSON.stringify([Object.keys(localStorage).filter((k) => /^ascmearc\\/saves\\/[^/]+\\.sav$/.test(k)).map((k) => [k, localStorage.getItem(k)]), Object.keys(localStorage)])"));

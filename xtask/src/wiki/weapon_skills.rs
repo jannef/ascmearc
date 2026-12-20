@@ -71,7 +71,7 @@ fn weapons_of(content: &Content, id: WeaponSkillId, role: Role) -> String {
     if text.is_empty() { "-".into() } else { text }
 }
 
-/// The time skill or style `id` takes off an attack at values 0, 50, and 100 (#2834 §6):
+/// The time skill or style `id` takes off an attack at values 0, 50, and 100:
 /// `0 / 7 / 15%`, or `-` for none.
 fn speed_steps(table: &WeaponSkillTable, id: WeaponSkillId) -> String {
     let [none, half, most] = [0, 50, 100].map(|v| table.benefit(id, v).speed);
@@ -258,7 +258,7 @@ fn die(v: i32) -> String {
 const COLUMNS: [Column; 19] = [
     ("To hit", |b| b.to_hit, plus),
     ("Damage", |b| b.damage, plus),
-    // The skill of bare hands': the die bare hands and kicks roll (#3011).
+    // The skill of bare hands': the die bare hands and kicks roll.
     ("Bare-hand die", |b| i32::from(b.die), die),
     ("Critical range", |b| i32::from(b.threat), wider),
     ("Critical damage", |b| i32::from(b.crit), rolls),
@@ -267,7 +267,7 @@ const COLUMNS: [Column; 19] = [
     ("Shield", |b| b.shield, plus),
     ("Reload time", |b| i32::from(b.reload), faster),
     ("Shield bash after a hit", |b| i32::from(b.bash), percent),
-    // Sword and Board's: its percent off a shield's slowness (#2834).
+    // Sword and Board's: its percent off a shield's slowness.
     ("Shield's slowness", |b| i32::from(b.ease_shield), eased),
     // Steps of the sneak multiplier (daggers, short blades; `surprise::sneak_sources`).
     ("Sneak attack", |b| i32::from(b.sneak), plus),
@@ -344,7 +344,7 @@ pub(super) fn rank_table(table: &WeaponSkillTable, id: WeaponSkillId) -> String 
             columns.push((name, cells));
         }
     }
-    // Two shields' banes at each value (#611).
+    // Two shields' banes at each value.
     let shields = table.two_shields();
     if ranks.iter().any(|b| b.ease_bash != 0) {
         let cells = (ranks.iter())
@@ -445,7 +445,7 @@ pub fn styles(content: &Content) -> String {
         let names = |ids: &[WeaponSkillId]| -> Vec<String> {
             ids.iter().map(|&w| table.skill(w).name.clone()).collect()
         };
-        // A stance style (#3014) is fought in its martial stance with the weapons it names.
+        // A stance style is fought in its martial stance with the weapons it names.
         let Some(grip) = style.grip else {
             let stance = (style.stance.as_deref())
                 .and_then(|id| content.stances().find(id))
@@ -501,7 +501,7 @@ pub fn style_benefits(content: &Content) -> String {
         penalty(shields.to_hit),
         shields.slow,
     );
-    // What one attack with two weapons takes (#2834 §9), by the two-weapon style's `pair`.
+    // What one attack with two weapons takes, by the two-weapon style's `pair`.
     let pairs = table
         .styles()
         .filter(|(_, _, s)| s.grip == Some(Grip::TwoWeapons));

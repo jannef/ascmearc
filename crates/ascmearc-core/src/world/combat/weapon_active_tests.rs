@@ -724,7 +724,7 @@ fn false_lead_rolls_without_parry_and_shield_for_one_attack() {
         (Category::Parry, 5),
         (Category::Armour, 3),
     ]);
-    w.technique.ignores = crate::content::Categories::default()
+    w.action.technique.ignores = crate::content::Categories::default()
         .with(Category::Parry)
         .with(Category::Shield);
     let player = w.player_id();

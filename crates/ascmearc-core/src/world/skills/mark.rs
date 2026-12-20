@@ -194,7 +194,7 @@ impl World {
         self.hold_mark(target, events);
         // Said after the shot's own report (`World::say_news`).
         if let Some(who) = who {
-            (self.news).push(Msg::new(msg::skills::MARKED_BY_ARROW).role("who", who));
+            (self.action.news).push(Msg::new(msg::skills::MARKED_BY_ARROW).role("who", who));
         }
     }
 }

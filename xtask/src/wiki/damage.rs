@@ -132,7 +132,7 @@ pub(super) fn armour_kinds(content: &Content) -> String {
 }
 
 /// The elements (the kinds that are not physical), in content order, with the magic prefix that
-/// adds dice of each and the suffix that resists it, and their ladders' ends (#638).
+/// adds dice of each and the suffix that resists it, and their ladders' ends.
 pub(super) fn elements(content: &Content) -> String {
     let mut out = String::from("| Element | Prefix (adds) | Suffix (resists) |\n|---|---|---|\n");
     let affixes = content.affixes();

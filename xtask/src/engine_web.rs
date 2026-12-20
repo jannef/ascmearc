@@ -1,5 +1,5 @@
-//! `cargo xtask engine-web` and `engine-web-smoke`: the engine's web host (#2227;
-//! `docs/dev/client.md`, "The engine's web host") on a page of its own, with a stand-in for
+//! `cargo xtask engine-web` and `engine-web-smoke`: the engine's web host
+//! (`docs/dev/client.md`, "The engine's web host") on a page of its own, with a stand-in for
 //! the client (`crates/ascmearc-host/examples/web-host.rs`), and that page loaded in headless
 //! Chromium (`xtask/engine-web-smoke.mjs`). The game's own web build is `cargo xtask web`;
 //! this is built as that is (the `web` profile, `wasm-bindgen`,

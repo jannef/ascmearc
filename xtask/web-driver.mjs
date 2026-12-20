@@ -37,7 +37,7 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
     process.exit(1);
   } catch {}
   // The build, served as a static site. No page there is a build that failed or never ran:
-  // said as that, not as a page that never answered (#2547).
+  // said as that, not as a page that never answered.
   const root = resolve(dir);
   if (!existsSync(join(root, page))) {
     console.error(`${root} has no ${page}: the build failed or was not run`);
@@ -91,7 +91,7 @@ export async function open({ chrome, dir, out, profile, ok, expected = [], flags
   // Chromium's start, by its own signal: it prints `DevTools listening on ws://...` once its
   // debugging port answers. A fixed budget can't tell a slow start from a dead one, and the
   // first Chromium on a fresh CI runner sometimes took over 10 s while a second one on the same
-  // runner minutes later did not (#2910). So the script waits for the signal, or for
+  // runner minutes later did not. So the script waits for the signal, or for
   // Chromium's exit (a failure at once, with what it printed); START_MS only bounds a hang.
   const START_MS = 60000;
   const tail = () => said.trim().split('\n').slice(-10).join(' | ');

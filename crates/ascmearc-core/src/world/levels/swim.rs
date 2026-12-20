@@ -162,7 +162,7 @@ impl World {
         if !self.swimming() {
             return None;
         }
-        self.stroked = true;
+        self.action.stroked = true;
         if self.swim_check(true, events) {
             return None;
         }
@@ -174,7 +174,10 @@ impl World {
     /// The player's turn is run (`run_turn`): in deep water, unless its step was checked already
     /// ([`World::stroke_fails`]), it is a check (the module docs).
     pub(in crate::world) fn afloat(&mut self, events: &mut Vec<Event>) {
-        if std::mem::take(&mut self.stroked) || !self.swimming() || self.state.death.is_some() {
+        if std::mem::take(&mut self.action.stroked)
+            || !self.swimming()
+            || self.state.death.is_some()
+        {
             return;
         }
         self.swim_check(false, events);

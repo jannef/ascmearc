@@ -1,6 +1,6 @@
 //! `cargo xtask hygiene`: the tracked files hold no merge-conflict markers and no stray backup
-//! files (#2274). Docs and data with markers compile and pass every other check (#1317, #1309,
-//! #1845), so this looks for them directly.
+//! files. Docs and data with markers compile and pass every other check, so this looks for them
+//! directly.
 //!
 //! - A conflict marker is a line that starts with `<<<<<<<` or `>>>>>>>` (then a space or the
 //!   line's end); a `=======` or `|||||||` line counts only in a file that has one of those,

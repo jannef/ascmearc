@@ -42,12 +42,12 @@ pub(super) fn abilities(content: &Content) -> String {
                 ),
                 None => sign_holders(content, active),
             },
-            // Rigging is the rigs' skill's (#3125), not a class's.
+            // Rigging is the rigs' skill's, not a class's.
             Ability::Class(ClassActive::Rig) => format!(
                 "everyone trained in {}",
                 content.skill(content.rigs().skill).name
             ),
-            // Mending is the professions', the field forge Metalcraft's (#3126), not a class's.
+            // Mending is the professions', the field forge Metalcraft's, not a class's.
             Ability::Class(ClassActive::MakeDo) => {
                 "everyone trained in a craft, on what that craft works".into()
             }
@@ -55,7 +55,7 @@ pub(super) fn abilities(content: &Content) -> String {
                 "everyone trained in {}",
                 content.skill(content.mend().forge_skill).name
             ),
-            // The identification look is Appraise's (#2806), not a class's.
+            // The identification look is Appraise's, not a class's.
             Ability::Class(ClassActive::MerchantsEye) => {
                 content.tuning().merchants_eye.map_or(String::new(), |bar| {
                     format!(
@@ -331,7 +331,7 @@ fn read_more(content: &Content, a: Ability) -> String {
 }
 
 /// The class whose table first gives class active `active`, linked to its section on the
-/// classes page; for one no table gives, its talent, picked (War cry, #2999).
+/// classes page; for one no table gives, its talent, picked (War cry).
 fn class_of(content: &Content, active: ClassActive) -> String {
     let book = content.talents();
     let gives = |abilities: &[(u8, String)]| {
@@ -411,7 +411,7 @@ fn table_holders(content: &Content, has: impl Fn(&TalentEffect) -> bool) -> Stri
 }
 
 /// The profane gift that gives sign active `active` when no birth sign's talent does (Frost
-/// breath, Frost-breathed's; #1828).
+/// breath, Frost-breathed's).
 fn profane_gift(content: &Content, active: SignActive) -> Option<&TalentDef> {
     let def = content.sign_active(active)?;
     let id = content.talents().id(&def.id)?;

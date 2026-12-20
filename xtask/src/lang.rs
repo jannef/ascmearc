@@ -10,11 +10,11 @@
 //! names. `--stamp` writes `of` into the entries that lack one, `--restamp` also
 //! refreshes the stale ones; the diff is the review.
 //!
-//! `--check` then checks each mod's `lang/` laid over the game's (`lang/mods.rs`, #1892): every
+//! `--check` then checks each mod's `lang/` laid over the game's (`lang/mods.rs`): every
 //! mod under the repository's `mods/`, or the `--mod` folders, reporting what the mod adds (the
 //! test mods under `tests/mods/` in `lang/mods.rs`' tests).
 //!
-//! `--check` also runs the guard against English in code (`lang/neutral.rs`, #2035): text said
+//! `--check` also runs the guard against English in code (`lang/neutral.rs`): text said
 //! as written only with a `lang:` reason.
 //!
 //! `--forms fi [WORD...]` and `--suggest fi <KOTUS_XML> [WORD...]` are the Finnish translator's
@@ -59,7 +59,7 @@ fn plural_keys(language: &Language) -> Vec<&'static str> {
 }
 
 /// Forms every language accepts, beside its module's own: a list's (`Arg::List`'s conjunctions, and
-/// `lines`: one speech of several lines, said in turn), and `label`, a name shown alone (#2000).
+/// `lines`: one speech of several lines, said in turn), and `label`, a name shown alone.
 const LIST_FORMS: &[&str] = &["and", "or", "lines", "label"];
 
 /// The role the host fills with a key; its "form" is a command name, not a grammatical form.
@@ -869,7 +869,7 @@ pub fn stamp(
 }
 
 /// Writes `of = "<hash>"` for each named entry by editing lines, so comments and layout stay:
-/// every other line is written back byte for byte (#2221). A `[name]` table gets (or has
+/// every other line is written back byte for byte. A `[name]` table gets (or has
 /// replaced) an `of` line after its header; a plain `name = "text"` line becomes
 /// `name = { text = "text", of = "<hash>" }`.
 fn stamp_text(text: &str, wanted: &BTreeMap<String, String>) -> Result<String, String> {
@@ -1360,7 +1360,7 @@ mod tests {
     #[test]
     fn stamping_one_line_leaves_every_other_byte_alone() {
         // `\r\n` endings, odd spacing, a last line without an ending, and a multi-line string
-        // whose text looks like an entry and a header (#2221).
+        // whose text looks like an entry and a header.
         let hit = hit_hash();
         let xx = format!(
             "# kept\r\nhit = {{ text =\"Osuu.\", of = \"{hit}\" }}  \r\nnote = \"\"\"\r\n\
@@ -1422,7 +1422,7 @@ mod tests {
     #[test]
     fn stamping_the_shipped_finnish_again_writes_it_byte_for_byte() {
         // Every shape the shipped files have: each `of` taken out and stamped, or made stale
-        // and restamped, gives the file back exactly (#2221). This needs the shipped Finnish
+        // and restamped, gives the file back exactly. This needs the shipped Finnish
         // up to date, which `cargo xtask lang --check --strict fi` checks.
         let mut langs = load(&workspace_root().join("assets/lang")).expect("loads");
         let english = langs.remove(ENGLISH).expect("English");

@@ -199,7 +199,7 @@ impl World {
         let player = attacker == self.state.player;
         let asleep = player && self.asleep(target);
         if player {
-            self.sleeper_struck = asleep.then_some(target);
+            self.action.sleeper_struck = asleep.then_some(target);
         }
         if unaware {
             self.aware_of(target, attacker);

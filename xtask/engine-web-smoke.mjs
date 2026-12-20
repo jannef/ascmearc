@@ -1,4 +1,4 @@
-// Dev tool for `cargo xtask engine-web-smoke`: load the engine's web host (#2227; the `web-host`
+// Dev tool for `cargo xtask engine-web-smoke`: load the engine's web host (the `web-host`
 // example, built by `cargo xtask engine-web` into `target/engine-web`) in headless Chromium and
 // check what the host does on a page, each step by the example's own signals: it logs every
 // input event it is given (`input: ...`) and draws four cells over the whole canvas, red and
@@ -7,7 +7,7 @@
 // Chromium runs with a device pixel ratio of 2 (`--force-device-scale-factor`; CDP's emulated
 // ratio would not do: the size a page observes in device pixels ignores it). The viewports are
 // small: on CI's SwiftShader a frame costs about its pixels, and at 1600x1200 the steps came to
-// minutes each (#2547).
+// minutes each.
 // - The first frame: `Resized` with the viewport in device pixels and its scale (400x300 CSS
 //   pixels: 800x600 at 2), and the four colours.
 // - A key: `s` pressed and released reaches the page as `KeyS` twice, and the colours turn.

@@ -67,7 +67,7 @@ pub(super) fn chances(content: &Content) -> String {
     out
 }
 
-/// How often a failed reading crumbles its grimoire (#1742; one that teaches always does).
+/// How often a failed reading crumbles its grimoire (one that teaches always does).
 pub(super) fn crumble(content: &Content) -> String {
     let rules = content.study_rules();
     format!(

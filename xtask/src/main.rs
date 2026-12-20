@@ -19,7 +19,7 @@
 //! - `window-smoke` (Linux): the game in a real window on an Xvfb of its own, driven by
 //!   `xdotool`: keys, a resize, the close button, a resume, SIGTERM (`window_smoke.rs`).
 //! - `engine-web`, `engine-web-smoke [CHROME]`: build the engine's web host with a stand-in
-//!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`; #2227).
+//!   client into `target/engine-web`, and check it in headless Chromium (`engine_web.rs`).
 //! - `abc-oracle [--check]`: abcjs's notes for the ABC corpus and the game's pieces, the
 //!   oracle the expander is compared with (needs Node.js; `abc_oracle.rs`, docs/dev/music.md).
 //! - `balance [--seeds N] [--only TEXT] [--strict]`: the balance probes, named scenarios run over
@@ -64,7 +64,7 @@
 //! `target/` above is Cargo's target directory, wherever it is ([`target_dir`]): build output
 //! is looked for there and xtask's own output (`xtask/`, `web/`, `engine-web/`) goes there too.
 
-// Linked only to pin dependency features (crates/workspace-hack, #1572); named here so the
+// Linked only to pin dependency features (crates/workspace-hack); named here so the
 // `unused_dependencies` lint knows it is meant.
 use workspace_hack as _;
 
@@ -228,10 +228,10 @@ pub(crate) fn run_game(extra: &[&str]) -> Result<(), String> {
     }
 }
 
-/// Frames the smoke capture waits before its screenshot, per attempt. The game's default (10) was
-/// too few on a loaded CI runner with software Vulkan (#669), with the renderer of the time:
-/// the capture came out all clear color. The first attempt waits as long as the golden captures do (`capture_after_frames` in
-/// `tests/golden/manifest/defaults.toml`, never flat so far); a flat result is retried once with
+/// Frames the smoke capture waits before its screenshot, per attempt. The game's default was too
+/// few on a loaded CI runner with software Vulkan: the capture came out all clear color. The
+/// first attempt waits as long as the golden captures do (`capture_after_frames` in
+/// `tests/golden/manifest/defaults.toml`); a flat result is retried once with
 /// a much longer wait. A renderer that draws nothing still fails both.
 const SMOKE_CAPTURE_FRAMES: [u32; 2] = [60, 600];
 

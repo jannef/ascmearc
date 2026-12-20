@@ -367,7 +367,7 @@ impl World {
             let gain = Msg::new(msg::magic::GAIN_EXPERIENCE_FOR_LEARNING)
                 .role("xp", i64::from(xp))
                 .role("spell", name);
-            self.news.push(gain);
+            self.action.news.push(gain);
             self.grant_xp(xp);
         }
     }

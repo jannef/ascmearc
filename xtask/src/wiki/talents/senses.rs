@@ -1,4 +1,4 @@
-//! What the senses talents do, in the wiki's words (`ascmearc_core::talent::SensesEffect`, #1495):
+//! What the senses talents do, in the wiki's words (`ascmearc_core::talent::SensesEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/senses.rs`.
 
 use crate::wiki::util::signed;

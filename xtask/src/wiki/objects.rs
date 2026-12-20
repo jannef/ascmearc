@@ -237,7 +237,7 @@ pub(super) fn shops(content: &Content) -> String {
     out
 }
 
-/// How shops restock as the player gains levels (`data/rules/restock.toml`, #1735): what goes and
+/// How shops restock as the player gains levels (`data/rules/restock.toml`): what goes and
 /// comes, the item level of the new goods by the player's level, and each town's bonuses
 /// (`data/towns/`, `[town.restock]`).
 pub(super) fn restock(content: &Content) -> String {
@@ -319,7 +319,7 @@ pub(super) fn restock(content: &Content) -> String {
 }
 
 /// The levels of the goods that are no base item a general store lays out, by its item level
-/// (`data/shops.toml` `reach`, `floor`, `staples`; #2089): for each class whose goods have
+/// (`data/shops.toml` `reach`, `floor`, `staples`): for each class whose goods have
 /// levels, the least and the most, staples aside; then the staples.
 pub(super) fn shop_levels(content: &Content) -> String {
     let shops = content.shops();

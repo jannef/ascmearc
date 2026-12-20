@@ -1,4 +1,4 @@
-//! The classes for someone choosing one (#1536, #1527): the wiki's own order of the classes
+//! The classes for someone choosing one: the wiki's own order of the classes
 //! (fighters, casters, skulkers, everyday folk), each class's role, how hard it is for a new
 //! player, and a line on how it plays, beside the numbers from data: the at-a-glance table and
 //! the card at the top of each class's page.
@@ -176,7 +176,7 @@ fn key_stats(class: &ClassDef) -> String {
     }
 }
 
-/// The spells its level table gives a character: "4, from level 1"; "none". Raced rows (#3113)
+/// The spells its level table gives a character: "4, from level 1"; "none". Raced rows
 /// give each race one of them, so they count once.
 fn spells(content: &Content, class: &ClassDef) -> String {
     let book = content.talents();
@@ -202,8 +202,8 @@ fn spells(content: &Content, class: &ClassDef) -> String {
     }
 }
 
-/// The at-a-glance table of every class (#1536), in the wiki's order: role, difficulty, key
-/// stats, the spells it is given, and how it plays (hit points and mana are the race's, #2807).
+/// The at-a-glance table of every class, in the wiki's order: role, difficulty, key
+/// stats, the spells it is given, and how it plays (hit points and mana are the race's).
 pub(super) fn glance(content: &Content) -> String {
     let mut out = String::from(
         "| Class | Role | Difficulty | Key stats | Spells given | How it plays |\n\

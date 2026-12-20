@@ -95,7 +95,7 @@ impl World {
             if let Some(actor) = self.state.actors.get_mut(&r.id) {
                 actor.heard.push(heard);
             }
-            self.perceivable += u64::from(r.id == self.state.player);
+            self.counts.perceivable += u64::from(r.id == self.state.player);
             if self.wakes_to(r.id, heard.volume) {
                 woken.push(r.id);
             }

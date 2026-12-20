@@ -473,7 +473,7 @@ impl World {
         // The player has acted: what they heard before is spent, and they hear afresh (lines
         // muttered too: said only if heard this turn).
         self.player_mut().heard.clear();
-        self.mutters.clear();
+        self.action.mutters.clear();
         // What the player notices in passing where their turn left them.
         self.notice_hidden();
         // A turn in deep water is a Swim check (`swim.rs`).
@@ -488,7 +488,7 @@ impl World {
         self.refocus();
         let mut schedule = self.turn_order();
         // Nobody scheduled stands frozen: one may come to only by a freeze from here on.
-        let freezes = self.freezes;
+        let freezes = self.counts.freezes;
         self.pay_energy(player, price.max(1));
         // The player's action is taken: what eases by actions eases (`weapon_ability.rs`).
         self.spend_actions(player, events);
@@ -513,7 +513,7 @@ impl World {
                 .min()
                 .expect("the player is scheduled");
             if seconds > 0 {
-                let (start, fallen) = (self.state.time, self.fallen.len());
+                let (start, fallen) = (self.state.time, self.action.fallen.len());
                 self.state.time += Duration::seconds(seconds);
                 self.state.refresh_heavens(&self.content);
                 // Whoever steps onto the ice next meets the ice of the moment.
@@ -528,7 +528,7 @@ impl World {
                 }
                 // Some may have died of their wounds meanwhile: whoever is ready now acts
                 // next (the same actor, unless it died).
-                if self.fallen.len() > fallen {
+                if self.action.fallen.len() > fallen {
                     schedule.retain(|s| self.state.actors.contains_key(&s.id));
                 }
                 continue;
@@ -536,10 +536,10 @@ impl World {
             if next == 0 || self.state.death.is_some() {
                 break;
             }
-            let fallen = self.fallen.len();
+            let fallen = self.action.fallen.len();
             let id = schedule[next].id;
             // One put into a frozen chunk since it was scheduled acts no more (`freeze.rs`).
-            if self.freezes != freezes && self.frozen_out(&mut schedule, next) {
+            if self.counts.freezes != freezes && self.frozen_out(&mut schedule, next) {
                 continue;
             }
             self.acting = Some(id);
@@ -552,11 +552,11 @@ impl World {
             self.loosen_holds(events);
             // One that stepped into a frozen chunk froze there: it leaves the turn with the
             // energy its step left it (§7.3).
-            if self.freezes != freezes {
+            if self.counts.freezes != freezes {
                 self.frozen_out(&mut schedule, next);
             }
             // Those who died are gone from the schedule (the player stays, first).
-            if self.fallen.len() > fallen {
+            if self.action.fallen.len() > fallen {
                 schedule.retain(|s| self.state.actors.contains_key(&s.id));
             }
         }
@@ -640,7 +640,7 @@ impl World {
         let player = self.player_pos();
         let close = self.stop_within();
         // While the player rests, an idle creature may take a whole stride at once.
-        let ahead = if self.resting {
+        let ahead = if self.resting() {
             super::stride::STRIDE
         } else {
             0

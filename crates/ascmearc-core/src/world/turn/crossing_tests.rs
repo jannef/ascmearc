@@ -170,10 +170,10 @@ fn a_creature_stepping_into_a_frozen_chunk_freezes_there_and_resumes_as_it_was()
 fn a_step_into_a_frozen_chunk_counts_a_freeze() {
     let mut w = ring_frozen();
     let rat = creature_at(&mut w, "rat", cell(EDGE, CHUNK - 1, 60), Vec::new());
-    let before = w.freezes;
+    let before = w.counts.freezes;
     w.move_actor(rat, cell(RING, 0, 60));
     assert!(w.state.actors[&rat].frozen_at.is_some());
-    assert_eq!(w.freezes, before + 1);
+    assert_eq!(w.counts.freezes, before + 1);
 }
 
 /// A step over a line between chunks in focus counts no freeze: a turn where nobody steps into
@@ -182,10 +182,10 @@ fn a_step_into_a_frozen_chunk_counts_a_freeze() {
 fn a_step_over_a_line_within_focus_counts_no_freeze() {
     let mut w = ring_frozen();
     let rat = creature_at(&mut w, "rat", cell(ANCHOR, CHUNK - 1, 60), Vec::new());
-    let before = w.freezes;
+    let before = w.counts.freezes;
     w.move_actor(rat, cell(EDGE, 0, 60));
     assert_eq!(w.state.actors[&rat].frozen_at, None);
-    assert_eq!(w.freezes, before);
+    assert_eq!(w.counts.freezes, before);
 }
 
 /// The level the showcase's run starts on, still in the fixture's run beside `world:0`.

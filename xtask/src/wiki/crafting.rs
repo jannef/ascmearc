@@ -115,7 +115,7 @@ pub(super) fn salvage(content: &Content) -> String {
     out
 }
 
-/// The small things salvage takes several of at once (#1777): every stackable object salvage
+/// The small things salvage takes several of at once: every stackable object salvage
 /// takes, by how many of it make a piece at `percent` and what they make, the grimoires as one
 /// row. Fewest first, then by name.
 fn batches(content: &Content, percent: u8) -> String {

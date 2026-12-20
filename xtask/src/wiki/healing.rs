@@ -203,7 +203,7 @@ fn status_detail(def: &StatusDef, status: usize, what: &Affliction) -> Option<St
 /// it (with the chance a hit has and the degrees it gives), and rotten corpses when it is the
 /// sickness of food.
 fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
-    // The creatures are only counted here: the Who causes it table names them (#1558).
+    // The creatures are only counted here: the Who causes it table names them.
     let creatures = causing(content, |what| status_detail(def, status, what)).len();
     let attacks = match creatures {
         0 => None,
@@ -476,7 +476,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
     parts
 }
 
-/// The four groups the status effects page shows its tables in (#1558), each between mdBook
+/// The four groups the status effects page shows its tables in, each between mdBook
 /// anchors of its id.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum StatusGroup {
@@ -551,7 +551,7 @@ impl StatusGroup {
     }
 }
 
-/// The status effects in four tables by what they do (#1558), each
+/// The status effects in four tables by what they do, each
 /// between mdBook anchors of its group: what each does (what it costs, its stats, healing, the
 /// rest, and how it shows on others), what causes it (the creatures only counted:
 /// [`status_causes`] names them), and how it ends.
@@ -680,7 +680,7 @@ fn status_ends(content: &Content, status: usize, def: &StatusDef) -> String {
     capital(&parts.join("; "))
 }
 
-/// Every way to end status `status` sooner than it wears off (#1563), from the data: what you
+/// Every way to end status `status` sooner than it wears off, from the data: what you
 /// drink or eat that names one of its `cured_by` means, any magical healing, the scroll of restoration and a
 /// temple's cure by theirs, the spells that cleanse it, a prayer, the Heal skill's
 /// treatment, the talents' actives that end it, and an altar's answers.
@@ -758,7 +758,7 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
     out
 }
 
-/// Who causes each status with an attack (#1558): every creature whose attack, throw, or gaze
+/// Who causes each status with an attack: every creature whose attack, throw, or gaze
 /// may cause it, with the chance a hit has and the degrees it gives (or a hold's grip), the
 /// status named on its first row.
 pub(super) fn status_causes(content: &Content) -> String {
@@ -789,7 +789,7 @@ pub(super) fn status_causes(content: &Content) -> String {
 /// The creature levels [`rider_checks`] gives the difficulty at.
 const RIDER_LEVELS: [u8; 3] = [10, 30, 60];
 
-/// How a creature's attack that carries a status is resisted (#2581): each status's
+/// How a creature's attack that carries a status is resisted: each status's
 /// `rider_check`, its stat, how many creature levels raise its difficulty by a point, and the
 /// difficulty at a few creature levels. A creature whose rider
 /// names its own check is in the Who causes it table.

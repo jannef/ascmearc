@@ -83,7 +83,7 @@ fn carried_by(content: &Content, u: &UniqueDef) -> String {
     }
 }
 
-/// The traders whose offer may be unique `u` (#808), with the chance: "the pedlar's offer (2%
+/// The traders whose offer may be unique `u`, with the chance: "the pedlar's offer (2%
 /// of his offers, shared among 3; once a run)".
 fn offered_by(content: &Content, u: &UniqueDef) -> Vec<String> {
     (content.dialogues().iter().enumerate())
@@ -101,7 +101,7 @@ fn offered_by(content: &Content, u: &UniqueDef) -> Vec<String> {
         .collect()
 }
 
-/// The drop pool's line for unique `u` (#2103), if it is of the pool: "a rare find of item level
+/// The drop pool's line for unique `u`, if it is of the pool: "a rare find of item level
 /// 40 or more (1 in 50; once a run)".
 fn pooled(content: &Content, u: &UniqueDef) -> Option<String> {
     let chance = content.affixes().unique_pool;
@@ -122,7 +122,7 @@ fn one_in(chance: u32) -> String {
     }
 }
 
-/// The quests whose reward is unique `u`, or a taker's reward (#1787): "Master Sigeric's pay in
+/// The quests whose reward is unique `u`, or a taker's reward: "Master Sigeric's pay in
 /// The wizards' quarrel".
 fn rewarded_by(content: &Content, u: &UniqueDef) -> Vec<String> {
     (content.quests().iter())
@@ -139,8 +139,7 @@ fn rewarded_by(content: &Content, u: &UniqueDef) -> Vec<String> {
 }
 
 /// What a unique's power does, exactly, and what more it gives besides its affixes (an
-/// immunity, a resistance, a bash's damage, invisibility, a douse, a silence, a strain's pace;
-/// #2095, #2097, #2112).
+/// immunity, a resistance, a bash's damage, invisibility, a douse, a silence, a strain's pace).
 fn power_text(content: &Content, u: &UniqueDef) -> String {
     let mut all: Vec<String> = (u.power.as_ref())
         .map(|_| own_power(content, u))

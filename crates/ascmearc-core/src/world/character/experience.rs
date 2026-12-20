@@ -156,7 +156,8 @@ impl World {
         if first > 0 && !discovered.contains(key) {
             discovered.insert(key.to_string());
             let what = fight::creature(def);
-            (self.news).push(Msg::new(msg::character::LEARN_SOMETHING_OF).role("what", what));
+            (self.action.news)
+                .push(Msg::new(msg::character::LEARN_SOMETHING_OF).role("what", what));
             gain = gain.saturating_add(first);
             self.train_stat(StatUse::Discovered);
             self.discovered();
@@ -184,7 +185,7 @@ impl World {
             return;
         }
         let xp = i64::from(gain);
-        (self.news).push(Msg::new(msg::character::GAIN_XP_FOR_FINDING).role("xp", xp));
+        (self.action.news).push(Msg::new(msg::character::GAIN_XP_FOR_FINDING).role("xp", xp));
         self.train_stat(StatUse::Explored);
         self.discovered();
         self.grant_xp(gain);
@@ -239,9 +240,11 @@ impl World {
             player.hp += hp;
         }
         self.level_up_mana(before, after);
-        self.news.push(msg::character::FEEL_MORE_EXPERIENCED.into());
+        self.action
+            .news
+            .push(msg::character::FEEL_MORE_EXPERIENCED.into());
         let level = i64::from(after);
-        (self.news).push(Msg::new(msg::character::WELCOME_TO_LEVEL).role("level", level));
+        (self.action.news).push(Msg::new(msg::character::WELCOME_TO_LEVEL).role("level", level));
         self.level_up(before, after);
         self.grow_stipend(before, after);
         self.restock_shops();
@@ -266,12 +269,12 @@ impl World {
     /// Says what the player's kills earned them, after the attack's own messages, then the
     /// notes the action earned (an alignment band crossed), which do not stop a rest.
     pub(in crate::world) fn say_news(&mut self) {
-        for text in std::mem::take(&mut self.news) {
+        for text in std::mem::take(&mut self.action.news) {
             self.say(text);
         }
         // In a free blow the news is held for after that turn's reports, and so are the notes.
-        if self.held.is_none() {
-            for text in std::mem::take(&mut self.notes) {
+        if self.action.held.is_none() {
+            for text in std::mem::take(&mut self.action.notes) {
                 self.note(text);
             }
         }

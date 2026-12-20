@@ -1,8 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The everyday classes' probes (#2931 moved them here from core's `world/classes` tests; the
-//! rules are those tests'):
+//! The everyday classes' probes (the rules are core's `world/classes` tests'):
 //!
 //! - **The merchant's investment** (`world/classes/invest.rs`): a merchant in Cēaptūn puts 1000
 //!   gold with Factor Wulfrun and leaves it a year (51 weeks); the samples are the year's growth
@@ -22,7 +21,7 @@ use std::sync::Arc;
 /// The cell west of Factor Wulfrun in her office, in Cēaptūn.
 const BESIDE_THE_PARTNER: &str = "71,26";
 
-/// The weeks in the year the probe leaves the stake (360 days, as the old test's year).
+/// The weeks in the year the probe leaves the stake (a year of 360 days).
 const WEEKS: u32 = 360 / 7;
 
 pub(super) fn probes() -> Vec<Probe> {

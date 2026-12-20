@@ -1,7 +1,7 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The skill probes (#2931 moved them here from core's `world/skills` tests):
+//! The skill probes:
 //!
 //! - `forage_forest_ranger1`: the Thornwood's ranger (the `forest` scenario) forages once where
 //!   they start; the sample is whether it found food (a forage cut short does not count).

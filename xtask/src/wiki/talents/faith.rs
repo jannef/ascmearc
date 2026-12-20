@@ -1,4 +1,4 @@
-//! What the faith talents do, in the wiki's words (`ascmearc_core::talent::FaithEffect`, #1495): one
+//! What the faith talents do, in the wiki's words (`ascmearc_core::talent::FaithEffect`): one
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/faith.rs`.
 
 use super::super::util::stat_name;

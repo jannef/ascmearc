@@ -340,7 +340,7 @@ fn trap_names(content: &Content, traps: impl IntoIterator<Item = TrapId>) -> Str
     names.join(", ")
 }
 
-/// The wizards' towers floor by floor (#1788): each floor's danger (the ground floor's is its
+/// The wizards' towers floor by floor: each floor's danger (the ground floor's is its
 /// clearing's, for its traps; the floors above by the branch's rule; the top has none), its
 /// traps, and who keeps it. Towers by their ground floor's danger, floors from the ground up;
 /// a test tower without a danger (the showcase's) is left out.
@@ -467,7 +467,7 @@ pub(super) fn creature_rarities(content: &Content) -> String {
     out
 }
 
-/// The weight of the kinds not hostile to the player (#1195): `[defaults]`'s `neutral`, and the
+/// The weight of the kinds not hostile to the player: `[defaults]`'s `neutral`, and the
 /// kinds of the dungeons' populations it scales, by name.
 pub(super) fn neutral_weight(content: &Content) -> String {
     let Some(odds) = content.draw_odds() else {
@@ -520,7 +520,7 @@ pub(super) fn draw_odds(content: &Content) -> String {
     );
     let _ = writeln!(out, "| out of depth, all told | {above_danger}% |");
     let (ood, more) = (f64::from(above_danger) / 100.0, f64::from(deeper) / 100.0);
-    // No cap (#1711): the first few steps one by one, then the rest together.
+    // No cap: the first few steps one by one, then the rest together.
     let shown = 3;
     for step in 0..=shown {
         // `step` further steps, then a miss.
@@ -560,7 +560,7 @@ pub(super) fn dread_draws(content: &Content) -> String {
         let at = |depth: u32| d.dread_one_in(depth).unwrap_or(s.odds.dread_one_in);
         let name = &d.name;
         if let Some(curve) = &d.dread {
-            // The curve is by danger (#2094): each step from the first floor of its danger.
+            // The curve is by danger: each step from the first floor of its danger.
             let rule = d.plan(1).and_then(|p| p.danger);
             let per = rule.map_or(0, |r| u32::from(r.per_depth));
             let floor_of = |danger: u32| match rule {

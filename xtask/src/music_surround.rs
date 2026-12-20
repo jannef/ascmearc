@@ -1,4 +1,4 @@
-//! `cargo xtask music --surround` (#2452; docs/dev/music.md "The hall"): each built-in piece
+//! `cargo xtask music --surround` (docs/dev/music.md "The hall"): each built-in piece
 //! with a hall, as the game loads it, through the engine's mixer on a 5.1 device and on a
 //! stereo one, the device's frames written as they come out: `target/music/<stem>.5.1.wav` (six
 //! float channels in the WAVE order, left, right, centre, LFE, the rears) and

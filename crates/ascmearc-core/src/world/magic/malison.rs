@@ -48,7 +48,9 @@ impl World {
         );
         if after > before {
             self.player_mut().mana = after;
-            self.news.push(crate::msg::magic::HEX_COMES_HOME.into());
+            self.action
+                .news
+                .push(crate::msg::magic::HEX_COMES_HOME.into());
         }
     }
 }

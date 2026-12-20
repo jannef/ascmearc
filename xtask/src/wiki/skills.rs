@@ -179,11 +179,11 @@ fn effect_name(effect: Effect) -> &'static str {
     }
 }
 
-/// The values the benefits table shows (#1545: the skill's value as a column, few enough to read).
+/// The values the benefits table shows (the skill's value as a column, few enough to read).
 const BENEFIT_VALUES: [u16; 6] = [0, 10, 20, 50, 100, 200];
 
 /// What each skill's benefits give at a range of values, from the data: one row per benefit, the
-/// skill named on its first row, the values as columns (#1545).
+/// skill named on its first row, the values as columns.
 pub(super) fn skill_benefits(content: &Content) -> String {
     let mut out = String::from("| Skill | Benefit |");
     for value in BENEFIT_VALUES {
@@ -217,7 +217,7 @@ pub(super) fn skill_benefits(content: &Content) -> String {
 const DODGING_TO: u16 = 200;
 
 /// Every step of Dodging's benefits up to [`DODGING_TO`], in order of value: its ladders stand on
-/// thresholds of their own, interleaved (#2829), which the benefits table's columns skip.
+/// thresholds of their own, interleaved, which the benefits table's columns skip.
 pub(super) fn skill_dodging(content: &Content) -> String {
     let skill = (content.skills().iter())
         .find(|s| s.id == "dodging")

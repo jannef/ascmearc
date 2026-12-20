@@ -75,7 +75,7 @@ fn reset(w: &mut World) {
         k.edit(&content).effects = Default::default();
         k.hp = 500;
     }
-    w.news.clear();
+    w.action.news.clear();
 }
 
 /// Moves creature `id` to `to` as a step and lets whoever it steps up beside answer

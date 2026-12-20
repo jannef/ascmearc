@@ -130,7 +130,7 @@ fn staggered(w: &World, id: ActorId) -> bool {
 }
 
 fn told(w: &World, text: &str) -> bool {
-    (w.news.iter()).any(|m| english_of(w.content(), m).contains(text))
+    (w.action.news.iter()).any(|m| english_of(w.content(), m).contains(text))
 }
 
 fn stamina(w: &World) -> Option<u16> {

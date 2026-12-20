@@ -1,4 +1,4 @@
-//! What the offence talents do, in the wiki's words (`ascmearc_core::talent::OffenceEffect`, #1495):
+//! What the offence talents do, in the wiki's words (`ascmearc_core::talent::OffenceEffect`):
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/offence.rs`.
 
 use crate::wiki::util::signed;

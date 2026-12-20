@@ -11,6 +11,7 @@ use crate::damage::Damage;
 use crate::equipment::Equipment;
 use crate::stats::{PerStat, Stat, Stats};
 use crate::test_support::{CONTENT as BUILTIN, last, run, said};
+use crate::world::turn::scratch::Long;
 use crate::world::*;
 
 /// A human warrior in the showcase, every score 14.
@@ -52,11 +53,11 @@ fn creature(world: &World) -> ActorId {
 fn fast_healer_heals_resting_half_again_as_fast() {
     let mut w = world();
     let id = w.state.player;
-    w.resting = true;
+    w.action.long = Long::Rest;
     let resting = w.healing_rate(id);
     give(&mut w, "fast_healer");
     assert_eq!(w.healing_rate(id), resting * 3 / 2, "200 % becomes 300 %");
-    w.resting = false;
+    w.action.long = Long::None;
     assert_eq!(w.healing_rate(id), resting / 2, "awake, nothing changes");
 }
 

@@ -1,13 +1,13 @@
 //! `cargo xtask music --bench-ahead [--seconds S] [--threads N] [--rate HZ] [--quality Q]`
-//! (#2451; docs/dev/music.md "Rendered ahead"): what the audio thread spends on the music, a
-//! block at a time, with the stream rendered on it (just in time, as before) and read from a
-//! ring the render thread keeps ahead (`audio/ahead.rs`, its voices on a band of `N` threads).
-//! The built-in *Vorspiel*, from the middle of its first pass, through the engine's mixer, in blocks of 256 frames, each block
-//! begun on the audio clock (slept to), for `S` seconds each way; it prints each way's time a
-//! block (mean, 99th percentile, most) and, rendered ahead, the blocks that ran dry. Nothing
-//! is played. A release build.
+//! (docs/dev/music.md "Rendered ahead"): what the audio thread spends on the music, a block at a
+//! time, with the stream rendered on it (just in time) and read from a ring the render thread keeps
+//! ahead (`audio/ahead.rs`, its voices on a band of `N` threads). The built-in *Vorspiel*, from the
+//! middle of its first pass, through the engine's mixer, in blocks of [`BLOCK`] frames, each block
+//! begun on the audio clock (slept to), for `S` seconds each way; it prints each way's time a block
+//! (mean, 99th percentile, most) and, rendered ahead, the blocks that ran dry. Nothing is played. A
+//! release build.
 //!
-//! `--lead MS` and `--qos CLASS` measure the ring alone (#2468): the *Vorspiel* rendered `MS`
+//! `--lead MS` and `--qos CLASS` measure the ring alone: the *Vorspiel* rendered `MS`
 //! milliseconds ahead (the mix file's lead without it), its render thread and helpers at the
 //! class named (`interactive`, as the game raises them; `default`, a thread no one set;
 //! `background`, a starved app's), the clock thread interactive in each, as CoreAudio's is

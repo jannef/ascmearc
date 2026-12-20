@@ -476,10 +476,65 @@ impl CharacterScreen {
         let two = width >= SIDE_X + SIDE_W;
         let side_x = if two { SIDE_X } else { 4 };
         let (mut side, faith_lines) = self.side_rows(width - side_x - NAME_W);
-        let left = 5
-            + self.resources.len() as i32
-            + i32::from(self.shield.is_some())
-            + i32::from(self.alignment.is_some());
+        // `Lv  Level  3`, `XP  Experience  85 / 120` (the total alone at the highest level),
+        // `HP  Hit points  18/24`, and `Dv  Defence  15` in the stats' columns, with
+        // `Talents  6` beside the level, `MP  Mana  5/12` beside the hit points, and
+        // `Pv  Protection  3` beside the Defence.
+        let (hp, max) = self.hp;
+        let (mana, max_mana) = self.mana;
+        let mana = (
+            ui(T::ABBREV_MANA),
+            ui(T::MANA),
+            ui_with(T::VALUE_MAX, &value_max(mana, max_mana)),
+        );
+        let protection = (
+            ui(T::ABBREV_PROTECTION),
+            ui(T::PROTECTION),
+            format!("{:>2}", self.protection),
+        );
+        let talents = (String::new(), ui(T::TALENTS), self.talents.to_string());
+        let mut first = vec![
+            (
+                ui(T::ABBREV_LEVEL),
+                ui(T::LEVEL),
+                self.progress.level.to_string(),
+                Some(talents),
+            ),
+            (
+                ui(T::ABBREV_EXPERIENCE),
+                ui(T::EXPERIENCE),
+                experience_text(&self.progress),
+                None,
+            ),
+            (
+                ui(T::ABBREV_HIT_POINTS),
+                ui(T::HIT_POINTS),
+                ui_with(T::VALUE_MAX, &value_max(hp, max)),
+                Some(mana),
+            ),
+            (
+                ui(T::ABBREV_DEFENCE),
+                ui(T::DEFENCE),
+                format!("{:>2}", self.defence),
+                Some(protection),
+            ),
+            (String::new(), ui(T::STANCE), self.stance.clone(), None),
+        ];
+        // `    Rage  7/20`, `    Shield  12` while one holds, `    Alignment  Kind` (the band,
+        // never the score).
+        let plain = |name: String, value: String| (String::new(), name, value, None);
+        first.extend(
+            self.resources
+                .iter()
+                .map(|(n, v)| plain(n.clone(), v.clone())),
+        );
+        first.extend(self.shield.map(|s| plain(ui(T::SHIELD), s.to_string())));
+        first.extend(
+            self.alignment
+                .iter()
+                .map(|b| plain(ui(T::ALIGNMENT), b.clone())),
+        );
+        let left = first.len() as i32;
         let rows = |side: usize| match two {
             true => left.max(side as i32),
             false => left + side as i32,
@@ -552,51 +607,8 @@ impl CharacterScreen {
             y += 1;
         }
         y += 1;
-        // `Lv  Level  3`, `XP  Experience  85 / 120` (the total alone at the highest level),
-        // `HP  Hit points  18/24`, and `Dv  Defence  15` in the stats' columns, with
-        // `Talents  6` beside the level, `MP  Mana  5/12` beside the hit points, and
-        // `Pv  Protection  3` beside the Defence.
-        let (hp, max) = self.hp;
-        let (mana, max_mana) = self.mana;
         let top = y;
-        let mana = (
-            ui(T::ABBREV_MANA),
-            ui(T::MANA),
-            ui_with(T::VALUE_MAX, &value_max(mana, max_mana)),
-        );
-        let protection = (
-            ui(T::ABBREV_PROTECTION),
-            ui(T::PROTECTION),
-            format!("{:>2}", self.protection),
-        );
-        let talents = (String::new(), ui(T::TALENTS), self.talents.to_string());
-        for (abbrev, name, value, beside) in [
-            (
-                ui(T::ABBREV_LEVEL),
-                ui(T::LEVEL),
-                self.progress.level.to_string(),
-                Some(talents),
-            ),
-            (
-                ui(T::ABBREV_EXPERIENCE),
-                ui(T::EXPERIENCE),
-                experience_text(&self.progress),
-                None,
-            ),
-            (
-                ui(T::ABBREV_HIT_POINTS),
-                ui(T::HIT_POINTS),
-                ui_with(T::VALUE_MAX, &value_max(hp, max)),
-                Some(mana),
-            ),
-            (
-                ui(T::ABBREV_DEFENCE),
-                ui(T::DEFENCE),
-                format!("{:>2}", self.defence),
-                Some(protection),
-            ),
-            (String::new(), ui(T::STANCE), self.stance.clone(), None),
-        ] {
+        for (abbrev, name, value, beside) in first {
             if fits(y) {
                 console.print_in(x, y, &abbrev, TEXT_DIM, 3);
                 console.print_in(x + 4, y, &name, TEXT, NAME_W - 1);
@@ -607,30 +619,6 @@ impl CharacterScreen {
                     console.print_in(x + 4, y, &name, TEXT, BESIDE_NAME_W - 1);
                     console.print(x + 4 + BESIDE_NAME_W, y, &value, TEXT);
                 }
-            }
-            y += 1;
-        }
-        // `    Rage          7/20`: each resource held, under the stance.
-        for (name, value) in &self.resources {
-            if fits(y) {
-                console.print(x + 4, y, name, TEXT);
-                console.print(x + 4 + NAME_W, y, value, TEXT);
-            }
-            y += 1;
-        }
-        // `    Shield        12`: the temporary hit points left, while a shield holds.
-        if let Some(shield) = self.shield {
-            if fits(y) {
-                console.print_in(x + 4, y, &ui(T::SHIELD), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, &shield.to_string(), TEXT);
-            }
-            y += 1;
-        }
-        // `    Alignment     Kind`: the band, never the score.
-        if let Some(band) = &self.alignment {
-            if fits(y) {
-                console.print_in(x + 4, y, &ui(T::ALIGNMENT), TEXT, NAME_W - 1);
-                console.print(x + 4 + NAME_W, y, band, TEXT);
             }
             y += 1;
         }
