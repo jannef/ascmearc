@@ -1,54 +1,14 @@
 //! Throwing one's voice (#235): where it may go, what it costs, who hears it,
 //! and who goes to look.
 
-use crate::content::ContentFiles;
 use crate::noise::SoundKind;
 use crate::test_support::last_text as last_message;
+use crate::test_support::scene;
 use crate::world::*;
-
-const TERRAIN: &str = r##"
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-"##;
-
-const FACTIONS: &str = r##"
-[[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "vermin"
-name = "vermin"
-hostile = ["player"]
-
-[[faction]]
-id = "wildlife"
-name = "wildlife"
-"##;
 
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 1000
-ears = 1
-
-[[creature]]
-id = "rat"
+id = "voice_rat"
 name = "giant rat"
 glyph = "r"
 fg = "#806040"
@@ -58,7 +18,7 @@ faction = "vermin"
 ears = 3
 
 [[creature]]
-id = "deer"
+id = "voice_deer"
 name = "deer"
 glyph = "d"
 fg = "#c09060"
@@ -68,44 +28,21 @@ faction = "wildlife"
 ears = 3
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-"." = "floor"
-"#" = "wall"
-"@" = { terrain = "floor", spawn = "player" }
-"r" = { terrain = "floor", creature = "rat" }
-"d" = { terrain = "floor", creature = "deer" }
-"##;
-
-/// The player in a room, a rat and a deer in the passage below it, round a corner from the
-/// room's way out at (7, 2): they hear what is said near it, but do not see it. No vision file:
-/// every eye needs no light, so sight is line of sight.
-const MAP: &str = "############\n#.@........#\n#######.####\n#...r....d.#\n############\n";
+/// The player in a lit room, a rat and a deer in the passage below it, round a corner from the
+/// room's way out at (7, 2): they hear what is said near it, but do not see it.
+const MAP: &str = "############\n#.@........#\n#######.####\n#...r....d.#\n############";
 
 const RAT: ActorId = ActorId(1);
 const DEER: ActorId = ActorId(2);
 
-fn world() -> World {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/creatures.toml", CREATURES);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert(
-        "levels/room.toml",
-        &format!("name = \"Room\"\nmap = '''\n{MAP}'''\n"),
-    );
-    files.insert(
-        "scenarios/room.toml",
-        "name = \"R\"\nstart_level = \"room\"\nhp = 500\n",
-    );
-    // Bluff, whose use it is (#3132), the player trained in it.
-    files.insert(
-        "data/skills/bluff.toml",
-        include_str!("../../../../../assets/data/skills/bluff.toml"),
-    );
-    let content = Arc::new(Content::load(&files).expect("fixture content is valid"));
-    let mut w = World::new(content, "room", None).expect("world");
+/// The room, the player trained in Bluff, whose use it is (#3132).
+fn room() -> World {
+    let mut w = (scene(MAP).legend('r', "creature = \"voice_rat\""))
+        .legend('d', "creature = \"voice_deer\"")
+        .file("data/creatures/voice.toml", CREATURES)
+        .start("hp = 500")
+        .without_hunger()
+        .world();
     let bluff = w.content().skill_id("bluff").expect("bluff");
     let trained = crate::skills::Trained {
         value: 10,
@@ -117,7 +54,7 @@ fn world() -> World {
 
 #[test]
 fn a_thrown_voice_draws_creatures_with_enemies_to_look() {
-    let mut w = world();
+    let mut w = room();
     assert_eq!(w.state().actors[&RAT].pos, Pos::new(4, 3));
     let at = Pos::new(7, 1);
     let outcome = w.apply(&Action::ThrowVoice(at));
@@ -142,7 +79,7 @@ fn a_thrown_voice_draws_creatures_with_enemies_to_look() {
 fn the_voice_is_heard_where_it_sounds_not_where_the_player_stands() {
     // Thrown to the far end of the room, it is too far from the way out to carry round the
     // corner; the player's own cell is farther still.
-    let mut w = world();
+    let mut w = room();
     w.apply(&Action::ThrowVoice(Pos::new(3, 1)));
     assert!(w.state().actors[&RAT].mind.is_calm());
     assert_eq!(w.state().actors[&RAT].pos, Pos::new(4, 3));
@@ -161,7 +98,7 @@ fn the_voice_is_heard_where_it_sounds_not_where_the_player_stands() {
 
 #[test]
 fn the_voice_goes_only_to_a_place_the_player_sees_within_reach() {
-    let mut w = world();
+    let mut w = room();
     let cases = [
         (Pos::new(2, 1), "You cannot throw your voice at yourself."),
         (Pos::new(9, 1), "That is out of range."),

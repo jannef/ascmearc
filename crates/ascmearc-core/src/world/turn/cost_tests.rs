@@ -3,93 +3,36 @@
 //! of 6 s), exactly over any run of actions; resting ends exactly at its goal at any speed.
 
 use crate::action::parse_actions;
-use crate::content::{ActionCosts, ContentFiles, NORMAL_COST};
+use crate::content::{ActionCosts, NORMAL_COST};
 use crate::replay::Replay;
-use crate::test_support::builtin;
+use crate::test_support::{Scene, builtin, scene};
 use crate::world::*;
 
+/// A floor slower to walk, and the overworld's ground.
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "packed_earth"
+id = "cost_packed_earth"
 name = "packed earth"
 glyph = ","
 fg = "#806040"
 move_cost = 90
 
 [[terrain]]
-id = "door_closed"
-form = "wall"
-name = "closed door"
-glyph = "+"
-fg = "#a06030"
-walkable = false
-transparent = false
-opens_to = "door_open"
-
-[[terrain]]
-id = "door_open"
-ground = "floor"
-name = "open door"
-glyph = "'"
-fg = "#a06030"
-closes_to = "door_closed"
-
-[[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
-
-[[terrain]]
-id = "plains"
+id = "cost_plains"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
 walk_percent = 300
 
 [[terrain]]
-id = "road"
+id = "cost_road"
 name = "road"
 glyph = "="
 fg = "#a08060"
 walk_percent = 400
 
 [[terrain]]
-id = "tower"
+id = "cost_tower"
 form = "land"
 name = "tower"
 glyph = "T"
@@ -100,40 +43,18 @@ walk_percent = 200
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "foes"
+id = "cost_foes"
 name = "foes"
 hostile = ["player"]
-
-[[faction]]
-id = "wildlife"
-name = "wildlife"
 "##;
 
-// A melee attack costs 1400, as two-weapon fighting might.
-const ACTIONS: &str = r##"
-melee = 1400
-"##;
-
-// The player's speed is filled in per test. The foes stand their ground next to the player and
+// The player's speed is set per test ([`grounds`]). The foes stand their ground next to the player and
 // attack: the grunt with the melee cost, the brute with its own (12 s), the archer with the
 // shooting cost, the shaman with its own (3 s).
 const CREATURES: &str = r##"
 [[creature]]
 grades = false
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-speed = PLAYER_SPEED
-
-[[creature]]
-grades = false
-id = "walker"
+id = "cost_walker"
 name = "walker"
 glyph = "w"
 fg = "#806040"
@@ -144,73 +65,64 @@ faction = "wildlife"
 # The hall's walker: hostile, as only a hostile stops a rest.
 [[creature]]
 grades = false
-id = "stalker"
+id = "cost_stalker"
 name = "stalker"
 glyph = "w"
 fg = "#806040"
 weight = 1000
 base_hp = 1000
-faction = "foes"
+faction = "cost_foes"
 
 [[creature]]
 grades = false
-id = "grunt"
+id = "cost_grunt"
 name = "grunt"
 glyph = "g"
 fg = "#60a040"
 weight = 1000
 base_hp = 1000
-faction = "foes"
+faction = "cost_foes"
 
 [[creature]]
 grades = false
-id = "brute"
+id = "cost_brute"
 name = "brute"
 glyph = "B"
 fg = "#60a040"
 weight = 1000
 base_hp = 1000
-faction = "foes"
+faction = "cost_foes"
 attack_cost = 2000
 
 [[creature]]
 grades = false
-id = "archer"
+id = "cost_archer"
 name = "archer"
 glyph = "a"
 fg = "#a0a040"
 weight = 1000
 base_hp = 1000
-faction = "foes"
+faction = "cost_foes"
 combat = "ranged"
 range = 3
 
 [[creature]]
 grades = false
-id = "shaman"
+id = "cost_shaman"
 name = "shaman"
 glyph = "s"
 fg = "#a040a0"
 weight = 1000
 base_hp = 1000
-faction = "foes"
+faction = "cost_foes"
 attack_cost = 500
-"##;
-
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"," = "packed_earth"
-"+" = "door_closed"
-"'" = "door_open"
 "##;
 
 // A closed door east of the player, stairs down below them, a row of packed earth (a step takes
 // 90 % of a normal one), and a walker of normal speed pacing its own row.
 const YARD: &str = r##"
 name = "Yard"
+ambient = [255, 255, 255, 0]
 map = '''
 ############
 #@......+..#
@@ -221,24 +133,27 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-">" = { terrain = "stairs_down", to = "cellar" }
-"w" = { terrain = "floor", creature = "walker", route = "E9 W9" }
+"," = "cost_packed_earth"
+">" = { terrain = "stairs_down", to = "cost_cellar" }
+"w" = { terrain = "floor", creature = "cost_walker", route = "E9 W9" }
 "##;
 
 const CELLAR: &str = r##"
 name = "Cellar"
+ambient = [255, 255, 255, 0]
 map = '''
 #####
 #<..#
 #####
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "yard" }
+"<" = { terrain = "stairs_up", to = "cost_yard" }
 "##;
 
 // The player surrounded by foes (ids 1 to 4: grunt, brute, archer, shaman).
 const PIT: &str = r##"
 name = "Pit"
+ambient = [255, 255, 255, 0]
 map = '''
 #######
 #..g..#
@@ -248,16 +163,16 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-"g" = { terrain = "floor", creature = "grunt" }
-"B" = { terrain = "floor", creature = "brute" }
-"a" = { terrain = "floor", creature = "archer", carry = ["bow", "arrow*30"], wield = ["bow", "arrow"] }
-"s" = { terrain = "floor", creature = "shaman" }
+"g" = { terrain = "floor", creature = "cost_grunt" }
+"B" = { terrain = "floor", creature = "cost_brute" }
+"a" = { terrain = "floor", creature = "cost_archer", carry = ["cost_bow", "cost_arrow*30"], wield = ["cost_bow", "cost_arrow"] }
+"s" = { terrain = "floor", creature = "cost_shaman" }
 "##;
 
 // The archer's bow and arrows, and where they are readied.
 const OBJECTS: &str = r##"
 [[object]]
-id = "bow"
+id = "cost_bow"
 name = "bow"
 glyph = "}"
 fg = "#c0c0c0"
@@ -271,7 +186,7 @@ damage = "1d6"
 range = 8
 
 [[object]]
-id = "arrow"
+id = "cost_arrow"
 name = "arrow"
 glyph = "/"
 fg = "#c0c0c0"
@@ -284,20 +199,6 @@ slot = "missiles"
 ammo = "arrow"
 "##;
 
-const SLOTS: &str = r##"
-[[slot]]
-id = "missile_weapon"
-name = "Missile weapon"
-action = "ready"
-mark = "readied"
-
-[[slot]]
-id = "missiles"
-name = "Missiles"
-action = "ready"
-mark = "quivered"
-"##;
-
 // An overworld: a road east to a tower (a location leading into the keep), plains around.
 const WILDS: &str = r##"
 name = "Wilds"
@@ -308,73 +209,75 @@ map = '''
 ......
 '''
 [legend]
-"." = "plains"
-"=" = "road"
-"@" = { terrain = "road", spawn = "player" }
-"T" = { terrain = "tower", to = "keep" }
+"." = "cost_plains"
+"=" = "cost_road"
+"@" = { terrain = "cost_road", spawn = "player" }
+"T" = { terrain = "cost_tower", to = "cost_keep" }
 "##;
 
 const KEEP: &str = r##"
 name = "Keep"
+ambient = [255, 255, 255, 0]
 map = '''
 #####
 #<..#
 #####
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "wilds" }
+"<" = { terrain = "stairs_up", to = "cost_wilds" }
 "##;
 
-fn files(player_speed: u32) -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.insert(
-        "data/item_classes.toml",
-        crate::content::BUILTIN_ITEM_CLASSES,
-    );
-    files.replace_table("terrain", TERRAIN);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/actions.toml", ACTIONS);
-    let creatures = CREATURES.replace("PLAYER_SPEED", &player_speed.to_string());
-    files.insert("data/creatures.toml", &creatures);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("data/objects.toml", OBJECTS);
-    files.insert("data/slots.toml", SLOTS);
-    files.insert(
-        "data/materials.toml",
-        "[[material]]\nid = \"wood\"\nname = \"wood\"\n",
-    );
-    files.insert("levels/yard.toml", YARD);
-    files.insert("levels/cellar.toml", CELLAR);
-    files.insert("levels/pit.toml", PIT);
-    files.insert("levels/wilds.toml", WILDS);
-    files.insert("levels/keep.toml", KEEP);
+/// The levels above as scenarios `cost_<level>` on the fixture definitions, the player at
+/// `player_speed`, a melee attack costing 1400 (as two-weapon fighting might) and a punch the
+/// same.
+fn grounds(player_speed: u32) -> Scene {
+    let mut grounds = scene("")
+        .file("data/terrain/zz-cost.toml", TERRAIN)
+        .file("data/factions/cost.toml", FACTIONS)
+        .file("data/creatures/cost.toml", CREATURES)
+        .file("data/objects/zz-cost.toml", OBJECTS)
+        .edit("actions", "melee = 1000", "melee = 1400")
+        .edit(
+            "creatures",
+            "fg = \"#f4f4f4\"\nspeed = 1000",
+            &format!("fg = \"#f4f4f4\"\nspeed = {player_speed}"),
+        )
+        .without_quick_fists()
+        .without_noticing()
+        .without_stat_training()
+        .without_hunger();
     // A hall far longer than the view range; a hostile walker starts 94 cells from the player
     // and walks to 4 cells from them and back.
     let row = format!("#@{}w{}#", ".".repeat(93), ".".repeat(5));
     let wall = "#".repeat(row.len());
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nmap = '''\n{wall}\n{row}\n{wall}\n'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"w\" = {{ terrain = \"floor\", creature = \"stalker\", route = \"W90 E90\" }}\n"
-        ),
+    let hall = format!(
+        "name = \"Hall\"\nambient = [255, 255, 255, 0]\n\
+         map = '''\n{wall}\n{row}\n{wall}\n'''\n[legend]\n\
+         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+         \"w\" = {{ terrain = \"floor\", creature = \"cost_stalker\", route = \"W90 E90\" }}\n"
     );
+    for (name, level) in [
+        ("yard", YARD),
+        ("cellar", CELLAR),
+        ("pit", PIT),
+        ("wilds", WILDS),
+        ("keep", KEEP),
+        ("hall", &hall),
+    ] {
+        grounds = grounds.file(&format!("levels/cost_{name}.toml"), level);
+    }
     for name in ["yard", "pit", "wilds", "hall"] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"{name}\"\nhp = 1000\n"),
+        grounds = grounds.file(
+            &format!("scenarios/cost_{name}.toml"),
+            &format!("name = \"{name}\"\nstart_level = \"cost_{name}\"\nhp = 1000\n"),
         );
     }
-    files
+    grounds
 }
 
-fn content(player_speed: u32) -> Arc<Content> {
-    Arc::new(Content::load(&files(player_speed)).expect("test content is valid"))
-}
-
-fn world(scenario: &str, player_speed: u32) -> World {
-    World::new(content(player_speed), scenario, None).expect("world")
+/// The start of scenario `cost_<name>` of [`grounds`].
+fn at(name: &str, player_speed: u32) -> World {
+    grounds(player_speed).world_of(&format!("cost_{name}"))
 }
 
 fn run(world: &mut World, actions: &str) -> Vec<Outcome> {
@@ -431,7 +334,7 @@ fn attacks_on_player(outs: &[Outcome], id: ActorId) -> usize {
 
 #[test]
 fn a_normal_action_takes_six_seconds_at_normal_speed() {
-    let mut w = world("yard", 1000);
+    let mut w = at("yard", 1000);
     let start = w.time();
     // Waiting, steps, a door opened and closed and bumped open, the stairs down and up.
     let outs = run(
@@ -451,7 +354,7 @@ fn a_normal_action_takes_six_seconds_at_normal_speed() {
 fn an_action_of_cost_1400_takes_8_4_seconds_over_a_sequence() {
     // Attacking the grunt to the north, again and again: 8.4 s each, the clock in whole seconds,
     // the leftover carried, so five attacks take exactly 42 s and ten 84 s.
-    let mut w = world("pit", 1000);
+    let mut w = at("pit", 1000);
     let mut outs = run(&mut w, "move:N*5");
     assert_eq!(elapsed(&outs), [9, 8, 9, 8, 8]);
     assert_eq!(player_energy(&w), 0);
@@ -465,7 +368,7 @@ fn an_action_of_cost_1400_takes_8_4_seconds_over_a_sequence() {
 #[test]
 fn steps_of_exactly_5_4_seconds_take_exactly_54_seconds_ten_at_a_time() {
     // Packed earth costs 90 % of a step: 5.4 s at normal speed.
-    let mut w = world("yard", 1000);
+    let mut w = at("yard", 1000);
     run(&mut w, "move:S");
     let outs = run(&mut w, "move:S move:E*9");
     assert_eq!(elapsed(&outs), [6, 5, 6, 5, 5, 6, 5, 6, 5, 5]);
@@ -478,7 +381,7 @@ fn a_step_at_speed_1111_takes_about_5_4_seconds_without_drift() {
     // 6000 / 1111 = 5.4005 s: on a clock of whole seconds a step takes 5 or 6 s, and a run of
     // steps exactly its total time, up to the second the player is ready again. Ten steps take
     // 54.005 s, so the player is ready after 55 s; 1111 steps take exactly 6000 s.
-    let mut w = world("yard", 1111);
+    let mut w = at("yard", 1111);
     let mut done = 0;
     for n in 1..=1111u64 {
         let dir = if n % 2 == 1 { Dir::E } else { Dir::W };
@@ -501,7 +404,7 @@ fn a_step_at_speed_1111_takes_about_5_4_seconds_without_drift() {
 #[test]
 fn a_slower_player_takes_longer() {
     // At speed 900 a normal action takes 6.67 s: three take 20 s, nine a minute.
-    let mut w = world("yard", 900);
+    let mut w = at("yard", 900);
     let outs = run(&mut w, "wait*3");
     assert_eq!(elapsed(&outs), [7, 7, 6]);
     let outs = run(&mut w, "wait*6");
@@ -513,7 +416,7 @@ fn a_slower_player_takes_longer() {
 fn a_faster_player_gets_proportionally_more_done() {
     // At twice the speed the player acts twice for each action of the walker (normal speed).
     let walker = ActorId(1);
-    let mut w = world("yard", 2000);
+    let mut w = at("yard", 2000);
     let outs = run(&mut w, "wait*20");
     assert!(elapsed(&outs).iter().all(|s| *s == 3));
     assert_eq!(
@@ -521,12 +424,12 @@ fn a_faster_player_gets_proportionally_more_done() {
         10,
         "a minute: 10 steps of the walker"
     );
-    let mut w = world("yard", 1000);
+    let mut w = at("yard", 1000);
     let outs = run(&mut w, "wait*10");
     assert_eq!(total(&outs), 60);
     assert_eq!(acts_of(&outs, walker), 10);
     // At 1500: three actions in the time of two.
-    let mut w = world("yard", 1500);
+    let mut w = at("yard", 1500);
     let outs = run(&mut w, "wait*30");
     assert_eq!(total(&outs), 120);
     assert_eq!(acts_of(&outs, walker), 20);
@@ -538,7 +441,7 @@ fn creatures_attacks_use_their_costs() {
     // brute every 12 s (its own 2000), the archer every 6 s (shooting costs 1000), the shaman
     // every 3 s (its own 500).
     let (grunt, brute, archer, shaman) = (ActorId(1), ActorId(2), ActorId(3), ActorId(4));
-    let mut w = world("pit", 1000);
+    let mut w = at("pit", 1000);
     let outs = run(&mut w, "wait*14");
     assert_eq!(total(&outs), 84);
     let counts: Vec<_> = [grunt, brute, archer, shaman]
@@ -547,7 +450,7 @@ fn creatures_attacks_use_their_costs() {
         .collect();
     assert_eq!(counts, [10, 7, 14, 28]);
     let content = w.content();
-    let of = |id: &str| content.creature_id(id).expect("creature");
+    let of = |id: &str| (content.creature_id(&format!("cost_{id}"))).expect("creature");
     assert_eq!(content.action_cost(of("grunt"), ActionKind::Melee), 1400);
     assert_eq!(content.action_cost(of("brute"), ActionKind::Melee), 2000);
     assert_eq!(content.action_cost(of("brute"), ActionKind::Wait), 1000);
@@ -563,8 +466,8 @@ fn creatures_attacks_use_their_costs() {
 fn a_map_step_takes_walking_its_square_slowed_by_the_map() {
     for speed in [1000, 2000] {
         // One step onto open ground (`move_cost` 100) on a level.
-        let walk = run(&mut world("yard", speed), "move:E")[0].elapsed;
-        let mut w = world("wilds", speed);
+        let walk = run(&mut at("yard", speed), "move:E")[0].elapsed;
+        let mut w = at("wilds", speed);
         let content = w.content().clone();
         let map_percent = u64::from(content.tuning().map.percent);
         let journey = |id: &str| {
@@ -576,10 +479,12 @@ fn a_map_step_takes_walking_its_square_slowed_by_the_map() {
         // Road, road, onto the tower, into the keep and out, a wait, onto the plains.
         let outs = run(&mut w, "move:E move:E move:E descend ascend wait move:S");
         let took: Vec<_> = outs.iter().map(|o| o.elapsed).collect();
-        let expected = ["road", "road", "tower"].map(journey).to_vec();
+        let expected = ["cost_road", "cost_road", "cost_tower"]
+            .map(journey)
+            .to_vec();
         assert_eq!(took[..3], expected, "speed {speed}");
         assert_eq!(took[3..6], [walk; 3], "speed {speed}");
-        assert_eq!(took[6], journey("plains"), "speed {speed}");
+        assert_eq!(took[6], journey("cost_plains"), "speed {speed}");
     }
 }
 
@@ -587,7 +492,7 @@ fn a_map_step_takes_walking_its_square_slowed_by_the_map() {
 fn rest_ends_exactly_at_its_goal_at_any_player_speed() {
     for speed in [100, 900, 1000, 1111, 1500, 2000, 10_000] {
         // Steps on packed earth first, so the player may have energy left over.
-        let mut w = world("yard", speed);
+        let mut w = at("yard", speed);
         run(&mut w, "move:S move:S move:E*3");
         let start = w.time();
         let out = w.apply(&Action::Rest(Rest::For(Duration::hours(1))));
@@ -618,19 +523,16 @@ fn resting_stops_where_waiting_would_at_any_player_speed() {
     // In the hall the walker is far enough away for turns to pass between perceptions; at any
     // speed of the player the rest stops on the very turn it comes close, in the same state.
     for speed in [900, 1111, 2000] {
-        let mut waited = world("hall", speed);
+        let mut waited = at("hall", speed);
         while waited.watched_in_view().is_empty() {
             waited.apply(&Action::Wait);
             assert!(waited.turn() < 2000, "the walker never came into view");
         }
-        let mut rested = world("hall", speed);
+        let mut rested = at("hall", speed);
         let out = rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
         assert_eq!(rested.turn(), waited.turn(), "speed {speed}");
         assert_eq!(rested.time(), waited.time(), "speed {speed}");
-        assert_eq!(
-            out.elapsed,
-            waited.time().since(world("hall", speed).time())
-        );
+        assert_eq!(out.elapsed, waited.time().since(at("hall", speed).time()));
         assert_eq!(
             rested.state().actors,
             waited.state().actors,
@@ -641,16 +543,17 @@ fn resting_stops_where_waiting_would_at_any_player_speed() {
 
 #[test]
 fn costs_and_speeds_are_deterministic_saved_and_replayed() {
-    let mut w = world("yard", 1111);
+    let mut w = at("yard", 1111);
     let mut replay = Replay::new(&w);
     let actions = "move:S move:S move:E*3 wait rest:10m move:W*3 move:N descend wait ascend move:E";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let played = replay.run(content(1111)).expect("replay verifies");
+    let played = replay.run(w.content().clone()).expect("replay verifies");
     assert_eq!(played.state(), w.state());
-    let mut loaded = crate::save::decode(&crate::save::encode(&w), content(1111)).expect("loads");
+    let content = w.content().clone();
+    let mut loaded = crate::save::decode(&crate::save::encode(&w), content).expect("loads");
     run(&mut w, "move:E*4 rest:1h");
     run(&mut loaded, "move:E*4 rest:1h");
     assert_eq!(loaded.state(), w.state());
@@ -684,18 +587,10 @@ fn costs_come_from_data_and_are_validated() {
         assert_eq!(def.attack_cost, want, "{}", def.id);
     }
 
-    let load = |path: &str, text: &str| {
-        let mut files = files(1000);
-        files.insert(path, text);
-        Content::load(&files)
-    };
-    let err = load("data/actions.toml", "sleep = 1000").unwrap_err();
-    assert_eq!(err.file, "data/actions.toml");
-    assert!(
-        err.message.contains("unknown action `sleep`"),
-        "{}",
-        err.message
-    );
+    let refusal = |text: &str| scene("").file("data/actions.toml", text).refusal();
+    let err = refusal("sleep = 1000");
+    assert!(err.starts_with("data/actions.toml: "), "{err}");
+    assert!(err.contains("unknown action `sleep`"), "{err}");
     // A bad cost, or a table under a mistyped name, is refused by its own id.
     for (text, says) in [
         (
@@ -704,12 +599,10 @@ fn costs_come_from_data_and_are_validated() {
         ),
         ("[weapon_tier]\nquick = 1", "unknown action `weapon_tier`"),
     ] {
-        let err = load("data/actions.toml", text).unwrap_err();
-        assert!(err.message.contains(says), "{text}: {}", err.message);
+        let err = refusal(text);
+        assert!(err.contains(says), "{text}: {err}");
     }
     // Without the file every action costs 1000.
-    let mut files = files(1000);
-    files.remove("data/actions.toml");
-    let content = Content::load(&files).expect("valid");
+    let content = scene("").without("data/actions.toml").content();
     assert_eq!(content.action_costs(), &ActionCosts::default());
 }

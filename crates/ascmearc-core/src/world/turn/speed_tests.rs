@@ -2,76 +2,35 @@
 //! order, so faster creatures act more often in the same game time.
 
 use crate::action::parse_actions;
-use crate::content::ContentFiles;
 use crate::replay::Replay;
-use crate::test_support::run;
+use crate::test_support::{Scene, run, scene};
 use crate::world::*;
-use std::sync::LazyLock;
 
+/// A pool to wade through, and the overworld's ground.
 const TERRAIN: &str = r##"
 [[terrain]]
-id = "void"
-form = "wall"
-name = "rock"
-glyph = " "
-fg = "#000000"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "floor"
-name = "floor"
-glyph = "."
-fg = "#808080"
-
-[[terrain]]
-id = "wall"
-form = "wall"
-name = "wall"
-glyph = "#"
-fg = "#a0a0a0"
-walkable = false
-transparent = false
-
-[[terrain]]
-id = "water"
+id = "pace_water"
 name = "shallow water"
 glyph = "~"
 fg = "#4060c0"
 move_cost = 200
 
 [[terrain]]
-id = "stairs_down"
-ground = "floor"
-name = "staircase down"
-glyph = ">"
-fg = "#ffffff"
-stairs = "down"
-
-[[terrain]]
-id = "stairs_up"
-ground = "floor"
-name = "staircase up"
-glyph = "<"
-fg = "#ffffff"
-stairs = "up"
-
-[[terrain]]
-id = "plains"
+id = "pace_plains"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
 walk_percent = 300
 
 [[terrain]]
-id = "road"
+id = "pace_road"
 name = "road"
 glyph = "="
 fg = "#a08060"
 walk_percent = 400
 
 [[terrain]]
-id = "forest"
+id = "pace_forest"
 name = "forest"
 glyph = "&"
 fg = "#40a040"
@@ -81,15 +40,7 @@ walk_percent = 600
 // The player and "normal" have the default speed, 1000.
 const CREATURES: &str = r##"
 [[creature]]
-id = "player"
-name = "you"
-glyph = "@"
-fg = "#ffffff"
-weight = 70000
-faction = "player"
-
-[[creature]]
-id = "normal"
+id = "pace_normal"
 name = "normal creature"
 glyph = "n"
 fg = "#806040"
@@ -98,7 +49,7 @@ grades = false
 faction = "wildlife"
 
 [[creature]]
-id = "quick"
+id = "pace_quick"
 name = "quick creature"
 glyph = "q"
 fg = "#806040"
@@ -108,7 +59,7 @@ faction = "wildlife"
 speed = 1500
 
 [[creature]]
-id = "fast"
+id = "pace_fast"
 name = "fast creature"
 glyph = "f"
 fg = "#806040"
@@ -118,7 +69,7 @@ faction = "wildlife"
 speed = 2000
 
 [[creature]]
-id = "slow"
+id = "pace_slow"
 name = "slow creature"
 glyph = "s"
 fg = "#806040"
@@ -130,25 +81,25 @@ speed = 900
 # The hall's: hostile to the player (only a hostile stops a rest), and too
 # short-sighted and hard of hearing to notice them four cells off: they keep to their rounds.
 [[creature]]
-id = "fast_foe"
+id = "pace_fast_foe"
 name = "fast foe"
 glyph = "f"
 fg = "#806040"
 weight = 1000
 grades = false
-faction = "foes"
+faction = "pace_foes"
 sight = 1
 ears = 5
 speed = 2000
 
 [[creature]]
-id = "slow_foe"
+id = "pace_slow_foe"
 name = "slow foe"
 glyph = "s"
 fg = "#806040"
 weight = 1000
 grades = false
-faction = "foes"
+faction = "pace_foes"
 sight = 1
 ears = 5
 speed = 900
@@ -156,32 +107,17 @@ speed = 900
 
 const FACTIONS: &str = r##"
 [[faction]]
-id = "player"
-name = "you"
-
-[[faction]]
-id = "wildlife"
-name = "wildlife"
-
-[[faction]]
-id = "foes"
+id = "pace_foes"
 name = "foes"
 hostile = ["player"]
 "##;
 
-const LEGEND: &str = r##"
-[legend]
-" " = "void"
-"." = "floor"
-"#" = "wall"
-"~" = "water"
-"##;
-
 // Four creatures of different speeds on parallel lanes (ids 1 to 4, top to bottom), out of the
 // player's way; a pool to wade through (steps take twice as long) and stairs down to a cellar.
-// No vision file, so everything in line of sight is seen.
+// Fully lit, so everything in line of sight is seen.
 const TRACK: &str = r##"
 name = "Track"
+ambient = [255, 255, 255, 0]
 map = '''
 ##########################
 #@.~~~...................#
@@ -194,28 +130,31 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-">" = { terrain = "stairs_down", to = "cellar" }
-"n" = { terrain = "floor", creature = "normal", route = "E20 W20" }
-"q" = { terrain = "floor", creature = "quick", route = "E20 W20" }
-"f" = { terrain = "floor", creature = "fast", route = "E20 W20" }
-"s" = { terrain = "floor", creature = "slow", route = "E20 W20" }
+"~" = "pace_water"
+">" = { terrain = "stairs_down", to = "pace_cellar" }
+"n" = { terrain = "floor", creature = "pace_normal", route = "E20 W20" }
+"q" = { terrain = "floor", creature = "pace_quick", route = "E20 W20" }
+"f" = { terrain = "floor", creature = "pace_fast", route = "E20 W20" }
+"s" = { terrain = "floor", creature = "pace_slow", route = "E20 W20" }
 "##;
 
 const CELLAR: &str = r##"
 name = "Cellar"
+ambient = [255, 255, 255, 0]
 map = '''
 #####
 #<..#
 #####
 '''
 [legend]
-"<" = { terrain = "stairs_up", to = "track" }
+"<" = { terrain = "stairs_up", to = "pace_track" }
 "##;
 
 // Two creatures of normal speed want the same cell, (3, 2), and so does the player below it.
 // `a` comes first in the map, so it has the lower id although it stands to the right.
 const CONTEST: &str = r##"
 name = "Contest"
+ambient = [255, 255, 255, 0]
 map = '''
 #######
 #...a.#
@@ -225,8 +164,8 @@ map = '''
 '''
 [legend]
 "@" = { terrain = "floor", spawn = "player" }
-"a" = { terrain = "floor", creature = "normal", route = "SW1 NE1" }
-"b" = { terrain = "floor", creature = "normal", route = "E1 W1" }
+"a" = { terrain = "floor", creature = "pace_normal", route = "SW1 NE1" }
+"b" = { terrain = "floor", creature = "pace_normal", route = "E1 W1" }
 "##;
 
 // An overworld: a road and a forest for the player to travel, and two creatures crossing the
@@ -243,53 +182,58 @@ q.......
 f.......
 '''
 [legend]
-"." = "plains"
-"=" = "road"
-"&" = "forest"
-"@" = { terrain = "road", spawn = "player" }
-"q" = { terrain = "plains", creature = "quick", route = "E7 W7" }
-"f" = { terrain = "plains", creature = "fast", route = "E7 W7" }
+"." = "pace_plains"
+"=" = "pace_road"
+"&" = "pace_forest"
+"@" = { terrain = "pace_road", spawn = "player" }
+"q" = { terrain = "pace_plains", creature = "pace_quick", route = "E7 W7" }
+"f" = { terrain = "pace_plains", creature = "pace_fast", route = "E7 W7" }
 "##;
 
-fn files() -> ContentFiles {
-    let mut files = ContentFiles::default();
-    files.replace_table("terrain", TERRAIN);
-    files.insert("data/creatures.toml", CREATURES);
-    files.replace_table("factions", FACTIONS);
-    files.insert("data/legend.toml", LEGEND);
-    files.insert("levels/track.toml", TRACK);
-    files.insert("levels/cellar.toml", CELLAR);
-    files.insert("levels/contest.toml", CONTEST);
-    files.insert("levels/wilds.toml", WILDS);
+/// The levels above as scenarios `pace_<level>` on `creatures` and the other fixture
+/// definitions.
+fn grounds_of(creatures: &str) -> Scene {
+    let mut grounds = scene("")
+        .file("data/terrain/zz-pace.toml", TERRAIN)
+        .file("data/factions/pace.toml", FACTIONS)
+        .file("data/creatures/pace.toml", creatures)
+        .without_noticing()
+        .without_stat_training()
+        .without_hunger();
     // A long hall: the fast foe starts 94 cells from the player in the first row, at (95, 1),
     // the slow one 59 cells away in the second, at (60, 2); both walk to 4 cells from the
     // player and back.
     let fast = format!("#@{}f{}#", ".".repeat(93), ".".repeat(5));
     let slow = format!("#{}s{}#", ".".repeat(59), ".".repeat(40));
     let wall = "#".repeat(fast.len());
-    files.insert(
-        "levels/hall.toml",
-        &format!(
-            "name = \"Hall\"\nmap = '''\n{wall}\n{fast}\n{slow}\n{wall}\n'''\n[legend]\n\
-             \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
-             \"f\" = {{ terrain = \"floor\", creature = \"fast_foe\", route = \"W90 E90\" }}\n\
-             \"s\" = {{ terrain = \"floor\", creature = \"slow_foe\", route = \"W55 E55\" }}\n"
-        ),
+    let hall = format!(
+        "name = \"Hall\"\nambient = [255, 255, 255, 0]\n\
+         map = '''\n{wall}\n{fast}\n{slow}\n{wall}\n'''\n[legend]\n\
+         \"@\" = {{ terrain = \"floor\", spawn = \"player\" }}\n\
+         \"f\" = {{ terrain = \"floor\", creature = \"pace_fast_foe\", route = \"W90 E90\" }}\n\
+         \"s\" = {{ terrain = \"floor\", creature = \"pace_slow_foe\", route = \"W55 E55\" }}\n"
     );
+    for (name, level) in [
+        ("track", TRACK),
+        ("cellar", CELLAR),
+        ("contest", CONTEST),
+        ("wilds", WILDS),
+        ("hall", &hall),
+    ] {
+        grounds = grounds.file(&format!("levels/pace_{name}.toml"), level);
+    }
     for name in ["track", "contest", "wilds", "hall"] {
-        files.insert(
-            &format!("scenarios/{name}.toml"),
-            &format!("name = \"{name}\"\nstart_level = \"{name}\"\n"),
+        grounds = grounds.file(
+            &format!("scenarios/pace_{name}.toml"),
+            &format!("name = \"{name}\"\nstart_level = \"pace_{name}\"\n"),
         );
     }
-    files
+    grounds
 }
 
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&files()).expect("test content is valid")));
-
-fn world(scenario: &str) -> World {
-    World::new(CONTENT.clone(), scenario, None).expect("world")
+/// The start of scenario `pace_<name>` of [`grounds_of`] the fixture creatures.
+fn at(name: &str) -> World {
+    grounds_of(CREATURES).world_of(&format!("pace_{name}"))
 }
 
 // The track's creatures, by speed.
@@ -328,7 +272,7 @@ fn speed(world: &World, id: ActorId) -> i64 {
 
 #[test]
 fn speeds_come_from_content_and_the_player_has_normal_speed() {
-    let w = world("track");
+    let w = at("track");
     assert_eq!(speed(&w, w.player_id()), 1000);
     let speeds: Vec<_> = [NORMAL, QUICK, FAST, SLOW]
         .iter()
@@ -343,15 +287,18 @@ fn speeds_come_from_content_and_the_player_has_normal_speed() {
 #[test]
 fn a_speed_of_0_is_refused() {
     for (speed, ok) in [(0, false), (1, true), (100_000, true)] {
-        let mut files = files();
         let creatures = CREATURES.replace("speed = 900", &format!("speed = {speed}"));
-        files.insert("data/creatures.toml", &creatures);
-        match Content::load(&files) {
-            Ok(_) => assert!(ok, "speed {speed} accepted"),
-            Err(e) => {
-                assert!(!ok, "speed {speed} rejected: {}", e.message);
-                assert!(e.message.contains("speed 0"));
-            }
+        let grounds = grounds_of(&creatures);
+        if ok {
+            let content = grounds.content();
+            assert!(
+                content.creature_id("pace_slow").is_some(),
+                "speed {speed} accepted"
+            );
+        } else {
+            let e = grounds.refusal();
+            assert!(!ok, "speed {speed} rejected: {e}");
+            assert!(e.contains("speed 0"));
         }
     }
 }
@@ -359,14 +306,14 @@ fn a_speed_of_0_is_refused() {
 #[test]
 fn equal_speeds_act_as_before_player_first_then_by_id() {
     // Waiting: the creature with the lower id takes the cell, the other is blocked.
-    let mut w = world("contest");
+    let mut w = at("contest");
     let (a, b) = (ActorId(1), ActorId(2));
     let out = w.apply(&Action::Wait);
     assert_eq!(actor(&w, a).pos, Pos::new(3, 2));
     assert_eq!(actor(&w, b).pos, Pos::new(2, 2), "blocked: it waits");
     assert_eq!(movers(&out), [a]);
     // Stepping there first: the player acts before both creatures.
-    let mut w = world("contest");
+    let mut w = at("contest");
     let out = w.apply(&Action::Move(Dir::N));
     assert_eq!(w.player_pos(), Pos::new(3, 2));
     assert_eq!(actor(&w, a).pos, Pos::new(4, 1));
@@ -374,7 +321,7 @@ fn equal_speeds_act_as_before_player_first_then_by_id() {
     assert_eq!(movers(&out), [w.player_id()]);
     // Every turn each acts once (moving or blocked), in id order, and all are ready again when
     // the player is.
-    let mut w = world("contest");
+    let mut w = at("contest");
     for _ in 0..6 {
         let out = w.apply(&Action::Wait);
         assert!(movers(&out).windows(2).all(|p| p[0] < p[1]));
@@ -384,7 +331,7 @@ fn equal_speeds_act_as_before_player_first_then_by_id() {
 
 #[test]
 fn others_act_in_time_order_until_the_player_is_ready() {
-    let mut w = world("track");
+    let mut w = at("track");
     // At the start everyone is ready: by id after the player; then the fast creature (ready
     // again after 3 s) and the quick one (after 4 s) before the player's turn is over at 6 s.
     let out = w.apply(&Action::Wait);
@@ -399,7 +346,7 @@ fn others_act_in_time_order_until_the_player_is_ready() {
 
 #[test]
 fn twice_as_fast_acts_twice_a_turn_and_one_and_a_half_three_times_in_two() {
-    let mut w = world("track");
+    let mut w = at("track");
     let outs = run(&mut w, &"wait ".repeat(12));
     for (turn, out) in outs.iter().enumerate() {
         assert_eq!(moves(out, NORMAL), 1, "turn {turn}");
@@ -411,7 +358,7 @@ fn twice_as_fast_acts_twice_a_turn_and_one_and_a_half_three_times_in_two() {
     assert_eq!(slow, 11, "900 is 10.8 actions in 72 s");
 
     // A step into water takes 12 s: twice the actions.
-    let mut w = world("track");
+    let mut w = at("track");
     let outs = run(&mut w, "move:E move:E");
     assert_eq!(outs[1].elapsed, Duration::seconds(12));
     let counts: Vec<_> = [NORMAL, QUICK, FAST, SLOW]
@@ -457,7 +404,7 @@ fn play_counting_steps(w: &mut World, actions: &str, times: usize, ids: &[ActorI
 #[test]
 fn action_counts_stay_proportional_to_speed_over_long_spans() {
     // Steps of 6 and 12 seconds and waits, back and forth through the pool, 600 actions.
-    let mut w = world("track");
+    let mut w = at("track");
     let start = w.time();
     let ids = [NORMAL, QUICK, FAST, SLOW];
     let walk = "move:E move:E move:E move:E wait move:W move:W move:W move:W wait";
@@ -472,9 +419,10 @@ fn action_counts_stay_proportional_to_speed_over_long_spans() {
 #[test]
 fn action_counts_stay_proportional_on_the_overworld() {
     // Road and forest steps and 6-second waits; the creatures' steps across the plains.
-    let mut w = world("wilds");
+    let mut w = at("wilds");
+    let content = w.content().clone();
     let map_step = |id: &str| {
-        let terrain = CONTENT.terrain(CONTENT.terrain_id(id).expect("terrain"));
+        let terrain = content.terrain(content.terrain_id(id).expect("terrain"));
         terrain.map_step.expect("overworld terrain")
     };
     let start = w.time();
@@ -486,21 +434,23 @@ fn action_counts_stay_proportional_on_the_overworld() {
     assert_eq!(
         elapsed,
         Duration::seconds(
-            20 * (6 * map_step("road").as_seconds() + 6 * map_step("forest").as_seconds() + 6)
+            20 * (6 * map_step("pace_road").as_seconds()
+                + 6 * map_step("pace_forest").as_seconds()
+                + 6)
         )
     );
     for (id, steps) in ids.iter().zip(steps) {
-        assert_proportional(&w, elapsed, *id, steps, map_step("plains"));
+        assert_proportional(&w, elapsed, *id, steps, map_step("pace_plains"));
     }
 }
 
 #[test]
 fn creatures_on_other_levels_stay_frozen() {
-    let mut w = world("track");
+    let mut w = at("track");
     run(&mut w, "wait move:S");
     let track = w.state().actors.clone();
     run(&mut w, "descend");
-    assert_eq!(w.perception().level_id(), "cellar");
+    assert_eq!(w.perception().level_id(), "pace_cellar");
     run(&mut w, &"wait ".repeat(30));
     let others = |a: &crate::world::Actors| -> Vec<Actor> {
         a.values()
@@ -522,7 +472,7 @@ fn creatures_on_other_levels_stay_frozen() {
 
 #[test]
 fn skipping_time_gives_nobody_energy() {
-    let mut w = world("track");
+    let mut w = at("track");
     let before = w.state().actors.clone();
     w.apply(&Action::SkipTime(Duration::hours(1)));
     assert_eq!(w.state().actors, before);
@@ -534,17 +484,17 @@ fn skipping_time_gives_nobody_energy() {
 fn resting_accounts_for_fast_creatures() {
     // The fast foe 94 cells away may take 88 steps before it could come close, and has the
     // energy for them after 264 s; the slow one 59 cells away has 53 steps, 354 s.
-    let w = world("hall");
+    let w = at("hall");
     assert_eq!(w.out_of_view_for(), Duration::seconds(264));
     // Resting stops on the very turn resting turn by turn (a rest of one turn after another,
     // each looked at) would see a creature come into view, in the same state: the far ones
     // stride alike in both (`stride.rs`).
-    let mut waited = world("hall");
+    let mut waited = at("hall");
     while waited.watched_in_view().is_empty() {
         waited.apply(&Action::Rest(Rest::For(Duration::seconds(6))));
         assert!(waited.turn() < 1000, "no creature ever came into view");
     }
-    let mut rested = world("hall");
+    let mut rested = at("hall");
     let out = rested.apply(&Action::Rest(Rest::For(Duration::hours(1))));
     assert_eq!(rested.turn(), waited.turn());
     assert_eq!(out.elapsed, Duration::seconds(6 * waited.turn()));
@@ -572,7 +522,7 @@ fn resting_accounts_for_fast_creatures() {
 
 #[test]
 fn speed_never_reaches_the_perception_snapshot() {
-    let mut w = world("track");
+    let mut w = at("track");
     run(&mut w, "wait wait");
     let dump = crate::dump::json(&w, &[], false).to_string();
     assert!(dump.contains("seen_actors"));
@@ -584,7 +534,7 @@ fn speed_never_reaches_the_perception_snapshot() {
 
 /// The track after a wait and a step: someone owes energy.
 fn mid_track() -> World {
-    let mut a = world("track");
+    let mut a = at("track");
     run(&mut a, "wait move:E");
     assert!(a.state().actors.values().any(|a| a.energy < 0));
     a
@@ -593,14 +543,15 @@ fn mid_track() -> World {
 #[test]
 fn energy_is_saved() {
     let a = mid_track();
-    let b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("loads");
+    let b = crate::save::decode(&crate::save::encode(&a), a.content().clone()).expect("loads");
     assert_eq!(b.state(), a.state());
 }
 
 #[test]
 fn a_loaded_game_goes_on_as_the_saved_one() {
     let mut a = mid_track();
-    let mut b = crate::save::decode(&crate::save::encode(&a), CONTENT.clone()).expect("loads");
+    let content = a.content().clone();
+    let mut b = crate::save::decode(&crate::save::encode(&a), content).expect("loads");
     run(&mut a, "wait move:E move:E rest:1h");
     run(&mut b, "wait move:E move:E rest:1h");
     assert_eq!(b.state(), a.state());
@@ -621,20 +572,20 @@ fn a_player_not_ready_to_act_is_no_state_the_game_loads() {
     let player = state.player;
     state.actors.get_mut(&player).expect("player").energy = -1;
     assert!(matches!(
-        World::from_state(CONTENT.clone(), state),
+        World::from_state(a.content().clone(), state),
         Err(WorldError::InconsistentState(_))
     ));
 }
 
 #[test]
 fn replays_reproduce_every_action_of_every_creature() {
-    let mut w = world("track");
+    let mut w = at("track");
     let mut replay = Replay::new(&w);
     let actions = "move:E move:E wait rest:10m skip:1h move:W move:S move:W descend wait ascend";
     for action in parse_actions(actions).expect("actions") {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    let played = replay.run(CONTENT.clone()).expect("replay verifies");
+    let played = replay.run(w.content().clone()).expect("replay verifies");
     assert_eq!(played.state(), w.state());
 }
