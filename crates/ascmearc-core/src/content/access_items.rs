@@ -3,9 +3,8 @@
 
 use super::{
     Affixes, Content, Gems, ItemClassDef, ItemClassId, ItemKind, MAX_ITEM_LEVEL,
-    MaterialDef, MaterialId, ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
-    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid, TrapDef,
-    TrapDisarm, TrapHarm, TrapId, UniqueDef, part,
+    ObjectDef, ObjectId, Part, PartDef, PartId, Reading, RecipeDef,
+    RecipeId, Recipes, ScrollLabelDef, SlotDef, SlotId, SpellId, TrapAvoid, TrapDisarm, TrapHarm, UniqueDef, part,
 };
 
 use crate::object::Stack;

@@ -2,7 +2,7 @@
 
 use super::{
     Content, ContentError, ContentFiles, CreatureId, Gems, HungerDef, ItemClassId, MaterialDef,
-    MaterialId, ObjectDef, ObjectId, SignPart, duplicate_id, gem, grimoire, hunger, item_class,
+    ObjectDef, SignPart, gem, grimoire, hunger, item_class,
     kit, load_table, object, part, slot, validate::check_effects,
 };
 use crate::content::Trait;
@@ -113,7 +113,7 @@ impl Content {
         let mut paths = Vec::with_capacity(specs.len());
         let mut lit = Vec::with_capacity(specs.len());
         for (path, spec) in specs {
-            let id = self.objects.name(path, &spec.id)?;
+            self.objects.name(path, &spec.id)?;
             let ornament = match &spec.ornament {
                 Some(part) => Some(self.part_id(part).ok_or_else(|| {
                     ContentError::new(

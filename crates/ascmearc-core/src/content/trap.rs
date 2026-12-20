@@ -49,7 +49,6 @@ use crate::dice::{Dice, Roll};
 use crate::geom::Dir;
 use crate::noise::{MAX_LOUDNESS, SoundKind};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 /// Index of a trap definition in [`super::Content::trap_defs`]. Ids are assigned in file order,
 /// so the content fingerprint covers them.

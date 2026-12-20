@@ -1,8 +1,8 @@
 //! Content's accessors for damage, resources, statuses, and diseases.
 
 use super::{
-    Content, DamageTypeDef, DamageTypeId, DiseaseDef, DiseaseId, Healing, ResourceDef, ResourceId,
-    StatusDef, StatusId,
+    Content, DamageTypeId, Healing, ResourceId,
+    StatusId,
 };
 use std::collections::BTreeMap;
 

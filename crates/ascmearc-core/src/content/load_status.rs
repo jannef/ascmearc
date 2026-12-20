@@ -1,6 +1,6 @@
 //! Loading statuses and diseases.
 
-use super::{Content, ContentError, ContentFiles, DiseaseId, StatusId, disease, status};
+use super::{Content, ContentError, ContentFiles, disease, status};
 
 impl Content {
     /// Statuses (optional: none): `data/status.toml` (the healing rules) and a file per status in
