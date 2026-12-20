@@ -111,15 +111,19 @@ const LEGEND: [(char, &str); 12] = [
     ('k', "creature = \"trap_guard\""),
 ];
 
-/// The built-in trap rows that `traps` does not define by id, after `traps`, under no rules table
-/// (every rule at its default): what the built-in vaults and rigs name still loads.
+/// The built-in rules tables, then `traps`, then the built-in trap rows that `traps` does not
+/// define by id: what the built-in vaults and rigs name still loads.
 pub(super) fn traps_with(traps: &str) -> String {
     let builtin = ContentFiles::builtin().table_text("traps");
-    let kept = builtin.split("\n[[trap]]").skip(1).filter(|row| {
+    let mut rows = builtin.split("\n[[trap]]");
+    let rules = rows.next().unwrap_or_default();
+    let kept = rows.filter(|row| {
         let id = row.trim_start().lines().next().unwrap_or_default();
         !traps.contains(&format!("\n{id}\n"))
     });
-    kept.fold(traps.to_string(), |text, row| text + "\n[[trap]]" + row)
+    kept.fold(format!("{rules}\n{traps}"), |text, row| {
+        text + "\n[[trap]]" + row
+    })
 }
 
 /// A hall of `map` with the fixture traps and creatures, `q` standing for `q`.

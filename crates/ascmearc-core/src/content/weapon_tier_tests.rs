@@ -15,7 +15,7 @@ fn weapons() -> impl Iterator<Item = &'static ObjectDef> {
 
 #[test]
 fn every_weapon_costs_within_its_tiers_band() {
-    let tiers = (CONTENT.action_costs().weapon_tiers()).expect("[weapon_tiers] in actions.toml");
+    let tiers = CONTENT.action_costs().weapon_tiers();
     for def in weapons() {
         let tier = (def.tier).unwrap_or_else(|| panic!("`{}` has no tier", def.id));
         let cost = (def.attack_cost).unwrap_or_else(|| panic!("`{}` has no cost", def.id));
@@ -30,7 +30,7 @@ fn every_weapon_costs_within_its_tiers_band() {
 
 #[test]
 fn every_weapon_of_every_material_costs_within_the_bound_of_its_base() {
-    let tiers = (CONTENT.action_costs().weapon_tiers()).expect("[weapon_tiers] in actions.toml");
+    let tiers = CONTENT.action_costs().weapon_tiers();
     let bound = tiers.material_bound;
     for def in weapons() {
         let object = CONTENT.object_id(&def.id).expect("an object");

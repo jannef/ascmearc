@@ -760,11 +760,11 @@ pub struct Content {
     traps: Vec<TrapDef>,
     trap_ids: BTreeMap<String, TrapId>,
     /// The chance of stepping onto a known trap unharmed (`[avoid]` in `data/traps.toml`).
-    trap_avoid: TrapAvoid,
+    trap_avoid: Loaded<TrapAvoid>,
     /// Disarming a known trap (`[disarm]` in `data/traps.toml`).
-    trap_disarm: TrapDisarm,
+    trap_disarm: Loaded<TrapDisarm>,
     /// What a trap's damage may be cut by (`[harm]` in `data/traps.toml`).
-    trap_harm: TrapHarm,
+    trap_harm: Loaded<TrapHarm>,
     /// The numbers of searching for hidden features (`data/rules/search.toml`).
     search: Loaded<SearchRules>,
     /// The numbers of working an item at an anvil (`data/rules/temper.toml`).
@@ -916,7 +916,7 @@ pub struct Content {
     faiths: Faiths,
     /// The altars' kinds and weights (`data/altars.toml`).
     altars: Loaded<Altars>,
-    races: Races,
+    races: Loaded<Races>,
     /// Every creature type's racial table, by type, derived at load (`content/species.rs`,
     /// `data/rules/polymorph.toml`): `None` for a type with a race, which uses the race's.
     species: Vec<Option<RaceDef>>,
@@ -1126,7 +1126,7 @@ impl Content {
         content.load_faiths(files)?;
         let path = "data/races.toml";
         let text = files.get(path)?;
-        content.races = Races::parse(path, text, &content)?;
+        content.races = Races::parse(path, text, &content)?.into();
         let path = "data/names.toml";
         let text = files.get(path)?;
         content.names = Names::parse(path, text, &content)?;
@@ -1326,9 +1326,10 @@ impl Content {
         burst::check_effects(&content)?;
         let path = "data/traps.toml";
         let text = files.get(path)?;
-        let (traps, ids, rules) = trap::parse(path, text, &content)?;
+        let (traps, ids, (avoid, disarm, harm)) = trap::parse(path, text, &content)?;
         (content.traps, content.trap_ids) = (traps, ids);
-        (content.trap_avoid, content.trap_disarm, content.trap_harm) = rules;
+        (content.trap_avoid, content.trap_disarm) = (avoid.into(), disarm.into());
+        content.trap_harm = harm.into();
         // Learning spells: mishaps name statuses and creatures.
         content.study = content.load_rules(files)?;
         content.mishaps = learning::parse(files.table("mishaps"), &content)?;

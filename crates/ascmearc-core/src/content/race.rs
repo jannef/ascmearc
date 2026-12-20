@@ -44,7 +44,6 @@ fn scaled_nearest(value: u32, percent: u16) -> u32 {
 #[serde(deny_unknown_fields)]
 struct RaceFile {
     base_potential: u8,
-    #[serde(default)]
     bulk: Bulk,
     #[serde(default)]
     looks: Looks,
@@ -53,7 +52,7 @@ struct RaceFile {
 
 /// How Strength and Toughness move a body's mass (`[bulk]`, [`crate::body::bulk`]): each point
 /// of the two together above or below `pivot` adds or takes `per_mille` thousandths, within
-/// `least` and `most` thousandths. Without the table nothing moves it.
+/// `least` and `most` thousandths.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Bulk {
@@ -61,17 +60,6 @@ pub struct Bulk {
     pub per_mille: u16,
     pub least: u16,
     pub most: u16,
-}
-
-impl Default for Bulk {
-    fn default() -> Self {
-        Self {
-            pivot: 0,
-            per_mille: 0,
-            least: 1000,
-            most: 1000,
-        }
-    }
 }
 
 /// The bands of the words the character screen says of a body (`[looks]`,
@@ -396,7 +384,7 @@ impl RaceDef {
 }
 
 /// Every race, and the base every potential starts from.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Races {
     /// What every potential is before the race adjusts it.
     pub base_potential: u8,
@@ -654,7 +642,9 @@ mod tests {
         crate::test_support::builtin().skill_id(id).expect(id)
     }
 
-    const ONE: &str = "base_potential = 15\n[[race]]\nid = \"human\"\nname = \"Human\"\n\
+    const ONE: &str = "base_potential = 15\n\
+                       bulk = { pivot = 0, per_mille = 0, least = 1000, most = 1000 }\n\
+                       [[race]]\nid = \"human\"\nname = \"Human\"\n\
                        description = \"Everywhere.\"\nvision = \"normal\"\n\
                        age = [16, 35]\n";
 
@@ -866,11 +856,14 @@ mod tests {
                 "race `human`: unknown weapon skill `whips`",
             ),
             (
-                format!("{ONE}{}", ONE.replace("base_potential = 15\n", "")),
+                format!("{ONE}{}", &ONE[ONE.find("[[race]]").expect("a race")..]),
                 "duplicate race id `human`",
             ),
             (
-                "base_potential = 15\nrace = []\n".into(),
+                format!(
+                    "{}race = []\n",
+                    &ONE[..ONE.find("[[race]]").expect("a race")]
+                ),
                 "at least one race",
             ),
             (
