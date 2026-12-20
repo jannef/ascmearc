@@ -252,7 +252,7 @@ fn at_chance(chance: u8, edit: impl Fn(&str) -> String) -> Content {
 
 /// Every generated floor of every branch holds at most its `per_level` special rooms (a hidden
 /// cave is its own step's, not drawn), a castle's roles counted; a floor whose chance is sure
-/// holds exactly that many, but for a castle's.
+/// holds exactly that many.
 fn every_floor_holds_its_share(content: &Content, seed: u64) -> Result<(), TestCaseError> {
     for dungeon in content.dungeons() {
         let campaign = dungeon.campaign.as_deref().unwrap_or("showcase");
@@ -262,6 +262,10 @@ fn every_floor_holds_its_share(content: &Content, seed: u64) -> Result<(), TestC
                 Some(_) => dungeon.pit_level_id(1, floor),
                 None => dungeon.level_id(floor),
             };
+            // A castle's roof holds no rooms (`castle/roof.rs`).
+            if dungeon.is_roof(floor) {
+                continue;
+            }
             let (Some(odds), Ok(level)) = (
                 dungeon.room_odds(floor),
                 generate(content, (campaign, seed), &id, None),
@@ -274,10 +278,7 @@ fn every_floor_holds_its_share(content: &Content, seed: u64) -> Result<(), TestC
                 .count();
             let most = usize::from(odds.per_level);
             prop_assert!(drawn <= most, "{id} seed {seed}: {drawn} rooms");
-            // A castle's rooms are its roles': a floor may hold none a role room fits.
-            let castle = (dungeon.plan(floor))
-                .is_some_and(|p| p.generator.kind() == crate::content::GeneratorKind::Castle);
-            if odds.chance >= 100 && !castle {
+            if odds.chance >= 100 {
                 prop_assert_eq!(drawn, most, "{} seed {}", id, seed);
             }
         }

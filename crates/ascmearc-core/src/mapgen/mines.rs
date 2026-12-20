@@ -159,7 +159,7 @@ pub(super) fn build(
     if let Some(key) = needs.key {
         lock_chambers(canvas, rng, &mine, key);
     }
-    special_rooms(canvas, rng, &mine);
+    special_rooms(canvas, rng, &mine, up);
     shops(canvas, rng, &mine);
     timber(canvas, rng, &mine, open);
     // What is left of the lodes in the rock, where the veins lie.
@@ -925,7 +925,11 @@ fn lock_chambers(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, key: ObjectId)
 }
 
 /// Chambers may be special, as rooms are on a rooms floor: the chamber with its walls and way in.
-fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine) {
+/// A floor worked so open that no chamber fits makes its special rooms as a cave does.
+fn special_rooms(canvas: &mut Canvas, rng: &mut Rng, mine: &Mine, up: Pos) {
+    if mine.chambers.is_empty() {
+        return special::cave_rooms(canvas, rng, up);
+    }
     let budget = special::budget(canvas, rng);
     let spots: Vec<special::Spot> = (mine.chambers.iter())
         .map(|chamber| special::Spot {
