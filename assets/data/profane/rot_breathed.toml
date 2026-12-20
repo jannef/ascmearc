@@ -12,6 +12,6 @@ effects = [
     { kind = "resist", damage = "necrotic", value = 50 },
     { kind = "healing_percent", value = -25 },
 ]
-# Written here, on the later of the two (docs/design/profane-gifts.md §6.5): made symmetric at
+# Written here, on the later of the two: made symmetric at
 # load. Rotting flesh does not knit.
 excludes = ["quick_knit"]

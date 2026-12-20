@@ -38,7 +38,7 @@ file itself, so a loader that adds every file it is given in turn (`english.rs`'
 `add_templates`, a repeated id taking the later one) reads the merge; every loader of a language
 file goes through `in_dir`. `ContentFiles::insert` replaces a file whole, layers and all.
 
-**Text mods** (#1892; `docs/design/localization.md` §11). A mod whose files all lie under
+**Text mods** (#1892). A mod whose files all lie under
 `lang/` (or that has none) is a text mod: `ContentFiles::overlay` classifies it by its paths
 (`content::is_text_path`; `Mod::is_text` says the same), never by a flag in `mod.toml`, so a mod
 cannot claim to be text while it changes a rule. A text mod changes how the game reads, never
@@ -81,8 +81,7 @@ glyph anywhere in JuliaMono draws as itself (docs/dev/rendering.md "The font", #
 `messages/` and `ui/` files, and the settings screen lists it; or it replaces one of the game's
 language files whole (an English one included). Such a mod is a content mod like any other for
 now: the save and the replay record it and refuse its absence. Exempting a mod whose files all
-lie under `lang/` (a text mod) from the fingerprint and the save's `mods` is still to come
-(`docs/design/localization.md` §11).
+lie under `lang/` (a text mod) from the fingerprint and the save's `mods` is still to come.
 
 **The CLI** takes `--mod DIR` too (`ascmearc-cli/src/main.rs`).
 

@@ -1,4 +1,4 @@
-# An arrowhead (docs/design/professions.md §10, docs/design/recipes.md §7; #1336): the one
+# An arrowhead (#1336): the one
 # intermediate a smith makes for the fletcher, by the score from an ingot at an anvil
 # (recipes/metalcraft/arrowheads.toml). One object for arrows and bolts alike: a head is a head,
 # and the recipe decides what it tips. A stack of another metal carries it as its main part ("20

@@ -1,7 +1,7 @@
-# Campaign-owned (docs/design/campaign.md §3.6): the Ascmearc's own type, which only its files
+# Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The outlaws (docs/design/adventurers-guild.md §8, #424): a footpad with a short bow, who
+# The outlaws (#424): a footpad with a short bow, who
 # stops a cart from the hedge before the others step out. A dagger for when the arrows are gone.
 [[creature]]
 id = "footpad_archer"

@@ -218,7 +218,7 @@ for the page being hidden. A run that ended by an ending (`WorldState::ending`, 
 follow) deletes that character's files as `on_death` does and opens the end screen
 (`docs/dev/screens.md`); there is no "keep playing".
 
-**The graveyard** (#1137, `crates/ascmearc/src/graveyard.rs`, design `monster-dread.md` §9.5):
+**The graveyard** (#1137, `crates/ascmearc/src/graveyard.rs`):
 `on_death` also appends the character to `graveyard.toml` beside `settings.toml` (the config
 folder; portable mode's `ascmearc-data/config`; the web's `localStorage` key
 `ascmearc/graveyard.toml`), one `[[fallen]]` table each (`name`, `race`, `class`,
@@ -251,7 +251,7 @@ menu's Graveyard screen reads it whole, ordered by `graveyard::by_score` (`grave
 entries with a `score` first, by it, then `when`; then those without, by `xp`, then `level`,
 then `when`; all most first; ties the last written first; `docs/dev/screens.md`).
 
-**The score** (`ascmearc-core/src/perception/score.rs`, design `graveyard-score.md`):
+**The score** (`ascmearc-core/src/perception/score.rs`):
 `PerceptionView::own_score` is `None` while the run goes on and, once it has ended, the sum of
 five terms whose numbers are `[score]` in `assets/data/experience.toml` and the ending row's
 `score` (`endings.toml`'s field reference): `Progress::peak_danger` (the highest

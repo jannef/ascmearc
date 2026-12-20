@@ -1,5 +1,5 @@
-//! Corpses, the living, and offences (`world/faith/sacrifice.rs`; the design
-//! `docs/design/sacrifice.md` §2.2 to §2.4, its K3 tests): a corpse's worth by its creature's
+//! Corpses, the living, and offences (`world/faith/sacrifice.rs`; its K3 tests): a corpse's worth
+//! by its creature's
 //! level and a faith's row of 0 over its side's; the living taken (an ally, a helpless one) and
 //! slain by the player's hand with no corpse, what it carried left on the altar; the summoned,
 //! the unique, the awake foe, and a god of the Light's altar leaving a creature be; a spoiled

@@ -401,7 +401,7 @@ fn a_change_made_while_underground_is_no_news_on_coming_back_up() {
     assert!(weather_messages(&w).is_empty(), "{:?}", texts(&w));
 }
 
-/// Snow's news (`docs/design/snow.md` §6), compared as the rain's is: snow starting or growing
+/// Snow's news, compared as the rain's is: snow starting or growing
 /// heavier is said (it stops a rest), the rest only noted.
 #[test]
 fn the_snow_is_news_as_the_rain_is() {

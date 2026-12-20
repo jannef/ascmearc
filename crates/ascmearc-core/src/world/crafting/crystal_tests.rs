@@ -1,4 +1,4 @@
-//! Magic crystals in play (docs/design/enchanting.md §5, §10; `world/crafting/crystal.rs`): consuming one
+//! Magic crystals in play (`world/crafting/crystal.rs`): consuming one
 //! through `eat` (the mana capped at the maximum, `[consume] marks` Willpower marks a crystal,
 //! the step toward evil diminishing, from the floor too, the rare materials refused with no
 //! time, a replay), and salvage's affix checks (a crystal of the affix's colour by the check,

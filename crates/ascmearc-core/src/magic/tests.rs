@@ -812,7 +812,7 @@ fn a_spell_scroll_is_found_from_its_own_item_level_and_not_below() {
     }
 }
 
-/// Fixture affixes for the system effects (docs/design/affixes-systems.md): no shipped file has
+/// Fixture affixes for the system effects: no shipped file has
 /// them yet, so the tests bring their own.
 const SYSTEM_AFFIXES: &str = r#"
 [[prefix]]
@@ -882,7 +882,7 @@ fn system_effects_sum_and_pooled_ones_by_their_resource() {
     assert_eq!(mods.get(Effect::ManaCost), 5);
     assert_eq!(mods.get(Effect::SpellEase), 0, "local: not the wearer's");
     assert_eq!(Mods::local(&inventory[2], &c).get(Effect::SpellEase), 7);
-    // In words, once identified (docs/design/affixes-systems.md §11).
+    // In words, once identified.
     let mut known = inventory[1].clone();
     known.identify();
     let mut armour = inventory[2].clone();

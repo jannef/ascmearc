@@ -1,5 +1,5 @@
-//! A fresh corpse's gifts to the stats (`world/health/eat.rs::corpse_gifts`, design
-//! `docs/design/stat-training.md` §8): sure training marks into the pile, a rare chance to widen
+//! A fresh corpse's gifts to the stats (`world/health/eat.rs::corpse_gifts`): sure training marks
+//! into the pile, a rare chance to widen
 //! the potential, never a score; the tags' defaults under each creature's own `on_eat`; the
 //! words; Gourmand's doubling; and nothing from a rotten or vomited corpse.
 
@@ -393,7 +393,7 @@ fn skill_gifts_without_words_are_refused() {
     assert!(e.contains("unknown skill `decypher_script`"), "{e}");
 }
 
-// Profane corpses (docs/design/profane-gifts.md §4, §7.2, §9; `world/character/profane.rs::profane_meal`):
+// Profane corpses (`world/character/profane.rs::profane_meal`):
 // Gnægan's meal, the draw, and the pull toward evil.
 
 /// A giant rat out of sight that walks into view while the player eats.

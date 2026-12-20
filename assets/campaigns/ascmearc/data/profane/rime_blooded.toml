@@ -1,4 +1,4 @@
-# Campaign-owned: Hrīmwyrm's signature gift (docs/design/profane-gifts.md §5), given sure by its
+# Campaign-owned: Hrīmwyrm's signature gift, given sure by its
 # corpse's `on_eat.gives` and never drawn (`only`, weight 0). Its tier groups it in the wiki.
 # Its fire vulnerability stays (§14, D8); with Hate-wyrm's heart the two wyrms sum.
 [[gift]]

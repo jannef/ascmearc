@@ -1,5 +1,5 @@
-# A morning star, forged at an anvil from the smith's metal stock (docs/design/recipes.md §6
-# "Melee weapons", the metal route; docs/dev/crafting.md). The stock is priced by the weight.
+# A morning star, forged at an anvil from the smith's metal stock (the metal route;
+# docs/dev/crafting.md). The stock is priced by the weight.
 [[recipe]]
 id = "morning_star"
 result = { object = "morning_star" }

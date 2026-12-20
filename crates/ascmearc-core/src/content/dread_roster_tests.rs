@@ -1,4 +1,4 @@
-//! The dread sort (docs/design/monster-dread.md §6, §8; #1124): what every dread type holds to.
+//! The dread sort (#1124): what every dread type holds to.
 //! Dread is a flag, not a tier: a dread type keeps the rarity it had.
 
 use crate::test_support::builtin;

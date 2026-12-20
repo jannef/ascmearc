@@ -1,4 +1,4 @@
-//! The unseen (docs/design/monster-dread.md §5.10, §5.11; docs/dev/creatures.md "The unseen"):
+//! The unseen (docs/dev/creatures.md "The unseen"):
 //! how a creature type keeps out of the player's sight. `shadowy = true` is a plain flag on the
 //! type (unseen in the dark); `invisible` is either `invisible = true`, never seen (the
 //! invisible stalker), or `[creature.invisible]`, a fading it gives itself on a cooldown (the

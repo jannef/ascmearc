@@ -1,5 +1,4 @@
-//! The dead of past runs, as statues' names (#1137, design
-//! `docs/design/monster-dread.md` §9.5) and on gravestones (#1258,
+//! The dead of past runs, as statues' names (#1137) and on gravestones (#1258,
 //! `world/fixtures/graves.rs`); and those who left by an ending that was a loss, as statues on a
 //! burial ground's plinths (design `docs/design/first-victory.md` §5.6).
 //!

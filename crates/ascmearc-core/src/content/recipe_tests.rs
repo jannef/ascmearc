@@ -1,4 +1,4 @@
-//! Recipes as data (`data/recipes/<skill>/<id>.toml`, docs/design/professions.md §6; #1334): the
+//! Recipes as data (`data/recipes/<skill>/<id>.toml`, #1334): the
 //! built-in ones load, a generic one of every field loads, and every check at load refuses.
 
 use super::{Content, ContentFiles, InputKind, PartSource, RecipeCount, RecipeUse};
@@ -578,7 +578,7 @@ fn the_recipes_require_the_data_they_read() {
     );
 }
 
-/// The shipped missiles (docs/design/recipes.md §6 "Missiles"; #1336): the arrows' head from
+/// The shipped missiles (#1336): the arrows' head from
 /// arrowheads, then bone and stone, or none (the brittle arrow); counted; and the head's sources
 /// checked against the arrow's `made_of`.
 #[test]

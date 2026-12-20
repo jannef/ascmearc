@@ -4,8 +4,8 @@
 //!
 //! Each modifier is applied at exactly one step and read nowhere else: of [`super::loot`]'s
 //! procedure, `quantity` at the count ([`super::loot::count`]), `rarity` at the rarity draw
-//! (step 3), `unique` at the drop pool's check (step 3b, [`super::drop_pool::draw`]); of wealth's
-//! (docs/design/wealth.md §3.5), `coins` and `gems` at their kind's chance and amount in the purse
+//! (step 3), `unique` at the drop pool's check (step 3b, [`super::drop_pool::draw`]); of wealth's,
+//! `coins` and `gems` at their kind's chance and amount in the purse
 //! ([`crate::wealth::purse`], by [`crate::wealth::scale`]). The item steps never read `coins` or
 //! `gems`, and the purse never reads the item fields; and each source draws its items, its
 //! coins, and its gems from generators of their own ([`crate::rng::Rng::fork`]). So a modifier

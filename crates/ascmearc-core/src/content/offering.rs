@@ -1,6 +1,6 @@
 //! What each god takes on its altar and what offends it (`offerings` and `offences` rows of
 //! `piety.toml`'s `[side.*]` and of each faith's `[faith.piety]`; the sacrifice,
-//! `world/faith/sacrifice.rs`; the design `docs/design/sacrifice.md` §2.2 to §2.4). A row names
+//! `world/faith/sacrifice.rs`). A row names
 //! one key:
 //!
 //! - `class`: an item class (`item_classes.toml`), never a corpse;

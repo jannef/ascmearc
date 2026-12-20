@@ -1,5 +1,5 @@
-# A great sword, forged at an anvil from the smith's metal stock (docs/design/recipes.md §6
-# "Melee weapons", the metal route; docs/dev/crafting.md). The stock is priced by the weight.
+# A great sword, forged at an anvil from the smith's metal stock (the metal route;
+# docs/dev/crafting.md). The stock is priced by the weight.
 [[recipe]]
 id = "great_sword"
 result = { object = "great_sword" }

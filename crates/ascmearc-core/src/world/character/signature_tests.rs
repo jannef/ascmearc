@@ -1,4 +1,4 @@
-//! The layer bosses' signature gifts (docs/design/profane-gifts.md §5; P4, #1627): each corpse's
+//! The layer bosses' signature gifts (P4, #1627): each corpse's
 //! own gift held after the meal, its stats moved, its resistance totals; the two wyrms' sums
 //! (#1620: uncapped totals, 75 effective); one Fire breath, the larger; the abilities' source.
 

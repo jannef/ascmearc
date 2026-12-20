@@ -1040,7 +1040,7 @@ pub struct Content {
     /// Talents (`data/talents/`, its trees and systems too); none without the
     /// files.
     talents: TalentBook,
-    /// The profane gifts (`data/profane/`, docs/design/profane-gifts.md), talents of the
+    /// The profane gifts (`data/profane/`), talents of the
     /// `profane` tree too; none without the files or the talents.
     profane: ProfaneTable,
     /// The templates (`data/templates/`, docs/design/polymorph.md §3), talents of the `template`

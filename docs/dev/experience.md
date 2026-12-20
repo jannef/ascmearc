@@ -3,8 +3,7 @@
 Developer notes for working on this part of Ascmearc; the
 rules it implements are in spec/10-combat.md.
 
-Experience (M21; to 60 in M30, #226, design `docs/design/progression.md`
-§3; to 100 for the prestige classes in #877 and back to 60 when the owner removed them, #2174:
+Experience (M21; to 60 in M30, #226; to 100 for the prestige classes in #877 and back to 60 when the owner removed them, #2174:
 `max_level` 60 is every class's last level, and `Experience::level_for(xp, factor)` stops there;
 `MAX_LEVEL` 100 stays the highest a creature's level may be): `content/experience.rs` holds the rules from `data/experience.toml`: the level curve in
 kills (`[kills]`: `plateau`, `ramp`, `slope_per_100`, and the creature XP `guideline`), turned
@@ -47,7 +46,7 @@ the UI reads `PerceptionView::own_experience()`. Other kills (traps, creatures) 
 one exception: a kill by an ally of the player's pays the player through `earn_kill_at` at
 `World::ally_share()` (their talents' highest `ally_share`, never below the allies' `ally_percent`;
 `docs/dev/allies.md`; `fight.rs::dies`), as the owner decided. A creature made of another
-(`Actor::split_from`, `world/creatures/split.rs::offspring_share`; docs/design/monster-dread.md §5.5) pays
+(`Actor::split_from`, `world/creatures/split.rs::offspring_share`) pays
 less, after any ally's share: a half cut off a splitting creature `content::HALF_SHARE` (25 %),
 one that crawled out of a corpse `CORPSE_SHARE` (10 %); the first-kill bonus is scaled with it,
 and neither counts toward a quest's kills (`tally_kill` is skipped). Otherwise:

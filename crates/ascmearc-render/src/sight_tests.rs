@@ -1,4 +1,4 @@
-//! The LOS mask (`sight.wgsl`; #2544, `docs/design/gpu-visual-light.md` §9 slice 2): bloom's
+//! The LOS mask (`sight.wgsl`; #2544): bloom's
 //! halos, a glowing glyph's glow, and the heat haze stop at the edge of the cells in sight (the
 //! map's light flags `LIT`, or `MARKED`: seen in the dark by an effect over it), and draw
 //! nothing over any other cell. Drawn on the shared device, so `#[ignore]`d (`test_gpu.rs`).

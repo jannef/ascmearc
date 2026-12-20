@@ -1,6 +1,5 @@
-# A piece of some material (the designs:
-# docs/design/animated-objects.md §9.2, docs/design/professions.md §3): what a broken item falls
-# to, by the parts it was made of (crate::piece::break_up), and the material stock salvage gives
+# A piece of some material: what a broken item falls to, by the parts it was made of
+# (crate::piece::break_up), and the material stock salvage gives
 # and recipes take. One object for every material with a group, as the loose gem is one object
 # for every gem: its material names it by its group's form word ("a steel ingot", "3 hardwood
 # billets", "a bolt of wool"; stock.toml; "a piece of X" for a group without one), colours it,

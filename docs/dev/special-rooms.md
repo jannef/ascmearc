@@ -1,7 +1,6 @@
 # Special rooms
 
-Developer notes for special rooms (the second wave's design is
-`docs/design/special-rooms.md`). Moved out of `docs/dev/mapgen.md` in #402: every special-rooms
+Developer notes for special rooms. Moved out of `docs/dev/mapgen.md` in #402: every special-rooms
 change edits this file, not the generator notes.
 
 ## Data
@@ -190,7 +189,7 @@ fixture branch favours teeming dens (`xtask/src/bench.rs`).
 
 ## Homes of animated things
 
-#487 (animated objects A5, `docs/design/animated-objects.md` §10.4): the armoury and the
+#487 (animated objects A5): the armoury and the
 workshop, teeming dens with two additions any den kind may use.
 
 - **A den's own population** (`swarm.population` → `Swarm::kinds`): `den::fill` draws its
@@ -255,7 +254,7 @@ the inner cells; each cell taken once. Saved: `lifted` and `sealed` on `SpecialR
 
 ## Treasure rooms
 
-#617 (chests C5, docs/design/chests-and-treasure.md §6.1, §6.3–6.6). `mapgen/treasury.rs`:
+#617 (chests C5). `mapgen/treasury.rs`:
 
 - **Eligibility** (the `fits` closure `special::pick` takes, besides `eligible` and `peopled`):
   on a rooms level, `fits_room`: the room has a door, no staircase, nothing lying in it (the
@@ -489,7 +488,7 @@ everyone, `Regard::Ignored`).
 Rules (`world/fixtures/shrine.rs`): `LevelState::shrine_at(content, pos)` (the room's `Shrine` and its
 side) and `Shrine::regard(side, shrine_side(actor))` (`Welcome`, `Unwelcome`, `Ignored`):
 `shrine_side` is the player's faith's side (`FaithDef::side`; neutral, so ignored, with no
-faith or one of no side; the band no longer matters, `docs/design/prayer.md` §8.2, #2179 S5)
+faith or one of no side; the band no longer matters, #2179 S5)
 and a creature's `Actor::nature`. Three
 hooks, one line each: `World::dwell` ends with `dwell_shrine` (the status through `afflict`, as
 a room's `status`; `World::dwelling_here` counts a level with a shrine, so `pass_time` and
@@ -502,7 +501,7 @@ south of its altars.
 
 ## Forges and tempering
 
-#418, #1022, `docs/design/skill-uses.md` §6.7 M0. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
+#418, #1022. Data: the `forge` effect, the terrain `anvil` (`π`, no light, a `description`), the
 `temper` action cost (1000 a turn), `data/rules/temper.toml` (`content::TemperRules`: `seconds = 600`,
 `difficulty = 13`, `per_attempt = 2`, `most = 3`, `most` at most `worked::GRADES`' length), and
 Metalcraft's `craft` benefit and `temper` mark (`data/skills/`; `skills::Effect::Craft`, `Use::Temper`,

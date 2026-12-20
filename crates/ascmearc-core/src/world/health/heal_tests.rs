@@ -539,7 +539,7 @@ fn wolf_bleeding() -> (World, ActorId, crate::geom::Dir) {
     (w, wolf, dir)
 }
 
-/// Design ranger-companion.md §9, "Tending": anyone trained in Heal, from the start.
+/// Tending: anyone trained in Heal, from the start.
 #[test]
 fn an_allys_ailment_beside_the_player_is_offered_by_name_and_way() {
     let (w, _, dir) = wolf_bleeding();

@@ -1,5 +1,5 @@
-# The list of systems a talent may name in its `systems` (the wiki's talents-by-system matrix;
-# docs/design/progression.md §8). Systems are broad: a system of the game (combat,
+# The list of systems a talent may name in its `systems` (the wiki's talents-by-system matrix).
+# Systems are broad: a system of the game (combat,
 # stealth, magic, light, hunger, ...), never a sub-feature. A single special room effect, a
 # monster family's gimmick, a chest kind, or an info readout extends its parent system and is
 # no tag of its own (#773 folded Mimics into chests, Prayer into special rooms, Bounties and

@@ -32,14 +32,14 @@
 #   pay_debt           paying a shopkeeper what you owe
 #   eat_kin            eating the corpse of one of your own race (a creature's `race`), or of a
 #                      creature who talks (has a dialogue) and is not hostile to you
-#   eat_profane        eating a profane corpse (a layer boss's, its gifts taken:
-#                      docs/design/profane-gifts.md); default 0
-#   craving_threshold  a row of the ratfolk craving crossed, its talent given (rules/craving.toml,
-#                      docs/design/ratfolk-craving.md); default 0
+#   eat_profane        eating a profane corpse (a layer boss's, its gifts taken);
+#                      default 0
+#   craving_threshold  a row of the ratfolk craving crossed, its talent given
+#                      (rules/craving.toml); default 0
 #   craving_gift       a profane gift the ratfolk craving gives (from 500 corpses), as
 #                      eat_profane; default 0
-#   consecrate         every use of Consecrate: an unholy place lifted or an altar made old
-#                      (docs/design/faithless-priest-paladin.md §1); default 0
+#   consecrate         every use of Consecrate: an unholy place lifted or an altar made old;
+#                      default 0
 #   desecrate          every use of Defile: ground cursed or an altar made old; default 0
 #   consume_crystal    consuming a magic crystal (from the Consume list, `e`; crystals.toml), a
 #                      crystal; default 0

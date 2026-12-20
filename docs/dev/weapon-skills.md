@@ -77,7 +77,8 @@ blocks trains no weapon skill; `World::level_of` weighs the opponent by its crea
 `World::news`, said after the attack's own messages (`say_news`, also at the end of
 `perceive` for a block in a creature's turn). Starting values roll from
 their own stream (`character/weapon-skills/...`), so stat rolls never move. Presentation reads
-`PerceptionView::own_weapon_skills` only: values and a bar, **never a benefit**. The benefit tables (#554, docs/design/combat-progression.md §3, §5; written per step, values 10 to 100): steps 1 to 5 keep the first
+`PerceptionView::own_weapon_skills` only: values and a bar, **never a benefit**. The benefit tables
+(#554, written per step, values 10 to 100): steps 1 to 5 keep the first
 tables' numbers, steps 6 to 10 grow by family (light blades, precise, heavy, middling, launchers
 and thrown; a pattern for writing the arrays, not a data concept);
 `rank_ten_holds_the_family_tables` holds every skill's and style's value 100 to the design's table. `MAX_SAVING` is 60 (crossbows' `reload` at
@@ -137,7 +138,7 @@ attack `with` the off-hand weapon or the shield (`Actor::attack_skill` tells the
 `content/weapon_skill.rs` (`styles_are_checked`), `world/combat/style_tests.rs`; wiki tables
 `styles.md`, `style-benefits.md` and the classes' column.
 
-**Stance styles** (#3014, `docs/design/martial-arts.md` N3): a style with `stance = "<id>"` in
+**Stance styles** (#3014): a style with `stance = "<id>"` in
 place of a `grip` (`Style { grip: None, stance }`) is fought in that martial stance with the
 weapon skills its `weapons` lists (blows' only, `Role::Unarmed` and `Role::Melee`, at least one;
 the loader refuses both or neither of `grip` and `stance`, a stance no martial row has

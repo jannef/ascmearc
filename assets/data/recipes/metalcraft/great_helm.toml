@@ -1,5 +1,5 @@
-# A great helm, with studs, forged at an anvil from the smith's metal stock (docs/design/recipes.md
-# §6 "Helmets", the metal route; docs/dev/crafting.md). The stock is priced by the weight.
+# A great helm, with studs, forged at an anvil from the smith's metal stock (the metal route;
+# docs/dev/crafting.md). The stock is priced by the weight.
 [[recipe]]
 id = "great_helm"
 result = { object = "great_helm" }

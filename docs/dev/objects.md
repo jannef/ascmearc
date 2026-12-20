@@ -277,7 +277,7 @@ any grouped material, worth nothing), so what is saved never outweighs the items
 `piece::salvage_batch` is how many of a stack make a piece (docs/dev/crafting.md "Salvage"). Tests: `piece.rs` (names, weight, value, colour, stacking, the dagger with a ruby, the
 long sword, a stack, paper, the one-piece floor).
 
-**Stock** (#1332; the design: docs/design/professions.md §3, §4): the piece is the professions'
+**Stock** (#1332): the piece is the professions'
 material stock, by weight; no other stock object exists. One piece is 500 g of steel
 (`weight = 500`; another material 500 × its `weight` %), item class `materials` (before `gems`
 in `item_classes.toml`), and never loot (no `kind`, so no `frequency`: a shop lays it out at the
@@ -292,7 +292,7 @@ gems' row, else its group's) and `World::profession_of(material) -> Option<(Skil
 (`world/items/stock.rs`) are the one read: nothing in code names a group or a skill. Jewelcraft
 (Dexterity, verb Cut) works stone, resin, and the gems.
 
-**Stock extensions** (#1349; docs/design/recipes.md §3): a `[[group]]` row's `unit` (default 1,
+**Stock extensions** (#1349): a `[[group]]` row's `unit` (default 1,
 the loader refuses 0) is how many pieces' worth one piece of the group is: `piece::unit(content,
 def, stack)` (1 for anything but a piece; `Stock::unit_of`) multiplies `Stack::weight` and
 `Stack::value`, so one piece's grams are 500 × `weight` % × `unit` and `count_for` (which weighs
@@ -330,7 +330,8 @@ Cēaptūn lays out steel and iron ingots in its smithy (a wood billet is worth n
 `content/stock.rs` (professions, overrides, the loader's refusals), `world/items/stock.rs`
 (`profession_of`, Cēaptūn's piles through a save, the shops, herbs and essences, the alchemist).
 
-**Material drops** (#1341, P15; the design: docs/design/recipes.md §9, §10): a dead creature's body leaves stock on its cell. `data/drops/<tag>.toml`, one file per
+**Material drops** (#1341, P15): a dead creature's body leaves stock on its cell.
+`data/drops/<tag>.toml`, one file per
 creature tag (the file name is the tag; `README.toml` skipped), holds `bodiless` (default false)
 and `[[drop]]` rows `{ material | object, count (dice), chance (percent) }`; a creature's own
 `[[creature.drops]]` rows (the same shape) add to its tags', and `drops_from_tags = false`
