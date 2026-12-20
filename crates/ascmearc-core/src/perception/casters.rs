@@ -4,10 +4,10 @@
 //! under the sky, with only what that shadow's shape needs; nothing of it is drawn. A box's
 //! shadow (a wall's) is the game's light already.
 
+use super::Viewing;
 use super::seeing::Seeing;
-use super::{Sight, Viewing};
 use crate::geom::Pos;
-use crate::light::ShadowSteps;
+use crate::light::{Area, ShadowSteps};
 
 /// A thing out of sight whose sky shadow falls on open ground seen: its glyph and heights, never
 /// what it is.
@@ -23,11 +23,17 @@ pub struct HiddenCaster {
 }
 
 /// The cells not seen whose sky shadow, drawn by their glyph, falls on an open cell seen under
-/// the sky, in position order: walked back from each such cell toward the sun and each moon that
-/// shines, as far as the tallest glyph's shadow reaches. None on the overworld, where nothing
-/// casts its glyph's shadow.
+/// the sky, in position order: from the sun and each moon that shines, each cell not seen within
+/// the tallest glyph's shadow of the cells seen walks its own shadow. None on the overworld,
+/// where nothing casts its glyph's shadow.
 pub(super) fn hidden(v: &Viewing, seeing: &Seeing) -> Vec<HiddenCaster> {
     let Some(sky) = v.sky.as_ref().filter(|_| !v.overworld) else {
+        return Vec::new();
+    };
+    let (width, height) = (v.level.width(), v.level.height());
+    let Some(Area { min, max }) =
+        Area::around(seeing.visible_cells.iter().copied(), 0, width, height)
+    else {
         return Vec::new();
     };
     let tallest = (v.content.terrain_defs().iter())
@@ -38,19 +44,21 @@ pub(super) fn hidden(v: &Viewing, seeing: &Seeing) -> Vec<HiddenCaster> {
     let shadows = sun
         .into_iter()
         .chain(sky.moons.iter().filter(|m| m.shines()).map(|m| m.shadow));
-    let seen = |p: Pos| seeing.sight.get(p).is_some_and(|s| *s != Sight::Hidden);
-    let open = (seeing.visible_cells.iter().copied()).filter(|&p| !v.is_opaque(p) && v.exposed(p));
-    let open: Vec<Pos> = open.collect();
+    let lit = |p: Pos| seeing.is_visible(p) && !v.is_opaque(p) && v.exposed(p);
     let mut casters = Vec::new();
     for shadow in shadows {
-        for p in &open {
-            for (k, (dx, dy)) in ShadowSteps::new(shadow, tallest).enumerate() {
-                let q = Pos::new(p.x - dx, p.y - dy);
-                let Some(def) = v.terrain(q) else {
+        // Where a cell whose shadow reaches a cell seen can stand.
+        let (dx, dy) = ShadowSteps::new(shadow, tallest).last().unwrap_or((0, 0));
+        for y in min.y - dy.max(0)..=max.y - dy.min(0) {
+            for x in min.x - dx.max(0)..=max.x - dx.min(0) {
+                let q = Pos::new(x, y);
+                let Some(def) = v.terrain(q).filter(|_| !seeing.is_visible(q)) else {
                     continue;
                 };
                 let glyph_height = def.glyph_shadow_height();
-                if !seen(q) && k < ShadowSteps::new(shadow, glyph_height).len() {
+                if ShadowSteps::new(shadow, glyph_height)
+                    .any(|(dx, dy)| lit(Pos::new(x + dx, y + dy)))
+                {
                     casters.push(HiddenCaster {
                         pos: q,
                         glyph: def.glyph_at(q),
