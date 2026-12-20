@@ -1,10 +1,9 @@
 //! The desktop hosts' sound, the window's and the terminal's (docs/design/audio.md §2.3,
 //! §6.5): with a client that gives a maker (with its stream makers), the desktop's
-//! [`Output`](crate::Output) on cpal's devices; else nothing. No device leaves
-//! the game silent, never stopped. Each tick the set-up thread's news reach the client's input
-//! (`AudioOpened`, `AudioClosed`), and the frame's [`Audio`](ascmearc_engine::Audio) is
-//! forwarded with whether the host has the focus. Nothing of the sound is made here: the
-//! game's thread only forwards.
+//! [`Output`](crate::Output) on cpal's devices; else nothing. No device leaves the game silent,
+//! never stopped. Each tick the set-up thread's news reach the client's input (`AudioOpened`,
+//! `AudioClosed`), and the frame's [`Audio`](ascmearc_engine::Audio) is forwarded with whether
+//! the host has the focus. Nothing of the sound is made here: the game's thread only forwards.
 
 use crate::Line;
 use ascmearc_engine::{BufferMaker, Frame, InputEvent, StreamMaker};

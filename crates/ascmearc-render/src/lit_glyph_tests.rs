@@ -1,6 +1,6 @@
-//! Free glyphs lit by the map's light in the vertex shader (`free_glyph.wgsl::lit_colours`,
-//! #2544 slice 1) on a real device: a glyph of solid ink filling a cell of four pixels, over a
-//! black map of four cells whose light the tests set cell by cell.
+//! Free glyphs lit by the map's light in the vertex shader (`free_glyph.wgsl::lit_colours`) on a
+//! real device: a glyph of solid ink filling a cell of four pixels, over a black map of four cells
+//! whose light the tests set cell by cell.
 
 use super::tests::{LightGrid, LightSources, TestLight};
 use super::tests::{frame, linear};
@@ -225,8 +225,8 @@ fn in_dynamic_light_a_glyph_takes_the_point_sources() {
     );
 }
 
-/// A glyph's look (#2587) is made of unlit colours and lit after it is made: at the far end of
-/// its breath, a lit glyph draws as the same glyph in its far colour with no look.
+/// A glyph's look is made of unlit colours and lit after it is made: at the far end of its breath,
+/// a lit glyph draws as the same glyph in its far colour with no look.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_look_is_lit_as_the_glyph_is() {
@@ -236,7 +236,7 @@ fn a_look_is_lit_as_the_glyph_is() {
     let light = || TestLight::Grid(grid([Some(0.5); 4]));
     let at = |glyph: GlyphInstance, looks: Vec<GlyphLook>| {
         let mut frame = scene(light(), glyph);
-        // Halfway through a breath of `BREATH_PERIOD` (6 s): its far end.
+        // Halfway through a breath of `BREATH_PERIOD`: its far end.
         frame.map.params.time = 3.0;
         frame.glyphs.looks = Some(looks);
         rows(&gpu, &frame)
@@ -319,10 +319,10 @@ fn air_dims_the_ground_and_a_lit_glyph_and_the_grids_light_lights_none_of_it() {
     );
 }
 
-/// The air's glow fades with the distance from the light through it (#3562): each light's
-/// light reaching the air is kept `e^(−dim · density · d)` at `d` cells from it, so with
-/// `air_dim` 1 in air of density 1 the air glows as it does with no fade on the light's own
-/// cell, and three cells away as a light `e^-3` as bright would make it.
+/// The air's glow fades with the distance from the light through it: each light's light reaching
+/// the air is kept `e^(−dim · density · d)` at `d` cells from it, so with `air_dim` 1 in air of
+/// density 1 the air glows as it does with no fade on the light's own cell, and three cells away as
+/// a light `e^-3` as bright would make it.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_airs_glow_fades_with_the_distance_from_the_light() {

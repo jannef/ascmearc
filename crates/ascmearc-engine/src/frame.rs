@@ -1,11 +1,10 @@
 //! [`Frame`]: what the client asks its host to show and do after one frame.
 //!
 //! The layers, bottom to top: [`Frame::map`] (lit by [`Frame::light`], burnt away by
-//! [`Frame::burn`]), the glow's halos
-//! ([`Frame::glow`]), the particles ([`Frame::particles`]) about the free glyphs
-//! ([`Frame::glyphs`]), the glow's glints, the
-//! tints ([`Post::tints`]), the frosts ([`Post::frosts`]), and [`Frame::ui`]; bloom over all
-//! but the frosts and the UI ([`Post::bloom`]), and the warp ([`Post::warp`]) with it.
+//! [`Frame::burn`]), the glow's halos ([`Frame::glow`]), the particles ([`Frame::particles`])
+//! about the free glyphs ([`Frame::glyphs`]), the glow's glints, the tints ([`Post::tints`]),
+//! the frosts ([`Post::frosts`]), and [`Frame::ui`]; bloom over all but the frosts and the UI
+//! ([`Post::bloom`]), and the warp ([`Post::warp`]) with it.
 //!
 //! It grows field by field as the layers move across the seam (`docs/dev/client.md`, "The
 //! plan"): a field is added in the change that makes the host read it from here, never before.
@@ -147,11 +146,10 @@ pub struct Warp {
 /// How many [`Warp::rings`] a frame draws.
 pub const MAX_RINGS: usize = 4;
 
-/// A sway of the whole clip: `d = (amplitude[0] · sin(phase + k·y),
-/// amplitude[1] · cos(phase + k·x))`, `x` and `y` from the clip's top left, `k` 2π over
-/// `wavelength`. With no
-/// wavelength the clip moves as one, on an ellipse as the client turns `phase` (a slow sway);
-/// with one, rows and columns move apart in a travelling wave (a waver, as under water).
+/// A sway of the whole clip: `d = (amplitude[0] · sin(phase + k·y), amplitude[1] · cos(phase +
+/// k·x))`, `x` and `y` from the clip's top left, `k` 2π over `wavelength`. With no wavelength
+/// the clip moves as one, on an ellipse as the client turns `phase` (a slow sway); with one,
+/// rows and columns move apart in a travelling wave (a waver, as under water).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Sway {
     /// The largest displacement across and down, in pixels.
@@ -309,7 +307,6 @@ mod tests {
         assert_eq!(Two.within(&[]), Off);
     }
 
-    /// A black tint over a clip of 200 by 100 pixels.
     fn black(falloff: Option<Falloff>) -> Tint {
         Tint {
             clip: Rect {
@@ -378,7 +375,6 @@ mod tests {
         assert_eq!(tint.opacity([10.01, 0.0]), 0.8);
     }
 
-    /// A warp over a clip of 200 by 100 pixels from (10, 20).
     fn warp(sway: Sway, rings: Vec<Ring>) -> Warp {
         Warp {
             clip: Rect {

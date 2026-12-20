@@ -1,14 +1,13 @@
 // Copyright © 2026 Janne Lê Forsell. Part of Ascmearc: https://github.com/jannef/ascmearc
 // Licensed under the GNU General Public License, version 3 only, with additional terms under
 // its section 7(b): see LICENSE and NOTICE in this crate's directory.
-//! The engine's renderer: it takes [`Frame`]s and draws them with wgpu (#2227;
-//! `docs/dev/client.md`, "The engine's renderer"). A crate that wants the seam alone depends
-//! on `ascmearc-engine` and compiles none of it.
+//! The engine's renderer: it takes [`Frame`]s and draws them with wgpu (`docs/dev/client.md`, "The
+//! engine's renderer"). A crate that wants the seam alone depends on `ascmearc-engine` and compiles
+//! none of it.
 //!
 //! A host makes a [`Gpu`] and a [`Renderer`], then for every frame of the client calls
-//! [`Renderer::take`], and [`Renderer::draw`] for each frame it shows. For now the only target
-//! is a texture ([`Offscreen`], read back as RGBA bytes): there is no window and no winit here
-//! yet.
+//! [`Renderer::take`], and [`Renderer::draw`] for each frame it shows, into a texture (a window's
+//! surface, or [`Offscreen`] read back as RGBA bytes): the window itself is the host's.
 //!
 //! **What a frame carries only when it changed stays here** (`store.rs`): the atlases, the
 //! consoles' cells, the light, the free glyphs, the glow's quads. So every frame is taken, in
@@ -17,19 +16,17 @@
 //! **The layers, bottom to top**: the map console, the glow's halos, the particles of the layer
 //! `under` ([`particles`]), the free glyphs' first part, the particles of the layer `over`, the
 //! rest of the free glyphs, the glow's glints (the same quads again, `top` set), the tint when
-//! there is one, the UI console. All in one pass, each over the last with straight alpha, into
-//! the output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s
-//! screen pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into
-//! the screen (`screen.rs`), read where the warp moves it, the halos only over the map's cells
-//! in sight (the LOS mask, `sight.wgsl`, which also keeps a glyph's glow, the heat haze, and the
-//! glow's halos off the cells out of sight); with a warp and no bloom the same
-//! screen pass without halos or exposure (`warp.rs`); with frosts alone the pass goes into the
-//! screen itself. The
-//! frosts (`frost.rs`) are drawn over the screen, the UI over them, untouched, and the whole
-//! goes to the output. No tonemapping and no depth. The scene's pass has the samples a pixel the
-//! frame's [`Multisampling`] asks (four by default), the most the adapter offers that is no more
-//! ([`Renderer::info`]); its target and pipelines are made anew when that changes
-//! (`pipelines.rs`, `Pipelines::resample`).
+//! there is one, the UI console. All in one pass, each over the last with straight alpha, into the
+//! output. With bloom the pass, but for the UI, goes into an HDR texture, and [`bloom`]'s screen
+//! pass dims it a little about a bright flash ([`exposure`]) and adds the halos, into the screen
+//! (`screen.rs`), read where the warp moves it, the halos only over the map's cells in sight (the
+//! LOS mask, `sight.wgsl`, which also keeps a glyph's glow, the heat haze, and the glow's halos off
+//! the cells out of sight); with a warp and no bloom the same screen pass without halos or exposure
+//! (`warp.rs`); with frosts alone the pass goes into the screen itself. The frosts (`frost.rs`) are
+//! drawn over the screen, the UI over them, untouched, and the whole goes to the output. No
+//! tonemapping and no depth. The scene's pass has the samples a pixel the frame's [`Multisampling`]
+//! asks, the most the adapter offers that is no more ([`Renderer::info`]); its target and pipelines
+//! are made anew when that changes (`pipelines.rs`, `Pipelines::resample`).
 //!
 //! **A lost device** loses everything here: the host makes both anew and asks the client for a
 //! whole frame ([`Gpu::lost`]).
@@ -95,8 +92,8 @@ use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
-/// A console: its parameters, its four per-cell textures, and its shiny cells. Its light is the map's
-/// ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
+/// A console: its parameters, its four per-cell textures, and its shiny cells. Its light is the
+/// map's ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
 #[derive(Debug)]
 struct ConsoleLayer {
     params: Uniform,
@@ -104,9 +101,10 @@ struct ConsoleLayer {
     fg: Texels,
     bg: Texels,
     anims: Texels,
-    /// The snow on the cells ([`Cells::snow`]).
+    /// The snow on the cells ([`Cells::snow`](ascmearc_engine::Cells::snow)).
     snow: Texels,
-    /// The shiny cells ([`Cells::shiny`]), an instance each of the painted highlights' draw.
+    /// The shiny cells ([`Cells::shiny`](ascmearc_engine::Cells::shiny)), a highlight draw's
+    /// instance each.
     shiny: Growing,
     /// The burn mask's parameters and field (the map's: the UI's stays off).
     burn: Uniform,
@@ -569,7 +567,7 @@ impl Renderer {
         if let Some(instances) = glyphs.instances.take() {
             (self.glyph_instances).set(gpu, &bytes::glyph_instances(&instances));
         }
-        // The title's dabs outnumber a run's free glyphs many times over (#3335).
+        // The title's dabs outnumber a run's free glyphs many times over.
         self.glyph_instances.settle(gpu);
         if let Some(looks) = glyphs.looks.take()
             && self.glyph_looks.set(gpu, &bytes::glyph_looks(&looks))
@@ -874,8 +872,7 @@ impl Renderer {
             let (map_console, free_glyphs, particles) = match self.compose.mode {
                 LightMode::Dynamic => (&p.console_dynamic, &p.glyphs_dynamic, &p.particles_dynamic),
                 LightMode::Basic => (&p.console, &p.glyphs, &p.particles),
-                // The free glyphs and the particles are lit a vertex at a time: as in basic
-                // light.
+                // The free glyphs and the particles are lit a vertex at a time: as in basic light.
                 LightMode::Flat => (&p.console_flat, &p.glyphs, &p.particles),
             };
             cover(&mut pass, map_console.get(hdr), map);

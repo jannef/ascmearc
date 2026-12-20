@@ -134,7 +134,6 @@ fn a_console_is_drawn_cell_by_cell_from_the_top_left() {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_layers_lie_in_order() {
     let Some(gpu) = gpu() else { return };
-    // A free glyph over the map's bottom-left cell, in pixels with y down.
     let mut first = frame();
     first.glyphs.instances = Some(glyph([0.0, 2.0], [1.0; 4]));
     let free = picture(&gpu, std::slice::from_ref(&first));
@@ -294,9 +293,8 @@ fn what_a_frame_does_not_carry_stays_as_it_was() {
     );
 }
 
-/// A long list of free glyphs, then a short one and frames that carry none (#3335): the
-/// glyphs' buffer shrinks to fit within some frames, and the frames after it still draw the
-/// short list's glyph.
+/// A long list of free glyphs, then a short one and frames that carry none: the glyphs' buffer
+/// shrinks to fit within some frames, and the frames after it still draw the short list's glyph.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_glyph_buffer_shrinks_and_keeps_drawing_what_it_was_given() {
@@ -346,9 +344,9 @@ fn bloom_adds_a_halo_to_what_is_overbright_and_changes_nothing_else() {
     assert!(at(&glowing, 2, 3)[0] > 0, "{:?}", at(&glowing, 2, 3));
 }
 
-/// Eye adaptation (#2257): a frame much of whose screen is overbright dims the rest (the red
-/// cell), at once with no time since the last frame drawn; dark frames after it bring the
-/// exposure back, slowly, to exactly 1. The UI is drawn over all of it, never dimmed.
+/// Eye adaptation: a frame much of whose screen is overbright dims the rest (the red cell), at once
+/// with no time since the last frame drawn; dark frames after it bring the exposure back, slowly,
+/// to exactly 1. The UI is drawn over all of it, never dimmed.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
@@ -365,8 +363,8 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     let red = |picture: &[[u8; 4]]| at(picture, 0, 0)[0];
     let first = shown(&gpu, &mut renderer);
     let flash = red(&first);
-    // A quarter of the screen four times white: the deepest dip, to `EXPOSURE_MIN` (0.3,
-    // about 150 in sRGB), though the halos add a little back.
+    // A quarter of the screen four times white: the deepest dip, to `EXPOSURE_MIN`, though the
+    // halos add a little back.
     assert!(flash < 200, "{flash}");
     // The flash itself is not dimmed.
     assert_eq!(at(&first, 0, 3), WHITE);
@@ -395,10 +393,9 @@ fn a_bright_flash_dims_the_rest_and_dark_frames_bring_it_back() {
     assert_eq!(step(2.0), plain);
 }
 
-/// The exposure's easing read back (#2617): a flash, then dark frames a sixtieth of a second
-/// apart, eases from the first dark frame until the exposure is exactly 1 again (it is under 1
-/// after a second, and 1 by 1.25 s: `exposure.rs`), and is told once each way. A dip held under
-/// a flash that stays is not easing, and neither is a frame without bloom.
+/// The exposure's easing read back: a flash, then dark frames a sixtieth of a second apart, eases
+/// from the first dark frame until the exposure is exactly 1 again, and is told once each way. A
+/// dip held under a flash that stays is not easing, and neither is a frame without bloom.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_exposure_is_easing_until_it_is_back_at_one() {
@@ -771,7 +768,7 @@ fn turned_glyph() -> Frame {
 }
 
 /// With multisampling off a pixel is the turned glyph's or the map's, wholly; with two or four
-/// samples some edge pixel is part of each (#3296).
+/// samples some edge pixel is part of each.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn multisampling_off_draws_whole_pixels_and_more_samples_part_ones() {
@@ -795,7 +792,7 @@ fn multisampling_off_draws_whole_pixels_and_more_samples_part_ones() {
 }
 
 /// A change of multisampling between frames draws what a renderer made for it draws, with
-/// bloom and without: the scene's target and pipelines are made anew (#3296).
+/// bloom and without: the scene's target and pipelines are made anew.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_change_of_multisampling_draws_as_a_new_renderer_does() {
@@ -1228,10 +1225,10 @@ fn a_resize_reallocates() {
     assert_eq!(shown, fresh(&gpu, &frosted, [6, 4]));
 }
 
-/// The exposure's measure averaged down by `reduce` (#2257): a screen of white whose left part
-/// is a little overbright, at sizes whose quarter is past `bloom::REDUCED` a side (260x140: two
-/// reduce passes; 65x37, odd: one), dims the white by the target of the true overbright mean,
-/// within the 8-bit readback and the filtering.
+/// The exposure's measure averaged down by `reduce`: a screen of white whose left part is a little
+/// overbright, at sizes whose quarter is past `bloom::REDUCED` a side (260x140: two reduce passes;
+/// 65x37, odd: one), dims the white by the target of the true overbright mean, within the 8-bit
+/// readback and the filtering.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_exposure_measures_the_mean_of_the_whole_screen() {
@@ -1417,7 +1414,7 @@ fn a_morph_halfway_is_a_shape_between_the_two() {
 }
 
 /// A glyph the snow does not bury (255, left as it is; 0, standing in it) that is too light for
-/// the snow turns dark in its own hue, so a way in or a mountain reads on the white (#3596); a
+/// the snow turns dark in its own hue, so a way in or a mountain reads on the white; a
 /// dark one keeps its colour.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]

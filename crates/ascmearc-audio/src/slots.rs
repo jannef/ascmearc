@@ -14,7 +14,7 @@
 //!
 //! The streams are rendered here into a scratch made with the slots, a mixer's piece (at most
 //! `BLOCK` frames) at a time, and added onto their buses' left and right, and the rear pair
-//! of a stream with rears (a hall, #2452) onto the bus's rear plane; a stream has no feed for
+//! of a stream with rears (a hall) onto the bus's rear plane; a stream has no feed for
 //! a subwoofer. Nothing here allocates or frees.
 
 use super::mix::{BLOCK, Scratch};

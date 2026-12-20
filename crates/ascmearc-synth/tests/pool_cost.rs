@@ -356,8 +356,7 @@ fn the_stages_cost() {
 #[ignore = "a measurement: run in release with --ignored --nocapture"]
 fn the_shipped_patches_cost() {
     // The sound files named by `PATCHES` (paths, `:` between them): the game's are the
-    // orchestra's file and the portative's own. The crate's tests read nothing outside it
-    // unless told to (#2444).
+    // orchestra's file and the portative's own.
     let Ok(paths) = std::env::var("PATCHES") else {
         println!("PATCHES names no sound files: nothing to measure");
         return;
@@ -499,7 +498,7 @@ fn cost_of(sound: &Sound, rates: &[u32], players: u16) -> Vec<f64> {
     out
 }
 
-/// Music's hall (#2452; docs/dev/music.md "The hall"): its two rooms a sample, at the shipped
+/// Music's hall (docs/dev/music.md "The hall"): its two rooms a sample, at the shipped
 /// numbers, against a piece's voices. Once a stream, not once a voice: the fastest of many
 /// slices of a second of noise.
 #[test]

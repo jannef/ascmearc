@@ -2,12 +2,11 @@
 //! graphics quality by ([`Frame::measure_fill`](ascmearc_engine::Frame::measure_fill);
 //! `docs/dev/settings.md`, "The graphics quality").
 //!
-//! **What it draws is the real particle draw**: `particles.wgsl`'s pipeline in the scene's
-//! format (HDR with bloom) at the scene's samples a pixel (the frame's multisampling; started
-//! again when that changes), over the smooth atlas, offscreen at
-//! [`SIZE`]. One **layer** covers the whole target once with cell-sized quads ([`CELLS`] of
-//! [`CELL`] pixels, every particle alive and still), and a batch is one render pass of `k`
-//! layers, submitted on its own.
+//! **What it draws is the real particle draw**: `particles.wgsl`'s pipeline in the scene's format
+//! (HDR with bloom) at the scene's samples a pixel (the frame's multisampling; started again when
+//! that changes), over the smooth atlas, offscreen at [`SIZE`]. One **layer** covers the whole
+//! target once with cell-sized quads ([`CELLS`] of [`CELL`] pixels, every particle alive and
+//! still), and a batch is one render pass of `k` layers, submitted on its own.
 //!
 //! **How a batch is timed.** By the clock, as the CPU sees the GPU finish it: batches are
 //! queued back to back, so the GPU goes from one straight to the next, and a batch took from
@@ -19,15 +18,15 @@
 //! host queued since the last step, whose work its time would count: it only warms. Not the
 //! GPU's own timer: on an Apple M5 Pro, wgpu 30's end-of-pass timestamps read 0.
 //!
-//! **The recipe** (#2268): `k` doubles from 2 until a batch takes [`BATCH_NS`] (at most
-//! [`MOST_LAYERS`]); [`HANG_BATCHES`] batches of two layers taking over [`HANG_NS`] end it
-//! there (one may be slow only because it is the first: shaders compiled, the target first
-//! touched). Then [`WARM_NS`] of batches warm the GPU up (a GPU that idles between short jobs
-//! never clocks up), and [`RUNS`] batches are timed, as many again if their spread (the
-//! interquartile range) is over [`SPREAD`] of their median. The median, over `k` layers of the
-//! target's pixels, is the answer: nanoseconds a pixel. Batches are queued a frame's worth ahead
-//! and the host steps the probe once a tick, so no frame waits on it; after [`GIVE_UP`] it
-//! answers `None`. The numbers are starting points to calibrate, not standards.
+//! **The recipe**: `k` doubles from 2 until a batch takes [`BATCH_NS`] (at most [`MOST_LAYERS`]);
+//! [`HANG_BATCHES`] batches of two layers taking over [`HANG_NS`] end it there (one may be slow
+//! only because it is the first: shaders compiled, the target first touched). Then [`WARM_NS`] of
+//! batches warm the GPU up (a GPU that idles between short jobs never clocks up), and [`RUNS`]
+//! batches are timed, as many again if their spread (the interquartile range) is over [`SPREAD`] of
+//! their median. The median, over `k` layers of the target's pixels, is the answer: nanoseconds a
+//! pixel. Batches are queued a frame's worth ahead and the host steps the probe once a tick, so no
+//! frame waits on it; after [`GIVE_UP`] it answers `None`. The numbers are starting points to
+//! calibrate, not standards.
 
 use super::bytes;
 use super::compose::Lit;
@@ -228,8 +227,7 @@ pub(super) struct FillProbe {
     samples: Option<wgpu::TextureView>,
     target: wgpu::TextureView,
     hdr: bool,
-    /// The desktop's polling thread, which ends when this is dropped (`None`: it could not
-    /// start).
+    /// The desktop's polling thread, which ends when this is dropped (`None`: it could not start).
     #[cfg(not(target_arch = "wasm32"))]
     poller: Option<std::sync::mpsc::Sender<()>>,
     flight: VecDeque<Batch>,
@@ -453,8 +451,8 @@ fn spread(times: &[f64]) -> f64 {
 mod tests {
     use super::*;
 
-    // On the device the crate's GPU tests share: on a slow one (lavapipe) the probe may give up
-    // and answer `None`.
+    // On the device the crate's GPU tests share: on a slow one (lavapipe) the probe may give up and
+    // answer `None`.
     #[test]
     #[ignore = "renders a frame: run locally with --ignored"]
     fn the_probe_answers_in_its_time_with_a_positive_measure_or_none() {
@@ -478,7 +476,7 @@ mod tests {
         // A frame's present takes the device's lock that a waiting poll holds while the GPU
         // works; so does a texture's destroy, timed here between the steps. A waiting poll
         // (lavapipe: 29-50 ms a destroy) holds back nearly every step; a busy machine holds back
-        // some at random (#2388), so the median is checked, not the slowest. The first step's
+        // some at random, so the median is checked, not the slowest. The first step's
         // is left out (lavapipe starts cold). `the_probe_never_waits_in_the_device` checks the
         // poll itself, which this timing cannot see on every GPU.
         let mut destroys = Vec::new();

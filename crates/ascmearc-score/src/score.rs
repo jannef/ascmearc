@@ -49,7 +49,7 @@ pub struct Channel {
     pub pan: Fixed,
     /// dB.
     pub gain: Fixed,
-    /// The section's players: each note played by this many voices, 1 to 32; 1 is the sound as
+    /// The section's players: each note played by this many voices; 1 is the sound as
     /// written.
     pub players: u16,
     /// A General MIDI program, for the MIDI export only ([`crate::midi`]).

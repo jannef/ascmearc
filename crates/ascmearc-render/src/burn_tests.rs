@@ -1,6 +1,6 @@
-//! The map console's burn mask (`burn.wgsl`, `Frame::burn`; #2400, #2421) on a real device: the
-//! console of `tests.rs` (two by two cells of two pixels: red ink top left, a green background
-//! top right, black below) burnt away pixel by pixel to blue, each pixel at its own stage.
+//! The map console's burn mask (`burn.wgsl`, `Frame::burn`) on a real device: the console of
+//! `tests.rs` (two by two cells of two pixels: red ink top left, a green background top right,
+//! black below) burnt away pixel by pixel to blue, each pixel at its own stage.
 
 use super::tests::frame;
 use super::*;
@@ -259,7 +259,7 @@ fn only_the_field_burns_and_never_the_ui() {
     assert_eq!(picture(&gpu, &[ui]), WHOLE);
 }
 
-// --- The map's fire (`BurnMode::Map`, #2463) ---------------------------------------------
+// --- The map's fire (`BurnMode::Map`) ---------------------------------------------
 
 /// The map mode's look 0: it burns, painted blue, its char light grey to heavy black, its hot
 /// colour green; look 1 is soot, half of the way to the light grey.
@@ -369,8 +369,8 @@ fn a_caught_cell_is_painted_and_the_fire_stays_in_its_cell() {
     assert!(near(&cell, &[lin([0.0, 0.5, 0.5]); 4]), "{p:?}");
 }
 
-/// The paint is drawn before the light: a map darkened by half (`dim`, its cells unlit)
-/// darkens it too.
+/// The paint is drawn before the light: a map darkened by half (`dim`, its cells unlit) darkens it
+/// too.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn the_paint_is_lit_as_its_cell() {
@@ -459,8 +459,8 @@ fn the_map_mode_is_its_own() {
     assert_eq!(picture(&gpu, &[frame]), [BLACK; 16]);
 }
 
-/// While painted a burning pixel gives off its look's flame, as its cell's flames will,
-/// mottled (still) by up to `BURN_MOTTLE` (0.45) either way.
+/// While painted a burning pixel gives off its look's flame, as its cell's flames will, mottled
+/// (still) by up to `BURN_MOTTLE` either way.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_caught_pixel_gives_off_its_flame() {
@@ -540,7 +540,7 @@ fn the_fire_gives_way_to_the_cells_beside_it() {
     );
 }
 
-/// Two burning cells side by side at different stages meet off the cells' line (#2499): the
+/// Two burning cells side by side at different stages meet off the cells' line: the
 /// left has caught all over and thinned (to no body here: the console's cell shows), the right
 /// is still painted. Without an edge the paint stops exactly on the line; with one, the more
 /// painted cell's paint reaches into the other in places, by a noise, and keeps all its own.
@@ -572,7 +572,7 @@ fn burning_cells_at_different_stages_meet_off_the_cells_line() {
     assert_eq!(column(&edged, 0), column(&WHOLE, 0), "{edged:?}");
 }
 
-/// A thinned burning cell meets a cell outside the fire painted (#2499), so its console's cell
+/// A thinned burning cell meets a cell outside the fire painted, so its console's cell
 /// does not show up to the cells' line: thinned to no body here, nothing of the paint is left
 /// without an edge, and some of it by the line with one.
 #[test]
@@ -593,9 +593,9 @@ fn a_thinned_cell_meets_the_cells_outside_the_fire_painted() {
     assert!(edged.contains(&BLUE), "{edged:?}");
 }
 
-/// A burning cell burns out all over at its moment, by soot too (#2499): the soot's own
-/// moment, later than every fire beside it (here the 100 another fire gave it), is no part of
-/// the cell's, so none of its pixels by the soot burn on after the rest.
+/// A burning cell burns out all over at its moment, by soot too: the soot's own moment, later than
+/// every fire beside it (here the 100 another fire gave it), is no part of the cell's, so none of
+/// its pixels by the soot burn on after the rest.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_cell_by_soot_burns_out_with_itself() {
@@ -609,7 +609,7 @@ fn a_cell_by_soot_burns_out_with_itself() {
     }
 }
 
-/// Grass beside a tree, which burns far longer (#2602): the grass's pixels by the tree read its
+/// Grass beside a tree, which burns far longer: the grass's pixels by the tree read its
 /// burn-out no more than `apart` later than their own, so they burn out with the grass, not
 /// halfway to the tree's, while the tree burns on.
 #[test]
@@ -689,7 +689,7 @@ fn soot_and_the_cells_beside_it_meet_off_the_cells_line() {
     );
 }
 
-/// The map's fire skips what cannot change a pixel (#2507: the burn-out's warp while no texel
+/// The map's fire skips what cannot change a pixel (the burn-out's warp while no texel
 /// about the cell can burn out yet, the overhang's noise while no neighbour is more painted):
 /// pictures with the skips are those without them, pixel for pixel, all through a burn. Texels
 /// a little over a pixel here, so the pixels lie all over their cells and read their own noise

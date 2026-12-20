@@ -40,8 +40,7 @@ pub(crate) fn patches() -> Vec<Sound> {
 /// `abc` compiled with the performance `perf`, or the compile's errors.
 pub(crate) fn try_compiled(abc: &str, perf: &str) -> Result<Compiled, Diagnostics> {
     let p: Performance = toml::from_str(perf).expect("the performance is toml");
-    // The score crate's own defaults: the game's `defaults.toml` holds the same numbers today,
-    // and the crate's tests read nothing outside it (#2444).
+    // The score crate's own defaults: the crate's tests read nothing outside it.
     compile_piece(
         &Sources::new(abc, perf, ""),
         &p,

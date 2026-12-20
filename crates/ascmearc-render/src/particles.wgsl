@@ -70,7 +70,7 @@ struct Emitter {
 @group(1) @binding(4) var mask: texture_2d<u32>;
 @group(1) @binding(6) var smooth_atlas: texture_2d<f32>;
 @group(1) @binding(7) var smooth_sampler: sampler;
-// The solid field and the solid cells it was made from (`solid.rs`, #3522): a particle is not
+// The solid field and the solid cells it was made from (`solid.rs`): a particle is not
 // drawn over a wall, fading out within a fifth of a cell of its face.
 @group(1) @binding(17) var solid_field: texture_2d<f32>;
 @group(1) @binding(18) var solid_cells: texture_2d<u32>;

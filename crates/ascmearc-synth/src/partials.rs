@@ -21,12 +21,12 @@
 //! rate (`osc::fade`) silences what that device cannot carry.
 //!
 //! **The fall is a product, not a formula.** Each partial's gain is multiplied by the same
-//! factor every sample, worked out once from its `decay` and the rate: one multiplication a
-//! partial a sample, where the formula would be an exponential. It starts at the formula's
-//! value at the layer's first sample, so the gain is the formula's at every sample to the
-//! rounding of the products. A gain that falls under [`SILENT`] (−200 dB) is set to exactly 0
-//! and the partial is passed over from then on: no gain decays into the subnormals, and a
-//! long ring costs only the partials still sounding.
+//! factor every sample, worked out once from its `decay` and the rate: one multiplication a partial
+//! a sample, where the formula would be an exponential. It starts at the formula's value at the
+//! layer's first sample, so the gain is the formula's at every sample to the rounding of the
+//! products. A gain that falls under [`SILENT`] is set to exactly 0 and the partial is passed over
+//! from then on: no gain decays into the subnormals, and a long ring costs only the partials still
+//! sounding.
 
 use crate::noise::TURN;
 use crate::osc;

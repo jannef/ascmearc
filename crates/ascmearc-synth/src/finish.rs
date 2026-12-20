@@ -14,7 +14,7 @@
 //! 3. **Find** (a spaced sound): each plane read from its end for the last sample over the
 //!    trim's floor.
 //! 4. **Cut**: the kept frames of each plane moved down to their place in the shorter buffer,
-//!    in place (a plane's new place is never after its old one), the last 5 ms faded, and the
+//!    in place (a plane's new place is never after its old one), the end faded, and the
 //!    buffer shortened.
 //!
 //! A step allocates nothing: the buffer is the one it was given, cut in place (its capacity

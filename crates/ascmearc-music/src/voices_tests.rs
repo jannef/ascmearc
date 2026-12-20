@@ -1,4 +1,4 @@
-//! The voice count's hand fixtures (design §9.4, §16 M2c): each a few notes whose intervals are
+//! The voice count's hand fixtures (design §9.4): each a few notes whose intervals are
 //! worked out here by hand, in exact seconds, against the guard `g` = 250 µs.
 
 use ascmearc_score::score::Score;

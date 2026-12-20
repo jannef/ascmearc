@@ -239,7 +239,7 @@ fn a_gain_past_its_bound_is_refused_at_load() {
     assert!(with(GAIN.1).is_ok());
     let low = with(GAIN.0 - 1).expect_err("refused");
     assert!(low.to_string().contains("note 2: its gain"), "{low}");
-    // Far below −6000 dB, where a product of gains could be subnormal (M3a's review).
+    // Far below −6000 dB, where a product of gains could be subnormal.
     assert!(with(-6001 * 65536).is_err());
     assert!(with(GAIN.1 + 1).is_err());
     // A lane's value and a note ramp's too.
@@ -284,7 +284,7 @@ fn a_ramp_of_what_its_record_cannot_hold_is_refused() {
     let mut pitched = piece.clone();
     pitched.lanes = vec![line(RampParam::Pitch)];
     assert!(PackedPiece::read(&pitched.write()).is_err());
-    // One encoding in both records (#2431): the packed byte is the timed record's, and the
+    // One encoding in both records: the packed byte is the timed record's, and the
     // player's param of it.
     use ascmearc_synth::player::Param;
     for (param, byte, player) in [
@@ -391,9 +391,8 @@ fn the_choice_of_rate_is_the_designs_table() {
 
 #[test]
 fn what_the_fuzzer_found_is_refused() {
-    // `cargo xtask fuzz timed`: a tempo segment that starts before the one ahead of it, whose
-    // seconds were summed before its order was checked (a subtraction that overflowed). The
-    // first byte picks the rate (`fuzz/fuzz_targets/timed.rs`).
+    // A tempo segment that starts before the one ahead of it: its order is checked before its
+    // seconds are summed. The first byte picks the rate (`fuzz/fuzz_targets/timed.rs`).
     let bytes = include_bytes!("../regressions/segments-out-of-order.bin");
     let packed = &bytes[1..];
     assert!(PackedPiece::read(packed).is_err());
@@ -596,7 +595,7 @@ fn the_longest_step_of_a_build_at_the_notes_limit() {
 }
 
 /// `pack` reads only a score's events: one made in code, with no ABC and no compile report,
-/// packs, times, and plays its notes (#2429). Two notes of a second each, a second apart.
+/// packs, times, and plays its notes. Two notes of a second each, a second apart.
 #[test]
 fn a_score_made_in_code_packs_and_plays() {
     use ascmearc_score::fixed::Fixed;

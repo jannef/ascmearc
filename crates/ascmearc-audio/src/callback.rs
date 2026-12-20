@@ -10,7 +10,7 @@
 //! is simply dropped, which frees nothing, since the set-up thread keeps its own until the
 //! ring says the audio side's end is gone, and a stream is forgotten, never freed there.
 //!
-//! **A panic in the mixer stays here** (#3242): it is caught in the block, which is silence, as
+//! **A panic in the mixer stays here**: it is caught in the block, which is silence, as
 //! is every block after it; the mixer is asked nothing more, and [`Callback::lost`] tells the
 //! set-up thread, which ends the sound for the run. Uncaught, it would end the system's audio
 //! thread (Linux, Windows) or, through CoreAudio's C frame, abort the process (macOS). Its

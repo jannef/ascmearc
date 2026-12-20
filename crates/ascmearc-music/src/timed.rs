@@ -7,7 +7,7 @@
 //! line cut where the tempo turns, the patches' levels measured (by the synth's [`Level`]),
 //! the exact voice peak, and the hold the budget asks for.
 //!
-//! **The layout** (little-endian; a header of 233 bytes, then the tables one after another):
+//! **The layout** (little-endian; a header of `HEADER` bytes, then the tables one after another):
 //!
 //! | Table | A record | Bytes |
 //! |---|---|---|
@@ -45,8 +45,7 @@ use crate::reading::Reading;
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 
-/// The format's number. 4: the patches as a list of sounds (`ascmearc_synth::bank`) in place
-/// of a sound set, so the effects set's format is no longer this one's.
+/// The format's number.
 pub(crate) const KIND: u16 = 4;
 
 /// Where the tier and the players' numbers are in the header.
@@ -169,7 +168,7 @@ const SAMPLES: u64 = 1 << 40;
 /// [`ascmearc_synth::level::STEP`]).
 pub(crate) const STEP: usize = 4096;
 
-/// Bytes of the timed score a build's step zeroes at most: a megabyte.
+/// Bytes of the timed score a build's step zeroes at most.
 const ZERO: usize = 1 << 20;
 
 /// The size of the timed score of `packed`, in bytes: the one home of that number, for a program
@@ -818,8 +817,8 @@ struct Work {
 }
 
 /// A timed score being made, a step at a time, so that the thread that makes it can take a
-/// message between two: each step is a bounded piece of work (at most about 4 096 records read,
-/// checked, counted, written, or swept, or a block of a patch's measuring), so a step stays
+/// message between two: each step is a bounded piece of work (at most about `STEP` records
+/// read, checked, counted, written, or swept, or a block of a patch's measuring), so a step stays
 /// under a millisecond for a piece at [`NOTES`](crate::packed::NOTES). It holds the packed bytes
 /// as given (an `Arc<[u8]>` is not copied).
 #[derive(Debug)]
@@ -834,8 +833,8 @@ pub struct TimedBuilder<P: AsRef<[u8]>> {
 }
 
 impl<P: AsRef<[u8]>> TimedBuilder<P> {
-    /// Begins timing `packed` for a device at `rate` Hz at `quality`; a rate outside 8 000 to
-    /// 768 000 Hz is refused. The piece is read and checked, and the tier, the rate, and the
+    /// Begins timing `packed` for a device at `rate` Hz at `quality`; a rate outside
+    /// `range::RATE` is refused. The piece is read and checked, and the tier, the rate, and the
     /// hold chosen ([`tier`]), by the steps: a piece with no rate that fits the budget is
     /// refused by one, with its peak and the rate.
     pub fn new(packed: P, rate: u32, quality: Quality) -> Result<TimedBuilder<P>, Error> {

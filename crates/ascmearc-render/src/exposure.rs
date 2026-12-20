@@ -1,31 +1,31 @@
-//! Eye adaptation (#2257, the owner's idea): when something very bright appears (a lightning
-//! bolt, a fireball), the rest of the screen dims hard and briefly, as eyes adapt, so the flash
-//! pops against a dark world and the world comes back as the eyes recover. An auto-exposure in
-//! bloom's screen pass, on with [`Post::bloom`](ascmearc_engine::Post) and off with it.
+//! Eye adaptation: when something very bright appears (a lightning bolt, a fireball), the rest of
+//! the screen dims hard and briefly, as eyes adapt, so the flash pops against a dark world and the
+//! world comes back as the eyes recover. An auto-exposure in bloom's screen pass, on with
+//! [`Post::bloom`](ascmearc_engine::Post) and off with it.
 //!
 //! **Measured on the GPU**: bloom's quarter-size overbright part is averaged down to one value
 //! (`bloom.wgsl`'s `reduce` passes, then `adapt`), the mean of what the screen has over
 //! [`BLOOM_THRESHOLD`](super::bloom::BLOOM_THRESHOLD), the brightest channel of it. Nothing is
 //! read back: the exposure is kept in a one-texel texture and smoothed there, frame to frame.
 //!
-//! **The target** ([`target`]) is exactly 1 while that mean is at most [`EXPOSURE_FLOOR`]: a
-//! glint, a glowing gem, a lit brazier dim nothing, and a frame with nothing overbright is the
-//! same picture as without adaptation. Past it the target falls by [`EXPOSURE_STRENGTH`] for
-//! each unit, never below [`EXPOSURE_MIN`] (the owner, #2263: "push the effect hard"). At
-//! 1280x720 the bolt's peak, a few frames long, dims the rest to about 0.4 and the fireball's
-//! to about 0.3; the same flash on a larger share of the screen (a smaller window) dims more. The spells' own `darken` (`effects.toml`)
-//! stacks with it.
+//! **The target** ([`target`]) is exactly 1 while that mean is at most [`EXPOSURE_FLOOR`]: a glint,
+//! a glowing gem, a lit brazier dim nothing, and a frame with nothing overbright is the same
+//! picture as without adaptation. Past it the target falls by [`EXPOSURE_STRENGTH`] for each unit,
+//! never below [`EXPOSURE_MIN`]. At 1280x720 the bolt's peak, a few frames long, dims the rest to
+//! about 0.4 and the fireball's to about 0.3; the same flash on a larger share of the screen (a
+//! smaller window) dims more. The spells' own `darken` (`effects.toml`) stacks with it.
 //!
 //! **Applied to what does not glow** (`bloom.wgsl`'s `composite`): a scene pixel over white (the
-//! flash itself) keeps its brightness, less and less dimmed up to [`EXPOSURE_KNEE`] over white, and the halos are added after, undimmed, so the bolt and the
-//! fireball stay as bright as before against the darkened rest.
+//! flash itself) keeps its brightness, less and less dimmed up to [`EXPOSURE_KNEE`] over white, and
+//! the halos are added after, undimmed, so the bolt and the fireball stay as bright as before
+//! against the darkened rest.
 //!
-//! **Smoothed** (`bloom.wgsl`'s `adapt`, at [`rates`]): towards a darker target with the time constant [`ATTACK`] (the dip
-//! is at once), back towards a lighter one with [`RELEASE`] (fast at first, then easing into 1,
-//! as eyes adapt), by the visual time between two drawn frames. With no
-//! time between them (the first frame drawn, a frozen clock: `--freeze-time` captures) the
-//! exposure is its target at once, so a capture shows the adapted picture. Closer than
-//! [`EXPOSURE_SNAP`] to its target, it is the target.
+//! **Smoothed** (`bloom.wgsl`'s `adapt`, at [`rates`]): towards a darker target with the time
+//! constant [`ATTACK`] (the dip is at once), back towards a lighter one with [`RELEASE`] (fast at
+//! first, then easing into 1, as eyes adapt), by the visual time between two drawn frames. With no
+//! time between them (the first frame drawn, a frozen clock: `--freeze-time` captures) the exposure
+//! is its target at once, so a capture shows the adapted picture. Closer than [`EXPOSURE_SNAP`] to
+//! its target, it is the target.
 //!
 //! `bloom.wgsl` mirrors the constants, tested in `shaders.rs`.
 
