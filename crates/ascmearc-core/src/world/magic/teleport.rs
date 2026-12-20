@@ -19,7 +19,7 @@ use crate::geom::Pos;
 use crate::lang::Msg;
 use crate::msg;
 use crate::rng::draw;
-use crate::world::combat::fight::Harm;
+use crate::world::combat::fight::{Cause, Harm};
 use crate::world::{ActorId, World};
 
 impl World {
@@ -155,8 +155,12 @@ impl World {
                 continue;
             };
             let harm = (max.max(0) * i32::from(percent) + 99) / 100;
-            if harm > 0 {
-                self.hurt(id, harm, Harm::Place, events);
+            if harm > 0
+                && self.hurt(id, harm, Harm::Place, events)
+                && id == self.state.player
+                && let Some(death) = &mut self.state.death
+            {
+                death.cause = Some(Cause::Teleport);
             }
         }
     }

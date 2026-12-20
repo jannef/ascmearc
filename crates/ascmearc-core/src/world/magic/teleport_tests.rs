@@ -102,3 +102,15 @@ fn a_teleport_moves_a_rooted_one_and_ends_its_holds() {
     let effects = &w.state.actors[&kobold].effects;
     assert!(holds.iter().all(|&s| !effects.has(s)), "{holds:?}");
 }
+
+#[test]
+fn a_landing_that_kills_the_player_is_the_teleport_s_doing() {
+    let mut w = start(HALL_CONTENT.clone(), 1);
+    let player = w.state.player;
+    let kobold = kobold_at(&mut w, (6, 0), 1000);
+    let at = w.state.actors[&kobold].pos;
+    w.player_mut().hp = 1;
+    w.teleport(&[(player, at)], &mut Vec::new());
+    let death = w.state.death.as_ref().expect("dead");
+    assert_eq!(death.cause, Some(Cause::Teleport));
+}

@@ -118,6 +118,8 @@ pub enum Cause {
     Miscast(crate::content::SpellId),
     /// An old altar they prayed at struck them down.
     Altar,
+    /// A teleport set them down on another, or another on them (`world/magic/teleport.rs`).
+    Teleport,
     /// The thirteenth profane gift they received took them (`world/character/profane_taken.rs`).
     Profane,
     /// They paid an oath in blood, and it took the last of it (the Oath's power,
@@ -155,6 +157,7 @@ impl Cause {
                 Msg::new(msg::health::EPITAPH_MISCAST).role("spell", name)
             }
             Cause::Altar => msg::health::EPITAPH_ALTAR.into(),
+            Cause::Teleport => msg::health::EPITAPH_TELEPORT.into(),
             Cause::Profane => msg::health::EPITAPH_PROFANE.into(),
             Cause::Oath => msg::health::EPITAPH_OATH.into(),
         }
@@ -177,6 +180,7 @@ impl Cause {
             | Cause::Spell(_)
             | Cause::Miscast(_)
             | Cause::Altar
+            | Cause::Teleport
             | Cause::Oath
             | Cause::Fire => msg::health::DIE.into(),
         }

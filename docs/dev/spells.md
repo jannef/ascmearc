@@ -1229,33 +1229,10 @@ What every spell of a damage type does beyond its damage.
 
 ## Teleports
 
-`world/magic/teleport.rs` (#3662; tests `world/magic/teleport_tests.rs`): every magical move goes
-through `World::teleport(moves, events)`, the one entry point, each `(actor, cell)` of `moves`
-moved at once (no step, no tread; `World::move_actor`, `Event::ActorMoved`).
-`World::teleport_away` is the random one, to a cell of the level's margin (`world/turn/focus.rs`)
-other than the victim's: the potion of blinking (`health/potion.rs`), a spell's and a lesson's
-`teleport` mishap (`miscast.rs`, `learn.rs`), a feature's outcome (`fixtures/outcome.rs`), an
-unstable room's warp (`fixtures/warp.rs`), the rod of teleport other (`rod.rs::rod_teleport`).
-The Blink spell (`spell_rule.rs::cast_blink`), a creature's blink (`creatures/blink.rs`), and a
-miscast's `swap` (both actors in one call) choose their own cells. A random landing is drawn one
-way only, `World::draw_landing` (`teleport/landing/<actor key>`, even over the cells in order).
-
-- **The anchor**: `[teleport] anchor` in `data/rules/tuning.toml` names a status
-  (`data/status/830-anchored.toml`); one holding it is never moved, and `World::held_by_anchor`
-  says the first anchored one's failure (`fixtures.teleport_fails`, `teleport_fails_who` for a
-  creature the player sees) and moves none. A level plan's `no_teleport` (`content/dungeon.rs`,
-  copied to the level's record) lays the anchor on everyone there through
-  `fixtures/rooms.rs::dwell`, as a room's `status` is held: at once on arrival (`settle_in`, its
-  `start` line is the arrival's word), refreshed each stretch of time, easing by its `eases` once
-  they leave. A creature's AI asks `World::anchored` before choosing a blink (`blinks_at`).
-- **Nothing else holds**: a rooted type (`rooted.rs`) is moved, and every status whose `blocks`
-  holds `step` (held, webbed, pinned, engulfed, swallowed, latched) ends (`World::ended`).
-- **The landing**: `World::lands_on`, walkable and in focus, traps and ice included; no flood from
-  the level's way in. One landing on another actor not moved in the same call is set down on
-  `travel.rs::free_cell_within` from that cell (ring order, a cell one could walk to from it, so
-  deterministic and cascading past a crowd; its own cell when none), and each of the two loses
-  `[teleport] collision_percent` of its own maximum hit points, rounded up (`Harm::Place`), said
-  (`magic.teleport_collides`) where the player sees the cell.
+Every magical move (a teleport, a blink, a miscast's swap) goes through `World::teleport` in
+`world/magic/teleport.rs`: the one place that asks the anchor, ends the holds, and shunts a landing
+on someone. Nothing else moves an actor by magic; the rules are the module's docs and the wiki's
+(`wiki/src/magic.md` "Teleports").
 
 ## Small rules
 
