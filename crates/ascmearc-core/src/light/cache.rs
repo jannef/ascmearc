@@ -73,8 +73,7 @@ pub(crate) struct Mask {
 
 impl Mask {
     /// Shadowcasts `preset` from `origin`. An opaque origin (a wall torch set in its wall) lights
-    /// only what its open neighbors open onto, and is itself left out, as every opaque cell is:
-    /// its faces take its light by the wall-face rule.
+    /// only what its open neighbors open onto, and is itself left out, as every opaque cell is.
     pub fn compute(
         origin: Pos,
         id: LightId,

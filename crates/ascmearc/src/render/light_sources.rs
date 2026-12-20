@@ -12,10 +12,9 @@
 //! **Agreement with the game.** A light lights only cells that are lit and that it reaches in the
 //! game (its bit in the cell's reach): a cell the game calls dark never looks lit. Each cell takes
 //! the share of the lights' light that makes its centre what the game gives it: the perceived
-//! contributions (the wall-face rule, the game's integer falloff) over
-//! the falloff the shader computes. So with every light steady and no creature in the way the
-//! light at every cell's centre is the perceived light, in both modes, and only varies between
-//! them.
+//! contributions (the game's integer falloff) over the falloff the shader computes. So with
+//! every light steady and no creature in the way the light at every open cell's centre is the
+//! perceived light, in both modes, and only varies between them.
 //!
 //! **Creature shadows.** A noticed creature keeps [`KEEP`] of a light from what is right behind
 //! it, easing back to all of it [`REACH`] cells away (`light_table.wgsl`'s `caster_keep`, along

@@ -4,11 +4,13 @@
 //! client's (`ascmearc_shade::shade`).
 
 use ascmearc_engine::{Light, LightCells, LightParams};
-use ascmearc_shade::CellLight;
+use ascmearc_shade::{CellLight, LUMA};
 use glam::Vec3;
 
 /// The light flags' bit of a lit cell (`light_table.wgsl`'s `LIT`).
 const LIT: u8 = 1;
+/// The light flags' bit of a cell that stops light.
+const BLOCKS: u8 = 8;
 
 /// The cells the light grid has past the map console's on each side (the frontend's `Light`).
 const MARGIN: i32 = 1;
@@ -33,8 +35,27 @@ impl MapLight {
     /// The light of the map console's cell `cell` (column, row): `None` where it is not lit (a
     /// remembered cell, or past the light). The base light and the sky's, and each table light
     /// the cell's reach names at the cell's centre, by its share; times what the spells'
-    /// darkening keeps (but of a bright light) and slow eyes.
+    /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes the light of
+    /// the brightest open cell lit beside it, as the compose pass has it (`compose_light.wgsl`).
     pub fn at(&self, params: &LightParams, cell: [i32; 2]) -> Option<CellLight> {
+        let (i, flags) = self.lit(cell)?;
+        if flags[0] & BLOCKS == 0 {
+            return Some(self.open(params, cell, i, flags));
+        }
+        let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| [cell[0] + x, cell[1] + y]));
+        let open = near.filter_map(|q| {
+            let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
+            Some(self.open(params, q, i, flags))
+        });
+        let luma = |l: &CellLight| l.rgb.dot(LUMA);
+        Some(
+            open.max_by(|a, b| luma(a).total_cmp(&luma(b)))
+                .unwrap_or(CellLight::DARK),
+        )
+    }
+
+    /// The index and the flags of the map console's cell `cell`, if it is lit.
+    fn lit(&self, cell: [i32; 2]) -> Option<(usize, [u8; 2])> {
         let [x, y] = cell.map(|v| v + MARGIN);
         let [w, h] = self.size.map(|v| v as i32);
         if !(0..w).contains(&x) || !(0..h).contains(&y) {
@@ -42,9 +63,12 @@ impl MapLight {
         }
         let i = (y * w + x) as usize;
         let flags = self.flags.get(i * 4..i * 4 + 2)?;
-        if flags[0] & LIT == 0 {
-            return None;
-        }
+        (flags[0] & LIT != 0).then_some((i, [flags[0], flags[1]]))
+    }
+
+    /// The light of open cell `cell`, lit, at index `i` with `flags`.
+    fn open(&self, params: &LightParams, cell: [i32; 2], i: usize, flags: [u8; 2]) -> CellLight {
+        let [x, y] = cell.map(|v| v + MARGIN);
         let words = |bytes: &[u8]| -> Option<[u32; 4]> {
             let cell = bytes.get(i * 16..i * 16 + 16)?;
             Some(std::array::from_fn(|k| {
@@ -72,11 +96,11 @@ impl MapLight {
                 light += Vec3::from_array(lamp.rgb) * share * gives;
             }
         }
-        Some(CellLight {
+        CellLight {
             rgb: light,
             saturation: f32::from(flags[1]) / 255.0,
             gain: 1.0,
-        })
+        }
     }
 }
 
@@ -153,6 +177,31 @@ mod tests {
         let expected = Vec3::new(steady + 0.3, steady + 0.15, steady + 0.1875);
         assert!((light.rgb - expected).length() < 1e-6, "{light:?}");
         assert_eq!((light.saturation, light.gain), (0.2, 1.0));
+    }
+
+    /// A wall takes the light of the brightest open cell seen beside it, never its own nor a
+    /// cell's out of sight: lit only on its far side, its near face stays dark.
+    #[test]
+    fn a_wall_takes_the_light_of_the_open_cells_seen_beside_it() {
+        let wall = LIT | BLOCKS;
+        // A row of three map cells: a dim floor seen, a wall, a bright floor out of sight.
+        let mut flags = vec![0; 15 * 4];
+        let mut base = vec![[0.0; 3]; 15];
+        for (i, flag, light) in [(6, LIT, 0.1), (7, wall, 0.5), (8, 0, 0.9)] {
+            flags[i * 4] = flag;
+            base[i] = [light; 3];
+        }
+        let mut light = MapLight::default();
+        light.take(Light {
+            size: [5, 3],
+            flags,
+            cells: Some(LightCells {
+                base: floats(&base),
+                ..LightCells::default()
+            }),
+        });
+        let lit = light.at(&LightParams::default(), [1, 0]).expect("lit");
+        assert_eq!(lit.rgb, Vec3::splat(0.1));
     }
 
     #[test]

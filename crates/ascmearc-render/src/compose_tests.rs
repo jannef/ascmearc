@@ -527,8 +527,8 @@ fn the_darkening_spares_bright_lights_and_fades_scale_their_own() {
 }
 
 /// A free light (no reach names it) lights every lit cell it has a straight way to: a wall
-/// the player knows takes it on its own cell and stops it, a cell out of sight takes none, and
-/// a soft one falls off by the square.
+/// the player knows stops it and takes the light of the open cell beside it, a cell out of
+/// sight takes none, and a soft one falls off by the square.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn a_free_light_lights_what_it_has_a_way_to() {
@@ -545,7 +545,7 @@ fn a_free_light_lights_what_it_has_a_way_to() {
     let f = |x: usize| falloff(x as f32);
     assert_near(
         &reds(&gpu, &row, &free(lamp(0, 2.0)), 0.0),
-        &[2.0, 0.0, 2.0 * f(2), 2.0 * f(3), 2.0 * f(4), 0.0],
+        &[2.0, 0.0, 2.0 * f(2), 2.0 * f(3), 2.0 * f(3), 0.0],
     );
     let soft = PointLight {
         soft: true,
@@ -558,7 +558,8 @@ fn a_free_light_lights_what_it_has_a_way_to() {
 }
 
 /// In dynamic light the table's lights are left to the pixels on open cells
-/// (`lighting.wgsl::sources_at`) and summed here on walls, flat.
+/// (`lighting.wgsl::sources_at`); a wall takes its open neighbour's light with them, flat. Its
+/// own light is not the game's: lit only from beyond, it stays dark.
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
@@ -575,8 +576,14 @@ fn in_dynamic_light_only_walls_take_the_tables_lights_here() {
     };
     assert_near(
         &reds(&gpu, &row, &params, 0.0),
-        &[0.1, 0.1, 0.1 + falloff(2.0) * shows(0.1)],
+        &[0.1, 0.1, 0.1 + falloff(1.0) * shows(0.1)],
     );
+    // Beyond it a bright cell out of sight, before it one seen and dark: the wall is dark,
+    // whatever its own light.
+    let mut far = Row::dark(3);
+    far.base = vec![0.0, 0.5, 0.9];
+    (far.flags[1], far.flags[2]) = (WALL, 0);
+    assert_near(&reds(&gpu, &far, &params, 0.0)[1..2], &[0.0]);
 }
 
 /// The light is made again only when something in it changed: the light or the parameters

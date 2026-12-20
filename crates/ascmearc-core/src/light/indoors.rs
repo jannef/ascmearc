@@ -29,7 +29,7 @@ pub(crate) struct SkyView {
 }
 
 impl SkyView {
-    /// The sky's light indoors on the cells of `read` (and those beside them) on `level` under
+    /// The sky's light indoors on the cells of `read` on `level` under
     /// `sky`; `None` where none comes in: no reach, no light outside, or no roofed cell among
     /// them that lets light through (the common case outdoors, which costs one look at each).
     pub fn of(level: &LevelState, content: &Content, sky: &Sky, read: &[Pos]) -> Option<Self> {
@@ -45,8 +45,8 @@ impl SkyView {
         if !read.iter().any(|&p| passes(p)) {
             return None;
         }
-        // The cells beside those read are read too (a wall face takes its neighbours' light).
-        let margin = i32::from(reach) + 1;
+        // A cell read takes its light from the cells within the reach of it.
+        let margin = i32::from(reach);
         let area = Area::around(read.iter().copied(), margin, level.width(), level.height())?;
         let mut steps = vec![NONE; area.len()];
         // The first step in: the roofed cells that let light through beside open ground in the

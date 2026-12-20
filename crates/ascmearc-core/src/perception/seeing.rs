@@ -1,7 +1,7 @@
 //! Sight, the first and third steps of [`Perception::compute`](super::Perception::compute): the
 //! player's line of sight and the bond's viewpoint ([`line_of_sight`]), then which cells they see
 //! by the light found on them ([`Seeing`]: by eye, Blood scent, the bond, wall completion, and
-//! walls by their face light).
+//! walls by the light beside them).
 
 use super::{Sight, VIEW_RADIUS, Viewing};
 use crate::content::{Content, Stance, VisionProfile};
@@ -71,7 +71,7 @@ pub(super) struct Los<'a> {
     /// The player's line of sight and the beast's together, as `grid` and `cells` are: where
     /// light is found. `None` without a bond: the player's alone.
     both: Option<(Window<bool>, Vec<Pos>)>,
-    /// What is in view and a cell round it (wall completion, wall faces): the box of the per-turn
+    /// What is in view and a cell round it (wall completion): the box of the per-turn
     /// grids. A write beyond (a creature smelt out of sight) grows it.
     pub(super) bounds: (Pos, Pos),
 }
@@ -209,8 +209,8 @@ pub(crate) struct Found {
 impl Seeing {
     /// Which cells the player sees by `light` (the light step's): transparent cells with enough
     /// light or within darkvision, those Blood scent and the bond find, and the walls around
-    /// them (wall completion). Walls seen by their face light come after the light on wall faces
-    /// is found ([`Seeing::see_walls`]).
+    /// them (wall completion). Walls seen by the light beside them come next
+    /// ([`Seeing::see_walls`]).
     pub(super) fn see(
         v: &Viewing,
         los: &Los,
@@ -296,13 +296,23 @@ impl Seeing {
         seeing
     }
 
-    /// Other opaque cells in line of sight: visible by their face light or darkvision.
-    pub(super) fn see_walls(&mut self, v: &Viewing, los: &Los, light: &Window<Light>) {
+    /// Other opaque cells in line of sight: visible by the brightest light of the open cells
+    /// seen beside them, by the `ambient` light, or by darkvision.
+    pub(super) fn see_walls(
+        &mut self,
+        v: &Viewing,
+        los: &Los,
+        light: &Window<Light>,
+        ambient: Light,
+    ) {
         for &p in &los.cells {
-            if self.sight[p] == Sight::Hidden
-                && v.is_opaque(p)
-                && self.sees(v, light[p], p.dist2(v.viewer))
-            {
+            if self.sight[p] != Sight::Hidden || !v.is_opaque(p) {
+                continue;
+            }
+            let face = (Dir::ALL.map(|d| p.step(d)).into_iter())
+                .filter(|&q| self.sight.get(q) == Some(&Sight::Seen) && !v.is_opaque(q))
+                .fold(v.shade(p, ambient), |face, q| face.max(light[q]));
+            if self.sees(v, face, p.dist2(v.viewer)) {
                 self.show(p);
             }
         }
@@ -310,8 +320,8 @@ impl Seeing {
     }
 
     /// On a chunked level, hides again the cells of chunks not loaded: line of sight stops at them
-    /// as at a wall, and wall completion and face light would show them, but there is nothing
-    /// there to see or remember (`docs/design/continuous-world.md` §6.2). A dense level has every
+    /// as at a wall, and wall completion and the light beside a wall would show them, but there
+    /// is nothing there to see or remember (`docs/design/continuous-world.md` §6.2). A dense level has every
     /// cell loaded and is left as it is, at no cost.
     fn hide_unloaded(&mut self, v: &Viewing) {
         let terrain = &v.level.terrain;

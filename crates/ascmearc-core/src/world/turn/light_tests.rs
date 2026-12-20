@@ -3,7 +3,7 @@
 use crate::content::ContentFiles;
 use crate::light::{Light, falloff};
 use crate::object::LightMode;
-use crate::perception::{CellView, Emitter, PerceptionView};
+use crate::perception::{CellView, PerceptionView};
 use crate::test_support::{Scene, builtin, scene};
 use crate::world::*;
 use proptest::prelude::*;
@@ -197,13 +197,6 @@ fn summed_light(view: &PerceptionView<'_>) -> BTreeMap<Pos, Light> {
     sum
 }
 
-/// Indirect light at a visible cell (the sky's, a sanctuary's glow): its base light minus ambient
-/// light.
-fn indirect(view: &PerceptionView<'_>, p: Pos) -> [u16; 3] {
-    let base = view.base_light(p).expect("visible");
-    std::array::from_fn(|c| base.rgb[c] - view.ambient().rgb[c])
-}
-
 /// Light API invariants that must hold in any state.
 pub(in crate::world) fn check_invariants(world: &World) -> Result<(), TestCaseError> {
     let view = world.perception();
@@ -214,8 +207,7 @@ pub(in crate::world) fn check_invariants(world: &World) -> Result<(), TestCaseEr
         if !view.vision().sees_uv {
             prop_assert_eq!(light.uv, 0, "UV is never exposed to eyes without UV sight");
         }
-        // A sanctuary's glow adds to the ambient light (on a wall, its neighbors' glow:
-        // check_wall_faces).
+        // A sanctuary's glow adds to the ambient light; a wall carries no light of its own.
         let ambient = view.ambient();
         let base = view.base_light(p).expect("visible");
         let glow = world.effects_at(view.level_id(), p).glow();
@@ -226,10 +218,11 @@ pub(in crate::world) fn check_invariants(world: &World) -> Result<(), TestCaseEr
                 ambient.uv.saturating_add(glow.uv),
                 "UV in the base light is ambient and glow only"
             );
+            prop_assert_eq!(base.max(ambient), base, "indirect light only adds light");
+        } else {
+            prop_assert!(sum.is_dark(), "wall {} carries light", p);
         }
-        prop_assert_eq!(base.max(ambient), base, "indirect light only adds light");
     }
-    check_wall_faces(&view)?;
     prop_assert!(
         view.is_visible(view.viewer()),
         "the player's own cell is visible"
@@ -264,61 +257,6 @@ pub(in crate::world) fn check_creature_sight(world: &World) -> Result<(), TestCa
             let eye = view.vision();
             let found = crate::sight::light(&world.state, content, &mut cold, p, eye);
             prop_assert_eq!(found, light.light(), "creature sight's light at {}", p);
-        }
-    }
-    Ok(())
-}
-
-/// Wall faces: a source lights a visible opaque cell exactly as at the cell's own distance, and
-/// only if the cell faces a visible transparent cell the same source lights (so no light from
-/// beyond the wall); its indirect light is the brightest of its visible transparent neighbors'.
-fn check_wall_faces(view: &PerceptionView<'_>) -> Result<(), TestCaseError> {
-    let content = view.content();
-    let opaque = |p: Pos| match view.cell(p) {
-        CellView::Visible(t) => !content.terrain(t).transparent,
-        _ => false,
-    };
-    let transparent =
-        |p: Pos| matches!(view.cell(p), CellView::Visible(t) if content.terrain(t).transparent);
-    for source in view.light_sources() {
-        let lit: BTreeSet<Pos> = (source.contributions.iter())
-            .map(|(p, _)| *p)
-            .filter(|p| transparent(*p))
-            .collect();
-        for &(p, c) in source.contributions.iter().filter(|(p, _)| opaque(*p)) {
-            let own = match source.emitter {
-                Emitter::Point { pos, preset } => {
-                    let preset = content.light(preset);
-                    falloff(preset.color, preset.radius, p.dist2(pos))
-                }
-                Emitter::Sun(sun) => sun.light,
-                Emitter::Moon(moon) => moon.light,
-            };
-            prop_assert_eq!(
-                c,
-                view.vision().perceive(own),
-                "wall {} at its own distance",
-                p
-            );
-            prop_assert!(
-                Dir::ALL.iter().any(|d| lit.contains(&p.step(*d))),
-                "wall {} faces no visible cell the source lights",
-                p
-            );
-        }
-    }
-    // A wall's sky light (and a sanctuary's glow) is the brightest of its seen neighbors'.
-    for y in 0..view.height() {
-        for x in 0..view.width() {
-            let p = Pos::new(x, y);
-            let neighbors = Dir::ALL.map(|d| p.step(d));
-            let seen = neighbors.into_iter().filter(|q| transparent(*q));
-            if opaque(p) {
-                let brightest = seen
-                    .map(|q| indirect(view, q))
-                    .fold([0; 3], |acc, i| std::array::from_fn(|c| acc[c].max(i[c])));
-                prop_assert_eq!(indirect(view, p), brightest, "indirect light on wall {}", p);
-            }
         }
     }
     Ok(())
@@ -373,7 +311,7 @@ fn a_torch_lights_its_room_with_falloff() {
 }
 
 #[test]
-fn light_never_crosses_walls_and_wall_faces_take_their_sides_light() {
+fn light_never_crosses_walls_and_walls_carry_none() {
     // Dark room (x 1..3) | wall x = 4 | lit room (x 5..8) with a torch at (6, 2).
     let map = "##########\n#...#....#\n#@..#.T..#\n#...#....#\n##########\n";
     let w = dark_world(map, "darkvision");
@@ -393,27 +331,18 @@ fn light_never_crosses_walls_and_wall_faces_take_their_sides_light() {
         view.light_sources().is_empty(),
         "the torch's light is not seen"
     );
-    // From the lit side, the wall is lit from its own distance to the torch (d² = 4), exactly as
-    // the floor at that distance, on top of its base light (dark here: light does not bounce).
+    // From the lit side, the torch is seen on the floor beside the wall, and the wall carries no
+    // light of its own: drawing lights it from the open cells seen beside it.
     let lit = teleport(&w, Pos::new(5, 2));
     let view = lit.perception();
     let torch = &view.light_sources()[0];
-    let from_torch = |p: Pos| {
-        torch
-            .contributions
-            .iter()
-            .find(|(q, _)| *q == p)
-            .map(|c| c.1)
-    };
-    let own = falloff(Light::new(255, 255, 255, 0), 4, 4);
-    assert_eq!(from_torch(wall), Some(own));
-    assert_eq!(from_torch(Pos::new(8, 2)), Some(own), "the floor at d² = 4");
-    let base = view.base_light(wall).expect("wall in view");
-    assert_eq!(base, Light::DARK, "no light bounces onto the wall");
-    assert_eq!(
-        view.light(wall).map(|l| l.light()),
-        Some(base.saturating_add(own))
+    let from_torch = |p: Pos| (torch.contributions.iter()).find(|(q, _)| *q == p);
+    assert!(
+        from_torch(Pos::new(5, 2)).is_some(),
+        "the floor beside the wall"
     );
+    assert_eq!(from_torch(wall), None);
+    assert_eq!(view.light(wall).map(|l| l.light()), Some(Light::DARK));
 }
 
 #[test]
@@ -443,35 +372,6 @@ fn light_beyond_a_sources_reach_is_dark_to_every_rule() {
             "{p}: a creature with the same eyes sees nothing on it"
         );
     }
-    check_invariants(&w).expect("invariants");
-}
-
-#[test]
-fn walls_are_never_brighter_than_the_floor_at_their_distance() {
-    // A dim light (radius 1) in a nook: the walls around it get the light of a cell one step away,
-    // not the full light of the source's own cell.
-    let map = "#####\n#.D.#\n#...#\n#.@.#\n#####\n";
-    let w = dark_world(map, "low_light");
-    let view = w.perception();
-    let dim = &view.light_sources()[0];
-    let source = Pos::new(2, 1);
-    for &(p, c) in &dim.contributions {
-        assert_eq!(
-            c,
-            falloff(Light::new(20, 20, 20, 0), 1, p.dist2(source)),
-            "{p}"
-        );
-    }
-    let wall = Pos::new(2, 0);
-    assert!(visible(&view, wall), "it bounds seen floor");
-    assert_eq!(
-        dim.contributions
-            .iter()
-            .find(|(p, _)| *p == wall)
-            .map(|c| c.1),
-        Some(falloff(Light::new(20, 20, 20, 0), 1, 1)),
-        "d² = 1, not the source's full light"
-    );
     check_invariants(&w).expect("invariants");
 }
 
@@ -590,7 +490,7 @@ fn a_wall_torch_stops_sight_and_lights_the_open_cells_beside_it() {
         assert_eq!(sources.len(), 1);
         let light = |p: Pos| (sources[0].contributions.iter()).find(|(q, _)| *q == p);
         assert_eq!(light(Pos::new(near, 2)).map(|c| c.1), Some(own(1)));
-        assert_eq!(light(torch).map(|c| c.1), Some(own(0)), "its face");
+        assert_eq!(light(torch), None, "drawing lights its faces");
         check_invariants(&w).expect("invariants");
     }
 }
@@ -910,24 +810,10 @@ fn showcase_darkness_chamber_needs_special_eyes() {
     assert_eq!(seen(&at), (false, false), "normal eyes see nothing");
     at.apply(&Action::SetVision("low_light".into()));
     assert_eq!(seen(&at), (false, true), "low-light sees the fungus");
-    // Its glow reaches the floor two cells away, and lights the walls no brighter than the floor
-    // at the same distance.
-    let view = at.perception();
-    assert!(visible(&view, Pos::new(38, 4)), "d² = 4 from the fungus");
-    let glow = (view.light_sources().iter())
-        .find(|s| s.pos() == Some(fungus))
-        .expect("the fungus");
-    let from_fungus = |p: Pos| {
-        glow.contributions
-            .iter()
-            .find(|(q, _)| *q == p)
-            .map(|c| c.1)
-    };
-    assert!(from_fungus(Pos::new(40, 3)).is_some());
-    assert_eq!(
-        from_fungus(Pos::new(40, 3)),
-        from_fungus(Pos::new(40, 5)),
-        "wall and floor at d² = 1"
+    // Its glow reaches the floor two cells away.
+    assert!(
+        visible(&at.perception(), Pos::new(38, 4)),
+        "d² = 4 from the fungus"
     );
     at.apply(&Action::SetVision("uv_sight".into()));
     assert!(seen(&at).0, "UV sight sees the rune");
@@ -1105,14 +991,6 @@ fn walls_bounding_far_floor_seen_through_a_gap_are_visible() {
         assert!(
             visible(&view, wall),
             "{wall} bounds seen floor, so it is shown"
-        );
-        // Wall-face light: the torch at (20, 2) from the wall's own distance (d² = 1), on top of
-        // its base light.
-        let base = view.base_light(wall).expect("visible");
-        let torch = falloff(Light::new(255, 255, 255, 0), 4, 1);
-        assert_eq!(
-            view.light(wall).map(|l| l.light()),
-            Some(base.saturating_add(torch))
         );
     }
     // Nothing beyond those walls: not the lit floor behind them, not the rat standing there.

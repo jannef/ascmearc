@@ -73,8 +73,8 @@ pub const MARGIN: i32 = 1;
 
 /// Cell flag: visible, so lit by current light. Cells without it are drawn as they are.
 pub const LIT: u8 = 1;
-/// Cell flag: opaque. Walls show their own (wall-face) light and never take or give
-/// interpolated light.
+/// Cell flag: opaque. Walls are lit flat (in the game by the open cells seen beside them, the
+/// compose pass) and never take or give interpolated light.
 pub const OPAQUE: u8 = 2;
 /// Cell flag: a visible cell drawn with a glyph of its own over the floor: a creature, an object
 /// or a chest, a known trap, or terrain that stands in the way (a wall torch). Lighting ignores

@@ -12,7 +12,7 @@
 //! platform.
 //!
 //! Masks are cached per source ([`LightCache`]); the perception phase combines them with the
-//! player's line of sight and applies the wall-face rule (see [`crate::perception`]). Light does
+//! player's line of sight on the open cells (see [`crate::perception`]). Light does
 //! not bounce in any rule (#3373). On levels under the open sky the sun and the sky add their light by
 //! day ([`Sun`]), and the moons by night ([`Moon`]), where [`astro`] puts them; [`Sky`] puts them
 //! together. Their light comes into roofed rooms a few steps through open doors, windows, and
@@ -42,7 +42,7 @@ pub(crate) use sun::Sunlight;
 pub use sun::{CIVIL_TWILIGHT, MAX_SHADOW, SHADOW_ONE, ShadowSteps, Sun};
 
 use crate::fov::radius2;
-use crate::geom::{Dir, Pos};
+use crate::geom::Pos;
 use serde::{Deserialize, Serialize};
 
 /// Integer light: red, green, blue, and ultraviolet. Written in content files as `[r, g, b, uv]`.
@@ -166,26 +166,6 @@ pub(crate) fn lit_in_sight(
         .collect()
 }
 
-/// **Wall-face rule** for one source: an opaque cell is lit by the source as a transparent cell
-/// at its own distance would be (`light_at`), but only if the viewer sees a face the source
-/// lights: one of its (up to eight) neighbors is visible and lit by the source (`lights`: the
-/// cells of [`lit_in_sight`] the viewer sees). So light never leaks through a wall to a viewer on
-/// its dark side, and a wall is never brighter than the floor at the same distance.
-///
-/// `faces` are the opaque cells that can be faces (those in view, found once for every source,
-/// #3396); the source's are kept in their order.
-pub(crate) fn wall_faces(
-    faces: impl IntoIterator<Item = Pos>,
-    lights: impl Fn(Pos) -> bool,
-    light_at: impl Fn(Pos) -> Light,
-) -> Vec<(Pos, Light)> {
-    (faces.into_iter())
-        .filter(|w| Dir::ALL.iter().any(|&d| lights(w.step(d))))
-        .map(|w| (w, light_at(w)))
-        .filter(|(_, light)| !light.is_dark())
-        .collect()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -238,47 +218,6 @@ mod tests {
             if d2 >= radius2(radius) && d2 > 0 {
                 prop_assert!(here.is_dark(), "zero at and beyond the radius");
             }
-        }
-
-        /// The faces found once for every source give each source what stepping round its own
-        /// lit cells gave (the rule as it was before #3396): the same walls, light, and order.
-        #[test]
-        fn wall_faces_from_the_faces_in_view_match_the_walk_round_the_lit_cells(
-            opaque in proptest::collection::vec(any::<bool>(), 64),
-            seen in proptest::collection::vec(any::<bool>(), 64),
-            lit in proptest::collection::vec(0u16..4, 64),
-            dark_walls in proptest::collection::vec(any::<bool>(), 64),
-        ) {
-            let side = 8;
-            let at = |p: Pos| (0..side).contains(&p.x) && (0..side).contains(&p.y);
-            let i = |p: Pos| usize::try_from(p.y * side + p.x).expect("on the grid");
-            let cells = (0..side).flat_map(|y| (0..side).map(move |x| Pos::new(x, y)));
-            let is_visible = |p: Pos| at(p) && seen[i(p)];
-            let is_face = |p: Pos| at(p) && opaque[i(p)];
-            let light_at = |p: Pos| match dark_walls[i(p)] {
-                true => Light::DARK,
-                false => Light::new(1, 2, 3, 0),
-            };
-            let source: Vec<(Pos, Light)> = (cells.clone())
-                .filter(|&p| lit[i(p)] > 0)
-                .map(|p| (p, Light::new(lit[i(p)], 0, 0, 0)))
-                .collect();
-            // The rule as it was: each source steps round its own visible lit cells.
-            let mut walked: Vec<Pos> = (source.iter())
-                .filter(|(q, _)| is_visible(*q))
-                .flat_map(|(q, _)| Dir::ALL.map(|d| q.step(d)))
-                .filter(|w| is_face(*w))
-                .collect();
-            walked.sort();
-            walked.dedup();
-            let walked: Vec<(Pos, Light)> = (walked.into_iter())
-                .map(|w| (w, light_at(w)))
-                .filter(|(_, light)| !light.is_dark())
-                .collect();
-            let mut faces: Vec<Pos> = cells.filter(|&p| is_face(p)).collect();
-            faces.sort();
-            let lights = |q: Pos| is_visible(q) && source.iter().any(|(p, _)| *p == q);
-            prop_assert_eq!(wall_faces(faces, lights, light_at), walked);
         }
     }
 }

@@ -46,6 +46,9 @@ What merged work taught, with its best evidence (measured; Ir is callgrind's ins
   (#3341 `Actor` 992 → 416 B; #3362 `ChunkRecord` 656 → 136 B).
 - **Keep only what can't be remade, and only what is shown**: #3285 save −71 %; #3328 a seen
   bitmap; #3322 only the glyphs drawn, −35 MB.
+- **The rules compute only what the rules read; a look is drawing's**: #3493 moved wall-face
+  light from the snapshot into the compose pass: the snapshot build −38 % Ir (hub), −36 %
+  (depths); a town's night of rest 2.81 → 2.40 s.
 - **Draw only when something moves**: #2605 an idle run about 25–49 → 8 ms CPU a second.
 - **Looks in shaders from raw facts; a rare look gets a draw of its own** (#3529, #3496).
 

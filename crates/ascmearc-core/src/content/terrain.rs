@@ -499,7 +499,7 @@ pub struct TerrainDef {
     /// ([`TerrainDef::is_ground`]), a feature on its `ground`, or says its form.
     pub form: Option<Form>,
     pub walkable: bool,
-    /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
+    /// Sight and light pass it: the one fact behind line of sight and light masks
     /// (`LevelState::is_opaque`).
     pub transparent: bool,
     /// What a step onto this terrain costs, in percent of a normal step (the `step` action's

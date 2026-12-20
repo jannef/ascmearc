@@ -1,21 +1,15 @@
 //! Light, the second step of [`Perception::compute`](super::Perception::compute) (the module
-//! docs): base light (ambient, sky, a room's glow) and every source's light on the cells in line
-//! of sight ([`light`]), then on the wall faces the player sees ([`Lighting::light_faces`]), and
-//! what of each source they see ([`Lighting::sources`]). Light does not bounce (#3373).
+//! docs): base light (ambient, sky, a room's glow) and every source's light on the open cells in
+//! line of sight ([`light`]), and what of each source they see ([`Lighting::sources`]). Walls
+//! carry none: drawing lights a wall from the open cells seen beside it. Light does not bounce
+//! (#3373).
 
 use super::seeing::{Los, Seeing};
-use super::{Emitter, SeenLight, Sight, Viewing};
+use super::{Emitter, SeenLight, Viewing};
 use crate::daylight;
-use crate::geom::{Dir, Pos};
+use crate::geom::Pos;
 use crate::grid::Window;
-use crate::light::{
-    Area, Light, LightCache, SUN_KEY, SkyView, Sunlight, falloff, lit_in_sight, moon_key,
-    wall_faces,
-};
-
-#[cfg(test)]
-#[path = "faces_tests.rs"]
-mod faces_tests;
+use crate::light::{Area, Light, LightCache, SUN_KEY, SkyView, Sunlight, lit_in_sight, moon_key};
 
 /// The light the player perceives on the cells in view.
 pub(super) struct Lighting {
@@ -25,19 +19,15 @@ pub(super) struct Lighting {
     pub(super) base: Window<Light>,
     /// Perceived light; meaningful on visible cells only.
     pub(super) light: Window<Light>,
-    indirect: Indirect,
-    /// The sun's and the moons' light, by source key.
-    beams: Vec<(u64, Emitter, Sunlight)>,
-    /// Each source's light on the cells in line of sight, and then on wall faces.
+    /// Each source's light on the cells in line of sight.
     lit: Vec<Lit>,
 }
 
-/// One source's light in view: on the cells in line of sight, and on the wall faces seen.
+/// One source's light on the cells in line of sight.
 struct Lit {
     key: u64,
     emitter: Emitter,
     cells: Vec<(Pos, Light)>,
-    faces: Vec<(Pos, Light)>,
 }
 
 /// Steady light on a transparent cell beyond the ambient light: the sky's and a special room's
@@ -69,11 +59,10 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     let (state, content, level, eye) = (v.state, v.content, v.level, &v.eye);
     let (width, height) = (level.width(), level.height());
     let is_opaque = |p: Pos| v.is_opaque(p);
-    // Sources that can light a cell in view (wall faces are within a cell of view).
-    let reach = los.light_reach(v.viewer) + 1;
-    let near = lights.near(state, content, v.viewer, reach);
-    // The sun's and the moons' light is needed on everything in sight and the wall faces beside it.
-    let area = Area::around(los.lit_cells().iter().copied(), 1, width, height);
+    // Sources that can light a cell in view.
+    let near = lights.near(state, content, v.viewer, los.light_reach(v.viewer));
+    // The sun's and the moons' light is needed on everything in sight.
+    let area = Area::around(los.lit_cells().iter().copied(), 0, width, height);
 
     // Under the open sky: the sun and each moon that shines where no taller terrain shades a
     // cell, the sky everywhere (none of them under a roof).
@@ -90,18 +79,8 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     }
     let beams: Vec<(u64, Emitter, Sunlight)> = match area {
         Some(area) if !bodies.is_empty() => {
-            // Only the cells in line of sight and the wall faces beside them are read.
-            let mut read = vec![false; area.len()];
-            for &p in los.lit_cells() {
-                for q in Dir::ALL.map(|d| p.step(d)).into_iter().chain([p]) {
-                    if let Some(i) = area.index(q) {
-                        read[i] = true;
-                    }
-                }
-            }
-            let open: Vec<bool> = (area.cells().zip(read))
-                .map(|(p, read)| read && v.exposed(p))
-                .collect();
+            // Only the cells in line of sight are read.
+            let open: Vec<bool> = (area.cells()).map(|p| los.lit(p) && v.exposed(p)).collect();
             let height = |p: Pos| v.terrain(p).map_or(0, |t| t.height);
             let tallest = content.tallest_terrain();
             (bodies.into_iter())
@@ -132,7 +111,7 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     let indirect = Indirect { glow, indoors };
     let (lo, hi) = los.bounds;
     let mut base = Window::new(width, height, lo, hi, Light::DARK);
-    for &p in los.lit_cells() {
+    for &p in los.lit_cells().iter().filter(|&&p| !v.is_opaque(p)) {
         base[p] = v.shade(p, ambient.saturating_add(indirect.at(v, p)));
     }
 
@@ -151,16 +130,24 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
                 |q| los.lit(q),
                 |q, l| v.shade(q, eye.perceive(l)),
             );
-            Lit::new(source.key, emitter, cells)
+            Lit {
+                key: source.key,
+                emitter,
+                cells,
+            }
         })
         .collect();
-    for (key, emitter, beam) in &beams {
+    for (key, emitter, beam) in beams {
         let cells = lit_in_sight(
             &beam.cells,
             |q| los.lit(q),
             |q, l| v.shade(q, eye.perceive(l)),
         );
-        lit.push(Lit::new(*key, *emitter, cells));
+        lit.push(Lit {
+            key,
+            emitter,
+            cells,
+        });
     }
     for source in &lit {
         for &(p, c) in &source.cells {
@@ -171,111 +158,17 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
         ambient,
         base,
         light,
-        indirect,
-        beams,
         lit,
     }
 }
 
-impl Lit {
-    fn new(key: u64, emitter: Emitter, cells: Vec<(Pos, Light)>) -> Self {
-        Lit {
-            key,
-            emitter,
-            cells,
-            faces: Vec::new(),
-        }
-    }
-}
-
 impl Lighting {
-    /// Wall faces: opaque cells in line of sight or completed take the brightest sky and room
-    /// light of their visible transparent neighbors, then each source's light at their own
-    /// distance (the sun's or a moon's where it reaches them) if they face a visible cell it
-    /// lights.
-    ///
-    /// The faces are found once, in position order; each source then looks only at those beside
-    /// the cells it lights that the player sees (#3396: stepping round every such cell of every
-    /// source took over a quarter of a turn in the hub).
-    pub(super) fn light_faces(&mut self, v: &Viewing, los: &Los, seeing: &Seeing) {
-        let sight = &seeing.sight;
-        let is_seen = |q: Pos| sight.get(q) == Some(&Sight::Seen);
-        let is_face = |w: Pos| v.is_opaque(w) && (los.lit(w) || sight.get(w) == Some(&Sight::Edge));
-        // Every face is in line of sight or a completed wall (`Seeing::see`).
-        let mut faces: Vec<Pos> = (los.lit_cells().iter().chain(&seeing.visible_cells))
-            .copied()
-            .filter(|&w| is_face(w))
-            .collect();
-        faces.sort();
-        faces.dedup();
-        for &w in &faces {
-            let from_neighbors = Dir::ALL
-                .map(|d| w.step(d))
-                .into_iter()
-                .filter(|q| is_seen(*q) && !v.is_opaque(*q))
-                .fold(Light::DARK, |acc, q| acc.max(self.indirect.at(v, q)));
-            self.base[w] = v.shade(w, self.ambient.saturating_add(from_neighbors));
-            self.light[w] = self.base[w];
-        }
-        let beams = &self.beams;
-        let light_at = |key: u64, emitter: Emitter, w: Pos| {
-            let light = match emitter {
-                Emitter::Point { pos, preset } => {
-                    let preset = v.content.light(preset);
-                    falloff(preset.color, preset.radius.max(0), w.dist2(pos))
-                }
-                Emitter::Sun(_) | Emitter::Moon(_) => {
-                    // The sky's light is marched only in line of sight and the ring beside it.
-                    debug_assert!(
-                        los.lit(w) || Dir::ALL.iter().any(|&d| los.lit(w.step(d))),
-                        "a sun or moon read at {w:?}, outside line of sight and its ring"
-                    );
-                    (beams.iter())
-                        .find(|(k, _, _)| *k == key)
-                        .map_or(Light::DARK, |(_, _, beam)| beam.at(w))
-                }
-            };
-            v.shade(w, v.eye.perceive(light))
-        };
-        // Each source's cells the player sees, marked with the source's place in the list, and
-        // their box a cell wider: where its faces are.
-        let (width, height) = (v.level.width(), v.level.height());
-        let (lo, hi) = los.bounds;
-        let mut marks = Window::new(width, height, lo, hi, u32::MAX);
-        for (i, source) in self.lit.iter_mut().enumerate() {
-            let mark = u32::try_from(i).expect("fewer sources than u32::MAX");
-            let seen = (source.cells.iter())
-                .map(|&(q, _)| q)
-                .filter(|&q| is_seen(q));
-            for q in seen.clone() {
-                if let Some(m) = marks.get_mut(q) {
-                    *m = mark;
-                }
-            }
-            let Some(near) = Area::around(seen, 1, width, height) else {
-                continue;
-            };
-            let (key, emitter) = (source.key, source.emitter);
-            source.faces = wall_faces(
-                faces.iter().copied().filter(|&w| near.contains(w)),
-                |q| marks.get(q) == Some(&mark),
-                |w| light_at(key, emitter, w),
-            );
-        }
-        for source in &self.lit {
-            for &(p, c) in &source.faces {
-                self.light[p] = self.light[p].saturating_add(c);
-            }
-        }
-    }
-
     /// The sources whose light the player sees on a visible cell, with what they see of it.
     pub(super) fn sources(&mut self, seeing: &Seeing) -> Vec<SeenLight> {
         std::mem::take(&mut self.lit)
             .into_iter()
             .filter_map(|source| {
                 let contributions: Vec<_> = (source.cells.into_iter())
-                    .chain(source.faces)
                     .filter(|(p, _)| seeing.is_visible(*p))
                     .collect();
                 (!contributions.is_empty()).then_some(SeenLight {

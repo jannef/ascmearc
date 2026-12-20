@@ -67,23 +67,21 @@
 //!
 //! A **special room** changes the light inside it: a shadowed room
 //! keeps only part of every bit of it (base light and each source's contribution alike, so they
-//! still add up), and a sanctuary's glow adds to the base light like ambient light (on walls
-//! through the wall-face rule, from the room's side only). Creature sight finds the same light.
+//! still add up), and a sanctuary's glow adds to the base light like ambient light. Creature
+//! sight finds the same light.
 //!
-//! Opaque cells follow two extra rules:
-//! - **Wall faces**: an opaque cell is lit by a source as a transparent cell at its own distance
-//!   would be, but only if the viewer sees a face the source lights (an adjacent visible
-//!   transparent cell receives the same source), so light never leaks through a wall to a viewer
-//!   on its dark side. Its sky light and glow are the brightest of its visible transparent
-//!   neighbors'.
+//! Opaque cells follow extra rules:
+//! - **Walls carry no light**: drawing lights a seen wall from the open cells seen beside it
+//!   (the client's compose pass, and the terminal host's on the CPU), so light never leaks
+//!   through a wall to a viewer on its dark side. A wall not seen by wall completion is seen by
+//!   the brightest of those cells' light, or the ambient light, or darkvision.
 //! - **A light in a wall**: a source on an opaque cell (a wall torch set in its wall) shines from
 //!   its cell into the open cells beside it, as its shadowcast starts there, and never through
-//!   the cell: the cell stops sight and other lights as its wall does, and shows its own light
-//!   by the wall-face rule.
+//!   the cell: the cell stops sight and other lights as its wall does.
 //! - **Wall completion**: an opaque cell within view range that bounds a transparent cell seen by
 //!   light or darkvision is visible even outside line of sight (symmetric shadowcasting can show
-//!   floor through a narrow gap without the walls around it). Such a cell shows only its terrain
-//!   and wall-face light: never creatures, and nothing beyond it.
+//!   floor through a narrow gap without the walls around it). Such a cell shows only its terrain:
+//!   never creatures, and nothing beyond it.
 //!
 //! **Hearing** ([`crate::noise`]): sounds the player heard during the last turn whose source cell
 //! is not visible are perceived with their kind, volume, and a rough place (a cell the player
@@ -490,8 +488,7 @@ impl Perception {
     /// [`Perception::see_actors_again`].
     ///
     /// The steps, in order: line of sight (`seeing.rs`), light on the cells in it
-    /// (`lighting.rs`), the cells seen by that light, light on the wall faces seen, the walls
-    /// seen by it, the zones, blood, snow, char, music, and the level below; then what depends
+    /// (`lighting.rs`), the cells seen by that light, the walls seen by the light beside them, the zones, blood, snow, char, music, and the level below; then what depends
     /// on the actors ([`see_actors`]).
     pub(crate) fn look(
         state: &WorldState,
@@ -512,8 +509,7 @@ impl Perception {
         let los = seeing::line_of_sight(&v);
         let mut lighting = lighting::light(&v, &los, lights);
         let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
-        lighting.light_faces(&v, &los, &seeing);
-        seeing.see_walls(&v, &los, &lighting.light);
+        seeing.see_walls(&v, &los, &lighting.light, lighting.ambient);
         let sources = lighting.sources(&seeing);
         let near_solid = near_solid(&v, &seeing);
         let hidden_casters = casters::hidden(&v, &seeing);

@@ -1776,7 +1776,8 @@ impl<'a> PerceptionView<'a> {
                     && self.player.talent_mods(self.content).martial.blind_fury))
     }
 
-    /// Perceived light at a visible cell (wall-face rule applied); `None` for cells not in view.
+    /// Perceived light at a visible cell (dark on a wall, which drawing lights from the open
+    /// cells seen beside it); `None` for cells not in view.
     pub fn light(&self, p: Pos) -> Option<PerceivedLight> {
         if !self.snapshot.is_visible(p) {
             return None;
