@@ -320,7 +320,8 @@ mod tests {
             "in turn"
         );
         // Without diseases: none, and no status needed.
-        assert_eq!(parsed("").expect("empty is valid"), (None, Vec::new()));
+        let (status, none) = parsed("").expect("empty is valid");
+        assert!(status.is_none() && none.is_empty());
     }
 
     #[test]

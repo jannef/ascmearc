@@ -319,7 +319,7 @@ pub(super) fn parse(
 mod tests {
     use super::*;
 
-    fn parse(file: &str, text: &str) -> Result<Vec<ResourceDef>, ContentError> {
+    fn parse(file: &str, text: &str) -> Result<Table<ResourceDef>, ContentError> {
         super::parse(file, text, &crate::test_support::builtin())
     }
 
