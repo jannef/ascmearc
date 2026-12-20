@@ -57,6 +57,20 @@ fn a_required_id_missing_from_its_table_is_refused() {
     assert!(ids.stairs_down.is_some() && ids.neck.is_some() && ids.bones.is_some());
 }
 
+/// The terrain the generators build with is checked with the dungeon branches that use it
+/// (`mapgen::Palette::resolve`).
+#[test]
+fn the_dungeons_refuse_terrain_the_generators_cannot_build_with() {
+    let mut files = ContentFiles::builtin();
+    let terrain = files.table_text("terrain");
+    let solid = terrain.replace("id = \"fungus\"\n", "id = \"fungus\"\nwalkable = false\n");
+    assert_ne!(solid, terrain);
+    files.replace_table("terrain", &solid);
+    let err = load_err(&files);
+    assert!(err.starts_with("data/dungeons.toml: "), "{err}");
+    assert!(err.contains("`fungus` must be walkable"), "{err}");
+}
+
 #[test]
 fn gear_condition_keys_must_name_content() {
     let edited = |from: &str, to: &str| {

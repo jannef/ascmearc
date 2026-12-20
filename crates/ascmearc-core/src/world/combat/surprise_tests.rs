@@ -24,7 +24,11 @@ const HALL: &str = "\
 
 /// The built-in content with [`HALL`] at `ambient` light.
 pub(super) fn world(ambient: u8) -> World {
-    let mut files = ContentFiles::builtin();
+    world_on(ContentFiles::builtin(), ambient)
+}
+
+/// [`world`] on `files`.
+fn world_on(mut files: ContentFiles, ambient: u8) -> World {
     files.insert(
         "levels/test_surprise.toml",
         &format!(
@@ -305,6 +309,38 @@ fn an_unseen_archer_sneak_attacks_once_until_the_memory_lapses() {
     w.apply(&Action::Wait);
     assert!(w.unaware(player, archer), "forgotten");
     assert!(shoot(&mut w), "forgotten: a sneak attack again");
+}
+
+#[test]
+fn no_draws_while_nothing_is_unaware() {
+    // A fight in plain sight, in the light, where the player stands: a blow at the goblin beside
+    // them and its answers. The same rolls as where nobody hides from anyone.
+    let actions = parse_actions("move:E wait*2").expect("actions");
+    let mut with = world(120);
+    let mut files = ContentFiles::builtin();
+    let surprise = include_str!("../../../../../assets/data/surprise.toml");
+    let off = surprise.replacen("enabled = true", "enabled = false", 1);
+    files.insert("data/surprise.toml", &off);
+    let mut without = world_on(files, 120);
+    // Noticed already, nobody makes a noticing check (`notice.rs`).
+    crate::test_support::noticed(&mut with);
+    for action in &actions {
+        with.apply(action);
+        without.apply(action);
+        assert_eq!(draws(&with), draws(&without), "{action}");
+        let hp = |w: &World| {
+            (w.state.actors.values())
+                .map(|a| (a.id, a.hp))
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(hp(&with), hp(&without), "{action}");
+    }
+    // Only what the player noticed differs.
+    let mut state = with.state.clone();
+    for actor in state.actors.values_mut() {
+        actor.noticed.clear();
+    }
+    assert_eq!(state.hash(), without.state.hash());
 }
 
 #[test]

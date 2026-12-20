@@ -726,8 +726,8 @@ pub struct LevelPlan {
     pub spawning: Option<Spawning>,
     /// Its special-room odds.
     pub room_odds: RoomOdds,
-    /// Its shop odds; `None` without `shops.toml`.
-    pub shop_odds: Option<ShopOdds>,
+    /// Its shop odds.
+    pub shop_odds: ShopOdds,
     /// The weights its generated altars draw their kind by (good, unaligned, evil, crude).
     pub altars: AltarWeights,
     /// The faith its generated altars of that faith's kind belong to.
@@ -961,9 +961,9 @@ impl DungeonDef {
         self.plan(depth).map(|p| &p.room_odds)
     }
 
-    /// The shop odds of level `depth` (1-based); `None` without `shops.toml`.
+    /// The shop odds of level `depth` (1-based).
     pub fn shop_odds(&self, depth: u32) -> Option<&ShopOdds> {
-        self.plan(depth)?.shop_odds.as_ref()
+        Some(&self.plan(depth)?.shop_odds)
     }
 
     /// The vaults (ids) level `depth` (1-based) stamps for certain: its plan's `vaults`. A vault
@@ -1258,11 +1258,9 @@ impl LevelSpec {
         let room_odds = (self.room_effects.clone().unwrap_or_default())
             .resolve(&content.room_effects)
             .map_err(|m| format!("room_effects: {m}"))?;
-        let shop_odds = Some(
-            (self.shops.clone().unwrap_or_default())
-                .resolve(&content.shops, |name| content.creature_id(name))
-                .map_err(|m| format!("shops: {m}"))?,
-        );
+        let shop_odds = (self.shops.clone().unwrap_or_default())
+            .resolve(&content.shops, |name| content.creature_id(name))
+            .map_err(|m| format!("shops: {m}"))?;
         let hidden = match &self.hidden {
             Some(h) => Some(super::level::parse_generated_hidden(h, content)?),
             None => None,

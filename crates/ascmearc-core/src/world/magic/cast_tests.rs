@@ -456,7 +456,8 @@ fn the_rung_is_the_count_of_rungs_the_score_reaches() {
 /// stream.
 #[test]
 fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
-    let mut w = wizard(content_with_bolt(LADDER_BOLT));
+    let content = content_with_bolt(LADDER_BOLT);
+    let mut w = wizard(content.clone());
     let target = kobold(&mut w, 2, 10_000);
     only(&mut w, target);
     for score in [10, 13, 16, 19] {
@@ -465,6 +466,15 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
         for _ in 0..20 {
             let label = format!("cast/auto/player/{}", w.state.actors.key(target));
             let mut rng = crate::test_support::peek(&w, &label);
+            // The Spellcraft check, and on a failure its total (`miscast.rs`).
+            w.player_mut().weapon_skills = Default::default();
+            let (me, bolt) = (w.state.player(), content.spell(sp("arcane_bolt")));
+            let check = format!("miscast/check/{}", me.key);
+            let failed = crate::check::roll(
+                &mut crate::test_support::peek(&w, &check),
+                me.cast_bonus(&content, bolt),
+                me.cast_difficulty(&content, (sp("arcane_bolt"), bolt)),
+            ) != crate::check::Checked::Made;
             let before = draws(&w);
             let (_, hurt) = cast_at(&mut w, (2, 0), (target, (2, 0)));
             // Less a hit point the kobold may have mended as the turn passed.
@@ -473,9 +483,9 @@ fn a_cast_at_every_rung_draws_the_dice_of_that_rung() {
                 (rolled - 1..=rolled).contains(&hurt),
                 "Intelligence {score}: {hurt}"
             );
-            // The Spellcraft check and the roll, and a failed check's total.
-            assert!(
-                (before + 2..=before + 3).contains(&draws(&w)),
+            assert_eq!(
+                draws(&w),
+                before + 2 + u64::from(failed),
                 "nothing more drawn at Intelligence {score}"
             );
         }
