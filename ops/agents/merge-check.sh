@@ -14,8 +14,9 @@
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
-# to the checked head commit) and pulls main. --no-wait reads CI as it is instead of watching;
-# without it, the script first waits for the required checks to appear (GitHub creates them a
+# to the checked head commit) and pulls main; when main has a merge queue, it enqueues instead and
+# waits until the queue merges the PR or drops it (exit 1, with the reason). --no-wait reads CI
+# as it is instead of watching; without it, the script first waits for the required checks to appear (GitHub creates them a
 # little after a push; MERGE_CHECK_APPEAR_TIMEOUT seconds, default 300), then watches them.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
 # (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
@@ -314,8 +315,33 @@ for f in ${ALLOWED_USED[@]+"${ALLOWED_USED[@]}"}; do
     [ "${ALLOW_PATHS[$i]}" = "$f" ] && echo "  allowed merge-only change: $f (${ALLOW_REASONS[$i]})" && break
   done
 done
+# shellcheck disable=SC2016 # the queries' $ are GraphQL variables
 if [ "$MERGE" = 1 ]; then
-  gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
+  # With a merge queue on main (its settings choose the squash), enqueue and wait for the queue's
+  # verdict; without one, squash-merge directly. Pinned to the checked head commit either way.
+  OWNER=${REPO%/*} NAME=${REPO#*/}
+  QUEUE=$(gh api graphql -f owner="$OWNER" -f name="$NAME" \
+    -f query='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){mergeQueue(branch:"main"){id}}}' \
+    --jq '.data.repository.mergeQueue != null') || { echo "could not read whether main has a merge queue" >&2; exit 1; }
+  if [ "$QUEUE" = true ]; then
+    gh pr merge "$PR" --match-head-commit "$HEAD_SHA" || exit 1
+    echo "queued #$PR; waiting until the merge queue merges or drops it..."
+    while :; do
+      sleep 30
+      gh api graphql -f owner="$OWNER" -f name="$NAME" -F pr="$PR" -f query='query($owner:String!,$name:String!,$pr:Int!){
+        repository(owner:$owner,name:$name){pullRequest(number:$pr){state isInMergeQueue autoMergeRequest{enabledAt}
+        timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){nodes{...on RemovedFromMergeQueueEvent{reason}}}}}}' \
+        --jq '.data.repository.pullRequest' > "$TMP/queue.json" || continue
+      read -r QSTATE INQUEUE AUTO < <(jq -r '[.state, .isInMergeQueue, (.autoMergeRequest != null)] | @tsv' "$TMP/queue.json")
+      [ "$QSTATE" = MERGED ] && break
+      if [ "$QSTATE" != OPEN ] || { [ "$INQUEUE" = false ] && [ "$AUTO" = false ]; }; then
+        echo "dequeued #$PR ($QSTATE): $(jq -r '.timelineItems.nodes[0].reason // "no reason given"' "$TMP/queue.json")"
+        exit 1
+      fi
+    done
+  else
+    gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
+  fi
   if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi
   echo "merged #$PR; main is now $(git rev-parse --short origin/main). Check main's CI next."
 fi

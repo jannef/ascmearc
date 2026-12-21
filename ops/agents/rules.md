@@ -358,8 +358,9 @@ owner holds no slot is stale: remove it.
 
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
 every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash
-(conflicts, file list, scope, reverts, the `Review` comment), and merges only if every check
-passes. Read its output, the file list included, and merge no PR whose body lacks `## Size`,
+(conflicts, file list, scope, reverts, the `Review` comment), and only if every check passes
+puts it in `main`'s merge queue and waits until the queue merges it or drops it (`dequeued`: the
+queue's full CI failed on the newer `main`; fix it like a red PR). Read its output, the file list included, and merge no PR whose body lacks `## Size`,
 comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
 merges by hand, as that section says. After a merge, check `main`'s CI; a red `main` is fixed
 before anything else.
