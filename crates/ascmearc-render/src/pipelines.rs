@@ -102,7 +102,9 @@ pub(super) struct Pipelines {
     pub modulate: RenderPipeline,
     pub compose: RenderPipeline,
     pub compose_sky: RenderPipeline,
-    /// The solid field's pass (`solid.wgsl`).
+    /// The solid field's passes (`solid.wgsl`): the air spread over the cells, and the field.
+    pub air_layout: BindGroupLayout,
+    pub air: RenderPipeline,
     pub solid_layout: BindGroupLayout,
     pub solid: RenderPipeline,
     /// The sky's shadows' passes (`sky_shadow.wgsl`): the profiles, and the casters' quads.
@@ -135,6 +137,8 @@ pub(super) const LIGHT_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 /// The solid field (`solid.rs`): the solid's share (red) and the air's density (green), each 0
 /// to 1, read filtered.
 pub(super) const SOLID_FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
+/// The air on each cell (`solid.rs`), 0 to 1 in the steps the client's air came in.
+pub(super) const AIR_FORMAT: TextureFormat = TextureFormat::R8Unorm;
 
 /// The glyphs' profiles along the sun's way (`sky_shadows.rs`): where a strip's ink starts and
 /// ends, in cells.
@@ -282,8 +286,9 @@ pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
     uints(10, F),
 ];
 
-/// `solid.wgsl`.
-pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints(1, F)];
+/// `solid.wgsl`: the field's; the air's pass takes the first two.
+pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] =
+    &[uniform(0, F), uints(1, F), texels(2, F)];
 
 /// `free_glyph.wgsl` with `lighting.wgsl`: a glyph is lit in the vertex stage.
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
@@ -682,6 +687,7 @@ impl Pipelines {
         let frost_layout = layout("frost", FROST_ENTRIES);
         let modulate_layout = layout("light modulation", MODULATE_ENTRIES);
         let compose_layout = layout("light compose", COMPOSE_ENTRIES);
+        let air_layout = layout("air cells", &SOLID_ENTRIES[..2]);
         let solid_layout = layout("solid field", SOLID_ENTRIES);
         let sky_profile_layout = layout("sky shadow profiles", SKY_PROFILE_ENTRIES);
         let sky_shadow_layout = layout("sky shadows", SKY_SHADOW_ENTRIES);
@@ -754,23 +760,21 @@ impl Pipelines {
         let compose = light("light compose", &compose_layout, "compose", LIGHT_FORMAT);
         let compose_sky = light("light taken", &compose_layout, "compose_sky", LIGHT_FORMAT);
         let solid_module = module("solid field", shaders::solid());
-        let solid = pipeline(
-            device,
-            &frame_layout,
-            &Recipe {
-                label: "solid field",
-                layer: &solid_layout,
+        let solid = |label, layer, entry, format| {
+            let recipe = Recipe {
+                label,
+                layer,
                 after: None,
                 module: &solid_module,
-                entries: ["fullscreen", "field"],
+                entries: ["fullscreen", entry],
                 buffers: &[],
                 topology: LIST,
                 constants: &[],
-            },
-            SOLID_FORMAT,
-            None,
-            1,
-        );
+            };
+            pipeline(device, &frame_layout, &recipe, format, None, 1)
+        };
+        let air = solid("air cells", &air_layout, "spread", AIR_FORMAT);
+        let solid = solid("solid field", &solid_layout, "field", SOLID_FORMAT);
         let sky_module = module("sky shadows", shaders::sky_shadow());
         let sky = |label, layer, entries, topology, format, blend| {
             let recipe = Recipe {
@@ -859,6 +863,8 @@ impl Pipelines {
             modulate,
             compose,
             compose_sky,
+            air_layout,
+            air,
             solid_layout,
             solid,
             sky_profile_layout,
