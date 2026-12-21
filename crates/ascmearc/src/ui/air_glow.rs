@@ -93,7 +93,7 @@ mod tests {
         );
         let content =
             std::sync::Arc::new(ascmearc_core::content::Content::load(&files).expect("content"));
-        let world = ascmearc_core::World::new(content, "bend", None).expect("world");
+        let mut world = ascmearc_core::World::new(content, "bend", None).expect("world");
         let view = world.perception();
         let (own, words) = of_view(&view, &[], IVec2::ZERO, UVec2::new(6, 5));
         let (fire, seen) = (Pos::new(2, 3), Pos::new(3, 2));
@@ -121,5 +121,20 @@ mod tests {
             "a wall: shut"
         );
         assert!(own.iter().all(|&a| a == 0), "no zone, no snow");
+        // A zone's air lies on its own cells in sight, and nowhere else.
+        let actions = ascmearc_core::action::parse_actions("zone:fire@3,1,0");
+        for action in actions.expect("actions") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let (own, _) = of_view(&view, &[], IVec2::ZERO, UVec2::new(6, 5));
+        let fire = ascmearc_core::content::ZoneKind::Fire;
+        let byte = (view.content().air_glow().zone(fire) * 255.0).round() as u8;
+        let held = |p: Pos| view.is_visible(p) && view.zone_at(p) == Some(fire);
+        assert!(byte > 0 && held(Pos::new(3, 1)));
+        for (i, &a) in own.iter().enumerate() {
+            let p = Pos::new(i as i32 % 6, i as i32 / 6);
+            assert_eq!(a, if held(p) { byte } else { 0 }, "{p}");
+        }
     }
 }
