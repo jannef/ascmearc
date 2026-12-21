@@ -18,14 +18,14 @@ pub(super) fn text(content: &Content, effect: &CraftEffect) -> String {
              at any Woodcraft"
         ),
         CraftEffect::Trade { skill, dice, .. } => {
-            let name =
-                (content.skill_id(&skill)).map_or(skill.clone(), |s| content.skill(s).name.clone());
+            let skill = content.skill(skill.id());
             format!(
-                "at creation, [{name}](skills.md#skill-{}) trained at {dice}, \
+                "at creation, [{}](skills.md#skill-{}) trained at {dice}, \
                  and the [tools of the trade](talents-origins.md#crafts-a-craftspersons-trades); a \
                  [skill roll](skills.md#improving-a-skill) on it throws the die one step up, as on a \
                  skill your class is known for (never two steps)",
-                skill.replace('_', "-")
+                skill.name,
+                skill.id.replace('_', "-")
             )
         }
         CraftEffect::WasteNot { salvage, failed } => format!(

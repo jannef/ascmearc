@@ -469,7 +469,7 @@ fn a_zeal_resource_is_unknown() {
     );
     files.insert("data/talents/rage.toml", &bad);
     let err = Content::load(&files).expect_err("zeal is gone").to_string();
-    assert!(err.contains("a resource `zeal` that is not in"), "{err}");
+    assert!(err.contains("unknown resource `zeal`"), "{err}");
 }
 
 #[test]

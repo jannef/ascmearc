@@ -16,7 +16,7 @@ pub(super) fn text(content: &Content, effect: &SongEffect) -> String {
         }
         SongEffect::Virtuoso { status: id } => format!(
             "every song costs nothing and gives a degree more; a song on yourself gives {} instead",
-            buff(content, &id)
+            buff(content, &content.status(id.id()).id)
         ),
     }
 }

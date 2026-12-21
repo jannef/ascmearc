@@ -5,7 +5,7 @@
 //! arm in [`ResourceMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/resource.rs`, and its one read.
 
-use crate::content::{Build, Content, ResourceId};
+use crate::content::{Build, Ref, ResourceDef, ResourceId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -15,21 +15,30 @@ pub enum ResourceEffect {
     /// Event `on` builds `resource` this much more while it is held, beside what the resource's
     /// own `builds` give (Blood frenzy: 5 rage a kill).
     ResourceBuild {
-        resource: String,
+        resource: Ref<ResourceDef>,
         on: Build,
         amount: u16,
     },
     /// `resource` holds this much more at most (Deep lungs: 4 more stamina).
-    ResourceMax { resource: String, value: u16 },
+    ResourceMax {
+        resource: Ref<ResourceDef>,
+        value: u16,
+    },
     /// `resource` is granted holding this much more (Battle trance: rage starts 6 higher).
-    ResourceStart { resource: String, value: u16 },
+    ResourceStart {
+        resource: Ref<ResourceDef>,
+        value: u16,
+    },
     /// `resource` changes over time this percent faster (negative: slower): one that
     /// regenerates comes back sooner, one that decays wears off sooner (Inner calm, Battle
     /// trance).
-    ResourceRate { resource: String, value: i32 },
+    ResourceRate {
+        resource: Ref<ResourceDef>,
+        value: i32,
+    },
     /// It holds alternative resource `resource` from the moment it has the
     /// talent, for good.
-    GrantsResource { resource: String },
+    GrantsResource { resource: Ref<ResourceDef> },
 }
 
 impl ResourceEffect {
@@ -64,37 +73,27 @@ pub struct ResourceMods {
 
 impl ResourceMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: ResourceEffect) {
+    pub(crate) fn add(&mut self, effect: ResourceEffect) {
         match effect {
             ResourceEffect::ResourceBuild {
                 resource,
                 on,
                 amount,
             } => {
-                if let Some(r) = content.resource_id(&resource) {
-                    self.resource_builds.push((r, on, amount));
-                }
+                self.resource_builds.push((resource.id(), on, amount));
             }
             ResourceEffect::ResourceMax { resource, value } => {
-                if let Some(r) = content.resource_id(&resource) {
-                    self.resource_max.push((r, value));
-                }
+                self.resource_max.push((resource.id(), value));
             }
             ResourceEffect::ResourceStart { resource, value } => {
-                if let Some(r) = content.resource_id(&resource) {
-                    self.resource_start.push((r, value));
-                }
+                self.resource_start.push((resource.id(), value));
             }
             ResourceEffect::ResourceRate { resource, value } => {
-                if let Some(r) = content.resource_id(&resource) {
-                    self.resource_rate.push((r, value));
-                }
+                self.resource_rate.push((resource.id(), value));
             }
             ResourceEffect::GrantsResource { resource } => {
-                if let Some(resource) = content.resource_id(&resource)
-                    && !self.grants.contains(&resource)
-                {
-                    self.grants.push(resource);
+                if !self.grants.contains(&resource.id()) {
+                    self.grants.push(resource.id());
                 }
             }
         }

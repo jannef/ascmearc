@@ -8,9 +8,9 @@
 use super::TalentMods;
 use crate::action::AttackKind;
 use crate::content::{
-    Affliction, Benefit, Content, DamageTypeId, FreeBlowTrigger, OnHit, Role, StatusId,
+    Affliction, Benefit, Content, DamageTypeDef, DamageTypeId, FreeBlowTrigger, ObjectId, OnHit,
+    Ref, Role, StatusDef, StatusId, WeaponSkillId,
 };
-use crate::content::{ObjectId, WeaponSkillId};
 use crate::damage::Kinds;
 use crate::world::FreeBlows;
 use serde::Deserialize;
@@ -98,7 +98,7 @@ pub enum OffenceEffect {
     /// (Clawed's bleeding; `Actor::melee`, applied in `World::after_blow`). Several are several
     /// entries.
     UnarmedOnHit {
-        status: String,
+        status: Ref<StatusDef>,
         chance: u8,
         severity: u16,
     },
@@ -127,11 +127,11 @@ pub enum OffenceEffect {
     /// Its melee attacks cost this percent more (negative: cheaper; Blood frenzy while raging).
     AttackPricePercent { value: i32 },
     /// A critical it confirms in melee leaves the target suffering `status` (one degree).
-    CriticalStatus { status: String },
+    CriticalStatus { status: Ref<StatusDef> },
     /// A creature it hits in melee suffers `status` (one degree, caused by it), and is held by
     /// it: the status lasts until it misses that creature, strikes another, or moves (Drowning
     /// grip; the status `blocks` the creature's steps).
-    Grip { status: String },
+    Grip { status: Ref<StatusDef> },
     /// Added to the roll that confirms its criticals (every attack).
     CriticalConfirm { value: i32 },
     /// Its weapon abilities come this much value sooner (Early mastery; the combat progression
@@ -145,14 +145,17 @@ pub enum OffenceEffect {
     WeaponStamina { value: i32, abilities: Vec<String> },
     /// Its Brace's blow is at `to_hit` more, and a foe it hits suffers `status` (one degree;
     /// Brace of steel).
-    Brace { to_hit: i32, status: String },
+    Brace { to_hit: i32, status: Ref<StatusDef> },
     /// Its confirmed criticals ignore this much more Protection (every attack; Armour-breaker).
     CriticalPenetration { value: i32 },
     /// Its blows that can do damage of kind `damage` (an id in `data/damage_types.toml`) ignore
     /// this much more Protection.
-    Penetration { damage: String, value: i32 },
+    Penetration {
+        damage: Ref<DamageTypeDef>,
+        value: i32,
+    },
     /// Its blows that hit a creature suffering `status` do `value` more damage (Poison lore).
-    StatusDamage { status: String, value: i32 },
+    StatusDamage { status: Ref<StatusDef>, value: i32 },
     /// Against creature types that carry the tag it was taken for (a `choice = "tag"`), its
     /// attacks are this much likelier to hit and do this much more damage (Sworn foe).
     SwornFoe { to_hit: i32, damage: i32 },
@@ -411,10 +414,10 @@ impl OffenceMods {
             OffenceEffect::TwoHandedPrice { value } => self.two_handed_price += value,
             OffenceEffect::AttackPricePercent { value } => self.attack_price_percent += value,
             OffenceEffect::Grip { status } => {
-                self.grip = content.status_id(&status).or(self.grip);
+                self.grip = Some(status.id());
             }
             OffenceEffect::CriticalStatus { status } => {
-                self.critical_status = content.status_id(&status).or(self.critical_status);
+                self.critical_status = Some(status.id());
             }
             OffenceEffect::CriticalConfirm { value } => self.critical_confirm += value,
             OffenceEffect::AbilityValue { value } => self.ability_value += value,
@@ -428,24 +431,18 @@ impl OffenceMods {
                 }
             }
             OffenceEffect::Brace { to_hit, status } => {
-                if let Some(status) = content.status_id(&status) {
-                    let had = self.brace.map_or(0, |(t, _)| t);
-                    self.brace = Some((had + to_hit, status));
-                }
+                let had = self.brace.map_or(0, |(t, _)| t);
+                self.brace = Some((had + to_hit, status.id()));
             }
             OffenceEffect::CriticalPenetration { value } => self.critical_penetration += value,
             OffenceEffect::Penetration {
                 damage: kind,
                 value,
             } => {
-                if let Some(kind) = content.damage_type_id(&kind) {
-                    self.penetration.push((kind, value));
-                }
+                self.penetration.push((kind.id(), value));
             }
             OffenceEffect::StatusDamage { status, value } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.status_damage.push((status, value));
-                }
+                self.status_damage.push((status.id(), value));
             }
             OffenceEffect::WeaponMarks { role, value } => self.weapon_marks.push((role, value)),
             OffenceEffect::UnarmedDie { sides } => {
@@ -456,16 +453,14 @@ impl OffenceMods {
                 chance,
                 severity,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.unarmed_on_hit.push(OnHit {
-                        what: Affliction::Status {
-                            status,
-                            severity,
-                            check: None,
-                        },
-                        chance,
-                    });
-                }
+                self.unarmed_on_hit.push(OnHit {
+                    what: Affliction::Status {
+                        status: status.id(),
+                        severity,
+                        check: None,
+                    },
+                    chance,
+                });
             }
             OffenceEffect::SwornFoe { to_hit, damage } => {
                 let tag = choice.unwrap_or_default().to_string();

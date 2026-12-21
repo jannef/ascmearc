@@ -470,10 +470,9 @@ pub(super) fn class_spells(content: &Content) -> String {
                 let TalentEffect::Magic(MagicEffect::Spell { spell }) = effect else {
                     continue;
                 };
-                if let Some(s) = content.spell_id(spell).map(|s| content.spell(s)) {
-                    let races = super::character::race_names(content, class.races_of(talent));
-                    given.push((*level, s.name.as_str(), s.difficulty, races));
-                }
+                let s = content.spell(spell.id());
+                let races = super::character::race_names(content, class.races_of(talent));
+                given.push((*level, s.name.as_str(), s.difficulty, races));
             }
         }
         let spells = if given.is_empty() {

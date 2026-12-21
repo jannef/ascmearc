@@ -2,15 +2,13 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/stealth.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Ref, StatusDef};
 use ascmearc_core::talent::StealthEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         StealthEffect::FootstepsPercent { value } => format!("footsteps {}", percent(value)),
         StealthEffect::Hide { value } => format!(
@@ -50,7 +48,9 @@ pub(super) fn text(content: &Content, effect: &StealthEffect) -> String {
                 "active (no time, no mana; heard as chanting): you are {} for {lasts} seconds (no \
                  creature sees you unless it sees the invisible or has no eyes), then cannot fade \
                  again for {cooldown} seconds from the fading; refused while Silenced",
-                status("invisible")
+                content
+                    .status_id("invisible")
+                    .map_or("invisible", |s| &content.status(s).name)
             )
         }
         StealthEffect::AttackNoisePercent { value } => {

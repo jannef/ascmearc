@@ -263,9 +263,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
                     )
                     | ascmearc_core::content::TalentEffect::Martial(
                         MartialEffect::QuiveringPalm { status: s, .. },
-                    ) => content
-                        .status_id(s)
-                        .is_some_and(|s| usize::from(s.0) == status),
+                    ) => usize::from(s.id().0) == status,
                     _ => false,
                 })
             })
@@ -733,12 +731,12 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
         for effect in &talent.effects {
             match effect {
                 TalentEffect::Martial(MartialEffect::Stillness { name, statuses })
-                    if statuses.contains(&def.id) =>
+                    if statuses.iter().any(|s| usize::from(s.id().0) == status) =>
                 {
                     out.push(link(Term::Ability, name, name));
                 }
                 TalentEffect::Sign(SignEffect::HornsGrace { cures, .. })
-                    if cures.contains(&def.id) =>
+                    if cures.iter().any(|s| usize::from(s.id().0) == status) =>
                 {
                     out.push(link(Term::Ability, &talent.id, &talent.name));
                 }

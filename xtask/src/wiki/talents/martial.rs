@@ -2,24 +2,20 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/martial.rs`.
 
 use super::resource_name;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Ref, StatusDef};
 use ascmearc_core::talent::MartialEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         MartialEffect::Rage {
             resource: id,
             stages,
         } => {
-            let rage = content.resource_id(&id).map(|r| content.resource(r));
-            let gain = rage.map_or(id.clone(), |r| {
-                format!("{} {}", r.start, r.name.to_lowercase())
-            });
-            let brings = rage.and_then(|r| r.status).map_or_else(String::new, |s| {
+            let rage = content.resource(id.id());
+            let gain = format!("{} {}", rage.start, rage.name.to_lowercase());
+            let brings = rage.status.map_or_else(String::new, |s| {
                 format!(
                     ", and you are {} while you hold any",
                     content.status(s).name
@@ -39,8 +35,7 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
             severity,
             difficulty,
         } => {
-            let eases = (content.status_id(&id))
-                .and_then(|s| content.status(s).eases)
+            let eases = (content.status(id.id()).eases)
                 .map_or_else(String::new, |e| format!(", a degree easing every {e} s"));
             format!(
                 "active (the time of a wait): a roar of loudness {}; every hostile that hears \
@@ -73,7 +68,7 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
              ice, or a trap you know of stops the step"
         ),
         MartialEffect::Unstoppable { statuses, cost } => {
-            let names: Vec<String> = statuses.iter().map(|s| status(s)).collect();
+            let names: Vec<String> = statuses.iter().map(status).collect();
             format!(
                 "while raging: {} tick nothing, and a blow that would take your last hit point \
                  leaves it for {cost} rage, when you have that much (spending the last of it \
@@ -113,7 +108,7 @@ pub(super) fn text(content: &Content, effect: &MartialEffect) -> String {
             status(&id)
         ),
         MartialEffect::Stillness { name, statuses } => {
-            let names: Vec<String> = statuses.iter().map(|s| status(s)).collect();
+            let names: Vec<String> = statuses.iter().map(status).collect();
             format!(
                 "active ({name}), taking no time: whichever of {} you suffer ends at once; \
                  refused with none of them to end",

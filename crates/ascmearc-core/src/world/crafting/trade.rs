@@ -21,6 +21,7 @@ use crate::content::{Content, KitLineSpec};
 use crate::dice::Dice;
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::rng::Rng;
+use crate::skills::SkillId;
 use crate::world::World;
 
 impl World {
@@ -30,14 +31,12 @@ impl World {
         &mut self,
         content: &Content,
         spec: &str,
-        skill: &str,
+        id: SkillId,
         dice: Dice,
         tools: &[KitLineSpec],
     ) {
-        let Some(id) = content.skill_id(skill) else {
-            return;
-        };
         let seed = self.state.seed;
+        let skill = &content.skill(id).id;
         let mut rng = Rng::stream(seed, &format!("character/trade/{spec}/{skill}"));
         let rolled = dice.roll(&mut rng);
         self.player_mut().edit(content).skills.add(id, rolled);

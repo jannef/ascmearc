@@ -6,7 +6,7 @@
 //! and its one read.
 
 use super::{Vigour, per_levels_at};
-use crate::content::{Content, DamageTypeId, StatusId};
+use crate::content::{Content, DamageTypeDef, DamageTypeId, Ref, StatusDef, StatusId};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
 use serde::Deserialize;
@@ -34,7 +34,7 @@ pub enum VigourEffect {
     Vigour {
         per_level: u8,
         at_least: i32,
-        cooldown: String,
+        cooldown: Ref<StatusDef>,
     },
     /// Once in its life, a hit, a trap, or a status that would kill it does not (Rise from the
     /// ashes; not starving or choking): it rises with `hp_percent` of its hit points, a burst of
@@ -43,11 +43,11 @@ pub enum VigourEffect {
     /// `status` (Ashen).
     RiseFromAshes {
         hp_percent: i32,
-        status: String,
+        status: Ref<StatusDef>,
         spell: String,
         radius: i32,
         damage: Dice,
-        damage_type: String,
+        damage_type: Ref<DamageTypeDef>,
     },
     /// Its rising from the ashes brings it back whole (Reborn whole): every hit point, every
     /// status effect and disease burned away, and none of the rising's own status.
@@ -57,12 +57,12 @@ pub enum VigourEffect {
     /// Its hit points come back while it is Starving too (Another head).
     StarvingHeals,
     /// Status `status` eases this percent faster (100: twice as fast).
-    StatusEases { status: String, value: i32 },
+    StatusEases { status: Ref<StatusDef>, value: i32 },
     /// Status `status` lasts this percent longer: each degree takes that much more time to
     /// ease (50: half again; Strong constitution's potions).
-    StatusLasts { status: String, value: i32 },
+    StatusLasts { status: Ref<StatusDef>, value: i32 },
     /// Status `status` never lowers its scores.
-    NoPenalty { status: String },
+    NoPenalty { status: Ref<StatusDef> },
     /// A big hit makes it bleed no more, a critical one degree less (Clotting): the statuses
     /// that come of wounds.
     Clotting,
@@ -94,7 +94,7 @@ pub enum VigourEffect {
     /// `message` is said (Miracle, Hag's bargain).
     Reprieve {
         once: String,
-        status: String,
+        status: Ref<StatusDef>,
         #[serde(default)]
         stat: Option<Stat>,
         #[serde(default)]
@@ -213,26 +213,20 @@ impl VigourMods {
                 at_least,
                 cooldown,
             } => {
-                if let Some(cooldown) = content.status_id(&cooldown) {
-                    self.vigour = Some(Vigour {
-                        per_level,
-                        at_least,
-                        cooldown,
-                    });
-                }
+                self.vigour = Some(Vigour {
+                    per_level,
+                    at_least,
+                    cooldown: cooldown.id(),
+                });
             }
             VigourEffect::StatusEases { status, value } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.status_eases.push((status, value));
-                }
+                self.status_eases.push((status.id(), value));
             }
             VigourEffect::StatusLasts { status, value } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.status_lasts.push((status, value));
-                }
+                self.status_lasts.push((status.id(), value));
             }
             VigourEffect::NoPenalty { status } => {
-                self.no_penalty.extend(content.status_id(&status));
+                self.no_penalty.push(status.id());
             }
             VigourEffect::Clotting => self.clotting = true,
             VigourEffect::WoundMore { value } => self.wound_more += value,
@@ -251,14 +245,12 @@ impl VigourMods {
                 by,
                 message,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.reprieves.push(Reprieve {
-                        once,
-                        status,
-                        stat: stat.map(|s| (s, by)),
-                        message,
-                    });
-                }
+                self.reprieves.push(Reprieve {
+                    once,
+                    status: status.id(),
+                    stat: stat.map(|s| (s, by)),
+                    message,
+                });
             }
             VigourEffect::RiseFromAshes {
                 hp_percent,
@@ -268,22 +260,20 @@ impl VigourMods {
                 damage,
                 damage_type,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    let burst = crate::content::Burst {
-                        spell,
-                        radius,
-                        damage: damage.into(),
-                        reroll: 0,
-                        kind: content.damage_type_id(&damage_type),
-                        blast: 0,
-                        ice: Some(crate::content::BurstIce::Melts),
-                    };
-                    self.rise = Some(Rise {
-                        hp_percent,
-                        status,
-                        burst,
-                    });
-                }
+                let burst = crate::content::Burst {
+                    spell,
+                    radius,
+                    damage: damage.into(),
+                    reroll: 0,
+                    kind: Some(damage_type.id()),
+                    blast: 0,
+                    ice: Some(crate::content::BurstIce::Melts),
+                };
+                self.rise = Some(Rise {
+                    hp_percent,
+                    status: status.id(),
+                    burst,
+                });
             }
             VigourEffect::RebornWhole => self.reborn_whole = true,
             VigourEffect::SecondRising => self.second_rising = true,

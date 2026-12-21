@@ -4,7 +4,7 @@
 //! (`TalentMods::ally`). A new effect of the area is a variant here, its field and its arm in
 //! [`AllyMods::add`] here, its wiki text in `xtask/src/wiki/talents/ally.rs`, and its one read.
 
-use crate::content::{Content, StatusId};
+use crate::content::{Ref, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -29,7 +29,7 @@ pub enum AllyEffect {
     /// sees within `range`, and suffers `blows` degrees of `status`, one that makes its hits
     /// criticals (`auto_critical`; what it costs is the talent's `resource`).
     Sic {
-        status: String,
+        status: Ref<StatusDef>,
         blows: u16,
         range: i32,
     },
@@ -61,7 +61,7 @@ pub struct AllyMods {
 
 impl AllyMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: AllyEffect) {
+    pub(crate) fn add(&mut self, effect: AllyEffect) {
         match effect {
             AllyEffect::AllyMod { to_hit, protection } => {
                 self.to_hit += to_hit;
@@ -76,13 +76,11 @@ impl AllyMods {
                 blows,
                 range,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.sic = Some(Sic {
-                        status,
-                        blows,
-                        range,
-                    });
-                }
+                self.sic = Some(Sic {
+                    status: status.id(),
+                    blows,
+                    range,
+                });
             }
         }
     }
