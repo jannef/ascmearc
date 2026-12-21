@@ -154,20 +154,17 @@ struct Look {
 
 @group(1) @binding(6) var<storage, read> looks: array<Look>;
 
-// The solid field and the solid cells (`solid.rs`): the air a lit glyph stands in.
-@group(1) @binding(17) var solid_field: texture_2d<f32>;
-@group(1) @binding(18) var solid_cells: texture_2d<u32>;
+// The solid field (`solid.rs`): the air a lit glyph stands in.
+@group(1) @binding(13) var solid_field: texture_2d<f32>;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
-// The map's snow (`Cells::ground`; the console's `snow_on`): a glyph standing on a cell with snow
-// takes a dark outline, so a creature reads on the white.
-@group(1) @binding(19) var snow_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (none on a standing thing's ink as tall as the
 // shadow).
-@group(1) @binding(24) var sky_shadows: texture_2d<f32>;
-// The outline's width, in cell widths.
+@group(1) @binding(16) var sky_shadows: texture_2d<f32>;
+// A glyph standing on a cell with snow (`cell_snow`; the console's `snow_on`) takes a dark
+// outline, so a creature reads on the white: its width, in cell widths.
 const SNOW_OUTLINE: f32 = 0.09;
 
 struct Instance {
@@ -215,7 +212,7 @@ struct VertexOutput {
     @location(9) @interpolate(flat) sheen: vec4<f32>,
     @location(10) @interpolate(flat) spots0: vec4<u32>,
     @location(11) @interpolate(flat) spots1: vec4<u32>,
-    // 1 where an `IN_LIGHT` glyph stands on snow (`snow_cells`): it takes an outline.
+    // 1 where an `IN_LIGHT` glyph stands on snow (`cell_snow`): it takes an outline.
     @location(12) @interpolate(flat) on_snow: f32,
 };
 
@@ -286,8 +283,7 @@ fn vertex(@builtin(vertex_index) index: u32, glyph: Instance) -> VertexOutput {
     out.on_snow = 0.0;
     if (flags & (IN_LIGHT | MORPH)) == IN_LIGHT {
         let cell = vec2<i32>(floor(glyph.light.xy));
-        let size = vec2<i32>(textureDimensions(snow_cells));
-        if all(cell >= vec2(0)) && all(cell < size) && textureLoad(snow_cells, cell, 0).r > 0u {
+        if cell_snow(draw_cell(cell)).x > 0u {
             out.on_snow = 1.0;
         }
     }
@@ -353,8 +349,8 @@ fn sky_kept(at: vec2<f32>) -> vec3<f32> {
 // times `air_glow` and the density).
 fn glyph_air(at: vec2<f32>) -> vec4<f32> {
     let p = at + SOLID_MARGIN;
-    let size = vec2<f32>(textureDimensions(solid_cells));
-    if textureLoad(solid_cells, vec2<i32>(floor(p)), 0).r != 0u {
+    let size = vec2<f32>(solid_size());
+    if is_solid(vec2<i32>(floor(p))) {
         return vec4(0.0);
     }
     let air = textureSampleLevel(solid_field, smooth_sampler, p / size, 0.0).g;

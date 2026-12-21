@@ -8,21 +8,21 @@
 //! shadows there (`sky_shadow.wgsl`).
 
 use super::bytes;
+use super::cell_facts::{self, Plane, SolidFacts};
 use super::gpu::Gpu;
 use super::pipelines::{AIR_FORMAT, Pipelines, SOLID_FORMAT};
 use super::store::{Texels, Uniform};
 use ascmearc_engine::{SOLID_MARGIN, Solid};
-use wgpu::{BindGroup, TextureFormat};
+use wgpu::BindGroup;
 
 /// The field's texels a cell, each way (`SOLID_TEXELS` in `solid.wgsl`).
 pub(super) const SOLID_TEXELS: u32 = 8;
 
-/// The map's solid cells with their air and what stands on them (`Rgba32Uint`: solid; the
-/// cell's own air, the casts, and the air's word; the creature's glyph; the creature's place and
-/// the height's noise), the air spread over them, and the field made from them.
+/// The map's solid cells with their air and what stands on them (their cell facts), the air
+/// spread over them, and the field made from them.
 #[derive(Debug)]
 pub(super) struct SolidField {
-    pub cells: Texels,
+    pub cells: Plane,
     /// The air on each cell, a texel a cell (`solid.wgsl`'s `spread`).
     air: Texels,
     /// The pass's target, which the console reads through its sampler.
@@ -37,7 +37,7 @@ pub(super) struct SolidField {
 impl SolidField {
     pub(super) fn new(device: &wgpu::Device) -> Self {
         Self {
-            cells: Texels::new(device, "solid cells", TextureFormat::Rgba32Uint),
+            cells: Plane::new::<SolidFacts>(device, "solid facts"),
             air: Texels::target(device, "air cells", AIR_FORMAT),
             field: Texels::target(device, "solid field", SOLID_FORMAT),
             params: Uniform::new(device, "solid field", &bytes::solid([1.0; 2], [0; 2])),
@@ -51,18 +51,7 @@ impl SolidField {
     /// anew.
     #[must_use]
     pub(super) fn take(&mut self, gpu: &Gpu, solid: &Solid) -> bool {
-        let at = |v: &[u8], i| u32::from(v.get(i).copied().unwrap_or(0));
-        let cells: Vec<u8> = (solid.cells.iter().enumerate())
-            .flat_map(|(i, &s)| {
-                let glyph = solid.creature_glyphs.get(i).copied().unwrap_or(0);
-                let spread = solid.air_spread.get(i).copied().unwrap_or(0);
-                let air = at(&solid.air, i) | at(&solid.casts, i) << 8 | u32::from(spread) << 16;
-                let place = at(&solid.creatures, i) | at(&solid.height_noise, i) << 8;
-                [u32::from(s), air, u32::from(glyph), place]
-            })
-            .flat_map(u32::to_ne_bytes)
-            .collect();
-        let made = self.cells.set(gpu, solid.size, &cells);
+        let made = self.cells.set(gpu, solid.size, &cell_facts::solid(solid));
         let field = solid.size.map(|side| side * SOLID_TEXELS);
         let made = made | self.field.resize(&gpu.device, field);
         if made | self.air.resize(&gpu.device, solid.size) {
@@ -88,13 +77,13 @@ impl SolidField {
         if !(std::mem::take(&mut self.stale) || reshaped) {
             return;
         }
-        let cells = [self.params.binding(), super::view(&self.cells)];
+        let cells = [(0, self.params.binding()), (14, self.cells.binding())];
         let air_group = (self.air_group)
-            .get_or_insert_with(|| super::group(&gpu.device, &pipelines.air_layout, &cells));
+            .get_or_insert_with(|| super::group_at(&gpu.device, &pipelines.air_layout, &cells));
         let group = self.group.get_or_insert_with(|| {
             let [params, cells] = cells;
-            let air = super::view(&self.air);
-            super::group(&gpu.device, &pipelines.solid_layout, &[params, cells, air])
+            let air = (1, super::view(&self.air));
+            super::group_at(&gpu.device, &pipelines.solid_layout, &[params, cells, air])
         });
         for (label, target, pipeline, group) in [
             ("air cells", &self.air, &pipelines.air, &*air_group),

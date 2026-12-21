@@ -73,10 +73,6 @@ const SHEEN_GRID: vec2<i32> = vec2(4, 8);
 const SHEEN_SPOTS: i32 = 8;
 const SHEEN_LIGHTS: i32 = 3;
 
-// The sky's light on the cells (`compose_light.wgsl`'s `light_sky`): its colour, 0 roofed, and
-// in alpha 1 in the terrain's shadow.
-@group(1) @binding(20) var sky_light: texture_2d<f32>;
-
 // A glyph's highlights (`sheen_spots`): the spots' places (pixels of the cell), the brightest
 // first, a spot not taken far off, and how many were taken; the brightest's strength (0: none)
 // and radius in pixels; and its gleam, the way its edge runs (its length the share of the
@@ -99,12 +95,12 @@ fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
     let t = vec2<i32>(floor(p));
     var ways = array(vec3(0.0), vec3(0.0), vec3(0.0));
     let step = light_table.shadow.zw;
-    if any(step != vec2(0.0)) && all(t < vec2<i32>(textureDimensions(sky_light))) {
-        let sky = textureLoad(sky_light, t, 0);
+    if any(step != vec2(0.0)) {
+        let sky = light_sky(t);
         ways[0] = vec3(-normalize(step), dot(sky.rgb, LUMA) * (1.0 - sky.a));
     }
     let count = min(light_table.count, arrayLength(&light_table.lights));
-    let reach = textureLoad(light_reach, t, 0);
+    let reach = light_reach(t);
     let shows = lights_shown(t);
     for (var i = 0u; i < count; i++) {
         let named = i < light_table.reached;

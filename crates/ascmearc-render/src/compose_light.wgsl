@@ -49,9 +49,6 @@ struct ComposeParams {
 }
 
 @group(1) @binding(0) var<uniform> compose_params: ComposeParams;
-@group(1) @binding(1) var light_base: texture_2d<f32>;
-@group(1) @binding(2) var light_sky: texture_2d<f32>;
-@group(1) @binding(3) var light_ease: texture_2d<f32>;
 
 const FLICKER: u32 = 1u;
 const DYNAMIC: u32 = 2u;
@@ -226,11 +223,7 @@ fn cloud(at: vec2<f32>) -> f32 {
 // A cell of the light grid in the sky's light: 1 in a shadow the game casts on open ground, 0
 // in the light, -1 neither (a wall, a roof, out of sight, off the grid).
 fn sky_cell(c: vec2<i32>) -> i32 {
-    let size = vec2<i32>(textureDimensions(light_sky));
-    if any(c < vec2(0)) || any(c >= size) {
-        return -1;
-    }
-    let sky = textureLoad(light_sky, c, 0);
+    let sky = light_sky(c);
     if sky.a > 0.5 {
         return 1;
     }
@@ -304,7 +297,7 @@ fn sky_height() -> f32 {
 // h against the sky's diffuse light (`DIFFUSE`), so a shadow takes at most sin h / (sin h +
 // DIFFUSE) of the light; the light it keeps is grey, under the sky's own blue in the base light.
 fn sky_shaded(t: vec2<i32>) -> vec3<f32> {
-    let sky = textureLoad(light_sky, t, 0).rgb;
+    let sky = light_sky(t).rgb;
     let hidden = sky_hidden(t);
     let h = sky_height();
     let kept = DIFFUSE / (sin(h) + DIFFUSE);
@@ -316,7 +309,7 @@ fn eased(t: vec2<i32>) -> vec3<f32> {
     if !switched(EASE) {
         return vec3(1.0);
     }
-    let began = textureLoad(light_ease, t, 0).rgb;
+    let began = light_ease(t);
     let x = clamp(
         (compose_params.time - compose_params.ease_start) / max(compose_params.ease_seconds, 1e-6),
         0.0,
@@ -328,7 +321,7 @@ fn eased(t: vec2<i32>) -> vec3<f32> {
 // The steady light on light grid cell `t`: its base light and the sky's under the clouds, which
 // the darkening scales and the ease eases.
 fn steady_at(t: vec2<i32>) -> vec3<f32> {
-    var steady = textureLoad(light_base, t, 0).rgb;
+    var steady = light_base(t);
     if switched(SKY) {
         steady += sky_shaded(t) * cloud(vec2<f32>(t) + 0.5 + compose_params.origin);
     }
@@ -338,7 +331,7 @@ fn steady_at(t: vec2<i32>) -> vec3<f32> {
 @fragment
 fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
-    let flags = flags_at(t).r;
+    let flags = light_flags(t);
     if (flags & LIT) == 0u {
         return vec4(0.0, 0.0, 0.0, 1.0);
     }
@@ -354,7 +347,7 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     for (var k = 0; k < 9; k++) {
         let d = vec2(k % 3 - 1, k / 3 - 1);
         let q = t + d;
-        if (flags_at(q).r & (LIT | BLOCKS)) == LIT && faces(t, d, toward) {
+        if (light_flags(q) & (LIT | BLOCKS)) == LIT && faces(t, d, toward) {
             let near = cell_light(q, true);
             if dot(near.rgb, LUMA) > dot(brightest.rgb, LUMA) {
                 brightest = near;
@@ -368,8 +361,8 @@ fn compose(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
 // its neighbour `t + d`: a side toward the viewer with an open cell seen before it, or, with
 // neither side open, the corner of a room the viewer stands in (beyond it on both axes).
 fn faces(t: vec2<i32>, d: vec2<i32>, toward: vec2<i32>) -> bool {
-    let x = d.x != 0 && (flags_at(t + vec2(d.x, 0)).r & (LIT | BLOCKS)) == LIT;
-    let y = d.y != 0 && (flags_at(t + vec2(0, d.y)).r & (LIT | BLOCKS)) == LIT;
+    let x = d.x != 0 && (light_flags(t + vec2(d.x, 0)) & (LIT | BLOCKS)) == LIT;
+    let y = d.y != 0 && (light_flags(t + vec2(0, d.y)) & (LIT | BLOCKS)) == LIT;
     let corner = d.x != 0 && d.y != 0 && !x && !y && all(toward == d);
     return (x && toward.x == d.x) || (y && toward.y == d.y) || corner;
 }
@@ -387,8 +380,8 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
     var weight = vec2(0.0);
     let count = min(light_table.count, arrayLength(&light_table.lights));
     if count > 0u && lights_too {
-        let reach = textureLoad(light_reach, t, 0);
-        let shares = unpack4x8unorm(reach.w) * (255.0 / 128.0);
+        let reach = light_reach(t);
+        let shares = reach_shares(reach);
         for (var i = 0u; i < count; i++) {
             let free = i >= light_table.reached;
             if !free && !reached(reach, i) {
@@ -422,14 +415,14 @@ fn cell_light(t: vec2<i32>, lights_too: bool) -> vec4<f32> {
 @fragment
 fn compose_sky(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     let t = vec2<i32>(position.xy);
-    if (flags_at(t).r & LIT) == 0u {
+    if (light_flags(t) & LIT) == 0u {
         return vec4(0.0);
     }
     let shows = adapted(steady_at(t));
     if !switched(SKY) {
         return vec4(0.0, 0.0, 0.0, shows);
     }
-    let sky = textureLoad(light_sky, t, 0).rgb;
+    let sky = light_sky(t).rgb;
     let kept = DIFFUSE / (sin(sky_height()) + DIFFUSE);
     let taken = max(sky - vec3(dot(sky, LUMA) * kept), vec3(0.0)) * (1.0 - sky_hidden(t));
     let scale = cloud(vec2<f32>(t) + 0.5 + compose_params.origin) * compose_params.keep * compose_params.eyes;
