@@ -48,7 +48,20 @@ impl Content {
         for &(file, ref spec) in &specs {
             let err = |m: String| ContentError::new(file, m);
             let light = self.resolve_light(file, spec.light.as_deref())?;
-            let height = spec.height.unwrap_or(u8::from(!spec.transparent));
+            let height = match spec.height {
+                None => u8::from(!spec.transparent) * crate::light::HEIGHT_ONE,
+                // Quarters up to 7.75, the most the drawing's casts byte holds.
+                Some(h) => {
+                    let quarters = h * f64::from(crate::light::HEIGHT_ONE);
+                    if quarters.fract() != 0.0 || !(0.0..32.0).contains(&quarters) {
+                        return Err(err(format!(
+                            "terrain `{}`: `height` is in quarter cells, 0 to 7.75",
+                            spec.id
+                        )));
+                    }
+                    quarters as u8
+                }
+            };
             check_terrain_noise(spec).map_err(|m| err(format!("terrain `{}`: {m}", spec.id)))?;
             check_terrain_ice(spec).map_err(|m| err(format!("terrain `{}`: {m}", spec.id)))?;
             check_kicking(spec).map_err(|m| err(format!("terrain `{}`: {m}", spec.id)))?;

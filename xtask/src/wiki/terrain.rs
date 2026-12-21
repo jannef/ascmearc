@@ -122,7 +122,7 @@ pub(super) fn local_terrain(content: &Content) -> String {
             yes(!t.transparent),
             step_time,
             footsteps,
-            t.height,
+            f64::from(t.height) / f64::from(ascmearc_core::light::HEIGHT_ONE),
             notes.join("; ")
         );
     }

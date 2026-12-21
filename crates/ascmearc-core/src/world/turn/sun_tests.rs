@@ -250,7 +250,7 @@ fn shadows_point_away_from_the_sun_all_day() {
         skip(&mut w, 10);
         let view = w.perception();
         let sun = view.sun().expect("outdoors");
-        let expected: BTreeSet<Pos> = (sun.shadow_steps(2))
+        let expected: BTreeSet<Pos> = (sun.shadow_steps(8))
             .map(|(dx, dy)| Pos::new(bush.x + dx, bush.y + dy))
             .filter(|p| (0..41).contains(&p.x) && (0..21).contains(&p.y))
             .collect();
