@@ -78,10 +78,9 @@ mod tests {
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
     use ascmearc_core::content::MaskSet;
-    use std::sync::Arc;
 
     fn rows(scenario: &str, actions: &str) -> Vec<seam::EmitterRow> {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content.clone(), scenario, None).expect("world");
         for action in parse_actions(actions).expect("actions") {
             world.apply(&action);
@@ -105,7 +104,7 @@ mod tests {
 
     #[test]
     fn ash_falls_on_the_overworld_only() {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let kinds = content.particles();
         for weather in ["clear", "rain"] {
             let rows = rows("world", &format!("weather:{weather}"));
@@ -131,7 +130,7 @@ mod tests {
     #[test]
     fn motes_drift_only_in_strong_light_under_a_roof() {
         // fx-eye-candy 4.11: each field row's spawn masks and light range.
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let kinds = content.particles();
         let motes = |scenario: &str| -> Vec<(u32, [f32; 2])> {
             (rows(scenario, "").iter())
@@ -157,7 +156,7 @@ mod tests {
 
     #[test]
     fn drips_fall_into_still_water_in_a_dungeon_only() {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let kinds = content.particles();
         let drips = |scenario: &str| -> Vec<seam::EmitterRow> {
             (rows(scenario, "").into_iter())
@@ -182,7 +181,7 @@ mod tests {
 
     #[test]
     fn fireflies_need_a_clear_mild_night_outdoors() {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let kinds = content.particles();
         let fireflies = |actions: &str| {
             (rows("forest", actions).iter())
@@ -212,7 +211,7 @@ mod tests {
     }
 
     fn fireflies_in(scenario: &str) -> usize {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let kinds = content.particles();
         (rows(scenario, "skip:5800h weather:clear").iter())
             .filter(|r| kinds.kinds()[r.kind as usize].id == "firefly")
@@ -221,7 +220,7 @@ mod tests {
 
     #[test]
     fn conditions_are_read_from_perception() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "world", None).expect("world");
         for action in parse_actions("skip:2h weather:rain").expect("actions") {
             world.apply(&action);

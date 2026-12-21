@@ -347,7 +347,7 @@ mod tests {
 
     /// The developer builds' screen, with the seed field.
     fn screen() -> NewRunScreen {
-        NewRunScreen::new(&ascmearc_assets::content().expect("content"), None)
+        NewRunScreen::new(&crate::test_support::CONTENT.clone(), None)
     }
 
     fn drawn(screen: &NewRunScreen) -> String {
@@ -432,7 +432,7 @@ mod tests {
 
     #[test]
     fn release_builds_have_a_fresh_seed_and_never_mention_it() {
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         let mut s = NewRunScreen::new(&content, Some(9_876_543_210));
         // Typed characters set no seed: letters are left to navigation.
         for ch in "42".chars() {

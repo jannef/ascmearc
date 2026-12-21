@@ -125,7 +125,7 @@ mod tests {
     use glam::{UVec2, Vec2};
 
     fn scene() -> DeathScene {
-        let content = ascmearc_assets::content().expect("the content");
+        let content = crate::test_support::CONTENT.clone();
         let title = content.title();
         title.death.clone().expect("the death scene")
     }
@@ -148,7 +148,7 @@ mod tests {
         grid.console.resize(4, 3);
         let on = (layout.origin - cell, IVec2::new(6, 5));
         let light = VisualLight::default();
-        let content = ascmearc_assets::content().expect("the content");
+        let content = crate::test_support::CONTENT.clone();
         let title = content.title();
         let work = Brushwork {
             easel: Easel::new(&title.canvas, cell * Vec2::new(4.0, 3.0), cell),

@@ -86,7 +86,7 @@ mod tests {
 
     #[test]
     fn vision_cycles_through_profiles() {
-        let content = ascmearc_assets::content().unwrap();
+        let content = crate::test_support::CONTENT.clone();
         let profiles = content.vision_profiles();
         assert_eq!(next_vision(profiles, "normal"), "low_light");
         let last = &profiles[profiles.len() - 1].id;

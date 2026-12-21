@@ -156,12 +156,9 @@ impl NameScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::CONTENT;
     use crate::ui::chargen_screen::ScenarioPick;
     use crate::ui::menu::Nav;
-
-    fn content() -> Content {
-        ascmearc_assets::content().expect("content")
-    }
 
     fn draft(content: &Content) -> Draft {
         let showcase = content.scenario("showcase").expect("showcase");
@@ -185,7 +182,7 @@ mod tests {
 
     #[test]
     fn typed_characters_go_in_literally() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut s = NameScreen::new(&content, &draft(&content));
         assert_eq!(s.text(), "");
         // Letters that move the selection elsewhere (hjkl), `y`/`n`, and symbols all type.
@@ -201,7 +198,7 @@ mod tests {
 
     #[test]
     fn names_have_room_for_twenty_and_start_with_no_space() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut s = NameScreen::new(&content, &draft(&content));
         typed(&mut s, "  Brakka Stonefist of the Deep");
         assert_eq!(s.text(), "Brakka Stonefist of ");
@@ -217,7 +214,7 @@ mod tests {
 
     #[test]
     fn random_names_are_the_races_and_never_the_one_shown() {
-        let content = content();
+        let content = CONTENT.clone();
         let d = draft(&content);
         let mut s = NameScreen::new(&content, &d);
         let spec = d.spec(&content).expect("a character");
@@ -241,7 +238,7 @@ mod tests {
 
     #[test]
     fn accepting_goes_on_to_the_summary_and_back_closes() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut s = NameScreen::new(&content, &draft(&content));
         assert_eq!(
             s.handle(&Press::edit(Edit::Confirm)),
@@ -279,7 +276,7 @@ mod tests {
 
     #[test]
     fn the_field_shows_the_name_and_the_keys_as_bound() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut s = NameScreen::new(&content, &draft(&content));
         let text = drawn(&s);
         assert!(text.contains("Choose your name (4 of 4)"), "{text}");

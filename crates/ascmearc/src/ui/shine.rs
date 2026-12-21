@@ -73,13 +73,12 @@ mod tests {
     use ascmearc_core::perception::CellView;
     use ascmearc_core::{Pos, World};
     use glam::IVec2;
-    use std::sync::Arc;
 
     /// What gives off light takes no highlights: in the hub a lit sconce's cell is written
     /// matte though its terrain shines, and the gold beside it as its material is.
     #[test]
     fn a_light_s_own_cell_is_matte() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("world");
         let view = world.perception();
         let content = view.content();

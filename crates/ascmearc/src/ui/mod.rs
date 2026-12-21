@@ -555,16 +555,16 @@ fn draw_map(
         };
         // What the glyphs cast (`casts::cast`), with the corner shadows; the creatures' are
         // placed each frame (`place_creature_shadows`).
-        let casts = if grid.shadows {
+        let (casts, height_noise) = if grid.shadows {
             (0..size[0] * size[1])
                 .map(at)
                 .map(|(x, y)| {
                     let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
                     crate::render::casts::cast(view, &hidden_casters, p)
                 })
-                .collect()
+                .unzip()
         } else {
-            Vec::new()
+            Default::default()
         };
         let creatures = grid
             .solid
@@ -576,6 +576,7 @@ fn draw_map(
             air,
             air_spread,
             casts,
+            height_noise,
             creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
             creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
         }
@@ -1813,7 +1814,7 @@ mod tests {
 
     #[test]
     fn the_developer_segments_show_only_with_the_dev_keys() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let hub = World::new(content, "showcase", None).expect("starts");
         let texts = |dev| -> Vec<String> {
             (status_segments(&hub.perception(), Clock::H24, dev).iter())
@@ -1836,7 +1837,7 @@ mod tests {
 
     #[test]
     fn the_twelve_hour_clock_is_longer_but_the_status_bar_still_fits() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("starts");
         let segments = status_segments(&world.perception(), Clock::H12, true);
         let time = (segments.iter())
@@ -1855,7 +1856,7 @@ mod tests {
 
     #[test]
     fn the_status_bar_shows_hit_points_and_keeps_them_late() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("starts");
         let segments = status_segments(&world.perception(), Clock::H24, true);
         assert_eq!(segments[1].text, "HP 15/15", "right after the level");
@@ -1880,7 +1881,7 @@ mod tests {
 
     #[test]
     fn the_welcome_line_names_the_help_key_as_bound() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("starts");
         let welcome = world.log().iter().next().expect("a welcome");
         let shown = |b: &Bindings| message_text(world.content(), welcome, b);

@@ -4,6 +4,10 @@ use ascmearc_core::content::Content;
 use ascmearc_core::{Action, World};
 use std::sync::Arc;
 
+/// The built-in content, loaded once and shared by every test (it is the UI text's own):
+/// `&CONTENT` for a `&Content`, `CONTENT.clone()` for an `Arc`.
+pub(crate) use crate::ui::text::BUILTIN as CONTENT;
+
 /// A run of the arena that ended in death: the player bleeds out, unseen in the dark corner,
 /// with no fight waited out (as `ui/screens.rs`'s `pip_dead`).
 pub(crate) fn bled_out(content: Arc<Content>) -> World {

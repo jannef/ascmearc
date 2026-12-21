@@ -964,10 +964,9 @@ fn emitters(placer: Placer, c: &Cast, def: &EffectDef, aspect: f32, out: &mut Em
 mod tests {
     use super::*;
     use ascmearc_core::World;
-    use std::sync::Arc;
 
     fn arena() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "arena", None).expect("arena")
     }
 
@@ -1284,7 +1283,7 @@ mod tests {
 
     /// A druid in the arena's dark corner, the game as the client tracks it.
     fn druid() -> Tracked<Game> {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "human,druid".parse().expect("a druid");
         let world =
             World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
@@ -1315,7 +1314,7 @@ mod tests {
 
     #[test]
     fn a_flash_shines_while_its_spell_strikes_then_fades_out() {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let fade = (content.light_presets().iter())
             .find(|l| l.id == "lightning_flash")
             .expect("a flash light")

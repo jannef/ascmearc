@@ -21,10 +21,11 @@ use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
 /// shadows in quarter cells (the game's own unit), what that shadow joins (a plant's or a run's,
-/// drawn as itself: no creature's glyph over it), and whether it casts a drop shadow.
-pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> u8 {
+/// drawn as itself: no creature's glyph over it), and whether it casts a drop shadow; and its
+/// byte of `Solid::height_noise`.
+pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> (u8, u8) {
     let Some(c) = caster(view, hidden, p) else {
-        return 0;
+        return (0, 0);
     };
     let lying = !bare(view, p);
     let drop = c.seen && (c.stands_up || lying);
@@ -39,7 +40,8 @@ pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> u8 {
         ShadowShape::Run => 2,
         ShadowShape::Box | ShadowShape::Glyph => 0,
     };
-    quarters | (group * CAST_JOIN) | if drop { CAST_DROP } else { 0 }
+    let casts = quarters | (group * CAST_JOIN) | if drop { CAST_DROP } else { 0 };
+    (casts, c.height_noise)
 }
 
 /// What casts at `p` as the player knows it.
@@ -52,6 +54,7 @@ struct Caster {
     stands_up: bool,
     /// How its shadow is drawn, which says what it joins.
     shadow: ShadowShape,
+    height_noise: u8,
     seen: bool,
 }
 
@@ -65,6 +68,7 @@ fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<
             glyph_height: def.glyph_shadow_height(),
             stands_up: def.stands_up(),
             shadow: def.shadow,
+            height_noise: def.height_noise,
             seen,
         })
     };
@@ -73,6 +77,7 @@ fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<
         glyph_height: hidden[i].glyph_height,
         stands_up: false,
         shadow: hidden[i].shadow,
+        height_noise: hidden[i].height_noise,
         seen: false,
     });
     match view.cell(p) {

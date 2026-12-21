@@ -6,17 +6,8 @@
 
 use super::*;
 use crate::frontend::{Mark, Step, StreamCommand};
+use crate::test_support::CONTENT;
 use ascmearc_music::Quality;
-use std::sync::LazyLock;
-
-fn content() -> Arc<Content> {
-    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-        ascmearc_assets::content()
-            .expect("built-in content loads")
-            .into()
-    });
-    CONTENT.clone()
-}
 
 /// An eighth of a second, exact in binary: the start delay is eight frames of it.
 const FRAME: f32 = 0.125;
@@ -87,7 +78,7 @@ fn frames(
 
 #[test]
 fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mix = content.sounds().mix().music;
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
@@ -129,7 +120,7 @@ fn the_title_plays_its_cue_after_the_delay_and_stops_when_left() {
 
 #[test]
 fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is_left() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mix = content.sounds().mix().music;
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
@@ -180,7 +171,7 @@ fn the_death_screen_plays_its_cue_from_bar_1_and_the_title_takes_over_when_it_is
 
 #[test]
 fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mix = content.sounds().mix().music;
     let piece = vorspiel(&content);
     let mut sound = Sound::new(false);
@@ -243,12 +234,13 @@ fn the_music_row_and_the_sound_switch_stop_it_and_mono_is_a_control() {
 
 #[test]
 fn another_content_stops_and_forgets_the_old_pieces_first() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let (piece, dying) = (vorspiel(&content), death(&content));
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
     frames(&mut sound, &settings, &content, TITLE, 20);
-    let other: Arc<Content> = ascmearc_assets::content().expect("loads").into();
+    // A second load: another `Arc`, as the Mods screen's Apply makes.
+    let other: Arc<Content> = Arc::new(ascmearc_assets::content().expect("loads"));
     let fade = content.sounds().mix().music.fade_out as f32;
     let swapped = frames(&mut sound, &settings, &other, TITLE, 1);
     assert_eq!(
@@ -269,7 +261,7 @@ fn another_content_stops_and_forgets_the_old_pieces_first() {
 
 #[test]
 fn a_capture_and_no_audio_play_nothing() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mut quiet = Sound::new(false);
     quiet.event(&OPENED);
     for _ in 0..30 {
@@ -292,7 +284,7 @@ fn a_capture_and_no_audio_play_nothing() {
 
 #[test]
 fn another_music_quality_loads_the_pieces_again() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mix = content.sounds().mix().music;
     let mut sound = Sound::new(false);
     sound.event(&OPENED);
@@ -332,7 +324,7 @@ fn another_music_quality_loads_the_pieces_again() {
 
 #[test]
 fn the_maker_builds_the_vorspiel_and_plays_it_from_its_start_and_from_a_mark() {
-    let content = content();
+    let content = CONTENT.clone();
     let piece = vorspiel(&content);
     let packed = &content.music().all()[piece as usize].packed;
     let sound = Sound::new(false);

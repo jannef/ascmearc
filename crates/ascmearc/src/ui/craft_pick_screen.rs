@@ -509,7 +509,7 @@ mod tests {
 
     /// The forge with its stock picked up, beside the anvil.
     fn world() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "forge", None).expect("world");
         for action in ascmearc_core::action::parse_actions("move:E pickup").expect("parses") {
             world.apply(&action);

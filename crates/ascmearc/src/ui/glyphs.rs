@@ -313,7 +313,7 @@ mod tests {
 
     /// A run of `scenario` after `actions`.
     fn run(scenario: &str, actions: &str) -> (Tracked<Game>, MapGrid) {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = ascmearc_core::World::new(content, scenario, None).expect("world");
         for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
             world.apply(&action);
@@ -536,7 +536,7 @@ mod tests {
     // while the light flickers.
     #[test]
     fn a_creature_is_pushed_unlit_with_its_light_point_and_glow() {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
         let game = Tracked::new(Game::from_world(world, "test-1".into()));
         let view = game.world.perception();

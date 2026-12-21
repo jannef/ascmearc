@@ -24,6 +24,8 @@ pub struct HiddenCaster {
     pub glyph_height: u8,
     /// How its shadow is drawn, which says what it joins (`TerrainDef::shadow`).
     pub shadow: ShadowShape,
+    /// How its drawn shadow's height varies (`TerrainDef::height_noise`).
+    pub height_noise: u8,
 }
 
 /// A creature the player does not see whose shadow may fall on a cell they see, from a light or
@@ -156,6 +158,7 @@ impl PerceptionView<'_> {
                             height: def.height,
                             glyph_height,
                             shadow: def.shadow,
+                            height_noise: def.height_noise,
                         });
                     }
                 }

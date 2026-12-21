@@ -2,22 +2,13 @@
 //! (no set yet, a capture, the cooldown, reduced audio, the cap); and the schedule.
 
 use super::*;
+use crate::test_support::CONTENT;
 use ascmearc_core::content::{ContentFiles, UiAct};
-use std::sync::LazyLock;
 
 /// A frame's length: 60 a second.
 const FRAME: f32 = 1.0 / 60.0;
 
 const OPENED: InputEvent = InputEvent::AudioOpened { rate: 48000 };
-
-fn content() -> Arc<Content> {
-    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-        ascmearc_assets::content()
-            .expect("built-in content loads")
-            .into()
-    });
-    CONTENT.clone()
-}
 
 /// The built-in content with the files `changed` (`(path, text)`).
 fn content_with(changed: &[(&str, &str)]) -> Arc<Content> {
@@ -58,7 +49,7 @@ fn ids(content: &Content, plays: &[Play]) -> Vec<String> {
 
 #[test]
 fn a_volume_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mut sound = ready(&content, &settings);
     let audio = sound.frame(&settings, &content, &[beep()], FRAME, false);
     let packed = Packed::of(&content);
@@ -90,7 +81,7 @@ fn a_volume_plays_the_beep_in_the_middle_on_the_interfaces_bus() {
 /// engine's `a_play_before_its_buffer_is_ready_is_dropped`), and none waits to sound late.
 #[test]
 fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mut sound = Sound::new(false);
     for _ in 0..3 {
         let audio = sound.frame(&settings, &content, &[beep()], FRAME, false);
@@ -131,7 +122,7 @@ fn no_play_is_sent_before_the_set_and_none_waits_for_it() {
 
 #[test]
 fn a_capture_and_frozen_time_are_quiet() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let mut sound = ready(&content, &settings);
     let quiet = sound.frame(&settings, &content, &[beep()], FRAME, true);
     assert!(quiet.plays.is_empty());
@@ -142,7 +133,7 @@ fn a_capture_and_frozen_time_are_quiet() {
 
 #[test]
 fn a_sound_in_its_cooldown_does_not_start_again() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let cooldown = content.sounds().get("beep").expect("the beep").mix.cooldown;
     let mut sound = ready(&content, &settings);
     let first = sound.frame(&settings, &content, &[beep()], FRAME, false);
@@ -161,7 +152,7 @@ fn a_sound_in_its_cooldown_does_not_start_again() {
 
 #[test]
 fn a_changed_volume_beeps_on_the_rows_own_bus() {
-    let (content, settings) = (content(), AudioSettings::default());
+    let (content, settings) = (CONTENT.clone(), AudioSettings::default());
     let rows: [(fn(&mut AudioSettings), u8); 4] = [
         (|a| a.master = 50, BUS_INTERFACE),
         (|a| a.interface = 90, BUS_INTERFACE),
@@ -194,7 +185,7 @@ fn a_changed_volume_beeps_on_the_rows_own_bus() {
 
 #[test]
 fn mono_sends_no_width_and_reduced_audio_only_the_important() {
-    let content = content();
+    let content = CONTENT.clone();
     let mono = AudioSettings {
         speakers: crate::frontend::Speakers::Mono,
         ..AudioSettings::default()
@@ -292,7 +283,10 @@ event = "ui"
 act = "volume"
 play = [{ sound = "beep", delay = 0.05 }]
 "#;
-    let (old, new) = (content_with(&[("data/sounds/map.toml", map)]), content());
+    let (old, new) = (
+        content_with(&[("data/sounds/map.toml", map)]),
+        CONTENT.clone(),
+    );
     let settings = AudioSettings::default();
     let mut sound = ready(&old, &settings);
     let asked = sound.frame(&settings, &old, &[beep()], 0.02, false);

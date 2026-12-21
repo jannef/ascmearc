@@ -1,7 +1,7 @@
 // The map console's burn mask (`Burn` in `frontend/layers.rs`), joined into the
 // console's module: `console.wgsl` asks `burn_stage` first, draws the stage's colour in place of
 // the cell where it says so, and tints the cell where it scorches. It uses `cell_hash` and
-// `hash_phase` from there.
+// `hash_phase` from `noise.wgsl`.
 //
 // The field is one texture of full-float texels over the framebuffer: the linear colour shown
 // once the place has burnt away, and the moment it catches. A pixel reads its four nearest

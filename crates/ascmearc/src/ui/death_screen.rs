@@ -275,7 +275,7 @@ map = '''
 
     /// Pip, the arena's thief, bled out unseen in its dark corner (no lantern lit).
     fn pip_bled_out() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("world");
         for _ in 0..5 {
             w.apply(&Action::Afflict("bleeding".into()));

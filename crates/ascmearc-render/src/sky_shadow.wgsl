@@ -124,6 +124,8 @@ struct ShadowParams {
     atlas_columns: u32,
     // The share of the sun's direct light the clouds let through (1 clear).
     direct: f32,
+    // The level position of the map console's cell (0, 0).
+    level_origin: vec2<i32>,
 }
 
 @group(1) @binding(0) var<uniform> shadow_params: ShadowParams;
@@ -158,6 +160,18 @@ fn join_group(s: vec2<i32>) -> u32 {
     return select(0u, (textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_JOIN, all(s >= vec2(0)) && all(s < size));
 }
 
+// How tall what cell `s` of the solid cells casts stands for the sky's shadows, in cells: its
+// height (`Solid::casts`) varied either way by up to its share in percent
+// (`Solid::height_noise`) by the ground's fine noise at its cell's middle, as the console reads
+// it, so no two trees of a stand cast alike.
+fn cast_height(s: vec2<i32>) -> f32 {
+    let texel = textureLoad(solid_cells, s, 0);
+    let aspect = vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
+    let middle = (vec2<f32>(s - vec2(SHADOW_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
+    let n = 2.0 * smoothstep(0.3, 0.7, fine_noise(middle)) - 1.0;
+    return f32((texel.g >> 8u) & SHADOW_HEIGHT) / 4.0 * (1.0 + f32(texel.a >> 8u) / 100.0 * n);
+}
+
 // The first and the last strip of slot `slot`'s profile that hold ink (all of them for none).
 fn inked_strips(slot: u32) -> vec2<i32> {
     var outer = vec2(i32(STRIPS), -1);
@@ -189,13 +203,13 @@ fn shadow_vertex(
     let grid = c - vec2(SHADOW_MARGIN);
     let corner = vec2<f32>(grid);
     let texel = textureLoad(solid_cells, c, 0);
-    let height = f32((texel.g >> 8u) & SHADOW_HEIGHT) / 4.0;
+    let height = cast_height(c);
     let inside = all(grid >= vec2(0)) && all(grid < vec2<i32>(textureDimensions(glyphs)));
     if height <= 0.0 || !inside {
         return out;
     }
     let g = textureLoad(glyphs, grid, 0);
-    out.slot = select(g.r | (g.g << 8u), texel.b, texel.a == 0u && texel.b != 0u);
+    out.slot = select(g.r | (g.g << 8u), texel.b, (texel.a & 255u) == 0u && texel.b != 0u);
     let way = shadow_params.way;
     let side = side_of(way);
     // A side of a shadow that joins does where any of its eight neighbours half a cell or more
@@ -341,7 +355,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     // The ink of a thing standing there is one surface: the shadow is read once for the whole of
     // it, at its cell's middle over its cell's width, so it takes the share of its width the shadow
     // covers, all of its ink alike, and the shadow's top is under it in the sun.
-    let tall = f32((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_HEIGHT) / 4.0;
+    let tall = cast_height(s);
     if tall > 0.0 && all(cell < vec2<i32>(textureDimensions(glyphs))) && all(cell >= vec2(0)) {
         let g = textureLoad(glyphs, cell, 0);
         let level = ink_level(g.r | (g.g << 8u), in.grid - vec2<f32>(cell));
@@ -405,10 +419,11 @@ fn drop_vertex(
         let g = textureLoad(glyphs, grid, 0);
         out.slot = g.r | (g.g << 8u);
     } else {
-        if texel.a == 0u {
+        let place = texel.a & 255u;
+        if place == 0u {
             return out;
         }
-        corner += (vec2<f32>(vec2(texel.a & 15u, texel.a >> 4u)) - 8.0) / 16.0;
+        corner += (vec2<f32>(vec2(place & 15u, place >> 4u)) - 8.0) / 16.0;
         out.slot = texel.b;
     }
     let spread = vec2(DROP_SPREAD, DROP_SPREAD * shadow_params.cell_size.x / shadow_params.cell_size.y);

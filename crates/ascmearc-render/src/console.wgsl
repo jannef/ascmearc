@@ -1,7 +1,7 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
 // `lighting.wgsl`, `sight.wgsl` (the LOS mask), `sdf.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's
-// burn mask: the death scene's, and fire on the ground's), and `anim.wgsl` (the curves it shares
-// with the free glyphs: `PI`, `TAU`, `wave_offset`) are joined before it.
+// burn mask: the death scene's, and fire on the ground's), `anim.wgsl` (the curves it shares
+// with the free glyphs: `PI`, `TAU`, `wave_offset`), and `noise.wgsl` are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its
 // framebuffer position, looks up the cell's glyph, colors, and animation in small per-cell
@@ -171,33 +171,19 @@ const SNOW_TRACE: f32 = 0.3;
 const SNOW_CONTRAST: f32 = 0.4;
 const SNOW_INK: f32 = 0.12;
 
-// Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
-fn level_noise(p: vec2<f32>) -> f32 {
-    let i = vec2<i32>(floor(p));
-    let f = p - floor(p);
-    let u = f * f * (3.0 - 2.0 * f);
-    let a = hash_phase(cell_hash(i));
-    let b = hash_phase(cell_hash(i + vec2(1, 0)));
-    let c = hash_phase(cell_hash(i + vec2(0, 1)));
-    let d = hash_phase(cell_hash(i + vec2(1, 1)));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
 // cells across and a fine one about `GROUND_FINE`, each turned off the grid's axes so no row or
 // column shows. Profile `k` (plus one) reads their blend, drawn apart into patches, as a point
 // between its two rows' factors.
 const GROUND_BROAD: f32 = 8.0;
-const GROUND_FINE: f32 = 2.5;
 // The glyph's profile byte's flag for petals (`ui::PETALS`).
 const PETALS: u32 = 0x80u;
-const GROUND_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
 
 fn ground_noise(at: vec2<f32>, k: u32) -> vec3<f32> {
     let low = params.ground[2u * k - 2u];
     let broad = level_noise(GROUND_TURN * at / GROUND_BROAD);
-    let fine = level_noise(transpose(GROUND_TURN) * at / GROUND_FINE + 51.0);
+    let fine = fine_noise(at);
     let n = smoothstep(0.3, 0.7, mix(broad, fine, low.a));
     return mix(low.rgb, params.ground[2u * k - 1u].rgb, n);
 }
@@ -318,26 +304,6 @@ fn cycle_glyph(anim: GridAnim, t: f32, phase: f32) -> u32 {
 }
 
 // --- Water -------------------------------------------------------------------------
-
-// `scramble` in anim.rs (MurmurHash3 finalizer).
-fn scramble(x: u32) -> u32 {
-    var h = x;
-    h ^= h >> 16u;
-    h *= 0x85ebca6bu;
-    h ^= h >> 13u;
-    h *= 0xc2b2ae35u;
-    return h ^ (h >> 16u);
-}
-
-// `cell_hash` in anim.rs.
-fn cell_hash(p: vec2<i32>) -> u32 {
-    return scramble((bitcast<u32>(p.x) * 0x8da6b343u) ^ (bitcast<u32>(p.y) * 0xd8163841u));
-}
-
-// `hash_phase` in anim.rs.
-fn hash_phase(h: u32) -> f32 {
-    return f32(h >> 8u) / 16777216.0;
-}
 
 // `glint` in water.rs: how bright a glint is on the cell with hash `h`, 0 to 1.
 fn glint(t: f32, h: u32) -> f32 {

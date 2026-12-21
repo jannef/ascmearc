@@ -5,10 +5,9 @@ use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::settings::Settings;
 use ascmearc_core::World;
-use std::sync::Arc;
 
 fn courtyard() -> Tracked<Game> {
-    let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+    let content = crate::test_support::CONTENT.clone();
     let world = World::new(content, "courtyard", None).expect("a run");
     Tracked::new(Game::from_world(world, "fire".into()))
 }

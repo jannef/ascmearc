@@ -17,7 +17,9 @@
 # to the checked head commit) and pulls main. main requires up-to-date branches (no merge queue):
 # with --merge, a PR behind main is first brought up to date (`gh pr update-branch`, a merge
 # commit, never a rebase) and the whole check runs again on the new head; if that update would
-# conflict, it exits 1 ("behind main and conflicts: resolve by merging main"). --no-wait reads CI
+# conflict, it exits 1 ("behind main and conflicts: resolve by merging main"). A PR that main
+# overtakes during the CI wait, and that passes every other check, is updated the same way at the
+# end; after MERGE_CHECK_MAX_ROUNDS updates (default 5) it exits 1 instead. --no-wait reads CI
 # as it is instead of watching; without it, the script first waits for the required checks to appear (GitHub creates them a
 # little after a push; MERGE_CHECK_APPEAR_TIMEOUT seconds, default 300), then watches them.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
@@ -64,26 +66,35 @@ trap 'rm -rf "$TMP"' EXIT
 if [ -z "$LOCAL" ]; then
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
-if [ "$MERGE" = 1 ]; then
-  # main requires up-to-date branches: bring a PR that is behind up to date, then check again.
+# main requires up-to-date branches: bring a PR that is behind up to date, then check again (the
+# whole script, exec'd; MERGE_CHECK_ROUND counts the updates across the execs). Returns when the
+# PR is not behind main.
+update_if_behind() {
   git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
-  PRE_HEAD=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
-  if ! git merge-base --is-ancestor origin/main "$PRE_HEAD"; then
-    git merge-tree --write-tree --no-messages origin/main "$PRE_HEAD" >/dev/null 2>&1
-    case $? in
-      0) ;;
-      1) echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1 ;;
-      *) echo "git merge-tree failed" >&2; exit 1 ;;
-    esac
-    echo "   behind main: updating the branch (a merge commit)"
-    gh pr update-branch "$PR" || { echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1; }
-    for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
-      [ "$(gh pr view "$PR" --json headRefOid -q .headRefOid)" != "$PRE_HEAD" ] && break
-      sleep 5
-    done
-    exec "$0" "${ARGS[@]}"
+  local pre_head round=${MERGE_CHECK_ROUND:-0} max=${MERGE_CHECK_MAX_ROUNDS:-5}
+  pre_head=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
+  git merge-base --is-ancestor origin/main "$pre_head" && return
+  git merge-tree --write-tree --no-messages origin/main "$pre_head" >/dev/null 2>&1
+  case $? in
+    0) ;;
+    1) echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1 ;;
+    *) echo "git merge-tree failed" >&2; exit 1 ;;
+  esac
+  if [ "$round" -ge "$max" ]; then
+    echo "NOT READY: #$PR still behind main after $round update(s) (MERGE_CHECK_MAX_ROUNDS=$max): run it again"
+    exit 1
   fi
-fi
+  echo "   behind main: updating the branch (a merge commit, update $((round + 1)) of at most $max)"
+  gh pr update-branch "$PR" || { echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1; }
+  for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+    [ "$(gh pr view "$PR" --json headRefOid -q .headRefOid)" != "$pre_head" ] && break
+    sleep 5
+  done
+  rm -rf "$TMP"
+  export MERGE_CHECK_ROUND=$((round + 1))
+  exec "$0" "${ARGS[@]}"
+}
+[ "$MERGE" = 1 ] && update_if_behind
 if [ "$WAIT" = 1 ]; then
   # Right after a push GitHub has not created the check runs yet, and `gh pr checks --watch`
   # returns at once with "no required checks reported": wait for them to appear first.
@@ -321,7 +332,14 @@ read -r STATE DRAFT MERGEABLE MSS NOW_HEAD < <(jq -r '[.state, .isDraft, .mergea
 [ "$NOW_HEAD" = "$HEAD_SHA" ] || fail "the branch moved during the check (now ${NOW_HEAD:0:9}): run it again"
 case "$MERGEABLE/$MSS" in
   MERGEABLE/CLEAN|MERGEABLE/UNSTABLE|MERGEABLE/HAS_HOOKS) ok "$MERGEABLE/$MSS" ;;
-  MERGEABLE/BEHIND) if [ "$MERGE" = 1 ]; then fail "behind main: run it again"; else warn "$MERGEABLE/$MSS: --merge updates the branch"; fi ;;
+  MERGEABLE/BEHIND)
+    if [ "$MERGE" = 0 ]; then
+      warn "$MERGEABLE/$MSS: --merge updates the branch"
+    else
+      # Main moved during the CI wait: update and check again, unless something else failed.
+      [ "${#FAILS[@]}" = 0 ] && update_if_behind
+      fail "behind main: run it again"
+    fi ;;
   *) fail "mergeable state $MERGEABLE/$MSS" ;;
 esac
 fi
