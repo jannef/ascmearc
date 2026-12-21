@@ -1193,19 +1193,10 @@ impl fmt::Display for SkillId {
     }
 }
 
-/// Grants (a race's or a class's `skills`) as data gives them, by skill id: resolved to skill
-/// indices by `skill_id`, in skill order. The error names the skill.
-pub fn grants(
-    data: &BTreeMap<String, Dice>,
-    skill_id: impl Fn(&str) -> Option<SkillId>,
-) -> Result<Vec<(SkillId, Dice)>, String> {
-    let mut out = Vec::with_capacity(data.len());
-    for (name, &dice) in data {
-        let id = skill_id(name).ok_or_else(|| format!("unknown skill `{name}`"))?;
-        out.push((id, dice));
-    }
-    out.sort_by_key(|&(id, _)| id);
-    Ok(out)
+/// Grants (a race's or a class's `skills`) as data gives them, in skill order.
+pub fn grants(mut data: Vec<(SkillId, Dice)>) -> Vec<(SkillId, Dice)> {
+    data.sort_by_key(|&(id, _)| id);
+    data
 }
 
 /// Rolls `grants` from `rng` in their order (fixed numbers draw nothing) and adds each to
@@ -1450,14 +1441,11 @@ mod tests {
 
     #[test]
     fn grants_resolve_and_roll_in_skill_order() {
-        let ids = ["appraise", "stealth", "swim"];
-        let id = |name: &str| (ids.iter().position(|n| *n == name)).map(|i| SkillId(i as u8));
         let dice = |t: &str| t.parse::<Dice>().expect("dice");
-        let data = BTreeMap::from([
-            ("swim".to_string(), dice("2d6+10")),
-            ("appraise".to_string(), Dice::fixed(5)),
+        let resolved = grants(vec![
+            (SkillId(2), dice("2d6+10")),
+            (SkillId(0), Dice::fixed(5)),
         ]);
-        let resolved = grants(&data, id).expect("valid");
         assert_eq!(
             resolved,
             [(SkillId(0), Dice::fixed(5)), (SkillId(2), dice("2d6+10"))]
@@ -1473,8 +1461,5 @@ mod tests {
             skills.value(SkillId(2)).map(i32::from),
             Some(dice("2d6+10").roll(&mut again))
         );
-        let data = BTreeMap::from([("luck".to_string(), dice("1d6"))]);
-        let err = grants(&data, id).unwrap_err();
-        assert!(err.contains("unknown skill `luck`"), "{err}");
     }
 }

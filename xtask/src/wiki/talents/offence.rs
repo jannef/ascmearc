@@ -225,11 +225,8 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             signed(value)
         ),
         OffenceEffect::WeaponStamina { value, abilities } => {
-            let names: Vec<String> = (abilities.iter())
-                .map(|a| {
-                    (content.weapon_ability_id(a))
-                        .map_or_else(|| a.clone(), |id| content.weapon_ability(id).name.clone())
-                })
+            let names: Vec<&str> = (abilities.iter())
+                .map(|a| content.weapon_ability(a.id()).name.as_str())
                 .collect();
             format!(
                 "{} cost {value} stamina less (at least 1)",

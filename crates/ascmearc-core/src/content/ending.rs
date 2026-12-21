@@ -146,17 +146,17 @@ impl Content {
 
     /// The ending row `id`.
     pub fn ending(&self, id: &str) -> Option<&EndingDef> {
-        self.endings.iter().find(|e| e.id == id)
+        self.endings.named(id)
     }
 }
 
-/// Reads and checks the `endings` table's files (`ContentFiles::table("endings")`): the ending
-/// rows, and each campaign's errand (`errand.rs`).
+/// Reads and checks the `endings` table's files (`ContentFiles::table("endings")`) into `endings`,
+/// which named them first: the ending rows, and each campaign's errand (`errand.rs`).
 pub(super) fn parse<'a>(
     table: impl Iterator<Item = (&'a str, &'a str)>,
+    mut endings: Table<EndingDef>,
     content: &Content,
 ) -> Result<(Table<EndingDef>, Vec<ErrandDef>), ContentError> {
-    let mut endings: Table<EndingDef> = Table::default();
     let mut errands: Vec<ErrandDef> = Vec::new();
     // The file each place's rows are in, for the error of a place without a sure row.
     let mut files: BTreeMap<(String, Pos), &str> = BTreeMap::new();
@@ -175,7 +175,7 @@ pub(super) fn parse<'a>(
             let def =
                 resolve(spec, campaign, content).map_err(|m| err(format!("ending `{id}`: {m}")))?;
             files.insert((def.level.clone(), def.pos), file);
-            endings.push(file, def)?;
+            endings.fill([def]);
         }
     }
     // An ending words its `ask` only by its campaign's errand's motives.

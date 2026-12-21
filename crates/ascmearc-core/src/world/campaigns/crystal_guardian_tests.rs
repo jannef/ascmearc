@@ -479,7 +479,7 @@ fn a_lure_quest_is_checked_as_it_loads() {
         (
             good.replace(
                 "level = \"meynbew:4\"",
-                "creature = \"x\", level = \"meynbew:4\"",
+                "creature = \"kobold\", level = \"meynbew:4\"",
             ),
             "has no `creature`",
         ),

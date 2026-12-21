@@ -4,24 +4,18 @@
 //! `world/magic/spell_type.rs` holds the rules.
 
 use super::spell::BurstIce;
-use super::{Content, ContentError, DamageTypeId, LightId, StatusId};
+use super::table::Ref;
+use super::{Content, DamageTypeId, LightId, LightPreset, StatusDef, StatusId};
 use crate::ice;
 use serde::Deserialize;
-use std::collections::BTreeMap;
-
-#[derive(Deserialize)]
-struct TypesFile {
-    #[serde(default)]
-    types: BTreeMap<String, TypeSpec>,
-}
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct TypeSpec {
+pub(super) struct TypeSpec {
     words: Option<String>,
-    rider: Option<RiderSpec>,
+    rider: Option<TypeRider>,
     #[serde(default)]
-    ends: Vec<String>,
+    ends: Vec<Ref<StatusDef>>,
     #[serde(default)]
     heat: bool,
     frost: Option<u16>,
@@ -37,11 +31,11 @@ struct TypeSpec {
     #[serde(default)]
     doors: bool,
     bite: Option<TypeBite>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::names")]
     immune_tags: Vec<String>,
     #[serde(default)]
     corrodes: bool,
-    flash: Option<String>,
+    flash: Option<Ref<LightPreset>>,
 }
 
 #[derive(Deserialize)]
@@ -56,41 +50,23 @@ struct ConductsSpec {
     reach: u16,
 }
 
-/// A rider as written: `{ status, severity, chance }` (chance in percent, default 100); a
-/// creature's burst writes its riders the same way (`burst.rs`).
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub(super) struct RiderSpec {
-    status: String,
-    severity: u16,
-    #[serde(default = "super::de::n_u8::<100>")]
-    chance: u8,
-}
-
-/// Resolves a rider: its status known.
-pub(super) fn rider(r: &RiderSpec, content: &Content) -> Result<TypeRider, String> {
-    let id =
-        (content.status_id(&r.status)).ok_or_else(|| format!("unknown status `{}`", r.status))?;
-    Ok(TypeRider {
-        status: id,
-        severity: r.severity,
-        chance: r.chance,
-    })
-}
-
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FireSpec {
-    light: String,
+    light: Ref<LightPreset>,
     burns: u32,
 }
 
-/// A status laid on every creature a spell of the type harms.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+/// A status laid on every creature a spell of the type harms, written `{ status, severity,
+/// chance }`; a creature's burst writes its riders the same way (`burst.rs`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct TypeRider {
+    #[serde(deserialize_with = "Ref::<StatusDef>::read")]
     pub status: StatusId,
     pub severity: u16,
     /// In percent, one draw a creature; at 100 no draw.
+    #[serde(default = "super::de::n_u8::<100>")]
     pub chance: u8,
 }
 
@@ -143,27 +119,6 @@ pub struct SpellType {
     pub flash: Option<LightId>,
 }
 
-/// Reads and checks `[types]` of `data/spells.toml`: every key a damage type, every status and
-/// light one content has.
-pub(super) fn parse(
-    path: &str,
-    text: &str,
-    content: &Content,
-) -> Result<BTreeMap<DamageTypeId, SpellType>, ContentError> {
-    let file: TypesFile =
-        toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
-    let mut types = BTreeMap::new();
-    for (name, spec) in file.types {
-        let kind = content.damage_type_id(&name).ok_or_else(|| {
-            ContentError::new(path, format!("types: unknown damage type `{name}`"))
-        })?;
-        let rule = resolve(spec, content)
-            .map_err(|m| ContentError::new(path, format!("types: `{name}`: {m}")))?;
-        types.insert(kind, rule);
-    }
-    Ok(types)
-}
-
 /// Every creature type of a tag a type's `immune_tags` names is immune to that type: among its
 /// `immune_kinds`, so all that reads them knows (the blow, the status's dose, the Knowledge skill,
 /// the description, the wiki) and no creature file need say it. Once the creature types are in.
@@ -184,15 +139,9 @@ pub(super) fn lay_immunities(content: &mut Content) {
     }
 }
 
-fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
-    let status =
-        |name: &str| (content.status_id(name)).ok_or_else(|| format!("unknown status `{name}`"));
-    let rider = (spec.rider.as_ref())
-        .map(|r| rider(r, content))
-        .transpose()?;
-    let ends = (spec.ends.iter())
-        .map(|name| status(name))
-        .collect::<Result<_, _>>()?;
+/// Checks one `[types]` entry of `data/spells.toml`.
+pub(super) fn resolve(spec: TypeSpec) -> Result<SpellType, String> {
+    let ends = spec.ends.iter().map(|s| s.id()).collect();
     let ice = match (spec.heat, spec.frost) {
         (true, Some(_)) => return Err("`heat` or `frost`, not both".into()),
         (true, None) => Some(BurstIce::Melts),
@@ -203,26 +152,11 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
         }
         (false, None) => None,
     };
-    let fire = match spec.fire {
-        Some(f) => {
-            let light = (content.light_id(&f.light))
-                .ok_or_else(|| format!("fire: unknown light `{}`", f.light))?;
-            Some((light, f.burns))
-        }
-        None => None,
-    };
-    let flash = (spec.flash.as_deref())
-        .map(|name| {
-            (content.light_id(name)).ok_or_else(|| format!("flash: unknown light `{name}`"))
-        })
-        .transpose()?;
+    let fire = spec.fire.map(|f| (f.light.id(), f.burns));
     let bite = spec.bite;
-    for tag in &spec.immune_tags {
-        content.declared("immune_tags", tag)?;
-    }
     Ok(SpellType {
         words: spec.words,
-        rider,
+        rider: spec.rider,
         ends,
         ice,
         douses: spec.douses,
@@ -238,7 +172,7 @@ fn resolve(spec: TypeSpec, content: &Content) -> Result<SpellType, String> {
         bite,
         immune_tags: spec.immune_tags,
         corrodes: spec.corrodes,
-        flash,
+        flash: spec.flash.map(Ref::id),
     })
 }
 
@@ -280,10 +214,13 @@ mod tests {
                 "cold = { fire = { light = \"nope\", burns = 60 } }",
                 "unknown light `nope`",
             ),
-            ("cold = { flash = \"nope\" }", "flash: unknown light `nope`"),
+            ("cold = { flash = \"nope\" }", "unknown light `nope`"),
             ("cold = { heat = true, frost = 100 }", "not both"),
             ("cold = { frost = 1001 }", "`frost`"),
-            ("cold = { immune_tags = [\"Not A Tag\"] }", "`immune_tags`"),
+            (
+                "cold = { immune_tags = [\"Not A Tag\"] }",
+                "unknown trait `Not A Tag`",
+            ),
             ("cold = { nonsense = true }", "nonsense"),
             ("nether = { douses = true }", "unknown damage type `nether`"),
         ] {

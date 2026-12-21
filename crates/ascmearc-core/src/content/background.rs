@@ -23,6 +23,8 @@
 
 use super::ending::EndingOutcome;
 use super::kit::{self, KitLineSpec};
+use super::table::Ref;
+use super::{ClassDef, CreatureDef, FaithDef, SkillDef, TalentDef};
 use super::{Content, ContentError, CreatureId, KitItem, WeaponSkillId, campaign};
 use crate::alignment::Requirement;
 use crate::dice::Dice;
@@ -202,23 +204,33 @@ impl AgeRange {
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct WhenSpec {
+    #[serde(deserialize_with = "Ref::<super::RaceDef>::names")]
     race: Vec<String>,
+    #[serde(deserialize_with = "Ref::<ClassDef>::names")]
     class: Vec<String>,
+    #[serde(deserialize_with = "Ref::<super::Animal>::names")]
     animal: Vec<String>,
+    #[serde(deserialize_with = "Ref::<super::Element>::names")]
     element: Vec<String>,
     lucky: Option<bool>,
     band: Option<Requirement>,
+    #[serde(deserialize_with = "Ref::<TalentDef>::names")]
     talents: Vec<String>,
+    #[serde(deserialize_with = "Ref::<TalentDef>::names")]
     not_talents: Vec<String>,
-    skills: Vec<String>,
+    skills: Vec<Ref<SkillDef>>,
     tags: Vec<String>,
     not_tags: Vec<String>,
     age: Option<AgeRange>,
+    #[serde(deserialize_with = "Ref::<super::CampaignDef>::names")]
     campaign: Vec<String>,
-    companion: Vec<String>,
+    companion: Vec<Ref<CreatureDef>>,
+    #[serde(deserialize_with = "Ref::<super::EndingDef>::names")]
     ending: Vec<String>,
     outcome: Option<EndingOutcome>,
+    #[serde(deserialize_with = "Ref::<CreatureDef>::names")]
     slain: Vec<String>,
+    #[serde(deserialize_with = "Ref::<FaithDef>::names")]
     faith: Vec<String>,
 }
 
@@ -226,9 +238,12 @@ struct WhenSpec {
 #[serde(default, deny_unknown_fields)]
 struct ChapterWhenSpec {
     companion: Option<bool>,
+    #[serde(deserialize_with = "Ref::<super::EndingDef>::names")]
     ending: Vec<String>,
     outcome: Option<EndingOutcome>,
+    #[serde(deserialize_with = "Ref::<CreatureDef>::names")]
     slain: Vec<String>,
+    #[serde(deserialize_with = "Ref::<FaithDef>::names")]
     faith: Vec<String>,
 }
 
@@ -384,10 +399,11 @@ struct EffectSpec {
     stat: Option<BTreeMap<String, i32>>,
     gold: Option<Dice>,
     item: Option<KitLineSpec>,
-    skill: Option<BTreeMap<String, Dice>>,
+    skill: Option<super::table::Keyed<super::SkillDef, Dice>>,
     weapon_marks: Option<BTreeMap<String, u32>>,
     alignment: Option<i32>,
     talent: Option<String>,
+    #[serde(default, deserialize_with = "Ref::<TalentDef>::name")]
     flaw: Option<String>,
 }
 
@@ -768,17 +784,11 @@ impl Content {
                 "`when.{key}` is the epilogue's: an opening chapter cannot ask it"
             ));
         }
-        if let Some(e) = deeds.ending.iter().find(|e| self.ending(e).is_none()) {
-            return Err(format!("`when.ending`: unknown ending `{e}`"));
-        }
-        let unique = |name: &String| {
-            (self.creature_id(name)).is_some_and(|c| name != "player" && self.creature(c).unique)
+        let unique = |name: &&String| {
+            (self.creatures.named(name)).is_some_and(|c| c.id != "player" && c.unique)
         };
         if let Some(c) = deeds.slain.iter().find(|c| !unique(c)) {
             return Err(format!("`when.slain`: `{c}` is no unique creature type"));
-        }
-        if let Some(f) = deeds.faith.iter().find(|f| self.faiths().id(f).is_none()) {
-            return Err(format!("`when.faith`: unknown faith `{f}`"));
         }
         Ok(deeds)
     }
@@ -786,45 +796,6 @@ impl Content {
     /// A line's `when`, its ids checked (the end's keys only in an `epilogue`).
     fn story_when(&self, spec: WhenSpec, epilogue: bool) -> Result<When, String> {
         let deeds = self.deeds_when(spec.ending, spec.outcome, spec.slain, spec.faith, epilogue)?;
-        for race in &spec.race {
-            self.race(race)
-                .ok_or_else(|| format!("`when.race`: unknown race `{race}`"))?;
-        }
-        for class in &spec.class {
-            self.class(class)
-                .ok_or_else(|| format!("`when.class`: unknown class `{class}`"))?;
-        }
-        let parts = |field: &str, ids: &[String], elements: bool| -> Result<(), String> {
-            let h = self.horoscope();
-            let known = if elements { &h.elements } else { &h.animals };
-            match ids.iter().find(|id| !known.iter().any(|p| &p.id == *id)) {
-                Some(id) => Err(format!("`when.{field}`: unknown `{id}`")),
-                None => Ok(()),
-            }
-        };
-        parts("animal", &spec.animal, false)?;
-        parts("element", &spec.element, true)?;
-        for talent in spec.talents.iter().chain(&spec.not_talents) {
-            self.talents()
-                .id(talent)
-                .ok_or_else(|| format!("`when`: unknown talent `{talent}`"))?;
-        }
-        let skills = (spec.skills.iter())
-            .map(|s| {
-                self.skill_id(s)
-                    .ok_or_else(|| format!("`when.skills`: unknown skill `{s}`"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
-        for c in &spec.campaign {
-            self.campaign(c)
-                .ok_or_else(|| format!("`when.campaign`: unknown campaign `{c}`"))?;
-        }
-        let companion = (spec.companion.iter())
-            .map(|c| {
-                (self.creature_id(c))
-                    .ok_or_else(|| format!("`when.companion`: unknown creature `{c}`"))
-            })
-            .collect::<Result<Vec<_>, _>>()?;
         Ok(When {
             race: spec.race,
             class: spec.class,
@@ -834,12 +805,12 @@ impl Content {
             band: spec.band,
             talents: spec.talents,
             not_talents: spec.not_talents,
-            skills,
+            skills: spec.skills.into_iter().map(Ref::id).collect(),
             tags: spec.tags,
             not_tags: spec.not_tags,
             age: spec.age,
             campaign: spec.campaign,
-            companion,
+            companion: spec.companion.into_iter().map(Ref::id).collect(),
             deeds,
         })
     }
@@ -882,13 +853,9 @@ impl Content {
             return Ok(kit.0.into_iter().map(Effect::Item).collect());
         }
         if let Some(skills) = spec.skill {
-            return (skills.into_iter())
-                .map(|(name, dice)| {
-                    let id = (self.skill_id(&name))
-                        .ok_or_else(|| format!("`skill`: unknown skill `{name}`"))?;
-                    Ok(Effect::Skill(id, dice))
-                })
-                .collect();
+            return Ok((skills.0.into_iter())
+                .map(|(id, dice)| Effect::Skill(id, dice))
+                .collect());
         }
         if let Some(marks) = spec.weapon_marks {
             return (marks.into_iter())
@@ -931,11 +898,7 @@ impl Content {
             }
             return Ok(vec![Effect::Talent(id.to_string(), choice)]);
         }
-        let id = spec.flaw.expect("one kind is named");
-        if self.talents().id(&id).is_none() {
-            return Err(format!("`flaw`: unknown talent `{id}`"));
-        }
-        Ok(vec![Effect::Flaw(id)])
+        Ok(vec![Effect::Flaw(spec.flaw.expect("one kind is named"))])
     }
 }
 

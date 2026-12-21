@@ -49,10 +49,10 @@ use super::de::OneOrMany;
 use super::dialogue::{DialogueId, ID_SHAPE, Speaker, is_id};
 use super::object::{ObjectId, parse_stacks};
 use super::quest_roll::{self, PickSpec, Rolled, Variant, VariantSpec};
-use super::table::Table;
+use super::table::{Keyed, Ref, Table};
 use super::traits::{TRAIT_TARGET, spoken};
 use super::{Content, ContentError};
-use super::{FactionId, StatusId};
+use super::{FactionDef, FactionId, SkillDef, StatusDef, StatusId};
 use crate::alignment::{MAX as ALIGNMENT_MAX, Requirement};
 use crate::dice::Dice;
 use crate::geom::Pos;
@@ -157,7 +157,7 @@ struct QuestSpec {
     side: Vec<super::quarrel::SideSpec>,
     parting: Option<super::quarrel::PartingDef>,
     hoard: Option<super::quarrel::QuarrelHoard>,
-    feud: Option<String>,
+    feud: Option<Ref<FactionDef>>,
 }
 
 /// An escort quest's `waits = { creature = "cottar", level = "aelfham:3", at = "the moss bed" }`;
@@ -165,7 +165,7 @@ struct QuestSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct WaitsSpec {
-    creature: Option<String>,
+    creature: Option<Ref<super::CreatureDef>>,
     level: String,
     at: String,
 }
@@ -174,8 +174,8 @@ struct WaitsSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BindingSpec {
-    status: String,
-    faction: String,
+    status: Ref<StatusDef>,
+    faction: Ref<FactionDef>,
     post: [i32; 2],
     words: Vec<String>,
     shatters: Option<String>,
@@ -186,7 +186,7 @@ struct BindingSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct BoonSpec {
-    skill: String,
+    skill: Ref<SkillDef>,
     bonus: i32,
 }
 
@@ -273,7 +273,7 @@ pub(super) struct RewardSpec {
     items: Vec<String>,
     /// Skills taught, by skill id, in id order.
     #[serde(default)]
-    skills: BTreeMap<String, SkillRewardSpec>,
+    skills: Keyed<super::SkillDef, SkillRewardSpec>,
 }
 
 /// A quest's `on_accept`: a reward's fields, paid as it is given, with `once` and `says`.
@@ -287,7 +287,7 @@ struct OnAcceptSpec {
     #[serde(default)]
     items: Vec<String>,
     #[serde(default)]
-    skills: BTreeMap<String, SkillRewardSpec>,
+    skills: Keyed<super::SkillDef, SkillRewardSpec>,
     once: Option<String>,
     says: Option<String>,
 }
@@ -649,7 +649,7 @@ impl Content {
     pub fn speaker_creature(&self, id: DialogueId) -> Option<CreatureId> {
         match &self.dialogue(id).speaker {
             Speaker::Creature(c) => Some(*c),
-            Speaker::Npc(npc) => (self.levels.values())
+            Speaker::Npc(npc) => (self.levels.iter())
                 .flat_map(|l| &l.creatures)
                 .find(|s| s.npc.as_deref() == Some(npc))
                 .map(|s| s.creature),
@@ -919,8 +919,8 @@ fn resolve(
             let joins = spec.joins.clone().ok_or("an escort quest needs `joins`")?;
             let waits = (spec.waits.as_ref())
                 .map(|w| {
-                    let creature = (w.creature.as_deref()).ok_or("`waits` needs `creature`")?;
-                    waits(content, campaign, creature, w)
+                    let creature = w.creature.ok_or("`waits` needs `creature`")?;
+                    waits(content, campaign, creature.id(), w)
                 })
                 .transpose()?;
             Goal::Escort {
@@ -1023,7 +1023,7 @@ fn on_accept(spec: OnAcceptSpec, content: &Content) -> Result<OnAccept, String> 
 
 /// Whether a quest's `reward` gives nothing.
 fn reward_is_empty(r: &RewardSpec) -> bool {
-    r.gold == 0 && r.xp == 0 && r.items.is_empty() && r.skills.is_empty()
+    r.gold == 0 && r.xp == 0 && r.items.is_empty() && r.skills.0.is_empty()
 }
 
 /// A `reward` (a quest's, or a taker's), checked against `content`.
@@ -1033,10 +1033,9 @@ pub(super) fn reward(reward: &RewardSpec, content: &Content) -> Result<Reward, S
     }
     let items = parse_stacks(&reward.items, content).map_err(|e| format!("reward: {e}"))?;
     let mut skills = Vec::new();
-    for (name, s) in &reward.skills {
-        let skill =
-            (content.skill_id(name)).ok_or_else(|| format!("reward: unknown skill `{name}`"))?;
+    for &(skill, ref s) in &reward.skills.0 {
         if s.start.is_none() && s.marks == 0 {
+            let name = &content.skill(skill).id;
             return Err(format!("reward: skill `{name}` needs `start` or `marks`"));
         }
         skills.push(SkillReward {
@@ -1076,22 +1075,17 @@ fn lure(content: &Content, campaign: &str, target: &str, spec: &QuestSpec) -> Re
     if w.creature.is_some() {
         return Err("a lure quest's `waits` has no `creature`: it is the `target`".into());
     }
-    let waits = waits(content, campaign, target, w)?;
+    let waits = waits(content, campaign, creature, w)?;
     let b = spec
         .binding
         .as_ref()
         .ok_or("a lure quest needs `binding`")?;
     let bad = |m: String| format!("`binding`: {m}");
-    let status = (content.status_id(&b.status))
-        .ok_or_else(|| bad(format!("unknown status `{}`", b.status)))?;
+    let (status, faction) = (b.status.id(), b.faction.id());
     if content.status(status).eases.is_some() {
-        return Err(bad(format!(
-            "status `{}` eases away: it must last",
-            b.status
-        )));
+        let name = &content.status(status).id;
+        return Err(bad(format!("status `{name}` eases away: it must last")));
     }
-    let faction = (content.factions().id(&b.faction))
-        .ok_or_else(|| bad(format!("unknown faction `{}`", b.faction)))?;
     let post = Pos::new(b.post[0], b.post[1]);
     let walkable = (template.terrain.get(post)).is_some_and(|&t| content.terrain(t).walkable);
     if !walkable {
@@ -1102,14 +1096,10 @@ fn lure(content: &Content, campaign: &str, target: &str, spec: &QuestSpec) -> Re
     if b.words.is_empty() {
         return Err(bad("`words` needs at least one line".into()));
     }
-    let boon = match &b.boon {
-        Some(boon) => Some(Boon {
-            skill: (content.skill_id(&boon.skill))
-                .ok_or_else(|| bad(format!("boon: unknown skill `{}`", boon.skill)))?,
-            bonus: boon.bonus,
-        }),
-        None => None,
-    };
+    let boon = b.boon.as_ref().map(|boon| Boon {
+        skill: boon.skill.id(),
+        bonus: boon.bonus,
+    });
     Ok(Goal::Lure {
         creature,
         level: level.to_string(),
@@ -1132,12 +1122,12 @@ fn lure(content: &Content, campaign: &str, target: &str, spec: &QuestSpec) -> Re
 fn waits(
     content: &Content,
     campaign: &str,
-    creature: &str,
+    creature: CreatureId,
     w: &WaitsSpec,
 ) -> Result<Waits, String> {
-    let creature = (content.creature_id(creature))
-        .filter(|_| creature != "player")
-        .ok_or_else(|| format!("`waits`: unknown creature `{creature}`"))?;
+    if content.creature(creature).id == "player" {
+        return Err("`waits`: the player waits for no one".into());
+    }
     if !names_level(content, campaign, &w.level) {
         return Err(format!("`waits`: unknown level `{}`", w.level));
     }
@@ -1147,7 +1137,7 @@ fn waits(
     let found = match (content.level(&w.level), content.branch_level(&w.level)) {
         (Some(level), _) => named(&level.places),
         (None, Some((dungeon, depth))) => (dungeon.vaults(depth).iter())
-            .filter_map(|id| content.vaults().iter().find(|v| v.id() == id))
+            .filter_map(|id| content.vault(id))
             .map(|v| named(&v.template.places))
             .sum(),
         (None, None) => 0,

@@ -126,6 +126,42 @@ impl<T: Record> Table<T> {
         Ok(id)
     }
 
+    /// Names the rows `files` hold under `key` (`[[faction]]`) before any is read: an id-only
+    /// first pass, so what loads before them, and their own rows, may name them;
+    /// [`Table::fill`] brings the rows in the same order.
+    pub(super) fn name_rows<'a>(
+        &mut self,
+        files: impl IntoIterator<Item = (&'a str, &'a str)>,
+        key: &str,
+    ) -> Result<(), ContentError> {
+        for (file, text) in files {
+            let rows: toml::Table =
+                toml::from_str(text).map_err(|e| ContentError::new(file, e.to_string()))?;
+            let rows = rows
+                .get(key)
+                .and_then(toml::Value::as_array)
+                .into_iter()
+                .flatten();
+            for id in rows.filter_map(|row| row.get("id")?.as_str()) {
+                self.name(file, id)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Names the rows of `dir`, one a file and named by it (`scenarios/`, `levels/`), in id
+    /// order, before any is read: the id-only first pass of [`Table::name_rows`] for them.
+    pub(super) fn name_files(
+        &mut self,
+        files: &super::ContentFiles,
+        dir: &str,
+    ) -> Result<(), ContentError> {
+        for (path, id, _) in files.in_dir_by_id(dir) {
+            self.name(path, id)?;
+        }
+        Ok(())
+    }
+
     /// Lets `name` find `id` too.
     pub(super) fn alias(&mut self, name: &str, id: T::Id) {
         self.names.insert(name.to_string(), id);
@@ -150,6 +186,16 @@ impl<T: Record> Table<T> {
 
     pub fn id(&self, name: &str) -> Option<T::Id> {
         self.names.get(name).copied()
+    }
+
+    /// The row named `name`.
+    pub fn named(&self, name: &str) -> Option<&T> {
+        self.id(name).map(|id| self.at(id))
+    }
+
+    pub fn named_mut(&mut self, name: &str) -> Option<&mut T> {
+        let id = self.id(name)?;
+        Some(&mut self.rows[id.index()])
     }
 
     /// The file `id`'s row came from, for an error about it.
@@ -232,6 +278,68 @@ impl<T: Record> Ref<T> {
     pub fn id(self) -> T::Id {
         self.0
     }
+
+    /// The row `id`, for a record code writes (a mimic's grip).
+    pub(super) fn of(id: T::Id) -> Self {
+        Self(id)
+    }
+
+    /// Reads a name straight to its id: `#[serde(deserialize_with = "Ref::<StatusDef>::read")]`.
+    pub(super) fn read<'de, D: serde::Deserializer<'de>>(d: D) -> Result<T::Id, D::Error> {
+        Self::deserialize(d).map(Self::id)
+    }
+
+    /// [`Ref::read`] of a name that may be left out: `#[serde(default, deserialize_with = ...)]`.
+    pub(super) fn maybe<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<T::Id>, D::Error> {
+        Self::read(d).map(Some)
+    }
+
+    /// Reads a list of names straight to their ids.
+    pub(super) fn ids<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<T::Id>, D::Error> {
+        Vec::<Self>::deserialize(d).map(|refs| refs.into_iter().map(Self::id).collect())
+    }
+
+    /// Reads a name a `T` has, kept as written (for a `String` or an `Option<String>` field).
+    pub(super) fn name<'de, D, N>(d: D) -> Result<N, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+        N: From<String>,
+    {
+        let name = String::deserialize(d)?;
+        find::<T>(&name).map_err(D::Error::custom)?;
+        Ok(name.into())
+    }
+
+    /// Reads a list of names each a `T` has, kept as written.
+    pub(super) fn names<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<String>, D::Error> {
+        let names = Vec::<String>::deserialize(d)?;
+        for name in &names {
+            find::<T>(name).map_err(D::Error::custom)?;
+        }
+        Ok(names)
+    }
+
+    /// A table keyed by names each a `T` has, kept as written:
+    /// `#[serde(default, deserialize_with = "Ref::<QuestDef>::keys")]`.
+    pub(super) fn keys<'de, D, V>(d: D) -> Result<BTreeMap<String, V>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+        V: Deserialize<'de>,
+    {
+        let map = BTreeMap::<String, V>::deserialize(d)?;
+        for name in map.keys() {
+            find::<T>(name).map_err(D::Error::custom)?;
+        }
+        Ok(map)
+    }
+
+    /// [`Ref::names`] of a list that may be left out: `#[serde(default, deserialize_with = ...)]`.
+    pub(super) fn some_names<'de, D>(d: D) -> Result<Option<Vec<String>>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        Self::names(d).map(Some)
+    }
 }
 
 impl<T: Record> Clone for Ref<T> {
@@ -271,14 +379,51 @@ impl<T: Record> std::fmt::Debug for Ref<T> {
 impl<'de, T: Record> Deserialize<'de> for Ref<T> {
     fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let name = String::deserialize(d)?;
-        let kind = T::KIND;
-        let found = INDEX.with_borrow(|index| match index {
-            None => Err(format!("a {kind} is named outside a content load")),
-            Some(tables) => (tables.get(kind).and_then(|names| names.get(&name)))
-                .and_then(|&i| T::Id::from_index(i))
-                .ok_or_else(|| format!("unknown {kind} `{name}`")),
-        });
-        found.map(Ref).map_err(D::Error::custom)
+        find::<T>(&name).map(Ref).map_err(D::Error::custom)
+    }
+}
+
+/// The id of the row of table `T` named `name`, among the tables named so far.
+fn find<T: Record>(name: &str) -> Result<T::Id, String> {
+    let kind = T::KIND;
+    INDEX.with_borrow(|index| match index {
+        None => Err(format!("a {kind} is named outside a content load")),
+        Some(tables) => (tables.get(kind).and_then(|names| names.get(name)))
+            .and_then(|&i| T::Id::from_index(i))
+            .ok_or_else(|| format!("unknown {kind} `{name}`")),
+    })
+}
+
+/// A table keyed by names (`skills = { alchemy = 5 }`): each name read to its id as a [`Ref`]
+/// reads it, in the names' order.
+pub(super) struct Keyed<T: Record, V>(pub Vec<(T::Id, V)>);
+
+impl<T: Record, V: Clone> Clone for Keyed<T, V> {
+    fn clone(&self) -> Self {
+        Self(self.0.clone())
+    }
+}
+
+impl<T: Record, V: std::fmt::Debug> std::fmt::Debug for Keyed<T, V> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
+impl<T: Record, V> Default for Keyed<T, V> {
+    fn default() -> Self {
+        Self(Vec::new())
+    }
+}
+
+impl<'de, T: Record, V: Deserialize<'de>> Deserialize<'de> for Keyed<T, V> {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let map = BTreeMap::<String, V>::deserialize(d)?;
+        let row = |(name, v): (String, V)| Ok((find::<T>(&name).map_err(D::Error::custom)?, v));
+        map.into_iter()
+            .map(row)
+            .collect::<Result<_, _>>()
+            .map(Keyed)
     }
 }
 
@@ -323,11 +468,60 @@ pub(super) mod tests {
 
     /// Names `rows` in the load running, as their table did (another file's tests read a `Ref`
     /// to them so).
+    /// Runs `load` in the load around it, or in [`in_builtin`] if there is none (a test's
+    /// table that a test's other file then names).
+    pub(in crate::content) fn within<R>(load: impl FnOnce() -> R) -> R {
+        match INDEX.with_borrow(Option::is_some) {
+            true => load(),
+            false => in_builtin(load),
+        }
+    }
+
     pub(in crate::content) fn named<T: Record>(rows: &[T]) {
         let mut table = Table::<T>::default();
         for row in rows {
             table.name("", row.id()).expect("a loaded table's names");
         }
+    }
+
+    /// Runs `load` in a load of its own with the built-in content's tables named (a test's
+    /// lone file reads its `Ref`s so).
+    use super::super::CreatureDef;
+
+    pub(in crate::content) fn in_builtin<R>(load: impl FnOnce() -> R) -> R {
+        let c = crate::test_support::builtin();
+        super::scope(|| {
+            // The creatures with their families' aliases.
+            let mut creatures = Table::<CreatureDef>::default();
+            for (name, &id) in &c.creatures.names {
+                creatures.alias(name, id);
+            }
+            named(&c.visions);
+            named(&c.terrain);
+            named(&c.lights);
+            named(&c.statuses);
+            named(&c.damage_types);
+            named(&c.objects);
+            named(&c.spells);
+            named(&c.traps);
+            named(c.room_effects.defs());
+            named(c.factions.defs());
+            named(&c.faiths.list().map(|(_, f)| f.clone()).collect::<Vec<_>>());
+            named(&c.item_classes);
+            named(&c.materials);
+            named(c.traits());
+            named(&c.resources);
+            named(&c.skills.list);
+            named(&c.slots);
+            named(&c.weapon_skills.skills);
+            named(&c.campaigns);
+            named(&c.horoscope.animals);
+            named(&c.horoscope.elements);
+            named(&c.sizes);
+            named(&c.creature_rarities);
+            named(&c.races().list);
+            load()
+        })
     }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

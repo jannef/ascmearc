@@ -109,6 +109,7 @@ impl ItemLevelRow {
 #[serde(deny_unknown_fields)]
 pub struct TribeOdds {
     /// The creature tag that makes a creature of the tribe.
+    #[serde(deserialize_with = "super::Ref::<super::TraitDef>::name")]
     pub tag: String,
     /// Its odds.
     #[serde(flatten)]
@@ -182,9 +183,6 @@ impl super::table::Rules for GearConditions {
             if !known {
                 return Err(format!("`[kinds]`: no material is of the group `{group}`"));
             }
-        }
-        for tribe in &rules.tribes {
-            content.declared("tribe", &tribe.tag)?;
         }
         Ok(rules)
     }

@@ -204,7 +204,7 @@ fn the_flavour_table_is_checked() {
     };
     bad(
         "[flavour]\nfull_moon_light = \"nope\"",
-        "an unknown light `nope`",
+        "unknown light `nope`",
     );
     bad("[flavour]\nbirthday = 1", "unknown field");
     // Content without the table has none.

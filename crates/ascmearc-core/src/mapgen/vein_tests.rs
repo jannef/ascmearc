@@ -71,7 +71,7 @@ fn veins_are_of_the_branch_s_ores_at_their_dangers() {
                             .expect("a floor")
                             .ores
                             .as_ref()
-                            .is_none_or(|o| o.contains(&metal)),
+                            .is_none_or(|o| o.iter().any(|&m| CONTENT.material(m).id == metal)),
                         "{id} seed {seed} {p}: {metal} is not of its ores"
                     );
                     assert!(

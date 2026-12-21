@@ -60,7 +60,9 @@ pub struct FamiliarPowers {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct FamiliarTemplates {
+    #[serde(default, deserialize_with = "super::Ref::<super::TalentDef>::name")]
     pub good: Option<String>,
+    #[serde(default, deserialize_with = "super::Ref::<super::TalentDef>::name")]
     pub evil: Option<String>,
 }
 
@@ -89,7 +91,7 @@ pub(super) struct File {
     template: FamiliarTemplates,
     #[serde(default)]
     tier: Vec<TierSpec>,
-    arrives: BTreeMap<String, String>,
+    arrives: BTreeMap<super::Ref<super::CreatureDef>, String>,
 }
 
 /// A `[[tier]]` as written: `by_race` or `list`, and what it adds.
@@ -229,18 +231,15 @@ impl super::table::Rules for FamiliarRules {
             .into_iter()
             .flatten()
         {
-            let template = (content.talents().id(id)).and_then(|t| content.templates().template(t));
-            if template.is_none() {
+            let talent = content.talents().id(id).expect("a `Ref` read it");
+            if content.templates().template(talent).is_none() {
                 return Err(format!("`template`: `{id}` is no template"));
             }
         }
         let names = race_beasts::names(file.names)?;
-        let mut arrives = Vec::new();
-        for (name, line) in &file.arrives {
-            let id = (content.creature_id(name))
-                .ok_or_else(|| format!("`arrives`: unknown creature `{name}`"))?;
-            arrives.push((id, line.clone()));
-        }
+        let arrives = (file.arrives.iter())
+            .map(|(c, line)| (c.id(), line.clone()))
+            .collect();
         Ok(FamiliarRules {
             tiers,
             touch,

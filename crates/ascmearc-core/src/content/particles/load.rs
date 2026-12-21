@@ -8,7 +8,7 @@ use super::limits::ParticleLimits;
 use super::mask::{CONTENT_MASKS, ContentMask, MaskNames};
 use super::placement::{Host, Placement};
 use super::{ParticleKindId, Particles, chain};
-use crate::content::{Content, ContentError, ContentFiles, duplicate_id};
+use crate::content::{ContentError, ContentFiles, Ref, Table, duplicate_id};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -27,15 +27,21 @@ struct File {
     limits: Option<ParticleLimits>,
 }
 
-/// Loads and checks the particle table by itself; [`Particles::check_world`] checks it against
-/// the terrains and creatures once they are loaded.
+/// Loads and checks the particle table: the terrains and traits it names are named before it
+/// (the registry's first pass).
 pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, ContentError> {
+    let mut kinds = Table::default();
+    // The kinds named first: a kind's `then`, and the placements, name any.
+    kinds.name_rows(files.table(TABLE), "particle")?;
     let mut parsed: Vec<(&str, File)> = Vec::new();
     for (path, text) in files.table(TABLE) {
         let file = toml::from_str(text).map_err(|e| ContentError::new(path, e.to_string()))?;
         parsed.push((path, file));
     }
-    let mut table = Particles::default();
+    let mut table = Particles {
+        kinds,
+        ..Particles::default()
+    };
     // The limits first: everything else is checked against them as the file gives them.
     let mut limits: Option<&str> = None;
     for (path, file) in &parsed {
@@ -69,7 +75,6 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
                 ));
             }
             table.masks.push(mask.clone());
-            table.mask_files.push(path.to_string());
         }
     }
     table.names = MaskNames(table.masks.iter().map(|m| m.id.clone()).collect());
@@ -81,17 +86,12 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
              (data/particles/limits.toml)",
         ));
     }
-    let mut kind_files: Vec<String> = Vec::new();
-    let mut thens: Vec<Option<String>> = Vec::new();
+    let mut thens: Vec<Option<ParticleKindId>> = Vec::new();
     let mut placements: Vec<(&str, Placement)> = Vec::new();
     for (path, file) in parsed {
         for mut spec in file.particle {
             let id = spec.id.clone();
-            if let Some(first) = table.ids.get(&id) {
-                let first = &kind_files[usize::from(first.0)];
-                return Err(duplicate_id("particle", &id, path, first));
-            }
-            thens.push(spec.then.take());
+            thens.push(spec.then.take().map(Ref::id));
             let kind = (spec.resolve(&table.names))
                 .map_err(|m| ContentError::new(path, format!("particle `{id}`: {m}")))?;
             let slots = kind.slots();
@@ -110,11 +110,7 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
                     ),
                 ));
             }
-            table
-                .ids
-                .insert(id, ParticleKindId(table.kinds.len() as u16));
-            table.kinds.push(kind);
-            kind_files.push(path.to_string());
+            table.kinds.fill([kind]);
         }
         placements.extend(file.placement.into_iter().map(|p| (path, p)));
     }
@@ -130,46 +126,11 @@ pub(in crate::content) fn load(files: &ContentFiles) -> Result<Particles, Conten
             ),
         ));
     }
-    chain::link(&mut table.kinds, &thens, &kind_files, &table.ids)?;
+    chain::link(&mut table.kinds, &thens)?;
     for (path, mut placement) in placements {
         (table.place(&mut placement, Host::Free))
             .map_err(|m| ContentError::new(path, format!("placement: {m}")))?;
         table.placements.push(placement);
-        table.placement_files.push(path.to_string());
     }
     Ok(table)
-}
-
-impl Particles {
-    /// Checks what names the rest of the content, once it is loaded: each mask's terrains exist
-    /// (and are resolved), and each `creatures` placement's tag is some creature's.
-    pub(in crate::content) fn check_world(
-        &mut self,
-        content: &Content,
-    ) -> Result<(), ContentError> {
-        for (mask, file) in self.masks.iter_mut().zip(&self.mask_files) {
-            mask.terrain.clear();
-            for name in &mask.terrain_names {
-                let terrain = content.terrain_id(name).ok_or_else(|| {
-                    ContentError::new(file, format!("mask `{}`: no terrain `{name}`", mask.id))
-                })?;
-                mask.terrain.push(terrain);
-            }
-        }
-        for (placement, file) in self.placements.iter().zip(&self.placement_files) {
-            let Some(tag) = &placement.tag else {
-                continue;
-            };
-            if content.trait_id(tag).is_none() {
-                return Err(ContentError::new(
-                    file,
-                    format!(
-                        "placement: `{}`: no trait `{tag}` in data/traits/",
-                        placement.name
-                    ),
-                ));
-            }
-        }
-        Ok(())
-    }
 }

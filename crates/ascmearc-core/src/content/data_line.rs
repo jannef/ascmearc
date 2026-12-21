@@ -202,7 +202,7 @@ fn dungeon_arrival(id: &str) -> String {
 /// The arrival line level `id` says ([`Content::arrival`]), if it has one: a hand-made level's
 /// own, else its branch's on the branch's first level.
 pub fn arrival(content: &Content, id: &str) -> Option<String> {
-    if let Some(template) = content.levels.get(id) {
+    if let Some(template) = content.levels.named(id) {
         return template.arrival.as_ref().map(|_| level_arrival(id));
     }
     match content.branch_level(id)? {
@@ -405,7 +405,7 @@ fn shown_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(status_death(&def.id), death);
         }
     }
-    for def in content.scenarios.values() {
+    for def in content.scenarios.iter() {
         add(description("scenario", &def.id), &def.description);
     }
     let horoscope = content.horoscope();
@@ -704,17 +704,17 @@ pub(super) fn add_all(content: &mut Content) -> Result<(), ContentError> {
     fixture_lines(content, &mut add);
     creature_lines(content, &mut add);
     turn_lines(content, &mut add);
-    for (id, level) in &content.levels {
+    for level in content.levels.iter() {
         if let Some(line) = &level.arrival {
-            add(level_arrival(id), line);
+            add(level_arrival(&level.id), line);
         }
     }
-    for def in content.dungeons.values() {
+    for def in content.dungeons.iter() {
         if let Some(line) = &def.arrival {
             add(dungeon_arrival(&def.id), line);
         }
     }
-    for def in content.scenarios.values() {
+    for def in content.scenarios.iter() {
         if let Some(line) = &def.arrival {
             add(scenario_arrival(&def.id), line);
         }
@@ -936,7 +936,7 @@ fn people_lines(content: &Content, add: &mut impl FnMut(String, &str)) {
             add(errand(&def.campaign, &format!("motives.{motive}")), text);
         }
     }
-    for level in content.levels.values() {
+    for level in content.levels.iter() {
         for hidden in level.hidden.values() {
             if let Some(line) = &hidden.opens {
                 add(hidden_opens(&level.id, &hidden.id), line);
@@ -1074,7 +1074,7 @@ pub fn scenario_arrival(id: &str) -> String {
 /// The notes of places, which name no role: every legend's named place's note
 /// ([`super::Place::key`]).
 fn place_notes(content: &Content, add: &mut impl FnMut(String, &str)) {
-    let templates = (content.levels.values()).chain(content.vaults.iter().map(|v| &v.template));
+    let templates = (content.levels.iter()).chain(content.vaults.iter().map(|v| &v.template));
     for place in templates.flat_map(|t| t.places.values()) {
         if let Some(note) = &place.note {
             add(place.note_key(), note);
@@ -1108,7 +1108,8 @@ fn saved_names(content: &mut Content) -> Result<(), ContentError> {
     for (key, text) in background.lines() {
         lines.push((key, text, &STORY_ROLES));
     }
-    for (id, level) in &content.levels {
+    for level in content.levels.iter() {
+        let id = &level.id;
         let Some(burial) = &level.burial else {
             continue;
         };

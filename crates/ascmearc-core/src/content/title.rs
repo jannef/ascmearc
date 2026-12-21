@@ -376,9 +376,7 @@ pub struct Water {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Field {
-    #[serde(rename = "kind")]
-    pub name: String,
-    #[serde(skip)]
+    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
     pub kind: ParticleKindId,
     #[serde(default = "one")]
     pub density: f32,
@@ -388,9 +386,7 @@ pub struct Field {
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Emitter {
-    #[serde(rename = "kind")]
-    pub name: String,
-    #[serde(skip)]
+    #[serde(deserialize_with = "super::Ref::<super::ParticleKind>::read")]
     pub kind: ParticleKindId,
     pub at: [f32; 2],
 }
@@ -465,22 +461,16 @@ impl Check<'_> {
         Ok(())
     }
 
-    /// The particle kind named `name`, which runs for as long as the menu stands: one with a
-    /// `rate`.
-    pub(super) fn kind(
-        &self,
-        content: &Content,
-        name: &str,
-    ) -> Result<ParticleKindId, ContentError> {
-        let particles = content.particles();
-        let id = (particles.kind_id(name))
-            .ok_or_else(|| self.err(format!("unknown particle kind `{name}`")))?;
-        if particles.kind(id).rate <= 0.0 {
+    /// Particle kind `id`, which runs for as long as the menu stands: one with a `rate`.
+    pub(super) fn kind(&self, content: &Content, id: ParticleKindId) -> Result<(), ContentError> {
+        let kind = content.particles().kind(id);
+        let name = &kind.id;
+        if kind.rate <= 0.0 {
             return Err(self.err(format!(
                 "particle kind `{name}` is a burst: the scene takes a kind with a `rate`"
             )));
         }
-        Ok(id)
+        Ok(())
     }
 }
 
@@ -491,11 +481,11 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<TitleSc
     check(&c, &scene)?;
     for field in &mut scene.fields {
         c.within("field.density", field.density, 0.001, 1.0)?;
-        field.kind = c.kind(content, &field.name)?;
+        c.kind(content, field.kind)?;
     }
     for emitter in &mut scene.emitters {
         c.place("emitter.at", emitter.at)?;
-        emitter.kind = c.kind(content, &emitter.name)?;
+        c.kind(content, emitter.kind)?;
     }
     if let Some(death) = &mut scene.death {
         death_scene::check(&c, death, content)?;

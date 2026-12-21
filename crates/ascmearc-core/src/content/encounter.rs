@@ -6,7 +6,8 @@
 //! `world/levels/encounter_area.rs` (the square of the walk and who stands where). In a campaign
 //! without tables nobody meets anybody.
 
-use super::{Content, ContentError, CreatureId, Landscape};
+use super::table::Ref;
+use super::{Content, ContentError, CreatureDef, CreatureId, Landscape};
 use crate::daylight::DayPhase;
 use crate::dice::Dice;
 use crate::rng::{WEIGHTS_OVERFLOW, weight_sum};
@@ -324,8 +325,8 @@ struct WhenSpec {
     regions: Vec<String>,
     #[serde(default)]
     landscapes: Vec<String>,
-    #[serde(default)]
-    terrains: Vec<String>,
+    #[serde(default, deserialize_with = "super::Ref::<super::TerrainDef>::ids")]
+    terrains: Vec<super::TerrainId>,
     #[serde(default)]
     phase: Vec<String>,
     #[serde(default)]
@@ -470,7 +471,7 @@ struct EntrySpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct MemberSpec {
-    creature: String,
+    creature: Ref<CreatureDef>,
     count: String,
 }
 
@@ -584,8 +585,7 @@ fn entry(spec: EntrySpec, campaign: &str, content: &Content) -> Result<Encounter
     }
     let mut group = Vec::new();
     for m in &spec.group {
-        let c = (content.creature_id(&m.creature))
-            .ok_or_else(|| format!("unknown creature `{}`", m.creature))?;
+        let c = m.creature.id();
         let def = content.creature(c);
         if def.campaign.as_deref().is_some_and(|own| own != campaign) {
             return Err(format!(
@@ -671,13 +671,14 @@ fn when(spec: WhenSpec, campaign: &str, content: &Content) -> Result<When, Strin
     let landscapes = (spec.landscapes.iter())
         .map(|l| landscape(l).map_err(|m| format!("`when.landscapes`: {m}")))
         .collect::<Result<_, _>>()?;
-    let terrains = (spec.terrains.iter())
-        .map(|t| {
-            let id = content.terrain_id(t);
-            id.filter(|&id| content.terrain(id).landscape.is_some())
-                .ok_or_else(|| format!("`when.terrains`: `{t}` is no overworld terrain"))
-        })
-        .collect::<Result<_, _>>()?;
+    let terrains = spec.terrains.clone();
+    if let Some(&t) = terrains
+        .iter()
+        .find(|&&t| content.terrain(t).landscape.is_none())
+    {
+        let t = &content.terrain(t).id;
+        return Err(format!("`when.terrains`: `{t}` is no overworld terrain"));
+    }
     let phase = (spec.phase.iter())
         .map(|p| match p.as_str() {
             "day" => Ok(DayPhase::Day),

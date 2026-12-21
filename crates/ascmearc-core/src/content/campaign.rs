@@ -12,6 +12,7 @@
 //! Files outside `campaigns/` that campaigns would own (`levels/`, `scenarios/`, the single
 //! `data/quests.toml`) belong to no campaign: test fixtures use them, and they may name anything.
 
+use super::table::Table;
 use super::{Content, ContentError, ContentFiles, LevelKind};
 use serde::Deserialize;
 use std::collections::BTreeSet;
@@ -31,6 +32,8 @@ pub enum CampaignKind {
     Test,
 }
 
+super::table::record!(CampaignDef = "campaign");
+
 /// A campaign: `campaigns/<id>/campaign.toml`.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -42,6 +45,7 @@ pub struct CampaignDef {
     #[serde(default)]
     pub description: String,
     /// The scenario a new run of the campaign starts: one of its own.
+    #[serde(deserialize_with = "super::Ref::<super::ScenarioDef>::name")]
     pub start: String,
     #[serde(default)]
     pub kind: CampaignKind,
@@ -59,6 +63,7 @@ pub struct CampaignDef {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LostAndFound {
+    #[serde(deserialize_with = "super::Ref::<super::LevelTemplate>::name")]
     pub level: String,
     pub at: String,
 }
@@ -125,8 +130,8 @@ impl ContentFiles {
 }
 
 /// Parses every campaign's `campaign.toml`, in [`ContentFiles::campaign_order`].
-pub(super) fn parse(files: &ContentFiles) -> Result<Vec<CampaignDef>, ContentError> {
-    let mut campaigns = Vec::new();
+pub(super) fn parse(files: &ContentFiles) -> Result<Table<CampaignDef>, ContentError> {
+    let mut campaigns = Table::default();
     for dir in files.campaign_order() {
         let path = format!("{CAMPAIGNS}/{dir}/campaign.toml");
         let text = files.get(&path)?;
@@ -138,7 +143,7 @@ pub(super) fn parse(files: &ContentFiles) -> Result<Vec<CampaignDef>, ContentErr
                 format!("id `{}` is not the directory's name `{dir}`", def.id),
             ));
         }
-        campaigns.push(def);
+        campaigns.push(&path, def)?;
     }
     Ok(campaigns)
 }
@@ -199,7 +204,7 @@ impl<'c, 's> View<'c, 's> {
     }
 
     pub fn dungeons(self) -> impl Iterator<Item = &'c super::DungeonDef> {
-        (self.content.dungeons.values()).filter(move |d| self.ours(d.campaign.as_deref()))
+        (self.content.dungeons.iter()).filter(move |d| self.ours(d.campaign.as_deref()))
     }
 
     pub fn endings(self) -> impl Iterator<Item = &'c super::EndingDef> {
@@ -267,14 +272,14 @@ impl Content {
 
     /// The campaign with id `id`.
     pub fn campaign(&self, id: &str) -> Option<&CampaignDef> {
-        self.campaigns.iter().find(|c| c.id == id)
+        self.campaigns.named(id)
     }
 
     /// The campaign a hand-made level or a dungeon branch's level belongs to; `None` for one
     /// outside every campaign, for a local area, and for an unknown id.
     pub fn level_campaign(&self, id: &str) -> Option<&str> {
-        if let Some(c) = self.level_campaigns.get(id) {
-            return c.as_deref();
+        if let Some(level) = self.levels.id(id) {
+            return of_path(self.levels.file(level));
         }
         let branch = self.branch_level(id).map(|(def, _)| def);
         branch
@@ -296,7 +301,7 @@ impl Content {
     /// The overworld of campaign `campaign` (`""`:of the files outside every campaign), if it
     /// has one: a campaign has at most one level of kind `overworld`.
     pub fn overworld_of(&self, campaign: &str) -> Option<&super::LevelTemplate> {
-        self.levels.values().find(|l| {
+        self.levels.iter().find(|l| {
             l.kind == LevelKind::Overworld
                 && self.level_campaign(&l.id).unwrap_or_default() == campaign
         })
@@ -310,12 +315,7 @@ impl Content {
     pub(super) fn check_campaigns(&self) -> Result<(), ContentError> {
         for campaign in &self.campaigns {
             let file = format!("{CAMPAIGNS}/{}/campaign.toml", campaign.id);
-            let start = self.scenario(&campaign.start).ok_or_else(|| {
-                ContentError::new(
-                    &file,
-                    format!("unknown start scenario `{}`", campaign.start),
-                )
-            })?;
+            let start = self.scenario(&campaign.start).expect("a `Ref` read it");
             if start.campaign.as_deref() != Some(campaign.id.as_str()) {
                 return Err(ContentError::new(
                     &file,
@@ -338,27 +338,25 @@ impl Content {
             }
         }
         // Levels: their stairs and their creatures.
-        for level in self.levels.values() {
-            let Some(owner) = self.level_campaigns.get(&level.id) else {
-                continue;
-            };
+        for level in self.levels.iter() {
+            let owner = self.level_campaign(&level.id);
             let file = self.level_file(&level.id);
             if let Some(owner) = owner {
                 for to in level.stairs.iter().filter_map(|s| s.to.as_deref()) {
-                    self.check_level(&file, owner, to)?;
+                    self.check_level(file, owner, to)?;
                 }
             }
             for spawn in &level.creatures {
-                self.check_creature(&file, owner.as_deref(), spawn.creature)?;
+                self.check_creature(file, owner, spawn.creature)?;
             }
             for &creature in level.spawning.iter().flat_map(|(_, s)| &s.population) {
-                self.check_creature(&file, owner.as_deref(), creature)?;
+                self.check_creature(file, owner, creature)?;
             }
         }
-        for scenario in self.scenarios.values() {
+        for (id, scenario) in self.scenarios.ids() {
             if let Some(owner) = scenario.campaign.as_deref() {
-                let file = format!("{CAMPAIGNS}/{owner}/scenarios/{}.toml", scenario.id);
-                self.check_level(&file, owner, &scenario.start_level)?;
+                let file = self.scenarios.file(id);
+                self.check_level(file, owner, &scenario.start_level)?;
             }
         }
         for vault in &self.vaults {
@@ -368,7 +366,7 @@ impl Content {
                 self.check_creature(&file, owner, spawn.creature)?;
             }
         }
-        for dungeon in self.dungeons.values() {
+        for dungeon in self.dungeons.iter() {
             let file = table_file(dungeon.campaign.as_deref(), "dungeons");
             let lives = (dungeon.plans()).flat_map(|p| {
                 (p.creatures.iter()).chain(p.spawning.iter().flat_map(|s| &s.population))
@@ -406,11 +404,9 @@ impl Content {
     }
 
     /// The file a hand-made level was read from, for an error.
-    pub(super) fn level_file(&self, id: &str) -> String {
-        match self.level_campaigns.get(id).cloned().flatten() {
-            Some(c) => format!("{CAMPAIGNS}/{c}/levels/{id}.toml"),
-            None => format!("levels/{id}.toml"),
-        }
+    pub(super) fn level_file(&self, id: &str) -> &str {
+        self.levels
+            .file(self.levels.id(id).expect("a hand-made level"))
     }
 
     /// `file`, of campaign `owner`, names level `to` (a level id, a branch level, or a branch):

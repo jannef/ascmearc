@@ -283,13 +283,9 @@ fn mithril_and_adamantium_lie_deeper_than_any_bounded_branch() {
     // Grundlēas reaches them.
     assert!(content.floor_danger("grundleas:80", 1) >= adamantium);
     // Every branch's ores are ores of the table.
-    let names: Vec<_> = rules
-        .ores()
-        .map(|m| content.material(m).id.clone())
-        .collect();
     for def in content.dungeons() {
-        for m in def.plans().flat_map(|p| p.ores.iter().flatten()) {
-            assert!(names.contains(m), "{}: {m}", def.id);
+        for &m in def.plans().flat_map(|p| p.ores.iter().flatten()) {
+            assert!(rules.ores().any(|o| o == m), "{}: {m:?}", def.id);
         }
     }
 }

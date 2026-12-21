@@ -3,7 +3,8 @@
 //! weight; the hindrance raises a somatic spell's mana cost and miscast difficulty
 //! (`world/magic/hindrance.rs`), and from `grip_at` puts every spell in the armoured grip.
 
-use super::{Content, ContentError, ItemClassId, ObjectDef};
+use super::table::Ref;
+use super::{Content, ContentError, ItemClassDef, ItemClassId, ObjectDef};
 use serde::Deserialize;
 
 #[derive(Deserialize)]
@@ -14,7 +15,7 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Spec {
-    classes: Vec<String>,
+    classes: Vec<Ref<ItemClassDef>>,
     per_kg: u32,
     grip_at: u32,
 }
@@ -59,9 +60,8 @@ pub(super) fn parse(
         return Err(err("`per_kg` must be at least 1".into()));
     }
     let mut classes = Vec::new();
-    for name in &spec.classes {
-        let class = (content.item_class_id(name))
-            .ok_or_else(|| err(format!("unknown item class `{name}`")))?;
+    for class in spec.classes.iter().map(|c| c.id()) {
+        let name = &content.item_class(class).id;
         if classes.contains(&class) {
             return Err(err(format!("`{name}` is named twice")));
         }
@@ -95,7 +95,8 @@ mod tests {
         ] {
             let text = SHIPPED.replace(from, to);
             assert_ne!(text, SHIPPED, "{from}");
-            let e = parse("x", &text, &content).expect_err(why);
+            let in_load = super::super::table::tests::in_builtin;
+            let e = in_load(|| parse("x", &text, &content)).expect_err(why);
             assert!(e.message.contains(why), "{why}: {}", e.message);
         }
     }

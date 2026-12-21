@@ -11,7 +11,8 @@
 //! slot as kept is carried (`Pack::equip`), and a piece that is never magic is made plain.
 
 use super::kit::Keep;
-use super::{Content, ObjectId, object};
+use super::table::Ref;
+use super::{Content, ObjectDef, ObjectId, object};
 use crate::equipment::{self, Equipment};
 use crate::object::Stack;
 use serde::Deserialize;
@@ -46,8 +47,8 @@ pub struct GearLine {
 /// The type's gear as written: its racial weapon and its lines.
 #[derive(Clone, Debug, Default)]
 pub struct GearSpec {
-    pub racial_weapon: Option<String>,
-    pub torch: Option<String>,
+    pub racial_weapon: Option<Ref<ObjectDef>>,
+    pub torch: Option<Ref<ObjectDef>>,
     pub lines: Vec<GearLineSpec>,
 }
 
@@ -86,12 +87,10 @@ fn default_keep(stacks: &[Stack], content: &Content) -> Keep {
 /// Resolves a creature type's gear.
 pub(super) fn resolve(spec: &GearSpec, content: &Content) -> Result<Gear, String> {
     let mut lines = Vec::new();
-    let racial_weapon = match &spec.racial_weapon {
+    let racial_weapon = match spec.racial_weapon.map(Ref::id) {
         None => None,
-        Some(name) => {
-            let id = content
-                .object_id(name)
-                .ok_or_else(|| format!("racial_weapon: unknown object `{name}`"))?;
+        Some(id) => {
+            let name = &content.object(id).id;
             let written = (spec.lines.iter()).any(|l| l.one_of.len() == 1 && l.one_of[0] == *name);
             if !written {
                 lines.push(GearLine {
@@ -121,14 +120,13 @@ pub(super) fn resolve(spec: &GearSpec, content: &Content) -> Result<Gear, String
             magic: line.magic,
         });
     }
-    let torch = match &spec.torch {
-        None => None,
-        Some(name) => Some(
-            (content.object_id(name))
-                .filter(|&id| content.object(id).burning.is_some())
-                .ok_or_else(|| format!("torch: `{name}` is no object that burns"))?,
-        ),
-    };
+    let torch = spec.torch.map(Ref::id);
+    if let Some(id) = torch.filter(|&id| content.object(id).burning.is_none()) {
+        return Err(format!(
+            "torch: `{}` is no object that burns",
+            content.object(id).id
+        ));
+    }
     Ok(Gear {
         racial_weapon,
         torch,

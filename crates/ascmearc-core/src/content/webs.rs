@@ -28,7 +28,7 @@ pub(super) struct WebFile {
     severity: u16,
     difficulty: i32,
     #[serde(default)]
-    size: BTreeMap<String, i32>,
+    size: BTreeMap<Ref<super::SizeDef>, i32>,
 }
 
 impl WebRules {
@@ -51,10 +51,8 @@ impl super::table::Rules for WebRules {
             return Err("`severity` is at least 1".into());
         }
         let mut size = vec![0; content.sizes().len()];
-        for (id, add) in &f.size {
-            let i = (content.sizes().iter().position(|s| &s.id == id))
-                .ok_or_else(|| format!("unknown size `{id}`"))?;
-            size[i] = *add;
+        for (s, add) in &f.size {
+            size[s.id()] = *add;
         }
         Ok(Self {
             web: f.web.id(),

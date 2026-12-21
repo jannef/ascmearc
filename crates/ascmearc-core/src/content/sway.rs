@@ -8,7 +8,8 @@
 //! Load-time checks: every status exists, once; sizes and times are finite numbers, times above
 //! 0 (`ease` may be 0: at once), and the water's wavelength above 0.
 
-use super::{Content, ContentError, StatusId};
+use super::table::Ref;
+use super::{Content, ContentError, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// The whole view's sway, by what makes it.
@@ -56,7 +57,7 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ReelRow {
-    statuses: Vec<String>,
+    statuses: Vec<Ref<StatusDef>>,
     pixels: [f32; 2],
     seconds: f32,
     ease: f32,
@@ -98,9 +99,8 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<ViewSwa
             };
             check("reel", &motion).map_err(err)?;
             let mut statuses = Vec::new();
-            for name in &row.statuses {
-                let id = (content.status_id(name))
-                    .ok_or_else(|| err(format!("[reel]: unknown status `{name}`")))?;
+            for id in row.statuses.iter().map(|s| s.id()) {
+                let name = &content.status(id).id;
                 if statuses.contains(&id) {
                     return Err(err(format!("[reel]: status `{name}` is listed twice")));
                 }
@@ -142,13 +142,17 @@ mod tests {
     #[test]
     fn reads_both_sways_and_names_their_statuses() {
         let c = content();
-        let sway = parse("sway.toml", SWAY, &c).expect("parses");
+        let sway = super::super::table::tests::in_builtin(|| parse("sway.toml", SWAY, &c))
+            .expect("parses");
         let reel = sway.reel.expect("a reel");
         assert_eq!(reel.statuses, vec![c.status_id("stunned").unwrap()]);
         assert_eq!(reel.motion.pixels, [1.5, 1.0]);
         let water = sway.water.expect("a waver");
         assert_eq!((water.wavelength, water.motion.ease), (240.0, 1.5));
-        assert_eq!(parse("sway.toml", "", &c), Ok(ViewSway::default()));
+        assert_eq!(
+            super::super::table::tests::in_builtin(|| parse("sway.toml", "", &c)),
+            Ok(ViewSway::default())
+        );
     }
 
     #[test]
@@ -163,7 +167,10 @@ mod tests {
             SWAY.replace("wavelength = 240", "wavelength = 0"),
             SWAY.replace("ease = 1\n", "ease = 1\nspeed = 2\n"),
         ] {
-            assert!(parse("sway.toml", &bad, &c).is_err(), "{bad}");
+            assert!(
+                super::super::table::tests::in_builtin(|| parse("sway.toml", &bad, &c)).is_err(),
+                "{bad}"
+            );
         }
     }
 }

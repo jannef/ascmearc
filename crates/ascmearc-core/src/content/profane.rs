@@ -177,14 +177,15 @@ struct GiftSpec {
     instead: Option<String>,
     #[serde(default)]
     effects: Vec<GiftEffectSpec>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<TalentDef>::names")]
     excludes: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<TalentDef>::names")]
     replaces: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<TalentDef>::names")]
     undoes: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<super::RaceDef>::names")]
     not_for: Vec<String>,
+    #[serde(default, deserialize_with = "Ref::<super::CreatureDef>::name")]
     only: Option<String>,
 }
 
@@ -266,9 +267,6 @@ pub(super) fn parse<'a>(
         if spec.id.is_empty() || spec.id.contains(':') || spec.id.contains(char::is_whitespace) {
             return Err(err("no gift id".into()));
         }
-        if book.id(&spec.id).is_some() {
-            return Err(err("its id is a talent's already".into()));
-        }
         // A signature weighs 0 (never drawn); every other gift 1 to 100.
         match (&spec.only, spec.weight) {
             (Some(_), 0) => {}
@@ -301,30 +299,22 @@ pub(super) fn parse<'a>(
             }
             effects_while.push((status.id(), effect.clone()));
         }
-        if let Some(race) = (spec.not_for.iter())
-            .find(|r| !content.races().list.is_empty() && content.race(r).is_none())
-        {
-            return Err(err(format!("`not_for` names an unknown race `{race}`")));
-        }
-        let talent = book.add(
-            file,
-            TalentDef {
-                id: spec.id.clone(),
-                name: spec.name.clone(),
-                tree,
-                choice: None,
-                description: spec.description.clone(),
-                needs: Needs::default(),
-                effects,
-                effects_while,
-                needs_slots,
-                systems: Vec::new(),
-                granted: true,
-                flaw: spec.kind == GiftKind::Bane,
-                resource: None,
-                side: None,
-            },
-        )?;
+        let talent = book.add(TalentDef {
+            id: spec.id.clone(),
+            name: spec.name.clone(),
+            tree,
+            choice: None,
+            description: spec.description.clone(),
+            needs: Needs::default(),
+            effects,
+            effects_while,
+            needs_slots,
+            systems: Vec::new(),
+            granted: true,
+            flaw: spec.kind == GiftKind::Bane,
+            resource: None,
+            side: None,
+        });
         table.by_talent.insert(talent, table.gifts.len());
         table.gifts.push(GiftDef {
             talent,
@@ -351,13 +341,10 @@ pub(super) fn parse<'a>(
             let any_talent = field == "excludes";
             let mut out = Vec::new();
             for id in ids {
-                let gift = if any_talent {
-                    (book.id(id)).ok_or_else(|| err(format!("`{field}` names no talent `{id}`")))?
-                } else {
-                    (book.id(id))
-                        .filter(|t| table.by_talent.contains_key(t))
-                        .ok_or_else(|| err(format!("`{field}` names no gift `{id}`")))?
-                };
+                let gift = book.id(id).expect("a `Ref` read it");
+                if !any_talent && !table.by_talent.contains_key(&gift) {
+                    return Err(err(format!("`{field}` names no gift `{id}`")));
+                }
                 if *id == spec.id {
                     return Err(err(format!("`{field}` names the gift itself")));
                 }
@@ -455,9 +442,7 @@ pub(super) fn check_signatures(content: &Content) -> Result<(), ContentError> {
         let err =
             |m: String| ContentError::new("data/profane/", format!("gift `{}`: {m}", gift.id));
         if let Some(only) = &gift.only {
-            let creature = (content.creature_id(only))
-                .map(|c| content.creature(c))
-                .ok_or_else(|| err(format!("`only` names no creature `{only}`")))?;
+            let creature = content.creature(content.creature_id(only).expect("a `Ref` read it"));
             let gives = creature.on_eat.as_ref().and_then(|e| e.gives.as_deref());
             if gives != Some(gift.id.as_str()) {
                 return Err(err(format!(
@@ -570,14 +555,17 @@ mod tests {
             let e = load(gifts).expect_err(says);
             assert!(e.contains(says), "{e}");
         };
-        refused(&[("hardy", &gift("hardy", ""))], "a talent's already");
+        refused(
+            &[("hardy", &gift("hardy", ""))],
+            "duplicate talent id `hardy`",
+        );
         refused(
             &[("a", &gift("a", "").replace("weight = 5", "weight = 0"))],
             "not 1 to 100",
         );
         refused(
             &[("a", &gift("a", "excludes = [\"b\"]\n"))],
-            "names no talent `b`",
+            "unknown talent `b`",
         );
         refused(
             &[("a", &gift("a", "not_for = [\"orcs\"]\n"))],

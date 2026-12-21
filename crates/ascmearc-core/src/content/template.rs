@@ -65,16 +65,17 @@ struct TemplateSpec {
     id: String,
     name: String,
     description: String,
-    needs: Vec<String>,
+    #[serde(deserialize_with = "super::Ref::<super::TraitDef>::ids")]
+    needs: Vec<super::TraitId>,
     #[serde(default)]
     alignment: i32,
     line: Option<String>,
     undone: Option<String>,
     #[serde(default)]
     effects: Vec<TalentEffect>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<TalentDef>::names")]
     excludes: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<TalentDef>::names")]
     replaces: Vec<String>,
 }
 
@@ -110,43 +111,33 @@ pub(super) fn parse<'a>(
         if spec.id.is_empty() || spec.id.contains(':') || spec.id.contains(char::is_whitespace) {
             return Err(err("no template id".into()));
         }
-        if book.id(&spec.id).is_some() {
-            return Err(err("its id is a talent's already".into()));
-        }
-        let needs = (spec.needs.iter())
-            .map(|t| content.declared("needs", t))
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(err)?;
         for effect in &spec.effects {
             effect.check(content, None).map_err(err)?;
         }
-        let talent = book.add(
-            file,
-            TalentDef {
-                id: spec.id.clone(),
-                name: spec.name.clone(),
-                tree,
-                choice: None,
-                description: spec.description.clone(),
-                needs: Needs::default(),
-                effects: spec.effects.clone(),
-                effects_while: Vec::new(),
-                needs_slots: (spec.effects.iter().enumerate())
-                    .filter(|(_, e)| e.needs_slots())
-                    .map(|(i, _)| i)
-                    .collect(),
-                systems: Vec::new(),
-                granted: true,
-                flaw: false,
-                resource: None,
-                side: None,
-            },
-        )?;
+        let talent = book.add(TalentDef {
+            id: spec.id.clone(),
+            name: spec.name.clone(),
+            tree,
+            choice: None,
+            description: spec.description.clone(),
+            needs: Needs::default(),
+            effects: spec.effects.clone(),
+            effects_while: Vec::new(),
+            needs_slots: (spec.effects.iter().enumerate())
+                .filter(|(_, e)| e.needs_slots())
+                .map(|(i, _)| i)
+                .collect(),
+            systems: Vec::new(),
+            granted: true,
+            flaw: false,
+            resource: None,
+            side: None,
+        });
         table.by_talent.insert(talent, table.templates.len());
         table.templates.push(TemplateDef {
             talent,
             id: spec.id.clone(),
-            needs,
+            needs: spec.needs.clone(),
             alignment: spec.alignment,
             line: spec.line.clone(),
             undone: spec.undone.clone(),
@@ -160,9 +151,10 @@ pub(super) fn parse<'a>(
         let resolve = |field: &str, ids: &[String]| -> Result<Vec<TalentId>, ContentError> {
             let mut out = Vec::new();
             for id in ids {
-                let other = (book.id(id))
-                    .filter(|t| table.by_talent.contains_key(t))
-                    .ok_or_else(|| err(format!("`{field}` names no template `{id}`")))?;
+                let other = book.id(id).expect("a `Ref` read it");
+                if !table.by_talent.contains_key(&other) {
+                    return Err(err(format!("`{field}` names no template `{id}`")));
+                }
                 if *id == spec.id {
                     return Err(err(format!("`{field}` names the template itself")));
                 }

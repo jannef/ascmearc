@@ -5,12 +5,15 @@
 //! the chest, colours it, and gives how sturdy it is against a kick (a door's scale), how hard
 //! against a blast (a wall's scale), and, for generated chests (later slices), how often one is
 //! locked, trapped, or a mimic, a mimic's hold, and the loot table. A load checks only that
-//! the ids are unique and the `from`s rise.
+//! the ids are unique (a [`Table`]) and the `from`s rise.
 
+use super::table::Table;
 use crate::color::Rgb;
 use crate::dice::Dice;
 use crate::wealth::Purse;
 use serde::Deserialize;
+
+super::table::record!(ChestBand = "chest band");
 
 /// A band of chests: what chests of its levels are called and like.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
@@ -59,7 +62,7 @@ pub struct ChestLoot {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ChestRules {
     /// The bands, least first.
-    pub bands: Vec<ChestBand>,
+    pub bands: Table<ChestBand>,
     /// Percent of each stack destroyed when a chest is kicked open or blown apart.
     pub destroyed: u8,
 }
@@ -112,21 +115,18 @@ impl super::table::Rules for ChestRules {
             band.check(i, &file.band)
                 .map_err(|m| format!("band `{}`: {m}", band.id))?;
         }
+        let bands = file.band.into_iter().map(|b| (Self::PATH, b));
         Ok(Self {
-            bands: file.band,
+            bands: Table::new(bands).map_err(|e| e.message)?,
             destroyed: file.smash.destroyed,
         })
     }
 }
 
 impl ChestBand {
-    /// Checks band number `i` of `all`: its id not used twice ([`ChestRules::band`] would find
-    /// the first) and its `from` above the band before it ([`ChestRules::band_index`] reads them
-    /// in order).
+    /// Checks band number `i` of `all`: its `from` above the band before it
+    /// ([`ChestRules::band_index`] reads them in order).
     fn check(&self, i: usize, all: &[ChestBand]) -> Result<(), String> {
-        if all.iter().filter(|b| b.id == self.id).count() > 1 {
-            return Err("the id is used twice".into());
-        }
         if i > 0 && self.from <= all[i - 1].from {
             return Err("`from` must rise from band to band".into());
         }

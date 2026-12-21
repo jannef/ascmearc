@@ -30,7 +30,7 @@ fn a_bad_registry_or_an_undeclared_word_is_refused() {
         ),
         (
             with(file("[[trait]]\nid = \"zz\"\nimplies = [\"nope\"]\n")),
-            "no trait `nope`",
+            "unknown trait `nope`",
         ),
         (
             with(file(
@@ -40,7 +40,7 @@ fn a_bad_registry_or_an_undeclared_word_is_refused() {
         ),
         (
             with(|f| f.insert("data/traits/zz.toml", &many)),
-            "a set holds 256",
+            "at most 256",
         ),
         (
             with(|f| f.remove("data/traits/airborne.toml")),
@@ -48,7 +48,7 @@ fn a_bad_registry_or_an_undeclared_word_is_refused() {
         ),
         (
             ghost("\"spirit\", \"incorporeal\"", "\"spirit\", \"incorporal\""),
-            "no trait `incorporal`",
+            "unknown trait `incorporal`",
         ),
         (
             ghost("lacks = [\"mindless\"]", "lacks = [\"airborne\"]"),

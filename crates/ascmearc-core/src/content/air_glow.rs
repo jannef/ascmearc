@@ -91,7 +91,7 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct TerrainRow {
-    terrain: Vec<String>,
+    terrain: Vec<super::Ref<super::TerrainDef>>,
     density: f32,
     #[serde(default)]
     reach: u8,
@@ -133,9 +133,8 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<AirGlow
     let mut terrain: Vec<TerrainAir> = Vec::new();
     for row in file.terrain {
         let mut ids = Vec::new();
-        for name in &row.terrain {
-            let id = (content.terrain_id(name))
-                .ok_or_else(|| err(format!("[[terrain]]: unknown terrain `{name}`")))?;
+        for id in row.terrain.iter().map(|t| t.id()) {
+            let name = &content.terrain(id).id;
             if ids.contains(&id) || terrain.iter().any(|t| t.terrain.contains(&id)) {
                 return Err(err(format!("[[terrain]]: `{name}` is named twice")));
             }
@@ -173,7 +172,8 @@ mod tests {
     #[test]
     fn reads_the_air_of_zones_snow_and_terrain() {
         let c = content();
-        let air = parse("air_glow.toml", AIR, &c).expect("parses");
+        let air = super::super::table::tests::in_builtin(|| parse("air_glow.toml", AIR, &c))
+            .expect("parses");
         assert_eq!(air.zone(ZoneKind::Smoke), 1.0);
         assert_eq!(air.zone(ZoneKind::Fire), 0.0, "not named: none");
         assert_eq!(air.snow(Weather::HeavyRain), 0.6);
@@ -197,7 +197,8 @@ mod tests {
             AIR.replace("reach = 1", "reach = 9"),
             AIR.replace("reach = 1", "reach = 1\nspread = 2"),
         ] {
-            assert!(parse("air_glow.toml", &bad, &c).is_err(), "{bad}");
+            let read = super::super::table::tests::in_builtin(|| parse("air_glow.toml", &bad, &c));
+            assert!(read.is_err(), "{bad}");
         }
     }
 }

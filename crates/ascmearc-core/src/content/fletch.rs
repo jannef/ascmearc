@@ -4,7 +4,8 @@
 //!
 //! The rules live in `world/crafting/fletch.rs` and `world/crafting/craft_make.rs`.
 
-use super::WeaponSkillId;
+use super::table::Ref;
+use super::{WeaponSkillDef, WeaponSkillId};
 use crate::dice::Dice;
 use serde::Deserialize;
 
@@ -43,7 +44,7 @@ impl FletchRules {
 pub(super) struct FletchFile {
     count: Dice,
     value_per_count: u16,
-    knives: String,
+    knives: Ref<WeaponSkillDef>,
     makes: Vec<FletchMakes>,
 }
 
@@ -51,12 +52,11 @@ impl super::table::Rules for FletchRules {
     const PATH: &'static str = "data/fletch.toml";
     type File = FletchFile;
 
-    fn resolve(parsed: FletchFile, content: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: FletchFile, _: &super::Content) -> Result<Self, String> {
         if parsed.value_per_count == 0 {
             return Err("`value_per_count` must be 1 or more".into());
         }
-        let knives = (content.weapon_skills().id(&parsed.knives))
-            .ok_or_else(|| format!("unknown weapon skill `{}`", parsed.knives))?;
+        let knives = parsed.knives.id();
         let mut makes: Vec<FletchMakes> = Vec::new();
         for spec in parsed.makes {
             if makes.iter().any(|m| m.launches == spec.launches) {

@@ -83,7 +83,7 @@ fn the_races_name_faiths() {
         ),
         (
             races.replace("faith = \"spark\"", "faith = \"lamp\""),
-            "race `dwarf`: unknown faith `lamp`",
+            "unknown faith `lamp`",
         ),
         (
             races.replace(
@@ -108,7 +108,7 @@ fn the_races_name_faiths() {
     let mut files = ContentFiles::builtin();
     files.remove("data/faiths");
     let err = Content::load(&files).expect_err("refused").to_string();
-    assert!(err.contains("there is no data/faiths/"), "{err}");
+    assert!(err.contains("unknown faith `"), "{err}");
 }
 
 #[test]

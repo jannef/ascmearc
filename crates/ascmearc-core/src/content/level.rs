@@ -55,11 +55,16 @@ use super::object::parse_stacks;
 use super::room_effect::{RoomEffectId, SpecialRoom};
 use super::search::{Secret, SecretSpec, secret_look};
 use super::shop::ShopPlan;
+use super::table::Ref;
 use super::terrain::{StairsDir, TerrainDef, TerrainId};
 use super::trap::{Trap, TrapEffect};
 use super::unique::UNIQUE;
 use super::vault::{DangerRange, VaultFields};
 use super::{Content, ContentError, Cutting, Rarity, Speaker, StatusId};
+use super::{
+    CreatureDef, FactionDef, FaithDef, FaithId, LightPreset, ObjectDef, RoomEffectDef, ShopDef,
+    TrapDef,
+};
 use crate::alignment::Alignment;
 use crate::chest::Chest;
 use crate::door::{Lock, check_lock_id};
@@ -130,7 +135,7 @@ struct LevelFile {
     map: String,
     /// Its floor: the plain ground every feature and door on it stands on unless its legend
     /// entry names another (`ground`); default each feature's own (`data/terrain/`).
-    ground: Option<String>,
+    ground: Option<Ref<TerrainDef>>,
     #[serde(default)]
     legend: BTreeMap<String, LegendEntry>,
     #[serde(default)]
@@ -139,7 +144,7 @@ struct LevelFile {
     #[serde(default)]
     room: Vec<RoomSpec>,
     /// A special room's effect covering the whole level; default none.
-    effect: Option<String>,
+    effect: Option<Ref<RoomEffectDef>>,
     /// Objects placed by position rather than by a legend character.
     #[serde(default)]
     pile: Vec<PileSpec>,
@@ -155,7 +160,7 @@ struct LevelFile {
     /// range of floors instead (refused on a level).
     danger: Option<DangerField>,
     /// The creature types that live there (needed with a `danger`).
-    population: Option<Vec<String>>,
+    population: Option<Vec<Ref<CreatureDef>>>,
     population_count: Option<CountSpec>,
     stray: Option<u8>,
     /// Where its strays come from; default: every type that may stray.
@@ -190,7 +195,7 @@ struct LevelFile {
 #[serde(deny_unknown_fields)]
 struct ShopSpec {
     /// A kind of shop in `data/shops.toml`.
-    kind: String,
+    kind: Ref<ShopDef>,
     /// The keeper's name.
     keeper: String,
     /// `[x0, y0, x1, y1]`, inclusive: the shop floor, where everything lying is for sale.
@@ -202,10 +207,10 @@ struct ShopSpec {
     npc: Option<String>,
     /// The keeper's creature type, carrying `data/shops.toml`'s `[keeper]` kit (Gimmwīc's deep
     /// gnomes); default the `[keeper]`'s own.
-    creature: Option<String>,
+    creature: Option<Ref<CreatureDef>>,
     /// The keeper's faction instead of its creature type's (a town's folk, `faction =
     /// "ceaptun"`); an id in `data/factions/`.
-    faction: Option<String>,
+    faction: Option<Ref<FactionDef>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -229,7 +234,7 @@ struct PileSpec {
 #[serde(deny_unknown_fields)]
 struct ItemSpec {
     at: [i32; 2],
-    object: String,
+    object: Ref<ObjectDef>,
     #[serde(default)]
     affixes: Vec<String>,
     /// Its gems, each in place of its base item's part of that name or besides its parts, and
@@ -255,10 +260,10 @@ struct ItemSpec {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ItemPartSpec {
-    part: Option<String>,
-    of: String,
-    size: Option<String>,
-    cut: Option<String>,
+    part: Option<Ref<super::PartDef>>,
+    of: Ref<super::MaterialDef>,
+    size: Option<Ref<super::GemSize>>,
+    cut: Option<Ref<super::Cut>>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -273,7 +278,7 @@ struct RegionSpec {
 #[serde(deny_unknown_fields)]
 struct RoomSpec {
     /// An effect id in `data/room_effects/`.
-    effect: String,
+    effect: Ref<RoomEffectDef>,
     /// `[x0, y0, x1, y1]`, inclusive: the room with its walls.
     area: [i32; 4],
     /// Its side, for an effect with `sides`: an altar room's altar's (default neutral, an old
@@ -281,7 +286,7 @@ struct RoomSpec {
     side: Option<crate::alignment::Alignment>,
     /// An altar room's: the church its altar is named for (`data/faiths/`); its side is the
     /// faith's.
-    faith: Option<String>,
+    faith: Option<Ref<FaithDef>>,
     /// `[x, y]`: the wall that opens a sealed room (`sealed = "dig"`, a greater treasure room),
     /// which it needs; on its rim, beside a cell reached from the start and floor of the room.
     breach: Option<[i32; 2]>,
@@ -302,28 +307,49 @@ impl Region {
     }
 }
 
-/// What a map character stands for.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(untagged)]
+/// What a map character stands for: a terrain id, or a table.
+#[derive(Clone, Debug)]
 pub(super) enum LegendEntry {
     /// Just a terrain id.
-    Terrain(String),
+    Terrain(Ref<TerrainDef>),
     /// Terrain plus something placed on it (boxed: it is much larger).
     Detailed(Box<LegendDetail>),
+}
+
+/// Read by its shape, not untagged: a bad name in either form is refused where it is written.
+impl<'de> Deserialize<'de> for LegendEntry {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        use serde::de::{self, IntoDeserializer, MapAccess, value::MapAccessDeserializer};
+        struct Entry;
+        impl<'de> de::Visitor<'de> for Entry {
+            type Value = LegendEntry;
+            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                f.write_str("a terrain id or a table")
+            }
+            fn visit_str<E: de::Error>(self, name: &str) -> Result<LegendEntry, E> {
+                Ref::deserialize(name.into_deserializer()).map(LegendEntry::Terrain)
+            }
+            fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<LegendEntry, A::Error> {
+                let detail = LegendDetail::deserialize(MapAccessDeserializer::new(map))?;
+                Ok(LegendEntry::Detailed(Box::new(detail)))
+            }
+        }
+        d.deserialize_any(Entry)
+    }
 }
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct LegendDetail {
-    terrain: String,
+    terrain: Ref<TerrainDef>,
     /// The plain ground the feature or door on this cell stands on (`ground = "plank_floor"`);
     /// default the level's `ground`.
-    ground: Option<String>,
+    ground: Option<Ref<TerrainDef>>,
     spawn: Option<Spawn>,
-    creature: Option<String>,
+    creature: Option<Ref<CreatureDef>>,
     /// Faction the creature on this cell belongs to instead of its type's (`faction =
     /// "peaceful"`); an id in `data/factions/`.
-    faction: Option<String>,
+    faction: Option<Ref<FactionDef>>,
     /// Where the creature on this cell stands between good and evil instead of its type's
     /// (`alignment = "good"`).
     alignment: Option<Alignment>,
@@ -335,13 +361,13 @@ pub(super) struct LegendDetail {
     /// Level id the stairs on this cell lead to.
     to: Option<String>,
     /// Light preset placed on this cell (overrides the terrain's own light, and an altar's glow).
-    light: Option<String>,
+    light: Option<Ref<LightPreset>>,
     /// The altar on this cell (`altar` or `spent_altar`; `content/altar.rs`): its side, `good`,
     /// `unaligned`, or `evil`.
     side: Option<SideSpec>,
     /// The altar on this cell is named for this church (`data/faiths/`): its side is the
     /// faith's.
-    faith: Option<String>,
+    faith: Option<Ref<FaithDef>>,
     /// The altar on this cell is its church's own (only with `faith`).
     home: Option<bool>,
     /// Which way running water on this cell flows; required on terrain with a `flow` animation
@@ -374,7 +400,7 @@ pub(super) struct LegendDetail {
     /// own material); it carries its body from the start, nothing drawn.
     animated: Option<AnimatedPlacement>,
     /// A trap on this cell: an id in `data/traps.toml`.
-    trap: Option<String>,
+    trap: Option<Ref<TrapDef>>,
     /// Whether the player knows the trap from the start (default: hidden).
     known: Option<bool>,
     /// The way a bolt trap's bolt runs (default: along the longest clear line from it).
@@ -416,7 +442,7 @@ pub(super) struct LegendDetail {
     statue_place: Option<bool>,
     /// This cell is the burial ground's way down: the stairs terrain it becomes once every
     /// place is filled (`burial_stairs = "stairs_down"`).
-    burial_stairs: Option<String>,
+    burial_stairs: Option<Ref<TerrainDef>>,
     /// This cell is the pedestal of the first winner ever (`first = true`): a victors'
     /// pedestal at the head of a burial chain.
     first: Option<bool>,
@@ -459,7 +485,7 @@ pub(super) struct AnimatedPlacement {
 #[serde(deny_unknown_fields)]
 pub(super) struct HiddenSpec {
     id: String,
-    terrain: String,
+    terrain: Ref<TerrainDef>,
     /// None: it leads nowhere yet (its level is not built), like stairs without a `to`.
     #[serde(default)]
     to: Option<String>,
@@ -502,10 +528,10 @@ enum Spawn {
 }
 
 impl LegendEntry {
-    fn terrain(&self) -> &str {
+    fn terrain(&self) -> TerrainId {
         match self {
-            LegendEntry::Terrain(t) => t,
-            LegendEntry::Detailed(d) => &d.terrain,
+            LegendEntry::Terrain(t) => t.id(),
+            LegendEntry::Detailed(d) => d.terrain.id(),
         }
     }
 
@@ -734,6 +760,8 @@ pub(crate) fn has_key_for(
     lying || pooled || (creatures.iter()).any(|c| within(c.pos) && c.carry.iter().any(fits))
 }
 
+super::table::record!(LevelTemplate = "level");
+
 /// A `ground_noise` key in hundredths: 100 when absent, refused outside 0 to 10.
 pub(super) fn ground_noise_pct(key: Option<f32>) -> Result<u16, String> {
     match key {
@@ -831,12 +859,16 @@ pub(super) fn parse_level(
         return Err(err("map is empty".into()));
     }
 
-    let plain_ground = |what: &str, name: &str| -> Result<TerrainId, ContentError> {
-        (content.terrain_id(name))
-            .filter(|&t| content.terrain(t).is_ground())
-            .ok_or_else(|| err(format!("{what}: `ground` names no plain ground: `{name}`")))
+    let plain_ground = |what: &str, ground: Ref<TerrainDef>| -> Result<TerrainId, ContentError> {
+        let def = content.terrain(ground.id());
+        (def.is_ground().then_some(ground.id())).ok_or_else(|| {
+            err(format!(
+                "{what}: `ground` names no plain ground: `{}`",
+                def.id
+            ))
+        })
     };
-    let floor = (parsed.ground.as_deref())
+    let floor = (parsed.ground)
         .map(|name| plain_ground("the level", name))
         .transpose()?;
     let mut cells = Vec::with_capacity((width * height) as usize);
@@ -864,32 +896,22 @@ pub(super) fn parse_level(
     // The seal gates and stones placed, with their marks (`seal_run.rs`).
     let mut sealed: Vec<(Pos, String)> = Vec::new();
 
-    // Each legend character's terrain, looked up once for the map's cells; an unknown
-    // one is an error only where a cell uses it.
-    let legend: BTreeMap<char, (&LegendEntry, Option<TerrainId>)> = (legend.iter())
-        .map(|(&ch, entry)| (ch, (entry, content.terrain_id(entry.terrain()))))
-        .collect();
     for (y, row) in rows.iter().enumerate() {
         for x in 0..width as usize {
             let pos = Pos::new(x as i32, y as i32);
             let ch = row.get(x).copied().unwrap_or(' ');
-            let &(entry, terrain) = legend
+            let entry = legend
                 .get(&ch)
                 .ok_or_else(|| err(format!("character `{ch}` at {pos} is not in the legend")))?;
-            let terrain = terrain.ok_or_else(|| {
-                err(format!(
-                    "legend `{ch}` uses unknown terrain `{}`",
-                    entry.terrain()
-                ))
-            })?;
+            let terrain = entry.terrain();
+            let named = &content.terrain(terrain).id;
             cells.push(terrain);
 
             let detail = entry.detail();
-            if let Some(name) = detail.and_then(|d| d.ground.as_deref()) {
+            if let Some(name) = detail.and_then(|d| d.ground) {
                 if !content.terrain(terrain).stands_on_ground() {
                     return Err(err(format!(
-                        "legend `{ch}` has `ground` but terrain `{}` is no feature or door",
-                        entry.terrain()
+                        "legend `{ch}` has `ground` but terrain `{named}` is no feature or door"
                     )));
                 }
                 ground.insert(pos, plain_ground(&format!("legend `{ch}`"), name)?);
@@ -900,8 +922,7 @@ pub(super) fn parse_level(
             {
                 sealed.push((pos, mark));
             }
-            let running = content.terrain(terrain).flows();
-            if let Some(f) = parse_flow(ch, entry, running, pos).map_err(err)? {
+            if let Some(f) = parse_flow(ch, entry, content.terrain(terrain), pos).map_err(err)? {
                 flow.insert(pos, f);
             }
             if let Some(um) = parse_ice(ch, entry, content.terrain(terrain)).map_err(err)? {
@@ -922,8 +943,7 @@ pub(super) fn parse_level(
                 });
             } else if detail.is_some_and(|d| d.to.is_some()) {
                 return Err(err(format!(
-                    "legend `{ch}` has `to` but terrain `{}` is not stairs",
-                    entry.terrain()
+                    "legend `{ch}` has `to` but terrain `{named}` is not stairs"
                 )));
             }
             let Some(detail) = detail else { continue };
@@ -949,11 +969,8 @@ pub(super) fn parse_level(
             if detail.first == Some(true) {
                 marks.first.push(pos);
             }
-            if let Some(stairs) = &detail.burial_stairs {
-                let to = content
-                    .terrain_id(stairs)
-                    .ok_or_else(|| err(format!("legend `{ch}`: unknown terrain `{stairs}`")))?;
-                marks.stairs.push((pos, to));
+            if let Some(stairs) = detail.burial_stairs {
+                marks.stairs.push((pos, stairs.id()));
             }
             if let Some(spec) = &detail.hidden {
                 let location = parse_hidden(spec, terrain, content)
@@ -975,8 +992,8 @@ pub(super) fn parse_level(
                 let def = content.terrain(terrain);
                 if !def.is_closed_door() && !def.is_shut_chest() {
                     return Err(err(format!(
-                        "legend `{ch}` locks terrain `{}`, which is no closed door or shut chest",
-                        entry.terrain()
+                        "legend `{ch}` locks terrain `{named}`, which is no closed door or shut \
+                         chest"
                     )));
                 }
                 locks.insert(pos, lock);
@@ -1007,8 +1024,7 @@ pub(super) fn parse_level(
             if let Some(spec) = detail.chest.as_ref().filter(|_| !mimic) {
                 if !content.terrain(terrain).is_shut_chest() {
                     return Err(err(format!(
-                        "legend `{ch}` places a chest on terrain `{}`, which is no shut chest",
-                        entry.terrain()
+                        "legend `{ch}` places a chest on terrain `{named}`, which is no shut chest"
                     )));
                 }
                 let level = spec
@@ -1019,18 +1035,14 @@ pub(super) fn parse_level(
             if let Some(difficulty) = detail.secret.and_then(|s| s.difficulty(content.search())) {
                 if !content.terrain(terrain).is_closed_door() || locks.contains_key(&pos) {
                     return Err(err(format!(
-                        "legend `{ch}` makes terrain `{}` secret: only an unlocked closed door \
-                         can be",
-                        entry.terrain()
+                        "legend `{ch}` makes terrain `{named}` secret: only an unlocked closed \
+                         door can be"
                     )));
                 }
                 secret_doors.push((pos, terrain, difficulty));
             }
-            if let Some(light) = &detail.light {
-                let id = content
-                    .light_id(light)
-                    .ok_or_else(|| err(format!("legend `{ch}` uses unknown light `{light}`")))?;
-                lights.insert(pos, id);
+            if let Some(light) = detail.light {
+                lights.insert(pos, light.id());
             }
             if let Some(Spawn::Player) = detail.spawn
                 && player_start.replace(pos).is_some()
@@ -1075,16 +1087,9 @@ pub(super) fn parse_level(
                 };
                 group.cells.push(pos);
             }
-            if let Some(creature) = &detail.creature {
-                let id = content.creature_id(creature).ok_or_else(|| {
-                    err(format!("legend `{ch}` uses unknown creature `{creature}`"))
-                })?;
-                let faction = match &detail.faction {
-                    Some(name) => Some(content.factions().id(name).ok_or_else(|| {
-                        err(format!("legend `{ch}` uses unknown faction `{name}`"))
-                    })?),
-                    None => None,
-                };
+            if let Some(creature) = detail.creature {
+                let id = creature.id();
+                let faction = detail.faction.map(Ref::id);
                 let route = match &detail.route {
                     Some(r) => parse_route(r).map_err(|m| err(format!("legend `{ch}`: {m}")))?,
                     None => Vec::new(),
@@ -1183,66 +1188,58 @@ pub(super) fn parse_level(
 
     let mut rooms: Vec<SpecialRoom> = Vec::with_capacity(parsed.room.len());
     for spec in parsed.room {
-        let effect = content.room_effects().id(&spec.effect).ok_or_else(|| {
-            err(format!(
-                "room at {:?} has unknown effect `{}`",
-                spec.area, spec.effect
-            ))
-        })?;
+        let effect = spec.effect.id();
         let [x0, y0, x1, y1] = spec.area;
         let mut room = SpecialRoom::rect(effect, Pos::new(x0, y0), Pos::new(x1, y1));
         let def = content.room_effect(effect);
+        let name = &def.id;
         // An altar room's side is its altar's record's, not the room's.
         let altar_room = def.feature.is_some() && def.feature == content.altars().terrain;
         match (spec.side, def.sides.is_some()) {
             (Some(_), false) => {
                 return Err(err(format!(
-                    "room `{}` has a `side`, but its effect has no `sides`",
-                    spec.effect
+                    "room `{name}` has a `side`, but its effect has no `sides`"
                 )));
             }
             (_, true) if altar_room => {}
             (side, true) => room.side = Some(side.unwrap_or_default()),
             (None, false) => {}
         }
-        let room_altar = match (&spec.faith, altar_room) {
+        let room_altar = match (spec.faith, altar_room) {
             (Some(_), false) => {
                 return Err(err(format!(
-                    "room `{}` has a `faith`, but it is no altar room",
-                    spec.effect
+                    "room `{name}` has a `faith`, but it is no altar room"
                 )));
             }
             (faith, true) => Some(
-                room_altar(content, faith.as_deref(), spec.side)
-                    .map_err(|m| err(format!("room `{}`: {m}", spec.effect)))?,
+                room_altar(content, faith.map(Ref::id), spec.side)
+                    .map_err(|m| err(format!("room `{name}`: {m}")))?,
             ),
             (None, false) => None,
         };
         match (spec.breach, def.sealed.is_some()) {
             (Some(_), false) => {
                 return Err(err(format!(
-                    "room `{}` has a `breach`, but its effect is not `sealed`",
-                    spec.effect
+                    "room `{name}` has a `breach`, but its effect is not `sealed`"
                 )));
             }
             (None, true) => {
                 return Err(err(format!(
-                    "room `{}` is sealed: it needs a `breach`, the wall that opens it",
-                    spec.effect
+                    "room `{name}` is sealed: it needs a `breach`, the wall that opens it"
                 )));
             }
             (breach, _) => room.breach = breach.map(|[x, y]| Pos::new(x, y)),
         }
         if !room.is_valid_within(width, height) {
             return Err(err(format!(
-                "room `{}` area {:?} is not a rectangle inside the {width}x{height} map",
-                spec.effect, spec.area
+                "room `{name}` area {:?} is not a rectangle inside the {width}x{height} map",
+                spec.area
             )));
         }
         if rooms.iter().any(|r| r.overlaps(&room)) {
             return Err(err(format!(
-                "room `{}` area {:?} overlaps another room",
-                spec.effect, spec.area
+                "room `{name}` area {:?} overlaps another room",
+                spec.area
             )));
         }
         // Its feature, drawn by the level, shows its side by a light of its own; an altar
@@ -1280,16 +1277,16 @@ pub(super) fn parse_level(
         Some(_) if parsed.kind == LevelKind::Overworld => {
             return Err(err("the overworld has no `effect`".into()));
         }
-        Some(name) => {
-            let id = (content.room_effects().id(name))
-                .ok_or_else(|| err(format!("unknown effect `{name}` (room_effects/)")))?;
-            if !content.room_effect(id).can_pervade() {
+        Some(effect) => {
+            let def = content.room_effect(effect.id());
+            if !def.can_pervade() {
                 return Err(err(format!(
-                    "effect `{name}` cannot cover a whole level: it needs a `pervade` line, and \
-                     none that creatures shun or that lays something in one room can"
+                    "effect `{}` cannot cover a whole level: it needs a `pervade` line, and none \
+                     that creatures shun or that lays something in one room can",
+                    def.id
                 )));
             }
-            Some(id)
+            Some(effect.id())
         }
         None => None,
     };
@@ -1354,12 +1351,7 @@ pub(super) fn parse_level(
         stray_pool: parsed.stray_pool,
         spawn: parsed.spawn,
     }
-    .resolve(
-        false,
-        &[],
-        |name| (content.creature_id(name)).map(|c| (c, content.creature(c).level)),
-        content.draw_odds,
-    )
+    .resolve(false, &[], content.draw_odds)
     .map_err(err)?;
     if spawning.is_some() && parsed.kind == LevelKind::Overworld {
         return Err(err("the overworld has no `danger`".into()));
@@ -1488,7 +1480,7 @@ fn parse_altar(
     }
     let mut altar = room_altar(
         content,
-        detail.faith.as_deref(),
+        detail.faith.map(Ref::id),
         detail.side.map(SideSpec::side),
     )?;
     altar.home = detail.home.unwrap_or(false);
@@ -1504,19 +1496,19 @@ fn parse_altar(
 /// faith (every living altar but an old one is a faith's).
 fn room_altar(
     content: &Content,
-    faith: Option<&str>,
+    faith: Option<FaithId>,
     side: Option<Alignment>,
 ) -> Result<Altar, String> {
-    let Some(name) = faith else {
+    let Some(id) = faith else {
         return match side.unwrap_or_default() {
             Alignment::Neutral => Ok(Altar::of(Alignment::Neutral)),
             _ if content.faiths().is_empty() => Ok(Altar::of(side.unwrap_or_default())),
             _ => Err("a hallowed or unhallowed altar names its `faith`".into()),
         };
     };
-    let id = (content.faiths().id(name)).ok_or_else(|| format!("unknown faith `{name}`"))?;
     let altar = content.faith_altar(id);
     if side.is_some_and(|s| s != altar.side) {
+        let name = &content.faith(id).id;
         return Err(format!("faith `{name}` is not of the `side` given"));
     }
     Ok(altar)
@@ -1588,12 +1580,11 @@ fn parse_hidden_way(spec: &HiddenSpec, content: &Content) -> Result<HiddenLocati
             super::dialogue::ID_SHAPE
         ));
     }
-    let entrance = (content.terrain_id(&spec.terrain))
-        .ok_or_else(|| format!("hidden location `{id}`: unknown terrain `{}`", spec.terrain))?;
+    let entrance = spec.terrain.id();
     if content.terrain(entrance).stairs.is_none() {
         return Err(format!(
             "hidden location `{id}`: terrain `{}` is no way up or down",
-            spec.terrain
+            content.terrain(entrance).id
         ));
     }
     Ok(HiddenLocation {
@@ -1617,10 +1608,8 @@ fn parse_shops(
 ) -> Result<Vec<ShopPlan>, String> {
     let mut plans: Vec<ShopPlan> = Vec::new();
     for spec in specs {
-        let shops = content.shops();
-        let kind = (shops.id(&spec.kind))
-            .ok_or_else(|| format!("shop at {:?} is of unknown kind `{}`", spec.area, spec.kind))?;
-        let bad = |m: &str| format!("shop `{}` at {:?}: {m}", spec.kind, spec.area);
+        let (shops, kind) = (content.shops(), spec.kind.id());
+        let bad = |m: &str| format!("shop `{}` at {:?}: {m}", shops.get(kind).id, spec.area);
         let [x0, y0, x1, y1] = spec.area;
         let plan = ShopPlan {
             kind,
@@ -1649,16 +1638,10 @@ fn parse_shops(
         }
         let mut keeper = shops.keeper_spawn(plan.post);
         keeper.npc = spec.npc.clone();
-        if let Some(id) = &spec.creature {
-            keeper.creature = (content.creature_id(id))
-                .ok_or_else(|| bad(&format!("unknown keeper creature `{id}`")))?;
+        if let Some(creature) = spec.creature {
+            keeper.creature = creature.id();
         }
-        if let Some(id) = &spec.faction {
-            keeper.faction = Some(
-                (content.factions().id(id))
-                    .ok_or_else(|| bad(&format!("unknown keeper faction `{id}`")))?,
-            );
-        }
+        keeper.faction = spec.faction.map(Ref::id);
         creatures.push(keeper);
         plans.push(plan);
     }
@@ -1680,14 +1663,15 @@ fn parse_trap(
     terrain: TerrainId,
     content: &Content,
 ) -> Result<Option<Trap>, String> {
-    let Some(id) = &detail.trap else {
+    let Some(trap) = detail.trap else {
         if detail.known.is_some() || detail.dir.is_some() {
             return Err("has `known` or `dir` but no `trap`".into());
         }
         return Ok(None);
     };
-    let kind = (content.trap_id(id)).ok_or_else(|| format!("unknown trap `{id}`"))?;
+    let kind = trap.id();
     let def = content.trap(kind);
+    let id = &def.id;
     let ground = content.terrain(terrain);
     if ground.is_door() || ground.is_shut_chest() {
         if !def.effect.fits_fixture() {
@@ -1728,20 +1712,18 @@ fn parse_trap(
 fn parse_flow(
     ch: char,
     entry: &LegendEntry,
-    running: bool,
+    terrain: &TerrainDef,
     pos: Pos,
 ) -> Result<Option<Flow>, String> {
-    let detail = entry.detail();
+    let (detail, running, named) = (entry.detail(), terrain.flows(), &terrain.id);
     let dir = detail.and_then(|d| d.flow);
     let speed = detail.and_then(|d| d.flow_speed);
     match (dir, running) {
         (None, true) => Err(format!(
-            "running water `{}` at {pos} needs a flow direction (`flow` in legend `{ch}`)",
-            entry.terrain()
+            "running water `{named}` at {pos} needs a flow direction (`flow` in legend `{ch}`)"
         )),
         (Some(_), false) => Err(format!(
-            "legend `{ch}` has `flow` but terrain `{}` is not running water",
-            entry.terrain()
+            "legend `{ch}` has `flow` but terrain `{named}` is not running water"
         )),
         (None, false) if speed.is_some() => {
             Err(format!("legend `{ch}` has `flow_speed` but no `flow`"))
@@ -1756,9 +1738,7 @@ fn parse_flow(
 /// must be an item its affixes may roll on. Its `parts` are gems
 /// ([`item_parts`]) it is set with, a loose gem's gem, or other materials it is made of.
 fn parse_item(spec: &ItemSpec, content: &Content) -> Result<Stack, String> {
-    let object = content
-        .object_id(&spec.object)
-        .ok_or_else(|| format!("unknown object `{}`", spec.object))?;
+    let object = spec.object.id();
     let def = content.object(object);
     let count = spec.count.unwrap_or(1);
     if count == 0 || (count > 1 && !def.stackable) {
@@ -1816,7 +1796,7 @@ pub(super) fn hand_made(
 
 /// What a magic or rare `[[item]]` rolled: rare with a `name`, else magic.
 fn parse_magic(spec: &ItemSpec, content: &Content) -> Result<Magic, String> {
-    let def = content.object(content.object_id(&spec.object).expect("checked"));
+    let def = content.object(spec.object.id());
     let mut magic = magic_of(
         def,
         &spec.affixes,
@@ -1902,37 +1882,19 @@ pub(super) fn magic_of(
 /// A part an `[[item]]` names: a gem, of the plain size and cut unless it says otherwise, or
 /// another material in place of one of its base item's parts (a variant; no size or cut).
 pub(super) fn item_part(spec: &ItemPartSpec, content: &Content) -> Result<ItemPart, String> {
-    let gem = (content.material_id(&spec.of))
-        .ok_or_else(|| format!("`of = \"{}\"`: no such material", spec.of))?;
-    let part = match &spec.part {
-        Some(id) => Some(
-            content
-                .part_id(id)
-                .ok_or_else(|| format!("no part `{id}`"))?,
-        ),
-        None => None,
-    };
+    let (gem, part) = (spec.of.id(), spec.part.map(Ref::id));
     if content.material(gem).gem.is_none() {
         if spec.size.is_some() || spec.cut.is_some() {
+            let of = &content.material(gem).id;
             return Err(format!(
-                "`of = \"{}\"`: only a gem has a `size` and a `cut`",
-                spec.of
+                "`of = \"{of}\"`: only a gem has a `size` and a `cut`"
             ));
         }
         return Ok(ItemPart::material(content, part, gem));
     }
-    let gems = content.gems();
-    let plain = gems.plain();
-    let size = match &spec.size {
-        Some(id) => gems
-            .size_id(id)
-            .ok_or_else(|| format!("no gem size `{id}`"))?,
-        None => plain.size,
-    };
-    let cut = match &spec.cut {
-        Some(id) => gems.cut_id(id).ok_or_else(|| format!("no cut `{id}`"))?,
-        None => plain.cut,
-    };
+    let plain = content.gems().plain();
+    let size = spec.size.map_or(plain.size, Ref::id);
+    let cut = spec.cut.map_or(plain.cut, Ref::id);
     Ok(ItemPart::gem(content, part, gem, Cutting { size, cut }))
 }
 

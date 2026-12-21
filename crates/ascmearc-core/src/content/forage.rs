@@ -5,7 +5,8 @@
 //! `forage` benefit, Survival), where (the overworld and its local areas, on land with a row
 //! here, never in water), and what comes of it.
 
-use super::{Landscape, ObjectId};
+use super::table::Ref;
+use super::{Landscape, ObjectDef, ObjectId};
 use crate::dice::Dice;
 use serde::Deserialize;
 
@@ -69,7 +70,7 @@ struct GroundSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct FindSpec {
-    object: String,
+    object: Ref<ObjectDef>,
     weight: u32,
 }
 
@@ -77,7 +78,7 @@ impl super::table::Rules for ForageRules {
     const PATH: &'static str = "data/forage.toml";
     type File = ForageFile;
 
-    fn resolve(parsed: ForageFile, content: &super::Content) -> Result<Self, String> {
+    fn resolve(parsed: ForageFile, _: &super::Content) -> Result<Self, String> {
         if parsed.seconds == 0 {
             return Err("`seconds` must be at least 1".into());
         }
@@ -87,21 +88,17 @@ impl super::table::Rules for ForageRules {
                 let name = spec.landscape.id();
                 return Err(format!("ground `{name}` is listed twice"));
             }
-            let objects = |list: Vec<FindSpec>| -> Result<Vec<(ObjectId, u32)>, String> {
-                (list.into_iter())
-                    .map(|find| {
-                        (content.object_id(&find.object))
-                            .map(|object| (object, find.weight))
-                            .ok_or_else(|| format!("unknown object `{}`", find.object))
-                    })
+            let objects = |list: Vec<FindSpec>| -> Vec<_> {
+                list.into_iter()
+                    .map(|f| (f.object.id(), f.weight))
                     .collect()
             };
             grounds.push(ForageGround {
                 landscape: spec.landscape,
                 chance: spec.chance,
                 count: spec.count,
-                finds: objects(spec.finds)?,
-                herbs: objects(spec.herbs)?,
+                finds: objects(spec.finds),
+                herbs: objects(spec.herbs),
             });
         }
         Ok(Self {

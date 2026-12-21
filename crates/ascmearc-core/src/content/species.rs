@@ -50,7 +50,7 @@ pub struct SpeciesRules {
     /// What part of the type's `base_mana` the table's mana is, in percent.
     pub mana_percent: u16,
     /// The kin talent of each group, by tag: a talent of the `racial` tree.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "super::Ref::<super::TraitDef>::keys")]
     pub kin: BTreeMap<String, String>,
 }
 
@@ -108,7 +108,6 @@ impl Content {
             rules.kin.clear();
         }
         for (tag, talent) in &rules.kin {
-            self.declared("derive.kin", tag).map_err(err)?;
             let racial = (self.talents.id(talent))
                 .is_some_and(|t| Some(self.talents.get(t).tree) == self.talents.tree_id("racial"));
             if !racial {
@@ -170,7 +169,6 @@ impl Content {
             weapon_skills: Vec::new(),
             kit_spec: Vec::new(),
             kit: Kit::default(),
-            bare_spec: Vec::new(),
             bare: Vec::new(),
             faith_spec: None,
             faiths_spec: Vec::new(),

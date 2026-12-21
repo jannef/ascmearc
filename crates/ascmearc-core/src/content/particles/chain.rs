@@ -6,28 +6,20 @@
 use super::kind::{ParticleKind, THEN_COUNT};
 use super::{ParticleKindId, Particles, reach};
 use crate::content::ContentError;
-use std::collections::BTreeMap;
+use crate::content::Table;
 
-/// Resolves every kind's `then` (`names`, in the kinds' order) and refuses a cycle, naming it,
-/// and a follow-up that is not a burst of 1 to [`THEN_COUNT`]. `files` are the kinds' files.
+/// Sets every kind's `then` (`thens`, in the kinds' order) and refuses a cycle, naming it, and a
+/// follow-up that is not a burst of 1 to [`THEN_COUNT`].
 pub(super) fn link(
-    kinds: &mut [ParticleKind],
-    names: &[Option<String>],
-    files: &[String],
-    ids: &BTreeMap<String, ParticleKindId>,
+    table: &mut Table<ParticleKind>,
+    thens: &[Option<ParticleKindId>],
 ) -> Result<(), ContentError> {
-    for (i, name) in names.iter().enumerate() {
-        let Some(name) = name else {
-            continue;
-        };
-        let then = ids.get(name).copied().ok_or_else(|| {
-            let id = &kinds[i].id;
-            ContentError::new(
-                &files[i],
-                format!("particle `{id}`: `then` names no particle kind `{name}`"),
-            )
-        })?;
-        kinds[i].then = Some(then);
+    let files: Vec<String> = (0..table.len())
+        .map(|i| table.file(ParticleKindId(i as u16)).to_string())
+        .collect();
+    let kinds: &mut [ParticleKind] = table;
+    for (kind, &then) in kinds.iter_mut().zip(thens) {
+        kind.then = then;
     }
     for start in 0..kinds.len() {
         let mut path = vec![start];

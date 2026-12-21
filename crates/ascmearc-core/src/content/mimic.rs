@@ -9,6 +9,7 @@
 use super::animated::Numbers;
 use super::creature::{BodyKind, CreatureSpec, Hide};
 use super::status::OnHitSpec;
+use super::table::Ref;
 use super::{Content, ContentError, ContentFiles, CreatureId};
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -176,13 +177,35 @@ impl Mimics {
     }
 
     /// The family's id with its first member's (`mimic`, `mimic_1`), if there is a family.
-    pub(super) fn first(&self) -> Option<(String, String)> {
-        (!self.is_empty()).then(|| {
-            (
-                self.family.clone(),
-                format!("{ID_PREFIX}{}", self.levels[0]),
-            )
-        })
+    /// The ids [`Mimics::specs`] gives, each with its file, and the family's id with its first
+    /// member's: from the file alone, for the creatures' first pass.
+    pub(super) fn names(files: &ContentFiles) -> Result<super::animated::Names<'_>, ContentError> {
+        let table: toml::Table = (toml::from_str(files.get(RULES)?))
+            .map_err(|e| ContentError::new(RULES, e.to_string()))?;
+        let family = table.get("family");
+        let levels = (family
+            .and_then(|f| f.get("levels"))
+            .and_then(toml::Value::as_array))
+        .map(|l| {
+            l.iter()
+                .filter_map(toml::Value::as_integer)
+                .collect::<Vec<_>>()
+        });
+        let (Some(&[from, to]), Some(id)) = (
+            levels.as_deref(),
+            family
+                .and_then(|f| f.get("id"))
+                .and_then(toml::Value::as_str),
+        ) else {
+            return Ok(Default::default());
+        };
+        if from == 0 {
+            return Ok(Default::default());
+        }
+        let ids = (from..=to)
+            .map(|level| (RULES, format!("{ID_PREFIX}{level}")))
+            .collect();
+        Ok((ids, vec![(id.to_string(), format!("{ID_PREFIX}{from}"))]))
     }
 
     /// The creature types the family generates, least first.
@@ -227,8 +250,9 @@ impl Mimics {
             .ok_or("[creature] needs an `attack` table")?;
         slam.damage = numbers.dice.parse()?;
         if chest.hold > 0 {
+            let held = (content.status_id("held")).ok_or("a sticky mimic needs a `held` status")?;
             slam.on_hit = vec![OnHitSpec {
-                status: Some("held".into()),
+                status: Some(Ref::of(held)),
                 chance: chest.hold,
                 difficulty: Some(Self::grip(level)),
                 ..OnHitSpec::default()

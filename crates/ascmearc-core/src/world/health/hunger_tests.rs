@@ -837,7 +837,7 @@ fn harm_from_food_is_a_known_sickness() {
             "hunger",
             sickness,
             "sickness = \"gout\"\n",
-            "unknown sickness `gout`",
+            "unknown status `gout`",
         ),
         ("hunger", sickness, "", "need a `sickness`"),
     ]);

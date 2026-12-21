@@ -334,6 +334,14 @@ impl ContentFiles {
         self.mark(all.iter().map(|(p, ..)| *p));
         all
     }
+
+    /// [`ContentFiles::in_dir`] in stem order: the order of a table whose rows are one a file
+    /// (`levels/`, `scenarios/`), kept by id.
+    pub(super) fn in_dir_by_id<'a>(&'a self, dir: &'a str) -> Vec<(&'a str, &'a str, &'a str)> {
+        let mut files = self.in_dir(dir);
+        files.sort_by_key(|&(_, id, _)| id);
+        files
+    }
 }
 
 /// Some of a [`ContentFiles`]' files, kept after the load ([`ContentFiles::language`]): unlike

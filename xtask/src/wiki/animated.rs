@@ -51,7 +51,7 @@ pub(super) fn animated_tiers(content: &Content) -> String {
             },
             tier.hp_factor,
             signed(tier.dice_steps),
-            capital(&tier.size),
+            capital(&content.size(tier.size.id()).id),
             tier.footsteps,
             tier.dies
         );
@@ -75,9 +75,7 @@ pub(super) fn animated_tiers(content: &Content) -> String {
             .map(|t| format!("`{t}`"))
             .collect::<Vec<_>>()
             .join(", "),
-        content
-            .vision(&common.vision)
-            .map_or(common.vision.clone(), |v| v.name.to_lowercase()),
+        content.vision_profiles()[common.vision].name.to_lowercase(),
         common.sight,
         super::util::signed_or_zero(common.ears),
         immune.join(", ").to_lowercase(),
@@ -171,7 +169,8 @@ pub(super) fn animated_families(content: &Content) -> String {
                 )
             })
             .collect();
-        let shows = match (&tier.shown_by, tier.item_glyph) {
+        let shown = tier.shown_by.map(|s| &content.slot(s.id()).id);
+        let shows = match (shown, tier.item_glyph) {
             (Some(slot), true) => {
                 format!("its {} piece's glyph and colour", slot.replace('_', " "))
             }
@@ -186,7 +185,7 @@ pub(super) fn animated_families(content: &Content) -> String {
             .map(|&(k, v)| format!("{} {}", content.damage_type(k).id, signed(v)))
             .collect();
         resists.sort();
-        let rarity = tier.rarity.as_deref().unwrap_or("common");
+        let rarity = (tier.rarity).map_or("common", |r| &content.creature_rarity(r.id()).id);
         let blow = (tier.attack.as_ref()).map_or("wields its weapon".to_string(), |a| {
             format!(
                 "its {}: {} ({}, the dice by level)",

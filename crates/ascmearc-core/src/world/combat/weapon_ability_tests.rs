@@ -187,8 +187,33 @@ map = '''
     )
 }
 
+/// Empties every weapon ability file, and drops the talent effects naming them.
+fn leave_out_abilities(files: &mut crate::content::ContentFiles) {
+    let files_of = |table| {
+        files
+            .table(table)
+            .map(|(p, t)| (p.to_string(), t.to_string()))
+    };
+    let edited: Vec<(String, String)> = (files_of("weapon_abilities").map(|(p, _)| (p, "".into())))
+        .chain(
+            files_of("talents")
+                .filter(|(_, t)| t.contains("weapon_stamina"))
+                .map(|(p, t)| {
+                    let kept: Vec<&str> = t
+                        .lines()
+                        .filter(|l| !l.contains("weapon_stamina"))
+                        .collect();
+                    (p, kept.join("\n"))
+                }),
+        )
+        .collect();
+    for (path, text) in edited {
+        files.insert(&path, &text);
+    }
+}
+
 /// The game's content with the test objects, creatures, and `map`; `abilities` false leaves the
-/// weapon abilities out (every file emptied).
+/// weapon abilities out.
 fn content(map: &str, abilities: bool) -> Arc<Content> {
     let mut files = crate::world::magic::caster_tests::files();
     files.insert("data/objects/zz_wa_test.toml", OBJECTS);
@@ -199,12 +224,7 @@ fn content(map: &str, abilities: bool) -> Arc<Content> {
         "name = \"Yard\"\nstart_level = \"wa_yard\"\nhp = 1000\n",
     );
     if !abilities {
-        let paths: Vec<String> = (files.table("weapon_abilities"))
-            .map(|(p, _)| p.to_string())
-            .collect();
-        for path in paths {
-            files.insert(&path, "");
-        }
+        leave_out_abilities(&mut files);
     }
     Arc::new(Content::load(&files).expect("test content is valid"))
 }
@@ -849,12 +869,7 @@ fn spell_content(bolt: &str, abilities: bool) -> Arc<Content> {
     );
     files.insert("data/spells/arcane_bolt.toml", &text);
     if !abilities {
-        let paths: Vec<String> = (files.table("weapon_abilities"))
-            .map(|(p, _)| p.to_string())
-            .collect();
-        for path in paths {
-            files.insert(&path, "");
-        }
+        leave_out_abilities(&mut files);
     }
     Arc::new(Content::load(&files).expect("test content is valid"))
 }

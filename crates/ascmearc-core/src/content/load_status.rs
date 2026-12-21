@@ -6,11 +6,10 @@ impl Content {
     /// Statuses (optional: none): `data/status.toml` (the healing rules) and a file per status in
     /// `data/status/`, in path order (`NNN-<id>.toml`: the number keeps their order).
     pub(super) fn load_statuses(&mut self, files: &ContentFiles) -> Result<(), ContentError> {
-        let path = "data/status/";
-        let (healing, mut list) = status::parse_table(files.table("status"))?;
+        let named = std::mem::take(&mut self.statuses);
+        let (healing, mut list) = status::parse_table(files.table("status"), named)?;
         for def in list.iter_mut() {
-            def.grants = (self.traits.granted(&def.grants_spec))
-                .map_err(|m| ContentError::new(path, format!("status `{}`: {m}", def.id)))?;
+            def.grants = self.traits.granted(&def.grants_spec);
         }
         self.healing = healing;
         self.statuses = list;

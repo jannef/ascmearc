@@ -41,7 +41,8 @@ rules file's numbers: the file is required (#3674). Comments name keys, never va
   `rules` line in `content/registry.rs`, which makes its `Content` field, its accessor, and its
   load (the file is required, and a set without it is refused by its name). A field that names
   an entity of a table is a `Ref<T>`, never a `String` checked by hand; it names only what the
-  registry lists above the file. A rules file that is a table, that several systems read, or that lists
+  registry lists above the file or names in its id-only first pass (the top of its first `do`
+  block). A rules file that is a table, that several systems read, or that lists
   entities others name stays where it is.
 - **A new entity in a table that grows** (`assets/data/creatures/`, `objects/`, `materials/`,
   `affixes/`, `talents/`, `classes/`, `uniques/`, `skills/`, `status/`, `terrain/`, `factions/`,

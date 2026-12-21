@@ -93,6 +93,10 @@ pub enum Rolled {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct PickSpec {
+    #[serde(
+        default,
+        deserialize_with = "super::Ref::<super::DungeonDef>::some_names"
+    )]
     creatures: Option<Vec<String>>,
     tags: Option<Vec<String>>,
     objects: Option<ObjectsSpec>,
@@ -101,7 +105,7 @@ pub(super) struct PickSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ObjectsSpec {
-    class: String,
+    class: super::table::Ref<super::ItemClassDef>,
     #[serde(default)]
     loot: bool,
 }
@@ -486,9 +490,10 @@ pub(super) fn parse_pick(
         (Some(branches), None, None) => {
             want(QuestKind::Kill, "creatures")?;
             for b in &branches {
-                let d = (content.dungeon(b))
-                    .filter(|d| d.portal.is_none())
-                    .ok_or_else(|| format!("`pick`: unknown dungeon branch `{b}`"))?;
+                let d = content.dungeon(b).expect("a `Ref` read it");
+                if d.portal.is_some() {
+                    return Err(format!("`pick`: `{b}` is a pit's, no dungeon branch"));
+                }
                 if campaign.is_some() && d.campaign.is_some() && d.campaign.as_deref() != campaign {
                     return Err(format!("`pick`: branch `{b}` is another campaign's"));
                 }
@@ -504,10 +509,8 @@ pub(super) fn parse_pick(
         }
         (None, None, Some(objects)) => {
             want(QuestKind::Bring, "objects")?;
-            let class = (content.item_class_id(&objects.class))
-                .ok_or_else(|| format!("`pick`: unknown item class `{}`", objects.class))?;
             Ok(Pick::Objects {
-                class,
+                class: objects.class.id(),
                 loot: objects.loot,
             })
         }

@@ -40,11 +40,13 @@
 //! ```
 
 use super::de::OneOrMany;
-use super::table::Table;
-use super::{ActionKind, Content, ContentError, StatusId, WeaponSkillId};
+use super::table::{Ref, Table};
+use super::{
+    ActionKind, Content, ContentError, DamageTypeDef, StatusDef, StatusId, WeaponSkillDef,
+    WeaponSkillId,
+};
 use crate::combat::Category;
 use crate::dice::Dice;
-use crate::talent::OffenceEffect;
 use serde::Deserialize;
 
 /// The resource (`data/resources.toml`) active abilities are paid from.
@@ -406,7 +408,7 @@ struct WeaponAbilitySpec {
     id: String,
     name: String,
     description: String,
-    skills: Vec<String>,
+    skills: Vec<Ref<WeaponSkillDef>>,
     value: u16,
     kind: String,
     trigger: Option<OneOrMany<String>>,
@@ -414,8 +416,8 @@ struct WeaponAbilitySpec {
     aim: Option<String>,
     stamina: Option<u16>,
     energy: Option<EnergySpec>,
-    cooldown: Option<String>,
-    #[serde(default)]
+    cooldown: Option<Ref<StatusDef>>,
+    #[serde(default, deserialize_with = "Ref::<super::SystemDef>::names")]
     systems: Vec<String>,
     effect: EffectSpec,
 }
@@ -437,13 +439,13 @@ struct EffectSpec {
     cells: Option<u8>,
     bash: Option<bool>,
     trigger: Option<String>,
-    status: Option<String>,
+    status: Option<Ref<StatusDef>>,
     severity: Option<u16>,
     turns: Option<Dice>,
     on: Option<String>,
     dice: Option<String>,
     #[serde(rename = "damage")]
-    damage_kind: Option<String>,
+    damage_kind: Option<Ref<DamageTypeDef>>,
     per_turn: Option<u8>,
     slam: Option<Dice>,
     shots: Option<u8>,
@@ -466,7 +468,6 @@ pub(super) fn parse<'a>(
             all.push(path, ability)?;
         }
     }
-    check_talents(&all, content)?;
     if all.iter().any(|a| a.active.is_some()) && content.resource_id(STAMINA).is_none() {
         return Err(ContentError::new(
             "data/resources.toml",
@@ -476,51 +477,17 @@ pub(super) fn parse<'a>(
     Ok(all)
 }
 
-/// Every weapon ability a talent names (`weapon_stamina`'s `abilities`) is one of `all`, and an
-/// active, while there are any (a content without weapon abilities leaves the names unread).
-fn check_talents(all: &[WeaponAbility], content: &Content) -> Result<(), ContentError> {
-    if all.is_empty() {
-        return Ok(());
-    }
-    for (_, def) in content.talents().iter() {
-        for effect in &def.effects {
-            let super::TalentEffect::Offence(OffenceEffect::WeaponStamina { abilities, .. }) =
-                effect
-            else {
-                continue;
-            };
-            for name in abilities {
-                if !all.iter().any(|a| a.id == *name && a.active.is_some()) {
-                    return Err(ContentError::new(
-                        "data/talents",
-                        format!("talent `{}`: `{name}` is no active weapon ability", def.id),
-                    ));
-                }
-            }
-        }
-    }
-    Ok(())
-}
-
 fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, String> {
-    let table = content.weapon_skills();
-    let mut skills = Vec::new();
-    for name in &spec.skills {
-        let id = table
-            .id(name)
-            .ok_or_else(|| format!("unknown weapon skill `{name}`"))?;
-        if !skills.contains(&id) {
-            skills.push(id);
-        }
-    }
+    let mut skills: Vec<WeaponSkillId> = spec.skills.iter().map(|s| s.id()).collect();
     skills.sort();
+    skills.dedup();
     let costs = [
         ("aim", spec.aim.is_some()),
         ("stamina", spec.stamina.is_some()),
         ("energy", spec.energy.is_some()),
         ("cooldown", spec.cooldown.is_some()),
     ];
-    let effect = effect(spec.effect, content)?;
+    let effect = effect(spec.effect)?;
     let active = match spec.kind.as_str() {
         "triggered" => {
             if let Some((name, _)) = costs.iter().find(|(_, set)| *set) {
@@ -540,11 +507,10 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
             if spec.trigger.is_some() {
                 return Err("an active ability has no `trigger`: it is used".into());
             }
-            let cooldown = spec.cooldown.as_deref();
+            let cooldown = spec.cooldown.map(Ref::id);
             Some(active(
                 (spec.aim.as_deref(), spec.stamina, spec.energy, cooldown),
                 &effect,
-                content,
             )?)
         }
         other => return Err(format!("unknown kind `{other}` (triggered, active)")),
@@ -596,9 +562,13 @@ fn resolve(spec: WeaponAbilitySpec, content: &Content) -> Result<WeaponAbility, 
 
 /// Resolves an active's aim, stamina, energy, and cooldown, for `effect`.
 fn active(
-    (aim, stamina, energy, cooldown): (Option<&str>, Option<u16>, Option<EnergySpec>, Option<&str>),
+    (aim, stamina, energy, cooldown): (
+        Option<&str>,
+        Option<u16>,
+        Option<EnergySpec>,
+        Option<StatusId>,
+    ),
     effect: &WeaponDoes,
-    content: &Content,
 ) -> Result<Active, String> {
     if !effect.is_active() {
         return Err(format!(
@@ -659,10 +629,6 @@ fn active(
     if (action == ActionKind::Shoot) != (aim == ActiveAim::Cell) {
         return Err("a shot aims at a `cell`, and only a shot does".into());
     }
-    let cooldown = match cooldown {
-        None => None,
-        Some(name) => Some((content.status_id(name)).ok_or(format!("unknown status `{name}`"))?),
-    };
     Ok(Active {
         aim,
         stamina,
@@ -673,7 +639,7 @@ fn active(
 }
 
 /// Resolves an effect: its kind, with only its own fields.
-fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
+fn effect(spec: EffectSpec) -> Result<WeaponDoes, String> {
     let fields = [
         ("reach", spec.reach.is_some()),
         ("categories", spec.categories.is_some()),
@@ -732,8 +698,10 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
             WeaponDoes::FreeBlow(kind)
         }
         "status" => {
-            let name = spec.status.ok_or("a `status` effect needs a `status`")?;
-            let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
+            let status = spec
+                .status
+                .ok_or("a `status` effect needs a `status`")?
+                .id();
             if spec.severity.is_some() && spec.turns.is_some() {
                 return Err("a `status` effect has a `severity` or `turns`, not both".into());
             }
@@ -759,14 +727,7 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
                 })?),
                 None => return Err("an `extra_damage` effect needs `dice`".into()),
             };
-            let kind = match spec.damage_kind {
-                None => None,
-                Some(name) => Some(
-                    content
-                        .damage_type_id(&name)
-                        .ok_or(format!("unknown damage type `{name}`"))?,
-                ),
-            };
+            let kind = spec.damage_kind.map(Ref::id);
             WeaponDoes::ExtraDamage { dice, kind }
         }
         "free_shot" => WeaponDoes::FreeShot,
@@ -814,23 +775,10 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
             if !(1..=10).contains(&cells) {
                 return Err("`cells` is 1 to 10".into());
             }
-            let status = match spec.status {
-                None => None,
-                Some(name) => {
-                    Some((content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?)
-                }
-            };
             if spec.damage_kind.is_some() && spec.slam.is_none() {
                 return Err("a knockback's `damage` is its `slam`'s: it needs a `slam`".into());
             }
-            let kind = match spec.damage_kind {
-                None => None,
-                Some(name) => Some(
-                    content
-                        .damage_type_id(&name)
-                        .ok_or(format!("unknown damage type `{name}`"))?,
-                ),
-            };
+            let (status, kind) = (spec.status.map(Ref::id), spec.damage_kind.map(Ref::id));
             WeaponDoes::Knockback {
                 cells,
                 bash: spec.bash.unwrap_or(false),
@@ -840,8 +788,7 @@ fn effect(spec: EffectSpec, content: &Content) -> Result<WeaponDoes, String> {
             }
         }
         _ => {
-            let name = spec.status.ok_or("a `buff` effect needs a `status`")?;
-            let status = (content.status_id(&name)).ok_or(format!("unknown status `{name}`"))?;
+            let status = spec.status.ok_or("a `buff` effect needs a `status`")?.id();
             let severity = spec.severity.unwrap_or(1);
             WeaponDoes::Buff { status, severity }
         }

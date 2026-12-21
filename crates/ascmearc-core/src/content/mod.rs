@@ -407,7 +407,8 @@ pub use generator::{
 pub use guild::{GuildDef, RankBy, RankDef};
 pub use herbs::{Herb, HerbRules};
 pub use horoscope::{
-    FULL_MOON_WITHIN, Flavour, Horoscope, Lucky, Season, Sign, SignActive, SignPart,
+    Animal, Element, FULL_MOON_WITHIN, Flavour, Horoscope, Lucky, Season, Sign, SignActive,
+    SignPart,
 };
 pub use hunger::{
     Activities, Activity, Corpses, Faint, Food, HungerDef, IDLE, MAX_NUTRITION, Overeating, Rotten,
@@ -514,7 +515,7 @@ pub use scroll_label::ScrollLabelDef;
 pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
 pub use shape_light::ShapeLight;
-pub use shop::{Keeper, MAX_FAVOUR, MAX_SHOPS, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
+pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
 pub use skill::{OptionalSkill, SkillBook, SkillDef};
 pub use sky::{

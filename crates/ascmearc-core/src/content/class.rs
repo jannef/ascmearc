@@ -13,12 +13,14 @@
 //! The classes are offered in path order: the files are named `NN-id.toml`, so the number keeps
 //! the order (adventurers first, then everyday folk) and a new class picks its place.
 
+use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec, RandomScrolls, RandomScrollsSpec};
 use super::race::RaceDef;
 use super::skill::{OptionalSkill, OptionalSpec};
-use super::table::Table;
+use super::table::{Keyed, Ref, Table};
 use super::weapon_skill::Ranked;
 use super::{ActionKind, Content, ContentError, TalentBook, TalentId, TreeId, WeaponSkillId};
+use super::{SkillDef, WeaponSkillDef};
 use crate::dice::Dice;
 use crate::skills::{self, SkillId};
 use crate::stats::{PerStat, Stat, adjustments};
@@ -44,34 +46,34 @@ struct ClassSpec {
     #[serde(default)]
     alignment: i32,
     #[serde(default)]
-    skills: BTreeMap<String, Dice>,
+    skills: Keyed<SkillDef, Dice>,
     #[serde(default)]
     known_for: Vec<String>,
     #[serde(default)]
-    optional_skills: BTreeMap<String, OptionalSpec>,
+    optional_skills: Keyed<SkillDef, OptionalSpec>,
     skill_choice: Option<SkillChoiceSpec>,
     #[serde(default)]
     creation_talents: u8,
     creation_bonus: Option<CreationBonus>,
     #[serde(default)]
-    weapon_skills: BTreeMap<String, Dice>,
+    weapon_skills: Keyed<WeaponSkillDef, Dice>,
     #[serde(default)]
-    weapon_skill_choice: Vec<BTreeMap<String, Dice>>,
+    weapon_skill_choice: Vec<Keyed<WeaponSkillDef, Dice>>,
     #[serde(default)]
-    styles: BTreeMap<String, Dice>,
+    styles: Keyed<WeaponSkillDef, Dice>,
     #[serde(default)]
-    style_choice: Vec<BTreeMap<String, Dice>>,
+    style_choice: Vec<Keyed<WeaponSkillDef, Dice>>,
     #[serde(default)]
     kit: Vec<KitLineSpec>,
     random_scrolls: Option<RandomScrollsSpec>,
     #[serde(default)]
     abilities: Vec<AbilitySpec>,
     school_dice: Option<Dice>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "Ref::<RaceDef>::names")]
     races_not: Vec<String>,
     #[serde(default)]
     hidden: bool,
-    faith: Option<String>,
+    faith: Option<Ref<FaithDef>>,
 }
 
 /// `{ skills = ["alchemy", "metalcraft"], dice = "2d4+4" }`: one of the skills, picked at
@@ -79,7 +81,7 @@ struct ClassSpec {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SkillChoiceSpec {
-    skills: Vec<String>,
+    skills: Vec<Ref<super::SkillDef>>,
     dice: Dice,
 }
 
@@ -99,7 +101,9 @@ pub struct SkillChoice {
 #[serde(deny_unknown_fields)]
 pub(super) struct AbilitySpec {
     level: u8,
+    #[serde(deserialize_with = "Ref::<super::TalentDef>::name")]
     talent: String,
+    #[serde(default, deserialize_with = "Ref::<RaceDef>::some_names")]
     races: Option<Vec<String>>,
 }
 
@@ -111,6 +115,7 @@ pub struct CreationBonus {
     /// How many (1 to 8).
     pub count: u8,
     /// The trees they come from, by id (at least one).
+    #[serde(deserialize_with = "Ref::<super::TreeDef>::names")]
     pub trees: Vec<String>,
 }
 
@@ -126,25 +131,6 @@ fn table_rows(rows: Vec<AbilitySpec>) -> (Vec<(u8, String)>, Raced) {
         .collect();
     let abilities = rows.into_iter().map(|a| (a.level, a.talent)).collect();
     (abilities, raced)
-}
-
-/// Checks a level table (`abilities`) against `book` once the talents are loaded (nothing to
-/// check against a book without a class tree, whose tables give nothing): every talent named is
-/// in the book.
-fn check_rows(
-    err: &impl Fn(String) -> ContentError,
-    abilities: &[(u8, String)],
-    book: &TalentBook,
-) -> Result<(), ContentError> {
-    if !book.has_class_tree() {
-        return Ok(());
-    }
-    for (_, talent) in abilities {
-        if book.id(talent).is_none() {
-            return Err(err(format!("abilities: unknown talent `{talent}`")));
-        }
-    }
-    Ok(())
 }
 
 /// A class, in the order offered.
@@ -216,7 +202,7 @@ pub struct ClassDef {
     pub hidden: bool,
     /// The faith its character starts professing, at piety 0 with the gifts of `heard` (the
     /// berserker's Howl; the stages design §3.4), as written; resolved into `faith`.
-    pub(super) faith_spec: Option<String>,
+    pub(super) faith_spec: Option<Ref<FaithDef>>,
     /// That faith, once the faiths are resolved (`content/faith.rs`); `None`: faithless.
     pub faith: Option<super::FaithId>,
     /// The file it was read from, for the errors of [`ClassDef::check_table`].
@@ -256,8 +242,7 @@ impl ClassDef {
         let err = |m: String| ContentError::new(file, m);
         let id = &spec.id;
         let stats = adjustments(&spec.stats);
-        let skills = skills::grants(&spec.skills, skill_id)
-            .map_err(|m| err(format!("class `{id}`: skills: {m}")))?;
+        let skills = skills::grants(spec.skills.0);
         let mut known_for = Vec::with_capacity(spec.known_for.len());
         let mut known_for_weapons = Vec::new();
         for name in &spec.known_for {
@@ -273,19 +258,14 @@ impl ClassDef {
         }
         known_for.sort();
         known_for_weapons.sort();
-        let optional_skills = super::skill::optional_skills(&spec.optional_skills, skill_id)
-            .map_err(|m| err(format!("class `{id}`: optional_skills: {m}")))?;
+        let optional_skills = super::skill::optional_skills(spec.optional_skills);
         let skill_choice = match spec.skill_choice {
             None => None,
             Some(choice) => {
                 let mut picks = Vec::with_capacity(choice.skills.len());
-                for name in &choice.skills {
-                    let skill = skill_id(name).ok_or_else(|| {
-                        err(format!(
-                            "class `{id}`: skill_choice: unknown skill `{name}`"
-                        ))
-                    })?;
+                for skill in choice.skills.iter().map(|s| s.id()) {
                     if skills.iter().any(|&(s, _)| s == skill) || picks.contains(&skill) {
+                        let name = &content.skill(skill).id;
                         return Err(err(format!(
                             "class `{id}`: skill_choice: `{name}` is named twice or is one of its skills"
                         )));
@@ -304,11 +284,11 @@ impl ClassDef {
                 })
             }
         };
-        let ranks = |data: &BTreeMap<String, Dice>, ranked| {
-            (weapon_table.starting_values(data, ranked))
+        let ranks = |data: &Keyed<WeaponSkillDef, Dice>, ranked| {
+            (weapon_table.starting_values(&data.0, ranked))
                 .map_err(|m| err(format!("class `{id}`: {m}")))
         };
-        let choice = |sets: &[BTreeMap<String, Dice>], ranked| {
+        let choice = |sets: &[Keyed<WeaponSkillDef, Dice>], ranked| {
             (sets.iter())
                 .map(|set| ranks(set, ranked))
                 .collect::<Result<Vec<_>, _>>()
@@ -374,12 +354,6 @@ impl ClassDef {
     /// `races_not`) is named by exactly one of them.
     pub(super) fn check_races(&self, races: &[RaceDef]) -> Result<(), ContentError> {
         let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
-        let named = (self.races_not.iter()).chain(self.raced.iter().flat_map(|(_, r)| r));
-        for race in named {
-            if !races.iter().any(|r| &r.id == race) {
-                return Err(err(format!("unknown race `{race}`")));
-            }
-        }
         if self.raced.is_empty() {
             return Ok(());
         }
@@ -499,23 +473,6 @@ impl ClassDef {
             .collect();
         trees.sort();
         Some(trees)
-    }
-
-    /// Checks its level table against `book` (once the talents are loaded; nothing to check
-    /// against a book without a class tree, whose class tables give nothing): every talent it
-    /// names is in the book, and every tree of its creation bonus is a tree that is no class tree.
-    pub(super) fn check_table(&self, book: &TalentBook) -> Result<(), ContentError> {
-        let err = |m: String| ContentError::new(&self.file, format!("class `{}`: {m}", self.id));
-        check_rows(&err, &self.abilities, book)?;
-        if !book.has_class_tree() {
-            return Ok(());
-        }
-        for tree in self.creation_bonus.iter().flat_map(|b| &b.trees) {
-            if book.tree_id(tree).is_none() {
-                return Err(err(format!("creation_bonus: unknown tree `{tree}`")));
-            }
-        }
-        Ok(())
     }
 }
 
@@ -737,7 +694,8 @@ mod tests {
     const ONE: &str = "[[class]]\nid = \"wizard\"\nname = \"Wizard\"\ndescription = \"Books.\"\n";
 
     fn parse(text: &str) -> Result<Table<ClassDef>, ContentError> {
-        ClassDef::parse([("c", text)], &crate::test_support::builtin())
+        let content = crate::test_support::builtin();
+        super::super::table::tests::in_builtin(|| ClassDef::parse([("c", text)], &content))
     }
 
     fn skill(id: &str) -> SkillId {
@@ -840,15 +798,15 @@ mod tests {
             ),
             (
                 format!("{ONE}optional_skills = {{ juggling = {{ chance = 5, dice = 3 }} }}\n"),
-                "optional_skills: unknown skill `juggling`",
+                "unknown skill `juggling`",
             ),
             (
                 format!("{ONE}skills = {{ juggling = 5 }}\n"),
-                "class `wizard`: skills: unknown skill `juggling`",
+                "unknown skill `juggling`",
             ),
             (
                 format!("{ONE}weapon_skills = {{ wands = 10 }}\n"),
-                "class `wizard`: unknown weapon skill `wands`",
+                "unknown weapon skill `wands`",
             ),
             (
                 format!("{ONE}weapon_skills = {{ duelist = 10 }}\n"),
@@ -938,7 +896,7 @@ mod tests {
         // Level 1's (Family wealth; the Stipend) and nothing more.
         assert_eq!(at(5), ["family_wealth", "stipend"]);
         let e = with_aristocrat(|t| t.replacen("\"stipend\"", "\"stipen\"", 1)).unwrap_err();
-        let why = "abilities: unknown talent `stipen`";
+        let why = "unknown talent `stipen`";
         assert!(e.message.contains(why), "{why}: {}", e.message);
         // Rows out of order are read by level, lowest first.
         let content = with_aristocrat(|t| {

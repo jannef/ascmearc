@@ -13,6 +13,7 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct PipeRules {
     /// The one race that smokes (an id in `data/races.toml`).
+    #[serde(deserialize_with = "super::Ref::<super::RaceDef>::name")]
     pub race: String,
     /// How long a smoke is, in seconds (1 or more).
     pub seconds: u32,
@@ -28,11 +29,7 @@ impl super::table::Rules for PipeRules {
     const PATH: &'static str = "data/rules/pipe.toml";
     type File = Self;
 
-    fn resolve(rules: Self, content: &super::Content) -> Result<Self, String> {
-        // Content without races (fixtures) has nobody to smoke.
-        if content.race(&rules.race).is_none() && !content.races().list.is_empty() {
-            return Err(format!("unknown race `{}`", rules.race));
-        }
+    fn resolve(rules: Self, _: &super::Content) -> Result<Self, String> {
         if rules.seconds == 0 || rules.per == 0 {
             return Err("`seconds` and `per` are 1 or more".into());
         }
