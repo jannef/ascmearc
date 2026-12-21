@@ -255,5 +255,5 @@ fn a_throw_needs_a_known_object() {
             .refusal()
     };
     let err = bad("object = \"hurl_boulder\"", "object = \"pebble\"");
-    assert!(err.contains("throw: unknown object `pebble`"), "{err}");
+    assert!(err.contains("unknown object `pebble`"), "{err}");
 }

@@ -298,7 +298,7 @@ fn a_summon_spell_is_checked_as_it_loads() {
             "creatures = [\"rat\"], count = \"1x\", most = 1, minutes = 5",
             "",
         ),
-        "summon: ",
+        "bad roll `1x`",
     );
     refused(
         &call("creatures = [], count = \"1\", most = 1, minutes = 5", ""),

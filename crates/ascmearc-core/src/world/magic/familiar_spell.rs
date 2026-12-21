@@ -29,7 +29,7 @@ impl World {
     /// The player's familiar spell `cast` (module docs); whether it went off.
     pub(super) fn cast_familiar(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
         let content = self.content.clone();
-        let Some(tier) = cast.def.effect.familiar else {
+        let Some(tier) = cast.def.effect.familiar.map(|f| f.tier) else {
             return false;
         };
         let rules = content.familiars();

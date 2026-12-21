@@ -7,10 +7,11 @@
 //! limit is, `ability.rs`): [`STATUS`], given `ceil(cooldown / eases)` degrees, as a summoning's
 //! (`summon.rs`).
 
-use super::damage_type::DamageTypeId;
+use super::damage_type::{DamageTypeDef, DamageTypeId};
 use super::disease::DiseaseId;
 use super::effect::EffectShape;
 use super::status::{OnHit, OnHitSpec, StatusId};
+use super::table::Ref;
 use super::{Content, ContentError};
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -23,7 +24,7 @@ pub const STATUS: &str = "breath";
 #[serde(deny_unknown_fields)]
 pub(super) struct BreathSpec {
     pub damage: Dice,
-    pub damage_type: String,
+    pub damage_type: Ref<DamageTypeDef>,
     pub length: i32,
     pub cooldown: u32,
     pub effect: String,
@@ -68,8 +69,7 @@ impl BreathSpec {
         status_of: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
         disease_of: impl Fn(&str) -> Option<DiseaseId>,
     ) -> Result<Breath, String> {
-        let kind = (content.damage_type_id(&self.damage_type))
-            .ok_or_else(|| format!("breath: unknown damage type `{}`", self.damage_type))?;
+        let kind = self.damage_type.id();
         let status = (content.status_id(STATUS))
             .ok_or_else(|| format!("breath: needs the `{STATUS}` status in data/status/"))?;
         let status_def = content.status(status);

@@ -72,7 +72,7 @@ pub(crate) fn is_buff(content: &Content, status: StatusId) -> bool {
         return false;
     }
     let spell = (content.spells().iter())
-        .any(|s| s.kind == SpellPurpose::Buff && s.effect.status.is_some_and(|(t, _)| t == status));
+        .any(|s| s.kind == SpellPurpose::Buff && s.effect.laid().is_some_and(|(t, _)| t == status));
     spell
         || (content.object_defs().iter())
             .filter_map(|o| o.drink.as_ref())

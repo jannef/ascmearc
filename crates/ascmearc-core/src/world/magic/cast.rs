@@ -408,7 +408,7 @@ impl World {
 
     /// A buff: its status on the caster, at the degrees its ladder and hooks give.
     fn cast_buff(&mut self, cast: &Cast<'_>, events: &mut Vec<Event>) -> bool {
-        let (Some((status, _)), Some(severity)) = (cast.def.effect.status, cast.degrees) else {
+        let (Some((status, _)), Some(severity)) = (cast.def.effect.laid(), cast.degrees) else {
             return false;
         };
         let player = self.state.player;
@@ -545,7 +545,7 @@ impl World {
         let player = self.state.player;
         let me = self.state.player();
         let ended: Vec<_> = (me.effects.iter())
-            .filter(|e| cures.contains(&e.status))
+            .filter(|e| cures.iter().any(|c| c.id() == e.status))
             .copied()
             .collect();
         let sick: Vec<_> = if diseases {
@@ -630,7 +630,7 @@ impl World {
             return done;
         }
         let (Some(at), Some((status, _)), Some(severity)) =
-            (at, cast.def.effect.status, cast.degrees)
+            (at, cast.def.effect.laid(), cast.degrees)
         else {
             return false;
         };
@@ -955,7 +955,7 @@ impl World {
         self.say_spell(fight::Words::of_spell(def, &self.content), made, events);
         // Its own status at the cast's degrees (its ladder's, Flay's), else its base.
         let degrees = |base: u16| cast.and_then(|c| c.degrees).unwrap_or(base);
-        let mut laid: Vec<(StatusId, u16)> = (def.effect.status.into_iter())
+        let mut laid: Vec<(StatusId, u16)> = (def.effect.laid().into_iter())
             .map(|(s, n)| (s, degrees(n)))
             .collect();
         for &(status, severity) in riders {

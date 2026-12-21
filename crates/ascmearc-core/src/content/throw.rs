@@ -11,10 +11,10 @@
 
 use super::Content;
 use super::creature::{NaturalAttack, NaturalAttackSpec};
-use super::de::OneOrMany;
 use super::disease::DiseaseId;
-use super::object::ObjectId;
+use super::object::{ObjectDef, ObjectId};
 use super::status::{OnHitSpec, StatusId};
+use super::table::Ref;
 use crate::damage::Kinds;
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -27,14 +27,15 @@ pub const STATUS: &str = "thrown";
 /// default the object's name), `cost` (its energy; default `throw` in `data/actions.toml`), and
 /// `to_hit`, `threat`, `crit`, and `on_hit` as for a natural attack, `cooldown` (seconds), and
 /// `supply` (dice: how many of `object` it is made carrying). `damage` may be left out only when
-/// `object` is a flask (checked once objects are known, `Content::load_throws`).
+/// `object` is a flask.
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct ThrowSpec {
-    pub object: String,
+    pub object: Ref<ObjectDef>,
     pub name: Option<String>,
     pub damage: Option<Dice>,
-    pub damage_type: Option<OneOrMany<String>>,
+    #[serde(default, deserialize_with = "super::object::kinds")]
+    pub damage_type: Kinds,
     pub verb: String,
     pub range: i32,
     pub cost: Option<u32>,
@@ -55,8 +56,7 @@ pub struct Throw {
     /// What a hit does, and the words: `name` "boulder" ("The boulder strikes you."), `verb`
     /// "hurls" ("The hill giant hurls a boulder.").
     pub attack: NaturalAttack,
-    /// What flies, for its look ([`crate::action::Event::Missile`]); resolved once objects are
-    /// known.
+    /// What flies, for its look ([`crate::action::Event::Missile`]).
     pub object: ObjectId,
     /// How far it flies, in cells.
     pub range: i32,
@@ -68,25 +68,22 @@ pub struct Throw {
     /// How many of `object` a creature of the type is made carrying, if its throws are limited
     /// to them; `None`: its supply is endless.
     pub supply: Option<Dice>,
-    /// The object as written, and whether `name` was given (else the object's name is taken).
-    pub(super) object_id: String,
-    pub(super) named: bool,
-    /// Whether `damage` was written (else the object must be a flask).
-    pub(super) damage_given: bool,
 }
 
 impl ThrowSpec {
-    /// Checks the throw and resolves all but its object (`status`, `disease`, and `kinds` as for
-    /// a natural attack, [`NaturalAttackSpec::resolve`]).
+    /// Checks the throw and resolves it (`status` and `disease` as for a natural attack,
+    /// [`NaturalAttackSpec::resolve`]).
     pub(super) fn resolve(
         self,
         content: &Content,
         status: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
         disease: impl Fn(&str) -> Option<DiseaseId>,
-        kinds: Kinds,
     ) -> Result<Throw, String> {
-        let named = self.name.is_some();
-        let damage_given = self.damage.is_some();
+        let object = content.object(self.object.id());
+        if self.damage.is_none() && object.flask.is_none() {
+            let id = &object.id;
+            return Err(format!("throw: no `damage`, and `{id}` is no flask"));
+        }
         let cooldown = (self.cooldown)
             .map(|secs| {
                 super::theft::cooldown(content, "throw", STATUS, secs).map(|(s, d)| (secs, s, d))
@@ -101,25 +98,22 @@ impl ThrowSpec {
         let attack = NaturalAttackSpec {
             damage: self.damage.unwrap_or_default(),
             damage_type: self.damage_type,
-            name: self.name.unwrap_or_else(|| self.object.clone()),
+            name: self.name.unwrap_or_else(|| object.name.clone()),
             verb: self.verb,
             threat: self.threat,
             crit: self.crit,
             to_hit: self.to_hit,
             on_hit: self.on_hit,
         }
-        .resolve(status, disease, kinds)
+        .resolve(status, disease)
         .map_err(|m| m.replacen("attack:", "throw:", 1))?;
         Ok(Throw {
             attack,
-            object: ObjectId(0),
+            object: self.object.id(),
             range: self.range,
             cost: self.cost,
             cooldown,
             supply,
-            object_id: self.object,
-            named,
-            damage_given,
         })
     }
 }

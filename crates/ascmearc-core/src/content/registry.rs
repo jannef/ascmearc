@@ -412,7 +412,7 @@ content! {
             }
             content.hex_statuses = (content.spells.iter())
                 .filter(|s| s.kind == SpellPurpose::Hex)
-                .filter_map(|s| s.effect.status.map(|(status, _)| status))
+                .filter_map(|s| s.effect.laid().map(|(status, _)| status))
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
@@ -504,7 +504,6 @@ content! {
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).
             content.uniques = unique::parse(files.table("uniques"), &content)?;
             content.load_gear()?;
-            content.load_throws()?;
             content.load_summons()?;
             content.load_splits()?;
             content.load_drops(files)?;
