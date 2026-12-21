@@ -93,8 +93,11 @@ On top of CLAUDE.md's hard rules:
   is").
 - **Fix the class, not the case.** A bug fix finds the rule or chokepoint that let the bug happen
   and fixes it there, and searches for the same bug's siblings (`git log --grep`, the same shape
-  elsewhere); the PR names that search. A fix that adds a special case, a per-id or per-kind
-  branch, or a data line opting one thing out says why the general rule is right to leave it out.
+  elsewhere); so does a PR that makes something one way (one chokepoint, one reset, data
+  required). The PR names that search and what it left: `Closes` only at none, else `Part of`
+  with the count (#3734, #3735, #3736 then #3749 then #3767). A fix that adds a special case, a
+  per-id or per-kind branch, or a data line opting one thing out says why the general rule is
+  right to leave it out.
 - **Don't fight the simulation** (the owner, 2026-12-20: "we do not need to fight results of
   simulation"). When a general rule's honest consequence changes a look or an outcome, keep it:
   no per-terrain, per-creature, or per-item exception, clamp, or tuning tweak to restore the old
@@ -128,7 +131,9 @@ reproduces the bug.
 - A test-consolidation PR is a refactor: it keeps every assertion and reports the assertion count
   per file before and after.
 - Not test-first: visuals and FX, content and data tuning, docs and the wiki, and pure refactors,
-  which keep the existing tests green and unchanged.
+  which keep the existing tests green and unchanged. A visual bug is reproduced first instead: a
+  before capture of the reported scene showing the reported defect, or a stop and a report that
+  it does not show (#3620 fixed a misread #3600).
 
 ## What a test is (anyone who writes or changes a test)
 
@@ -156,7 +161,8 @@ The owner, 2026-12-04: "one test tests one thing", and no "suite full of flaky t
    `files` fn and no level or scenario TOML; a helper a second file needs moves to `test_support`
    in that PR.
 9. **Names nothing of shipped data the rule does not need**: no coordinate of a shipped level, no
-   shipped number; look it up from the content, or use a fixture.
+   shipped number; look it up from the content, or use a fixture. A test on the built-in content
+   sets in its scene every number it asserts on (#3703, #3736).
 10. **Is counted** (the owner, 2026-12-20): `## Size` gives test lines beside logic lines, and
     says why when the tests outgrow the logic. The gauge is non-assertion test code per assertion
     line (about 3.3 now; aim for 2). A measurement, a printer, or a tuning aid is an `xtask`
@@ -190,9 +196,10 @@ bug.
    NOTES says the look or wording is already agreed.
 3. Verify what CLAUDE.md "Verification" asks for the kind of change, plus `cargo xtask wiki` (then
    read the pages you changed) and `cargo xtask lang --check --strict fi` when language files
-   changed. Heavy checks only when relevant (the engine's drawing tests for a renderer change, the
-   seamless sweep for map generation). A change to a feature the README names, or to the look it
-   pictures, updates the README.
+   changed. Heavy checks only when relevant (the engine's drawing tests for a renderer change; for
+   map generation the seamless sweep, and its properties probed over a few hundred seeds: #3685's
+   rooms failed theirs on `main` in #3695, #3710, #3714, #3725). A change to a feature the
+   README names, or to the look it pictures, updates the README.
 4. Commit, **push once**, and open the PR with `gh pr create`: `Closes #N` per issue, the tests
    written first and how they failed, a `## Size` section (net lines added and removed for code,
    tests, data and docs apart, docs counted like code; the existing mechanism extended; what was
@@ -271,11 +278,8 @@ part can be wrong.
    comment, retype data, or narrate history (cut them); breaks of CLAUDE.md's hard rules and the
    house rules; bespoke code where an existing system (factions, data, the ability registry, the
    one dialog) already does the job; a behaviour change with no test seen failing first; a test
-   that breaks "What a test is"; an existing test loosened in the same PR without a reason that
-   holds; a test that restates a value from data ("What a test is" 5) is blocking: delete it, or
-   make it a load check, a rule over all content, or a test on its own fixture; a diff much
-   larger than the change needs, or a look baked on the CPU ("House rules"). Each of these is
-   blocking. **Interrogate the size** ("Every line is a cost"): for each new file, type, or
+   that breaks "What a test is" or "Test first"; a diff much larger than the change needs, or a
+   look baked on the CPU ("House rules"). Each of these is blocking. **Interrogate the size** ("Every line is a cost"): for each new file, type, or
    function over about 40 lines, ask what existing code or data already does it and whether it
    could be smaller or deleted; growth the change does not need is a blocking finding with the
    concrete cuts named (what to inline, merge, reuse, or drop), and a missing or wrong `## Size`
@@ -354,8 +358,10 @@ owner holds no slot is stale: remove it.
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
 every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash
 (conflicts, file list, scope, reverts, the `Review` comment), and merges only if every check
-passes. Read its output, the file list included. Only the integrator merges by hand, as that
-section says. After a merge, check `main`'s CI; a red `main` is fixed before anything else.
+passes. Read its output, the file list included, and merge no PR whose body lacks `## Size`,
+comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
+merges by hand, as that section says. After a merge, check `main`'s CI; a red `main` is fixed
+before anything else.
 
 ## Always
 
