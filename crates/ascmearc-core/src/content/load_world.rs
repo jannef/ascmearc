@@ -1,7 +1,7 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
 use super::table::Table;
-use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
+use super::terrain::{Form, FormSpec, GroundNoise, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
@@ -89,15 +89,20 @@ impl Content {
                     spec.id
                 )));
             }
-            if !(0.0..=super::terrain::MAX_TINT).contains(&spec.tint) {
-                return Err(ContentError::new(
-                    file,
-                    format!(
-                        "terrain `{}`: `tint` must be between 0 and {}",
-                        spec.id,
-                        super::terrain::MAX_TINT
-                    ),
-                ));
+            if let Some(n) = spec.noise
+                && !(n
+                    .low
+                    .iter()
+                    .chain(&n.high)
+                    .all(|f| GroundNoise::FACTORS.contains(f))
+                    && (0.0..=1.0).contains(&n.fine))
+            {
+                return Err(err(format!(
+                    "terrain `{}`: `noise` factors must be between {} and {}, `fine` between 0 and 1",
+                    spec.id,
+                    GroundNoise::FACTORS.start(),
+                    GroundNoise::FACTORS.end()
+                )));
             }
             if !(0.0..=1.0).contains(&spec.shine) {
                 return Err(err(format!(
@@ -135,7 +140,7 @@ impl Content {
                 noun: spec.noun,
                 glyph: spec.glyph,
                 variants: spec.variants.chars().collect(),
-                tint: spec.tint,
+                noise: spec.noise,
                 shine: spec.shine,
                 facets: spec.facets,
                 fg: spec.fg,

@@ -9,7 +9,7 @@ glyph = "~"
 shine = 0.45
 fg = "#3a74c8"
 bg = "#061226"
-tint = 0.06
+noise = { low = [0.88, 0.9, 0.95], high = [1.12, 1.12, 1.1], fine = 0.3 }
 walkable = false
 swim = true
 move_cost = 200

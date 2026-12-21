@@ -120,10 +120,10 @@ pub(super) struct TerrainSpec {
     /// position (a space draws none), e.g. hairline cracks in thin ice.
     #[serde(default)]
     pub variants: String,
-    /// Presentation-only: how far its colours vary from cell to cell, 0 (none, the default) to
-    /// [`MAX_TINT`].
+    /// Presentation-only: how the map varies its colours over the land ([`GroundNoise`]);
+    /// none by default.
     #[serde(default)]
-    pub tint: f32,
+    pub noise: Option<GroundNoise>,
     /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1.
     #[serde(default)]
     pub shine: f32,
@@ -478,8 +478,25 @@ impl Seasons {
     }
 }
 
-/// The most a terrain's `tint` may be: its colours stay within this share of themselves.
-pub const MAX_TINT: f32 = 0.2;
+/// Presentation-only: a terrain's colours varied over the land by the map shader's noise
+/// fields (`console.wgsl`'s `ground_noise`), keyed to level position: its background's linear
+/// colour is multiplied by `low` where the noise is low, by `high` where it is high, and by a
+/// blend between (dry and lush grass, dry and wet earth, clean and sooty stone); its glyph's by
+/// that blend's brightness only. The noise is the broad field, with `fine` of the fine one
+/// blended in.
+#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GroundNoise {
+    pub low: [f32; 3],
+    pub high: [f32; 3],
+    #[serde(default)]
+    pub fine: f32,
+}
+
+impl GroundNoise {
+    /// The range each factor of `low` and `high` keeps to: the land stays what it is.
+    pub const FACTORS: std::ops::RangeInclusive<f32> = 0.5..=1.5;
+}
 
 /// A resolved terrain definition.
 #[derive(Clone, Debug)]
@@ -497,9 +514,8 @@ pub struct TerrainDef {
     /// Presentation-only: glyphs the map draws in place of `glyph`, one per cell
     /// ([`TerrainDef::glyph_at`]); empty: always `glyph`.
     pub variants: Vec<char>,
-    /// Presentation-only: how far the map varies its colours from cell to cell, by a hash of
-    /// the cell's position (`ui/ground_tint.rs` in the client); 0 never.
-    pub tint: f32,
+    /// Presentation-only: how the map varies its colours over the land; `None` never.
+    pub noise: Option<GroundNoise>,
     /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
     /// highlights on it (docs/dev/rendering.md "Painted highlights").
     pub shine: f32,

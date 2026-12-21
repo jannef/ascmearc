@@ -160,7 +160,7 @@ struct Look {
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
-// The map's snow (`Cells::snow`; the console's `snow_on`): a glyph standing on a cell with snow
+// The map's snow (`Cells::ground`; the console's `snow_on`): a glyph standing on a cell with snow
 // takes a dark outline, so a creature reads on the white.
 @group(1) @binding(19) var snow_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel

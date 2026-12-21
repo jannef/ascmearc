@@ -134,6 +134,7 @@ pub(super) fn console(p: &ConsoleParams) -> Packed {
         .vec4("air_color", rgb(p.air_color))
         .vec4("snow_color", rgb(p.snow_color))
         .vec4("snow_shade", rgb(p.snow_shade))
+        .vec4s("ground", p.ground)
         .end(16)
 }
 
@@ -756,7 +757,7 @@ mod tests {
             ..ConsoleParams::default()
         };
         let bytes = console(&p);
-        assert_eq!(bytes.len(), 176);
+        assert_eq!(bytes.len(), 176 + 32 * 16, "and the ground's 32 rows");
         assert_eq!(bytes[64..68], (-2i32).to_ne_bytes());
         assert_eq!(bytes[68..72], 7i32.to_ne_bytes());
     }

@@ -67,7 +67,7 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as four textures of four bytes a cell, row-major, and its shiny cells.
+/// A console's cells as five textures of four bytes a cell, row-major, and its shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
@@ -82,12 +82,14 @@ pub struct Cells {
     /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
     /// heat haze.
     pub anims: Vec<u8>,
-    /// `Rg8Uint`, the snow on the cell as the player perceives it, which the shader draws over
-    /// the ground: its depth in units of 2 mm (0 none), and what it does to the glyph: 0 the
-    /// glyph stands out of it with a little snow on top, 1 to 254 how deep the ground's glyph is
-    /// buried (its colour drifts toward the snow's shade), 255 left as it is (what the player
-    /// acts on or finds the way by). Empty: no snow.
-    pub snow: Vec<u8>,
+    /// `Rgba8Uint`, the ground on the cell. The snow on it as the player perceives it, which the
+    /// shader draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
+    /// glyph: 0 the glyph stands out of it with a little snow on top, 1 to 254 how deep the
+    /// ground's glyph is buried (its colour drifts toward the snow's shade), 255 left as it is
+    /// (what the player acts on or finds the way by). Then the noise profile of its glyph's and of
+    /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none. Empty:
+    /// all none.
+    pub ground: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it
     /// catch the light apart (1, or 0, smooth). The painted highlights are drawn a quad for
@@ -155,11 +157,18 @@ pub struct ConsoleParams {
     /// Drop shadows on the map: the share of its lit colour the floor right under what stands
     /// on a cell loses, shaped by its glyph ([`Solid::casts`], [`Solid::creatures`]); 0 is off.
     pub drop: f32,
-    /// The snow on the ground ([`Cells::snow`]): its linear colour in full light and in
+    /// The snow on the ground ([`Cells::ground`]): its linear colour in full light and in
     /// shade; the UI's has none.
     pub snow_color: [f32; 3],
     pub snow_shade: [f32; 3],
+    /// The ground's noise profiles ([`Cells::ground`]), two rows each: the factors of a
+    /// colour's linear channels where the noise fields are lowest and where highest; the first
+    /// row's alpha is the share of the fine field in the noise, the rest the broad one's.
+    pub ground: [[f32; 4]; 2 * GROUND_PROFILES],
 }
+
+/// How many noise profiles [`ConsoleParams::ground`] holds.
+pub const GROUND_PROFILES: usize = 16;
 
 /// The map console's solid cells and air, as the client knows them: over the map console's grid
 /// and [`SOLID_MARGIN`] cells on each side. Sent when it changed; the renderer makes the solid

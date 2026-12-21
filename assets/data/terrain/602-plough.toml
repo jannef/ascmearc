@@ -9,7 +9,7 @@ glyph = "≡"
 snow_hides = 6
 fg = "#94744c"
 bg = "#2a1f12"
-tint = 0.08
+noise = { low = [1.2, 1.15, 1.05], high = [0.75, 0.72, 0.7], fine = 0.4 }
 # Clods and furrows: a little slow.
 move_cost = 120
 step_noise = 80

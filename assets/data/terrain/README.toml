@@ -53,8 +53,11 @@
 # stands on it; default false), works_as (gameplay: a terrain id it serves as a station of, one
 # that works as nothing itself: a makeshift anvil works as the anvil, for every recipe made there
 # and for Temper, and walking into it is walking into the anvil; default none),
-# anim (presentation-only, §4.3), tint (presentation-only: how far the map varies its colours from
-# cell to cell, by its position, 0 to 0.2; default 0; docs/dev/rendering.md "The effects, one line each"), shine
+# anim (presentation-only, §4.3), noise (presentation-only: how the map varies its colours over the
+# land by the shader's noise fields, keyed to level position: `{ low = [r, g, b], high = [r, g, b],
+# fine = F }`, the factors of its linear colours where the noise is low and where high, each 0.5
+# to 1.5, its glyph taking only their brightness; `fine` 0 to 1 the share of the fine field, the
+# rest the broad one's; default none; docs/dev/rendering.md "The effects, one line each"), shine
 # (presentation-only: how shiny its glyph is, 0 matte, the default, to 1: ice, wet stone, water,
 # polished metal; the painted highlights, docs/dev/rendering.md), facets (presentation-only: how many
 # separate surfaces of it catch the light, each a highlight point of its own; default 1, smooth;

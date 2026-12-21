@@ -12,7 +12,7 @@ glyph = "⋅"
 snow_hides = 4
 fg = "#9c8c5a"
 bg = "#2a2314"
-tint = 0.08
+noise = { low = [1.2, 1.15, 1.05], high = [0.75, 0.72, 0.7], fine = 0.4 }
 # Moss and needles, with a twig now and then.
 step_noise = 80
 

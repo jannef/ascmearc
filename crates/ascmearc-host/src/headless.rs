@@ -131,7 +131,7 @@ mod tests {
             fg: [red, black, black, black].concat(),
             bg: [black, green, black, black].concat(),
             anims: vec![0; 16],
-            snow: Vec::new(),
+            ground: Vec::new(),
             shiny: Vec::new(),
         };
         cells.glyphs[0] = 1;

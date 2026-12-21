@@ -94,8 +94,8 @@ pub struct Console {
     /// Per cell, how shiny what is drawn there is, 0 to 255, and its facets
     /// ([`Console::set_shine`]).
     shine: Vec<[u8; 2]>,
-    /// Per cell, the snow on it ([`Console::set_snow`]).
-    snow: Vec<[u8; 2]>,
+    /// Per cell, the ground on it ([`Console::set_ground`]).
+    ground: Vec<[u8; 4]>,
     /// The panels drawn since the last clear, `(x, y, w, h)` with their frame, in order: a line
     /// printed inside the last one that holds it must stop before its right frame.
     panels: Vec<(i32, i32, i32, i32)>,
@@ -149,9 +149,9 @@ impl Console {
         &self.shine
     }
 
-    /// Per cell, the snow on it ([`Console::set_snow`]), parallel to [`Console::cells`].
-    pub fn snow(&self) -> &[[u8; 2]] {
-        &self.snow
+    /// Per cell, the ground on it ([`Console::set_ground`]), parallel to [`Console::cells`].
+    pub fn ground(&self) -> &[[u8; 4]] {
+        &self.ground
     }
 
     pub fn resize(&mut self, cols: u32, rows: u32) {
@@ -164,7 +164,7 @@ impl Console {
             self.blur = vec![0; (cols * rows) as usize];
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
-            self.snow = vec![[0; 2]; (cols * rows) as usize];
+            self.ground = vec![[0; 4]; (cols * rows) as usize];
             self.dirty = true;
         }
     }
@@ -177,7 +177,7 @@ impl Console {
         self.blur.fill(0);
         self.tilted.fill(false);
         self.shine.fill([0; 2]);
-        self.snow.fill([0; 2]);
+        self.ground.fill([0; 4]);
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
@@ -273,7 +273,7 @@ impl Console {
             self.blur[i] = 0;
             self.tilted[i] = false;
             self.shine[i] = [0; 2];
-            self.snow[i] = [0; 2];
+            self.ground[i] = [0; 4];
             self.dirty = true;
         }
     }
@@ -335,13 +335,13 @@ impl Console {
         }
     }
 
-    /// The snow on the cell at `(x, y)` as the host draws it over the ground (`ui/snow.rs`,
-    /// `frontend::Cells::snow`); a new cell has none.
-    pub fn set_snow(&mut self, x: i32, y: i32, snow: [u8; 2]) {
+    /// The ground on the cell at `(x, y)` as the host draws it (`frontend::Cells::ground`): its
+    /// snow (`ui/snow.rs`) and its colours' noise profiles; a new cell has none.
+    pub fn set_ground(&mut self, x: i32, y: i32, ground: [u8; 4]) {
         if let Some(i) = self.index(x, y)
-            && self.snow[i] != snow
+            && self.ground[i] != ground
         {
-            self.snow[i] = snow;
+            self.ground[i] = ground;
             self.dirty = true;
         }
     }

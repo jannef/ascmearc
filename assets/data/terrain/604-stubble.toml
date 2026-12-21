@@ -8,7 +8,7 @@ glyph = ","
 snow_hides = 4
 fg = "#c2ae6a"
 bg = "#2a2514"
-tint = 0.08
+noise = { low = [1.15, 1.1, 0.95], high = [0.85, 0.88, 0.9], fine = 0.3 }
 # It crackles underfoot.
 step_noise = 130
 

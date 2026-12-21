@@ -5,7 +5,7 @@ name = "reeds"
 glyph = "¦"
 fg = "#9aac5e"
 form = { stands = "marsh" }
-tint = 0.08
+noise = { low = [1.25, 0.85, 0.5], high = [0.8, 1.08, 0.85], fine = 0.3 }
 move_cost = 150
 step_noise = 130
 height = 1

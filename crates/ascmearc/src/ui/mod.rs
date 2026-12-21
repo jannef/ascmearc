@@ -66,7 +66,7 @@ mod glyphs;
 pub(crate) mod graveyard_screen;
 #[cfg(test)]
 mod grimoire_tests;
-mod ground_tint;
+mod ground_noise;
 mod info_tabs;
 mod level_up_screen;
 mod look;
@@ -499,6 +499,8 @@ fn draw_map(
     let covered = &key.covered;
     let content = view.content();
     let snow_def = content.climate().snow();
+    let noise = ground_noise::Profiles::new(content);
+    grid.ground = noise.rows;
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
@@ -620,9 +622,9 @@ fn draw_map(
                     zone: view.zone_at(p),
                 },
             };
-            let (cell, snowed) = compose(view, p, &facts);
+            let (cell, ground) = compose(view, &noise, p, &facts);
             grid.console.put(sx, sy, cell);
-            grid.console.set_snow(sx, sy, snowed);
+            grid.console.set_ground(sx, sy, ground);
             // The ground below, blurred by its depth (`Console::set_blur`), never animated.
             if below.is_some() {
                 grid.console.set_blur(sx, sy, storey);
@@ -817,11 +819,17 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
     }
 }
 
-/// The cell `f` draws at `p` in base colours (the shader lights it), with its snow for the
-/// shader (`snow.rs`): the glyph of what is over all, else of the pile (known stairs keep
-/// theirs, in its colour), else of the terrain; char and then blood over the snow
+/// The cell `f` draws at `p` in base colours (the shader lights it), with its ground for the
+/// shader (`Console::set_ground`): its snow (`snow.rs`) and the noise profiles of the terrain's
+/// glyph and of the ground's background. The glyph of what is over all, else of the pile (known
+/// stairs keep theirs, in its colour), else of the terrain; char and then blood over the snow
 /// ([`scorch::charred`], [`blood::stained`]), the zone's tint, and a remembered cell dimmed.
-fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 2]) {
+fn compose(
+    view: &PerceptionView<'_>,
+    noise: &ground_noise::Profiles,
+    p: Pos,
+    f: &Facts<'_>,
+) -> (Cell, [u8; 4]) {
     let content = view.content();
     let def = content.terrain(f.terrain);
     let (ch, fg) = match (f.over, f.top) {
@@ -830,11 +838,8 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 2]) 
         (None, Some(top)) => top,
         (None, None) => (
             def.glyph_at(p),
-            f.own.unwrap_or_else(|| {
-                // A deciduous plant takes its prototype's colour of the hour.
-                let fg = view.leaf_colour(p, f.terrain).unwrap_or(def.fg);
-                ground_tint::tinted(fg, def.tint, p)
-            }),
+            // A deciduous plant takes its prototype's colour of the hour.
+            (f.own).unwrap_or_else(|| view.leaf_colour(p, f.terrain).unwrap_or(def.fg)),
         ),
     };
     // What lies over the terrain lies in the blood: only the background takes it.
@@ -843,18 +848,22 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 2]) 
     // way by (`snow.rs`).
     let keep = over || snow::left_whole(def);
     let wall = !def.transparent;
-    // A feature draws over the ground it stands on, varied as that ground's.
-    let tint = match def.ground {
-        Some(_) => f.ground.map_or(0.0, |g| content.terrain(g).tint),
-        None => def.tint,
+    // The terrain's own glyph varies as it; a feature's background as the ground it stands on.
+    let fg_noise = match f.over.is_none() && f.top.is_none() && f.own.is_none() {
+        true => noise.of(f.terrain),
+        false => 0,
     };
-    let mut bg = ground_tint::tinted(f.bg, tint, p);
+    let mut bg_noise = match def.ground {
+        Some(_) => f.ground.map_or(0, |g| noise.of(g)),
+        None => noise.of(f.terrain),
+    };
+    let mut bg = f.bg;
     let snow_def = content.climate().snow();
     let snow = snow_def.map_or(0, |_| f.snow);
     // Char and blood show on the snow: on the snow's colour, which the shader then leaves alone.
     let mut snowed = snow::bytes(snow, def.snow_hides, keep);
     if let Some(def) = snow_def.filter(|_| snow > 0 && (f.char.is_some() || f.stain.is_some())) {
-        (bg, snowed[0]) = (def.color, 0);
+        (bg, snowed[0], bg_noise) = (def.color, 0, 0);
     }
     let (fg, bg) = match f.char {
         Some(char) => scorch::charred((fg, bg), char, wall, over),
@@ -869,7 +878,10 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 2]) 
         true => (remembered(fg), remembered(bg)),
         false => (fg, bg),
     };
-    (Cell { ch, fg, bg }, snowed)
+    (
+        Cell { ch, fg, bg },
+        [snowed[0], snowed[1], fg_noise, bg_noise],
+    )
 }
 
 /// Remembered terrain: dim and desaturated, so it never reads as "in view" (visible terrain in
@@ -1964,7 +1976,7 @@ mod tests {
                 Some(BelowView::Visible(cell)) => view.content().terrain(cell.terrain).snow > 0,
                 _ => false,
             })
-            .map(|i| grid.console.snow()[i as usize][0])
+            .map(|i| grid.console.ground()[i as usize][0])
             .collect();
         assert!(view.snow_pack().is_some_and(|mm| mm > 0), "midwinter snow");
         assert!(!depths.is_empty(), "snowy ground seen far below");

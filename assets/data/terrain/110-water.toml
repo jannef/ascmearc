@@ -9,7 +9,7 @@ glyph = "~"
 shine = 0.45
 fg = "#4f8fe0"
 bg = "#0a1a30"
-tint = 0.06
+noise = { low = [0.88, 0.9, 0.95], high = [1.12, 1.12, 1.1], fine = 0.3 }
 # Wading takes twice as long as a step on dry ground, and splashes.
 move_cost = 200
 step_noise = 200

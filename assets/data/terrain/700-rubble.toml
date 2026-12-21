@@ -8,6 +8,7 @@ glyph = ","
 snow_hides = 8
 fg = "#a49c8e"
 bg = "#1c1a15"
+noise = { low = [1.25, 1.25, 1.3], high = [0.75, 0.72, 0.7], fine = 0.5 }
 move_cost = 150
 # Loose stones clatter.
 step_noise = 150
