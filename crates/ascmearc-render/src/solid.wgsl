@@ -11,8 +11,8 @@
 // between is open, and a step between two walls that meet at a corner counts as shut. Its Gaussian
 // is centred a little off the point, by a value noise over the level (`air_shift`), so a cloud's
 // edge wavers and never shows its cells' outline, while the air inside keeps its density.
-// `SOLID_TEXELS` texels a cell each way; the console reads it filtered (`console.wgsl`'s
-// `occlusion_at`).
+// The cells' air is `spread`'s, made first. `SOLID_TEXELS` texels a cell each way; the console
+// reads it filtered (`console.wgsl`'s `occlusion_at`).
 
 struct SolidParams {
     // A cell's width and height, in pixels: the Gaussian is round on the screen.
@@ -23,6 +23,8 @@ struct SolidParams {
 
 @group(1) @binding(0) var<uniform> solid: SolidParams;
 @group(1) @binding(1) var solid_cells: texture_2d<u32>;
+// The air on each cell, `spread`'s target, which the field reads.
+@group(1) @binding(2) var air_cells: texture_2d<f32>;
 
 // The field's texels a cell, each way (`SOLID_TEXELS` in `solid.rs`).
 const SOLID_TEXELS: f32 = 8.0;
@@ -76,9 +78,74 @@ fn open_at(c: vec2<i32>) -> bool {
 }
 
 // Whether the air steps from cell `a` to its neighbour `b`: never diagonally between two solid
-// cells that meet at a corner (as `ui/air_glow.rs`'s `spread`).
+// cells that meet at a corner (as `spread`).
 fn steps(a: vec2<i32>, b: vec2<i32>) -> bool {
     return a.x == b.x || a.y == b.y || open_at(vec2(b.x, a.y)) || open_at(vec2(a.x, b.y));
+}
+
+// The farthest a terrain's air reaches past its cell (`content::air_glow::MOST_REACH`), and the
+// square about a cell it can come from.
+const MOST_REACH: i32 = 3;
+const SIDE: i32 = 2 * MOST_REACH + 1;
+// `Solid::air_spread`'s word (`air_word`), in the cells' green above the casts.
+const AIR_OPEN: u32 = 0x4000u;
+const AIR_SEEN: u32 = 0x8000u;
+
+// The word of cell `c` of the mask; past the mask, a shut cell out of sight with no air.
+fn air_word(c: vec2<i32>) -> u32 {
+    let size = vec2<i32>(textureDimensions(solid_cells));
+    if any(c < vec2(0)) || any(c >= size) {
+        return 0u;
+    }
+    return textureLoad(solid_cells, c, 0).g >> 16u;
+}
+
+// The air on a cell, a texel a cell: its own, or on a cell in sight the densest a terrain about it
+// gives, which thins evenly with the way there to none one cell past its reach: the shortest way
+// through cells air passes, a step 1 straight and √2 diagonal, never between two shut cells that
+// meet at a corner. A way within the reach takes at most `MOST_REACH` steps, so as many rounds
+// of relaxing every step find it; the air comes from a shut cell, but never passes one.
+@fragment
+fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
+    let home = vec2<i32>(floor(in.position.xy));
+    var air = f32(textureLoad(solid_cells, home, 0).g & 255u) / 255.0;
+    if (air_word(home) & AIR_SEEN) == 0u {
+        return vec4(air);
+    }
+    var words: array<u32, 49>;
+    var far: array<f32, 49>;
+    for (var i = 0; i < SIDE * SIDE; i++) {
+        words[i] = air_word(home + vec2(i % SIDE, i / SIDE) - MOST_REACH);
+        far[i] = f32(MOST_REACH + 1);
+    }
+    far[SIDE * SIDE / 2] = 0.0;
+    for (var round = 0; round < MOST_REACH; round++) {
+        for (var i = 0; i < SIDE * SIDE; i++) {
+            let a = vec2(i % SIDE, i / SIDE);
+            if far[i] >= f32(MOST_REACH) || (words[i] & AIR_OPEN) == 0u {
+                continue;
+            }
+            for (var k = 0; k < 9; k++) {
+                let s = vec2(k % 3, k / 3) - 1;
+                let b = a + s;
+                if k == 4 || any(b < vec2(0)) || any(b >= vec2(SIDE)) {
+                    continue;
+                }
+                let side = (words[a.y * SIDE + b.x] | words[b.y * SIDE + a.x]) & AIR_OPEN;
+                if s.x != 0 && s.y != 0 && side == 0u {
+                    continue;
+                }
+                let j = b.y * SIDE + b.x;
+                far[j] = min(far[j], far[i] + select(1.0, sqrt(2.0), s.x != 0 && s.y != 0));
+            }
+        }
+    }
+    for (var i = 0; i < SIDE * SIDE; i++) {
+        let density = f32(words[i] & 0xfffu) / 4095.0;
+        let reach = f32((words[i] >> 12u) & 3u) + 1.0;
+        air = max(air, density * max(1.0 - far[i] / reach, 0.0));
+    }
+    return vec4(air);
 }
 
 @fragment
@@ -113,7 +180,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             if open_at(between) && steps(home, between) && steps(between, cell) {
                 let w = box_share(cell, air_at, air_sides);
                 open += w;
-                air += w * f32(texel.g & 255u) / 255.0;
+                air += w * textureLoad(air_cells, cell, 0).r;
             }
         }
     }
