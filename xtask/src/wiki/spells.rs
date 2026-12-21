@@ -834,7 +834,7 @@ pub(super) fn rods(content: &Content) -> String {
          |---|---|---|---|---|:---:|:---:|:---:|:---:|\n",
     );
     for (object, rod) in rods {
-        let effect = content.rod_effect(rod.effect);
+        let effect = content.rod_effect(rod.effect.id());
         let shape = match effect.shape {
             RodShape::Burst => format!("burst, radius {}", effect.radius),
             other => other.id().to_string(),

@@ -283,7 +283,7 @@ fn rod_lines(stack: &Stack, lore: Lore<'_>) -> Vec<Line> {
     if !lore.is_identified(stack.object) {
         return vec![line(LineKind::Note, msg::describe::ROD_UNKNOWN)];
     }
-    let effect = content.rod_effect(rod.effect);
+    let effect = content.rod_effect(rod.effect.id());
     let holds = (Msg::new(msg::describe::ROD_HOLDS)
         .role("effect", Arg::said(data_line::rod_effect_name(&effect.id))))
     .role(

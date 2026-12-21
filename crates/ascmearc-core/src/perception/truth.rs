@@ -738,7 +738,7 @@ impl<'a> PerceptionView<'a> {
             return None;
         }
         let rod = self.content.object(stack.object).rod?;
-        let effect = self.content.rod_effect(rod.effect);
+        let effect = self.content.rod_effect(rod.effect.id());
         let cost = self.player.rod_cost(self.content, &rod);
         Some((cost, self.player.rod_reach(effect)))
     }

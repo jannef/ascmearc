@@ -697,7 +697,7 @@ fn bad_typed_data_is_refused() {
             "at most 2",
         ),
         (
-            "added = { type = \"fire\", damage = \"1d4\" }",
+            "added = { damage_type = \"fire\", damage = \"1d4\" }",
             "`added` is for weapons",
         ),
         (

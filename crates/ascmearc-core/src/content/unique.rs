@@ -16,7 +16,6 @@
 //! by which its power and lore are found again ([`Content::unique`]).
 
 use super::level::{ItemPartSpec, hand_made, item_part, magic_of};
-use super::object::AddedSpec;
 use super::status::{OnHit, OnHitSpec};
 use super::table::Table;
 use super::unique_parley::Parley;
@@ -72,7 +71,7 @@ pub enum Power {
     /// Its wearer walks the `terrains` (lava) as floor and takes no harm from fire on the ground
     /// (burning terrain, a fire zone); its every kick adds `kick` (2d6 fire) and sets a door it
     /// kicks alight; and every cell it steps off is left a weak fire of `trail` harm for `turns`
-    /// (`{ firewalk = ["lava"], kick = { type = "fire", damage = "2d6" }, trail = 2, turns = 2
+    /// (`{ firewalk = ["lava"], kick = { damage_type = "fire", damage = "2d6" }, trail = 2, turns = 2
     /// }`, Sindertread's; worn armour). Read in `world/levels/firewalk.rs`.
     Firewalk(Firewalk),
     /// Every melee or missile attack that misses its wearer adds +1 to their Dodge, without a
@@ -85,7 +84,7 @@ pub enum Power {
     /// 1 }`): read where a natural attack's `on_hit` is applied (`World::after_blow`), for the
     /// weapon that hit (a launcher's for its shots), through the attack's
     /// [`crate::combat::Profile`]. The target's resistance applies as to any `on_hit`. With
-    /// `added` (`added = { type = "poison", damage = "2d6" }`) its every hit also deals
+    /// `added` (`added = { damage_type = "poison", damage = "2d6" }`) its every hit also deals
     /// that damage, a rider of the weapon's attacks as an object's `added` is (resisted, never
     /// soaked), through the same profile.
     Inflict { hit: OnHit, added: Option<Rider> },
@@ -600,7 +599,7 @@ struct PowerSpec {
     chance: Option<u8>,
     severity: Option<u16>,
     /// Damage of a kind its hits add besides (`inflict` only).
-    added: Option<AddedSpec>,
+    added: Option<Rider>,
     vision: Option<String>,
     ward: Option<String>,
     /// The chance in a hundred that a hit on its wearer comes to nothing.
@@ -638,7 +637,7 @@ struct PowerSpec {
     /// The terrains its wearer walks as floor, the fire never harming them.
     firewalk: Option<Vec<String>>,
     /// What its wearer's kicks add (`firewalk` only).
-    kick: Option<AddedSpec>,
+    kick: Option<Rider>,
     /// The harm of the fire left where its wearer steps off (`firewalk` only).
     trail: Option<i32>,
     /// The most momentum its wearer's steps build.
@@ -1162,11 +1161,10 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
             .map_err(|m| format!("power: {m}"))?;
         // A weapon's fear is a roar's (the fear rule's check), never an `inflict`.
         super::status::fear_riders(content, [&hit]).map_err(|m| format!("power: {m}"))?;
-        let added = (p.added.as_ref())
-            .map(|a| a.resolve(content))
-            .transpose()
-            .map_err(|m| format!("power: {m}"))?;
-        return Ok(Power::Inflict { hit, added });
+        return Ok(Power::Inflict {
+            hit,
+            added: p.added,
+        });
     }
     if let Some(light) = &p.light {
         let id = (content.light_id(light))
@@ -1473,10 +1471,9 @@ fn firewalk(
     let terrains = (terrains.iter())
         .map(|t| (content.terrain_id(t)).ok_or_else(|| format!("power: unknown terrain `{t}`")))
         .collect::<Result<Vec<_>, _>>()?;
-    let kick = (p.kick.as_ref())
-        .ok_or("power: `firewalk` needs a `kick` (`{ type, damage }`)")?
-        .resolve(content)
-        .map_err(|m| format!("power: {m}"))?;
+    let kick = p
+        .kick
+        .ok_or("power: `firewalk` needs a `kick` (`{ damage_type, damage }`)")?;
     let trail = p.trail.unwrap_or(0);
     let turns = match p.turns {
         None => 0,

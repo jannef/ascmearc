@@ -17,5 +17,5 @@ object = "hobnailed_boots"
 kind = "boots"
 affixes = ["hardened=3", "hobnailed=4", "of_the_salamander=60", "of_the_ox=4", "featherweight=-30"]
 level = 40
-power = { firewalk = ["lava"], kick = { type = "fire", damage = "2d6" }, trail = 2, turns = 2, phrase = "Its wearer walks on lava and through fire unburnt. Their kicks burn, and the ground they step off is left burning." }
+power = { firewalk = ["lava"], kick = { damage_type = "fire", damage = "2d6" }, trail = 2, turns = 2, phrase = "Its wearer walks on lava and through fire unburnt. Their kicks burn, and the ground they step off is left burning." }
 lore = "Howay, it's only a bit warm."

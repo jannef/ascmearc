@@ -54,7 +54,8 @@
 //! burst's damage or a hex's status or zone on the cells it reaches. A flask is meant to be a
 //! potion too, with a `drink` table.
 
-use super::{Content, SpellId, StatusId, TrapNoise};
+use super::table::Ref;
+use super::{Content, SpellData, SpellId, StatusDef, StatusId, TrapNoise};
 use crate::dice::{Dice, Roll};
 use crate::noise::{SHATTER_NOISE, SoundKind};
 use crate::stats::Stat;
@@ -194,7 +195,7 @@ pub struct DrinkSpec {
     cures: Vec<String>,
     #[serde(default)]
     diseases: bool,
-    status: Option<String>,
+    status: Option<Ref<StatusDef>>,
     severity: Option<u16>,
     stat: Option<String>,
     points: Option<u8>,
@@ -226,11 +227,9 @@ impl DrinkSpec {
             ("cures", !self.cures.is_empty()),
             ("diseases", self.diseases),
         ];
-        let status = |name: Option<&str>| {
-            let name =
-                name.ok_or_else(|| format!("`drink`: a {} names its `status`", self.kind))?;
-            (content.status_id(name))
-                .ok_or_else(|| format!("`drink`: no status `{name}` in data/status/"))
+        let status = || {
+            (self.status.map(Ref::id))
+                .ok_or_else(|| format!("`drink`: a {} names its `status`", self.kind))
         };
         let severity = |_: StatusId| {
             (self.severity).ok_or_else(|| format!("`drink`: a {} needs `severity`", self.kind))
@@ -324,15 +323,14 @@ impl DrinkSpec {
                     ("diseases", self.diseases),
                     ("severity", self.severity.is_some()),
                 ])?;
-                let name = (self.status.clone())
-                    .ok_or_else(|| "`drink`: a harm names its `status`".to_string())?;
-                let status = (content.status_id(&name))
-                    .ok_or_else(|| format!("`drink`: no status `{name}` in data/status/"))?;
+                let status = status()?;
+                let def = content.status(status);
                 // Fear is the fear rule's: a Willpower difficulty, and only fear has one.
-                match (content.status(status).flees, self.difficulty) {
+                match (def.flees, self.difficulty) {
                     (true, None) => {
                         return Err(format!(
-                            "`drink`: `{name}` is fear: it takes a `difficulty`"
+                            "`drink`: `{}` is fear: it takes a `difficulty`",
+                            def.id
                         ));
                     }
                     (false, Some(_)) => {
@@ -348,7 +346,7 @@ impl DrinkSpec {
             }
             "boost" => {
                 only(&lending)?;
-                let status = status(self.status.as_deref())?;
+                let status = status()?;
                 Draught::Boost {
                     status,
                     severity: severity(status)?,
@@ -356,12 +354,13 @@ impl DrinkSpec {
             }
             "vision" => {
                 only(&[lending.as_slice(), &[("severity", self.severity.is_some())]].concat())?;
-                let status = status(self.status.as_deref())?;
+                let status = status()?;
                 Draught::Vision { status }
             }
             "haste" => {
                 only(&[lending.as_slice(), &[("status", self.status.is_some())]].concat())?;
-                let status = status(Some(HASTE))?;
+                let status = (content.status_id(HASTE))
+                    .ok_or_else(|| format!("`drink`: no status `{HASTE}` in data/status/"))?;
                 Draught::Haste {
                     status,
                     severity: severity(status)?,
@@ -369,7 +368,7 @@ impl DrinkSpec {
             }
             "resistance" => {
                 only(&[lending.as_slice(), &[("severity", self.severity.is_some())]].concat())?;
-                let status = status(self.status.as_deref())?;
+                let status = status()?;
                 Draught::Resistance { status }
             }
             "nourish" => {
@@ -398,7 +397,7 @@ impl DrinkSpec {
             }
             "status" => {
                 only(&lending)?;
-                let status = status(self.status.as_deref())?;
+                let status = status()?;
                 Draught::Status {
                     status,
                     severity: severity(status)?,
@@ -480,7 +479,7 @@ impl Flask {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ThrowSpec {
-    spell: String,
+    spell: Ref<SpellData>,
     #[serde(default)]
     rungs: u8,
     range: Option<u8>,
@@ -493,8 +492,7 @@ impl ThrowSpec {
     /// rest is the data author's (the owner): a rung past a ladder's end casts at its
     /// last, and a splash of any spell goes off as `world/health/flask.rs` says.
     pub(super) fn resolve(self, content: &Content) -> Result<Flask, String> {
-        let spell = (content.spell_id(&self.spell))
-            .ok_or_else(|| format!("`throw`: no spell `{}` in data/spells/", self.spell))?;
+        let spell = self.spell.id();
         let def = content.spell(spell);
         Ok(Flask {
             spell,

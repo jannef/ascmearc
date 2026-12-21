@@ -100,7 +100,7 @@ impl World {
             self.say(msg::magic::CANNOT_ZAP_YOURSELF);
             return Spent::Nothing;
         }
-        let effect = content.rod_effect(rod.effect);
+        let effect = content.rod_effect(rod.effect.id());
         let reach = self.state.player().rod_reach(effect);
         if effect.shape == RodShape::Burst
             && !self.within_reach(at, reach, crate::msg::combat::AIM_ZAP)
