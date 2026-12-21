@@ -1,8 +1,7 @@
-# The tavern's set (#2457): the organist at the portative in Godgifu's Gaesthus. Every voice of the
-# score on the one patch, `portative` (data/sounds/organ.toml): one small organ, both hands. The
-# score's tempos (the transcriber's: the prints have none) and no dynamics: a pipe organ's pipes
-# have one loudness, so the whole set plays at the default level and the hands are balanced by
-# gain alone.
+# The tavern's set: the organist at the portative in Godgifu's Gaesthus. Every voice of the score on
+# the one patch, `portative` (data/sounds/organ.toml): one small organ, both hands. The score's
+# tempos (the transcriber's: the prints have none) and no dynamics: a pipe organ's pipes have one
+# loudness, so the whole set plays at the default level and the hands are balanced by gain alone.
 #
 # THE SET: the estampie, the saltarello, and "Sumer is icumen in" (its tune over the two voices
 # of the pes), a bar of rest between each; after the rota's last bar, 2 s of silence and the

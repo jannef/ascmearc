@@ -1,7 +1,7 @@
-# Foraging (#547): living off the land, the Survival skill's use, chosen
-# from the abilities menu (`a`, Forage). Whoever is trained in Survival (skills/: the skill
-# with the `forage` benefit) can forage in the wild: on the overworld, or in a local area of it,
-# wherever the land has a row below, and never standing in water (or on ice).
+# Foraging: living off the land, the Survival skill's use, chosen from the abilities menu (`a`,
+# Forage). Whoever is trained in Survival (skills/: the skill with the `forage` benefit) can forage
+# in the wild: on the overworld, or in a local area of it, wherever the land has a row below, and
+# never standing in water (or on ice).
 #
 # A forage takes `seconds` of game time, in turns of the `forage` action (actions.toml); a
 # creature coming into view, a message, or a blow stops it, and a forage cut short finds nothing.
@@ -25,7 +25,7 @@
 #                  forage that found something, a player trained in Herbalism (skills/: the
 #                  skill with the `herbs` benefit) has its percent chance (one draw) of one of
 #                  these too, by weight (one draw), one of it: angelica root, and the herbs
-#                  of brewing that grow there (#1340; glowcap and mandrake are the dungeon's,
+#                  of brewing that grow there (glowcap and mandrake are the dungeon's,
 #                  gathered from the glowing fungus: herbs.toml)
 
 seconds = 600

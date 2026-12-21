@@ -1,5 +1,5 @@
-# The sexton of Līctūn, Cēaptūn's churchyard by the south road (#1258): Old Dudda, who digs the
-# graves and keeps the grass, and has a dry word for anyone who stops (his npc dialogue,
+# The sexton of Līctūn, Cēaptūn's churchyard by the south road: Old Dudda, who digs the graves and
+# keeps the grass, and has a dry word for anyone who stops (his npc dialogue,
 # campaigns/ascmearc/data/dialogue/lictun.toml). Peaceful, no quest, no service.
 [[creature]]
 id = "sexton"

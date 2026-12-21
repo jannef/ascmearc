@@ -1,4 +1,4 @@
-# A shop's counter (#3220, Cēaptūn's general store): scenery the player cannot pass but sees over.
+# A shop's counter (Cēaptūn's general store): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "counter"
 name = "counter"

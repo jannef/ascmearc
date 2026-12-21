@@ -1,7 +1,7 @@
-# Grundlēas, "the groundless" (#1010): steps going down in the empty
-# grass south of the Beorhtburna road, open to anyone who walks there. It has no last floor. Every
-# staircase, up or down, leads to a floor that has never been: what is left behind is gone, so
-# twenty floors down is twenty new floors back up.
+# Grundlēas, "the groundless": steps going down in the empty grass south of the Beorhtburna road,
+# open to anyone who walks there. It has no last floor. Every staircase, up or down, leads to a
+# floor that has never been: what is left behind is gone, so twenty floors down is twenty new floors
+# back up.
 
 [[dungeon]]
 id = "grundleas"
@@ -30,10 +30,9 @@ population_count = { per_1000 = 30, least = 25, most = 80 }
 # A forgotten floor keeps no trade: a shop's stock and debts would be gone at every stair.
 shops = { chance = 0 }
 
-# The fifth floor is a seal puzzle (#2640): walls nothing breaks,
-# no teleport, and two or three seal gates on the way to the `>`, each opened by a seal-stone
-# somewhere behind the player (`mapgen/seals.rs`). Always rooms, never caves; made anew at every
-# visit like every floor here.
+# The fifth floor is a seal puzzle: walls nothing breaks, no teleport, and two or three seal gates
+# on the way to the `>`, each opened by a seal-stone somewhere behind the player
+# (`mapgen/seals.rs`). Always rooms, never caves; made anew at every visit like every floor here.
 [[dungeon.levels]]
 from = 5
 to = 5
@@ -52,11 +51,10 @@ caves_level = { generator = { kind = "caves" }, size = [100, 40] }
 # 80, 10 at 90) down to one draw in 5 from danger 100 on.
 dread = { steps = [[30, 80], [50, 60], [70, 40]], halves = 10, least = 5 }
 
-# The layer bosses (#1118, `world/levels/layer_boss.rs`): every tenth
-# floor is kept by a unique boss of its own in its lair, a vault, and the floor's only way down is
-# in the lair, hidden until the boss dies. Each floor of that depth makes them again until the
-# boss is slain; after that, it is an ordinary floor. Past the last row, a tenth floor is an
-# ordinary floor too.
+# The layer bosses (`world/levels/layer_boss.rs`): every tenth floor is kept by a unique boss of its
+# own in its lair, a vault, and the floor's only way down is in the lair, hidden until the boss
+# dies. Each floor of that depth makes them again until the boss is slain; after that, it is an
+# ordinary floor. Past the last row, a tenth floor is an ordinary floor too.
 [[dungeon.endless.boss]]
 depth = 10
 creature = "gnaegan"

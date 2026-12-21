@@ -1,6 +1,6 @@
-# The test quarrel's three wizards (#1785; docs/dev/world.md "The quarrel"; `--scenario
-# quarrel`): the scholar who gives it in the quarrel hall, and the two rivals on the tops above.
-# The quest and its sides' words: data/quests/quarrel.toml.
+# The test quarrel's three wizards (docs/dev/world.md "The quarrel"; `--scenario quarrel`): the
+# scholar who gives it in the quarrel hall, and the two rivals on the tops above. The quest and its
+# sides' words: data/quests/quarrel.toml.
 
 [[dialogue]]
 npc = "scholar"

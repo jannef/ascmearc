@@ -1,11 +1,10 @@
-# Shops (#145), ADOM-like: a room with goods on its floor and a named shopkeeper
-# by its door. Everything lying in a shop is for sale while its keeper lives and is not angry:
-# look mode and stepping onto it show the price, picking it up adds the price to what you owe,
-# and you pay with `p` (or at the door: "Pay 40 gold and leave"). Dropping something the shop buys
-# gets an offer; dropping something you have not paid for puts it back. The keeper turns you back
-# at the door while you owe anything; leaving with unpaid goods any other way (through a wall dug
-# open) is theft: the keeper turns hostile and comes after you, and so does one you attack. A dead
-# keeper's goods are free to take.
+# Shops, ADOM-like: a room with goods on its floor and a named shopkeeper by its door. Everything
+# lying in a shop is for sale while its keeper lives and is not angry: look mode and stepping onto
+# it show the price, picking it up adds the price to what you owe, and you pay with `p` (or at the
+# door: "Pay 40 gold and leave"). Dropping something the shop buys gets an offer; dropping something
+# you have not paid for puts it back. The keeper turns you back at the door while you owe anything;
+# leaving with unpaid goods any other way (through a wall dug open) is theft: the keeper turns
+# hostile and comes after you, and so does one you attack. A dead keeper's goods are free to take.
 #
 # Prices: an object's `value` (objects.toml) times the shop's `markup`, and for what it buys its
 # `pays`, both in percent; your Presence moves both in your favour or against you (`presence`
@@ -29,7 +28,7 @@
 #   bundle    [least, most]: how many of a stackable object lie in one stack of generated stock
 #             (least at least 1)
 #   reach     goods that are no base item (potions, scrolls, wands, rods; an object with no
-#             `kind`) follow the shop's item level too (#2089): one comes once the item level plus
+#             `kind`) follow the shop's item level too: one comes once the item level plus
 #             `reach` reaches its own `level`, so a shop sells a little above what loot of its
 #             level finds (a base item, a weapon or a ring, comes only at its own level, as loot)
 #   floor     percent: such a good is no longer drawn once its `level` is below this share of the
@@ -110,7 +109,7 @@ never = [
     # Magic crystals and the rare materials: caught in salvage, never sold.
     "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
     "crystal_white", "heart_crystal", "soul_fetter",
-    # Scrap: what salvage leaves of a material too little for stock, worth nothing (#1777).
+    # Scrap: what salvage leaves of a material too little for stock, worth nothing.
     "scrap",
 ]
 buys = [
@@ -122,8 +121,8 @@ items = [6, 10]
 markup = 150
 pays = 30
 
-# Cēaptūn's general store (#1248): everything but arms and armour, which its smithy sells. A
-# town's own kind: no generated level has one.
+# Cēaptūn's general store: everything but arms and armour, which its smithy sells. A town's own
+# kind: no generated level has one.
 [[shop]]
 id = "town_store"
 name = "town store"
@@ -139,7 +138,7 @@ never = [
     # Magic crystals and the rare materials: caught in salvage, never sold.
     "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
     "crystal_white", "heart_crystal", "soul_fetter",
-    # Scrap: what salvage leaves of a material too little for stock, worth nothing (#1777).
+    # Scrap: what salvage leaves of a material too little for stock, worth nothing.
     "scrap",
 ]
 buys = [
@@ -171,9 +170,9 @@ items = [5, 9]
 markup = 130
 pays = 40
 
-# Cēaptūn's smithy (#1248): arms, missiles, and armour, the weaponsmith's and the armourer's
-# trades under one roof (cloaks are the general store's), and ingots to forge with. A town's own kind: no generated level
-# has one.
+# Cēaptūn's smithy: arms, missiles, and armour, the weaponsmith's and the armourer's trades under
+# one roof (cloaks are the general store's), and ingots to forge with. A town's own kind: no
+# generated level has one.
 [[shop]]
 id = "smithy"
 name = "smithy"
@@ -186,7 +185,7 @@ never = [
     # Magic crystals and the rare materials: caught in salvage, never sold.
     "crystal_black", "crystal_blue", "crystal_gold", "crystal_green", "crystal_red",
     "crystal_white", "heart_crystal", "soul_fetter",
-    # Scrap: what salvage leaves of a material too little for stock, worth nothing (#1777).
+    # Scrap: what salvage leaves of a material too little for stock, worth nothing.
     "scrap",
 ]
 buys = [
@@ -198,8 +197,8 @@ markup = 130
 pays = 40
 generated = false
 
-# Gimmwīc's gem dealer (#1434): loose gems, cut and uncut, and rings and amulets, and it buys
-# them all, and stock for setting. A town's own kind: no generated level has one.
+# Gimmwīc's gem dealer: loose gems, cut and uncut, and rings and amulets, and it buys them all, and
+# stock for setting. A town's own kind: no generated level has one.
 [[shop]]
 id = "gem_dealer"
 name = "gem dealer"
@@ -211,9 +210,9 @@ markup = 125
 pays = 45
 generated = false
 
-# Gimmwīc's outfitters (#1434): the makers' stock (ingots, billets, herbs, and essences), the
-# tools of the deep (picks, lanterns, rope), and food for the climb back. A town's own kind: no
-# generated level has one.
+# Gimmwīc's outfitters: the makers' stock (ingots, billets, herbs, and essences), the tools of the
+# deep (picks, lanterns, rope), and food for the climb back. A town's own kind: no generated level
+# has one.
 [[shop]]
 id = "outfitter"
 name = "outfitter"

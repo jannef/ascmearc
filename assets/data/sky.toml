@@ -18,7 +18,7 @@ latitude = 60.17
 tilt = 23.44
 midsummer = [6, 21]
 
-# The sky's events (eclipses, moons meeting, the great alignment; #3381) read these:
+# The sky's events (eclipses, moons meeting, the great alignment) read these:
 #
 #   sun_diameter   the sun's apparent diameter in degrees (default 0.53, Earth's sun's)
 #   moon_diameter  a standard moon's (size 100) apparent diameter from the world's centre, in
@@ -110,11 +110,10 @@ node_longitude = 120.0
 node_period_days = 1200
 distance = 32.0
 
-# Daylight and moonlight indoors (#3483): a roofed cell that lets light through (a room's
-# floor, a window) gets the light of open ground, the sky's, the sun's, and the moons', when it
-# lies a few steps from the open sky (each step to one of its eight neighbours, through roofed
-# cells that let light through): in through an open door, a window, or a gap in a roof. Walls
-# and shut doors stop it.
+# Daylight and moonlight indoors: a roofed cell that lets light through (a room's floor, a window)
+# gets the light of open ground, the sky's, the sun's, and the moons', when it lies a few steps from
+# the open sky (each step to one of its eight neighbours, through roofed cells that let light
+# through): in through an open door, a window, or a gap in a roof. Walls and shut doors stop it.
 #
 #   keep   the percent of the light kept at each step in, 0 to 100 (default 0)
 #   reach  the most steps it goes in, 0 to 16 (default 0: no light indoors)

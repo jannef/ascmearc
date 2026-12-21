@@ -1,8 +1,7 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). One of the grey dwarves
-# whose will has grown heavier than their hands: it chants from a few cells off (announced only,
-# as every creature caster's), its touch is a lash of will, and its stare frightens and holds
-# the eye.
-# A pale violet flicker where its will lands.
+# The duergar (content::duergar_roster_tests checks the numbers). One of the grey dwarves whose will
+# has grown heavier than their hands: it chants from a few cells off (announced only, as every
+# creature caster's), its touch is a lash of will, and its stare frightens and holds the eye. A pale
+# violet flicker where its will lands.
 [[creature]]
 id = "duergar_mindbreaker"
 level = 29

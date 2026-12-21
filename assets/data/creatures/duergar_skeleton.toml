@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 2). The bones of a grey dwarf, raised still in its helm and
-# still swinging its hammer as it was drilled to: steady and hard to put down. Arrows slip
-# between its ribs, a club shatters it; bloodless, and it leaves no corpse.
+# The undead roster (batch 2). The bones of a grey dwarf, raised still in its helm and still
+# swinging its hammer as it was drilled to: steady and hard to put down. Arrows slip between its
+# ribs, a club shatters it; bloodless, and it leaves no corpse.
 [[creature]]
 id = "duergar_skeleton"
 level = 15

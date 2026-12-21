@@ -1,5 +1,4 @@
-# Nightsight (the spell types design §7 entry 22): the potion of cat's eyes' status, half an
-# hour; it has one degree, so no ladder.
+# Nightsight: the potion of cat's eyes' status, half an hour; it has one degree, so no ladder.
 [[spell]]
 id = "nightsight"
 name = "Nightsight"

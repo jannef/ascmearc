@@ -1,11 +1,10 @@
 # Vault of the Ascmearc: the hall of standing stones, the lair of Līgetdrȳ the Storm-Wright,
-# Grundlēas's sixth layer boss (#1122). A long hall where
-# storm-light flickers in the crystals of its corners, set with standing stones in staggered rows,
-# and the Storm-Wright at its far end before the way down. The stones are the fight: each breaks
-# his line, so whoever comes crosses from one to the next under his lightning. Grundlēas's boss
-# row for its sixtieth floor names it, so it is stamped there, for certain, until he is slain, and
-# nowhere else. Its `>` is the floor's only way down: laid as plain floor, it opens when he dies
-# (`world/levels/layer_boss.rs`).
+# Grundlēas's sixth layer boss. A long hall where storm-light flickers in the crystals of its
+# corners, set with standing stones in staggered rows, and the Storm-Wright at its far end before
+# the way down. The stones are the fight: each breaks his line, so whoever comes crosses from one to
+# the next under his lightning. Grundlēas's boss row for its sixtieth floor names it, so it is
+# stamped there, for certain, until he is slain, and nowhere else. Its `>` is the floor's only way
+# down: laid as plain floor, it opens when he dies (`world/levels/layer_boss.rs`).
 name = "The hall of standing stones"
 dungeons = ["grundleas"]
 map = '''

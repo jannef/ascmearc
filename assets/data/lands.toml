@@ -1,9 +1,9 @@
-# The lands of the overworld's local areas (#2686; `content/lands.rs`, docs/dev/overworld.md):
-# how the local area behind an overworld cell is grown, by the cell's landscape (terrain/'s
-# `landscape`). One table per land, each required: plains, grassland, forest, dense_forest,
-# hills, swamp, farmland. A road, a river, or a lake gets none, and the loader refuses one: a road cell is
-# made as the land of most of its neighbors with the road through it, and river and lake cells
-# have no local area of their own (they lie along the sides of their neighbors').
+# The lands of the overworld's local areas (`content/lands.rs`, docs/dev/overworld.md): how the
+# local area behind an overworld cell is grown, by the cell's landscape (terrain/'s `landscape`).
+# One table per land, each required: plains, grassland, forest, dense_forest, hills, swamp,
+# farmland. A road, a river, or a lake gets none, and the loader refuses one: a road cell is made as
+# the land of most of its neighbors with the road through it, and river and lake cells have no local
+# area of their own (they lie along the sides of their neighbors').
 #
 # Fields:
 #   generator   { kind = ID, ... }: how the land grows, and the kind's numbers. `open`

@@ -1,12 +1,11 @@
-# The summoning hall (#520): the summoners, one to a room, to watch
-# what they call forth. You arrive in the lit hall to the south; each room opens onto it by a
-# door. West: a goblin wizard (G), who calls forth goblins, goblin archers, hobgoblins, and
-# wargs. Middle: a necromancer (N), who raises the lesser dead, and a cult chymist (C) beside him,
-# who hurls stinking flasks (a bomber, the potions wave 2 design §7). East: a dark wizard (D), who
-# calls forth devils. Open a door and the summoner behind it sees you: it summons at once, and
-# again every half a minute while its mana lasts. What comes is of its side, fights you, and pays
-# its experience when you kill it. The `summoners` scenario starts here; no stairs lead in or out.
-# What the fallen drop is rolled at this item level.
+# The summoning hall: the summoners, one to a room, to watch what they call forth. You arrive in the
+# lit hall to the south; each room opens onto it by a door. West: a goblin wizard (G), who calls
+# forth goblins, goblin archers, hobgoblins, and wargs. Middle: a necromancer (N), who raises the
+# lesser dead, and a cult chymist (C) beside him, who hurls stinking flasks (a bomber). East: a dark
+# wizard (D), who calls forth devils. Open a door and the summoner
+# behind it sees you: it summons at once, and again every half a minute while its mana lasts. What
+# comes is of its side, fights you, and pays its experience when you kill it. The `summoners`
+# scenario starts here; no stairs lead in or out. What the fallen drop is rolled at this item level.
 item_level = 10
 name = "The Summoning Hall"
 ambient = [48, 46, 42, 0]

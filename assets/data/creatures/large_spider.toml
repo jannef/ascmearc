@@ -1,7 +1,7 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): a spider
-# the size of a dog, the warren's and the under-dark's companion (#916): the goblins', drow's,
-# kobolds', and duergar's. Its bite poisons as the barrow spider's does. Wildlife: it fights no
-# one unless it is someone's.
+# the size of a dog, the warren's and the under-dark's companion: the goblins', drow's, kobolds',
+# and duergar's. Its bite poisons as the barrow spider's does. Wildlife: it fights no one unless it
+# is someone's.
 [[creature]]
 id = "large_spider"
 level = 2

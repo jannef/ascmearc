@@ -1,7 +1,7 @@
-# The second wave (#1138, the dread design §15 and §12 D14). A cock-sized lizard with a rooster's
-# comb and a serpent's tail, hissing in the dark: its peck stiffens the flesh it breaks
-# (Stiffening by touch, the basilisk's stone without the gaze), so a long fight with one ends in
-# stone. Small and soft: kill it before it pecks twice. What it stoned stands about as statues.
+# The second wave (the dread design §15 and §12 D14). A cock-sized lizard with a rooster's comb and
+# a serpent's tail, hissing in the dark: its peck stiffens the flesh it breaks (Stiffening by touch,
+# the basilisk's stone without the gaze), so a long fight with one ends in stone. Small and soft:
+# kill it before it pecks twice. What it stoned stands about as statues.
 [[creature]]
 id = "cockatrice"
 level = 7

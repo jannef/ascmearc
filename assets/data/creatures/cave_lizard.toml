@@ -1,6 +1,6 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the caves'
-# and the fens' lizard, scaled and patient, a companion of the kobolds' and lizardfolk's (#916).
-# Wildlife: it fights no one unless it is someone's.
+# and the fens' lizard, scaled and patient, a companion of the kobolds' and lizardfolk's. Wildlife:
+# it fights no one unless it is someone's.
 [[creature]]
 id = "cave_lizard"
 level = 2

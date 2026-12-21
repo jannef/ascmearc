@@ -1,7 +1,7 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# The matron mother of a drow house, its eldest priestess and its law, centuries old
-# and steeped in her goddess's favour: prayers from afar (announced only), a scourge of
-# serpents, and the house's treasure about her. A population draws her at most once a run.
+# The drow (content::drow_roster_tests checks the numbers). The matron mother of a drow house, its
+# eldest priestess and its law, centuries old and steeped in her goddess's favour: prayers from afar
+# (announced only), a scourge of serpents, and the house's treasure about her. A population draws
+# her at most once a run.
 [[creature]]
 id = "drow_matron"
 level = 50
@@ -30,8 +30,8 @@ mana = 130
 skills = { concentration = 130, spellcraft = 135 }
 resist = { poison = 50 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40, skills = { decipher_script = { gives = 14, up_to = 110 } } }
-# Trained to pray in its mail (the spell components creature review, #2827): Heavy armour at
-# the duergar's weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
+# Trained to pray in its mail (the spell components creature review): Heavy armour at the duergar's
+# weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
 weapon_skills = { heavy_armour = 80 }
 [creature.attack]
 damage = "4d8"

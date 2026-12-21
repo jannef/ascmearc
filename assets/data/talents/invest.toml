@@ -1,5 +1,5 @@
-# The merchant's class ability from level 1 (Invest; #1407, #3101): passive. Only its holder may
-# invest with the business partner, Factor Wulfrun (../invest.toml, world/classes/invest.rs).
+# The merchant's class ability from level 1 (Invest): passive. Only its holder may invest with the
+# business partner, Factor Wulfrun (../invest.toml, world/classes/invest.rs).
 [[talent]]
 id = "invest"
 name = "Invest"

@@ -1,6 +1,6 @@
-# The beasts (docs/dev/creatures.md): the farmyard hen (#1248), kept in Holtwīc's pen. It
-# opens no gate, so it stays behind the fence. Wildlife: it fights no one, strays nowhere, and no
-# population names it, so no quest ever draws it; never tamed.
+# The beasts (docs/dev/creatures.md): the farmyard hen, kept in Holtwīc's pen. It opens no gate, so
+# it stays behind the fence. Wildlife: it fights no one, strays nowhere, and no population names it,
+# so no quest ever draws it; never tamed.
 [[creature]]
 id = "chicken"
 level = 1

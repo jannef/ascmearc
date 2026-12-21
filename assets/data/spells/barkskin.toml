@@ -1,4 +1,5 @@
-# Willow's sway (id `barkskin`, #2588): the druid's and the ranger's boon, a body that sways out of a blow's way a while.
+# Willow's sway (id `barkskin`): the druid's and the ranger's boon, a body that sways out of a
+# blow's way a while.
 [[spell]]
 id = "barkskin"
 name = "Willow's sway"

@@ -33,12 +33,12 @@ text = "Dig in which direction? (Esc to cancel)"
 [disarm_way]
 text = "Disarm in which direction? (Esc to cancel)"
 
-# A condition in the status bar: Lēohtfōt's momentum at its most (a unique's, #2116).
+# A condition in the status bar: Lēohtfōt's momentum at its most (a unique's).
 [full_tilt]
 text = "Full tilt"
 
-# A condition in the status bar: misses gathered into Dodge (Fǣgerfōt, a unique's, #2128):
-# `count`, how many.
+# A condition in the status bar: misses gathered into Dodge (Fǣgerfōt, a unique's): `count`, how
+# many.
 [gathered]
 text = "Gathered {count:bare}"
 
@@ -76,8 +76,7 @@ text = "Looking: direction keys move, Esc or {own:bare} to stop."
 [look_hint_esc]
 text = "Looking: direction keys move, Esc to stop."
 
-# A condition in the status bar: Lēohtfōt's momentum (a unique's, #2116), one step built, and
-# two.
+# A condition in the status bar: Lēohtfōt's momentum (a unique's), one step built, and two.
 [momentum_one]
 text = "One step"
 

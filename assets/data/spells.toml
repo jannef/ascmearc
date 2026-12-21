@@ -4,8 +4,8 @@
 # A spell has a difficulty, 1 to 78 (spells/README.toml): the target number of its cast check
 # (miscast.toml). Its base mana is read off it by `[mana] curve` below: 4 to difficulty 12 (every
 # spell of difficulty 8 to 12 costs as one of 12, so a cantrip is a meaningful share of a
-# starting pool; #1264), then one a point, 70 at 78. Nothing says how much a spell of a
-# difficulty may do: its own data does.
+# starting pool), then one a point, 70 at 78. Nothing says how much a spell of a difficulty may do:
+# its own data does.
 #
 # A cast's mana (the one cost, magic design §5): the spell's base mana, × its shape's percent (a
 # burst's at its radius), × its resolution's `cost` percent, × (100 + the hindrance of the armour
@@ -38,7 +38,7 @@
 # cast_marks: the training marks a spell gains from each cast of it from its caster's own mana
 # that goes off (a fizzle, a scroll, a wand, or a flask marks nothing in it), counted by the
 # race's percent (races.toml `skill_marks_percent`), at most 255: they set its next roll's die
-# (skills.toml `[ladder]`; spells-as-skills, #3359).
+# (skills.toml `[ladder]`; spells-as-skills).
 #
 # First guesses, to be tuned by play (the magic design §12).
 cast_marks = 1
@@ -61,15 +61,15 @@ touch = { cost = 70 }
 [mana]
 curve = [[8, 4], [12, 4], [78, 70]]
 
-# [somatic]: how the armour worn hinders a spell's gestures (the spell components design §5,
-# #2820). The caster's **hindrance**, in percent: for each worn piece of an item class in
-# `classes`, its share is its weight in grams × `per_kg` ÷ 1000 tenths of a percent (its real
-# weight: a mithril piece hinders two fifths as much as steel), less its own Mage-wrought `spell_ease`
-# (whole points, never below 0); the shares summed and rounded down once to whole percent, then
-# Battle caster's `armour` ease. Only a spell with a somatic component pays it: its mana cost ×
-# (100 + hindrance) %, and its miscast difficulty + 1 per `armour_percent` (miscast.toml). From
-# `grip_at` percent, read before any ease (the armour you stand in, not how well you wear it),
-# every spell, verbal or somatic, is cast in the armoured grip (Battle caster).
+# [somatic]: how the armour worn hinders a spell's gestures (the spell components design §5). The
+# caster's **hindrance**, in percent: for each worn piece of an item class in `classes`, its share
+# is its weight in grams × `per_kg` ÷ 1000 tenths of a percent (its real weight: a mithril piece
+# hinders two fifths as much as steel), less its own Mage-wrought `spell_ease` (whole points, never
+# below 0); the shares summed and rounded down once to whole percent, then Battle caster's `armour`
+# ease. Only a spell with a somatic component pays it: its mana cost × (100 + hindrance) %, and its
+# miscast difficulty + 1 per `armour_percent` (miscast.toml). From `grip_at` percent, read before
+# any ease (the armour you stand in, not how well you wear it), every spell, verbal or somatic, is
+# cast in the armoured grip (Battle caster).
 [somatic]
 classes = ["body_armour", "helmets", "gloves", "boots", "shields"]
 per_kg = 20     # tenths of a percent per kilogram worn (2 %)

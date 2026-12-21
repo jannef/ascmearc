@@ -1,6 +1,6 @@
-# The demon roster (#449). A great vulture of a demon, man-shaped, feathered and beaked, whose
-# screech breaks the nerve of those it falls on. Until creatures cry out to an area, the screech
-# is the fear its talons bring.
+# The demon roster. A great vulture of a demon, man-shaped, feathered and beaked, whose screech
+# breaks the nerve of those it falls on. Until creatures cry out to an area, the screech is the fear
+# its talons bring.
 [[creature]]
 id = "vrock"
 level = 34

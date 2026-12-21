@@ -3,9 +3,9 @@
 # up), trains the character in skills and weapon skills, and gives a starting kit: no spells come
 # with it. Hit points, mana, and how much experience a level needs are the race's alone
 # (../races.toml), and every level gives everyone the same skill rolls (../skills.toml `[rolls]
-# base`) and talent picks (../experience.toml): a class adds none (#2807), and a class file naming
-# `hp`, `mana`, `experience`, `rolls`, or `bonus_talents` is refused.
-# This file holds only the notes below: a file of comments defines nothing.
+# base`) and talent picks (../experience.toml): a class adds none, and a class file naming `hp`,
+# `mana`, `experience`, `rolls`, or `bonus_talents` is refused. This file holds only the notes
+# below: a file of comments defines nothing.
 #
 # The classes are offered in path order, so the files are named `NN-id.toml` (`01-berserker.toml`):
 # the number keeps the order. The adventurers come first, then everyday folk; a new class takes
@@ -25,7 +25,7 @@
 #                 intelligence, willpower, presence; a missing one 0): a number (`1`) or
 #                 dice (`"1d3+1"`), rolled in the background when the character is made,
 #                 ADOM-like; the score is kept within 1 to 40. Each class rolls its key stats.
-#                 Classes give no stat penalties (#1800): no negative number or dice, and no
+#                 Classes give no stat penalties: no negative number or dice, and no
 #                 dice that can roll below zero (`"1d2-1"`, not `"1d3-2"`)
 #   alignment     the class's part of a new character's hidden alignment score (alignment.toml;
 #                 -1000 evil to 1000 good, default 0), added to the
@@ -40,7 +40,7 @@
 #   known_for     the skills the class is known for (its 2d6+10 ones; each one of `skills`): a
 #                 level-up roll on one throws the die one step up the skill ladder (skills.toml
 #                 `[ladder]`); a roll on one of the class's other skills adds 1 (default none).
-#                 It may name weapon skills and styles too (weapon_skills.toml, #2840): a roll
+#                 It may name weapon skills and styles too (weapon_skills.toml): a roll
 #                 on one throws a step up; one the class starts in (`weapon_skills`, `styles`,
 #                 their choices) adds 1 otherwise
 #   optional_skills  skills a new character may or may not start with (ADOM-like), by skill id:
@@ -111,7 +111,7 @@
 #                 merchant's Pack mule); given as the level comes, never picked, and not given
 #                 again to one who holds it already (default none); a talent is named once
 #                 A row may add `races = ["half_elf", "duergar"]`: a raced row, given only to
-#                 those races (the wizard's first spell by race, #3113). A class with raced rows
+#                 those races (the wizard's first spell by race). A class with raced rows
 #                 names each race it allows (all but `races_not`) in exactly one of them, or it
 #                 is refused
 #   faith         the faith the class's characters start in, by id in ../faiths/ (default none:

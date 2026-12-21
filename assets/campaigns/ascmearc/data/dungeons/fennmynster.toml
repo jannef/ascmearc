@@ -30,14 +30,13 @@ purse = { gems = { chance = 38 } }
 key = "iron_key"
 # The marsh is mild: its water freezes nowhere.
 temperature = 6
-# Danger 3 on the first floor to 10 on the eighth (squished from 4 to 11,
-# #534); nothing scales with the player. The fen wave: the marsh's beasts and things, the
-# minster's drowned dead, and the cult that came to them (the bog hag, unique, comes once a run).
-# Its types of level 11 (the fen ghoul, the wraith, the bog hag) come only out of depth, at the
-# bottom. Fey of damp and dark places (#452) haunt its cellars too: the pixie, the boggle, and the
-# darkling, each of either court. The drowned church's candlesticks, books, and lanterns stir too
-# (#483: animated objects).
-# Under the fen: bog iron and nothing else (#1389, data/mining.toml).
+# Danger 3 on the first floor to 10 on the eighth (squished from 4 to 11); nothing scales with the
+# player. The fen wave: the marsh's beasts and things, the minster's drowned dead, and the cult that
+# came to them (the bog hag, unique, comes once a run). Its types of level 11 (the fen ghoul, the
+# wraith, the bog hag) come only out of depth, at the bottom. Fey of damp and dark places haunt its
+# cellars too: the pixie, the boggle, and the darkling, each of either court. The drowned church's
+# candlesticks, books, and lanterns stir too (animated objects). Under the fen: bog iron and nothing
+# else (data/mining.toml).
 ores = ["iron"]
 danger = 3
 population = [
@@ -47,9 +46,9 @@ population = [
     "mud_golem", "cult_priest", "darkling", "marsh_troll", "bog_body", "wraith", "fen_ghoul",
     "bog_hag",
     "animated_candlestick", "animated_book", "animated_lantern", "animated_rug",
-    # The rosters placed (#531): more fey of the damp, the motes and the lesser ice
-    # elemental of the cold water, and the minster's dead in their stones and crypts: the stone
-    # haunt, the pale drinker, and the mummy. (The redcap, level 12, waits for deeper places.)
+    # The rosters placed: more fey of the damp, the motes and the lesser ice elemental of the cold
+    # water, and the minster's dead in their stones and crypts: the stone haunt, the pale drinker,
+    # and the mummy. (The redcap, level 12, waits for deeper places.)
     "sprite", "quickling", "satyr",
     "water_mote", "frost_mote", "lesser_ice_elemental",
     "stone_haunt", "pale_drinker", "mummy",

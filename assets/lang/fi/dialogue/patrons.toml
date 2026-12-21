@@ -1,7 +1,7 @@
 # A craftsperson's patron (campaigns/ascmearc/data/dialogue/patrons.toml), of the craftsperson's
-# race, each in that race's dialect (#1896); a human patron is a person of means: kirjakieli,
-# uncompromising. `{work:name}` is the thing asked for, in the nominative: the lines are worded
-# so it stands alone ("tämä: {work:name}"). "Hieno" is the quality grade by its name.
+# race, each in that race's dialect; a human patron is a person of means: kirjakieli,
+# uncompromising. `{work:name}` is the thing asked for, in the nominative: the lines are worded so
+# it stands alone ("tämä: {work:name}"). "Hieno" is the quality grade by its name.
 
 # Humans, half-elves, and half-orcs: kirjakieli.
 [ascmearc.patron]

@@ -1,7 +1,7 @@
-# Item classes (#189), as in ADOM: what kind of thing an object
-# is. Every item list (the inventory, picking up, dropping, what to eat or throw, what goes in an
-# equipment slot) groups its items by class, in the order of this file, each class under a header
-# with its name; within a class, items keep their order. Shops sell and buy by class (shops.toml).
+# Item classes, as in ADOM: what kind of thing an object is. Every item list (the inventory, picking
+# up, dropping, what to eat or throw, what goes in an equipment slot) groups its items by class, in
+# the order of this file, each class under a header with its name; within a class, items keep their
+# order. Shops sell and buy by class (shops.toml).
 #
 # Every object names its class (`class` in objects/). Each [[class]]:
 #   id       what objects and shops name it by
@@ -66,8 +66,8 @@ name = "Boots"
 kinds = ["boots"]
 group = "armour"
 
-# Clothing (#1173): everyday clothes and shoes for the body and the feet, no Defence and no
-# Protection, what a new character is dressed in; never magic, never loot.
+# Clothing: everyday clothes and shoes for the body and the feet, no Defence and no Protection, what
+# a new character is dressed in; never magic, never loot.
 [[class]]
 id = "clothing"
 name = "Clothing"
@@ -93,8 +93,8 @@ id = "tools"
 name = "Tools"
 kinds = ["tool", "pipe"]
 
-# Household goods (#483): candlesticks, teapots, brooms; what an animated household thing is made
-# of and leaves behind.
+# Household goods: candlesticks, teapots, brooms; what an animated household thing is made of and
+# leaves behind.
 [[class]]
 id = "household"
 name = "Household goods"

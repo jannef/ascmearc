@@ -1,6 +1,5 @@
-# Miscasts (#1271, #1288; "Miscasts"; `world/magic/miscast.rs`; fizzles, #2819): every spell cast
-# with the caster's own mana,
-# the player's or a creature's, makes a Spellcraft check as it is paid, before it goes off.
+# Miscasts ("Miscasts"; `world/magic/miscast.rs`; fizzles): every spell cast with the caster's own
+# mana, the player's or a creature's, makes a Spellcraft check as it is paid, before it goes off.
 # Scrolls, wands, and flasks make none: their magic is the item's.
 #
 # The check rolls 2d12 + the modifier of `stat` + Spellcraft's `cast` points (skills.toml: +2 at
@@ -39,7 +38,7 @@ safe_below = 75
 near = 6
 # A backfired summon (`backfire` on a call; `world/magic/backfire.rs`) brings its creatures in this
 # faction, not their own kind's: the berserk, hostile to everyone, the caster, the caster's foes,
-# and one another alike (#1311). Left out: their type's own faction.
+# and one another alike. Left out: their type's own faction.
 backfire_faction = "berserk"
 # A backfire's fallback harm (`backfire` on a spell with no backfire of its own;
 # `world/magic/backfire.rs`): its force in d6 by the spell's difficulty, one die and one more for

@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 2). A dead warrior risen from its mound to guard what was buried
-# with it: huge and heavy, blue-grey with the cold of the grave and hardened to it, often still
-# swinging the great axe it was laid down with.
+# The undead roster (batch 2). A dead warrior risen from its mound to guard what was buried with it:
+# huge and heavy, blue-grey with the cold of the grave and hardened to it, often still swinging the
+# great axe it was laid down with.
 [[creature]]
 id = "draugr"
 level = 12

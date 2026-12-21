@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A boggle: a slippery little troublemaker whose skin sweats oil, so blows slide off it
-# (its "oily hide" is natural Defence). It slips through doors where it pleases.
+# The fey roster. A boggle: a slippery little troublemaker whose skin sweats oil, so blows slide off
+# it (its "oily hide" is natural Defence). It slips through doors where it pleases.
 [[creature]]
 id = "boggle"
 level = 7

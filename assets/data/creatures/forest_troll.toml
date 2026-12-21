@@ -1,6 +1,6 @@
-# The troll tribe (#456). A lean, long-armed troll of the deep woods, mossy green and quicker
-# than any troll has a right to be: it runs its prey down, its claws leave wounds that bleed, and
-# it often carries a spear. Its wounds close as you watch, and fire hurts it more than steel.
+# The troll tribe. A lean, long-armed troll of the deep woods, mossy green and quicker than any
+# troll has a right to be: it runs its prey down, its claws leave wounds that bleed, and it often
+# carries a spear. Its wounds close as you watch, and fire hurts it more than steel.
 [[creature]]
 id = "forest_troll"
 level = 18

@@ -1,6 +1,5 @@
-# Farmland's barn (#2705; #2640): timber walls round a plank
-# floor, its wide doors gone, last year's turnips in a heap and the rope still on its peg.
-# Stamped only in farmland (`lands`).
+# Farmland's barn: timber walls round a plank floor, its wide doors gone, last year's turnips in a
+# heap and the rope still on its peg. Stamped only in farmland (`lands`).
 name = "The Barn"
 kind = "outdoor"
 lands = ["farmland"]

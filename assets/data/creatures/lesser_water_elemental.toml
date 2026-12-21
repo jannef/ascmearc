@@ -1,6 +1,6 @@
-# The elemental roster (#453): the water line's lesser rung. Rain and fen water gathered into a
-# walking shape: its blows soak through and weigh a man down, fire hisses on it, and lightning
-# runs right through it.
+# The elemental roster: the water line's lesser rung. Rain and fen water gathered into a walking
+# shape: its blows soak through and weigh a man down, fire hisses on it, and lightning runs right
+# through it.
 [[creature]]
 id = "lesser_water_elemental"
 level = 7

@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 6). A worm the length of a road, dead and no less hungry: it
-# burrows the deepest rock, its bite drinks the life out of the living, for good unless the body
-# holds on (a temple's mending gives it back), and it swallows them whole to be eaten. Not yet in any
-# dungeon's population.
+# The undead roster (batch 6). A worm the length of a road, dead and no less hungry: it burrows the
+# deepest rock, its bite drinks the life out of the living, for good unless the body holds on (a
+# temple's mending gives it back), and it swallows them whole to be eaten. Not yet in any dungeon's
+# population.
 [[creature]]
 id = "nightworm"
 level = 63

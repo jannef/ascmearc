@@ -1,6 +1,6 @@
-# Templates (#3022): layers a body carries whatever its species, the
-# half-elf's first. Its talents are the templates of `templates/`, each granted, never picked (no
-# free talent: never offered). Listed after Profane.
+# Templates: layers a body carries whatever its species, the half-elf's first. Its talents are the
+# templates of `templates/`, each granted, never picked (no free talent: never offered). Listed
+# after Profane.
 [[tree]]
 id = "template"
 name = "Template"

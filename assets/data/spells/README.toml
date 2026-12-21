@@ -2,7 +2,7 @@
 # priced by the cost table in ../spells.toml. Spells are numbered
 # in path order (saves will name them by index), so a new spell is a new file. This file holds
 # only the notes below: a file of comments defines nothing. The casters' spell abilities name
-# their spells here by id (a talent's `spell` effect); the one cast path casts them (#395).
+# their spells here by id (a talent's `spell` effect); the one cast path casts them.
 #
 # Fields:
 #   id, name      the spell's id and its name
@@ -154,7 +154,7 @@
 #                 `max`). A caster whose effective score reaches a rung's `AT` casts that rung;
 #                 below the first, the base. Talents and items may add rungs and change the
 #                 roll (the six hooks, ../talents/README.toml `spell_mod`).
-#   [spell.ranks]  what a caster gains as their value in the spell grows (#3359): a spell
+#   [spell.ranks]  what a caster gains as their value in the spell grows: a spell
 #                 is known at a value, as a skill is (10 as it is learned or as a class gives
 #                 it, up to 255), raised by its grimoire, casting, and level-up rolls
 #                 (../study.toml, ../spells.toml `cast_marks`). One entry a point, keyed `2` to

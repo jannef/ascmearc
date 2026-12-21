@@ -1,6 +1,5 @@
-# The quarry (M19): an old stone quarry under the hub, down the stairs
-# nook's `Q`. The place to dig, outside the safe showcase (nothing lives here, so nothing stops
-# a dig but you).
+# The quarry: an old stone quarry under the hub, down the stairs nook's `Q`. The place to dig,
+# outside the safe showcase (nothing lives here, so nothing stops a dig but you).
 #
 # West: the arrival room, with the stairs (<) back up to the hub, a pick-axe beside where you
 # start and a mattock below it. Ready one in the Tool slot (`e`), then dig with `U` and a
@@ -69,9 +68,9 @@ objects = ["mattock"]
 at = [7, 8]
 objects = ["unique:stonebiter"]
 
-# The three uniques of the drop pool (#1976), placed nowhere else: so tests and
-# captures can reach them. The Grandmother, Silverstrike (with arrows to shoot), and the
-# Radiant, whose light fills the dark arrival room once wielded.
+# The three uniques of the drop pool, placed nowhere else: so tests and captures can reach them. The
+# Grandmother, Silverstrike (with arrows to shoot), and the Radiant, whose light fills the dark
+# arrival room once wielded.
 [[pile]]
 at = [5, 11]
 objects = ["unique:grandmother"]
@@ -84,8 +83,8 @@ objects = ["unique:silverstrike", "arrow*20"]
 at = [9, 11]
 objects = ["unique:radiant"]
 
-# Two more of the pool (#2095, #2097): Demonsoul, a shield that breathes fire, and Deep Night, a
-# cloak that puts out the lights about its wearer.
+# Two more of the pool: Demonsoul, a shield that breathes fire, and Deep Night, a cloak that puts
+# out the lights about its wearer.
 [[pile]]
 at = [11, 11]
 objects = ["unique:demonsoul"]
@@ -94,13 +93,13 @@ objects = ["unique:demonsoul"]
 at = [11, 9]
 objects = ["unique:deep_night"]
 
-# The Cracked Resurrection Stone (#2098), for the same pool: a cursed ring that undoes deaths.
+# The Cracked Resurrection Stone, for the same pool: a cursed ring that undoes deaths.
 [[pile]]
 at = [11, 10]
 objects = ["unique:cracked_resurrection_stone"]
 
-# Three more of the pool (#2111, #2112, #2113): Scrift, a priest's mace that eases prayer;
-# Swīge, an amulet of silence; and Wyrtruma, a druid's staff that keeps called beasts.
+# Three more of the pool: Scrift, a priest's mace that eases prayer; Swīge, an amulet of silence;
+# and Wyrtruma, a druid's staff that keeps called beasts.
 [[pile]]
 at = [3, 9]
 objects = ["unique:scrift"]
@@ -113,9 +112,9 @@ objects = ["unique:swige"]
 at = [3, 11]
 objects = ["unique:wyrtruma"]
 
-# Three launchers of the pool (#2114, #2134, #2118), down the arrival room's east wall: Hagolscūr,
-# a sling whose stones bring down hail; Entbana, a sling against all bigger than Small (both with
-# stones to sling); Fēolaga, a bow whose arrows set a ranger's companion on what they strike.
+# Three launchers of the pool, down the arrival room's east wall: Hagolscūr, a sling whose stones
+# bring down hail; Entbana, a sling against all bigger than Small (both with stones to sling);
+# Fēolaga, a bow whose arrows set a ranger's companion on what they strike.
 [[pile]]
 at = [13, 5]
 objects = ["unique:hagolscur", "sling_stone*20"]
@@ -133,14 +132,14 @@ objects = ["unique:feolaga", "arrow*20"]
 at = [23, 4]
 objects = ["rock*4"]
 
-# The Masterpiece (#2100), a unique of the drop pool, placed nowhere else: in the arrival
-# room's south-west corner, so tests and captures can reach it.
+# The Masterpiece, a unique of the drop pool, placed nowhere else: in the arrival room's south-west
+# corner, so tests and captures can reach it.
 [[pile]]
 at = [3, 12]
 objects = ["unique:masterpiece"]
 
-# Three more of the drop pool (#2126, #2125, #2132), placed nowhere else: the Stick, Satisfaction,
-# and the Eorðfæst, along the arrival room's north wall.
+# Three more of the drop pool, placed nowhere else: the Stick, Satisfaction, and the Eorðfæst, along
+# the arrival room's north wall.
 [[pile]]
 at = [5, 5]
 objects = ["unique:stick"]
@@ -153,9 +152,8 @@ objects = ["unique:satisfaction"]
 at = [9, 5]
 objects = ["unique:eorthfaest"]
 
-# Three more of the pool (#2139, #2141, #2133), down the arrival room's west wall: Smoulder (with
-# bolts to shoot), whose bolts smoke where they land; Tiptoe and Hushfoot, on whose feet no trap
-# springs.
+# Three more of the pool, down the arrival room's west wall: Smoulder (with bolts to shoot), whose
+# bolts smoke where they land; Tiptoe and Hushfoot, on whose feet no trap springs.
 [[pile]]
 at = [3, 5]
 objects = ["unique:smoulder", "bolt*20"]
@@ -168,9 +166,9 @@ objects = ["unique:tiptoe"]
 at = [3, 7]
 objects = ["unique:hushfoot"]
 
-# Three more of the pool along the south wall (#2115, #2127, #2137): Hǣrsceorp, a hair shirt
-# that turns pain into stamina; the Kettle Hat, which rings when struck; and Scarhide, which keeps the
-# scars of every critical hit its wearer takes.
+# Three more of the pool along the south wall: Hǣrsceorp, a hair shirt that turns pain into stamina;
+# the Kettle Hat, which rings when struck; and Scarhide, which keeps the scars of every critical hit
+# its wearer takes.
 [[pile]]
 at = [5, 12]
 objects = ["unique:haersceorp"]
@@ -183,8 +181,8 @@ objects = ["unique:kettle_hat"]
 at = [9, 12]
 objects = ["unique:scarhide"]
 
-# Two more of the pool (#2123, #2124): Onrǣs, boots that make a charge free, at the south wall's
-# east end, and Gār, a spear that thrusts through to the one behind, on the west wall.
+# Two more of the pool: Onrǣs, boots that make a charge free, at the south wall's east end, and Gār,
+# a spear that thrusts through to the one behind, on the west wall.
 [[pile]]
 at = [11, 12]
 objects = ["unique:onraes"]
@@ -193,8 +191,7 @@ objects = ["unique:onraes"]
 at = [3, 8]
 objects = ["unique:gar"]
 
-# Three more of the pool (#2109, #2117, #2131), along the arrival room's north side: Wergild, the
-# Oath, and the Wrecend.
+# Three more of the pool, along the arrival room's north side: Wergild, the Oath, and the Wrecend.
 [[pile]]
 at = [5, 6]
 objects = ["unique:wergild"]
@@ -207,9 +204,9 @@ objects = ["unique:oath"]
 at = [9, 6]
 objects = ["unique:wrecend"]
 
-# Three more of the pool (#2110, #2136, #2130), placed nowhere else, along the arrival room's
-# north wall: Beornhama, a fur cloak whose bear rages for its wearer; Gorthak, a great axe whose
-# kills roar; and the Dōmgeorn, a gold amulet that makes every death its wearer sees theirs.
+# Three more of the pool, placed nowhere else, along the arrival room's north wall: Beornhama, a fur
+# cloak whose bear rages for its wearer; Gorthak, a great axe whose kills roar; and the Dōmgeorn, a
+# gold amulet that makes every death its wearer sees theirs.
 [[pile]]
 at = [5, 4]
 objects = ["unique:beornhama"]
@@ -222,9 +219,9 @@ objects = ["unique:gorthak"]
 at = [9, 4]
 objects = ["unique:domgeorn"]
 
-# Three of the pool for a thief, in the row above the start (#2119, #2120, #2138): the Fambles,
-# gloves whose knife-cuts pick pockets; the Stampers, boots for an unseen approach; and Snaffle, a
-# dagger whose hits take what the struck one carries.
+# Three of the pool for a thief, in the row above the start: the Fambles, gloves whose knife-cuts
+# pick pockets; the Stampers, boots for an unseen approach; and Snaffle, a dagger whose hits take
+# what the struck one carries.
 [[pile]]
 at = [5, 7]
 objects = ["unique:fambles"]
@@ -237,9 +234,9 @@ objects = ["unique:stampers"]
 at = [9, 7]
 objects = ["unique:snaffle"]
 
-# Three more of the pool across the arrival room below the start (#2121, #2122, #2140): Twifeald,
-# a staff whose single-target spells fork; Smitte, a knife whose cut spreads its wielder's hexes;
-# and the Sonneles, an amulet with which the dark strikes surely at the lit.
+# Three more of the pool across the arrival room below the start: Twifeald, a staff whose
+# single-target spells fork; Smitte, a knife whose cut spreads its wielder's hexes; and the
+# Sonneles, an amulet with which the dark strikes surely at the lit.
 [[pile]]
 at = [5, 9]
 objects = ["unique:twifeald"]
@@ -252,9 +249,9 @@ objects = ["unique:smitte"]
 at = [9, 9]
 objects = ["unique:sonneles"]
 
-# Three more of the pool along the east wall of the arrival room (#2116, #2128, #2129):
-# Lēohtfōt, boots whose steps build into a bare-handed blow; Fǣgerfōt, boots that gather every
-# miss into Dodge; and the Friþwebbe, an amulet before which a thinking foe may hold its hand.
+# Three more of the pool along the east wall of the arrival room: Lēohtfōt, boots whose steps build
+# into a bare-handed blow; Fǣgerfōt, boots that gather every miss into Dodge; and the Friþwebbe, an
+# amulet before which a thinking foe may hold its hand.
 [[pile]]
 at = [11, 5]
 objects = ["unique:leohtfot"]
@@ -267,9 +264,9 @@ objects = ["unique:faegerfot"]
 at = [11, 7]
 objects = ["unique:frithwebbe"]
 
-# Four more of the pool (#2135, #2142, #2143, #2144), along the arrival room's top row: the
-# Fyrwit, an amulet that senses objects through stone; Sindertread, boots that walk lava; the
-# Dierne, a silent mace; and Gorb, a dagger that eats what it kills.
+# Four more of the pool, along the arrival room's top row: the Fyrwit, an amulet that senses objects
+# through stone; Sindertread, boots that walk lava; the Dierne, a silent mace; and Gorb, a dagger
+# that eats what it kills.
 [[pile]]
 at = [4, 4]
 objects = ["unique:fyrwit"]

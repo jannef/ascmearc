@@ -1,5 +1,5 @@
-# A potion of sustenance (the potions wave 2 design §4.2): a food ration's
-# nutrition at once, never into Bloated. Utility draughts are sky blue.
+# A potion of sustenance: a food ration's nutrition at once, never into Bloated. Utility draughts
+# are sky blue.
 [[object]]
 id = "potion_of_sustenance"
 name = "potion of sustenance"

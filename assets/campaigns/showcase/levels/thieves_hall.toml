@@ -1,11 +1,10 @@
-# The thieves' hall (#1130): the creatures that rob you as
-# they fight, and the one that blinks to reach you. You arrive in the lit hall with a purse and a
-# scroll at your feet. North, behind three doors: a pixie (p), a nymph (n), and an imp (i), each of
-# whose blows may snatch a stack from your pack (the pixie and the imp what is small, the nymph
-# anything), then take nothing for a minute; they fight on, and what they took falls where they
-# die. South, past a row of statues no paw gets through: a blink dog (C), which sees you across
-# them and is suddenly beside you. The fey are of the Unseelie court here, so they hunt you. The
-# `thieves` scenario starts here; no stairs lead in or out.
+# The thieves' hall: the creatures that rob you as they fight, and the one that blinks to reach you.
+# You arrive in the lit hall with a purse and a scroll at your feet. North, behind three doors: a
+# pixie (p), a nymph (n), and an imp (i), each of whose blows may snatch a stack from your pack (the
+# pixie and the imp what is small, the nymph anything), then take nothing for a minute; they fight
+# on, and what they took falls where they die. South, past a row of statues no paw gets through: a
+# blink dog (C), which sees you across them and is suddenly beside you. The fey are of the Unseelie
+# court here, so they hunt you. The `thieves` scenario starts here; no stairs lead in or out.
 item_level = 10
 name = "The Thieves' Hall"
 ambient = [48, 46, 42, 0]

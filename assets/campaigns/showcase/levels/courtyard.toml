@@ -7,8 +7,8 @@
 # Heights (data/terrain/): the walls 1, trees (T) 2, the gazebo roof (=, o) 2, standing
 # stones (O) 3. The gazebo floor is roofed: no sun or sky reaches it, only its lamp.
 #
-# People (#146): a gardener (G) and a wandering bard (B), both peaceful: they talk (`C`), mutter
-# to themselves now and then, and swap places with you when they are in your way (#147).
+# People: a gardener (G) and a wandering bard (B), both peaceful: they talk (`C`), mutter to
+# themselves now and then, and swap places with you when they are in your way.
 #
 # East of the gazebo a flagstone path leads to a small timber hut (W, roof 2 tall) with a door in
 # its west wall: Grimbold's General Store, lit by a hanging lamp. Grimbold stands
@@ -54,13 +54,12 @@ map = '''
 "l" = { terrain = "plank_floor", light = "lamp" }
 ">" = { terrain = "stairs_down", to = "hub" }
 "@" = { terrain = "flagstones", spawn = "player" }
-# The courtyard's people (#146): a gardener tending the flower bed by the ruined wall, and a
-# wandering bard walking round the meadow east of the gazebo (north of the shop's hut). Chat with
-# them (`C`).
+# The courtyard's people: a gardener tending the flower bed by the ruined wall, and a wandering bard
+# walking round the meadow east of the gazebo (north of the shop's hut). Chat with them (`C`).
 "G" = { terrain = "grass", creature = "gardener", route = "E7 W7" }
 "B" = { terrain = "grass", creature = "bard", route = "E6 SE2 S3 SW2 W6 NW2 N3 NE2" }
 
-# Objects (M11): windfall apples under a tree, and a candle and a scroll left in the gazebo.
+# Objects: windfall apples under a tree, and a candle and a scroll left in the gazebo.
 [[pile]]
 at = [26, 7]
 objects = ["apple*3"]

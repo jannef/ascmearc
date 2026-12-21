@@ -1,5 +1,4 @@
-# Bind (the spell types design §7 entry 12): a foe held where it stands, Pinned for a few of its
-# actions; it may still strike.
+# Bind: a foe held where it stands, Pinned for a few of its actions; it may still strike.
 [[spell]]
 id = "bind"
 name = "Bind"

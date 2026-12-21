@@ -1,5 +1,4 @@
-# A lidded stone coffin (#1682): a grave, its name cut in the lid, which look
-# mode reads.
+# A lidded stone coffin: a grave, its name cut in the lid, which look mode reads.
 [[terrain]]
 id = "sarcophagus"
 name = "sarcophagus"

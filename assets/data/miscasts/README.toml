@@ -1,10 +1,10 @@
-# The miscast table (#1271): what befalls a caster whose
-# Spellcraft check failed (miscast.toml), made as the cast is paid. One `[[miscast]]` per file; a
-# campaign's data/miscasts/ may add more. The total rolled (miscast.toml) picks the one entry
-# whose range holds it: higher is worse. Boons stop at 16, the fizzles (#2819) take 17 to 22; the
-# rows ending below miscast.toml's `safe_below` (75) are protected: their harm never takes the
-# caster below 1 hit point, and none of them may backfire, drain, forget, summon, open a Pit, lay a fire zone, or
-# put on a status that ticks harm or mana (the loader refuses it, a campaign's entries too).
+# The miscast table: what befalls a caster whose Spellcraft check failed (miscast.toml), made as the
+# cast is paid. One `[[miscast]]` per file; a campaign's data/miscasts/ may add more. The total
+# rolled (miscast.toml) picks the one entry whose range holds it: higher is worse. Boons stop at 16,
+# the fizzles take 17 to 22; the rows ending below miscast.toml's `safe_below` (75) are protected:
+# their harm never takes the caster below 1 hit point, and none of them may backfire, drain, forget,
+# summon, open a Pit, lay a fire zone, or put on a status that ticks harm or mana (the loader
+# refuses it, a campaign's entries too).
 #
 # Fields:
 #   id        the entry's id

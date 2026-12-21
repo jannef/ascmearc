@@ -1,6 +1,6 @@
-# The elementals (#453): fire, earth, air, water, ice, and lightning given shape, from motes to
-# the eldest. They are hostile to the player and leave everyone else alone, as the delf's fire
-# things do (the cinder elemental, an elemental too, is of that faction).
+# The elementals: fire, earth, air, water, ice, and lightning given shape, from motes to the eldest.
+# They are hostile to the player and leave everyone else alone, as the delf's fire things do (the
+# cinder elemental, an elemental too, is of that faction).
 [[faction]]
 id = "elemental"
 name = "elementals"

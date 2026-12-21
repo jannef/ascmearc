@@ -1,18 +1,17 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The last duke of Ascmearc (#2645; #2715): the last of his line, where
-# it counts. He betrayed his oaths and failed to keep the sacred order of the realm, and what was
-# sealed deep beneath the march now leaks up; he is cursed for it, a tragic undead lord bound to
-# his castle and his crimes, with a mind still in him. Once a run (`unique`), in no population:
-# only his hall (vaults/dukes_hall.toml) on Heretogaburg's last floor places him. He never leaves
-# his hall's floor (`budge = "never"`: no stair-follower). Immune to poison, as the undead are,
-# and to Stiffening: no stone takes him.
+# The last duke of Ascmearc: the last of his line, where it counts. He betrayed his oaths and failed
+# to keep the sacred order of the realm, and what was sealed deep beneath the march now leaks up; he
+# is cursed for it, a tragic undead lord bound to his castle and his crimes, with a mind still in
+# him. Once a run (`unique`), in no population: only his hall (vaults/dukes_hall.toml) on
+# Heretogaburg's last floor places him. He never leaves his hall's floor (`budge = "never"`: no
+# stair-follower). Immune to poison, as the undead are, and to Stiffening: no stone takes him.
 #
 # He carries the ducal ring of Ascmearc as a trophy, not worn (so its ward is not his, and Steal
 # and the pilfering blows can lift it); his arms and armour are a duke's, rolled as gear is. His
-# numbers are the undead roster's formulas (#383) at level 40, a brute's, made a boss as the deep's
-# keepers are (xp_percent 200, a sure good drop).
+# numbers are the undead roster's formulas at level 40, a brute's, made a boss as the deep's keepers
+# are (xp_percent 200, a sure good drop).
 [[creature]]
 id = "last_duke"
 level = 40

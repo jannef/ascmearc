@@ -1,7 +1,6 @@
-# Seals (#2640; `content/seal.rs`, `world/fixtures/seal.rs`): the
-# marks a seal gate and a seal-stone bear. Striking a stone opens every gate of its mark, for
-# good. Optional: without this file no level has a seal; with it, the terrains `seal_gate`,
-# `seal_gate_open`, and `seal_stone` must exist.
+# Seals (`content/seal.rs`, `world/fixtures/seal.rs`): the marks a seal gate and a seal-stone bear.
+# Striking a stone opens every gate of its mark, for good. Optional: without this file no level has
+# a seal; with it, the terrains `seal_gate`, `seal_gate_open`, and `seal_stone` must exist.
 #
 # [[mark]]  in file order, which is the order a level's planner hands them out in (each gate of a
 #           floor takes the next `level` mark, so no two share a sign):
@@ -46,7 +45,7 @@ scope = "level"
 
 # Marks of the run. The showcase's pair bears the crown (its test tower's top holds the stone, a
 # vault on the sixth floor of the Depths the gate); which the game's own dungeons get is their
-# story's (#2640).
+# story's.
 [[mark]]
 id = "crown"
 name = "crown"

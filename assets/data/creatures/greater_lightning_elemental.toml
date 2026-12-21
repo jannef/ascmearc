@@ -1,5 +1,5 @@
-# The elemental roster (#453): the lightning line's greater rung. A great fork of lightning that
-# walks and does not fade.
+# The elemental roster: the lightning line's greater rung. A great fork of lightning that walks and
+# does not fade.
 [[creature]]
 id = "greater_lightning_elemental"
 level = 36

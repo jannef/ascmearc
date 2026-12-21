@@ -1,12 +1,12 @@
 # Why you came into the Ascmearc: the campaign's second chapter, after the road (the first
-# victory's errand, #2645). Every line is a reason to want the ducal
-# ring, told for who the character is; none gives anything (the errand is the run's, not a gift).
-# Each line sets its motive, a tag the errand's quest log entry and the Beorggeat endings' `ask`
-# are worded by (data/endings/; docs/dev/creatures.md "Quests"): `hired` (paid for the ring),
-# `debt`, `charged` (sent by an order, elders, partners), `claimant`, `prize` (wanted for
-# itself), `study` (to learn what it is), `trial` (to carry it and not want it), `mending` (to
-# heal the march): exactly one each, which the loader checks. A pretender's agent also sets
-# `pretender`, which the epilogue answers with `claimant` (data/epilogue/).
+# victory's errand). Every line is a reason to want the ducal ring, told for who the character is;
+# none gives anything (the errand is the run's, not a gift). Each line sets its motive, a tag the
+# errand's quest log entry and the Beorggeat endings' `ask` are worded by (data/endings/;
+# docs/dev/creatures.md "Quests"): `hired` (paid for the ring), `debt`, `charged` (sent by an order,
+# elders, partners), `claimant`, `prize` (wanted for itself), `study` (to learn what it is), `trial`
+# (to carry it and not want it), `mending` (to heal the march): exactly one each, which the loader
+# checks. A pretender's agent also sets `pretender`, which the epilogue answers with `claimant`
+# (data/epilogue/).
 [chapter]
 id = "errand"
 name = "Why you came"

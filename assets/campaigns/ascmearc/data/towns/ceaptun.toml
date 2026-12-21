@@ -1,6 +1,6 @@
-# Cēaptūn, the market town (levels/ceaptun.toml; "Goodwill", #1247). Every
-# quest its people give that the player completes (the Weyfarers' Gilde's, Wat's, included) makes
-# their services 5% cheaper, on top of any other discount, up to free (world/people/goodwill.rs).
+# Cēaptūn, the market town (levels/ceaptun.toml; "Goodwill"). Every quest its people give that the
+# player completes (the Weyfarers' Gilde's, Wat's, included) makes their services 5% cheaper, on top
+# of any other discount, up to free (world/people/goodwill.rs).
 #
 # Fields: id, name, people (who speaks for the town: npc or creature ids, as a quest's `giver`
 # names them), goodwill (percent off their services per quest of theirs completed), told (said
@@ -16,10 +16,10 @@ told = "Cēaptūn's folk think the better of you."
 levels = ["ceaptun"]
 faction = "ceaptun"
 
-# Its shops' restocking (#1735; data/rules/restock.toml, world/people/restock.rs): hundredths of
-# an item level more for each quest named once it is done (Fire in the deep: the drake dealt with
-# and the mines open again; A letter for the deep: trade with Gimmwīc's deep gnomes), and the
-# whole of the bonus of the player's stake with Factor Wulfrun.
+# Its shops' restocking (data/rules/restock.toml, world/people/restock.rs): hundredths of an item
+# level more for each quest named once it is done (Fire in the deep: the drake dealt with and the
+# mines open again; A letter for the deep: trade with Gimmwīc's deep gnomes), and the whole of the
+# bonus of the player's stake with Factor Wulfrun.
 [town.restock]
 quests = { fire_deep = 200, gnome_letter = 100 }
 invest = { share = 100 }
@@ -29,8 +29,8 @@ invest = { share = 100 }
 # register (`speech`: npc dialogues by race id, `default` for every race not named), placed on
 # cell `at` of level `level` as the town is first made.
 #
-# An aristocrat's own butler (#1405, #3546), for the Stipend (data/dialogue/servants.toml). They
-# lodge at the Gæsthūs, by its west wall, and hand over the family's stipend when spoken to.
+# An aristocrat's own butler, for the Stipend (data/dialogue/servants.toml). They lodge at the
+# Gæsthūs, by its west wall, and hand over the family's stipend when spoken to.
 [[town.servant]]
 talent = "stipend"
 level = "ceaptun"
@@ -38,10 +38,10 @@ at = [50, 4]
 creature = "butler"
 speech = { default = "servant", dwarf = "servant_dwarf", duergar = "servant_dwarf", elf = "servant_elf", halfling = "servant_halfling", gnome = "servant_halfling", goblin = "servant_goblin", kobold = "servant_goblin", ratfolk = "servant_goblin", drow = "servant_drow", lizardfolk = "servant_lizardfolk" }
 
-# A craftsperson's patron (#1421; world/crafting/patron.rs), for Patron (data/dialogue/patrons.toml): a
+# A craftsperson's patron (world/crafting/patron.rs), for Patron (data/dialogue/patrons.toml): a
 # well-to-do burgher lodging in the Gæsthūs's south-east corner, who commissions graded work from
-# the craftsperson's trades, advances the stock, and pays in full. The class ability comes at
-# level 12, so the patron is placed as the ability is given if the town is made by then.
+# the craftsperson's trades, advances the stock, and pays in full. The class ability comes at level
+# 12, so the patron is placed as the ability is given if the town is made by then.
 [[town.servant]]
 talent = "patron"
 level = "ceaptun"

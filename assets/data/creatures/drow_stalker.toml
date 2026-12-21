@@ -1,6 +1,5 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# A scout and cutpurse of the deep roads, quick and nearly soundless, who opens a
-# throat with a dagger steeped in venom.
+# The drow (content::drow_roster_tests checks the numbers). A scout and cutpurse of the deep roads,
+# quick and nearly soundless, who opens a throat with a dagger steeped in venom.
 [[creature]]
 id = "drow_stalker"
 level = 19

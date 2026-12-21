@@ -1,6 +1,6 @@
-# The demon roster (#449). A demon like a giant fly or mosquito with a man's face, whose wings
-# drone a sound that drags the mind toward sleep. With no sleep in the rules yet, its drone is
-# the transfixed status (every action twice as slow): a stupor the victim fights through.
+# The demon roster. A demon like a giant fly or mosquito with a man's face, whose wings drone a
+# sound that drags the mind toward sleep. With no sleep in the rules yet, its drone is the
+# transfixed status (every action twice as slow): a stupor the victim fights through.
 [[creature]]
 id = "chasme"
 level = 28

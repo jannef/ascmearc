@@ -61,7 +61,7 @@ stat = "dexterity"
 verb = "Make"
 
 # Leather, hardened leather, fur, dragonscale: primitive gear, made by hand without a smith
-# (#1337's answers: Woodcraft takes hide, sinew, and horn).
+# (Woodcraft takes hide, sinew, and horn).
 [[group]]
 group = "hide"
 name = "hide"
@@ -113,7 +113,7 @@ name = "lump"
 plural = "lumps"
 of = true
 
-# Knapped by hand, as primitive gear is made (#1339): Woodcraft's.
+# Knapped by hand, as primitive gear is made: Woodcraft's.
 [[material]]
 material = "flint"
 skill = "woodcraft"

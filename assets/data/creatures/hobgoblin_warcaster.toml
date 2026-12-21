@@ -1,7 +1,7 @@
-# The goblin tribe's second tier (#454). The war band's caster, who calls its curses from behind
-# the line (announced only, as every creature's spells until creature magic is designed) and
-# keeps a quarterstaff (its racial weapon) for whoever gets past it. A dull red flicker where its
-# spells land.
+# The goblin tribe's second tier. The war band's caster, who calls its curses from behind the line
+# (announced only, as every creature's spells until creature magic is designed) and keeps a
+# quarterstaff (its racial weapon) for whoever gets past it. A dull red flicker where its spells
+# land.
 [[creature]]
 id = "hobgoblin_warcaster"
 level = 14
@@ -26,7 +26,7 @@ stats = { strength = 14, dexterity = 14, toughness = 18, intelligence = 16, will
 base_hp = 17
 skills = { concentration = 52, spellcraft = 57 }
 on_eat = { message = "This hobgoblin meat is rank, and bitter.", vomit = 35, train = { willpower = 18 }, skills = { decipher_script = { gives = 5, up_to = 40 } } }
-# Light armour as its staff (#2827): it eases the studded leather's hindrance on its spells.
+# Light armour as its staff: it eases the studded leather's hindrance on its spells.
 weapon_skills = { staves = 30, light_armour = 30 }
 racial_weapon = "quarterstaff"
 [[creature.gear]]

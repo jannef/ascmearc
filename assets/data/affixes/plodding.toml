@@ -1,6 +1,6 @@
-# A curse (#1754): its wearer steps slower, the reverse of Fleet (one category, so boots are
-# never both). Rolled only on found loot and creature gear, very rarely; once worn it will not
-# come off (crates/ascmearc-core/src/world/items/curse.rs).
+# A curse: its wearer steps slower, the reverse of Fleet (one category, so boots are never both).
+# Rolled only on found loot and creature gear, very rarely; once worn it will not come off
+# (crates/ascmearc-core/src/world/items/curse.rs).
 [[prefix]]
 id = "plodding"
 name = "Plodding"

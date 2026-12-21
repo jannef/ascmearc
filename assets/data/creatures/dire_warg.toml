@@ -1,5 +1,5 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). The biggest of the orcs'
-# wolves, kept by their chieftains: as tall as a pony, quick, thick-hided, and its bite tears deep.
+# The orc tribe (content::orc_roster_tests checks the numbers). The biggest of the orcs' wolves,
+# kept by their chieftains: as tall as a pony, quick, thick-hided, and its bite tears deep.
 [[creature]]
 id = "dire_warg"
 level = 22

@@ -8,12 +8,12 @@
 #             "death" (the death screen is open)
 #     piece   the piece's id, the stem of its .abc and .toml
 #
-# A cue may name a performer instead of a place (#2457; docs/dev/music.md "A piece placed in the
-# world"): a creature type that plays the piece, on its own clock from the level's start, while it
-# stands beside its instrument going about its routine. The player hears it as any noise: as loud
-# as `loudness` at the instrument, carried round corners and through doors, against their hearing;
-# the music then sounds from the instrument, nearer louder, and muffled when it is heard and not
-# seen. A creature type performs one cue at most.
+# A cue may name a performer instead of a place (docs/dev/music.md "A piece placed in the world"): a
+# creature type that plays the piece, on its own clock from the level's start, while it stands
+# beside its instrument going about its routine. The player hears it as any noise: as loud as
+# `loudness` at the instrument, carried round corners and through doors, against their hearing; the
+# music then sounds from the instrument, nearer louder, and muffled when it is heard and not seen. A
+# creature type performs one cue at most.
 #
 #   [[cue]]
 #     performer   the creature type's id
@@ -30,8 +30,8 @@ piece = "rheingold_vorspiel"
 place = "death"
 piece = "wagner_death"
 
-# The organist of Godgifu's Gaesthus in Ceaptun (#2394), at his portative organ: heard across the
-# inn and a few steps out of its door.
+# The organist of Godgifu's Gaesthus in Ceaptun, at his portative organ: heard across the inn and a
+# few steps out of its door.
 [[cue]]
 performer = "organist"
 instrument = "portative_organ"

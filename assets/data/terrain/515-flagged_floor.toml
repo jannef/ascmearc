@@ -1,6 +1,6 @@
-# Dressed flags under a stone roof (#2759): the floor of a stone house on an outdoor level, such as
-# Līctūn's mausoleum, where neither sun nor sky reaches (`roofed`). The flagged path outside is
-# `flagstones`; a tower's own floor is `tower_floor`.
+# Dressed flags under a stone roof: the floor of a stone house on an outdoor level, such as Līctūn's
+# mausoleum, where neither sun nor sky reaches (`roofed`). The flagged path outside is `flagstones`;
+# a tower's own floor is `tower_floor`.
 [[terrain]]
 id = "flagged_floor"
 form = "ground"

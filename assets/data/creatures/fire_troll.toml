@@ -1,6 +1,6 @@
-# The troll tribe (#456). A troll of the burning deep, its hide cracked like cooling lava and
-# glowing in the cracks: the one troll fire does not stop, and the cold it hates. Its claws
-# sear, and its wounds close as you watch.
+# The troll tribe. A troll of the burning deep, its hide cracked like cooling lava and glowing in
+# the cracks: the one troll fire does not stop, and the cold it hates. Its claws sear, and its
+# wounds close as you watch.
 [[creature]]
 id = "fire_troll"
 level = 33

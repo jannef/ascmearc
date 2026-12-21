@@ -1,7 +1,7 @@
-# The second wave (#1138, the dread design §15 and §12 D14). A bull of black iron scales whose
-# breath is a grey vapour: what it harms stiffens unless it makes the Toughness check (a breath's
-# riders, as a dragon breathes: `combat = "dragon"`), and between breaths it gores. Four degrees
-# are stone, so a gorgon met twice in a room is a statue; doors and distance are the answer.
+# The second wave (the dread design §15 and §12 D14). A bull of black iron scales whose breath is a
+# grey vapour: what it harms stiffens unless it makes the Toughness check (a breath's riders, as a
+# dragon breathes: `combat = "dragon"`), and between breaths it gores. Four degrees are stone, so a
+# gorgon met twice in a room is a statue; doors and distance are the answer.
 [[creature]]
 id = "gorgon"
 level = 28

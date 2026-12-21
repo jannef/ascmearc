@@ -1,7 +1,6 @@
-# The undead roster (#383, batch 1). The corpse candle of Welsh lore (canwyll corff): a small pale
-# flame that drifts ahead of the dead along the way they will be carried. It glows, makes no
-# sound, passes through walls and doors, and its touch is cold. Nothing of it remains when it
-# goes out.
+# The undead roster (batch 1). The corpse candle of Welsh lore (canwyll corff): a small pale flame
+# that drifts ahead of the dead along the way they will be carried. It glows, makes no sound, passes
+# through walls and doors, and its touch is cold. Nothing of it remains when it goes out.
 [[creature]]
 id = "corpse_candle"
 level = 2

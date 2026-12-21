@@ -33,11 +33,11 @@
 # only the rules of the stats the cast spell's `[spell.scales]` name (damage's, else
 # Intelligence; reach's; duration's), `resisted` (a check won against a disease, a creature's
 # rider, aura, or drain, fear) only the rule of the stat the check was made with, and `crafted`
-# (long craft work done to its end, #1790) only the rule of the stat the work is made with: its
-# check's (stock.toml's and recipes.toml's professions: Strength for metal, Dexterity for wood,
-# bone, hide, sinew, stone, resin, and gems, Intelligence for a brew, Willpower for enchanting;
-# Temper Strength, Whittle Dexterity, a rig Dexterity, Make do and mend its material's, making
-# out a scroll Intelligence, a field forge Strength). The chances are first guesses.
+# (long craft work done to its end) only the rule of the stat the work is made with: its check's
+# (stock.toml's and recipes.toml's professions: Strength for metal, Dexterity for wood, bone, hide,
+# sinew, stone, resin, and gems, Intelligence for a brew, Willpower for enchanting; Temper Strength,
+# Whittle Dexterity, a rig Dexterity, Make do and mend its material's, making out a scroll
+# Intelligence, a field forge Strength). The chances are first guesses.
 
 [training]
 price_base = 20
@@ -462,8 +462,8 @@ marks = 10
 
 # A faint is a draw every turn while Fainting or Starving, some 25 faints an hour: a mark at
 # 20 % is about five an hour, a warning after an afternoon of fainting and a drop after a day or
-# two of it (#727; 10 marks a faint took a thousand in an afternoon, a drop at every check for
-# weeks after).
+# two of it (10 marks a faint took a thousand in an afternoon, a drop at every check for weeks
+# after).
 [[training.deed]]
 stat = "willpower"
 on = "fainted"

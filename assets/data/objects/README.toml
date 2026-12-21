@@ -34,7 +34,7 @@
 #             hidden: an unidentified amulet shows that it is gold and ruby
 #   ornament  the part a gem becomes when loot sets this object with one (a part id: `tip`),
 #             instead of its class's in gems.toml: staves are gem-tipped
-#   made_of   what its main part may be made of instead (#194): groups of
+#   made_of   what its main part may be made of instead: groups of
 #             materials (materials/README.toml: metal, wood, bone, stone, hide, cloth), material
 #             ids, or "any" (every material of a group: jewellery), e.g. `made_of = ["metal",
 #             "dragonbone"]`; it must allow the part's own material. A weapon's or ammunition's
@@ -85,7 +85,7 @@
 #   to_hit     a weapon's own bonus to hit (default 0)
 #   strength   the Strength a bow needs: each point short is -1 to hit and -1 damage
 #   tier       how quick it is in the hand: quick, light, standard, or great (every weapon and
-#              missile weapon, `kind = "weapon"` or `"launcher"`; #2834)
+#              missile weapon, `kind = "weapon"` or `"launcher"`)
 #   attack_cost what an attack with it costs instead of the `melee` action's (a missile weapon:
 #              the `shoot` action's): every weapon and missile weapon has one, within its tier's
 #              band (`[weapon_tiers]` in actions.toml). One made of another material costs more
@@ -139,7 +139,7 @@
 #              `light_armour` or `heavy_armour`): every object of an armour class (spells.toml
 #              `[somatic] classes`) names one, and nothing else does. The attacks aimed at its
 #              wearer and the wearer's gestured spells train it; its value raises the piece's
-#              `max_dex`, and gives Protection while the body armour names it (#2821)
+#              `max_dex`, and gives Protection while the body armour names it
 #
 # Ranged combat (`t` shoots or throws what is in the missile weapon slot, `T` chooses):
 #   range      how far a missile weapon shoots, in cells (without one it does not shoot);
@@ -220,9 +220,9 @@
 # Corpses are not listed here: every creature that leaves one has its own (`kobold_corpse`), made
 # from creatures.toml and hunger.toml, and only creatures that die leave them.
 #
-# Glyphs follow ADOM loosely: ) weapons, } missile weapons, / missiles, [ armor, ( tools,
-# ! potions, ? scrolls, % food, * stones and gems, $ coins, = rings, " amulets. As in ADOM, the
-# glyph is the object's class: shops (shops.toml) sell and buy by class.
+# Glyphs follow ADOM loosely:) weapons, } missile weapons, / missiles, [ armor, (tools, ! potions, ?
+# scrolls, % food, * stones and gems, $ coins, = rings, " amulets. As in ADOM, the glyph is the
+# object's class: shops (shops.toml) sell and buy by class.
 
 # Notes on the groups, in the order they were kept in:
 #

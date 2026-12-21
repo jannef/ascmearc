@@ -1,6 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). A warrior grown grey in
-# the delf's wars with the goblins' kin: a battle axe (its racial weapon), scale mail, an iron
-# helm, and a shield, now and then of a better make than they look.
+# The duergar (content::duergar_roster_tests checks the numbers). A warrior grown grey in the delf's
+# wars with the goblins' kin: a battle axe (its racial weapon), scale mail, an iron helm, and a
+# shield, now and then of a better make than they look.
 [[creature]]
 id = "duergar_veteran"
 level = 17

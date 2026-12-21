@@ -1,7 +1,7 @@
 # The folk of the four steadings (campaigns/ascmearc/data/dialogue/steadings.toml). Everyone is
-# human and has no `register` of their own, so all speak as commoners: Stadin slangi (#1896), the
-# old slang, spoken plain as Holtwīc's cottars speak it (country folk, no modern things), each
-# with a voice of their own: Goda leans on the loans, Brand hardly speaks.
+# human and has no `register` of their own, so all speak as commoners: Stadin slangi, the old slang,
+# spoken plain as Holtwīc's cottars speak it (country folk, no modern things), each with a voice of
+# their own: Goda leans on the loans, Brand hardly speaks.
 
 # Hwætestede.
 [ascmearc.eadwine]

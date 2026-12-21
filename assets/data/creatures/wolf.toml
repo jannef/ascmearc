@@ -1,7 +1,7 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the grey wolf
-# of the forests, which the druid's Call of the wild brings to their side (#839). Quick, keen of
-# nose and ear, and loud on its feet: a pack is heard coming. Wildlife: it fights no one unless
-# it is called, so it strays nowhere and no population names it.
+# of the forests, which the druid's Call of the wild brings to their side. Quick, keen of nose and
+# ear, and loud on its feet: a pack is heard coming. Wildlife: it fights no one unless it is called,
+# so it strays nowhere and no population names it.
 [[creature]]
 id = "wolf"
 level = 4

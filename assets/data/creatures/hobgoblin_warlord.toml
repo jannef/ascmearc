@@ -1,6 +1,6 @@
-# The goblin tribe's second tier (#454). The head of a hobgoblin host: a great sword (its racial
-# weapon) in both hands, heavy armour, and a war chest. Not unique: a host may have more than
-# one, and no quest waits for one. No place is deep enough for it yet, so it is in no population.
+# The goblin tribe's second tier. The head of a hobgoblin host: a great sword (its racial weapon) in
+# both hands, heavy armour, and a war chest. Not unique: a host may have more than one, and no quest
+# waits for one. No place is deep enough for it yet, so it is in no population.
 [[creature]]
 id = "hobgoblin_warlord"
 level = 24

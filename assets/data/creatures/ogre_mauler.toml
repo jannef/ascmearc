@@ -1,5 +1,5 @@
-# The giant tribe (#457): an ogre grown bigger and meaner than the rest, the one that walks in
-# front. It swings its maul (its racial weapon) and throws nothing: stones are the giants' trade.
+# The giant tribe: an ogre grown bigger and meaner than the rest, the one that walks in front. It
+# swings its maul (its racial weapon) and throws nothing: stones are the giants' trade.
 [[creature]]
 id = "ogre_mauler"
 level = 15

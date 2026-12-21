@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A pixie: a tiny winged trickster of powerful glamours. Its dust sends those it touches to
-# sleep, and its quick fingers lift what is small from a pack as it fights (`steals`, #1130). It
+# The fey roster. A pixie: a tiny winged trickster of powerful glamours. Its dust sends those it
+# touches to sleep, and its quick fingers lift what is small from a pack as it fights (`steals`). It
 # flies, without a sound.
 [[creature]]
 id = "pixie"

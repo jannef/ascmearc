@@ -3,8 +3,8 @@
 # with a faith or without. A prayer takes a minute; at its end one draw of the kinds, then one by
 # weight among that kind's outcomes. After a completed prayer the altar is spent with `exhaust`
 # percent, unless it blew apart. Weights are within each kind (each kind's sum to 100). The great
-# tier (#407) is rare: 6 in each of the boon and the bane. An altar named for one of the deep
-# powers draws its stranger's bane here too: one of the minor and moderate banes, never `burst`
+# tier is rare: 6 in each of the boon and the bane. An altar named for one of the deep powers draws
+# its stranger's bane here too: one of the minor and moderate banes, never `burst`
 # (world/faith/altar.rs). Messages stay vague: never a number, never the side.
 seconds = 60
 kinds = { boon = 35, nothing = 30, bane = 35 }

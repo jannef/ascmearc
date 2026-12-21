@@ -1,5 +1,5 @@
-# Stat training (#562, the combat progression design §9.2): the marks uses earn, the checks at a
-# level and once a day at 06:00. A system since the daily check (a rule a talent can change).
+# Stat training (the combat progression design §9.2): the marks uses earn, the checks at a level and
+# once a day at 06:00. A system since the daily check (a rule a talent can change).
 [[system]]
 id = "stat_training"
 name = "Stat training: marks and checks"

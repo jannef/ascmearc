@@ -44,8 +44,8 @@ text = ", +1 as your class trains it"
 [explain_halved]
 text = "; from {cap:bare} on the skill rises by half, rounded up"
 
-# The roll's division where it is more than halving (a weapon skill's, #2840): `cap`, the value
-# it is divided from; `by`, what by.
+# The roll's division where it is more than halving (a weapon skill's): `cap`, the value it is
+# divided from; `by`, what by.
 [explain_divided]
 text = "; from {cap:bare} on the skill rises by the roll divided by {by:bare}, rounded up"
 

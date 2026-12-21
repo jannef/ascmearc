@@ -1,8 +1,8 @@
-# The test tower's top floor (#1783): the hand-made level the highest generated floor's `<`
-# leads to (data/dungeons/tower_climb.toml's `top`). The clearing's size, the tower on the same
-# cells, and its `>` back down where the stair through the tower ends (`Content::fit_tower`
-# checks both). Outside the tower the open air (-), three storeys over the meadow (`below`,
-# `storey`): its seen cells show the meadow below (docs/dev/world.md).
+# The test tower's top floor: the hand-made level the highest generated floor's `<` leads to
+# (data/dungeons/tower_climb.toml's `top`). The clearing's size, the tower on the same cells, and
+# its `>` back down where the stair through the tower ends (`Content::fit_tower` checks both).
+# Outside the tower the open air (-), three storeys over the meadow (`below`, `storey`): its seen
+# cells show the meadow below (docs/dev/world.md).
 name = "The Test Tower's Top"
 kind = "outdoor"
 below = "tower_climb"

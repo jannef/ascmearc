@@ -1,6 +1,6 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# A high priestess of the spider goddess, second only to the matron of her house:
-# prayers from afar (announced only) and a scourge whose snakes sicken and weaken.
+# The drow (content::drow_roster_tests checks the numbers). A high priestess of the spider goddess,
+# second only to the matron of her house: prayers from afar (announced only) and a scourge whose
+# snakes sicken and weaken.
 [[creature]]
 id = "drow_high_priestess"
 level = 44
@@ -28,8 +28,8 @@ mana = 100
 skills = { concentration = 118, spellcraft = 123 }
 resist = { poison = 50 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40, skills = { decipher_script = { gives = 13, up_to = 100 } } }
-# Trained to pray in its mail (the spell components creature review, #2827): Heavy armour at
-# the duergar's weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
+# Trained to pray in its mail (the spell components creature review): Heavy armour at the duergar's
+# weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
 weapon_skills = { heavy_armour = 70 }
 [creature.attack]
 damage = "4d8"

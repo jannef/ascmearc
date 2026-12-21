@@ -1,5 +1,4 @@
-# Unbinding (the spell types design §7 entry 28): the hexes' statuses ended on oneself, as Remove
-# disease ends diseases.
+# Unbinding: the hexes' statuses ended on oneself, as Remove disease ends diseases.
 [[spell]]
 id = "unbinding"
 name = "Unbinding"

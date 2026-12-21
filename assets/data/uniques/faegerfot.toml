@@ -1,15 +1,14 @@
-# Fǣgerfōt (#2128), the elves' boots: a pair of soft boots for the drop pool (#2103; placed
-# nowhere else but the test world's quarry), item level 40. Soft boots are clothing, of no kind,
-# so the table names the kind its affixes work as (`kind = "boots"`). Every melee or missile
-# attack that misses its wearer adds +1 to their Dodge, without a cap, until one lands; a hit
-# (a sneak attack's too) or taking the boots off loses it all (its Gather power,
-# `world/combat/gather.rs`). +6 Dexterity (of the Lynx), +3 Dodge (of Evasion, past its
-# ladder's 2), +40 Dodging (of the Hare), Featherweight 50. Every value set by hand
-# (docs/dev/items.md "Unique items").
+# Fǣgerfōt, the elves' boots: a pair of soft boots for the drop pool (placed nowhere else but the
+# test world's quarry), item level 40. Soft boots are clothing, of no kind, so the table names the
+# kind its affixes work as (`kind = "boots"`). Every melee or missile attack that misses its wearer
+# adds +1 to their Dodge, without a cap, until one lands; a hit (a sneak attack's too) or taking the
+# boots off loses it all (its Gather power, `world/combat/gather.rs`). +6 Dexterity (of the Lynx),
+# +3 Dodge (of Evasion, past its ladder's 2), +40 Dodging (of the Hare), Featherweight 50. Every
+# value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "faegerfot"
 name = "Fǣgerfōt"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (docs/dev/items.md "The drop pool").
 pool = true
 object = "soft_boots"
 kind = "boots"

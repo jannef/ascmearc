@@ -27,8 +27,8 @@
 #              most 1)
 #
 # Visible but not embossed: beside a light an object's near half plainly brighter than its far
-# half (the owner, 2026-12-02: a few percent showed nothing); nothing in even light. Past about
-# 0.8 the far edge of a bright glyph beside a light goes nearly black.
+# half (a few percent showed nothing); nothing in even light. Past about 0.8 the far edge of a
+# bright glyph beside a light goes nearly black.
 
 lean = 0.05
 

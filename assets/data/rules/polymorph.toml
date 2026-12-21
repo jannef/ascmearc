@@ -1,4 +1,4 @@
-# Polymorph (#3022; `content/species.rs`): the species tables.
+# Polymorph (`content/species.rs`): the species tables.
 #
 # Every species has a racial table. A race's is its entry in races.toml. A creature type's is
 # derived from the type when the content loads, in the same shape; a type with a `race` uses

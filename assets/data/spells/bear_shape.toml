@@ -1,5 +1,5 @@
-# Bear shape (#3034, #3022): the druid's own body a bear's a while, its
-# gear melded; it ends as it eases away, at will (Resume your shape), or at death.
+# Bear shape: the druid's own body a bear's a while, its gear melded; it ends as it eases away, at
+# will (Resume your shape), or at death.
 [[spell]]
 id = "bear_shape"
 name = "Bear shape"

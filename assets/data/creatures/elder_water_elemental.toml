@@ -1,5 +1,5 @@
-# The elemental roster (#453): the water line's elder rung. An old water, from the springs under
-# the world: heavy as a river in spate.
+# The elemental roster: the water line's elder rung. An old water, from the springs under the world:
+# heavy as a river in spate.
 [[creature]]
 id = "elder_water_elemental"
 level = 42

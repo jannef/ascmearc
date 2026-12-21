@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 2). The shade of one who died mad, babbling without end: it
-# drifts through walls and doors, and its cold touch unravels the mind, for good unless the will
-# holds firm (a temple's mending gives it back). Blades and clubs pass half through it.
+# The undead roster (batch 2). The shade of one who died mad, babbling without end: it drifts
+# through walls and doors, and its cold touch unravels the mind, for good unless the will holds firm
+# (a temple's mending gives it back). Blades and clubs pass half through it.
 [[creature]]
 id = "gibbering_shade"
 level = 18

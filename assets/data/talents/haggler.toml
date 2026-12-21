@@ -1,5 +1,5 @@
-# The merchant's level 1, the one class ability on shop favour (#787): no longer a pick. A
-# quarter more Appraise training marks too, Arcane training's `school_marks` for one skill (#2806).
+# The merchant's level 1, the one class ability on shop favour: no longer a pick. A quarter more
+# Appraise training marks too, Arcane training's `school_marks` for one skill.
 [[talent]]
 id = "haggler"
 name = "Haggler"

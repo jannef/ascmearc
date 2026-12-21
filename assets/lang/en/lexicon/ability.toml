@@ -1,6 +1,6 @@
-# English's own words for the abilities the data does not name (`ability:<id>`, #3151): the
-# skill uses, the orders to allies, the place's offers, and the abilities the rules give without
-# data of their own, as the abilities menu shows them. Every other ability's name is the content's
+# English's own words for the abilities the data does not name (`ability:<id>`): the skill uses, the
+# orders to allies, the place's offers, and the abilities the rules give without data of their own,
+# as the abilities menu shows them. Every other ability's name is the content's
 # (`content/lexicon.rs`). Ids alphabetical.
 
 blood_magic = "Blood magic"

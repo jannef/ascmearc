@@ -1,6 +1,5 @@
-# A flask of tar (the potions wave 2 design §4.4): thrown, it
-# shatters into the Web spell's sticky strands where it breaks; drunk, it glues the teeth and
-# turns the stomach. Tar is amber.
+# A flask of tar: thrown, it shatters into the Web spell's sticky strands where it breaks; drunk, it
+# glues the teeth and turns the stomach. Tar is amber.
 [[object]]
 id = "flask_of_tar"
 name = "flask of tar"

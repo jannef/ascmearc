@@ -1,7 +1,6 @@
-# The fey roster (#452).
-# A meenlock: an insect-like horror of the dark that fills its prey with dread, and holds it
-# with paralysing claws to carry it off (what it makes of its captives waits for a mechanic).
-# Nearly all serve the Unseelie court.
+# The fey roster. A meenlock: an insect-like horror of the dark that fills its prey with dread, and
+# holds it with paralysing claws to carry it off (what it makes of its captives waits for a
+# mechanic). Nearly all serve the Unseelie court.
 [[creature]]
 id = "meenlock"
 level = 16

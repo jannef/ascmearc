@@ -1,7 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). A king of the grey
-# dwarves under the mountains, to whom the thanes bend the knee: a war hammer (its racial
-# weapon), plate armour, a great helm, and a large shield, all often of a better make than they
-# look, and a king's gold.
+# The duergar (content::duergar_roster_tests checks the numbers). A king of the grey dwarves under
+# the mountains, to whom the thanes bend the knee: a war hammer (its racial weapon), plate armour, a
+# great helm, and a large shield, all often of a better make than they look, and a king's gold.
 [[creature]]
 id = "duergar_king"
 level = 40

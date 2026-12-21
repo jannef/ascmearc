@@ -13,7 +13,7 @@
 #
 # seed         what every noise and every dab's own chance is drawn from
 #
-# [pace]       how often the scene is made again, times a second (#2538); how often a window
+# [pace]       how often the scene is made again, times a second; how often a window
 #              draws it is `pace.toml`'s
 #   wash       the wash and the particles' emitters, while anything moves (1 to 60)
 #   [pace.dabs] low, medium, max: by the graphics quality, the dabs while they move: a whole
@@ -22,7 +22,7 @@
 #              dabs' moments, so 30 with dabs 20 draws 40, evenly spaced, and every dab moment
 #              is drawn when it comes (only the particles move between two); `pace.toml`'s
 #              `still` while nothing in the scene moves at all. What each costs: the
-#              measurements on #2558
+#              measurements
 #
 # [canvas]     the dabs
 #   columns    about how many lie across the window (40 to 600)
@@ -124,7 +124,7 @@
 #              in) is 1/120 of a span wide and twice as high. A lit kind is lit by the
 #              `[[light]]`s and the night (its own colours under them), not by the wash.
 #
-# [death]      behind the death screen (#2391; docs/dev/rendering.md "The death scene"): the
+# [death]      behind the death screen (docs/dev/rendering.md "The death scene"): the
 #              world where the run ended drains of colour, turns to an old map drawn on
 #              parchment, and burns away from its edges into this night. Without it the death
 #              screen stands over the run as it ended. Times are seconds after the death screen
@@ -188,7 +188,7 @@ seed = 1444
 [pace]
 wash = 10
 
-# Low: today's pace before #2538, the dabs step visibly. Medium and Max: the dabs painted at
+# Low: the dabs step visibly. Medium and Max: the dabs painted at
 # every frame (`pace.toml`'s `[frames]`).
 [pace.dabs]
 low = 20

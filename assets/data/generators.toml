@@ -1,9 +1,9 @@
-# The generators of dungeon branch levels and their parameters (#1834; `content/generator.rs`,
-# docs/dev/mapgen.md "Generator parameters"): one table per kind, every parameter given. A
-# dungeon file picks a kind and overrides any of these, just those, in its `[dungeon.level]`
-# template or a `[[dungeon.levels]]` row: `generator = { kind = "caves", rock = 50 }`. A row's
-# `generator` of the template's kind layers over the template's field by field; one of another
-# kind starts from that kind's table here.
+# The generators of dungeon branch levels and their parameters (`content/generator.rs`,
+# docs/dev/mapgen.md "Generator parameters"): one table per kind, every parameter given. A dungeon
+# file picks a kind and overrides any of these, just those, in its `[dungeon.level]` template or a
+# `[[dungeon.levels]]` row: `generator = { kind = "caves", rock = 50 }`. A row's `generator` of the
+# template's kind layers over the template's field by field; one of another kind starts from that
+# kind's table here.
 #
 # A range is `[least, most]`, inclusive. A chance is in percent. The mines' `openness`, `lava`, and
 # `worked` and the minster's `flood` and `ruin` are ramps over the branch's floors of that kind,
@@ -151,8 +151,8 @@ pillar = 4
 # The kept way must cover at least this percent of the inner area.
 min_floor = 5
 # Random vaults a floor stamps, `[fewest, most]`, only those with one entrance (two would open a
-# second route), each dug to from the nearest floor by a cut of its own (#1849); none by default:
-# a branch gives its own, `generator = { kind = "passage", random_vaults = [2, 3] }`.
+# second route), each dug to from the nearest floor by a cut of its own; none by default: a branch
+# gives its own, `generator = { kind = "passage", random_vaults = [2, 3] }`.
 random_vaults = [0, 0]
 # Longest tunnel from a vault entrance to the way, and the side of the blocks lamps are scattered
 # over (as the caves').
@@ -279,11 +279,11 @@ open_door_odds = 20
 lit_area = 40
 lit_side = 14
 
-# A castle, built from the outside in (`mapgen/castle/`, #2640): the
-# curtain (a wall, a passage inside it, a wall), its towers, and its gatehouse are the branch's
-# site, the same on every floor (`mapgen/castle/site.rs`); each floor lays the great hall and the
-# ward along the middle, the ranges of rooms between them and the curtain, and the rooms' roles by
-# how many doors they lie from the way in. No corridors anywhere.
+# A castle, built from the outside in (`mapgen/castle/`): the curtain (a wall, a passage inside it,
+# a wall), its towers, and its gatehouse are the branch's site, the same on every floor
+# (`mapgen/castle/site.rs`); each floor lays the great hall and the ward along the middle, the
+# ranges of rooms between them and the curtain, and the rooms' roles by how many doors they lie from
+# the way in. No corridors anywhere.
 [castle]
 # How far it has fallen: walls between rooms fallen to rubble, heaps, the wall passage blocked in
 # places (`mapgen/ruin.rs`). From the branch's first castle floor to its last.

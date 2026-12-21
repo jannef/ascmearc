@@ -1,14 +1,13 @@
-# Deep Night (#2097): a wool cloak for the drop pool (#2103; placed nowhere else but the
-# test world's quarry), item level 40 as the pool's uniques are (#2004).
-# Worn, it hides its wearer (invisible, as the Invisible status hides one) and puts out
-# every light within ten cells of them while it is worn (`douse`: lamps, fires, and lights carried,
-# their own too; nothing is used up, and a light shines again once they are gone or the cloak is
-# off), and gives them darkvision to see by (its Vision power) and +4 Dexterity. Every value set
-# by hand (docs/dev/items.md "Unique items").
+# Deep Night: a wool cloak for the drop pool (placed nowhere else but the test world's quarry), item
+# level 40 as the pool's uniques are. Worn, it hides its wearer (invisible, as the Invisible status
+# hides one) and puts out every light within ten cells of them while it is worn (`douse`: lamps,
+# fires, and lights carried, their own too; nothing is used up, and a light shines again once they
+# are gone or the cloak is off), and gives them darkvision to see by (its Vision power) and +4
+# Dexterity. Every value set by hand (docs/dev/items.md "Unique items").
 [[unique]]
 id = "deep_night"
 name = "Deep Night"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (docs/dev/items.md "The drop pool").
 pool = true
 object = "wool_cloak"
 affixes = ["of_the_lynx=4"]

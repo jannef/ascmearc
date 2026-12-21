@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 5). The bones of a grown dragon, raised: claws and a long bare
-# tail, and no breath left in it (creature breath waits for creature magic). Its bones turn a
-# blade's point and shrug off arrows; a club shatters them, and it leaves no corpse. Not yet in
-# any dungeon's population.
+# The undead roster (batch 5). The bones of a grown dragon, raised: claws and a long bare tail, and
+# no breath left in it (creature breath waits for creature magic). Its bones turn a blade's point
+# and shrug off arrows; a club shatters them, and it leaves no corpse. Not yet in any dungeon's
+# population.
 [[creature]]
 id = "bone_dragon"
 level = 50

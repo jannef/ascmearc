@@ -1,6 +1,6 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the black
-# cat the length of a man that came down from the hills, a rare starting companion for any race
-# (#916). The quietest feet of any beast. Wildlife: it fights no one unless it is someone's.
+# cat the length of a man that came down from the hills, a rare starting companion for any race. The
+# quietest feet of any beast. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "panther"
 level = 6

@@ -1,5 +1,5 @@
-# The elemental roster (#453): the air line's lesser rung. A gust that keeps its shape: very
-# fast, hard to hit, and its blows buffet a man off balance.
+# The elemental roster: the air line's lesser rung. A gust that keeps its shape: very fast, hard to
+# hit, and its blows buffet a man off balance.
 [[creature]]
 id = "lesser_air_elemental"
 level = 10

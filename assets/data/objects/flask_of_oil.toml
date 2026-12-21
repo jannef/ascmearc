@@ -1,6 +1,5 @@
-# A flask of oil (the potions wave 2 design §4.4): thrown, it shatters
-# into the Slick spell's slick ground where it breaks; drunk, it is lamp oil, and the drinker
-# retches. Oil is colourless.
+# A flask of oil: thrown, it shatters into the Slick spell's slick ground where it breaks; drunk, it
+# is lamp oil, and the drinker retches. Oil is colourless.
 [[object]]
 id = "flask_of_oil"
 name = "flask of oil"

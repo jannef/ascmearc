@@ -1,5 +1,5 @@
-# The devil roster (#448). A towering, insect-like devil of the frozen hells: its claws carry a
-# cold that kills and slows. Immune to cold as to fire. Not yet in any dungeon's population.
+# The devil roster. A towering, insect-like devil of the frozen hells: its claws carry a cold that
+# kills and slows. Immune to cold as to fire. Not yet in any dungeon's population.
 [[creature]]
 id = "ice_devil"
 level = 55

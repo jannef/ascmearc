@@ -1,8 +1,8 @@
-# The death music's performance (docs/design/music.md §6; #2304, M4b; the score is #2392): which
-# patch plays each voice (assets/data/sounds/music.toml), where it sits, how loud it is against
-# the others; the score's own tempo marks (the transcriber's, as neither print has a metronome
-# mark) and its dynamics as defaults.toml reads them. It loops from bar 16, the Goetterdaemmerung
-# close, after the held pianissimo of bar 23, with 3 s of rest.
+# The death music's performance (docs/design/music.md §6): which patch
+# plays each voice (assets/data/sounds/music.toml), where it sits, how loud it is against the
+# others; the score's own tempo marks (the transcriber's, as neither print has a metronome mark) and
+# its dynamics as defaults.toml reads them. It loops from bar 16, the Goetterdaemmerung close, after
+# the held pianissimo of bar 23, with 3 s of rest.
 #
 # THE ORCHESTRA is seated as the Vorspiel's is (rheingold_vorspiel.toml, which says why):
 # first violins -0.65, seconds -0.35, violas 0.2, cellos 0.42, basses 0.65; the harps far left

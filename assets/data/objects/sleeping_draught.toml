@@ -1,6 +1,5 @@
-# A sleeping draught (the potions wave 2 design §4.4): a flask.
-# Thrown, it shatters into the Drowse spell's breath of slumber where it breaks; drunk, it makes
-# its drinker drowsy. Sleep is pink.
+# A sleeping draught: a flask. Thrown, it shatters into the Drowse spell's breath of slumber where
+# it breaks; drunk, it makes its drinker drowsy. Sleep is pink.
 [[object]]
 id = "sleeping_draught"
 name = "sleeping draught"

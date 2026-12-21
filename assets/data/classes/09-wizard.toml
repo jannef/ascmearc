@@ -22,13 +22,13 @@ kit = [
     "bread",
     "gold_coin*15",
 ]
-# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+# Spell scrolls more, each a random spell below difficulty 18.
 random_scrolls = { count = "1d3", below_difficulty = 18 }
-# The level table (the wizard design §4): nothing after level 1. Knock (#3110) and Mage armour
-# (#3111) are spells anyone may learn, and writing scrolls is anyone's (#3109). From level 2 on
-# a wizard grows as anyone does; its spells beyond its first come from scrolls and grimoires.
-# The first spell is its race's (the raced rows, §4.1, #3113), and it trains that spell's school
-# by `school_dice`: a wizard whose spell is Evocation rolls Evocation twice, summed.
+# The level table (the wizard design §4): nothing after level 1. Knock and Mage armour are spells
+# anyone may learn, and writing scrolls is anyone's. From level 2 on a wizard grows as anyone does;
+# its spells beyond its first come from scrolls and grimoires. The first spell is its race's (the
+# raced rows, §4.1), and it trains that spell's school by `school_dice`: a wizard whose spell is
+# Evocation rolls Evocation twice, summed.
 school_dice = "2d6+10"
 abilities = [
     { level = 1, talent = "scroll_adept" },

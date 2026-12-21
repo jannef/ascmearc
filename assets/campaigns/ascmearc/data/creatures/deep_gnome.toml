@@ -1,11 +1,11 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The deep gnomes of Gimmwīc (#1434; docs/dev/creatures.md), the town at the bottom of
-# Dēopgang: small, grey-skinned, bald folk of the deep, gem-cutters and smiths who would rather
-# make a thing than buy it. The townsfolk go about the town's lanes and workshops. Peaceful; they
-# talk, and mutter to themselves now and then, mostly about their work
-# (campaigns/ascmearc/data/dialogue/gimmwic.toml), in the Cornish of the deep.
+# The deep gnomes of Gimmwīc (docs/dev/creatures.md), the town at the bottom of Dēopgang: small,
+# grey-skinned, bald folk of the deep, gem-cutters and smiths who would rather make a thing than buy
+# it. The townsfolk go about the town's lanes and workshops. Peaceful; they talk, and mutter to
+# themselves now and then, mostly about their work (campaigns/ascmearc/data/dialogue/gimmwic.toml),
+# in the Cornish of the deep.
 [[creature]]
 id = "deep_gnome"
 name = "deep gnome"

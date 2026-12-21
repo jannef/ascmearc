@@ -1,10 +1,9 @@
-# Alignment (#254): good against evil, as ADOM has law against chaos. Every
-# character has a hidden alignment score from -1000 (as evil as can be) to 1000 (as good), never
-# shown as a number: the character screen, the character creation summary, and the `stats` dump
-# name the band it falls in. A new character starts at their race's `alignment` plus their
-# class's (races.toml, classes/). Creatures have a fixed `alignment` instead ("good",
-# "neutral", or "evil" in their files; a level legend entry may give one of its own), which the
-# player is never shown.
+# Alignment: good against evil, as ADOM has law against chaos. Every character has a hidden
+# alignment score from -1000 (as evil as can be) to 1000 (as good), never shown as a number: the
+# character screen, the character creation summary, and the `stats` dump name the band it falls in.
+# A new character starts at their race's `alignment` plus their class's (races.toml, classes/).
+# Creatures have a fixed `alignment` instead ("good", "neutral", or "evil" in their files; a level
+# legend entry may give one of its own), which the player is never shown.
 #
 # What the player does moves the score, by the [shift] below, diminishing ADOM-style: a deed in
 # the direction the score already leans moves it by its worth times the share of the way still

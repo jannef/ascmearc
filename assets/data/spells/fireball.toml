@@ -1,4 +1,4 @@
-# Fireball (the first spell list; the wizard's Fire burst of #395 folded into it):
+# Fireball (the first spell list; the wizard's Fire burst folded into it):
 # a burst of fire; its ladder of Intelligence ([spell.grows]) adds dice.
 [[spell]]
 id = "fireball"

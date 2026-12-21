@@ -1,9 +1,9 @@
-# The undead roster (#383, batch 5). A corpse become a living nest, its flesh heaving with green
-# worms that answer to it: a caster (its spells announced until magic is designed) whose touch
-# sends them burrowing into the living. Caught, burrowing worms are quick and may kill; a temple's
-# cure, or a root that cures disease, ends them. It sheds grave worms while it fights, six at most
-# (a summoning at no cost), and more crawl out of it when it dies (`dies_into`). Not yet in any
-# dungeon's population.
+# The undead roster (batch 5). A corpse become a living nest, its flesh heaving with green worms
+# that answer to it: a caster (its spells announced until magic is designed) whose touch sends them
+# burrowing into the living. Caught, burrowing worms are quick and may kill; a temple's cure, or a
+# root that cures disease, ends them. It sheds grave worms while it fights, six at most (a summoning
+# at no cost), and more crawl out of it when it dies (`dies_into`). Not yet in any dungeon's
+# population.
 [[creature]]
 id = "wormlord"
 level = 47

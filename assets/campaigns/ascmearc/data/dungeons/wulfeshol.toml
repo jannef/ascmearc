@@ -19,7 +19,7 @@ loot = [2, 4]
 purse = { gems = { chance = 15 } }
 # Danger 6 on the first floor to 9 on the fourth: his footpads and their
 # archers, the goblin bowmen he hires, and what lives in the dark under the roots.
-# Under the forest's roots: iron and copper (#1389, data/mining.toml).
+# Under the forest's roots: iron and copper (data/mining.toml).
 ores = ["iron", "copper"]
 danger = 6
 population = [

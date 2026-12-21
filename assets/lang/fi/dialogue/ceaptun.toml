@@ -1,10 +1,9 @@
 # The people of Cēaptūn (campaigns/ascmearc/data/dialogue/ceaptun.toml). Everyone here is
 # human. Reeve Leofric and Factor Wulfrun are the town's better-off (`register = "posh"`), so
-# they speak kirjakieli, uncompromising (#2087): Leofric official, saying "sinä" to the player;
-# Wulfrun prim and dry, saying "te", as her partners in trade do. The rest have no `register`
-# of their own, so they speak as commoners: Stadin slangi (#1896), a medieval market town's (no
-# modern things). Hild keeps her gentle tone inside it; prayers stay in the written language,
-# as prayers do.
+# they speak kirjakieli, uncompromising: Leofric official, saying "sinä" to the player; Wulfrun prim
+# and dry, saying "te", as her partners in trade do. The rest have no `register` of their own, so
+# they speak as commoners: Stadin slangi, a medieval market town's (no modern things). Hild keeps
+# her gentle tone inside it; prayers stay in the written language, as prayers do.
 
 # The townsfolk.
 [ascmearc.villager]
