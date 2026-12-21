@@ -127,8 +127,8 @@ impl FromStr for Duration {
 }
 
 /// A moment on the game clock: whole seconds since the calendar epoch (year 1, month 1, day 1,
-/// 00:00). Calendar fields are 1-based like dates are written (`day` 1 to 30, `month` 1 to 12);
-/// hours, minutes, and seconds start at 0.
+/// 00:00). Calendar fields are 1-based like dates are written (`day` 1 to [`DAYS_PER_MONTH`],
+/// `month` 1 to [`MONTHS_PER_YEAR`]); hours, minutes, and seconds start at 0.
 ///
 /// Kept with its top bit flipped in a `NonZeroU64`, so the one second it cannot hold,
 /// [`HOLE`] (some 290 billion years on), is the niche that keeps an `Option<GameTime>` at 8
@@ -151,7 +151,8 @@ impl GameTime {
     }
 
     /// The moment of a calendar date and time of day; `None` if any field is out of range
-    /// (`year` ≥ 1, `month` 1–12, `day` 1–30, `hour` 0–23, `minute` 0–59).
+    /// (`year` ≥ 1, `month` and `day` from 1 to their [`MONTHS_PER_YEAR`] and
+    /// [`DAYS_PER_MONTH`], `hour` 0–23, `minute` 0–59).
     pub fn from_calendar(year: u64, month: u32, day: u32, hour: u32, minute: u32) -> Option<Self> {
         let ok = year >= 1
             && (1..=MONTHS_PER_YEAR).contains(&u64::from(month))
@@ -179,7 +180,7 @@ impl GameTime {
         self.seconds() / YEAR + 1
     }
 
-    /// The month, 1 to 12.
+    /// The month, 1 to [`MONTHS_PER_YEAR`].
     pub const fn month(self) -> u32 {
         (self.seconds() % YEAR / MONTH) as u32 + 1
     }
@@ -189,7 +190,7 @@ impl GameTime {
         (self.seconds() % YEAR / MONTH) as usize
     }
 
-    /// The day of the month, 1 to 30.
+    /// The day of the month, 1 to [`DAYS_PER_MONTH`].
     pub const fn day(self) -> u32 {
         (self.seconds() % MONTH / DAY) as u32 + 1
     }

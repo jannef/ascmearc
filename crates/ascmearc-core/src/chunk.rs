@@ -1,6 +1,7 @@
-//! Chunks: the 120 × 120 squares a world-sized level is cut into (`docs/design/continuous-world.md`
-//! §3.1–§3.3). A cell (X, Y) is in chunk (X div 120, Y div 120); a chunked [`crate::level_grid::LevelGrid`]
-//! keeps only the chunks loaded, and a level keeps a [`crate::world::ChunkRecord`] per chunk.
+//! Chunks: the [`CHUNK`] × [`CHUNK`] squares a world-sized level is cut into
+//! (`docs/design/continuous-world.md` §3.1–§3.3). A cell (X, Y) is in chunk (X div [`CHUNK`],
+//! Y div [`CHUNK`]); a chunked [`crate::level_grid::LevelGrid`] keeps only
+//! the chunks loaded, and a level keeps a [`crate::world::ChunkRecord`] per chunk.
 
 use crate::geom::Pos;
 use serde::{Deserialize, Serialize};

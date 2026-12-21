@@ -3,12 +3,12 @@
 //! scrolled with up and down when the console is too short for it (the message history's way).
 //! Enter and Esc close it (the menu context's Confirm and Back); nothing on it can be chosen.
 //!
-//! It is seen two ways. **As the run begins** ([`StoryScreen::opening`]): 72 wide like the sign
-//! reveal, with the footer `Enter continue`, opened by the app once over a new run's first turn
-//! (`screens::on_run_start`; never on Continue or Resume, never under `--capture` or `--replay`,
-//! never for a run without a story) and by `--screen story`. **As page 8, "Story"**
-//! ([`StoryScreen::page`]): the info pages' width and tab line; for a character without a story
-//! it says "Your story is not written."
+//! It is seen two ways. **As the run begins** ([`StoryScreen::opening`]): `OPENING_WIDTH` wide like
+//! the sign reveal, with the footer `Enter continue`, opened by the app once over a new run's
+//! first turn (`screens::on_run_start`; never on Continue or Resume, never under
+//! `--capture` or `--replay`, never for a run without a story) and by
+//! `--screen story`. **As page 8, "Story"** ([`StoryScreen::page`]): the info pages' width and tab
+//! line; for a character without a story it says "Your story is not written."
 //!
 //! It reads the paragraphs from the perception snapshot when it opens
 //! ([`PerceptionView::story`]); no game time passes while it is open.
@@ -234,7 +234,7 @@ mod tests {
         assert!(text.contains(&format!("{name}'s story")), "{text}");
         assert!(text.contains("Enter continue"), "{text}");
         assert!(!text.contains("scroll"), "it fits: {text}");
-        // Every word of the story is on the screen, in order, inside the 72-wide panel.
+        // Every word of the story is on the screen, in order, inside the opening's panel.
         let story: Vec<String> = view
             .story()
             .into_iter()
