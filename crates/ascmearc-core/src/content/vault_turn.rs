@@ -158,6 +158,7 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         burial: _,
         below: _,
         storey: _,
+        ground_noise_pct,
         seals,
         no_teleport: _,
     } = template;
@@ -236,6 +237,7 @@ fn turned_template(template: &LevelTemplate, turn: Turn) -> LevelTemplate {
         burial: None,
         below: None,
         storey: 0,
+        ground_noise_pct: *ground_noise_pct,
         // Its seals of the run, each gate's inner side turned with it (`seal_run.rs`); it says
         // nothing of how teleports fare on its floor.
         seals: Seals {

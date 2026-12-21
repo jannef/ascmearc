@@ -368,6 +368,7 @@ pub fn embed(land: LevelTemplate, map: &LevelTemplate, at: Pos) -> LevelTemplate
         // A placed level is on the surface, never above another.
         below: _,
         storey: _,
+        ground_noise_pct: _,
         seals,
         no_teleport,
     } = map;
