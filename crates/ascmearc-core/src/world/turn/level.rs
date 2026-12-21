@@ -251,6 +251,7 @@ impl LevelState {
                 stairs: template.stairs.clone(),
                 seals: super::record::box_seals(template.seals.clone()),
                 no_teleport: template.no_teleport,
+                ground_noise_pct: template.ground_noise_pct,
                 pervading: template.pervading,
                 temperature: (!template.kind.is_sky_exposed()).then(|| {
                     (template.temperature)

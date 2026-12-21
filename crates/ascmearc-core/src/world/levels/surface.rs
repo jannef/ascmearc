@@ -71,6 +71,7 @@ pub(in crate::world) fn surface(
         floor: None,
         seals: Default::default(),
         no_teleport: false,
+        ground_noise_pct: map.ground_noise_pct,
         pervading: None,
         temperature: None,
         ice_until: crate::ice::tick_floor(now),
