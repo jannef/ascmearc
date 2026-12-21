@@ -392,11 +392,8 @@ fn cells_with(mask: &CellMask, spawn: u16) -> u64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::CONTENT;
     use ascmearc_core::content::MaskSet;
-
-    fn content() -> ascmearc_core::content::Content {
-        ascmearc_assets::content().expect("builtin content")
-    }
 
     #[test]
     fn fade_ramps_in_and_out() {
@@ -435,7 +432,7 @@ mod tests {
     // in the data's order, its glyphs the atlas's slots and its colours through the palette.
     #[test]
     fn every_kind_packs_into_its_row() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         let invert = |c: Rgb| Rgb::new(255 - c.r, 255 - c.g, 255 - c.b);
         let rows = kind_rows(kinds, invert, |c| c as u16);
@@ -470,7 +467,7 @@ mod tests {
     // in the engine.
     #[test]
     fn a_tint_goes_through_the_palette() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         // No built-in placement has a tint: a brazier's first one, tinted here.
         let brazier = content.terrain_id("brazier").expect("a brazier");
@@ -495,7 +492,7 @@ mod tests {
 
     #[test]
     fn rows_say_what_the_client_placed() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         let placer = Placer {
             kinds,
@@ -526,7 +523,7 @@ mod tests {
     // The list crosses when it changed, and only then; so does the mask.
     #[test]
     fn the_lists_cross_only_when_they_change() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         let placer = Placer {
             kinds,

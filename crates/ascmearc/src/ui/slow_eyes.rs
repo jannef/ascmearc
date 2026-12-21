@@ -261,8 +261,8 @@ mod tests {
     /// gives it; the factor at `when` seconds after each turn.
     fn into_the_tower_and_out(effects: &Effects, frozen: bool, when: f32) -> Vec<f32> {
         use ascmearc_core::World;
-        use std::sync::Arc;
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "wedertorr", None).expect("a run");
         // Midsummer's day at 10:00, under a clear sky: the sun high (a low winter sun's long
         // shadows, or clouds coming and going, would change the light on the way).

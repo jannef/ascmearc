@@ -429,8 +429,7 @@ mod tests {
     use clap::Parser;
 
     fn texts(messages: &[&Entry]) -> Vec<String> {
-        static CONTENT: std::sync::LazyLock<Content> =
-            std::sync::LazyLock::new(|| ascmearc_assets::content().expect("built-in content"));
+        use crate::test_support::CONTENT;
         let keys = ascmearc_core::lang::written_key;
         (messages.iter())
             .map(|m| ascmearc_core::messages::english(&CONTENT, m, &keys))
@@ -486,7 +485,7 @@ mod tests {
 
     #[test]
     fn a_new_run_starts_with_news_and_each_action_marks_what_was_read() {
-        let content = Arc::new(ascmearc_assets::content().expect("built-in content loads"));
+        let content = crate::test_support::CONTENT.clone();
         let store = SaveStore::from_args(&Args::parse_from(["ascmearc", "--capture", "x.png"]));
         let mut game = Game::new_run(content, &store, "showcase", None, None, None).expect("run");
         assert!(texts(&game.unread())[0].starts_with("Welcome to Showcase."));
@@ -503,7 +502,7 @@ mod tests {
 
     #[test]
     fn replays_keep_the_last_steps_events() {
-        let content = Arc::new(ascmearc_assets::content().expect("built-in content loads"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content.clone(), "showcase", None).expect("scenario starts");
         let mut replay = Replay::new(&world);
         for action in [Action::Move(Dir::N), Action::Move(Dir::N)] {
@@ -533,7 +532,7 @@ mod tests {
     /// `--character` start; never a capture, a replay, or a resumed character.
     #[test]
     fn only_a_run_made_in_a_window_has_its_story_due() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let dir = std::env::temp_dir().join(format!("ascmearc-story-{}", std::process::id()));
         let saves = dir.to_string_lossy().into_owned();
         let start = |extra: &[&str]| {

@@ -59,15 +59,12 @@ pub fn use_content(content: Arc<Content>) {
 /// built-in, loaded once and only when asked for.
 fn content() -> Arc<Content> {
     let set = CONTENT.read().ok().and_then(|c| c.clone());
-    set.unwrap_or_else(builtin)
+    set.unwrap_or_else(|| BUILTIN.clone())
 }
 
-/// The built-in content, loaded once: the tests' too.
-pub(crate) fn builtin() -> Arc<Content> {
-    static BUILTIN: LazyLock<Arc<Content>> =
-        LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("the built-in content loads")));
-    BUILTIN.clone()
-}
+/// The built-in content, loaded once: the tests' too (`test_support`).
+pub(crate) static BUILTIN: LazyLock<Arc<Content>> =
+    LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("the built-in content loads")));
 
 /// The code of the language the game is shown in (`language` in the settings, `--lang`); empty
 /// until one is chosen.

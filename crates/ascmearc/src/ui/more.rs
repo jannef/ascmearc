@@ -230,11 +230,10 @@ mod tests {
     use super::*;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
-    use std::sync::Arc;
 
     /// A showcase run after `walk` (all of it read), then `then` applied as the player's turn.
     fn game(walk: &str, then: &str) -> Game {
-        let content = Arc::new(ascmearc_assets::content().expect("built-in content loads"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("scenario starts");
         for action in parse_actions(walk).expect("actions") {
             world.apply(&action);

@@ -502,8 +502,8 @@ mod tests {
     use crate::render::color::LinearRgba;
     use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
+    use crate::test_support::CONTENT;
     use crate::ui::ScreenName;
-    use crate::ui::text::builtin as content;
     use clap::Parser;
     use glam::Vec2;
     use std::ffi::OsString;
@@ -517,7 +517,7 @@ mod tests {
 
     /// A client with the settings' defaults, no run, no screen open, and nowhere to write.
     fn client() -> Client {
-        Client::for_test(&args(&[]), content(), None)
+        Client::for_test(&args(&[]), CONTENT.clone(), None)
     }
 
     /// A run of the showcase, saved as `tamsin-1`.
@@ -526,7 +526,7 @@ mod tests {
     }
 
     fn game() -> Game {
-        let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
+        let world = ascmearc_core::World::new(CONTENT.clone(), "showcase", None).expect("a run");
         Game::from_world(world, "tamsin-1".into())
     }
 
@@ -608,7 +608,7 @@ mod tests {
             "x Enter",
         ]);
         let start = Start {
-            content: content(),
+            content: CONTENT.clone(),
             settings_store: SettingsStore::default(),
             settings: Settings::default(),
             bindings: Bindings::default(),
@@ -638,7 +638,7 @@ mod tests {
     fn the_startup_keys_wait_for_their_frame() {
         let quits_in = |flags: &[&str]| {
             let flags = [&["--keys", "Up Enter y"], flags].concat();
-            let mut client = Client::for_test(&args(&flags), content(), None);
+            let mut client = Client::for_test(&args(&flags), CONTENT.clone(), None);
             client.open_startup_screens();
             (0..5).position(|_| client.frame(&[], 0.0).quit)
         };
@@ -649,7 +649,7 @@ mod tests {
         let spaced = ["--keys-after-frames", "1", "--keys-every-frames", "2"];
         let mut client = Client::for_test(
             &args(&[&["--keys", "Up Enter y"], &spaced[..]].concat()),
-            content(),
+            CONTENT.clone(),
             None,
         );
         client.open_startup_screens();
@@ -657,7 +657,7 @@ mod tests {
 
         // The host's presses of that frame come after them: its Yes answers their dialog.
         let args = args(&["--keys", "Up Enter", "--keys-after-frames", "1"]);
-        let mut client = Client::for_test(&args, content(), None);
+        let mut client = Client::for_test(&args, CONTENT.clone(), None);
         client.open_startup_screens();
         let yes = press(KeyCode::KeyY, "y");
         assert!(
@@ -673,7 +673,7 @@ mod tests {
         let start = |flags: &[&str]| {
             let args = args(flags);
             let start = Start {
-                content: content(),
+                content: CONTENT.clone(),
                 settings_store: SettingsStore::default(),
                 settings: Settings::default(),
                 bindings: Bindings::default(),
@@ -760,7 +760,7 @@ mod tests {
         world.apply(&ascmearc_core::Action::Wait);
         let turn = world.turn();
         client.on_page_hidden();
-        let crate::save::Resume::Loaded(saved) = client.saves.resume("tamsin-1", &content()) else {
+        let crate::save::Resume::Loaded(saved) = client.saves.resume("tamsin-1", &CONTENT) else {
             panic!("the run was saved");
         };
         assert_eq!(saved.turn(), turn);
@@ -880,7 +880,7 @@ mod tests {
     fn the_particles_cross_once_and_time_alone_sends_none_again() {
         use crate::frontend::particles::EMITTER_FIELD;
         use ascmearc_core::content::MaskSet;
-        let mut world = ascmearc_core::World::new(content(), "forest", None).expect("a run");
+        let mut world = ascmearc_core::World::new(CONTENT.clone(), "forest", None).expect("a run");
         let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
         for action in actions.expect("actions") {
             world.apply(&action);
@@ -893,7 +893,7 @@ mod tests {
         };
         let first = client.frame(&[resized], 0.0);
         let kinds = first.particles.kinds.expect("the kinds table");
-        assert_eq!(kinds.len(), content().particles().kinds().len());
+        assert_eq!(kinds.len(), CONTENT.particles().kinds().len());
         let emitters = first.particles.emitters.expect("the emitters");
         let fields = emitters.iter().filter(|e| e.flags & EMITTER_FIELD != 0);
         // The motes in the light's row too: it spawns only on roofed cells, of which there are
@@ -941,7 +941,7 @@ mod tests {
     #[test]
     fn the_graphics_quality_cuts_chains_and_reduced_effects_sends_no_emitters_at_any() {
         use crate::settings::GraphicsQuality;
-        let mut world = ascmearc_core::World::new(content(), "forest", None).expect("a run");
+        let mut world = ascmearc_core::World::new(CONTENT.clone(), "forest", None).expect("a run");
         let actions = ascmearc_core::action::parse_actions("skip:330m weather:heavy");
         for action in actions.expect("actions") {
             world.apply(&action);
@@ -955,7 +955,7 @@ mod tests {
         let first = client.frame(&[resized], 0.0);
         assert!(!first.particles.emitters.expect("the emitters").is_empty());
         assert_eq!(first.particles.params.chain_depth, 3, "Max: the content's");
-        let limits = *content().particles().limits();
+        let limits = *CONTENT.particles().limits();
         for quality in [GraphicsQuality::Medium, GraphicsQuality::Low] {
             client.settings.graphics_quality = quality;
             let frame = client.frame(&[], 0.0);
@@ -1320,7 +1320,7 @@ mod tests {
         let start = shown(&mut left, &[resized()]);
         let sent = start.solid.as_ref().expect("the solid field, empty");
         assert!(sent.size == [1, 1] && sent.cells == [0], "the empty field");
-        let world = ascmearc_core::World::new(content(), "glow", None).expect("a run");
+        let world = ascmearc_core::World::new(CONTENT.clone(), "glow", None).expect("a run");
         left.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
         for _ in 0..8 {
             let played = left.frame(&[], 0.25);
@@ -1406,7 +1406,7 @@ mod tests {
     /// A dead player's run, framed a quarter of a second at a time for a minute: the client
     /// and each frame's wait.
     fn death_waits() -> (Client, Vec<std::time::Duration>) {
-        let content = content();
+        let content = CONTENT.clone();
         let world = crate::test_support::bled_out(content.clone());
         let game = Game::from_world(world, "pip-1".into());
         let mut client = Client::for_test(&args(&[]), content, Some(game));
@@ -1436,7 +1436,7 @@ mod tests {
     // field is the empty one.
     #[test]
     fn the_death_scene_draws_nothing_of_the_runs_solid_field() {
-        let content = content();
+        let content = CONTENT.clone();
         let world = crate::test_support::bled_out(content.clone());
         let game = Game::from_world(world, "pip-1".into());
         let mut client = Client::for_test(&args(&[]), content, Some(game));
@@ -1501,7 +1501,7 @@ mod tests {
     fn a_run_is_drawn_at_the_frame_pace_and_at_still_when_nothing_moves() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *content().pace();
+        let pace = *CONTENT.pace();
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let resized = InputEvent::Resized {
             size: [1280, 720],
@@ -1548,7 +1548,7 @@ mod tests {
     fn an_easing_exposure_keeps_a_still_run_at_the_frame_pace() {
         use crate::settings::{EffectSwitches, GraphicsQuality};
         use std::time::Duration;
-        let pace = *content().pace();
+        let pace = *CONTENT.pace();
         let every = |rate: f32| Duration::from_secs_f32(1.0 / rate);
         let (frames, still) = (every(pace.frames(GraphicsQuality::Max)), every(pace.still));
         let mut client = client();

@@ -607,11 +607,10 @@ mod tests {
     use super::*;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
-    use std::sync::Arc;
 
     /// A human warrior of the showcase brought to level 3 (skill rolls and a talent due).
     fn levelled() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "human,warrior".parse().expect("a character");
         let mut world =
             World::start_run(content, "showcase", Some(1), Some(&spec), None, true).expect("world");

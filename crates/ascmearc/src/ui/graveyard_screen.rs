@@ -352,10 +352,7 @@ impl GraveyardScreen {
 mod tests {
     use super::*;
     use crate::graveyard::{by_score, parse};
-
-    fn content() -> Content {
-        ascmearc_assets::content().expect("content")
-    }
+    use crate::test_support::CONTENT;
 
     const FALLEN: &str = r#"
 [[fallen]]
@@ -404,7 +401,7 @@ score = 300
     }
 
     fn screen() -> GraveyardScreen {
-        GraveyardScreen::new(&by_score(parse(FALLEN)), &[], &content())
+        GraveyardScreen::new(&by_score(parse(FALLEN)), &[], &CONTENT)
     }
 
     #[test]
@@ -441,7 +438,7 @@ score = 300
 
     #[test]
     fn none_fallen_says_so() {
-        let empty = GraveyardScreen::new(&[], &[], &content());
+        let empty = GraveyardScreen::new(&[], &[], &CONTENT);
         assert!(drawn(&empty, 100, 30).contains("No one lies here yet."));
     }
 
@@ -488,7 +485,7 @@ score = 300
 
     #[test]
     fn an_unknown_cause_falls_back_to_its_killer_or_plain_words() {
-        let content = content();
+        let content = CONTENT.clone();
         let unknown = |cause: &str, killer: &str| Fallen {
             cause: cause.into(),
             killer: killer.into(),

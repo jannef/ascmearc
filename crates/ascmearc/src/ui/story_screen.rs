@@ -190,11 +190,8 @@ mod tests {
     use super::*;
     use ascmearc_core::World;
     use ascmearc_core::character::CharacterSpec;
-    use ascmearc_core::content::Content;
-    use std::sync::{Arc, LazyLock};
 
-    static CONTENT: LazyLock<Arc<Content>> =
-        LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("builtin content")));
+    use crate::test_support::CONTENT;
 
     /// A chosen character's run with its kit, so with a story.
     fn kitted() -> World {

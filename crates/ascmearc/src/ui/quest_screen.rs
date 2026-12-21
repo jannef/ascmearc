@@ -207,12 +207,11 @@ mod tests {
     use crate::input::KeyBinding;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
-    use std::sync::Arc;
 
     /// The showcase beside the old hermit (put there), with the rats taken up and the
     /// apples' quest done.
     fn with_quests() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("run");
         let walk = "goto:77,17 ask:SE:quest-rats";
         for action in parse_actions(walk).expect("actions") {

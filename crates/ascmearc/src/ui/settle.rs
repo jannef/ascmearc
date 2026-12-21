@@ -324,7 +324,7 @@ mod tests {
         use crate::game::Game;
         use ascmearc_core::World;
         use ascmearc_core::action::parse_actions;
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("content loads"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("scenario starts");
         let mut game = Game::from_world(world, "settle-1".into());
         let mut console = Console::default();

@@ -711,13 +711,9 @@ mod tests {
         };
         let aim = InputMode::Aim(Aim::start(
             AimKind::Fire,
-            &ascmearc_core::World::new(
-                std::sync::Arc::new(ascmearc_assets::content().unwrap()),
-                "showcase",
-                None,
-            )
-            .unwrap()
-            .perception(),
+            &ascmearc_core::World::new(crate::test_support::CONTENT.clone(), "showcase", None)
+                .unwrap()
+                .perception(),
             &LastTarget::default(),
         ));
         let read = |mode, key: &KeyInput| command_in(mode, key, Mods::NONE, &b);

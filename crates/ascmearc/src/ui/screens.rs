@@ -1381,8 +1381,8 @@ mod tests {
     use crate::frontend::ButtonState;
     use crate::frontend::{Key, KeyCode, KeyInput};
     use crate::game::PlayerAction;
+    use crate::test_support::CONTENT;
     use crate::ui::menu::Nav;
-    use crate::ui::text::builtin as content;
     use ascmearc_core::{Action, Dir, Pos};
     use clap::Parser;
     use std::sync::Arc;
@@ -1409,7 +1409,7 @@ mod tests {
     }
 
     fn stack_of(names: &[ScreenName], has_save: bool) -> ScreenStack {
-        let content = content();
+        let content = CONTENT.clone();
         let world = on_the_pile(content.clone());
         let view = world.perception();
         let mut stack = ScreenStack::default();
@@ -1476,7 +1476,7 @@ mod tests {
         );
         stack.screens.push(Screen::new(
             Settings,
-            &content(),
+            &CONTENT,
             &Launch::default(),
             None,
             &Draft::default(),
@@ -1635,7 +1635,7 @@ mod tests {
 
     /// An app with the router and the screen systems, on the main menu or in a run.
     fn app(run: bool) -> App {
-        let content = content();
+        let content = CONTENT.clone();
         let game = run.then(|| {
             let world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
             Game::from_world(world, "tamsin-1".into())
@@ -1769,7 +1769,7 @@ mod tests {
     #[test]
     fn a_second_step_in_one_frame_waits_for_the_first() {
         // Two below the arrow trap at the west end of the trap hall's proving row.
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "traps", None).expect("run");
         let walk = "goto:16,4";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
@@ -1861,7 +1861,7 @@ mod tests {
         assert_eq!(actions(&app), [Action::UseTool]);
         assert_eq!(app.mode(), &InputMode::Normal);
         // A pipe ready (a halfling's, from the kit): `u` smokes it at once, no prompt.
-        let showcase = content();
+        let showcase = CONTENT.clone();
         let spec = "halfling,thief".parse().expect("a character");
         let mut world = ascmearc_core::World::start_run(
             showcase.clone(),
@@ -1886,7 +1886,7 @@ mod tests {
         assert_eq!(actions(&app), [Action::UseTool]);
         assert_eq!(app.mode(), &InputMode::Normal);
         // Nothing ready (the quarry's start): the rules say so at once, and no prompt opens.
-        let quarry = content();
+        let quarry = CONTENT.clone();
         let world = ascmearc_core::World::new(quarry.clone(), "quarry", None).expect("run");
         let mut app = app_with(quarry, Some(Game::from_world(world, "bram-1".into())));
         frame(&mut app, &[USE]);
@@ -1895,7 +1895,7 @@ mod tests {
         // In the quarry with the pick-axe ready, in the open: no wall beside, so the rules say so
         // at once.
         let quarry = |walk: &str| {
-            let content = content();
+            let content = CONTENT.clone();
             let mut world =
                 ascmearc_core::World::new(content.clone(), "quarry", None).expect("run");
             // The pick-axe after the trades' tools (`d`).
@@ -1928,7 +1928,7 @@ mod tests {
     fn aiming_fires_at_the_cursor_cycles_targets_and_remembers_the_last() {
         use crate::ui::{Aim, AimKind, LastTarget};
         // In the arena, with the bow and arrows lying beside the player readied.
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("run");
         let ready = "move:E pickup equip:missile_weapon:b equip:missiles:c wait";
         for action in ascmearc_core::action::parse_actions(ready).expect("actions") {
@@ -2006,7 +2006,7 @@ mod tests {
                 ScreenName::Summary
             ]
         );
-        let name = (app.client.screens().draft()).name(&content());
+        let name = (app.client.screens().draft()).name(&CONTENT);
         frame(&mut app, &[ENTER, WAIT]);
         assert!(app.client.run().is_some());
         assert!(names(&app).is_empty());
@@ -2028,7 +2028,7 @@ mod tests {
     /// main menu. (Tests are developer builds, so the stack is built by hand.)
     #[test]
     fn a_release_new_run_is_skipped_both_ways() {
-        let content = content();
+        let content = CONTENT.clone();
         let release = NewRunScreen::new(&content, Some(5));
         assert!(release.skips());
         let mut stack = ScreenStack::default();
@@ -2076,9 +2076,9 @@ mod tests {
         frame(&mut app, &[ENTER]);
         assert_eq!(names(&app).last(), Some(&ScreenName::Summary));
         let draft = app.client.screens().draft();
-        let spec = draft.spec(&content()).expect("a character");
+        let spec = draft.spec(&CONTENT).expect("a character");
         assert_eq!(spec.to_string(), "dwarf,ranger");
-        assert_eq!(draft.name(&content()), "Kaj");
+        assert_eq!(draft.name(&CONTENT), "Kaj");
         // Change race (the summary's third row): back on the race step as it was left, the
         // class and name steps closed.
         frame(&mut app, &[down, down, ENTER]);
@@ -2090,9 +2090,9 @@ mod tests {
         frame(&mut app, &[down, ENTER, ENTER, ENTER, ENTER, ENTER]);
         assert_eq!(names(&app).last(), Some(&ScreenName::Summary));
         let draft = app.client.screens().draft();
-        let spec = draft.spec(&content()).expect("a character");
+        let spec = draft.spec(&CONTENT).expect("a character");
         assert_eq!(spec.to_string(), "halfling,ranger");
-        assert_eq!(draft.name(&content()), "Kaj");
+        assert_eq!(draft.name(&CONTENT), "Kaj");
         // Esc steps back one screen at a time, to the main menu.
         for left in [7, 6, 5, 4, 3, 2, 1] {
             frame(&mut app, &[ESC]);
@@ -2127,7 +2127,7 @@ mod tests {
 
     #[test]
     fn leaving_a_shop_owing_asks_to_pay_and_leave_or_be_turned_back() {
-        let content = content();
+        let content = CONTENT.clone();
         let world = in_the_shop(content.clone());
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
         let (west, yes, no) = (WEST, (KeyCode::KeyY, "y"), (KeyCode::KeyN, "n"));
@@ -2179,7 +2179,7 @@ mod tests {
             app.update();
         };
         for (scenario, walk, used) in [("spring", "move:N*5", Action::Drink)] {
-            let content = content();
+            let content = CONTENT.clone();
             let mut world =
                 ascmearc_core::World::new(content.clone(), scenario, None).expect("run");
             for action in ascmearc_core::action::parse_actions(walk).expect("walk") {
@@ -2220,7 +2220,7 @@ mod tests {
     /// (a thief), it opens Temper alone, as freely.
     #[test]
     fn walking_into_an_anvil_opens_metalcraft_for_the_trained_and_temper_for_the_rest() {
-        let content = content();
+        let content = CONTENT.clone();
         let metal = content.skill_id("metalcraft").expect("metalcraft");
         let walked = |spec: Option<&str>| {
             let spec: Option<ascmearc_core::character::CharacterSpec> =
@@ -2254,7 +2254,7 @@ mod tests {
     #[test]
     fn dropping_what_a_shop_buys_asks_whether_to_sell() {
         use ascmearc_core::Positions;
-        let content = content();
+        let content = CONTENT.clone();
         let world = in_the_shop(content.clone());
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
         let (d, b, yes, no) = (
@@ -2284,7 +2284,7 @@ mod tests {
     #[test]
     fn pick_up_drop_and_inventory_open_screens_that_choose_actions() {
         use ascmearc_core::Positions;
-        let content = content();
+        let content = CONTENT.clone();
         let game = Game::from_world(on_the_pile(content.clone()), "tamsin-1".into());
         let mut app = app_with(content, Some(game));
         // Two stacks are left on the pile: `,` opens the choice; a letter and Enter pick up,
@@ -2336,7 +2336,7 @@ mod tests {
 
     #[test]
     fn the_equipment_screen_chooses_what_goes_in_a_slot_and_stays_open() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
         // The storeroom's chain mail shirt and iron helm, picked up where they lie.
         let walk = "drop:a goto:18,13 pickup";
@@ -2373,7 +2373,7 @@ mod tests {
 
     #[test]
     fn the_equipment_screen_shows_what_was_done_once_it_is_done() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
         let walk = "drop:a goto:18,13 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
@@ -2509,7 +2509,7 @@ mod tests {
         look.update();
         assert_eq!(mode(&look), InputMode::Look(at.step(Dir::SE).step(Dir::SE)));
         // A paged list: 2 moves down to the pile's second stack, NumEnter picks it up.
-        let shared = content();
+        let shared = CONTENT.clone();
         let game = Game::from_world(on_the_pile(shared.clone()), "tamsin-1".into());
         let mut list = app_with(shared, Some(game));
         frame(&mut list, &[(KeyCode::Comma, ",")]);
@@ -2529,7 +2529,7 @@ mod tests {
         assert_eq!(names(&field).last(), Some(&ScreenName::Name));
         frame(&mut field, &[(KeyCode::KeyE, "E"), NORTH, SOUTH, NUM_ENTER]);
         assert_eq!(names(&field).last(), Some(&ScreenName::Summary));
-        let name = (field.client.screens().draft()).name(&content());
+        let name = (field.client.screens().draft()).name(&CONTENT);
         assert_eq!(name, "E82");
     }
 
@@ -2609,7 +2609,7 @@ mod tests {
 
     /// A run of the showcase's thief after `walk`.
     fn thief_after(walk: &str) -> App {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
             world.apply(&action);
@@ -2679,7 +2679,7 @@ mod tests {
     fn a_professions_row_opens_its_recipes_and_esc_closes_them() {
         // The forge's craftsperson's `a` `c` is Metalcraft… (after the birth sign's stare and
         // Bede): its screen, over the menu's place.
-        let content = content();
+        let content = CONTENT.clone();
         let metal = content.skill_id("metalcraft").expect("metalcraft");
         let world = ascmearc_core::World::new(content.clone(), "forge", None).expect("run");
         let mut app = app_with(content, Some(Game::from_world(world, "tamsin-1".into())));
@@ -2698,7 +2698,7 @@ mod tests {
         const C: (KeyCode, &str) = (KeyCode::KeyC, "c");
         const MINUS: (KeyCode, &str) = (KeyCode::Minus, "-");
         let (yes, no) = ((KeyCode::KeyY, "y"), (KeyCode::KeyN, "n"));
-        let content = content();
+        let content = CONTENT.clone();
         let metal = content.skill_id("metalcraft").expect("metalcraft");
         let dagger = content.recipes().id("dagger").expect("dagger");
         let forge = || {
@@ -2835,7 +2835,7 @@ mod tests {
     /// A run of a bard, who throws their voice (Bluff's use), with a key bound for it
     /// (`B`: unbound by default).
     fn bard() -> App {
-        let content = content();
+        let content = CONTENT.clone();
         let spec: ascmearc_core::character::CharacterSpec = "human,bard".parse().expect("a bard");
         let world = ascmearc_core::World::start_run(
             content.clone(),
@@ -2881,7 +2881,7 @@ mod tests {
         use ascmearc_core::Positions;
         // The quarry's start, the trades' tools dropped and left behind: the player carries
         // nothing (no lantern either).
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "quarry", None).expect("run");
         for action in ascmearc_core::action::parse_actions("drop move:N").expect("actions") {
             world.apply(&action);
@@ -2915,7 +2915,7 @@ mod tests {
     /// unseen in the arena's dark corner, until he bleeds out (no fight waited out). The
     /// app's frame runs `on_death`.
     fn pip_dead(dir: &std::path::Path) -> (App, SaveStore) {
-        let content = content();
+        let content = CONTENT.clone();
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
         let store = SaveStore::from_args(&args);
         let other = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
@@ -2992,7 +2992,7 @@ mod tests {
     /// applies actions while the run lasts and runs `on_ending`. `dir` holds the saves and the
     /// graveyard (`config/`).
     fn on_the_cart_road(dir: &std::path::Path) -> (App, SaveStore) {
-        let content = content();
+        let content = CONTENT.clone();
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
         let store = SaveStore::from_args(&args);
         let graves = crate::graveyard::GraveyardStore::at(dir.join("config"));
@@ -3047,7 +3047,7 @@ mod tests {
     /// on the walk at the pass's far end, reached by dev actions (`descend`, then `goto` along
     /// the square's west side until leaving is offered).
     fn at_beorggeat(walk: bool) -> App {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "ascmearc", None).expect("run");
         if walk {
             world.apply(&Action::Descend);
@@ -3137,7 +3137,7 @@ mod tests {
         let departed = crate::graveyard::parse_departed(&text);
         assert_eq!(departed.len(), 1, "{text}");
         assert_eq!(departed[0].ending, "the_cart_road");
-        assert!(departed[0].loss(&content()));
+        assert!(departed[0].loss(&CONTENT));
         assert!(
             crate::graveyard::parse(&text).is_empty(),
             "never buried: {text}"
@@ -3167,7 +3167,7 @@ mod tests {
 
     #[test]
     fn the_characters_screen_resumes_or_deletes_a_saved_character() {
-        let content = content();
+        let content = CONTENT.clone();
         let dir = std::env::temp_dir().join(format!("ascmearc-chars-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
@@ -3214,7 +3214,7 @@ mod tests {
 
     #[test]
     fn identifying_opens_the_description_of_the_stack_it_told_about() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "traps", None).expect("run");
         for action in ascmearc_core::action::parse_actions("move:E pickup").expect("actions") {
             world.apply(&action);
@@ -3236,7 +3236,7 @@ mod tests {
     /// The showcase beside the old hermit in the stairs nook (put there), the
     /// simulation applying what is chosen and the dialogue following it.
     fn beside_the_hermit() -> App {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
         for action in ascmearc_core::action::parse_actions("goto:77,17").expect("actions") {
             world.apply(&action);
@@ -3316,7 +3316,7 @@ mod tests {
     /// opened with (the pedlar's ware offered again after it was bought).
     #[test]
     fn the_screen_beneath_a_dialog_that_acted_shows_the_run_as_it_is_now() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("run");
         // Beside the old hermit in the stairs nook (put there).
         let walk = "goto:77,17";
@@ -3495,7 +3495,7 @@ mod tests {
 
     /// An app in a run of `game` with the system that tells the story as a run begins.
     fn story_app(game: Game) -> App {
-        let mut app = app_with(content(), Some(game));
+        let mut app = app_with(CONTENT.clone(), Some(game));
         app.then.push(Client::on_run_start);
         app
     }
@@ -3503,8 +3503,15 @@ mod tests {
     /// A kitted dwarf warrior's run, so with a story.
     fn kitted() -> ascmearc_core::World {
         let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-        ascmearc_core::World::start_run(content(), "showcase", Some(3), Some(&spec), None, true)
-            .expect("run")
+        ascmearc_core::World::start_run(
+            CONTENT.clone(),
+            "showcase",
+            Some(3),
+            Some(&spec),
+            None,
+            true,
+        )
+        .expect("run")
     }
 
     #[test]
@@ -3512,7 +3519,7 @@ mod tests {
         let args = Args::parse_from(["ascmearc", "--capture", "unused.png"]);
         let store = SaveStore::from_args(&args);
         let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-        let game = Game::new_run(content(), &store, "showcase", None, Some(&spec), None);
+        let game = Game::new_run(CONTENT.clone(), &store, "showcase", None, Some(&spec), None);
         let mut app = story_app(game.expect("starts"));
         frame(&mut app, &[]);
         assert_eq!(names(&app), [ScreenName::Story]);
@@ -3547,7 +3554,7 @@ mod tests {
     /// An app in the arena while its fight goes on (ten turns in, everything said so far read),
     /// applying actions and waiting at `--more--` like the game, its console [`ARENA_COLS`] by 24.
     fn arena_app() -> App {
-        let content = content();
+        let content = CONTENT.clone();
         let mut world = ascmearc_core::World::new(content.clone(), "arena", None).expect("run");
         for _ in 0..6 {
             world.apply(&Action::Wait);

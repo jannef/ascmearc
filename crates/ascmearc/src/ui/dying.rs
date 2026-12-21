@@ -588,7 +588,7 @@ mod tests {
     /// start and a wait, at visual time 0 and `later`; with `death`, the wait's events are
     /// said to be the death of the first creature in sight other than the player.
     fn glyph_frames(death: bool, flags: &[&str], later: f32) -> [Vec<GlyphInstance>; 2] {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
         let game = crate::game::Game::from_world(world, "dying".into());
         let args =

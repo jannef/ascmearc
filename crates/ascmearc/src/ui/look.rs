@@ -712,7 +712,7 @@ mod tests {
     use std::sync::Arc;
 
     fn world() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "showcase", None).expect("world")
     }
 
@@ -725,7 +725,7 @@ mod tests {
 
     #[test]
     fn a_companion_is_seen_wearing_its_collar() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "human,ranger".parse().expect("a character");
         let mut w = World::start_run(content, "showcase", None, Some(&spec), None, true)
             .expect("a ranger's run");
@@ -754,7 +754,7 @@ mod tests {
 
     #[test]
     fn named_places_say_their_name_and_note() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "ascmearc", None).expect("the Ascmearc");
         let pass = w.player_pos();
         // The run starts under the early snow of the first winter (campaign.toml).
@@ -779,7 +779,7 @@ mod tests {
     #[test]
     fn a_gravestone_reads_its_inscription() {
         // Līctūn, Cēaptūn's churchyard: four cells down the south road.
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "ascmearc", None).expect("the Ascmearc");
         let walk = [(Dir::E, 6), (Dir::S, 4), (Dir::E, 1)];
         for (dir, n) in walk {
@@ -843,7 +843,7 @@ mod tests {
 
     #[test]
     fn an_altar_says_its_kind_or_its_church_and_a_spent_one_what_it_is() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "shrine", None).expect("the shrine");
         // A church's altar, south of the hall: its kind's name, its church's words.
         let walk = "open:S move:S";
@@ -993,7 +993,7 @@ mod tests {
 
     #[test]
     fn people_are_named_with_the_services_they_sell() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "ceaptun", None).expect("Cēaptūn");
         // Inside the Mynster, beside Sister Hild (put there).
         run(&mut w, "goto:26,24");
@@ -1006,7 +1006,7 @@ mod tests {
 
     #[test]
     fn a_zone_says_what_lies_on_the_ground() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "showcase", None).expect("the hub");
         let me = w.player_pos();
         let spot = ascmearc_core::geom::Pos::new(me.x + 1, me.y);
@@ -1218,7 +1218,7 @@ mod tests {
 
     #[test]
     fn hostile_creatures_are_marked_as_such() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         w.apply(&Action::Wait);
         let view = w.perception();
@@ -1251,7 +1251,7 @@ mod tests {
     /// The arena after a turn, its creatures in view (the player's own cell left out), each with
     /// its grade's word if it has one.
     fn arena_creatures() -> (World, Vec<(Pos, Option<String>)>) {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         w.apply(&Action::Wait);
         let view = w.perception();
@@ -1384,7 +1384,7 @@ map = '''
     /// The arena with blood put on a cell of its torchlit floor in the player's view, at `30,12`
     /// (no brawl waited out for a blow to spill it).
     fn blood_beside() -> (World, Pos) {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         for action in ascmearc_core::action::parse_actions("blood:30,12").expect("actions") {
             w.apply(&action);
@@ -1414,7 +1414,7 @@ map = '''
 
     #[test]
     fn creatures_are_seen_with_what_they_wield_and_wear() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         // The war band comes into the torchlight of the fire pit, all of it still standing.
         for _ in 0..8 {
@@ -1468,7 +1468,7 @@ map = '''
 
     /// The trap hall.
     fn trap_hall() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "traps", None).expect("the trap hall")
     }
 
@@ -1666,7 +1666,7 @@ map = '''
 
     #[test]
     fn an_ally_is_yours() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "showcase", None).expect("showcase");
         for action in ascmearc_core::action::parse_actions("ally:dire_warg").expect("actions") {
             w.apply(&action);
@@ -1683,7 +1683,7 @@ map = '''
 
     #[test]
     fn a_call_wyrtruma_holds_past_its_time_is_rooted() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("the quarry");
         // To the staff, wielded, and a wolf called for a minute that stays by the player.
         let walk = "move:SW*3 move:W*2 pickup equip:main_hand:d ally:wolf:1:1m rest:3m";

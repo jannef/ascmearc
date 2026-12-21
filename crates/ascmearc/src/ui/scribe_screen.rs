@@ -180,11 +180,10 @@ mod tests {
     use super::*;
     use ascmearc_core::World;
     use ascmearc_core::character::CharacterSpec;
-    use std::sync::Arc;
 
     #[test]
     fn a_letter_writes_its_spell() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec: CharacterSpec = "human,wizard".parse().expect("a character");
         let mut world =
             World::with_character(content, "showcase", None, Some(&spec)).expect("world");
