@@ -408,6 +408,12 @@ fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
     assert_eq!(view.ground(stone), grass_beside(&view));
+    let at = |q| w.state.current().terrain_at(q);
+    let standing = id(&w, "standing_stone");
+    assert_eq!(
+        crate::ground::wall_beside(w.content(), standing, stone, at),
+        None
+    );
 }
 
 /// The grass east of Cēaptūn's standing stone as the player sees it: the grass in its season's
