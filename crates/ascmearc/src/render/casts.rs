@@ -20,9 +20,9 @@ use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
-/// shadows in quarter cells, what that shadow joins (a plant's or a run's, drawn as itself: no
-/// creature's glyph over it), and whether it casts a drop shadow; and its byte of
-/// `Solid::height_noise`.
+/// shadows in quarter cells (the game's own unit), what that shadow joins (a plant's or a run's,
+/// drawn as itself: no creature's glyph over it), and whether it casts a drop shadow; and its
+/// byte of `Solid::height_noise`.
 pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> (u8, u8) {
     let Some(c) = caster(view, hidden, p) else {
         return (0, 0);
@@ -32,7 +32,7 @@ pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> (u8, 
     let quarters = if lying {
         0
     } else {
-        c.glyph_height.saturating_mul(4).min(CAST_JOIN - 1)
+        c.glyph_height.min(CAST_JOIN - 1)
     };
     let group = match c.shadow {
         _ if lying || view.actor_at(p).is_some() => 0,

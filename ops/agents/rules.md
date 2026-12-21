@@ -236,7 +236,8 @@ Revise after review with one commit per revision.
 1. Read the PR body, its `## Review` comments with the integrator's replies, and the latest CI
    run (`gh pr checks PR`; `gh run view <id> --log-failed` through `tail`/`grep`). If CI is still
    running, say so in the report and stop; never wait on it.
-2. Merge main only if NOTES says so: `git fetch origin && git merge origin/main`, once, resolved
+2. Merge main only if NOTES says so, or `merge-check.sh --merge` reports it is behind main and
+   conflicts (it brings a PR up to date itself otherwise): `git fetch origin && git merge origin/main`, once, resolved
    per `docs/dev/merging.md`. When the merge changes something the PR body states (numbers, a
    file list, what was verified), edit the body itself (`gh pr edit PR --body-file ...`).
 3. Fix failures at their cause (code, tests, snapshots after reading the insta diff, wiki,
@@ -359,8 +360,9 @@ owner holds no slot is stale: remove it.
 One PR at a time (`docs/dev/merging.md` "The integrator's merge"): `ops/agents/queue.sh` shows
 every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, checks the squash
 (conflicts, file list, scope, reverts, the `Review` comment), and only if every check passes
-puts it in `main`'s merge queue and waits until the queue merges it or drops it (`dequeued`: the
-queue's full CI failed on the newer `main`; fix it like a red PR). Read its output, the file list included, and merge no PR whose body lacks `## Size`,
+squash-merges it. A PR behind `main` is first brought up to date (`gh pr update-branch`, a merge
+commit) and its checks re-run on the new head; if that update conflicts the script fails
+(resolve by merging main). Read its output, the file list included, and merge no PR whose body lacks `## Size`,
 comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
 merges by hand, as that section says. After a merge, check `main`'s CI; a red `main` is fixed
 before anything else.

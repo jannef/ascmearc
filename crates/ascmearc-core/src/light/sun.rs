@@ -15,13 +15,13 @@
 //! ([`super::Moon`]). The sun is up from the moment its rim clears the horizon
 //! ([`super::astro::SUNRISE`]).
 //!
-//! **Shadows** are directional: terrain stands [`crate::content::TerrainDef::height`] cells tall,
-//! and a cell `h` tall casts a shadow `h ×` [`Sun::shadow`] long, away from the sun: long at dawn
-//! and dusk, short at noon. The shadow covers the cells an integer line from the caster passes
-//! through ([`Sun::shadow_steps`]); a cell is in shade if, marching from it toward the sun, a
-//! cell taller than itself is within that cell's shadow ([`Sunlight`]). Moons cast their shadows
-//! the same way. Roofed terrain never receives sun, moon, or sky itself; what comes in from
-//! outside is [`super::SkyView`]'s.
+//! **Shadows** are directional: terrain stands [`crate::content::TerrainDef::height`] quarter
+//! cells tall, and a cell `h` cells tall casts a shadow `h ×` [`Sun::shadow`] long, away from the
+//! sun: long at dawn and dusk, short at noon. The shadow covers the cells an integer line from
+//! the caster passes through ([`Sun::shadow_steps`]); a cell is in shade if, marching from it
+//! toward the sun, a cell taller than itself is within that cell's shadow ([`Sunlight`]). Moons
+//! cast their shadows the same way. Roofed terrain never receives sun, moon, or sky itself; what
+//! comes in from outside is [`super::SkyView`]'s.
 //!
 //! The sun's place is floating point with `libm` ([`super::astro`]); it is rounded to tenths of
 //! a degree and 1/[`SHADOW_ONE`] cells here, and everything after is integer math, so the sun is
@@ -37,6 +37,9 @@ use serde::Serialize;
 
 /// [`Sun::shadow`] is in these fractions of a cell.
 pub const SHADOW_ONE: i32 = 256;
+
+/// Terrain heights are in these fractions of a cell (quarters, the casts byte's own).
+pub const HEIGHT_ONE: u8 = 4;
 
 /// Longest shadow a cell of height 1 casts, in cells (the sun's first and last minutes would
 /// otherwise cast shadows across any level).
@@ -108,9 +111,9 @@ impl Sun {
         self.light.is_dark() && self.sky.is_dark()
     }
 
-    /// The cells a caster `height` cells tall shades, as offsets from it, nearest first: an
-    /// integer line away from the sun, one step per cell along its major axis, as many steps as
-    /// the shadow is long along that axis (rounded to whole cells). Empty while the sun is down.
+    /// The cells a caster `height` quarter cells tall shades, as offsets from it, nearest first:
+    /// an integer line away from the sun, one step per cell along its major axis, as many steps
+    /// as the shadow is long along that axis (rounded to whole cells). Empty while the sun is down.
     pub fn shadow_steps(&self, height: u8) -> ShadowSteps {
         ShadowSteps::new(self.shadow, height)
     }
@@ -148,8 +151,8 @@ pub struct ShadowSteps {
 }
 
 impl ShadowSteps {
-    /// The cells a caster `height` cells tall shades from a body in the sky whose shadow per
-    /// unit of height is `shadow` (1/[`SHADOW_ONE`] cells; `[0, 0]` while it is down): see
+    /// The cells a caster `height` quarter cells tall shades from a body in the sky whose shadow
+    /// per unit of height is `shadow` (1/[`SHADOW_ONE`] cells; `[0, 0]` while it is down): see
     /// [`Sun::shadow_steps`].
     pub fn new(shadow: [i16; 2], height: u8) -> Self {
         let [x, y] = shadow.map(i32::from);
@@ -157,7 +160,8 @@ impl ShadowSteps {
         let len = if major == 0 {
             0
         } else {
-            (i32::from(height) * major + SHADOW_ONE / 2) / SHADOW_ONE
+            let one = i32::from(HEIGHT_ONE) * SHADOW_ONE;
+            (i32::from(height) * major + one / 2) / one
         };
         Self {
             shadow: [x, y],
@@ -459,10 +463,10 @@ mod tests {
             last = now;
         }
         // Noon at midsummer: cot 53.3° ≈ 0.75 cells per unit of height.
-        assert_eq!(sun(6, 21, 12, 0).shadow_steps(1).len(), 1);
-        assert_eq!(sun(6, 21, 12, 0).shadow_steps(4).len(), 3);
+        assert_eq!(sun(6, 21, 12, 0).shadow_steps(4).len(), 1);
+        assert_eq!(sun(6, 21, 12, 0).shadow_steps(16).len(), 3);
         // A winter noon: cot 6.4° ≈ 8.9.
-        assert_eq!(sun(12, 21, 12, 0).shadow_steps(1).len(), 9);
+        assert_eq!(sun(12, 21, 12, 0).shadow_steps(4).len(), 9);
         let rise = Sun::next_rise(at(3, 21, 0, 0), &helsinki()).expect("rises");
         let first = Sun::at(rise, &helsinki());
         let length = f64::from(first.shadow[0]).hypot(f64::from(first.shadow[1]));
@@ -523,7 +527,7 @@ mod tests {
         for minute in (0..24 * 60).step_by(3) {
             let s = sun(6, 21, minute / 60, minute % 60);
             let mut last = (0, 0);
-            for (dx, dy) in s.shadow_steps(4) {
+            for (dx, dy) in s.shadow_steps(16) {
                 assert!(
                     (dx - last.0).abs() <= 1 && (dy - last.1).abs() <= 1 && (dx, dy) != last,
                     "{minute}: step from {last:?} to {:?}",
@@ -535,8 +539,9 @@ mod tests {
         }
     }
 
-    /// The cells shaded (`s`) on a map of grass (`.`), walls (`#`, 1 tall), trees (`T`, 2),
-    /// boulders (`O`, 3), and roofed floor (`r`); opaque cells and roofs keep their letter.
+    /// The cells shaded (`s`) on a map of grass (`.`), drystone (`-`, half a cell tall), walls
+    /// (`#`, 1), trees (`T`, 2), boulders (`O`, 3), and roofed floor (`r`); opaque cells, the
+    /// drystone, and roofs keep their letter.
     fn shaded(map: &[&str], lit: &Sunlight) -> Vec<String> {
         map.iter()
             .enumerate()
@@ -570,11 +575,12 @@ mod tests {
             sun.light,
             area,
             &open,
-            3,
+            12,
             |p| match cell(p) {
-                Some(b'#') => 1,
-                Some(b'T') => 2,
-                Some(b'O') => 3,
+                Some(b'-') => 2,
+                Some(b'#') => 4,
+                Some(b'T') => 8,
+                Some(b'O') => 12,
                 _ => 0,
             },
             |p| cell(p).is_none_or(|c| b"#TO".contains(&c)),
@@ -619,7 +625,7 @@ mod tests {
         for hour in [7, 8, 9, 10, 11, 12] {
             let s = sun(6, 21, hour, 0);
             let morning = shade_cells(&sunlight(&s, &map));
-            assert_eq!(morning.len(), s.shadow_steps(2).len(), "{hour}:00");
+            assert_eq!(morning.len(), s.shadow_steps(8).len(), "{hour}:00");
             assert!(morning.len() <= last, "shorter as the sun climbs");
             last = morning.len();
             // The sun is in the east: shade lies west of the tree.
@@ -638,6 +644,13 @@ mod tests {
                 .all(|r| !r.contains('.'))
         );
     }
+    #[test]
+    fn a_half_cell_caster_casts_half_a_whole_cell_s_shadow() {
+        // 4 cells per unit of height: the wall's shade is 4 cells, the drystone's 2.
+        let rows = sunlight(&from_the_east(1024), &[".......#", ".......-"]);
+        assert_eq!(rows, ["...ssss#", ".....ss-"]);
+    }
+
     #[test]
     fn taller_casters_shade_lower_ones_and_roofs_keep_the_sun_out() {
         // 1.5 cells per unit of height: walls 2 cells, trees 3, boulders 5 (rounded).

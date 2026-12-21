@@ -234,8 +234,8 @@ pub enum Emitter {
 }
 
 impl Emitter {
-    /// For the sun and the moons, the cells a caster `height` cells tall shades from them, as
-    /// offsets from it ([`Sun::shadow_steps`]); `None` for point lights.
+    /// For the sun and the moons, the cells a caster `height` quarter cells tall shades from
+    /// them, as offsets from it ([`Sun::shadow_steps`]); `None` for point lights.
     pub fn shadow_steps(&self, height: u8) -> Option<ShadowSteps> {
         match self {
             Emitter::Point { .. } => None,

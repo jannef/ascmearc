@@ -9,7 +9,7 @@ fg = "#5cae4c"
 form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
-height = 1
+height = 0.5
 shadow = "canopy"
 
 [terrain.seasons]
@@ -37,7 +37,7 @@ fg = "#8a7462"
 form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
-height = 1
+height = 0.5
 shadow = "canopy"
 
 [terrain.burn]
@@ -55,7 +55,7 @@ fg = "#a8d860"
 form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
-height = 1
+height = 0.5
 shadow = "canopy"
 
 [terrain.burn]
@@ -73,7 +73,7 @@ fg = "#d8b840"
 form = { stands = "grass" }
 move_cost = 200
 step_noise = 150
-height = 1
+height = 0.5
 shadow = "canopy"
 
 [terrain.burn]

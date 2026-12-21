@@ -39,7 +39,7 @@ pub(crate) use cache::{LightCache, RING, SUN_KEY, carried_by, is_flash, moon_key
 pub(crate) use indoors::SkyView;
 pub use moon::{DUSK_DEPTH, LIT_ONE, Moon, MoonPhase, Sky};
 pub(crate) use sun::Sunlight;
-pub use sun::{CIVIL_TWILIGHT, MAX_SHADOW, SHADOW_ONE, ShadowSteps, Sun};
+pub use sun::{CIVIL_TWILIGHT, HEIGHT_ONE, MAX_SHADOW, SHADOW_ONE, ShadowSteps, Sun};
 
 use crate::fov::radius2;
 use crate::geom::Pos;

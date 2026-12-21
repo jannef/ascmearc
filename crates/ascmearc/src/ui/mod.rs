@@ -2213,6 +2213,8 @@ mod tests {
         // bush, a fence (a run's join, not a plant's).
         let casts: Vec<u8> = (1..9).map(|x| at(&solid.casts, x)).collect();
         let (drop, join) = (crate::frontend::CAST_DROP, crate::frontend::CAST_JOIN);
+        let bush = (view.content().terrain_id("bush")).map(|t| view.content().terrain(t).height);
+        let bush = bush.expect("a bush");
         assert_eq!(
             casts,
             [
@@ -2221,8 +2223,8 @@ mod tests {
                 4 | drop,
                 0,
                 0,
-                4 | drop,
-                4 | drop | join,
+                bush | drop,
+                bush | drop | join,
                 4 | drop | (2 * join)
             ],
             "the things standing"
