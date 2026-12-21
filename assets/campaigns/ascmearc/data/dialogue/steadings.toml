@@ -1,8 +1,8 @@
-# The folk of the four steadings, the Ascmearc's lone farms (#3391; docs/dev/campaign.md "The
-# steadings, the Ascmearc's lone farms"): each household placed at its farm by the overworld
-# legend's `folk` (levels/ascmearc.toml), each person an npc of the `cottar` type. Country folk:
-# they talk as the commoners of the march do, as Holtwīc's cottars, each in a voice of their own.
-# The fields: data/dialogue.toml.
+# The folk of the four steadings, the Ascmearc's lone farms (docs/dev/campaign.md "The steadings,
+# the Ascmearc's lone farms"): each household placed at its farm by the overworld legend's `folk`
+# (levels/ascmearc.toml), each person an npc of the `cottar` type. Country folk: they talk as the
+# commoners of the march do, as Holtwīc's cottars, each in a voice of their own. The fields:
+# data/dialogue.toml.
 
 # Hwætestede, the wheat farm by the north road, below Holtwīc.
 

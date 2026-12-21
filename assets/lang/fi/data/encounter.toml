@@ -2,8 +2,8 @@
 # written in the nominative ("Vastaasi tulee kärmäläisjoukko.") or, where the slot asks a case
 # (`by = "slot.form"`), in the genitive ("Lähdet kärmäläisjoukon perään.") or the partitive ("Menet
 # kärmäläisjoukkoa vastaan."), which drop `joukko` and say the members ("hiisiryöstäjien perään";
-# owner review 2, #2073). A party of several is a group noun or `joukko` and the partitive, so
-# the verb stays singular ("Sinä ja joukko hiisiryöstäjiä huomaatte toisenne").
+# owner review 2). A party of several is a group noun or `joukko` and the partitive, so the verb
+# stays singular ("Sinä ja joukko hiisiryöstäjiä huomaatte toisenne").
 
 [ascmearc.ascdun_duergar]
 name = { by = "slot.form", gen = "harmaakääpiöiden malminetsijöiden", par = "harmaakääpiöiden malminetsijöitä", else = "joukko harmaakääpiöiden malminetsijöitä", of = "b27b45" }

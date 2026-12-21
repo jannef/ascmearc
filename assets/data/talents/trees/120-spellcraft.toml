@@ -1,6 +1,5 @@
 # Spells (the magic design): learning and casting them. Quick study
-# (#396) and School focus (#400); Wand mastery comes with wands (#398), Channeler
-# with rods (#399).
+# and School focus; Wand mastery comes with wands, Channeler with rods.
 [[tree]]
 id = "spellcraft"
 name = "Spellcraft"

@@ -4,10 +4,9 @@
 # the Mynster (who cures and mends for gold, §6.1), Godgifu of the Gæsthūs (rumours of the march:
 # the way to each marked on the map, never a hidden place: decisions 2026-10-25, question 9, and
 # 2026-10-27), Reeve Leofric, Factor Wulfrun (who
-# identifies what the player carries for gold, #432), Eadric the smith (the smithy's keeper, who
-# teaches Metalcraft for gold, #1394), and Wat One-Eye of the Gildhalle, the
-# guildmaster of the Weyfarers' Gilde. Their
-# quests are in data/quests/ (§6.2).
+# identifies what the player carries for gold), Eadric the smith (the smithy's keeper, who teaches
+# Metalcraft for gold), and Wat One-Eye of the Gildhalle, the guildmaster of the Weyfarers' Gilde.
+# Their quests are in data/quests/ (§6.2).
 
 # The townsfolk: one-liners and mutters, no topics.
 [[dialogue]]
@@ -37,9 +36,9 @@ mutter = { chance = 2, lines = [
     "Some lad in Holtwīc says 'is great-gran was the duke's by-blow. Says it after 'is third ale.",
 ] }
 
-# The town's trade (#1735; data/towns/ceaptun.toml `[town.restock]`): hard times while nothing
-# raises the shops' restocking, better times once anything does (the drake dealt with, the letter
-# to the deep gnomes delivered, a merchant's stake).
+# The town's trade (data/towns/ceaptun.toml `[town.restock]`): hard times while nothing raises the
+# shops' restocking, better times once anything does (the drake dealt with, the letter to the deep
+# gnomes delivered, a merchant's stake).
 [dialogue.economy]
 hard = [
     "Shelves 'alf bare at Ælfric's, an' what's there is tat. 'Ard times, innit.",
@@ -66,8 +65,8 @@ lines = [
     "Them deep gnomes drive a 'ard bargain, but their goods is lovely.",
 ]
 
-# The Gæsthūs's organist, at the portative organ in the inn's corner (#2394): one-liners and what
-# he sings over the keys, no topics.
+# The Gæsthūs's organist, at the portative organ in the inn's corner: one-liners and what he sings
+# over the keys, no topics.
 [[dialogue]]
 creature = "organist"
 greet = "Evenin'. Sit yerself down, I take requests. Don't mean I play 'em."
@@ -143,8 +142,8 @@ temple = true
 reply = "There. Whole again, as you were made."
 nothing = "You are whole, child. Go with my blessing."
 
-# Freeing what a curse holds on the player (#1754, world/items/curse.rs): per cursed thing, worn
-# and wielded things only; the things fall at their feet, still cursed.
+# Freeing what a curse holds on the player (world/items/curse.rs): per cursed thing, worn and
+# wielded things only; the things fall at their feet, still cursed.
 [[dialogue.service]]
 id = "decurse"
 name = "Freedom from a curse"
@@ -267,11 +266,11 @@ mutter = { chance = 2, lines = [
     "Twelve carts... no, eleven...",
     "Where did I put that ledger?",
 ] }
-# She invests a merchant's gold, no one else's (#3041, #3101; world/classes/invest.rs, data/rules/invest.toml): what the
-# stake is worth (`worth`, `{gold:name}`) or that there is none (`idle`), said after her opening
-# line, and what she says as gold goes in (`invested`) or comes out (`withdrawn`), `{gold:name}`
-# the amount and `{fee:name}` the fee kept. `bonus`: basis points more on every week's return
-# for each quest named completed: Fire in the deep, the drake slain and the mines reopened.
+# She invests a merchant's gold, no one else's (world/classes/invest.rs, data/rules/invest.toml):
+# what the stake is worth (`worth`, `{gold:name}`) or that there is none (`idle`), said after her
+# opening line, and what she says as gold goes in (`invested`) or comes out (`withdrawn`),
+# `{gold:name}` the amount and `{fee:name}` the fee kept. `bonus`: basis points more on every week's
+# return for each quest named completed: Fire in the deep, the drake slain and the mines reopened.
 [dialogue.partner]
 worth = "Your stake stands at {gold:name} gold this week."
 idle = "You have nothing with me at present. Idle gold earns nothing, you know."
@@ -303,8 +302,8 @@ reply = "There. Entered and accounted for. Now you know what you're carrying, wh
 nothing = "You know everything you carry already. I shan't charge you for telling you so."
 
 # Eadric the smith, the keeper of the smithy on the square (levels/ceaptun.toml's `[[shop]]`
-# names him with `npc = "eadric"`, so he speaks these words and not the shopkeepers'; #1394). A
-# town tradesman, in Cockney. He teaches Metalcraft for gold (`train_skill`, world/people/service.rs):
+# names him with `npc = "eadric"`, so he speaks these words and not the shopkeepers'). A town
+# tradesman, in Cockney. He teaches Metalcraft for gold (`train_skill`, world/people/service.rs):
 # offered only while the player is untrained in it, and cheaper with the town's goodwill.
 [[dialogue]]
 npc = "eadric"
@@ -378,12 +377,12 @@ id = "board"
 name = "The board"
 reply = "Bills three deep, an' most of 'em older than you. There's always a job on it, mind. Ask me an' I'll tell you the next."
 
-# Ceolred, Eadric's apprentice (#1443): stands in the smithy beside the fire (levels/ceaptun.toml's
-# `P`, `npc = "ceolred"`; a villager, not a keeper). A young Cēaptūn commoner in Cockney, he
-# recites what Eadric has drilled into him about the materials, in words and never in numbers
-# (the wiki has the table): hard or soft, light or heavy, what holds an edge, what rusts, what
-# takes a spell well or badly (a material's `binding`), what is hard to work (its `work`). One
-# line per notable material; no topics, no service.
+# Ceolred, Eadric's apprentice: stands in the smithy beside the fire (levels/ceaptun.toml's `P`,
+# `npc = "ceolred"`; a villager, not a keeper). A young Cēaptūn commoner in Cockney, he recites what
+# Eadric has drilled into him about the materials, in words and never in numbers (the wiki has the
+# table): hard or soft, light or heavy, what holds an edge, what rusts, what takes a spell well or
+# badly (a material's `binding`), what is hard to work (its `work`). One line per notable material;
+# no topics, no service.
 [[dialogue]]
 npc = "ceolred"
 name = "Ceolred"

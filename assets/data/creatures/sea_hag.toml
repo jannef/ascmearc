@@ -1,8 +1,7 @@
-# The hags (#451): the bog hag's kin, shared types on the undead roster's formulas (#383). A
-# hideous hag of the shores and fens, hung with weed and barnacles: the sight of her sends the
-# brave running, and her gaze withers the body for good unless it holds on (a temple's mending
-# gives it back). Her gaze is her own, met at a few cells (#1125). She walks the land only:
-# water-dwelling creatures wait (#196).
+# The hags: the bog hag's kin, shared types on the undead roster's formulas. A hideous hag of the
+# shores and fens, hung with weed and barnacles: the sight of her sends the brave running, and her
+# gaze withers the body for good unless it holds on (a temple's mending gives it back). Her gaze is
+# her own, met at a few cells. She walks the land only: water-dwelling creatures wait.
 [[creature]]
 id = "sea_hag"
 level = 26

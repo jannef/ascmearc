@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 6). The lord of the death knights, a knight sworn to the dark and
-# risen in his black plate: his look sends the living running, and he swings the great sword he was
-# buried with, often an enchanted one. He opens doors. Not yet in any dungeon's population.
+# The undead roster (batch 6). The lord of the death knights, a knight sworn to the dark and risen
+# in his black plate: his look sends the living running, and he swings the great sword he was buried
+# with, often an enchanted one. He opens doors. Not yet in any dungeon's population.
 [[creature]]
 id = "dread_lord"
 level = 59

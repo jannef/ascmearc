@@ -1,6 +1,5 @@
-# Gale (the spell types design §7 entry 21): no harm: everyone on the line is driven a cell on, its
-# fires go out, and its cells are cleared of fire, foul cloud, dark, and smoke zones. A shut door
-# stands: it has no blast.
+# Gale: no harm: everyone on the line is driven a cell on, its fires go out, and its cells are
+# cleared of fire, foul cloud, dark, and smoke zones. A shut door stands: it has no blast.
 [[spell]]
 id = "gale"
 name = "Gale"

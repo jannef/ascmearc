@@ -1,5 +1,5 @@
-# Stealing (#234): lifting a purse or a trinket from someone next to you, the
-# Steal skill's use, chosen from the abilities menu (`a`, then a direction).
+# Stealing: lifting a purse or a trinket from someone next to you, the Steal skill's use, chosen
+# from the abilities menu (`a`, then a direction).
 #
 # Whoever is trained in Steal (skills/: the skill with the `steal` benefit) can try it on any
 # creature next to them that they see and that is not hostile to them. It is a contest: 2d12 + your

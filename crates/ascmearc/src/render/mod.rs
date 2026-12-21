@@ -70,7 +70,7 @@ use crate::frontend::{self, LightMode};
 use crate::game::GameContent;
 use crate::settings::{Palette, Role, Settings};
 use anim::AnimTable;
-use ascmearc_core::content::ShapeLight;
+use ascmearc_core::content::{QualityLimits, ShapeLight};
 use atlas::{Font, GlyphAtlas, glyph_set};
 use console::Console;
 use glam::{UVec2, Vec2};
@@ -138,10 +138,10 @@ pub(crate) struct Rendering {
     pub visual: VisualTime,
     pub effects: Effects,
     /// How the map reads its light (`Settings::light_mode`) and whether creatures cast shadows
-    /// (`Settings::creature_shadows`), made with the effects.
+    /// (`Settings::shadows`), made with the effects.
     pub light_mode: LightMode,
     pub creature_shadows: bool,
-    /// Whether open cells beside solid terrain are shadowed (`Settings::corner_shadows`).
+    /// Whether open cells beside solid terrain are shadowed (`Settings::shadows`, as above).
     pub corner_shadows: bool,
     /// What the layout last laid out for: glyph animation and the palette, and the content.
     animated: Option<(bool, Palette)>,
@@ -158,7 +158,12 @@ impl Rendering {
     /// The client's start (`Client::new`): `font`, the effect switches of `settings`, and the
     /// visual clock. The atlas and the animation table start empty: the first
     /// [`Rendering::layout`] builds them, when the surface's scale is known.
-    pub(crate) fn new(args: &Args, settings: &Settings, font: Font) -> Self {
+    pub(crate) fn new(
+        args: &Args,
+        settings: &Settings,
+        quality: &QualityLimits,
+        font: Font,
+    ) -> Self {
         Self {
             layout: ConsoleLayout::default(),
             atlas: GlyphAtlas::default(),
@@ -168,10 +173,12 @@ impl Rendering {
                 seconds: args.freeze_time.unwrap_or(0.0),
                 frozen: args.freeze_time.is_some(),
             },
-            effects: settings.effective_effects(args.reduced_effects),
-            light_mode: settings.light_mode(args.reduced_effects),
-            creature_shadows: settings.creature_shadows(args.reduced_effects),
-            corner_shadows: settings.corner_shadows(args.reduced_effects),
+            effects: settings
+                .effective_effects(args.reduced_effects)
+                .within(quality),
+            light_mode: settings.light_mode(args.reduced_effects, quality.light),
+            creature_shadows: settings.shadows(args.reduced_effects, quality.light),
+            corner_shadows: settings.shadows(args.reduced_effects, quality.light),
             animated: None,
             content: Seen::default(),
             settings: Seen::default(),
@@ -184,14 +191,20 @@ impl Rendering {
     /// advances by `dt` seconds unless it is frozen, and the effects are what the settings ask
     /// for now (`reduced`, `--reduced-effects`, always forces them all off). The layers that
     /// are pushed anew every frame are emptied by their owner (`MapPresentation::begin`).
-    pub(crate) fn begin_frame(&mut self, dt: f32, reduced: bool, settings: &Settings) {
+    pub(crate) fn begin_frame(
+        &mut self,
+        dt: f32,
+        reduced: bool,
+        settings: &Settings,
+        quality: &QualityLimits,
+    ) {
         if !self.visual.frozen {
             self.visual.seconds += dt;
         }
-        self.effects = settings.effective_effects(reduced);
-        self.light_mode = settings.light_mode(reduced);
-        self.creature_shadows = settings.creature_shadows(reduced);
-        self.corner_shadows = settings.corner_shadows(reduced);
+        self.effects = settings.effective_effects(reduced).within(quality);
+        self.light_mode = settings.light_mode(reduced, quality.light);
+        self.creature_shadows = settings.shadows(reduced, quality.light);
+        self.corner_shadows = self.creature_shadows;
     }
 
     /// Fits `console` to the surface; rebuilds the atlas when the font size or display scale

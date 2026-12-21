@@ -1,5 +1,5 @@
 # Knives, forks, and spoons: silver ones are worth their weight.
-# Household goods (#483): what an animated household thing (data/animated/) is made of.
+# Household goods: what an animated household thing (data/animated/) is made of.
 [[object]]
 id = "cutlery"
 name = "piece of cutlery"

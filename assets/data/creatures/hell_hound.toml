@@ -1,6 +1,6 @@
-# The leftover fiends (#450): fiends that are neither demons, devils, nor yugoloths. A black hound
-# of the infernal kennels, bred to run down souls: quick, keen of nose, and its bite burns like a
-# coal. Fire cannot hurt it, and cold bites it deep. Its breath of fire waits for creature spells.
+# The leftover fiends: fiends that are neither demons, devils, nor yugoloths. A black hound of the
+# infernal kennels, bred to run down souls: quick, keen of nose, and its bite burns like a coal.
+# Fire cannot hurt it, and cold bites it deep. Its breath of fire waits for creature spells.
 [[creature]]
 id = "hell_hound"
 level = 13

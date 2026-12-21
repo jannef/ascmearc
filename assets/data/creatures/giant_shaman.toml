@@ -1,5 +1,5 @@
-# The giant tribe (#457): the tribe's seer, who reads the stones and speaks for the jarl. It casts
-# from afar (spells are announced only, until creature magic is designed) and throws nothing.
+# The giant tribe: the tribe's seer, who reads the stones and speaks for the jarl. It casts from
+# afar (spells are announced only, until creature magic is designed) and throws nothing.
 [[creature]]
 id = "giant_shaman"
 level = 36

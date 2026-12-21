@@ -1,10 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The dwarven miser of Fyrdelf's deep workings (#1391): Alberich (his npc dialogue,
-# campaigns/ascmearc/data/dialogue/fyrdelf.toml), a dwarf gone a little mad down in the dark
-# with his gold, who teaches Mining for a price. Only his pinned vault on Fyrdelf's fifth floor
-# places him (vaults/alberichs_delving.toml). Peaceful: he fights no one, and stays by his hoard.
+# The dwarven miser of Fyrdelf's deep workings: Alberich (his npc dialogue,
+# campaigns/ascmearc/data/dialogue/fyrdelf.toml), a dwarf gone a little mad down in the dark with
+# his gold, who teaches Mining for a price. Only his pinned vault on Fyrdelf's fifth floor places
+# him (vaults/alberichs_delving.toml). Peaceful: he fights no one, and stays by his hoard.
 [[creature]]
 id = "dwarven_miser"
 name = "dwarven miser"

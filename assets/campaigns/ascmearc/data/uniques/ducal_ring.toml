@@ -1,9 +1,9 @@
-# The Ducal Ring of Ascmearc (#2645; #2715): the seal of the dukes of the
-# march, which the last of them, undead in his hall in Heretogaburg, keeps as a trophy he carries
-# (data/creatures/last_duke.toml's gear). Finding it and carrying it out over Beorggeat is the
-# run's errand (data/endings/). A quest object (`quest = true`): once the player holds it, no
-# thief takes it, no keeper buys it, nothing harms it, no altar takes it, and a forgotten floor
-# hands it to the Mynster's altar step. There is no second one.
+# The Ducal Ring of Ascmearc: the seal of the dukes of the march, which the last of them, undead in
+# his hall in Heretogaburg, keeps as a trophy he carries (data/creatures/last_duke.toml's gear).
+# Finding it and carrying it out over Beorggeat is the run's errand (data/endings/). A quest object
+# (`quest = true`): once the player holds it, no thief takes it, no keeper buys it, nothing harms
+# it, no altar takes it, and a forgotten floor hands it to the Mynster's altar step. There is no
+# second one.
 #
 # A lord's ring of strong effects, written as designed (a unique follows no affix rule): a lord's
 # bearing and will, a guard of a lord's sort, the dead's cold kept off, and its one power: no

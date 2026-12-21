@@ -1,7 +1,6 @@
 # The Ascmearc's ending place: Beorggeat, the pass the player came down (levels/ascmearc.toml's
-# `P`; #2645). It can be crossed, and crossing it ends the run: with
-# the ducal ring a victory, without it a loss (the character lives on). The field reference is
-# assets/data/endings.toml.
+# `P`). It can be crossed, and crossing it ends the run: with the ducal ring a victory, without it a
+# loss (the character lives on). The field reference is assets/data/endings.toml.
 
 # Over the pass without the ring: a loss, the run over. Always met here.
 [[ending]]
@@ -27,7 +26,7 @@ trial = "Leave before your trial is done? You have failed, and you will not retu
 mending = "Leave the march to sicken? You have failed, and you will not return."
 
 # With the ring while the duke still keeps his hall: the special victory, a life in exile. It ranks
-# below the duke slain (the owner, 2026-12-03), though it is the rarer.
+# below the duke slain, though it is the rarer.
 [[ending]]
 id = "the_ring_in_exile"
 score = 2000

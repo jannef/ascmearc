@@ -1,7 +1,7 @@
-# Cēaptūn's outskirts (#3300; #3222): two cottages under one roof,
-# each with its hearth, a townsman at home in the east one. Named by data/world.toml's
-# `[[outskirts]]`, so it stands in that square of the walk, sited near the road towards the town,
-# and nowhere else (a vault so named is never drawn as a ruin).
+# Cēaptūn's outskirts: two cottages under one roof, each with its hearth, a townsman at home in the
+# east one. Named by data/world.toml's `[[outskirts]]`, so it stands in that square of the walk,
+# sited near the road towards the town, and nowhere else (a vault so named is never drawn as a
+# ruin).
 name = "Two cottages"
 kind = "outdoor"
 turns = false

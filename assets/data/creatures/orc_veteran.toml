@@ -1,6 +1,6 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). An orc of many raids, drilled
-# with blade and shield: a scimitar (its racial weapon), scale mail now and then of a better make
-# than it looks, a helm, and a shield.
+# The orc tribe (content::orc_roster_tests checks the numbers). An orc of many raids, drilled with
+# blade and shield: a scimitar (its racial weapon), scale mail now and then of a better make than it
+# looks, a helm, and a shield.
 [[creature]]
 id = "orc_veteran"
 level = 15

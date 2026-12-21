@@ -1,7 +1,6 @@
-# The ratfolk craving (`world/character/craving.rs`, `content/craving.rs`; docs/dev/character.md;
-# #1804): a ratfolk who eats the flesh of the thinking (the eat
-# law's corpses, laws.toml) grows in power and loses themselves. Optional: without this file no
-# race craves.
+# The ratfolk craving (`world/character/craving.rs`, `content/craving.rs`; docs/dev/character.md): a
+# ratfolk who eats the flesh of the thinking (the eat law's corpses, laws.toml) grows in power and
+# loses themselves. Optional: without this file no race craves.
 #
 # race       the race that craves (../races.toml)
 # first      said at the first such corpse, in place of the eat law's `first`

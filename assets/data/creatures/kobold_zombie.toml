@@ -1,5 +1,5 @@
-# The undead roster (#383, batch 1). A kobold the barrow's dead took and raised: slow, stubborn,
-# and its fists now and then carry grave rot. Its corpse was rotten long before it fell.
+# The undead roster (batch 1). A kobold the barrow's dead took and raised: slow, stubborn, and its
+# fists now and then carry grave rot. Its corpse was rotten long before it fell.
 [[creature]]
 id = "kobold_zombie"
 level = 2

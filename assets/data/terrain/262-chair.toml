@@ -1,4 +1,4 @@
-# A chair with a back (#3220, Cēaptūn's reeve): scenery the player cannot pass but sees over.
+# A chair with a back (Cēaptūn's reeve): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "chair"
 name = "chair"

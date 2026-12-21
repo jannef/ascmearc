@@ -9,10 +9,10 @@ kind = "action"
 # at talking past a party met on the overworld, an encounter entry flagged `talk_past`, whatever
 # comes of it). Effect "feint": points added to the feint rider's roll, +3 at 100, +5 at 200;
 # being trained in it is what lets you feint as you attack at all. Effect "throw_voice": no
-# points, a gate: being trained in it gives the Throw your voice ability (the bard design §2,
-# #3132; its reach is `[throw_voice]` in rules/tuning.toml). Effect "talk_past": points added to
-# the difficulty of the Willpower check a party's leader makes when you talk past them, +8 at
-# 100, +12 at 200, at most 20.
+# points, a gate: being trained in it gives the Throw your voice ability (the bard design §2; its
+# reach is `[throw_voice]` in rules/tuning.toml). Effect "talk_past": points added to the difficulty
+# of the Willpower check a party's leader makes when you talk past them, +8 at 100, +12 at 200, at
+# most 20.
 mark = [
     { on = "feint", chance = 10 },
     { on = "throw_voice", chance = 10 },

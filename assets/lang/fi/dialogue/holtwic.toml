@@ -1,7 +1,7 @@
 # The people of Holtwīc (campaigns/ascmearc/data/dialogue/holtwic.toml). Everyone here is human
-# and has no `register` of their own, so all speak as commoners: Stadin slangi (#1896), a
-# country village's (no modern things). Gammer Wynflæd keeps an old wise-woman's tone inside it,
-# her charms half-sung; Ælfrun is a frightened girl.
+# and has no `register` of their own, so all speak as commoners: Stadin slangi, a country village's
+# (no modern things). Gammer Wynflæd keeps an old wise-woman's tone inside it, her charms half-sung;
+# Ælfrun is a frightened girl.
 
 # The cottars.
 [ascmearc.cottar]

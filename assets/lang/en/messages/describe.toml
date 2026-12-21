@@ -8,16 +8,16 @@
 # Roles: `what` is the item (a phrase, or a message of it); `n` and `v` numbers (an affix's value
 # `v`, said after a sign the template writes: "+{v:bare}"); `dice`, `critical`, `weight`, `made`,
 # `hit`, a crystal's `colour` and a family's `word`, and a part's or a weapon's name (`part`,
-# `noun`) are notation or the data's English, text until they are converted (#1949); `about` is a
-# spell's or a rod effect's description and `effect` a rod effect's name (the data's, text);
-# `spell` a spell by its name (`spell:<id>`, said `Bare` as the data writes it, "Fireball");
-# `kind` a damage type (`damage_type:<id>`, or `some_kind`); `slot` an equipment slot
-# (`slot:<id>`, lower case); `status` a status (`status:<id>`); `stat` a stat's name or
-# comparative (`words.toml`); `skill` a skill (`skill:<id>`); `pool` a resource (`resource:<id>`,
-# or `a_pool`); `bane` a creature trait (`trait:<id>`, said `plural`); `affix` an affix by its name
-# (`affix:<id>`); `does`, `speed`, `place`, `hard`, `rarity`, and `line` messages of their own;
-# `kinds`, `cures`, `raised`, `against`, `from`, and `parts` lists (a list, or a `listed`,
-# `and_joined`, or `or_joined` message).
+# `noun`) are notation or the data's English, text until they are converted; `about` is a spell's or
+# a rod effect's description and `effect` a rod effect's name (the data's, text); `spell` a spell by
+# its name (`spell:<id>`, said `Bare` as the data writes it, "Fireball"); `kind` a damage type
+# (`damage_type:<id>`, or `some_kind`); `slot` an equipment slot (`slot:<id>`, lower case); `status`
+# a status (`status:<id>`); `stat` a stat's name or comparative (`words.toml`); `skill` a skill
+# (`skill:<id>`); `pool` a resource (`resource:<id>`, or `a_pool`); `bane` a creature trait
+# (`trait:<id>`, said `plural`); `affix` an affix by its name (`affix:<id>`); `does`, `speed`,
+# `place`, `hard`, `rarity`, and `line` messages of their own; `kinds`, `cures`, `raised`,
+# `against`, `from`, and `parts` lists (a list, or a `listed`, `and_joined`, or `or_joined`
+# message).
 
 # `pool`: a resource the affix names none of.
 a_pool = "a pool"
@@ -62,7 +62,7 @@ damage_shot = "Damage {dice:bare} a shot; criticals on {critical:bare}, ×{crit:
 # `dig`: its digging power.
 digs = "Digs at {dig:bare}"
 does_armour = "+{v:bare} to Armour"
-# A unique's penalty (#2115: Hǣrsceorp's −1).
+# A unique's penalty (Hǣrsceorp's −1).
 does_armour_less = "−{v:bare} to Armour"
 does_attack_speed = "attacks {speed:bare}"
 does_attack_speed_all = "all your attacks are {speed:bare}"
@@ -138,7 +138,7 @@ grimoire_unknown = "You do not know it: reading it is a study."
 hard = "hard to work"
 hard_soft = "soft and easy to work"
 hard_very = "very hard to work"
-# A weapon of another material much heavier than its base item's: slower to swing (#2834).
+# A weapon of another material much heavier than its base item's: slower to swing.
 heavy_in_hand = "Heavy in the hand"
 # `noun`: the weapon's kind ("long blade").
 held_both_hands = "{noun:Bare}, for both hands"
@@ -147,7 +147,7 @@ held_main = "{noun:Bare}, for the {slot:bare}"
 # Parts said one after another: `first`, a part; `rest`, the others (this entry again, or the
 # last part).
 listed = "{first:bare}, {rest:bare}"
-# A weapon of another material much lighter than its base item's: quicker to swing (#2834).
+# A weapon of another material much lighter than its base item's: quicker to swing.
 light_in_hand = "Light in the hand"
 magic_unknown = "Unidentified: what its magic does is unknown, though it works all the same."
 make_apart = "Taken apart, it would give {what:counted}."
@@ -233,7 +233,7 @@ rod_unknown = "Unidentified: what it does is unknown until it is used or identif
 shield = "Shield +{n:bare}"
 shoots = "Shoots up to {n:bare} cells"
 slow = "Slow to strike"
-# A shield that slows the blows and throws made beside it much (#2834).
+# A shield that slows the blows and throws made beside it much.
 slows_blows = "Slows the blows and throws beside it"
 some_kind = "some kind of"
 # How much faster or slower, in words (speed numbers stay hidden).

@@ -1,6 +1,6 @@
-# The troll tribe (#456). The biggest, meanest troll of a clan, wearing the mail of those it ate
-# and swinging a great axe: a blow from it can send you running, and it keeps the clan's
-# takings. Its wounds close as you watch, and fire hurts it more than steel.
+# The troll tribe. The biggest, meanest troll of a clan, wearing the mail of those it ate and
+# swinging a great axe: a blow from it can send you running, and it keeps the clan's takings. Its
+# wounds close as you watch, and fire hurts it more than steel.
 [[creature]]
 id = "troll_chieftain"
 level = 37

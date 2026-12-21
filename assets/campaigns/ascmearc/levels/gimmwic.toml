@@ -1,17 +1,17 @@
-# Gimmwīc, "the gem dwelling" (#1434): the deep gnomes' town at the bottom of Dēopgang, cut out of
-# the rock. A hand-made level below the branch's eleventh floor (data/dungeons/deopgang.toml's
-# `bottom`): its stairs up (<) lead back there, and the player arrives on them. Nothing comes: no
-# danger, no population. Everyone here is peaceful (the townsfolk, the people, the traders), so
-# the town is safe unless the player steals. Deep gnomes see in the dark; the lamps, torches, and
-# the Glimmering's crystals are for their guests and their work.
+# Gimmwīc, "the gem dwelling": the deep gnomes' town at the bottom of Dēopgang, cut out of the rock.
+# A hand-made level below the branch's eleventh floor (data/dungeons/deopgang.toml's `bottom`): its
+# stairs up (<) lead back there, and the player arrives on them. Nothing comes: no danger, no
+# population. Everyone here is peaceful (the townsfolk, the people, the traders), so the town is
+# safe unless the player steals. Deep gnomes see in the dark; the lamps, torches, and the
+# Glimmering's crystals are for their guests and their work.
 #
 # North of the street, from the west: the arrival cave and its stairs (and in its south-west
 # corner the Skeul Hir, the gnomes' old long stair up to Lytelscræf 2, hidden until Peran gives
-# the moot's answer, #1760, #1840); the moot hall, where
-# Headman Peran (P) speaks for the town at its long table; across the lane the Glimmering, the
-# temple, a sanctuary (the [[room]] table: wounds heal faster and nothing hostile steps in) lit by
-# its crystals, where Mother Senara (M) cures and mends for gold beside the altar; and Kerensa's
-# Stones, the gem dealer, who also appraises (identifies) what the player carries for gold.
+# the moot's answer); the moot hall, where Headman Peran (P) speaks for the town at its long table;
+# across the lane the Glimmering, the temple, a sanctuary (the [[room]] table: wounds heal faster
+# and nothing hostile steps in) lit by its crystals, where Mother Senara (M) cures and mends for
+# gold beside the altar; and Kerensa's Stones, the gem dealer, who also appraises (identifies) what
+# the player carries for gold.
 #
 # South of the street: Jory's Outfitters, the makers' stock (ingots, billets, herbs, essences),
 # the deep's tools, and food; the cutting floor, the town's open workshop, with three anvils
@@ -95,20 +95,20 @@ map = '''
 "8" = { terrain = "floor", creature = "deep_gnome", faction = "gimmwic" }
 # The town's people (campaigns/ascmearc/data/dialogue/gimmwic.toml).
 # A lamp over the headman's seat: the hall's two by its walls leave the head of the long table
-# dark, and a guest without darkvision must see him to talk to him (#1435's letter goes to him).
+# dark, and a guest without darkvision must see him to talk to him (a letter goes to him).
 "P" = { terrain = "floor", light = "lamp", creature = "deep_gnome_headman", npc = "peran", faction = "gimmwic" }
 "M" = { terrain = "floor", creature = "deep_gnome_priest", npc = "senara", faction = "gimmwic" }
 "T" = { terrain = "floor", creature = "deep_gnome_jeweller", npc = "tregear", faction = "gimmwic" }
 "C" = { terrain = "floor", creature = "deep_gnome", npc = "morwenna", faction = "gimmwic" }
-# Ysella the Binder in the garden at the town's east edge (#1446), and beside her the crystal
-# portal into Meyn Bew, hidden (plain floor) until she gives her quest (data/quests/ysella.toml).
+# Ysella the Binder in the garden at the town's east edge, and beside her the crystal portal into
+# Meyn Bew, hidden (plain floor) until she gives her quest (data/quests/ysella.toml).
 "K" = { terrain = "floor", creature = "deep_gnome_binder", npc = "ysella", faction = "gimmwic" }
 "O" = { terrain = "floor", hidden = { id = "meyn_bew", terrain = "crystal_portal", to = "meynbew:1", name = "Meyn Bew", opens = "Ysella sings one long note. The rock beside her rings, and opens on a ring of crystal light." } }
-# The Skeul Hir (#1760, #1840), the gnomes' old long stair up to Lytelscræf 2, hidden (plain floor)
-# until Peran gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`). It leads up to the
-# stair itself, a floor of its own (data/dungeons/skeul_hir.toml, whose `bottom` this town is),
-# whose top comes out on Lytelscræf 2 (data/dungeons/lytelscraef.toml), on a cell that level's
-# generation picks; the one reveal opens both ends.
+# The Skeul Hir, the gnomes' old long stair up to Lytelscræf 2, hidden (plain floor) until Peran
+# gives the moot's answer (data/quests/wulfrun.toml `gnome_reply`). It leads up to the stair itself,
+# a floor of its own (data/dungeons/skeul_hir.toml, whose `bottom` this town is), whose top comes
+# out on Lytelscræf 2 (data/dungeons/lytelscraef.toml), on a cell that level's generation picks; the
+# one reveal opens both ends.
 "H" = { terrain = "floor", hidden = { id = "skeul_hir", terrain = "stairs_up", to = "skeul_hir:1", name = "the Skeul Hir", opens = "Peran raps the long table three times. Back in the arrival cave stone grinds on stone, and a slab swings up on a stair climbing steep into the dark: the Skeul Hir." } }
 
 # The Glimmering, walls and door included, is a sanctuary (data/room_effects/).

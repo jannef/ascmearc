@@ -1,14 +1,13 @@
 # The people of Fyrdelf (the fields: data/dialogue.toml).
 #
-# Alberich (#1391), the dwarven miser of the fifth floor, placed by his vault's legend with
-# `npc = "alberich"` (vaults/alberichs_delving.toml). A dwarf, so he speaks Geordie
-# (docs/dev/creatures.md "Speech by race and station"), and a little mad: he talks to his gold,
-# counts it, and minds the player's hands. His name and his story nod to Das Rheingold, never
-# quoting it: the river's gold he stole from the daughters who mocked him, the love he forswore
-# for it, the ring forged from it and the curse he laid on whoever takes it, the helm that hides
-# him, the folk who dug his hoard, the one-eyed thief and his fiery friend who tricked him out of
-# it. He teaches Mining for gold (`train_skill`, world/people/service.rs): offered only while the player
-# is untrained in it.
+# Alberich, the dwarven miser of the fifth floor, placed by his vault's legend with `npc =
+# "alberich"` (vaults/alberichs_delving.toml). A dwarf, so he speaks Geordie (docs/dev/creatures.md
+# "Speech by race and station"), and a little mad: he talks to his gold, counts it, and minds the
+# player's hands. His name and his story nod to Das Rheingold, never quoting it: the river's gold he
+# stole from the daughters who mocked him, the love he forswore for it, the ring forged from it and
+# the curse he laid on whoever takes it, the helm that hides him, the folk who dug his hoard, the
+# one-eyed thief and his fiery friend who tricked him out of it. He teaches Mining for gold
+# (`train_skill`, world/people/service.rs): offered only while the player is untrained in it.
 [[dialogue]]
 npc = "alberich"
 name = "Alberich"

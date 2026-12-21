@@ -160,10 +160,10 @@ wander = [0.15, 0.0]
 scale = 0.55
 glow = 0.6
 
-# Fyrbeorg on the overworld (#2290; the title scene's `title_plume`, `title_sparks`, and its fire
-# glow at map scale): a cell is a mile, so the smoke is a plume carried east on the wind over
-# the land below, lying wider and thinner as it goes; the sparks are thrown up from the crater
-# and fall back; under them the fire breathes, a slow glow that waxes and wanes.
+# Fyrbeorg on the overworld (the title scene's `title_plume`, `title_sparks`, and its fire glow at
+# map scale): a cell is a mile, so the smoke is a plume carried east on the wind over the land
+# below, lying wider and thinner as it goes; the sparks are thrown up from the crater and fall back;
+# under them the fire breathes, a slow glow that waxes and wanes.
 
 [[particle]]
 id = "volcano_smoke"

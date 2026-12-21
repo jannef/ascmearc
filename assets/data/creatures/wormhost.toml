@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 3). A corpse that green worms live in and move: they wriggle
-# from its flesh into the wounds its fists make, and burrow inward. Caught, burrowing worms are
-# quick and may kill; a temple's cure, or a root that cures disease, ends them. Killed, its worms
-# crawl out of it (`dies_into`). Not yet in any dungeon's population.
+# The undead roster (batch 3). A corpse that green worms live in and move: they wriggle from its
+# flesh into the wounds its fists make, and burrow inward. Caught, burrowing worms are quick and may
+# kill; a temple's cure, or a root that cures disease, ends them. Killed, its worms crawl out of it
+# (`dies_into`). Not yet in any dungeon's population.
 [[creature]]
 id = "wormhost"
 level = 26

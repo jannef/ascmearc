@@ -1,7 +1,6 @@
-# Mending in the field and the field forge (#3126; docs/dev/items.md "The craftsperson" and
-# "Stations and the makeshift anvil"): two actives of the abilities menu's Skill group, the
-# professions' and not a class's. The file is optional: without it nobody mends in the field or
-# sets a makeshift anvil.
+# Mending in the field and the field forge (docs/dev/items.md "The craftsperson" and "Stations and
+# the makeshift anvil"): two actives of the abilities menu's Skill group, the professions' and not a
+# class's. The file is optional: without it nobody mends in the field or sets a makeshift anvil.
 #
 # [mend]: Make do and mend (`use:make_do_and_mend:c`, `world/crafting/make_do.rs`), anyone's
 # trained in a profession (stock.toml), on a damaged thing carried whose main material that

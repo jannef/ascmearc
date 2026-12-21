@@ -1,5 +1,5 @@
-# The goblin tribe's second tier (#454). The hobgoblin who keeps a file in line: an old soldier
-# with a long sword (its racial weapon), a shield, and good mail.
+# The goblin tribe's second tier. The hobgoblin who keeps a file in line: an old soldier with a long
+# sword (its racial weapon), a shield, and good mail.
 [[creature]]
 id = "hobgoblin_sergeant"
 level = 16

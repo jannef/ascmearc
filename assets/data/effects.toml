@@ -88,8 +88,8 @@ afterglow = { color = "#c03a12", seconds = 1.6, light = [110, 32, 8] }
 kind = "blaze_embers"
 on = "impact"
 
-# Shatter's and Thunderclap's: a clap of force, white and brief, gone at once (the spell types
-# design §7 entry 4); no projectile, no particles, no shake; its pressure ripples out.
+# Shatter's and Thunderclap's: a clap of force, white and brief, gone at once; no projectile, no
+# particles, no shake; its pressure ripples out.
 [[effect]]
 id = "shatter"
 shape = "burst"
@@ -181,7 +181,7 @@ branches = 0.0
 light = { color = [800, 420, 130], radius = 3 }
 afterglow = { color = "#c03a12", seconds = 1.4, light = [90, 26, 6] }
 
-# The profane gifts' breaths (#1828): Fire breath's gout in other colours, dimmer. Frost breath
+# The profane gifts' breaths: Fire breath's gout in other colours, dimmer. Frost breath
 # (Frost-breathed): a white-blue blast of rime.
 [[effect]]
 id = "frost_breath"
@@ -227,8 +227,8 @@ glow = 0.2
 branches = 0.0
 light = { color = [200, 240, 180], radius = 1 }
 
-# The gorgon's breath (#1138): a grey vapour rolling out over the cone, slow and dim, no glow to
-# speak of; no projectile, darkening, or shake.
+# The gorgon's breath: a grey vapour rolling out over the cone, slow and dim, no glow to speak of;
+# no projectile, darkening, or shake.
 [[effect]]
 id = "petrifying_breath"
 shape = "burst"
@@ -318,10 +318,9 @@ colors = ["#f4e8ff", "#d8b8ff", "#a878f0", "#7a48d0", "#4a2890", "#241448"]
 glow = 0.6
 light = { color = [420, 300, 660], radius = 2 }
 
-# Ray of frost's (#1249): a ray, a long icicle flying straight from the caster:
-# a glint of white at its thin point, a pale solid shaft behind it thinning to a fading tail of
-# frost, rime settling where it passed; struck once at the end. Dimmer than the bolts above, no
-# shake.
+# Ray of frost's: a ray, a long icicle flying straight from the caster: a glint of white at its thin
+# point, a pale solid shaft behind it thinning to a fading tail of frost, rime settling where it
+# passed; struck once at the end. Dimmer than the bolts above, no shake.
 [[effect]]
 id = "frost_ray"
 shape = "bolt"
@@ -375,8 +374,7 @@ branches = 0.04
 light = { color = [620, 600, 420], radius = 2 }
 afterimage = { color = "#06030c", opacity = 0.14, seconds = 0.3 }
 
-# Acid arrow's (the spell types design §7 entry 5): a slow, sickly green dart, Blight's colours
-# on a line; no forks and no shake.
+# Acid arrow's: a slow, sickly green dart, Blight's colours on a line; no forks and no shake.
 [[effect]]
 id = "acid_arrow"
 shape = "bolt"
@@ -433,8 +431,8 @@ colors = ["#e8ffc0", "#b8e070", "#7aa83a", "#4e7a24", "#2c4a14", "#14240a"]
 glow = 0.3
 light = { color = [260, 420, 160], radius = 4 }
 
-# Acid splash's (the potions wave 2 design §9.3): Acid arrow's colours in a small, quick burst; no
-# projectile glow to speak of, no shake.
+# Acid splash's: Acid arrow's colours in a small, quick burst; no projectile glow to speak of, no
+# shake.
 [[effect]]
 id = "acid_splash"
 shape = "burst"
@@ -451,9 +449,9 @@ colors = ["#f0ffd0", "#d0f090", "#a8d070", "#78a040", "#4a6824", "#24340e"]
 glow = 0.4
 light = { color = [300, 420, 190], radius = 2 }
 
-# Fume's (the potions wave 2 design §9.3): a grey billow that grows slowly and fades slowly over
-# the cells the smoke will lie on; no light, no glow, no shake. The smoke itself is the zone's
-# still tint (ui/zone_tint.rs) once it has settled.
+# Fume's: a grey billow that grows slowly and fades slowly over the cells the smoke will lie on; no
+# light, no glow, no shake. The smoke itself is the zone's still tint (ui/zone_tint.rs) once it has
+# settled.
 [[effect]]
 id = "fume"
 shape = "burst"
@@ -469,8 +467,8 @@ projectile = "·"
 colors = ["#b4b4ae", "#9a9a94", "#7c7c78", "#5c5c58", "#3c3c3a", "#222220"]
 glow = 0.0
 
-# Flare's (the potions wave 2 design §9.3): a white flash, brief, with a burst of light about it;
-# no projectile trail to speak of, no darkening, no shake.
+# Flare's: a white flash, brief, with a burst of light about it; no projectile trail to speak of, no
+# darkening, no shake.
 [[effect]]
 id = "flare"
 shape = "burst"

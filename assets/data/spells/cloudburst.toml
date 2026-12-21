@@ -1,5 +1,4 @@
-# Cloudburst (the spell types design §7 entry 33): an hour of rain, which puts out what burns under
-# the open sky as it begins.
+# Cloudburst: an hour of rain, which puts out what burns under the open sky as it begins.
 [[spell]]
 id = "cloudburst"
 name = "Cloudburst"

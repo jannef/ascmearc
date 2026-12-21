@@ -23,6 +23,7 @@ use crate::settings::multisampling::{self, Multisampling};
 use crate::settings::{
     DEFAULT_LANGUAGE, EffectSwitches, MAX_FONT_PX, MIN_FONT_PX, QualitySource, Settings,
 };
+use ascmearc_core::content::{DrawnLight, ParticleLimits, QualityLimits};
 use ascmearc_core::lang::Arg;
 use ascmearc_music::Quality;
 
@@ -331,10 +332,25 @@ impl Row {
         matches!(self, Row::Audio(a) if a != Audio::Sound)
     }
 
-    /// Whether the row cannot be chosen now: one of the preset's with the preset on, or one
-    /// under the Sound switch with sound off.
-    fn locked(self, settings: &Settings) -> bool {
+    /// Whether the graphics quality's row (`drawn`) leaves the row's pass undrawn, whatever
+    /// the switch says.
+    fn undrawn(self, drawn: &QualityLimits) -> bool {
+        match self {
+            // Flat light is steady.
+            Row::Effect(Effect::Flicker) => drawn.light == DrawnLight::Flat,
+            Row::Effect(Effect::Glow) => !drawn.glow,
+            Row::Effect(Effect::Distortion) => !drawn.distortion,
+            Row::Lighting => drawn.light < DrawnLight::Dynamic,
+            _ => false,
+        }
+    }
+
+    /// Whether the row cannot be chosen now: one of the preset's with the preset on, one the
+    /// graphics quality leaves undrawn (its row of `limits`), or one under the Sound switch
+    /// with sound off.
+    fn locked(self, settings: &Settings, limits: &ParticleLimits) -> bool {
         (settings.reduced_effects && self.under_preset())
+            || self.undrawn(&limits.quality(settings.graphics_quality))
             || (!settings.audio.sound && self.under_sound())
     }
 
@@ -434,11 +450,11 @@ fn scrolled(lines: &[Line], selected: usize, count: usize) -> usize {
 fn step_past_locked(
     rows: &[Row],
     selected: usize,
-    settings: &Settings,
+    (settings, limits): (&Settings, &ParticleLimits),
     step: fn(usize, usize) -> usize,
 ) -> usize {
     let mut at = step(selected, rows.len());
-    while rows[at].locked(settings) && at != selected {
+    while rows[at].locked(settings, limits) && at != selected {
         at = step(at, rows.len());
     }
     at
@@ -510,13 +526,14 @@ impl SettingsScreen {
     }
 
     /// Applies a key press to `settings`, the multisampling stepping through what the adapter
-    /// `offered` (every one while it is not known). Returns what the press asks of the screen
-    /// stack.
+    /// `offered` (every one while it is not known), the rows each quality leaves undrawn
+    /// (`limits`) locked. Returns what the press asks of the screen stack.
     pub fn handle(
         &mut self,
         press: &Press,
         settings: &mut Settings,
         offered: &[Multisampling],
+        limits: &ParticleLimits,
     ) -> ScreenAction {
         if self.page.is_none()
             && let Some(page) = numbered(press)
@@ -531,13 +548,12 @@ impl SettingsScreen {
             _ => 0,
         };
         // A locked row changes nothing (the cursor never stops on one: this is a safeguard).
-        let locked = row.locked(settings);
+        let locked = row.locked(settings, limits);
+        let past = (&*settings, limits);
         match press.nav {
             Nav::Back => return self.back(),
-            Nav::Up => self.selected = step_past_locked(rows, self.selected, settings, cursor::up),
-            Nav::Down => {
-                self.selected = step_past_locked(rows, self.selected, settings, cursor::down)
-            }
+            Nav::Up => self.selected = step_past_locked(rows, self.selected, past, cursor::up),
+            Nav::Down => self.selected = step_past_locked(rows, self.selected, past, cursor::down),
             Nav::Left | Nav::Right | Nav::Enter if locked => {}
             Nav::Left | Nav::Right => match row {
                 Row::FontSize => {
@@ -590,9 +606,16 @@ impl SettingsScreen {
     }
 
     /// Draws the screen, the multisampling as drawn: the most the adapter `offered` that is no
-    /// more than the setting.
-    pub fn draw(&self, console: &mut Console, settings: &Settings, offered: &[Multisampling]) {
+    /// more than the setting; a row the graphics quality leaves undrawn (`limits`) says so.
+    pub fn draw(
+        &self,
+        console: &mut Console,
+        settings: &Settings,
+        offered: &[Multisampling],
+        limits: &ParticleLimits,
+    ) {
         let rows = self.rows();
+        let drawn = limits.quality(settings.graphics_quality);
         let lines = lines(rows);
         // Room for every line, the blank lines around them, the help below them, and the
         // footer: as much as the console has but its top and bottom rows (the message line and
@@ -650,9 +673,12 @@ impl SettingsScreen {
                 ),
                 Row::Effect(e) => {
                     let own = *e.switch(&mut switches);
-                    // The preset overrides every switch; say so rather than show a lie.
+                    // The preset and the quality override a switch; say so rather than show a
+                    // lie.
                     let value = if own && settings.reduced_effects && e.in_preset() {
                         ui(T::OFF_PRESET)
+                    } else if own && row.undrawn(&drawn) {
+                        ui(T::OFF_QUALITY)
                     } else {
                         on_off(own)
                     };
@@ -662,10 +688,11 @@ impl SettingsScreen {
                     (format!("{indent}{}", ui(e.label())), value)
                 }
                 Row::Lighting => {
-                    let value = if settings.reduced_effects {
-                        ui(T::LIGHTING_BASIC_PRESET)
-                    } else {
-                        ui(settings.lighting.label())
+                    let value = match drawn.light {
+                        DrawnLight::Flat => ui(T::LIGHTING_FLAT_QUALITY),
+                        _ if settings.reduced_effects => ui(T::LIGHTING_BASIC_PRESET),
+                        DrawnLight::Basic => ui(T::LIGHTING_BASIC_QUALITY),
+                        DrawnLight::Dynamic => ui(settings.lighting.label()),
                     };
                     (format!("  {}", ui(T::LIGHTING)), value)
                 }
@@ -678,7 +705,7 @@ impl SettingsScreen {
                 Row::Reset => (ui(T::RESET), String::new()),
                 Row::Back => (ui(T::BACK), String::new()),
             };
-            if row.locked(settings) {
+            if row.locked(settings, limits) {
                 panel.row_dimmed(console, y, &label, &value, label_w);
             } else {
                 panel.row_with(
@@ -809,7 +836,8 @@ mod tests {
 
     /// Whether the press closes the screen.
     fn press(screen: &mut SettingsScreen, settings: &mut Settings, nav: Nav) -> bool {
-        screen.handle(&Press::nav(nav), settings, &[]) == ScreenAction::Close
+        screen.handle(&Press::nav(nav), settings, &[], &ParticleLimits::default())
+            == ScreenAction::Close
     }
 
     /// A top-row digit as the router makes it: the character, and its binding.
@@ -825,7 +853,12 @@ mod tests {
     fn on(page: Page) -> (SettingsScreen, Settings) {
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
         assert_eq!(
-            screen.handle(&digit(page.digit()), &mut s, &[]),
+            screen.handle(
+                &digit(page.digit()),
+                &mut s,
+                &[],
+                &ParticleLimits::default()
+            ),
             ScreenAction::Stay
         );
         assert_eq!(screen.page, Some(page));
@@ -863,7 +896,7 @@ mod tests {
         for (screen, help, footer) in cases {
             for rows in [24, 44] {
                 console.resize(80, rows);
-                screen.draw(&mut console, &settings, &[]);
+                screen.draw(&mut console, &settings, &[], &ParticleLimits::default());
                 let lines = text(&console);
                 let shown = lines.join("\n");
                 let at = |s: &str| lines.iter().position(|l| l.contains(s));
@@ -883,7 +916,12 @@ mod tests {
     fn the_list_opens_each_page_and_back_returns_to_it() {
         for page in PAGES {
             let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
-            let opened = screen.handle(&digit(page.digit()), &mut s, &[]);
+            let opened = screen.handle(
+                &digit(page.digit()),
+                &mut s,
+                &[],
+                &ParticleLimits::default(),
+            );
             if page == Page::Controls {
                 assert_eq!(opened, ScreenAction::Open(ScreenName::Controls));
                 assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
@@ -892,7 +930,10 @@ mod tests {
             assert_eq!((opened, screen.page), (ScreenAction::Stay, Some(page)));
             assert_eq!(screen.selected, 0);
             // A number does nothing on a page: Controls is not opened from here.
-            assert_eq!(screen.handle(&digit(1), &mut s, &[]), ScreenAction::Stay);
+            assert_eq!(
+                screen.handle(&digit(1), &mut s, &[], &ParticleLimits::default()),
+                ScreenAction::Stay
+            );
             assert_eq!(screen.page, Some(page));
             assert!(!press(&mut screen, &mut s, Nav::Back));
             assert_eq!((screen.page, row(&screen)), (None, Row::Page(page)));
@@ -909,10 +950,18 @@ mod tests {
         // Enter on Controls' row opens it too; numbers past the last page are nothing.
         let (mut screen, mut s) = (SettingsScreen::default(), Settings::default());
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &mut s, &[]),
+            screen.handle(
+                &Press::nav(Nav::Enter),
+                &mut s,
+                &[],
+                &ParticleLimits::default()
+            ),
             ScreenAction::Open(ScreenName::Controls)
         );
-        assert_eq!(screen.handle(&digit(9), &mut s, &[]), ScreenAction::Stay);
+        assert_eq!(
+            screen.handle(&digit(9), &mut s, &[], &ParticleLimits::default()),
+            ScreenAction::Stay
+        );
         assert_eq!(screen.page, None);
     }
 
@@ -925,7 +974,12 @@ mod tests {
             press(&mut screen, &mut s, Nav::Down);
         }
         assert_eq!(
-            screen.handle(&Press::nav(Nav::Enter), &mut s, &[]),
+            screen.handle(
+                &Press::nav(Nav::Enter),
+                &mut s,
+                &[],
+                &ParticleLimits::default()
+            ),
             ScreenAction::Open(ScreenName::Files)
         );
         press(&mut screen, &mut s, Nav::Down);
@@ -1078,7 +1132,7 @@ mod tests {
             selected: 0,
         };
         let shown = |screen: &SettingsScreen, console: &mut Console| {
-            SettingsScreen::draw(screen, console, &settings, &[]);
+            SettingsScreen::draw(screen, console, &settings, &[], &ParticleLimits::default());
             text(console)
         };
         // The arrows at the rows' right edge, top to bottom (the footer's are its keys).
@@ -1142,7 +1196,7 @@ mod tests {
         screen.selected = 0;
         let mut console = Console::default();
         console.resize(80, 44);
-        screen.draw(&mut console, &s, &[]);
+        screen.draw(&mut console, &s, &[], &ParticleLimits::default());
         let lines = text(&console);
         let at = |t: &str| lines.iter().position(|l| l.contains(t)).expect(t);
         for label in ["Glyph animation", "Lighting", "Weather"] {
@@ -1163,6 +1217,50 @@ mod tests {
         assert_eq!(s, before);
         press(&mut screen, &mut s, Nav::Down);
         assert_eq!(row(&screen), Row::Effect(Effect::GlyphAnimation));
+    }
+
+    /// A row whose pass a graphics quality leaves undrawn is locked as the preset's are, and
+    /// says why; the player's own switch is kept for a quality that draws it.
+    #[test]
+    fn the_rows_a_quality_leaves_undrawn_are_locked_and_say_so() {
+        let limits = ParticleLimits::default();
+        let mut undrawn_rows = 0;
+        for quality in crate::settings::GraphicsQuality::ALL {
+            let drawn = limits.quality(quality);
+            let flat = drawn.light == DrawnLight::Flat;
+            let (mut screen, mut s) = on(Page::Effects);
+            s.graphics_quality = quality;
+            let before = s.clone();
+            for (row, label, undrawn) in [
+                (Row::Effect(Effect::Flicker), "Light flicker", flat),
+                (Row::Effect(Effect::Glow), "Bloom and glow", !drawn.glow),
+                (
+                    Row::Effect(Effect::Distortion),
+                    "Heat haze",
+                    !drawn.distortion,
+                ),
+                (Row::Lighting, "Lighting", drawn.light < DrawnLight::Dynamic),
+            ] {
+                assert_eq!(row.locked(&s, &limits), undrawn, "{quality:?} {row:?}");
+                undrawn_rows += usize::from(undrawn);
+                screen.selected = EFFECTS.iter().position(|r| *r == row).expect("on the page");
+                if undrawn {
+                    for nav in [Nav::Left, Nav::Right, Nav::Enter] {
+                        screen.handle(&Press::nav(nav), &mut s, &[], &limits);
+                    }
+                }
+                let mut console = Console::default();
+                console.resize(80, 44);
+                screen.draw(&mut console, &s, &[], &limits);
+                let line = text(&console)
+                    .into_iter()
+                    .find(|l| l.contains(label))
+                    .expect(label);
+                assert_eq!(line.contains("(quality)"), undrawn, "{line}");
+            }
+            assert_eq!(s, before, "{quality:?}");
+        }
+        assert!(undrawn_rows > 0, "some quality leaves a pass undrawn");
     }
 
     /// With Sound off, the rows under it are locked as the preset's are: the cursor
@@ -1195,7 +1293,7 @@ mod tests {
         screen.selected = 0;
         let mut console = Console::default();
         console.resize(100, 48);
-        screen.draw(&mut console, &s, &[]);
+        screen.draw(&mut console, &s, &[], &ParticleLimits::default());
         let lines = text(&console);
         let at = |t: &str| lines.iter().position(|l| l.contains(t)).expect(t);
         let fg = |label: &str| {
@@ -1311,7 +1409,7 @@ mod tests {
             press(&mut screen, &mut s, Nav::Down);
         }
         let mut step = |s: &mut Settings, nav, offered: &[Multisampling]| {
-            screen.handle(&Press::nav(nav), s, offered);
+            screen.handle(&Press::nav(nav), s, offered, &ParticleLimits::default());
             s.multisampling
         };
         let web = [Off, Four];

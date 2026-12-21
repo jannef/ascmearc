@@ -1,5 +1,4 @@
-# The furniture of a house (#1248, Cēaptūn's private houses): scenery the player cannot pass
-# but sees over.
+# The furniture of a house (Cēaptūn's private houses): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "bed"
 name = "bed"

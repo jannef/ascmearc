@@ -1,6 +1,6 @@
-# Silence (the spell types design §7 entry 17): a burst of Silenced, no spoken spell, scroll, or
-# song for a moment; short by its status's own easing. Cast with a gesture alone (the spell
-# components design §3.1): it cannot be a spoken spell.
+# Silence: a burst of Silenced, no spoken spell, scroll, or song for a moment; short by its status's
+# own easing. Cast with a gesture alone (the spell components design §3.1): it cannot be a spoken
+# spell.
 [[spell]]
 id = "silence"
 name = "Silence"

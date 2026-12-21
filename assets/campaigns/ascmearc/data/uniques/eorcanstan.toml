@@ -1,16 +1,16 @@
 # The Eorcanstān (Old English, "the precious stone", as Beowulf names the gems of the hoard): one
 # of the pedlar's three, found only in his offer and very rarely (data/dialogue/road.toml's
-# `[dialogue.offer]`; #808). A caster's ring of black-torc power: mana filled faster and spent
-# far more slowly (a quarter off, set by hand: #2001), spells struck harder and learning deeper,
-# and a voice no silence stills.
+# `[dialogue.offer]`). A caster's ring of black-torc power: mana filled faster and spent far more
+# slowly (a quarter off, set by hand), spells struck harder and learning deeper, and a voice no
+# silence stills.
 [[unique]]
 id = "eorcanstan"
 name = "the Eorcanstān"
 object = "gold_ring"
 affixes = ["potent=3", "hale=8", "of_the_scholar=29", "of_clarity=50", "of_thrift=25"]
 level = 12
-# Its name is its stone (#2159): a flawless sapphire, the dark stone of its lore, set in the gold
-# band; it carries no affix rule (a unique follows none).
+# Its name is its stone: a flawless sapphire, the dark stone of its lore, set in the gold band; it
+# carries no affix rule (a unique follows none).
 parts = [{ part = "setting", of = "sapphire", cut = "flawless" }]
 power = { ward = "silenced", message = "The silence cannot still your voice.", phrase = "No silence stills its wearer's voice." }
 lore = "The stone is dark until a spell is spoken near it; then it is darker."

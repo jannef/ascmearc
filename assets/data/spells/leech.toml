@@ -1,4 +1,4 @@
-# Leech (the spell types design §7 entry 11): half the harm it does comes back to the caster.
+# Leech: half the harm it does comes back to the caster.
 [[spell]]
 id = "leech"
 name = "Leech"

@@ -112,9 +112,9 @@ at = [38, 19]
 object = "dagger"
 affixes = ["sharp:1", "of_the_lynx:1"]
 
-# Magic items of the game's systems (#635), identified, one a cell further east past a gap: a
-# caster's staff (spells and mana), a mail coat for the pools (stamina and rage, eased for a
-# caster), and an amulet of the utility affixes (hunger, disease, potions).
+# Magic items of the game's systems, identified, one a cell further east past a gap: a caster's
+# staff (spells and mana), a mail coat for the pools (stamina and rage, eased for a caster), and an
+# amulet of the utility affixes (hunger, disease, potions).
 [[item]]
 at = [42, 19]
 object = "quarterstaff"
@@ -139,8 +139,8 @@ name = "Hollow Charm"
 affixes = ["of_sustenance:4", "of_health:2", "of_the_alchemist:2"]
 identified = true
 
-# A cursed ring (#1754), unidentified, past a gap east of the amulet: put on, it shows its curse
-# and will not come off; a temple would free the finger, the ring cursed still.
+# A cursed ring, unidentified, past a gap east of the amulet: put on, it shows its curse and will
+# not come off; a temple would free the finger, the ring cursed still.
 [[item]]
 at = [46, 19]
 object = "iron_ring"

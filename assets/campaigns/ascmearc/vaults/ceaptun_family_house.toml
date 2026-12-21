@@ -1,7 +1,7 @@
-# Cēaptūn's outskirts (#3300; #3222): a family's house, its hearth,
-# beds, and table, and a townsman at home. Named by data/world.toml's `[[outskirts]]`, so it
-# stands in that square of the walk, sited near the road towards the town, and nowhere else (a
-# vault so named is never drawn as a ruin). It keeps its way: its door faces the road.
+# Cēaptūn's outskirts: a family's house, its hearth, beds, and table, and a townsman at home. Named
+# by data/world.toml's `[[outskirts]]`, so it stands in that square of the walk, sited near the road
+# towards the town, and nowhere else (a vault so named is never drawn as a ruin). It keeps its way:
+# its door faces the road.
 name = "A family's house"
 kind = "outdoor"
 turns = false

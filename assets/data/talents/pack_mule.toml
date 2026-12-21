@@ -1,5 +1,5 @@
-# The burden line (#1198), its first step: Pack mule, then Porter, then Beast of burden, each
-# needing the one before and adding to it.
+# The burden line, its first step: Pack mule, then Porter, then Beast of burden, each needing the
+# one before and adding to it.
 [[talent]]
 id = "pack_mule"
 name = "Pack mule"

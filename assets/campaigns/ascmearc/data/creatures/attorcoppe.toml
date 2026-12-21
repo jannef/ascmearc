@@ -1,12 +1,11 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The second layer boss of Grundlēas (#1118): Āttorcoppe (Old
-# English āttorcoppe, "poison-head", a spider), the Spinner, mother of every spider that ever
-# spun in the barrows, that keeps the twentieth floor. Once a run (`unique`), in no population:
-# only her lair, the web-hall, places her. Her fight is the wait and the venom: she lurks in the
-# dark of her hall until her prey is beside her or she is hurt, calls her brood down from the
-# roof, and her bite poisons and binds in silk.
+# The second layer boss of Grundlēas: Āttorcoppe (Old English āttorcoppe, "poison-head", a spider),
+# the Spinner, mother of every spider that ever spun in the barrows, that keeps the twentieth floor.
+# Once a run (`unique`), in no population: only her lair, the web-hall, places her. Her fight is the
+# wait and the venom: she lurks in the dark of her hall until her prey is beside her or she is hurt,
+# calls her brood down from the roof, and her bite poisons and binds in silk.
 [[creature]]
 id = "attorcoppe"
 level = 21

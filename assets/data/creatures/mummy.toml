@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). A dead lord wrapped in resin-soaked linen and laid in a
-# tomb, risen: slow, hard to put down, its blows carry mummy rot, and its dry wrappings take fire
-# all too well. Not yet in any dungeon's population: it waits for a tomb to haunt.
+# The undead roster (batch 1). A dead lord wrapped in resin-soaked linen and laid in a tomb, risen:
+# slow, hard to put down, its blows carry mummy rot, and its dry wrappings take fire all too well.
+# Not yet in any dungeon's population: it waits for a tomb to haunt.
 [[creature]]
 id = "mummy"
 level = 10

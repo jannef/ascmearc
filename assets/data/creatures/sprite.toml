@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A sprite: a fey warrior no bigger than a hand, on dragonfly wings. It shoots from afar
-# with a little bow, and its tiny blade is poisoned. It flies, so its steps make no sound.
+# The fey roster. A sprite: a fey warrior no bigger than a hand, on dragonfly wings. It shoots from
+# afar with a little bow, and its tiny blade is poisoned. It flies, so its steps make no sound.
 [[creature]]
 id = "sprite"
 level = 2

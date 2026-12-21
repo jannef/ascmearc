@@ -1,11 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Master Ordgar of Drȳtorr (#1784; #1761): the scholar of the three
-# wizards of the march, who keeps the top floor of his tower in the holly wood (his npc dialogue,
-# campaigns/ascmearc/data/dialogue/drytorr.toml). Once a run (`unique`), in no population: only
-# the tower's top floor places him. Peaceful, but a caster of some power if crossed: wards and
-# reading, a bolt or two, a web.
+# Master Ordgar of Drȳtorr: the scholar of the three wizards of the march, who keeps the top floor
+# of his tower in the holly wood (his npc dialogue, campaigns/ascmearc/data/dialogue/drytorr.toml).
+# Once a run (`unique`), in no population: only the tower's top floor places him. Peaceful, but a
+# caster of some power if crossed: wards and reading, a bolt or two, a web.
 [[creature]]
 id = "ordgar"
 level = 10
@@ -32,9 +31,8 @@ weight = 68000
 stats = { strength = 9, dexterity = 12, toughness = 12, intelligence = 19, willpower = 18, presence = 15 }
 base_hp = 22
 skills = { concentration = 55, spellcraft = 65, decipher_script = 70 }
-# His corpse teaches Spellcraft, as every quest wizard's does (#1820), and Decipher script, as
-# every literate caster's does: for whoever would have it
-# before the quarrel pays it.
+# His corpse teaches Spellcraft, as every quest wizard's does, and Decipher script, as every
+# literate caster's does: for whoever would have it before the quarrel pays it.
 on_eat = { skills = { spellcraft = { gives = 5, up_to = 40 }, decipher_script = { gives = 5, up_to = 40 } } }
 weapon_skills = { staves = 30 }
 [[creature.gear]]

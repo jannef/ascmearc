@@ -79,6 +79,7 @@ use crate::settings::{Multisampling, Settings, SettingsStore};
 use ascmearc_core::Action;
 use ascmearc_core::ability::Ability;
 use ascmearc_core::character::CharacterSpec;
+use ascmearc_core::content::ParticleLimits;
 use ascmearc_core::content::{Content, RecipeId, SlotId};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::SkillId;
@@ -806,6 +807,7 @@ impl ScreenStack {
         press: &Press,
         settings: &mut Settings,
         bindings: &mut Bindings,
+        limits: &ParticleLimits,
     ) -> ScreenAction {
         if !press.repeat
             && let Some(screen) = self.screens.last()
@@ -828,6 +830,7 @@ impl ScreenStack {
                 settings,
                 bindings,
                 multisampling: &self.multisampling,
+                limits,
             },
         );
         // Character creation remembers the choices made on a step left forward (or back, for
@@ -885,12 +888,19 @@ impl ScreenStack {
 
     /// Draws the top screen. Each screen is a panel at least as large as the menu it was opened
     /// from, so the screens below would not show anyway.
-    pub fn draw(&self, console: &mut Console, settings: &Settings, bindings: &Bindings) {
+    pub fn draw(
+        &self,
+        console: &mut Console,
+        settings: &Settings,
+        bindings: &Bindings,
+        limits: &ParticleLimits,
+    ) {
         if let Some(screen) = self.screens.last() {
             let show = Show {
                 settings,
                 bindings,
                 multisampling: &self.multisampling,
+                limits,
                 clock: settings.clock,
                 notice: self.notice.as_deref(),
             };
@@ -954,6 +964,10 @@ impl<'a> Screens<'a> {
     /// The run, if one is in progress.
     pub fn game(&self) -> Option<&'a Tracked<Game>> {
         self.game
+    }
+
+    pub fn content(&self) -> &'a GameContent {
+        self.content
     }
 
     /// Opens the dialog `dialog`.
@@ -1375,7 +1389,7 @@ mod tests {
 
     fn press(stack: &mut ScreenStack, press: Press) -> ScreenAction {
         let (mut s, mut b) = (Settings::default(), Bindings::default());
-        stack.handle(&press, &mut s, &mut b)
+        stack.handle(&press, &mut s, &mut b, &ParticleLimits::default())
     }
 
     /// The showcase at its start, standing on the start room's pile (three stacks), having
@@ -1582,7 +1596,12 @@ mod tests {
             for (cols, rows) in [(80, 30), (40, 12), (5, 3), (0, 0)] {
                 let mut console = Console::default();
                 console.resize(cols, rows);
-                stack.draw(&mut console, &settings, &bindings);
+                stack.draw(
+                    &mut console,
+                    &settings,
+                    &bindings,
+                    &ParticleLimits::default(),
+                );
             }
         }
     }
@@ -3312,7 +3331,12 @@ mod tests {
             console.resize(100, 30);
             let stack = app.client.screens();
             let (settings, bindings) = (Settings::default(), Bindings::default());
-            stack.draw(&mut console, &settings, &bindings);
+            stack.draw(
+                &mut console,
+                &settings,
+                &bindings,
+                &ParticleLimits::default(),
+            );
             let console = &console;
             (0..30)
                 .map(|y| (0..100).map(move |x| console.get(x, y).map_or(' ', |c| c.ch)))

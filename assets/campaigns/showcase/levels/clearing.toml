@@ -1,8 +1,8 @@
-# The clearing (#1781, docs/dev/world.md): a forest clearing with a two-storey test tower in it,
-# the showcase of the wizards' towers' machinery. The tower (W, 15×9) is a roofed building of
-# tower wall, tower floor, and windows (=): from outside, the windows show the hall; from inside,
-# the forest around. The hall is the ground floor: dark but for two wall torches, with the stair
-# up (`<`, where the `tower` scenario starts) in its north bay and the door (+) in the south wall,
+# The clearing (docs/dev/world.md): a forest clearing with a two-storey test tower in it, the
+# showcase of the wizards' towers' machinery. The tower (W, 15×9) is a roofed building of tower
+# wall, tower floor, and windows (=): from outside, the windows show the hall; from inside, the
+# forest around. The hall is the ground floor: dark but for two wall torches, with the stair up
+# (`<`, where the `tower` scenario starts) in its north bay and the door (+) in the south wall,
 # where a track leads off into the wood. Everything is dressed stone without `hardness`: nothing
 # digs or blasts through the shell.
 #

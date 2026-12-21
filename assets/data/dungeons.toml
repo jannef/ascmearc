@@ -15,8 +15,8 @@
 # `chests`, `spawn`, `room_effects`, `shops`) layers field by field too, `danger` is one value.
 # What is checked is each depth's resolved plan: a depth without a
 # `danger`, a size its generator does not build, a `hidden` on more than one depth, or a tower
-# plan with what a tower has not is refused wherever the field came from (#1834;
-# `content/dungeon.rs`, docs/dev/mapgen.md "Branches and level plans").
+# plan with what a tower has not is refused wherever the field came from (`content/dungeon.rs`,
+# docs/dev/mapgen.md "Branches and level plans").
 #
 # Branch fields ([[dungeon]]):
 #   id         branch id; its levels are "<id>:1" to "<id>:<depth>"
@@ -156,7 +156,8 @@
 #              or of none, uniques left out: a branch whose folk are a design's table)
 #   above_danger  percent of draws made out of depth, above the floor's danger (default
 #              `[defaults]`'s): one danger higher, then `deeper` % again and again one higher
-#              still, with no cap (#1711: anything may come at astronomical odds); where `population` weighs
+#              still, with no cap (anything may come at astronomical odds); where `population`
+#              weighs
 #              nothing that deep (all too weak), the generic list is drawn there instead
 #   deeper     percent of each further step deeper (default `[defaults]`'s)
 #   neutral    the weight, in percent of its own (default `[defaults]`'s), that a
@@ -208,6 +209,6 @@ deeper = 5
 # One draw in this many is made among the dread types alone, every other among the rest
 # (the owner: "let's increase the default to 1-in-100").
 dread_one_in = 100
-# Neutral animals keep this percent of their weight in a dungeon's draws (#1195; the owner: "it's
-# a game about killing stuff, not Dwarf Fortress").
+# Neutral animals keep this percent of their weight in a dungeon's draws (the owner: "it's a game
+# about killing stuff, not Dwarf Fortress").
 neutral = 10

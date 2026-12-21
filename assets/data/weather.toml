@@ -259,9 +259,9 @@ word = "snow-buried"
 from = 30
 step = 40
 
-# The leaves' year (#3543): the deciduous trees and bushes (a terrain with `[terrain.seasons]`)
-# show the terrain of their phase under the open sky. Two sums, reckoned hour by hour from noon
-# of midwinter under the weather, in degree-days (°C × days):
+# The leaves' year: the deciduous trees and bushes (a terrain with `[terrain.seasons]`) show the
+# terrain of their phase under the open sky. Two sums, reckoned hour by hour from noon of midwinter
+# under the weather, in degree-days (°C × days):
 #   warm_above  the warm sum counts the degrees above this, °C
 #   buds, mouse_ear, fresh, summer
 #               the warm sums at which the buds swell, the first leaves open (mouse-ear, a haze of

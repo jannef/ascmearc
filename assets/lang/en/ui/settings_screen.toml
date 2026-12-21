@@ -226,7 +226,7 @@ text = "Language"
 [language_help]
 text = "The language the game is shown in."
 
-# The lighting row (#2243): how the map's light is drawn.
+# The lighting row: how the map's light is drawn.
 [lighting]
 text = "Lighting"
 
@@ -237,8 +237,15 @@ text = "Basic"
 [lighting_basic_preset]
 text = "Basic (preset)"
 
+# Lighting the graphics quality draws no more than basic, or flat (the game's light as it is).
+[lighting_basic_quality]
+text = "Basic (quality)"
+
 [lighting_dynamic]
 text = "Dynamic"
+
+[lighting_flat_quality]
+text = "Flat (quality)"
 
 [lighting_help]
 text = "Basic: light per cell, smoothed. Dynamic: lights drawn per pixel."
@@ -263,10 +270,14 @@ text = "Off"
 [off_preset]
 text = "Off (preset)"
 
+# A switch the graphics quality overrides: its pass is not drawn at that quality.
+[off_quality]
+text = "Off (quality)"
+
 [on]
 text = "On"
 
-# The pages (#2474), each with the help under it on the list.
+# The pages, each with the help under it on the list.
 [page_controls]
 text = "Controls"
 

@@ -1,6 +1,6 @@
 # Mother Sallow's stiletto: many quick, light strikes,
 # then step back and let the poison work: 2d6 poison and a degree of Poisoned with every cut (its
-# power, #2001: no affix adds two dice). Weak against the poison-immune, which is its price.
+# power: no affix adds two dice). Weak against the poison-immune, which is its price.
 #
 # A unique item: a rare with a set name, set affixes (each an id with its value, never a tier:
 # `"mystic=30"`, a die `"heavy=1d8"`, a light `"of_light=item_glow"`; docs/dev/items.md

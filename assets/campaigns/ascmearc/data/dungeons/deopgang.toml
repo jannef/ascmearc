@@ -1,9 +1,9 @@
-# Dēopgang, "the deep way" (#1434; the fields: data/dungeons.toml): the deep gnomes' road down
-# from the foot of Grægweall, in the Ascmearc's south-west corner, to their town at its bottom.
-# Its way in on the overworld is open to anyone who walks there (no quest reveals it). Four floors
-# of the gnomes' old cut galleries, then seven of the wild deep they dug into, and at the bottom
-# Gimmwīc, the deep gnomes' town (levels/gimmwic.toml), a hand-made level the eleventh floor's
-# `>` leads to (`bottom`).
+# Dēopgang, "the deep way" (the fields: data/dungeons.toml): the deep gnomes' road down from the
+# foot of Grægweall, in the Ascmearc's south-west corner, to their town at its bottom. Its way in on
+# the overworld is open to anyone who walks there (no quest reveals it). Four floors of the gnomes'
+# old cut galleries, then seven of the wild deep they dug into, and at the bottom Gimmwīc, the deep
+# gnomes' town (levels/gimmwic.toml), a hand-made level the eleventh floor's `>` leads to
+# (`bottom`).
 
 [[dungeon]]
 id = "deopgang"
@@ -34,10 +34,10 @@ chests = { chance = 40, count = [1, 2] }
 # cave-ins, and the deep's lurkers (the basilisk, the black pudding, the rust monster that eats
 # metal, the invisible stalker). Nothing from the surface (no bats, kobolds, wolves, or orcs'
 # raiders), and nothing above level 27: the stone troll comes only out of depth, at the bottom.
-# Gems lie thick in the deep's rock (#1434): the walls give only silver and gold for ore, so a
-# miner's finds that are not stone are more often uncut gems (data/mining.toml: with the common
-# ores left out, the gem row weighs more than three times as much among the rest); no mithril or
-# adamantium (they start at danger 60 and 80).
+# Gems lie thick in the deep's rock: the walls give only silver and gold for ore, so a miner's finds
+# that are not stone are more often uncut gems (data/mining.toml: with the common ores left out, the
+# gem row weighs more than three times as much among the rest); no mithril or adamantium (they start
+# at danger 60 and 80).
 ores = ["silver", "gold"]
 danger = 14
 population = [

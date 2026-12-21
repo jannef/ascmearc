@@ -93,9 +93,9 @@ where = "Brocenburg, the old fort, stands in Holegnwudu, east of the deep wood."
 offer = "Sergeant 'Errick. Done 'is captain at the fort an' legged it, an' now 'e sells 'is axe to goblins out at Brocenburg in the Holegnwudu. Fort wants 'im back. In a box'll do."
 done = "The Sergeant, boxed! Fort pays for the box, the Gilde pays for the job, an' you're Iron now."
 
-# Link 5 (#1119): eleven floors down the endless branch, past the tenth floor's boss. Reaching
-# the floor once is enough (Grundlēas forgets each floor left, the reach is kept). Done, it
-# makes the player a Steel of the Gilde.
+# Link 5: eleven floors down the endless branch, past the tenth floor's boss. Reaching the floor
+# once is enough (Grundlēas forgets each floor left, the reach is kept). Done, it makes the player a
+# Steel of the Gilde.
 [[quest]]
 id = "guild_deep"
 name = "Eleven floors down"

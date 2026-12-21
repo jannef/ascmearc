@@ -1,6 +1,6 @@
-# A flask of darkness (the potions wave 2 design §4.4): thrown, it
-# shatters into the Mirk spell's pall of darkness where it breaks; drunk, the drinker's sight
-# swims and their blows go astray (Hexed, which holy water washes off). Darkness is black.
+# A flask of darkness: thrown, it shatters into the Mirk spell's pall of darkness where it breaks;
+# drunk, the drinker's sight swims and their blows go astray (Hexed, which holy water washes off).
+# Darkness is black.
 [[object]]
 id = "flask_of_darkness"
 name = "flask of darkness"

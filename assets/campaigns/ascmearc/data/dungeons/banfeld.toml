@@ -24,7 +24,7 @@ key = "rusty_key"
 temperature = 8
 # Danger 6 on the first floor to 9 on the fourth: his dead, and what
 # comes to feed where the dead are.
-# Hlāwdūn's rock, as Cealdhlāw's (#1389, data/mining.toml).
+# Hlāwdūn's rock, as Cealdhlāw's (data/mining.toml).
 ores = ["iron", "copper", "tin"]
 danger = 6
 population = [

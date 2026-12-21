@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A darkling: a hooded little fey of the shadows, quiet in the dark and quick with a knife.
-# Legend says it bursts into light when it dies; nothing makes that happen yet.
+# The fey roster. A darkling: a hooded little fey of the shadows, quiet in the dark and quick with a
+# knife. Legend says it bursts into light when it dies; nothing makes that happen yet.
 [[creature]]
 id = "darkling"
 level = 9

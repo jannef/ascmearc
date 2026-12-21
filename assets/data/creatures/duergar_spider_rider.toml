@@ -1,6 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). A skirmisher of the deep
-# roads on a great cave spider: quick, and it is the spider that fights, its venom sickening
-# whoever it bites (a natural attack: the rider carries no weapon).
+# The duergar (content::duergar_roster_tests checks the numbers). A skirmisher of the deep roads on
+# a great cave spider: quick, and it is the spider that fights, its venom sickening whoever it bites
+# (a natural attack: the rider carries no weapon).
 [[creature]]
 id = "duergar_spider_rider"
 level = 25

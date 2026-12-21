@@ -4,10 +4,9 @@
 # load error naming both (docs/dev/content.md).
 #
 # Materials objects are made of, part by part (objects/README.toml, `materials`), and
-# what an item made of another material than its base item is like (#193,
-# #194: "a bronze long sword"). Every property is on one scale, steel's (steel = weight 100, to
-# hit 0, damage 0, protection 100, value 100).
-# Fields:
+# what an item made of another material than its base item is like ("a bronze long sword"). Every
+# property is on one scale, steel's (steel = weight 100, to hit 0, damage 0, protection 100, value
+# 100). Fields:
 #   id        what objects name it by (`materials = ["iron"]`, `of = "iron"`)
 #   name      as names and descriptions write it
 #   precious  a gem or a precious metal (default false): the names of items it is part of show
@@ -45,7 +44,7 @@
 #             the base item's are (a gem part an item carries is worth what its gem is, below)
 #   rarity    how often loot makes an item of it instead of its base item's own material, among
 #             the other materials it may be made of (its construction list; the own material is
-#             not weighed: it takes 90% of finds at level 1, 80% from level 21, #1191, variant.rs
+#             not weighed: it takes 90% of finds at level 1, 80% from level 21, variant.rs
 #             `variant_percent`): { weight = 800, per_level = -40, level = 1 }: none below
 #             `level` (default 1), a `weight` at that item level, and `per_level` more (or less:
 #             never below 0) for each item level past it (content/material.rs `Found::at`), so a
@@ -56,7 +55,7 @@
 #   gear      the same for what creatures carry (what they drop), by the creature's level instead
 #             of the item level: primitive materials for kobolds, steel for tougher creatures (a
 #             creature's faction may favour materials besides: data/factions/ `gear`)
-#   fit       how well it suits an item by its use (#1191), `fit = { weapon = "odd", armour =
+#   fit       how well it suits an item by its use, `fit = { weapon = "odd", armour =
 #             "poor" }`: weapon (what strikes or is shot), armour (with shields), jewellery
 #             (rings and amulets), other; each "good" (the default: its weight as given),
 #             "poor" (a tenth), or "odd" (a hundredth, at least 1: a tin long sword, a wool ring)
@@ -82,7 +81,7 @@
 #             the soft metals and knapped stone −1; gold, electrum, ironwood, ivory, jade, amber,
 #             and silk +1; adamantium +1 (a fighting metal: its gift is `dice` and Protection);
 #             mithril, dragonbone, and dragonscale +2. Finds of a higher item level
-#             come of the high-binding materials more often (#1436): their `rarity` grows by
+#             come of the high-binding materials more often: their `rarity` grows by
 #             `per_level` from their own `level` (mithril 20, adamantium 30, dragonbone and
 #             dragonscale 16: where the first dragon is; the item level 40 design §7)
 #   shine     presentation-only: how shiny it is, 0 (matte, the default: cloth, wool, fur,

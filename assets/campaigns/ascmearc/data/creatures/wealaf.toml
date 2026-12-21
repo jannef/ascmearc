@@ -1,12 +1,12 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The fourth layer boss of Grundlēas (#1118): Wēalāf (Old English,
-# "what woe leaves", the remnant of a slaughter), the Unburied, a king whose barrow was never
-# closed, who sits his throne on the fortieth floor with his dead court about him. Once a run
-# (`unique`), in no population: only his hall places him. His fight is the court: he calls the
-# dead up out of the floor while his will lasts, and his barrow-blade's cold saps the strength
-# of whoever it cuts. Like every keeper of the deep, he leaves a corpse that never rots.
+# The fourth layer boss of Grundlēas: Wēalāf (Old English, "what woe leaves", the remnant of a
+# slaughter), the Unburied, a king whose barrow was never closed, who sits his throne on the
+# fortieth floor with his dead court about him. Once a run (`unique`), in no population: only his
+# hall places him. His fight is the court: he calls the dead up out of the floor while his will
+# lasts, and his barrow-blade's cold saps the strength of whoever it cuts. Like every keeper of the
+# deep, he leaves a corpse that never rots.
 [[creature]]
 id = "wealaf"
 level = 41

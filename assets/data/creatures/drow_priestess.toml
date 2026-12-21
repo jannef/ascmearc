@@ -1,6 +1,6 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# A priestess of the spider goddess, whose word rules a drow house: prayers from afar
-# (announced only) and a scourge of snakes whose bites poison.
+# The drow (content::drow_roster_tests checks the numbers). A priestess of the spider goddess, whose
+# word rules a drow house: prayers from afar (announced only) and a scourge of snakes whose bites
+# poison.
 [[creature]]
 id = "drow_priestess"
 level = 24
@@ -27,8 +27,8 @@ mana = 75
 skills = { concentration = 78, spellcraft = 83 }
 resist = { poison = 25 }
 on_eat = { message = "Lean and bitter, with an aftertaste of old poisons.", vomit = 40, skills = { decipher_script = { gives = 8, up_to = 60 } } }
-# Trained to pray in its mail (the spell components creature review, #2827): Heavy armour at
-# the duergar's weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
+# Trained to pray in its mail (the spell components creature review): Heavy armour at the duergar's
+# weapon-skill rule, 10 x (1 + level / 7), eases the mail's hindrance on its spells.
 weapon_skills = { heavy_armour = 40 }
 [creature.attack]
 damage = "3d8"

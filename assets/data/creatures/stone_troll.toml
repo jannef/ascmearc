@@ -1,7 +1,6 @@
-# The troll tribe (#456). A troll of the mountains' roots, grey and heavy as the rock it is half
-# made of: slow, its hide turns blades and points, though a hammer cracks it, and its fists stagger
-# whatever they hit. Its wounds close as you watch; fire hurts it more than steel, if less than
-# its kin.
+# The troll tribe. A troll of the mountains' roots, grey and heavy as the rock it is half made of:
+# slow, its hide turns blades and points, though a hammer cracks it, and its fists stagger whatever
+# they hit. Its wounds close as you watch; fire hurts it more than steel, if less than its kin.
 [[creature]]
 id = "stone_troll"
 level = 27

@@ -1,5 +1,5 @@
-# Marking (#3146; Mark): a foe singled out for the hunt, a use of Survival chosen from the
-# abilities menu (`a`, then a creature you see).
+# Marking (Mark): a foe singled out for the hunt, a use of Survival chosen from the abilities menu
+# (`a`, then a creature you see).
 #
 # Whoever has `skill` at `from` or more marks a hostile creature they see: it carries `status`
 # (shown in look mode) until it dies, the mark is replaced, or the marker leaves the level. Your

@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A korred: a wild, hairy little fey of the stones, strong as rock, whose long hair snares
-# whoever it strikes (its fists may hold). Its power over stone waits for a mechanic.
+# The fey roster. A korred: a wild, hairy little fey of the stones, strong as rock, whose long hair
+# snares whoever it strikes (its fists may hold). Its power over stone waits for a mechanic.
 [[creature]]
 id = "korred"
 level = 25

@@ -4,8 +4,8 @@
 # leash, orders, the cap, the kill's share) are allies.toml. Without this file no companion can
 # be made: the ranger's Animal companion then gives nothing.
 
-# What a companion is called (Old English, the world's register for old things; #378 may
-# rename), one drawn on the stream `companion/name/<actor id>`.
+# What a companion is called (Old English, the world's register for old things), one drawn on the
+# stream `companion/name/<actor id>`.
 names = ["Snel", "Brūn", "Græg", "Blæc", "Hwīt", "Lēof", "Hræfn", "Wulf", "Fæger", "Beald", "Hraþe", "Fugol"]
 
 # The starting beast (the ranger's Animal companion), drawn as the run begins on the stream

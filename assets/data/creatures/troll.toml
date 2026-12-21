@@ -1,7 +1,7 @@
 # The delf wave (Fyrdelf). The marsh troll's big brother, from
 # the warm deep: huge, strong, and so tough that its wounds close as you watch (hit points come
-# back by Toughness). Fire hurts it more than steel. The first of the troll tribe (#456), whose
-# faction it is now; it once ran with the goblins' kin and still leaves them be.
+# back by Toughness). Fire hurts it more than steel. The first of the troll tribe, whose faction it
+# is now; it once ran with the goblins' kin and still leaves them be.
 [[creature]]
 id = "troll"
 level = 13

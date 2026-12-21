@@ -1,5 +1,5 @@
 # A three-legged wooden stool.
-# Household goods (#483): what an animated household thing (data/animated/) is made of.
+# Household goods: what an animated household thing (data/animated/) is made of.
 [[object]]
 id = "stool"
 name = "stool"

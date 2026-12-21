@@ -1,6 +1,6 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# The houses' knife in the dark: silent, quick, and patient, with a dagger whose venom
-# sickens and weakens, and a sure eye for the opening that kills.
+# The drow (content::drow_roster_tests checks the numbers). The houses' knife in the dark: silent,
+# quick, and patient, with a dagger whose venom sickens and weakens, and a sure eye for the opening
+# that kills.
 [[creature]]
 id = "drow_assassin"
 level = 32

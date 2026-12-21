@@ -1,7 +1,7 @@
-# The summoners (#520; content::summoner_roster_tests checks the numbers): a wizard who has
-# bargained with the hells, of the cult's kind (faction "cult"), calling devils up through the
-# floor (a summoner: `[creature.summon]`). Its other spells are announced only. It keeps a
-# quarterstaff (its racial weapon).
+# The summoners (content::summoner_roster_tests checks the numbers): a wizard who has bargained with
+# the hells, of the cult's kind (faction "cult"), calling devils up through the floor (a summoner:
+# `[creature.summon]`). Its other spells are announced only. It keeps a quarterstaff (its racial
+# weapon).
 [[creature]]
 id = "dark_wizard"
 level = 24

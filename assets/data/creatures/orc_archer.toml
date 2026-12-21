@@ -1,5 +1,5 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). An orc with a short bow
-# (its racial weapon) and a quiver, and a scimitar half the time for when the arrows run out.
+# The orc tribe (content::orc_roster_tests checks the numbers). An orc with a short bow (its racial
+# weapon) and a quiver, and a scimitar half the time for when the arrows run out.
 [[creature]]
 id = "orc_archer"
 level = 6

@@ -1,6 +1,5 @@
-# The elemental roster (#453): the fire line's middle rung. A pillar of flame in a man's shape
-# and more, bright enough to light a hall: fire cannot hurt it, and nothing of it remains when it
-# is put out.
+# The elemental roster: the fire line's middle rung. A pillar of flame in a man's shape and more,
+# bright enough to light a hall: fire cannot hurt it, and nothing of it remains when it is put out.
 [[creature]]
 id = "fire_elemental"
 level = 27

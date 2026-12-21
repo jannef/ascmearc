@@ -1,13 +1,13 @@
-# Master Ordgar's quest (#1785; #1761; the fields: data/quests.toml):
-# the wizards' quarrel. Three wizards keep towers in the march, and two of them must fall. Ordgar
-# gives it once the rowan is handed over; whichever wizard the player ends allied with pays, and
-# teaches Spellcraft with their own second skill. The ally carries the hoard from then on, and the
-# parting asks, once, whether the player leaves them or betrays them. The file is named for the
-# chain it continues, so it loads after wynflaed.toml (`requires` names a quest loaded before).
+# Master Ordgar's quest (the fields: data/quests.toml): the wizards' quarrel. Three wizards keep
+# towers in the march, and two of them must fall. Ordgar gives it once the rowan is handed over;
+# whichever wizard the player ends allied with pays, and teaches Spellcraft with their own second
+# skill. The ally carries the hoard from then on, and the parting asks, once, whether the player
+# leaves them or betrays them. The file is named for the chain it continues, so it loads after
+# wynflaed.toml (`requires` names a quest loaded before).
 #
-# The three sides: Ordgar's, Mistress Ælfswīð's of Wedertorr (#1786), and Master Sigeric's of
-# Steorratorr (#1787), each with their `[[quest.taker]]`; the two rivals with their
-# `[[quest.side]]`, and their towers in `reveals`.
+# The three sides: Ordgar's, Mistress Ælfswīð's of Wedertorr, and Master Sigeric's of Steorratorr,
+# each with their `[[quest.taker]]`; the two rivals with their `[[quest.side]]`, and their towers in
+# `reveals`.
 [[quest]]
 id = "the_wizards_quarrel"
 name = "The wizards' quarrel"

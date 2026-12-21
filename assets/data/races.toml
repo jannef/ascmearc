@@ -381,10 +381,10 @@ kit = [
     { wear = "turnshoes", fill = true },
 ]
 
-# The evil races (#255): each starts on the evil side, Callous or Evil (alignment.toml), with its
-# own gifts and flaws. Some are poor choices on purpose, and level faster for it. A good creature
-# scorns an Evil character by their alignment, not their race; and no creature takes a side by
-# race: hostile kobolds attack a kobold too.
+# The evil races: each starts on the evil side, Callous or Evil (alignment.toml), with its own gifts
+# and flaws. Some are poor choices on purpose, and level faster for it. A good creature scorns an
+# Evil character by their alignment, not their race; and no creature takes a side by race: hostile
+# kobolds attack a kobold too.
 
 # The quick, crappy one: short-lived, and levels fast.
 [[race]]

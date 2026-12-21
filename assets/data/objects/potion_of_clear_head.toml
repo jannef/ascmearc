@@ -1,6 +1,6 @@
-# A potion of clear head (the potions wave 2 design §4.2): the clouded mind
-# and the numbed body cleared at once (what `cured_by` names `clear_head`: Frightened, Drowsy,
-# Sluggish, Stunned, Staggered, Transfixed). Cures are green; this one a pale green.
+# A potion of clear head: the clouded mind and the numbed body cleared at once (what `cured_by`
+# names `clear_head`: Frightened, Drowsy, Sluggish, Stunned, Staggered, Transfixed). Cures are
+# green; this one a pale green.
 [[object]]
 id = "potion_of_clear_head"
 name = "potion of clear head"

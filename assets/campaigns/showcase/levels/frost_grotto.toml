@@ -37,6 +37,6 @@ map = '''
 "i" = { terrain = "water", ice = 55 }
 "t" = { terrain = "water", ice = 25 }
 "*" = { terrain = "water", ice = 25, objects = ["silver_ring"] }
-# A seal-stone of the crown, a mark of the run (#2693): striking it opens the Crown cell's gate
-# on the sixth floor of the Depths, another dungeon, once the player arrives there.
+# A seal-stone of the crown, a mark of the run: striking it opens the Crown cell's gate on the sixth
+# floor of the Depths, another dungeon, once the player arrives there.
 "S" = { terrain = "seal_stone", mark = "crown" }

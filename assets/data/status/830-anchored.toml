@@ -1,6 +1,7 @@
-# Anchored (#3662; rules/tuning.toml `[teleport]`): no teleport, blink, or swap moves its bearer.
-# A level where teleports fail (a dungeon floor's `no_teleport`) lays it on everyone there while
-# they stay (`world/magic/teleport.rs`); half a minute after leaving it eases away. It does not show on others.
+# Anchored (rules/tuning.toml `[teleport]`): no teleport, blink, or swap moves its bearer. A level
+# where teleports fail (a dungeon floor's `no_teleport`) lays it on everyone there while they stay
+# (`world/magic/teleport.rs`); half a minute after leaving it eases away. It does not show on
+# others.
 [[status]]
 id = "anchored"
 name = "Anchored"

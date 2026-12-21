@@ -1,7 +1,7 @@
-# The Vorspiel's performance (docs/design/music.md §6, §12.2; #2304, M4b): which patch plays each
-# voice of the score (assets/data/sounds/music.toml), where it sits, how loud it is against the
-# others, and how the prelude turns: the score's tempo (Q: 3/8 = 60), its dynamics as
-# defaults.toml reads them, and these tables on top.
+# The Vorspiel's performance (docs/design/music.md §6, §12.2): which patch plays each voice of the
+# score (assets/data/sounds/music.toml), where it sits, how loud it is against the others, and how
+# the prelude turns: the score's tempo (Q: 3/8 = 60), its dynamics as defaults.toml reads them, and
+# these tables on top.
 #
 # THE ORCHESTRA is seated as on a concert stage, seen from the hall (pans from -1, left, to 1):
 #   front, strings: first violins -0.65, seconds -0.35, violas 0.2, cellos 0.42, the basses

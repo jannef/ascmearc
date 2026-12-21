@@ -1,7 +1,7 @@
-# An armoury (#487, animated objects A5): racks of old arms along the walls, and among them hollow
-# armour and blades that sleep until something wakes them; deep down, a panoply in full kit. Its
-# sleepers are its own (the armoury's population, four dangers deeper than the floor), whatever
-# the branch's population.
+# An armoury (animated objects A5): racks of old arms along the walls, and among them hollow armour
+# and blades that sleep until something wakes them; deep down, a panoply in full kit. Its sleepers
+# are its own (the armoury's population, four dangers deeper than the floor), whatever the branch's
+# population.
 [[effect]]
 id = "armoury"
 name = "armoury"

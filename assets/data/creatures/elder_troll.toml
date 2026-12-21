@@ -1,6 +1,6 @@
-# The troll tribe (#456). A troll grown old beyond counting, mossed and scarred and huge: its
-# claws tear deep and knock you reeling, and there is so much of it that its wounds close
-# faster than most can make them. Fire hurts it more than steel.
+# The troll tribe. A troll grown old beyond counting, mossed and scarred and huge: its claws tear
+# deep and knock you reeling, and there is so much of it that its wounds close faster than most can
+# make them. Fire hurts it more than steel.
 [[creature]]
 id = "elder_troll"
 level = 42

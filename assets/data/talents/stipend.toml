@@ -1,6 +1,5 @@
-# The aristocrat's class ability from level 1 (Stipend; #1405): passive,
-# its numbers in ../stipend.toml, its servant a town's (a campaign's data/towns/), the rule in
-# world/classes/stipend.rs.
+# The aristocrat's class ability from level 1 (Stipend): passive, its numbers in ../stipend.toml,
+# its servant a town's (a campaign's data/towns/), the rule in world/classes/stipend.rs.
 [[talent]]
 id = "stipend"
 name = "Stipend"

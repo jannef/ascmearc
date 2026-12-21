@@ -13,7 +13,7 @@ weight = 3
 when = { phase = ["day", "twilight"] }
 group = [{ creature = "footpad", count = "1d3+1" }]
 # A purse is what they want, and a good story is worth hearing: one trained in Bluff may talk
-# their way past them when they meet face to face (#1017).
+# their way past them when they meet face to face.
 talk_past = true
 
 # By night they bring their bowmen.

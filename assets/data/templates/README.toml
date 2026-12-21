@@ -1,7 +1,7 @@
-# Templates (#3022; docs/dev/character.md "Profane gifts, templates, and the craving"): layers a body
-# carries whatever its species, as a profane gift is carried, given to any actor that fits. One
-# file per template, named by its id (`half_elf.toml`); a file holds one `[[template]]`. This file
-# holds only the notes below.
+# Templates (docs/dev/character.md "Profane gifts, templates, and the craving"): layers a body
+# carries whatever its species, as a profane gift is carried, given to any actor that fits. One file
+# per template, named by its id (`half_elf.toml`); a file holds one `[[template]]`. This file holds
+# only the notes below.
 #
 # Each template is loaded as a talent of the `template` tree
 # (../talents/trees/175-template.toml), granted (never picked), so its id is unique against every

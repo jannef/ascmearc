@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 2). One a vampire fed on and left to rise: quick and hungry, it
-# opens doors, its gaze holds the living still, its bite drinks the life out of the living, for
-# good unless the body holds on (a temple's mending gives it back), and fire is its bane.
+# The undead roster (batch 2). One a vampire fed on and left to rise: quick and hungry, it opens
+# doors, its gaze holds the living still, its bite drinks the life out of the living, for good
+# unless the body holds on (a temple's mending gives it back), and fire is its bane.
 [[creature]]
 id = "vampire_spawn"
 level = 16

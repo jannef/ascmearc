@@ -1,9 +1,8 @@
-# Līctūn, "the corpse-yard" (#1258, #1682): Cēaptūn's churchyard, beside the road that runs south
-# from the town, four cells out (the Ascmearc's overworld, g, at 19, 32). A hand-made outdoor
-# level (sky, sun, weather), entered from that cell, arriving on the road outside the gate (@).
-# on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
-# at its cell when no enemy is about. No danger: nothing comes, and
-# nobody here but the sexton.
+# Līctūn, "the corpse-yard": Cēaptūn's churchyard, beside the road that runs south from the town,
+# four cells out (the Ascmearc's overworld, g, at 19, 32). A hand-made outdoor level (sky, sun,
+# weather), entered from that cell, arriving on the road outside the gate (@). on the walk it is its
+# square of the surface (data/world.toml), and `<` goes up to the map at its cell when no enemy is
+# about. No danger: nothing comes, and nobody here but the sexton.
 #
 # A drystone wall round the yard, the lych-gate on the road; a yew in each corner. The path runs
 # from the gate to the chapel in the middle: stone, a door between two sconces, stools for pews,
@@ -12,11 +11,10 @@
 # lie in four rows of ten, two north of the chapel and two south. Old Dudda the sexton (K) walks
 # his rounds between them, past the mausoleum's door.
 #
-# East of the chapel, against the yard wall, the mausoleum (#2759; #2645):
-# a roofed stone house, its door open (D) towards the chapel, two torches in each side
-# wall, and nineteen plinths (S) in five rows. Those who left the Ascmearc by an ending that was a
-# loss (over Beorggeat without the ring) stand on them as statues, the oldest first, row by row;
-# the dead are never there, and these never in a grave.
+# East of the chapel, against the yard wall, the mausoleum: a roofed stone house, its door open (D)
+# towards the chapel, two torches in each side wall, and nineteen plinths (S) in five rows. Those
+# who left the Ascmearc by an ending that was a loss (over Beorggeat without the ring) stand on them
+# as statues, the oldest first, row by row; the dead are never there, and these never in a grave.
 #
 # The burial ground (`docs/dev/world.md`): the top of the chain `lictun`, its
 # crypts below (`lictun_crypt_01`, ...). Every one of the graveyard's dead but the petrified gets a

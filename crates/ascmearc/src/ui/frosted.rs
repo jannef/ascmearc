@@ -15,15 +15,21 @@ use crate::game::GameContent;
 use crate::render::color::LinearRgba;
 use crate::render::console::Console;
 use crate::render::{ConsoleLayout, Effects};
-use crate::settings::{Palette, Role};
+use crate::settings::{GraphicsQuality, Palette, Role};
 use ascmearc_core::content::TitleFrost;
 
 /// The frost of the glass panels, if there is one this frame: the title scene's `[frost]`,
-/// while no run is being played (`playing`: a run without the death screen over it) and the
-/// `distortion` effect is on.
-pub(crate) fn frost(content: &GameContent, effects: &Effects, playing: bool) -> Option<TitleFrost> {
+/// while no run is being played (`playing`: a run without the death screen over it), the
+/// `distortion` effect is on, and the graphics quality draws the frost.
+pub(crate) fn frost(
+    content: &GameContent,
+    effects: &Effects,
+    quality: GraphicsQuality,
+    playing: bool,
+) -> Option<TitleFrost> {
     let frost = content.0.title().frost?;
-    (!playing && effects.distortion).then_some(frost)
+    let drawn = content.0.particles().limits().quality(quality).frost;
+    (!playing && effects.distortion && drawn).then_some(frost)
 }
 
 /// The frosts under `console`'s glass panels, in the order they were drawn: each over its
@@ -71,10 +77,29 @@ mod tests {
         let on = Settings::default().effective_effects(false);
         let reduced = Settings::default().effective_effects(true);
         assert!(on.distortion && !reduced.distortion);
-        let shipped = frost(&content, &on, false).expect("the shipped scene's frost");
+        let shipped =
+            frost(&content, &on, GraphicsQuality::Max, false).expect("the shipped scene's frost");
         assert_eq!(Some(shipped), content.0.title().frost);
-        assert_eq!(frost(&content, &on, true), None, "over a run being played");
-        assert_eq!(frost(&content, &reduced, false), None, "reduced effects");
+        assert_eq!(
+            frost(&content, &on, GraphicsQuality::Max, true),
+            None,
+            "over a run being played"
+        );
+        assert_eq!(
+            frost(&content, &reduced, GraphicsQuality::Max, false),
+            None,
+            "reduced effects"
+        );
+        // Only at a graphics quality that draws it.
+        for quality in GraphicsQuality::ALL {
+            let drawn = content.0.particles().limits().quality(quality);
+            let shown = frost(&content, &on.within(&drawn), quality, false);
+            assert_eq!(
+                shown.is_some(),
+                drawn.frost && drawn.distortion,
+                "{quality:?}"
+            );
+        }
     }
 
     #[test]

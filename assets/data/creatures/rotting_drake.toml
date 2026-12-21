@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 3). A drake that died and rose with its flesh still on it,
-# sloughing scales: as slow as any zombie but with a drake's jaws, and its bite carries grave
-# rot. Not yet in any dungeon's population.
+# The undead roster (batch 3). A drake that died and rose with its flesh still on it, sloughing
+# scales: as slow as any zombie but with a drake's jaws, and its bite carries grave rot. Not yet in
+# any dungeon's population.
 [[creature]]
 id = "rotting_drake"
 level = 30

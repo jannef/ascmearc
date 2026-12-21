@@ -137,7 +137,7 @@
 #              Never with `stairs` in `blocks`: every body takes the stairs
 #   rider_check  how a creature's rider of it (an `on_hit` entry of its blows, gaze, breath, or
 #              throw) is resisted when the rider names no `check` and `difficulty` of its own
-#              (#2581): { check = "toughness", difficulty = 15, levels = 6 }, a check of
+#              { check = "toughness", difficulty = 15, levels = 6 }, a check of
 #              `check` against `difficulty` plus a point for every `levels` levels of the
 #              creature (difficulty 1 to 40, levels at least 1). The rider's `chance` is whether
 #              the blow carries it; the check (the shared one, no sure ends) whether it takes

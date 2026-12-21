@@ -1,5 +1,5 @@
 # The sexton of Līctūn (campaigns/ascmearc/data/dialogue/lictun.toml): Old Dudda, human, a
-# commoner, so Stadin slangi (#1896), grim and dry.
+# commoner, so Stadin slangi, grim and dry.
 
 [ascmearc.dudda]
 greet = { text = "Huomenta. Tai iltaa. Ihan sama mun porukalle.", of = "46d9d3" }

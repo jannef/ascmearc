@@ -1,6 +1,6 @@
-# The portative organ (#2457): the patch the tavern's organist plays, a sound of category "music"
-# like music.toml's (docs/dev/music.md "The loader"; the fields: README.toml). A file of its own,
-# so the organ is added beside the orchestra and changes none of it.
+# The portative organ: the patch the tavern's organist plays, a sound of category "music" like
+# music.toml's (docs/dev/music.md "The loader"; the fields: README.toml). A file of its own, so the
+# organ is added beside the orchestra and changes none of it.
 #
 # A portative's pipes are small open flue pipes: a nearly pure tone with a few harmonics, which
 # speaks with a short breathy "chiff" before it settles, over the hiss of the wind the bellows

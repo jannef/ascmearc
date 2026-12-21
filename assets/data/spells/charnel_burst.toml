@@ -1,6 +1,5 @@
-# Charnel burst (the spell types design §7 entry 2): a corpse the caster sees bursts where it lies,
-# used up, and tears everyone beside it. The stage of the corpse is not read. A kill it makes leaves
-# a corpse for the next.
+# Charnel burst: a corpse the caster sees bursts where it lies, used up, and tears everyone beside
+# it. The stage of the corpse is not read. A kill it makes leaves a corpse for the next.
 [[spell]]
 id = "charnel_burst"
 name = "Charnel burst"

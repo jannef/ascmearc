@@ -514,13 +514,13 @@
 #                                 hostile the player sees, ending beside it with a blow, provoking
 #                                 no free blows on the way; it costs the talent's `resource`
 #                                 (Stamina) and `per_cell` times 1 for the first cell moved, 2 for
-#                                 the second, 3 for the third, and so on (#2108)
+#                                 the second, 3 for the third, and so on
 #   whirling_charge               Charge strikes every hostile beside a cell it passes, each once
 #                                 (a free blow; the one charged at not twice)
 #   lay_on_hands { heal_per_mana, shield_seconds }   the active Lay on hands: it spends all
 #                                 the mana held (refused at none) and heals `heal_per_mana` hit
 #                                 points a point spent, by magic; `shield_seconds` is how long
-#                                 the overheal's shield lasts (#3121)
+#                                 the overheal's shield lasts
 #   smite { mana_percent, per_mana, sides, aim, unholy }   the active Smite: a blow in a
 #                                 direction that spends `mana_percent` % of the mana held (0 to
 #                                 100, rounded down; none while raging, and none when that is
@@ -570,7 +570,7 @@
 #                                 spell tags it acts on: a school, kind, shape, or damage type;
 #                                 none: every spell). On a talent with `choice = "school"` the
 #                                 choice is its filter and `when` is left out. No talent
-#                                 raises its own casts' rungs (#3112: a `rungs` is refused).
+#                                 raises its own casts' rungs (a `rungs` is refused).
 #                                 Keen mind { sides = 1 }, School focus { cost =
 #                                 -10, cells = 1 }, a rider { rider = { status =
 #                                 "sluggish", severity = 1 }, when = ["fire"] }. Nothing bounds

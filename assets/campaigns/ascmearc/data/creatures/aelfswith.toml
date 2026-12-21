@@ -1,14 +1,14 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Mistress Ælfswīð of Wedertorr (#1786; #1761): the storm-caller of the
-# three wizards of the march, who keeps the top floor of her tower on Hlāwdūn (her npc dialogue,
+# Mistress Ælfswīð of Wedertorr: the storm-caller of the three wizards of the march, who keeps the
+# top floor of her tower on Hlāwdūn (her npc dialogue,
 # campaigns/ascmearc/data/dialogue/wedertorr.toml). Once a run (`unique`), in no population: only
-# the tower's top floor places her. Peaceful until the quarrel says otherwise, and a caster of
-# real power if crossed: lightning, frost, and rime.
+# the tower's top floor places her. Peaceful until the quarrel says otherwise, and a caster of real
+# power if crossed: lightning, frost, and rime.
 #
 # Her corpse teaches Spellcraft and Decipher script to whoever eats it, as every quest wizard's
-# does (#1761's follow-ups; the words: hunger.toml's `[corpses.skills]`): a way into the craft for
+# does (the words: hunger.toml's `[corpses.skills]`): a way into the craft for
 # someone who wants it before the quarrel ends.
 [[creature]]
 id = "aelfswith"

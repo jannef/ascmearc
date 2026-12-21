@@ -1,8 +1,7 @@
-# A lone farm on the overworld (#2640): a location whose way in is
-# its own square, generated like any other (`mapgen/local/steading.rs`), so it has a `local`
-# ground and the `road` landscape (its land is its neighbours', as a road's is). Its legend gives
-# it no `to`: it leads into `local:x,y` of its cell. Between the other locations so their ids stay
-# in a row.
+# A lone farm on the overworld: a location whose way in is its own square, generated like any other
+# (`mapgen/local/steading.rs`), so it has a `local` ground and the `road` landscape (its land is its
+# neighbours', as a road's is). Its legend gives it no `to`: it leads into `local:x,y` of its cell.
+# Between the other locations so their ids stay in a row.
 [[terrain]]
 id = "steading"
 form = "land"

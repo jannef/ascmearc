@@ -1,9 +1,8 @@
-# The demons (the roster, #449): dretches and quasits up to the balor. They hunt every people
-# that would stand against them, the player, the kobolds, the goblins, the duergar, and the
-# marsh things; the dead, the fire things, and the beasts are beneath their notice, and the cult
-# that calls on them they let be. Not an animal faction. Of all this only the Blood War with the
-# devils is fought on the floor (one of the two story feuds, with the fey courts'); the rest is
-# lore.
+# The demons (the roster): dretches and quasits up to the balor. They hunt every people that would
+# stand against them, the player, the kobolds, the goblins, the duergar, and the marsh things; the
+# dead, the fire things, and the beasts are beneath their notice, and the cult that calls on them
+# they let be. Not an animal faction. Of all this only the Blood War with the devils is fought on
+# the floor (one of the two story feuds, with the fey courts'); the rest is lore.
 [[faction]]
 id = "demon"
 name = "demons"

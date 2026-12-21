@@ -1,15 +1,14 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# Master Sigeric of Steorratorr (#1787; #1761): the maker of wonders of
-# the three wizards of the march, who keeps the top floor of his tower on the shore of Grægsæ (his
-# npc dialogue, campaigns/ascmearc/data/dialogue/steorratorr.toml). Once a run (`unique`), in no
-# population: only the tower's top floor places him. Peaceful until the quarrel says otherwise,
-# and the strongest of the three if crossed: fire, a quickened step, and a foe held where it
-# stands.
+# Master Sigeric of Steorratorr: the maker of wonders of the three wizards of the march, who keeps
+# the top floor of his tower on the shore of Grægsæ (his npc dialogue,
+# campaigns/ascmearc/data/dialogue/steorratorr.toml). Once a run (`unique`), in no population: only
+# the tower's top floor places him. Peaceful until the quarrel says otherwise, and the strongest of
+# the three if crossed: fire, a quickened step, and a foe held where it stands.
 #
 # His corpse teaches Spellcraft and Decipher script to whoever eats it, as every quest wizard's
-# does (#1761's follow-ups; the words: hunger.toml's `[corpses.skills]`): a way into the craft for
+# does (the words: hunger.toml's `[corpses.skills]`): a way into the craft for
 # someone who wants it before the quarrel ends.
 [[creature]]
 id = "sigeric"

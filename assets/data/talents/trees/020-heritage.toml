@@ -1,5 +1,5 @@
-# What a family hands down (#697): talents only for character creation (`needs = { creation =
-# true }`), never a level's pick.
+# What a family hands down: talents only for character creation (`needs = { creation = true }`),
+# never a level's pick.
 [[tree]]
 id = "heritage"
 name = "Heritage"

@@ -1,7 +1,6 @@
-# The ratfolk craving (docs/dev/character.md; #1804): what eating
-# the flesh of the thinking makes of a ratfolk. Its talents are the craving's rows
-# (../../rules/craving.toml), each granted as its count is reached, never picked (no free
-# talent: never offered). Listed after Profane.
+# The ratfolk craving (docs/dev/character.md): what eating the flesh of the thinking makes of a
+# ratfolk. Its talents are the craving's rows (../../rules/craving.toml), each granted as its count
+# is reached, never picked (no free talent: never offered). Listed after Profane.
 [[tree]]
 id = "craving"
 name = "Craving"

@@ -1,9 +1,9 @@
-# The top of Steorratorr (#1787; #1761; docs/dev/world.md):
-# Master Sigeric's workshop and quarters, the hand-made level the highest trap floor's `<` leads
-# to (data/dungeons/steorratorr_tower.toml's `top`). The clearing's size, the tower on the same
-# cells, and its `>` back down in the south-west corner, where the stair through the tower ends
-# (`Content::fit_tower` checks both). Outside the tower the open air (_), six storeys over the
-# plain (`below`, `storey`): its seen cells show the grass, the shore, and the grey sea below.
+# The top of Steorratorr (docs/dev/world.md): Master Sigeric's workshop and quarters, the hand-made
+# level the highest trap floor's `<` leads to (data/dungeons/steorratorr_tower.toml's `top`). The
+# clearing's size, the tower on the same cells, and its `>` back down in the south-west corner,
+# where the stair through the tower ends (`Content::fit_tower` checks both). Outside the tower the
+# open air (_), six storeys over the plain (`below`, `storey`): its seen cells show the grass, the
+# shore, and the grey sea below.
 #
 # South-west, the landing: the stair down, a wall torch, a brazier. North of it, through a door,
 # his quarters: a bed (b), a table and a stool, shelves, a lamp, a brazier, and his cat. East,
@@ -80,7 +80,7 @@ ________________________________________________________________________
 "A" = { terrain = "tower_floor", creature = "sigeric", npc = "sigeric" }
 
 # The wizard's rooms under the roof, walls and doors included, are kept warm by the braziers
-# (#1788; data/room_effects/290-hearth.toml): the balcony outside stands in the weather.
+# (data/room_effects/290-hearth.toml): the balcony outside stands in the weather.
 [[room]]
 effect = "hearth"
 area = [15, 4, 49, 22]

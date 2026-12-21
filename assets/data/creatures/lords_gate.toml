@@ -1,8 +1,7 @@
-# The gates (#1295, docs/dev/creatures.md). A gate opened
-# for the lords of the hells: a balor or a pit fiend comes through it. Made only by a miscast
-# (miscasts/lords_gate.toml): rooted, with no attack of its own, it lets fiends through on its
-# cooldown at no cost, `loosed`, at peace with them. Killing it is the fix: what came through stays, but no
-# more come.
+# The gates (docs/dev/creatures.md). A gate opened for the lords of the hells: a balor or a pit
+# fiend comes through it. Made only by a miscast (miscasts/lords_gate.toml): rooted, with no attack
+# of its own, it lets fiends through on its cooldown at no cost, `loosed`, at peace with them.
+# Killing it is the fix: what came through stays, but no more come.
 [[creature]]
 id = "lords_gate"
 level = 64

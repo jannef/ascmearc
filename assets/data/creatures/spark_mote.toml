@@ -1,5 +1,5 @@
-# The elemental roster (#453): the lightning line's mote rung. A crackling spark that darts
-# about: very quick, and its touch jolts.
+# The elemental roster: the lightning line's mote rung. A crackling spark that darts about: very
+# quick, and its touch jolts.
 [[creature]]
 id = "spark_mote"
 level = 8

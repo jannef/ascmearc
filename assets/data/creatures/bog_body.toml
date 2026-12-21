@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). One of the fen's old dead, tanned dark by the peat and risen
-# from it: slow, hard as leather, cold to the touch and hardened to the cold, and its blows carry
-# the marsh ague. Its corpse is not food.
+# The undead roster (batch 1). One of the fen's old dead, tanned dark by the peat and risen from it:
+# slow, hard as leather, cold to the touch and hardened to the cold, and its blows carry the marsh
+# ague. Its corpse is not food.
 [[creature]]
 id = "bog_body"
 level = 9

@@ -1,9 +1,8 @@
-# The companion (#916): how the beast at your side came to
-# be yours. Told only to a character who begins with one (`when = { companion = true }`: the
-# chapter is skipped before its stream is drawn for everyone else, so their stories hash as
-# before). Every beast a start may draw has an `only` line here (content/companion.rs checks
-# it), common, worth nothing: the beast itself is Animal companion's gift. The plain line is the
-# net for a beast without one.
+# The companion: how the beast at your side came to be yours. Told only to a character who begins
+# with one (`when = { companion = true }`: the chapter is skipped before its stream is drawn for
+# everyone else, so their stories hash as before). Every beast a start may draw has an `only` line
+# here (content/companion.rs checks it), common, worth nothing: the beast itself is Animal
+# companion's gift. The plain line is the net for a beast without one.
 [chapter]
 id = "companion"
 name = "The companion"

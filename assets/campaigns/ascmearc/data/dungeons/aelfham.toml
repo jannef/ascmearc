@@ -1,9 +1,9 @@
-# Ælfhām, "the elves' home" (#1140; the fields: data/dungeons.toml): the hall of the Unseelie
-# court under a fairy mound in Holegnwudu, seven cells north-east of Holtwīc. Not the earth under
-# the hill but the fey's own country behind it: twisting caves with no sun and no moon, lit by a
-# dim violet light that comes from nowhere. Its way in on the overworld is hidden until Holtwīc's
-# wise-woman tells of it (her quest, #1141). Three floors, the moss bower at the bottom, where
-# the villager the fair folk took is kept.
+# Ælfhām, "the elves' home" (the fields: data/dungeons.toml): the hall of the Unseelie court under a
+# fairy mound in Holegnwudu, seven cells north-east of Holtwīc. Not the earth under the hill but the
+# fey's own country behind it: twisting caves with no sun and no moon, lit by a dim violet light
+# that comes from nowhere. Its way in on the overworld is hidden until Holtwīc's wise-woman tells of
+# it (her quest). Three floors, the moss bower at the bottom, where the villager the fair folk took
+# is kept.
 
 [[dungeon]]
 id = "aelfham"
@@ -30,14 +30,14 @@ ambient = [44, 38, 80, 0]
 # that come even (the sprite, the pixie, the boggle, the darkling) may join the Seelie court as
 # they are made (docs/dev/creatures.md, "Courts"): strays of the bright court, neutral to the
 # player and at war with their hosts.
-# The fey's own country holds no cold iron, nor any base metal: silver and gold only (#1389,
-# data/mining.toml).
+# The fey's own country holds no cold iron, nor any base metal: silver and gold only
+# (data/mining.toml).
 ores = ["silver", "gold"]
 danger = { base = 4, per_depth = 1 }
 population = ["sprite", "pixie", "quickling", "boggle", "darkling", "redcap"]
 # Only fey: nothing from outside finds the way in.
 stray = 0
-# The fey neutral to the player are its folk, not wildlife: they keep their whole weight (#1195).
+# The fey neutral to the player are its folk, not wildlife: they keep their whole weight.
 neutral = 100
 population_count = { per_1000 = 15, least = 8, most = 16 }
 # No one trades under the hill, and its rooms are its own.

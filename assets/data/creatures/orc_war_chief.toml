@@ -1,6 +1,6 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). The orc who leads a war
-# band: a scimitar (its racial weapon), mail and helm often of a better make than they look, a
-# shield, and the band's takings.
+# The orc tribe (content::orc_roster_tests checks the numbers). The orc who leads a war band: a
+# scimitar (its racial weapon), mail and helm often of a better make than they look, a shield, and
+# the band's takings.
 [[creature]]
 id = "orc_war_chief"
 level = 20

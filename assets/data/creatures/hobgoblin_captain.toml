@@ -1,5 +1,5 @@
-# The goblin tribe's second tier (#454). A war band's captain: the best mail of the band, now
-# and then of a better make than it looks, a long sword (its racial weapon), and the band's pay.
+# The goblin tribe's second tier. A war band's captain: the best mail of the band, now and then of a
+# better make than it looks, a long sword (its racial weapon), and the band's pay.
 [[creature]]
 id = "hobgoblin_captain"
 level = 19
