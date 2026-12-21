@@ -10,3 +10,4 @@ glyph = "#"
 fg = "#9a958a"
 form = { stands = "grass" }
 height = 1
+shadow = "run"

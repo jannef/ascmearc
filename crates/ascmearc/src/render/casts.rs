@@ -5,8 +5,9 @@
 //! A cell's glyph casts by its terrain's `shadow` (`ShadowShape`): a wall's (`box`) shadow is
 //! the game's, whole cells the GPU softens (`compose_light.wgsl`); a tree's, a post's, or a
 //! stone's (`glyph`) is its glyph's ink cast away from the sun by its height, the game's own;
-//! a plant's (`canopy`) joins the plants' beside it, so a forest casts one skyline, while things
-//! and creatures side by side keep their own shapes.
+//! a plant's (`canopy`) joins the plants' beside it, so a forest casts one skyline, and a
+//! fence's (`run`) the run's beside it, while things and creatures side by side keep their own
+//! shapes.
 //! What stands on an open cell seen (an item, a chest, a fixture) casts a drop shadow; an item,
 //! a chest, and a creature cast none from the sky. A cell not seen casts as the hidden casters
 //! (`PerceptionView::hidden_casters`, read when the frame is drawn) have it, which hold the truth
@@ -19,8 +20,8 @@ use ascmearc_core::light::ShadowSteps;
 use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
-/// shadows in quarter cells, whether that shadow joins its neighbours' (a plant's, drawn as
-/// itself: no creature's glyph over it), and whether it casts a drop shadow.
+/// shadows in quarter cells, what that shadow joins (a plant's or a run's, drawn as itself: no
+/// creature's glyph over it), and whether it casts a drop shadow.
 pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> u8 {
     let Some(c) = caster(view, hidden, p) else {
         return 0;
@@ -32,8 +33,13 @@ pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> u8 {
     } else {
         c.glyph_height.saturating_mul(4).min(CAST_JOIN - 1)
     };
-    let joins = c.joins && !lying && view.actor_at(p).is_none();
-    quarters | if joins { CAST_JOIN } else { 0 } | if drop { CAST_DROP } else { 0 }
+    let group = match c.shadow {
+        _ if lying || view.actor_at(p).is_some() => 0,
+        ShadowShape::Canopy => 1,
+        ShadowShape::Run => 2,
+        ShadowShape::Box | ShadowShape::Glyph => 0,
+    };
+    quarters | group * CAST_JOIN | if drop { CAST_DROP } else { 0 }
 }
 
 /// What casts at `p` as the player knows it.
@@ -44,8 +50,8 @@ struct Caster {
     glyph_height: u8,
     /// Whether it stands up, which casts a drop shadow where seen.
     stands_up: bool,
-    /// Whether its shadow joins its neighbours' (`ShadowShape::Canopy`).
-    joins: bool,
+    /// How its shadow is drawn, which says what it joins.
+    shadow: ShadowShape,
     seen: bool,
 }
 
@@ -58,7 +64,7 @@ fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<
             height: def.height,
             glyph_height: def.glyph_shadow_height(),
             stands_up: def.stands_up(),
-            joins: def.shadow == ShadowShape::Canopy,
+            shadow: def.shadow,
             seen,
         })
     };
@@ -66,7 +72,7 @@ fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<
         height: hidden[i].height,
         glyph_height: hidden[i].glyph_height,
         stands_up: false,
-        joins: hidden[i].joins,
+        shadow: hidden[i].shadow,
         seen: false,
     });
     match view.cell(p) {

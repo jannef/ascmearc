@@ -6,6 +6,7 @@ name = "closed gate"
 description = "A gate of rails on leather hinges, tied shut with a loop of rope."
 walkable = false
 height = 1
+shadow = "run"
 glyph = "+"
 fg = "#a07a4a"
 form = { stands = "grass" }

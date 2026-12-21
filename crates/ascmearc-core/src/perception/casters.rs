@@ -22,8 +22,8 @@ pub struct HiddenCaster {
     pub height: u8,
     /// How far its glyph's shadow reaches (`TerrainDef::glyph_shadow_height`).
     pub glyph_height: u8,
-    /// Whether its shadow joins the plants' beside it (`ShadowShape::Canopy`).
-    pub joins: bool,
+    /// How its shadow is drawn, which says what it joins (`TerrainDef::shadow`).
+    pub shadow: ShadowShape,
 }
 
 /// A creature the player does not see whose shadow may fall on a cell they see, from a light or
@@ -155,7 +155,7 @@ impl PerceptionView<'_> {
                             glyph: def.glyph_at(q),
                             height: def.height,
                             glyph_height,
-                            joins: def.shadow == ShadowShape::Canopy,
+                            shadow: def.shadow,
                         });
                     }
                 }
