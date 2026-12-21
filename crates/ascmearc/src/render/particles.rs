@@ -342,7 +342,7 @@ pub(crate) fn compose(
     let mask = (resend || sent.mask.as_ref() != Some(&layer.mask)).then(|| {
         let mut mask = layer.mask.clone();
         sent.mask = Some(mask.clone());
-        // The engine's texture has at least one cell.
+        // The engine's mask has at least one cell.
         if mask.bits.is_empty() {
             mask = CellMask {
                 size: [1, 1],

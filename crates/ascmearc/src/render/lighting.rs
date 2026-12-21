@@ -809,7 +809,7 @@ impl VisualLight {
     }
 
     /// Keeps the light of the `size` cells from `origin` on, marked changed only where it is:
-    /// the packed light, and the flags' texture (the flags, the saturation, the field light).
+    /// the packed light, and the flags (the flags, the saturation, the field light).
     fn store(
         &mut self,
         origin: IVec2,
