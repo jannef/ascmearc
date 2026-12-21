@@ -58,6 +58,11 @@ impl<'a> PerceptionView<'a> {
         &self.level.record.id
     }
 
+    /// How strongly the ground's colours vary here, 1 as written (presentation only).
+    pub fn ground_noise(&self) -> f32 {
+        f32::from(self.level.record.ground_noise_pct) / 100.0
+    }
+
     /// The level's name as the game says it (a line of data by its key, a phrase): the status
     /// bar shows it as a label (`lang::LABEL_FORM`).
     pub fn level_name(&self) -> &'a crate::lang::Arg {

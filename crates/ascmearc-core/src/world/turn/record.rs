@@ -54,6 +54,9 @@ pub struct ChunkRecord {
     pub(crate) seals: Option<Box<Seals>>,
     /// Whether every teleport that starts or would end here fails (`world/fixtures/seal.rs`).
     pub(crate) no_teleport: bool,
+    /// How strongly its ground's colours vary, in hundredths (`LevelTemplate::ground_noise_pct`):
+    /// presentation only, no rule reads it.
+    pub(crate) ground_noise_pct: u16,
     /// The effect that covers all of it, if one does (a level file's `effect`, or a generated
     /// level's rare draw).
     pub(crate) pervading: Option<RoomEffectId>,
