@@ -266,6 +266,7 @@ fn cap_rows(font: &fontdue::Font, px: f32) -> Vec2 {
 /// [`rasterize`] places it (a character the font lacks is drawn as `?`); `None` for a blank.
 /// Where the glow layer (the spell glow) centres on its actor's glyph.
 pub fn ink_box(font: &fontdue::Font, px: f32, c: char) -> Option<Rect> {
+    let c = drawn_as(font, c);
     let c = if font.lookup_glyph_index(c) == 0 {
         '?'
     } else {
@@ -295,7 +296,7 @@ pub fn rasterize(font: &fontdue::Font, px: f32, chars: &[char], supersample: u32
     let chars: Vec<char> = chars
         .iter()
         .copied()
-        .filter(|&c| c == ' ' || font.lookup_glyph_index(c) != 0)
+        .filter(|&c| c == ' ' || font.lookup_glyph_index(drawn_as(font, c)) != 0)
         .collect();
     let line = font.horizontal_line_metrics(px);
     let (ascent, descent) = line.map_or((px * 0.8, -px * 0.2), |l| (l.ascent, l.descent));
@@ -316,7 +317,7 @@ pub fn rasterize(font: &fontdue::Font, px: f32, chars: &[char], supersample: u32
         if c == ' ' {
             continue;
         }
-        let (m, bitmap) = font.rasterize(c, px);
+        let (m, bitmap) = font.rasterize(drawn_as(font, c), px);
         let origin_x = (slot % columns * cell_w) as i32;
         let origin_y = (slot / columns * cell_h) as i32;
         let top = baseline - (m.height as i32 + m.ymin);
@@ -338,6 +339,32 @@ pub fn rasterize(font: &fontdue::Font, px: f32, chars: &[char], supersample: u32
         pixels,
         index,
         chars,
+    }
+}
+
+/// The square-font experiment: a character Kreative Square lacks drawn as a near one it has
+/// (each stand-in is in `GLYPH_RANGES` or ASCII, so in the loaded font).
+fn drawn_as(font: &fontdue::Font, c: char) -> char {
+    if font.lookup_glyph_index(c) != 0 {
+        return c;
+    }
+    match c {
+        '\u{22C5}' => '\u{00B7}', // dot operator -> middle dot (the floors)
+        '\u{2216}' => '\\',
+        '\u{21D0}' => '\u{2190}',
+        '\u{21D3}' => '\u{2193}',
+        '\u{21D8}' => '\u{2198}',
+        '\u{21D9}' => '\u{2199}',
+        '\u{27F6}' | '\u{2794}' => '\u{2192}',
+        '\u{224B}' => '\u{2248}',
+        '\u{2294}' => '\u{222A}',
+        '\u{2234}' => ':',
+        '\u{2733}' => '*',
+        '\u{2659}' => '\u{265F}',
+        '\u{03D2}' => 'Y',
+        '\u{16DF}' => '\u{25CA}',
+        '\u{01E3}' => '\u{00E6}',
+        _ => c,
     }
 }
 

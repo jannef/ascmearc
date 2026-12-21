@@ -28,11 +28,11 @@ mod packed {
 pub const SHOWCASE: bool = cfg!(feature = "showcase");
 
 /// The game's font, JuliaMono Medium, whole (3.3 MB).
-pub const FULL_FONT: &[u8] = include_bytes!("../../../assets/fonts/JuliaMono-Medium.ttf");
+pub const FULL_FONT: &[u8] = include_bytes!("../../../assets/fonts/KreativeSquare.ttf");
 
 /// The font's license, the SIL Open Font License 1.1 with JuliaMono's copyright notice: the
 /// Credits screen shows it, as the license asks of a program that carries the font.
-pub const FONT_LICENSE: &str = include_str!("../../../assets/fonts/JuliaMono-OFL.txt");
+pub const FONT_LICENSE: &str = include_str!("../../../assets/fonts/KreativeSquare-OFL.txt");
 
 /// The font the game draws with: with the `font-subset` feature (the web build) the build
 /// script's subset of [`FULL_FONT`], holding the characters the sources and assets use and a

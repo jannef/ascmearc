@@ -56,7 +56,7 @@ fn main() {
 
     #[cfg(feature = "font-subset")]
     font_subset::write(
-        &assets.join("fonts/JuliaMono-Medium.ttf"),
+        &assets.join("fonts/KreativeSquare.ttf"),
         &[&assets, &manifest.join("..")],
         &out_dir.join("font-subset.ttf"),
     );
