@@ -30,6 +30,7 @@ const SKY_SHADOW: &str = include_str!("sky_shadow.wgsl");
 const BURN: &str = include_str!("burn.wgsl");
 /// The animation curves the console and the free glyphs share (`wave`, `pulse`).
 const ANIM: &str = include_str!("anim.wgsl");
+const NOISE: &str = include_str!("noise.wgsl");
 const CONSOLE: &str = include_str!("console.wgsl");
 const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
@@ -63,6 +64,7 @@ pub(super) fn console() -> String {
             SHAPE,
             &burn,
             ANIM,
+            NOISE,
             CONSOLE,
         ]);
     }
@@ -76,6 +78,7 @@ pub(super) fn console() -> String {
         SHAPE,
         BURN,
         ANIM,
+        NOISE,
         CONSOLE,
     ])
 }
@@ -96,7 +99,7 @@ pub(super) fn free_glyph() -> String {
 /// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
 /// shadows').
 pub(super) fn sky_shadow() -> String {
-    join(&[FRAME, FULLSCREEN, LIGHT_TABLE, SKY_SHADOW])
+    join(&[FRAME, FULLSCREEN, LIGHT_TABLE, NOISE, SKY_SHADOW])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.

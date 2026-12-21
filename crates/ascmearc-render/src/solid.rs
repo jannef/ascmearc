@@ -17,8 +17,8 @@ use wgpu::{BindGroup, TextureFormat};
 pub(super) const SOLID_TEXELS: u32 = 8;
 
 /// The map's solid cells with their air and what stands on them (`Rgba16Uint`: solid; the air
-/// and, high, the casts; the creature's glyph; the creature's place), and the field made from
-/// them.
+/// and, high, the casts; the creature's glyph; the creature's place and, high, the height's
+/// noise), and the field made from them.
 #[derive(Debug)]
 pub(super) struct SolidField {
     pub cells: Texels,
@@ -50,7 +50,8 @@ impl SolidField {
             .flat_map(|(i, &s)| {
                 let glyph = solid.creature_glyphs.get(i).copied().unwrap_or(0);
                 let air = byte(&solid.air, i) | byte(&solid.casts, i) << 8;
-                [u16::from(s), air, glyph, byte(&solid.creatures, i)]
+                let place = byte(&solid.creatures, i) | byte(&solid.height_noise, i) << 8;
+                [u16::from(s), air, glyph, place]
             })
             .flat_map(u16::to_ne_bytes)
             .collect();

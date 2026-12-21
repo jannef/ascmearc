@@ -162,6 +162,7 @@ impl Content {
                 } else {
                     ShadowShape::Box
                 }),
+                height_noise: spec.height_noise,
                 roofed: spec.roofed,
                 snow: spec
                     .snow
