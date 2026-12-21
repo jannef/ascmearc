@@ -4,9 +4,6 @@ on:
   pull_request:
   push:
     branches: [main]
-  # The merge queue's temporary branches: a PR is tested on the main it would land on
-  # (docs/dev/merging.md "When to merge main").
-  merge_group:
   workflow_dispatch:
 
 concurrency:
@@ -30,11 +27,10 @@ jobs:
   # notes, Markdown): the web build has nothing new to build then (#1602).
   # `packages` and `crate_dirs` are what `linux` clippies and tests: on a pull request the crates
   # its files touch and every workspace crate that depends on them (`affected-crates.sh`; `none`
-  # when no crate reads what changed), on a push, a merge queue's run, a manual run, or if this
+  # when no crate reads what changed), on a push, a manual run, or if this
   # job fails, the whole workspace (docs/dev/merging.md "CI on a pull request").
   # `build`, `wasm`, `deny`, `smoke`, `wiki`, and `abc` say whether the other jobs and steps have
-  # anything to check on a pull request, from the files it touches: `true` on a push, a merge
-  # queue's run, a manual run, a PR that touches `.github/`, or one too big to list, and empty
+  # anything to check on a pull request, from the files it touches: `true` on a push, a manual run, a PR that touches `.github/`, or one too big to list, and empty
   # (the job runs) if this job fails. Each pattern names what its job reads: widen it when the
   # job reads more.
   changes:
