@@ -296,6 +296,14 @@ proptest! {
     }
 }
 
+/// A seed the property above failed on: Fyrdelf 12's way up from Ūtgang stood in its sealed
+/// room (#3817).
+#[test]
+fn a_seed_once_failed_holds_its_share() {
+    let seed = 16_041_350_043_853_573_654;
+    every_floor_holds_its_share(&at_chance(100, str::to_string), seed).unwrap();
+}
+
 /// What [`special::fill`] tries on a canvas of depths:1 under the shared odds with one room to
 /// make and five spots, `makes` saying which tries make it: each try's kind and spot.
 fn tries(makes: impl Fn(&[(RoomEffectId, usize)]) -> bool) -> Vec<(RoomEffectId, usize)> {
