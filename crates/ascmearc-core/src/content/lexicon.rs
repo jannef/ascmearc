@@ -28,27 +28,27 @@
 //! | `weapon_skill_phrase:<id>` | its `phrase`, how one is skilled in it ("with long blades") |
 //! | `weapon_ability:<id>` | its `name` in lower case ("deep cut") |
 //! | `ability:<id>` | an ability's name as the abilities menu gives it ([`crate::ability::Ability::name`], by its `id`, a weapon ability's `<weapon skill>.<id>`: "Shield bash"; one the data does not name is English's own word, `lang/en/lexicon/ability.toml`) |
-//! | `prayer_title:<standing>.<face>` | Pray's name in the abilities menu away from an old altar: the `title` of the band of favour of `standing`, as `face` gives it (`data/prayer.toml`'s `[[favour]]`: "Bede", "Orison"; [`Content::prayer_title_phrase`], #3195) |
+//! | `prayer_title:<standing>.<face>` | Pray's name in the abilities menu away from an old altar: the `title` of the band of favour of `standing`, as `face` gives it (`data/prayer.toml`'s `[[favour]]`: "Bede", "Orison"; [`Content::prayer_title_phrase`]) |
 //! | `song:<id>` | a song's (its talent's) `name` in lower case |
 //! | `sign:<element>.<animal>` | a birth sign as players say it ("Fire Manticore") |
 //! | `sign_animal:<id>`, `sign_element:<id>` | a birth sign's animal's and element's `name` as written ("Manticore", "Fire") |
 //! | `moon:<id>` | a moon's `name` as written, a proper name with its own article if it has one ("the Moon", "Wrecca"; `data/sky.toml`) |
 //! | `class:<id>` | a class's `name` in lower case ("warrior") |
 //! | `stance:<id>` | a combat stance's `name` in lower case ("aggressive") |
-//! | `spell:<id>`, `school:<id>`, `damage_type:<id>`, `recipe:<id>`, `slot:<id>`, `item_class:<id>`, `guild:<id>`, `sign_noun:<active>` | magic and gear data names ([`super::magic_word`], #1994) |
+//! | `spell:<id>`, `school:<id>`, `damage_type:<id>`, `recipe:<id>`, `slot:<id>`, `item_class:<id>`, `guild:<id>`, `sign_noun:<active>` | magic and gear data names ([`super::magic_word`]) |
 //! | `label:scroll`, `label:wand`, `label:rod`, `label:potion` | an unidentified type's `name` and `plural`, with its `{label}` and `{colour}` slots (`data/scroll_labels.toml`, …) |
 //! | `colour:<colour>` | a potion's colour, as its type writes it ("red") |
 //! | `item_tag:<tag>` | what an item's name says after it in parentheses (`magic/name.rs::tag`): an unidentified item's rarity (`magic`, `rare`, `unique`), `cursed`, and a carried light's `lit` or `hooded`; its English is the tag |
-//! | `speaker:<scope>` | a dialogue's `name`, its speaker's proper name with any title ("Headman Peran"), by the scope of its keys (`ascmearc.peran`; [`Content::proper_name_phrase`], #2062) |
-//! | `story_word:<scope>.<line>.<slot>`, `story_word:<scope>.defaults.<slot>` | a background story's slot word as a line `set` it or its chapter's default ("the minster"; [`super::Chapter::word_id`], #2062) |
-//! | `place:<key>` | a place's name as written, proper: a level's, a branch's, a named place's, a hidden location's, a scenario's ([`super::place_word`], #2062) |
-//! | `trap:<id>`, `chest:<band>`, `status_seen:<id>`, `grade:<creature>.<n>`, ... | the data's words beside a name ([`super::data_word`], #1995) |
+//! | `speaker:<scope>` | a dialogue's `name`, its speaker's proper name with any title ("Headman Peran"), by the scope of its keys (`ascmearc.peran`; [`Content::proper_name_phrase`]) |
+//! | `story_word:<scope>.<line>.<slot>`, `story_word:<scope>.defaults.<slot>` | a background story's slot word as a line `set` it or its chapter's default ("the minster"; [`super::Chapter::word_id`]) |
+//! | `place:<key>` | a place's name as written, proper: a level's, a branch's, a named place's, a hidden location's, a scenario's ([`super::place_word`]) |
+//! | `trap:<id>`, `chest:<band>`, `status_seen:<id>`, `grade:<creature>.<n>`, ... | the data's words beside a name ([`super::data_word`]) |
 //! | `word:<text>` | a word data names without an id of its own (a natural attack's "bite", a thrown "stone", "something"), keyed by its English, which is the word; with no data to say its number, a plural noun (`many`) as its spelling suggests ([`crate::text::is_plural`]: "claws", "flames", "stakes") |
 //!
 //! A name said "in lower case" above keeps the data's name as written as its `label` form
-//! ([`labelled`]), what a screen shows alone ("Twin Blades", #2000).
+//! ([`labelled`]), what a screen shows alone ("Twin Blades").
 //!
-//! A phrase's number comes from data (#1965): its count, the `many` above, and a proper name or
+//! A phrase's number comes from data: its count, the `many` above, and a proper name or
 //! a literal is one thing ("The Hounds quails", "the incubus's"). Only `word:` guesses.
 
 use super::Content;
@@ -166,7 +166,7 @@ impl Lexicon for Content {
             | "sign_element"
             | "class"
             | "stance" => self.character_word(kind, key),
-            // Magic and gear data names (#1994).
+            // Magic and gear data names.
             "spell" | "school" | "damage_type" | "recipe" | "slot" | "item_class" | "guild"
             | "sign_noun" => super::magic_word::word(self, kind, key),
             "place" => super::place_word::word(self, key),
@@ -184,7 +184,7 @@ impl Lexicon for Content {
                 .map(|name| LexWord::new(name).proper(true)),
             "colour" | "item_tag" => Some(LexWord::new(key)),
             "word" => Some(LexWord::new(key).many(is_plural(key))),
-            // The data's words beside a name (#1995): `trap:`, `chest:`, `status_seen:`, ...
+            // The data's words beside a name: `trap:`, `chest:`, `status_seen:`, ...
             _ => super::data_word::word(self, kind, key),
         }
     }
@@ -192,7 +192,7 @@ impl Lexicon for Content {
 
 /// A data name a sentence says in lower case ("hasted", "twin blades"), with the name as the data
 /// writes it as its `label` form ("Hasted", "Twin Blades"): what a screen shows alone (the
-/// renderer's `label` form, `ui::text::label`; #2000).
+/// renderer's `label` form, `ui::text::label`).
 pub(super) fn labelled(name: &str) -> LexWord {
     LexWord::new(name.to_lowercase()).form("label", name)
 }
@@ -214,7 +214,7 @@ impl Content {
     }
 }
 
-/// A character's other data names (#1993): talents and their trees, weapon skills and their
+/// A character's other data names: talents and their trees, weapon skills and their
 /// abilities, the abilities, songs, birth signs, classes, and stances. A talent, a tree, a sign,
 /// and an ability keep the data's capitals, as a sentence says them ("You learn Cold-blooded.");
 /// the rest are common words in a sentence ("a warrior", "deep cut").
@@ -490,7 +490,7 @@ mod tests {
     }
 
     /// A name a sentence says in lower case shows as the data writes it when a screen shows it
-    /// alone (#2000): its `label` form, internal capitals and all.
+    /// alone: its `label` form, internal capitals and all.
     #[test]
     fn a_name_alone_reads_as_the_data_writes_it() {
         use crate::character::class_arg;
@@ -517,7 +517,7 @@ mod tests {
         assert_eq!(missing, Arg::id("jester"), "a class the content lacks");
     }
 
-    /// The last labels and words (#2028): a vision's name, lower case in a sentence; a sign's
+    /// The last labels and words: a vision's name, lower case in a sentence; a sign's
     /// animal and element as written; a talent's choice in its list; an item's tags.
     #[test]
     fn the_last_labels_and_tags_are_words() {

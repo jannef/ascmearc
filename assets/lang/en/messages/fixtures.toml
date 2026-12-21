@@ -14,7 +14,7 @@
 # converted. `level` is a number.
 
 # Pray at a living altar by a faithless player whose race its faith will not take
-# (`world/faith/convert.rs`, #2810): refused, no time; also Pray's description beside one.
+# (`world/faith/convert.rs`): refused, no time; also Pray's description beside one.
 altar_closed = "This god will not take you in."
 # An altar's fire, harming the player (`outcome.rs`).
 altar_fire_harmless = "The altar's fire washes over you harmlessly."
@@ -23,14 +23,14 @@ altar_fire_hits = "The altar's fire {verb:bare} {who:a}."
 # `verb`: the fire's damage type's verb ("burns").
 altar_fire_hits_you = "The altar's fire {verb:bare} you."
 altar_gutters = "The altar's glow gutters and dies."
-# Pray at a living altar of another faith than the player's (`world/faith/altar.rs`, #2808):
-# refused, no time; also Pray's description beside one.
+# Pray at a living altar of another faith than the player's (`world/faith/altar.rs`): refused, no
+# time; also Pray's description beside one.
 altar_not_yours = "This is not your god's altar."
 # A living creature taken on an altar (`world/faith/sacrifice.rs`): `who`, it, by its type.
 altar_slay = "You slay {who:the} on the altar."
 # Pray at a spent altar: refused, no time.
 altar_spent = "Whatever listened here has stopped."
-# Pray's description beside a living altar whose faith a faithless player may take up (#2810).
+# Pray's description beside a living altar whose faith a faithless player may take up.
 altar_take_up = "To pray here is to take up this god's faith."
 # `talent`: the flaw the altar gave.
 bear_the_mark = "You bear the mark: {talent:bare}."

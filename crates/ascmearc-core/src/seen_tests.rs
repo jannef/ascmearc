@@ -59,7 +59,7 @@ fn runs_longer_than_their_grid_are_refused() {
 }
 
 /// Cells seen of a grid larger than any level (a damaged or crafted size) are refused as they
-/// are read, before room is made for its bits or its chunks' slots (#3283).
+/// are read, before room is made for its bits or its chunks' slots.
 #[test]
 fn refuses_a_grid_beyond_any_levels() {
     let side = 50_000 * CHUNK;

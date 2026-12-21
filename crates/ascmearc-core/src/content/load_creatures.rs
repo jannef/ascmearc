@@ -1,6 +1,7 @@
 //! Loading creature types and what hangs on them: factions, gear, throws, summons, and drops.
 
 use super::aura::touch_key;
+use super::table::Ref;
 use super::{
     COMMON, Combat, Content, ContentError, ContentFiles, CreatureId, FactionId, Factions,
     GlyphAnim, MEDIUM, PLAYER_FACTION, Trait, animated, aura, campaign, creature, creature_spells,
@@ -8,7 +9,6 @@ use super::{
 };
 use crate::dice::Dice;
 use crate::lang::{Line, Template};
-use crate::skills::Skills;
 use crate::stats::Stats;
 use crate::weapon_skills::WeaponSkills;
 use serde::Deserialize;
@@ -65,7 +65,6 @@ impl Content {
                     spec.id
                 )));
             }
-            let light = self.resolve_light(path, spec.light.as_deref())?;
             spec.particles = check_effects(
                 path,
                 "creature",
@@ -110,9 +109,6 @@ impl Content {
                     "creature `player`: the player's skills come from their race and class".into(),
                 ));
             }
-            let skills = self
-                .creature_skills(&spec.skills)
-                .map_err(|m| err(format!("creature `{}`: skills: {m}", spec.id)))?;
             if spec.id == "player" && !spec.weapon_skills.is_empty() {
                 return Err(err(
                     "creature `player`: the player's weapon skills come from their race and class"
@@ -140,9 +136,7 @@ impl Content {
             let written = spec.attack.as_ref().map_or(&[][..], |a| a.0.as_slice());
             let mut attacks = Vec::new();
             for a in written {
-                let kinds = (self.resolve_kinds(a.damage_type.as_ref()))
-                    .map_err(|m| err(format!("creature `{}`: attack: {m}", spec.id)))?;
-                let attack = (a.clone().resolve(status, |id| self.disease_id(id), kinds))
+                let attack = (a.clone().resolve(status, |id| self.disease_id(id)))
                     .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
                 attacks.push(attack);
             }
@@ -177,13 +171,8 @@ impl Content {
                 .transpose()
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let mut throw = (spec.throw.clone())
-                .map(|t| {
-                    let kinds = self.resolve_kinds(t.damage_type.as_ref())?;
-                    t.resolve(self, status, |id| self.disease_id(id), kinds)
-                })
+                .map(|t| t.resolve(self, status, |id| self.disease_id(id)))
                 .transpose()
-                .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
-            let resist = (self.resolve_per_kind("resist", &spec.resist, false))
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
             let stats = Stats::from_data(&spec.stats, &spec.potential)
                 .map_err(|m| err(format!("creature `{}`: {m}", spec.id)))?;
@@ -209,7 +198,7 @@ impl Content {
             if let Some(mimic) = &mut spec.mimic {
                 mimic.family = CreatureId(id.0 - u16::from(mimic.member));
             }
-            // A rider with no check of its own takes its status's at this level (#2581).
+            // A rider with no check of its own takes its status's at this level.
             let riders = (attack.iter_mut().chain(&mut more_attacks))
                 .flat_map(|a| &mut a.on_hit)
                 .chain(gaze.iter_mut().flat_map(|g| &mut g.riders))
@@ -226,10 +215,8 @@ impl Content {
             let resolved = creature::Resolved {
                 blood,
                 rarity,
-                light,
                 size,
                 stats,
-                skills,
                 attack,
                 more_attacks,
                 breath,
@@ -243,7 +230,6 @@ impl Content {
                 traits,
                 fades,
                 weapon_skills,
-                resist,
                 immune,
                 immune_kinds,
                 spells: creature_spells::resolve(self, &spec).map_err(err)?,
@@ -314,32 +300,12 @@ impl Content {
         self.name_families()
     }
 
-    /// A creature type's skills as data lists them (`skills = { listen = 30 }`): fixed values of
-    /// skills `data/skills/` has.
-    pub(super) fn creature_skills(&self, data: &BTreeMap<String, u16>) -> Result<Skills, String> {
-        let mut skills = Skills::default();
-        for (name, &value) in data {
-            let id = (self.skill_id(name)).ok_or_else(|| format!("unknown skill `{name}`"))?;
-            skills.add(id, i32::from(value));
-        }
-        Ok(skills)
-    }
-
     /// The faction a creature type names (none: it stands neutral to all). With factions
-    /// defined the player belongs to [`PLAYER_FACTION`]; without, none may be named.
+    /// defined the player belongs to [`PLAYER_FACTION`].
     pub(super) fn creature_faction(
         &self,
         spec: &creature::CreatureSpec,
     ) -> Result<Option<FactionId>, String> {
-        if self.factions.is_empty() {
-            return match &spec.faction {
-                Some(name) => Err(format!(
-                    "creature `{}`: unknown faction `{name}` (there is no data/factions/)",
-                    spec.id
-                )),
-                None => Ok(None),
-            };
-        }
         let is_player = spec.id == "player";
         if !spec.factions.is_empty() {
             if spec.faction.is_some() || is_player {
@@ -355,40 +321,35 @@ impl Content {
                 .expect("factions given");
             return Ok(Some(top));
         }
-        let name = match &spec.faction {
-            Some(name) => name.as_str(),
-            None if is_player => PLAYER_FACTION,
-            None => return Ok(None),
-        };
-        if is_player && name != PLAYER_FACTION {
-            return Err(format!(
-                "the player belongs to the faction `{PLAYER_FACTION}`, not `{name}`"
-            ));
+        let player =
+            (is_player && !self.factions.is_empty()).then(|| self.factions.id(PLAYER_FACTION));
+        match (spec.faction.map(Ref::id), player) {
+            (Some(id), Some(player)) if Some(id) != player => Err(format!(
+                "the player belongs to the faction `{PLAYER_FACTION}`, not `{}`",
+                self.factions.def(id).id
+            )),
+            (Some(id), _) => Ok(Some(id)),
+            (None, Some(player)) => player
+                .map(Some)
+                .ok_or_else(|| format!("creature `player`: unknown faction `{PLAYER_FACTION}`")),
+            (None, None) => Ok(None),
         }
-        self.factions
-            .id(name)
-            .map(Some)
-            .ok_or_else(|| format!("creature `{}`: unknown faction `{name}`", spec.id))
     }
 
     /// The factions a creature type's creatures each draw one of (`factions = { seelie = 50,
-    /// unseelie = 50 }`), in id order: known ids, weights 1 or more (a draw over them); empty when
-    /// it gives none.
+    /// unseelie = 50 }`), in id order: weights 1 or more (a draw over them); empty when it gives
+    /// none.
     pub(super) fn creature_factions(
         &self,
         spec: &creature::CreatureSpec,
     ) -> Result<Vec<(FactionId, u32)>, String> {
-        let factions: Vec<(FactionId, u32)> = (spec.factions.iter())
-            .map(|(name, &weight)| {
-                let id = (self.factions.id(name))
-                    .ok_or_else(|| format!("creature `{}`: unknown faction `{name}`", spec.id))?;
-                if weight == 0 {
-                    return Err(format!("creature `{}`: faction `{name}` weighs 0", spec.id));
-                }
-                Ok((id, weight))
-            })
-            .collect::<Result<_, _>>()?;
-        // The court's draw is `Rng::weighted` over them: their sum must fit (#1594).
+        let factions: Vec<(FactionId, u32)> =
+            (spec.factions.iter()).map(|(f, &w)| (f.id(), w)).collect();
+        if let Some((f, _)) = factions.iter().find(|&&(_, w)| w == 0) {
+            let name = &self.factions.def(*f).id;
+            return Err(format!("creature `{}`: faction `{name}` weighs 0", spec.id));
+        }
+        // The court's draw is `Rng::weighted` over them: their sum must fit.
         if crate::rng::weight_sum(factions.iter().map(|&(_, w)| w)).is_none() {
             return Err(format!(
                 "creature `{}`: {}",
@@ -453,41 +414,6 @@ impl Content {
                 ));
             }
             creature.gear = gear;
-        }
-        Ok(())
-    }
-
-    /// Resolves what the creature types' throws fly as once objects are known, and names a throw by
-    /// its object unless it has a name.
-    pub(super) fn load_throws(&mut self) -> Result<(), ContentError> {
-        for i in 0..self.creatures.len() {
-            let Some(throw) = &self.creatures[i].throw else {
-                continue;
-            };
-            let object = (self.object_id(&throw.object_id)).ok_or_else(|| {
-                ContentError::new(
-                    "data/creatures/",
-                    format!(
-                        "creature `{}`: throw: unknown object `{}`",
-                        self.creatures[i].id, throw.object_id
-                    ),
-                )
-            })?;
-            if !throw.damage_given && self.object(object).flask.is_none() {
-                return Err(ContentError::new(
-                    "data/creatures/",
-                    format!(
-                        "creature `{}`: throw: no `damage`, and `{}` is no flask",
-                        self.creatures[i].id, throw.object_id
-                    ),
-                ));
-            }
-            let name = self.object(object).name.clone();
-            let throw = self.creatures[i].throw.as_mut().expect("a throw");
-            throw.object = object;
-            if !throw.named {
-                throw.attack.name = name;
-            }
         }
         Ok(())
     }

@@ -348,7 +348,7 @@ fn content_refuses_a_flask_of_no_spell_and_nothing_else() {
     let bad = flask("spell = \"no_such\"");
     let files = files_with(&[("data/objects/odd_flask.toml", &bad)]);
     let err = Content::load(&files).expect_err("no spell").to_string();
-    assert!(err.contains("no spell `no_such`"), "{err}");
+    assert!(err.contains("unknown spell `no_such`"), "{err}");
     // The data author is trusted: any spell, rung, and range load.
     let odd = flask("spell = \"haste\"\nrungs = 9\nrange = 1");
     let files = files_with(&[("data/objects/odd_flask.toml", &odd)]);

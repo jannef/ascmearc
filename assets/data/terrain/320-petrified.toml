@@ -14,7 +14,7 @@ height = 1
 glyph = "Ω"
 shine = 0.25
 fg = "#8a8a84"
-ground = "floor"
+form = { stands = "floor" }
 hardness = 1500
 becomes = "rubble"
 sturdiness = 200

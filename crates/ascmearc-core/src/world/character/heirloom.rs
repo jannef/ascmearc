@@ -75,7 +75,7 @@ impl World {
                     self.wield_heirloom(&content, stack);
                 }
                 TalentEffect::Craft(CraftEffect::Trade { skill, dice, tools }) => {
-                    self.learn_trade(&content, &spec, &skill, dice, &tools)
+                    self.learn_trade(&content, &spec, skill.id(), dice, &tools)
                 }
                 _ => {}
             }

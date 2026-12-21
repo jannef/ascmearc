@@ -1,7 +1,6 @@
 //! Content's accessors for damage, resources, statuses, and diseases.
 
 use super::{Content, DamageTypeId, Healing, ResourceId, StatusId};
-use std::collections::BTreeMap;
 
 impl Content {
     /// The resource every character holds from creation (`everyone`: stamina), if any.
@@ -39,30 +38,6 @@ impl Content {
             kinds.push(id);
         }
         Kinds::of(&kinds).ok_or_else(|| format!("`damage_type` names at most {MAX_KINDS} types"))
-    }
-
-    /// The percentages per kind `map` gives (`resist = { fire = 25 }` on a creature or an
-    /// object; `protects = { slashing = 1 }` on armour, `physical` only: the others are never
-    /// read), by damage type id. The rules clamp what they add up ([`crate::damage`]).
-    pub(crate) fn resolve_per_kind(
-        &self,
-        field: &str,
-        map: &BTreeMap<String, i32>,
-        physical: bool,
-    ) -> Result<Vec<(DamageTypeId, i32)>, String> {
-        let mut out = Vec::new();
-        for (name, value) in map {
-            let id = self
-                .damage_type_id(name)
-                .ok_or_else(|| format!("`{field}`: unknown damage type `{name}`"))?;
-            if physical && !self.damage_type(id).physical {
-                return Err(format!("`{field}`: `{name}` is no physical damage type"));
-            }
-            out.push((id, *value));
-        }
-        // In damage type order, whatever order the file wrote them in.
-        out.sort_by_key(|(id, _)| *id);
-        Ok(out)
     }
 
     /// The first status that makes its sufferer sleep (`sleeps`: Asleep), if any: the one a

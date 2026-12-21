@@ -68,6 +68,10 @@ pub struct Frame {
     /// more than this ([`Multisampling::within`], [`GpuInfo::multisampling`](super::GpuInfo)),
     /// and builds its scene's target and pipelines anew when that changes.
     pub multisampling: Multisampling,
+    /// A run is under way: the renderer has every pipeline it may draw with made before it
+    /// draws, so no frame of a run waits for one. Before that (the title), a frame waits only
+    /// for those it draws with, and the rest are made at the start of the next.
+    pub run: bool,
     /// How long the host may let pass before the next frame if nothing happens meanwhile:
     /// nothing this frame shows changes sooner (a still screen, whose scene moves in steps).
     /// Input, a new size, or the system asking for a redraw brings the next frame at once.

@@ -5,7 +5,7 @@
 //! - rare or unique: its name, then the base, "Grim Bite, a long sword";
 //! - unidentified: the base and the rarity, "a long sword (magic)", "12 arrows (rare)", "a
 //!   dagger (unique)";
-//! - cursed, once the player knows it (#1754): "cursed" after it, "a long sword (magic,
+//! - cursed, once the player knows it: "cursed" after it, "a long sword (magic,
 //!   cursed)", "a Leaden long sword (cursed)".
 //!
 //! The base is the item as it is made (`Stack::made_phrase`): its gems and precious metals show,
@@ -70,7 +70,7 @@ fn rarity_tag(rarity: Rarity) -> &'static str {
     }
 }
 
-/// A rare item's `name` as a phrase (#1974): a generated rare's ("Grim Bite") takes "the" in a
+/// A rare item's `name` as a phrase: a generated rare's ("Grim Bite") takes "the" in a
 /// sentence and none in a list ([`Phrase::definite`]); a `unique`'s is said as the data writes
 /// it, with "the" in a sentence and none in a list if it is written with its own ("the
 /// Brosinga Mene"), else never an article ("Sigeric's Star").

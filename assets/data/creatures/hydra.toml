@@ -1,7 +1,7 @@
-# The second wave (#1138, the dread design §15 and §12 D14). A great marsh serpent with five
-# heads on long necks, each of which bites on its own (five natural attacks), whose wounds close
-# as you watch (`regen`, a brute's: fire or acid stops it). Killed, its heads go on living a
-# while and crawl out of the carcass to bite (`dies_into`: hydra heads).
+# The second wave (the dread design §15 and §12 D14). A great marsh serpent with five heads on long
+# necks, each of which bites on its own (five natural attacks), whose wounds close as you watch
+# (`regen`, a brute's: fire or acid stops it). Killed, its heads go on living a while and crawl out
+# of the carcass to bite (`dies_into`: hydra heads).
 [[creature]]
 id = "hydra"
 level = 24

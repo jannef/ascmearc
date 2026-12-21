@@ -1,4 +1,4 @@
-//! A generated floor's item level is its danger, not its depth (#1850).
+//! A generated floor's item level is its danger, not its depth.
 
 use super::MAX_ITEM_LEVEL;
 use crate::test_support::CONTENT;
@@ -6,7 +6,7 @@ use crate::test_support::CONTENT;
 #[test]
 fn every_branch_floor_has_a_danger_and_rolls_loot_at_it_never_at_its_depth() {
     // A branch without a danger is refused (`content/dungeon.rs`), so no floor falls back to its
-    // depth (#2067): where the two agree, it is because the danger rises one a floor.
+    // depth: where the two agree, it is because the danger rises one a floor.
     for def in CONTENT.dungeons().filter(|d| d.portal.is_none()) {
         for depth in 1..=def.depth {
             let id = def.level_id(depth);

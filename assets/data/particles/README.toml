@@ -107,5 +107,5 @@
 # The engine draws every field of a kind. A [[placement]] `field` is drawn while its `when`
 # holds (`within` is not read there: a field's sources are every cell), and a `creatures`
 # [[placement]] while its `when` holds but for `when.light`, as is a `cast` one, tinted by the
-# spell's school. Loaded and checked but not drawn yet (#2268): the `when` of a placement written
-# on a host, and `when.light` on a `creatures` or `cast` placement.
+# spell's school. Loaded and checked but not drawn yet: the `when` of a placement written on a host,
+# and `when.light` on a `creatures` or `cast` placement.

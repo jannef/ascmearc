@@ -1,5 +1,4 @@
-# An armoury's dressing (#487): stood along their walls,
-# seen over, not walked through.
+# An armoury's dressing: stood along their walls, seen over, not walked through.
 [[terrain]]
 id = "weapon_rack"
 name = "weapon rack"
@@ -7,7 +6,7 @@ description = "A wooden rack for spears and blades. Most of its pegs are empty."
 glyph = "‡"
 shine = 0.6
 fg = "#a07850"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 

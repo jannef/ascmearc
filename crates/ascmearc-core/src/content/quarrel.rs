@@ -1,4 +1,4 @@
-//! A quarrel's quest data (#1785; `docs/dev/world.md` "The quarrel"; the rules are
+//! A quarrel's quest data (`docs/dev/world.md` "The quarrel"; the rules are
 //! `world/people/quarrel.rs`'s): who may complete a kill quest (`[[quest.taker]]`, each with their
 //! own `done` and `reward`), the rivals who offer the player their side (`[[quest.side]]`), the
 //! question asked after the hand-in (`[quest.parting]`), the hoard the winner carries

@@ -19,5 +19,5 @@ kit = [
     "gold_coin*4",
 ]
 # It starts in the Howl's faith, whose `heard` gift is Rage (the stages design §3.4); the talents
-# that build on it are Might picks that need it (the rage design, #2999).
+# that build on it are Might picks that need it (the rage design).
 faith = "howl"

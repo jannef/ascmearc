@@ -60,8 +60,8 @@ accept = "My thanks! He sits by the stairs in the hall below. He mutters; you'll
 reminder = "The letter goes to the old hermit, by the stairs in the hall below. He's expecting it, more or less."
 done = "A letter? From the bard? Hm. A song, and he's spelled half the words wrong. Thank him for me. Here, for the walk."
 
-# The gardener again: a scroll for the beds, drawn as the errand is given (a rolled quest, #422;
-# the fields: data/quests.toml, "Rolled quests").
+# The gardener again: a scroll for the beds, drawn as the errand is given (a rolled quest; the
+# fields: data/quests.toml, "Rolled quests").
 [[quest]]
 id = "slug_charm"
 name = "Words for the beds"

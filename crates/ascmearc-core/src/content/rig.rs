@@ -22,7 +22,7 @@ pub struct RigRules {
     pub stat: Stat,
     /// How far the check fails for the rig to spring on its rigger (at least 1).
     pub snaps_by: i32,
-    /// The skill one must be trained in to rig at all (Disable device, #3125), whose
+    /// The skill one must be trained in to rig at all (Disable device), whose
     /// [`RigRules::effect`] points add to the check.
     pub skill: SkillId,
     /// The benefit of [`RigRules::skill`] whose points the check adds (`disarm`).

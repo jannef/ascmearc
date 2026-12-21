@@ -1,5 +1,4 @@
-# The furniture of a house (#1248, Cēaptūn's private houses): scenery the player cannot pass
-# but sees over.
+# The furniture of a house (Cēaptūn's private houses): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "bed"
 name = "bed"
@@ -8,7 +7,7 @@ walkable = false
 height = 1
 glyph = "="
 fg = "#9a6a58"
-ground = "plank_floor"
+form = { stands = "plank_floor" }
 
 [terrain.burn]
 burns = 48

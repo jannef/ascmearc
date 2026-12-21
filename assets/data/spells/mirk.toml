@@ -1,5 +1,5 @@
-# Mirk (the spell types design §7 entry 14, §7 "Zones"; #1000): a pall of darkness that lies where
-# it is aimed: no light reaches into it. Cast it on the archers, not on oneself. Scroll only.
+# Mirk (the spell types design §7 entry 14, §7 "Zones"): a pall of darkness that lies where it is
+# aimed: no light reaches into it. Cast it on the archers, not on oneself. Scroll only.
 [[spell]]
 id = "mirk"
 name = "Mirk"

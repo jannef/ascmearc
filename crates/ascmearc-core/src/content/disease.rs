@@ -9,15 +9,15 @@
 //! `on_hit` (named sources, [`SOURCES`]; terrain waded through, [`Wading`]), what cures it, and
 //! its words. The rules that apply them live in `crate::disease` and `world/health/disease.rs`.
 
-use super::table::Table;
-use super::{Content, ContentError, StatusId, TerrainId};
+use super::table::{Ref, Table};
+use super::{ContentError, StatusDef, StatusId, TerrainDef};
 use crate::dice::Dice;
 use crate::stats::{PerStat, Stat};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// The ways a disease may be caught that rules name (`caught`): eating a rotten corpse (hunger,
-/// #137, exposes the eater).
+/// exposes the eater).
 pub const SOURCES: [&str; 1] = ["rotten_food"];
 
 /// Index of a disease in [`super::Content::disease_defs`], in file order.
@@ -29,38 +29,46 @@ pub struct DiseaseId(pub u16);
 /// The terrain a disease is caught in (`wading = { terrain = ["marsh"], per_hour = 4 }`): a
 /// chance in percent for every hour spent crossing it, drawn as the player steps onto it by how
 /// long the step takes; then a check against the disease.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Wading {
-    pub terrain: Vec<TerrainId>,
+    pub terrain: Vec<Ref<TerrainDef>>,
     /// The chance in percent per hour (1 to 100).
     pub per_hour: u8,
 }
 
 /// A disease, in file order.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct DiseaseDef {
     pub id: String,
     /// As the character screen names it once the sufferer knows it: `filth fever`.
     pub name: String,
     /// Its name is a plural noun ("the shakes"): verbs agree with it in the plural (the
     /// lexicon's `many`, `disease:<id>`).
+    #[serde(default)]
     pub many: bool,
     /// What a check must reach to resist it (to not catch it, and to win a progression).
     pub difficulty: i32,
     /// The stat whose modifier the checks add: Toughness unless it says otherwise.
+    #[serde(default = "toughness")]
     pub check: Stat,
     /// Days from catching it to its first signs (at least 1).
     pub incubation: Dice,
     /// Days between its progressions.
+    #[serde(default = "super::de::n_u32::<1>")]
     pub interval: u32,
     /// What a failed check does to each stat (points of stat damage; fixed 0 for none).
+    #[serde(default = "no_damage", deserialize_with = "damage")]
     pub damage: PerStat<Dice>,
     /// Hit points a failed check costs, if any.
     pub hp: Option<Dice>,
     /// Checks won in a row that shake it off; 0: never by itself, only a cure.
+    #[serde(default = "super::de::n_u8::<2>")]
     pub recovery: u8,
     /// Whether it can kill: its hit point damage may take the last one, and its Toughness
     /// damage may take Toughness to 0. Otherwise it leaves at least 1 of each.
+    #[serde(default)]
     pub kills: bool,
     /// How fast hit points come back while it shows, in percent of normal, if it slows them
     /// more than its status does (the slowest counts).
@@ -68,10 +76,12 @@ pub struct DiseaseDef {
     /// How fast mana comes back while it shows, the same way.
     pub mana_regen: Option<u16>,
     /// The ways rules may expose someone to it ([`SOURCES`]): `rotten_food`.
+    #[serde(default)]
     pub caught: Vec<String>,
     /// The terrain it is caught in, if any.
     pub wading: Option<Wading>,
     /// The means that cure it at once ([`crate::World`]'s cure takes one of these).
+    #[serde(default)]
     pub cured_by: Vec<String>,
     /// Said when it shows: "You break out in a fever."
     pub onset: String,
@@ -117,141 +127,57 @@ impl DiseaseDef {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DiseaseFile {
-    status: Option<String>,
+    status: Option<Ref<StatusDef>>,
     #[serde(default)]
-    disease: Vec<DiseaseSpec>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct DiseaseSpec {
-    id: String,
-    name: String,
-    #[serde(default)]
-    many: bool,
-    difficulty: i32,
-    #[serde(default = "toughness")]
-    check: Stat,
-    incubation: Dice,
-    #[serde(default = "super::de::n_u32::<1>")]
-    interval: u32,
-    #[serde(default)]
-    damage: BTreeMap<Stat, Dice>,
-    hp: Option<Dice>,
-    #[serde(default = "super::de::n_u8::<2>")]
-    recovery: u8,
-    #[serde(default)]
-    kills: bool,
-    regen: Option<u16>,
-    mana_regen: Option<u16>,
-    #[serde(default)]
-    caught: Vec<String>,
-    wading: Option<WadingSpec>,
-    #[serde(default)]
-    cured_by: Vec<String>,
-    onset: String,
-    symptoms: Vec<String>,
-    recovered: String,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WadingSpec {
-    terrain: Vec<String>,
-    per_hour: u8,
+    disease: Vec<DiseaseDef>,
 }
 
 fn toughness() -> Stat {
     Stat::Toughness
 }
 
-/// Parses `data/diseases.toml`: the status diseases show as (`status`, a status of `content`;
-/// required with any disease) and the diseases in file order (their `wading` terrain of
-/// `content`).
+fn no_damage() -> PerStat<Dice> {
+    PerStat::splat(Dice::fixed(0))
+}
+
+/// Dice per stat, fixed 0 for a stat left out.
+fn damage<'de, D: serde::Deserializer<'de>>(d: D) -> Result<PerStat<Dice>, D::Error> {
+    BTreeMap::deserialize(d).map(|by| crate::stats::adjustments(&by))
+}
+
+/// The status diseases show as, and the diseases, in file order.
 pub(super) fn parse(
     file: &str,
     text: &str,
-    content: &Content,
 ) -> Result<(Option<StatusId>, Table<DiseaseDef>), ContentError> {
-    let status_id = |id: &str| content.status_id(id);
-    let terrain_id = |id: &str| content.terrain_id(id);
     let err = |m: String| ContentError::new(file, m);
     let parsed: DiseaseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
-    let status = match &parsed.status {
-        Some(id) => {
-            Some(status_id(id).ok_or_else(|| err(format!("status: unknown status `{id}`")))?)
-        }
-        None if parsed.disease.is_empty() => None,
-        None => {
-            return Err(err(
-                "`status` (the status diseases show as, in status/) is required".into(),
-            ));
-        }
-    };
+    if parsed.status.is_none() && !parsed.disease.is_empty() {
+        return Err(err(
+            "`status` (the status diseases show as, in status/) is required".into(),
+        ));
+    }
     let mut list: Table<DiseaseDef> = Table::default();
-    for spec in parsed.disease {
-        let id = spec.id.clone();
-        let def = resolve(spec, &terrain_id).map_err(|m| err(format!("disease `{id}`: {m}")))?;
+    for def in parsed.disease {
+        check(&def).map_err(|m| err(format!("disease `{}`: {m}", def.id)))?;
         list.push(file, def)?;
     }
-    Ok((status, list))
+    Ok((parsed.status.map(Ref::id), list))
 }
 
-fn resolve(
-    spec: DiseaseSpec,
-    terrain_id: &impl Fn(&str) -> Option<TerrainId>,
-) -> Result<DiseaseDef, String> {
-    if spec.id.is_empty() {
-        return Err("`id` must not be empty".into());
-    }
+/// What serde cannot say about a disease.
+fn check(def: &DiseaseDef) -> Result<(), String> {
     // Its turns come every `interval` days: 0 would never let time pass.
-    if spec.interval == 0 {
+    if def.interval == 0 {
         return Err("interval must be at least 1 day".into());
     }
-    let incubation = spec.incubation;
-    let mut damage = PerStat::splat(Dice::fixed(0));
-    for (stat, dice) in spec.damage {
-        damage[stat] = dice;
-    }
-    if let Some(bad) = spec.caught.iter().find(|c| !SOURCES.contains(&c.as_str())) {
+    if let Some(bad) = def.caught.iter().find(|c| !SOURCES.contains(&c.as_str())) {
         return Err(format!(
             "caught: unknown source `{bad}` (known: {})",
             SOURCES.join(", ")
         ));
     }
-    let wading = spec
-        .wading
-        .map(|w| {
-            let terrain = (w.terrain.iter())
-                .map(|t| terrain_id(t).ok_or_else(|| format!("wading: unknown terrain `{t}`")))
-                .collect::<Result<Vec<_>, String>>()?;
-            Ok::<_, String>(Wading {
-                terrain,
-                per_hour: w.per_hour,
-            })
-        })
-        .transpose()?;
-    Ok(DiseaseDef {
-        id: spec.id,
-        name: spec.name,
-        many: spec.many,
-        difficulty: spec.difficulty,
-        check: spec.check,
-        incubation,
-        interval: spec.interval,
-        damage,
-        hp: spec.hp,
-        recovery: spec.recovery,
-        kills: spec.kills,
-        regen: spec.regen,
-        mana_regen: spec.mana_regen,
-        caught: spec.caught,
-        wading,
-        cured_by: spec.cured_by,
-        onset: spec.onset,
-        symptoms: spec.symptoms,
-        recovered: spec.recovered,
-    })
+    Ok(())
 }
 
 #[cfg(test)]
@@ -265,7 +191,13 @@ mod tests {
                          recovered = \"The fever breaks.\"\n";
 
     fn parsed(text: &str) -> Result<(Option<StatusId>, Table<DiseaseDef>), ContentError> {
-        parse("diseases.toml", text, &crate::test_support::builtin())
+        let content = crate::test_support::builtin();
+        super::super::table::scope(|| {
+            use super::super::table::tests::named;
+            named(content.status_defs());
+            named(content.terrain_defs());
+            parse("diseases.toml", text)
+        })
     }
 
     #[test]
@@ -302,17 +234,12 @@ mod tests {
         assert_eq!(ague.check, Stat::Willpower);
         assert_eq!(ague.longest_wait(), 3 * crate::time::DAY, "the interval");
         assert!(!ague.recovers() && ague.kills);
-        assert_eq!(
-            ague.wading,
-            Some(Wading {
-                terrain: vec![
-                    crate::test_support::builtin()
-                        .terrain_id("marsh")
-                        .expect("marsh")
-                ],
-                per_hour: 4
-            })
-        );
+        let marsh = crate::test_support::builtin().terrain_id("marsh");
+        let wading = ague
+            .wading
+            .as_ref()
+            .map(|w| (w.terrain[0].id(), w.per_hour));
+        assert_eq!(wading, Some((marsh.expect("marsh"), 4)));
         // Symptoms in turn, from the first again.
         assert_eq!(
             [1, 2, 3].map(|n| ague.symptom(n)),

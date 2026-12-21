@@ -1,11 +1,11 @@
-# Candles on a stand or a ledge (#1682, Līctūn's crypts): a small, calm light.
+# Candles on a stand or a ledge (Līctūn's crypts): a small, calm light.
 [[terrain]]
 id = "candles"
 name = "candlestick"
 description = "Candles burning low on an iron stand."
 glyph = "ı"
 fg = "#ffe2a8"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1
 light = "candle"

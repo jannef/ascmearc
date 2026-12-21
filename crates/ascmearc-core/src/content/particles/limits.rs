@@ -1,7 +1,8 @@
 //! The particle limits (`[limits]`, `assets/data/particles/limits.toml`; docs/design/particles.md
 //! §4.4): what the content may ask for, what one frame may hold, and what each choice of the
-//! player's graphics quality does to those. Every number is data; what is fixed here is only the
-//! ceilings a limits file may not pass, so a typing mistake cannot ask the GPU for gigabytes.
+//! player's graphics quality does to those and to the costly passes it draws. Every number is
+//! data; what is fixed here is only the ceilings a limits file may not pass, so a typing mistake
+//! cannot ask the GPU for gigabytes.
 
 use serde::Deserialize;
 
@@ -49,7 +50,8 @@ impl GraphicsQuality {
     }
 }
 
-/// What one choice of the graphics quality does to the particles.
+/// What one choice of the graphics quality does to the particles, and which costly passes it
+/// draws: the player's own switches may turn one off where it is drawn, never on where it is not.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct QualityLimits {
@@ -58,6 +60,35 @@ pub struct QualityLimits {
     /// The deepest level of a `then` chain drawn at this quality; `None` is the content's.
     #[serde(default)]
     pub chain_depth: Option<u32>,
+    /// Bloom and glyph glow (the `glow` effect).
+    #[serde(default = "drawn")]
+    pub glow: bool,
+    /// Heat haze, warp, and frost (the `distortion` effect).
+    #[serde(default = "drawn")]
+    pub distortion: bool,
+    /// The frosted glass of the menus over the title scene, alone.
+    #[serde(default = "drawn")]
+    pub frost: bool,
+    /// The most light drawn.
+    #[serde(default)]
+    pub light: DrawnLight,
+}
+
+const fn drawn() -> bool {
+    true
+}
+
+/// The most light a graphics quality draws, least first.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DrawnLight {
+    /// The game's light as it is, one read a pixel, with no shadows.
+    Flat,
+    /// Light per cell, smoothed.
+    Basic,
+    /// As the player's lighting setting says.
+    #[default]
+    Dynamic,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
@@ -115,7 +146,14 @@ impl Default for ParticleLimits {
     /// (docs/dev/content.md). Kinds are never checked against these: content that has a kind
     /// must have the file.
     fn default() -> Self {
-        let quality = |scale, chain_depth| QualityLimits { scale, chain_depth };
+        let quality = |scale, chain_depth, (glow, frost), light| QualityLimits {
+            scale,
+            chain_depth,
+            glow,
+            distortion: glow,
+            frost,
+            light,
+        };
         Self {
             kinds: 1024,
             emitter: 1024,
@@ -127,9 +165,9 @@ impl Default for ParticleLimits {
             fill: 4.0,
             custom: 256,
             quality: Qualities {
-                low: quality(0.25, Some(1)),
-                medium: quality(1.0, Some(2)),
-                max: quality(4.0, None),
+                low: quality(0.25, Some(1), (false, true), DrawnLight::Flat),
+                medium: quality(1.0, Some(2), (true, false), DrawnLight::Basic),
+                max: quality(4.0, None, (true, true), DrawnLight::Dynamic),
             },
             detect: DetectLimits {
                 frame_ms: 4.0,
@@ -249,9 +287,14 @@ custom = 256
 [quality.low]
 scale = 0.25
 chain_depth = 1
+glow = false
+distortion = false
+light = \"flat\"
 [quality.medium]
 scale = 1.0
 chain_depth = 2
+frost = false
+light = \"basic\"
 [quality.max]
 scale = 4.0
 [detect]
@@ -312,7 +355,9 @@ margin = 0.85
             assert_eq!(with(line, ""), format!("missing field `{name}`"));
         }
         assert_eq!(with("scale = 1.0\n", ""), "missing field `scale`");
-        let no_medium = with("[quality.medium]\nscale = 1.0\nchain_depth = 2\n", "");
+        let medium =
+            "[quality.medium]\nscale = 1.0\nchain_depth = 2\nfrost = false\nlight = \"basic\"\n";
+        let no_medium = with(medium, "");
         assert_eq!(no_medium, "missing field `medium`");
         assert!(with("custom = 256", "custom = 256\nrows = 3").contains("unknown field `rows`"));
     }

@@ -73,17 +73,7 @@ impl Content {
 
     /// The vision profile with id `name`.
     pub fn vision(&self, name: &str) -> Option<&VisionProfile> {
-        self.vision_index(name).map(|i| &self.visions[i])
-    }
-
-    /// Index of profile `name` in [`Content::vision_profiles`].
-    pub fn vision_index(&self, name: &str) -> Option<usize> {
-        self.vision_ids.get(name).copied()
-    }
-
-    /// Every vision profile in file order; never empty.
-    pub fn vision_profiles(&self) -> &[VisionProfile] {
-        &self.visions
+        self.vision_index(name).map(|i| self.visions.at(i))
     }
 
     /// A hand-made level. Generated levels (`depths:3`, `local:12,30`) are not stored here; see
@@ -209,7 +199,7 @@ impl Content {
     }
 
     /// The weather always on level `id`, whatever the day's: a climbing castle's roof's
-    /// `roof_weather` (#2695); `None` anywhere else.
+    /// `roof_weather`; `None` anywhere else.
     pub fn level_weather(&self, id: &str) -> Option<crate::weather::Weather> {
         let (def, depth) = self.branch_level(id)?;
         def.roof_weather.filter(|_| def.is_roof(depth))
@@ -240,7 +230,7 @@ impl Content {
             .map(|(from, _)| from.as_str())
     }
 
-    /// Whether stairs on level `from` leading to level `to` are a way out (#2815): from a floor of
+    /// Whether stairs on level `from` leading to level `to` are a way out: from a floor of
     /// a dungeon branch to a level of none (the overworld, a hand-made level), as a first floor's
     /// `<` climbs out, not on to another floor; a tower's last floor's `<` up to its hand-made
     /// top is its way on, not out.

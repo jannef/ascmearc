@@ -1,16 +1,16 @@
-# Sigeric's Star (#1787; #1761): the thing of his own making Master
-# Sigeric of Steorratorr gives with his pay in the wizards' quarrel
-# (data/quests/wynflaed_ordgar.toml), placed by that reward and nowhere else. A caster's ring of
-# middling power: a stronger will (+6 Willpower, set by hand: #2001), spells struck harder and
-# surer, a little starlight, and a wearer no peacock's tail holds staring (he made it for himself).
+# Sigeric's Star: the thing of his own making Master Sigeric of Steorratorr gives with his pay in
+# the wizards' quarrel (data/quests/wynflaed_ordgar.toml), placed by that reward and nowhere else. A
+# caster's ring of middling power: a stronger will (+6 Willpower, set by hand), spells struck harder
+# and surer, a little starlight, and a wearer no peacock's tail holds staring (he made it for
+# himself).
 [[unique]]
 id = "sigerics_star"
 name = "Sigeric's Star"
 object = "gold_ring"
 affixes = ["potent=2", "of_the_magus=2", "of_light=item_glow", "of_the_sage=6"]
 level = 12
-# The star is its stone (#2159): a flawless sapphire set in the band he signed; it carries no
-# affix rule (a unique follows none).
+# The star is its stone: a flawless sapphire set in the band he signed; it carries no affix rule (a
+# unique follows none).
 parts = [{ part = "setting", of = "sapphire", cut = "flawless" }]
 power = { ward = "transfixed", message = "Nothing holds your eyes for long.", phrase = "Nothing holds its wearer staring." }
 lore = "Inside the band, very small: SIGERIC MADE ME. Outside, larger: SIGERIC."

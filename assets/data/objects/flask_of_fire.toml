@@ -1,6 +1,5 @@
-# A flask of fire (the potions wave 2 design §4.4): thrown, it
-# shatters into the Fireball spell's burst where it breaks; drunk, it burns all the way down. Fire
-# is scarlet, kin to healing's red.
+# A flask of fire: thrown, it shatters into the Fireball spell's burst where it breaks; drunk, it
+# burns all the way down. Fire is scarlet, kin to healing's red.
 [[object]]
 id = "flask_of_fire"
 name = "flask of fire"

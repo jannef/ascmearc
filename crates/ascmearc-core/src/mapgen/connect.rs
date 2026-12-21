@@ -11,11 +11,11 @@ use crate::grid::Grid;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap};
 
-/// A level's ways, the one definition every check and placement asks of what the player reaches
-/// (#3637): walkable ground, every closed door (a locked one too), a secret door, and a seal gate
-/// (the order gates open in is `seals.rs`'s). Two reaches, as a generator is held stricter than
-/// the player's 8-way walk ([`Ways::reached`], 4-connected) while a hand-made level's drawn
-/// diagonal causeways are walked as drawn ([`Ways::walked`], 8-connected).
+/// A level's ways, the one definition every check and placement asks of what the player reaches:
+/// walkable ground, every closed door (a locked one too), a secret door, and a seal gate (the order
+/// gates open in is `seals.rs`'s). Two reaches, as a generator is held stricter than the player's
+/// 8-way walk ([`Ways::reached`], 4-connected) while a hand-made level's drawn diagonal causeways
+/// are walked as drawn ([`Ways::walked`], 8-connected).
 #[derive(Clone, Copy)]
 pub(crate) struct Ways<'a> {
     content: &'a Content,
@@ -99,7 +99,7 @@ pub(super) fn flood(
 
 /// Cells 8-connected to `from` through cells where `passable` holds (`from` included if
 /// passable): where the player walks, a diagonal between two walls too. What a check that
-/// something must *not* be reached floods with (the seals' validator, #2914).
+/// something must *not* be reached floods with (the seals' validator).
 pub(super) fn reach(
     width: i32,
     height: i32,
@@ -147,7 +147,7 @@ pub(super) fn distances(
 
 /// Walking steps from `from` over passable cells, as the player and creatures move: eight ways,
 /// a diagonal one step (so on open floor it is the Chebyshev distance, round walls more);
-/// `u32::MAX` where unreachable. What placement means by *far* (#2683).
+/// `u32::MAX` where unreachable. What placement means by *far*.
 pub(super) fn walks(
     width: i32,
     height: i32,

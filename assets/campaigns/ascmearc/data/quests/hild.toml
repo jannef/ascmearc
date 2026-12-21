@@ -1,7 +1,7 @@
 # Sister Hild's quests (the fields: data/quests.toml): the
 # Fennmynster chain. Grave goods from the barrow, then the drowned minster, which she marks on the
 # player's map as they take the errand up (the reveal, §8), and what its crypt still keeps. The
-# first of her errands given, whichever it is, comes with a potion of healing (`once`, #1991).
+# first of her errands given, whichever it is, comes with a potion of healing (`once`).
 
 [[quest]]
 id = "grave_goods"

@@ -1,6 +1,5 @@
-# Farmland's byre (#2705; #2640): a cow shed, the cattle gone,
-# a pail and a broom left by the door. The door stands open: a closed one would cut the stalls
-# off from the field. Stamped only in farmland (`lands`).
+# Farmland's byre: a cow shed, the cattle gone, a pail and a broom left by the door. The door stands
+# open: a closed one would cut the stalls off from the field. Stamped only in farmland (`lands`).
 name = "The Byre"
 kind = "outdoor"
 lands = ["farmland"]

@@ -7,8 +7,9 @@
 //! (`TerrainDef::ground`). The one rule of every terrain change, in play and in the generators,
 //! is [`keep`].
 
-use crate::content::{Content, TerrainId};
+use crate::content::{Content, Form, TerrainId};
 use crate::geom::Pos;
+use crate::world::LevelState;
 use std::collections::BTreeMap;
 
 /// Notes the ground at `p` as its terrain changes from `old` to `new`: a feature or a door laid
@@ -65,12 +66,26 @@ pub(crate) fn roofed(content: &Content, terrain: TerrainId, ground: Option<Terra
     def.roofed || (def.stands_on_ground() && under.is_some_and(|g| content.terrain(g).roofed))
 }
 
+/// Bare ground something may be put on (an anvil, a rigged trap, a web, a statue, a pit's mouth):
+/// `terrain`, the cell `p`'s as the asker knows it, is plain ground, neither water nor ice, and
+/// the level holds no stairs, statue, or fire there. Each placer asks its own extras.
+pub(crate) fn bare(content: &Content, level: &LevelState, terrain: TerrainId, p: Pos) -> bool {
+    let def = content.terrain(terrain);
+    def.is_ground()
+        && !def.swim
+        && def.freeze.is_none()
+        && def.ice.is_none()
+        && level.stairs_at(p).is_none()
+        && !level.statues.contains_key(&p)
+        && !level.fires.contains_key(&p)
+}
+
 /// Names the ground of each feature of a hand-made level or vault whose legend names none: the
-/// plain ground beside it in `terrain` (#3623), so a standing stone on a town's grass stands on
+/// plain ground beside it in `terrain`, so a standing stone on a town's grass stands on
 /// the grass, not on the planks its houses' furniture stands on. What the level (`floor`) or the
 /// terrain itself says wins where it lies beside the feature; else the first ground beside it,
 /// west, east, north, south, then the corners. With no plain ground beside it (a tree inside a
-/// grove, #3626) the nearest ring of cells around it that holds plain ground decides, row by
+/// grove) the nearest ring of cells around it that holds plain ground decides, row by
 /// row; with none on the level its floor, else its default, stays its ground.
 pub(crate) fn beside(
     content: &Content,
@@ -141,27 +156,24 @@ pub(crate) fn stamp(
     }
 }
 
-/// The wall a wall torch at `p` is set in (a solid feature that sheds light, #2508), so it is
-/// drawn over that wall's background rather than its ground's: `None` for any other terrain (a
-/// boulder by a crag stands on its ground), or where `at`, the terrain known at a cell (`None`
-/// unknown or off the level), shows no wall beside it. A wall is solid terrain that is neither a
-/// feature nor a door. The wall line through `p` comes first, west and east before north and
-/// south; then the first wall of west, east, north, south.
+/// The wall a feature set in a wall (`Form::InWall`, a wall torch) at `p` is set in, so it is
+/// drawn over that wall's background rather than its ground's: `None` for any other terrain, or
+/// where `at`, the terrain known at a cell (`None` unknown or off the level), shows no wall
+/// (`Form::Wall`, no door) beside it. The wall line through `p` comes first, west and east before
+/// north and south; then the first wall of west, east, north, south.
 pub(crate) fn wall_beside(
     content: &Content,
     terrain: TerrainId,
     p: Pos,
     at: impl Fn(Pos) -> Option<TerrainId>,
 ) -> Option<TerrainId> {
-    let def = content.terrain(terrain);
-    if def.ground.is_none() || def.transparent || def.light.is_none() {
+    if content.terrain(terrain).form != Form::InWall {
         return None;
     }
     let wall = |dx: i32, dy: i32| {
         let t = at(Pos::new(p.x + dx, p.y + dy))?;
         let def = content.terrain(t);
-        let door = def.opens_to.is_some() || def.closes_to.is_some();
-        (!def.transparent && def.ground.is_none() && !door).then_some(t)
+        (def.form == Form::Wall && !def.is_door()).then_some(t)
     };
     match [wall(-1, 0), wall(1, 0), wall(0, -1), wall(0, 1)] {
         [Some(w), Some(_), _, _] => Some(w),

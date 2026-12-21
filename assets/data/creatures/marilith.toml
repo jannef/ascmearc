@@ -1,7 +1,6 @@
-# The demon roster (#449). A demon general: a woman's body to the waist on a great serpent's
-# coils, with six arms, a sword in each. One creature has one attack for now, so her six blades
-# strike twice in the time of another's one (attack_cost 500), each a step lighter than the
-# formula's dice.
+# The demon roster. A demon general: a woman's body to the waist on a great serpent's coils, with
+# six arms, a sword in each. One creature has one attack for now, so her six blades strike twice in
+# the time of another's one (attack_cost 500), each a step lighter than the formula's dice.
 [[creature]]
 id = "marilith"
 level = 40

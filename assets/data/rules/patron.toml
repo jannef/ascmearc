@@ -1,15 +1,15 @@
-# The craftsperson's patron (Patron; #1421, the craftsperson design
-# §7.4; crates/ascmearc-core/src/content/patron.rs, world/crafting/patron.rs). A character with the Patron
+# The craftsperson's patron (Patron, the craftsperson design §7.4;
+# crates/ascmearc-core/src/content/patron.rs, world/crafting/patron.rs). A character with the Patron
 # class ability (the craftsperson's, from level 12) has a patron in town (a campaign's town's
-# `servant` entry for `patron`, data/towns/), who commissions graded work from their trades: a
-# chat offers one when none is open, the work drawn from every recipe of the player's trained
-# professions within their skill whose result can be Fine (arms, armour, shields, helmets,
-# bows, gloves, boots), the recipe's stock advanced with it; a chat while one is open takes the
-# first of that thing carried that is Fine or better, and pays for it. One is open at a time;
-# there is no cap and no wait between them.
+# `servant` entry for `patron`, data/towns/), who commissions graded work from their trades: a chat
+# offers one when none is open, the work drawn from every recipe of the player's trained professions
+# within their skill whose result can be Fine (arms, armour, shields, helmets, bows, gloves, boots),
+# the recipe's stock advanced with it; a chat while one is open takes the first of that thing
+# carried that is Fine or better, and pays for it. One is open at a time; there is no cap and no
+# wait between them.
 #
 # Fields:
 #   pays   percent of the delivered item's worth paid (its grade's ×2, ×3, ×5 counted, and a
-#          maker's mark's half again: the mark is paid for once, in the worth; #1489)
+#          maker's mark's half again: the mark is paid for once, in the worth)
 
 pays = 100

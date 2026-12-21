@@ -50,9 +50,9 @@ fn nearest(v: (i32, i32)) -> Dir {
 /// The lake squares and the river course around a square and the world fields its bands are
 /// made of, read over the square and [`MARGIN`] cells around it.
 ///
-/// **The bands are one world function** (#3352): how deep in the water a cell lies is a
+/// **The bands are one world function**: how deep in the water a cell lies is a
 /// function of its world cell and the map alone. A lake's band: its width and its bank's wander
-/// are world fields, and the distance is to the lake square's own cells. A river's band (#3433):
+/// are world fields, and the distance is to the lake square's own cells. A river's band:
 /// the distance is to the river's course (`course.rs`, drawn from the map alone), from the cell
 /// moved by the world's winding fields, against a width that is a world field too. So two
 /// squares give one answer for one cell: the water runs on across a chunk line as one body. A
@@ -269,7 +269,7 @@ impl Bands {
 }
 
 /// Every cell's [`Bands::depth`] over the square and [`MARGIN`] cells around it, read once: the
-/// deep rule asks each water cell's neighbours too, and the shore's pass asks again (#3438: on a
+/// deep rule asks each water cell's neighbours too, and the shore's pass asks again (on a
 /// crossing, water nearly everywhere, each cell's depth was read about ten times).
 pub(super) struct Depths(Grid<Option<(i32, Option<Dir>)>>);
 
@@ -475,7 +475,7 @@ type KeepOut = Option<(Pos, (i32, i32))>;
 /// never blocked; the rim has a stream only at its ports. Draws from `rng` (the courses' stream)
 /// only where a stream runs. Round a placed level (`keep_out`, its top-left cell and size,
 /// `placed.rs`) the meeting place is beside it, and each stream runs the cheapest way round it.
-/// In a river's square (`river`, #3433) each stream runs instead to the river's water nearest
+/// In a river's square (`river`) each stream runs instead to the river's water nearest
 /// its stub, and joins it there.
 pub(super) fn streams(
     land: &mut Land,

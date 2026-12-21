@@ -1,4 +1,4 @@
-//! **Land borders** (#3503): where the squares of two lands meet, the lands interleave across a
+//! **Land borders**: where the squares of two lands meet, the lands interleave across a
 //! band, never along the square line. Each land's `give` (`data/lands.toml`) is how far it gives
 //! in to another, in cells: the softer land (the larger give) sets the
 //! band's width, and the band lies on both sides of the line, each square entered as far as its
@@ -8,7 +8,7 @@
 //! field, and where the lands give alike it is a mix of single cells that thins out across the
 //! band, while a much harder land keeps a crisp, ragged edge. The mountains (and the volcano)
 //! are never entered, their square rock in every cell: their rock reaches as far as their own
-//! give into the land beside them, the mountain's foot (#3451). Water, the pass, and the map's
+//! give into the land beside them, the mountain's foot. Water, the pass, and the map's
 //! rim take part in no border.
 //!
 //! A column's border (between squares side by side) is decided with the squares of the cell's

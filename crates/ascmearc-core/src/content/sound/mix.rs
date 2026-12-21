@@ -180,21 +180,21 @@ pub struct MusicMix {
     /// Seconds a piece resumed after a device change fades in over.
     pub resume_fade: f64,
     /// Each music quality tier's share of a section's written players, in thousandths, rising
-    /// to 1000, Max (#2451; docs/dev/music.md "Section players").
+    /// to 1000, Max (docs/dev/music.md "Section players").
     pub quality: [u16; ascmearc_music::packed::TIERS],
     /// How a section's players differ.
     pub players: PlayersMix,
     /// How the desktop renders the music ahead of the audio thread.
     pub ahead: AheadMix,
-    /// The hall in the rear speakers, for a piece whose performance asks for it (#2452); a
+    /// The hall in the rear speakers, for a piece whose performance asks for it; a
     /// mix without one gives none.
     #[serde(default)]
     pub hall: Option<HallMix>,
-    /// A piece placed in the world, a performer's (#2457).
+    /// A piece placed in the world, a performer's.
     pub placed: PlacedMix,
 }
 
-/// `[music.placed]` (#2457; docs/dev/music.md "A piece placed in the world"): how a performer's
+/// `[music.placed]` (docs/dev/music.md "A piece placed in the world"): how a performer's
 /// piece comes and goes as the player hears it, and how it follows them.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -206,7 +206,7 @@ pub struct PlacedMix {
     pub glide: f64,
 }
 
-/// `[music.hall]` (#2452; docs/dev/music.md "The hall"): the room whose late answer the rear
+/// `[music.hall]` (docs/dev/music.md "The hall"): the room whose late answer the rear
 /// speakers carry, in a sound's room's numbers and ranges (`ascmearc_synth::Hall`).
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -231,7 +231,7 @@ impl HallMix {
     }
 }
 
-/// `[music.ahead]` (#2451; docs/dev/client.md "Rendered ahead"): how far ahead of the audio
+/// `[music.ahead]` (docs/dev/client.md "Rendered ahead"): how far ahead of the audio
 /// thread the desktop renders the music, and on how many threads. The web renders it on its
 /// audio thread whatever these say.
 #[derive(Clone, Copy, Debug, PartialEq, Deserialize)]

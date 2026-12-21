@@ -10,6 +10,6 @@ description = "A grille of black iron bars set deep in the stone above and below
 glyph = "║"
 shine = 0.4
 fg = "#8c8c94"
-ground = "floor"
+form = { stands = "floor" }
 walkable = false
 height = 1

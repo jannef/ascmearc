@@ -1,10 +1,9 @@
-# Vault: the Warden's hall, the lair of every Pit's boss (#1298). The decision: the hoard behind the
-# warden, or the stair back up while
-# its gates are still few. A long hall walled in black stone with lava in its corners, the warden
-# at its heart and four chests and the hoard about it. Hellegeat's boss row names it, so it is
-# stamped on the fifth floor of every Pit, for certain, and nowhere else. The floor leads nowhere
-# deeper, so it marks no `>`. Once the warden is dead its Pit is sealed, and a fifth floor made
-# again has the hall and a hoard drawn anew, but no warden (`world/levels/pit.rs`).
+# Vault: the Warden's hall, the lair of every Pit's boss. The decision: the hoard behind the warden,
+# or the stair back up while its gates are still few. A long hall walled in black stone with lava in
+# its corners, the warden at its heart and four chests and the hoard about it. Hellegeat's boss row
+# names it, so it is stamped on the fifth floor of every Pit, for certain, and nowhere else. The
+# floor leads nowhere deeper, so it marks no `>`. Once the warden is dead its Pit is sealed, and a
+# fifth floor made again has the hall and a hoard drawn anew, but no warden (`world/levels/pit.rs`).
 name = "The Warden's hall"
 dungeons = ["hellegeat"]
 map = '''

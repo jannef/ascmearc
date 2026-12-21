@@ -1,6 +1,5 @@
-# Acid splash (the potions wave 2 design §9.3): the cantrip: a burst of acid that keeps eating
-# (the acid type's Corroded) and eats at the gear of those it harms (the type's `corrodes`). The
-# vial of acid throws it. Scroll only.
+# Acid splash: the cantrip: a burst of acid that keeps eating (the acid type's Corroded) and eats at
+# the gear of those it harms (the type's `corrodes`). The vial of acid throws it. Scroll only.
 [[spell]]
 id = "acid_splash"
 name = "Acid splash"

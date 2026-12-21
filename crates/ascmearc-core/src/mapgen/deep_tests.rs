@@ -1,4 +1,4 @@
-//! Deep water in caves (#1020): a `caves` floor whose draw (one in six) comes up has a pool,
+//! Deep water in caves: a `caves` floor whose draw (one in six) comes up has a pool,
 //! others none (generation validates that the stairs are reached on foot); none on a rooms floor (a minster's floors drown on their own: `minster_tests.rs`).
 
 use super::*;

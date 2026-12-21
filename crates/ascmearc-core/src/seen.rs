@@ -1,4 +1,4 @@
-//! The cells of a level the player has seen, a bit each (#3269): the terrain memory's "seen"
+//! The cells of a level the player has seen, a bit each: the terrain memory's "seen"
 //! half. What the player remembers at a cell seen is the terrain there now, unless the level's
 //! terrain holds what they remember instead (`world/turn/terrain.rs`).
 //!

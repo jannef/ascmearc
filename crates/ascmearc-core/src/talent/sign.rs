@@ -1,10 +1,12 @@
-//! The sign talents (#1495): what a birth sign's gifts do: the sign actives
+//! The sign talents: what a birth sign's gifts do: the sign actives
 //! and what makes them stronger. [`SignEffect`] is the data (a talent's `[[effect]]` of one of
 //! [`SignEffect::KINDS`]), [`SignMods`] the sum every rule reads (`TalentMods::sign`). A new effect
 //! of the area is a variant here, its field and its arm in [`SignMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/sign.rs`, and its one read.
 
-use crate::content::{Content, DamageTypeId, LightId, StatusId};
+use crate::content::{
+    Content, DamageTypeDef, DamageTypeId, LightId, LightPreset, Ref, StatusDef, StatusId,
+};
 use crate::dice::Dice;
 use serde::Deserialize;
 
@@ -21,11 +23,11 @@ pub enum SignEffect {
     Blaze {
         radius: i32,
         damage: Dice,
-        damage_type: String,
+        damage_type: Ref<DamageTypeDef>,
         spell: String,
-        fire: String,
+        fire: Ref<LightPreset>,
         burns: u32,
-        cooldown: String,
+        cooldown: Ref<StatusDef>,
     },
     /// Blaze bursts out to `radius` with `damage` instead of its own (Wildfire).
     Wildfire { radius: i32, damage: Dice },
@@ -34,7 +36,7 @@ pub enum SignEffect {
     /// line toward it, `length` cells from the player, through everyone on it; shown as effect
     /// `spell` (a bolt); then `degrees` of the `cooldown` status. Its damage type picks the
     /// breath it is ([`crate::content::SignActive::breath_of`]: fire is Fire breath, cold Frost
-    /// breath, ...), one breath per type (#1828); `name` names a breath that is no talent's own
+    /// breath, ...), one breath per type; `name` names a breath that is no talent's own
     /// (a profane gift's: "Frost breath"), else its talent's name is the menu's.
     FireBreath {
         #[serde(default)]
@@ -44,23 +46,23 @@ pub enum SignEffect {
         damage: Dice,
         damage_type: String,
         spell: String,
-        cooldown: String,
+        cooldown: Ref<StatusDef>,
         degrees: u16,
     },
     /// The active Hound's bay (a birth sign's pick): a howl; every hostile that hears it and is
     /// of a lower level than the player suffers `severity` degrees of `status` (one that
     /// `flees`), then the `cooldown` status.
     HoundsBay {
-        status: String,
+        status: Ref<StatusDef>,
         severity: u16,
-        cooldown: String,
+        cooldown: Ref<StatusDef>,
     },
     /// The active Horn's grace (a birth sign's): the statuses `cures` end and up to `diseases`
     /// diseases that show are shaken off, then `degrees` of the `cooldown` status.
     HornsGrace {
-        cures: Vec<String>,
+        cures: Vec<Ref<StatusDef>>,
         diseases: u8,
-        cooldown: String,
+        cooldown: Ref<StatusDef>,
         #[serde(default = "crate::content::de::n_u16::<1>")]
         degrees: u16,
     },
@@ -72,9 +74,9 @@ pub enum SignEffect {
     /// `severity` degrees of `status`, then `degrees` of the `cooldown` status.
     Stare {
         range: i32,
-        status: String,
+        status: Ref<StatusDef>,
         severity: u16,
-        cooldown: String,
+        cooldown: Ref<StatusDef>,
         #[serde(default = "crate::content::de::n_u16::<1>")]
         degrees: u16,
     },
@@ -156,7 +158,8 @@ impl SignMods {
                 degrees,
             } => {
                 let active = crate::content::SignActive::breath_of(&damage_type);
-                if let (Some(active), Some(cooldown)) = (active, content.status_id(&cooldown)) {
+                if let Some(active) = active {
+                    let cooldown = cooldown.id();
                     let bolt = crate::content::Bolt {
                         spell,
                         length,
@@ -185,15 +188,11 @@ impl SignMods {
                 severity,
                 cooldown,
             } => {
-                if let (Some(status), Some(cooldown)) =
-                    (content.status_id(&status), content.status_id(&cooldown))
-                {
-                    self.hounds_bay = Some(HoundsBay {
-                        status,
-                        severity,
-                        cooldown,
-                    });
-                }
+                self.hounds_bay = Some(HoundsBay {
+                    status: status.id(),
+                    severity,
+                    cooldown: cooldown.id(),
+                });
             }
             SignEffect::Blaze {
                 radius,
@@ -204,19 +203,15 @@ impl SignMods {
                 burns,
                 cooldown,
             } => {
-                if let (Some(fire), Some(cooldown)) =
-                    (content.light_id(&fire), content.status_id(&cooldown))
-                {
-                    self.blaze = Some(Blaze {
-                        radius,
-                        damage,
-                        kind: content.damage_type_id(&damage_type),
-                        spell,
-                        fire,
-                        burns,
-                        cooldown,
-                    });
-                }
+                self.blaze = Some(Blaze {
+                    radius,
+                    damage,
+                    kind: Some(damage_type.id()),
+                    spell,
+                    fire: fire.id(),
+                    burns,
+                    cooldown: cooldown.id(),
+                });
             }
             SignEffect::HornsGrace {
                 cures,
@@ -224,15 +219,13 @@ impl SignMods {
                 cooldown,
                 degrees,
             } => {
-                if let Some(cooldown) = content.status_id(&cooldown) {
-                    let cures = cures.iter().filter_map(|s| content.status_id(s)).collect();
-                    self.horns_grace = Some(HornsGrace {
-                        cures,
-                        diseases,
-                        cooldown,
-                        degrees,
-                    });
-                }
+                let cures = cures.iter().map(|s| s.id()).collect();
+                self.horns_grace = Some(HornsGrace {
+                    cures,
+                    diseases,
+                    cooldown: cooldown.id(),
+                    degrees,
+                });
             }
             SignEffect::Stare {
                 range: _,
@@ -241,18 +234,14 @@ impl SignMods {
                 cooldown,
                 degrees,
             } => {
-                if let (Some(status), Some(cooldown)) =
-                    (content.status_id(&status), content.status_id(&cooldown))
-                {
-                    // Two stares: the larger severity.
-                    if self.stare.is_none_or(|held| severity > held.severity) {
-                        self.stare = Some(Stare {
-                            status,
-                            severity,
-                            cooldown,
-                            degrees,
-                        });
-                    }
+                // Two stares: the larger severity.
+                if self.stare.is_none_or(|held| severity > held.severity) {
+                    self.stare = Some(Stare {
+                        status: status.id(),
+                        severity,
+                        cooldown: cooldown.id(),
+                        degrees,
+                    });
                 }
             }
         }

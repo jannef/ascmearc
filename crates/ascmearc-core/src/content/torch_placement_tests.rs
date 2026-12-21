@@ -1,6 +1,6 @@
-//! Where the built-in levels and vaults put their torches (#2508): a torch stand (`sconce`) stands
+//! Where the built-in levels and vaults put their torches: a torch stand (`sconce`) stands
 //! before a wall or in the open, and one in a wall line is a wall torch (`wall_sconce`), which
-//! stops sight, light, and sound as its wall does (#2503).
+//! stops sight, light, and sound as its wall does.
 
 use super::LevelTemplate;
 use crate::geom::Pos;

@@ -24,9 +24,9 @@ impl World {
             else {
                 continue;
             };
-            for (id, skill) in content.skill_ids() {
+            for (id, _) in content.skill_ids() {
                 let me = self.state.player();
-                if me.skills.get(id).is_some() || except.contains(&skill.id) {
+                if me.skills.get(id).is_some() || except.iter().any(|s| s.id() == id) {
                     continue;
                 }
                 let seed = self.state.seed;

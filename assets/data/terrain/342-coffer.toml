@@ -1,5 +1,5 @@
-# A locked coffer (#3220, Cēaptūn's reeve and factor): scenery, not a chest (chests.toml) to open.
-# Its own glyph, `▣` (#3275): a shut chest's `⊟` made players take it for loot.
+# A locked coffer (Cēaptūn's reeve and factor): scenery, not a chest (chests.toml) to open. Its own
+# glyph, `▣`: a shut chest's `⊟` made players take it for loot.
 [[terrain]]
 id = "coffer"
 name = "coffer"
@@ -9,4 +9,4 @@ height = 1
 glyph = "▣"
 shine = 0.4
 fg = "#8a7a60"
-ground = "plank_floor"
+form = { stands = "plank_floor" }

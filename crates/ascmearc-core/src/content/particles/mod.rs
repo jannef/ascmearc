@@ -1,4 +1,4 @@
-//! Particles as data (`assets/data/particles/`; the design is docs/design/particles.md, #2268):
+//! Particles as data (`assets/data/particles/`; the design is docs/design/particles.md):
 //! the **kinds** (how one sort of particle is born, moves, and looks), the **placements** that
 //! name them (where and when a kind is emitted, written on the thing that emits or on their own),
 //! the content's cell **masks**, and the **limits** file.
@@ -23,7 +23,7 @@ pub use kind::{
     ALPHA_POINTS, AlphaPoint, COLORS, GLYPHS, GlyphPick, Lean, ParticleKind, ParticleLayer,
     THEN_COUNT,
 };
-pub use limits::{GraphicsQuality, ParticleLimits, QualityLimits};
+pub use limits::{DrawnLight, GraphicsQuality, ParticleLimits, QualityLimits};
 pub(super) use load::load;
 pub use mask::{CONTENT_MASKS, ContentMask, MaskSet};
 pub(super) use placement::Host;

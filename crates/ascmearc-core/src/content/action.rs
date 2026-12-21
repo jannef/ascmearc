@@ -142,6 +142,18 @@ pub enum ActionKind {
     Climb,
 }
 
+/// Read by its id (`"read"`).
+impl<'de> Deserialize<'de> for ActionKind {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let id = String::deserialize(d)?;
+        (Self::ALL.iter().copied())
+            .find(|k| k.id() == id)
+            .ok_or_else(|| {
+                serde::de::Error::custom(format!("unknown action `{id}` (an id in actions.toml)"))
+            })
+    }
+}
+
 impl ActionKind {
     /// Every kind, in `data/actions.toml` order (a slice: a new kind goes next to its group).
     pub const ALL: &[ActionKind] = &[
@@ -323,7 +335,7 @@ impl ActionKind {
     }
 }
 
-/// How quick a weapon is in the hand (#2834): a weapon's or a
+/// How quick a weapon is in the hand: a weapon's or a
 /// missile weapon's own `attack_cost` lies in its tier's band (`[weapon_tiers]`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -435,9 +447,9 @@ pub struct ActionCosts {
     shields: Shields,
 }
 
-/// `[shields]`: how much a shield on the arm slows every blow and throw beside it (#2834,
-/// #2834), in percent: its `bulk` (its size) plus `slow_per_kg` for
-/// each kilogram it weighs as made, at most `most` ([`Shields::slow`]; `World::attack_price`).
+/// `[shields]`: how much a shield on the arm slows every blow and throw beside it, in percent:
+/// its `bulk` (its size) plus `slow_per_kg` for each kilogram it weighs as made, at most `most`
+/// ([`Shields::slow`]; `World::attack_price`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Shields {
@@ -470,7 +482,7 @@ impl Shields {
 }
 
 /// `[attack_speed]`: everything that makes attacks quicker adds into one percent, at most `most`
-/// (#2834; `World::attack_price`).
+/// (`World::attack_price`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct AttackSpeed {

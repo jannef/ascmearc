@@ -8,7 +8,7 @@ walkable = false
 height = 1
 glyph = "+"
 fg = "#a07a4a"
-ground = "grass"
+form = { stands = "grass" }
 opens_to = "gate_open"
 toggle_noise = 30
 # Broken, the gate is gone, its gap the grass it stood on, and a rail or two lie there.

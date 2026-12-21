@@ -28,17 +28,17 @@ pub enum Action {
     /// Step in a direction; bumping a closed door opens it (unlocking it first with a key that
     /// fits, if it is locked).
     Move(Dir),
-    /// Run in a direction (#1325): step after step until something worth
+    /// Run in a direction: step after step until something worth
     /// stopping for, a long action like a rest (each step a move's time). In the open it holds
     /// the direction; landing in a corridor, it follows it to an intersection or a room. A first
     /// step a run cannot take is a plain [`Action::Move`].
     Run(Dir),
-    /// Run to the nearest stairs going this way that the player knows of (#1801): by the
+    /// Run to the nearest stairs going this way that the player knows of: by the
     /// shortest walk over the level as they know it, stopping on the stairs without taking them;
     /// a run's long action, stopped as a run is. With no such stairs to walk to, refused with a
     /// message, taking no time.
     RunToStairs(StairsDir),
-    /// Let a turn pass, looking around: the same as `Search(1)`, one code path (#1326). Kept as its
+    /// Let a turn pass, looking around: the same as `Search(1)`, one code path. Kept as its
     /// own spelling, `wait`, for replays, tests, and the manifests.
     Wait,
     /// Open the door in a direction; a locked one only with a key that fits, which unlocks it
@@ -313,7 +313,7 @@ pub enum Action {
         ally: Option<Dir>,
     },
     /// Use a talent's own active (the abilities menu's Talents group), with
-    /// the verb every ability use has (#644). `use:vigour` catches one's breath: hit
+    /// the verb every ability use has. `use:vigour` catches one's breath: hit
     /// points back at once, then Winded for a while; refused (no time) without the talent or
     /// while winded. `use:blood_magic` gives some hit points for some mana; refused (no time)
     /// without the talent, when it would cost the last hit point, or while mana is full. Either
@@ -334,10 +334,10 @@ pub enum Action {
     /// `use:magic_missile:12,5`). Takes the time of its `cast`s and its mana; refused (no time)
     /// for an unknown spell, without the spell, without the mana, or without the cell it asks.
     /// Any `use:ID` that is no class or birth sign ability is read as this. An id that is no
-    /// spell's is a weapon active's (#564; `use:shield_wall`, `use:piercing_shot:12,5`): the
+    /// spell's is a weapon active's (`use:shield_wall`, `use:piercing_shot:12,5`): the
     /// rules resolve it after the spells.
     Cast(String, Option<Pos>),
-    /// Use a weapon active aimed in a direction (#564; the abilities menu's Weapon skills group),
+    /// Use a weapon active aimed in a direction (the abilities menu's Weapon skills group),
     /// by its id in `data/weapon_abilities/`:
     /// `use:lunge:E` (the direction in upper case). Takes its energy's percent of the time of
     /// the action it is and its stamina; refused (no time) without the ability, while what the
@@ -511,12 +511,12 @@ pub enum Action {
     /// captures. Takes no game time; recorded in replays.
     GrantXp(u32),
     /// Dev command: the player's piety with their own faith becomes this score (clamped to the
-    /// type's limit), with no band note, for tests and captures (#2219: a prayer's band of
+    /// type's limit), with no band note, for tests and captures (a prayer's band of
     /// favour in the abilities menu). Refused without a faith. Takes no game time; recorded in
     /// replays.
     SetPiety(i32),
     /// Dev command: the player professes faith `ID` (an id in `data/faiths/`) from now on, as if
-    /// taken up at its altar, their score with it untouched (#2810: everyone starts faithless).
+    /// taken up at its altar, their score with it untouched (everyone starts faithless).
     /// For tests, replays, and captures of a god's gifts. Takes no game time; recorded in
     /// replays.
     Profess(String),

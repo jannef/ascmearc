@@ -19,7 +19,7 @@ kit = [
     "copper_coin*7",
 ]
 # The level table. Flurry and Quivering palm are paid in stamina (the ki tricks design; Ki
-# removed, #3010); the bare-hand die grows with the Unarmed value (weapon_skills.toml, #3011).
+# removed); the bare-hand die grows with the Unarmed value (weapon_skills.toml).
 abilities = [
     { level = 1, talent = "flurry" },
     { level = 6, talent = "step_of_the_wind" },

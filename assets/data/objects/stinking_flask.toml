@@ -1,6 +1,5 @@
-# A stinking flask (the potions wave 2 design §4.4): thrown, it
-# shatters into the Reek spell's foul cloud where it breaks; drunk, it is foul beyond words and
-# poisons the drinker. Stench is olive.
+# A stinking flask: thrown, it shatters into the Reek spell's foul cloud where it breaks; drunk, it
+# is foul beyond words and poisons the drinker. Stench is olive.
 [[object]]
 id = "stinking_flask"
 name = "stinking flask"

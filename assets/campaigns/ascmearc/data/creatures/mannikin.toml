@@ -1,10 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The mannikin (#1823; docs/dev/world.md "Towers"): a wizard's little man of clay and blood, a
-# span high, quick and spiteful, that runs his errands and bites strangers; its bite makes them
-# drowsy. Its own hands open doors. It falls back to clay when it dies. One of the tower folk:
-# drawn only by the towers' floors, never a stray (`stray = false`).
+# The mannikin (docs/dev/world.md "Towers"): a wizard's little man of clay and blood, a span high,
+# quick and spiteful, that runs his errands and bites strangers; its bite makes them drowsy. Its own
+# hands open doors. It falls back to clay when it dies. One of the tower folk: drawn only by the
+# towers' floors, never a stray (`stray = false`).
 [[creature]]
 id = "mannikin"
 level = 3

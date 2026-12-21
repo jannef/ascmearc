@@ -1,15 +1,15 @@
-# Hushfoot (#2133): a halfling's waistcoat for the drop pool (#2103; placed nowhere else but the
-# test world's quarry), item level 30. A waistcoat is clothing, of no kind, so the table names the
-# kind its affixes work as (`kind = "body"`). Its Barefoot power, while nothing is worn on the
-# feet (`world/skills/trapwise.rs`, `noise::noise`, `Actor::defence`): silent steps, +3 Dodge,
-# the hidden traps beside its wearer found as they pass, and no trap springs under them. Always:
-# +12 hit points, +40 Listen (of the Fox, off its bases), +40 Stealth (of Shadows, past its
-# ladder and off its bases), and 25% less hunger (of Sustenance). Every value set by hand
-# (docs/dev/items.md "Unique items").
+# Hushfoot: a halfling's waistcoat for the drop pool (placed nowhere else but the test world's
+# quarry), item level 30. A waistcoat is clothing, of no kind, so the table names the kind its
+# affixes work as (`kind = "body"`). Its Barefoot power, while nothing is worn on the feet
+# (`world/skills/trapwise.rs`, `noise::noise`, `Actor::defence`): silent steps, +3 Dodge, the hidden
+# traps beside its wearer found as they pass, and no trap springs under them. Always: +12 hit
+# points, +40 Listen (of the Fox, off its bases), +40 Stealth (of Shadows, past its ladder and off
+# its bases), and 25% less hunger (of Sustenance). Every value set by hand (docs/dev/items.md
+# "Unique items").
 [[unique]]
 id = "hushfoot"
 name = "Hushfoot"
-# Of the drop pool: a rare find may be it instead (#2103; docs/dev/items.md "The drop pool").
+# Of the drop pool: a rare find may be it instead (docs/dev/items.md "The drop pool").
 pool = true
 object = "waistcoat"
 kind = "body"

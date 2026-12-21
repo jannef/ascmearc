@@ -1,0 +1,30 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+ Welcome to Showcase. Press ? for controls.
+
+
+
+                    ┌─ Settings: Effects ──────────────────────────────────────┐
+                    │                                                          │
+                    │ > Reduced effects         < Off >                        │
+                    │     Glyph animation         On                           │
+                    │     Light flicker           Off (quality)                │
+                    │     Slides, camera          On                           │
+                    │     Bloom and glow          Off (quality)                │
+                    │     Heat haze               Off (quality)                │
+                    │     Particles               On                           │
+                    │     Lighting                Flat (quality)               │
+                    │     Screen fades            On                           │
+                    │     Screen shake            On                           │
+                    │     Weather                 On                           │
+                    │   Reduce motion sickness    Off                          │
+                    │   Spell glow                On                           │
+                    │   Blood                     On                           │
+                    │                                                          │
+                    │   Back                                                   │
+                    │                                                          │
+                    │ Preset: turns every effect below off.                    │
+                    │ ↑↓ select   ←→ change   Esc back                         │
+                    └──────────────────────────────────────────────────────────┘

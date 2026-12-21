@@ -145,7 +145,7 @@ fn every_class_kit_leaves_a_hand_for_its_spells() {
             .filter_map(|effect| match effect {
                 crate::content::TalentEffect::Magic(crate::talent::MagicEffect::Spell {
                     spell,
-                }) => content.spell_id(spell),
+                }) => Some(spell.id()),
                 _ => None,
             })
             .collect();

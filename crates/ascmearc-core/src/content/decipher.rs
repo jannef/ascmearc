@@ -1,4 +1,4 @@
-//! Reading a scroll by a check (`assets/data/rules/decipher.toml`; #1024): its
+//! Reading a scroll by a check (`assets/data/rules/decipher.toml`): its
 //! numbers. The rule itself lives in `world/magic/decipher.rs`.
 
 use serde::Deserialize;

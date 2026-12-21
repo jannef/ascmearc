@@ -1,4 +1,4 @@
-//! Deep water in caves (#1020; `docs/dev/mapgen.md`). On about one `caves` floor in six, a blob of
+//! Deep water in caves (`docs/dev/mapgen.md`). On about one `caves` floor in six, a blob of
 //! 40 to 70 free floor cells becomes water, grown as the pools are, and every cell of it whose
 //! eight neighbours are all of it becomes deep water: the shore stays wadeable. The floor is
 //! otherwise finished (stairs, lights, patrols, rooms), so the stream is the only draw it makes,

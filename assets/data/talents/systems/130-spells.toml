@@ -1,6 +1,6 @@
 # Spells (the magic design, the spell scaling design): spell levels,
 # learning, casting. The Spellcraft tree (Quick study, School focus), the casters'
-# Empower, Archmage, and Arcane training, and every class's spells (#400).
+# Empower, Archmage, and Arcane training, and every class's spells.
 [[system]]
 id = "spells"
 name = "Spells and learning"

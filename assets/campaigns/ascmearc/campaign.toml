@@ -1,5 +1,5 @@
 # A campaign (docs/dev/campaign.md; the fields are described in the showcase's
-# `campaign.toml`; never write that file's path here: release builds are checked for it, #331).
+# `campaign.toml`; never write that file's path here: release builds are checked for it).
 #
 # The Ascmearc, "the ash march": the first world of the game. Its
 # places are named in Old English, plain words for what each place is (the design's §5.8).
@@ -8,16 +8,15 @@ name = "The Ascmearc"
 description = "Through Beorggeat into the Ascmearc, where the ash falls and the last duke keeps his ring."
 start = "ascmearc"
 # Where what a quest still needs turns up once the endless deep forgets the floor it was left on
-# (world/levels/forgotten.rs, #2667; the owner: "make everything lost this way magically appear
-# in sister Hild's temple in a pile"): the step before the Mynster's altar in Cēaptūn.
+# (world/levels/forgotten.rs; the owner: "make everything lost this way magically appear in sister
+# Hild's temple in a pile"): the step before the Mynster's altar in Cēaptūn.
 lost_and_found = { level = "ceaptun", at = "the altar step" }
 
-# The early snow of the first winter (the owner, #3542): the march's lore has winter come early
-# ("Snow on Beorggeat already"), and a run starts on Darkening 11 at 08:00. Each
-# `[[weather_override]]` sets the sky and/or caps or floors the open air from `from` until
-# `until` (calendar dates with an optional hh:mm, `until` exclusive) in `year` ("start": the
-# run's first year; a number; omitted: every year); outside them the climate holds
-# (docs/dev/world.md "The sky").
+# The early snow of the first winter: the march's lore has winter come early ("Snow on Beorggeat
+# already"), and a run starts on Darkening 11 at 08:00. Each `[[weather_override]]` sets the sky
+# and/or caps or floors the open air from `from` until `until` (calendar dates with an optional
+# hh:mm, `until` exclusive) in `year` ("start": the run's first year; a number; omitted: every
+# year); outside them the climate holds (docs/dev/world.md "The sky").
 #
 # A light frost from Darkening 9 until the 15th: shallow and still water skins over, lakes and
 # streams stay open.

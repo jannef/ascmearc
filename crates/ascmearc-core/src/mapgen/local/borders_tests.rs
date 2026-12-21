@@ -1,4 +1,4 @@
-//! Land borders (#3503): over every edge of the Ascmearc between squares made as two lands (or a
+//! Land borders: over every edge of the Ascmearc between squares made as two lands (or a
 //! land and the mountains), the border leaves the square line, and the harder land holds its
 //! ground.
 

@@ -1,4 +1,4 @@
-//! Mines (#1836, #2689): a worked mine, read from the ore. Nobody dug here for the fun of it:
+//! Mines: a worked mine, read from the ore. Nobody dug here for the fun of it:
 //! every tunnel goes to ore or comes back from it. [`MinesParams`] drive it: `openness` (narrow
 //! galleries and small worked chambers at 0; wide galleries, wide stopes, and big natural hollows
 //! at 100), `lava` (none at 0, pools and channels, more and wider, up to 100), and `worked` (how

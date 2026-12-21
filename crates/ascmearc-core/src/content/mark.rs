@@ -1,4 +1,4 @@
-//! Marking (`assets/data/rules/mark.toml`: Mark; #3146): the numbers of Survival's Mark, a foe
+//! Marking (`assets/data/rules/mark.toml`: Mark): the numbers of Survival's Mark, a foe
 //! singled out for the hunt.
 //!
 //! The rule itself lives in `world/skills/mark.rs`: who can (anyone with the file's `skill` at

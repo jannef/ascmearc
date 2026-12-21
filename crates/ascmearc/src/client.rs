@@ -158,6 +158,7 @@ impl Client {
         // The atlas's characters, so that the font holds what it draws (the content's glyphs).
         let chars = crate::render::atlas::glyph_set(start.content.glyphs());
         let font = Font::of(&chars).expect("the bundled font is valid");
+        let quality = (start.content.particles().limits()).quality(start.settings.graphics_quality);
         let mut client = Self {
             args: args.clone(),
             capture: Capture::from_args(args),
@@ -172,7 +173,7 @@ impl Client {
             saving: Saving::default(),
             saves,
             graveyard: start.graveyard,
-            rendering: Rendering::new(args, &start.settings, font),
+            rendering: Rendering::new(args, &start.settings, &quality, font),
             settings: start.settings.into(),
             settings_store: start.settings_store,
             bindings: start.bindings.into(),
@@ -250,7 +251,8 @@ impl Client {
             Some(capture) => capture.step(self.frames, self.rendering.visual.seconds, dt),
             None => dt,
         };
-        (self.rendering).begin_frame(dt, self.reduced_effects, &self.settings);
+        let quality = (self.content.0.particles().limits()).quality(self.settings.graphics_quality);
+        (self.rendering).begin_frame(dt, self.reduced_effects, &self.settings, &quality);
         self.map.begin();
         self.begin();
 
@@ -325,7 +327,8 @@ impl Client {
         // screen's and the end screen's over the world where the run ended.
         let effects = &self.rendering.effects;
         let playing = self.run.is_some() && !self.screens.shows_end();
-        let frost = crate::ui::frosted::frost(&self.content, effects, playing);
+        let quality = self.settings.graphics_quality;
+        let frost = crate::ui::frosted::frost(&self.content, effects, quality, playing);
         let (console, grid) = (&mut self.console, &mut self.map.grid);
         let glass = frost.is_some();
         let layers =
@@ -371,6 +374,7 @@ impl Client {
             audio,
             measure_fill: std::mem::take(&mut self.machine.ask),
             multisampling: self.settings.multisampling,
+            run: self.run.is_some(),
             wait: std::time::Duration::ZERO,
         };
         frame.wait = self.wait(&frame, fading);

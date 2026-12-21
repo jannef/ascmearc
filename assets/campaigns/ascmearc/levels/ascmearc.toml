@@ -5,18 +5,17 @@
 # The player comes in by Beorggeat (P), the pass in Grægweall, the western wall, with no level
 # behind it: crossing it back ends the run (data/endings/beorggeat.toml). Two cells from it, in the foot of the wall, is Lytelscræf (8, the little
 # cave), the starter dungeon, in sight from the start: the one place closer than six cells to
-# another, on purpose (#792). The road runs five cells east to Cēaptūn (T), the market town at the
+# another, on purpose. The road runs five cells east to Cēaptūn (T), the market town at the
 # crossroads, then on east over Hlāwdūn, the barrow downs, past Cealdhlāw (1, the cold barrow), to
 # the ford (%) over Blæcwæter and the village beyond (Fordwīc's site, the road's end at 94, 28).
-# South, past Līctūn (g, #1258), the town's churchyard beside the road four cells out, the road
-# crosses Beorhtburna by the bridge (b) and follows its south bank to Fennhām's
-# site (the road's end at 62, 43); north, it runs to Holtwīc (V, #1140), the village at its end
-# on the edge of Holegnwudu. In the wood seven cells north-east of the village, hidden until the
-# village's wise-woman tells of it, is the fairy mound over Ælfhām (E), the Unseelie court's hall;
-# north-west of it, at the wood's western edge, Master Ordgar's tower, Drȳtorr (I), hidden until
-# she sends the player to him. On Hlāwdūn, east of the barrow, Mistress Ælfswīð's tower, Wedertorr
-# (W), and on the plain by Grægsæ's shore, Master Sigeric's, Steorratorr (S), both hidden until
-# Ordgar's quarrel names them.
+# South, past Līctūn (g), the town's churchyard beside the road four cells out, the road crosses
+# Beorhtburna by the bridge (b) and follows its south bank to Fennhām's site (the road's end at 62,
+# 43); north, it runs to Holtwīc (V), the village at its end on the edge of Holegnwudu. In the wood
+# seven cells north-east of the village, hidden until the village's wise-woman tells of it, is the
+# fairy mound over Ælfhām (E), the Unseelie court's hall; north-west of it, at the wood's western
+# edge, Master Ordgar's tower, Drȳtorr (I), hidden until she sends the player to him. On Hlāwdūn,
+# east of the barrow, Mistress Ælfswīð's tower, Wedertorr (W), and on the plain by Grægsæ's shore,
+# Master Sigeric's, Steorratorr (S), both hidden until Ordgar's quarrel names them.
 #
 # Rivers (arrows, the way they flow), two cells wide so only a bridge or the ford crosses them:
 # Blæcwæter from the foot of Rēcbeorgas south through Micelfenn into Grægsæ (w), and Beorhtburna
@@ -31,17 +30,17 @@
 # Brocenburg (7), the ruined fort in Holegnwudu. Ūtgang (0), a cave on the volcano's south foot, is
 # the way up from the drake's deep at the bottom of Fyrdelf, found only by climbing out of it.
 #
-# Heretogaburg (K, "the duke's fort"; #2715), the seat of the last duke, stands on an island in
-# Grægsæ in the south-east corner, reached by a causeway of road from the lake's west shore.
+# Heretogaburg (K, "the duke's fort"), the seat of the last duke, stands on an island in Grægsæ in
+# the south-east corner, reached by a causeway of road from the lake's west shore.
 #
-# Grundlēas (9, "the groundless"; #1010) is open to anyone who walks there: bare steps going down
-# in the empty grass south of the Beorhtburna road, forty cells from Beorggeat. No road leads to
-# it, only the south road's nearest point nine cells north; by road and grass it is some sixty
-# steps from the pass. Its floors have no end and are never the same twice.
+# Grundlēas (9, "the groundless") is open to anyone who walks there: bare steps going down in the
+# empty grass south of the Beorhtburna road, forty cells from Beorggeat. No road leads to it, only
+# the south road's nearest point nine cells north; by road and grass it is some sixty steps from the
+# pass. Its floors have no end and are never the same twice.
 #
-# Dēopgang (D, "the deep way"; #1434) is open to anyone who walks there too: neat steps cut into
-# the foot of Grægweall in the south-west corner, beyond Lindwudu, the deep gnomes' way down to
-# their town, Gimmwīc (levels/gimmwic.toml), at the bottom of its eleven floors.
+# Dēopgang (D, "the deep way") is open to anyone who walks there too: neat steps cut into the foot
+# of Grægweall in the south-west corner, beyond Lindwudu, the deep gnomes' way down to their town,
+# Gimmwīc (levels/gimmwic.toml), at the bottom of its eleven floors.
 #
 # The town leads into Cēaptūn (levels/ceaptun.toml). The locations that lead nowhere yet (the
 # barrow, the hidden two) get their levels from later work (the dungeon branches); the rest of
@@ -123,7 +122,7 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "h" = "hills"
 "M" = "mountains"
 "s" = "swamp"
-# Farmland round Cēaptūn and Holtwīc (#2705): fields in blocks, lanes between them.
+# Farmland round Cēaptūn and Holtwīc: fields in blocks, lanes between them.
 ":" = "farmland"
 "w" = "lake"
 "=" = "road"
@@ -140,42 +139,41 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "⇙" = { terrain = "brook", flow = "SW" }
 "⇘" = { terrain = "brook", flow = "SE" }
 "^" = { terrain = "volcano", name = "Fyrbeorg" }
-# The pass is open (#2645): a step from it into the mountains, or `<`
-# on it, leaves the march, which ends the run by one of its endings (data/endings/beorggeat.toml);
-# on the walk, a step out onto the way out at its far end does the same.
+# The pass is open: a step from it into the mountains, or `<` on it, leaves the march, which ends
+# the run by one of its endings (data/endings/beorggeat.toml); on the walk, a step out onto the way
+# out at its far end does the same.
 "P" = { terrain = "mountain_pass", spawn = "player", name = "Beorggeat", note = "The way you came, and the way out. Snow lies on it, but it can be crossed." }
 "T" = { terrain = "town", name = "Cēaptūn", to = "ceaptun" }
-# Cēaptūn's churchyard beside the south road, four cells out of town (#1258): the one place
-# besides the starter cave closer than six cells to another, on purpose.
+# Cēaptūn's churchyard beside the south road, four cells out of town: the one place besides the
+# starter cave closer than six cells to another, on purpose.
 "g" = { terrain = "graveyard", name = "Līctūn", to = "lictun" }
-# The village at the north road's end, on the edge of the holly wood (#1140).
+# The village at the north road's end, on the edge of the holly wood.
 "V" = { terrain = "town", name = "Holtwīc", to = "holtwic" }
 "1" = { terrain = "barrow", name = "Cealdhlāw", to = "cealdhlaw:1" }
 # The little cave in the foot of the wall, two cells from the pass: the first and easiest dungeon.
 "8" = { terrain = "cave_mouth", name = "Lytelscræf", to = "lytelscraef:1" }
 # Open to anyone, far from the pass: the branch without a bottom, which forgets each floor left.
 "9" = { terrain = "dungeon_entrance", name = "Grundlēas", to = "grundleas:1", note = "Steps cut in bare rock, going down. Worn letters on the lintel: no stair goes twice to one place." }
-# Open to anyone, in the south-west corner against Grægweall (#1434): the deep gnomes' way down,
-# eleven floors to their town, Gimmwīc, at its bottom. No road and no quest leads to it.
+# Open to anyone, in the south-west corner against Grægweall: the deep gnomes' way down, eleven
+# floors to their town, Gimmwīc, at its bottom. No road and no quest leads to it.
 "D" = { terrain = "dungeon_entrance", name = "Dēopgang", to = "deopgang:1", note = "Steps cut small and neat into the mountain's foot, going down. A gem is set in the lintel, too high to reach." }
 "2" = { terrain = "swamp", hidden = { id = "fennmynster", terrain = "dungeon_entrance", to = "fennmynster:1", name = "Fennmynster" } }
 "3" = { terrain = "hills", hidden = { id = "fyrdelf", terrain = "mine", to = "fyrdelf:1", name = "Fyrdelf" } }
-# The fairy mound in the holly wood over Ælfhām, the Unseelie court's hall (#1140): hidden until
-# Holtwīc's wise-woman tells of it (her quest, #1141).
+# The fairy mound in the holly wood over Ælfhām, the Unseelie court's hall: hidden until Holtwīc's
+# wise-woman tells of it (her quest).
 "E" = { terrain = "forest", hidden = { id = "aelfham", terrain = "barrow", to = "aelfham:1", name = "Ælfhām" } }
-# Drȳtorr, Master Ordgar's tower (#1784; #1761), at the holly wood's western
-# edge north-west of the mound: hidden until the wise-woman sends her rowan to him (her second
-# quest). It leads into the tower's clearing, whose tower is the ground floor.
+# Drȳtorr, Master Ordgar's tower, at the holly wood's western edge north-west of the mound: hidden
+# until the wise-woman sends her rowan to him (her second quest). It leads into the tower's
+# clearing, whose tower is the ground floor.
 "I" = { terrain = "forest", hidden = { id = "drytorr", terrain = "tower", to = "drytorr", name = "Drȳtorr" } }
-# Wedertorr, Mistress Ælfswīð's tower (#1786; #1761), high on Hlāwdūn
-# north of Bānfeld: hidden until Ordgar's quarrel marks it. It leads into the tower's clearing.
+# Wedertorr, Mistress Ælfswīð's tower, high on Hlāwdūn north of Bānfeld: hidden until Ordgar's
+# quarrel marks it. It leads into the tower's clearing.
 "W" = { terrain = "hills", hidden = { id = "wedertorr", terrain = "tower", to = "wedertorr", name = "Wedertorr" } }
-# Steorratorr, Master Sigeric's tower (#1787; #1761), on the plain of
-# Ēastmearc where it runs down to Grægsæ: hidden until Ordgar's quarrel marks it. It leads into the
-# tower's clearing.
+# Steorratorr, Master Sigeric's tower, on the plain of Ēastmearc where it runs down to Grægsæ:
+# hidden until Ordgar's quarrel marks it. It leads into the tower's clearing.
 "S" = { terrain = "plains", hidden = { id = "steorratorr", terrain = "tower", to = "steorratorr", name = "Steorratorr" } }
-# The way out from the drake's deep (#1117), on the volcano's south foot: hidden until the player
-# first climbs out of it, never by a quest.
+# The way out from the drake's deep, on the volcano's south foot: hidden until the player first
+# climbs out of it, never by a quest.
 "0" = { terrain = "hills", hidden = { id = "utgang", terrain = "cave_mouth", to = "utgang:1", name = "Ūtgang" } }
 # The four lairs of the wanted, on reserved sites: Wat
 # One-Eye's "Wanted" reveals the one whose criminal it names, and the other three stay hidden.
@@ -183,16 +181,15 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
 "5" = { terrain = "dense_forest", hidden = { id = "wulfeshol", terrain = "cave_mouth", to = "wulfeshol:1", name = "Wulfeshol" } }
 "6" = { terrain = "hills", hidden = { id = "banfeld", terrain = "barrow", to = "banfeld:1", name = "Bānfeld" } }
 "7" = { terrain = "forest", hidden = { id = "brocenburg", terrain = "dungeon_entrance", to = "brocenburg:1", name = "Brocenburg" } }
-# The four steadings, lone farms on the design's reserved farm sites (#2706,
-# #2640): each leads into its own square, made by the `steading`
-# kind (`mapgen/local/steading.rs`), so it has no `to`. Hwætestede by the fields west of the north
-# road, Æppelstede on the grass south-east of the town, Berewīc beside the east road, Ēastede
-# beside the south road past the river. Each has its household (`folk`, #3391; `content/folk.rs`),
-# placed in its square at the part of the farm each keeps to; their words are
+# The four steadings, lone farms on the design's reserved farm sites: each leads into its own
+# square, made by the `steading` kind (`mapgen/local/steading.rs`), so it has no `to`. Hwætestede by
+# the fields west of the north road, Æppelstede on the grass south-east of the town, Berewīc beside
+# the east road, Ēastede beside the south road past the river. Each has its household (`folk`;
+# `content/folk.rs`), placed in its square at the part of the farm each keeps to; their words are
 # data/dialogue/steadings.toml. Hwætestede, the wheat farm: Ēadwine, his wife Ēadgyth, Cola the
-# farmhand, and the dog. Æppelstede, the orchard: old Ēadburh, her grandson Lēofa up the trees,
-# and the hens. Berewīc, the barley farm: Goda the alewife, Brand her shepherd husband, and two
-# sheep. Ēastede, the river farm: Wulfhere and his eels, his daughter Æbbe, and the dog.
+# farmhand, and the dog. Æppelstede, the orchard: old Ēadburh, her grandson Lēofa up the trees, and
+# the hens. Berewīc, the barley farm: Goda the alewife, Brand her shepherd husband, and two sheep.
+# Ēastede, the river farm: Wulfhere and his eels, his daughter Æbbe, and the dog.
 "H" = { terrain = "steading", name = "Hwætestede", folk = [
     { creature = "cottar", npc = "eadwine", at = "yard" },
     { creature = "cottar", npc = "eadgyth", at = "house" },
@@ -216,10 +213,9 @@ MMMMMMMMMMMMMMMMMMM.ff..................................."......................
     { creature = "cottar", npc = "aebbe", at = "house" },
     { creature = "hound", at = "yard" },
 ] }
-# Heretogaburg, the seat of the dukes of Ascmearc (#2645, #2715): on an
-# island in Grægsæ in the march's south-east corner, reached by a causeway of road from the west
-# shore at (99, 51). Open from the start; the last duke keeps his hall at its top with the ducal
-# ring, which the run's errand is after.
+# Heretogaburg, the seat of the dukes of Ascmearc: on an island in Grægsæ in the march's south-east
+# corner, reached by a causeway of road from the west shore at (99, 51). Open from the start; the
+# last duke keeps his hall at its top with the ducal ring, which the run's errand is after.
 "K" = { terrain = "dungeon_entrance", name = "Heretogaburg", to = "heretogaburg:1", note = "The seat of the dukes of Ascmearc. No banner has flown on it in living memory." }
 
 # Named regions, shown in the status bar: `area = [x0, y0, x1, y1]`, inclusive, first match wins

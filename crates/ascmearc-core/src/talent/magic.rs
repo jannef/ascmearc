@@ -1,4 +1,4 @@
-//! The magic talents (#1495): what a talent does to the holder's mana and spells: regeneration,
+//! The magic talents: what a talent does to the holder's mana and spells: regeneration,
 //! costs, the spells given and their hooks, hexes, scrolls, and potions. [`MagicEffect`] is the
 //! data (a talent's `[[effect]]` of one of [`MagicEffect::KINDS`]), [`MagicMods`] the sum every
 //! rule reads (`TalentMods::magic`). A new effect of the area is a variant here, its field and its
@@ -6,7 +6,7 @@
 //! read.
 
 use super::{MAX_MANA_CUT, TalentMods, per_levels_at};
-use crate::content::Content;
+use crate::content::{Content, DamageTypeDef, Ref, SpellData};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -57,7 +57,7 @@ pub enum MagicEffect {
     Cackle { degrees: u16, noise: u16 },
     /// A caster's spell (design §4.1 B2): its holder has the spell ability
     /// `spell`, the spell of that id in `data/spells/` (a class ability's; each given once).
-    Spell { spell: String },
+    Spell { spell: Ref<SpellData> },
     /// What it does to its spells through the six hooks (`content/spell_mod.rs`): scroll and
     /// wand rungs, dice, rerolls, riders, reach, degrees, and a cost percent, for every spell or
     /// those of its `when` tags (a talent chosen for a school or an element: those of the
@@ -66,7 +66,10 @@ pub enum MagicEffect {
     /// What it does to a spell type's own rule (`[types]` in `data/spells.toml`) for the damage
     /// types in `when`: `arc_chance`, the percent its spells of them arc at, read in
     /// `world/magic/spell_arc.rs` (Conductor).
-    SpellType { arc_chance: u8, when: Vec<String> },
+    SpellType {
+        arc_chance: u8,
+        when: Vec<Ref<DamageTypeDef>>,
+    },
     /// Its spells cost this percent more mana (negative: less; Brimming's is more), at least
     /// 1.
     SpellManaPercent { value: i32 },
@@ -189,16 +192,13 @@ impl MagicMods {
             MagicEffect::PotionKept { chance } => self.potion_kept = self.potion_kept.max(chance),
             MagicEffect::SparesSelf => self.spares_self = true,
             MagicEffect::Spell { spell } => {
-                if let Some(spell) = content.spell_id(&spell)
-                    && !self.spells.contains(&spell)
-                {
-                    self.spells.push(spell);
+                if !self.spells.contains(&spell.id()) {
+                    self.spells.push(spell.id());
                 }
             }
             MagicEffect::SpellMod(spec) => self.spell.push(spec.resolve(content, choice)),
             MagicEffect::SpellType { arc_chance, when } => {
-                let kinds = when.iter().filter_map(|id| content.damage_type_id(id));
-                self.arc_chance.extend(kinds.map(|k| (k, arc_chance)));
+                (self.arc_chance).extend(when.iter().map(|k| (k.id(), arc_chance)));
             }
             MagicEffect::SpellManaPercent { value } => self.spell_mana_percent += value,
             MagicEffect::Cackle { degrees, noise } => {
@@ -262,7 +262,7 @@ impl MagicMods {
     /// caster's −20: a fifth less) and the items' less, the two summed before the one rounding;
     /// rounded to the nearest, never below 1 for a cost above 0. The one cap of every cut: never
     /// more than [`MAX_MANA_CUT`] off what is asked, nor off the full price before the spell's or
-    /// the rod's own talents ([`ManaPrice`]; #3038).
+    /// the rod's own talents ([`ManaPrice`]).
     pub fn mana_cost(&self, price: impl Into<ManaPrice>, worn_off: i32) -> i32 {
         let ManaPrice { full, asked } = price.into();
         if asked <= 0 {

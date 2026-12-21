@@ -263,9 +263,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
                     )
                     | ascmearc_core::content::TalentEffect::Martial(
                         MartialEffect::QuiveringPalm { status: s, .. },
-                    ) => content
-                        .status_id(s)
-                        .is_some_and(|s| usize::from(s.0) == status),
+                    ) => usize::from(s.id().0) == status,
                     _ => false,
                 })
             })
@@ -292,7 +290,7 @@ fn causes(content: &Content, status: usize, def: &StatusDef) -> String {
         );
     }
     let ending = (content.status_defs().iter())
-        .filter(|s| s.follows.is_some_and(|f| usize::from(f.0) == status))
+        .filter(|s| s.follows.is_some_and(|f| usize::from(f.id().0) == status))
         .map(|s| format!("the end of {}", s.name));
     causes.extend(ending);
     if causes.is_empty() {
@@ -391,7 +389,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         );
     }
     if let Some(next) = def.follows {
-        parts.push(format!("{} follows it", content.status(next).name));
+        parts.push(format!("{} follows it", content.status(next.id()).name));
     }
     if let Some(hold) = def.hold {
         parts.push(format!(
@@ -428,7 +426,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         );
     }
     if let Some(light) = def.light {
-        let preset = content.light(light);
+        let preset = content.light(light.id());
         let reach = match preset.radius {
             1 => "on your cell and the cells beside you".to_string(),
             r => format!("{r} cells around you"),
@@ -444,7 +442,7 @@ fn also(content: &Content, def: &StatusDef) -> Vec<String> {
         ));
     }
     if let Some(vision) = def.vision {
-        let eyes = &content.vision_profiles()[vision];
+        let eyes = &content.vision_profiles()[vision.id()];
         parts.push(format!(
             "you see with {} eyes where they are better than yours",
             eyes.name
@@ -707,7 +705,7 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
         out.push("a temple's [cure](npcs.md#services)".into());
     }
     for spell in content.spells() {
-        if spell.effect.cures.contains(&id) {
+        if spell.effect.cures.iter().any(|c| c.id() == id) {
             let spell = link(Term::Spell, &spell.id, &spell.name);
             out.push(format!("the {spell} spell"));
         }
@@ -733,12 +731,12 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
         for effect in &talent.effects {
             match effect {
                 TalentEffect::Martial(MartialEffect::Stillness { name, statuses })
-                    if statuses.contains(&def.id) =>
+                    if statuses.iter().any(|s| usize::from(s.id().0) == status) =>
                 {
                     out.push(link(Term::Ability, name, name));
                 }
                 TalentEffect::Sign(SignEffect::HornsGrace { cures, .. })
-                    if cures.contains(&def.id) =>
+                    if cures.iter().any(|s| usize::from(s.id().0) == status) =>
                 {
                     out.push(link(Term::Ability, &talent.id, &talent.name));
                 }
@@ -869,7 +867,7 @@ fn caught_by(content: &Content, disease: DiseaseId, def: &DiseaseDef) -> String 
     });
     if let Some(wading) = &def.wading {
         let lands: Vec<String> = (wading.terrain.iter())
-            .map(|&t| content.terrain(t).name.clone())
+            .map(|&t| content.terrain(t.id()).name.clone())
             .collect();
         ways.push(format!(
             "crossing {} ({}% an hour)",

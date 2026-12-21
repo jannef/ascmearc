@@ -1,13 +1,12 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The tenth layer boss of Grundlēas (#1122): Nīðdraca (Old English
-# nīþ, malice, and draca, a dragon: Beowulf's word for the wyrm that killed him), the Hate-Wyrm,
-# the oldest thing under the hills, coiled in fire on the hundredth floor. Once a run (`unique`),
-# in no population: only its burning hoard places it. Its fight is all of it at once: a dragon
-# (#1099) that breathes a long cone of fire whenever its breath is ready, calls the demons of the
-# deep to it, and between breaths rends with claws that set alight and a bite. Fire cannot hurt
-# it; cold finds it softer.
+# The tenth layer boss of Grundlēas: Nīðdraca (Old English nīþ, malice, and draca, a dragon:
+# Beowulf's word for the wyrm that killed him), the Hate-Wyrm, the oldest thing under the hills,
+# coiled in fire on the hundredth floor. Once a run (`unique`), in no population: only its burning
+# hoard places it. Its fight is all of it at once: a dragon that breathes a long cone of fire
+# whenever its breath is ready, calls the demons of the deep to it, and between breaths rends with
+# claws that set alight and a bite. Fire cannot hurt it; cold finds it softer.
 [[creature]]
 id = "nithdraca"
 level = 100

@@ -92,7 +92,8 @@ which is the path reduced effects take, to the byte.
 - **Dynamic light is never brighter than basic light** (`settings/lighting.rs`): a light lights
   only the cells the game says it reaches, and its 2D shadows stop at walls the player knows.
   The two modes agree at every open cell's centre while every light is steady.
-- **Flat light** (the lowest graphics quality): each cell's light as the game has it, steady.
+- **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
+  has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls
   read as 3D, each face lit by its own open neighbour (the owner, 2026-12-02); a lit object is
   tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
@@ -135,12 +136,14 @@ drawn of them:
 
 ## Features and their ground
 
-A terrain is exactly one of plain ground, a feature on its `ground`, or a declared `form`, and
-only plain ground and a form own a background (#3626; the loader refuses the rest). So a new
-tree, bush, or outcrop is drawn over the ground its cell keeps (`crate::ground`) and cannot be
-given a box of its own. **Whether a feature stands up** is asked of `TerrainDef::stands_up`
-and nothing else: the snow's cap, the drop and glyph shadows, and the light's objects in the
-open. Every terrain change goes through `ground::keep`. A wall torch is drawn over the
+Every terrain declares its `form`: plain ground, a feature that lies, stands, or is set in a
+wall on the ground it names, or what fills its cell (a wall, a liquid, a glow, land, air). Only
+plain ground and what fills its cell own a background, and the loader checks the fields against
+the form. So a new tree, bush, or outcrop is drawn over the ground its cell keeps
+(`crate::ground`) and cannot be given a box of its own. **What a terrain is** is asked of its
+`form` and nothing else: the snow's cap, the drop and glyph shadows, and the light's objects in
+the open. Every terrain change goes through `ground::keep`; whatever is put on a cell (an
+anvil, a trap, a web, a statue, a pit) asks `ground::bare`. A wall torch is drawn over the
 background of its wall (`ground::wall_beside`).
 
 Stairs and locations under a pile are drawn as the stairs' glyph in the top object's colour; a
@@ -154,7 +157,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
   no switch.
 - **Shadowed corners**, **drop shadows**, **wall edges** (`crates/ascmearc-render/src/solid.rs`,
   `render/casts.rs`): from the solid cells as the player perceives them; on at Medium and Max,
-  off at Low and with reduced effects (`Settings::corner_shadows`). Point lights are added whole
+  off in flat light and with reduced effects (`Settings::shadows`). Point lights are added whole
   after the occlusion, as an engine shades only the ambient term.
 - **Altar halo** (`ui/altar_halo.rs`): a living altar's glyph glows in its light's colour. None
   for an altar spent, without a record, remembered, or under another glyph. Information: no

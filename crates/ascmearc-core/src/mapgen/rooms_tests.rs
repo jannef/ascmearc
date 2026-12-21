@@ -1,5 +1,5 @@
-//! `rooms`' placement by walking distance (#2683, #2640) and its
-//! loops (#2684), checked on the canvas, where the rooms are still known.
+//! `rooms`' placement by walking distance and its
+//! loops, checked on the canvas, where the rooms are still known.
 
 use super::*;
 use crate::content::Generator;
@@ -129,7 +129,7 @@ fn a_rooms_floor_is_the_same_twice_from_one_seed() {
     }
 }
 
-/// Every door of a rooms floor opens onto ground, a vault's entrances too (#2772): a vault
+/// Every door of a rooms floor opens onto ground, a vault's entrances too: a vault
 /// stamped on each floor (its chance made certain), laid out with its loops, from showcase
 /// depths:1 to depths:8, each on the first seed that stamps one. With only the spanning tree's corridor joining the
 /// vault, its other entrances opened onto solid rock.

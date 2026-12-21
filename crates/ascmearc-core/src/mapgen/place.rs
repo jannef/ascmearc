@@ -1,4 +1,4 @@
-//! The one placement step for blocking things (#2685): every generator stands a thing that is
+//! The one placement step for blocking things: every generator stands a thing that is
 //! not walked through (a special room's dressing or feature, a chest, a statue) through
 //! [`blocking`], so no placement cuts a way the level needs.
 //!
@@ -12,7 +12,7 @@
 //! On the valid level ([`Level`]) a placement also cuts a way when it lengthens the floor's walks
 //! so that a key lying on it comes nearer a door it opens than a third of the floor's longest walk,
 //! where it lay that far before (`rooms::key_far`, the rule `rooms::keep_key_far` placed it by;
-//! #3333: a chest across the diagonal the longest walk took).
+//! A chest across the diagonal the longest walk took).
 //!
 //! The check is cheap where it can be: a cell whose walkable neighbours are joined round it (by
 //! the eight cells about it) cuts nothing, and only a cell that could cut is flooded, once with it

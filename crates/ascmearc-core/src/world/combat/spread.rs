@@ -72,7 +72,7 @@ impl World {
                 };
                 let difficulty = (self.content.spells().iter())
                     .filter(|s| s.kind == SpellPurpose::Hex)
-                    .find(|s| s.effect.status.is_some_and(|(laid, _)| laid == status))
+                    .find(|s| s.effect.laid().is_some_and(|(laid, _)| laid == status))
                     .and_then(|s| s.effect.difficulty);
                 let fear = self.fear_of("spread", (status, dose), difficulty, false);
                 self.lay_status(Some(wielder), id, (status, dose), fear, events);

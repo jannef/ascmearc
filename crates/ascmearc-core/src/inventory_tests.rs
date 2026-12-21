@@ -1,4 +1,4 @@
-//! The kept sum of what is worn follows every change (#3369): each test makes one change
+//! The kept sum of what is worn follows every change: each test makes one change
 //! through one method and checks the kept sum against a fresh [`Mods::worn`], and whether the
 //! change changed it at all, so no test passes on a sum that never moves.
 
@@ -197,13 +197,13 @@ fn replacing_the_inventory_sums_the_new_one() {
 }
 
 /// The sum costs an actor one pointer: its stacks (24 bytes) and equipment (16) as before, and 8
-/// for the sum, `None` while nothing magic is worn; and 8 for the weight (#3400).
+/// for the sum, `None` while nothing magic is worn; and 8 for the weight.
 #[test]
 fn the_sum_is_one_pointer() {
     assert!(std::mem::size_of::<Inventory>() <= 56);
 }
 
-/// The kept weight is a fresh one's (#3400).
+/// The kept weight is a fresh one's.
 fn weighed(i: &Inventory, c: &Content) -> bool {
     i.carried() == object::weight_of(i.stacks(), c)
 }

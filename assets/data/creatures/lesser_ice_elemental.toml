@@ -1,5 +1,5 @@
-# The elemental roster (#453): the ice line's lesser rung. A shape of old ice that grinds along:
-# slow, cold enough to numb, and fire does it half again as much harm.
+# The elemental roster: the ice line's lesser rung. A shape of old ice that grinds along: slow, cold
+# enough to numb, and fire does it half again as much harm.
 [[creature]]
 id = "lesser_ice_elemental"
 level = 11

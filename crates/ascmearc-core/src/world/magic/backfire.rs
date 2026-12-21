@@ -59,7 +59,7 @@ impl World {
                 }
                 _ => false,
             },
-            SpellPurpose::Hex => match (def.effect.status, cast.degrees) {
+            SpellPurpose::Hex => match (def.effect.laid(), cast.degrees) {
                 (Some((status, _)), Some(degrees)) => {
                     self.afflict(caster, status, degrees, None, events);
                     true
@@ -75,7 +75,7 @@ impl World {
                 }
                 _ => false,
             },
-            SpellPurpose::Buff => match (def.effect.status, cast.degrees) {
+            SpellPurpose::Buff => match (def.effect.laid(), cast.degrees) {
                 (Some((status, _)), Some(degrees)) => match self.nearest_hostile(caster) {
                     Some(on) => {
                         if caster == self.state.player {

@@ -66,8 +66,8 @@ mark = "in off hand"
 hand = true
 signs = true
 
-# The limbs a profane gift grows (#1808): nobody's until the Extra arm or the Prehensile tail
-# opens it, and gone again with the gift.
+# The limbs a profane gift grows: nobody's until the Extra arm or the Prehensile tail opens it, and
+# gone again with the gift.
 
 [[slot]]
 id = "third_hand"
@@ -107,7 +107,7 @@ fits = "ring"
 action = "wear"
 mark = "on right hand"
 
-# An aristocrat's rings past the two any hand wears (#1404): born to wealth, they wear more.
+# An aristocrat's rings past the two any hand wears: born to wealth, they wear more.
 
 [[slot]]
 id = "extra_ring_1"

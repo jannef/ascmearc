@@ -1,7 +1,7 @@
-# The ducal ring of Ascmearc (#2645): the last duke's trophy, its own
-# object so that loot never rolls one (`frequency = 0`; `value = 0`, as the quest objects have) and
-# a quest-object rule keyed on the object never reaches an ordinary gold ring. Only the unique
-# `ducal_ring` (data/uniques/ducal_ring.toml) is made of it, and only the duke carries that.
+# The ducal ring of Ascmearc: the last duke's trophy, its own object so that loot never rolls one
+# (`frequency = 0`; `value = 0`, as the quest objects have) and a quest-object rule keyed on the
+# object never reaches an ordinary gold ring. Only the unique `ducal_ring`
+# (data/uniques/ducal_ring.toml) is made of it, and only the duke carries that.
 [[object]]
 id = "ducal_ring"
 name = "heavy gold ring"

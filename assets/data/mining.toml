@@ -1,7 +1,6 @@
-# Mining (Mining; #1389): what a
-# wall a miner digs through gives. Only one trained in `skill` gets anything, and only on a floor
-# of a dungeon branch (data/dungeons.toml), never on a hand-made level or the overworld; a wall a
-# blast or a rod breaks gives nothing, nor does a statue.
+# Mining (Mining): what a wall a miner digs through gives. Only one trained in `skill` gets
+# anything, and only on a floor of a dungeon branch (data/dungeons.toml), never on a hand-made level
+# or the overworld; a wall a blast or a rod breaks gives nothing, nor does a statue.
 #
 # When a miner breaks through a wall by digging, its hardness (terrain/) picks a band: the
 # hardest band not harder than the wall. The band's `chance` is the percent chance that the rock
@@ -13,17 +12,17 @@
 # was made by, at most `most`; the gem row one uncut loose gem, its gem by rarity and its size by
 # the floor's depth as gems.toml finds them. What is found lies on the rubble.
 #
-# Veins (#1390): now and then a floor of a dungeon branch has a few veins, wall sections of an ore
-# drawn in its colour. A vein's wall always gives its ore to a miner who digs through it: no chance
-# and no table. The check is made all the same, and sets only the count: one lump failed, else as
-# above. Which ore a vein is of is drawn by the table's weights at the floor's danger, only among
-# the rows with a `vein` and the branch's ores, so the precious ones lie deeper.
+# Veins: now and then a floor of a dungeon branch has a few veins, wall sections of an ore drawn in
+# its colour. A vein's wall always gives its ore to a miner who digs through it: no chance and no
+# table. The check is made all the same, and sets only the count: one lump failed, else as above.
+# Which ore a vein is of is drawn by the table's weights at the floor's danger, only among the rows
+# with a `vein` and the branch's ores, so the precious ones lie deeper.
 #
 # A branch may name the only ores its rock holds (`ores` in its dungeon file); the other ore rows
 # are left out there. Stone and gems are found everywhere.
 #
 # Fields:
-#   skill       the skill a miner must be trained in (skills/): to dig at all (#1391) and to
+#   skill       the skill a miner must be trained in (skills/): to dig at all and to
 #               find anything
 #   stat        the stat whose modifier the check adds
 #   ore         the ore object (objects/ore.toml): made of a metal, it is that metal's ore

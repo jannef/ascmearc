@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A quickling: a tiny, malicious fey so fast the eye loses it, cutting with a little knife
-# before it is seen. Most of them serve the Unseelie court.
+# The fey roster. A quickling: a tiny, malicious fey so fast the eye loses it, cutting with a little
+# knife before it is seen. Most of them serve the Unseelie court.
 [[creature]]
 id = "quickling"
 level = 6

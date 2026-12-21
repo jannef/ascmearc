@@ -1,7 +1,7 @@
 //! The game's own scores (`assets/music/*.abc`), read by the score crate's parser: each parses
 //! with no error and no warning (design §4.1: a built-in piece is written in 2.1's recommended
 //! forms), is read strictly, and has the voices and bars its transcription states. The score
-//! crate's own tests read fixtures of their own (#2444); the shipped pieces are held here.
+//! crate's own tests read fixtures of their own; the shipped pieces are held here.
 
 use std::collections::BTreeMap;
 
@@ -167,7 +167,7 @@ fn states_propagate_accidentals(tune: &Tune) -> bool {
     })
 }
 
-/// The death scene's music (#2392): the opening of the Walkuere's Todesverkuendigung, our
+/// The death scene's music: the opening of the Walkuere's Todesverkuendigung, our
 /// bridge, and the close of Goetterdaemmerung, in one tune.
 #[test]
 fn the_death_music_parses_with_30_voices_of_23_bars() {
@@ -199,7 +199,7 @@ fn the_death_music_states_its_provenance_and_accidentals() {
     assert!(states_propagate_accidentals(&tune));
 }
 
-/// The tavern's set (#2457): the Robertsbridge estampie, the saltarello of Add. 29987, and
+/// The tavern's set: the Robertsbridge estampie, the saltarello of Add. 29987, and
 /// "Sumer is icumen in", one tune on three voices, each source named.
 #[test]
 fn the_tavern_set_parses_with_3_voices_and_states_its_provenance() {

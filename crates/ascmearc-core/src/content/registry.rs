@@ -141,8 +141,6 @@ content! {
         pub(super) factions: Factions,
         /// The light slots (`data/lights.toml` `slots`).
         pub(super) light_slots: usize,
-        pub(super) visions: Vec<VisionProfile>,
-        pub(super) vision_ids: BTreeMap<String, usize>,
         /// In `data/creature_rarities.toml` order.
         pub(super) creature_rarities: Vec<CreatureRarity>,
         /// The campaigns, in [`ContentFiles::campaign_order`].
@@ -233,7 +231,7 @@ content! {
         /// The profane gifts (`data/profane/`), talents of the
         /// `profane` tree too; none without the files or the talents.
         pub(super) profane: ProfaneTable,
-        /// The templates (`data/templates/`, #3022), talents of the `template`
+        /// The templates (`data/templates/`), talents of the `template`
         /// tree too; none without the files or the talents.
         pub(super) templates: TemplateTable,
         /// Special rooms' effects (`data/room_effects/`).
@@ -274,9 +272,9 @@ content! {
         pub(super) errands: Vec<ErrandDef>,
         /// The ids the engine names in code, resolved at load (`content/required.rs`).
         pub(super) ids: RequiredIds,
-        /// The mods laid over the files it was loaded from, in order (`content/mods.rs`, #1731).
+        /// The mods laid over the files it was loaded from, in order (`content/mods.rs`).
         pub(super) mods: Vec<ModStamp>,
-        /// Those of them that are not text mods: the ones saves and replays record (#1892).
+        /// Those of them that are not text mods: the ones saves and replays record.
         pub(super) content_mods: Vec<ModStamp>,
         /// A hash of the content files those mods supplied (not their text), for the fingerprint.
         pub(super) mod_digest: u64,
@@ -298,6 +296,7 @@ content! {
         table objects: ObjectDef => all=object_defs one=object id=object_id;
         table traps: TrapDef => all=trap_defs one=trap id=trap_id;
         table lights: LightPreset => one=light id=light_id;
+        table visions: VisionProfile => all=vision_profiles id=vision_index;
         table statuses: StatusDef => all=status_defs one=status id=status_id ids=status_ids;
         table diseases: DiseaseDef => all=disease_defs one=disease id=disease_id ids=disease_ids;
         table damage_types: DamageTypeDef => all=damage_types one=damage_type id=damage_type_id;
@@ -331,8 +330,8 @@ content! {
             content.creature_rarities =
                 files.one("data/creature_rarities.toml", creature_rarity::parse)?;
             content.skills = SkillBook::parse_table(files.table("skills"))?;
-            // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills
-            // (#2840): no id may be both.
+            // `advance:` and a class's `known_for` name a weapon skill by its id beside the skills:
+            // no id may be both.
             if let Some(def) =
                 (content.weapon_skills.skills().iter()).find(|w| content.skills.id(&w.id).is_some())
             {
@@ -398,7 +397,7 @@ content! {
             let table = files.table("spells").filter(|(p, _)| *p != path);
             let (rules, spells) = spell_def::parse(rules, table, &content)?;
             (content.spell_rules, content.spells) = (rules.into(), spells);
-            // `advance:` names a spell by its id beside the skills and weapon skills (#3359): no id
+            // `advance:` names a spell by its id beside the skills and weapon skills: no id
             // may be two of them.
             if let Some(def) = (content.spells.iter()).find(|s| {
                 content.skills.id(&s.id).is_some() || content.weapon_skills.id(&s.id).is_some()
@@ -413,7 +412,7 @@ content! {
             }
             content.hex_statuses = (content.spells.iter())
                 .filter(|s| s.kind == SpellPurpose::Hex)
-                .filter_map(|s| s.effect.status.map(|(status, _)| status))
+                .filter_map(|s| s.effect.laid().map(|(status, _)| status))
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();
@@ -493,7 +492,7 @@ content! {
                 |name: &str| (content.creature_id(name)).map(|c| (c, content.creature(c).unique));
             room_effects.resolve_populations(creature)?;
             content.room_effects = room_effects;
-            // The music's performers name creatures and terrain (music/cues.toml, #2457).
+            // The music's performers name creatures and terrain (music/cues.toml).
             let mut music = std::mem::take(&mut content.music);
             music.resolve(|id| content.creature_id(id), |id| content.terrain_id(id));
             content.music = music;
@@ -505,7 +504,6 @@ content! {
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).
             content.uniques = unique::parse(files.table("uniques"), &content)?;
             content.load_gear()?;
-            content.load_throws()?;
             content.load_summons()?;
             content.load_splits()?;
             content.load_drops(files)?;

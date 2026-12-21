@@ -1,6 +1,5 @@
-# A flask of frost (the potions wave 2 design §4.4): thrown, it
-# shatters into the Frost spell's burst of bitter cold where it breaks; drunk, the cold spreads
-# through the drinker and slows them. Cold is white.
+# A flask of frost: thrown, it shatters into the Frost spell's burst of bitter cold where it breaks;
+# drunk, the cold spreads through the drinker and slows them. Cold is white.
 [[object]]
 id = "flask_of_frost"
 name = "flask of frost"

@@ -1,4 +1,4 @@
-//! The scars a unique with the Scars power carries (#2137, Scarhide; docs/dev/items.md
+//! The scars a unique with the Scars power carries (Scarhide; docs/dev/items.md
 //! "Unique items"): what the critical hits its wearers suffered wrote on it, kept on the item
 //! ([`crate::object::Stack`]'s) for whoever wears it next, and read with its affixes
 //! ([`crate::magic::Mods`]): its Armour where the piece's own is read, its hit points and

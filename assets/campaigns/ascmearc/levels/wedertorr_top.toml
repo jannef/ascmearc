@@ -1,9 +1,9 @@
-# The top of Wedertorr (#1786; #1761; docs/dev/world.md):
-# Mistress Ælfswīð's workroom and quarters, the hand-made level the highest trap floor's `<` leads
-# to (data/dungeons/wedertorr_tower.toml's `top`). The clearing's size, the tower on the same
-# cells, and its `>` back down in the south-east corner, where the stair through the tower ends
-# (`Content::fit_tower` checks both). Outside the tower the open air (_), four storeys over the
-# down (`below`, `storey`): its seen cells show the grass and the stones below.
+# The top of Wedertorr (docs/dev/world.md): Mistress Ælfswīð's workroom and quarters, the hand-made
+# level the highest trap floor's `<` leads to (data/dungeons/wedertorr_tower.toml's `top`). The
+# clearing's size, the tower on the same cells, and its `>` back down in the south-east corner,
+# where the stair through the tower ends (`Content::fit_tower` checks both). Outside the tower the
+# open air (_), four storeys over the down (`below`, `storey`): its seen cells show the grass and
+# the stones below.
 #
 # Three rooms. East, her workroom: the stair down, a work table (T), a brazier (B), wall torches,
 # the storm-glass she reads the weather by (G, a named place), and the wizard herself (A; her
@@ -75,7 +75,7 @@ ________________________________________________________________________
 "A" = { terrain = "tower_floor", creature = "aelfswith", npc = "aelfswith" }
 
 # The wizard's rooms under the roof, walls and doors included, are kept warm by the braziers
-# (#1788; data/room_effects/290-hearth.toml): the balcony outside stands in the weather.
+# (data/room_effects/290-hearth.toml): the balcony outside stands in the weather.
 [[room]]
 effect = "hearth"
 area = [15, 7, 55, 22]

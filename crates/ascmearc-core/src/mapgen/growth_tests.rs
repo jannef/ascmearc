@@ -1,4 +1,4 @@
-//! Branching growth (#2687; `growth.rs`) and the caves that grow by it (`growth = "branching"`,
+//! Branching growth (`growth.rs`) and the caves that grow by it (`growth = "branching"`,
 //! `caves.rs`): a draw for every cell added, passages one wide, snapshots at a few seeds and
 //! sizes, and every floor valid and the same when made twice.
 
@@ -104,7 +104,7 @@ proptest! {
     }
 }
 
-/// A branching cave's `cover` above five ninths is refused at load (#2749): no 3×3 square holds
+/// A branching cave's `cover` above five ninths is refused at load: no 3×3 square holds
 /// more than five cells of the grown cave, so away from the edges the growth never covers more;
 /// five ninths is not refused.
 #[test]

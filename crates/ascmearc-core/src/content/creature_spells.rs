@@ -1,4 +1,4 @@
-//! A caster's spells as its type writes them (#1102):
+//! A caster's spells as its type writes them:
 //! `spells = ["spark", "hex_of_weakness"]`, ids in `data/spells/`, in the order it prefers
 //! them. Resolved when the creature types load (spells load first); `world/creatures/creature_cast.rs`
 //! casts them.
@@ -9,7 +9,7 @@
 //! or webs (Web: `world/levels/web.rs`), a heal by touch, or a buff that lays a status. Summons, cleansing, and utilities are the
 //! player's (a summoner has its own `[creature.summon]`).
 //!
-//! **Area cooldown** (#1795): a caster's harmful area spells ([`harms_an_area`]) are limited by
+//! **Area cooldown**: a caster's harmful area spells ([`harms_an_area`]) are limited by
 //! a cooldown, its type's `area_cooldown` in seconds (default [`DEFAULT_AREA_COOLDOWN`]), a
 //! status as every ability limit's (`ability.rs`): [`AREA_STATUS`], given `ceil(cooldown /
 //! eases)` degrees, as a spinning's (`spin.rs`). Only a caster has one.
@@ -65,15 +65,10 @@ pub(super) fn resolve(content: &Content, spec: &CreatureSpec) -> Result<Vec<Spel
         }
         _ => {}
     }
-    let mut spells = Vec::with_capacity(spec.spells.len());
-    for name in &spec.spells {
-        let spell = (content.spell_id(name))
-            .ok_or_else(|| format!("creature `{id}`: spells: unknown spell `{name}`"))?;
-        castable(content.spell(spell))
-            .map_err(|why| format!("creature `{id}`: spells: `{name}` {why}"))?;
-        spells.push(spell);
+    for spell in spec.spells.iter().map(|s| content.spell(s.id())) {
+        castable(spell).map_err(|why| format!("creature `{id}`: spells: `{}` {why}", spell.id))?;
     }
-    Ok(spells)
+    Ok(spec.spells.iter().map(|s| s.id()).collect())
 }
 
 /// Whether a creature can cast `def` (module docs), else why not.

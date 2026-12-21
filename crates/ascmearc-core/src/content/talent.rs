@@ -3,13 +3,14 @@
 //! tree, prerequisites ([`Needs`]) that must all hold when it is chosen, and typed effects ([`TalentEffect`]) summed by [`crate::talent::TalentMods`] and
 //! read where the rules already read what magic items do. A talent may name the systems it
 //! touches from the list in the settings file (the wiki's matrix reads them). The loader checks
-//! only that the data is well formed: what it names resolves (#1205). Without the files there
+//! only that the data is well formed: what it names resolves. Without the files there
 //! are no talents, and no level asks for one.
 
 use super::de::OneOrMany;
 use super::table::Table;
 use super::{
-    ActionKind, Content, ContentError, ItemKind, ResourceId, Role, StatusId, WeaponSkillId,
+    ActionKind, Content, ContentError, ItemKind, Ref, ResourceDef, ResourceId, Role, SkillDef,
+    StatusDef, StatusId, WeaponSkillId,
 };
 use crate::lang::{Arg, Msg, Phrase};
 use crate::skills::SkillId;
@@ -189,7 +190,7 @@ impl Choice {
     }
 }
 
-/// What a talent does, one typed effect, of one area (#1495): each area's enum is in its own
+/// What a talent does, one typed effect, of one area: each area's enum is in its own
 /// module under `talent/` with its sum ([`crate::talent::TalentMods`]'s field of the area) and
 /// its one read per kind. A new kind is a variant of its area's enum, its field and its arm in
 /// the area's sum, its wiki words in `xtask/src/wiki/talents/<area>.rs`, and its one read.
@@ -249,7 +250,7 @@ pub enum TalentEffect {
 
 /// A talent's own active (the abilities menu's Talents group), used as
 /// [`crate::action::Action::UseTalent`] with the one verb every ability use has
-/// (`use:vigour`, `use:blood_magic`; #644).
+/// (`use:vigour`, `use:blood_magic`).
 #[derive(
     Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, Deserialize,
 )]
@@ -308,7 +309,7 @@ pub enum SongOn {
     /// The singer suffers its status (Inspire).
     #[serde(rename = "self")]
     Singer,
-    /// Every hostile creature that hears it checks against it (the Lullaby, #873).
+    /// Every hostile creature that hears it checks against it (the Lullaby).
     Hearers,
 }
 
@@ -500,42 +501,16 @@ impl TalentEffect {
             )
     }
 
-    /// Whether what it names resolves in `content` (statuses, resources, damage types, skills,
-    /// weapon skills, races, lights, spells, effects), its times parse, and its choice-keyed
-    /// forms have the choice they read; content without a table has nothing to check those ids
-    /// by: they stay, and do nothing. Numbers are the data author's (#1205): only a die's sides
-    /// and a divisor are kept from 0.
+    /// Whether what it names resolves in `content` (weapon skills, races, effects), its times
+    /// parse, and its choice-keyed forms have the choice they read; content without a table has
+    /// nothing to check those ids by: they stay, and do nothing. Numbers are the data author's:
+    /// only a die's sides and a divisor are kept from 0.
     pub(super) fn check(&self, content: &Content, choice: Option<Choice>) -> Result<(), String> {
-        let status = |id: &str| {
-            (content.status_ids().next().is_none() || content.status_id(id).is_some())
-                .then_some(())
-                .ok_or_else(|| format!("names an unknown status `{id}`"))
-        };
-        let resource = |id: &str| {
-            (content.resources().is_empty() || content.resource_id(id).is_some())
-                .then_some(())
-                .ok_or_else(|| format!("names an unknown resource `{id}`"))
-        };
-        let damage_type = |id: &str| {
-            (content.damage_types().is_empty() || content.damage_type_id(id).is_some())
-                .then_some(())
-                .ok_or_else(|| format!("names an unknown damage type `{id}`"))
-        };
-        let light = |id: &str| {
-            (content.light_presets().is_empty() || content.light_id(id).is_some())
-                .then_some(())
-                .ok_or_else(|| format!("names an unknown light preset `{id}`"))
-        };
         let weapon_skill = |id: &str| {
             let table = content.weapon_skills();
             (table.skills().is_empty() || table.id(id).is_some())
                 .then_some(())
                 .ok_or_else(|| format!("names an unknown weapon skill `{id}`"))
-        };
-        let skill = |id: &str| {
-            (content.skills().is_empty() || content.skill_id(id).is_some())
-                .then_some(())
-                .ok_or_else(|| format!("names an unknown skill `{id}`"))
         };
         // A die's sides and a divisor: 0 would roll an empty range or divide by zero.
         let nonzero = |kind: &str, field: &str, v: u32| {
@@ -563,34 +538,6 @@ impl TalentEffect {
                     .then_some(())
                     .ok_or_else(|| "`trample`: `chance` is 1 to 100, `steps` 1 to 10".into())
             }
-            TalentEffect::Resource(ResourceEffect::GrantsResource { resource: id })
-            | TalentEffect::Martial(MartialEffect::FlurryCost { resource: id, .. })
-            | TalentEffect::Martial(MartialEffect::CatchMissiles { resource: id, .. })
-            | TalentEffect::Martial(MartialEffect::Rage { resource: id, .. })
-            | TalentEffect::Resource(ResourceEffect::ResourceBuild { resource: id, .. })
-            | TalentEffect::Resource(ResourceEffect::ResourceMax { resource: id, .. })
-            | TalentEffect::Resource(ResourceEffect::ResourceStart { resource: id, .. })
-            | TalentEffect::Resource(ResourceEffect::ResourceRate { resource: id, .. }) => {
-                resource(id)
-            }
-            TalentEffect::Ally(AllyEffect::Sic { status: id, .. })
-            | TalentEffect::Song(SongEffect::Virtuoso { status: id })
-            | TalentEffect::Vigour(VigourEffect::Vigour { cooldown: id, .. })
-            | TalentEffect::Stealth(StealthEffect::SneakKillStatus { status: id })
-            | TalentEffect::Martial(MartialEffect::WindStep { status: id })
-            | TalentEffect::Martial(MartialEffect::QuiveringPalm { status: id, .. })
-            | TalentEffect::Martial(MartialEffect::StunningStrike { status: id, .. })
-            | TalentEffect::Martial(MartialEffect::WarCry { status: id, .. })
-            | TalentEffect::Offence(OffenceEffect::StatusDamage { status: id, .. })
-            | TalentEffect::Senses(SensesEffect::Scent { status: id, .. })
-            | TalentEffect::Vigour(VigourEffect::StatusEases { status: id, .. })
-            | TalentEffect::Vigour(VigourEffect::StatusLasts { status: id, .. })
-            | TalentEffect::Offence(OffenceEffect::Brace { status: id, .. })
-            | TalentEffect::Vigour(VigourEffect::NoPenalty { status: id })
-            | TalentEffect::Offence(OffenceEffect::CriticalStatus { status: id })
-            | TalentEffect::Offence(OffenceEffect::Grip { status: id })
-            | TalentEffect::Vigour(VigourEffect::Reprieve { status: id, .. })
-            | TalentEffect::Faith(FaithEffect::HolyWrath { status: id, .. }) => status(id),
             // A song a talent cheapens is checked as the songs load (`content/song.rs`).
             TalentEffect::Song(SongEffect::CheaperSong { by, .. }) => match by {
                 1..=100 => Ok(()),
@@ -630,10 +577,9 @@ impl TalentEffect {
             TalentEffect::Faith(FaithEffect::PietyGain { percent }) if *percent > 1000 => Err(
                 format!("`piety_gain`: `percent` must be 0 to 1000, not {percent}"),
             ),
-            TalentEffect::Growth(GrowthEffect::Skill { skill: name, .. }) => match (name, choice) {
-                (Some(name), _) => skill(name),
-                (None, Some(Choice::Skill)) => Ok(()),
-                (None, _) => Err(
+            TalentEffect::Growth(GrowthEffect::Skill { skill: None, .. }) => match choice {
+                Some(Choice::Skill) => Ok(()),
+                _ => Err(
                     "`skill` names a skill, or is for the chosen one: `choice = \"skill\"`".into(),
                 ),
             },
@@ -646,18 +592,9 @@ impl TalentEffect {
                 // Its weapons are checked once the objects load (`check_heirlooms`).
                 Ok(())
             }
-            // Its tools are checked once the objects load (`check_trades`).
-            TalentEffect::Craft(CraftEffect::Trade { skill: name, .. }) => skill(name),
             TalentEffect::Growth(GrowthEffect::WeaponValues { skills, .. }) => {
                 skills.iter().try_for_each(|id| weapon_skill(id))
             }
-            TalentEffect::Growth(GrowthEffect::TakeUpSkills { except, .. }) => {
-                except.iter().try_for_each(|id| skill(id))
-            }
-            TalentEffect::Growth(GrowthEffect::Trains { skill: name, .. }) => skill(name),
-            TalentEffect::Growth(GrowthEffect::SchoolMarks {
-                skill: Some(name), ..
-            }) => skill(name),
             TalentEffect::Offence(OffenceEffect::UnarmedDie { sides }) => {
                 nonzero("unarmed_die", "sides", u32::from(*sides))
             }
@@ -695,33 +632,16 @@ impl TalentEffect {
             TalentEffect::Offence(OffenceEffect::FreeBlow {
                 one_in: Some(n), ..
             }) => nonzero("free_blow", "one_in", *n),
-            TalentEffect::Martial(MartialEffect::Stillness { statuses, .. })
-            | TalentEffect::Martial(MartialEffect::Unstoppable { statuses, .. }) => {
-                statuses.iter().try_for_each(|id| status(id))
-            }
-            TalentEffect::Sign(SignEffect::Blaze {
-                damage_type: kind,
-                fire,
-                cooldown,
-                ..
-            }) => {
-                damage_type(kind)?;
-                light(fire)?;
-                status(cooldown)
-            }
-            TalentEffect::Senses(SensesEffect::InnerLight { light: l })
-            | TalentEffect::Senses(SensesEffect::LanternLight { light: l }) => light(l),
-            TalentEffect::Defence(DefenceEffect::Resist {
-                damage: Some(kind), ..
-            })
-            | TalentEffect::Offence(OffenceEffect::Penetration { damage: kind, .. }) => {
-                damage_type(kind)
-            }
             TalentEffect::Defence(DefenceEffect::Stance { stance }) => {
                 match content.stances().find(stance) {
                     Some(super::CombatStance::Martial(_)) => Ok(()),
                     _ => Err(format!("names no martial stance `{stance}`")),
                 }
+            }
+            TalentEffect::Defence(DefenceEffect::Resist {
+                damage: Some(kind), ..
+            }) if content.damage_type_id(kind).is_none() => {
+                Err(format!("names an unknown damage type `{kind}`"))
             }
             TalentEffect::Defence(DefenceEffect::Resist { damage: None, .. }) => match choice {
                 Some(Choice::Element) => Ok(()),
@@ -731,53 +651,26 @@ impl TalentEffect {
                         .into(),
                 ),
             },
-            TalentEffect::Sign(SignEffect::HornsGrace {
-                cures, cooldown, ..
-            }) => {
-                cures.iter().try_for_each(|id| status(id))?;
-                status(cooldown)
-            }
             TalentEffect::Sign(SignEffect::Stare { range, .. })
             | TalentEffect::Sign(SignEffect::FireBreath { range, .. })
                 if !(1..=40).contains(range) =>
             {
                 Err(format!("`range` must be 1 to 40, not {range}"))
             }
-            TalentEffect::Sign(SignEffect::Stare {
-                status: id,
-                cooldown,
-                ..
-            })
-            | TalentEffect::Sign(SignEffect::HoundsBay {
-                status: id,
-                cooldown,
-                ..
-            }) => {
-                status(id)?;
-                status(cooldown)
-            }
             TalentEffect::Sign(SignEffect::FireBreath {
                 damage_type: kind,
                 spell,
-                cooldown,
                 ..
             }) => {
-                damage_type(kind)?;
-                if super::SignActive::breath_of(kind).is_none() {
+                if content.damage_type_id(kind).is_none()
+                    || super::SignActive::breath_of(kind).is_none()
+                {
                     return Err(format!("no breath does `{kind}` damage"));
                 }
-                super::spell::check_effect(content, spell, super::effect::EffectShape::Bolt)?;
-                status(cooldown)
+                super::spell::check_effect(content, spell, super::effect::EffectShape::Bolt)
             }
-            TalentEffect::Vigour(VigourEffect::RiseFromAshes {
-                status: id,
-                spell,
-                damage_type: kind,
-                ..
-            }) => {
-                damage_type(kind)?;
-                super::spell::check_effect(content, spell, super::effect::EffectShape::Burst)?;
-                status(id)
+            TalentEffect::Vigour(VigourEffect::RiseFromAshes { spell, .. }) => {
+                super::spell::check_effect(content, spell, super::effect::EffectShape::Burst)
             }
             TalentEffect::Offence(OffenceEffect::Weapon { role, skill, .. }) => match skill {
                 Some(id) => weapon_skill(id),
@@ -798,9 +691,6 @@ impl TalentEffect {
                 skills.iter().try_for_each(|id| weapon_skill(id))
             }
             TalentEffect::Magic(MagicEffect::SpellMod(spec)) => spec.check(content),
-            TalentEffect::Magic(MagicEffect::SpellType { when, .. }) => {
-                when.iter().try_for_each(|id| damage_type(id))
-            }
             TalentEffect::Magic(MagicEffect::SpellHandWeapon { skill }) => match skill {
                 Some(id) => weapon_skill(id),
                 None if choice == Some(Choice::WeaponSkill) => Ok(()),
@@ -813,22 +703,10 @@ impl TalentEffect {
             TalentEffect::Offence(OffenceEffect::LauncherRange {
                 skill: Some(id), ..
             }) => weapon_skill(id),
-            // A spell ability names a spell of data/spells/ of its id (content without spells
-            // has nothing to check it by).
-            TalentEffect::Magic(MagicEffect::Spell { spell }) => {
-                if content.spells().is_empty() || content.spell_id(spell).is_some() {
-                    Ok(())
-                } else {
-                    Err(format!("`spell`: no spell `{spell}` in data/spells/"))
-                }
-            }
-            TalentEffect::Offence(OffenceEffect::UnarmedOnHit {
-                status: id, chance, ..
-            }) => {
-                if !(1..=100).contains(chance) {
-                    return Err(format!("`unarmed_on_hit`: chance {chance} is not 1 to 100"));
-                }
-                status(id)
+            TalentEffect::Offence(OffenceEffect::UnarmedOnHit { chance, .. })
+                if !(1..=100).contains(chance) =>
+            {
+                Err(format!("`unarmed_on_hit`: chance {chance} is not 1 to 100"))
             }
             TalentEffect::Senses(SensesEffect::Vision { profile }) => content
                 .vision(profile)
@@ -903,7 +781,7 @@ impl Need {
 
     /// The prerequisite in words, as a refusal and the Talents page say it, a
     /// `character.talent_needs_*` message: "Toughness 14", "Hardy", "Stealth 25", "to be a
-    /// dwarf". A weapon skill is said as its label (#2000); an `any_weapon_skill`'s words are the
+    /// dwarf". A weapon skill is said as its label; an `any_weapon_skill`'s words are the
     /// data's text inside it.
     pub fn message(&self, content: &Content) -> Msg {
         use crate::msg;
@@ -921,7 +799,7 @@ impl Need {
             Need::Skill(id, value) => Msg::new(msg::character::TALENT_NEEDS_SKILL)
                 .role("skill", content.skill_phrase(*id))
                 .role("value", number(u32::from(*value))),
-            // The weapon skill as a label, as the data writes it ("Twin Blades", #2000).
+            // The weapon skill as a label, as the data writes it ("Twin Blades").
             Need::WeaponSkill(id, rank) => Msg::new(msg::character::TALENT_NEEDS_WEAPON_SKILL)
                 .role("skill", content.weapon_skill_phrase(*id))
                 .role("rank", number(u32::from(*rank))),
@@ -1364,7 +1242,7 @@ struct TalentSpec {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CostSpec {
-    id: String,
+    id: Ref<ResourceDef>,
     #[serde(default)]
     cost: u16,
 }
@@ -1374,13 +1252,12 @@ struct CostSpec {
 #[derive(Deserialize)]
 struct EffectSpec {
     #[serde(rename = "while", default)]
-    under: Option<String>,
+    under: Option<Ref<StatusDef>>,
     #[serde(flatten)]
     effect: TalentEffect,
 }
 
-/// `effects` split into the plain ones and those under a status, each checked; a `while` on
-/// content without statuses has nothing to check it by, and its effect does nothing.
+/// `effects` split into the plain ones and those under a status, each checked.
 #[allow(clippy::type_complexity)]
 fn split_effects(
     specs: Vec<EffectSpec>,
@@ -1390,21 +1267,18 @@ fn split_effects(
     let (mut plain, mut under) = (Vec::new(), Vec::new());
     for spec in specs {
         spec.effect.check(content, choice)?;
-        let Some(name) = spec.under else {
+        let Some(status) = spec.under else {
             plain.push(spec.effect);
             continue;
         };
         if !spec.effect.may_be_conditional() {
             return Err(format!(
-                "`while = \"{name}\"` is only for an effect the talents' sum reads, not {:?}",
+                "`while = \"{}\"` is only for an effect the talents' sum reads, not {:?}",
+                content.status(status.id()).id,
                 spec.effect
             ));
         }
-        match content.status_id(&name) {
-            Some(status) => under.push((status, spec.effect)),
-            None if content.status_ids().next().is_none() => {}
-            None => return Err(format!("`while` names an unknown status `{name}`")),
-        }
+        under.push((status.id(), spec.effect));
     }
     Ok((plain, under))
 }
@@ -1423,7 +1297,7 @@ struct NeedsSpec {
     /// A race the character must not be.
     not_race: Option<String>,
     /// A skill the race must not teach everyone (a Crafts trade's own).
-    race_lacks: Option<String>,
+    race_lacks: Option<Ref<SkillDef>>,
     /// One vision profile or several, any one of which will do.
     eyes: Option<OneOrMany<String>>,
     class: Option<String>,
@@ -1549,15 +1423,8 @@ fn resolve_needs(
         None => None,
     };
     // A skill no race teaches everyone asks nothing: the need is left out, and so are its words.
-    let race_lacks = match &spec.race_lacks {
-        Some(_) if content.skills().is_empty() => None,
-        Some(name) => {
-            let id = (content.skill_id(name))
-                .ok_or_else(|| format!("`race_lacks`: unknown skill `{name}`"))?;
-            content.races().teaching(id).next().map(|_| id)
-        }
-        None => None,
-    };
+    let race_lacks = (spec.race_lacks.map(|s| s.id()))
+        .filter(|&id| content.races().teaching(id).next().is_some());
     let eyes = spec
         .eyes
         .as_ref()
@@ -1736,21 +1603,6 @@ pub(super) fn parse<'a>(
         let needs = resolve_needs(spec.needs, &book.list, content).map_err(err)?;
         let (effects, effects_while) =
             split_effects(spec.effects, content, spec.choice).map_err(err)?;
-        let resource = match &spec.resource {
-            None => None,
-            Some(cost) => {
-                let resource = content.resource_id(&cost.id).ok_or_else(|| {
-                    err(format!(
-                        "costs a resource `{}` that is not in data/resources.toml",
-                        cost.id
-                    ))
-                })?;
-                Some(ResourceCost {
-                    resource,
-                    amount: cost.cost,
-                })
-            }
-        };
         book.list.fill([TalentDef {
             id: spec.id,
             name: spec.name,
@@ -1767,7 +1619,10 @@ pub(super) fn parse<'a>(
             systems,
             granted: spec.granted,
             flaw: spec.flaw,
-            resource,
+            resource: (spec.resource).map(|c| ResourceCost {
+                resource: c.id.id(),
+                amount: c.cost,
+            }),
             side: spec.side,
         }]);
     }
@@ -2007,7 +1862,7 @@ systems = ["hit_points"]
         );
     }
 
-    /// `ally_mod` that gives its allies nothing is refused (#3020).
+    /// `ally_mod` that gives its allies nothing is refused.
     #[test]
     fn an_ally_mod_of_nothing_is_refused() {
         let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
@@ -2020,7 +1875,7 @@ systems = ["hit_points"]
     }
 
     /// A stamina discount names the weapon actives it cheapens: none for every one is gone with
-    /// Drillmaster (#3009).
+    /// Drillmaster.
     #[test]
     fn a_weapon_stamina_naming_no_abilities_is_refused() {
         let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
@@ -2032,7 +1887,7 @@ systems = ["hit_points"]
         assert!(e.contains("missing field `abilities`"), "{e}");
     }
 
-    /// No talent raises its own casts' rungs any more (#3112: Empower and Archmage are gone): a
+    /// No talent raises its own casts' rungs any more (Empower and Archmage are gone): a
     /// `spell_mod` with `rungs` is refused at load.
     #[test]
     fn spell_mod_refuses_rungs() {
@@ -2045,7 +1900,7 @@ systems = ["hit_points"]
         assert!(e.contains("unknown field `rungs`"), "{e}");
     }
 
-    /// Hallowed ground is gone with Sanctuary (#3118): a `sanctuary` effect is refused at load.
+    /// Hallowed ground is gone with Sanctuary: a `sanctuary` effect is refused at load.
     #[test]
     fn a_sanctuary_effect_is_unknown() {
         let text = "[[talent]]\nid = \"x\"\nname = \"X\"\ntree = \"vigour\"\ndescription = \"d\"\n\
@@ -2100,21 +1955,21 @@ systems = ["hit_points"]
         assert!(
             bad("effects = [{ kind = \"skill\", value = 25 }]").contains("`choice = \"skill\"`")
         );
-        // The Shadow and Wayfarer effects name what exists (#239).
+        // The Shadow and Wayfarer effects name what exists.
         assert!(
             bad("effects = [{ kind = \"terrain_as\", terrains = [\"lava\", \"bog\"], like = \"floor\" }]")
                 .contains("unknown terrain `bog`")
         );
         assert!(
             bad("effects = [{ kind = \"lantern_light\", light = \"sun\" }]")
-                .contains("unknown light preset")
+                .contains("unknown light `sun`")
         );
-        // The element gifts' (#268): Blaze names what exists.
+        // The element gifts': Blaze names what exists.
         let blaze = |fields: &str| bad(&format!("effects = [{{ kind = \"blaze\", {fields} }}]"));
         let ok = "damage = \"2d6\", damage_type = \"fire\", spell = \"blaze\", \
                   fire = \"arrow_fire\", burns = 60, cooldown = \"burnt_out\"";
         let fields = ok.replace("\"arrow_fire\"", "\"sun\"");
-        assert!(blaze(&format!("radius = 1, {fields}")).contains("unknown light preset"));
+        assert!(blaze(&format!("radius = 1, {fields}")).contains("unknown light `sun`"));
         let fields = ok.replace("\"burnt_out\"", "\"smouldering\"");
         assert!(blaze(&format!("radius = 1, {fields}")).contains("unknown status"));
         let fields = ok.replace("\"fire\",", "\"plasma\",");
@@ -2270,10 +2125,10 @@ systems = ["hit_points"]
     }
 
     /// Every effect kind of [`TalentEffect`] is documented in `data/talents/README.toml`, the
-    /// content's schema notes (#1535): a comment line `#   kind ...` names it. The kinds are
-    /// read from the sources, each area's enum's variants in snake case as serde names them
-    /// (#1495), and each area's `KINDS` are checked against them; together they are
-    /// [`TalentEffect::kinds`], every kind once.
+    /// content's schema notes: a comment line `#   kind ...` names it. The kinds are
+    /// read from the sources, each area's enum's variants in snake case as serde names them, and
+    /// each area's `KINDS` are checked against them; together they are [`TalentEffect::kinds`],
+    /// every kind once.
     #[test]
     fn readme_documents_every_effect_kind() {
         let readme = include_str!("../../../../assets/data/talents/README.toml");

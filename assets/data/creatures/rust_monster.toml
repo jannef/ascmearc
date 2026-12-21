@@ -1,7 +1,7 @@
-# The second wave (#1138, the dread design §15 and §12 D14). A long-legged, armoured insect with
-# a feathered tail and two long feelers that seek out iron: what it touches rusts, and what
-# touches it rusts too (`corrodes`, both ways). It kills no one; it costs the smith's bill. Fight
-# it with wood, bare hands, or spells, or in mithril; it is quick and comes to your iron.
+# The second wave (the dread design §15 and §12 D14). A long-legged, armoured insect with a
+# feathered tail and two long feelers that seek out iron: what it touches rusts, and what touches it
+# rusts too (`corrodes`, both ways). It kills no one; it costs the smith's bill. Fight it with wood,
+# bare hands, or spells, or in mithril; it is quick and comes to your iron.
 [[creature]]
 id = "rust_monster"
 level = 12

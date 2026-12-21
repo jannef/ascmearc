@@ -1,4 +1,4 @@
-//! Forms (#3022; `world/health/form.rs`): a status's `form` names the
+//! Forms (`world/health/form.rs`): a status's `form` names the
 //! creature type whose body its bearer takes while it lasts, `data/rules/polymorph.toml`
 //! `[beast]` the actions a beast's body cannot take, and `[temporary]` those no temporary form
 //! can (its gear melded, it has no pack). Every body takes the stairs: `stairs` is refused in a
@@ -13,7 +13,7 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub(super) struct BlocksSpec {
     #[serde(default)]
-    blocks: Vec<String>,
+    blocks: Vec<ActionKind>,
 }
 
 const PATH: &str = "data/rules/polymorph.toml";
@@ -73,11 +73,10 @@ impl Content {
 /// Table `table`'s action ids, resolved; never `stairs`.
 fn blocks(table: &str, spec: &BlocksSpec) -> Result<Vec<ActionKind>, ContentError> {
     let err = |m: String| ContentError::new(PATH, format!("`{table}`: {m}"));
-    let blocks = super::status::blocks(&spec.blocks).map_err(err)?;
-    if blocks.contains(&ActionKind::Stairs) {
+    if spec.blocks.contains(&ActionKind::Stairs) {
         return Err(err(never_stairs()));
     }
-    Ok(blocks)
+    Ok(spec.blocks.clone())
 }
 
 fn never_stairs() -> String {

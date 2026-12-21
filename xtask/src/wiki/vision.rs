@@ -119,7 +119,7 @@ pub(super) fn light_name(content: &Content, id: LightId) -> String {
         return name;
     }
     let statuses: Vec<&str> = (content.status_defs().iter())
-        .filter(|s| s.light == Some(id))
+        .filter(|s| s.light.map(|r| r.id()) == Some(id))
         .map(|s| s.name.as_str())
         .collect();
     if !statuses.is_empty() {
@@ -186,7 +186,7 @@ pub(super) fn your_light(content: &Content, id: LightId) -> Option<String> {
     let tended: Vec<&str> = (content.talents().iter())
         .filter(|(_, t)| {
             (t.effects.iter())
-                .any(|e| matches!(e, TalentEffect::Senses(SensesEffect::LanternLight { light }) if *light == preset.id))
+                .any(|e| matches!(e, TalentEffect::Senses(SensesEffect::LanternLight { light }) if content.light(light.id()).id == preset.id))
         })
         .map(|(_, t)| t.name.as_str())
         .collect();

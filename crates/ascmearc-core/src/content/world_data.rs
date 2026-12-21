@@ -34,7 +34,7 @@ pub fn parse_rock(id: &str) -> Option<(Chunk, i32)> {
     parts.next().is_none().then_some((Chunk::new(x, y), z))
 }
 
-/// The land a placed level keeps on every side of its chunk (#3222):
+/// The land a placed level keeps on every side of its chunk:
 /// the rim (1), a road port's stub (3), a road two cells wide along the level (2), the cleared
 /// ring beside a road (1), and one spare (1). A placed level is at most `CHUNK - 2 × MARGIN`
 /// across, 104 × 104.
@@ -44,7 +44,7 @@ pub const MARGIN: i32 = 8;
 /// ([`Watercourse`]): the land beyond knows nothing of any other.
 const WATER: [&str; 4] = ["water", "deep_water", "shallow_water", "running_water"];
 
-/// A placed level's **watercourse** (#3602): its running water off two edges of its map, in by
+/// A placed level's **watercourse**: its running water off two edges of its map, in by
 /// one and out by the other as the map's flow runs. It is the course of the river the overworld
 /// map runs into its square and on out of it (`mapgen/local/course.rs`), so the river runs on
 /// through the level as the level's own water.
@@ -103,7 +103,7 @@ pub struct WorldDef {
     levels: BTreeMap<Chunk, String>,
     /// The location squares, by chunk: the level each one's entrance leads to.
     locations: BTreeMap<Chunk, String>,
-    /// The towns' outskirts, by chunk (#3222): the placed level
+    /// The towns' outskirts, by chunk: the placed level
     /// whose place the square is, and the outdoor vaults sited in it.
     outskirts: BTreeMap<Chunk, (String, Vec<String>)>,
 }
@@ -228,8 +228,8 @@ impl Content {
     }
 
     /// The way from square `c` of campaign `campaign`'s surface to the town whose outskirts it
-    /// is (each of x and y -1, 0, or 1), and the vaults sited in it (#3222,
-    /// `mapgen/local/outskirts.rs`); `None` for a square that is none.
+    /// is (each of x and y -1, 0, or 1), and the vaults sited in it
+    /// (`mapgen/local/outskirts.rs`); `None` for a square that is none.
     pub fn outskirts_at(
         &self,
         campaign: &str,
@@ -485,10 +485,10 @@ impl Content {
         }
     }
 
-    /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads
-    /// (#3222): every run of `dirt_road` along an edge of its map
-    /// is one cell (a track end) or two (a **road end**), and a level whose square has a road
-    /// beside it on the overworld (any of the eight neighbours) has at least one road end.
+    /// Level `id` (`level`), placed in overworld square `at` of `map`, meets the roads: every run
+    /// of `dirt_road` along an edge of its map is one cell (a track end) or two (a **road end**),
+    /// and a level whose square has a road beside it on the overworld (any of the eight neighbours)
+    /// has at least one road end.
     fn check_road_ends(
         &self,
         map: &LevelTemplate,

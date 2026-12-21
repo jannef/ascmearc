@@ -7,7 +7,7 @@
 //!
 //! ```toml
 //! game_version = "0.29.0" # the build that wrote the file; an older build never heals it
-//! font_px = 18            # logical pixels, 12 to 36
+//! font_px = 18            # logical pixels, `MIN_FONT_PX` to `MAX_FONT_PX`
 //! reduced_effects = false # preset: forces every effect below off, and basic lighting
 //! reduce_motion_sickness = false # effects that move the whole view off (`view_motion`)
 //! lighting = "basic"      # "basic" (per cell, smoothed) or "dynamic" (lights drawn per pixel)
@@ -75,6 +75,7 @@ use crate::client::watch::{Seen, Tracked};
 use crate::input::Bindings;
 use crate::storage::{self, Backend, Folder};
 use crate::ui::text::{UiText, settings as T, ui_with};
+use ascmearc_core::content::{DrawnLight, QualityLimits};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
 pub use audio::AudioSettings;
@@ -119,8 +120,8 @@ pub struct Settings {
     /// The mods turned on, by folder name, in the order they are laid (desktop; `mods.rs`). Set by
     /// the Mods screen's Apply once the content has loaded with them.
     pub mods: Vec<String>,
-    /// What the graphics may cost (the particles' budgets), and where that came from
-    /// (`graphics_quality.rs`).
+    /// What the graphics may cost (the particles' budgets, the costly passes drawn), and where
+    /// that came from (`graphics_quality.rs`).
     pub graphics_quality: GraphicsQuality,
     pub quality_source: QualitySource,
     /// The scene's samples a pixel, and where that came from (`multisampling.rs`): picked as
@@ -278,6 +279,16 @@ impl EffectSwitches {
         }
     }
 
+    /// The switches as the graphics quality's row (`drawn`) lets them be: each as set where
+    /// its pass is drawn, off where it is not.
+    pub fn within(self, drawn: &QualityLimits) -> Self {
+        Self {
+            glow: self.glow && drawn.glow,
+            distortion: self.distortion && drawn.distortion,
+            ..self
+        }
+    }
+
     /// The setting names, for the file.
     const KEYS: [&'static str; 11] = [
         "glyph_animation",
@@ -333,33 +344,27 @@ impl Settings {
         effects
     }
 
-    /// How the map reads its light: flat at the lowest graphics quality (the game's light as
-    /// it is, one read a pixel), else as the lighting setting says
-    /// ([`Settings::effective_lighting`]).
-    pub fn light_mode(&self, force_reduced: bool) -> crate::frontend::LightMode {
+    /// How the map reads its light: as the lighting setting says
+    /// ([`Settings::effective_lighting`]), and no more than the graphics quality draws (`most`).
+    pub fn light_mode(&self, force_reduced: bool, most: DrawnLight) -> crate::frontend::LightMode {
         use crate::frontend::LightMode;
-        match (
-            self.graphics_quality,
-            self.effective_lighting(force_reduced),
-        ) {
-            (GraphicsQuality::Low, _) => LightMode::Flat,
-            (_, Lighting::Dynamic) => LightMode::Dynamic,
-            (_, Lighting::Basic) => LightMode::Basic,
+        let set = match self.effective_lighting(force_reduced) {
+            Lighting::Dynamic => DrawnLight::Dynamic,
+            Lighting::Basic => DrawnLight::Basic,
+        };
+        match set.min(most) {
+            DrawnLight::Flat => LightMode::Flat,
+            DrawnLight::Basic => LightMode::Basic,
+            DrawnLight::Dynamic => LightMode::Dynamic,
         }
     }
 
-    /// Whether noticed creatures shade the light behind them: never with reduced effects
-    /// (`force_reduced` as above), nor at the lowest graphics quality.
-    pub fn creature_shadows(&self, force_reduced: bool) -> bool {
-        !(force_reduced || self.reduced_effects) && self.graphics_quality != GraphicsQuality::Low
-    }
-
-    /// Whether open cells beside solid terrain are drawn shadowed (docs/dev/rendering.md
-    /// "The effects, one line each"):
-    /// never with reduced effects (`force_reduced` as above), nor at the lowest graphics
-    /// quality, which draws the game's light and no more.
-    pub fn corner_shadows(&self, force_reduced: bool) -> bool {
-        !(force_reduced || self.reduced_effects) && self.graphics_quality != GraphicsQuality::Low
+    /// Whether noticed creatures shade the light behind them and open cells beside solid
+    /// terrain are drawn shadowed (docs/dev/rendering.md "The effects, one line each"): never
+    /// with reduced effects (`force_reduced` as above), nor where the graphics quality draws
+    /// the game's light and no more (`most`).
+    pub fn shadows(&self, force_reduced: bool, most: DrawnLight) -> bool {
+        !(force_reduced || self.reduced_effects) && most > DrawnLight::Flat
     }
 
     /// The lighting drawn: as set, basic with reduced effects (`force_reduced` as above).
@@ -1170,6 +1175,48 @@ mod tests {
         assert!(!s.effective_effects(true).blood && !s.effective_effects(false).blood);
         // Turning the preset off again restores the individual switches.
         assert!(s.effective_effects(false).glow);
+    }
+
+    /// The graphics quality decides what is drawn: the player's switches turn a pass off where
+    /// the quality draws it, never on where it does not.
+    #[test]
+    fn the_quality_draws_no_more_than_its_row() {
+        use crate::frontend::LightMode;
+        let row = |glow| QualityLimits {
+            glow,
+            distortion: false,
+            ..ascmearc_core::content::ParticleLimits::default().quality(GraphicsQuality::Max)
+        };
+        let mut s = Settings::default();
+        let e = s.effective_effects(false).within(&row(true));
+        assert_eq!(
+            e,
+            EffectSwitches {
+                distortion: false,
+                ..EffectSwitches::ALL_ON
+            }
+        );
+        s.effects.glow = false;
+        assert!(!s.effective_effects(false).within(&row(true)).glow);
+        s.effects.glow = true;
+        assert!(!s.effective_effects(false).within(&row(false)).glow);
+        // The light: the lesser of the setting's and the quality's.
+        let modes = |s: &Settings| {
+            [DrawnLight::Flat, DrawnLight::Basic, DrawnLight::Dynamic]
+                .map(|m| s.light_mode(false, m))
+        };
+        s.lighting = Lighting::Dynamic;
+        let all = [LightMode::Flat, LightMode::Basic, LightMode::Dynamic];
+        assert_eq!(modes(&s), all);
+        s.lighting = Lighting::Basic;
+        assert_eq!(
+            modes(&s),
+            [LightMode::Flat, LightMode::Basic, LightMode::Basic]
+        );
+        // No shadows in flat light, nor with reduced effects.
+        assert!(s.shadows(false, DrawnLight::Basic));
+        assert!(!s.shadows(false, DrawnLight::Flat));
+        assert!(!s.shadows(true, DrawnLight::Dynamic));
     }
 
     /// Reduce motion sickness turns off only the effects that move the whole view; reduced

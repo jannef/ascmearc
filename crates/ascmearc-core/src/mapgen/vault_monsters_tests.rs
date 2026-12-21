@@ -368,8 +368,7 @@ fn a_pool_s_route_is_walked_by_every_draw_and_turns_with_the_vault() {
 #[test]
 fn no_hidden_trap_lies_on_a_route_a_pool_s_map_writes() {
     // Every cell drawn (no `count`), walking a written route, on a floor thick with traps: the
-    // draws come after the traps, so `hide_traps` keeps off the route from every marked cell
-    // (#2070).
+    // draws come after the traps, so `hide_traps` keeps off the route from every marked cell.
     let vault = "name = \"Hall\"\nmap = '''\n########\n#mmmmmm#\n#......#\n###+####\n'''\n\
          [legend]\n\"m\" = { terrain = \"floor\", monsters = { pool = \"goblin\" }, \
          route = \"S1 N1\" }\n";

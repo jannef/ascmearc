@@ -1,10 +1,10 @@
-# The fixed words core picks from a few (#1996): a stat's name, abbreviation, and comparative, a
-# burden's and a hunger's name, how hurt a creature looks, a span of time, a resistance, an item's
-# rarity, what a status keeps one from doing, an alignment band, the weather, a compass
-# direction, the abilities menu's sources, and the chance of a study. Core passes
-# them as message ids (`Stat::name`, `Burden::name`, `Hunger::name`, `Health::word`,
-# `Duration::spoken`, `ResistanceWord::word`, `Rarity::word`, `ActionKind::doing`,
-# `Band::name`, `Weather::name`, `Dir::compass_word`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
+# The fixed words core picks from a few: a stat's name, abbreviation, and comparative, a burden's
+# and a hunger's name, how hurt a creature looks, a span of time, a resistance, an item's rarity,
+# what a status keeps one from doing, an alignment band, the weather, a compass direction, the
+# abilities menu's sources, and the chance of a study. Core passes them as message ids
+# (`Stat::name`, `Burden::name`, `Hunger::name`, `Health::word`, `Duration::spoken`,
+# `ResistanceWord::word`, `Rarity::word`, `ActionKind::doing`, `Band::name`, `Weather::name`,
+# `Dir::compass_word`, `Source::name`, `StudyRules::words`), nested in the line or the screen entry
 # that says them (`docs/dev/localization.md` "Nested messages"). A word is lower case, as it stands
 # in a sentence; a label asks `Bare` for its capital ("Strength", "Not hungry"). Ids alphabetical
 # (`docs/dev/localization.md` "Literal lines").

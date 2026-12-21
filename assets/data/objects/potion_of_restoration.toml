@@ -1,6 +1,5 @@
-# A potion of restoration (the potions wave 2 design §4.2): the scroll of
-# restoration's cleanse, drunk: stat damage mended, drained points back, Stiffening ended.
-# Restoration is mint.
+# A potion of restoration: the scroll of restoration's cleanse, drunk: stat damage mended, drained
+# points back, Stiffening ended. Restoration is mint.
 [[object]]
 id = "potion_of_restoration"
 name = "potion of restoration"

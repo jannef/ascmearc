@@ -70,7 +70,7 @@ const WADING: u32 = 6;
 const CLEARING: u32 = 4;
 
 /// A way from the rim cells `from` (a way port's) to the middle that may wade but prefers dry
-/// ground (the fen, #2640): the cheapest path where a cell of
+/// ground (the fen): the cheapest path where a cell of
 /// water costs [`WADING`] and an obstacle [`CLEARING`], cleared down to the ground, deep water
 /// forded. Where it would wade more than `wade` cells in a row, a cell is left dry (the area's
 /// ground, any deep water beside it made shallow), so a side always has a mostly dry way in.
@@ -268,7 +268,7 @@ pub(super) fn join_banks(land: &mut Land, (start, banks): (Pos, &[Pos]), last: b
     Some(())
 }
 
-/// The banks a river's band parts the square into (#3433), but the one `start` lies on: for each
+/// The banks a river's band parts the square into, but the one `start` lies on: for each
 /// piece of the square the band's deep water (`divide`) leaves (4-connected) that has a walkable
 /// rim cell, its first one, row by row. The river is crossed by a bridge or a ford, or swum: a
 /// bank need not be joined to the other, only in itself, and it keeps its own ways out on the
@@ -284,10 +284,11 @@ pub(super) fn banks(land: &Land, divide: &Grid<bool>, start: Pos) -> Vec<Pos> {
 #[cfg(test)]
 pub(super) fn banks_of(
     level: &LevelTemplate,
-    content: &Content,
+    view: crate::content::View<'_, '_>,
     (setting, kit): (&super::Setting, super::Kit),
 ) -> Vec<Pos> {
-    let mut land = Land::new(content, kit, setting.world, setting.ground, setting.size);
+    let content = view.content();
+    let mut land = Land::new(view, kit, setting.world, setting.ground, setting.size);
     let divide = super::water::sides(&mut land, setting);
     let terrain = &level.terrain;
     let size = (terrain.width(), terrain.height());

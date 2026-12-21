@@ -2,15 +2,13 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/offence.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::{Content, Role};
+use ascmearc_core::content::{Content, Ref, Role, StatusDef};
 use ascmearc_core::talent::{OffenceEffect, WayAttacks};
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         OffenceEffect::MeleeDamage { value } => format!("melee damage {}", signed(value)),
         OffenceEffect::Ferocity { value } => format!(
@@ -247,9 +245,7 @@ pub(super) fn text(content: &Content, effect: &OffenceEffect) -> String {
             format!("your confirmed criticals: penetration {}", signed(value))
         }
         OffenceEffect::Penetration { damage, value } => {
-            let name = (content.damage_type_id(&damage)).map_or(damage.clone(), |d| {
-                content.damage_type(d).name.to_lowercase()
-            });
+            let name = content.damage_type(damage.id()).name.to_lowercase();
             format!(
                 "blows that can do {name} damage: penetration {}",
                 signed(value)

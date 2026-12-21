@@ -1,8 +1,7 @@
-# The leftover fiends (#450). A tiger-headed fiend in fine clothes, its hands turned backward,
-# that lives among men by deceit: a caster (its spells announced until creature magic is
-# designed) whose gaze transfixes and terrifies (#1125). Arrows and spears turn half aside on
-# it. It hoards what it took by its lies. Its shapes and its illusions wait for mechanics of
-# their own.
+# The leftover fiends. A tiger-headed fiend in fine clothes, its hands turned backward, that lives
+# among men by deceit: a caster (its spells announced until creature magic is designed) whose gaze
+# transfixes and terrifies. Arrows and spears turn half aside on it. It hoards what it took by its
+# lies. Its shapes and its illusions wait for mechanics of their own.
 [[creature]]
 id = "rakshasa"
 level = 52

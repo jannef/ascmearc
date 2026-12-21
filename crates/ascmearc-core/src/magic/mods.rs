@@ -134,7 +134,7 @@ fn add_by_kind(list: &mut Vec<(DamageTypeId, i32)>, kind: DamageTypeId, value: i
     }
 }
 
-/// The dice of a dice family's affixes summed (#2004): as many dice
+/// The dice of a dice family's affixes summed: as many dice
 /// as the one that rolls most (`count`), their sides together as great as all the affixes' best
 /// (`most`, each one's dice times their sides): 1d8 and 1d6 are 1d14 (the sides add up, as they
 /// always have), 2d10 and 1d12 2d16. `None` below a die of two sides.
@@ -264,7 +264,7 @@ impl Mods {
     }
 
     /// How far it reaches with `range`, its base item's: that and what its affixes add, times
-    /// a unique's Range power (#1976). Talents add after (`Actor::launcher_range`).
+    /// a unique's Range power. Talents add after (`Actor::launcher_range`).
     pub fn range(&self, range: i32) -> i32 {
         (range + self.get(Effect::Range)) * i32::from(self.range_times)
     }
@@ -278,7 +278,7 @@ impl Mods {
             if rolled.def.effect.is_local_on(kind) == local {
                 let light = rolled.light;
                 let dice = rolled.dice;
-                // A curse works its effect the other way (#1754): hunger faster, heavier, slower.
+                // A curse works its effect the other way: hunger faster, heavier, slower.
                 let value = match rolled.def.cursed {
                     true => -rolled.value,
                     false => rolled.value,
@@ -311,7 +311,7 @@ impl Mods {
 
     /// What `stack`'s affixes do to itself and to the attacks made with it (its local effects),
     /// with what its material does to those attacks if it is made of another than its base item
-    /// (to hit and damage, [`crate::variant::weapon`]; #193) and to a shield's Defence
+    /// (to hit and damage, [`crate::variant::weapon`]) and to a shield's Defence
     /// ([`crate::variant::shield`]).
     pub fn local(stack: &Stack, content: &Content) -> Mods {
         let mut mods = Mods::default();
@@ -478,7 +478,7 @@ fn clamp_u8(value: i32, lo: u8, hi: u8) -> u8 {
 }
 
 /// What an action of `cost` costs `percent` faster: that much off (at most [`MAX_SPEED`]),
-/// never below the cheapest action. A negative `percent` (a curse's, #1754) is slower: that
+/// never below the cheapest action. A negative `percent` (a curse's) is slower: that
 /// much more, at most [`MAX_HINDRANCE`] (double).
 pub fn faster(cost: u32, percent: i32) -> u32 {
     let percent = percent.clamp(-MAX_HINDRANCE, MAX_SPEED);
@@ -487,7 +487,7 @@ pub fn faster(cost: u32, percent: i32) -> u32 {
 }
 
 /// `value` less by `percent` (at most 90 %), rounded down: a lighter weight, a smaller chance to
-/// break, quieter footsteps. A negative `percent` (a curse's heavier piece, #1754) is more: that
+/// break, quieter footsteps. A negative `percent` (a curse's heavier piece) is more: that
 /// much more, at most [`MAX_HINDRANCE`] (double).
 pub fn less(value: u64, percent: i32) -> u64 {
     let percent = percent.clamp(-MAX_HINDRANCE, 90);

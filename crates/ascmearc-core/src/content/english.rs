@@ -72,7 +72,7 @@ impl Content {
             (self.english.add_templates(&format!("ui.{stem}"), text))
                 .map_err(|e| ContentError::new(path, e.message()))?;
         }
-        // English's own words, for what the data does not name (the built-in abilities, #3151).
+        // English's own words, for what the data does not name (the built-in abilities).
         for (path, kind, text) in files.in_dir(LEXICON) {
             (self.english.add_lexicon(kind, text))
                 .map_err(|e| ContentError::new(path, e.message()))?;

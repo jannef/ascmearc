@@ -4,7 +4,7 @@
 //! `assets/vaults/` joins the tests by being there.
 //!
 //! [`every_shared_vault_stamps_on_every_generator_that_hosts_it`] forces each vault, alone, onto
-//! every kind of floor that stamps random vaults (#3260); the sweep checks the stamps real
+//! every kind of floor that stamps random vaults; the sweep checks the stamps real
 //! branches make on a few dozen seeds, turned as the draw turns them, and asks nothing of which
 //! vaults it meets (the owner, 2026-12-07: a "met in N seeds" bound is statistical, and dropped).
 //! That every turn of every vault, its patrols' routes included, is a valid vault:
@@ -63,7 +63,7 @@ fn shared_dungeon_vaults_stamp_soundly_on_a_few_dozen_seeds() {
                 let Ok(level) = generate(&CONTENT, ("ascmearc", seed), &level_id, None) else {
                     continue;
                 };
-                // The danger the floor's pools draw at, which a vault's `danger` asks (#1073).
+                // The danger the floor's pools draw at, which a vault's `danger` asks.
                 let danger = (CONTENT.spawning(&level_id)).map_or(0, |(rule, at, _)| {
                     rule.at(at, Visit::default().player_level)
                 });

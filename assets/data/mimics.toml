@@ -13,10 +13,10 @@
 #   dice_steps  steps along the dice ladder from the curve's nearest (a brute's 1)
 #   hide        its natural armour's name, given from the level the body rule's hide brings
 #               Protection: (L − 10) ÷ 8, rounded down
-# Numbers by level L (the roster's formulas, #383, as data/animated.toml gives them), rounded down
-# part by part: Strength 11 + 0.4 L, Toughness 12 + 0.4 L, Dexterity 10 + 0.25 L, Willpower
-# 16 + 0.35 L, Intelligence and Presence 2 (mindless); experience the guideline's. Its slam holds
-# with its chest band's `hold` chance (data/chests.toml) against a grip of 12 + L ÷ 5.
+# Numbers by level L (the roster's formulas, as data/animated.toml gives them), rounded down part by
+# part: Strength 11 + 0.4 L, Toughness 12 + 0.4 L, Dexterity 10 + 0.25 L, Willpower 16 + 0.35 L,
+# Intelligence and Presence 2 (mindless); experience the guideline's. Its slam holds with its chest
+# band's `hold` chance (data/chests.toml) against a grip of 12 + L ÷ 5.
 #
 # [creature]  what every member is: any field of a creature file but each member's own (id, name,
 #   fg, weight, stats, base_hp, level, xp, natural); `attack` without its damage (the level's dice)

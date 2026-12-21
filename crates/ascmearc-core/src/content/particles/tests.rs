@@ -626,8 +626,8 @@ fn every_builtin_kind_and_placement_loads() {
         .chain(scene.death.iter().flat_map(|d| [d.embers, d.ash_flakes]))
         .collect();
     // Made after the migration, so not bound by its rules: the overworld's ash and Fyrbeorg
-    // (#2290; `volcano_smoke` was an inline emitter, retuned there), the drips (#2268), the
-    // fireflies (#2258), the motes in the light (#2258), and gathering mana (#2258).
+    // (`volcano_smoke` was an inline emitter, retuned there), the drips, the
+    // fireflies, the motes in the light, and gathering mana.
     let since = [
         "ash_fall",
         "drip",
@@ -656,7 +656,7 @@ fn every_builtin_kind_and_placement_loads() {
             kind.id,
             kind.life
         );
-        // Fields no built-in kind sets yet, but `shade` on #2290's and the spiral of gathering
+        // Fields no built-in kind sets yet, but `shade` on some and the spiral of gathering
         // mana (`ring`, `orbit`, `stagger`).
         let spiral = kind.id == "gathering_mana";
         let shade = if new(&kind.id) { 0.0 } else { kind.shade };

@@ -1,6 +1,6 @@
-# The sky as the almanac tells it (`light/almanac.rs`, #3381): each moon's phase and whether it
-# is up, and the sky's events (`light/events.rs`) as they happen (the pause menu) and as they were
-# on the day a character was born (Born under the stars and the story's birth). Ids alphabetical.
+# The sky as the almanac tells it (`light/almanac.rs`): each moon's phase and whether it is up, and
+# the sky's events (`light/events.rs`) as they happen (the pause menu) and as they were on the day a
+# character was born (Born under the stars and the story's birth). Ids alphabetical.
 #
 # Roles: `moon`, `near`, and `far` are moons by their names (`moon:<id>`, "the Moon", "Wrecca");
 # `near` is the nearer of two. `phase` is one of the `phase_` entries; `moons` a list of

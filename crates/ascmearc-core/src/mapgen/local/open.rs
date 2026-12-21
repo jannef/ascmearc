@@ -1,4 +1,4 @@
-//! Open country: the plains and the grassland (#2640). Everything
+//! Open country: the plains and the grassland. Everything
 //! is placed by **the lie of the land**, a world field of long low waves (`lie`), against the
 //! land's levels in `data/lands.toml` (`generator = { kind = "open", ... }`, [`Open`]):
 //!

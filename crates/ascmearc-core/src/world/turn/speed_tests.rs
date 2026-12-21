@@ -10,6 +10,7 @@ use crate::world::*;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "pace_water"
+form = "ground"
 name = "shallow water"
 glyph = "~"
 fg = "#4060c0"
@@ -17,6 +18,7 @@ move_cost = 200
 
 [[terrain]]
 id = "pace_plains"
+form = "ground"
 name = "plains"
 glyph = "."
 fg = "#a0a060"
@@ -24,6 +26,7 @@ walk_percent = 300
 
 [[terrain]]
 id = "pace_road"
+form = "ground"
 name = "road"
 glyph = "="
 fg = "#a08060"
@@ -31,6 +34,7 @@ walk_percent = 400
 
 [[terrain]]
 id = "pace_forest"
+form = "ground"
 name = "forest"
 glyph = "&"
 fg = "#40a040"

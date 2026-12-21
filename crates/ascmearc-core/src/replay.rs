@@ -15,10 +15,10 @@
 //! before characters existed still load. `name` is the character's name, left out with the
 //! character; a replay without it gives the character the run's default name
 //! ([`default_name`](crate::character::default_name)), so replays recorded before names
-//! existed still load. `mods` lists the content mods the run was played with (#1731; `{ "id":
+//! existed still load. `mods` lists the content mods the run was played with (`{ "id":
 //! "pride_month", "version": "1.0.0" }` each, in order), left out without any: a replay plays
 //! only on content with the same mods ([`Replay::check_mods`]). Text mods are never listed and
-//! never checked (#1892).
+//! never checked.
 //!
 //! `campaigns` (the campaigns the recording build's content held, the `showcase` test world among
 //! them in a developer build) and `content` (its [`Content::fingerprint_for`] of the run's
@@ -44,7 +44,7 @@ pub enum ReplayError {
     World(#[from] WorldError),
     #[error("{0}")]
     Diverged(Divergence),
-    /// Recorded with other mods than the content has (#1731), each set in words.
+    /// Recorded with other mods than the content has, each set in words.
     #[error("the replay was recorded {recorded}, but the content was loaded {loaded}")]
     OtherMods { recorded: String, loaded: String },
 }
@@ -74,7 +74,7 @@ impl fmt::Display for Divergence {
 pub struct Step {
     #[serde(with = "action_text")]
     pub action: Action,
-    /// A run a key stopped (#3603): the steps it took, the first included
+    /// A run a key stopped: the steps it took, the first included
     /// ([`World::apply_halted`]). Left out for every other action, and a run taken to its end.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub steps: Option<u32>,
@@ -108,7 +108,7 @@ pub struct Replay {
     /// chose; [`World::start_run`]); left out when false, so replays from before kits load.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub kit: bool,
-    /// The content mods laid over the content, in order (#1731; text mods never, #1892); left
+    /// The content mods laid over the content, in order (text mods never); left
     /// out without any.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mods: Vec<ModStamp>,
@@ -338,7 +338,7 @@ mod tests {
         assert_eq!(world.state_hash(), replay.steps[3].hash);
     }
 
-    /// A replay records its mods (#1731), plays with the same, and is refused with others.
+    /// A replay records its mods, plays with the same, and is refused with others.
     #[test]
     fn replays_record_their_mods() {
         let plain = recorded("wait");
@@ -371,7 +371,7 @@ mod tests {
         assert!(replay.run(content()).is_err());
     }
 
-    /// A text mod (#1892) is never recorded nor required: a replay made without the example
+    /// A text mod is never recorded nor required: a replay made without the example
     /// text mod plays with it, and one made with it plays without it.
     #[test]
     fn a_text_mod_never_refuses_a_replay() {

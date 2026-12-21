@@ -115,7 +115,7 @@ fn the_load_checks_refuse_what_is_not_there() {
         let err = load(&TABLE.replacen(from, to, 1)).expect_err(to);
         assert!(err.contains(why), "{to}: {err}");
     }
-    // A level ceiling is the one level condition (the owner, #796 Q5).
+    // A level ceiling is the one level condition.
     let max = TABLE.replacen(
         "weight = 3",
         "weight = 3\nwhen = { level = { max = 8 } }",
@@ -194,7 +194,7 @@ fn draws_npcs_and_quest_variants_are_checked() {
 
 #[test]
 fn talk_past_is_only_for_a_hostile_group() {
-    // A hostile entry with a group may be talked past (#1017); unflagged, it may not.
+    // A hostile entry with a group may be talked past; unflagged, it may not.
     let entry = |c: &Content| {
         c.view("showcase")
             .encounter_entry("kobolds")

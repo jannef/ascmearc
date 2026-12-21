@@ -1,4 +1,4 @@
-//! The fey roster (#452): the courts, Seelie and Unseelie, stand as the plan has them, and a
+//! The fey roster: the courts, Seelie and Unseelie, stand as the plan has them, and a
 //! type's `factions` are checked when content loads.
 
 use super::Content;

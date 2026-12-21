@@ -1,4 +1,4 @@
-//! Every level of every branch generates for every seed (#582): a player must never meet an
+//! Every level of every branch generates for every seed: a player must never meet an
 //! error generating a floor. Before the fix the caves floors that name a vault (Fyrdelf's
 //! bottom, the drake's hoard; Wulfeshol's and Wyrtholm's fourth) failed for a few seeds in a
 //! hundred: no rock was left big enough to hold the vault on any of the 16 attempts.
@@ -44,8 +44,8 @@ fn failures(levels: &[(String, String)], seeds: std::ops::Range<u64>) -> Vec<Str
 }
 
 /// Floors whose every attempt with their own generator once failed, made by it now: Fyrdelf's
-/// bottom (#582: no rock was left for the drake's hoard; caves now make room for it), and its
-/// fourth (#3733: the lodes drawn before one covered all of it, so no haulage had a lode to reach;
+/// bottom (no rock was left for the drake's hoard; caves now make room for it), and its
+/// fourth (the lodes drawn before one covered all of it, so no haulage had a lode to reach;
 /// the site now counts a lode's cells as the floor does).
 #[test]
 fn floors_that_failed_every_attempt_generate() {
@@ -59,7 +59,7 @@ fn floors_that_failed_every_attempt_generate() {
     assert!(effort.attempts <= MAX_ATTEMPTS, "{effort:?}");
 }
 
-/// A floor its own generator can never make is made by the last attempt (#3647): a mines station
+/// A floor its own generator can never make is made by the last attempt: a mines station
 /// wider than the floor leaves no site to draw.
 #[test]
 fn a_floor_no_attempt_can_make_is_made_by_the_last() {
@@ -73,7 +73,7 @@ fn a_floor_no_attempt_can_make_is_made_by_the_last() {
 }
 
 // The default run sweeps a few dozen seeds; the long sweeps below are `#[ignore]`d and run weekly
-// (the `Ignored tests` workflow) and by hand (#1514).
+// (the `Ignored tests` workflow) and by hand.
 
 #[test]
 fn every_bottom_floor_generates_for_dozens_of_seeds() {
@@ -120,8 +120,8 @@ fn local_areas() -> Vec<(String, String)> {
     all
 }
 
-/// The sweep over every local area (#2640): each generates, which
-/// its validation makes a way out (a walkable rim cell joined to every arrival, #2640 §7.5).
+/// The sweep over every local area: each generates, which
+/// its validation makes a way out (a walkable rim cell joined to every arrival).
 #[test]
 #[ignore = "the long sweep: run weekly and by hand (#1514)"]
 fn every_local_area_generates_with_a_way_out() {

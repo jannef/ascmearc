@@ -5,8 +5,8 @@
 //! `LevelState::statues`, what it was and what it carried.
 //!
 //! - **Laid** ([`World::lay_statue`], from `fight.rs::creature_dies`): where the creature fell,
-//!   on the current level, on plain open ground (walkable, no door, stairs, chest, light, ice or
-//!   freezing water, and no trap, lock, or fire there); what it carried (worn and wielded too,
+//!   on the current level, on bare ground (`crate::ground::bare`) with no trap or lock
+//!   there); what it carried (worn and wielded too,
 //!   an animated thing's body) and then the pile already there go into it, in that order. Where
 //!   no statue can stand, what it carried falls as usual, and still no corpse.
 //! - **Dug** through with a digging tool as a wall is (`dig.rs`: the terrain's `hardness`,
@@ -64,25 +64,13 @@ impl World {
         true
     }
 
-    /// Whether a statue can stand at `p` on the current level: plain open ground, with nothing
-    /// of the cell's own (a trap, a lock, a fire) to bury (module docs).
+    /// Whether a statue can stand at `p` on the current level: bare ground with no trap or
+    /// lock to bury (module docs).
     fn holds_statue(&self, p: Pos) -> bool {
         let level = self.state.current();
-        let Some(def) = level.terrain.get(p).map(|t| self.content.terrain(*t)) else {
-            return false;
-        };
-        def.walkable
-            && !def.is_door()
-            && def.stairs.is_none()
-            && def.chest.is_none()
-            && def.light.is_none()
-            && def.ice.is_none()
-            && def.freeze.is_none()
-            && level.stairs_at(p).is_none()
+        (level.terrain.get(p)).is_some_and(|&t| crate::ground::bare(&self.content, level, t, p))
             && !level.traps.contains_key(&p)
             && !level.locks.contains_key(&p)
-            && !level.fires.contains_key(&p)
-            && !level.statues.contains_key(&p)
     }
 
     /// The player kicks the statue at `p` (module docs): a banging noise and the marks a door's

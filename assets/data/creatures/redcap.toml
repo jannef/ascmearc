@@ -1,6 +1,6 @@
-# The fey roster (#452).
-# A redcap: a murderous little fey in iron-shod boots, its cap dyed in its victims' blood.
-# Quick for a brute, and its iron-shod stamping hits hard. Nearly all serve the Unseelie court.
+# The fey roster. A redcap: a murderous little fey in iron-shod boots, its cap dyed in its victims'
+# blood. Quick for a brute, and its iron-shod stamping hits hard. Nearly all serve the Unseelie
+# court.
 [[creature]]
 id = "redcap"
 level = 12

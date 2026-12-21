@@ -1,79 +1,77 @@
 # The showcase hub. Each room demonstrates one engine capability:
-# top row: light hall (M3), darkness chamber (M3), water garden (M4);
-# bottom row: start room, door corridor, patrol gallery, effects room (M4), stairs nook (> down to
-# the Vast Caverns, v down to the arena, Q down to the quarry, g down to the Frost Grotto, T down
-# to the trap hall, < up and out to the overworld, ^ up to the courtyard).
+# top row: light hall, darkness chamber, water garden; bottom row: start room, door corridor, patrol
+# gallery, effects room, stairs nook (> down to the Vast Caverns, v down to the arena, Q down to the
+# quarry, g down to the Frost Grotto, T down to the trap hall, < up and out to the overworld, ^ up
+# to the courtyard).
 #
-# Temperature and ice (M26): the hub is a mild 10 °C, like every dungeon by default, so its water
-# never freezes; the Frost Grotto (g, down) is below freezing, with a frozen pool to walk on.
+# Temperature and ice: the hub is a mild 10 °C, like every dungeon by default, so its water never
+# freezes; the Frost Grotto (g, down) is below freezing, with a frozen pool to walk on.
 #
-# Lighting (M3): no ambient light. Rooms are lit by wall torches (t), lamps (l), and a brazier (B);
-# the light hall has colored crystals (R G U A) between pillars that cast colored shadows; the
-# darkness chamber has only faint fungus (f, low-light vision) and a UV rune (u, UV sight); the
-# patrol gallery is dark in the middle, where only the kobold's torch lights the way.
+# Lighting: no ambient light. Rooms are lit by wall torches (t), lamps (l), and a brazier (B); the
+# light hall has colored crystals (R G U A) between pillars that cast colored shadows; the darkness
+# chamber has only faint fungus (f, low-light vision) and a UV rune (u, UV sight); the patrol
+# gallery is dark in the middle, where only the kobold's torch lights the way.
 #
-# Speed (M10): in the patrol gallery a cave beetle (1) and a cave bat (3) run down parallel lanes,
-# the bat faster; the torch-carrying kobold (2) circles them a little slower than you walk.
+# Speed: in the patrol gallery a cave beetle (1) and a cave bat (3) run down parallel lanes, the bat
+# faster; the torch-carrying kobold (2) circles them a little slower than you walk.
 #
-# Factions and behavior (M10): the beetle and the bat are wildlife, neutral to everyone, so they
-# keep to their lanes; the kobold is of the peaceful faction (`faction = "peaceful"` overrides its
-# type's hostile one), so the showcase is safe and it just walks its round. The arena (v, down)
-# is where creatures hunt, fight each other, and fight you.
+# Factions and behavior: the beetle and the bat are wildlife, neutral to everyone, so they keep to
+# their lanes; the kobold is of the peaceful faction (`faction = "peaceful"` overrides its type's
+# hostile one), so the showcase is safe and it just walks its round. The arena (v, down) is where
+# creatures hunt, fight each other, and fight you.
 #
-# Effects (M4): the effects room has a brazier (sparks, glow, heat haze), a lava pool (=, embers,
-# haze), a fountain (F) in a pool to wade through (splashes), and dusty floor (:, drifting motes);
-# doors puff dust when they open or close, and the stairs fade the screen on the way down.
+# Effects: the effects room has a brazier (sparks, glow, heat haze), a lava pool (=, embers, haze),
+# a fountain (F) in a pool to wade through (splashes), and dusty floor (:, drifting motes); doors
+# puff dust when they open or close, and the stairs fade the screen on the way down.
 #
-# Water (M8): the water garden's ponds are still water (~); a fast spring (⇐) runs out of the east
-# wall into the east pond, and a rill (←) carries its overflow into the west pond. Arrows are
-# running water flowing that way (data/legend.toml).
+# Water: the water garden's ponds are still water (~); a fast spring (⇐) runs out of the east wall
+# into the east pond, and a rill (←) carries its overflow into the west pond. Arrows are running
+# water flowing that way (data/legend.toml).
 #
-# Sunlight (M9): the stairs nook's staircase up (^ in the map, drawn `<`) climbs to the courtyard,
-# a garden under the open sky.
+# Sunlight: the stairs nook's staircase up (^ in the map, drawn `<`) climbs to the courtyard, a
+# garden under the open sky.
 #
-# Special rooms (M25): the stairs nook is a sanctuary (the [[room]] table at the end): a faint warm
-# glow, wounds heal three times as fast, and nothing hostile to you steps in. You are told the
-# first time you enter it ("You feel at peace here."), and look mode names it from then on.
+# Special rooms: the stairs nook is a sanctuary (the [[room]] table at the end): a faint warm glow,
+# wounds heal three times as fast, and nothing hostile to you steps in. You are told the first time
+# you enter it ("You feel at peace here."), and look mode names it from then on.
 #
-# NPCs (#146): an old hermit (H) sits in the stairs nook's corner, beside the quarry stairs. Chat
-# with him (`C`): he knows the hall's rooms and tells you about them. He is peaceful, and walking
-# into him (or any creature that is not hostile) swaps places with him (#147).
+# NPCs: an old hermit (H) sits in the stairs nook's corner, beside the quarry stairs. Chat with him
+# (`C`): he knows the hall's rooms and tells you about them. He is peaceful, and walking into him
+# (or any creature that is not hostile) swaps places with him.
 #
-# Objects (M11): gold and a small pile in the start room to pick up (`,` or `g`); the door
-# corridor's west room is a storeroom of arms and armor and its east room a pantry; an amulet lies
-# in the dark of the darkness chamber, and a ring before the water garden's altar. The patrolling
-# kobold carries a sword and some coins, and wields the sword. The piles are placed with [[pile]]
-# tables at the end.
+# Objects: gold and a small pile in the start room to pick up (`,` or `g`); the door corridor's west
+# room is a storeroom of arms and armor and its east room a pantry; an amulet lies in the dark of
+# the darkness chamber, and a ring before the water garden's altar. The patrolling kobold carries a
+# sword and some coins, and wields the sword. The piles are placed with [[pile]] tables at the end.
 #
-# Equipment (M16): the storeroom has something for every slot but the rings and the neck (the
-# ring and the amulets lie elsewhere): a helm, mail, a cloak, weapons (a quarterstaff and a
-# great sword for both hands), a shield, gloves, boots, and a bow with arrows. Wear and wield them
-# with `e`. The start room's dagger is light: it goes in the off hand beside the spear or the
-# club, for fighting with two weapons.
+# Equipment: the storeroom has something for every slot but the rings and the neck (the ring and the
+# amulets lie elsewhere): a helm, mail, a cloak, weapons (a quarterstaff and a great sword for both
+# hands), a shield, gloves, boots, and a bow with arrows. Wear and wield them with `e`. The start
+# room's dagger is light: it goes in the off hand beside the spear or the club, for fighting with
+# two weapons.
 #
-# Materials (#193, #194): the great sword under the spear is bronze, not steel, as a placement
-# may say (`"great_sword:bronze"`): heavier, a little weaker, and cheaper, drawn in bronze's
-# colour; look at it in the inventory.
+# Materials: the great sword under the spear is bronze, not steel, as a placement may say
+# (`"great_sword:bronze"`): heavier, a little weaker, and cheaper, drawn in bronze's colour; look at
+# it in the inventory.
 #
-# Doors (M19): the pantry's west door (P) is locked; the iron key to it lies in the storeroom.
-# Unlock it by opening it with the key, or kick it in (`K`): a broken door stays open for good.
-# Hunger (M23): the pantry keeps food: food rations, loaves of bread, dried meat, and apples. Eat
-# with `E`.
+# Doors: the pantry's west door (P) is locked; the iron key to it lies in the storeroom. Unlock it
+# by opening it with the key, or kick it in (`K`): a broken door stays open for good. Hunger: the
+# pantry keeps food: food rations, loaves of bread, dried meat, and apples. Eat with `E`.
 #
-# Ranged combat (M16): the storeroom also has a long war bow, a crossbow with bolts, a sling with
-# stones, rocks to throw, and flaming arrows beside the short bow's arrows. Ready a bow and arrows
-# with `e`, then shoot with `t` (`T` throws from the pack): a flaming arrow shot into the patrol gallery's
+# Ranged combat: the storeroom also has a long war bow, a crossbow with bolts, a sling with stones,
+# rocks to throw, and flaming arrows beside the short bow's arrows. Ready a bow and arrows with `e`,
+# then shoot with `t` (`T` throws from the pack): a flaming arrow shot into the patrol gallery's
 # dark middle lights it where it lands until it burns out.
 #
-# Magic items (#149): two piles in the middle of the storeroom hold magic and rare arms ([[item]]
-# tables at the end): a Sharp emerald-pommelled long sword of the Bear (gems, #191: its pommel is
-# a small emerald of fine cut) and a rare helm, Dread Visage, both identified (the helm glows when
-# worn), and an unidentified rare bow and magic ring.
-# Digging (M19): the storeroom has a pick-axe for the Tool slot; use it with `U` toward a wall.
-# The stairs nook's Q leads down to the quarry, the place to dig.
+# Magic items: two piles in the middle of the storeroom hold magic and rare arms ([[item]] tables at
+# the end): a Sharp emerald-pommelled long sword of the Bear (gems: its pommel is a small
+# emerald of fine cut) and a rare helm, Dread Visage, both identified (the helm glows when worn),
+# and an unidentified rare bow and magic ring. Digging: the storeroom has a pick-axe for the Tool
+# slot; use it with `U` toward a wall. The stairs nook's Q leads down to the quarry, the place to
+# dig.
 #
-# Searching (#140): the hall below the storeroom and the pantry hides a secret door (S) at its
-# west end, behind which a closet keeps a little gold and two gems (#191). It looks like the wall until it is found:
+# Searching: the hall below the storeroom and the pantry hides a secret door (S) at its west end,
+# behind which a closet keeps a little gold and two gems. It looks like the wall until it is found:
 # search beside it (`s`, or `z` for a while), or notice it in passing (elves, dwarves, and anyone
 # trained in Spot, like the showcase's thief).
 name = "The Hub"
@@ -174,8 +172,7 @@ objects = ["spear", "great_sword:bronze"]
 at = [21, 15]
 objects = ["short_bow", "arrow*24"]
 
-# Ranged combat (M16): flaming arrows, more missile weapons and what they shoot, and rocks to
-# throw.
+# Ranged combat: flaming arrows, more missile weapons and what they shoot, and rocks to throw.
 [[pile]]
 at = [20, 15]
 objects = ["flaming_arrow*6"]
@@ -208,10 +205,10 @@ objects = ["small_shield", "quarterstaff"]
 at = [17, 14]
 objects = ["wool_cloak", "leather_gloves", "leather_boots"]
 
-# Magic items (#149): a rack of magic arms in the storeroom. Identified, a magic sword and a rare
-# helm that glows when worn; not yet identified, a rare bow and a magic ring (their rarity shows,
-# their affixes do not, yet their effects apply). Look at them in the inventory (a letter). The
-# sword's pommel is an emerald (gems, #191): its name and its description show it.
+# Magic items: a rack of magic arms in the storeroom. Identified, a magic sword and a rare helm that
+# glows when worn; not yet identified, a rare bow and a magic ring (their rarity shows, their
+# affixes do not, yet their effects apply). Look at them in the inventory (a letter). The sword's
+# pommel is an emerald (gems): its name and its description show it.
 [[item]]
 at = [19, 14]
 object = "long_sword"
@@ -219,8 +216,8 @@ affixes = ["sharp:2", "of_the_bear:2"]
 identified = true
 parts = [{ part = "pommel", of = "emerald", size = "small", cut = "fine" }]
 
-# Gems (#191): the secret closet's reward besides its gold, an uncut tiny garnet, duller than a
-# cut gem, and on top a medium sapphire of fine cut.
+# Gems: the secret closet's reward besides its gold, an uncut tiny garnet, duller than a cut gem,
+# and on top a medium sapphire of fine cut.
 [[item]]
 at = [17, 18]
 object = "gem"
@@ -251,7 +248,7 @@ at = [18, 14]
 object = "silver_ring"
 affixes = ["of_the_mule:1"]
 
-# Just inside the storeroom's door: the key to the pantry's locked west door, and (digging, M19) a
+# Just inside the storeroom's door: the key to the pantry's locked west door, and (digging) a
 # pick-axe for the Tool slot. The hub's walls give way to it like any stone wall (its outer walls,
 # the level's edge, never do); the quarry is the place to dig.
 [[pile]]
@@ -279,8 +276,7 @@ objects = ["bread*2"]
 at = [28, 15]
 objects = ["potion_of_healing*2", "potion_of_mana", "scroll_of_light", "elixir_of_might"]
 
-# Potions that work for a while (#567): a boost and a vision potion; and a flask to throw
-# (#1223), under them.
+# Potions that work for a while: a boost and a vision potion; and a flask to throw, under them.
 [[pile]]
 at = [25, 15]
 objects = ["potion_of_might", "potion_of_owls_eyes", "sleeping_draught"]

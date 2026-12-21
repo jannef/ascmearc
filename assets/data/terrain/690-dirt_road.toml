@@ -1,5 +1,6 @@
 [[terrain]]
 id = "dirt_road"
+form = "ground"
 name = "dirt road"
 glyph = "⋅"
 snow_hides = 30

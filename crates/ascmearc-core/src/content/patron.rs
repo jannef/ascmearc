@@ -1,5 +1,5 @@
-//! The craftsperson's patron (`assets/data/rules/patron.toml`: Patron;
-//! #1421, the craftsperson design §7.4): what a patron pays for a commission delivered
+//! The craftsperson's patron (`assets/data/rules/patron.toml`: Patron):
+//! what a patron pays for a commission delivered
 //! (`world/crafting/patron.rs`).
 
 use serde::Deserialize;
@@ -9,7 +9,7 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct PatronRules {
     /// Percent of the delivered item's worth paid (a maker's mark counted in the worth, its half
-    /// again once: #1489).
+    /// again once).
     pub pays: u32,
 }
 

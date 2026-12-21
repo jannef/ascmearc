@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 1). The bones of a rat, still scurrying through the barrow's
-# passages: quick, small, and as brittle as any skeleton, so a club breaks it where an arrow
-# slips through. Bloodless, and it leaves no corpse.
+# The undead roster (batch 1). The bones of a rat, still scurrying through the barrow's passages:
+# quick, small, and as brittle as any skeleton, so a club breaks it where an arrow slips through.
+# Bloodless, and it leaves no corpse.
 [[creature]]
 id = "skeletal_rat"
 level = 1

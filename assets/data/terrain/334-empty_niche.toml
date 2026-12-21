@@ -1,5 +1,5 @@
-# A niche cut in a crypt's wall (#1682, Līctūn's crypts), long enough for a
-# body and empty. One of the run's dead laid there seals it (`burial`), the same in every rule.
+# A niche cut in a crypt's wall (Līctūn's crypts), long enough for a body and empty. One of the
+# run's dead laid there seals it (`burial`), the same in every rule.
 [[terrain]]
 id = "empty_niche"
 form = "wall"

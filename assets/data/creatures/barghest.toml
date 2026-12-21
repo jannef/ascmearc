@@ -1,6 +1,5 @@
-# The undead roster (#383, batch 2). The black dog of the northern dales, as big as a calf with
-# eyes like coals, that runs the lanes by night: quick, and the sight of its teeth sends the
-# bravest running.
+# The undead roster (batch 2). The black dog of the northern dales, as big as a calf with eyes like
+# coals, that runs the lanes by night: quick, and the sight of its teeth sends the bravest running.
 [[creature]]
 id = "barghest"
 level = 13

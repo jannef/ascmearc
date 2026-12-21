@@ -1,4 +1,4 @@
-# A chair with a back (#3220, Cēaptūn's reeve): scenery the player cannot pass but sees over.
+# A chair with a back (Cēaptūn's reeve): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "chair"
 name = "chair"
@@ -7,7 +7,7 @@ walkable = false
 height = 1
 glyph = "╓"
 fg = "#a8845a"
-ground = "plank_floor"
+form = { stands = "plank_floor" }
 
 [terrain.burn]
 burns = 36

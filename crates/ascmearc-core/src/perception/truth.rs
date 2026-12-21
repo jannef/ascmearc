@@ -72,7 +72,7 @@ impl<'a> PerceptionView<'a> {
     /// The overworld encounter the player must answer now,
     /// as the one dialog asks it: its title, text, and rows; `None` while none is pending. The
     /// app opens the dialog from it after any action and on load, and it cannot be closed
-    /// without an answer (the owner, #796 Q9).
+    /// without an answer.
     pub fn encounter(&self) -> Option<crate::world::EncounterView> {
         let pending = self.encounter?;
         let (_, entry) = (self.content.view(self.campaign)).encounter_entry(&pending.entry)?;
@@ -142,8 +142,8 @@ impl<'a> PerceptionView<'a> {
         (link.name.clone()).or_else(|| self.content.level_name_arg(link.to.as_deref()?))
     }
 
-    /// Whether the stairs up at `p` are the way out of the dungeon, not its way on (#2815;
-    /// [`crate::content::Content::is_way_out`]) — only for cells the player sees or remembers,
+    /// Whether the stairs up at `p` are the way out of the dungeon, not its way on
+    /// ([`crate::content::Content::is_way_out`]) — only for cells the player sees or remembers,
     /// as [`Self::leads_to`].
     pub fn way_out(&self, p: Pos) -> bool {
         if matches!(self.cell(p), CellView::Unknown) {
@@ -231,7 +231,7 @@ impl<'a> PerceptionView<'a> {
         (u64::from(snow.pack) * u64::from(share) / 100 / 1000) as u32
     }
 
-    /// The colour of the plant at `p` with terrain `t` as the player knows it (#3543): its
+    /// The colour of the plant at `p` with terrain `t` as the player knows it: its
     /// prototype's this hour ([`crate::content::Seasons::colour`]) where `t`, seen or
     /// remembered, is the phase that prototype is in; `None` for any other terrain, a plant
     /// remembered in another phase (it keeps its terrain's colour), and away from the open sky.
@@ -738,7 +738,7 @@ impl<'a> PerceptionView<'a> {
             return None;
         }
         let rod = self.content.object(stack.object).rod?;
-        let effect = self.content.rod_effect(rod.effect);
+        let effect = self.content.rod_effect(rod.effect.id());
         let cost = self.player.rod_cost(self.content, &rod);
         Some((cost, self.player.rod_reach(effect)))
     }
@@ -866,7 +866,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The player's abilities, in menu order (grouped by source, [`crate::ability`]), each with
-    /// why it cannot be used now, if it cannot: what the abilities menu (#156) lists. They know
+    /// why it cannot be used now, if it cannot: what the abilities menu lists. They know
     /// what they can do and what they hold.
     pub fn abilities(&self) -> Vec<OwnAbility> {
         let here = Ability::here(self.level, self.content, self.player.pos);
@@ -886,14 +886,14 @@ impl<'a> PerceptionView<'a> {
         had.extend(here);
         let mut own = (had.into_iter())
             .chain(orders)
-            // Listen and Wedge only beside a closed door (the owner, #1327).
+            // Listen and Wedge only beside a closed door (the owner).
             .filter(|&ability| {
                 !matches!(ability, Ability::Listen | Ability::Wedge)
                     || beside(ability).is_some_and(|ways| !ways.is_empty())
             })
             .map(|ability| {
                 let unavailable = self.unavailable(ability, allies_here, companion_here);
-                // One aimed in a direction with nothing beside it may act on (#1327).
+                // One aimed in a direction with nothing beside it may act on.
                 let no_target = (unavailable.is_none())
                     .then(|| beside(ability))
                     .flatten()
@@ -1316,7 +1316,7 @@ impl<'a> PerceptionView<'a> {
         &self.player.weapon_skills
     }
 
-    /// The weapon skills and fighting styles the player holds, in the table's order (#2841):
+    /// The weapon skills and fighting styles the player holds, in the table's order:
     /// each one's value and how practised it is, its marks' step on the ladder
     /// ([`skills::progress`]). Those not held are not here.
     pub fn own_weapon_skills_held(&self) -> Vec<OwnWeaponSkill> {
@@ -1411,7 +1411,7 @@ impl<'a> PerceptionView<'a> {
         ))
     }
 
-    /// What a level-up roll on held weapon skill or style `skill` would be (#2841), as
+    /// What a level-up roll on held weapon skill or style `skill` would be, as
     /// [`Self::skill_roll`] says a regular skill's; `None` for one the player does not hold.
     pub fn weapon_skill_roll(&self, skill: WeaponSkillId) -> Option<SkillRoll> {
         let own = &self.player.weapon_skills;
@@ -1426,7 +1426,7 @@ impl<'a> PerceptionView<'a> {
         })
     }
 
-    /// What a level-up roll on the player's spell `spell` would be (#3359), as
+    /// What a level-up roll on the player's spell `spell` would be, as
     /// [`Self::skill_roll`] says a skill's; `None` for a spell they do not know.
     pub fn spell_roll(&self, spell: crate::content::SpellId) -> Option<SkillRoll> {
         let trained = self.own_spell(spell)?;
@@ -1631,7 +1631,7 @@ impl<'a> PerceptionView<'a> {
     /// is, which the player sees by its glow and knows by their faith: at their own faith's
     /// "Your god is near here.", at one of the other side the warning ("This is not your god's
     /// altar. To pray here is to forsake your god.", `world/faith/heresy.rs`), at another
-    /// faith's that it is not theirs ("This is not your god's altar.", #2808); their faith's own
+    /// faith's that it is not theirs ("This is not your god's altar."); their faith's own
     /// words, else its face's; at their own, while their god does not hear them, what a
     /// prayer there is ("You may worship here.", `worship_here`), and before that, while they
     /// know something their god takes or is offended by to lie on it, or see an ally of theirs

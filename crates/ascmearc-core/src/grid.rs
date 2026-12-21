@@ -4,7 +4,7 @@ use crate::geom::Pos;
 use serde::{Deserialize, Serialize};
 
 /// A dense, row-major grid of `T` with fixed dimensions. Read back (a save), its cells must
-/// fill its dimensions, or it is an error, never a grid that panics when indexed (#1585).
+/// fill its dimensions, or it is an error, never a grid that panics when indexed.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(try_from = "RawGrid<T>")]
 pub struct Grid<T> {

@@ -598,7 +598,7 @@ fn the_loader_refuses_ice_with_a_blank_glyph_among_its_variants() {
     let mut files = ContentFiles::builtin();
     files.insert(
         "data/terrain/999-rime.toml",
-        "[[terrain]]\nid = \"rime\"\nname = \"rime\"\nglyph = \"·\"\nvariants = \"· ·\"\n\
+        "[[terrain]]\nid = \"rime\"\nform = \"ground\"\nname = \"rime\"\nglyph = \"·\"\nvariants = \"· ·\"\n\
          fg = \"#aec4da\"\nbg = \"#2a3e53\"\nice = 20\n",
     );
     let err = Content::load(&files).expect_err("refused").to_string();

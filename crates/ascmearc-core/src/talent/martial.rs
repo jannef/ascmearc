@@ -1,11 +1,11 @@
-//! The martial talents (#1495): the warrior's, berserker's, and ascetic's class actives
+//! The martial talents: the warrior's, berserker's, and ascetic's class actives
 //! and what changes them: Rage, War cry, Charge, and the ascetic's strikes and steps. [`MartialEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`MartialEffect::KINDS`]), [`MartialMods`] the sum every rule reads
 //! (`TalentMods::martial`). A new effect of the area is a variant here, its field and its arm in
 //! [`MartialMods::add`] here, its wiki text in `xtask/src/wiki/talents/martial.rs`, and its one
 //! read.
 
-use crate::content::{Content, ResourceCost, ResourceId, StatusId};
+use crate::content::{Content, Ref, ResourceCost, ResourceDef, ResourceId, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -16,7 +16,10 @@ pub enum MartialEffect {
     /// suffers its status (Raging) while it lasts; no rage while that or the status it `follows`
     /// into lasts. It gives `stages` stages of the rage: Raging begins at as many degrees as its
     /// holder has stages from every source (`Actor::rage_stages`, `world/classes/rage.rs`).
-    Rage { resource: String, stages: u16 },
+    Rage {
+        resource: Ref<ResourceDef>,
+        stages: u16,
+    },
     /// The fury unbidden (Kinbane's, the stages design §4.2): involuntary rage comes from a
     /// harm of a `big_share`th of the maximum hit points (when that is less than the rules'
     /// share), and its Willpower check is `difficulty` harder (`World::rage_provoked`).
@@ -35,17 +38,20 @@ pub enum MartialEffect {
     /// modifier + their Intimidate; failed, it suffers `severity` degrees of `status` (one that
     /// `flees`; `world/classes/war_cry.rs`).
     WarCry {
-        status: String,
+        status: Ref<StatusDef>,
         severity: u16,
         difficulty: i32,
     },
     /// While raging: the statuses named tick nothing, and a blow that would take the last hit
     /// point leaves it for `cost` of the rage, when that much is held (Unstoppable).
-    Unstoppable { statuses: Vec<String>, cost: u16 },
+    Unstoppable {
+        statuses: Vec<Ref<StatusDef>>,
+        cost: u16,
+    },
     /// The class active Charge (the warrior's, `world/classes/charge.rs`): a rush along the line to a
     /// hostile the player sees, ending beside it with a blow, provoking no free blows on the
     /// way: it costs the talent's `resource` (Stamina) and `per_cell` times 1 for the first
-    /// cell moved, 2 for the second, 3 for the third, and so on (#2108).
+    /// cell moved, 2 for the second, 3 for the third, and so on.
     Charge { per_cell: u16 },
     /// Charge also strikes every hostile beside a cell it passes, each once, a free blow (the
     /// warrior's Whirling charge, `world/classes/charge.rs`); the one charged at gets only its own.
@@ -53,30 +59,45 @@ pub enum MartialEffect {
     /// The class active Quivering palm: an unarmed blow in a direction; a hit that wounds
     /// leaves the target `severity` degrees of `status` (what it costs is the talent's
     /// `resource`: stamina).
-    QuiveringPalm { status: String, severity: u16 },
-    /// The class active Roundhouse (the ascetic's, #1733): a kick at every hostile beside the
+    QuiveringPalm {
+        status: Ref<StatusDef>,
+        severity: u16,
+    },
+    /// The class active Roundhouse (the ascetic's): a kick at every hostile beside the
     /// player, clockwise from the north, for the time of one kick (what it costs is the
     /// talent's `resource`: stamina; `world/classes/ascetic.rs`).
     Roundhouse,
-    /// The class active Stunning strike (the ascetic's, #848): an unarmed blow in a direction;
+    /// The class active Stunning strike (the ascetic's): an unarmed blow in a direction;
     /// a hit that wounds leaves the target `severity` degrees of `status` (Stunned; what it
     /// costs is the talent's `resource`: stamina). Quivering palm's blow with another status.
-    StunningStrike { status: String, severity: u16 },
+    StunningStrike {
+        status: Ref<StatusDef>,
+        severity: u16,
+    },
     /// The class active Step of the wind: a degree of `status` (Light-footed) on the player,
     /// taking no time (what it costs is the talent's `resource`: stamina; `world/classes/ascetic.rs`).
-    WindStep { status: String },
-    /// The class active Stillness (the ascetic's, on Still mind, #850): every status of
+    WindStep { status: Ref<StatusDef> },
+    /// The class active Stillness (the ascetic's, on Still mind): every status of
     /// `statuses` the player suffers ends at once, taking no time (what it costs is the talent's
     /// `resource`: stamina; `world/classes/ascetic.rs`). `name` is the abilities menu's, as the talent that
     /// carries it has a passive name of its own.
-    Stillness { name: String, statuses: Vec<String> },
+    Stillness {
+        name: String,
+        statuses: Vec<Ref<StatusDef>>,
+    },
     /// Each second blow of its flurry spends `cost` of `resource`; holding less, it strikes
     /// none (Flurry, on stamina).
-    FlurryCost { resource: String, cost: u16 },
+    FlurryCost {
+        resource: Ref<ResourceDef>,
+        cost: u16,
+    },
     /// A missile (a shot, a throw, a trap's) that would hit it while its hands hold no weapon
     /// and no shield spends `cost` of `resource` by itself and misses; holding less, it hits
     /// (Diamond soul's catch, on stamina; `world/classes/ascetic.rs`).
-    CatchMissiles { resource: String, cost: u16 },
+    CatchMissiles {
+        resource: Ref<ResourceDef>,
+        cost: u16,
+    },
 }
 
 impl MartialEffect {
@@ -125,7 +146,7 @@ pub struct MartialMods {
     /// last hit point costs; `None` without Unstoppable.
     pub unstoppable: Option<Unstoppable>,
     /// The active Charge (`world/classes/charge.rs`): what the first cell moved costs on top of
-    /// its talent's `resource` (the second twice that, the third three times, #2108), if it has
+    /// its talent's `resource` (the second twice that, the third three times), if it has
     /// it.
     pub charge: Option<u16>,
     /// Whirling charge: Charge strikes the hostiles beside its way (`world/classes/charge.rs`).
@@ -148,10 +169,10 @@ pub struct MartialMods {
 
 impl MartialMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: MartialEffect) {
+    pub(crate) fn add(&mut self, effect: MartialEffect) {
         match effect {
             MartialEffect::Rage { resource, stages } => {
-                self.rage = content.resource_id(&resource).or(self.rage);
+                self.rage = Some(resource.id());
                 self.rage_stages += stages;
             }
             MartialEffect::RageUnbidden {
@@ -173,16 +194,14 @@ impl MartialMods {
                 severity,
                 difficulty,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.war_cry = Some(WarCry {
-                        status,
-                        severity,
-                        difficulty,
-                    });
-                }
+                self.war_cry = Some(WarCry {
+                    status: status.id(),
+                    severity,
+                    difficulty,
+                });
             }
             MartialEffect::Unstoppable { statuses, cost } => {
-                let ids = statuses.iter().filter_map(|s| content.status_id(s));
+                let ids = statuses.iter().map(|s| s.id());
                 let held = self.unstoppable.get_or_insert_with(Unstoppable::default);
                 held.numb.extend(ids);
                 held.cost = held.cost.max(cost);
@@ -190,21 +209,23 @@ impl MartialMods {
             MartialEffect::WhirlingCharge => self.whirling_charge = true,
             MartialEffect::Charge { per_cell } => self.charge = Some(per_cell),
             MartialEffect::QuiveringPalm { status, severity } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.quivering_palm = Some(PalmBlow { status, severity });
-                }
+                self.quivering_palm = Some(PalmBlow {
+                    status: status.id(),
+                    severity,
+                });
             }
             MartialEffect::StunningStrike { status, severity } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.stunning_strike = Some(PalmBlow { status, severity });
-                }
+                self.stunning_strike = Some(PalmBlow {
+                    status: status.id(),
+                    severity,
+                });
             }
             MartialEffect::WindStep { status } => {
-                self.wind_step = self.wind_step.or(content.status_id(&status));
+                self.wind_step = self.wind_step.or(Some(status.id()));
             }
             MartialEffect::Stillness { statuses, .. } => {
                 let ends = self.stillness.get_or_insert_with(Vec::new);
-                for id in statuses.iter().filter_map(|s| content.status_id(s)) {
+                for id in statuses.iter().map(|s| s.id()) {
                     if !ends.contains(&id) {
                         ends.push(id);
                     }
@@ -212,20 +233,16 @@ impl MartialMods {
             }
             MartialEffect::Roundhouse => self.roundhouse = true,
             MartialEffect::FlurryCost { resource, cost } => {
-                if let Some(resource) = content.resource_id(&resource) {
-                    self.flurry_cost = Some(ResourceCost {
-                        resource,
-                        amount: cost,
-                    });
-                }
+                self.flurry_cost = Some(ResourceCost {
+                    resource: resource.id(),
+                    amount: cost,
+                });
             }
             MartialEffect::CatchMissiles { resource, cost } => {
-                if let Some(resource) = content.resource_id(&resource) {
-                    self.catch_missiles = Some(ResourceCost {
-                        resource,
-                        amount: cost,
-                    });
-                }
+                self.catch_missiles = Some(ResourceCost {
+                    resource: resource.id(),
+                    amount: cost,
+                });
             }
         }
     }

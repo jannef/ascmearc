@@ -1,6 +1,6 @@
 //! An endless branch's dread curve (the owner, 2026-11-06:
 //! "Below 70, keep drastically increasing dread monster chance deeper you go"): its
-//! `dread_one_in` by the floor's danger (its rising danger, `Content::floor_danger`; #2094: the
+//! `dread_one_in` by the floor's danger (its rising danger, `Content::floor_danger`: the
 //! danger, never the depth), since a branch without a last floor has no `[[dungeon.levels]]` to
 //! give each depth its own.
 //!

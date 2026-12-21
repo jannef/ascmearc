@@ -1,11 +1,11 @@
-//! The stealth talents (#1495): what a talent does to the holder's stealth and surprise: noise,
+//! The stealth talents: what a talent does to the holder's stealth and surprise: noise,
 //! sneak attacks, the feint, and the rogue's skill abilities.
 //! [`StealthEffect`] is the data (a talent's `[[effect]]` of one of [`StealthEffect::KINDS`]),
 //! [`StealthMods`] the sum every rule reads (`TalentMods::stealth`). A new effect of the area is a
 //! variant here, its field and its arm in [`StealthMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/stealth.rs`, and its one read.
 
-use crate::content::{Content, Fading, StatusId};
+use crate::content::{Content, Fading, Ref, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -29,7 +29,7 @@ pub enum StealthEffect {
     SneakReach { value: i32 },
     /// A sneak attack of its that kills leaves it a degree of `status` (Vanishing act:
     /// Light-footed; read in `World::resolve` where a sneak attack's blow kills, `world/classes/thief.rs`).
-    SneakKillStatus { status: String },
+    SneakKillStatus { status: Ref<StatusDef> },
     /// The perception snapshot tells which creatures in view have not noticed it, and they are
     /// drawn with the unaware mark (Stalker's eye; `SeenActor::unaware`).
     SeesUnaware,
@@ -126,7 +126,7 @@ impl StealthMods {
             StealthEffect::SneakReach { value } => self.sneak_reach += value,
             StealthEffect::SeesUnaware => self.sees_unaware = true,
             StealthEffect::SneakKillStatus { status } => {
-                self.sneak_kill_status = content.status_id(&status).or(self.sneak_kill_status);
+                self.sneak_kill_status = Some(status.id());
             }
             StealthEffect::SilentUnburdened => self.silent_unburdened = true,
             StealthEffect::AttackNoisePercent { value } => self.attack_noise_percent += value,

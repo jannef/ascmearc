@@ -1,4 +1,4 @@
-//! A creature type's splitting and what it dies into (#1129): `splits` and `dies_into`. The rules
+//! A creature type's splitting and what it dies into: `splits` and `dies_into`. The rules
 //! are `world/creatures/split.rs`.
 //!
 //! - `splits = { on = ["slashing", "piercing"], least = 8 }`: a blow of a listed damage type
@@ -10,6 +10,8 @@
 //! summons): the damage types by id, the pool's creatures by id (a shared type names shared
 //! types only, a campaign's its own too; never the player, a unique, or itself).
 
+use super::damage_type::DamageTypeDef;
+use super::table::Ref;
 use super::{Content, ContentError, CreatureId, DamageTypeId};
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -22,7 +24,7 @@ pub const CORPSE_SHARE: u8 = 10;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct SplitsSpec {
-    pub on: Vec<String>,
+    pub on: Vec<Ref<DamageTypeDef>>,
     pub least: i32,
 }
 
@@ -86,14 +88,8 @@ impl Content {
         if spec.least < 1 {
             return Err("splits: `least` must be 1 or more".into());
         }
-        let on = (spec.on.iter())
-            .map(|name| {
-                (self.damage_type_id(name))
-                    .ok_or_else(|| format!("splits: unknown damage type `{name}`"))
-            })
-            .collect::<Result<_, _>>()?;
         Ok(Splits {
-            on,
+            on: spec.on.iter().map(|k| k.id()).collect(),
             least: spec.least,
         })
     }

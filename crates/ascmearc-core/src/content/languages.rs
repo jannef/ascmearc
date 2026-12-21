@@ -8,7 +8,7 @@
 //! `--lang` and are English by default. A language renders what it has and English the rest
 //! ([`Content::shown_chain`]).
 //!
-//! **Only the language shown is held** (#3294): the load checks every language and keeps its
+//! **Only the language shown is held**: the load checks every language and keeps its
 //! files ([`ContentFiles::language`], borrowed from the binary when built in), and the one asked
 //! for ([`Content::shown_language`]) is loaded then, replacing the one held before.
 
@@ -290,7 +290,7 @@ mod tests {
             content.english().phrase(&rat, "bare", content.lexicon()),
             "giant rat"
         );
-        // A place is a word in a case (#2062); one the language lacks is English's name, which
+        // A place is a word in a case; one the language lacks is English's name, which
         // inflects as a name.
         let place = crate::content::place_word::level("ceaptun");
         assert_eq!(zz.phrase(&place, "ill", content.lexicon()), "Kauppalaan");

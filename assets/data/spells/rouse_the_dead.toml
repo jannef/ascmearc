@@ -1,5 +1,5 @@
-# Rouse the dead (the spell types design §7 entry 29): the corpse's own creature type stands up at
-# half its hit points to serve for ten minutes, and now and then rises friendly to nothing.
+# Rouse the dead: the corpse's own creature type stands up at half its hit points to serve for ten
+# minutes, and now and then rises friendly to nothing.
 [[spell]]
 id = "rouse_the_dead"
 name = "Rouse the dead"

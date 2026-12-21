@@ -1,7 +1,7 @@
 # The delf wave (Fyrdelf). A walking pillar of coals and flame
 # from the volcano's heart: it burns bright, fire is its own body, and nothing of it remains when
-# it is put out. The fire line's L17 rung of the elemental roster (#453), kept as it was and in
-# the delf's `fire` faction.
+# it is put out. The fire line's L17 rung of the elemental roster, kept as it was and in the delf's
+# `fire` faction.
 [[creature]]
 id = "cinder_elemental"
 level = 17

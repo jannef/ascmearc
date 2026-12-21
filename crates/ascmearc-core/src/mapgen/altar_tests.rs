@@ -1,6 +1,6 @@
 //! Altars in generated levels (`special.rs`): one altar a room at the free floor nearest its
 //! middle, never beside a door, the room still whole; its record's kind and faith drawn by the
-//! level's altar weights (every faith alike by default, #2808), shown by its faith's light, and
+//! level's altar weights (every faith alike by default), shown by its faith's light, and
 //! a dungeon's `altar_faith` alone in its kind.
 
 use super::*;
@@ -141,7 +141,7 @@ fn fennmynsters_floors_stand_altars_of_their_church() {
     }
 }
 
-/// Every faith's altar is in the table a dungeon draws by default, of its own side (#2808).
+/// Every faith's altar is in the table a dungeon draws by default, of its own side.
 #[test]
 fn the_default_table_holds_an_altar_of_every_faith_of_its_side() {
     let content = content();

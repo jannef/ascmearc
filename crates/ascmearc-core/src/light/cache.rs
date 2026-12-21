@@ -448,7 +448,7 @@ impl LevelLights {
             // none: its disguise would glow.
             let radius = |id: LightId| content.light(id).radius;
             let lit = (actor.effects.iter())
-                .filter_map(|e| content.status(e.status).light)
+                .filter_map(|e| content.status(e.status).light.map(|r| r.id()))
                 .reduce(|best, id| if radius(id) > radius(best) { id } else { best })
                 .filter(|_| !actor.effects.hides(content));
             if let Some(preset) = lit {
@@ -463,7 +463,7 @@ impl LevelLights {
             return sources;
         }
         // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
-        // douses (Deep Night's, #2097).
+        // douses (Deep Night's).
         let dousers: Vec<(Pos, i32)> = (state.actors.of(&here))
             .filter(|a| !a.equipment().is_empty())
             .filter_map(|a| {

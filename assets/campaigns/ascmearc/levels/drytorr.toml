@@ -1,10 +1,10 @@
-# Drȳtorr's clearing and ground floor (#1784; #1761; docs/dev/world.md):
-# a hand-made outdoor level, a clearing in Holegnwudu with Master Ordgar's tower standing in it,
-# entered from its hidden cell on the Ascmearc's overworld (I, at 19, 11; revealed by Gammer
-# Wynflæd's "A sprig of rowan"), arriving on the track from the south (@). on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
-# at its cell when no enemy is about.
+# Drȳtorr's clearing and ground floor (docs/dev/world.md): a hand-made outdoor level, a clearing in
+# Holegnwudu with Master Ordgar's tower standing in it, entered from its hidden cell on the
+# Ascmearc's overworld (I, at 19, 11; revealed by Gammer Wynflæd's "A sprig of rowan"), arriving on
+# the track from the south (@). on the walk it is its square of the surface (data/world.toml), and
+# `<` goes up to the map at its cell when no enemy is about.
 #
-# The tower (W, 41×19 at (20, 6)–(60, 24); #1823 made it this big, so the generated floors above
+# The tower (W, 41×19 at (20, 6)–(60, 24); this big, so the generated floors above
 # have room for rooms and halls) is dressed stone no pick or blast breaks, roofed, with unglazed
 # windows (=): from outside they show the halls, from inside the wood. The box of its walls is the
 # footprint every floor above is built on (data/dungeons/drytorr_tower.toml). Its inside is the

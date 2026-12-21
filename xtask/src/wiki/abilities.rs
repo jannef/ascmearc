@@ -70,7 +70,7 @@ pub(super) fn abilities(content: &Content) -> String {
                 let id = content.spell_of(spell).map_or("", |s| s.id.as_str());
                 let who = table_holders(
                     content,
-                    |e| matches!(e, TalentEffect::Magic(MagicEffect::Spell { spell }) if spell == id),
+                    |e| matches!(e, TalentEffect::Magic(MagicEffect::Spell { spell }) if content.spell(spell.id()).id == id),
                 );
                 let who = if who.is_empty() {
                     "whoever learns it from a scroll".to_string()

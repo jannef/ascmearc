@@ -1,5 +1,6 @@
 [[terrain]]
 id = "forest"
+form = "ground"
 name = "forest"
 # The canopy catches some of the snow.
 snow = 60

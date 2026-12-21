@@ -1,5 +1,5 @@
-# Songs (#870, #873, #2792; Music): the Music skill's uses, chosen from the abilities menu (`a`),
-# listed in Music's place among the skills (`sing:<id>` in replays).
+# Songs (Music): the Music skill's uses, chosen from the abilities menu (`a`), listed in Music's
+# place among the skills (`sing:<id>` in replays).
 #
 # Whoever is trained in Music (skills/: the skill with the `song_degrees` benefit) sings every song
 # below whose `least` their Music has reached, whatever their class; and holds the resource a song

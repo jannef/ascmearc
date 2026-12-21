@@ -23,7 +23,7 @@ light = "light_torch"
 
 [[terrain]]
 id = "light_rune"
-ground = "floor"
+form = { lies = "floor" }
 name = "rune"
 glyph = "R"
 fg = "#c080ff"

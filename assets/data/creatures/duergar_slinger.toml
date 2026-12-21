@@ -1,6 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). The youngest of the
-# delf's fighters, who keep to the back of the galleries with a sling (its racial weapon) and a
-# pouch of stones, and a hand axe half the time for whoever comes close.
+# The duergar (content::duergar_roster_tests checks the numbers). The youngest of the delf's
+# fighters, who keep to the back of the galleries with a sling (its racial weapon) and a pouch of
+# stones, and a hand axe half the time for whoever comes close.
 [[creature]]
 id = "duergar_slinger"
 level = 8

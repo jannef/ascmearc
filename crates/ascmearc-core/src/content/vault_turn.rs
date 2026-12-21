@@ -1,4 +1,4 @@
-//! Which way a vault lies (#959): a vault drawn at random is stamped rotated or mirrored, so the
+//! Which way a vault lies: a vault drawn at random is stamped rotated or mirrored, so the
 //! same one looks less the same. A [`Turn`] maps everything in a vault that holds a position or a
 //! direction; one that opts out (`turns = false`) or is named by a branch level never turns
 //! ([`Vault::may_turn`]).

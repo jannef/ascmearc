@@ -1,7 +1,7 @@
-//! The condition creature gear spawns in (`assets/data/gear_condition.toml`; #1193): the chances in
+//! The condition creature gear spawns in (`assets/data/gear_condition.toml`): the chances in
 //! per mille that a piece is damaged, or Fine, Marvellous, or Masterwork, by default and by tribe
 //! (a creature tag), and what damaged gear of each material group is called; and by item level
-//! (`[[item_level]]`, #1436), the better make every source's arms and armour take at a higher
+//! (`[[item_level]]`), the better make every source's arms and armour take at a higher
 //! item level, and the more
 //! often loot is set with a gem. The rule itself is
 //! `crate::world::items::gear_condition`.
@@ -72,7 +72,7 @@ impl Odds {
 }
 
 /// From an item level on, the better make and the gems of finds of a higher item
-/// level (#1436): `fine`,
+/// level: `fine`,
 /// `marvellous`, and `masterwork` per mille added to every source's arms and armour (loot's own,
 /// which is otherwise as made, and creature gear's tribe odds), `ornament` percent added to
 /// loot's chance of a set gem (`gems.toml`'s `[[ornament]]`).
@@ -173,7 +173,7 @@ impl super::table::Rules for GearConditions {
 
     /// Parses `data/gear_condition.toml` against `content` (its materials and creatures loaded):
     /// [`GearConditions::parse_text`]'s checks, then every `[kinds]` key a material's `group`
-    /// and every tribe's tag one a creature carries (#1556), so a misspelt `mettal` is an error,
+    /// and every tribe's tag one a creature carries, so a misspelt `mettal` is an error,
     /// not a table that never matches.
     fn resolve(file: File, content: &Content) -> Result<Self, String> {
         let rules = Self::checked(file)?;

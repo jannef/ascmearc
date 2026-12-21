@@ -1,7 +1,7 @@
-# The devil roster (#448). A tiny winged devil with a barbed tail, the familiar of those who
-# bargain with hell: quick, sly, and its sting is poisonous; it lifts a coin purse as it fights
-# (`steals`, #1130), stings, and is gone from sight, though not from the room. Its shapes wait
-# for mechanics of their own. It lives in Hellegeat's Pits (#1296).
+# The devil roster. A tiny winged devil with a barbed tail, the familiar of those who bargain with
+# hell: quick, sly, and its sting is poisonous; it lifts a coin purse as it fights (`steals`),
+# stings, and is gone from sight, though not from the room. Its shapes wait for mechanics of their
+# own. It lives in Hellegeat's Pits.
 [[creature]]
 id = "imp"
 level = 9

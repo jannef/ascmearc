@@ -3,35 +3,35 @@
 # level (sky, sun, weather; the pond and the well freeze in a hard winter), entered from its cell
 # on the Ascmearc's overworld, arriving on the square (@). It has no stairs: on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
 # at its cell when no enemy is about. Walled on the pass side (west), open to the brook (east,
-# the mill race). The race runs off the map's north and south edges, its watercourse (#3602): it
-# is Mylenburna, the brook the overworld runs into the town's square from the north and on out of
-# it to the south into Beorhtburna (`content::Watercourse`, docs/dev/overworld.md). Everyone here
-# is peaceful (the townsfolk, the people, and the merchants), so the town is safe unless the
-# player steals.
+# the mill race). The race runs off the map's north and south edges, its watercourse: it is
+# Mylenburna, the brook the overworld runs into the town's square from the north and on out of it to
+# the south into Beorhtburna (`content::Watercourse`, docs/dev/overworld.md). Everyone here is
+# peaceful (the townsfolk, the people, and the merchants), so the town is safe unless the player
+# steals.
 #
-# The crossroads (#3221, #3300): four roads meet at the town's centre, on the square, and leave
-# it straight, each two cells of dirt road where it meets the map's edge (a road end,
-# `content/world_data.rs`), flagstones in town: west out of the gate towards the pass, east over
-# the race on a bridge (the main street, rows 15 and 16), and north and south along columns 45
-# and 46, between the smithy and the Gæsthūs and on south past the reeve's garden.
+# The crossroads: four roads meet at the town's centre, on the square, and leave it straight, each
+# two cells of dirt road where it meets the map's edge (a road end, `content/world_data.rs`),
+# flagstones in town: west out of the gate towards the pass, east over the race on a bridge (the
+# main street, rows 15 and 16), and north and south along columns 45 and 46, between the smithy and
+# the Gæsthūs and on south past the reeve's garden.
 #
 # The square: the well, two braziers, the winners' 21 pedestals along its north and south edges
 # either side of the north-south road (the [burial] table below), and the townsfolk (villagers,
 # 1-6) on their rounds of the square, the lanes, and the main street.
 #
-# North of the square, two shops (#1248), each a timber house with its door
-# open on the lane and its goods on the plank floor (the [[shop]] and [[pile]] tables at the
-# end): the general store (west; everything but arms and armour: food for the road, angelica
-# root, light, tools, potions, scrolls, and cloaks; shelves on its walls and a counter) and the smithy (arms, missiles, and armour; a
-# fire and an anvil in the smith's corner, Temper works at the anvil). Their keepers are the
-# shopkeepers of data/shops.toml, named here. Across the north road, the Gæsthūs (the inn), its
-# door on the square. The town's private houses stand out in the squares north and south of the
-# town's, along the roads (data/world.toml's `[[outskirts]]`, the campaign's vaults
-# `ceaptun_family_house` and `ceaptun_cottages`; #3300).
+# North of the square, two shops, each a timber house with its door open on the lane and its goods
+# on the plank floor (the [[shop]] and [[pile]] tables at the end): the general store (west;
+# everything but arms and armour: food for the road, angelica root, light, tools, potions, scrolls,
+# and cloaks; shelves on its walls and a counter) and the smithy (arms, missiles, and armour; a fire
+# and an anvil in the smith's corner, Temper works at the anvil). Their keepers are the shopkeepers
+# of data/shops.toml, named here. Across the north road, the Gæsthūs (the inn), its door on the
+# square. The town's private houses stand out in the squares north and south of the town's, along
+# the roads (data/world.toml's `[[outskirts]]`, the campaign's vaults `ceaptun_family_house` and
+# `ceaptun_cottages`).
 #
-# The town's animals (#1248), wildlife at peace with everyone and in no population, so no quest
-# draws them: a dog along the lane north of the shops (e), another on the green east of the
-# square (d), a cat on the strip south of the Mynster (c), and the granary's mouser (C).
+# The town's animals, wildlife at peace with everyone and in no population, so no quest draws them:
+# a dog along the lane north of the shops (e), another on the green east of the square (d), a cat on
+# the strip south of the Mynster (c), and the granary's mouser (C).
 #
 # South of the square: the Mynster (stone), the temple, its columns flanking the nave and a fountain
 # behind the altar, a sanctuary (the [[room]] table: wounds
@@ -42,9 +42,9 @@
 # Wat One-Eye (M) gives the guild's work by its table and weapon racks, its bounty board (N) beside the door; across the lane
 # its yard, where training dummies (Y) stand to be struck and shot at.
 #
-# The Gæsthūs, north of the square (#3300), where Godgifu (G) has news of the march and bread by
-# her counter for travellers, her ale barrels behind her, a hearth, tables and stools for her
-# guests, and in the south-west corner the organist (o) at his portative organ (#2394).
+# The Gæsthūs, north of the square, where Godgifu (G) has news of the march and bread by her counter
+# for travellers, her ale barrels behind her, a hearth, tables and stools for her guests, and in the
+# south-west corner the organist (o) at his portative organ.
 #
 # Texture: the granary by the wall, its sacks of grain, fields inside the wall, the pond north-east, and outside
 # the gate the gallows hill (a dead tree on rocky ground) beside the road from the pass; trees
@@ -90,14 +90,13 @@ TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT
 TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT↓↓TT
 '''
 
-# The winners' statues (#3224, docs/dev/world.md): the square is the head of the burial chain
-# `ceaptun`. Its 21 pedestals stand on every other cell of its north and south edges either side
-# of the north-south road, clear of the patrols (rows 10, 12, 19, and 21), the lanes, and the
-# road; the head one (Q), beside the north road where it comes onto the square (#3300), holds
-# the first winner ever, the other twenty
-# (V) the highest scores. The lower scores stand below, in the reeve's five cellars
-# (`ceaptun_cellar_01` to `_05`, #3225), down the way in his house (v). The n-th winner (the
-# oldest first) takes line n modulo three.
+# The winners' statues (docs/dev/world.md): the square is the head of the burial chain `ceaptun`.
+# Its 21 pedestals stand on every other cell of its north and south edges either side of the
+# north-south road, clear of the patrols (rows 10, 12, 19, and 21), the lanes, and the road; the
+# head one (Q), beside the north road where it comes onto the square, holds the first winner ever,
+# the other twenty (V) the highest scores. The lower scores stand below, in the reeve's five cellars
+# (`ceaptun_cellar_01` to `_05`), down the way in his house (v). The n-th winner (the oldest first)
+# takes line n modulo three.
 [burial]
 chain = "ceaptun"
 depth = 0
@@ -136,7 +135,7 @@ departed_epitaphs = [
 # The smith's anvil, beside the Forge's fire: Temper is offered here (data/room_effects/, the forge's feature).
 "A" = "anvil"
 "↓" = { terrain = "running_water", flow = "S" }
-# The street's bridge over the race, on the road east (#3221).
+# The street's bridge over the race, on the road east.
 "h" = "bridge"
 "@" = { terrain = "flagstones", spawn = "player" }
 # The townsfolk on their rounds.
@@ -149,10 +148,10 @@ departed_epitaphs = [
 # Tables and stools.
 "Π" = "table"
 "s" = "stool"
-# Each building furnished to its use (#3220): the granary's sacks, the shelves of the general
-# store, the reeve's house, and the factor's office, the store's counter, the Mynster's columns and
-# its fountain, the writing desks, the reeve's chair, and the coffers of the reeve and the
-# factor, and the Gildhalle's weapon racks. The Gæsthūs's hearth is a brazier ("B").
+# Each building furnished to its use: the granary's sacks, the shelves of the general store, the
+# reeve's house, and the factor's office, the store's counter, the Mynster's columns and its
+# fountain, the writing desks, the reeve's chair, and the coffers of the reeve and the factor, and
+# the Gildhalle's weapon racks. The Gæsthūs's hearth is a brazier ("B").
 "S" = "sacks"
 "≡" = "wall_shelves"
 "═" = "counter"
@@ -162,9 +161,9 @@ departed_epitaphs = [
 "╓" = "chair"
 "▣" = "coffer"
 "‡" = "weapon_rack"
-# The Gæsthūs's ale barrels, behind Godgifu's counter (#2394).
+# The Gæsthūs's ale barrels, behind Godgifu's counter.
 "○" = "barrel"
-# The Gæsthūs's portative organ in its north-west corner (#2394): the hook for the tavern's music.
+# The Gæsthūs's portative organ in its north-west corner: the hook for the tavern's music.
 "♫" = "portative_organ"
 # The town's dogs and cats.
 "d" = { terrain = "grass", creature = "hound", route = "E10 W10" }
@@ -174,12 +173,12 @@ departed_epitaphs = [
 # The town's people (campaigns/ascmearc/data/dialogue/ceaptun.toml).
 "H" = { terrain = "plank_floor", creature = "sister", npc = "hild", faction = "ceaptun" }
 "G" = { terrain = "plank_floor", creature = "innkeeper", npc = "godgifu", faction = "ceaptun" }
-# The Gæsthūs's organist, at his organ: no route, so he keeps to it (#2394).
+# The Gæsthūs's organist, at his organ: no route, so he keeps to it.
 "o" = { terrain = "plank_floor", creature = "organist", faction = "ceaptun" }
 "L" = { terrain = "plank_floor", creature = "reeve", npc = "leofric", faction = "ceaptun" }
 "F" = { terrain = "plank_floor", creature = "mine_factor", npc = "wulfrun", faction = "ceaptun" }
 "M" = { terrain = "plank_floor", creature = "guildmaster", npc = "wat", faction = "ceaptun" }
-# Ceolred, the smith's apprentice, beside the smithy's fire: a villager, not a keeper (#1443).
+# Ceolred, the smith's apprentice, beside the smithy's fire: a villager, not a keeper.
 "P" = { terrain = "plank_floor", creature = "villager", npc = "ceolred", faction = "ceaptun" }
 # The Gildhalle's bounty board, nailed up beside its door (a named place: look mode reads it).
 # Before the Mynster's altar, where what a quest still needs turns up once the endless deep
@@ -273,7 +272,7 @@ objects = ["fur_cloak"]
 
 # The smithy: arms, missiles, and armour, helms, shields, gloves, and boots. The smith's fire
 # burns in the corner beside the anvil. Its keeper is Eadric the smith, who speaks his own words
-# and teaches Metalcraft (data/dialogue/ceaptun.toml, #1394).
+# and teaches Metalcraft (data/dialogue/ceaptun.toml).
 [[shop]]
 kind = "smithy"
 keeper = "Eadric"

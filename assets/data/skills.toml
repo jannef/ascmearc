@@ -1,5 +1,5 @@
-# Skills (#132), ADOM-like: what a character or creature has trained in. The
-# Skills screen lists them in the order they are read, by id. Adding a skill is one file in skills/.
+# Skills, ADOM-like: what a character or creature has trained in. The Skills screen lists them in
+# the order they are read, by id. Adding a skill is one file in skills/.
 #
 # An actor is trained in some skills, each with a value (0 to 255; 100 is a master, and points
 # past it come slowly). A skill it is not trained in does not exist for it: it is never shown and
@@ -18,10 +18,10 @@
 # to the value (divided by `gain`'s divisor at the value, rounded up) and spends `spend` percent of the marks
 # (rounded up), so the next roll on the same skill is a step or two smaller. Marks are a reservoir
 # the next roll cashes in, 0 to 255: full marks stay full until a roll drains them, and no skill
-# rolls by itself (#3358). A skill without marks still rolls the lowest die.
+# rolls by itself. A skill without marks still rolls the lowest die.
 #
 # The ladder and its scale of marks are shared with the weapon skills and styles
-# (weapon_skills.toml, #2840: their marks counted onto it at their `worth`).
+# (weapon_skills.toml: their marks counted onto it at their `worth`).
 #
 # [ladder]  dice   the die of each step, lowest first (each adds at least 1)
 #           marks  the marks each step starts at: 0 first, rising, at most 255

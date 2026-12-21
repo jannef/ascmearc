@@ -1,6 +1,6 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). A war band's best shot,
-# with a composite bow (its racial weapon) of horn and sinew, a full quiver, studded leather, and
-# a scimitar for close work.
+# The orc tribe (content::orc_roster_tests checks the numbers). A war band's best shot, with a
+# composite bow (its racial weapon) of horn and sinew, a full quiver, studded leather, and a
+# scimitar for close work.
 [[creature]]
 id = "orc_bowman"
 level = 17

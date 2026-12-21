@@ -1,6 +1,6 @@
-# The giant tribe (#457): the clever ogre, blue-skinned and quick, that the others fear. It casts
-# from a few cells away (spells are announced only, until creature magic is designed) and wears a
-# bone charm that is sometimes more than it seems.
+# The giant tribe: the clever ogre, blue-skinned and quick, that the others fear. It casts from a
+# few cells away (spells are announced only, until creature magic is designed) and wears a bone
+# charm that is sometimes more than it seems.
 [[creature]]
 id = "ogre_mage"
 level = 18

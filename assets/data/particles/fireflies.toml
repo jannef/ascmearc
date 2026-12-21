@@ -1,8 +1,8 @@
-# Fireflies (docs/design/fx-eye-candy.md 4.13, #2258): on a clear, mild night, over grass and
-# bushes under the open sky, a few yellow-green points fade in, wander a cell or so, and fade
-# out. At most about one for every sixty such cells in sight. They shed no light: a glowing
-# particle is a light only to itself, so a cell the game calls dark stays dark, and they show
-# only over cells with some light on them (`light`). README.toml has the fields.
+# Fireflies (docs/design/fx-eye-candy.md 4.13): on a clear, mild night, over grass and bushes under
+# the open sky, a few yellow-green points fade in, wander a cell or so, and fade out. At most about
+# one for every sixty such cells in sight. They shed no light: a glowing particle is a light only to
+# itself, so a cell the game calls dark stays dark, and they show only over cells with some light on
+# them (`light`). README.toml has the fields.
 
 [[particle]]
 id = "firefly"

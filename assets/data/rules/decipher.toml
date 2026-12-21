@@ -1,4 +1,4 @@
-# Reading a scroll one cannot simply read (#1024; `world/magic/decipher.rs`).
+# Reading a scroll one cannot simply read (`world/magic/decipher.rs`).
 #
 # A scroll of a spell the reader knows reads at once, with no check. Every other read rolls
 # 2d12 + the reader's

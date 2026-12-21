@@ -200,7 +200,7 @@ impl World {
                         cast: None,
                     });
                 }
-                match (def.effect.zone, def.effect.status, cast.degrees) {
+                match (def.effect.zone, def.effect.laid(), cast.degrees) {
                     (Some(SpellZone { .. }), _, _) => self.lay_spell_zone(cast, cells, events),
                     (None, Some((status, _)), Some(degrees)) => {
                         self.splash_hex(cast, &cells, (status, degrees), events);

@@ -1,5 +1,5 @@
-# The undead roster (#383, batch 2). A hanged murderer risen from the gallows, its long black
-# tongue lashing out to hold fast whoever it reaches, a firmer grip than a ghoul's.
+# The undead roster (batch 2). A hanged murderer risen from the gallows, its long black tongue
+# lashing out to hold fast whoever it reaches, a firmer grip than a ghoul's.
 [[creature]]
 id = "gallows_dead"
 level = 17

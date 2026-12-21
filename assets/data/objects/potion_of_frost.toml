@@ -1,5 +1,5 @@
-# A potion of warmth (id `potion_of_frost`, kept; #2588): cold resisted, as the of Warmth affix resists it, for half an hour, as gear resists it.
-# Resistance potions are teal.
+# A potion of warmth (id `potion_of_frost`, kept): cold resisted, as the of Warmth affix resists it,
+# for half an hour, as gear resists it. Resistance potions are teal.
 [[object]]
 id = "potion_of_frost"
 name = "potion of warmth"

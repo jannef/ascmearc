@@ -1,7 +1,8 @@
-# Farmland's fields (#2705; mapgen/local/farm.rs): ploughed earth, stubble, and standing crops,
-# grown in strips on the blocks of the field grid.
+# Farmland's fields (mapgen/local/farm.rs): ploughed earth, stubble, and standing crops, grown in
+# strips on the blocks of the field grid.
 [[terrain]]
 id = "plough"
+form = "ground"
 name = "ploughland"
 description = "Earth turned in long furrows, heavy underfoot."
 glyph = "≡"

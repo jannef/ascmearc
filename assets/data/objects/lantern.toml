@@ -2,7 +2,7 @@
 # it gives the `lantern` light while lit; `u` (the use-tool command) turns it from unlit to lit,
 # lit to hooded (lights.toml's `lantern_hooded`: dim, half the reach, the carrier's own cell
 # dark), and back to unlit. Races without darkvision start with one (races.toml). Also the
-# household good an animated lantern is (data/animated/, #483).
+# household good an animated lantern is (data/animated/).
 [[object]]
 id = "lantern"
 name = "lantern"

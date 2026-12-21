@@ -1,7 +1,7 @@
 # Grendles grāpe (Beowulf 836: "Grendel's grip", the claw torn off and hung under Heorot's roof):
 # one of the pedlar's three, found only in his offer and very rarely (data/dialogue/road.toml's
-# `[dialogue.offer]`; #808). A fighter's gauntlets of black-torc power: a giant's strength and
-# toughness, quicker and surer blows that cut deeper, and footing no blow can shake.
+# `[dialogue.offer]`). A fighter's gauntlets of black-torc power: a giant's strength and toughness,
+# quicker and surer blows that cut deeper, and footing no blow can shake.
 [[unique]]
 id = "grendles_grape"
 name = "Grendles Grāpe"

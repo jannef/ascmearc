@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 1). A shadow that walks without the one who cast it: it slips
-# through walls and doors without a sound, and its cold touch drinks the strength out of the
-# living, for good unless they hold firm in will (a temple's mending gives it back). Blades and
-# clubs pass half through it, and it leaves nothing behind.
+# The undead roster (batch 1). A shadow that walks without the one who cast it: it slips through
+# walls and doors without a sound, and its cold touch drinks the strength out of the living, for
+# good unless they hold firm in will (a temple's mending gives it back). Blades and clubs pass half
+# through it, and it leaves nothing behind.
 [[creature]]
 id = "shadow"
 level = 8

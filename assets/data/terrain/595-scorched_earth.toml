@@ -2,6 +2,7 @@
 # black ground that burns no more.
 [[terrain]]
 id = "scorched_earth"
+form = "ground"
 name = "scorched earth"
 noun = "mass"
 glyph = "⋅"

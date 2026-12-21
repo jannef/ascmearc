@@ -1,12 +1,11 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The ninth layer boss of Grundlēas (#1122): Wælcyrge (Old English,
-# "chooser of the slain"), who walks the field of the ninetieth floor among the dead of a battle
-# no song remembers, and chooses who will join them. Once a run (`unique`), in no population:
-# only her field places her. Her fight is speed: she acts nearly twice to anyone's once, so there
-# is no running from her and no waiting her out; her spear strikes twice, and every wound it
-# leaves bleeds.
+# The ninth layer boss of Grundlēas: Wælcyrge (Old English, "chooser of the slain"), who walks the
+# field of the ninetieth floor among the dead of a battle no song remembers, and chooses who will
+# join them. Once a run (`unique`), in no population: only her field places her. Her fight is speed:
+# she acts nearly twice to anyone's once, so there is no running from her and no waiting her out;
+# her spear strikes twice, and every wound it leaves bleeds.
 [[creature]]
 id = "waelcyrge"
 level = 91
@@ -29,7 +28,7 @@ ears = -2
 weight = 80000
 stats = { strength = 34, dexterity = 40, toughness = 34, intelligence = 22, willpower = 34, presence = 38 }
 base_hp = 300
-# A hit may knock the player's weapon from their hand (#1166; her spear-haft finds the hilt).
+# A hit may knock the player's weapon from their hand (her spear-haft finds the hilt).
 disarms = { chance = 20, difficulty = 28 }
 skills = { spot = 90 }
 natural = { defence = 9, protection = 10, name = "feathers" }

@@ -1,10 +1,10 @@
-//! The ally talents (#1495): what a talent does for the holder's allies:
+//! The ally talents: what a talent does for the holder's allies:
 //! Beast-bond's edge, the share of an ally's kill, the summon draw's bias, and Sic 'em. [`AllyEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`AllyEffect::KINDS`]), [`AllyMods`] the sum every rule reads
 //! (`TalentMods::ally`). A new effect of the area is a variant here, its field and its arm in
 //! [`AllyMods::add`] here, its wiki text in `xtask/src/wiki/talents/ally.rs`, and its one read.
 
-use crate::content::{Content, StatusId};
+use crate::content::{Ref, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -20,16 +20,16 @@ pub enum AllyEffect {
         protection: i32,
     },
     /// What an ally's kill pays the holder, in percent of their own kill (Beast-bond, Wild
-    /// kinship; #2793): the highest held, never below `[xp] ally_percent` (`World::ally_share`).
+    /// kinship): the highest held, never below `[xp] ally_percent` (`World::ally_share`).
     AllyShare { percent: u8 },
-    /// The summon draw's bias (the owner's Q9 of #828): a creature of a summon spell's pool that
+    /// The summon draw's bias: a creature of a summon spell's pool that
     /// carries `tag` is `weight` times as likely to come (0: it never comes while another may).
     SummonBias { tag: String, weight: u32 },
     /// The active Sic 'em (`world/allies/sic.rs`): the companion is set on a creature the player
     /// sees within `range`, and suffers `blows` degrees of `status`, one that makes its hits
     /// criticals (`auto_critical`; what it costs is the talent's `resource`).
     Sic {
-        status: String,
+        status: Ref<StatusDef>,
         blows: u16,
         range: i32,
     },
@@ -61,7 +61,7 @@ pub struct AllyMods {
 
 impl AllyMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: AllyEffect) {
+    pub(crate) fn add(&mut self, effect: AllyEffect) {
         match effect {
             AllyEffect::AllyMod { to_hit, protection } => {
                 self.to_hit += to_hit;
@@ -76,13 +76,11 @@ impl AllyMods {
                 blows,
                 range,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.sic = Some(Sic {
-                        status,
-                        blows,
-                        range,
-                    });
-                }
+                self.sic = Some(Sic {
+                    status: status.id(),
+                    blows,
+                    range,
+                });
             }
         }
     }
@@ -101,7 +99,7 @@ pub struct Sic {
 mod tests {
     use super::*;
 
-    /// `ally_mod` has no summon fields: one in the data is refused at load (#3020).
+    /// `ally_mod` has no summon fields: one in the data is refused at load.
     #[test]
     fn ally_mod_refuses_a_summon_field() {
         let loaded = toml::from_str::<AllyEffect>("kind = \"ally_mod\"\nmost = 1");

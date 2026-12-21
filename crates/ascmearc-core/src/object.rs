@@ -262,7 +262,7 @@ impl Stack {
         self.magic().map_or(Rarity::Normal, |m| m.rarity)
     }
 
-    /// Whether it is a unique item (#1975): never harmed, never crafted, never spent.
+    /// Whether it is a unique item: never harmed, never crafted, never spent.
     pub fn is_unique(&self) -> bool {
         self.rarity() == Rarity::Unique
     }
@@ -273,7 +273,7 @@ impl Stack {
         self.magic().is_none_or(|m| m.identified)
     }
 
-    /// Whether it is cursed (#1754), whatever the player knows: for the rules.
+    /// Whether it is cursed, whatever the player knows: for the rules.
     pub(crate) fn is_cursed(&self, content: &Content) -> bool {
         self.magic().is_some_and(|m| m.cursed(content))
     }
@@ -285,7 +285,7 @@ impl Stack {
             .is_some_and(|m| (m.identified || m.curse_known) && m.cursed(content))
     }
 
-    /// Makes its curse known to the player, if it has one (#1754): put on or thrown. Whether it
+    /// Makes its curse known to the player, if it has one: put on or thrown. Whether it
     /// is cursed.
     pub(crate) fn show_curse(&mut self, content: &Content) -> bool {
         let cursed = self.is_cursed(content);
@@ -471,8 +471,8 @@ impl Stack {
         }
     }
 
-    /// How much it slows every blow and throw beside it, in percent, a shield (#2834,
-    /// [`crate::content::Shields::slow`]): its bulk and its weight as made (its materials',
+    /// How much it slows every blow and throw beside it, in percent, a shield
+    /// ([`crate::content::Shields::slow`]): its bulk and its weight as made (its materials',
     /// without what an affix takes off); `None` for what is no shield.
     pub fn shield_slow(&self, content: &Content) -> Option<u32> {
         let def = content.object(self.object);
@@ -542,7 +542,7 @@ impl Stack {
         each * u64::from(self.count)
     }
 
-    /// What it is worth to a shop or a patron, in gold coins (#1709): each one's
+    /// What it is worth to a shop or a patron, in gold coins: each one's
     /// value as made ([`Stack::value`]: its parts, an anvil's grade), its magic as the player
     /// knows it added ([`crate::content::MagicWorth`]: the rarity always, the affixes once
     /// identified), then a maker's mark's percent on top of it all, times the count. A plain item
@@ -784,7 +784,7 @@ impl Stack {
         goods
     }
 
-    /// `count` of it as a shop's bill keeps it (#1709): its goods with its magic as the player
+    /// `count` of it as a shop's bill keeps it: its goods with its magic as the player
     /// knew it when it was taken, which the bill is priced by.
     pub(crate) fn bill_line(&self, count: u32) -> Stack {
         let mut line = self.goods(count);
@@ -930,7 +930,7 @@ mod tests {
     use super::*;
 
     /// A stack keeps its object and count inline and every field most stacks leave empty behind
-    /// one pointer (#3354): 16 bytes, where it was 80.
+    /// one pointer: 16 bytes, where it was 80.
     #[test]
     fn a_stack_keeps_its_rare_fields_behind_one_pointer() {
         assert!(std::mem::size_of::<Stack>() <= 16);
@@ -1011,7 +1011,7 @@ mod tests {
         assert!(stack.rare.is_none());
     }
 
-    /// An item's parts and affixes name their ids by pointer, with no text of their own (#3354).
+    /// An item's parts and affixes name their ids by pointer, with no text of their own.
     #[test]
     fn item_ids_are_pointers() {
         assert!(std::mem::size_of::<ItemPart>() <= 32);

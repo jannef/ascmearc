@@ -1,8 +1,7 @@
-# The aristocrat's stipend (Stipend; #1405; crates/ascmearc-core/src/
-# content/stipend.rs, world/classes/stipend.rs). A character with the Stipend class ability (the
-# aristocrat's, from level 1) has their family put something by for them at every level they
-# reach; it waits with their servant (a campaign's town's
-# `servant`, data/towns/) until they speak to them.
+# The aristocrat's stipend (Stipend; crates/ascmearc-core/src/ content/stipend.rs,
+# world/classes/stipend.rs). A character with the Stipend class ability (the aristocrat's, from
+# level 1) has their family put something by for them at every level they reach; it waits with their
+# servant (a campaign's town's `servant`, data/towns/) until they speak to them.
 #
 # Fields:
 #   purse  what every level reached puts by apart from its loot roll, in the one shape of
@@ -14,7 +13,7 @@
 #          100: twice as likely; `quantity`, `unique`, `coins`, and `gems` as a talent's; the
 #          player's own finder never counts here); what comes up is kept when it is magic or rare, or of one of the `keep` item
 #          classes (../item_classes.toml), and otherwise thrown away. Tuned so that 30 to 50 %
-#          of level-ups add an item (the owner; the balance probe `stipend_find` measures it). The
+#          of level-ups add an item (the balance probe `stipend_find` measures it). The
 #          Landed noble talent (../talents/landed_noble.toml) raises the gold (the finder's
 #          `coins`) and the magic odds
 

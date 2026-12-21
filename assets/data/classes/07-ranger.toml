@@ -19,14 +19,13 @@ kit = [
     "dried_meat*3",
     "gold_coin*8",
 ]
-# Spell scrolls more, each a random spell below difficulty 18 (#1104).
+# Spell scrolls more, each a random spell below difficulty 18.
 random_scrolls = { count = "1d2", below_difficulty = 18 }
 # The level table. Evasion is the Finesse talent, given; Stalker's
-# eye is the ranger's own (#788). Volley is Marksman's weapon ability, anyone's (#3130);
-# Rapid shot went with Focus (#3131): Marksman's speed speeds anyone's shots.
-# Animal companion is the pet class's signature (#916): a beast from the first turn. Pack
-# tactics, Hunter's bond, and Sic 'em are Wayfarer picks for anyone with a companion and the
-# Handle animal (#2793): the ranger is given them, asking nothing.
+# eye is the ranger's own. Volley is Marksman's weapon ability, anyone's; Rapid shot went with
+# Focus: Marksman's speed speeds anyone's shots. Animal companion is the pet class's signature: a
+# beast from the first turn. Pack tactics, Hunter's bond, and Sic 'em are Wayfarer picks for anyone
+# with a companion and the Handle animal: the ranger is given them, asking nothing.
 abilities = [
     { level = 1, talent = "fletcher" },
     { level = 1, talent = "animal_companion" },

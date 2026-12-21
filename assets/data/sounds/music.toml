@@ -4,7 +4,7 @@
 # jitter, at most music/limits.toml's `patch_layers` layers. A patch is never a sound of its own:
 # the event map cannot name one and the sound set holds none.
 #
-# The orchestra of the two shipped pieces (#2304, M4b), on the synthesiser's sections
+# The orchestra of the two shipped pieces, on the synthesiser's sections
 # (docs/design/synth-orchestra/: the strings' unison and pluck, the brass and woodwinds' bright,
 # scoop, breath, and formants, the percussion's partials). Starting from those files' numbers,
 # judged by the pieces' renderings and their spectra. What they cost the audio thread is

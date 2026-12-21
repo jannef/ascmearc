@@ -1,11 +1,11 @@
-//! The craft talents (#1495): what a talent does to the holder's crafts: the trades, salvage,
+//! The craft talents: what a talent does to the holder's crafts: the trades, salvage,
 //! tempering, craft time and grades, fletching, and the craftsperson's actives. [`CraftEffect`] is
 //! the data (a talent's `[[effect]]` of one of [`CraftEffect::KINDS`]), [`CraftMods`] the sum every
 //! rule reads (`TalentMods::craft`). A new effect of the area is a variant here, its field and its
 //! arm in [`CraftMods::add`] here, its wiki text in `xtask/src/wiki/talents/craft.rs`, and its one
 //! read.
 
-use crate::content::Content;
+use crate::content::{Ref, SkillDef};
 use crate::dice::Dice;
 use crate::skills::SkillId;
 use serde::Deserialize;
@@ -29,7 +29,7 @@ pub enum CraftEffect {
     /// The skill is then a trade of the holder's: a level-up roll on it throws the die one step
     /// up, as a class's known-for skill does (`CraftMods::trades`, read in `skill_roll`).
     Trade {
-        skill: String,
+        skill: Ref<SkillDef>,
         dice: Dice,
         #[serde(default)]
         tools: Vec<crate::content::KitLineSpec>,
@@ -99,7 +99,7 @@ pub struct CraftMods {
 
 impl CraftMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &Content, effect: CraftEffect) {
+    pub(crate) fn add(&mut self, effect: CraftEffect) {
         match effect {
             CraftEffect::Fletcher {
                 check,
@@ -114,7 +114,7 @@ impl CraftMods {
             }
             // Its skill and tools are handed out as it is taken (`world/crafting/trade.rs`); the skill
             // stays a trade of the holder's.
-            CraftEffect::Trade { skill, .. } => self.trades.extend(content.skill_id(&skill)),
+            CraftEffect::Trade { skill, .. } => self.trades.push(skill.id()),
             CraftEffect::WasteNot { salvage, failed } => {
                 self.salvage_percent = self.salvage_percent.max(salvage);
                 self.failed_percent = self.failed_percent.max(failed);

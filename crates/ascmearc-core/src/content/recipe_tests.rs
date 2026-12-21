@@ -1,8 +1,8 @@
-//! Recipes as data (`data/recipes/<skill>/<id>.toml`, #1334): the
+//! Recipes as data (`data/recipes/<skill>/<id>.toml`): the
 //! built-in ones load, a generic one of every field loads, and every check at load refuses.
 
 use super::{Content, ContentFiles, InputKind, PartSource, RecipeCount, RecipeUse};
-use crate::test_support::builtin;
+use crate::test_support::{builtin, refused, refused_files};
 
 fn load_with(files: &[(&str, &str)]) -> Result<Content, super::ContentError> {
     let mut all = ContentFiles::builtin();
@@ -10,17 +10,6 @@ fn load_with(files: &[(&str, &str)]) -> Result<Content, super::ContentError> {
         all.insert(path, text);
     }
     Content::load(&all)
-}
-
-/// The refusal of a recipe file at `path` holding `text`.
-fn refused(path: &str, text: &str) -> String {
-    match load_with(&[(path, text)]) {
-        Ok(_) => panic!("{path} loaded:\n{text}"),
-        Err(e) => {
-            assert_eq!(e.file, path);
-            e.message
-        }
-    }
 }
 
 const SWORD: &str = "data/recipes/metalcraft/long_sword.toml";
@@ -166,13 +155,7 @@ fn every_check_at_load_refuses() {
             "duplicate recipe id `temper`",
         ),
     ];
-    for (path, text, expected) in cases {
-        let message = refused(path, text);
-        assert!(
-            message.contains(expected),
-            "{path}: `{message}` lacks `{expected}`"
-        );
-    }
+    refused_files(cases);
 }
 
 const ARROWS: &str = "data/recipes/woodcraft/arrows.toml";
@@ -433,7 +416,7 @@ fn every_check_of_the_formats_second_half_refuses() {
             "[[recipe]]\nid = \"polish\"\nuse = \"polish\"\n".into(),
             "(temper, whittle, cut, set, enchant)",
         ),
-        // Enchanting's (#1430): a kind, once, with the crystals it takes.
+        // Enchanting's: a kind, once, with the crystals it takes.
         (
             "data/recipes/enchanting/glow.toml",
             "[[recipe]]\nid = \"glow\"\nuse = \"enchant\"\ndifficulty = 9\nseconds = 60\n".into(),
@@ -498,13 +481,7 @@ fn every_check_of_the_formats_second_half_refuses() {
             "a `use` recipe runs its action",
         ),
     ];
-    for (path, text, expected) in cases {
-        let message = refused(path, text);
-        assert!(
-            message.contains(expected),
-            "{path}: `{message}` lacks `{expected}`"
-        );
-    }
+    refused_files(cases);
 }
 
 /// The settings file as shipped, with `from` replaced by `to`.
@@ -516,54 +493,40 @@ fn settings(from: &str, to: &str) -> String {
 
 #[test]
 fn the_settings_file_refuses_an_unknown_skill_a_profession_twice_or_bands_out_of_order() {
-    let message = |text: &str| match load_with(&[("data/recipes.toml", text)]) {
-        Ok(_) => panic!("loaded:\n{text}"),
-        Err(e) => e.message,
-    };
     let metal = "skill = \"metalcraft\"";
-    assert!(message(&settings(metal, "skill = \"flying\"")).contains("unknown skill `flying`"));
     let twice = "[[profession]]\nskill = \"woodcraft\"";
-    assert!(
-        message(&settings(twice, &format!("[[profession]]\n{metal}"))).contains("listed twice")
-    );
-    assert!(message(&settings("fine = 6", "fine = 6\nbands = 3")).contains("unknown field"));
-    let cases = [
-        ("fine = 6", "fine = 0", "`fine` (0) must be above 0"),
-        ("marvellous = 12", "marvellous = 6", "above `fine`"),
-        ("masterwork = 20", "masterwork = 11", "above `marvellous`"),
-        ("cut_step = 5", "cut_step = 0", "`cut_step` (0)"),
-        ("half_within = 3", "half_within = -2", "`half_within` (-2)"),
-        ("one_within = 6", "one_within = 3", "above `half_within`"),
-        ("yield = 50", "yield = 101", "above 100"),
-        ("\"swamp\"]", "\"swamp\", \"forest\"]", "twice"),
-        ("\"swamp\"]", "\"bog\"]", "unknown variant"),
-        ("cut_step = 5\n", "", "missing field `cut_step`"),
-    ];
-    for (from, to, expected) in cases {
-        let got = message(&settings(from, to));
-        assert!(got.contains(expected), "{to}: `{got}` lacks `{expected}`");
-    }
+    let row = |from, to: &str, said| ("data/recipes.toml", settings(from, to), said);
+    refused_files(&[
+        row(metal, "skill = \"flying\"", "unknown skill `flying`"),
+        row(twice, &format!("[[profession]]\n{metal}"), "listed twice"),
+        row("fine = 6", "fine = 6\nbands = 3", "unknown field"),
+        row("fine = 6", "fine = 0", "`fine` (0) must be above 0"),
+        row("marvellous = 12", "marvellous = 6", "above `fine`"),
+        row("masterwork = 20", "masterwork = 11", "above `marvellous`"),
+        row("cut_step = 5", "cut_step = 0", "`cut_step` (0)"),
+        row("half_within = 3", "half_within = -2", "`half_within` (-2)"),
+        row("one_within = 6", "one_within = 3", "above `half_within`"),
+        row("yield = 50", "yield = 101", "above 100"),
+        row("\"swamp\"]", "\"swamp\", \"forest\"]", "twice"),
+        row("\"swamp\"]", "\"bog\"]", "unknown variant"),
+        row("cut_step = 5\n", "", "missing field `cut_step`"),
+    ]);
 }
 
 /// What the recipes read from other files is required where a recipe reads it, so no code
-/// stands in for data (#2593): a profession's stat.
+/// stands in for data: a profession's stat.
 #[test]
 fn the_recipes_require_the_data_they_read() {
-    let refused = |files: &mut ContentFiles| match Content::load(files) {
-        Ok(_) => panic!("loaded"),
-        Err(e) => format!("{}: {}", e.file, e.message),
-    };
     // Alchemy works no stock: its stat is its row's alone.
-    let mut files = ContentFiles::builtin();
-    files.insert(
+    refused(&[(
         "data/recipes.toml",
-        &settings("stat = \"intelligence\"\n", ""),
-    );
-    let got = refused(&mut files);
-    assert!(got.contains("no stat for `alchemy`"), "{got}");
+        "stat = \"intelligence\"\n",
+        "",
+        "no stat for `alchemy`",
+    )]);
 }
 
-/// The shipped missiles (#1336): the arrows' head from
+/// The shipped missiles: the arrows' head from
 /// arrowheads, then bone and stone, or none (the brittle arrow); counted; and the head's sources
 /// checked against the arrow's `made_of`.
 #[test]
@@ -607,27 +570,22 @@ fn the_shipped_arrows_take_a_head_of_three_sources_and_the_loader_checks_them() 
     let flaming = recipe("flaming_arrows");
     assert!(flaming.inputs[0].per_made && !flaming.inputs[1].per_made);
     // A head of a group or a material the arrow may not be made of is refused.
-    let text = include_str!("../../../../assets/data/recipes/woodcraft/arrows.toml");
     let head = "stock = [\"bone\", \"stone\"]";
-    for (to, says) in [
-        ("stock = [\"bone\", \"cloth\"]", "none of the group"),
+    refused(&[
         (
+            ARROWS,
+            head,
+            "stock = [\"bone\", \"cloth\"]",
+            "none of the group",
+        ),
+        (
+            ARROWS,
+            head,
             "stock = [\"bone\", \"silk\"]",
             "is not what it may be made of",
         ),
-    ] {
-        let bad = text.replace(head, to);
-        assert_ne!(bad, text, "{to}");
-        let mut files = ContentFiles::builtin();
-        files.insert("data/recipes/woodcraft/arrows.toml", &bad);
-        let error = Content::load(&files).expect_err(to).to_string();
-        assert!(error.contains(says), "{to}: {error}");
-    }
-    let bad = text.replace("brittle = \"brittle_arrow\"\n", "");
-    let mut files = ContentFiles::builtin();
-    files.insert("data/recipes/woodcraft/arrows.toml", &bad);
-    let error = Content::load(&files).expect_err("no brittle").to_string();
-    assert!(error.contains("`brittle`"), "{error}");
+        (ARROWS, "brittle = \"brittle_arrow\"\n", "", "`brittle`"),
+    ]);
 }
 
 #[test]
@@ -641,16 +599,20 @@ fn alchemys_row_and_its_brews_load_and_a_missing_herb_or_an_empty_line_is_refuse
     assert_eq!(row.stat, Some(crate::stats::Stat::Intelligence));
     assert_eq!(row.verb.as_deref(), Some("Brew"));
     assert!(row.failed.is_some() && row.fumbled.is_some());
-    let path = "data/recipes/alchemy/potion_of_healing.toml";
-    let text = include_str!("../../../../assets/data/recipes/alchemy/potion_of_healing.toml");
-    let got = refused(path, &text.replace("\"moonwort\"", "\"dragonwort\""));
-    assert!(got.contains("dragonwort"), "{got}");
-    let empty = settings("verb = \"Brew\"", "verb = \"\"");
-    let message = match load_with(&[("data/recipes.toml", &empty)]) {
-        Ok(_) => panic!("loaded"),
-        Err(e) => e.message,
-    };
-    assert!(message.contains("an empty line"), "{message}");
+    refused(&[
+        (
+            "data/recipes/alchemy/potion_of_healing.toml",
+            "\"moonwort\"",
+            "\"dragonwort\"",
+            "dragonwort",
+        ),
+        (
+            "data/recipes.toml",
+            "verb = \"Brew\"",
+            "verb = \"\"",
+            "an empty line",
+        ),
+    ]);
 }
 
 #[test]
@@ -667,27 +629,26 @@ fn the_pipe_is_a_halflings_and_its_wood_and_trim_make_it_finer() {
     );
     assert_eq!(pipe.finer_by([(0, m("wood")), (1, m("horn"))]), 3);
     // The checks: a known race, a part of the result, a material it may be of, 1 to 20 points.
-    for (extra, says) in [
-        ("race = \"nobody\"\n", "unknown race `nobody`"),
-        (
+    let row = |extra: &str, said| (SWORD, sword(extra), said);
+    refused_files(&[
+        row("race = \"nobody\"\n", "unknown race `nobody`"),
+        row(
             "[recipe.finer]\nhilt = { steel = 1 }\n",
             "has no part `hilt`",
         ),
-        (
+        row(
             "[recipe.finer]\nmain = { wood = 1 }\n",
             "`wood` is not what it may be made of",
         ),
-        (
+        row(
             "[recipe.finer]\nmain = { mithril = 21 }\n",
             "adds 1 to 20 to the margin, not 21",
         ),
-    ] {
-        let message = refused(SWORD, &sword(extra));
-        assert!(message.contains(says), "{extra}: {message}");
-    }
-    let message = refused(
-        "data/recipes/metalcraft/temper.toml",
-        "[[recipe]]\nid = \"temper\"\nuse = \"temper\"\nstation = \"anvil\"\nrace = \"halfling\"\n",
-    );
-    assert!(message.contains("race, or finer"), "{message}");
+        (
+            "data/recipes/metalcraft/temper.toml",
+            "[[recipe]]\nid = \"temper\"\nuse = \"temper\"\nstation = \"anvil\"\nrace = \"halfling\"\n"
+                .into(),
+            "race, or finer",
+        ),
+    ]);
 }

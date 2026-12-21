@@ -106,8 +106,8 @@ struct RaceSpec {
     #[serde(default)]
     hp: u16,
     natural: Option<Hide>,
-    #[serde(default)]
-    resist: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    resist: Vec<(DamageTypeId, i32)>,
     light_blind: Option<LightBlind>,
     #[serde(default)]
     disease_check: i32,
@@ -146,8 +146,8 @@ struct RaceSpec {
     faiths: Vec<String>,
 }
 
-/// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`,
-/// #3022): a character made of it is of `race`, given `template`.
+/// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`):
+/// a character made of it is of `race`, given `template`.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Lineage {
@@ -361,7 +361,7 @@ pub struct RaceDef {
 
 impl RaceDef {
     /// Whether every one of the race starts in weapon skill `id` (its `weapon_skills`; a
-    /// level-up roll on it adds 1, #2840).
+    /// level-up roll on it adds 1).
     pub fn starts_in(&self, id: WeaponSkillId) -> bool {
         self.weapon_skills.iter().any(|&(w, _)| w == id)
     }
@@ -409,7 +409,6 @@ impl Races {
         let size_index = |id: &str| content.size_index(id);
         let skill_id = |id: &str| content.skill_id(id);
         let weapon_table = &content.weapon_skills;
-        let resist = |m: &BTreeMap<String, i32>| content.resolve_per_kind("resist", m, false);
         let err = |m: String| ContentError::new(file, m);
         let parsed: RaceFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
         if parsed.race.is_empty() {
@@ -498,7 +497,6 @@ impl Races {
                     GROWTH.end()
                 )));
             }
-            let resist = resist(&spec.resist).map_err(|m| err(format!("race `{id}`: {m}")))?;
             let size_id = spec.size.as_deref().unwrap_or(super::MEDIUM);
             let size = size_index(size_id)
                 .ok_or_else(|| err(format!("race `{id}`: unknown size `{size_id}`")))?;
@@ -531,7 +529,7 @@ impl Races {
                 hp: i32::from(spec.hp),
                 mana: i32::from(spec.mana),
                 natural: spec.natural,
-                resist,
+                resist: spec.resist,
                 light_blind: spec.light_blind,
                 disease_check: spec.disease_check,
                 eats_rotten: spec.eats_rotten,
@@ -570,7 +568,7 @@ impl Races {
 
     /// The lineage a character of race `race` is of, if `holds` says which templates their body
     /// holds: the first lineage row whose template is held, else the race itself (a half-elf is
-    /// a human holding the `half_elf` template, #3022).
+    /// a human holding the `half_elf` template).
     pub fn lineage_of<'a>(&'a self, race: &'a str, holds: impl Fn(&str) -> bool) -> &'a str {
         (self.list.iter())
             .find(|r| r.lineage.as_ref().is_some_and(|l| holds(&l.template)))
@@ -635,7 +633,11 @@ mod tests {
     use super::*;
 
     fn parse(text: &str) -> Result<Races, ContentError> {
-        Races::parse("races.toml", text, &crate::test_support::builtin())
+        let content = crate::test_support::builtin();
+        super::super::table::scope(|| {
+            super::super::table::tests::named(content.damage_types());
+            Races::parse("races.toml", text, &content)
+        })
     }
 
     fn skill(id: &str) -> SkillId {
@@ -872,7 +874,7 @@ mod tests {
             ),
             (
                 format!("{ONE}resist = {{ luck = 25 }}\n"),
-                "race `human`: `resist`: unknown damage type `luck`",
+                "unknown damage type `luck`",
             ),
             (
                 format!("{ONE}light_blind = {{ glare = 250, sight = 10 }}\n"),

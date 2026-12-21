@@ -1,4 +1,4 @@
-//! Items made of another material than their base item (#193, #194): "a
+//! Items made of another material than their base item: "a
 //! bronze long sword", "a duralumin chain mail", "a dragonbone quarterstaff".
 //!
 //! A variant is an item whose main part is of another material than its base item's: an
@@ -28,7 +28,7 @@
 //!
 //! **Where variants come from** ([`draw`]): from the base item's construction list, its own
 //! material among them ([`weights`]). Most items are their own material: another is found only
-//! [`variant_percent`] of the time (#1191), and then by the materials' `rarity` at the item level
+//! [`variant_percent`] of the time, and then by the materials' `rarity` at the item level
 //! (loot) or `gear` at the creature's level (what a creature carries and drops), scaled by how
 //! well each suits the item ([`fit`]); a material worse in a fight than the base item's own but
 //! dearer weighs at most [`VERY_RARE`]. A creature's faction may favour materials, which take
@@ -71,7 +71,7 @@ pub fn weight(def: &ObjectDef, parts: &[Part], content: &Content) -> u32 {
 }
 
 /// How quick one of `def` made of `parts` is in the hand against its base item, in percent of
-/// its base item's attack cost (#2834): a lighter material
+/// its base item's attack cost: a lighter material
 /// swings faster. Its weight in percent of its base item's (its parts weighed, [`weight`]) moves
 /// it by `[weapon_tiers]`' `material_share` of the change, within `material_bound`
 /// ([`crate::content::WeaponTiers::swing`]); 100 for its own material.
@@ -184,7 +184,7 @@ impl Source {
 pub const PER_MILLION: u32 = 1_000_000;
 
 /// The percent of finds at item (or creature) level `level` made of another material than their
-/// base item's, where another weighs anything (#1191): 10 at level 1, half a point more each
+/// base item's, where another weighs anything: 10 at level 1, half a point more each
 /// level, at most 20 (from level 21).
 pub const fn variant_percent(level: u8) -> u32 {
     let level = if level < 1 { 1 } else { level as u32 };
@@ -192,7 +192,7 @@ pub const fn variant_percent(level: u8) -> u32 {
     if percent > 20 { 20 } else { percent }
 }
 
-/// How well `made` suits one of `def` (#1191, [`crate::content::Fits`]): by what it is for,
+/// How well `made` suits one of `def` ([`crate::content::Fits`]): by what it is for,
 /// jewellery first, then a weapon (what strikes or is shot), armour (with shields), or anything
 /// else.
 pub fn fit(def: &ObjectDef, made: &MaterialDef) -> Fit {
@@ -237,7 +237,7 @@ pub fn found(
 /// How often one of `def` from `source` at item level `level` is made of each material its main
 /// part may be made of, in its construction list's order (by material id), in parts per
 /// million ([`PER_MILLION`]; a material that weighs anything at least 1). Empty when it may be
-/// made only of its own material. The draw (#1191):
+/// made only of its own material. The draw:
 ///
 /// - its `faction`'s favoured materials (a creature's, [`crate::content::FactionDef::gear`]) on
 ///   its list take their percent first;
@@ -318,7 +318,7 @@ pub fn draw(
     (made != def.material()).then(|| ItemPart::material(content, None, made))
 }
 
-/// Whether `made` is worse in a fight than `base` on one of `def` and dearer (#194's rule): to
+/// Whether `made` is worse in a fight than `base` on one of `def` and dearer: to
 /// hit, damage, or dice lower on what strikes or is shot, Protection kept lower on armour that
 /// has some, Defence lower on a shield. Jewellery, and what neither strikes nor protects (a
 /// tool), is never worse.

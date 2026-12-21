@@ -1,5 +1,5 @@
-# The giant tribe (#457): a giant of the ice, axe in hand, who hurls blocks of ice (crushing, or
-# freezing, whichever hurts more). The cold hardly touches it; fire does.
+# The giant tribe: a giant of the ice, axe in hand, who hurls blocks of ice (crushing, or freezing,
+# whichever hurts more). The cold hardly touches it; fire does.
 [[creature]]
 id = "frost_giant"
 level = 28

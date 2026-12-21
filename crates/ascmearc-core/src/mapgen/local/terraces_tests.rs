@@ -1,4 +1,4 @@
-//! Terraces (`terraces.rs`, #2640): what they put where, read
+//! Terraces (`terraces.rs`): what they put where, read
 //! against the shelves the test reads itself, on bare squares of hills with no neighbours (so
 //! every cell is terraced) and nothing laid before them.
 
@@ -60,7 +60,7 @@ fn grown(seed: u64, (cx, cy): (i32, i32)) -> (Land<'static>, Shelves, Fields) {
         origin: Pos::new(cx * SIZE.0, cy * SIZE.1),
     };
     let setting = setting(world);
-    let mut land = Land::new(&CONTENT, kit, world, setting.ground, SIZE);
+    let mut land = Land::new(CONTENT.view("showcase"), kit, world, setting.ground, SIZE);
     let fields = Fields::new(&land, &setting);
     terraces::grow(&mut land, &fields, levels());
     let shelves = Shelves::of(&land, levels());

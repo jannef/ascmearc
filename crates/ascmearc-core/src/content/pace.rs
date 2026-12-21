@@ -1,4 +1,4 @@
-//! The frame pace (`assets/data/pace.toml`, #2538, #2574): how often a window draws, by the
+//! The frame pace (`assets/data/pace.toml`): how often a window draws, by the
 //! graphics quality, while anything on the screen moves, and while nothing does. The title
 //! scene, the death scene, and a run all follow it (docs/dev/client.md, `wait`).
 //! Presentation only: no rule reads it, so it is not in the content fingerprint.

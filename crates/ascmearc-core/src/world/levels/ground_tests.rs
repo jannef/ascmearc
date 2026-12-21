@@ -250,9 +250,12 @@ fn the_loader_refuses_a_ground_that_is_none() {
     }
     // A feature with a `bg` of its own, and one whose ground is no plain ground.
     for (field, want) in [
-        ("ground = \"floor\"\nbg = \"#101010\"", "it has no `bg`"),
-        ("ground = \"wall\"", "names plain ground"),
-        ("ground = \"altar\"", "names plain ground"),
+        (
+            "form = { lies = \"floor\" }\nbg = \"#101010\"",
+            "it has no `bg`",
+        ),
+        ("form = { lies = \"wall\" }", "ground is plain ground"),
+        ("form = { lies = \"altar\" }", "ground is plain ground"),
     ] {
         let mut files = ContentFiles::builtin();
         let text = format!(
@@ -555,30 +558,27 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
 }
 
 #[test]
-fn the_loader_refuses_a_terrain_that_is_neither_ground_nor_feature_nor_a_declared_form() {
-    // A new tree written as the old ones were, a box of its own, and a shrub that
-    // would pass for plain ground: each names the `ground` it stands on, or the loader stops.
-    // What does fill its cell says so, and nothing says two things.
+fn the_loader_refuses_a_terrain_whose_fields_belie_its_form() {
+    // A new tree written as the old ones were, a box of its own, says what it is, and plain
+    // ground is no shrub, wall, or light: each says its `form`, or the loader stops. A feature
+    // names the ground it stands on.
     let yew = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
     for (fields, want) in [
-        (yew.to_string(), Some("name the `ground` it stands on")),
+        (yew.to_string(), Some("missing field `form`")),
         (
-            "bg = \"#102010\"\nheight = 1".to_string(),
+            format!("{yew}\nform = \"ground\""),
+            Some("plain ground is walkable"),
+        ),
+        (
+            "form = \"ground\"\nbg = \"#102010\"\nheight = 1".to_string(),
             Some("plain ground has no `height`"),
         ),
         (format!("{yew}\nform = \"wall\""), None),
         (
-            "ground = \"grass\"\nwalkable = false\nheight = 2".to_string(),
+            "form = { stands = \"grass\" }\nwalkable = false\nheight = 2".to_string(),
             None,
         ),
-        (
-            "ground = \"grass\"\nform = \"wall\"".to_string(),
-            Some("a feature (`ground`) has no `form`"),
-        ),
-        (
-            "bg = \"#102010\"\nform = \"land\"".to_string(),
-            Some("plain ground has no `form`"),
-        ),
+        ("form = \"stands\"".to_string(), Some("form")),
     ] {
         let mut files = ContentFiles::builtin();
         let text = format!(
@@ -623,12 +623,12 @@ fn standing_things() -> Content {
         )
     };
     let text = [
-        terrain("post", "ground = \"grass\"\nwalkable = false"),
-        terrain("shrub", "ground = \"grass\"\nheight = 1"),
-        terrain("slab", "ground = \"grass\""),
+        terrain("post", "form = { stands = \"grass\" }\nwalkable = false"),
+        terrain("shrub", "form = { stands = \"grass\" }\nheight = 1"),
+        terrain("slab", "form = { lies = \"grass\" }"),
         terrain(
             "steps",
-            "ground = \"plank_floor\"\nheight = 2\nroofed = true",
+            "form = { lies = \"plank_floor\" }\nheight = 2\nroofed = true",
         ),
         terrain(
             "rock",
@@ -641,20 +641,6 @@ fn standing_things() -> Content {
 }
 
 const STANDING: [&str; 5] = ["post", "shrub", "slab", "steps", "rock"];
-
-#[test]
-fn a_feature_nobody_walks_onto_or_with_a_height_of_its_own_stands_up() {
-    // The one answer the snow's cap, the drop shadows, and the light's objects ask: a
-    // post and a shrub stand up; a slab flat on its ground does not, nor steps under a roof
-    // (their height is the roof's), nor a wall, which is no thing on a cell.
-    let content = standing_things();
-    let stands = |id: &str| {
-        content
-            .terrain(content.terrain_id(id).expect(id))
-            .stands_up()
-    };
-    assert_eq!(STANDING.map(stands), [true, true, false, false, false]);
-}
 
 #[test]
 fn a_glyph_casts_its_sky_shadow_by_its_height_alone() {
@@ -674,11 +660,11 @@ fn a_glyph_casts_its_sky_shadow_by_its_height_alone() {
 #[test]
 fn what_is_lit_as_a_wall_casts_a_box() {
     // The light draws a wall's body dim, ink and all (`console.wgsl`): what it lights as
-    // a wall (`form = "wall"`, or a feature set in one, `wall_beside`) casts its cell's square,
+    // a wall (`form = "wall"`, or a feature set in one) casts its cell's square,
     // never its glyph's shadow, or its ink would go dim with the body.
     for def in builtin().terrain_defs() {
-        let set_in_wall = def.ground.is_some() && !def.transparent && def.light.is_some();
-        if def.form == Some(crate::content::Form::Wall) || set_in_wall {
+        use crate::content::Form;
+        if matches!(def.form, Form::Wall | Form::InWall) {
             assert_eq!(def.shadow, crate::content::ShadowShape::Box, "{}", def.id);
         }
     }

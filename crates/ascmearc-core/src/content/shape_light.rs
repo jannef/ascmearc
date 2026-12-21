@@ -1,4 +1,4 @@
-//! Shape light (`assets/data/shape_light.toml`, #2293): how much a lit object is lit from its
+//! Shape light (`assets/data/shape_light.toml`): how much a lit object is lit from its
 //! sides, each scene on its own.
 //!
 //! The client sends these to the console and the free glyphs (`render/free_glyph.rs`,

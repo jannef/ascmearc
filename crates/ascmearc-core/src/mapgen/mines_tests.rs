@@ -1,4 +1,4 @@
-//! The mines generator (#1836, #2689) on Fyrdelf, the one branch that uses it: its parameters by
+//! The mines generator on Fyrdelf, the one branch that uses it: its parameters by
 //! depth, a middle and a deep floor (the shallow one is `fyrdelf_tests.rs`'s first-level
 //! snapshot), and on every floor of a few seeds: everything reached, the stairs clear of lava, the
 //! hoard's lava its own (the lava rising with depth is the parameters' ramp); the site (`site.rs`) the same for every floor and

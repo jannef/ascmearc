@@ -1,4 +1,4 @@
-//! A creature type's gaze (#1125): `[creature.gaze]`, a rider at sight and not at touch.
+//! A creature type's gaze: `[creature.gaze]`, a rider at sight and not at touch.
 //! The rules are `world/creatures/gaze.rs`; the forced Averted condition a gaze marked `averted` gives is
 //! `world/creatures/avert.rs`.
 //!
@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(gaze(2, true, 25).chance_against(true), 1);
     }
 
-    /// The riders moved onto a gaze (design §6, #1125): none of a gaze's riders still rides one
+    /// The riders moved onto a gaze (design §6): none of a gaze's riders still rides one
     /// of its bearer's blows.
     #[test]
     fn the_moved_riders_ride_the_gaze_and_no_blow() {

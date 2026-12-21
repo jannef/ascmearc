@@ -1,10 +1,9 @@
-# Holtwīc, "the dwelling at the wood" (#1140): the farming village at the end of the road that
-# runs north from Cēaptūn, on the edge of Holegnwudu, the holly wood. A hand-made outdoor level
-# (sky, sun, weather; the well freezes in a hard winter), entered from its cell on the Ascmearc's
-# overworld (V, at 18, 17), arriving on the lane from the south (@) where the road comes in. It has
-# no stairs: on the walk it is its square of the surface (data/world.toml), and `<` goes up to the map
-# at its cell when no enemy is about. Everyone here is
-# peaceful, and nothing comes: no danger, no shop.
+# Holtwīc, "the dwelling at the wood": the farming village at the end of the road that runs north
+# from Cēaptūn, on the edge of Holegnwudu, the holly wood. A hand-made outdoor level (sky, sun,
+# weather; the well freezes in a hard winter), entered from its cell on the Ascmearc's overworld (V,
+# at 18, 17), arriving on the lane from the south (@) where the road comes in. It has no stairs: on
+# the walk it is its square of the surface (data/world.toml), and `<` goes up to the map at its cell
+# when no enemy is about. Everyone here is peaceful, and nothing comes: no danger, no shop.
 #
 # The green in the middle, with the well; six cottages round it; the fields to the north and
 # west behind their hedges (barley standing, a field of stubble). The cottars (1-5, the `cottar`
@@ -12,9 +11,9 @@
 # village: at its edge, apart from the rest, is the cottage of the village's wise-woman, Gammer
 # Wynflæd (H), a hearth fire and a lamp inside and her herb garden at the door, and north of it an
 # old hoar-stone with rowan hung on it. South-east of the green, the chicken pen: a fence, a
-# gate, and the village's hens (#1248); a dog on the grass south of the green and a cat in a
-# cottage, wildlife at peace with everyone and in no population, so no quest draws them. The fairy mound she knows of lies seven cells north-east
-# on the overworld, hidden (`ascmearc.toml`, E).
+# gate, and the village's hens; a dog on the grass south of the green and a cat in a cottage,
+# wildlife at peace with everyone and in no population, so no quest draws them. The fairy mound she
+# knows of lies seven cells north-east on the overworld, hidden (`ascmearc.toml`, E).
 name = "Holtwīc"
 kind = "outdoor"
 arrival = "Holtwīc: thatch, woodsmoke, and the holly wood dark beyond the last field."
@@ -74,8 +73,8 @@ map = '''
 "3" = { terrain = "dirt_road", creature = "cottar", route = "E7 W7" }
 "4" = { terrain = "grass", creature = "cottar", route = "E10 W10" }
 "5" = { terrain = "dry_grass", creature = "cottar", route = "E6 W6" }
-# The chicken pen (#1248): a fence round a patch of scratched earth, its gate shut, and three
-# hens, two pecking up and down and one sitting.
+# The chicken pen: a fence round a patch of scratched earth, its gate shut, and three hens, two
+# pecking up and down and one sitting.
 "f" = "fence"
 "g" = { terrain = "gate_closed", ground = "dirt_road" }
 "c" = { terrain = "dirt_road", creature = "chicken", route = "E3 W3" }

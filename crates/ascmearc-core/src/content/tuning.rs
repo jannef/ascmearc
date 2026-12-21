@@ -1,6 +1,6 @@
 //! The tuning numbers of rules that have no data file of their own
-//! (`assets/data/rules/tuning.toml`,
-//! #1541): check difficulties, ranges, reaches, to-hit penalties, chances, and floors a designer
+//! (`assets/data/rules/tuning.toml`):
+//! check difficulties, ranges, reaches, to-hit penalties, chances, and floors a designer
 //! would tune, one table per rule. The rules themselves live in `world/`, each reading its table
 //! here; a rule with a data file of its own keeps its numbers there (`data/rules/swim.toml`,
 //! `data/traps.toml`, ...).
@@ -54,11 +54,11 @@ pub struct Tuning {
     pub listen: ListenRules,
     /// The chance a potion drunk is kept (`world/health/potion.rs`).
     pub potion_kept: PotionKept,
-    /// The identification look, Merchant's eye (`world/classes/merchants_eye.rs`, #2806): read
+    /// The identification look, Merchant's eye (`world/classes/merchants_eye.rs`): read
     /// from the file's `[merchants_eye]` apart, its skill named; none without the table.
     #[serde(skip)]
     pub merchants_eye: Option<SkillBar>,
-    /// Teleports (`world/magic/teleport.rs`, #3662): read from the file's `[teleport]` apart, its
+    /// Teleports (`world/magic/teleport.rs`): read from the file's `[teleport]` apart, its
     /// anchor status named; none without the table.
     #[serde(skip)]
     pub teleport: Option<TeleportRules>,
@@ -164,7 +164,7 @@ pub struct UnseenRules {
     pub draught: i32,
 }
 
-/// Natural Protection by body and level (#563, #2584): a body of each kind at level L has
+/// Natural Protection by body and level: a body of each kind at level L has
 /// (L − `from`) ÷ `every` + `plus`, at least 0; a body of none has none ([`BodyKind`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]

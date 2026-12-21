@@ -52,7 +52,7 @@
 #   area_cooldown  a caster's cooldown on its harmful area spells (a burst, cone, or line that
 #                harms, or Chain lightning's arcs), in seconds, 6 to 600 (default 18: the
 #                `area_spell` status of status/, a degree per 6 s); only on a type with spells.
-#                After one it casts the rest of its list until the cooldown is off (#1795)
+#                After one it casts the rest of its list until the cooldown is off
 #   mana         mana beyond its mental stats' modifiers (default 0): a caster's and a
 #                summoner's pool, spent by each spell or summoning and back at the usual pace
 #   fades        [creature.fades] with `cooldown` (seconds, 6 to
@@ -73,14 +73,14 @@
 #                that never breaks), else drops beside it: { percent = 50, melee = 20, ranged = 40,
 #                breaks = 25 }
 #
-# Traits (#3651; never shown to the player; the wiki lists them): what the creature is, one word
-# each, `traits = ["goblin", "archer", "opens-doors"]`. Every word is a file of ../traits/ (a
-# word with none is a load error), and a trait brings the traits its file `implies`: an `undead`
-# type is mindless, lifeless, and unholy without saying so. `lacks = ["mindless"]` refuses an
-# implied one (the ghost, an undead with a mind); it must name a trait the type would otherwise
-# have by implication. A status, a worn unique, or a talent may grant an actor more for a while
-# (`grants`); the rules ask the actor, not its type (docs/dev/creatures.md "Chokepoints").
-# **Give every new creature** the qualities and kinds below that it is:
+# Traits (never shown to the player; the wiki lists them): what the creature is, one word each,
+# `traits = ["goblin", "archer", "opens-doors"]`. Every word is a file of ../traits/ (a word with
+# none is a load error), and a trait brings the traits its file `implies`: an `undead` type is
+# mindless, lifeless, and unholy without saying so. `lacks = ["mindless"]` refuses an implied one
+# (the ghost, an undead with a mind); it must name a trait the type would otherwise have by
+# implication. A status, a worn unique, or a talent may grant an actor more for a while (`grants`);
+# the rules ask the actor, not its type (docs/dev/creatures.md "Chokepoints"). **Give every new
+# creature** the qualities and kinds below that it is:
 #   qualities, which a rule reads (each file's `means` says what it does):
 #            opens-doors, airborne (it flies, floats, or drifts: nothing that needs a foot on the
 #            ground or the water reaches it, and it goes over deep water at a plain step),
@@ -100,7 +100,7 @@
 #            stalker), eyeless, mindless, no-vitals (its critical and sneak multipliers against
 #            it are each surprise.toml's `[sneak] no_vitals_less` less, never below x1),
 #            tameable, no-corpse, everlasting, web-proof
-#   sapient  thinking, speaking kinds (#1764): the people and their kin, the goblins,
+#   sapient  thinking, speaking kinds: the people and their kin, the goblins,
 #            kobolds, orcs, drow, duergar, and deep gnomes, every named person, the giants,
 #            ogres, trolls, and hags, the talking fey, and the fiends who speak; never a beast,
 #            vermin, an undead or spirit, an ooze, an elemental, or an animated thing: eating its
@@ -110,33 +110,33 @@
 #            elemental, an ooze, a mimic, a gate, or a thing of light or fire alone, the
 #            will-o'-wisp and the magma crawler (content::traits' test checks it)
 #   groups   kobold, goblin (the hobgoblins too; not the ogres or the troll, who only run with
-#            them), hobgoblin (the goblins' second tier, #454), orc (not the wargs, who only
+#            them), hobgoblin (the goblins' second tier), orc (not the wargs, who only
 #            run with them), undead (every
 #            creature of the "undead" faction: content::traits' test fails without it), vermin
 #            (not the basilisk), marsh-thing (the fens' living things and the bog hag),
 #            hag (the bog hag and her kin, every creature of the "hags" faction, the night
 #            hag among them), duergar (not their trader, a merchant), fire-thing (the delf's
 #            burning things), outlaw (every creature of the "outlaws" faction: the footpads
-#            and the four wanted criminals, #424),
-#            elemental (every elemental, #453, with its element's word: fire, earth, air, water,
+#            and the four wanted criminals),
+#            elemental (every elemental, with its element's word: fire, earth, air, water,
 #            ice, or lightning; content::elemental_roster_tests checks them),
 #            fey (every creature of the fey courts, seelie or unseelie),
 #            devil (every creature of the "devil" faction: content::devil_roster_tests checks it),
 #            yugoloth (every creature of the "yugoloth" faction), fiend (the fiends of the lower
-#            planes: every yugoloth, demon, and devil; and the fiends of no family, #450),
+#            planes: every yugoloth, demon, and devil; and the fiends of no family),
 #            giant (every type of the "giant" faction, the ogres too), ogre (the ogres)
-#            animated (every animated object, #483: generated, never written here)
-#            beast (the wild animals the druid calls, wildlife: the wolf and the bear, #839;
+#            animated (every animated object: generated, never written here)
+#            beast (the wild animals the druid calls, wildlife: the wolf and the bear;
 #            content::beast_roster_tests checks them; and the warg, the dire warg, the deer,
-#            and the bat, #1341, animals the druid does not call)
+#            and the bat, animals the druid does not call)
 #            spider (every spider, and the duergar who ride them: no web catches them)
 #   roles    archer (shoots: the goblin, kobold, and skeleton archers), caster (every
 #            combat = "caster" type), cultist (the minster's cult, and the necromancer and dark
 #            wizard of its kind), skeleton (walking bones), spirit (the incorporeal dead), troll
 #            (every troll: the tribe, the marsh troll, and the rotting troll), construct (things
 #            made, not born: the mud golem and every animated object), summoner (every type with
-#            a summoning, #520: the goblin wizard, the necromancer, the dark wizard; each of some
-#            other tribe too), dragon (every combat = "dragon" type, #1099: the fire drake)
+#            a summoning: the goblin wizard, the necromancer, the dark wizard; each of some
+#            other tribe too), dragon (every combat = "dragon" type: the fire drake)
 # A creature has several: the kobold shaman is ["kobold", "caster", ...].
 #
 # Alignment (never shown to the player): alignment, where it stands between
@@ -184,8 +184,8 @@
 # [heard]); spot its Notice (`spot`, on its side of the noticing check); listen, added to its
 # `ears`, its Listen (on its side of the hearing check). Untrained, each gives 0: the ordinary
 # creature is seen as soon as it is in view. A good hider has 50 or so (+13 Hide), a master 100
-# (+16), and the deadliest 160 (+18) (#2552). Every creature
-# sneak-attacks as the player does (surprise.toml's [sneak]): no skill needed.
+# (+16), and the deadliest 160 (+18). Every creature sneak-attacks as the player does
+# (surprise.toml's [sneak]): no skill needed.
 #
 # Loot: loot, the chance in percent (default 0) that it drops a magic or
 # rare item where it dies, besides what it carried; the item level is the level's.
@@ -219,7 +219,7 @@
 #             (status/) and diseases (diseases.toml) a hit with it may cause, if the target lives:
 #             [{ status = "poisoned", chance = 10, severity = 2 }] (chance in percent, 1 to 100; severity in degrees, up to the
 #             status's max), { disease = "filth_fever", chance = 10 } (then a check to resist it).
-#             A status is resisted too (#2581): chance is whether the hit carries it, then the
+#             A status is resisted too: chance is whether the hit carries it, then the
 #             target makes a check against it. A rider may name its own, check (a stat id) and
 #             difficulty (1 to 40) together, as a drain's ({ status = "stiffening", ...,
 #             check = "toughness", difficulty = 15 }); one that names none takes its status's
@@ -229,8 +229,8 @@
 #             check = "willpower", difficulty = 15 } (about 11 + level / 6, its `rider_check`,
 #             or the creature's aura of fear's difficulty).
 #             Several natural attacks, each struck in turn in one melee attack and rolled on its
-#             own (a dragon's two claws and a bite): [[creature.attack]] tables, one per attack
-#             (#1099); a wielded weapon's blow stands in for the first, and the rest are not struck
+#             own (a dragon's two claws and a bite): [[creature.attack]] tables, one per attack;
+#             a wielded weapon's blow stands in for the first, and the rest are not struck
 #   breath    a dragon's breath (enemy-only; the type
 #             needs combat = "dragon", and a dragon needs it): [creature.breath] with damage
 #             (dice, rolled once for everyone in the cone), damage_type (its element: one type),
@@ -271,7 +271,7 @@
 #             off the cave beetle's shell."); body the body under it: "none" (wind, flame, a
 #             spirit's form), "hide" (the default: skin, fur, feathers, dead flesh), "bony"
 #             (bones, scales, chitin, shell), or "armoured" (stone, ice, iron-hard skin). Its
-#             protection follows its body by level (#563; rules/tuning.toml [body]): none 0,
+#             protection follows its body by level (rules/tuning.toml [body]): none 0,
 #             hide (L − 10) ÷ 8, bony L ÷ 6, armoured L ÷ 4 + 1; a companion's grade gives it its
 #             body's. The peoples and types that may roll armour have none; the hand-tuned
 #             exceptions are the wiki's generated table (docs/dev/creatures.md).
@@ -285,7 +285,7 @@
 #             many of object, rolled last with its gear; each throw spends one, and with none left
 #             it throws no more; default none: endless). Dexterity adds to hit, Strength to damage.
 #             Not next to its target, it throws whenever the target is in range with a clear line
-#             of fire and the throw is ready (#1794)
+#             of fire and the throw is ready
 #   wall_defence  an `incorporeal` type's Defence bonus while inside solid terrain (the Wall
 #             category, 0 to 20; a load error without the trait)
 #   sneak     added to its sneak multiplier (surprise.toml's `[sneak] multiplier`, plus the
@@ -349,14 +349,14 @@
 #             `blink` status is off, moves at once to a free cell beside the target within range
 #             (2 to 12, Chebyshev) and in its own line of sight, and takes the status for
 #             cooldown seconds (6 to 600). It never blinks away
-#   spins     a spinner (#1746; the spiders'; world/creatures/spin.rs): { chance = 15,
+#   spins     a spinner (the spiders'; world/creatures/spin.rs): { chance = 15,
 #             cooldown = 60, most = 4 }. On a turn it would wait or patrol (never an ally's),
 #             while the `spun` status of status/ is off and fewer than `most` (at least 1) webs
 #             lie within 2 cells of it, it spins a web by its chance (1 to 100) on an open cell
 #             beside it with no one on it (the one nearest the foe it last saw, else a random
 #             one), and takes the status for cooldown seconds (6 to 600). The web is
 #             rules/webs.toml's: it catches and burns as any
-#   disarms   a duellist's disarming blow (#1166; enemy-only; world/combat/knock_away.rs):
+#   disarms   a duellist's disarming blow (enemy-only; world/combat/knock_away.rs):
 #             { chance = 15, difficulty = 18 }. A melee hit on the player that leaves them alive,
 #             with a weapon in their main hand and an open cell beside them, tries by its chance
 #             (1 to 100) to knock it away: the player's Dexterity check against the difficulty
@@ -371,7 +371,7 @@
 #             weapon_skills.toml, 0 to 255 (100 a master): { spears = 10 }; fighting styles too
 #             ({ duelist = 20 }), and armour skills ({ heavy_armour = 40 }: a caster whose gear
 #             may put it in armour holds that armour's skill at 10 x (1 + level / 7, rounded
-#             down), easing the hindrance on its spells, #2827). Creatures do not
+#             down), easing the hindrance on its spells). Creatures do not
 #             train (yet); the player's come from their race and class
 #
 # Gear (rules only, the wiki states it): what a creature of the type
@@ -428,10 +428,9 @@
 #   (`creature:<id>.on_eat.message`, `creature:<id>.depart`; docs/dev/localization.md "Lines of
 #   data"); they name no role
 #
-# Animated objects (#483) are not written here: their types are
-# generated when content loads from data/animated.toml and data/animated/ (`animated_<body>`),
-# numbered after these files and before every campaign's; an id here that one of them takes is
-# an error.
+# Animated objects are not written here: their types are generated when content loads from
+# data/animated.toml and data/animated/ (`animated_<body>`), numbered after these files and before
+# every campaign's; an id here that one of them takes is an error.
 
 # Notes on the groups, in the order they were kept in:
 #
@@ -440,121 +439,122 @@
 # folk who talk (its data/dialogue/, `C` to chat) and mutter to themselves now and then.
 # Peaceful by type: they never fight, and you swap places with them when they are in your way.
 #
-# The undead (the roster, #383; content::undead_roster_tests checks the numbers): faction
-# "undead", traits ["undead", ...] (with "skeleton" or "spirit" where they are one), alignment "evil", vision "darkvision", immune to poison; they do not train and have
-# no on_eat stat gifts (a trait's, caster or troll, switched off with train = { ... = 0 }). xp = 5 × level + 10. Stats, base_hp, dice, and speed come from the level
-# and a role (shambler, brute, standard, quick, spirit, caster, small; #383's tables), within
-# ±35 % of max HP and dice average. Bone types resist piercing 50 and bludgeoning −50; spirits
-# resist slashing, piercing, bludgeoning, and cold 50, have an "insubstantial form" (defence
-# level ÷ 10 + 2) and `incorporeal` with wall_defence = 2 + level ÷ 10, and no footsteps. A drain
-# in on_hit has difficulty 12 + level ÷ 5, checked by willpower (toughness for Toughness drains),
-# and its attack is one dice step lower. Bone and spirit types leave no corpse and no blood;
-# flesh types leave a rotten corpse (on_eat vomit 70 or more, harm). Glyphs: z lesser corporeal
-# dead, Z greater, G spirits, W wights and wraiths, M mummies, C hounds, V vampires, D drakes, L liches, T
-# the rotting troll; a colour distinct from every other type with the same glyph. Only a type in
-# a population is met in its place: those of level 18 and up ship in none until a deep place takes
-# them, and until then come only as strays (Strays, above).
+# The undead (the roster; content::undead_roster_tests checks the numbers): faction "undead", traits
+# ["undead", ...] (with "skeleton" or "spirit" where they are one), alignment "evil", vision
+# "darkvision", immune to poison; they do not train and have no on_eat stat gifts (a trait's, caster
+# or troll, switched off with train = { ... = 0 }). xp = 5 × level + 10. Stats, base_hp, dice, and
+# speed come from the level and a role (shambler, brute, standard, quick, spirit, caster, small),
+# within ±35 % of max HP and dice average. Bone types resist piercing 50 and
+# bludgeoning −50; spirits resist slashing, piercing, bludgeoning, and cold 50, have an
+# "insubstantial form" (defence level ÷ 10 + 2) and `incorporeal` with wall_defence = 2 + level ÷
+# 10, and no footsteps. A drain in on_hit has difficulty 12 + level ÷ 5, checked by willpower
+# (toughness for Toughness drains), and its attack is one dice step lower. Bone and spirit types
+# leave no corpse and no blood; flesh types leave a rotten corpse (on_eat vomit 70 or more, harm).
+# Glyphs: z lesser corporeal dead, Z greater, G spirits, W wights and wraiths, M mummies, C hounds,
+# V vampires, D drakes, L liches, T the rotting troll; a colour distinct from every other type with
+# the same glyph. Only a type in a population is met in its place: those of level 18 and up ship in
+# none until a deep place takes them, and until then come only as strays (Strays, above).
 #
-# The demons (the roster, #449; content::demon_roster_tests checks the numbers): faction
-# "demon", traits ["demon", "fiend"], alignment "evil", vision "darkvision", immune to poison, resist
-# fire (immune: the balor), and cold and electricity 25 from level 24. The undead's formulas and
-# roles (#383) give their xp, stats, base_hp, dice, to-hit, and natural Defence; a hold in on_hit
-# has difficulty 12 + level ÷ 5. No corpse (a demon's body comes apart), dark ichor for blood.
-# Glyphs: u the lesser demons, U the greater. The dretch and the quasit live in Fyrdelf; the rest
-# ship in no population until a deep place takes them.
-# The hags (#451; content::hag_roster_tests checks the numbers): the bog hag's kin, faction "hags"
-# (the bog hag stays the marsh's), traits ["hag", ...] ("caster" for the casters; the bog hag
-# carries "hag" too), alignment "evil", vision "darkvision", glyph h in a colour distinct from
-# the bog hag's and the duergar's. Their numbers follow the undead roster's formulas above (#383:
-# xp, stats, base_hp, dice, to_hit, natural defence, speed), by role (green hag and bheur hag
-# casters, sea hag standard, annis hag brute); their riders are existing statuses and drains.
-# In no population until a place of theirs takes them.
+# The demons (the roster; content::demon_roster_tests checks the numbers): faction "demon", traits
+# ["demon", "fiend"], alignment "evil", vision "darkvision", immune to poison, resist fire (immune:
+# the balor), and cold and electricity 25 from level 24. The undead's formulas and roles give their
+# xp, stats, base_hp, dice, to-hit, and natural Defence; a hold in on_hit has difficulty 12 + level
+# ÷ 5. No corpse (a demon's body comes apart), dark ichor for blood. Glyphs: u the lesser demons, U
+# the greater. The dretch and the quasit live in Fyrdelf; the rest ship in no population until a
+# deep place takes them. The hags (content::hag_roster_tests checks the numbers): the bog hag's kin,
+# faction "hags" (the bog hag stays the marsh's), traits ["hag", ...] ("caster" for the casters; the
+# bog hag carries "hag" too), alignment "evil", vision "darkvision", glyph h in a colour distinct
+# from the bog hag's and the duergar's. Their numbers follow the undead roster's formulas above
+# (xp, stats, base_hp, dice, to_hit, natural defence, speed), by role (green hag and bheur hag
+# casters, sea hag standard, annis hag brute); their riders are existing statuses and drains. In no
+# population until a place of theirs takes them.
 #
-# The devils (the devil roster, #448; content::devil_roster_tests checks the numbers): faction
-# "devil", traits ["devil", "fiend"], alignment "evil", vision "darkvision", on the undead roster's
-# formulas (#383: xp, stats, base_hp, dice, to-hit, natural defence, speed by level and role).
-# Every devil is immune to fire and resists poison 50; cold 50 from the bearded devil up (the ice
-# devil immune); the bone devil and the pit fiend immune to poison. One natural attack each, its rider standing
-# for the rest. A devil's body burns away when it dies: no corpse, a dark ichor for blood (the
-# bone devil none). Glyphs: u the lemure, i the imp, U the greater devils, each in its own colour.
-# Fyrdelf's population has the lemure and the imp (#531); the rest wait.
+# The devils (the devil roster; content::devil_roster_tests checks the numbers): faction "devil",
+# traits ["devil", "fiend"], alignment "evil", vision "darkvision", on the undead roster's formulas
+# (xp, stats, base_hp, dice, to-hit, natural defence, speed by level and role). Every devil is
+# immune to fire and resists poison 50; cold 50 from the bearded devil up (the ice devil immune);
+# the bone devil and the pit fiend immune to poison. One natural attack each, its rider standing for
+# the rest. A devil's body burns away when it dies: no corpse, a dark ichor for blood (the bone
+# devil none). Glyphs: u the lemure, i the imp, U the greater devils, each in its own colour.
+# Fyrdelf's population has the lemure and the imp; the rest wait.
 #
-# The yugoloths (#446; content::yugoloth_roster_tests checks the numbers): mercenary fiends of the
-# lower planes, faction "yugoloth" (hostile to the player only), traits ["yugoloth", "fiend", ...],
+# The yugoloths (content::yugoloth_roster_tests checks the numbers): mercenary fiends of the lower
+# planes, faction "yugoloth" (hostile to the player only), traits ["yugoloth", "fiend", ...],
 # alignment "evil", vision "darkvision", immune to acid and poison, resist fire, cold, and
-# electricity 50; no corpse (the body falls to ash), a dark ichor for blood. Their numbers follow the undead
-# roster's formulas (#383) by level and role. Glyph "&", a colour each. In no population yet:
-# no danger window reaches them.
+# electricity 50; no corpse (the body falls to ash), a dark ichor for blood. Their numbers follow
+# the undead roster's formulas by level and role. Glyph "&", a colour each. In no population yet: no
+# danger window reaches them.
 #
-# The hobgoblins (#454; content::hobgoblin_roster_tests checks the numbers): the goblin tribe's
-# second tier, above the goblin chief. Faction "goblins", traits ["goblin", "hobgoblin", ...]
-# (with "archer" or "caster" for those roles), alignment "evil", vision "darkvision", medium,
-# opens doors. xp = 5 × level + 10; stats from the undead's base for aware creatures (In 9 +
-# 0.2L, Wp 10 + 0.3L, Pr 8 + 0.25L), base_hp = 2.5 × level × role (soldier 1.0, archer 0.9,
-# caster 0.8, officer 1.1). They fight with gear (a racial weapon and mail), not a natural
-# attack. Glyph g in reds, steel, violet, and gold, apart from the goblins' green, ochre, and
-# orange.
+# The hobgoblins (content::hobgoblin_roster_tests checks the numbers): the goblin tribe's second
+# tier, above the goblin chief. Faction "goblins", traits ["goblin", "hobgoblin", ...] (with
+# "archer" or "caster" for those roles), alignment "evil", vision "darkvision", medium, opens doors.
+# xp = 5 × level + 10; stats from the undead's base for aware creatures (In 9 + 0.2L, Wp 10 + 0.3L,
+# Pr 8 + 0.25L), base_hp = 2.5 × level × role (soldier 1.0, archer 0.9, caster 0.8, officer 1.1).
+# They fight with gear (a racial weapon and mail), not a natural attack. Glyph g in reds, steel,
+# violet, and gold, apart from the goblins' green, ochre, and orange.
 #
-# The duergar (#518; content::duergar_roster_tests checks the numbers): the delf wave's miner,
-# warrior, and smith and nine more, levels 8 to 40. Faction "duergar", traits ["duergar", ...]
-# ("archer", "caster", "priest" by role), alignment "evil", race "duergar", darkvision, resist
-# poison 25 and cold 10. xp = 5 × level + 10; St and To 12 + 0.4L, Dx 10 + 0.25L, In 9 + 0.2L,
-# Wp 12 + 0.3L, Pr 6 + 0.25L, by role; base_hp = 2.5 × level × role (archer and standard 1.0,
-# officer 1.1, quick 0.9, brute 1.6, caster 0.8). Armed with a racial weapon at value 10 x (1 + L/7, rounded down), or
-# (the spider rider, the mindbreaker) a natural attack on #383's dice with a rider. Glyph h.
+# The duergar (content::duergar_roster_tests checks the numbers): the delf wave's miner, warrior,
+# and smith and nine more, levels 8 to 40. Faction "duergar", traits ["duergar", ...] ("archer",
+# "caster", "priest" by role), alignment "evil", race "duergar", darkvision, resist poison 25 and
+# cold 10. xp = 5 × level + 10; St and To 12 + 0.4L, Dx 10 + 0.25L, In 9 + 0.2L, Wp 12 + 0.3L, Pr 6
+# + 0.25L, by role; base_hp = 2.5 × level × role (archer and standard 1.0, officer 1.1, quick 0.9,
+# brute 1.6, caster 0.8). Armed with a racial weapon at value 10 x (1 + L/7, rounded down), or (the
+# spider rider, the mindbreaker) a natural attack on the undead's dice with a rider. Glyph h.
 #
-# The giant tribe (#457; content::giant_roster_tests checks the numbers): faction "giant", traits
-# ["giant", ...] ("ogre" on the ogres, "caster" on the ogre mage and the giant shaman), levels 12
-# to 50, xp = 5 × level + 10. Stats, base_hp, and dice by #383's formulas for a living brute
-# (St 16 + 0.4L, To 17 + 0.4L, base_hp 4L; casters To 12 + 0.4L, base_hp 2L), within ±35 %. The
-# giants' natural attack is their giant-sized weapon (one dice step up) and they hurl boulders
-# ([creature.throw]: the level's dice, range 5 + L/10, the stone giant two farther; cost 2000,
-# the stone giant's 1500); the ogres carry mauls and throw nothing. Glyphs: O the ogres, H the
-# giants, each colour distinct. Medium with huge weights (no large size yet).
+# The giant tribe (content::giant_roster_tests checks the numbers): faction "giant", traits
+# ["giant", ...] ("ogre" on the ogres, "caster" on the ogre mage and the giant shaman), levels 12 to
+# 50, xp = 5 × level + 10. Stats, base_hp, and dice by the undead roster's formulas for a living
+# brute (St 16 +
+# 0.4L, To 17 + 0.4L, base_hp 4L; casters To 12 + 0.4L, base_hp 2L), within ±35 %. The giants'
+# natural attack is their giant-sized weapon (one dice step up) and they hurl boulders
+# ([creature.throw]: the level's dice, range 5 + L/10, the stone giant two farther; cost 2000, the
+# stone giant's 1500); the ogres carry mauls and throw nothing. Glyphs: O the ogres, H the giants,
+# each colour distinct. Medium with huge weights (no large size yet).
 #
-# The elementals (the roster, #453; content::elemental_roster_tests checks the numbers): faction
+# The elementals (the roster; content::elemental_roster_tests checks the numbers): faction
 # "elemental" (the cinder elemental keeps the delf's "fire"), traits ["elemental", ELEMENT],
-# alignment "neutral", immune to poison, no corpse and no blood. The numbers are the undead
-# roster's formulas (xp, stats, base_hp, dice, to_hit, natural Defence from L20), with the role by
-# element (fire and water standard, earth and ice brute, air and lightning quick; motes small, `e`,
-# size "small"). Each element is immune to its own damage type where it has one and hurt more by
-# its opposite (fire and ice; water by electricity). Earth from the middle rung up is
-# incorporeal with wall_defence 1 + level ÷ 20 (it moves through stone). Glyph `E` but motes `e`.
+# alignment "neutral", immune to poison, no corpse and no blood. The numbers are the undead roster's
+# formulas (xp, stats, base_hp, dice, to_hit, natural Defence from L20), with the role by element
+# (fire and water standard, earth and ice brute, air and lightning quick; motes small, `e`, size
+# "small"). Each element is immune to its own damage type where it has one and hurt more by its
+# opposite (fire and ice; water by electricity). Earth from the middle rung up is incorporeal with
+# wall_defence 1 + level ÷ 20 (it moves through stone). Glyph `E` but motes `e`.
 #
-# The fey (the roster, #452; content::fey_roster_tests checks the numbers): factions = { seelie,
-# unseelie } by weight, each creature joining a court when it is made; traits ["fey", ...]. Living:
-# they leave corpses and bleed. xp = 5 × level + 10; stats, base_hp, and dice by the undead
-# roster's formulas and roles (with the mind of the living: Intelligence and Willpower 10 + 0.4 ×
-# level, Presence 12 + 0.4 × level, casters 4 more), within ±35 %. Tiny fey are small. Glyphs: f
-# the small fey, F the man-sized (satyr) and the korred, n nymphs and dryads, C fey hounds; a
-# colour distinct from every other type with the same glyph.
+# The fey (the roster; content::fey_roster_tests checks the numbers): factions = { seelie, unseelie
+# } by weight, each creature joining a court when it is made; traits ["fey", ...]. Living: they
+# leave corpses and bleed. xp = 5 × level + 10; stats, base_hp, and dice by the undead roster's
+# formulas and roles (with the mind of the living: Intelligence and Willpower 10 + 0.4 × level,
+# Presence 12 + 0.4 × level, casters 4 more), within ±35 %. Tiny fey are small. Glyphs: f the small
+# fey, F the man-sized (satyr) and the korred, n nymphs and dryads, C fey hounds; a colour distinct
+# from every other type with the same glyph.
 #
-# The fiends of no family (#450; content::fiend_roster_tests checks the numbers): the hell
-# hound, the nightmare, the succubus and the incubus (one fiend under two names, sharing their
-# numbers), the night hag, the cambion, and the rakshasa. Faction "fiends" (not animals: a
-# Beast-friend calms no fiend), traits ["fiend", ...] (the night hag "hag" too, the casters
-# "caster"), alignment "evil", vision "darkvision", on the undead roster's formulas for their
-# level and role (xp, stats, base_hp, dice, to_hit, natural defence). Their riders are existing
-# ones only: fire attacks for the hound's and the steed's flames, a Toughness drain for the
-# succubus's kiss, held and frightened for the hag's sleep and nightmares, transfixed and
-# frightened for the rakshasa. Glyphs: C the hell hound (flame red), u the nightmare, n the
-# succubus and incubus, h the night hag, p the cambion, f the rakshasa.
+# The fiends of no family (content::fiend_roster_tests checks the numbers): the hell hound, the
+# nightmare, the succubus and the incubus (one fiend under two names, sharing their numbers), the
+# night hag, the cambion, and the rakshasa. Faction "fiends" (not animals: a Beast-friend calms no
+# fiend), traits ["fiend", ...] (the night hag "hag" too, the casters "caster"), alignment "evil",
+# vision "darkvision", on the undead roster's formulas for their level and role (xp, stats, base_hp,
+# dice, to_hit, natural defence). Their riders are existing ones only: fire attacks for the hound's
+# and the steed's flames, a Toughness drain for the succubus's kiss, held and frightened for the
+# hag's sleep and nightmares, transfixed and frightened for the rakshasa. Glyphs: C the hell hound
+# (flame red), u the nightmare, n the succubus and incubus, h the night hag, p the cambion, f the
+# rakshasa.
 #
-# The gates (#1295; content::gate_roster_tests checks them; docs/dev/creatures.md): nine
-# rooted summoners a miscast opens (miscasts/<id>.toml, the row of the same id), never drawn
-# otherwise (stray = false, in no population). Faction "gates" (friendly to every monster,
-# hostile to the player's side; #1316), what they let through "loosed" (the summoning's faction), traits ["summoner", "fiend",
-# "gate"], alignment "evil", no attack (a rooted type with none strikes no blow), no mana (their
-# summoning costs nothing: its cooldown and `most` are its limits), id pools of the shared fiends.
-# No corpse, no blood, no grades; immune to fire and poison, resist cold 50. Glyph 0, a colour each.
+# The gates (content::gate_roster_tests checks them; docs/dev/creatures.md): nine rooted summoners a
+# miscast opens (miscasts/<id>.toml, the row of the same id), never drawn otherwise (stray = false,
+# in no population). Faction "gates" (friendly to every monster, hostile to the player's side), what
+# they let through "loosed" (the summoning's faction), traits ["summoner", "fiend", "gate"],
+# alignment "evil", no attack (a rooted type with none strikes no blow), no mana (their summoning
+# costs nothing: its cooldown and `most` are its limits), id pools of the shared fiends. No corpse,
+# no blood, no grades; immune to fire and poison, resist cold 50. Glyph 0, a colour each.
 #
-# The troll tribe (#456; content::troll_roster_tests checks the numbers): levels 13 to 42, faction
-# "troll" (the marsh troll stays a marsh thing, the rotting troll undead; both have the trait),
-# traits ["troll", ...], alignment "evil", vision "darkvision", xp = 5 × level + 10. Numbers are
-# the undead roster's formulas and roles (brute, standard, quick, caster) on the troll's own
-# base: St 13 + 0.4 L, Dx 8 + 0.25 L, To 16 + 0.4 L (4 over the undead's: a troll heals by its
-# Toughness, so it heals fast), within ±35 % of max HP and dice average. Fire hurts every troll
-# (resist fire −50, the stone troll −25) but the fire troll. A hide of Defence 1 and Protection 2
-# or more (the body rule's when higher; the chieftain, in armour, none); a corpse with on_eat vomit 50 (its gifts, 60 Toughness marks and a 5 % chance of a Toughness potential point, are the troll tag's, hunger.toml). Glyph T, each in a colour
-# of its own. Only the troll and the hill troll live in a population
-# (Fyrdelf); the rest wait for deeper places.
+# The troll tribe (content::troll_roster_tests checks the numbers): levels 13 to 42, faction "troll"
+# (the marsh troll stays a marsh thing, the rotting troll undead; both have the trait), traits
+# ["troll", ...], alignment "evil", vision "darkvision", xp = 5 × level + 10. Numbers are the undead
+# roster's formulas and roles (brute, standard, quick, caster) on the troll's own base: St 13 + 0.4
+# L, Dx 8 + 0.25 L, To 16 + 0.4 L (4 over the undead's: a troll heals by its Toughness, so it heals
+# fast), within ±35 % of max HP and dice average. Fire hurts every troll (resist fire −50, the stone
+# troll −25) but the fire troll. A hide of Defence 1 and Protection 2 or more (the body rule's when
+# higher; the chieftain, in armour, none); a corpse with on_eat vomit 50 (its gifts, 60 Toughness
+# marks and a 5 % chance of a Toughness potential point, are the troll tag's, hunger.toml). Glyph T,
+# each in a colour of its own. Only the troll and the hill troll live in a population (Fyrdelf); the
+# rest wait for deeper places.

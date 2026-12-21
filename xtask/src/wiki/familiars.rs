@@ -56,7 +56,7 @@ pub(super) fn tiers(content: &Content) -> String {
     for (at, tier) in rules.tiers.iter().enumerate() {
         let number = u8::try_from(at + 1).unwrap_or(u8::MAX);
         let spell = (content.spells().iter())
-            .find(|s| s.effect.familiar == Some(number))
+            .find(|s| s.effect.familiar.is_some_and(|f| f.tier == number))
             .map_or(String::new(), |s| link(Term::Spell, &s.id, &s.name));
         let beasts = if tier.by_race.is_empty() {
             let list: Vec<String> = tier.list.iter().map(|&b| beast(content, b)).collect();
@@ -94,7 +94,7 @@ pub(super) fn rules(content: &Content) -> String {
     let status = spell
         .effect
         .status
-        .map(|(status, _)| content.status(status));
+        .map(|status| content.status(status.id()));
     let rows = [
         (
             "The touch",

@@ -9,10 +9,14 @@
 
 use super::burst::BurstSpec;
 use super::creature::{BodyKind, CreatureSpec, Hide, NaturalAttackSpec, NaturalAttacks};
-use super::de::OneOrMany;
+use super::damage_type::{DamageTypeDef, DamageTypeId};
+use super::faction::FactionDef;
+use super::light::LightPreset;
 use super::starter;
 use super::status::OnHitSpec;
+use super::table::Ref;
 use super::{Content, ContentError, ContentFiles, CreatureId, ItemClassId, ObjectId, SlotId};
+use crate::damage::Kinds;
 use crate::stats::Stat;
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -23,7 +27,7 @@ pub(super) const RULES: &str = "data/animated.toml";
 /// The prefix of a generated type's id (`animated_candlestick`).
 pub const ID_PREFIX: &str = "animated_";
 
-/// The dice the formula picks from, by average × 10, smallest first: the roster's ladder (#383)
+/// The dice the formula picks from, by average × 10, smallest first: the roster's ladder
 /// with 1d2 below it, for the household tier's two steps under the curve.
 const LADDER: &[(&str, u32)] = &[
     ("1d2", 15),
@@ -76,7 +80,8 @@ pub struct Drops {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Common {
-    pub faction: String,
+    /// As a creature file's `faction`.
+    pub faction: Option<Ref<FactionDef>>,
     #[serde(default)]
     pub traits: Vec<String>,
     pub vision: String,
@@ -94,8 +99,8 @@ pub struct Group {
     /// The material group (`metal`, `wood`, ...; data/materials/).
     pub id: String,
     /// Resistances in percent by damage type.
-    #[serde(default)]
-    pub resist: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    pub resist: Vec<(DamageTypeId, i32)>,
     /// Natural Protection, its hide named by the group.
     #[serde(default)]
     pub protection: i32,
@@ -151,8 +156,8 @@ pub struct Tier {
     pub defence: Option<Ramp>,
     pub hide: Option<String>,
     /// A family's resistances in percent by damage type.
-    #[serde(default)]
-    pub resist: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    pub resist: Vec<(DamageTypeId, i32)>,
     /// What a family's creature is made of: one line per slot, tried in order as it spawns.
     #[serde(default)]
     pub slots: Vec<SlotLine>,
@@ -248,7 +253,7 @@ pub struct Line {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BodyAttack {
-    pub damage_type: String,
+    pub damage_type: Ref<DamageTypeDef>,
     pub name: String,
     pub verb: String,
 }
@@ -270,7 +275,7 @@ pub struct BodySpec {
     pub count: Option<[u32; 2]>,
     pub moves: Option<String>,
     pub dies: Option<String>,
-    pub light: Option<String>,
+    pub light: Option<Ref<LightPreset>>,
     /// Its burst, as a creature file's `[creature.burst]` (the lantern's death throes).
     pub(super) burst: Option<BurstSpec>,
 }
@@ -411,11 +416,6 @@ impl Animated {
         if spec.name.is_none() && spec.plural.is_some() {
             return Err(format!("body `{id}`: `plural` only with `name`"));
         }
-        if let Some(light) = &spec.light
-            && content.light_id(light).is_none()
-        {
-            return Err(format!("body `{id}`: unknown light `{light}`"));
-        }
         Ok(Body {
             spec,
             object,
@@ -503,7 +503,7 @@ impl Animated {
             // It weighs what it is made of, which it carries: of its own, nothing to speak of.
             weight: 1,
             size: Some(tier.size.clone()),
-            faction: Some(self.creature.faction.clone()),
+            faction: self.creature.faction,
             traits: self.creature.traits.clone(),
             vision: self.creature.vision.clone(),
             sight: self.creature.sight,
@@ -594,7 +594,7 @@ fn natural_attack(
 ) -> Result<NaturalAttacks, String> {
     Ok(NaturalAttacks(vec![NaturalAttackSpec {
         damage: dice.parse()?,
-        damage_type: Some(OneOrMany::One(blow.damage_type.clone())),
+        damage_type: Kinds::one(blow.damage_type.id()),
         name: blow.name.clone(),
         verb: blow.verb.clone(),
         threat: None,
@@ -724,7 +724,7 @@ impl Content {
     }
 }
 
-/// An animated type's numbers at level L by its tier (the undead roster's formulas, #383, rounded
+/// An animated type's numbers at level L by its tier (the undead roster's formulas, rounded
 /// down part by part, Toughness and `base_hp` cut for levels 1 to 5, `starter.rs`): the wiki
 /// prints them.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -755,14 +755,14 @@ impl Numbers {
         let stats = (base.into_iter())
             .map(|(stat, score)| {
                 let mut score = i64::from(score + more.get(&stat).copied().unwrap_or(0));
-                // The starters' cut (#1200) on the hit points' part of the stats.
+                // The starters' cut on the hit points' part of the stats.
                 if stat == Stat::Toughness {
                     score = starter::cut(score, level);
                 }
                 (stat, u8::try_from(score.clamp(1, 40)).unwrap_or(1))
             })
             .collect();
-        // 2.5 × L × factor, the factor to a thousandth, cut for a starter (#1200).
+        // 2.5 × L × factor, the factor to a thousandth, cut for a starter.
         let factor = (hp_factor * 1000.0).round() as i64;
         let base_hp = starter::cut(25 * i64::from(level) * factor / 10_000, level);
         let base_hp = u16::try_from(base_hp).unwrap_or(u16::MAX);

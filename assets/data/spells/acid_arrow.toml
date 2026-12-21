@@ -1,5 +1,5 @@
-# Acid arrow (the spell types design §7 entry 5): the first acid spell, a dart that keeps eating
-# what it strikes (the acid type's Corroded); a scroll's only.
+# Acid arrow: the first acid spell, a dart that keeps eating what it strikes (the acid type's
+# Corroded); a scroll's only.
 [[spell]]
 id = "acid_arrow"
 name = "Acid arrow"

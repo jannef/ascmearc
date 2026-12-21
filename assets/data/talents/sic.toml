@@ -1,6 +1,5 @@
-# Sic 'em (#921): anyone's with a companion and the Handle
-# animal for it (#2793); the ranger is given it at level 40 without asking. The companion set on a
-# creature, paid in stamina (`world/allies/sic.rs`).
+# Sic 'em: anyone's with a companion and the Handle animal for it; the ranger is given it at level
+# 40 without asking. The companion set on a creature, paid in stamina (`world/allies/sic.rs`).
 [[talent]]
 id = "sic"
 name = "Sic 'em"

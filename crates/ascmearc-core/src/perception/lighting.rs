@@ -1,8 +1,7 @@
 //! Light, the second step of [`Perception::compute`](super::Perception::compute) (the module
 //! docs): base light (ambient, sky, a room's glow) and every source's light on the open cells in
 //! line of sight ([`light`]), and what of each source they see ([`Lighting::sources`]). Walls
-//! carry none: drawing lights a wall from the open cells seen beside it. Light does not bounce
-//! (#3373).
+//! carry none: drawing lights a wall from the open cells seen beside it. Light does not bounce.
 
 use super::seeing::{Los, Seeing};
 use super::{Emitter, SeenLight, Viewing};

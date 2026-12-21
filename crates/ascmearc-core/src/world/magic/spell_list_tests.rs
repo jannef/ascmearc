@@ -221,7 +221,7 @@ fn every_class_has_mana_and_its_guaranteed_spells() {
                 let TalentEffect::Magic(MagicEffect::Spell { spell }) = effect else {
                     continue;
                 };
-                let s = content.spell(content.spell_id(spell).expect("a spell"));
+                let s = content.spell(spell.id());
                 spells.push((*level, s.difficulty, s.kind));
             }
         }

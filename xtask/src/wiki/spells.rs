@@ -425,7 +425,7 @@ pub(super) fn glow(content: &Content) -> String {
     .iter()
     .filter(|s| matches!(s.kind, SpellPurpose::Buff | SpellPurpose::Hex))
     .filter_map(|s| {
-        let (status, _) = s.effect.status?;
+        let (status, _) = s.effect.laid()?;
         Some((
             s.kind == SpellPurpose::Hex,
             s,
@@ -470,10 +470,9 @@ pub(super) fn class_spells(content: &Content) -> String {
                 let TalentEffect::Magic(MagicEffect::Spell { spell }) = effect else {
                     continue;
                 };
-                if let Some(s) = content.spell_id(spell).map(|s| content.spell(s)) {
-                    let races = super::character::race_names(content, class.races_of(talent));
-                    given.push((*level, s.name.as_str(), s.difficulty, races));
-                }
+                let s = content.spell(spell.id());
+                let races = super::character::race_names(content, class.races_of(talent));
+                given.push((*level, s.name.as_str(), s.difficulty, races));
             }
         }
         let spells = if given.is_empty() {
@@ -557,7 +556,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
                 back
             }
         }
-        SpellPurpose::Buff | SpellPurpose::Hex => match spell.effect.status {
+        SpellPurpose::Buff | SpellPurpose::Hex => match spell.effect.laid() {
             Some((s, n)) => {
                 let who = if spell.kind == SpellPurpose::Buff {
                     "you are"
@@ -587,7 +586,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
             },
         },
         SpellPurpose::Cleanse => {
-            let mut ends: Vec<String> = spell.effect.cures.iter().map(|&s| status(s)).collect();
+            let mut ends: Vec<String> = spell.effect.cures.iter().map(|s| status(s.id())).collect();
             if spell.effect.diseases {
                 ends.push("every disease".into());
             }
@@ -615,7 +614,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
                     call.most
                 )
             }
-            None => match spell.effect.familiar {
+            None => match spell.effect.familiar.map(|f| f.tier) {
                 Some(tier) => format!(
                     "calls your [familiar](familiars.md#call-familiar) of tier {tier} to your \
                      side for good, one at a time"
@@ -656,7 +655,7 @@ pub(super) fn does(content: &Content, spell: &SpellData) -> String {
         );
     }
     if spell.kind == SpellPurpose::Damage
-        && let Some((s, n)) = spell.effect.status
+        && let Some((s, n)) = spell.effect.laid()
     {
         let _ = write!(text, "; everyone it harms suffers {} ({n})", status(s));
     }
@@ -834,7 +833,7 @@ pub(super) fn rods(content: &Content) -> String {
          |---|---|---|---|---|:---:|:---:|:---:|:---:|\n",
     );
     for (object, rod) in rods {
-        let effect = content.rod_effect(rod.effect);
+        let effect = content.rod_effect(rod.effect.id());
         let shape = match effect.shape {
             RodShape::Burst => format!("burst, radius {}", effect.radius),
             other => other.id().to_string(),

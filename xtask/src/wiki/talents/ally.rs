@@ -2,14 +2,12 @@
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/ally.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Ref, StatusDef};
 use ascmearc_core::talent::AllyEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &AllyEffect) -> String {
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         AllyEffect::AllyMod { to_hit, protection } => {
             let mut gets = Vec::new();

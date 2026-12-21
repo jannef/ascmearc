@@ -1,7 +1,6 @@
-# The fey roster (#452).
-# A dryad: the spirit of a tree, who guards her woodland and charms intruders (her lash
-# transfixes). Bound to her tree in the tales; that waits for a mechanic. Most keep to the Seelie
-# court.
+# The fey roster. A dryad: the spirit of a tree, who guards her woodland and charms intruders (her
+# lash transfixes). Bound to her tree in the tales; that waits for a mechanic. Most keep to the
+# Seelie court.
 [[creature]]
 id = "dryad"
 level = 19

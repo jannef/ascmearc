@@ -1,7 +1,7 @@
-//! The seal planner and validator (`seals.rs`) on Grundlēas's fifth floor, its seal puzzle
-//! (#2640): the puzzle's properties checked by a walk of
-//! this file's own, as the player moves (eight ways, a gate opened from its inner side by
-//! [`SealGate::from_inside`]), and the validator refusing floors made to break them.
+//! The seal planner and validator (`seals.rs`) on Grundlēas's fifth floor, its seal puzzle: the
+//! puzzle's properties checked by a walk of this file's own, as the player moves (eight ways, a
+//! gate opened from its inner side by [`SealGate::from_inside`]), and the validator refusing floors
+//! made to break them.
 
 use super::*;
 use crate::magic::loot::Finder;
@@ -188,7 +188,7 @@ fn the_validator_refuses_seals_out_of_order() {
 /// Check 3 alone: a gate whose inner side faces its own wall. No cell across its line on that
 /// side is ground but one in front of it, so whoever is past it has no way out, though nothing
 /// else on the level is wrong. (A gate turned sideways in a wall is no such trap: its inner side
-/// then takes a diagonal bump from either side, `SealGate::from_inside`, #2914.)
+/// then takes a diagonal bump from either side, `SealGate::from_inside`.)
 #[test]
 fn every_cell_has_a_way_out_through_a_gate_from_inside() {
     let rows = [
@@ -320,7 +320,7 @@ fn behind(level: &LevelTemplate, g: Pos, gate: &SealGate) -> Grid<bool> {
     walk(level, g.step(gate.inner), &BTreeSet::new(), false)
 }
 
-/// Loops (S2, `loops.rs`) and a `run` gate (D9) on one floor (#2776): on the crown floor, a
+/// Loops (S2, `loops.rs`) and a `run` gate (D9) on one floor: on the crown floor, a
 /// rooms floor with loops, no loop opens a way past the gate of the crown. The player's walk from
 /// the `<` (eight ways, every gate shut) reaches none of the cells behind it, and the validator
 /// agrees, on every seed; most of the floors have a loop.
@@ -382,7 +382,7 @@ fn check_4_refuses_a_loop_past_a_run_gate() {
     assert_eq!(validate(&looped, &CONTENT), Err(Fault::Skipped(g)));
 }
 
-/// A level built by hand from `rows` on the crown floor's content (#2914): `#` adamant, `.`
+/// A level built by hand from `rows` on the crown floor's content: `#` adamant, `.`
 /// floor, `<` the floor's up stair, `G` a gate of the crown with its inner side to the east;
 /// nothing else on it.
 fn hand_built(rows: &[&str]) -> LevelTemplate {
@@ -425,7 +425,7 @@ fn hand_built(rows: &[&str]) -> LevelTemplate {
     level
 }
 
-/// A diagonal gap past a `run` gate (#2914): the player walks eight ways, so ground the `<`
+/// A diagonal gap past a `run` gate: the player walks eight ways, so ground the `<`
 /// reaches diagonally beside a cell behind the gate, the two cells between them wall, is a way
 /// past it. Without the gap the level is sound; with it the validator refuses it.
 #[test]

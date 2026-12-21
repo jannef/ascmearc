@@ -1,5 +1,5 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). The great wolves the orcs
-# keep and run with (faction "orcs", but no orc: no tag): quick, keen-nosed, and its bite tears.
+# The orc tribe (content::orc_roster_tests checks the numbers). The great wolves the orcs keep and
+# run with (faction "orcs", but no orc: no tag): quick, keen-nosed, and its bite tears.
 [[creature]]
 id = "warg"
 level = 7

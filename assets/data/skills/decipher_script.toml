@@ -3,8 +3,8 @@ id = "decipher_script"
 name = "Decipher script"
 description = "Making sense of old writing, strange alphabets, and codes."
 kind = "action"
-# All reading trains it (#1270): a check to make a scroll out (and a scroll of a spell one knows,
-# read), any scroll read and used up, and a grimoire read to its end, whatever came of it.
+# All reading trains it: a check to make a scroll out (and a scroll of a spell one knows, read), any
+# scroll read and used up, and a grimoire read to its end, whatever came of it.
 mark = [
   { on = "decipher", chance = 100 },
   { on = "read", chance = 50 },
@@ -12,9 +12,9 @@ mark = [
 ]
 # How those who cannot simply read a scroll read it (`data/rules/decipher.toml`):
 # `decipher` points on the check, +8 at 100, +12 at 200.
-# Learning a spell from a grimoire (#1270; the spell difficulty design §5): trained at all, one
-# may study; `study` is the points on the study check, Spellcraft's `cast` curve (the skill is to
-# learning what Spellcraft is to casting): +3 at 27, +8 at 60, +14 at 100, +22 at 200.
+# Learning a spell from a grimoire (the spell difficulty design §5): trained at all, one may study;
+# `study` is the points on the study check, Spellcraft's `cast` curve (the skill is to learning what
+# Spellcraft is to casting): +3 at 27, +8 at 60, +14 at 100, +22 at 200.
 benefit = [
     { effect = "decipher", curve = [[0, 0], [100, 8], [200, 12]] },
     { effect = "study", curve = [[0, 0], [20, 2], [60, 8], [100, 14], [200, 22], [255, 23]] },

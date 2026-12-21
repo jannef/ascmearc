@@ -10,7 +10,7 @@
 //!
 //! [`PerceptionView::snow`]: ascmearc_core::perception::PerceptionView::snow
 
-use ascmearc_core::content::TerrainDef;
+use ascmearc_core::content::{Form, TerrainDef};
 
 /// [`bytes`]' glyph byte for a glyph the snow leaves as it is.
 const KEEP: u8 = 255;
@@ -33,8 +33,10 @@ pub fn bytes(mm: u32, hides: Option<u8>, keep: bool) -> [u8; 2] {
 /// onto (an altar, a rune). What stands up on its cell (a tree, a bush, a stone, a fence) stands
 /// in the snow with a little on top, as a wall does.
 pub fn left_whole(def: &TerrainDef) -> bool {
-    let flat = def.ground.is_some() && !def.stands_up();
-    flat || def.stairs.is_some() || def.opens_to.is_some() || def.closes_to.is_some()
+    def.form == Form::Lies
+        || def.stairs.is_some()
+        || def.opens_to.is_some()
+        || def.closes_to.is_some()
 }
 
 #[cfg(test)]
@@ -60,18 +62,21 @@ mod tests {
 
     #[test]
     fn stairs_and_a_door_that_stand_up_on_their_cell_are_left_whole() {
-        // What `left_whole` adds to `stands_up`: steps with a height and a gate nobody walks
-        // onto stand up, yet the player finds the way by them.
+        // What `left_whole` adds to `stands_up`: steps and a gate that stand up, yet the
+        // player finds the way by them.
         let mut files = ascmearc_assets::files();
         let terrain = |id: &str, fields: &str| {
             format!(
-                "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\nground = \"grass\"\n{fields}\n"
+                "[[terrain]]\nid = \"{id}\"\nname = \"{id}\"\nglyph = \"x\"\nfg = \"#808080\"\n{fields}\n"
             )
         };
         let text = [
-            terrain("steps", "stairs = \"down\"\nheight = 1"),
-            terrain("gate", "walkable = false\nopens_to = \"gap\""),
-            terrain("gap", "closes_to = \"gate\""),
+            terrain("steps", "form = { stands = \"grass\" }\nstairs = \"down\""),
+            terrain(
+                "gate",
+                "form = { stands = \"grass\" }\nwalkable = false\nopens_to = \"gap\"",
+            ),
+            terrain("gap", "form = { lies = \"grass\" }\ncloses_to = \"gate\""),
         ]
         .concat();
         files.insert("data/terrain/999-snow.toml", &text);

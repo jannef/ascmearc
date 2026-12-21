@@ -1,4 +1,4 @@
-//! The one walk of a content directory (#1560): `ascmearc-assets`' `build.rs` embeds what it finds
+//! The one walk of a content directory: `ascmearc-assets`' `build.rs` embeds what it finds
 //! under `assets/` (it includes this file with `#[path]`, so it uses `std` alone), and
 //! [`super::ContentFiles::from_dir`] reads the same set from any directory at run time.
 

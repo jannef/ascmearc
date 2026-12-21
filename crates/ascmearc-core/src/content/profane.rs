@@ -15,7 +15,7 @@
 //! roll is ever sure of its kind.
 
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
-use super::{Content, ContentError};
+use super::{Content, ContentError, Ref, StatusDef};
 use crate::talent::{
     BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, ResourceEffect, VigourEffect,
 };
@@ -197,7 +197,7 @@ struct GiftEffectSpec {
     #[serde(default)]
     needs: Option<BodyNeed>,
     #[serde(rename = "while", default)]
-    under: Option<String>,
+    under: Option<Ref<StatusDef>>,
     #[serde(flatten)]
     effect: TalentEffect,
 }
@@ -286,7 +286,7 @@ pub(super) fn parse<'a>(
             if forbidden(effect) {
                 return Err(err(format!("a gift may not carry {effect:?}")));
             }
-            let Some(name) = &e.under else {
+            let Some(status) = e.under else {
                 if e.needs == Some(BodyNeed::Slots) || effect.needs_slots() {
                     needs_slots.push(effects.len());
                 }
@@ -294,16 +294,12 @@ pub(super) fn parse<'a>(
                 continue;
             };
             if e.needs.is_some() || !effect.may_be_conditional() {
+                let name = &content.status(status.id()).id;
                 return Err(err(format!(
                     "`while = \"{name}\"` may not go with {effect:?}"
                 )));
             }
-            match content.status_id(name) {
-                Some(status) => effects_while.push((status, effect.clone())),
-                // Content without statuses has nothing to check it by: it does nothing.
-                None if content.status_ids().next().is_none() => {}
-                None => return Err(err(format!("`while` names an unknown status `{name}`"))),
-            }
+            effects_while.push((status.id(), effect.clone()));
         }
         if let Some(race) = (spec.not_for.iter())
             .find(|r| !content.races().list.is_empty() && content.race(r).is_none())
@@ -629,7 +625,7 @@ mod tests {
         );
     }
 
-    /// The whole table (P6, #1629; the limbs, #1808; #1828; Kinbane, #3000): 51 drawn gifts,
+    /// The whole table (P6; the limbs; Kinbane): 51 drawn gifts,
     /// 18 lesser, 15 greater, 18 dire, every tier holding each kind, the excludes symmetric between
     /// gifts, and the signatures never drawn.
     #[test]
@@ -682,7 +678,7 @@ mod tests {
         );
     }
 
-    /// The body's effects (#1628): a bar never on a grip, an opening only of a class's slot,
+    /// The body's effects: a bar never on a grip, an opening only of a class's slot,
     /// slots, tags, and profiles that exist, a chance of 1 to 100.
     #[test]
     fn the_loader_refuses_a_bad_body_effect() {
@@ -722,7 +718,7 @@ mod tests {
             "{ kind = \"unarmed_on_hit\", status = \"bleeding\", chance = 0, severity = 1 }",
             "not 1 to 100",
         );
-        // One breath per damage type (#1828): a type with no breath is refused.
+        // One breath per damage type: a type with no breath is refused.
         refused(
             "{ kind = \"fire_breath\", range = 8, length = 4, damage = \"2d6\", \
              damage_type = \"poison\", spell = \"fire_breath\", cooldown = \"drained\", \

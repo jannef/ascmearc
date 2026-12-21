@@ -1,5 +1,5 @@
 //! A plant's year in data (`[terrain.seasons]`, `content/load_world.rs`): a phase named by a
-//! terrain's id, or given as the fields it changes on the plant (#3599).
+//! terrain's id, or given as the fields it changes on the plant.
 
 use super::{Content, ContentFiles};
 use crate::leaves::Phase;
@@ -9,6 +9,7 @@ use crate::leaves::Phase;
 const HERB: &str = r##"
 [[terrain]]
 id = "herb"
+form = "ground"
 plants = true
 name = "herb"
 glyph = "*"

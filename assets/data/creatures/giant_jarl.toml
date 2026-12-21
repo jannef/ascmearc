@@ -1,5 +1,5 @@
-# The giant tribe (#457): the lord of a giants' hall (not one giant, but any hall's lord: not
-# unique), the strongest of the tribe, with the hall's gold on its belt.
+# The giant tribe: the lord of a giants' hall (not one giant, but any hall's lord: not unique), the
+# strongest of the tribe, with the hall's gold on its belt.
 [[creature]]
 id = "giant_jarl"
 level = 50

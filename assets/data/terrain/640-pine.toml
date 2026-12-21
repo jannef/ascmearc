@@ -4,7 +4,7 @@ id = "pine"
 name = "pine"
 glyph = "♠"
 fg = "#3c9c5c"
-ground = "grass"
+form = { stands = "grass" }
 walkable = false
 transparent = false
 height = 3

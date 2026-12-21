@@ -9,7 +9,7 @@
 # the terrain's square (its walk_percent, rules/tuning.toml's [map]) instead of 6 seconds.
 step = 1000
 # A creature's wait, a rest's turn, and the abilities priced as a wait. The player's own wait is a
-# turn of searching (`search` below; #1326).
+# turn of searching (`search` below).
 wait = 1000
 # A fighting ability that strikes no foe, done for your own sake: Shield wall, Vigour,
 # Step of the wind, Stillness. A wait's price; raging blocks it (status/).
@@ -137,8 +137,8 @@ throw_voice = 1000
 # oneself up out of a hole takes a few turns.
 climb = 2000
 
-# A weapon's tier is how quick it is in the hand (#2834): its own attack_cost (objects/) must fall
-# in its tier's band. Bands may touch; the light and standard bands share 900.
+# A weapon's tier is how quick it is in the hand: its own attack_cost (objects/) must fall in its
+# tier's band. Bands may touch; the light and standard bands share 900.
 #
 # A weapon made of another material than its base item (a mithril long sword) weighs what its
 # materials make it, and its cost moves with that weight: by `material_share` percent of the
@@ -154,21 +154,21 @@ great = { low = 1300, high = 1400 }
 material_share = 30
 material_bound = 15
 
-# Everything that makes an attack quicker adds into one percent off its cost (#2834): the weapon
-# skill's and the fighting style's speed, the talents that add to them (Thrower, Iron grip), and
-# the attack speed of what is worn and of what the attack is made with (Celerity). Together they
-# take at most `most` percent off: no attack costs less than half its weapon's cost from gear and
-# training. What slows an attack (the stance, a status, burden) and what quickens it as a state
-# (Blood frenzy, Hasted) is reckoned after, outside the pool.
+# Everything that makes an attack quicker adds into one percent off its cost: the weapon skill's and
+# the fighting style's speed, the talents that add to them (Thrower, Iron grip), and the attack
+# speed of what is worn and of what the attack is made with (Celerity). Together they take at most
+# `most` percent off: no attack costs less than half its weapon's cost from gear and training. What
+# slows an attack (the stance, a status, burden) and what quickens it as a state (Blood frenzy,
+# Hasted) is reckoned after, outside the pool.
 [attack_speed]
 most = 50
 
-# A shield on the arm makes every blow and throw beside it dearer (#2834), by its size and its
-# weight: its `bulk` (objects/) plus `slow_per_kg` percent for each kilogram it weighs as made
-# (its material counts: a wooden or mithril shield slows less, an adamantium one more), rounded
-# down, at most `most` percent. Sword and Board's `ease_shield` (weapon_skills.toml) takes its
-# percent of that off. Not a shield bash (the shield is the weapon), not two shields (their own
-# `[two_shields] slow`, weapon_skills.toml), not a shot or a spell.
+# A shield on the arm makes every blow and throw beside it dearer, by its size and its weight: its
+# `bulk` (objects/) plus `slow_per_kg` percent for each kilogram it weighs as made (its material
+# counts: a wooden or mithril shield slows less, an adamantium one more), rounded down, at most
+# `most` percent. Sword and Board's `ease_shield` (weapon_skills.toml) takes its percent of that
+# off. Not a shield bash (the shield is the weapon), not two shields (their own `[two_shields]
+# slow`, weapon_skills.toml), not a shot or a spell.
 [shields]
 slow_per_kg = 2
 most = 50

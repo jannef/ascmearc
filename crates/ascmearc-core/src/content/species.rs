@@ -1,4 +1,4 @@
-//! Species tables (#3022, `data/rules/polymorph.toml`): every species has a
+//! Species tables (`data/rules/polymorph.toml`): every species has a
 //! racial table. A race's is its `data/races.toml` entry as written; a creature type's is derived
 //! once at load from the type's own fields, in the same shape ([`RaceDef`]), so a body of any kind
 //! reads one table. A type with a `race` (the drow, duergar, and human types) uses that race's.

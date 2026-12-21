@@ -1,5 +1,5 @@
-# The giant tribe (#457): a smith-giant of the forges under the mountains, dark-skinned and
-# fire-haired. Fire cannot hurt it; the boulders it hurls come glowing from the coals.
+# The giant tribe: a smith-giant of the forges under the mountains, dark-skinned and fire-haired.
+# Fire cannot hurt it; the boulders it hurls come glowing from the coals.
 [[creature]]
 id = "fire_giant"
 level = 32

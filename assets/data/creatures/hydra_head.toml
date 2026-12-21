@@ -1,6 +1,6 @@
-# The second wave (#1138): what crawls out of a dead hydra (`dies_into`). A severed head on a
-# span of neck that drags itself after whoever killed its body and snaps. Slow; met only where a
-# hydra died (no stray).
+# The second wave: what crawls out of a dead hydra (`dies_into`). A severed head on a span of neck
+# that drags itself after whoever killed its body and snaps. Slow; met only where a hydra died (no
+# stray).
 [[creature]]
 id = "hydra_head"
 level = 4

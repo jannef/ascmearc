@@ -1,7 +1,6 @@
-# The fey roster (#452).
-# A nymph: a spirit of a forest pool or a spring, so beautiful that those she touches
-# stand spellbound, and what they carry is hers if she likes it (`steals`, #1130). Most keep to
-# the Seelie court.
+# The fey roster. A nymph: a spirit of a forest pool or a spring, so beautiful that those she
+# touches stand spellbound, and what they carry is hers if she likes it (`steals`). Most keep to the
+# Seelie court.
 [[creature]]
 id = "nymph"
 level = 22

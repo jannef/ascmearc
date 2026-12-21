@@ -1,4 +1,4 @@
-//! Piety (#2181, `docs/dev/character.md`): what a god thinks of the player, a hidden [`Piety`] score
+//! Piety (`docs/dev/character.md`): what a god thinks of the player, a hidden [`Piety`] score
 //! per faith from −[`LIMIT`] to [`LIMIT`], and the one vocabulary of [`Deed`]s that moves it and
 //! alignment's score alike. Everyday play happens within a few hundred points of 0; the far ends
 //! of the scale are room for something rare, and nothing reads them yet.
@@ -103,7 +103,7 @@ pub enum Deed {
     #[serde(rename = "consume_crystal")]
     ConsumedCrystal,
     /// Peace made: a thinking creature held its hand under their Parley, an overworld party
-    /// was talked past, or a beast tamed (#2813).
+    /// was talked past, or a beast tamed.
     #[serde(rename = "make_peace")]
     MadePeace,
     /// A heretic prayer at a hallowed altar (`world/faith/heresy.rs`): a little good.

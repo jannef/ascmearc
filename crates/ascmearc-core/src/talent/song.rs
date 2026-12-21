@@ -1,11 +1,11 @@
-//! The song talents (#1495, #2792): what a talent does to the songs, the Music skill's uses
+//! The song talents: what a talent does to the songs, the Music skill's uses
 //! (`content/song.rs`, sung in `world/skills/song.rs`). A talent never gives a song; it makes one
 //! better (the bard's Rousing song and Virtuoso). [`SongEffect`] is the data (a talent's
 //! `[[effect]]` of one of [`SongEffect::KINDS`]), [`SongMods`] the sum every rule reads
 //! (`TalentMods::song`). A new effect of the area is a variant here, its field and its arm in
 //! [`SongMods::add`] here, its wiki text in `xtask/src/wiki/talents/song.rs`, and its one read.
 
-use crate::content::{Content, SongCost, SongDef, SongId, SongOn, StatusId};
+use crate::content::{Content, Ref, SongCost, SongDef, SongId, SongOn, StatusDef, StatusId};
 use crate::stats::Stat;
 use serde::Deserialize;
 
@@ -18,7 +18,7 @@ pub enum SongEffect {
     CheaperSong { song: String, by: u16 },
     /// Every song costs nothing and gives a degree more; a song on the singer gives `status`
     /// instead (Virtuoso: Inspired greatly).
-    Virtuoso { status: String },
+    Virtuoso { status: Ref<StatusDef> },
 }
 
 impl SongEffect {
@@ -51,7 +51,7 @@ impl SongMods {
                     }
                 }
             }
-            SongEffect::Virtuoso { status } => self.virtuoso = content.status_id(&status),
+            SongEffect::Virtuoso { status } => self.virtuoso = Some(status.id()),
         }
     }
 

@@ -94,7 +94,7 @@ pub(super) fn potions(content: &Content) -> String {
                 let def = content.status(*status);
                 let eyes = def
                     .vision
-                    .map(|i| content.vision_profiles()[i].name.as_str());
+                    .map(|i| content.vision_profiles()[i.id()].name.as_str());
                 let eyes = eyes.map_or_else(
                     || {
                         if def.grants.has(Trait::SeesInvisible) {
@@ -223,7 +223,7 @@ fn thrown(content: &Content, o: &ObjectDef) -> String {
             roll.to_string().trim_start_matches('+')
         ));
     }
-    if let (Some((status, _)), Some(degrees)) = (spell.effect.status, splash.degrees) {
+    if let (Some((status, _)), Some(degrees)) = (spell.effect.laid(), splash.degrees) {
         let def = content.status(status);
         let name = link(Term::Status, &def.id, &def.name);
         does.push(format!("{name} {degrees}"));

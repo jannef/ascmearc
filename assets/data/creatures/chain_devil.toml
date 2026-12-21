@@ -1,6 +1,6 @@
-# The devil roster (#448). The torturer, wrapped in chains it whips at its victims and binds
-# them with. Chains that move by themselves wait for a mechanic of their own; its lash holds
-# fast. Not yet in any dungeon's population.
+# The devil roster. The torturer, wrapped in chains it whips at its victims and binds them with.
+# Chains that move by themselves wait for a mechanic of their own; its lash holds fast. Not yet in
+# any dungeon's population.
 [[creature]]
 id = "chain_devil"
 level = 42

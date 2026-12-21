@@ -1,4 +1,4 @@
-//! The movement talents (#1495): what a talent does to how the holder moves: burden, travel,
+//! The movement talents: what a talent does to how the holder moves: burden, travel,
 //! terrain, water and ice, and speed. [`MovementEffect`] is the data (a talent's `[[effect]]` of
 //! one of [`MovementEffect::KINDS`]), [`MovementMods`] the sum every rule reads
 //! (`TalentMods::movement`). A new effect of the area is a variant here, its field and its arm in

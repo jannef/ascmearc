@@ -7,7 +7,7 @@
 //! [`TalentMods`] is the one aggregation every rule reads: the typed effects of every talent held,
 //! summed, read where the rules already read what magic items do (`Actor::defence`, `melee`,
 //! `hearing`, `World::healing_rate`, `burden::load`, `noise::noise`, `step_price`, hunger,
-//! experience, searching, free blows). Effects come in areas (#1495), each a module here
+//! experience, searching, free blows). Effects come in areas, each a module here
 //! (`talent/<area>.rs`: `offence`, `defence`, `vigour`, ... `beast`, `slots`) with its enum of
 //! effects (`OffenceEffect`, wrapped by [`TalentEffect`]) and its sum (`OffenceMods`, a field
 //! here); a new effect is a variant of its area's enum, a field and an arm there, and one read.
@@ -105,9 +105,9 @@ impl std::fmt::Debug for Talents {
     }
 }
 
-/// What [`Talents::mods`] sums without statuses, made as the talents or the body change (#1495:
-/// the player's are read some 300 times a turn). Statuses are not in it: the `while` effects are
-/// summed afresh while one of theirs is held.
+/// What [`Talents::mods`] sums without statuses, made as the talents or the body change (the
+/// player's are read some 300 times a turn). Statuses are not in it: the `while` effects are summed
+/// afresh while one of theirs is held.
 #[derive(Clone, Debug, PartialEq)]
 struct Summed {
     /// Whether the body summed for has equipment slots (`TalentDef::needs_slots`): a read for
@@ -287,7 +287,7 @@ impl Talents {
                     continue;
                 }
                 if gift {
-                    mods.gift_reach.note(content, effect);
+                    mods.gift_reach.note(effect);
                 }
                 mods.add(content, effect.clone(), taken.choice.as_deref());
             }
@@ -313,12 +313,10 @@ pub struct GiftReach {
 }
 
 impl GiftReach {
-    fn note(&mut self, content: &Content, effect: &TalentEffect) {
+    fn note(&mut self, effect: &TalentEffect) {
         match effect {
             TalentEffect::Senses(SensesEffect::Scent { status, .. }) => {
-                if let Some(status) = content.status_id(status) {
-                    self.scent.push(status);
-                }
+                self.scent.push(status.id());
             }
             TalentEffect::Senses(SensesEffect::NightSight { .. }) => self.night_sight = true,
             _ => {}
@@ -420,8 +418,7 @@ impl TalentMods {
             A::StepOfTheWind => self.martial.wind_step.is_some(),
             A::Stillness => self.martial.stillness.is_some(),
             A::Sic => self.ally.sic.is_some(),
-            // No talent gives them: they are their skills' (#3125, #3126, #2806;
-            // `Ability::had_by`).
+            // No talent gives them: they are their skills' (`Ability::had_by`).
             A::FieldForge | A::MakeDo | A::Rig | A::MerchantsEye => false,
         }
     }
@@ -452,13 +449,13 @@ impl TalentMods {
             TalentEffect::Delving(effect) => self.delving.add(effect),
             TalentEffect::Fortune(effect) => self.fortune.add(effect),
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
-            TalentEffect::Craft(effect) => self.craft.add(content, effect),
+            TalentEffect::Craft(effect) => self.craft.add(effect),
             TalentEffect::Sign(effect) => self.sign.add(content, effect),
-            TalentEffect::Faith(effect) => self.faith.add(content, effect),
-            TalentEffect::Martial(effect) => self.martial.add(content, effect),
-            TalentEffect::Resource(effect) => self.resource.add(content, effect),
+            TalentEffect::Faith(effect) => self.faith.add(effect),
+            TalentEffect::Martial(effect) => self.martial.add(effect),
+            TalentEffect::Resource(effect) => self.resource.add(effect),
             TalentEffect::Song(effect) => self.song.add(content, effect),
-            TalentEffect::Ally(effect) => self.ally.add(content, effect),
+            TalentEffect::Ally(effect) => self.ally.add(effect),
         }
     }
 
@@ -480,7 +477,7 @@ impl TalentMods {
 
     /// `value` scaled by a signed percent like [`TalentMods::scaled`], but rounded to the
     /// nearest (a half up): for the few weapon skill marks a blow earns, where rounding down
-    /// would keep a small bonus from ever counting (3 marks at +25 % are 4, not 3; #1704).
+    /// would keep a small bonus from ever counting (3 marks at +25 % are 4, not 3).
     pub fn scaled_nearest(value: u64, percent: i32) -> u64 {
         let factor = u64::try_from((100 + percent).max(0)).unwrap_or(0);
         value.saturating_mul(factor).saturating_add(50) / 100

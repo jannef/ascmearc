@@ -53,7 +53,7 @@ fn bad_tables_are_refused() {
             "seconds = 60\nkinds = { boon = 1 }\nexhaust = 0\n",
             "no outcome",
         ),
-        // A draw sums the weights in a `u32` (#1594).
+        // A draw sums the weights in a `u32`.
         (
             "seconds = 60\nkinds = { boon = 4294967295, bane = 1 }\nexhaust = 0\n",
             "add up to more",

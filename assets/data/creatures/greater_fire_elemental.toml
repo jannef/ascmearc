@@ -1,5 +1,5 @@
-# The elemental roster (#453): the fire line's greater rung. A roaring column of fire that fills
-# a passage: it burns hotter than any forge, and the air shimmers about it.
+# The elemental roster: the fire line's greater rung. A roaring column of fire that fills a passage:
+# it burns hotter than any forge, and the air shimmers about it.
 [[creature]]
 id = "greater_fire_elemental"
 level = 38

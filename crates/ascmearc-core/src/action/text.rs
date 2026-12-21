@@ -260,7 +260,7 @@ impl FromStr for Action {
 }
 
 /// Every verb of action text and how its argument is read, in the order [`Action`] lists its
-/// variants (#1498). A new verb is one entry here and its arm of `Display`; the round-trip tests
+/// variants. A new verb is one entry here and its arm of `Display`; the round-trip tests
 /// check every entry.
 #[rustfmt::skip]
 static VERBS: &[(&str, Shape)] = &[
@@ -1098,7 +1098,7 @@ fn parse_cell(text: &str) -> Result<Pos, String> {
 /// The farthest a cell of action text lies from 0 on either axis: past every cell of every
 /// level, the surface's included (a chunk to each square of its campaign's map: the Ascmearc's is
 /// 14,400 cells wide), and near enough that the cell arithmetic (`Pos::dist2` of two such cells,
-/// lines, sight) never overflows (#1569): checked below.
+/// lines, sight) never overflows: checked below.
 pub const MOST_COORDINATE: i32 = 16_000;
 
 // Two cells of action text are at most 2 × MOST_COORDINATE apart on each axis: their squared
@@ -1137,7 +1137,7 @@ pub fn format_actions(actions: &[Action]) -> String {
 mod tests {
     use super::*;
 
-    /// `docs/dev/cli.md` lists every verb of action text by hand (#1667).
+    /// `docs/dev/cli.md` lists every verb of action text by hand.
     #[test]
     fn every_verb_is_in_the_cli_doc() {
         let missing = crate::test_support::missing_from_cli_doc(VERBS.iter().map(|(v, _)| *v));
@@ -1552,7 +1552,7 @@ mod tests {
             Ok(vec![Action::Disarm(Dir::NE)])
         );
         assert!(parse_actions("disarm").is_err());
-        // A talent's active is used as every ability is (#644): no bare verb, no argument.
+        // A talent's active is used as every ability is: no bare verb, no argument.
         assert_eq!(
             parse_actions("use:vigour use:blood_magic"),
             Ok(vec![
@@ -1590,7 +1590,7 @@ mod tests {
         );
         assert!(parse_actions("move:N*x").is_err());
         assert!(parse_actions("wait*").is_err());
-        // A repeat count is capped: a huge one is an error, never an abort (#1598).
+        // A repeat count is capped: a huge one is an error, never an abort.
         assert_eq!(parse_actions("wait*100000").map(|a| a.len()), Ok(100_000));
         assert!(parse_actions("wait*100001").is_err());
         assert!(parse_actions("wait*99999999999").is_err());
@@ -1868,7 +1868,7 @@ mod tests {
     }
 
     mod arb {
-        //! A strategy for any action that has text (#1498): every variant, its arguments drawn
+        //! A strategy for any action that has text: every variant, its arguments drawn
         //! from all the text may hold.
 
         use super::*;
@@ -2184,7 +2184,7 @@ mod tests {
     }
 
     proptest::proptest! {
-        /// Every action's text reads back as the same action (#1498).
+        /// Every action's text reads back as the same action.
         #[test]
         fn any_action_round_trips(action in arb::action()) {
             let text = action.to_string();

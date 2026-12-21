@@ -1,4 +1,4 @@
-# An inn's ale barrel (#2394, Cēaptūn's Gæsthūs): scenery the player cannot pass but sees over.
+# An inn's ale barrel (Cēaptūn's Gæsthūs): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "barrel"
 name = "barrel"
@@ -7,7 +7,7 @@ walkable = false
 height = 1
 glyph = "○"
 fg = "#a87a4c"
-ground = "plank_floor"
+form = { stands = "plank_floor" }
 
 [terrain.burn]
 burns = 60

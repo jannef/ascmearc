@@ -207,7 +207,7 @@ impl World {
             return;
         }
         let spell = content.spell(rules.touch);
-        let Some((status, _)) = spell.effect.status else {
+        let Some((status, _)) = spell.effect.laid() else {
             return;
         };
         let Some(degrees) =

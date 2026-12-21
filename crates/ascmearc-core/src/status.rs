@@ -42,7 +42,7 @@ use crate::talent::TalentMods;
 use crate::world::ActorId;
 use serde::{Deserialize, Serialize};
 
-/// The means magical healing cures by, named in a status's `cured_by` (#1741): every heal of hit
+/// The means magical healing cures by, named in a status's `cured_by`: every heal of hit
 /// points by magic (spells, prayers, potions, an altar's or a spring's healing, the Phoenix's
 /// rising) ends every status that lists it, whatever its degree, even when it gives back no hit
 /// point. Bleeding lists it. `world/health/magic_heal.rs` applies it.
@@ -60,7 +60,7 @@ pub struct Effect {
     /// Seconds toward easing by a degree; always below the status's `eases`.
     pub wear: u32,
     /// Who caused it (the last to add to it), if anyone did: a creature that dies of it counts
-    /// as killed by them (experience, #133, credits the player's wounds to the player).
+    /// as killed by them (experience, credits the player's wounds to the player).
     pub by: Option<ActorId>,
 }
 
@@ -344,7 +344,7 @@ impl Effects {
         !self.0.is_empty() && self.0.iter().any(|e| content.status(e.status).flat_footed)
     }
 
-    /// Whether its statuses leave their bearer unable to act of its own will (#2489): asleep
+    /// Whether its statuses leave their bearer unable to act of its own will: asleep
     /// (`sleeps`), flat-footed (`flat_footed`: Stunned), or held where it stands (a
     /// status that blocks a step: Held, Webbed, Pinned, Latched, Engulfed, Swallowed). An altar
     /// takes the helpless (`world/faith/sacrifice.rs`); a performer so caught plays nothing

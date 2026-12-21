@@ -13,7 +13,7 @@
 //!
 //! Masks are cached per source ([`LightCache`]); the perception phase combines them with the
 //! player's line of sight on the open cells (see [`crate::perception`]). Light does
-//! not bounce in any rule (#3373). On levels under the open sky the sun and the sky add their light by
+//! not bounce in any rule. On levels under the open sky the sun and the sky add their light by
 //! day ([`Sun`]), and the moons by night ([`Moon`]), where [`astro`] puts them; [`Sky`] puts them
 //! together. Their light comes into roofed rooms a few steps through open doors, windows, and
 //! gaps in a roof, less at each step ([`SkyView`]). A special room

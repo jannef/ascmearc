@@ -17,7 +17,7 @@
 //! hex's).
 
 use super::spell_ladder::{Ladder, Unit};
-use super::table::Table;
+use super::table::{Ref, Table};
 use super::{Content, ContentError, StatusId, TrapNoise};
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::Stats;
@@ -114,32 +114,13 @@ impl RodEffect {
     }
 }
 
-/// `[object.rod]` as data writes it.
-#[derive(Clone, Debug, Deserialize)]
+/// A rod (`[object.rod]`): the effect it holds and its cost.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct RodSpec {
-    effect: String,
-    mana: u16,
-}
-
-/// A rod, resolved: the effect it holds (an index of [`Content::rod_effects`]) and its cost.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Rod {
-    pub effect: usize,
+    pub effect: Ref<RodEffect>,
     /// The mana a use costs its user, before their talents (Channeler, Frugal caster).
     pub mana: u16,
-}
-
-impl RodSpec {
-    /// Resolves it against the rod effects (loaded before objects).
-    pub(super) fn resolve(self, content: &Content) -> Result<Rod, String> {
-        let effect = (content.rod_effect_index(&self.effect))
-            .ok_or_else(|| format!("`rod`: no effect `{}` in data/rod_effects/", self.effect))?;
-        Ok(Rod {
-            effect,
-            mana: self.mana,
-        })
-    }
 }
 
 #[derive(Deserialize)]

@@ -1,4 +1,4 @@
-//! The `woods` kind (`woods.rs`, #2640), step by step on the
+//! The `woods` kind (`woods.rs`), step by step on the
 //! showcase's forest and dense forest squares: the trees keep their stand's gap, the trails join
 //! every attractor on dry footing, a loop is laid only where it cuts a detour, and the rim is what
 //! the field passes made of it.
@@ -27,7 +27,13 @@ fn laid(seed: u64, cell: (i32, i32)) -> (Land<'static>, Fields, Woods, Vec<Port>
     };
     let streams = fall::Fall::of(&CONTENT, area.overworld, seed).at(area.pos);
     let ports = ports::route(&CONTENT, &area, &setting, &streams);
-    let mut land = Land::new(&CONTENT, kit, setting.world, setting.ground, setting.size);
+    let mut land = Land::new(
+        CONTENT.view("showcase"),
+        kit,
+        setting.world,
+        setting.ground,
+        setting.size,
+    );
     let courses = &mut courses(seed, &id);
     water::sides(&mut land, &setting);
     water::streams(
@@ -125,7 +131,7 @@ fn the_rim_is_what_the_fields_and_courses_give() {
     }
 }
 
-/// The woods are conifers but where a leafy tree grows (#3543): the woods' edge, and by the
+/// The woods are conifers but where a leafy tree grows: the woods' edge, and by the
 /// place's hash the land's `young` percent in a young stand and its `leafy` percent elsewhere;
 /// a conifer is a spruce by the place's hash the land's `spruce` percent of the time.
 #[test]

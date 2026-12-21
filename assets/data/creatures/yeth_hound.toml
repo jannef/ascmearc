@@ -1,6 +1,5 @@
-# The fey roster (#452).
-# A yeth hound: a sinister black hound that flies without a sound, whose bay fills the
-# hearer with terror (its bite frightens). Most hunt for the Unseelie court.
+# The fey roster. A yeth hound: a sinister black hound that flies without a sound, whose bay fills
+# the hearer with terror (its bite frightens). Most hunt for the Unseelie court.
 [[creature]]
 id = "yeth_hound"
 level = 31

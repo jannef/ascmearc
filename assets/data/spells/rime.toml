@@ -1,5 +1,4 @@
-# Rime (the spell types design §7 entry 8): the druid's cone of cold, the cold type's rule on
-# everyone in it and the water in it frozen.
+# Rime: the druid's cone of cold, the cold type's rule on everyone in it and the water in it frozen.
 [[spell]]
 id = "rime"
 name = "Rime"

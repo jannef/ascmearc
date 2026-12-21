@@ -1,10 +1,10 @@
 # Campaign-owned: the Ascmearc's own type, which only its files
 # may name.
 #
-# The gargoyle (#1823; docs/dev/world.md "Towers"): a grotesque of carved stone a wizard set to
-# keep his stair. It sits as still as the carving it is (`lurks`) until a caller comes beside it,
-# then rakes with its stone claws. One of the tower folk: drawn only by the towers' floors (and
-# placed by hand on Drȳtorr's ground floor), never a stray (`stray = false`).
+# The gargoyle (docs/dev/world.md "Towers"): a grotesque of carved stone a wizard set to keep his
+# stair. It sits as still as the carving it is (`lurks`) until a caller comes beside it, then rakes
+# with its stone claws. One of the tower folk: drawn only by the towers' floors (and placed by hand
+# on Drȳtorr's ground floor), never a stray (`stray = false`).
 [[creature]]
 id = "gargoyle"
 level = 6

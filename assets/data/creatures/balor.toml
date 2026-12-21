@@ -1,7 +1,7 @@
-# The demon roster (#449). The mightiest of the demons: a giant wrapped in flame, with a sword in
-# one hand and a many-thonged whip of fire in the other. One creature has one attack for now: it
-# fights with its sword (attack_cost 700 for sword and whip in turn), and the whip, which drags
-# its victim close, is its attack whenever it has no sword in hand.
+# The demon roster. The mightiest of the demons: a giant wrapped in flame, with a sword in one hand
+# and a many-thonged whip of fire in the other. One creature has one attack for now: it fights with
+# its sword (attack_cost 700 for sword and whip in turn), and the whip, which drags its victim
+# close, is its attack whenever it has no sword in hand.
 [[creature]]
 id = "balor"
 level = 62

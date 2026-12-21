@@ -1,20 +1,21 @@
 //! Unique items (`data/uniques/` and each campaign's
-//! `data/uniques/`, one file per item named by its id): an item of rarity unique (#1975) with a set name, set affixes
-//! and parts, a make (`quality`), an item level, a power ([`Power`]: a rule only a unique carries), and a line of
-//! lore. Content places one as `unique:ID` wherever it names objects (a pile, a legend's
+//! `data/uniques/`, one file per item named by its id): an item of rarity unique with a set name,
+//! set affixes and parts, a make (`quality`), an item level, a power ([`Power`]: a rule only a
+//! unique carries), and a line of lore. Content places one as `unique:ID` wherever it names objects
+//! (a pile, a legend's
 //! `objects` and `carry`, and `wield`/`wear` by the same name, a gear line, a kit, a shop's or a
 //! scenario's `carry`, a quest reward's `items`); [`Uniques::place`] makes it. Content places
 //! each once, so with pinned vaults and unique creatures a run holds it at most once with no
 //! save state (the data author's promise: a load does not count placements). Loot never rolls
 //! one, but a unique of the drop pool (`pool = true`, [`UniqueDef::pool`]) may stand in for a
-//! rare find, once a run each ([`crate::magic::drop_pool`], #2103). A trader's offer may name uniques instead (`content/offer.rs`, #808): those are made at
-//! run time, once a run each (`WorldState::uniques_offered`).
+//! rare find, once a run each ([`crate::magic::drop_pool`]). A trader's offer may name uniques
+//! instead (`content/offer.rs`): those are made at run time, once a run each
+//! (`WorldState::uniques_offered`).
 //!
 //! The item is [`Magic`] of rarity unique with its name, plus [`Magic::unique`] (its id, saved),
 //! by which its power and lore are found again ([`Content::unique`]).
 
 use super::level::{ItemPartSpec, hand_made, item_part, magic_of};
-use super::object::AddedSpec;
 use super::status::{OnHit, OnHitSpec};
 use super::table::Table;
 use super::unique_parley::Parley;
@@ -38,44 +39,44 @@ pub const UNIQUE: &str = "unique:";
 /// a wiki word (`xtask/src/wiki/uniques.rs`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Power {
-    /// Its wearer's approach unseen (`{ approach = 3 }`, the Stampers', #2120): after this many
+    /// Its wearer's approach unseen (`{ approach = 3 }`, the Stampers'): after this many
     /// steps in a row taken unseen by every hostile creature, the wearer's first blow counts as
     /// unaware, a sneak attack whatever its target knows; and the wearer's steps are silent while Unburdened. Read in
     /// `world/combat/approach.rs` (the steps counted, the blow) and `noise::noise` (the steps).
     Approach(u8),
     /// Every shot it looses ends in a burst of a damage spell's kind around the cell the missile
     /// stops at, hit or miss, sparing the shooter, and leaves that spell's ice there for a time
-    /// (`{ burst = { spell = "rime", radius = 1, damage = "2d6", ice = 5 } }`, Hagolscūr's hail,
-    /// #2114; on a launcher only): read once a shot's flight is over (`world/combat/hail.rs`).
+    /// (`{ burst = { spell = "rime", radius = 1, damage = "2d6", ice = 5 } }`, Hagolscūr's hail;
+    /// on a launcher only): read once a shot's flight is over (`world/combat/hail.rs`).
     Burst(BurstPower),
     /// Its shots have a bane against every creature larger than a size: that much more to hit
-    /// and damage (`{ feller = { larger_than = "small", bonus = 6 } }`, Entbana's, #2134; on a
+    /// and damage (`{ feller = { larger_than = "small", bonus = 6 } }`, Entbana's; on a
     /// launcher only): read where the banes are summed (`world/combat/bane.rs`).
     Feller { larger_than: usize, bonus: i32 },
     /// A creature its arrow hits is marked for its wielder, for nothing, as Survival's Mark
     /// marks, and its wielder may hold `extra` marks more (`{ mark = { extra = 5 } }`,
-    /// Fēolaga's, #3146; on a launcher only): read where a missile's blow is resolved and where
+    /// Fēolaga's; on a launcher only): read where a missile's blow is resolved and where
     /// the marks are counted (`world/skills/mark.rs`).
     Mark { extra: u8 },
     /// While its wearer's `slot` (the feet) is empty, their steps are this quiet, they dodge
     /// better, and their toes find the traps beside them (`{ barefoot = "feet", noise = 0, dodge =
-    /// 3, feel_traps = true }`, Hushfoot's, #2133): read through [`crate::world::Actor::barefoot`],
+    /// 3, feel_traps = true }`, Hushfoot's): read through [`crate::world::Actor::barefoot`],
     /// in `noise::noise` (a step), `Actor::defence` (Dodge), and `world/skills/trapwise.rs` (no
     /// trap springs under them; the traps beside them found).
     Barefoot(Barefoot),
     /// It eats whatever it kills, whole, at once, with everything a meal of the corpse does but
-    /// vomiting (`{ devour = true }`, Gorb's, #2144; a weapon): read where a blow of it kills
+    /// vomiting (`{ devour = true }`, Gorb's; a weapon): read where a blow of it kills
     /// (`world/combat/devour.rs`, `World::resolve`), for the player who struck it.
     Devour,
     /// Its wearer walks the `terrains` (lava) as floor and takes no harm from fire on the ground
     /// (burning terrain, a fire zone); its every kick adds `kick` (2d6 fire) and sets a door it
     /// kicks alight; and every cell it steps off is left a weak fire of `trail` harm for `turns`
-    /// (`{ firewalk = ["lava"], kick = { type = "fire", damage = "2d6" }, trail = 2, turns = 2
-    /// }`, Sindertread's, #2142; worn armour). Read in `world/levels/firewalk.rs`.
+    /// (`{ firewalk = ["lava"], kick = { damage_type = "fire", damage = "2d6" }, trail = 2, turns = 2
+    /// }`, Sindertread's; worn armour). Read in `world/levels/firewalk.rs`.
     Firewalk(Firewalk),
     /// Every melee or missile attack that misses its wearer adds +1 to their Dodge, without a
     /// cap, until one lands; a sneak attack landing or taking it off loses it all (`{ gather = "dodge"
-    /// }`, Fǣgerfōt's, #2128). The count is the wearer's [`crate::world::Gathered`], read where
+    /// }`, Fǣgerfōt's). The count is the wearer's [`crate::world::Gathered`], read where
     /// Dodge is summed (`Actor::defence`) and kept where a blow is resolved
     /// (`world/combat/gather.rs`).
     Gather,
@@ -83,23 +84,23 @@ pub enum Power {
     /// 1 }`): read where a natural attack's `on_hit` is applied (`World::after_blow`), for the
     /// weapon that hit (a launcher's for its shots), through the attack's
     /// [`crate::combat::Profile`]. The target's resistance applies as to any `on_hit`. With
-    /// `added` (`added = { type = "poison", damage = "2d6" }`, #2001) its every hit also deals
+    /// `added` (`added = { damage_type = "poison", damage = "2d6" }`) its every hit also deals
     /// that damage, a rider of the weapon's attacks as an object's `added` is (resisted, never
     /// soaked), through the same profile.
     Inflict { hit: OnHit, added: Option<Rider> },
-    /// Its wielder carries this light (a preset of `data/lights.toml`: `{ light = "radiant" }`,
-    /// #1976) while it is worn or wielded: read where the light of what an actor wears is chosen
+    /// Its wielder carries this light (a preset of `data/lights.toml`: `{ light = "radiant" }`)
+    /// while it is worn or wielded: read where the light of what an actor wears is chosen
     /// ([`crate::magic::Mods::worn`]), where it counts as a glowing affix's light does (the
     /// brightest, by radius).
     Light(LightId),
     /// Each step its wearer takes builds a point of momentum, to `max`, and any other action
     /// empties it; their next bare-handed blow adds a `die`-sided die a point, and at `max` it
     /// knocks the one struck back a cell and a flurry's blow costs no stamina (`{ momentum = 3, die =
-    /// 6 }`, Lēohtfōt's, #2116). The count is the wearer's [`crate::world::Gathered`], kept
+    /// 6 }`, Lēohtfōt's). The count is the wearer's [`crate::world::Gathered`], kept
     /// where an action ends and read where a blow is resolved (`world/combat/gather.rs`).
     Momentum { max: u8, die: u8 },
     /// A hit on its wearer comes to nothing by this chance in a hundred (`{ negate = 50,
-    /// message = "..." }`, #2100; worn armour only): read where an attack rolled against
+    /// message = "..." }`; worn armour only): read where an attack rolled against
     /// Defence has hit and before anything comes of it (`world/combat/negate.rs`, `World::resolve`
     /// and a trap's strike), which turns the hit into a miss by Armour, drawing from the keyed
     /// stream `negate/<wearer>`; a spell, a breath, a blast, and anything else not rolled against
@@ -107,7 +108,7 @@ pub enum Power {
     /// key: [`super::data_line::ward`]).
     Negate { chance: u8, message: String },
     /// From the dark it strikes at the lit, and strong light never dazzles its wearer (`{
-    /// nightside = 12, lit_from = 250, to_hit = 3 }`, the Sonneles', #2140): while the light on
+    /// nightside = 12, lit_from = 250, to_hit = 3 }`, the Sonneles'): while the light on
     /// its wearer's cell is below `dark_below`, every attack they make that rolls to hit (a blow,
     /// a shot, a throw, a spell) on a creature whose cell's light is `lit_from` or more gets
     /// `to_hit` and finds it flat-footed (no Dexterity or Dodge; a sneak attack). Read where an
@@ -118,14 +119,14 @@ pub enum Power {
         lit_from: u16,
         to_hit: i32,
     },
-    /// The onset (Onrǣs', #2123; `{ onset = true, knockback = 1, noise = 200 }`, on worn
+    /// The onset (Onrǣs'; `{ onset = true, knockback = 1, noise = 200 }`, on worn
     /// armour): its wearer's Charge costs nothing and goes as far as they see, a charge's blow
     /// that hits drives the one struck back `knockback` cells (Staggered when it cannot be
     /// moved), and the charge's steps make `noise` percent of a step's noise. Read in the Charge
     /// (`world/classes/onset.rs`).
     Onset { knockback: u8, noise: u16 },
     /// Every blow that lands on its wearer and does damage pays into this resource of theirs
-    /// (`{ pain = "stamina", gain = 1, critical = 2 }`, Hǣrsceorp's, #2115): `gain` for a hit,
+    /// (`{ pain = "stamina", gain = 1, critical = 2 }`, Hǣrsceorp's): `gain` for a hit,
     /// `critical` for a critical, up to the pool's maximum; nothing to one without the pool.
     /// Read where an attack's blow lands (`world/combat/struck.rs`, `World::resolve`).
     Pain {
@@ -136,45 +137,45 @@ pub enum Power {
     /// A hostile thinking creature that first becomes aware of its wearer, the player, checks
     /// its Willpower against their Presence and, failing, holds its hand: it stands neutral
     /// toward them until they or an ally strike it, steal from it, or cast at it (`{ parley =
-    /// "presence", difficulty = 10, tag = "sapient", unless = [...] }`, the Friþwebbe's, #2129).
+    /// "presence", difficulty = 10, tag = "sapient", unless = [...] }`, the Friþwebbe's).
     /// Read where a creature's turn begins and where stances are decided
     /// (`world/creatures/parley.rs`).
     Parley(Parley),
     /// Its wielder's or wearer's blows take from what their target carries (`{ pilfer = 30,
-    /// disarm = 10 }`, Snaffle's, #2138; `{ pilfer = 100, contest = true, skill = "daggers" }`,
-    /// the Fambles', #2119): read where a blow lands (`world/combat/pilfer.rs`,
+    /// disarm = 10 }`, Snaffle's; `{ pilfer = 100, contest = true, skill = "daggers" }`,
+    /// the Fambles'): read where a blow lands (`world/combat/pilfer.rs`,
     /// `World::resolve`), taking as the Steal skill does (`world/skills/steal.rs`).
     Pilfer(Pilfer),
-    /// It shoots (or is thrown) this many times as far (`{ range = 2 }`, #1976): a multiplier on
+    /// It shoots (or is thrown) this many times as far (`{ range = 2 }`): a multiplier on
     /// its range and what its affixes add, read where its reach is computed
     /// ([`crate::magic::Mods::local`], `Mods::range`); only on a base with a `range`.
     Range(u8),
     /// Whatever dies within `radius` cells of its wearer (the wearer too; plain distance, the
     /// fov's round radius, no line of sight) is restored to full health instead, by `chance` in
-    /// a hundred, each death rolled anew; never the undead (`{ restore = 50, radius = 10 }`,
-    /// #2098): read where a death is decided ([`crate::world::World`]'s `restored`, from
+    /// a hundred, each death rolled anew; never the undead (`{ restore = 50, radius = 10 }`):
+    /// read where a death is decided ([`crate::world::World`]'s `restored`, from
     /// `World::hurt` and the deaths that skip it).
     Restore { chance: u8, radius: u8 },
     /// Its called beasts stay while they stand by its wielder (`{ root = 3, renew = 60 }`,
-    /// Wyrtruma's, #2113): a summon of its wielder's whose time runs out within `cells` of them
+    /// Wyrtruma's): a summon of its wielder's whose time runs out within `cells` of them
     /// (Chebyshev distance, on their level) has `renew` seconds more instead, again and again.
     /// Read where an ally's time runs out (`world/allies/root.rs`, from `World::allies_lapse`).
     Root { cells: u8, renew: u16 },
     /// Every blow it lands takes prayer strain off its wielder (`{ shrive = 40, critical = 120 }`,
-    /// Scrift's, #2111): `per_hit`, a critical's `per_crit`, and a blow that kills one of the
+    /// Scrift's): `per_hit`, a critical's `per_crit`, and a blow that kills one of the
     /// undead or a fiend all of it. Rides `Mods::local` of the weapon into the attack's profile
     /// (`Profile::shrive`), read where a blow is resolved (`world/combat/shrive.rs`).
     Shrive(Shrive),
     /// A melee blow of it that hits also strikes whoever stands right behind the one struck
     /// (the next cell along the line from the wielder), friend or foe, rolled to hit on its
-    /// own, for this percent of the damage (`{ thrust = 50 }`, Gār's, #2124; a melee weapon):
+    /// own, for this percent of the damage (`{ thrust = 50 }`, Gār's; a melee weapon):
     /// read at the end of `World::resolve` (`world/combat/thrust.rs`).
     Thrust(u8),
     /// No trap springs under its wearer's step, and every hidden trap within this many cells of
-    /// them is found (`{ trapwise = 5 }`, Tiptoe's, #2141): read in `world/skills/trapwise.rs`.
+    /// them is found (`{ trapwise = 5 }`, Tiptoe's): read in `world/skills/trapwise.rs`.
     Trapwise(u8),
     /// Every blow that lands on its wearer, soaked to nothing too, rings it (`{ ring = 20,
-    /// stagger = 1, difficulty = 15 }`, the Kettle Hat's, #2127): a clang heard `cells` away
+    /// stagger = 1, difficulty = 15 }`, the Kettle Hat's): a clang heard `cells` away
     /// ([`crate::noise::Act::Clang`]; a critical's twice as far), and every creature beside the
     /// wearer, friend and foe, that fails a Toughness check against `difficulty` is Staggered,
     /// `stagger` degrees (a critical's twice as many). Read where an attack's blow lands
@@ -187,22 +188,22 @@ pub enum Power {
     /// Its wearer senses the items within `radius` cells, through stone and dark: every pile,
     /// chest, and magic item worn in plain view is a mark on their map; and an unidentified item
     /// they carry `identify` turns is identified (`{ sense = "items", radius = 12, identify = 200
-    /// }`, the Fyrwit's, #2135). Read in `perception/sensed.rs` (the marks) and where carrying
+    /// }`, the Fyrwit's). Read in `perception/sensed.rs` (the marks) and where carrying
     /// is counted (`World::appraise_carried`).
     Sense { radius: u8, identify: u16 },
     /// Its blows make no noise and, with `blood` false, spill no blood (`{ silent = true, blood =
-    /// false }`, the Dierne's, #2143; a weapon): read where a blow of it is resolved
+    /// false }`, the Dierne's; a weapon): read where a blow of it is resolved
     /// (`World::resolve`).
     Silent { blood: bool },
     /// Every critical hit its wearer suffers scars it: +1 Armour, +1 maximum hit point, or +1
     /// Toughness, chosen at random, kept on the item for whoever wears it, without end (`{ scars
-    /// = true }`, Scarhide's, #2137; worn armour only). Read where an attack's blow lands
+    /// = true }`, Scarhide's; worn armour only). Read where an attack's blow lands
     /// (`world/combat/struck.rs`); the scars are [`crate::object::Stack`]'s, read with its
     /// affixes ([`crate::magic::Mods`]).
     Scars,
     /// Each hit made with it on a creature carrying hexes of its wielder's spreads every one of
     /// them to every creature within this many cells of the one hit, allies too, never the
-    /// wielder (`{ spread = 3 }`, Smitte's, #2122); her familiar's touch counts while it is beside
+    /// wielder (`{ spread = 3 }`, Smitte's); her familiar's touch counts while it is beside
     /// her. Read where a blow lands (`world/combat/spread.rs`, `World::resolve`).
     Spread(u8),
     /// Its wearer sees with this vision profile (an index into
@@ -214,51 +215,51 @@ pub enum Power {
     /// by its key: [`super::data_line::ward`]).
     Ward { status: StatusId, message: String },
     /// Its bearer casts a damage spell free, by a chance, from a shield (`{ cast =
-    /// "burning_hands", length = 4, damage = "6d6", on_block = 25, on_bash = 33 }`, #2095): at
+    /// "burning_hands", length = 4, damage = "6d6", on_block = 25, on_bash = 33 }`): at
     /// the attacker beside them whose blow it blocked, and at whoever they bash with it. Read
     /// where a blow is resolved (`world/combat/unique_spell.rs`); the spell goes off through
     /// its own code (its shape, damage type, messages, and every immunity), with this power's
     /// reach and roll in place of the caster's.
     Cast(CastPower),
     /// While its wielder is Raging, every hit point a creature's attack takes from them is
-    /// owed to it, up to `cap_per_level` times their level (`{ tally = 3 }`, Wergild, #2109);
+    /// owed to it, up to `cap_per_level` times their level (`{ tally = 3 }`, Wergild);
     /// its next blow that lands adds the whole debt, then it is paid. Read where a blow is made
     /// and where harm is taken (`world/combat/tally.rs`); forgiven when the rage ends.
     Tally { cap_per_level: u8 },
     /// Each hit a creature lands on its bearer (carried or wielded) makes its blows deal
     /// `per_hit` more damage to that one creature, uncapped, for as long as both live (`{ grudge
-    /// = 2 }`, the Wrecend, #2131). Read with the Tally (`world/combat/tally.rs`).
+    /// = 2 }`, the Wrecend). Read with the Tally (`world/combat/tally.rs`).
     Grudge { per_hit: u8 },
     /// While it is wielded, an ability paid in `resource` may be used with too little of it:
     /// each point short costs its wielder `hp_per_point` hit points once the ability is done,
-    /// and that may kill them (`{ oath = "stamina", hp_per_point = 5 }`, the Oath, #2117). Read
+    /// and that may kill them (`{ oath = "stamina", hp_per_point = 5 }`, the Oath). Read
     /// where a class ability's cost is checked and paid (`world/classes/oath_paid.rs`).
     Oath {
         resource: ResourceId,
         hp_per_point: u8,
     },
     /// Its damage dice and to-hit grow with its wielder's level (`{ grows = ["1d4", "1d6",
-    /// ...], every = 5, to_hit_every = 10 }`, the Stick's, #2126): read where a blow made with
+    /// ...], every = 5, to_hit_every = 10 }`, the Stick's): read where a blow made with
     /// it meets its target (`world/combat/grows.rs`, `World::resolve`) and where the player's own
     /// attacks are shown, by the wielder's level (the player's, a creature's type's).
     Grows(WeaponGrowth),
     /// Its every hit on a foe at full health is a sure critical (`{ first_blood = true }`,
-    /// Satisfaction's, #2125): read where a blow made with it meets its target
+    /// Satisfaction's): read where a blow made with it meets its target
     /// (`world/combat/first_blood.rs`, `World::resolve`).
     FirstBlood,
     /// Every harmful spell its wielder casts at one target (a ray, a bolt, a touch) strikes a
     /// second too: the hostile creature nearest the first within `cells` of it, for `percent` of
-    /// the damage, rolled to hit on its own (`{ fork = 3, percent = 50 }`, Twifeald's, #2121).
+    /// the damage, rolled to hit on its own (`{ fork = 3, percent = 50 }`, Twifeald's).
     /// Read where a single-target spell strikes (`world/magic/fork.rs`, `cast_single`).
     Fork { cells: u8, percent: u8 },
     /// Its bearer plants it: each turn that ends where it began adds `per_turn` to their
     /// Protection, with no cap, and a step takes it all away; planted at all, they are never
-    /// driven from their cell nor caught flat-footed unawares (`{ plant = 1 }`, the Eorðfæst's,
-    /// #2132). Read where a turn ends, where Protection is summed, where an actor is driven,
+    /// driven from their cell nor caught flat-footed unawares (`{ plant = 1 }`, the Eorðfæst's).
+    /// Read where a turn ends, where Protection is summed, where an actor is driven,
     /// and where Defence is caught unawares (`world/combat/plant.rs`).
     Plant { per_turn: u8 },
     /// Every shot it looses leaves a zone of this kind where the missile stops, hit or miss
-    /// (`{ zone = "smoke", radius = 1, turns = 8 }`, Smoulder's, #2139; on a launcher): read where
+    /// (`{ zone = "smoke", radius = 1, turns = 8 }`, Smoulder's; on a launcher): read where
     /// a missile's flight ends (`world/combat/shoot.rs`, `World::fly`), laid as a miscast's zone is.
     Zone {
         kind: ZoneKind,
@@ -267,7 +268,7 @@ pub enum Power {
     },
     /// Its wearer, hurt below `below` percent of their hit points and not raging, flies into a
     /// rage at once, free, even while Exhausted, at most once in `every` base turns (`{ wakes =
-    /// 25, every = 1000, resource = "rage" }`, Beornhama's, #2110): read where hit points go
+    /// 25, every = 1000, resource = "rage" }`, Beornhama's): read where hit points go
     /// down (`World::hurt`, `world/health/wakes.rs`). `resource` is the rage's pool (its status
     /// the Raging): filled to its maximum for one whose Rage it is, else lent at its start, and
     /// then it only decays. `stages` are the stages of the rage it adds while worn, to its
@@ -279,11 +280,11 @@ pub enum Power {
         stages: u16,
     },
     /// Its wielder's every kill with it is a roar that frightens the foes who see it (`{ roar =
-    /// 6, status = "frightened", turns = "2d4", noise = 40 }`, Gorthak's, #2136): read where a
+    /// 6, status = "frightened", turns = "2d4", noise = 40 }`, Gorthak's): read where a
     /// blow kills (`World::resolve`, `world/combat/roar.rs`).
     Roar(RoarPower),
     /// Every death its wearer sees is credited to them as their own kill (`{ credit = true }`,
-    /// the Dōmgeorn's, #2130): read where a death is credited (`World::dies`,
+    /// the Dōmgeorn's): read where a death is credited (`World::dies`,
     /// `world/character/credit.rs`).
     Credit,
 }
@@ -409,50 +410,50 @@ pub struct UniqueDef {
     pub id: String,
     /// Its name, which the item shows once identified, written as a sentence says it: with its
     /// own "the" if it takes one ("the Brosinga Mene"), else none ("Widowmaker", "Sigeric's
-    /// Star"). A list drops that "the" ([`UniqueDef::listed_name`]; #1974).
+    /// Star"). A list drops that "the" ([`UniqueDef::listed_name`]).
     pub name: String,
     pub object: ObjectId,
-    /// The kind its affixes work as when its base has none (clothing: `kind = "boots"`, #2141):
+    /// The kind its affixes work as when its base has none (clothing: `kind = "boots"`):
     /// read through [`Content::item_kind`]. `None` for a base with a kind of its own.
     pub kind: Option<ItemKind>,
     /// The item as placed: one, rare, unidentified, with its affixes, parts, and id.
     pub stack: Stack,
     pub power: Option<Power>,
     /// Kinds of damage its bearer is immune to while it is worn or wielded (`immune =
-    /// ["fire"]`, #2095): read with the bearer's resistances (`Actor::resistances`).
+    /// ["fire"]`): read with the bearer's resistances (`Actor::resistances`).
     pub immune: Vec<DamageTypeId>,
     /// Resistances it gives its bearer, by kind, in percent, a negative one a weakness (`resist
-    /// = { cold = -50 }`, #2095), counted as an affix's are (`Actor::resistances`).
+    /// = { cold = -50 }`), counted as an affix's are (`Actor::resistances`).
     pub resist: Vec<(DamageTypeId, i32)>,
-    /// What its bashes add to their damage (a shield's; `bash = 6`, #2095): read where a bash's
+    /// What its bashes add to their damage (a shield's; `bash = 6`): read where a bash's
     /// profile is made (`Actor::bash_with`).
     pub bash: i32,
-    /// The traits its wearer has while it is worn (`grants`: Deep Night's `invisible`, #2097),
+    /// The traits its wearer has while it is worn (`grants`: Deep Night's `invisible`),
     /// each with what it implies (`content/traits.rs`).
     pub grants: super::TraitSet,
     /// While it is worn, every light source within this many cells of its wearer (Chebyshev
     /// distance) gives no light: placed lights, fires, and lights carried, the wearer's own too
-    /// (`douse = 10`, Deep Night's, #2097). Read where a level's light sources are gathered
+    /// (`douse = 10`, Deep Night's). Read where a level's light sources are gathered
     /// (`light/cache.rs`); nothing is put out or used up.
     pub douse: u8,
     /// While it is worn, nobody within this many cells of its wearer (Chebyshev distance, the
-    /// wearer too) can cast a spell or read a scroll (`silence = 2`, Swīge's, #2112). Read where
+    /// wearer too) can cast a spell or read a scroll (`silence = 2`, Swīge's). Read where
     /// a spell or a scroll is refused (`world/magic/hush.rs`); no status is laid.
     pub silence: u8,
     /// How fast its wearer's prayer strain passes while it is worn, in percent (`strain_decay =
-    /// 200`: twice as fast, Swīge's, #2112; 100 without one). Read where the strain's pace is
+    /// 200`: twice as fast, Swīge's; 100 without one). Read where the strain's pace is
     /// kept (`world/faith/pray.rs`).
     pub strain_decay: u16,
     /// What its wielder's events build besides, while it is wielded: `(resource, on, amount)`
-    /// (`resource_build = { resource = "stamina", on = "melee_hit", amount = 1 }`, the Oath's,
-    /// #2117), as a talent's `resource_build` (read in `World::gain_resource`).
+    /// (`resource_build = { resource = "stamina", on = "melee_hit", amount = 1 }`, the Oath's),
+    /// as a talent's `resource_build` (read in `World::gain_resource`).
     pub resource_build: Option<(ResourceId, Build, u16)>,
     /// The power in words, for the item description ("Its every cut poisons.").
     pub phrase: Option<String>,
     /// The item description's last line.
     pub lore: Option<String>,
-    /// Its wearer counts as wearing no body armour (`counts_as_unarmoured = true`, Hǣrsceorp's,
-    /// #2115): read where body armour is asked for (`Actor::wears_body_armour`: Step of the
+    /// Its wearer counts as wearing no body armour (`counts_as_unarmoured = true`, Hǣrsceorp's):
+    /// read where body armour is asked for (`Actor::wears_body_armour`: Step of the
     /// wind).
     pub unarmoured: bool,
     /// The campaign whose table it is in (`None`: shared, `data/uniques/`).
@@ -460,16 +461,16 @@ pub struct UniqueDef {
     /// Whether it is of the drop pool (`pool = true`): a rare find may be it instead, once a run
     /// ([`crate::magic::drop_pool`]).
     pub pool: bool,
-    /// Whether it is a quest object (`quest = true`, the ducal ring, #2715): its object is among
+    /// Whether it is a quest object (`quest = true`, the ducal ring): its object is among
     /// `World::quest_objects` always, so every quest-object rule protects it once the player
     /// holds it (no harm, no craft, no altar, no sale or throw, no theft, a forgotten floor's
     /// pile).
     pub quest: bool,
-    /// Its dice families that roll other dice than their tier (`"heavy=6d6"`, #2091;
-    /// `"heavy=2d6"`, #2152), by affix id with the count: the item's affix holds the sides, and
+    /// Its dice families that roll other dice than their tier (`"heavy=6d6"`;
+    /// `"heavy=2d6"`), by affix id with the count: the item's affix holds the sides, and
     /// this the count.
     dice: Vec<(String, u8)>,
-    /// Its lights that no tier of their affix gives (#2152), by affix id.
+    /// Its lights that no tier of their affix gives, by affix id.
     lights: Vec<(String, LightId)>,
 }
 
@@ -536,10 +537,10 @@ struct UniqueFile {
 struct UniqueSpec {
     id: String,
     name: String,
-    /// Of the drop pool (#2103).
+    /// Of the drop pool.
     #[serde(default)]
     pool: bool,
-    /// A quest object (#2715).
+    /// A quest object.
     #[serde(default)]
     quest: bool,
     object: String,
@@ -598,7 +599,7 @@ struct PowerSpec {
     chance: Option<u8>,
     severity: Option<u16>,
     /// Damage of a kind its hits add besides (`inflict` only).
-    added: Option<AddedSpec>,
+    added: Option<Rider>,
     vision: Option<String>,
     ward: Option<String>,
     /// The chance in a hundred that a hit on its wearer comes to nothing.
@@ -636,7 +637,7 @@ struct PowerSpec {
     /// The terrains its wearer walks as floor, the fire never harming them.
     firewalk: Option<Vec<String>>,
     /// What its wearer's kicks add (`firewalk` only).
-    kick: Option<AddedSpec>,
+    kick: Option<Rider>,
     /// The harm of the fire left where its wearer steps off (`firewalk` only).
     trail: Option<i32>,
     /// The most momentum its wearer's steps build.
@@ -1160,11 +1161,10 @@ fn power(p: &PowerSpec, def: &ObjectDef, content: &Content) -> Result<Power, Str
             .map_err(|m| format!("power: {m}"))?;
         // A weapon's fear is a roar's (the fear rule's check), never an `inflict`.
         super::status::fear_riders(content, [&hit]).map_err(|m| format!("power: {m}"))?;
-        let added = (p.added.as_ref())
-            .map(|a| a.resolve(content))
-            .transpose()
-            .map_err(|m| format!("power: {m}"))?;
-        return Ok(Power::Inflict { hit, added });
+        return Ok(Power::Inflict {
+            hit,
+            added: p.added,
+        });
     }
     if let Some(light) = &p.light {
         let id = (content.light_id(light))
@@ -1471,10 +1471,9 @@ fn firewalk(
     let terrains = (terrains.iter())
         .map(|t| (content.terrain_id(t)).ok_or_else(|| format!("power: unknown terrain `{t}`")))
         .collect::<Result<Vec<_>, _>>()?;
-    let kick = (p.kick.as_ref())
-        .ok_or("power: `firewalk` needs a `kick` (`{ type, damage }`)")?
-        .resolve(content)
-        .map_err(|m| format!("power: {m}"))?;
+    let kick = p
+        .kick
+        .ok_or("power: `firewalk` needs a `kick` (`{ damage_type, damage }`)")?;
     let trail = p.trail.unwrap_or(0);
     let turns = match p.turns {
         None => 0,

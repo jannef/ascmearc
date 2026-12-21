@@ -1,7 +1,6 @@
-# A statue on a plinth (#2712): one who left the campaign by an ending that was a loss, raised in
-# stone where an empty plinth stood (`world/fixtures/graves.rs`). Not the petrified `statue`:
-# nothing in it, nothing breaks it. The words cut in its plinth are a grave's, which look mode
-# reads.
+# A statue on a plinth: one who left the campaign by an ending that was a loss, raised in stone
+# where an empty plinth stood (`world/fixtures/graves.rs`). Not the petrified `statue`: nothing in
+# it, nothing breaks it. The words cut in its plinth are a grave's, which look mode reads.
 [[terrain]]
 id = "departed_statue"
 name = "statue"
@@ -12,4 +11,4 @@ height = 1
 glyph = "Ω"
 shine = 0.25
 fg = "#b8b0a0"
-ground = "floor"
+form = { stands = "floor" }

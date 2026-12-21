@@ -1,7 +1,7 @@
 //! The road through a local area of a road cell: from a junction out to every road port
 //! (`ports.rs`: the place where the road crosses that side, the middle of it where no water
 //! lies, which the square across computes alike) and to the corner of every diagonal
-//! neighbouring road or location, two cells wide, in straight lines (#3489). Where it crosses
+//! neighbouring road or location, two cells wide, in straight lines. Where it crosses
 //! water it becomes a bridge. A diagonal road crosses at the corner's three rim cells and nowhere
 //! else on the rim, and every square meeting at that corner opens them alike ([`open_corners`]).
 
@@ -14,7 +14,7 @@ use crate::geom::{Dir, Pos};
 const STUB: i32 = 3;
 
 /// Lays the road to the road `ports` and towards the diagonal `ways` (directions on the
-/// overworld), straight (#3489): each port's stub and each diagonal way's corner ([`stubs`]),
+/// overworld), straight: each port's stub and each diagonal way's corner ([`stubs`]),
 /// then one straight line from each inner end to the junction. Returns its junction.
 pub(super) fn lay(land: &mut Land, ways: &[Dir], ports: &[Port]) -> Option<Pos> {
     lay_to(land, ways, ports, None)
@@ -84,7 +84,7 @@ fn corner_cells((w, h): (i32, i32), corner: Dir) -> [Pos; 3] {
     [Pos::new(x, y), Pos::new(x - dx, y), Pos::new(x, y - dy)]
 }
 
-/// **The corner rule** (#2640): where a diagonal road crosses a
+/// **The corner rule**: where a diagonal road crosses a
 /// corner of the square (`crossed`, from the overworld: between this cell and the diagonal one,
 /// or between the two cells beside that corner), the corner's three rim cells are open in every
 /// square meeting there, so the rims facing each other carry on: the road's own square paves

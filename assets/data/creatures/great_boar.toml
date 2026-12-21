@@ -1,6 +1,6 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the boar
-# that killed two hounds and a huntsman, a rare starting companion for any race (#916). Huge,
-# thick-hided, and the loudest feet in the wood. Wildlife: it fights no one unless it is someone's.
+# that killed two hounds and a huntsman, a rare starting companion for any race. Huge, thick-hided,
+# and the loudest feet in the wood. Wildlife: it fights no one unless it is someone's.
 [[creature]]
 id = "great_boar"
 level = 6

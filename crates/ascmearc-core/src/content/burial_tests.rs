@@ -111,19 +111,21 @@ fn a_chain_runs_from_its_churchyard_without_gaps() {
     let up = refused(&with(&BELOW.file, &crypt(BELOW.depth, "lictun", "")));
     assert!(up.starts_with(&BELOW.file), "{up}");
     assert!(up.contains("no stairs up"), "{up}");
-    let yard = "campaigns/ascmearc/levels/lictun.toml";
-    let nameless = refused(&edited(yard, "chain = \"lictun\"", "chain = \"aaa\""));
-    assert!(
-        nameless.contains("named after its depth-0 level"),
-        "{nameless}"
-    );
-    // Only the deepest may lack a way down.
-    let shut = refused(&edited(
-        CRYPT_1,
-        "\"v\" = { terrain = \"dusty_floor\", burial_stairs = \"stairs_down\" }",
-        "\"v\" = \"dusty_floor\"",
-    ));
-    assert!(shut.contains("no way down"), "{shut}");
+    crate::test_support::refused(&[
+        (
+            "campaigns/ascmearc/levels/lictun.toml",
+            "chain = \"lictun\"",
+            "chain = \"aaa\"",
+            "named after its depth-0 level",
+        ),
+        // Only the deepest may lack a way down.
+        (
+            CRYPT_1,
+            "\"v\" = { terrain = \"dusty_floor\", burial_stairs = \"stairs_down\" }",
+            "\"v\" = \"dusty_floor\"",
+            "no way down",
+        ),
+    ]);
     let deepest = edited(
         &format!("campaigns/ascmearc/levels/{}.toml", BELOW.up),
         "\"v\" = { terrain = \"floor\", burial_stairs = \"stairs_down\" }",
@@ -155,14 +157,20 @@ fn what_a_level_author_gets_wrong_is_refused() {
 #[test]
 fn a_place_and_its_grave_are_the_same_in_every_rule() {
     let path = "data/terrain/332-grave_plot.toml";
-    let err = refused(&edited(path, "walkable = false\n", ""));
-    assert!(err.contains("must be the same in every rule"), "{err}");
-    let err = refused(&edited(
-        path,
-        "burial = \"gravestone\"",
-        "burial = \"flagstones\"",
-    ));
-    assert!(err.contains("must be a grave"), "{err}");
+    crate::test_support::refused(&[
+        (
+            path,
+            "walkable = false\n",
+            "",
+            "must be the same in every rule",
+        ),
+        (
+            path,
+            "burial = \"gravestone\"",
+            "burial = \"flagstones\"",
+            "must be a grave",
+        ),
+    ]);
 }
 
 #[test]
@@ -197,12 +205,12 @@ fn a_place_for_the_departed_needs_their_words_and_each_names_them() {
 
 #[test]
 fn only_a_place_says_whom_it_holds() {
-    let err = refused(&edited(
+    crate::test_support::refused(&[(
         "data/terrain/339-departed_statue.toml",
         "grave = true\n",
         "grave = true\nholds = \"departed\"\n",
-    ));
-    assert!(err.contains("`holds` is for a place"), "{err}");
+        "`holds` is for a place",
+    )]);
 }
 
 /// A small square of pedestals for the winners, `square` at the head of its own chain, its

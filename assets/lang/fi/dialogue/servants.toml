@@ -1,6 +1,6 @@
 # An aristocrat's own servant (campaigns/ascmearc/data/dialogue/servants.toml), of the
-# aristocrat's race, each in that race's dialect (#1896). A servant is no lord: a human one is
-# a commoner (Stadin slangi), who says "te" to the master, as servants did.
+# aristocrat's race, each in that race's dialect. A servant is no lord: a human one is a commoner
+# (Stadin slangi), who says "te" to the master, as servants did.
 
 # Humans, half-elves, and half-orcs: Stadin slangi.
 [ascmearc.servant]

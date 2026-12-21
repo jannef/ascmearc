@@ -30,12 +30,12 @@ text = "Mihin suuntaan kaivat? (Esc peruu)"
 of = "2a9f5d"
 text = "Mihin suuntaan purat ansan? (Esc peruu)"
 
-# Status bar: Lēohtfōt's momentum at its most (#2116).
+# Status bar: Lēohtfōt's momentum at its most.
 [full_tilt]
 of = "0236ac"
 text = "Täysi vauhti"
 
-# Status bar: misses gathered into Dodge (Fǣgerfōt, #2128).
+# Status bar: misses gathered into Dodge (Fǣgerfōt).
 [gathered]
 of = "e2f192"
 text = "Kertynyt {count:bare}"
@@ -76,7 +76,7 @@ text = "Katselet: suuntanäppäimet liikuttavat, Esc tai {own:bare} lopettaa."
 of = "a66d31"
 text = "Katselet: suuntanäppäimet liikuttavat, Esc lopettaa."
 
-# Status bar: Lēohtfōt's momentum (#2116), one step and two.
+# Status bar: Lēohtfōt's momentum, one step and two.
 [momentum_one]
 of = "915931"
 text = "Yksi askel"

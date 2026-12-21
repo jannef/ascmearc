@@ -3,8 +3,8 @@
 
 use super::util::{Term, anchored, link, signed};
 use ascmearc_core::content::{
-    ClassDef, Content, Keep, KitLineSpec, Need, SignActive, SpellData, SpellModSpec, StatusId,
-    TalentDef, TalentEffect, TreeId,
+    ClassDef, Content, Keep, KitLineSpec, Need, Ref, ResourceDef, SignActive, SpellData,
+    SpellModSpec, StatusDef, StatusId, TalentDef, TalentEffect, TreeId,
 };
 use ascmearc_core::talent::{CraftEffect, FortuneEffect, MagicEffect, SignEffect};
 use std::fmt::Write as _;
@@ -253,9 +253,7 @@ pub(super) fn trades(content: &Content) -> String {
             let TalentEffect::Craft(CraftEffect::Trade { skill, dice, tools }) = effect else {
                 continue;
             };
-            let Some(id) = content.skill_id(skill) else {
-                continue;
-            };
+            let s = content.skill(skill.id());
             let closed: Vec<String> = (def.needs.iter())
                 .filter_map(|n| match n {
                     Need::RaceLacks(skill) => Some(skill),
@@ -268,7 +266,7 @@ pub(super) fn trades(content: &Content) -> String {
                 out,
                 "| {} | {} | {dice} | {} | {} |",
                 talent_link(content, &def.id, &def.name),
-                link(Term::Skill, skill, &content.skill(id).name),
+                link(Term::Skill, &s.id, &s.name),
                 tools_text(content, tools),
                 if closed.is_empty() {
                     "—".to_string()
@@ -646,11 +644,8 @@ fn spell_mod_text(content: &Content, spec: &SpellModSpec, chosen: bool) -> Strin
 
 /// One effect as the rule (talents' and class abilities').
 /// A cooldown status by name and how long `degrees` of it last: "Graceless for 24 h".
-fn cooldown_for(content: &Content, id: &str, degrees: u16) -> String {
-    let Some(status) = content.status_id(id) else {
-        return id.to_string();
-    };
-    let def = content.status(status);
+fn cooldown_for(content: &Content, id: Ref<StatusDef>, degrees: u16) -> String {
+    let def = content.status(id.id());
     match def.eases.map(|s| s * u32::from(degrees)) {
         Some(s) if s % 3600 == 0 => format!("{} for {} h", def.name, s / 3600),
         Some(s) if s % 60 == 0 => format!("{} for {} min", def.name, s / 60),
@@ -665,18 +660,18 @@ fn sign_cooldown(content: &Content, active: SignActive, degrees: u16) -> String 
         .flat_map(|def| def.effects.iter())
         .find_map(|e| match e {
             TalentEffect::Sign(SignEffect::HornsGrace { cooldown, .. })
-            | TalentEffect::Sign(SignEffect::Stare { cooldown, .. }) => Some(cooldown.clone()),
+            | TalentEffect::Sign(SignEffect::Stare { cooldown, .. }) => Some(*cooldown),
             _ => None,
         });
     id.map_or_else(
         || format!("{degrees} degree of its cooldown"),
-        |id| cooldown_for(content, &id, degrees),
+        |id| cooldown_for(content, id, degrees),
     )
 }
 
 /// An alternative resource's name ("Rage"), or its id when content has none by it.
-fn resource_name(content: &Content, id: &str) -> String {
-    (content.resource_id(id)).map_or_else(|| id.to_string(), |r| content.resource(r).name.clone())
+fn resource_name(content: &Content, id: &Ref<ResourceDef>) -> String {
+    content.resource(id.id()).name.clone()
 }
 
 /// A buff status in words: its name, what it adds to fighting, and how long it lasts

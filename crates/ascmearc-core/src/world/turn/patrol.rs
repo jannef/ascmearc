@@ -105,7 +105,7 @@ mod tests {
     use crate::geom::Dir::{E, N, NE, S, SW, W};
 
     /// A route of any length keeps its steps and its place, moves round the loop, and reads back
-    /// from its save as itself: inline up to 21 steps, boxed past them.
+    /// from its save as itself: inline up to `SHORT` steps, boxed past them.
     #[test]
     fn a_route_reads_moves_and_saves_as_its_steps() {
         for len in [1, 2, 20, 21, 22, 116] {
@@ -127,7 +127,7 @@ mod tests {
         assert_eq!(Patrol::new(&[]), None);
     }
 
-    /// A patrol route of up to 21 steps is kept in the actor itself, its step beside it: 16
+    /// A patrol route of up to `SHORT` steps is kept in the actor itself, its step beside it: 16
     /// bytes and no allocation, where a `Vec` and a `usize` took 32 and a heap chunk.
     #[test]
     fn a_patrol_route_is_kept_inline() {

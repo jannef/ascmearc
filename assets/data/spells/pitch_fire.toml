@@ -1,6 +1,6 @@
-# Pitch fire (the potions wave 2 design §9.3, #1227): burning pitch that bursts where it is aimed
-# and leaves a pool of fire that burns a while, and all who stand in it or cross it. Balefire lays
-# a line; this lays a pool. Scroll only (and the pitch fire flask's splash): a find.
+# Pitch fire: burning pitch that bursts where it is aimed and leaves a pool of fire that burns a
+# while, and all who stand in it or cross it. Balefire lays a line; this lays a pool. Scroll only
+# (and the pitch fire flask's splash): a find.
 [[spell]]
 id = "pitch_fire"
 name = "Pitch fire"

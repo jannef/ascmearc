@@ -1,5 +1,5 @@
-# The elemental roster (#453): the ice line's elder rung. Ice from the world's first winter,
-# that has never thawed.
+# The elemental roster: the ice line's elder rung. Ice from the world's first winter, that has never
+# thawed.
 [[creature]]
 id = "elder_ice_elemental"
 level = 48

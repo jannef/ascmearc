@@ -10,6 +10,7 @@ use crate::world::*;
 const TERRAIN: &str = r##"
 [[terrain]]
 id = "time_water"
+form = "ground"
 name = "shallow water"
 glyph = "~"
 fg = "#4060c0"

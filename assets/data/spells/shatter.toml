@@ -1,5 +1,5 @@
-# Shatter (the spell types design §7 entry 4): force, so it breaks shut doors and thin ice as well as
-# what its blast breaks; a burst look of its own.
+# Shatter: force, so it breaks shut doors and thin ice as well as what its blast breaks; a burst
+# look of its own.
 [[spell]]
 id = "shatter"
 name = "Shatter"

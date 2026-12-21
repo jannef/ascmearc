@@ -1,4 +1,4 @@
-//! Every floor that is laid down full can be: its own folk hold a type its danger draws (#3390).
+//! Every floor that is laid down full can be: its own folk hold a type its danger draws.
 
 use super::danger;
 use crate::test_support::CONTENT;

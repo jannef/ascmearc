@@ -1,6 +1,6 @@
-# The drow (#519; content::drow_roster_tests checks the numbers).
-# A drow sharpshooter, whose heavy hand crossbow reaches far down the deep roads with
-# bolts that send the hit to sleep; a long sword for close work.
+# The drow (content::drow_roster_tests checks the numbers). A drow sharpshooter, whose heavy hand
+# crossbow reaches far down the deep roads with bolts that send the hit to sleep; a long sword for
+# close work.
 [[creature]]
 id = "drow_arbalester"
 level = 34

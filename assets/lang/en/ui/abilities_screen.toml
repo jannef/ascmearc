@@ -31,12 +31,12 @@ text = "a scroll of a spell you know"
 [aimed]
 text = "{cost:bare}, aimed"
 
-# Charge costing nothing (Onrǣs worn, #2123).
+# Charge costing nothing (Onrǣs worn).
 [charge_free]
 text = "no stamina"
 
-# Charge's stamina (#2108): `base` for the charge, then `first`, `second`, `third`, and so on for
-# the paces run, each a step dearer.
+# Charge's stamina: `base` for the charge, then `first`, `second`, `third`, and so on for the paces
+# run, each a step dearer.
 [charge_stamina]
 text = "{base:bare} stamina + {first:bare}, {second:bare}, {third:bare}… a pace"
 

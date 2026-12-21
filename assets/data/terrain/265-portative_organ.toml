@@ -1,5 +1,5 @@
-# The portative organ in the corner of Cēaptūn's Gæsthūs (#2394), where the organist plays: scenery
-# the player cannot pass but sees over. Its id is the hook for the tavern's music to come.
+# The portative organ in the corner of Cēaptūn's Gæsthūs, where the organist plays: scenery the
+# player cannot pass but sees over. Its id is the hook for the tavern's music to come.
 [[terrain]]
 id = "portative_organ"
 name = "portative organ"
@@ -9,7 +9,7 @@ height = 1
 glyph = "♫"
 shine = 0.5
 fg = "#c8a060"
-ground = "plank_floor"
+form = { stands = "plank_floor" }
 
 [terrain.burn]
 burns = 48

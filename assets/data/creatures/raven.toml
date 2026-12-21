@@ -1,7 +1,7 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the
-# witch's raven, *hræfn* (#929), the far-seeing one, keenest
-# in daylight. It flies: no footsteps. A familiar's kind (familiars.toml), called, never tamed.
-# Wildlife: it fights no one unless it is someone's.
+# witch's raven, *hræfn*, the far-seeing one, keenest in daylight. It flies: no footsteps. A
+# familiar's kind (familiars.toml), called, never tamed. Wildlife: it fights no one unless it is
+# someone's.
 [[creature]]
 id = "raven"
 level = 1

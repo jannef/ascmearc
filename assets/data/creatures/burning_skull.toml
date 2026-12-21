@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 2). A skull wreathed in fire that will not go out, floating at
-# head height through the delf's galleries: it lights its own way, its bite burns, fire cannot
-# hurt it and cold does half again as much. Nothing is left of it but ash.
+# The undead roster (batch 2). A skull wreathed in fire that will not go out, floating at head
+# height through the delf's galleries: it lights its own way, its bite burns, fire cannot hurt it
+# and cold does half again as much. Nothing is left of it but ash.
 [[creature]]
 id = "burning_skull"
 level = 12

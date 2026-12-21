@@ -1,4 +1,4 @@
-//! A creature type's burst (#1127):
+//! A creature type's burst:
 //! `[creature.burst]`, the burst of its element it goes off in. A vortex bursts **instead of
 //! attacking** beside its target and dies of it (`when = "touches"`); an elemental bursts where
 //! it dies (`when = "dies"`, its death throes). The rules are `world/creatures/creature_burst.rs`.
@@ -7,9 +7,10 @@
 //! `radius` cells across (0 to [`RADII`]'s end). Its riders are the spell types' rider form:
 //! a status, its severity, and a chance.
 
-use super::damage_type::DamageTypeId;
+use super::damage_type::{DamageTypeDef, DamageTypeId};
 use super::effect::EffectShape;
 use super::spell_type::{RiderSpec, TypeRider};
+use super::table::Ref;
 use super::{Content, ContentError};
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -30,7 +31,7 @@ pub enum BurstWhen {
 #[serde(deny_unknown_fields)]
 pub(super) struct BurstSpec {
     pub damage: Dice,
-    pub damage_type: String,
+    pub damage_type: Ref<DamageTypeDef>,
     pub radius: i32,
     pub when: BurstWhen,
     pub effect: String,
@@ -74,8 +75,7 @@ impl BurstSpec {
     /// Resolves the burst against `content` (its damage type and the riders' statuses, already
     /// loaded), checked.
     pub(super) fn resolve(&self, content: &Content) -> Result<CreatureBurst, String> {
-        let kind = (content.damage_type_id(&self.damage_type))
-            .ok_or_else(|| format!("burst: unknown damage type `{}`", self.damage_type))?;
+        let kind = self.damage_type.id();
         let riders = (self.rider.iter())
             .map(|r| super::spell_type::rider(r, content).map_err(|m| format!("burst: {m}")))
             .collect::<Result<_, _>>()?;

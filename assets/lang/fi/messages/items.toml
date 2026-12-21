@@ -7,9 +7,9 @@
 #
 # A total object is `acc`: the genitive for one thing ("Poimit miekan"); where English counts a
 # stack (`{what:a}`) Finnish does too, `counted_acc` ("Poimit kolme nuolta"), and where English
-# says "the" the plural stands alone ("Nappaat nuolet ilmasta"; owner review 2, #2073). `pick_up`
-# and `drop` may also be a list of two or three, each said in `counted_acc` ("Poimit miekan ja
-# kolme nuolta."), or an `unpaid` message, which reads the slot's form (`by = "slot.form"`).
+# says "the" the plural stands alone ("Nappaat nuolet ilmasta"; owner review 2). `pick_up` and
+# `drop` may also be a list of two or three, each said in `counted_acc` ("Poimit miekan ja kolme
+# nuolta."), or an `unpaid` message, which reads the slot's form (`by = "slot.form"`).
 
 # `what`: what is already in the slot.
 already_there = { text = "Sinulla on siinä jo {what:counted}.", of = "45cc80" }

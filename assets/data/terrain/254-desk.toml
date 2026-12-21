@@ -1,4 +1,4 @@
-# A writing desk (#3220, Cēaptūn's reeve and factor): scenery the player cannot pass but sees over.
+# A writing desk (Cēaptūn's reeve and factor): scenery the player cannot pass but sees over.
 [[terrain]]
 id = "desk"
 name = "desk"
@@ -7,7 +7,7 @@ walkable = false
 height = 1
 glyph = "╤"
 fg = "#a87850"
-ground = "plank_floor"
+form = { stands = "plank_floor" }
 
 [terrain.burn]
 burns = 72

@@ -40,7 +40,7 @@ fn planned(seed: u64, depth: u32) -> Option<(Vec<Room>, Vec<Room>)> {
 }
 
 /// Every room laid, a cloister or not, is kept: a part no door can join to the core is joined
-/// through the rock (seed 1 lost floor 8's south-west cloister, #2757).
+/// through the rock (seed 1 lost floor 8's south-west cloister).
 #[test]
 fn no_room_is_left_out_as_rock() {
     for seed in 1..=12 {

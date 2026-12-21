@@ -1,7 +1,7 @@
-# The undead roster (#383, batch 4). The bones of a charnel house raised into one towering shape,
-# twice a man's height: slow to turn, and its blows fall like a ram. Its bones turn a blade's
-# point and shrug off arrows; a club shatters them, and it leaves no corpse. Not yet in any
-# dungeon's population.
+# The undead roster (batch 4). The bones of a charnel house raised into one towering shape, twice a
+# man's height: slow to turn, and its blows fall like a ram. Its bones turn a blade's point and
+# shrug off arrows; a club shatters them, and it leaves no corpse. Not yet in any dungeon's
+# population.
 [[creature]]
 id = "bone_colossus"
 level = 40

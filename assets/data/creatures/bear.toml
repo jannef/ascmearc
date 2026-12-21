@@ -1,7 +1,7 @@
 # The beasts (docs/dev/creatures.md; content::beast_roster_tests checks them): the brown
-# bear of the deep woods, which the druid's Call of the forest brings to their side (#839). Slow
-# and huge, a thick hide over a great deal of strength, claws that tear. Wildlife: it fights no
-# one unless it is called, so it strays nowhere and no population names it.
+# bear of the deep woods, which the druid's Call of the forest brings to their side. Slow and huge,
+# a thick hide over a great deal of strength, claws that tear. Wildlife: it fights no one unless it
+# is called, so it strays nowhere and no population names it.
 [[creature]]
 id = "bear"
 level = 12

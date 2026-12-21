@@ -1,6 +1,6 @@
-# The duergar (#518; content::duergar_roster_tests checks the numbers). A thane (Old English
-# þegn) of the deep king, who holds a delf in his name: a great axe (its racial weapon), banded
-# mail and a great helm often of a better make than they look, and the hold's gold.
+# The duergar (content::duergar_roster_tests checks the numbers). A thane (Old English þegn) of the
+# deep king, who holds a delf in his name: a great axe (its racial weapon), banded mail and a great
+# helm often of a better make than they look, and the hold's gold.
 [[creature]]
 id = "duergar_thane"
 level = 34

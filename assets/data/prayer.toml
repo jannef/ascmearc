@@ -1,8 +1,7 @@
-# The prayer (docs/dev/magic.md, #2204):
-# the price, the strain, the god's patience and its wrath, the bands of favour, the faces' words,
-# the uses in their priority order. Every number is hidden in the game and stated in the wiki. Who
-# answers is the player's faith's face (data/faiths/), and a faith may say any of the words below
-# its own way.
+# The prayer (docs/dev/magic.md): the price, the strain, the god's patience and its wrath, the bands
+# of favour, the faces' words, the uses in their priority order. Every number is hidden in the game
+# and stated in the wiki. Who answers is the player's faith's face (data/faiths/), and a faith may
+# say any of the words below its own way.
 #
 # A prayer is answered while the player's piety with their god is 0 or more (the standing `heard`
 # or better, piety.toml); below it the god is silent (the `unheard` line, a cast's time, nothing
@@ -40,10 +39,9 @@
 # `offerings_here` (Pray's clause beside a living altar of the player's own faith in place of `near`
 # and `worship_here` while something their god takes lies on it). Each face has its own: `holy`
 # the Light's, `dark` the dark powers', `alien` the wordless hum that answers at a crude altar
-# (altars.toml, #2887), with no twist of its own. The words (`[words]` and each use's `holy`,
-# `dark`, and `alien`) are lines of data, said by
-# their keys (`prayer:words.<face>.<field>`, `prayer:use.<id>.<face>`; docs/dev/localization.md
-# "Lines of data"): plain text, naming no role.
+# (altars.toml), with no twist of its own. The words (`[words]` and each use's `holy`, `dark`, and
+# `alien`) are lines of data, said by their keys (`prayer:words.<face>.<field>`,
+# `prayer:use.<id>.<face>`; docs/dev/localization.md "Lines of data"): plain text, naming no role.
 strain = 100                         # added by every answered prayer
 decay = "5m"                         # a point of strain gone every this long
 patience = 200                       # a prayer finding more strain than this brings wrath

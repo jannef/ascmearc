@@ -1,8 +1,8 @@
-# The talent trees (#229), in display order: a talent's `tree` names one;
-# `class = true` for the class abilities' tree. The talents themselves are one file each in the
-# directory above (see ../README.toml for their fields). A character picks a talent at every
-# talent_every-th level (experience.toml, [levels]); the pick is made on the spot, nothing is
-# banked, and there is no respec.
+# The talent trees, in display order: a talent's `tree` names one; `class = true` for the class
+# abilities' tree. The talents themselves are one file each in the directory above (see
+# ../README.toml for their fields). A character picks a talent at every talent_every-th level
+# (experience.toml, [levels]); the pick is made on the spot, nothing is banked, and there is no
+# respec.
 #
 # The game shows a talent's `description` and its prerequisites in words; the wiki shows the
 # rules (cargo xtask wiki).

@@ -1,11 +1,10 @@
-# Hellegeat, "hell-gate" (#1296; the
-# fields: data/dungeons.toml): the shared branch of the Pits, the fiends' dungeons a miscast
-# portal tears open. It belongs to no campaign: any run of any campaign may open Pits of it. No
-# stair, hidden location, or quest leads here; only a portal does, and every portal opens a Pit of
-# its own, `hellegeat@S:1` to `hellegeat@S:5`, told apart by the integer drawn at the opening. A
-# Pit's floor is made the same from that integer each time, and forgotten when the player leaves
-# it, as Grundlēas's floors are: climbing back up makes the floor above again, its dead risen and
-# its loot drawn anew.
+# Hellegeat, "hell-gate" (the fields: data/dungeons.toml): the shared branch of the Pits, the
+# fiends' dungeons a miscast portal tears open. It belongs to no campaign: any run of any campaign
+# may open Pits of it. No stair, hidden location, or quest leads here; only a portal does, and every
+# portal opens a Pit of its own, `hellegeat@S:1` to `hellegeat@S:5`, told apart by the integer drawn
+# at the opening. A Pit's floor is made the same from that integer each time, and forgotten when the
+# player leaves it, as Grundlēas's floors are: climbing back up makes the floor above again, its
+# dead risen and its loot drawn anew.
 
 [[dungeon]]
 id = "hellegeat"
@@ -29,7 +28,7 @@ chests = { chance = 40, count = [1, 2] }
 # hezrous and bone devils. The folk keep their own factions, so demons and devils fight each
 # other on its floors (the Blood War); only what a gate calls is `loosed`. None of them strays out
 # of a Pit, and nothing strays in.
-# The Pits: hell's iron, and the gold that brings so many there (#1389, data/mining.toml).
+# The Pits: hell's iron, and the gold that brings so many there (data/mining.toml).
 ores = ["iron", "gold"]
 danger = { base = 12, per_depth = 4, player = { percent = 50, from = 10, max = 30 } }
 population = ["lemure", "dretch", "imp", "quasit", "hell_hound", "bearded_devil", "nightmare",
@@ -42,8 +41,8 @@ shops = { chance = 0 }
 room_effects = { chance = 0 }
 
 # A branch of Pits: opened only by a portal miscast, a Pit for each opening, its floors forgotten
-# when left. Every Pit's fifth floor is kept by its own warden of the gate in its hall (#1298):
-# its death seals that Pit, which then makes its fifth floor without it, and the mouth closes
-# once the player is out. The floor leads nowhere deeper, so the hall hides no stair.
+# when left. Every Pit's fifth floor is kept by its own warden of the gate in its hall: its death
+# seals that Pit, which then makes its fifth floor without it, and the mouth closes once the player
+# is out. The floor leads nowhere deeper, so the hall hides no stair.
 [dungeon.portal]
 boss = { depth = 5, creature = "gatewarden", vault = "wardens_hall" }

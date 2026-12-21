@@ -1,15 +1,14 @@
-# A craftsperson's patron (#1421; world/crafting/patron.rs; the craftsperson design §7.4): a well-to-do
-# burgher lodging at the Gæsthūs in Cēaptūn in the run of a craftsperson of level 12 or more, of
-# the craftsperson's own race, speaking in that race's register (docs/dev/creatures.md "Speech by race
-# and station"; a patron is a person of means, so a human one speaks posh).
-# data/towns/ceaptun.toml names the npc for each race. Each has one-liners, said before
-# `waiting`; `address`, how the patron addresses the player (`{player:address}` in any
-# of its lines); and `[dialogue.patron]`, said when spoken to: `offer` as a commission is given
-# (`{work:a}` the thing asked for; the stock handed over with it is told after the line),
-# `waiting` while one is open and nothing carried will do (`{work:a}`), `plain` when only a plain
-# one is carried (`{work:a}`), `delivered` as the work is handed in (`{gold:name}` the price), and
-# `idle` when nothing the player can make is worth commissioning. Slots take the base form only
-# (docs/dev/localization.md "Dialogue").
+# A craftsperson's patron (world/crafting/patron.rs; the craftsperson design §7.4): a well-to-do
+# burgher lodging at the Gæsthūs in Cēaptūn in the run of a craftsperson of level 12 or more, of the
+# craftsperson's own race, speaking in that race's register (docs/dev/creatures.md "Speech by race
+# and station"; a patron is a person of means, so a human one speaks posh). data/towns/ceaptun.toml
+# names the npc for each race. Each has one-liners, said before `waiting`; `address`, how the patron
+# addresses the player (`{player:address}` in any of its lines); and `[dialogue.patron]`, said when
+# spoken to: `offer` as a commission is given (`{work:a}` the thing asked for; the stock handed over
+# with it is told after the line), `waiting` while one is open and nothing carried will do
+# (`{work:a}`), `plain` when only a plain one is carried (`{work:a}`), `delivered` as the work is
+# handed in (`{gold:name}` the price), and `idle` when nothing the player can make is worth
+# commissioning. Slots take the base form only (docs/dev/localization.md "Dialogue").
 
 # Humans, half-elves, and half-orcs: posh.
 [[dialogue]]

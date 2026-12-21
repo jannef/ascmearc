@@ -5,7 +5,7 @@
 //! [`margin`], the natural roll plus the modifier less the difficulty, is 0 or more ([`makes`]).
 //! Unlike an attack ([`combat::hits`]: a natural 2 misses, a natural 22 or better hits), a check
 //! has no sure ends: a difficulty out of the modifier's reach is never made, and one within it
-//! always is (the owner, #2578). Where a craft has a worst failure (a gem shattered, an item
+//! always is (the owner). Where a craft has a worst failure (a gem shattered, an item
 //! warped), it comes of failing by enough ([`fumbled`], by a margin each craft keeps in data),
 //! never of the natural roll alone. Diseases are resisted and fought off with
 //! checks, mostly of Toughness, a few of Willpower; disarming a trap is a
@@ -138,7 +138,7 @@ mod tests {
         assert_eq!(ways(2, 15), 78);
     }
 
-    /// No sure ends (#2578): a difficulty out of reach is never made, not even on a natural 24,
+    /// No sure ends: a difficulty out of reach is never made, not even on a natural 24,
     /// and one within reach always is, even on a natural 2.
     #[test]
     fn a_check_has_no_sure_ends() {
@@ -216,7 +216,7 @@ mod tests {
         assert!((-10..10).all(|m| contest_ways(m, 0) <= contest_ways(m + 1, 0)));
     }
 
-    /// No sure ends: a lopsided contest is never won, or always (#2578); out of reach by one,
+    /// No sure ends: a lopsided contest is never won, or always; out of reach by one,
     /// only both ends together win it (a natural 24 against a 2).
     #[test]
     fn a_contest_has_no_sure_ends() {

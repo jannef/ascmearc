@@ -1,6 +1,6 @@
-# Fume (the potions wave 2 design §9.3): Obscuring mist, every wizard's escape: a burst of thick
-# smoke that lies where it is aimed, and no eye sees into it or through it. Light passes. The
-# flask of smoke is it in glass. Scroll only.
+# Fume: Obscuring mist, every wizard's escape: a burst of thick smoke that lies where it is aimed,
+# and no eye sees into it or through it. Light passes. The flask of smoke is it in glass. Scroll
+# only.
 [[spell]]
 id = "fume"
 name = "Fume"

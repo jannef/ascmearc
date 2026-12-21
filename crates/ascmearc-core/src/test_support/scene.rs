@@ -1,4 +1,4 @@
-//! A test's own place and content (#3669): the built-in content with only what the test changes,
+//! A test's own place and content: the built-in content with only what the test changes,
 //! loaded once for each distinct set of changes, and a world on it.
 
 use super::builtin;

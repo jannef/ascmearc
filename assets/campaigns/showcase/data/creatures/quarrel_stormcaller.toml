@@ -1,7 +1,7 @@
-# The test quarrel's first rival: the storm-caller, on the hall's west top. (#1785; docs/dev/world.md "The quarrel":
-# `--scenario quarrel`). A wizard of the showcase's test quarrel (data/quests/quarrel.toml), weak
-# on purpose so a test can fight them: a few blows kill them. Only the quarrel's levels place
-# them, with `npc = "stormcaller"`.
+# The test quarrel's first rival: the storm-caller, on the hall's west top. (docs/dev/world.md "The
+# quarrel": `--scenario quarrel`). A wizard of the showcase's test quarrel
+# (data/quests/quarrel.toml), weak on purpose so a test can fight them: a few blows kill them. Only
+# the quarrel's levels place them, with `npc = "stormcaller"`.
 [[creature]]
 id = "quarrel_stormcaller"
 level = 1

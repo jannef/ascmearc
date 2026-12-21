@@ -1,6 +1,6 @@
-# The devil roster (#448). The towering winged lord of hell's legions: its bite carries a venom
-# that burns in the blood, and neither fire nor poison touches it. Its spells, its aura of dread,
-# and its wings wait for mechanics of their own. Not yet in any dungeon's population.
+# The devil roster. The towering winged lord of hell's legions: its bite carries a venom that burns
+# in the blood, and neither fire nor poison touches it. Its spells, its aura of dread, and its wings
+# wait for mechanics of their own. Not yet in any dungeon's population.
 [[creature]]
 id = "pit_fiend"
 level = 66

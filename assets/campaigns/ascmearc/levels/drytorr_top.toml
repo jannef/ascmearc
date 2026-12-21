@@ -1,11 +1,10 @@
-# The top of Drȳtorr (#1784; #1761; docs/dev/world.md): Master
-# Ordgar's study and quarters, the hand-made level the highest trap floor's `<` leads to
-# (data/dungeons/drytorr_tower.toml's `top`). The clearing's size, the tower on the same cells,
-# and its `>` back down in the north-west corner, where the stair through the tower ends
-# (`Content::fit_tower` checks both). Outside the tower the open air (_), three storeys over the
-# clearing (`below`, `storey`): its seen cells show the wood below.
+# The top of Drȳtorr (docs/dev/world.md): Master Ordgar's study and quarters, the hand-made level
+# the highest trap floor's `<` leads to (data/dungeons/drytorr_tower.toml's `top`). The clearing's
+# size, the tower on the same cells, and its `>` back down in the north-west corner, where the stair
+# through the tower ends (`Content::fit_tower` checks both). Outside the tower the open air (_),
+# three storeys over the clearing (`below`, `storey`): its seen cells show the wood below.
 #
-# Three rooms under the roof (#1823 made the tower bigger). West, the study: the stair down,
+# Three rooms under the roof. West, the study: the stair down,
 # shelves of books (h), the reading table (T) with the wizard at it (O; his words:
 # data/dialogue/drytorr.toml), a brazier (B), a lamp, and wall torches. In the middle, through a
 # door, his library, row on row of shelves. East, his quarters: a bed (b), a table and a stool,
@@ -75,7 +74,7 @@ ________________________________________________________________________________
 "O" = { terrain = "tower_floor", creature = "ordgar", npc = "ordgar" }
 
 # The wizard's rooms under the roof, walls and doors included, are kept warm by the braziers
-# (#1788; data/room_effects/290-hearth.toml): the balcony outside stands in the weather.
+# (data/room_effects/290-hearth.toml): the balcony outside stands in the weather.
 [[room]]
 effect = "hearth"
 area = [20, 6, 60, 19]

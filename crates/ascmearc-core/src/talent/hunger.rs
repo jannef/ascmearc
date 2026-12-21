@@ -1,4 +1,4 @@
-//! The hunger talents (#1495): what a talent does to the holder's hunger and meals: nutrition,
+//! The hunger talents: what a talent does to the holder's hunger and meals: nutrition,
 //! rotten food, and corpses. [`HungerEffect`] is the data (a talent's `[[effect]]` of one of
 //! [`HungerEffect::KINDS`]), [`HungerMods`] the sum every rule reads (`TalentMods::hunger`). A new
 //! effect of the area is a variant here, its field and its arm in [`HungerMods::add`] here, its

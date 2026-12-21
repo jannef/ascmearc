@@ -2,7 +2,7 @@
 # Fyrdelf chain. The lost shaft under Fyrbeorg, which she marks on the player's map as they take it
 # up (the reveal, §8), offered only to someone who has been four levels down into Cealdhlāw
 # (Fyrdelf starts deeper than that) and given only from level 5 (asked before, she says `early`),
-# and what woke in its deep workings; then the letter to the deep gnomes and their answer (#1435).
+# and what woke in its deep workings; then the letter to the deep gnomes and their answer.
 
 [[quest]]
 id = "lost_shaft"
@@ -38,12 +38,12 @@ reminder = "The fire drake, at the bottom of Fyrdelf."
 done = "Dead? Truly? Then I shall write a new page in the ledger, the first in years. Here. The mines owe me more, but this is what I have."
 where = "It lies on Fyrdelf's twelfth and lowest level."
 
-# After the drake (#1435): with the mines open again, Wulfrun wants trade with the deep gnomes'
-# gem-cutters, and sends a letter (the shared `sealed_letter`) to Headman Peran of Gimmwīc, at the
-# bottom of Dēopgang. Dēopgang is open to anyone (no `reveals`: its way in is never hidden), so the
-# quest only tells the way. Peran pays for the walk down with a cut stone and, once that is done,
-# gives the moot's answer to carry back up: the second stage, his to give, hers to take. It lives
-# here, beside the letter it answers, because a quest `requires` only those loaded before it.
+# After the drake: with the mines open again, Wulfrun wants trade with the deep gnomes' gem-cutters,
+# and sends a letter (the shared `sealed_letter`) to Headman Peran of Gimmwīc, at the bottom of
+# Dēopgang. Dēopgang is open to anyone (no `reveals`: its way in is never hidden), so the quest only
+# tells the way. Peran pays for the walk down with a cut stone and, once that is done, gives the
+# moot's answer to carry back up: the second stage, his to give, hers to take. It lives here, beside
+# the letter it answers, because a quest `requires` only those loaded before it.
 [[quest]]
 id = "gnome_letter"
 name = "A letter for the deep"
@@ -70,8 +70,8 @@ target = "sealed_letter"
 to = "wulfrun"
 reward = { gold = 300, xp = 300 }
 alignment = 10
-# Given, it opens the Skeul Hir (#1760): the gnomes' old long stair from Gimmwīc's arrival cave
-# up to Lytelscræf 2, a shortcut home, both its ends hidden until now (levels/gimmwic.toml's `H`).
+# Given, it opens the Skeul Hir: the gnomes' old long stair from Gimmwīc's arrival cave up to
+# Lytelscræf 2, a shortcut home, both its ends hidden until now (levels/gimmwic.toml's `H`).
 reveals = { location = "skeul_hir" }
 offer = "The moot's sat on yer Factor's letter, my 'ansum, an' sat long. 'Ere's our answer, sealed proper. Carry 'un back up to 'er, would 'ee? A stone for a sack, fair weights, an' no emmets down the Deep Way without they're asked."
 accept = "Mind it don't get wet. Ink runs, an' then where's we to? An' don't 'ee go back up the Deep Way, my 'ansum. Take the Skeul Hir, our old long stair. 'Tis a fair old climb, but it comes out in Lytelscræf, by the mountain's foot. Quicker by a long chalk."

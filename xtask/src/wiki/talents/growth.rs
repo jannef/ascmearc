@@ -2,7 +2,7 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/growth.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Ref, SkillDef};
 use ascmearc_core::talent::GrowthEffect;
 
 /// What `effect` does, as the talents' tables say it.
@@ -56,7 +56,7 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
                  trained at {dice} (rolled once, as it is given)"
             );
             let names: Vec<String> = (except.iter())
-                .filter_map(|s| content.skill_id(s).map(|id| content.skill(id).name.clone()))
+                .map(|s| content.skill(s.id()).name.clone())
                 .collect();
             if let Some((last, rest)) = names.split_last() {
                 let names = match rest.is_empty() {
@@ -68,10 +68,7 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             text
         }
         GrowthEffect::Trains { skill, dice } => {
-            let name = (content.skill_id(&skill)).map_or(skill.clone(), |id| {
-                let name = &content.skill(id).name;
-                format!("[{name}](skills.md#skill-{})", skill.replace('_', "-"))
-            });
+            let name = skill_link(content, skill);
             format!(
                 "trained in {name} at {dice} (rolled once, as it is given), unless already that \
                  high; a level-up roll on it adds 1, as on a race's skill"
@@ -84,9 +81,11 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             skill: Some(skill),
             value,
         } => {
-            let name =
-                (content.skill_id(&skill)).map_or(skill.clone(), |s| content.skill(s).name.clone());
-            format!("{name} counts {}", signed(value))
+            format!(
+                "{} counts {}",
+                content.skill(skill.id()).name,
+                signed(value)
+            )
         }
         GrowthEffect::TrainedSkills { value } => {
             format!("every trained skill counts {}", signed(value))
@@ -95,10 +94,7 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             skill: Some(skill),
             value,
         } => {
-            let name = (content.skill_id(&skill)).map_or(skill.clone(), |id| {
-                let name = &content.skill(id).name;
-                format!("[{name}](skills.md#skill-{})", skill.replace('_', "-"))
-            });
+            let name = skill_link(content, skill);
             format!(
                 "training [marks](skills.md#improving-a-skill) in {name} {}",
                 percent(value)
@@ -110,4 +106,10 @@ pub(super) fn text(content: &Content, effect: &GrowthEffect) -> String {
             percent(value)
         ),
     }
+}
+
+/// A skill's name linked to its row of the skills page.
+fn skill_link(content: &Content, skill: Ref<SkillDef>) -> String {
+    let s = content.skill(skill.id());
+    format!("[{}](skills.md#skill-{})", s.name, s.id.replace('_', "-"))
 }

@@ -1,7 +1,7 @@
-# Burning hands (the first spell list; #979): the wizard's first real spell, a
-# short fan of flame from the caster's hands. No hit roll and a little area, so dearer than Ray of
-# frost: the cost table's cone price at the mana floor (6; its own `mana = 3` went with the floor,
-# #1264), half again Magic missile's, for less reach and no aim to miss.
+# Burning hands (the first spell list): the wizard's first real spell, a short fan of flame from the
+# caster's hands. No hit roll and a little area, so dearer than Ray of frost: the cost table's cone
+# price at the mana floor (6; its own `mana = 3` went with the floor), half again Magic missile's,
+# for less reach and no aim to miss.
 [[spell]]
 id = "burning_hands"
 name = "Burning hands"

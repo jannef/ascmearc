@@ -1,6 +1,5 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). A huge orc who fights
-# unarmoured in a frenzy: quick for its bulk, with a great axe (its racial weapon) swung in both
-# hands.
+# The orc tribe (content::orc_roster_tests checks the numbers). A huge orc who fights unarmoured in
+# a frenzy: quick for its bulk, with a great axe (its racial weapon) swung in both hands.
 [[creature]]
 id = "orc_berserker"
 level = 12

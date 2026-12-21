@@ -1,7 +1,7 @@
-# The troll tribe (#456). A troll of the high moors and the hills' hollows, broad as a cart and
-# brown as the turf it sleeps under: slow, heavy-handed enough to knock a man off his feet, often
-# dragging a maul it took from someone. Its wounds close as you watch (its great Toughness), and
-# fire hurts it more than steel.
+# The troll tribe. A troll of the high moors and the hills' hollows, broad as a cart and brown as
+# the turf it sleeps under: slow, heavy-handed enough to knock a man off his feet, often dragging a
+# maul it took from someone. Its wounds close as you watch (its great Toughness), and fire hurts it
+# more than steel.
 [[creature]]
 id = "hill_troll"
 level = 15

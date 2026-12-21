@@ -129,7 +129,7 @@ impl World {
             return;
         }
         let def = self.content.status(status);
-        let severity = match def.damage_type {
+        let severity = match def.damage_type.map(|r| r.id()) {
             None => severity,
             Some(kind) => {
                 let percent = self.resistances_of(id).get(Some(kind));

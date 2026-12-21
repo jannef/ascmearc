@@ -26,11 +26,10 @@ key = "rusty_key"
 temperature = 8
 # Danger 1 on the first floor to 6 on the sixth; nothing scales with
 # the player. The barrow wave, and the vermin and kobolds that were there first; in the hill's
-# hollows an orc war band (#455) camps beside the goblins. Among the grave goods, household
-# things that will not lie still (#483: animated objects), and blades that dance alone (#485:
-# the family `animated_blade`, levels 5 to 20, met from the fifth floor on).
-# Hlāwdūn's rock: the copper and tin the barrow-builders' bronze came from, and iron (#1389,
-# data/mining.toml).
+# hollows an orc war band camps beside the goblins. Among the grave goods, household things that
+# will not lie still (animated objects), and blades that dance alone (the family `animated_blade`,
+# levels 5 to 20, met from the fifth floor on). Hlāwdūn's rock: the copper and tin the
+# barrow-builders' bronze came from, and iron (data/mining.toml).
 ores = ["iron", "copper", "tin"]
 danger = 1
 population = [
@@ -43,8 +42,8 @@ population = [
     "animated_blade",
 ]
 # 30 a thousand walkable cells: the least, 25, on the barrow's passages (about 350 cells) and in
-# the hollows (about 750 cells of tunnels and caverns at 84×34, #1835; about 1 500 at 120×48, which
-# was 45 a floor, and 2 300 when they were open caves of 100×40, which was 70).
+# the hollows (about 750 cells of tunnels and caverns at 84×34; about 1 500 at 120×48, which was 45
+# a floor, and 2 300 when they were open caves of 100×40, which was 70).
 population_count = { per_1000 = 30, least = 25, most = 80 }
 
 # The barrow's heart: the barrow chamber, with the silver chalice on its plinth (Sister Hild's
@@ -54,8 +53,8 @@ from = 2
 vaults = ["barrow_chamber"]
 
 # The hill's hollows: caverns below the barrow, joined by narrow winding tunnels that keep the
-# archers' lines of fire short (#1835); small, 84×34 (about a third of the open caves' 100×40 in
-# walkable cells, as tunnels leave more rock), so that a floor is a short crawl.
+# archers' lines of fire short; small, 84×34 (about a third of the open caves' 100×40 in walkable
+# cells, as tunnels leave more rock), so that a floor is a short crawl.
 [[dungeon.levels]]
 from = 3
 to = 6

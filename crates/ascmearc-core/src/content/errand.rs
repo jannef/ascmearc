@@ -144,13 +144,6 @@ mod tests {
 
     const FILE: &str = "campaigns/showcase/data/endings/errand.toml";
 
-    /// The built-in content with the showcase's errand file replaced by `text`.
-    fn load(text: &str) -> Result<Content, String> {
-        let mut files = ContentFiles::builtin();
-        files.insert(FILE, text);
-        Content::load(&files).map_err(|e| e.to_string())
-    }
-
     #[test]
     fn the_showcase_errand_is_after_stonebiter() {
         let content = crate::test_support::builtin();
@@ -159,55 +152,48 @@ mod tests {
     }
 
     #[test]
-    fn an_errand_must_name_an_existing_unique() {
-        let text = "[errand]\ncarries = \"unique:no_such\"\nobjective = \"a\"\nwhere = \"b\"\n\
-                    seeking = \"c\"\nbearing = \"d\"\n";
-        let e = load(text).expect_err("no such unique");
-        assert!(e.contains("names no unique item"), "{e}");
-        let text = text.replace("unique:no_such", "stonebiter");
-        let e = load(&text).expect_err("no prefix");
-        assert!(e.contains("names no unique item"), "{e}");
-    }
-
-    #[test]
-    fn every_text_of_an_errand_is_there() {
-        let text = "[errand]\ncarries = \"unique:stonebiter\"\nobjective = \"a\"\nwhere = \" \"\n\
-                    seeking = \"c\"\nbearing = \"d\"\n";
-        let e = load(text).expect_err("empty");
-        assert!(e.contains("`where` is empty"), "{e}");
-        let missing = "[errand]\ncarries = \"unique:stonebiter\"\nobjective = \"a\"\n";
-        assert!(load(missing).is_err(), "missing fields");
-    }
-
-    #[test]
-    fn every_motive_has_its_text() {
-        let text = "[errand]\ncarries = \"unique:stonebiter\"\nobjective = \"a\"\nwhere = \"b\"\n\
-                    seeking = \"c\"\nbearing = \"d\"\n[errand.motives]\nhired = \" \"\n";
-        let e = load(text).expect_err("empty");
-        assert!(e.contains("`motives.hired` is empty"), "{e}");
-    }
-
-    /// The built-in content with the Ascmearc's errand file edited by `edit`.
-    fn with_errand(edit: impl Fn(&str) -> String) -> Result<Content, String> {
-        const ERRAND: &str = "campaigns/ascmearc/data/endings/errand.toml";
-        let mut files = ContentFiles::builtin();
-        let text = edit(files.get(ERRAND).expect("the errand"));
-        files.insert(ERRAND, &text);
-        Content::load(&files).map_err(|e| e.to_string())
+    fn an_errand_is_refused_for_what_it_names_or_lacks() {
+        let errand = |carries: &str, where_: &str, motives: &str| {
+            format!(
+                "[errand]\ncarries = \"{carries}\"\nobjective = \"a\"\nwhere = \"{where_}\"\n\
+                 seeking = \"c\"\nbearing = \"d\"\n{motives}"
+            )
+        };
+        let own = "unique:stonebiter";
+        let rows = [
+            (errand("unique:no_such", "b", ""), "names no unique item"),
+            (errand("stonebiter", "b", ""), "names no unique item"),
+            (errand(own, " ", ""), "`where` is empty"),
+            // Missing fields: refused, whatever the words.
+            (
+                format!("[errand]\ncarries = \"{own}\"\nobjective = \"a\"\n"),
+                "",
+            ),
+            (
+                errand(own, "b", "[errand.motives]\nhired = \" \"\n"),
+                "`motives.hired` is empty",
+            ),
+        ];
+        let rows = rows
+            .each_ref()
+            .map(|(text, said)| (FILE, text.as_str(), *said));
+        crate::test_support::refused_files(&rows);
     }
 
     #[test]
     fn every_line_of_the_errand_chapter_sets_one_motive() {
-        // The `debt` motive gone: the line that sets it sets none of the errand's.
-        let without = |t: &str| {
-            let kept: Vec<&str> = t.lines().filter(|l| !l.starts_with("debt = ")).collect();
-            kept.join("\n") + "\n"
-        };
-        let e = with_errand(without).expect_err("none");
-        assert!(e.contains("sets no motive"), "{e}");
-        // `pretender` a motive too: the pretender's agent's line sets two.
-        let e = with_errand(|t| format!("{t}pretender = \"P\"\n")).expect_err("two");
-        assert!(e.contains("sets more than one motive"), "{e}");
+        let debt = "debt = \"Take the ducal ring out over Beorggeat and pay what you owe.\"\n";
+        crate::test_support::refused(&[
+            // The `debt` motive gone: the line that sets it sets none of the errand's.
+            ("endings", debt, "", "sets no motive"),
+            // `pretender` a motive too: the pretender's agent's line sets two.
+            (
+                "endings",
+                debt,
+                &format!("{debt}pretender = \"P\"\n"),
+                "sets more than one motive",
+            ),
+        ]);
     }
 
     #[test]

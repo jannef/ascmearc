@@ -12,9 +12,9 @@
 # more pieces than the grams hold whole; a material with less than one piece's worth gives its
 # grams as scrap instead (objects/scrap.toml, a gram each); a gem comes out whole. A stackable
 # thing gives up as many as make a piece (72 copper coins for a copper ingot, 500 steel scraps
-# for a steel ingot; #1777), and is refused with fewer. A failed check loses the material; a
-# failed gem loses a cut (down to crude) or else a size (down to tiny) instead, and is lost only when it has neither to
-# lose or when the check failed by `shatters_by` or more, which shatters it.
+# for a steel ingot), and is refused with fewer. A failed check loses the material; a failed gem
+# loses a cut (down to crude) or else a size (down to tiny) instead, and is lost only when it has
+# neither to lose or when the check failed by `shatters_by` or more, which shatters it.
 #
 # Fields:
 #   seconds     how long an attempt takes, in seconds (at least 1)

@@ -1,6 +1,6 @@
-# The orc tribe (#455; content::orc_roster_tests checks the numbers). A warlord of the orcs, who
-# rules many war bands: huge, armoured head to foot in banded mail and a great helm, a battle axe
-# (its racial weapon) and a large shield, often of a better make than they look, and gold.
+# The orc tribe (content::orc_roster_tests checks the numbers). A warlord of the orcs, who rules
+# many war bands: huge, armoured head to foot in banded mail and a great helm, a battle axe (its
+# racial weapon) and a large shield, often of a better make than they look, and gold.
 [[creature]]
 id = "orc_warlord"
 level = 28

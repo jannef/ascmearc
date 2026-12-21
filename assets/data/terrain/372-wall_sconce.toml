@@ -9,7 +9,7 @@ glyph = "¡"
 shadow = "box"
 shine = 0.5
 fg = "#ffb860"
-ground = "floor"
+form = { in_wall = "floor" }
 walkable = false
 transparent = false
 light = "sconce"

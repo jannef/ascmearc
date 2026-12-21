@@ -25,7 +25,9 @@ The rules are `spec/05-interface.md`; the file's schema is the `settings/mod.rs`
 ## The graphics quality
 
 `graphics_quality` (`settings/graphics_quality.rs`) is what the graphics may cost the GPU, one
-setting any cost may read. Low draws flat light. The game picks it when the host names its GPU
+setting any cost may read. Which costly passes each level draws is data, its row of
+`[limits.quality]`: the player's own switches only turn a pass further off, and a row the level
+turns off is locked in Settings as the preset's are. The game picks it when the host names its GPU
 (`graphics_quality::on_gpu`), never in a capture or a replay, and never over the player's
 choice: a discrete GPU gets Max, a software one Low, any other is measured by the renderer's
 fill probe against `[limits.detect]`. A failed measure is written as nobody's choice, so the next

@@ -1,5 +1,5 @@
-# Benison (the spell types design §7 entry 35): a heal over a burst about the caster (`range = 0`):
-# the caster and their allies in it, hostiles nothing.
+# Benison: a heal over a burst about the caster (`range = 0`): the caster and their allies in it,
+# hostiles nothing.
 [[spell]]
 id = "benison"
 name = "Benison"

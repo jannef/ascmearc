@@ -21,6 +21,8 @@ pub struct VisionProfile {
     pub sees_uv: bool,
 }
 
+super::table::record!(VisionProfile = "vision profile");
+
 impl VisionProfile {
     /// The part of `light` this eye perceives: UV is dropped unless it sees UV.
     pub fn perceive(&self, light: Light) -> Light {

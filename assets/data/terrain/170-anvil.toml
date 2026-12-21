@@ -10,4 +10,4 @@ height = 1
 glyph = "π"
 shine = 0.7
 fg = "#8c8f96"
-ground = "floor"
+form = { stands = "floor" }

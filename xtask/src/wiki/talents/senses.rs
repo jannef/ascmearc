@@ -2,15 +2,13 @@
 //! one arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/senses.rs`.
 
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Ref, StatusDef};
 use ascmearc_core::talent::SensesEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         SensesEffect::Notice { value } => format!(
             "[Notice](skill-uses.md#hide-quiet-notice-listen) {}: you notice those keeping \
@@ -43,17 +41,15 @@ pub(super) fn text(content: &Content, effect: &SensesEffect) -> String {
             format!("overworld sight by day {} cells", signed(value))
         }
         SensesEffect::InnerLight { light } => {
-            let reach = |id: &str| (content.light_id(id)).map_or(0, |l| content.light(l).radius);
             format!(
                 "you always shed a faint light reaching {} cell (everyone sees it)",
-                reach(&light)
+                content.light(light.id()).radius
             )
         }
         SensesEffect::LanternLight { light } => {
-            let reach = |id: &str| (content.light_id(id)).map_or(0, |l| content.light(l).radius);
             format!(
                 "your lantern burns brighter: its light reaches {} cells",
-                reach(&light)
+                content.light(light.id()).radius
             )
         }
     }

@@ -14,15 +14,15 @@
 //! | 6 | degrees | `degrees` | after the degrees ladder; the status's `max` holds it |
 //!
 //! Besides the six, `cost` is the percent more mana (School focus's), summed into the one cost
-//! hook beside `spell_mana_percent` (`Actor::spell_base`); and a spell's ranks (`spell_rank.rs`,
-//! #1264) add `time` (percent more casting time, negative less), `to_hit`, and `threat` (an
+//! hook beside `spell_mana_percent` (`Actor::spell_base`); and a spell's ranks (`spell_rank.rs`)
+//! add `time` (percent more casting time, negative less), `to_hit`, and `threat` (an
 //! attack's), which no talent writes.
 //!
 //! A talent writes one as `{ kind = "spell_mod", sides = 1 }`, `{ kind = "spell_mod", cost = -10
 //! }` on a talent chosen for a school or an element (the choice is its filter), or `{ kind =
 //! "spell_mod", rider = { status = "sluggish", severity = 1 }, when = ["cold"] }`. A `when` tag
 //! may also be a spell's own id (Old craft's `when = ["call_familiar"]`). A talent writes no
-//! `rungs` (#3112: no talent raises its own casts' rungs); worn items' `spell_rungs` do.
+//! `rungs` (no talent raises its own casts' rungs); worn items' `spell_rungs` do.
 
 use super::{Content, Shape, SpellPurpose, StatusId};
 use serde::Deserialize;
@@ -147,7 +147,7 @@ pub struct SpellModSpec {
 
 impl SpellModSpec {
     /// Checked: its rider's status known, and each tag of `when` a school, a kind, a shape, a
-    /// damage type, or a spell. Its numbers are the data author's (#1205).
+    /// damage type, or a spell. Its numbers are the data author's.
     pub fn check(&self, content: &Content) -> Result<(), String> {
         if let Some(rider) = &self.rider
             && content.status_id(&rider.status).is_none()

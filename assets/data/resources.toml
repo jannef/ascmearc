@@ -1,8 +1,7 @@
-# Alternative resources (#225): integer pools beside hit points and mana
-# that a character holds once something grants them (a class ability, a talent), or from
-# creation (`everyone`: stamina). A character
-# may hold any number of them at once; creatures hold none. The player sees each one they hold in
-# the status bar after MP and on the character screen; never how fast it changes.
+# Alternative resources: integer pools beside hit points and mana that a character holds once
+# something grants them (a class ability, a talent), or from creation (`everyone`: stamina). A
+# character may hold any number of them at once; creatures hold none. The player sees each one they
+# hold in the status bar after MP and on the character screen; never how fast it changes.
 #
 # The list is ordered: the game numbers resources in file order (saves record them), so a new
 # resource is a new entry, never a reordering.
@@ -61,8 +60,8 @@ status = "raging"
 lacking = "you have not the rage for it"
 builds = [{ on = "struck", amount = 1 }, { on = "critical", amount = 2 }, { on = "kill", amount = 3 }]
 
-# Inspiration: Inspire's price (rules/songs.toml), held by whoever may sing Inspire (#2792), built by
-# their own kills, a point lost every 30 base turns.
+# Inspiration: Inspire's price (rules/songs.toml), held by whoever may sing Inspire, built by their
+# own kills, a point lost every 30 base turns.
 [[resource]]
 id = "inspiration"
 name = "Inspiration"
@@ -72,13 +71,12 @@ start = 0
 decays = 180
 builds = [{ on = "kill", amount = 1 }]
 
-# Stamina (the combat progression design §4.5, #560): the pool weapon actives are paid from, and
-# the ascetic's tricks (Ki removed, #3010).
-# Every character holds it, full, from creation (#3017).
-# It comes back a point every two base turns, resting too, and sits at 0 when spent; it is
-# granted full. Its maximum is 10, plus the Toughness modifier, at least 5: the level never
-# raises it, only the stats do (#3078); talents add on top (Deep lungs, Inner calm), and so do
-# the affixes Tireless and of Stillness. Inner calm and Perfect self bring it back faster.
+# Stamina (the combat progression design §4.5): the pool weapon actives are paid from, and the
+# ascetic's tricks (Ki removed). Every character holds it, full, from creation. It comes back a
+# point every two base turns, resting too, and sits at 0 when spent; it is granted full. Its maximum
+# is 10, plus the Toughness modifier, at least 5: the level never raises it, only the stats do;
+# talents add on top (Deep lungs, Inner calm), and so do the affixes Tireless and of Stillness.
+# Inner calm and Perfect self bring it back faster.
 [[resource]]
 id = "stamina"
 name = "Stamina"

@@ -1,4 +1,4 @@
-//! Gems (#191): ten gems from smokestone to diamond, each with a size and a cut.
+//! Gems: ten gems from smokestone to diamond, each with a size and a cut.
 //!
 //! A gem is a material of its own (`assets/data/materials/emerald.toml`) with a `gem` table: its
 //! colour, what a plain one is worth in gold, and how often loot finds it ([`GemDef`]). What

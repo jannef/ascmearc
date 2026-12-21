@@ -20,7 +20,7 @@
 # 5. `count` is at most two thirds of the cells it marks, so the empty cells move.
 # 6. A deep vault gets its `danger`. A tag pool whose shallowest type is above danger 1
 #    stamps an empty room above it, so give the vault `danger = { from = N }` and the draw
-#    keeps it off the floors where the pool would be empty (#1073).
+#    keeps it off the floors where the pool would be empty.
 # 7. Nothing names a direction: no `note`, `name`, or comment says north, left, or far end.
 #    Routes, bolt `dir`s, `flow`, and piles turn with the vault. A vault whose text must name
 #    a direction says `turns = false` at the top of its file, and why in its comment.
@@ -35,7 +35,7 @@
 #    level 2 on floor 20.
 # 12. Locks ship their key: one key object per lock id, in `assets/data/objects/`, lying or
 #    carried within reach of an entrance without unlocking a door, and every walkable cell is
-#    reached from an entrance: the loader does not check either (#1205). A chest is the keyless
+#    reached from an entrance: the loader does not check either. A chest is the keyless
 #    lock. `locked = true` on a door is not used.
 # 13. An altar, anvil, or spring in a vault works as it does anywhere (its room effect in
 #    `data/room_effects/` names the terrain), so it is part of what the vault offers. An altar

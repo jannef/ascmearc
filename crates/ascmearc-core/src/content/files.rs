@@ -10,16 +10,16 @@ use std::path::Path;
 
 /// Raw content files keyed by path relative to the assets root, e.g. `data/creatures/rat.toml`.
 /// A text compiled into the binary is borrowed ([`ContentFiles::insert_static`]), so the
-/// languages a [`Content`](super::Content) keeps to load later cost no heap (#3294).
+/// languages a [`Content`](super::Content) keeps to load later cost no heap.
 #[derive(Clone, Debug, Default)]
 pub struct ContentFiles {
     pub(super) files: BTreeMap<String, Cow<'static, str>>,
-    /// The paths a loader has looked up (#1530): [`Content::load`] fails on any file it was
+    /// The paths a loader has looked up: [`Content::load`] fails on any file it was
     /// given that is not among them ([`ContentFiles::check_all_read`]).
     pub(super) read: RefCell<BTreeSet<String>>,
-    /// The mods laid over the files ([`ContentFiles::overlay`]), in order (#1731).
+    /// The mods laid over the files ([`ContentFiles::overlay`]), in order.
     pub(super) mods: Vec<ModStamp>,
-    /// Whether each of `mods` is a text mod (every file under `lang/`, #1892).
+    /// Whether each of `mods` is a text mod (every file under `lang/`).
     pub(super) text: Vec<bool>,
     /// Each file a mod supplied, with the index in `mods` of the last that did.
     pub(super) origin: BTreeMap<String, usize>,
@@ -38,7 +38,7 @@ pub struct ContentFiles {
 
 impl ContentFiles {
     /// The content under the workspace's `assets/`, the test world included, read from disk once
-    /// per test binary (#1587): the core embeds no content, so a data edit never rebuilds it or
+    /// per test binary: the core embeds no content, so a data edit never rebuilds it or
     /// its tests. The binaries take the embedded copy from `ascmearc-assets`.
     #[cfg(test)]
     pub(crate) fn builtin() -> Self {
@@ -83,7 +83,7 @@ impl ContentFiles {
     }
 
     /// Names the language the content will be shown in (the settings' `language`): the load
-    /// holds it parsed from its check, so showing it parses it no second time (#3294).
+    /// holds it parsed from its check, so showing it parses it no second time.
     pub fn will_show(&mut self, code: &str) {
         self.shown = Some(code.to_string());
     }
@@ -164,14 +164,21 @@ impl ContentFiles {
     }
 
     /// Replaces `from` with `to` in every file of table `name` (tests: a built-in entry changed,
-    /// whichever file holds it). Panics when no file holds `from`, so a test never edits nothing.
+    /// whichever file holds it; a `name` ending in `.toml` is one file's path). Panics when no file
+    /// holds `from`, so a test never edits nothing.
     #[cfg(test)]
     pub(crate) fn replace_in_table(&mut self, name: &str, from: &str, to: &str) {
         let mut found = false;
-        self.edit_table(name, |text| {
+        let mut edit = |text: &str| {
             found |= text.contains(from);
             text.replace(from, to)
-        });
+        };
+        if name.ends_with(".toml") {
+            let edited = edit(self.get(name).expect("the file"));
+            self.insert(name, &edited);
+        } else {
+            self.edit_table(name, edit);
+        }
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
@@ -249,7 +256,7 @@ impl ContentFiles {
         }
     }
 
-    /// Fails on the first file no loader read (#1530): a misnamed file (`data/feints.toml`) or
+    /// Fails on the first file no loader read: a misnamed file (`data/feints.toml`) or
     /// directory (`data/town/`), or a file in a place nothing looks, would otherwise load cleanly
     /// with its feature quietly off. `README.toml` files, comments for the authors, are never
     /// read. Checks whatever set was loaded, so a file added on top of the built-in set is held to
@@ -269,7 +276,7 @@ impl ContentFiles {
     }
 
     /// The files of the language `code` alone, kept to load it again when it is shown
-    /// (`Content::shown_language`, #3294): `lang/<code>/` and each campaign's, with the layers
+    /// (`Content::shown_language`): `lang/<code>/` and each campaign's, with the layers
     /// a mod laid them over, and the campaigns' `campaign.toml`, which order them. A text
     /// compiled into the binary stays borrowed.
     pub(super) fn language(&self, code: &str) -> Kept {

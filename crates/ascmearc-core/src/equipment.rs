@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 /// Which inventory stack is in each slot that holds something, by slot: a list kept in slot
-/// order, boxed to its length (#3354), so an actor that wears nothing holds no allocation. It
+/// order, boxed to its length, so an actor that wears nothing holds no allocation. It
 /// saves as the map by slot it stands for, the bytes a `BTreeMap<SlotId, usize>` writes.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Equipment(Box<[(SlotId, u16)]>);
@@ -200,8 +200,8 @@ mod tests {
         Content::builtin().expect("built-in content")
     }
 
-    /// What an actor wears is one boxed list of slots and positions, empty for most creatures
-    /// (#3354): 16 bytes inline and no allocation while nothing is worn.
+    /// What an actor wears is one boxed list of slots and positions, empty for most creatures: 16
+    /// bytes inline and no allocation while nothing is worn.
     #[test]
     fn equipment_is_one_boxed_list() {
         assert!(std::mem::size_of::<Equipment>() <= 16);

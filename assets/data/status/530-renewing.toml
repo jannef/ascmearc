@@ -1,6 +1,6 @@
-# Renewal's (the spell types design §7 entry 27): wounds close four times as fast. Up to three
-# degrees, two minutes each. A slowing status still slows (Bleeding's 0 stops it): the fastest
-# pace counts only when none slows (`Effects::regen`).
+# Renewal's: wounds close four times as fast. Up to three degrees, two minutes each. A slowing
+# status still slows (Bleeding's 0 stops it): the fastest pace counts only when none slows
+# (`Effects::regen`).
 [[status]]
 id = "renewing"
 name = "Renewing"

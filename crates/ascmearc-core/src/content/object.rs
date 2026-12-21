@@ -31,7 +31,8 @@
 //! kind of damage it does (`damage_type`, an id in `data/damage_types.toml`, or two: a sword's
 //! `["slashing", "piercing"]` does whichever is better against its target), and may name the
 //! `verb` its blows are said with ("cleaves") instead of the kind's; a weapon or a missile may
-//! add damage of another kind (`added = { type = "fire", damage = "1d4" }`: the flaming arrow).
+//! add damage of another kind (`added = { damage_type = "fire", damage = "1d4" }`: the flaming
+//! arrow).
 //! Anything worn or held may `resist` kinds in percent (`resist = { cold = 20 }`), and armour
 //! with Protection may stand better or worse against a physical kind (`protects = { slashing =
 //! 1, piercing = -1 }`).
@@ -82,17 +83,20 @@ use super::creature::CreatureDef;
 use super::de::OneOrMany;
 use super::hunger::Food;
 use super::item_class::{ItemClassDef, ItemClassId};
-use super::light::LightId;
+use super::light::{LightId, LightPreset};
 use super::material::MaterialId;
-use super::part::{self, Part, PartEntry, PartId};
+use super::part::{self, Part, PartDef, PartEntry, PartId};
 use super::particles::Placement;
 use super::potion::{Drink, DrinkSpec, Flask, ThrowSpec};
-use super::rod::{Rod, RodSpec};
+use super::rod::Rod;
 use super::scroll::{ReadSpec, Reading};
 use super::slot::SlotDef;
+use super::table::Ref;
 use super::wand::{Wand, WandSpec};
 use super::weapon_skill::{WeaponSkillId, WeaponSkillTable};
-use super::{COSTS, Content, ContentError, CreatureId, DamageTypeId, SpellId, WeaponTier};
+use super::{
+    COSTS, Content, ContentError, CreatureId, DamageTypeDef, DamageTypeId, SpellId, WeaponTier,
+};
 use crate::color::Rgb;
 use crate::combat::{Attack, DEFAULT_CRIT, DEFAULT_THREAT};
 use crate::damage::{Kinds, Rider};
@@ -102,7 +106,6 @@ use crate::item_parts::ItemPart;
 use crate::object::Stack;
 use crate::time::Duration;
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
 
 /// The most one object counts as worth, in gold coins: what it is made of is capped there
 /// ([`ObjectDef::value_with`]).
@@ -134,7 +137,7 @@ pub const WEAPON_NOUNS: [(&str, &str); 13] = [
     ("thrown", "thrown weapon"),
 ];
 
-/// The most a shield's `bulk` may be, in percent (#2834 §8).
+/// The most a shield's `bulk` may be, in percent.
 const MOST_BULK: u8 = 50;
 
 /// The weapon skill whose every weapon must be a `spell_hand` (the staves: a staff is held to
@@ -172,17 +175,17 @@ pub(super) struct ObjectSpec {
     pub glyph: char,
     pub fg: Rgb,
     /// Its item class, an id in `data/item_classes.toml`: what kind of thing it is.
-    pub class: String,
+    pub class: Ref<ItemClassDef>,
     /// What it is made of: its parts, the first the main one, each a material id (`["steel"]`)
     /// or a table (`{ part = "setting", of = "ruby", share = 10 }`; [`super::part`]).
     #[serde(default)]
     pub materials: Vec<PartEntry>,
-    /// What its main part may be made of (#194, the shorthand for its table's `made_of`): groups
+    /// What its main part may be made of (the shorthand for its table's `made_of`): groups
     /// and materials ([`part::construction`]).
     pub made_of: Option<Vec<String>>,
     /// The part a gem is set as when loot ornaments it (a part id: `tip`), instead of its
     /// class's in `data/gems.toml`.
-    pub ornament: Option<String>,
+    pub ornament: Option<Ref<PartDef>>,
     /// Grams.
     pub weight: u32,
     /// What one is worth, in gold coins (shops).
@@ -232,7 +235,7 @@ pub(super) struct ObjectSpec {
     #[serde(default)]
     pub shield: i32,
     /// A shield's size: what it slows every blow and throw beside it by, in percent, besides
-    /// its weight (#2834, `[shields]` in `data/actions.toml`). Every shield (`kind`) has one.
+    /// its weight (`[shields]` in `data/actions.toml`). Every shield (`kind`) has one.
     pub bulk: Option<u8>,
     /// A shield's damage dice when bashing with it.
     pub bash: Option<Dice>,
@@ -243,20 +246,21 @@ pub(super) struct ObjectSpec {
     /// The kind of damage a weapon does, or two of which a blow does
     /// the better: `damage_type = "slashing"`, `["slashing", "piercing"]`. A shield's is its
     /// bash's.
-    pub damage_type: Option<OneOrMany<String>>,
+    #[serde(default, deserialize_with = "kinds")]
+    pub damage_type: Kinds,
     /// What a blow with a weapon does to its target, instead of its damage type's verb:
     /// "cleaves".
     pub verb: Option<String>,
     /// Damage of another kind a weapon, a missile weapon, or ammunition adds to every hit:
-    /// `added = { type = "fire", damage = "1d4" }`.
-    pub added: Option<AddedSpec>,
+    /// `added = { damage_type = "fire", damage = "1d4" }`.
+    pub added: Option<Rider>,
     /// What it resists while worn or held, in percent per damage type: `resist = { cold = 20 }`.
-    #[serde(default)]
-    pub resist: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    pub resist: Vec<(DamageTypeId, i32)>,
     /// How its Protection stands against each physical kind, more or less than its
     /// `protection`: `protects = { slashing = 1, piercing = -1 }`.
-    #[serde(default)]
-    pub protects: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    pub protects: Vec<(DamageTypeId, i32)>,
     /// The weapon skill a weapon trains and draws on (`data/weapon_skills.toml`).
     pub category: Option<String>,
     /// The armour skill a piece of armour names (an armour skill of `data/weapon_skills.toml`).
@@ -276,7 +280,7 @@ pub(super) struct ObjectSpec {
     pub key: Option<String>,
     /// The light it gives while it burns where it lies (a light preset id), with `burns`; without
     /// `burns`, on a thing with a `slot`, the light it gives ready in the Tool slot and lit.
-    pub light: Option<String>,
+    pub light: Option<Ref<LightPreset>>,
     /// How long it burns where it lands, in seconds of game time; then it is gone.
     pub burns: Option<u32>,
     /// A digging tool's power: how much work a dig with it does.
@@ -321,7 +325,7 @@ pub(super) struct ObjectSpec {
     /// The spell it holds and its charges, if it is a wand.
     pub wand: Option<WandSpec>,
     /// The effect it holds and its mana cost, if it is a rod.
-    pub rod: Option<RodSpec>,
+    pub rod: Option<Rod>,
     /// What drinking it does, if it is a potion.
     pub drink: Option<DrinkSpec>,
     /// What throwing it does, if it is a flask.
@@ -349,7 +353,7 @@ pub struct ObjectDef {
     /// What it is made of, part by part, the main part first ([`ObjectDef::material`]); the
     /// shares sum to 100. Never empty.
     pub parts: Vec<Part>,
-    /// What each part may be made of (#194, [`ObjectDef::made_of`]): one list per part, in
+    /// What each part may be made of ([`ObjectDef::made_of`]): one list per part, in
     /// `parts`' order, each sorted by material id; empty when no part has a list, as then each
     /// is made only of its own material.
     pub construction: Vec<Vec<MaterialId>>,
@@ -409,7 +413,7 @@ pub struct ObjectDef {
     /// Its weapon skill: a weapon's `category` (`None` for anything else, and without
     /// `data/weapon_skills.toml`).
     pub skill: Option<WeaponSkillId>,
-    /// Its armour skill: a piece of armour's `armour_skill` (`None` for anything else; #2821).
+    /// Its armour skill: a piece of armour's `armour_skill` (`None` for anything else).
     pub armour_skill: Option<WeaponSkillId>,
     /// How far it shoots (a missile weapon) or is thrown (a throwing weapon), in cells.
     pub range: Option<i32>,
@@ -477,29 +481,18 @@ pub struct ObjectDef {
 
 super::table::record!(ObjectDef: ObjectId = "object");
 
-/// Damage of another kind an attack with the object adds, as data writes it: `added = { type =
-/// "fire", damage = "1d4" }`.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct AddedSpec {
-    #[serde(rename = "type")]
-    pub kind: String,
-    pub damage: Dice,
-}
-
-impl AddedSpec {
-    /// The rider it names: a damage type, with dice that never roll below 0.
-    pub(super) fn resolve(&self, content: &Content) -> Result<Rider, String> {
-        let kind = (content.damage_type_id(&self.kind))
-            .ok_or_else(|| format!("`added`: unknown damage type `{}`", self.kind))?;
-        if self.damage.min() < 0 {
-            return Err("`added`: `damage` must never roll below 0 (it would heal)".into());
-        }
-        Ok(Rider {
-            kind,
-            dice: self.damage,
-        })
-    }
+/// The kinds `damage_type` names: one type id or two. Read as names first: an untagged
+/// [`OneOrMany`] would hide an unknown name's error.
+pub(super) fn kinds<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Kinds, D::Error> {
+    use serde::de::{Error, IntoDeserializer, value};
+    let names = OneOrMany::<String>::deserialize(d)?.into_vec();
+    let ids = (names.iter())
+        .map(|n| Ref::<DamageTypeDef>::deserialize(n.as_str().into_deserializer()).map(Ref::id))
+        .collect::<Result<Vec<_>, value::Error>>()
+        .map_err(D::Error::custom)?;
+    let most = crate::damage::MAX_KINDS;
+    Kinds::of(&ids)
+        .ok_or_else(|| D::Error::custom(format!("`damage_type` names at most {most} types")))
 }
 
 /// How a burning object burns where it lies: the light it gives, and for how long.
@@ -511,7 +504,7 @@ pub struct Burning {
 
 impl ObjectDef {
     /// The corpse of creature type `creature` (id `id`): "kobold corpse", a unique's by its
-    /// proper name as an owner, said without an article ("Gnægan the Rat King's corpse"; #1660),
+    /// proper name as an owner, said without an article ("Gnægan the Rat King's corpse"),
     /// one with its own "the" after it ("corpse of the last duke"),
     /// `%` in its color, made of `material` and weighing what it does, feeding as `food` (its
     /// size's).
@@ -522,7 +515,7 @@ impl ObjectDef {
         material: MaterialId,
         food: Food,
     ) -> Self {
-        // A name with its own "the" ("the last duke", #2715) keeps it after the corpse: "corpse
+        // A name with its own "the" ("the last duke") keeps it after the corpse: "corpse
         // of the last duke".
         let (name, plural) = if crate::lang::en::own_article(&creature.name).is_some() {
             let of = &creature.name;
@@ -607,7 +600,7 @@ impl ObjectDef {
         self.parts[0].material
     }
 
-    /// What its part `part` (an index in `parts`) may be made of (#194): its construction list,
+    /// What its part `part` (an index in `parts`) may be made of: its construction list,
     /// else only its own material.
     pub fn made_of(&self, part: usize) -> &[MaterialId] {
         match self.construction.get(part) {
@@ -630,7 +623,7 @@ impl ObjectDef {
     }
 
     /// Whether it is jewellery (a ring, an amulet): another material changes only what it is
-    /// worth and how it looks (#193).
+    /// worth and how it looks.
     pub fn is_jewellery(&self) -> bool {
         matches!(self.kind, Some(ItemKind::Ring | ItemKind::Amulet))
     }
@@ -719,25 +712,21 @@ impl ObjectSpec {
         self.read.as_ref().is_some_and(ReadSpec::casts)
     }
 
-    /// Checks the definition and resolves its class, parts, light, and weapon skill;
-    /// `classes` are the item classes, `parts` resolves its `materials` ([`part::resolve`]),
-    /// `slots` are where things may be worn or wielded, `skills` the weapon skills. Returns the
-    /// object, its name as written (its notable parts are added once content knows them all:
-    /// [`part::names`]), and the id of what it is `lit` as, which names another object and is
-    /// resolved once every object is known.
-    #[allow(clippy::too_many_arguments)]
+    /// Checks the definition and resolves its parts and weapon skill; `parts` resolves its
+    /// `materials` ([`part::resolve`]), `slots` are where things may be worn or wielded, `skills`
+    /// the weapon skills. Returns the object, its name as written (its notable parts are added
+    /// once content knows them all: [`part::names`]), and the id of what it is `lit` as, which
+    /// names another object and is resolved once every object is known.
     pub(super) fn resolve(
         self,
         file: &str,
         content: &Content,
-        classes: &[ItemClassDef],
         parts: impl Fn(&[PartEntry]) -> Result<Vec<Part>, String>,
-        light: impl Fn(&str) -> Option<LightId>,
         slots: &[SlotDef],
         skills: &WeaponSkillTable,
     ) -> Result<(ObjectDef, Option<String>), ContentError> {
         let err = |m: String| ContentError::new(file, format!("object `{}`: {m}", self.id));
-        let class = self.item_class(classes).map_err(err)?;
+        self.check_class(content).map_err(err)?;
         let parts = parts(&self.materials).map_err(err)?;
         if let Some(slot) = &self.slot
             && !slots.iter().any(|s| s.fits == *slot)
@@ -776,9 +765,7 @@ impl ObjectSpec {
         }
         // A weapon names its kind of damage; a shield's names its bash's, else bare hands'.
         let armed = self.damage.is_some() || self.bash.is_some();
-        let kinds = content
-            .resolve_kinds(self.damage_type.as_ref())
-            .map_err(err)?;
+        let kinds = self.damage_type;
         if !kinds.is_empty() && !armed {
             return Err(err(
                 "`damage_type` is for weapons (`damage`) and shields that `bash`".into(),
@@ -809,45 +796,39 @@ impl ObjectSpec {
                 "`verb` is for weapons (`damage`) and shields that `bash`".into(),
             ));
         }
-        let added = match &self.added {
-            None => None,
-            Some(_) if self.damage.is_none() && self.ammo.is_none() => {
-                return Err(err(
-                    "`added` is for weapons (`damage`) and ammunition (`ammo`)".into(),
-                ));
-            }
-            Some(spec) => Some(spec.resolve(content).map_err(err)?),
-        };
-        let resist = (content.resolve_per_kind("resist", &self.resist, false)).map_err(err)?;
-        if !resist.is_empty() && self.slot.is_none() {
+        if self.added.is_some() && self.damage.is_none() && self.ammo.is_none() {
+            return Err(err(
+                "`added` is for weapons (`damage`) and ammunition (`ammo`)".into(),
+            ));
+        }
+        if !self.resist.is_empty() && self.slot.is_none() {
             return Err(err("`resist` is for things worn or held (`slot`)".into()));
         }
-        let protects = (content.resolve_per_kind("protects", &self.protects, true)).map_err(err)?;
-        if !protects.is_empty() && self.protection == 0 {
+        if let Some((kind, _)) =
+            (self.protects.iter()).find(|(k, _)| !content.damage_type(*k).physical)
+        {
+            let name = &content.damage_type(*kind).id;
+            return Err(err(format!(
+                "`protects`: `{name}` is no physical damage type"
+            )));
+        }
+        if !self.protects.is_empty() && self.protection == 0 {
             return Err(err("`protects` is for armour with `protection`".into()));
         }
         // Without `burns`, a light that goes in a slot is carried: it gives its light ready in the
         // Tool slot, lit.
-        let carried_light = match (&self.light, self.burns, &self.slot) {
-            (Some(id), None, Some(_)) => {
-                let light = light(id).ok_or_else(|| err(format!("unknown light preset `{id}`")))?;
-                Some(light)
-            }
-            _ => None,
-        };
-        let burning = match (&self.light, self.burns) {
+        let light = self.light.map(Ref::id);
+        let carried_light = light.filter(|_| self.burns.is_none() && self.slot.is_some());
+        let burning = match (light, self.burns) {
             (None, None) => None,
             (Some(_), None) if carried_light.is_some() => None,
-            (Some(id), Some(seconds)) => {
-                let light = light(id).ok_or_else(|| err(format!("unknown light preset `{id}`")))?;
-                Some(Burning {
-                    light,
-                    lasts: Duration::seconds(u64::from(seconds)),
-                })
-            }
+            (Some(light), Some(seconds)) => Some(Burning {
+                light,
+                lasts: Duration::seconds(u64::from(seconds)),
+            }),
             _ => return Err(err("`light` goes with `burns` (a thing burning where it lies) or with a `slot` (a carried light)".into())),
         };
-        self.check_base(attack.is_some()).map_err(err)?;
+        self.check_base(attack.is_some(), content).map_err(err)?;
         if let Some(food) = &self.food {
             food.check().map_err(|m| err(format!("food: {m}")))?;
             if self.slot.is_some() || self.flies() || self.burns.is_some() {
@@ -882,20 +863,20 @@ impl ObjectSpec {
             ));
         }
         let wand = self.wand_of(content).map_err(err)?;
-        let rod = self.rod_of(content).map_err(err)?;
+        let rod = self.rod_of().map_err(err)?;
         let drink = self.drink_of(content).map_err(err)?;
         let flask = (self.throw.clone())
             .map(|spec| spec.resolve(content))
             .transpose()
             .map_err(err)?;
-        let plural = self.plural.unwrap_or_else(|| content.plural(&self.name));
         // A blank scroll (nothing to read, `blank_scroll`) is loot as the scrolls are.
         let loot = self.kind.is_some()
             || read.is_some()
             || wand.is_some()
             || rod.is_some()
             || drink.is_some()
-            || (self.class == "scrolls" && self.frequency.is_some());
+            || (self.scrolls(content) && self.frequency.is_some());
+        let plural = self.plural.unwrap_or_else(|| content.plural(&self.name));
         let def = ObjectDef {
             id: self.id,
             written_name: self.name.clone(),
@@ -904,12 +885,11 @@ impl ObjectSpec {
             plural,
             glyph: self.glyph,
             fg: self.fg,
-            class,
+            class: self.class.id(),
             parts,
             // Resolved as content loads, once the object's role is known.
             construction: Vec::new(),
-            // Resolved as content loads, once the part names are known.
-            ornament: None,
+            ornament: self.ornament.map(Ref::id),
             weight: self.weight,
             value: self.value,
             stackable: self.stackable,
@@ -929,9 +909,9 @@ impl ObjectSpec {
             bash,
             penetration: self.penetration,
             verb: self.verb,
-            added,
-            resist,
-            protects,
+            added: self.added,
+            resist: self.resist,
+            protects: self.protects,
             skill,
             armour_skill,
             range: self.range,
@@ -997,8 +977,8 @@ impl ObjectSpec {
     /// Its rod, resolved: as a wand, one that goes in a slot,
     /// one at a time, and is nothing else (no weapon, missile, food, scroll, wand, or magic item
     /// kind).
-    fn rod_of(&self, content: &Content) -> Result<Option<Rod>, String> {
-        let Some(spec) = self.rod.clone() else {
+    fn rod_of(&self) -> Result<Option<Rod>, String> {
+        let Some(rod) = self.rod else {
             return Ok(None);
         };
         let other = self.stackable
@@ -1017,7 +997,7 @@ impl ObjectSpec {
                     .into(),
             );
         }
-        spec.resolve(content).map(Some)
+        Ok(Some(rod))
     }
 
     /// Its potion, resolved: stackable, and nothing else (no slot, weapon,
@@ -1046,17 +1026,12 @@ impl ObjectSpec {
         spec.resolve(content).map(Some)
     }
 
-    /// Its class: one of `classes`, and the class of its magic item `kind`, if it has one (so
-    /// the two cannot say different things).
-    fn item_class(&self, classes: &[ItemClassDef]) -> Result<ItemClassId, String> {
-        let at = (classes.iter().position(|c| c.id == self.class)).ok_or_else(|| {
-            format!(
-                "unknown item class `{}` (data/item_classes.toml)",
-                self.class
-            )
-        })?;
+    /// Its class is the class of its magic item `kind`, if it has one (so the two cannot say
+    /// different things).
+    fn check_class(&self, content: &Content) -> Result<(), String> {
+        let (classes, class) = (content.item_classes(), content.item_class(self.class.id()));
         if let Some(kind) = self.kind
-            && !classes[at].kinds.contains(&kind)
+            && !class.kinds.contains(&kind)
         {
             let of = classes.iter().find(|c| c.kinds.contains(&kind));
             return Err(match of {
@@ -1064,7 +1039,7 @@ impl ObjectSpec {
                     "`kind = \"{}\"` is of class `{}`, not `{}`",
                     kind.id(),
                     c.id,
-                    self.class
+                    class.id
                 ),
                 None => format!(
                     "no class in data/item_classes.toml lists kind `{}`",
@@ -1072,13 +1047,18 @@ impl ObjectSpec {
                 ),
             });
         }
-        Ok(ItemClassId(at as u8))
+        Ok(())
+    }
+
+    /// Whether it is of the `scrolls` class: loot as the scrolls are, a blank one too.
+    fn scrolls(&self, content: &Content) -> bool {
+        content.item_class(self.class.id()).id == "scrolls"
     }
 
     /// The fields of a base item: its `kind` fits what it is (a weapon has an attack and goes in
     /// a hand, ...), and `level` and `frequency` are for loot: things with a kind, scrolls (the
     /// `scrolls` class, a blank one too), wands, rods, and potions.
-    fn check_base(&self, weapon: bool) -> Result<(), String> {
+    fn check_base(&self, weapon: bool, content: &Content) -> Result<(), String> {
         if let Some(kind) = self.kind {
             let fits = match kind {
                 ItemKind::Weapon => {
@@ -1099,7 +1079,7 @@ impl ObjectSpec {
             }
         } else if (self.level.is_some() || self.frequency.is_some())
             && self.read.is_none()
-            && self.class != "scrolls"
+            && !self.scrolls(content)
             && self.wand.is_none()
             && self.rod.is_none()
             && self.drink.is_none()
@@ -1296,7 +1276,7 @@ impl ObjectSpec {
 /// Parses objects as level files place them: ids, each optionally with a count (`"arrow*12"`),
 /// first on top; a loose gem names its gem (`"gem:ruby*3"`: the gems' object made of that gem,
 /// of the plain size and cut, or of a cut named after it, `"gem:garnet:uncut"`), and anything else
-/// may name another material its base item may be made of (`"dagger:bronze"`, a variant, #193), and
+/// may name another material its base item may be made of (`"dagger:bronze"`, a variant), and
 /// a unique item is named by its id (`"unique:widowmaker"`). A stackable
 /// object becomes one stack (the same placement twice joins it); any other object becomes a
 /// stack of one per count.

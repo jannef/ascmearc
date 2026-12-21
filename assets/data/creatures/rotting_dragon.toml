@@ -1,6 +1,6 @@
-# The undead roster (#383, batch 5). A grown dragon that died and rose with its flesh still on
-# it, sloughing scales: slow as any zombie but with a dragon's jaws, and its bite carries grave
-# rot. Not yet in any dungeon's population.
+# The undead roster (batch 5). A grown dragon that died and rose with its flesh still on it,
+# sloughing scales: slow as any zombie but with a dragon's jaws, and its bite carries grave rot. Not
+# yet in any dungeon's population.
 [[creature]]
 id = "rotting_dragon"
 level = 52

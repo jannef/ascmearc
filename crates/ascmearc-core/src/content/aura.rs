@@ -1,4 +1,4 @@
-//! A creature type's presence (#1128): its
+//! A creature type's presence: its
 //! aura (`[creature.aura]`), the statuses it is made with (`innate`), and its cry (`cry`). The
 //! rules are `world/creatures/aura.rs`.
 //!
@@ -14,8 +14,9 @@
 //! - **Cry**: an idle sound now and then (`kind`, `loudness`, `every`: one idle action in
 //!   `every / 6` on average), heard by the hearing rules, a warning.
 
-use super::damage_type::DamageTypeId;
-use super::status::StatusId;
+use super::damage_type::{DamageTypeDef, DamageTypeId};
+use super::status::{StatusDef, StatusId};
+use super::table::Ref;
 use super::{Content, creature::CreatureSpec};
 use crate::lang::Line;
 use crate::noise::SoundKind;
@@ -34,7 +35,7 @@ pub const CRY_TURN: u32 = 6;
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct AuraSpec {
-    pub status: String,
+    pub status: Ref<StatusDef>,
     pub severity: Option<u16>,
     pub radius: i32,
     pub check: Option<Stat>,
@@ -43,7 +44,7 @@ pub(super) struct AuraSpec {
     #[serde(default)]
     pub heard: bool,
     pub loudness: Option<u16>,
-    pub damage_type: Option<String>,
+    pub damage_type: Option<Ref<DamageTypeDef>>,
     pub touch: String,
     pub unseen: Option<String>,
 }
@@ -112,16 +113,13 @@ pub(super) fn resolve(content: &Content, spec: &CreatureSpec) -> Result<Presence
         .map(|a| aura(content, a))
         .transpose()
         .map_err(|m| format!("creature `{id}`: aura: {m}"))?;
-    let mut innate = Vec::new();
-    for name in &spec.innate {
-        let status = (content.status_id(name))
-            .ok_or_else(|| format!("creature `{id}`: innate: unknown status `{name}`"))?;
+    for status in spec.innate.iter().map(|s| content.status(s.id())) {
         // A hold names its holder, and an innate status has none.
-        if content.status(status).hold.is_some() {
-            return Err(format!("creature `{id}`: innate: `{name}` holds"));
+        if status.hold.is_some() {
+            return Err(format!("creature `{id}`: innate: `{}` holds", status.id));
         }
-        innate.push(status);
     }
+    let innate = spec.innate.iter().map(|s| s.id()).collect();
     let cry = spec
         .cry
         .map(|c| {
@@ -157,10 +155,10 @@ fn aura(content: &Content, spec: &AuraSpec) -> Result<Aura, String> {
     if let Some(unseen) = &spec.unseen {
         names(unseen, &[])?;
     }
-    let status = (content.status_id(&spec.status))
-        .filter(|&s| Some(s) != content.disease_status)
-        .ok_or_else(|| format!("unknown status `{}`", spec.status))?;
-    let def = content.status(status);
+    let (status, def) = (spec.status.id(), content.status(spec.status.id()));
+    if Some(status) == content.disease_status {
+        return Err(format!("`{}` comes of a disease, never of an aura", def.id));
+    }
     if def.hold.is_some() {
         return Err("a hold is a blow's, not an aura's".into());
     }
@@ -174,7 +172,7 @@ fn aura(content: &Content, spec: &AuraSpec) -> Result<Aura, String> {
     if def.flees && !matches!(check, Some((Stat::Willpower, _))) {
         return Err(format!(
             "`{}` is fear: it takes `check = \"willpower\"` and a `difficulty`",
-            spec.status
+            def.id
         ));
     }
     let every = spec.every.unwrap_or(DEFAULT_EVERY);
@@ -192,13 +190,6 @@ fn aura(content: &Content, spec: &AuraSpec) -> Result<Aura, String> {
         (false, None) => None,
         (false, Some(_)) => return Err("`loudness` goes with `heard = true`".into()),
     };
-    let kind = (spec.damage_type.as_deref())
-        .map(|k| {
-            content
-                .damage_type_id(k)
-                .ok_or_else(|| format!("unknown damage type `{k}`"))
-        })
-        .transpose()?;
     Ok(Aura {
         status,
         severity,
@@ -208,7 +199,7 @@ fn aura(content: &Content, spec: &AuraSpec) -> Result<Aura, String> {
         cooldown,
         degrees,
         heard,
-        kind,
+        kind: spec.damage_type.map(Ref::id),
         touch: spec.touch.clone(),
         unseen: spec.unseen.clone(),
     })

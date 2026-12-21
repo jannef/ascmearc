@@ -1,7 +1,6 @@
-# The undead roster (#383, batch 5). A champion damned for his crimes and risen in his black
-# plate, grave-cold and all but untouched by cold: he swings an enchanted great sword with the
-# skill he had in life, and keeps things worth taking. He opens doors. Not yet in any dungeon's
-# population.
+# The undead roster (batch 5). A champion damned for his crimes and risen in his black plate,
+# grave-cold and all but untouched by cold: he swings an enchanted great sword with the skill he had
+# in life, and keeps things worth taking. He opens doors. Not yet in any dungeon's population.
 [[creature]]
 id = "death_knight"
 level = 45
@@ -24,7 +23,7 @@ ears = 0
 weight = 90000
 stats = { strength = 29, dexterity = 21, toughness = 30, intelligence = 28, willpower = 32, presence = 28 }
 base_hp = 112
-# A hit may knock the player's weapon from their hand (#1166; the swordsman he was in life).
+# A hit may knock the player's weapon from their hand (the swordsman he was in life).
 disarms = { chance = 15, difficulty = 21 }
 natural = { defence = 3, protection = 0, name = "dead flesh" }
 resist = { cold = 50 }

@@ -646,7 +646,7 @@ mod tests {
         })
     }
 
-    /// The most the heritage talents (#697) could add for `race` carrying `gold` coins: Family
+    /// The most the heritage talents could add for `race` carrying `gold` coins: Family
     /// wealth's gold and most gems, and Father's sword's heirloom.
     fn heritage(race: &str, gold: u64) -> u64 {
         let mut most = 0;
@@ -706,7 +706,7 @@ mod tests {
         // Every race and class, with the heaviest kit their class's picks allow and the
         // heaviest pack a scenario adds on top: the weakest such character is never Strained,
         // and an ordinary one starts Unburdened, but for the jokes' wealth and the armour of a
-        // small warrior or paladin (#695: a player may toss what is too heavy).
+        // small warrior or paladin (a player may toss what is too heavy).
         let carry = (CONTENT.scenarios())
             .map(|s| s.carry.iter().map(|st| st.weight(&CONTENT)).sum::<u64>())
             .max()

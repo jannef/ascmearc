@@ -1,4 +1,4 @@
-//! The steading (`steading.rs`, #2640): the Ascmearc's four lone
+//! The steading (`steading.rs`): the Ascmearc's four lone
 //! farms, each a location leading into its own square.
 
 use super::tests::{describe, port_cell_ok};
@@ -251,10 +251,10 @@ fn ports_meet_round_a_steading() {
 #[test]
 fn the_farmhouse_is_no_ruin() {
     for land in [Landscape::Plains, Landscape::Forest, Landscape::Farmland] {
-        let ruins = ruins_of(&CONTENT, land);
+        let ruins = ruins_of(CONTENT.view("showcase"), land);
         assert!(ruins.iter().all(|v| v.id() != "farmhouse"), "{land:?}");
     }
-    let plains = ruins_of(&CONTENT, Landscape::Plains);
+    let plains = ruins_of(CONTENT.view("showcase"), Landscape::Plains);
     assert!(plains.iter().any(|v| v.id() == "burnt_steading"));
 }
 
@@ -285,7 +285,7 @@ fn a_steadings_part_is_an_outdoor_vault() {
     );
 }
 
-/// The household the Ascmearc's legend gives the steading at `cell` (#3391).
+/// The household the Ascmearc's legend gives the steading at `cell`.
 fn folk_of(cell: (i32, i32)) -> &'static [crate::content::Folk] {
     let overworld = CONTENT.overworld_of("ascmearc").expect("the overworld");
     (overworld.folk.get(&Pos::new(cell.0, cell.1))).map_or(&[], |f| f.as_slice())

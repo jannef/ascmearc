@@ -4,18 +4,17 @@
 # Thresholds, in kills (the [kills] table): with m = n − 1, a level n costs
 # k(n) = plateau × m ÷ (m + ramp) + slope_per_100 ÷ 100 × m kills of the player's own level, each
 # worth the creature XP guideline, per_level × n + base. That level's XP is k(n) × guideline(n),
-# times the curve's scale (`[kills] scale`, times ÷ over: two thirds, #1468), times the level's
-# early discount (the [early] table: percent[0] for level 2, percent[1] for level 3, ...; 100 %
-# after the list), rounded once, and the
-# XP total needed to reach level n is the sum of those for levels 2 to n. With 213, 5, and 285,
-# the scale, and the discount below: 6 kills for level 2 (128 XP; 26 and 511 undiscounted), 98
-# for level 10 (19 811 XP in all), 243 for level 60 (1 897 239 XP in all); about 1 700 kills
-# of your own level to reach level 20 and 9 700 to reach level 60. From level 12 on every level
-# costs what it would without the discount, so later totals are 10 592 XP lower. The first term
-# ramps quickly toward a plateau, the second keeps every level costlier than the last. A
+# times the curve's scale (`[kills] scale`, times ÷ over: two thirds), times the level's early
+# discount (the [early] table: percent[0] for level 2, percent[1] for level 3, ...; 100 % after the
+# list), rounded once, and the XP total needed to reach level n is the sum of those for levels 2 to
+# n. With 213, 5, and 285, the scale, and the discount below: 6 kills for level 2 (128 XP; 26 and
+# 511 undiscounted), 98 for level 10 (19 811 XP in all), 243 for level 60 (1 897 239 XP in all);
+# about 1 700 kills of your own level to reach level 20 and 9 700 to reach level 60. From level 12
+# on every level costs what it would without the discount, so later totals are 10 592 XP lower. The
+# first term ramps quickly toward a plateau, the second keeps every level costlier than the last. A
 # character's thresholds are these times their race's `experience` percent (races.toml; a class
-# changes nothing), rounded: an elf needs 140 %, a kobold 75 %. max_level is the cap; XP beyond
-# it still counts but buys nothing.
+# changes nothing), rounded: an elf needs 140 %, a kobold 75 %. max_level is the cap; XP beyond it
+# still counts but buys nothing.
 #
 # Hit points: each level gained up to hp_level (inclusive) adds max(1, race hp ÷ 2 + the
 # Toughness modifier) to the maximum, and the same to the current hit points. No runaway pools:
@@ -34,9 +33,9 @@
 # Discovery (the [discovery] table; optional, none without it): the player's first kill of each
 # creature type gives first_kill percent of the type's XP once more, whatever their levels ("You
 # learn something of kobolds."), and their first arrival on a level gives arrival × the level's
-# danger, read directly (never its depth or item level; #2086). The level a run starts on, the
-# overworld, its local areas, and every level without a danger (the towns, the crypts) give none.
-# Neither draws anything at random.
+# danger, read directly (never its depth or item level). The level a run starts on, the overworld,
+# its local areas, and every level without a danger (the towns, the crypts) give none. Neither draws
+# anything at random.
 #
 # Levels (the [levels] table): every talent_every-th level (3: levels 3, 6,
 # 9, ...) brings a talent pick (talents/), chosen on the spot: nothing is banked. 0, or no
@@ -56,8 +55,8 @@ plateau = 213
 ramp = 5
 slope_per_100 = 285
 guideline = { per_level = 5, base = 10 }
-# Every level costs times ÷ over of the above, exactly, before the one rounding (owner
-# 2026-11-13, #1468: two thirds, a third less).
+# Every level costs times ÷ over of the above, exactly, before the one rounding (two thirds,
+# a third less).
 scale = { times = 2, over = 3 }
 
 # The early levels go faster (owner 2026-10-27): the percent of its curve XP each level from 2 on
