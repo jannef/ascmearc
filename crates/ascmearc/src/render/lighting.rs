@@ -63,7 +63,7 @@ use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, Form, LightId, MAX_DARKEN, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
-use ascmearc_core::perception::{CellView, Emitter, PerceptionView, SeenLight};
+use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
 use ascmearc_shade::CellLight;
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
@@ -333,7 +333,15 @@ impl VisualLight {
     /// moons', and the lights past the table's `slots`), the sky's light apart, and the reach
     /// and share of the table's lights, so that at a cell's centre the GPU's sum is the game's
     /// light exactly. Nothing here moves with time: the GPU adds that ([`VisualLight::params`]).
-    pub fn pack(&mut self, view: &PerceptionView<'_>, origin: IVec2, size: UVec2, setup: Setup) {
+    /// `hidden` are the casters out of sight the glyph shadows draw (`MapGrid::hidden_casters`).
+    pub fn pack(
+        &mut self,
+        view: &PerceptionView<'_>,
+        hidden: &[HiddenCaster],
+        origin: IVec2,
+        size: UVec2,
+        setup: Setup,
+    ) {
         let content = view.content();
         let n = (size.x * size.y) as usize;
         let index = |p: Pos| cell_index(origin, size, IVec2::new(p.x, p.y));
@@ -452,8 +460,8 @@ impl VisualLight {
                     && !view.roofed_at(at(i))
                     && view.zone_at(at(i)) != Some(ZoneKind::Dark);
                 if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
-                    let whole =
-                        !setup.glyph_shadows || casts::shaded_whole(view, at(i), shadow, drawn);
+                    let whole = !setup.glyph_shadows
+                        || casts::shaded_whole(view, hidden, at(i), shadow, drawn);
                     (sky[i], shade[i]) = (light, whole);
                 }
             }
@@ -765,7 +773,8 @@ pub fn update(
                 setup.ease.is_some(),
             ))
     {
-        light.pack(&game.world.perception(), origin, size, setup);
+        let view = game.world.perception();
+        light.pack(&view, &grid.hidden_casters, origin, size, setup);
     }
 }
 
@@ -1035,7 +1044,7 @@ mod tests {
         let view = world.perception();
         let mut light = VisualLight::default();
         let size = UVec2::new(view.width() as u32, view.height() as u32);
-        light.pack(&view, IVec2::ZERO, size, setup);
+        light.pack(&view, &view.hidden_casters(), IVec2::ZERO, size, setup);
         light
     }
 
@@ -1249,16 +1258,19 @@ mod tests {
         };
         let width = view.width() as usize;
         let at = |i: usize| Pos::new((i % width) as i32, (i / width) as i32);
+        let hidden = view.hidden_casters();
         for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
             assert!(
-                casts::shaded_whole(&view, at(i), sun.shadow, |_| false),
+                casts::shaded_whole(&view, &hidden, at(i), sun.shadow, |_| false),
                 "{:?}",
                 at(i)
             );
         }
         // A cell a wall shades (whole even where the GPU draws every glyph) stays whole.
         let walled: Vec<usize> = (0..whole.len())
-            .filter(|&i| whole[i] && casts::shaded_whole(&view, at(i), sun.shadow, |_| true))
+            .filter(|&i| {
+                whole[i] && casts::shaded_whole(&view, &hidden, at(i), sun.shadow, |_| true)
+            })
             .collect();
         assert!(!walled.is_empty(), "no cell a wall shades");
         for i in walled {
@@ -1549,13 +1561,13 @@ mod tests {
             ..Setup::PLAIN
         };
         let mut light = VisualLight::default();
-        light.pack(&was, IVec2::ZERO, size, setup);
+        light.pack(&was, &was.hidden_casters(), IVec2::ZERO, size, setup);
         assert_eq!(
             (light.packed.ease.as_ref(), light.ease),
             (None, None),
             "at once"
         );
-        light.pack(&seen, IVec2::ZERO, size, setup);
+        light.pack(&seen, &seen.hidden_casters(), IVec2::ZERO, size, setup);
         let ease = light
             .packed
             .ease
@@ -1594,8 +1606,14 @@ mod tests {
         assert!(grew > 5, "{grew} cells grew");
         // Motion off: nothing eases.
         let mut still = VisualLight::default();
-        still.pack(&was, IVec2::ZERO, size, Setup::PLAIN);
-        still.pack(&seen, IVec2::ZERO, size, Setup::PLAIN);
+        still.pack(&was, &was.hidden_casters(), IVec2::ZERO, size, Setup::PLAIN);
+        still.pack(
+            &seen,
+            &seen.hidden_casters(),
+            IVec2::ZERO,
+            size,
+            Setup::PLAIN,
+        );
         assert_eq!((still.packed.ease.as_ref(), still.ease), (None, None));
     }
 
@@ -1646,7 +1664,13 @@ mod tests {
             (n * 4, n * 16, Some(n * 16))
         );
         assert_eq!(light.take(false), None);
-        light.pack(&view, IVec2::ZERO, size, Setup::PLAIN);
+        light.pack(
+            &view,
+            &view.hidden_casters(),
+            IVec2::ZERO,
+            size,
+            Setup::PLAIN,
+        );
         assert_eq!(light.take(false), None, "the same again");
         assert_eq!(light.take(true), Some(first));
     }

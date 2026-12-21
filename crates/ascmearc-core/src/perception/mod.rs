@@ -183,16 +183,6 @@ pub(crate) struct Perception {
     sight: Window<Sight>,
     /// Visible cells in the order they were found.
     visible_cells: Vec<Pos>,
-    /// The solid cells not seen within [`SHADE_REACH`] of an open cell seen, in position order
-    /// (`near_solid`): seen floor shades by walls the player has not seen (spec/04-perception.md
-    /// "The perception snapshot"), never drawn themselves.
-    near_solid: Vec<Pos>,
-    /// The cells not seen whose sky shadow, drawn by their glyph, falls on open ground seen, in
-    /// position order ([`casters::hidden`]).
-    hidden_casters: Vec<HiddenCaster>,
-    /// The cells not seen whose air (smoke) may drift into sight, and the open cells it passes,
-    /// in position order ([`casters::hidden_air`]).
-    hidden_air: Vec<HiddenAir>,
     /// The creatures not shown whose shadows may fall on a cell seen, in position order
     /// ([`UnseenCaster`]).
     unseen_casters: Vec<UnseenCaster>,
@@ -343,56 +333,6 @@ fn stained(v: &Viewing, seeing: &Seeing, stains: &BTreeMap<Pos, Stain>) -> Vec<P
 /// How far from an open cell seen a solid cell not seen still shades it, in cells each way.
 pub const SHADE_REACH: i32 = 2;
 
-/// The solid cells (neither walkable nor see-through) on the level that are not seen but lie
-/// within [`SHADE_REACH`] of an open cell seen, from the true map, in position order: what the
-/// shade on the cells seen is drawn from. An object standing in the open (a tree, a stone: what
-/// stands up on its ground, set in no wall) is none, as it is none in sight. Each cell of the open cells' box is looked at once
-/// (a town's open view looked at each 25 times, into a set): the reach is marked down
-/// each column, then read across the columns, in position order (by x, then y).
-fn near_solid(v: &Viewing, seeing: &Seeing) -> Vec<Pos> {
-    let seen = |p: Pos| seeing.sight.get(p).is_some_and(|s| *s != Sight::Hidden);
-    let terrain = |p: Pos| v.level.terrain.get(p).copied();
-    let solid = |p: Pos| {
-        terrain(p).is_some_and(|t| {
-            let def = v.content.terrain(t);
-            let object =
-                def.stands_up() && crate::ground::wall_beside(v.content, t, p, terrain).is_none();
-            !def.walkable && !def.transparent && !object
-        })
-    };
-    let open: Vec<Pos> = (seeing.visible_cells.iter().copied())
-        .filter(|&p| !v.is_opaque(p))
-        .collect();
-    let Some(&first) = open.first() else {
-        return Vec::new();
-    };
-    let r = SHADE_REACH;
-    let (lo, hi) = open.iter().fold((first, first), |(lo, hi), p| {
-        let lo = Pos::new(lo.x.min(p.x), lo.y.min(p.y));
-        (lo, Pos::new(hi.x.max(p.x), hi.y.max(p.y)))
-    });
-    let (x0, y0, x1) = (lo.x - r, lo.y - r, hi.x + r);
-    let h = hi.y + r - y0 + 1;
-    let at = |x: i32, y: i32| ((x - x0) * h + (y - y0)) as usize;
-    // Within the reach down its column of an open cell seen (the box pads every column).
-    let mut column = vec![false; at(x1 + 1, y0)];
-    for p in &open {
-        let i = at(p.x, p.y);
-        column[i - r as usize..=i + r as usize].fill(true);
-    }
-    let mut cells = Vec::new();
-    for x in x0..=x1 {
-        let across = (x - r).max(x0)..=(x + r).min(x1);
-        for y in y0..y0 + h {
-            let p = Pos::new(x, y);
-            if across.clone().any(|c| column[at(c, y)]) && !seen(p) && solid(p) {
-                cells.push(p);
-            }
-        }
-    }
-    cells
-}
-
 /// Sounds the player heard whose source they do not see, each on the cell their hearing check
 /// placed it (`world/turn/hearing.rs`).
 fn heard(
@@ -511,9 +451,6 @@ impl Perception {
         let mut seeing = Seeing::see(&v, &los, &lighting.light, lights);
         seeing.see_walls(&v, &los, &lighting.light, lighting.ambient);
         let sources = lighting.sources(&seeing);
-        let near_solid = near_solid(&v, &seeing);
-        let hidden_casters = casters::hidden(&v, &seeing);
-        let hidden_air = casters::hidden_air(&v, &seeing);
         let zones = zones_seen(&v, &los, &seeing);
         // Blood and char: on an open cell in sight; on a wall, where a stained face is seen.
         let blood = snow::unburied(&v, cover, stained(&v, &seeing, &level.blood));
@@ -549,9 +486,6 @@ impl Perception {
             base: lighting.base,
             sight,
             visible_cells,
-            near_solid,
-            hidden_casters,
-            hidden_air,
             unseen_casters: Vec::new(),
             light,
             sources,
@@ -681,11 +615,6 @@ impl Perception {
     /// Whether it snows, under the open sky.
     pub(crate) fn snows(&self) -> bool {
         self.snow.as_ref().is_some_and(|s| s.snows)
-    }
-
-    /// Whether `p` is a solid cell not seen within [`SHADE_REACH`] of an open cell seen.
-    pub(crate) fn is_near_solid(&self, p: Pos) -> bool {
-        self.near_solid.binary_search(&p).is_ok()
     }
 
     /// Whether the cell's terrain is visible (in sight, or a completed wall).

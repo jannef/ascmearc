@@ -1,6 +1,6 @@
-//! The snapshot's solid cells near sight (`near_solid`): a wall not seen shades the floor seen
-//! within two cells of it, so it is in the snapshot; one further off, or one seen, is not. So
-//! too the air a fire not seen sends into sight (`hidden_air`).
+//! The solid cells near sight (`near_solid`): a wall not seen shades the floor seen within two
+//! cells of it; one further off, or one seen, does not. So too the air a fire not seen sends
+//! into sight (`hidden_air`).
 
 use crate::content::{Content, ContentFiles};
 use crate::geom::Pos;
@@ -27,10 +27,11 @@ fn hall(legend: &str) -> World {
 }
 
 #[test]
-fn solid_cells_not_seen_within_two_of_seen_floor_are_in_the_snapshot() {
+fn solid_cells_not_seen_within_two_of_seen_floor_shade_it() {
     let world = hall("");
     let view = world.perception();
-    let near = |x, y| view.near_solid(Pos::new(x, y));
+    let near_solid = view.near_solid();
+    let near = |x, y| near_solid.contains(&Pos::new(x, y));
     assert!(
         !near(2, 2),
         "a wall seen is drawn as seen, not in the field"
@@ -51,11 +52,11 @@ fn a_tree_not_seen_shades_no_more_than_one_seen() {
     let world = hall("\"#\" = \"tree\"\n");
     let view = world.perception();
     assert!(!view.is_visible(Pos::new(2, 1)), "the second row is unseen");
-    assert!(!view.near_solid(Pos::new(2, 1)));
+    assert!(!view.near_solid().contains(&Pos::new(2, 1)));
 }
 
 #[test]
-fn a_fire_not_seen_within_its_airs_reach_of_floor_seen_is_in_the_snapshot() {
+fn a_fire_not_seen_within_its_airs_reach_of_floor_seen_sends_its_air() {
     // A fire round the bend of a passage, and one shut away further off.
     let world = scene("##########\n#@..######\n###.######\n##F.######\n##########\n#########F")
         .legend('F', "terrain = \"burning_wood\"")

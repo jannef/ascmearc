@@ -517,7 +517,14 @@ fn draw_map(
     let overworld = view.level_kind() == LevelKind::Overworld;
     grid.shadows = corner_shadows && !overworld;
     let fog = key.light_fx && !overworld;
+    // What cells not seen give the cells seen, read once a draw (`perception/casters.rs`).
+    let hidden_casters = if grid.shadows {
+        view.hidden_casters()
+    } else {
+        Vec::new()
+    };
     let solid = (grid.shadows || fog).then(|| {
+        let near_solid = view.near_solid();
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
         let at = |i: u32| (i % size[0], i / size[0]);
@@ -533,8 +540,8 @@ fn draw_map(
             // A wall not seen beside the floor seen shades it too (`near_solid`).
             let solid = match shown(p) {
                 CellView::Visible(t) => solid(t),
-                CellView::Remembered(t) => solid(t) || view.near_solid(p),
-                CellView::Unknown => view.near_solid(p),
+                CellView::Remembered(t) => solid(t) || near_solid.binary_search(&p).is_ok(),
+                CellView::Unknown => near_solid.binary_search(&p).is_ok(),
             };
             u8::from(solid)
         });
@@ -551,7 +558,7 @@ fn draw_map(
                 .map(at)
                 .map(|(x, y)| {
                     let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
-                    crate::render::casts::cast(view, p)
+                    crate::render::casts::cast(view, &hidden_casters, p)
                 })
                 .collect()
         } else {
@@ -585,6 +592,7 @@ fn draw_map(
     if grid.solid != solid {
         (grid.solid, grid.solid_sent) = (solid, false);
     }
+    grid.hidden_casters = hidden_casters;
     for sy in 0..grid.console.rows() as i32 {
         for sx in 0..grid.console.cols() as i32 {
             let p = Pos::new(ox + sx, oy + sy);
@@ -699,7 +707,7 @@ fn draw_map(
 /// glyph is drawn at `time` (sliding, lunging), shaped by the glyph, into [`MapGrid::solid`]'s
 /// creature bytes and glyphs, marked changed only when they moved; one not shown
 /// (`PerceptionView::unseen_casters`) where it stands. A caster out of sight
-/// (`PerceptionView::hidden_casters`), which the grid does not draw, gives its glyph there too,
+/// ([`MapGrid::hidden_casters`]), which the grid does not draw, gives its glyph there too,
 /// for its sky shadow's shape. None without the corner shadows.
 fn place_creature_shadows(
     grid: &mut MapGrid,
@@ -718,7 +726,7 @@ fn place_creature_shadows(
         let margin = crate::frontend::SOLID_MARGIN as i32;
         let corner = grid.level_origin - glam::IVec2::splat(margin);
         let [w, h] = solid.size.map(|side| side as i32);
-        for c in view.hidden_casters() {
+        for c in &grid.hidden_casters {
             let [x, y] = (glam::IVec2::new(c.pos.x, c.pos.y) - corner).to_array();
             if (0..w).contains(&x) && (0..h).contains(&y) {
                 glyphs[(y * w + x) as usize] = atlas.glyph(c.glyph);

@@ -316,7 +316,7 @@ fn shadows_are_long_when_the_sun_is_low_and_grow_with_height() {
 }
 
 #[test]
-fn a_caster_out_of_sight_whose_shadow_falls_in_sight_is_in_the_snapshot() {
+fn a_caster_out_of_sight_whose_shadow_falls_in_sight_casts_it() {
     // A bush behind a wall casts its morning shadow west along the row the player sees, past the
     // wall's own; the bush under the wall casts on nothing seen.
     let w = outdoors("@.......#b\n#########.\nb.........\n", "07:00");

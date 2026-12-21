@@ -70,28 +70,6 @@ impl<'a> PerceptionView<'a> {
         self.content
     }
 
-    /// Whether `p` is a solid cell the player does not see (neither walkable nor see-through,
-    /// from the true map) within [`super::SHADE_REACH`] of an open cell they see: it shades the
-    /// cells seen beside it, and is never drawn (spec/04-perception.md "The perception
-    /// snapshot").
-    pub fn near_solid(&self, p: Pos) -> bool {
-        self.snapshot.is_near_solid(p)
-    }
-
-    /// The cells the player does not see whose shadow from the sky, drawn by their glyph, falls
-    /// on open ground they see, in position order: the shadow is drawn, never the cell
-    /// (spec/04-perception.md "The perception snapshot").
-    pub fn hidden_casters(&self) -> &'a [super::HiddenCaster] {
-        &self.snapshot.hidden_casters
-    }
-
-    /// The cells the player does not see whose air (`data/air_glow.toml`) may drift into cells
-    /// they see, and the cells it passes on the way, in position order: the air is drawn on the
-    /// cells seen, never on these.
-    pub fn hidden_air(&self) -> &'a [super::HiddenAir] {
-        &self.snapshot.hidden_air
-    }
-
     /// The creatures the player does not see whose shadows may fall on a cell they see, in
     /// position order: the shadow is drawn, never the creature (spec/04-perception.md "The
     /// perception snapshot").

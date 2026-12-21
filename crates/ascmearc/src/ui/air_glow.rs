@@ -39,6 +39,7 @@ pub(super) fn of_view(
         Some(weather) if view.snows() => def.snow(weather),
         _ => 0.0,
     };
+    let hidden = view.hidden_air();
     let cell = |p: Pos| match view.cell(p) {
         CellView::Visible(t) => CellView::Visible(super::shown_terrain(fire, p).unwrap_or(t)),
         seen => seen,
@@ -54,7 +55,6 @@ pub(super) fn of_view(
             },
         }),
         _ => {
-            let hidden = view.hidden_air();
             let a = hidden[hidden.binary_search_by_key(&p, |a| a.pos).ok()?];
             Some(Known {
                 terrain: a.terrain,
