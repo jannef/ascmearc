@@ -81,6 +81,8 @@
 //! no_teleport = true            # optional: everyone there holds the teleport anchor
 //!                               # (`world/magic/teleport.rs`);
 //!                               # default false
+//! ground_noise = 2.5            # optional: how strongly the ground's colours vary, 0 to 10
+//!                               # (presentation only); default 1
 //! seals = [2, 3]                # optional: seal gates, fewest and most, each with its stone
 //!                               # (`mapgen/seals.rs`); a `rooms` floor with `walls` and
 //!                               # `no_teleport` only; default none
@@ -265,6 +267,9 @@ struct LevelSpec {
     walls: Option<String>,
     /// Whether every teleport that starts or would end there fails (`world/fixtures/seal.rs`).
     no_teleport: Option<bool>,
+    /// How strongly the ground's colours vary on its floors, 0 to 10 (`LevelTemplate::ground_noise`);
+    /// default 1.
+    ground_noise: Option<f32>,
     /// The seal gates its floors get, fewest and most (`mapgen/seals.rs`); none: no seals.
     seals: Option<[u8; 2]>,
     /// How dangerous its floors are, and their loot's item level; every floor needs one.
@@ -329,6 +334,7 @@ impl LevelSpec {
             ores: self.ores.clone().or_else(|| under.ores.clone()),
             walls: self.walls.clone().or_else(|| under.walls.clone()),
             no_teleport: self.no_teleport.or(under.no_teleport),
+            ground_noise: self.ground_noise.or(under.ground_noise),
             seals: self.seals.or(under.seals),
             danger: self.danger.or(under.danger),
             population: self.population.clone().or_else(|| under.population.clone()),
@@ -705,6 +711,8 @@ pub struct LevelPlan {
     pub walls: Option<String>,
     /// Whether everyone on it holds the teleport anchor.
     pub no_teleport: bool,
+    /// Its floors' ground noise in hundredths (100: as written), a level's own key's twin.
+    pub ground_noise_pct: u16,
     /// The seal gates it gets, fewest and most, each with its stone (`mapgen/seals.rs`; only a
     /// `rooms` floor with `walls` and `no_teleport` asks, [`DungeonDef::check_walls`]); `[0, 0]`:
     /// none.
@@ -1317,6 +1325,7 @@ impl LevelSpec {
             },
             walls: self.walls.clone(),
             no_teleport: self.no_teleport.unwrap_or(false),
+            ground_noise_pct: super::level::ground_noise_pct(self.ground_noise)?,
             seals: self.seals.unwrap_or_default(),
             loot,
             purse: self.purse,

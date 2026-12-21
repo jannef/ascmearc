@@ -734,6 +734,15 @@ pub(crate) fn has_key_for(
     lying || pooled || (creatures.iter()).any(|c| within(c.pos) && c.carry.iter().any(fits))
 }
 
+/// A `ground_noise` key in hundredths: 100 when absent, refused outside 0 to 10.
+pub(super) fn ground_noise_pct(key: Option<f32>) -> Result<u16, String> {
+    match key {
+        None => Ok(100),
+        Some(v) if (0.0..=10.0).contains(&v) => Ok((v * 100.0).round() as u16),
+        Some(_) => Err("`ground_noise` must be between 0 and 10".into()),
+    }
+}
+
 impl LevelTemplate {
     /// How strongly the ground's colours vary over this level, 1 unless its file says (presentation
     /// only, no rule reads it).
@@ -1370,11 +1379,7 @@ pub(super) fn parse_level(
     if parsed.below.as_deref() == Some(id) {
         return Err(err("`below` names the level itself".into()));
     }
-    let ground_noise_pct = match parsed.ground_noise {
-        None => 100,
-        Some(v) if (0.0..=10.0).contains(&v) => (v * 100.0).round() as u16,
-        Some(_) => return Err(err("`ground_noise` must be between 0 and 10".into())),
-    };
+    let ground_noise_pct = ground_noise_pct(parsed.ground_noise).map_err(err)?;
     // A feature its legend names no ground for stands on the ground beside it.
     crate::ground::beside(content, &terrain, &mut ground, floor);
     let mut template = LevelTemplate {
