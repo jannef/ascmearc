@@ -138,10 +138,10 @@ pub(crate) struct Rendering {
     pub visual: VisualTime,
     pub effects: Effects,
     /// How the map reads its light (`Settings::light_mode`) and whether creatures cast shadows
-    /// (`Settings::creature_shadows`), made with the effects.
+    /// (`Settings::shadows`), made with the effects.
     pub light_mode: LightMode,
     pub creature_shadows: bool,
-    /// Whether open cells beside solid terrain are shadowed (`Settings::corner_shadows`).
+    /// Whether open cells beside solid terrain are shadowed (`Settings::shadows`, as above).
     pub corner_shadows: bool,
     /// What the layout last laid out for: glyph animation and the palette, and the content.
     animated: Option<(bool, Palette)>,

@@ -1,7 +1,8 @@
 //! The particle limits (`[limits]`, `assets/data/particles/limits.toml`; docs/design/particles.md
 //! §4.4): what the content may ask for, what one frame may hold, and what each choice of the
-//! player's graphics quality does to those and to the costly passes it draws. Every number is data; what is fixed here is only the
-//! ceilings a limits file may not pass, so a typing mistake cannot ask the GPU for gigabytes.
+//! player's graphics quality does to those and to the costly passes it draws. Every number is
+//! data; what is fixed here is only the ceilings a limits file may not pass, so a typing mistake
+//! cannot ask the GPU for gigabytes.
 
 use serde::Deserialize;
 

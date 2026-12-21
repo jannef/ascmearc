@@ -92,7 +92,8 @@ which is the path reduced effects take, to the byte.
 - **Dynamic light is never brighter than basic light** (`settings/lighting.rs`): a light lights
   only the cells the game says it reaches, and its 2D shadows stop at walls the player knows.
   The two modes agree at every open cell's centre while every light is steady.
-- **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game has it, steady.
+- **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game
+  has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls
   read as 3D, each face lit by its own open neighbour (the owner, 2026-12-02); a lit object is
   tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
