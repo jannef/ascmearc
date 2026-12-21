@@ -760,7 +760,9 @@ rate can carry. `Q` is at least 0.5 by the vocabulary. `g` is computed with `lib
 - The gain is a straight rise over `attack`, 1 through `hold`, and over `decay` either a
   straight fall or `(e^(−6.9 u) − e^(−6.9)) / (1 − e^(−6.9))` for `u` from 0 to 1: an
   exponential fall of 60 dB that reaches exactly zero at the end. Both are zero at the
-  layer's first and last moment.
+  layer's first and last moment. The exponential is a table of `libm::exp` at every 256th of
+  `u`, made at build time, times the series of `e^−y` to `y⁴` for the rest of the way: off by
+  at most 1.2e-10 and still falling everywhere.
 - `tremolo` multiplies by `1 − depth × (1 − cos(2π rate t)) / 2`: full at the start, smooth.
 - The filters and the DC blocker ring a little past the envelope's end. A rendering is the
   sound's length and 5 ms more, and its last 5 ms are faded by a raised cosine, so **the

@@ -2,57 +2,57 @@
 source: crates/ascmearc-synth/tests/percussion.rs
 expression: report
 ---
-cymbal_crash at 44100: bb390853d7016877
+cymbal_crash at 44100: f931af2867e817df
     176643 samples (4.0055 s), peak 0.4314, rms 0.0297, dc +0.00000, 82554 crossings, centroid 9914 Hz, -18.00 LUFS
-cymbal_crash at 48000: a3ee15a3b38be7e4
+cymbal_crash at 48000: 5f8e1089a8646c0f
     192264 samples (4.0055 s), peak 0.4254, rms 0.0297, dc -0.00000, 83998 crossings, centroid 9914 Hz, -18.00 LUFS
-cymbal_crash at 96000: 26f07f9eb1c939ac
+cymbal_crash at 96000: 6b184371ef61a592
     384528 samples (4.0055 s), peak 0.5012, rms 0.0290, dc -0.00000, 86376 crossings, centroid 9709 Hz, -18.25 LUFS
-tam_tam at 44100: 4ebbcd4daa3e3dbe
+tam_tam at 44100: ea794ba06fc33db9
     335381 samples (7.6050 s), peak 0.4394, rms 0.0575, dc +0.00000, 12448 crossings, centroid 249 Hz, -18.00 LUFS
-tam_tam at 48000: d6fe2187c297a06c
+tam_tam at 48000: 17a812eed20c1a6c
     365040 samples (7.6050 s), peak 0.4385, rms 0.0577, dc -0.00000, 12448 crossings, centroid 247 Hz, -18.00 LUFS
-tam_tam at 96000: d72c620d9da96978
+tam_tam at 96000: 2eaa06050378dfd6
     730080 samples (7.6050 s), peak 0.4511, rms 0.0574, dc -0.00000, 13122 crossings, centroid 253 Hz, -18.00 LUFS
-triangle_roll at 44100: 97c3d7a28e8763e7
+triangle_roll at 44100: da6a15bf9e44cbdf
     185529 samples (4.2070 s), peak 0.3738, rms 0.0358, dc +0.00000, 29674 crossings, centroid 4444 Hz, -18.00 LUFS
-triangle_roll at 48000: 2cb0be368c73f8fa
+triangle_roll at 48000: 6822e9cb3647c6f7
     201936 samples (4.2070 s), peak 0.3738, rms 0.0358, dc -0.00000, 29766 crossings, centroid 4444 Hz, -18.00 LUFS
-triangle_roll at 96000: 7a9ea66cbb314d2d
+triangle_roll at 96000: b4982775163313c5
     403872 samples (4.2070 s), peak 0.3724, rms 0.0358, dc -0.00000, 29966 crossings, centroid 4444 Hz, -18.00 LUFS
-anvil at 44100: 7ee68e6977e94ff8
+anvil at 44100: a7f2d7fdf0dbfb22
     110493 samples (2.5055 s), peak 0.5012, rms 0.0399, dc +0.00000, 4037 crossings, centroid 1424 Hz, -19.40 LUFS
-anvil at 48000: 1235de5ca8177bef
+anvil at 48000: 1926b6731dfd0a5e
     120264 samples (2.5055 s), peak 0.5012, rms 0.0402, dc +0.00000, 4035 crossings, centroid 1424 Hz, -19.34 LUFS
-anvil at 96000: 9ea36e37c286f486
+anvil at 96000: eac373a19ebc4447
     240528 samples (2.5055 s), peak 0.5012, rms 0.0402, dc +0.00000, 4040 crossings, centroid 1423 Hz, -19.34 LUFS
-nibelheim_anvils at 44100: bf5f590631269bdc
+nibelheim_anvils at 44100: e6abc74690406c09
     170778 samples (3.8725 s), peak 0.4680, rms 0.0644, dc +0.00000, 7307 crossings, centroid 1403 Hz, -18.00 LUFS
-nibelheim_anvils at 48000: df807a25b2dbaa01
+nibelheim_anvils at 48000: d10db476eeedc56c
     185880 samples (3.8725 s), peak 0.4713, rms 0.0644, dc -0.00000, 7327 crossings, centroid 1403 Hz, -18.00 LUFS
-nibelheim_anvils at 96000: f123a702d3dbed11
+nibelheim_anvils at 96000: e39782736abee332
     371760 samples (3.8725 s), peak 0.4715, rms 0.0644, dc +0.00000, 7403 crossings, centroid 1403 Hz, -18.00 LUFS
-timpani at 44100: 5c4dada52c083a28
+timpani at 44100: f4aaa5894864a7c1
     132609 samples (3.0070 s), peak 0.5012, rms 0.0444, dc -0.00000, 603 crossings, centroid 126 Hz, -20.42 LUFS
-timpani at 48000: de42380c686119e8
+timpani at 48000: 1492ae11268f50a5
     144336 samples (3.0070 s), peak 0.5012, rms 0.0421, dc -0.00000, 603 crossings, centroid 125 Hz, -20.90 LUFS
-timpani at 96000: 64136af036957cf2
+timpani at 96000: b4067fd94b61028a
     288672 samples (3.0070 s), peak 0.5012, rms 0.0463, dc +0.00000, 603 crossings, centroid 125 Hz, -20.07 LUFS
-bass_drum at 44100: 7fbab2cd356a7ef1
+bass_drum at 44100: 4300230348aa89a5
     64254 samples (1.4570 s), peak 0.5012, rms 0.0851, dc -0.00000, 142 crossings, centroid 58 Hz, -19.72 LUFS
-bass_drum at 48000: bebe20084b6454ed
+bass_drum at 48000: 32ba68a78dfb1d67
     69936 samples (1.4570 s), peak 0.5012, rms 0.0897, dc -0.00000, 148 crossings, centroid 58 Hz, -19.31 LUFS
-bass_drum at 96000: 800bda2d7865f380
+bass_drum at 96000: 8390ba2375b6fa99
     139872 samples (1.4570 s), peak 0.5012, rms 0.0955, dc -0.00000, 142 crossings, centroid 59 Hz, -18.67 LUFS
-glockenspiel at 44100: 7ac20a8d16f79009
+glockenspiel at 44100: b92e6d6cac4b1928
     110493 samples (2.5055 s), peak 0.3903, rms 0.0528, dc +0.00000, 5239 crossings, centroid 1115 Hz, -18.00 LUFS
-glockenspiel at 48000: 53661e9b04c3be4f
+glockenspiel at 48000: 15936f206948ad08
     120264 samples (2.5055 s), peak 0.3870, rms 0.0528, dc +0.00000, 5239 crossings, centroid 1115 Hz, -18.00 LUFS
-glockenspiel at 96000: bb71aac0a0c37080
+glockenspiel at 96000: 64f208ba57788f8b
     240528 samples (2.5055 s), peak 0.3908, rms 0.0528, dc +0.00000, 5239 crossings, centroid 1115 Hz, -18.00 LUFS
-church_bell at 44100: 3629e70f09aef964
+church_bell at 44100: f1df641d4ad6911e
     264865 samples (6.0060 s), peak 0.5012, rms 0.0361, dc +0.00000, 1834 crossings, centroid 280 Hz, -19.41 LUFS
-church_bell at 48000: 220ed0f70e36e11b
+church_bell at 48000: 472857ce6b1531e0
     288288 samples (6.0060 s), peak 0.5012, rms 0.0361, dc -0.00000, 1834 crossings, centroid 280 Hz, -19.41 LUFS
-church_bell at 96000: 382424c283e37b34
+church_bell at 96000: 94181b91a3e95391
     576576 samples (6.0060 s), peak 0.5012, rms 0.0361, dc -0.00000, 1834 crossings, centroid 280 Hz, -19.41 LUFS

@@ -103,7 +103,7 @@
 //! | `sin`, `cos` | the sine's table (`build.rs`), the pans, the tail's fade, the reports' transform, a pluck's tuning |
 //! | `tan` | the filters' and the K-weighting's corners, always under a quarter turn |
 //! | `atan` | the brown noise's power, once a layer; a pluck's low-pass's delay |
-//! | `exp`, `exp2`, `pow` | the envelope's fall, moves and semitones, decibels to gains, a pluck's loss, unison's cents |
+//! | `exp`, `exp2`, `pow` | the envelope's fall's table (`build.rs`), moves and semitones, decibels to gains, a pluck's loss, unison's cents |
 //! | `log2`, `log10` | a move's span in octaves, a loudness in decibels |
 //! | `sqrt` | levels, a pluck's pole |
 //! | `floor`, `ceil`, `round` | phases, lengths, the crush's steps |

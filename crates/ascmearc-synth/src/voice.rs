@@ -1,10 +1,11 @@
 //! The streaming voice: a sound rendered block by block, and [`render`], which makes a whole
 //! rendering and brings it to the mix's loudness.
 //!
-//! Sample `n` is the moment `t = n / rate`. A voice is made once and then fills blocks; filling
-//! a block never allocates, and making one allocates only a sound's echo, room, and plucks'
-//! delay lines, sized from its numbers (`tests/no_alloc.rs`), so a voice can run where the
-//! audio is made. [`render`] is a loop over it.
+//! Sample `n` is the moment `t = n / rate`, divided (not times `1 / rate`): rounded once, so a
+//! moment the data writes lands on its own sample. A voice is made once and then fills blocks;
+//! filling a block never allocates, and making one allocates only a sound's echo, room, and
+//! plucks' delay lines, sized from its numbers (`tests/no_alloc.rs`), so a voice can run where
+//! the audio is made. [`render`] is a loop over it.
 //!
 //! **A layer** is its oscillator, shaped by its envelope, through its low-pass and its
 //! high-pass, then made rough if asked (`crush_rate`, `crush_bits`, `drive`, in that order),
@@ -112,6 +113,8 @@ pub(crate) struct LayerVoice<const N: usize = 1> {
     duty: Duty,
     /// A pitched wave's phase, as a share of 2³².
     phase: u32,
+    /// `1 / rate`: a sample's length in seconds.
+    period: f64,
     noise: Noise,
     held: Held,
     started: bool,
@@ -211,6 +214,7 @@ impl<const N: usize> LayerVoice<N> {
             pitch,
             duty: Duty::new(layer),
             phase: 0,
+            period: 1.0 / rate,
             noise: Noise::new(layer.wave, rate, layer.freq.is_some(), rng),
             held: Held::new(0.0, 0),
             started: false,
@@ -313,7 +317,7 @@ impl<const N: usize> LayerVoice<N> {
             }
             return [gain * noise; N];
         };
-        let step = pitch.scaled(time, ratio) / rate;
+        let step = pitch.scaled(time, ratio) * self.period;
         let reach = osc::reach(step, rate);
         if !self.wave.pitched() {
             let noise = &mut self.noise;

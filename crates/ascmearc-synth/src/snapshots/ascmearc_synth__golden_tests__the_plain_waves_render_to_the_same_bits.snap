@@ -2,39 +2,39 @@
 source: crates/ascmearc-synth/src/golden_tests.rs
 expression: report
 ---
-sine: b3795c92efd8ae64
+sine: bb66826457a92135
   5137 samples (0.1070 s), peak 0.5012, rms 0.1008, dc +0.00000, 89 crossings, centroid 440 Hz, -20.41 LUFS
-triangle: e1729bfeb5544479
+triangle: 7c01b3d4feff5104
   5137 samples (0.1070 s), peak 0.5012, rms 0.0867, dc -0.00000, 44 crossings, centroid 229 Hz, -21.94 LUFS
-saw: 709aa7fe0af7890e
+saw: e851d3693a9770be
   5137 samples (0.1070 s), peak 0.5012, rms 0.0653, dc +0.00000, 89 crossings, centroid 1079 Hz, -23.26 LUFS
 beep: ff5cbd5b0ca57112
   5137 samples (0.1070 s), peak 0.1776, rms 0.1158, dc +0.00000, 179 crossings, centroid 1456 Hz, -18.00 LUFS
-pulse_thin: 69f66a74d90bbfeb
+pulse_thin: 7590dffffcdb1087
   5137 samples (0.1070 s), peak 0.5012, rms 0.0461, dc -0.00000, 566 crossings, centroid 6219 Hz, -23.29 LUFS
-pulse_creak: b7656307ff3a24ad
+pulse_creak: 4d6913cf26a8b50c
   5520 samples (0.1150 s), peak 0.5012, rms 0.0795, dc +0.00000, 45 crossings, centroid 556 Hz, -22.24 LUFS
-slide_repeat: 63351d0ba56e5fb5
+slide_repeat: ad4c6997f97e772a
   10369 samples (0.2160 s), peak 0.2948, rms 0.1095, dc -0.00000, 444 crossings, centroid 1711 Hz, -18.00 LUFS
-jump: e24767ac3373fc8c
+jump: 2de949635a26e8eb
   7489 samples (0.1560 s), peak 0.3665, rms 0.1043, dc -0.00000, 378 crossings, centroid 2075 Hz, -18.00 LUFS
-vibrato_tremolo: e04e8a83ca84cb2a
+vibrato_tremolo: bcfa45b0bc914d3a
   12336 samples (0.2570 s), peak 0.5012, rms 0.0660, dc +0.00000, 2005 crossings, centroid 3298 Hz, -20.34 LUFS
-white: e8e5684529d5a52d
+white: 7c5526f584343c69
   5137 samples (0.1070 s), peak 0.5012, rms 0.0629, dc +0.00000, 2063 crossings, centroid 9872 Hz, -20.71 LUFS
-pink: b83f1fa586d70623
+pink: 646511628b43bee2
   5137 samples (0.1070 s), peak 0.5012, rms 0.0677, dc +0.00000, 834 crossings, centroid 2879 Hz, -22.51 LUFS
-brown: fcb085a2596bc14e
+brown: 53d277977c76a208
   5137 samples (0.1070 s), peak 0.5012, rms 0.1217, dc +0.00000, 107 crossings, centroid 113 Hz, -22.56 LUFS
-white_clocked: 0315532b100ba115
+white_clocked: 793f542fc9a2d6da
   5137 samples (0.1070 s), peak 0.5012, rms 0.0847, dc -0.00000, 178 crossings, centroid 826 Hz, -21.45 LUFS
-pink_clocked: 90b6742d329c9df8
+pink_clocked: 037a491718efaf4c
   5137 samples (0.1070 s), peak 0.5012, rms 0.0801, dc -0.00000, 68 crossings, centroid 351 Hz, -24.04 LUFS
-lfsr: 039bcdd261c318f2
+lfsr: db086b0d03e0275f
   5137 samples (0.1070 s), peak 0.5012, rms 0.1027, dc -0.00000, 157 crossings, centroid 1316 Hz, -19.00 LUFS
-lfsr_short: eb8dfac47db220c2
+lfsr_short: fe5961c884789768
   5137 samples (0.1070 s), peak 0.5012, rms 0.0734, dc -0.00000, 39 crossings, centroid 252 Hz, -24.83 LUFS
-layers: bf2fb6a7c8e26ef9
+layers: 4f58635783ec9687
   18480 samples (0.3850 s), peak 0.5012, rms 0.0638, dc -0.00000, 319 crossings, centroid 2016 Hz, -22.86 LUFS
-hit: b94260c33b5ecf76
+hit: ea35a788614d5541
   2736 samples (0.0570 s), peak 0.5012, rms 0.0624, dc +0.00000, 65 crossings, centroid 1337 Hz, -26.09 LUFS
