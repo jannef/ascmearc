@@ -2210,7 +2210,7 @@ mod tests {
                 0,
                 4 | drop,
                 4 | drop | join,
-                4 | drop | 2 * join
+                4 | drop | (2 * join)
             ],
             "the things standing"
         );

@@ -436,7 +436,7 @@ fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
     // (the font's margin), then two fences: the cell north of them is shaded across their shared
     // edge as in the middle, not lit in a pale seam down the edge.
     for group in [1, 2] {
-        let Some((edge, middle)) = side_by_side([8 | group * CAST_JOIN; 2], 25) else {
+        let Some((edge, middle)) = side_by_side([8 | (group * CAST_JOIN); 2], 25) else {
             return;
         };
         assert!(
@@ -454,7 +454,7 @@ fn things_side_by_side_keep_their_own_shadows_unless_both_join() {
     for casts in [
         [8 | CAST_JOIN, 8],
         [8, 8],
-        [8 | CAST_JOIN, 8 | 2 * CAST_JOIN],
+        [8 | CAST_JOIN, 8 | (2 * CAST_JOIN)],
     ] {
         let Some((edge, middle)) = side_by_side(casts, 25) else {
             return;

@@ -39,7 +39,7 @@ pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> u8 {
         ShadowShape::Run => 2,
         ShadowShape::Box | ShadowShape::Glyph => 0,
     };
-    quarters | group * CAST_JOIN | if drop { CAST_DROP } else { 0 }
+    quarters | (group * CAST_JOIN) | if drop { CAST_DROP } else { 0 }
 }
 
 /// What casts at `p` as the player knows it.
