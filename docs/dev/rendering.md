@@ -92,7 +92,7 @@ which is the path reduced effects take, to the byte.
 - **Dynamic light is never brighter than basic light** (`settings/lighting.rs`): a light lights
   only the cells the game says it reaches, and its 2D shadows stop at walls the player knows.
   The two modes agree at every open cell's centre while every light is steady.
-- **Flat light** (the lowest graphics quality): each cell's light as the game has it, steady.
+- **Flat light** (where the graphics quality's `light` is `flat`): each cell's light as the game has it, steady.
 - **Shape light is lighting, not an effect**: on in both modes and with reduced effects. Walls
   read as 3D, each face lit by its own open neighbour (the owner, 2026-12-02); a lit object is
   tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
@@ -156,7 +156,7 @@ Each has its module's `//!`; these are the rules that are not plain from the cod
   no switch.
 - **Shadowed corners**, **drop shadows**, **wall edges** (`crates/ascmearc-render/src/solid.rs`,
   `render/casts.rs`): from the solid cells as the player perceives them; on at Medium and Max,
-  off at Low and with reduced effects (`Settings::corner_shadows`). Point lights are added whole
+  off in flat light and with reduced effects (`Settings::shadows`). Point lights are added whole
   after the occlusion, as an engine shades only the ambient term.
 - **Altar halo** (`ui/altar_halo.rs`): a living altar's glyph glows in its light's colour. None
   for an altar spent, without a record, remembered, or under another glyph. Information: no

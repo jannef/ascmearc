@@ -29,6 +29,7 @@ impl Client {
     /// settings' defaults and nowhere to write them, the saves where `args` say, and no
     /// screen open (`open_startup_screens` opens what `args` ask for).
     pub(crate) fn for_test(args: &Args, content: Arc<Content>, run: Option<Game>) -> Self {
+        let quality = (content.particles().limits()).quality(Settings::default().graphics_quality);
         Self {
             args: args.clone(),
             capture: None,
@@ -56,7 +57,7 @@ impl Client {
             overlays: Tracked::default(),
             screens: Tracked::default(),
             console: Console::default(),
-            rendering: Rendering::new(args, &Settings::default(), FONT.clone()),
+            rendering: Rendering::new(args, &Settings::default(), &quality, FONT.clone()),
             drawn: crate::ui::Drawn::default(),
             follow: steps::Follow::default(),
             map: MapPresentation::default(),

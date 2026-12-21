@@ -237,8 +237,15 @@ text = "Basic"
 [lighting_basic_preset]
 text = "Basic (preset)"
 
+# Lighting the graphics quality draws no more than basic, or flat (the game's light as it is).
+[lighting_basic_quality]
+text = "Basic (quality)"
+
 [lighting_dynamic]
 text = "Dynamic"
+
+[lighting_flat_quality]
+text = "Flat (quality)"
 
 [lighting_help]
 text = "Basic: light per cell, smoothed. Dynamic: lights drawn per pixel."
@@ -262,6 +269,10 @@ text = "Off"
 # A switch the reduced-effects preset overrides.
 [off_preset]
 text = "Off (preset)"
+
+# A switch the graphics quality overrides: its pass is not drawn at that quality.
+[off_quality]
+text = "Off (quality)"
 
 [on]
 text = "On"

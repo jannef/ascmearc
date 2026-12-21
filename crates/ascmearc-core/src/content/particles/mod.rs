@@ -23,7 +23,7 @@ pub use kind::{
     ALPHA_POINTS, AlphaPoint, COLORS, GLYPHS, GlyphPick, Lean, ParticleKind, ParticleLayer,
     THEN_COUNT,
 };
-pub use limits::{GraphicsQuality, ParticleLimits, QualityLimits};
+pub use limits::{DrawnLight, GraphicsQuality, ParticleLimits, QualityLimits};
 pub(super) use load::load;
 pub use mask::{CONTENT_MASKS, ContentMask, MaskSet};
 pub(super) use placement::Host;
