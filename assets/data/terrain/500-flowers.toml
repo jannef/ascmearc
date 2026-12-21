@@ -7,7 +7,8 @@ glyph = "*"
 snow_hides = 5
 fg = "#f0b4dc"
 bg = "#22401a"
-tint = 0.08
+noise = "lush"
+petals = true
 step_noise = 70
 
 # In bloom from the mouse-ear through summer, fading in the ruska, withered stalks from the

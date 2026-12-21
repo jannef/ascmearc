@@ -153,8 +153,9 @@ known trap wins over both (#983).
 
 Each has its module's `//!`; these are the rules that are not plain from the code.
 
-- **Ground tint** (`ui/ground_tint.rs`): a pure function of the level position; not an effect,
-  no switch.
+- **Ground noise** (`ui/ground_noise.rs`, `console.wgsl`'s `ground_noise`): generic noise
+  fields keyed to the level position, which each terrain's profile in data gives its meaning;
+  the shader knows no terrain. Not an effect, no switch; the terminal draws flat colours.
 - **Shadowed corners**, **drop shadows**, **wall edges** (`crates/ascmearc-render/src/solid.rs`,
   `render/casts.rs`): from the solid cells as the player perceives them; on at Medium and Max,
   off in flat light and with reduced effects (`Settings::shadows`). Point lights are added whole

@@ -7,5 +7,5 @@ glyph = "⋅"
 snow_hides = 5
 fg = "#a89e8a"
 bg = "#2b2822"
-tint = 0.06
+noise = "stone"
 step_noise = 110

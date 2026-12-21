@@ -327,6 +327,7 @@ impl Rendering {
                 air_color: [0.0; 3],
                 snow_color: [0.0; 3],
                 snow_shade: [0.0; 3],
+                ground: Default::default(),
             }
         };
         let screen = Rect::from_corners(Vec2::ZERO, layout.window.as_vec2());
@@ -345,6 +346,7 @@ impl Rendering {
             air_color: grid.air.map_or([0.0; 3], |(_, color)| color),
             snow_color: grid.snow[0],
             snow_shade: grid.snow[1],
+            ground: grid.ground,
             ..params(
                 &grid.console,
                 grid.origin,
@@ -455,15 +457,15 @@ fn pack_cells(
             ]
         })
         .collect();
-    let snow = console.snow().as_flattened().to_vec();
+    let ground = console.ground().as_flattened().to_vec();
     // An empty console still needs one (transparent) texel.
     let size = [console.cols().max(1), console.rows().max(1)];
     let bytes = (size[0] * size[1] * 4) as usize;
     for data in [&mut glyphs, &mut fg, &mut bg, &mut anims] {
         data.resize(bytes, 0);
     }
-    let snow = match snow.iter().any(|&b| b != 0) {
-        true => snow,
+    let ground = match ground.iter().any(|&b| b != 0) {
+        true => ground,
         false => Vec::new(),
     };
     frontend::Cells {
@@ -472,7 +474,7 @@ fn pack_cells(
         fg,
         bg,
         anims,
-        snow,
+        ground,
         shiny,
     }
 }

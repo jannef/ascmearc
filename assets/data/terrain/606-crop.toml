@@ -8,7 +8,7 @@ glyph = '"'
 snow_hides = 12
 fg = "#d2bc5a"
 bg = "#2a2812"
-tint = 0.1
+noise = "straw"
 # Wading through standing barley: slow and rustling.
 move_cost = 130
 step_noise = 120

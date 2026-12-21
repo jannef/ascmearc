@@ -101,8 +101,8 @@ struct ConsoleLayer {
     fg: Texels,
     bg: Texels,
     anims: Texels,
-    /// The snow on the cells ([`Cells::snow`](ascmearc_engine::Cells::snow)).
-    snow: Texels,
+    /// The ground on the cells ([`Cells::ground`](ascmearc_engine::Cells::ground)).
+    ground: Texels,
     /// The shiny cells ([`Cells::shiny`](ascmearc_engine::Cells::shiny)), a highlight draw's
     /// instance each.
     shiny: Growing,
@@ -122,7 +122,7 @@ impl ConsoleLayer {
             fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
             bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
             anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
-            snow: Texels::new(device, "console snow", TextureFormat::Rg8Uint),
+            ground: Texels::new(device, "console ground", TextureFormat::Rgba8Uint),
             shiny: Growing::new("shiny cells", wgpu::BufferUsages::VERTEX),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
@@ -493,9 +493,9 @@ impl Renderer {
                     layer.fg.set(gpu, cells.size, &cells.fg),
                     layer.bg.set(gpu, cells.size, &cells.bg),
                     layer.anims.set(gpu, cells.size, &cells.anims),
-                    match cells.snow.is_empty() {
-                        true => (layer.snow).set(gpu, cells.size, &vec![0; cells.anims.len() / 2]),
-                        false => layer.snow.set(gpu, cells.size, &cells.snow),
+                    match cells.ground.is_empty() {
+                        true => (layer.ground).set(gpu, cells.size, &vec![0; cells.anims.len()]),
+                        false => layer.ground.set(gpu, cells.size, &cells.ground),
                     },
                 ];
                 let words = cells.shiny.as_flattened().iter();
@@ -692,7 +692,7 @@ impl Renderer {
                     (16, view(&self.sdf)),
                     (17, view(&self.solid.field)),
                     (18, view(&self.solid.cells)),
-                    (19, view(&layer.snow)),
+                    (19, view(&layer.ground)),
                     (20, view(&self.compose.sky)),
                     (21, view(&self.compose.taken)),
                     (24, view(&self.sky_shadows.buffer)),
@@ -712,7 +712,7 @@ impl Renderer {
                 (6, self.glyph_looks.buffer.as_entire_binding()),
                 (17, view(&self.solid.field)),
                 (18, view(&self.solid.cells)),
-                (19, view(&self.map.snow)),
+                (19, view(&self.map.ground)),
                 (20, view(&self.compose.sky)),
                 (21, view(&self.compose.taken)),
                 (24, view(&self.sky_shadows.buffer)),

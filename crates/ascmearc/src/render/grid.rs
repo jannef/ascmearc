@@ -42,8 +42,11 @@ pub struct MapGrid {
     pub air: Option<([f32; 2], [f32; 3])>,
     /// The snow's linear colours for the shader, in full light and in shade
     /// (`ConsoleParams::snow_*`; `[snow]` in `data/weather.toml`), with the snow on the cells
-    /// (`Console::set_snow`).
+    /// (`Console::set_ground`).
     pub snow: [[f32; 3]; 2],
+    /// The ground's noise profiles for the shader (`ConsoleParams::ground`), which the cells
+    /// name (`Console::set_ground`).
+    pub ground: [[f32; 4]; 2 * crate::frontend::GROUND_PROFILES],
 }
 
 impl MapGrid {

@@ -103,7 +103,7 @@ fn drawn_with(
         bg: [255; 4].repeat(n),
         anims: vec![0; 4 * n],
         shiny: Vec::new(),
-        snow: Vec::new(),
+        ground: Vec::new(),
     });
     let size = [COLS + 2, ROWS + 2];
     let texels = (size[0] * size[1]) as usize;

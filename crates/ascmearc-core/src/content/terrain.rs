@@ -1,11 +1,13 @@
 //! Terrain definitions (`assets/data/terrain/`).
 
+use super::ContentError;
 use super::action::{BASE_TURN, price};
 use super::anim::GlyphAnim;
 use super::level::LevelKind;
 use super::light::LightId;
 use super::overworld::Landscape;
 use super::particles::Placement;
+use super::table::{Ref, Table};
 use crate::chunk::CHUNK;
 use crate::color::Rgb;
 use crate::dice::Dice;
@@ -120,10 +122,14 @@ pub(super) struct TerrainSpec {
     /// position (a space draws none), e.g. hairline cracks in thin ice.
     #[serde(default)]
     pub variants: String,
-    /// Presentation-only: how far its colours vary from cell to cell, 0 (none, the default) to
-    /// [`MAX_TINT`].
+    /// Presentation-only: how the map varies its colours over the land, a [`GroundNoise`] of
+    /// `data/ground_noise.toml` by name; none by default.
     #[serde(default)]
-    pub tint: f32,
+    pub noise: Option<Ref<GroundNoise>>,
+    /// Presentation-only: its glyph keeps its hue under the noise, only lightening and
+    /// darkening (a flower's petals); default false.
+    #[serde(default)]
+    pub petals: bool,
     /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1.
     #[serde(default)]
     pub shine: f32,
@@ -478,8 +484,45 @@ impl Seasons {
     }
 }
 
-/// The most a terrain's `tint` may be: its colours stay within this share of themselves.
-pub const MAX_TINT: f32 = 0.2;
+/// Presentation-only (`data/ground_noise.toml`): a terrain's colours varied over the land by the map shader's noise
+/// fields (`console.wgsl`'s `ground_noise`), keyed to level position: its background's linear
+/// colour is multiplied by `low` where the noise is low, by `high` where it is high, and by a
+/// blend between (dry and lush grass, dry and wet earth, clean and sooty stone); its glyph's by
+/// the blend at its cell's middle, or by that blend's brightness only for petals. The noise is the broad field, with `fine` of the fine one
+/// blended in.
+#[derive(Clone, Debug, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct GroundNoise {
+    pub id: String,
+    pub low: [f32; 3],
+    pub high: [f32; 3],
+    #[serde(default)]
+    pub fine: f32,
+}
+
+super::table::record!(GroundNoise = "ground noise");
+
+/// Parses `data/ground_noise.toml`: each factor of `low` and `high` within 0 to 3, and `fine`
+/// within 0 to 1.
+pub(super) fn parse_noise(file: &str, text: &str) -> Result<Table<GroundNoise>, ContentError> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct NoiseFile {
+        noise: Vec<GroundNoise>,
+    }
+    let err = |m: String| ContentError::new(file, m);
+    let parsed: NoiseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    if let Some(n) = parsed.noise.iter().find(|n| {
+        !(n.low.iter().chain(&n.high)).all(|f| (0.0..=3.0).contains(f))
+            || !(0.0..=1.0).contains(&n.fine)
+    }) {
+        return Err(err(format!(
+            "ground noise `{}`: factors must be between 0 and 3, `fine` between 0 and 1",
+            n.id
+        )));
+    }
+    Table::new(parsed.noise.into_iter().map(|n| (file, n)))
+}
 
 /// A resolved terrain definition.
 #[derive(Clone, Debug)]
@@ -497,9 +540,10 @@ pub struct TerrainDef {
     /// Presentation-only: glyphs the map draws in place of `glyph`, one per cell
     /// ([`TerrainDef::glyph_at`]); empty: always `glyph`.
     pub variants: Vec<char>,
-    /// Presentation-only: how far the map varies its colours from cell to cell, by a hash of
-    /// the cell's position (`ui/ground_tint.rs` in the client); 0 never.
-    pub tint: f32,
+    /// Presentation-only: how the map varies its colours over the land; `None` never.
+    pub noise: Option<Ref<GroundNoise>>,
+    /// Presentation-only: its glyph keeps its hue under the noise (a flower's petals).
+    pub petals: bool,
     /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
     /// highlights on it (docs/dev/rendering.md "Painted highlights").
     pub shine: f32,
@@ -764,5 +808,26 @@ impl TerrainDef {
             && !self.is_closed_door()
             && !self.is_open_door()
             && self.chest.is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_ground_noise_unknown_or_out_of_range_is_refused() {
+        crate::test_support::refused(&[
+            (
+                "data/terrain/490-grass.toml",
+                "noise = \"lush\"",
+                "noise = \"nope\"",
+                "unknown ground noise `nope`",
+            ),
+            (
+                "data/ground_noise.toml",
+                "low = [1.5, 0.7, 0.05]",
+                "low = [3.5, 0.7, 0.05]",
+                "ground noise `lush`: factors must be between 0 and 3",
+            ),
+        ]);
     }
 }

@@ -66,7 +66,7 @@ fn map(inked: bool, object: bool, tilt: f32) -> Frame {
         fg: BLACK.repeat(4),
         bg: BLACK.repeat(4),
         anims: vec![0; 16],
-        snow: Vec::new(),
+        ground: Vec::new(),
         shiny: Vec::new(),
     };
     if inked {
@@ -187,7 +187,8 @@ fn snow_on_a_wall_leaves_its_body_dim() {
     let snowy = |tilt| {
         let mut frame = map(true, false, tilt);
         frame.map.params.snow_color = [1.0; 3];
-        frame.map.cells.as_mut().unwrap().snow = [0, 0, 255, 0, 0, 0, 0, 0].to_vec();
+        frame.map.cells.as_mut().unwrap().ground =
+            [[0; 4], [255, 0, 0, 0], [0; 4], [0; 4]].concat();
         let grid = with_flags(grid(FROM_LEFT), &[([2, 1], WALL), ([1, 1], WALL)]);
         TestLight::Grid(grid).put(&mut frame);
         drawn(&gpu, &frame)[16 + 4][0]

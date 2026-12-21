@@ -7,6 +7,7 @@ glyph = "⋅"
 snow_hides = 2
 fg = "#867e6f"
 bg = "#181715"
+noise = "stone"
 # The dust deadens steps.
 step_noise = 70
 

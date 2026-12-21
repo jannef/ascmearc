@@ -288,6 +288,7 @@ content! {
         table item_classes: ItemClassDef => all=item_classes one=item_class id=item_class_id;
         table slots: SlotDef => all=slots one=slot id=slot_id;
         table sizes: SizeDef => all=sizes one=size id=size_index;
+        table ground_noise: GroundNoise => all=ground_noise;
         table rod_effects: RodEffect => all=rod_effects one=rod_effect id=rod_effect_index;
         table parts: PartDef => all=part_defs id=part_id;
         table terrain: TerrainDef => all=terrain_defs one=terrain id=terrain_id;
@@ -327,6 +328,7 @@ content! {
             content.load_lights(files)?;
             content.load_vision(files)?;
             content.sizes = files.one("data/sizes.toml", size::parse)?;
+            content.ground_noise = files.one("data/ground_noise.toml", terrain::parse_noise)?;
             content.creature_rarities =
                 files.one("data/creature_rarities.toml", creature_rarity::parse)?;
             content.skills = SkillBook::parse_table(files.table("skills"))?;

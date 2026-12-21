@@ -89,16 +89,6 @@ impl Content {
                     spec.id
                 )));
             }
-            if !(0.0..=super::terrain::MAX_TINT).contains(&spec.tint) {
-                return Err(ContentError::new(
-                    file,
-                    format!(
-                        "terrain `{}`: `tint` must be between 0 and {}",
-                        spec.id,
-                        super::terrain::MAX_TINT
-                    ),
-                ));
-            }
             if !(0.0..=1.0).contains(&spec.shine) {
                 return Err(err(format!(
                     "terrain `{}`: `shine` must be between 0 and 1",
@@ -135,7 +125,8 @@ impl Content {
                 noun: spec.noun,
                 glyph: spec.glyph,
                 variants: spec.variants.chars().collect(),
-                tint: spec.tint,
+                noise: spec.noise,
+                petals: spec.petals,
                 shine: spec.shine,
                 facets: spec.facets,
                 fg: spec.fg,

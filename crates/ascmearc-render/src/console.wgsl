@@ -88,6 +88,8 @@ struct ConsoleParams {
     // The snow on the ground (`snow_on`): its linear colour in full light and in shade.
     snow_color: vec4<f32>,
     snow_shade: vec4<f32>,
+    // The ground's noise profiles (`ground_noise`), two rows each.
+    ground: array<vec4<f32>, 32>,
 }
 
 // A cell whose foreground alpha is below this is an object, lit by shape light
@@ -146,8 +148,9 @@ const GLINT_GAIN: f32 = 0.5;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
-// The snow on the cells (`Cells::snow`): its depth in 2 mm, and what it does to the glyph.
-@group(1) @binding(19) var snow_cells: texture_2d<u32>;
+// The ground on the cells (`Cells::ground`): the snow's depth in 2 mm and what it does to the
+// glyph, then the glyph's and the background's noise profile plus one.
+@group(1) @binding(19) var ground_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (red, green, blue; none on the ink of a thing as
 // tall as the shadow there or taller), and what the ground keeps under the drop shadows (alpha).
@@ -169,7 +172,7 @@ const SNOW_CONTRAST: f32 = 0.4;
 const SNOW_INK: f32 = 0.12;
 
 // Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
-fn snow_noise(p: vec2<f32>) -> f32 {
+fn level_noise(p: vec2<f32>) -> f32 {
     let i = vec2<i32>(floor(p));
     let f = p - floor(p);
     let u = f * f * (3.0 - 2.0 * f);
@@ -180,11 +183,30 @@ fn snow_noise(p: vec2<f32>) -> f32 {
     return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
 }
 
+// The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
+// profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
+// cells across and a fine one about `GROUND_FINE`, each turned off the grid's axes so no row or
+// column shows. Profile `k` (plus one) reads their blend, drawn apart into patches, as a point
+// between its two rows' factors.
+const GROUND_BROAD: f32 = 8.0;
+const GROUND_FINE: f32 = 2.5;
+// The glyph's profile byte's flag for petals (`ui::PETALS`).
+const PETALS: u32 = 0x80u;
+const GROUND_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
+
+fn ground_noise(at: vec2<f32>, k: u32) -> vec3<f32> {
+    let low = params.ground[2u * k - 2u];
+    let broad = level_noise(GROUND_TURN * at / GROUND_BROAD);
+    let fine = level_noise(transpose(GROUND_TURN) * at / GROUND_FINE + 51.0);
+    let n = smoothstep(0.3, 0.7, mix(broad, fine, low.a));
+    return mix(low.rgb, params.ground[2u * k - 1u].rgb, n);
+}
+
 // The snow's colour at level point `at` (in cells) under `light`: white in full light,
 // blue-white in shade; on a cell out of sight dimmed and greyed as remembered terrain is
 // (`ui::remembered`).
 fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
-    let uneven = 0.96 + 0.08 * snow_noise(at * 4.0);
+    let uneven = 0.96 + 0.08 * level_noise(at * 4.0);
     if !light.lit {
         let c = params.snow_shade.rgb;
         return mix(vec3(dot(c, LUMA)), c, 0.5) * 0.1 * uneven;
@@ -472,6 +494,21 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     var fg = fg_texel.rgb;
     var bg = textureLoad(bg_colors, cell, 0);
     let a = textureLoad(anims, cell, 0);
+    let ground = textureLoad(ground_cells, cell, 0);
+    // In cell widths across and down from the level's origin, so patches are round on the screen.
+    let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
+    let at = (px / params.cell_size + vec2<f32>(params.level_origin)) * aspect;
+    // A glyph varies with its ground as one colour, the noise at its cell's middle; petals
+    // (`PETALS`) only lighten or darken, so a flower keeps its hue in a dry patch.
+    let glyph_noise = ground.b & 0x7fu;
+    if glyph_noise > 0u {
+        let middle = (vec2<f32>(cell) + 0.5 + vec2<f32>(params.level_origin)) * aspect;
+        let f = ground_noise(middle, glyph_noise);
+        fg *= select(f, vec3(dot(f, vec3(1.0 / 3.0))), ground.b >= PETALS);
+    }
+    if ground.a > 0u {
+        bg = vec4(bg.rgb * ground_noise(at, ground.a), bg.a);
+    }
     // Depth blur radius in pixels (0: sharp).
     let blur = min(f32(g.a), BLUR_MAX) * params.blur_px;
 
@@ -549,14 +586,11 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
-    let snow = textureLoad(snow_cells, cell, 0).rg;
+    let snow = ground.rg;
     if snow.r > 0u {
         let cm = f32(snow.r) * 0.2;
-        // In cell widths across and down, so the patches are round on the screen.
-        let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
-        let at = (px / params.cell_size + vec2<f32>(params.level_origin)) * aspect;
         // Patches a cell or two across, ragged at their edges.
-        let spot = 0.7 * snow_noise(at * 0.6) + 0.3 * snow_noise(at * 2.5);
+        let spot = 0.7 * level_noise(at * 0.6) + 0.3 * level_noise(at * 2.5);
         let lies = smoothstep(spot - 0.2, spot + 0.2, cm / SNOW_WHOLE);
         let white = snow_white(at, light);
         bg = vec4(mix(bg.rgb, white, lies), bg.a);

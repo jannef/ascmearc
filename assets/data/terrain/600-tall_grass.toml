@@ -9,7 +9,7 @@ glyph = '"'
 snow_hides = 15
 fg = "#a4c462"
 bg = "#22401a"
-tint = 0.1
+noise = "lush"
 step_noise = 110
 
 # The grass's year (`490-grass.toml`).

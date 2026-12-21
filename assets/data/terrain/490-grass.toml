@@ -11,7 +11,7 @@ glyph = "⋅"
 snow_hides = 3
 fg = "#86ba5c"
 bg = "#22401a"
-tint = 0.1
+noise = "lush"
 # Soft underfoot.
 step_noise = 70
 
