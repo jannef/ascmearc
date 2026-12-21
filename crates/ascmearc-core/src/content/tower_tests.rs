@@ -235,3 +235,24 @@ fn storey_without_below_and_a_below_of_the_wrong_shape_are_refused() {
     // leads to a level with no way back, which is allowed.
     with_top(&map("clearing", 3)).expect("a third storey over the clearing");
 }
+
+#[test]
+fn a_levels_ground_noise_defaults_to_one_and_a_negative_is_refused() {
+    let level = |extra: &str| {
+        let mut text = format!("name = \"T\"\nkind = \"outdoor\"\n{extra}map = '''\n");
+        for _ in 0..22 {
+            text.push_str(&"_".repeat(60));
+            text.push('\n');
+        }
+        text.push_str("'''\n[legend]\n\"_\" = \"air\"\n");
+        text
+    };
+    let strength = |extra: &str| {
+        let content = with_top(&level(extra)).expect("loads");
+        content.level("tower_top").unwrap().ground_noise()
+    };
+    assert_eq!((strength(""), strength("ground_noise = 2.5\n")), (1.0, 2.5));
+    assert_eq!(strength("ground_noise = 0\n"), 0.0);
+    let err = with_top(&level("ground_noise = -1.0\n")).unwrap_err();
+    assert!(err.to_string().contains("`ground_noise`"), "{err}");
+}

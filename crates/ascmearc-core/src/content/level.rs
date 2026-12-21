@@ -181,6 +181,9 @@ struct LevelFile {
     /// How many storeys above `below` it is; default 0, and refused without `below`.
     #[serde(default)]
     storey: u8,
+    /// How strongly the ground's colours vary over the land (presentation-only), scaling every
+    /// `data/ground_noise.toml` profile's lean from 1: 0 flat, 1 the default, up to 10.
+    ground_noise: Option<f32>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -698,6 +701,9 @@ pub struct LevelTemplate {
     pub below: Option<String>,
     /// How many storeys above `below` it stands (the blur's strength); 0 without a `below`.
     pub storey: u8,
+    /// Its ground noise strength in hundredths (100: the profiles as written); see
+    /// [`Self::ground_noise`].
+    pub ground_noise_pct: u16,
     /// Its seal gates and seal-stones (`world/fixtures/seal.rs`): a generated floor's planned
     /// (`mapgen/seals.rs`) and its vaults', a level file's or a vault file's of the run, by their
     /// legends' `mark` (`seal_run.rs`).
@@ -729,6 +735,12 @@ pub(crate) fn has_key_for(
 }
 
 impl LevelTemplate {
+    /// How strongly the ground's colours vary over this level, 1 unless its file says (presentation
+    /// only, no rule reads it).
+    pub fn ground_noise(&self) -> f32 {
+        f32::from(self.ground_noise_pct) / 100.0
+    }
+
     /// Whether a key that opens `lock` is held within `within` ([`has_key_for`]).
     pub fn has_key_for(
         &self,
@@ -1358,6 +1370,11 @@ pub(super) fn parse_level(
     if parsed.below.as_deref() == Some(id) {
         return Err(err("`below` names the level itself".into()));
     }
+    let ground_noise_pct = match parsed.ground_noise {
+        None => 100,
+        Some(v) if (0.0..=10.0).contains(&v) => (v * 100.0).round() as u16,
+        Some(_) => return Err(err("`ground_noise` must be between 0 and 10".into())),
+    };
     // A feature its legend names no ground for stands on the ground beside it.
     crate::ground::beside(content, &terrain, &mut ground, floor);
     let mut template = LevelTemplate {
@@ -1398,6 +1415,7 @@ pub(super) fn parse_level(
         burial,
         below: parsed.below,
         storey: parsed.storey,
+        ground_noise_pct,
         seals: Default::default(),
         no_teleport: false,
     };

@@ -502,6 +502,7 @@ fn make_in(
             burial: None,
             below: None,
             storey: 0,
+            ground_noise_pct: 100,
             seals: Default::default(),
             no_teleport: false,
         };
