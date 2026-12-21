@@ -5,9 +5,9 @@
 //! docs/dev/rendering.md "Light"). Presentation only: no
 //! rule reads it, so it is not in the content fingerprint.
 //!
-//! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band at
-//! least 0 and its fall above 0, together at most 1; the highlights' numbers finite and at
-//! least 0, their `size` and `full` above 0.
+//! Load-time checks: the lean is finite and above 0, every tilt 0 to 1, a wall face's band 0
+//! to 1 and its fall above 0; the highlights' numbers finite and at least 0, their `size` and
+//! `full` above 0.
 
 use super::ContentError;
 use serde::Deserialize;
@@ -28,9 +28,8 @@ pub struct ShapeLight {
     /// The band of a wall's cell, in cells from a face to open space, that the open
     /// neighbour's light lights fully in basic light.
     pub face_band: f32,
-    /// The cells past the band over which that light falls off to none (an eased drop). The
-    /// band and the fall together are at most 1, so the next tile along a row starts where
-    /// this one ends.
+    /// The cells past the band over which that light falls off to none (an eased drop); what
+    /// falls past the far edge never shows, so a band of 1 lights the whole cell.
     pub face_fall: f32,
     /// The painted highlights' look (`[highlights]`; all 0, none, without it).
     pub highlights: Highlights,
@@ -143,10 +142,8 @@ pub(super) fn parse(path: &str, text: &str) -> Result<ShapeLight, ContentError> 
         }
     }
     let face = file.face;
-    if !(face.band >= 0.0 && face.fall > 0.0 && face.band + face.fall <= 1.0) {
-        return Err(err(
-            "[face] `band` is at least 0, `fall` above 0, together at most 1 (cells)".into(),
-        ));
+    if !((0.0..=1.0).contains(&face.band) && face.fall > 0.0) {
+        return Err(err("[face] `band` is 0 to 1, `fall` above 0 (cells)".into()));
     }
     let h = file.highlights;
     if h.numbers().iter().any(|n| !(n.is_finite() && *n >= 0.0)) {
@@ -182,6 +179,11 @@ mod tests {
         let faced = parse("s", &format!("{SHAPE}\n[face]\nband = 0.25\nfall = 0.5\n"));
         let faced = faced.expect("parses");
         assert_eq!((faced.face_band, faced.face_fall), (0.25, 0.5));
+        let whole = parse("s", &format!("{SHAPE}\n[face]\nband = 1\nfall = 0.5\n"));
+        assert_eq!(
+            whole.expect("a face may light the whole cell").face_band,
+            1.0
+        );
     }
 
     #[test]
@@ -194,7 +196,7 @@ mod tests {
             SHAPE.replace("map = 0.3", "map = 0.3\nbevel = 1"),
             SHAPE.replace("lean = 0.2", "lean = 0.2\nbevel = 0.1"),
             format!("{SHAPE}\n[face]\nband = 0.2\nfall = 0\n"),
-            format!("{SHAPE}\n[face]\nband = 0.5\nfall = 0.6\n"),
+            format!("{SHAPE}\n[face]\nband = 1.1\nfall = 0.5\n"),
             format!("{SHAPE}\n[face]\nband = -0.1\nfall = 0.5\n"),
             format!("{SHAPE}\n[face]\nband = 0.5\n"),
         ] {
