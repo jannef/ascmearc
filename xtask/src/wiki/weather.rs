@@ -68,6 +68,15 @@ pub(super) fn snow_falls(content: &Content) -> String {
         mm(u64::from(snow.melt)),
         snow.buries,
     );
+    if snow.tread > 0 {
+        let _ = writeln!(
+            out,
+            "\nEach step packs the snow it lands in: it closes {}% of the gap to {}% of its fresh \
+             depth, keeping all its water.",
+            snow.tread,
+            u32::from(snow.fresh) * 100 / u32::from(snow.packed.max(1)),
+        );
+    }
     out
 }
 

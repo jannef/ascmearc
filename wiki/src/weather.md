@@ -108,12 +108,16 @@ as snow:
 
 ### Tracks and melted patches
 
-Every step into the snow leaves a footprint: yours, and every creature's that walks. A creature
-that [flies](terrain.md#flying) leaves none, and neither does an
-[incorporeal](creature-bodies.md#incorporeal-creatures) one. A trodden cell holds
-only the snow that has fallen since, so a trail across a snowy field shows, and fills in again
-as more snow falls. [Fire](fire.md#how-it-spreads), a burst of heat, and digging melt or clear the
-snow the same way. A track costs as much to walk as the snow around it.
+Every step into the snow packs it down: yours, and every creature's that walks. A creature
+that [flies](terrain.md#flying) leaves no track, and neither does an
+[incorporeal](creature-bodies.md#incorporeal-creatures) one. Each step presses the snow a little
+firmer (see the numbers above), so a busy path sinks lower with every step but never wears
+through to the ground. Packed snow is shallower, so it is quicker to
+walk: a trodden trail costs only what its own depth does. Fresh snow falls on a trail as on the
+rest of the field and fills it in again.
+
+[Fire](fire.md#how-it-spreads), a burst of heat, and digging melt or clear the snow instead: only
+the snow that falls afterwards lies there.
 
 ### Blood on snow
 

@@ -85,6 +85,12 @@ pub struct SnowDef {
     pub settled: u16,
     /// How fast it settles: percent of the gap to `settled` an hour.
     pub settle: u8,
+    /// Snow trodden firm, in kg/m³: what steps pack it toward.
+    #[serde(default)]
+    pub packed: u16,
+    /// How much a step packs it: percent of the gap to `packed` (none by default).
+    #[serde(default)]
+    pub tread: u8,
     /// Melting: µm of water per degree above 0 °C a day (the degree-day factor).
     pub melt: u32,
     /// Snow fallen since blood was spilled that hides it, in cm.
@@ -120,8 +126,11 @@ impl SnowDef {
         if self.fresh == 0 || self.settled < self.fresh {
             return Err("[snow]: `fresh` must be above 0 and `settled` at least `fresh`".into());
         }
-        if self.settle > 100 {
-            return Err("[snow]: `settle` is a percent (0 to 100)".into());
+        if self.tread > 0 && self.packed < self.settled {
+            return Err("[snow]: steps pack the snow to `packed`, at least `settled`".into());
+        }
+        if self.settle > 100 || self.tread > 100 {
+            return Err("[snow]: `settle` and `tread` are percents (0 to 100)".into());
         }
         let ordered = self.band.windows(2).all(|w| w[0].from < w[1].from);
         if self.band.is_empty() || !ordered || self.band[0].from == 0 {
