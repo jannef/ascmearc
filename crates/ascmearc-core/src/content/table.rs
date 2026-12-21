@@ -299,6 +299,18 @@ impl<T: Record> Ref<T> {
         Vec::<Self>::deserialize(d).map(|refs| refs.into_iter().map(Self::id).collect())
     }
 
+    /// [`Ref::ids`] of a list that names each row once: a name listed twice is refused.
+    pub(super) fn once<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<T::Id>, D::Error> {
+        let names = Vec::<String>::deserialize(d)?;
+        if let Some(twice) = (names.iter().enumerate()).find(|&(i, n)| names[..i].contains(n)) {
+            return Err(D::Error::custom(format!("`{}` is listed twice", twice.1)));
+        }
+        let ids = names
+            .iter()
+            .map(|name| find::<T>(name).map_err(D::Error::custom));
+        ids.collect()
+    }
+
     /// Reads a name a `T` has, kept as written (for a `String` or an `Option<String>` field).
     pub(super) fn name<'de, D, N>(d: D) -> Result<N, D::Error>
     where
@@ -466,8 +478,6 @@ pub(crate) use rules;
 pub(super) mod tests {
     use super::*;
 
-    /// Names `rows` in the load running, as their table did (another file's tests read a `Ref`
-    /// to them so).
     /// Runs `load` in the load around it, or in [`in_builtin`] if there is none (a test's
     /// table that a test's other file then names).
     pub(in crate::content) fn within<R>(load: impl FnOnce() -> R) -> R {
@@ -477,6 +487,8 @@ pub(super) mod tests {
         }
     }
 
+    /// Names `rows` in the load running, as their table did (another file's tests read a `Ref`
+    /// to them so).
     pub(in crate::content) fn named<T: Record>(rows: &[T]) {
         let mut table = Table::<T>::default();
         for row in rows {
@@ -484,10 +496,10 @@ pub(super) mod tests {
         }
     }
 
-    /// Runs `load` in a load of its own with the built-in content's tables named (a test's
-    /// lone file reads its `Ref`s so).
     use super::super::CreatureDef;
 
+    /// Runs `load` in a load of its own with the built-in content's tables named (a test's
+    /// lone file reads its `Ref`s so).
     pub(in crate::content) fn in_builtin<R>(load: impl FnOnce() -> R) -> R {
         let c = crate::test_support::builtin();
         super::scope(|| {

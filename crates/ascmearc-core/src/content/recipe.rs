@@ -16,7 +16,7 @@
 //! professions share: each one's line in the abilities menu, and the bands ([`RecipeSettings`]).
 //! Recipes are known by skill value (`from`), never learned: there is no state.
 
-use super::table::{Ref, Table};
+use super::table::{Keyed, Ref, Table};
 use super::{Content, ContentError, Landscape, MaterialDef, MaterialId, ObjectDef, ObjectId};
 use super::{SkillDef, TerrainDef, TerrainId};
 use crate::dice::Dice;
@@ -510,7 +510,7 @@ struct RecipeSpec {
     #[serde(default, deserialize_with = "Ref::<super::RaceDef>::name")]
     race: Option<String>,
     #[serde(default)]
-    finer: BTreeMap<String, BTreeMap<String, u8>>,
+    finer: BTreeMap<String, Keyed<MaterialDef, u8>>,
 }
 
 #[derive(Deserialize)]
@@ -915,9 +915,8 @@ fn resolve(spec: RecipeSpec, skill: SkillId, content: &Content) -> Result<Recipe
         let part = part_index(content, object, name)
             .ok_or_else(|| format!("`{named}` has no part `{name}`"))?;
         let made_of = def.made_of(part);
-        for (material, &points) in by {
-            let m = (content.material_id(material))
-                .ok_or_else(|| format!("finer `{name}`: unknown material `{material}`"))?;
+        for &(m, points) in &by.0 {
+            let material = &content.material(m).id;
             if !made_of.contains(&m) {
                 return Err(format!(
                     "finer `{name}`: `{material}` is not what it may be made of"

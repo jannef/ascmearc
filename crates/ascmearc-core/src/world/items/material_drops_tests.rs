@@ -403,8 +403,12 @@ fn the_loader_refuses_what_would_drop_nothing_or_the_wrong_thing() {
     let at = "data/drops/beast.toml";
     let bone = "material = \"bone\"";
     assert!(refused(at, &row("material = \"ruby\"", "1", 50)).contains("is a gem"));
-    assert!(refused(at, &row("object = \"no_such\"", "1", 50)).contains("no object"));
-    assert!(refused(at, &row("material = \"no_such\"", "1", 50)).contains("no material"));
+    assert!(
+        refused(at, &row("object = \"no_such\"", "1", 50)).contains("unknown object `no_such`")
+    );
+    assert!(
+        refused(at, &row("material = \"no_such\"", "1", 50)).contains("unknown material `no_such`")
+    );
     assert!(refused(at, &row("material = \"paper\"", "1", 50)).contains("no group"));
     assert!(refused(at, &row(bone, "1d", 50)).contains("dice"));
     assert!(refused(at, &row(bone, "1", 0)).contains("not 1 to 100"));

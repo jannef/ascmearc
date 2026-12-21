@@ -9,7 +9,7 @@
 //! 0 (`ease` may be 0: at once), and the water's wavelength above 0.
 
 use super::table::Ref;
-use super::{Content, ContentError, StatusDef, StatusId};
+use super::{ContentError, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// The whole view's sway, by what makes it.
@@ -57,7 +57,8 @@ struct File {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct ReelRow {
-    statuses: Vec<Ref<StatusDef>>,
+    #[serde(deserialize_with = "Ref::<StatusDef>::once")]
+    statuses: Vec<StatusId>,
     pixels: [f32; 2],
     seconds: f32,
     ease: f32,
@@ -86,7 +87,7 @@ fn check(table: &str, m: &SwayMotion) -> Result<(), String> {
 }
 
 /// Parses and checks `data/sway.toml` against the loaded statuses.
-pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<ViewSway, ContentError> {
+pub(super) fn parse(path: &str, text: &str) -> Result<ViewSway, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     let reel = match file.reel {
@@ -98,15 +99,10 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<ViewSwa
                 ease: row.ease,
             };
             check("reel", &motion).map_err(err)?;
-            let mut statuses = Vec::new();
-            for id in row.statuses.iter().map(|s| s.id()) {
-                let name = &content.status(id).id;
-                if statuses.contains(&id) {
-                    return Err(err(format!("[reel]: status `{name}` is listed twice")));
-                }
-                statuses.push(id);
-            }
-            Some(Reel { statuses, motion })
+            Some(Reel {
+                statuses: row.statuses,
+                motion,
+            })
         }
     };
     let water = match file.water {
@@ -142,22 +138,21 @@ mod tests {
     #[test]
     fn reads_both_sways_and_names_their_statuses() {
         let c = content();
-        let sway = super::super::table::tests::in_builtin(|| parse("sway.toml", SWAY, &c))
-            .expect("parses");
+        let sway =
+            super::super::table::tests::in_builtin(|| parse("sway.toml", SWAY)).expect("parses");
         let reel = sway.reel.expect("a reel");
         assert_eq!(reel.statuses, vec![c.status_id("stunned").unwrap()]);
         assert_eq!(reel.motion.pixels, [1.5, 1.0]);
         let water = sway.water.expect("a waver");
         assert_eq!((water.wavelength, water.motion.ease), (240.0, 1.5));
         assert_eq!(
-            super::super::table::tests::in_builtin(|| parse("sway.toml", "", &c)),
+            super::super::table::tests::in_builtin(|| parse("sway.toml", "")),
             Ok(ViewSway::default())
         );
     }
 
     #[test]
     fn refuses_unknown_statuses_and_bad_numbers() {
-        let c = content();
         for bad in [
             SWAY.replace("\"stunned\"", "\"giddy\""),
             SWAY.replace("\"stunned\"", "\"stunned\", \"stunned\""),
@@ -168,7 +163,7 @@ mod tests {
             SWAY.replace("ease = 1\n", "ease = 1\nspeed = 2\n"),
         ] {
             assert!(
-                super::super::table::tests::in_builtin(|| parse("sway.toml", &bad, &c)).is_err(),
+                super::super::table::tests::in_builtin(|| parse("sway.toml", &bad)).is_err(),
                 "{bad}"
             );
         }

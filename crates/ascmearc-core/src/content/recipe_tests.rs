@@ -637,6 +637,10 @@ fn the_pipe_is_a_halflings_and_its_wood_and_trim_make_it_finer() {
             "has no part `hilt`",
         ),
         row(
+            "[recipe.finer]\nmain = { mithrill = 1 }\n",
+            "unknown material `mithrill`",
+        ),
+        row(
             "[recipe.finer]\nmain = { wood = 1 }\n",
             "`wood` is not what it may be made of",
         ),

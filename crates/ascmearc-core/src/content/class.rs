@@ -81,7 +81,8 @@ struct ClassSpec {
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct SkillChoiceSpec {
-    skills: Vec<Ref<super::SkillDef>>,
+    #[serde(deserialize_with = "Ref::<super::SkillDef>::once")]
+    skills: Vec<SkillId>,
     dice: Dice,
 }
 
@@ -262,15 +263,12 @@ impl ClassDef {
         let skill_choice = match spec.skill_choice {
             None => None,
             Some(choice) => {
-                let mut picks = Vec::with_capacity(choice.skills.len());
-                for skill in choice.skills.iter().map(|s| s.id()) {
-                    if skills.iter().any(|&(s, _)| s == skill) || picks.contains(&skill) {
-                        let name = &content.skill(skill).id;
-                        return Err(err(format!(
-                            "class `{id}`: skill_choice: `{name}` is named twice or is one of its skills"
-                        )));
-                    }
-                    picks.push(skill);
+                let mut picks = choice.skills;
+                if let Some(&own) = picks.iter().find(|&&p| skills.iter().any(|&(s, _)| s == p)) {
+                    let name = &content.skill(own).id;
+                    return Err(err(format!(
+                        "class `{id}`: skill_choice: `{name}` is one of its skills"
+                    )));
                 }
                 if picks.len() < 2 {
                     return Err(err(format!(
@@ -803,6 +801,19 @@ mod tests {
             (
                 format!("{ONE}skills = {{ juggling = 5 }}\n"),
                 "unknown skill `juggling`",
+            ),
+            (
+                format!(
+                    "{ONE}skill_choice = {{ skills = [\"alchemy\", \"alchemy\"], dice = \"4\" }}\n"
+                ),
+                "`alchemy` is listed twice",
+            ),
+            (
+                format!(
+                    "{ONE}skills = {{ alchemy = 5 }}\n\
+                     skill_choice = {{ skills = [\"alchemy\", \"woodcraft\"], dice = \"4\" }}\n"
+                ),
+                "skill_choice: `alchemy` is one of its skills",
             ),
             (
                 format!("{ONE}weapon_skills = {{ wands = 10 }}\n"),

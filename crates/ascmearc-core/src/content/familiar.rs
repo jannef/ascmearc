@@ -83,7 +83,7 @@ impl FamiliarTier {
 #[serde(deny_unknown_fields)]
 pub(super) struct File {
     names: Vec<String>,
-    touch: String,
+    touch: super::Ref<super::SpellData>,
     nose: i32,
     rung_grade: u8,
     graded_rungs: u8,
@@ -216,17 +216,14 @@ impl super::table::Rules for FamiliarRules {
                 spell.id
             ));
         }
-        let touch = (content.spell_id(&file.touch))
-            .filter(|&s| {
-                let spell = content.spell(s);
-                spell.kind == SpellPurpose::Hex && spell.effect.status.is_some()
-            })
-            .ok_or_else(|| {
-                format!(
-                    "`touch`: `{}` is no hex spell that lays a status",
-                    file.touch
-                )
-            })?;
+        let touch = file.touch.id();
+        let spell = content.spell(touch);
+        if spell.kind != SpellPurpose::Hex || spell.effect.status.is_none() {
+            return Err(format!(
+                "`touch`: `{}` is no hex spell that lays a status",
+                spell.id
+            ));
+        }
         for id in [&file.template.good, &file.template.evil]
             .into_iter()
             .flatten()

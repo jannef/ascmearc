@@ -147,15 +147,16 @@ content! {
         pub(super) campaigns: Table<CampaignDef>,
         /// The declared creature traits (`data/traits/`).
         pub(super) traits: Traits,
-        /// The hand-made levels, in file order.
+        /// The hand-made levels, in id order.
         pub(super) levels: Table<LevelTemplate>,
         /// Each campaign's world (its `data/world.toml`, `world_data.rs`), in campaign order.
         pub(super) worlds: Vec<WorldDef>,
         /// The burial chains (`burial.rs`), each its levels from the churchyard
         /// down, by the chain's id.
         pub(super) burial_chains: BTreeMap<String, Vec<String>>,
-        /// In file order.
+        /// In id order.
         pub(super) scenarios: Table<ScenarioDef>,
+        /// In id order.
         pub(super) dungeons: Table<DungeonDef>,
         /// The default odds of a draw, `data/dungeons.toml`'s
         /// `[defaults]`; `None` without them (then no area may give a danger).
@@ -481,7 +482,7 @@ content! {
             content.load_objects(files)?;
             // The armour hindrance (`[somatic]` of the spells' cost table) after the item classes.
             let path = "data/spells.toml";
-            content.spell_rules.somatic = somatic::parse(path, files.get(path)?, &content)?;
+            content.spell_rules.somatic = somatic::parse(path, files.get(path)?)?;
             content.check_armour_skills()?;
             // Stock after objects and skills: its rows name material groups and skills.
         }
@@ -545,7 +546,7 @@ content! {
             content.pace = files.one("data/pace.toml", pace::parse)?.into();
             // The world's sway names statuses.
             content.view_sway =
-                files.one("data/sway.toml", |path, text| sway::parse(path, text, &content))?;
+                files.one("data/sway.toml", sway::parse)?;
             content.shape_light = files.one("data/shape_light.toml", shape_light::parse)?;
             // The air names terrains.
             content.air_glow =

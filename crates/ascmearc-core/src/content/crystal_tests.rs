@@ -107,7 +107,10 @@ fn the_loader_refuses_a_category_in_no_colour_an_unknown_tag_and_a_loose_object(
         ((object, "object = \"no_such_thing\""), "no_such_thing"),
         (willpower, "willpower"),
         (willpower, "word"),
-        (("id = \"gold\"", "id = \"black\""), "twice"),
+        (
+            ("id = \"gold\"", "id = \"black\""),
+            "duplicate crystal colour id `black`",
+        ),
         (("salvage_chance = 3", "salvage_chance = 101"), "0 to 100"),
         ((heart, "heart = \"soul_fetter\""), "two of the `materials`"),
         (

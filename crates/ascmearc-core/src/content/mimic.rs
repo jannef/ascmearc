@@ -176,7 +176,6 @@ impl Mimics {
         12 + i32::from(level) / 5
     }
 
-    /// The family's id with its first member's (`mimic`, `mimic_1`), if there is a family.
     /// The ids [`Mimics::specs`] gives, each with its file, and the family's id with its first
     /// member's: from the file alone, for the creatures' first pass.
     pub(super) fn names(files: &ContentFiles) -> Result<super::animated::Names<'_>, ContentError> {

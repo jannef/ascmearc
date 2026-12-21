@@ -97,7 +97,7 @@ fn the_races_name_faiths() {
                 "faiths = [\"glimmering\", \"howl\"]",
                 "faiths = [\"glimmering\", \"glimmering\", \"howl\"]",
             ),
-            "`faiths` names `glimmering` twice",
+            "`glimmering` is listed twice",
         ),
     ];
     for (text, expected) in cases {

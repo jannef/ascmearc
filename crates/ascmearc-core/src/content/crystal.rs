@@ -16,6 +16,7 @@
 //! to both.
 
 use super::creature::CreatureId;
+use super::table::Table;
 use super::{Content, ObjectDef, ObjectId, Ref, SkillDef};
 use crate::magic::Affix;
 use crate::stats::Stat;
@@ -36,6 +37,8 @@ pub struct CrystalColour {
     /// The affix categories an enchanter may roll with it, in file order.
     pub families: Vec<String>,
 }
+
+super::table::record!(CrystalColour = "crystal colour");
 
 /// The rare materials.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -64,7 +67,7 @@ pub struct RareMaterials {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Crystals {
     /// The colours, in file order.
-    pub colours: Vec<CrystalColour>,
+    pub colours: Table<CrystalColour>,
     /// Each affix category with the words a seal names it by, in file order.
     pub families: Vec<(String, String)>,
     /// The levels from each of which a creature leaves Soulglass one more crystal.
@@ -123,7 +126,7 @@ impl super::table::Rules for EnchantingRules {
 impl Crystals {
     /// The colour with id `id`.
     pub fn colour(&self, id: &str) -> Option<&CrystalColour> {
-        self.colours.iter().find(|c| c.id == id)
+        self.colours.named(id)
     }
 
     /// The colour whose crystal object is `object`; `None` for anything that is no crystal (a
@@ -174,11 +177,8 @@ impl super::table::Rules for Crystals {
         let categories: Vec<&str> = (content.affixes().all().iter())
             .map(|a| a.category.as_str())
             .collect();
-        let mut colours: Vec<CrystalColour> = Vec::with_capacity(spec.colour.len());
+        let mut colours: Table<CrystalColour> = Table::default();
         for c in spec.colour {
-            if colours.iter().any(|o| o.id == c.id) {
-                return Err(format!("colour `{}` twice", c.id));
-            }
             let id = c.object.id();
             let name = &content.object(id).id;
             if !content.object(id).stackable {
@@ -187,14 +187,15 @@ impl super::table::Rules for Crystals {
             if colours.iter().any(|o| o.object == id) {
                 return Err(format!("colour `{}`: `{name}` is another's", c.id));
             }
-            colours.push(CrystalColour {
+            let colour = CrystalColour {
                 id: c.id,
                 name: c.name,
                 object: id,
                 nature: c.nature,
                 tags: c.tags,
                 families: c.families,
-            });
+            };
+            colours.push(Self::PATH, colour).map_err(|e| e.message)?;
         }
         if let Some(lost) = (categories.iter())
             .find(|cat| !colours.iter().any(|c| c.families.iter().any(|f| f == *cat)))

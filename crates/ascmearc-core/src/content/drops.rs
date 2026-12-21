@@ -7,7 +7,9 @@
 //! that leaves a corpse unless its file is `bodiless`; each chance scaled by its size's `drops`
 //! (`sizes.toml`: a small one rolls at half). The roll is `world/items/material_drops.rs`.
 
-use super::{Content, ContentError, CreatureId, MaterialId, ObjectId, PER_MILLE};
+use super::PER_MILLE;
+use super::table::Ref;
+use super::{Content, ContentError, CreatureId, MaterialDef, MaterialId, ObjectDef, ObjectId};
 use crate::content::Trait;
 use crate::dice::Dice;
 use serde::Deserialize;
@@ -18,10 +20,10 @@ use serde::Deserialize;
 pub(super) struct DropSpec {
     /// Stock of this material (a piece object, `piece.rs`): `count` pieces.
     #[serde(default)]
-    material: Option<String>,
+    material: Option<Ref<MaterialDef>>,
     /// Or this object, `count` of it.
     #[serde(default)]
-    object: Option<String>,
+    object: Option<Ref<ObjectDef>>,
     /// How many, as dice (`"1d2"`, `"1"`).
     count: Dice,
     /// The chance in percent, 1 to 100.
@@ -122,10 +124,10 @@ fn resolve_row(spec: &DropSpec, content: &Content, from: DropFrom) -> Result<Dro
     if !(1..=100).contains(&spec.chance) {
         return Err(format!("drop: chance {} is not 1 to 100", spec.chance));
     }
-    let goods = match (&spec.material, &spec.object) {
-        (Some(m), None) => {
-            let id = (content.material_id(m)).ok_or_else(|| format!("drop: no material `{m}`"))?;
+    let goods = match (spec.material.map(Ref::id), spec.object) {
+        (Some(id), None) => {
             let def = content.material(id);
+            let m = &def.id;
             if def.gem.is_some() {
                 return Err(format!(
                     "drop: `{m}` is a gem: gems come by the purses (data/purses.toml), never as a drop"
@@ -138,11 +140,7 @@ fn resolve_row(spec: &DropSpec, content: &Content, from: DropFrom) -> Result<Dro
             }
             DropGoods::Material(id)
         }
-        (None, Some(o)) => DropGoods::Object(
-            content
-                .object_id(o)
-                .ok_or_else(|| format!("drop: no object `{o}`"))?,
-        ),
+        (None, Some(o)) => DropGoods::Object(o.id()),
         _ => return Err("drop: give `material` or `object`, one of them".into()),
     };
     Ok(Drop {

@@ -387,19 +387,12 @@ pub(super) fn resolve_races(races: &mut Races, faiths: &Faiths) -> Result<(), Co
         let Some(default) = race.faith_spec.map(Ref::id) else {
             return Err(err("a race professes a faith (`faith`)".into()));
         };
-        let mut others = Vec::new();
-        for id in race.faiths_spec.iter().map(|f| f.id()) {
-            let name = &faiths.get(id).id;
-            if id == default {
-                return Err(err(format!("`faiths` names its own `{name}`")));
-            }
-            if others.contains(&id) {
-                return Err(err(format!("`faiths` names `{name}` twice")));
-            }
-            others.push(id);
+        if race.faiths_spec.contains(&default) {
+            let name = &faiths.get(default).id;
+            return Err(err(format!("`faiths` names its own `{name}`")));
         }
         race.faith = Some(default);
-        race.faiths = others;
+        race.faiths = race.faiths_spec.clone();
     }
     Ok(())
 }

@@ -4,8 +4,8 @@
 //!
 //! The rule itself lives in `world/crafting/rig.rs`.
 
-use super::table::Table;
-use super::{Content, TrapId};
+use super::table::{Ref, Table};
+use super::{Content, SkillDef, TrapDef, TrapId};
 use crate::skills::{Effect, SkillId, Use};
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -99,7 +99,7 @@ impl RigRules {
 pub(super) struct RigsFile {
     difficulty: i32,
     snaps_by: i32,
-    skill: String,
+    skill: Ref<SkillDef>,
     effect: Effect,
     mark: Use,
     stat: String,
@@ -111,7 +111,7 @@ pub(super) struct RigsFile {
 struct RigSpec {
     id: String,
     name: String,
-    trap: String,
+    trap: Ref<TrapDef>,
     seconds: u32,
     #[serde(default)]
     difficulty: Option<i32>,
@@ -146,8 +146,7 @@ impl super::table::Rules for RigRules {
             rigs.push(Self::PATH, spec.resolve(content)?)
                 .map_err(|e| e.message)?;
         }
-        let skill = (content.skill_id(&parsed.skill))
-            .ok_or_else(|| format!("no skill `{}`", parsed.skill))?;
+        let skill = parsed.skill.id();
         if parsed.snaps_by < 1 {
             return Err("`snaps_by` must be at least 1".into());
         }
@@ -168,8 +167,7 @@ impl super::table::Rules for RigRules {
 impl RigSpec {
     fn resolve(self, content: &Content) -> Result<RigDef, String> {
         let id = self.id;
-        let trap = (content.trap_id(&self.trap))
-            .ok_or_else(|| format!("rig `{id}`: no trap `{}`", self.trap))?;
+        let trap = self.trap.id();
         if self.seconds == 0 {
             return Err(format!("rig `{id}`: `seconds` must be at least 1"));
         }
@@ -252,7 +250,7 @@ mod tests {
         let pit = "trap = \"rigged_pit\"\nseconds = 60\n";
         refused(
             "trap = \"nothing\"\nseconds = 60\ndig_tool = true\ncharges = 1\n",
-            "no trap",
+            "unknown trap `nothing`",
         );
         refused(pit, "exactly one");
         refused(&format!("{pit}dig_tool = true\n"), "needs `charges`");

@@ -146,8 +146,8 @@ struct RaceSpec {
     #[serde(default, deserialize_with = "Ref::<super::SlotDef>::ids")]
     bare: Vec<SlotId>,
     faith: Option<Ref<FaithDef>>,
-    #[serde(default)]
-    faiths: Vec<Ref<FaithDef>>,
+    #[serde(default, deserialize_with = "Ref::<FaithDef>::once")]
+    faiths: Vec<FaithId>,
 }
 
 /// A lineage row's race and template (`lineage = { race = "human", template = "half_elf" }`):
@@ -345,7 +345,7 @@ pub struct RaceDef {
     /// The faith as written (`faith`) and the others open (`faiths`); resolved into `faith` and
     /// `faiths` once the faiths are known ([`super::faith`]).
     pub(super) faith_spec: Option<Ref<FaithDef>>,
-    pub(super) faiths_spec: Vec<Ref<FaithDef>>,
+    pub(super) faiths_spec: Vec<FaithId>,
     /// The faith of their people, which every new character of the race starts with (`None`
     /// without faiths).
     pub faith: Option<FaithId>,
