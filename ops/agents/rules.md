@@ -190,7 +190,8 @@ bug.
    "Next", "History", or a per-file preamble.
    **Then cut**: before pushing, read your own diff once only to shrink it (inline one-use
    helpers, merge near-duplicates, drop comments that restate code, fold example tests into one
-   property).
+   property); a comment cleanup also greps its changed lines for `^\s*(//[/!]?|#)\s*[,;:.)]` (a cut
+   stranded punctuation) and for comment lines over 100 characters: #3776, #3779, #3790).
    **Taste first** (visuals and player text): before polishing and running every check, show a
    quick capture or the proposed lines as whole sentences in your report and stop there, unless
    NOTES says the look or wording is already agreed.
@@ -380,6 +381,8 @@ before anything else.
   other PRs (#3227, #3229). Take a newer main with `git merge origin/main`, or stay on your base.
 - In PRs and comments, say where checks ran as "On Linux" or "On Mac" only.
 - If a command or tool call is denied, or a host is unreachable, don't work around it; report it.
+- **End your own background commands** (merge watchers, test runs, polls) and release your slots
+  before your report; a reviewer whose PR merged has nothing left running (#3790, #3795, #3797).
 - Report briefly: decisions you made that the input left open, anything you were unsure of or
   could not verify. Then stop.
 
