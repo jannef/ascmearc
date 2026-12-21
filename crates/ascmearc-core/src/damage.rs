@@ -13,9 +13,9 @@
 //! - [`Resistances`] are a target's percent per kind: negative is vulnerability. Every source
 //!   (its type, its race, gear and affixes, talents, statuses) adds up with no cap, so a total
 //!   may stand at 200 or −150; what counts is the **effective** resistance ([`effective`], read
-//!   through [`Resistances::get`]): the total clamped to [`MAX_RESISTANCE`] (75) above and
-//!   [`MIN_RESISTANCE`] (−100) below. Immunity is no resistance: a creature type's
-//!   `immune` kinds take nothing ([`IMMUNE`], 100), whatever else it has of that kind.
+//!   through [`Resistances::get`]): the total clamped to [`MAX_RESISTANCE`] above and
+//!   [`MIN_RESISTANCE`] below. Immunity is no resistance: a creature type's
+//!   `immune` kinds take nothing ([`IMMUNE`]), whatever else it has of that kind.
 //!   [`resist`] takes the percentage off an amount, rounded to the nearest (half up), so a
 //!   1-point hit at 50 % still hurts and at 75 % does not.
 //! - [`Protection`] is a target's Pv against each kind: its base for the physical kinds, each
@@ -178,8 +178,8 @@ impl Resistances {
     }
 
     /// The resistance to `kind` that counts, in percent: [`IMMUNE`] for a kind it is immune to,
-    /// else its total made [`effective`] (−100 to 75); 0 for untyped damage and unknown kinds.
-    /// What every rule reads.
+    /// else its total made [`effective`] ([`MIN_RESISTANCE`] to [`MAX_RESISTANCE`]); 0 for untyped
+    /// damage and unknown kinds. What every rule reads.
     pub fn get(&self, kind: Option<DamageTypeId>) -> i32 {
         let Some(i) = kind.map(|k| usize::from(k.0)) else {
             return 0;

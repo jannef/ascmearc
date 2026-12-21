@@ -7,8 +7,8 @@
 //!   Willpower, and Presence ([`max_mana`]), at least 0. Levels add more (half the class's mana
 //!   and the best of the mental stats' modifiers, [`level_modifier`]), and so do
 //!   magic items.
-//! - **Regeneration**: one point comes back every `max(60 s, 360 s − 12 s × Willpower)` of game
-//!   time ([`regen_seconds`]) at the normal pace; resting, status effects, diseases, special
+//! - **Regeneration**: one point comes back every [`regen_seconds`] of game
+//!   time at the normal pace; resting, status effects, diseases, special
 //!   rooms, starving, and magic items change the pace (`World::mana_rate`).
 //!
 //! Nothing here is shown to the player but their own mana and its maximum: never the pace.
@@ -55,8 +55,8 @@ pub const REGEN_FASTEST: u32 = 60;
 /// ...and how much each point of Willpower takes off.
 pub const REGEN_PER_WILLPOWER: u32 = 12;
 
-/// Seconds of game time per point of mana back at the normal pace: `max(60, 360 − 12 ×
-/// Willpower)`.
+/// Seconds of game time per point of mana back at the normal pace: [`REGEN_SLOWEST`] less
+/// [`REGEN_PER_WILLPOWER`] a point of Willpower, at least [`REGEN_FASTEST`].
 pub fn regen_seconds(willpower: u8) -> u32 {
     REGEN_SLOWEST
         .saturating_sub(REGEN_PER_WILLPOWER * u32::from(willpower))

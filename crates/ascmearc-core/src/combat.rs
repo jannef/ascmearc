@@ -2,9 +2,9 @@
 //! regeneration. These are the pure rules; `world/combat/fight.rs` applies them to actors.
 //!
 //! - **Hitting**: an attack hits when 2d12 (its *natural* roll, 2 to 24) plus its to-hit is at
-//!   least the target's Defence ([`hits`]). A natural 2 always misses, a natural 22 or better
-//!   ([`SURE_HIT`]: 6 of the 144 rolls) always hits, so about one blow in 24 lands however high
-//!   a Defence climbs.
+//!   least the target's Defence ([`hits`]). A natural [`FUMBLE`] always misses, a natural
+//!   [`SURE_HIT`] or better (6 of the 144 rolls) always hits, so about one blow in 24 lands
+//!   however high a Defence climbs.
 //! - **Defence** ("Dv") is [`BASE_DEFENCE`] (10) plus a bonus in each [`Category`]: within a
 //!   category only the highest bonus counts, except Dodge, whose bonuses add up ([`Defence`]).
 //! - **Why an attack missed**: a roll plus to-hit below 10 would have missed an unarmoured,
@@ -12,7 +12,7 @@
 //!   the difference, picked by one draw weighted by its bonus ([`Defence::why_missed`]). A
 //!   negative bonus (clumsy Dexterity) lowers Defence but is never the reason.
 //! - **Criticals** (D&D 3.5): a hit whose natural roll is at least the attack's threat
-//!   ([`DEFAULT_THREAT`] 22, 3.5's natural 20) threatens; a second roll against the same Defence
+//!   ([`DEFAULT_THREAT`], 3.5's natural 20) threatens; a second roll against the same Defence
 //!   confirms it, and then the damage is rolled `crit` times ([`DEFAULT_CRIT`] 2).
 //! - **Sneak attacks**: an attack's [`Profile::sneak`] multiplies the damage the same way, and
 //!   stacks with a critical: crit × sneak rolls (`world/combat/ambush.rs` decides it). Against a
@@ -29,9 +29,9 @@
 //!   soak, the target's [`Resistances`] take their percentage off each kind
 //!   ([`damage::resist`]); a hit resisted to nothing is [`Strike::Resisted`].
 //! - **Hit points**: Toughness plus what race and class (a creature: its type) give
-//!   ([`max_hp`]); one comes back every `max(60 s, 360 s − 12 s × Toughness)` of game time
-//!   ([`regen_seconds`]) at the normal pace (resting and status effects change the pace,
-//!   `world/health/status.rs`). A **big hit** takes at least a third of them ([`big_hit`]).
+//!   ([`max_hp`]); one comes back every [`regen_seconds`] of game time at the normal pace
+//!   (resting and status effects change the pace, `world/health/status.rs`). A **big hit** takes
+//!   at least a third of them ([`big_hit`]).
 //!
 //! Every roll comes from the gameplay random stream, so fights replay exactly. Nothing here is
 //! shown to the player as a number but their own hit points, Defence, and Protection: never a
@@ -52,12 +52,12 @@ pub const BASE_DEFENCE: i32 = 10;
 pub const DIE: i32 = 12;
 /// The natural roll that always misses (1 + 1)...
 pub const FUMBLE: i32 = 2;
-/// ...the lowest natural roll that always hits (22, 23, and 24: 6 of the 144 rolls)...
+/// ...the lowest natural roll that always hits (it and every roll above: 6 of the 144)...
 pub const SURE_HIT: i32 = 22;
 /// ...and the highest natural roll (12 + 12).
 pub const HIGHEST: i32 = 2 * DIE;
-/// The lowest natural roll that threatens a critical unless the attack says otherwise: 22 to
-/// 24, 3.5's natural 20 by probability.
+/// The lowest natural roll that threatens a critical unless the attack says otherwise: 3.5's
+/// natural 20 by probability.
 pub const DEFAULT_THREAT: u8 = 22;
 /// How many times a confirmed critical rolls its damage unless the attack says otherwise.
 pub const DEFAULT_CRIT: u8 = 2;
@@ -91,8 +91,8 @@ pub const fn ways(natural: i32) -> u32 {
     }
 }
 
-/// Whether an attack roll hits: never on a natural 2, always on a natural 22 or better
-/// ([`SURE_HIT`]), else when the natural roll plus the to-hit is at least the Defence.
+/// Whether an attack roll hits: never on a natural [`FUMBLE`], always on a natural
+/// [`SURE_HIT`] or better, else when the natural roll plus the to-hit is at least the Defence.
 pub const fn hits(natural: i32, to_hit: i32, defence: i32) -> bool {
     if natural == FUMBLE {
         false
@@ -715,8 +715,8 @@ pub const REGEN_FASTEST: u32 = 60;
 /// ...and how much each point of Toughness takes off.
 pub const REGEN_PER_TOUGHNESS: u32 = 12;
 
-/// Seconds of game time per regenerated hit point at the normal pace: `max(60, 360 − 12 ×
-/// Toughness)`.
+/// Seconds of game time per regenerated hit point at the normal pace: [`REGEN_SLOWEST`] less
+/// [`REGEN_PER_TOUGHNESS`] a point of Toughness, at least [`REGEN_FASTEST`].
 pub fn regen_seconds(toughness: u8) -> u32 {
     REGEN_SLOWEST
         .saturating_sub(REGEN_PER_TOUGHNESS * u32::from(toughness))

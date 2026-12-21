@@ -7,7 +7,7 @@
 //!
 //! ```toml
 //! game_version = "0.29.0" # the build that wrote the file; an older build never heals it
-//! font_px = 18            # logical pixels, 12 to 36
+//! font_px = 18            # logical pixels, `MIN_FONT_PX` to `MAX_FONT_PX`
 //! reduced_effects = false # preset: forces every effect below off, and basic lighting
 //! reduce_motion_sickness = false # effects that move the whole view off (`view_motion`)
 //! lighting = "basic"      # "basic" (per cell, smoothed) or "dynamic" (lights drawn per pixel)
