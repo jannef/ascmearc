@@ -166,8 +166,9 @@ surface are the host's.
 - **The shaders are plain WGSL**, joined in Rust (`crates/ascmearc-render/src/shaders.rs`):
   no import. A constant copied between Rust and a shader is held by a test beside the Rust
   constant (`render::shader_source`).
-- **The pipelines are built once**, all before the second frame (the first waits only for its
-  own: software WebGPU compiles each slowly): switching the light mode chooses another pipeline. Each
+- **The pipelines are built once**, all before the second frame or a run's first (the title's
+  first waits only for its own: software WebGPU compiles each slowly): switching the light mode
+  chooses another pipeline. Each
   bind group entry is visible only to the stages that read it (a test holds the layouts).
 - **No unsafe** but the Dock icon's AppKit call (`crates/ascmearc-host/src/dock.rs`) and the
   speakers' CoreAudio read: the uniforms are packed by hand.

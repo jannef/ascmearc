@@ -1,8 +1,8 @@
 //! The bind group layouts and the render pipelines, built when the renderer is made but the
 //! scene's: each of those when a frame first draws with it, and the rest before the second frame
-//! ([`Scenes::build`]). The first frame waits only for its own (on software WebGPU each takes a
-//! while, all of them tens of seconds), and a run's frames find every one made. There is no
-//! shader cache of our own.
+//! or a run's first ([`Scenes::build`], `Frame::run`). The title's first frame waits only for its
+//! own (on software WebGPU each takes a while, all of them tens of seconds), and a run's frames
+//! find every one made. There is no shader cache of our own.
 //!
 //! **The layouts are fixed.** Group 0 is the frame's (`frame.wgsl`: the screen's size and the
 //! time), the same for every pipeline. Group 1 is the layer's own: its parameters at binding 0
@@ -887,10 +887,10 @@ impl Pipelines {
 #[cfg(test)]
 mod tests {
     use crate::tests::{drawn, frame};
-    use crate::{OFFSCREEN_FORMAT, Renderer};
+    use crate::{Frame, OFFSCREEN_FORMAT, Renderer};
 
-    /// The first frame waits only for the scene pipelines it draws with; the second finds every
-    /// one made.
+    /// The first frame waits only for the scene pipelines it draws with, and the second finds
+    /// every one made; a run's frames always do.
     #[test]
     #[ignore = "renders a frame: run locally with --ignored"]
     fn the_first_frame_builds_its_own_scene_pipelines_and_the_second_all() {
@@ -911,6 +911,15 @@ mod tests {
         drawn(&gpu, &mut renderer, [16; 2]);
         let (first, all) = built(&renderer);
         assert!(0 < first && first < all, "{first} of {all}");
+        drawn(&gpu, &mut renderer, [16; 2]);
+        assert_eq!(built(&renderer), (all, all));
+
+        // A run's first frame is the renderer's first: it finds every one made.
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        renderer.take(&mut Frame {
+            run: true,
+            ..frame()
+        });
         drawn(&gpu, &mut renderer, [16; 2]);
         assert_eq!(built(&renderer), (all, all));
     }

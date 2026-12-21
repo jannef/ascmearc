@@ -371,6 +371,7 @@ impl Client {
             audio,
             measure_fill: std::mem::take(&mut self.machine.ask),
             multisampling: self.settings.multisampling,
+            run: self.run.is_some(),
             wait: std::time::Duration::ZERO,
         };
         frame.wait = self.wait(&frame, fading);
