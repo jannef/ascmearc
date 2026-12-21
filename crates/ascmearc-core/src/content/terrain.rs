@@ -206,6 +206,10 @@ pub(super) struct TerrainSpec {
     /// Presentation only: how its sun and moon shadow is drawn; default `glyph` for a
     /// feature on its `ground`, `box` for the rest.
     pub shadow: Option<ShadowShape>,
+    /// Presentation only: by how many percent either way its drawn sun and moon shadow's height
+    /// varies over the land, 0 to 100; default 0.
+    #[serde(default)]
+    pub height_noise: u8,
     /// Under a roof: never lit by the sun or the sky (indoor floors on outdoor levels).
     #[serde(default)]
     pub roofed: bool,
@@ -630,6 +634,9 @@ pub struct TerrainDef {
     pub height: u8,
     /// Presentation-only: how its sun and moon shadow is drawn.
     pub shadow: ShadowShape,
+    /// Presentation-only: by how many percent either way its drawn sun and moon shadow's height
+    /// varies over the land (`Solid::height_noise`).
+    pub height_noise: u8,
     /// Gameplay: under a roof, so never lit by the sun or the sky.
     pub roofed: bool,
     /// Gameplay: how much of the open ground's snow it holds under the open sky, in percent
@@ -818,7 +825,7 @@ impl TerrainDef {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn a_ground_noise_unknown_or_out_of_range_is_refused() {
+    fn a_noise_unknown_or_out_of_range_is_refused() {
         crate::test_support::refused(&[
             (
                 "data/terrain/490-grass.toml",
@@ -831,6 +838,12 @@ mod tests {
                 "low = [1.5, 0.7, 0.05]",
                 "low = [3.5, 0.7, 0.05]",
                 "ground noise `lush`: factors must be between 0 and 3",
+            ),
+            (
+                "data/terrain/640-pine.toml",
+                "height_noise = 25",
+                "height_noise = 101",
+                "data/terrain/640-pine.toml: terrain `pine`: `height_noise` must be 0 to 100",
             ),
         ]);
     }

@@ -110,6 +110,9 @@ which is the path reduced effects take, to the byte.
   a gate's (`"run"`) the run's beside it into one band, never a plant's (the owner,
   2026-12-21); things and creatures never meld (the owner, 2026-12-20). A creature, an item, and a
   chest cast none from the sky for now, only their drop shadows (the owner, 2026-12-17).
+  A drawn shadow's height varies by the ground's fine noise, by its terrain's `height_noise`
+  share, so no two trees of a stand cast alike; it may differ from the game's whole cells by
+  that much (the owner, 2026-12-21).
 - **Particle fields test the field light**, the snapshot's steady light with no flash, flicker,
   or easing, so their specks change only when the turn's light does.
 - **The CPU's shading mirrors the shader's**: `shade` in `crates/ascmearc-shade` is the one CPU

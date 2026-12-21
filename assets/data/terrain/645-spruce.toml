@@ -10,6 +10,7 @@ walkable = false
 transparent = false
 height = 3
 shadow = "canopy"
+height_noise = 25
 
 [terrain.burn]
 burns = 100

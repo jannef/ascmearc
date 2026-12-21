@@ -554,16 +554,16 @@ fn draw_map(
         };
         // What the glyphs cast (`casts::cast`), with the corner shadows; the creatures' are
         // placed each frame (`place_creature_shadows`).
-        let casts = if grid.shadows {
+        let (casts, height_noise) = if grid.shadows {
             (0..size[0] * size[1])
                 .map(at)
                 .map(|(x, y)| {
                     let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
                     crate::render::casts::cast(view, &hidden_casters, p)
                 })
-                .collect()
+                .unzip()
         } else {
-            Vec::new()
+            Default::default()
         };
         let creatures = grid
             .solid
@@ -575,6 +575,7 @@ fn draw_map(
             air,
             air_spread,
             casts,
+            height_noise,
             creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
             creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
         }
