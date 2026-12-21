@@ -74,8 +74,10 @@ watching, can see into a room near its open door without a lantern.
 
 Terrain stands a number of cells tall (see the height column in the [terrain](terrain.md) table):
 [trees](terrain.md#terrain-tree) 2, [pines](terrain.md#terrain-pine) and
-[spruces](terrain.md#terrain-spruce) 3, [standing stones](terrain.md#terrain-standing-stone) 3, [bushes](terrain.md#terrain-bush) and
-[reeds](terrain.md#terrain-reeds) 1, and [walls](terrain.md#walls) 1. Anything tall casts a shadow
+[spruces](terrain.md#terrain-spruce) 3, [standing stones](terrain.md#terrain-standing-stone) 3,
+[reeds](terrain.md#terrain-reeds) 1, [walls](terrain.md#walls) 1, and
+[bushes](terrain.md#terrain-bush) and [drystone walls](terrain.md#terrain-drystone-wall) half a
+cell. Anything tall casts a shadow
 away from the sun. Cells in a shadow get no direct sunlight, only sky light. Shadows are long when
 the sun is low, at dawn and dusk, and short at noon, when a tree's shadow falls just a cell or so
 from it. Shadows turn as the sun moves.

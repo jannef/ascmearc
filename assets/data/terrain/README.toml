@@ -31,7 +31,7 @@
 # one of the run's dead: the grave terrain it becomes when one is laid there, the same in every
 # rule, checked at load; docs/dev/world.md), stairs ("up"/"down"),
 # light (a preset in lights.toml the terrain emits; terrain that is not transparent, a wall torch
-# set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows; default 1 if opaque, else 0; plain ground has none but its roof's, with `roofed`),
+# set in its wall, sheds it from its cell into the open cells beside it and never through itself), height (gameplay: how many cells tall it stands for sun shadows, to a quarter (0.5), at most 7.75; default 1 if opaque, else 0; plain ground has none but its roof's, with `roofed`),
 # shadow (presentation: how its sun and moon shadow is drawn: `box` the cell's square, `glyph` its
 # glyph's
 # ink, a footprint stood up as tall as its `height` and swept away from the sun, `canopy` a plant's glyph whose shadow joins the plants beside it; default

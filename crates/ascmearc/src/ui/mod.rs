@@ -499,7 +499,10 @@ fn draw_map(
     let covered = &key.covered;
     let content = view.content();
     let snow_def = content.climate().snow();
-    grid.ground = ground_noise::rows(content);
+    let strength = content
+        .level(view.level_id())
+        .map_or(1.0, |level| level.ground_noise());
+    grid.ground = ground_noise::rows(content, strength);
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
@@ -2211,6 +2214,8 @@ mod tests {
         // bush, a fence (a run's join, not a plant's).
         let casts: Vec<u8> = (1..9).map(|x| at(&solid.casts, x)).collect();
         let (drop, join) = (crate::frontend::CAST_DROP, crate::frontend::CAST_JOIN);
+        let bush = (view.content().terrain_id("bush")).map(|t| view.content().terrain(t).height);
+        let bush = bush.expect("a bush");
         assert_eq!(
             casts,
             [
@@ -2219,8 +2224,8 @@ mod tests {
                 4 | drop,
                 0,
                 0,
-                4 | drop,
-                4 | drop | join,
+                bush | drop,
+                bush | drop | join,
                 4 | drop | (2 * join)
             ],
             "the things standing"
