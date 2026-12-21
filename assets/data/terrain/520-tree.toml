@@ -13,7 +13,7 @@ walkable = false
 transparent = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.seasons]
 bare = "bare_tree"
@@ -41,7 +41,7 @@ form = { stands = "grass" }
 walkable = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.burn]
 burns = 120
@@ -58,7 +58,7 @@ form = { stands = "grass" }
 walkable = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.burn]
 burns = 120
@@ -76,7 +76,7 @@ form = { stands = "grass" }
 walkable = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.burn]
 burns = 120
@@ -94,7 +94,7 @@ walkable = false
 transparent = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.burn]
 burns = 120
@@ -112,7 +112,7 @@ walkable = false
 transparent = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.burn]
 burns = 120
@@ -129,7 +129,7 @@ form = { stands = "grass" }
 walkable = false
 height = 2
 shadow = "canopy"
-height_noise = 8
+height_noise = 25
 
 [terrain.burn]
 burns = 120
