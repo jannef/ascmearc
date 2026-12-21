@@ -86,10 +86,10 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4(ink, 0.0, 0.0);
 }
 
-// What a cell of the solid cells casts (`Solid::casts`): its height in quarter cells, a shadow
-// that joins its neighbours' (a plant's), and a drop shadow.
-const SHADOW_HEIGHT: u32 = 63u;
-const SHADOW_JOIN: u32 = 64u;
+// What a cell of the solid cells casts (`Solid::casts`): its height in quarter cells, the group
+// whose shadows it joins (0 for none: a plant's, a fence's run), and a drop shadow.
+const SHADOW_HEIGHT: u32 = 31u;
+const SHADOW_JOIN: u32 = 96u;
 const SHADOW_DROP: u32 = 128u;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN`).
 const SHADOW_MARGIN: i32 = 2;
@@ -151,10 +151,10 @@ struct ShadowOut {
     @location(5) @interpolate(flat) joined: vec2<u32>,
 }
 
-// Whether cell `s` of the solid cells casts a shadow from the sky that joins its neighbours'.
-fn joins(s: vec2<i32>) -> bool {
+// The group whose shadows from the sky cell `s` of the solid cells joins (0 for none).
+fn join_group(s: vec2<i32>) -> u32 {
     let size = vec2<i32>(textureDimensions(solid_cells));
-    return all(s >= vec2(0)) && all(s < size) && ((textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_JOIN) != 0u;
+    return select(0u, (textureLoad(solid_cells, s, 0).g >> 8u) & SHADOW_JOIN, all(s >= vec2(0)) && all(s < size));
 }
 
 // The first and the last strip of slot `slot`'s profile that hold ink (all of them for none).
@@ -198,13 +198,14 @@ fn shadow_vertex(
     let way = shadow_params.way;
     let side = side_of(way);
     // A side of a shadow that joins does where any of its eight neighbours half a cell or more
-    // across it that way joins too: abreast, or a step along (plants staggered side by side),
-    // whatever the sun's way.
+    // across it that way joins its group too: abreast, or a step along (plants staggered side
+    // by side), whatever the sun's way.
     out.joined = vec2(0u);
-    for (var k = 0; k < 9 && joins(c); k++) {
+    let group = join_group(c);
+    for (var k = 0; k < 9 && group != 0u; k++) {
         let d = vec2(k % 3, k / 3) - vec2(1);
         let t = dot(vec2<f32>(d), side);
-        if abs(t) >= 0.5 && joins(c + d) {
+        if abs(t) >= 0.5 && join_group(c + d) == group {
             out.joined = max(out.joined, select(vec2(1u, 0u), vec2(0u, 1u), t > 0.0));
         }
     }

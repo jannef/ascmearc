@@ -5,6 +5,7 @@ name = "fence"
 description = "Split rails lashed to stakes, about waist high."
 walkable = false
 height = 1
+shadow = "run"
 glyph = "#"
 fg = "#8a6a44"
 form = { stands = "grass" }

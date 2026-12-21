@@ -2173,7 +2173,7 @@ mod tests {
         let mut files = ascmearc_assets::files();
         files.insert(
             "levels/room.toml",
-            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#########\n#@.Ru'kb#\n#########\n'''\n\
+            "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n##########\n#@.Ru'kbf#\n##########\n'''\n\
              [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n\
              \".\" = { terrain = \"floor\" }\n\
              \"R\" = { terrain = \"statue\" }\n\
@@ -2181,6 +2181,7 @@ mod tests {
              \"'\" = { terrain = \"door_open\" }\n\
              \"k\" = { terrain = \"bush\", creature = \"kobold\" }\n\
              \"b\" = { terrain = \"bush\" }\n\
+             \"f\" = { terrain = \"fence\" }\n\
              [[pile]]\nat = [2, 1]\nobjects = [\"dagger\"]\n",
         );
         files.insert(
@@ -2191,10 +2192,10 @@ mod tests {
         let world = World::new(Arc::new(content), "room", None).expect("scenario starts");
         let view = world.perception();
         let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
-        let key = key(9, 3);
+        let key = key(10, 3);
         let sent = |shadows: bool| {
             let mut grid = MapGrid::default();
-            grid.console.resize(9, 3);
+            grid.console.resize(10, 3);
             draw_map(&mut grid, &view, &anims, &key, true, shadows);
             let atlas = GlyphAtlas::default();
             place_creature_shadows(&mut grid, &view, &Motion::default(), 0.0, &atlas);
@@ -2205,17 +2206,26 @@ mod tests {
         let margin = crate::frontend::SOLID_MARGIN;
         let at = |v: &[u8], x: u32| v[((1 + margin) * solid.size[0] + x + margin) as usize];
         // The player, the dagger, the statue, the rune, the open door, the kobold in a bush, a
-        // bush.
-        let casts: Vec<u8> = (1..8).map(|x| at(&solid.casts, x)).collect();
+        // bush, a fence (a run's join, not a plant's).
+        let casts: Vec<u8> = (1..9).map(|x| at(&solid.casts, x)).collect();
         let (drop, join) = (crate::frontend::CAST_DROP, crate::frontend::CAST_JOIN);
         assert_eq!(
             casts,
-            [0, drop, 4 | drop, 0, 0, 4 | drop, 4 | drop | join],
+            [
+                0,
+                drop,
+                4 | drop,
+                0,
+                0,
+                4 | drop,
+                4 | drop | join,
+                4 | drop | (2 * join)
+            ],
             "the things standing"
         );
-        let creatures: Vec<u8> = (1..8).map(|x| at(&solid.creatures, x)).collect();
+        let creatures: Vec<u8> = (1..9).map(|x| at(&solid.creatures, x)).collect();
         let still = crate::frontend::creature_byte([0.0; 2]);
-        assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0], "the creatures");
+        assert_eq!(creatures, [still, 0, 0, 0, 0, still, 0, 0], "the creatures");
     }
 
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with

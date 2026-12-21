@@ -105,9 +105,10 @@ which is the path reduced effects take, to the byte.
 - **Sun and moon shadows**: whole cells from the game; the GPU draws the penumbra from the
   disc, widened by the inverse of the direct light the clouds let through, and the depth from
   the body's height. A thing with a shape (`shadow = "glyph"`, the
-  default for a feature) casts its glyph's shadow, not its cell's. Only plants' shadows
-  (`"canopy"`) join their neighbours' into one, a forest's skyline; things and creatures never
-  meld (the owner, 2026-12-20). A creature, an item, and a
+  default for a feature) casts its glyph's shadow, not its cell's. Plants' shadows
+  (`"canopy"`) join their neighbours' into one, a forest's skyline, and a fence's, a wall's, or
+  a gate's (`"run"`) the run's beside it into one band, never a plant's (the owner,
+  2026-12-21); things and creatures never meld (the owner, 2026-12-20). A creature, an item, and a
   chest cast none from the sky for now, only their drop shadows (the owner, 2026-12-17).
 - **Particle fields test the field light**, the snapshot's steady light with no flash, flicker,
   or easing, so their specks change only when the turn's light does.

@@ -433,23 +433,29 @@ fn side_by_side(casts: [u8; 2], y: u32) -> Option<(u8, u8)> {
 #[ignore = "renders a frame: run locally with --ignored"]
 fn things_side_by_side_cast_one_shadow_across_the_margin_between_their_inks() {
     // Two plants (boxes) 2 cells tall, their inks a tenth of a cell short of their cells' sides
-    // (the font's margin): the cell north of them is shaded across their shared edge as in the
-    // middle, not lit in a pale seam down the edge.
-    let Some((edge, middle)) = side_by_side([8 | CAST_JOIN; 2], 25) else {
-        return;
-    };
-    assert!(
-        edge.abs_diff(middle) <= 4,
-        "the edge {edge}, the middle {middle}"
-    );
+    // (the font's margin), then two fences: the cell north of them is shaded across their shared
+    // edge as in the middle, not lit in a pale seam down the edge.
+    for group in [1, 2] {
+        let Some((edge, middle)) = side_by_side([8 | (group * CAST_JOIN); 2], 25) else {
+            return;
+        };
+        assert!(
+            edge.abs_diff(middle) <= 4,
+            "{group}: the edge {edge}, the middle {middle}"
+        );
+    }
 }
 
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
 fn things_side_by_side_keep_their_own_shadows_unless_both_join() {
-    // A statue beside a bush, and two fence posts: each shadow keeps its ink's width, the cell
-    // north of them lit in a seam down their shared edge.
-    for casts in [[8 | CAST_JOIN, 8], [8, 8]] {
+    // A statue beside a bush, two posts, and a fence beside a bush: each shadow keeps its ink's
+    // width, the cell north of them lit in a seam down their shared edge.
+    for casts in [
+        [8 | CAST_JOIN, 8],
+        [8, 8],
+        [8 | CAST_JOIN, 8 | (2 * CAST_JOIN)],
+    ] {
         let Some((edge, middle)) = side_by_side(casts, 25) else {
             return;
         };

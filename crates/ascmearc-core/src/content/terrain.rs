@@ -44,7 +44,7 @@ pub enum Noun {
 
 /// How a terrain's shadow from the sun or a moon is drawn (docs/dev/rendering.md "Sun
 /// and moon shadows"). The game's light shades whole cells either way.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ShadowShape {
     /// The cell's square: walls, rock, and what is set in them.
@@ -53,9 +53,12 @@ pub enum ShadowShape {
     /// statue, a fence post, a standing stone.
     Glyph,
     /// A plant's: its glyph's, joined with the plants beside it into one canopy's shadow, a
-    /// forest's one skyline (the owner, 2026-12-20). Nothing else joins, so things and creatures
-    /// side by side keep their own shapes.
+    /// forest's one skyline (the owner, 2026-12-20). Things and creatures side by side
+    /// keep their own shapes.
     Canopy,
+    /// A fence's, a drystone wall's, a closed gate's: its glyph's, joined with the runs beside it
+    /// into one band, never with a plant's ragged one (the owner, 2026-12-21).
+    Run,
 }
 
 /// What a terrain is, declared by every one (docs/dev/rendering.md "Features and their ground"):
@@ -760,7 +763,7 @@ impl TerrainDef {
     pub fn glyph_shadow_height(&self) -> u8 {
         match self.shadow {
             ShadowShape::Box => 0,
-            ShadowShape::Glyph | ShadowShape::Canopy => self.height,
+            ShadowShape::Glyph | ShadowShape::Canopy | ShadowShape::Run => self.height,
         }
     }
 

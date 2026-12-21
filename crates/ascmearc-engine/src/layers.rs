@@ -183,10 +183,10 @@ pub struct Solid {
     /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
     pub air: Vec<u8>,
     /// A byte a cell, what the glyph the map console draws there casts, as the
-    /// player perceives it; empty for none. The low six bits: how tall it stands for the sun's
+    /// player perceives it; empty for none. The low five bits: how tall it stands for the sun's
     /// and the moons' shadows, in quarter cells (0 casts none: a wall's are the game's, whole
-    /// cells); [`CAST_JOIN`]: its shadow joins a neighbour's that has it too; [`CAST_DROP`]: it
-    /// stands on an open cell (an item, a fixture) and casts a drop shadow.
+    /// cells); its join group times [`CAST_JOIN`]; [`CAST_DROP`]: it stands on an open cell (an
+    /// item, a fixture) and casts a drop shadow.
     pub casts: Vec<u8>,
     /// A byte a cell, not 0 where a creature's glyph is drawn: where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
@@ -202,8 +202,9 @@ pub struct Solid {
 /// [`Solid::casts`]: a drop shadow.
 pub const CAST_DROP: u8 = 128;
 
-/// [`Solid::casts`]: a shadow that joins its neighbours' (a plant's).
-pub const CAST_JOIN: u8 = 64;
+/// [`Solid::casts`]: a shadow's join group, 1 to 3 times this (0 for none): it joins a
+/// neighbour's of the same group (plants', or a fence's run).
+pub const CAST_JOIN: u8 = 32;
 
 /// [`Solid::creatures`]' byte for a creature drawn `offset` cells from its cell's middle (each
 /// way within half a cell; held to seven sixteenths).
