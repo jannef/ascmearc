@@ -152,7 +152,7 @@ fn the_moon_casts_shadows_away_from_it() {
         let view = w.perception();
         let moon = view.sky().expect("outdoors").moons[0];
         assert!(moon.shines(), "{}", w.time());
-        let shadow: BTreeSet<Pos> = (moon.shadow_steps(2))
+        let shadow: BTreeSet<Pos> = (moon.shadow_steps(8))
             .map(|(dx, dy)| Pos::new(bush.x + dx, bush.y + dy))
             .collect();
         let lit = moonlit(&view);
@@ -220,7 +220,7 @@ fn several_moons_add_up_each_with_its_own_light_and_shadows() {
     assert_ne!(sources[0].key, sources[1].key);
     let shadows: Vec<BTreeSet<Pos>> = moons
         .iter()
-        .map(|m| (m.shadow_steps(2).map(|(dx, dy)| Pos::new(20 + dx, 10 + dy))).collect())
+        .map(|m| (m.shadow_steps(8).map(|(dx, dy)| Pos::new(20 + dx, 10 + dy))).collect())
         .collect();
     assert_ne!(shadows[0], shadows[1]);
     for (source, shadow) in sources.iter().zip(&shadows) {

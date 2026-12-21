@@ -561,8 +561,9 @@ fn a_tree_in_a_grove_stands_on_the_ground_beyond_it_not_the_level_s_floor() {
 fn the_loader_refuses_a_terrain_whose_fields_belie_its_form() {
     // A new tree written as the old ones were, a box of its own, says what it is, and plain
     // ground is no shrub, wall, or light: each says its `form`, or the loader stops. A feature
-    // names the ground it stands on.
+    // names the ground it stands on, and stands a whole number of quarter cells tall.
     let yew = "bg = \"#102010\"\nwalkable = false\ntransparent = false\nheight = 2";
+    let shrub = "form = { stands = \"grass\" }\nwalkable = false\nheight = ";
     for (fields, want) in [
         (yew.to_string(), Some("missing field `form`")),
         (
@@ -574,11 +575,11 @@ fn the_loader_refuses_a_terrain_whose_fields_belie_its_form() {
             Some("plain ground has no `height`"),
         ),
         (format!("{yew}\nform = \"wall\""), None),
-        (
-            "form = { stands = \"grass\" }\nwalkable = false\nheight = 2".to_string(),
-            None,
-        ),
+        (format!("{shrub}2"), None),
         ("form = \"stands\"".to_string(), Some("form")),
+        (format!("{shrub}0.5"), None),
+        (format!("{shrub}0.3"), Some("quarter cells")),
+        (format!("{shrub}8"), Some("quarter cells")),
     ] {
         let mut files = ContentFiles::builtin();
         let text = format!(
@@ -653,7 +654,7 @@ fn a_glyph_casts_its_sky_shadow_by_its_height_alone() {
     };
     assert_eq!(
         STANDING.map(casts),
-        [(0, 0), (1, 1), (0, 0), (2, 2), (1, 0)]
+        [(0, 0), (4, 4), (0, 0), (8, 8), (4, 0)]
     );
 }
 

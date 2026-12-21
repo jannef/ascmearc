@@ -9,5 +9,5 @@ walkable = false
 glyph = "#"
 fg = "#9a958a"
 form = { stands = "grass" }
-height = 1
+height = 0.5
 shadow = "run"
