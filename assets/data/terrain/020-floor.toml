@@ -7,4 +7,4 @@ glyph = "⋅"
 snow_hides = 2
 fg = "#76767e"
 bg = "#161619"
-noise = { low = [1.25, 1.25, 1.3], high = [0.75, 0.72, 0.7], fine = 0.5 }
+noise = "stone"

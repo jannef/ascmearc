@@ -11,7 +11,7 @@ glyph = "~"
 shine = 0.4
 fg = "#7aa4c8"
 bg = "#0e1822"
-noise = { low = [0.88, 0.9, 0.95], high = [1.12, 1.12, 1.1], fine = 0.3 }
+noise = "water"
 move_cost = 150
 step_noise = 200
 anim = { kind = "wave", speed = 0.12, amount = 0.03, glint = 0.3 }

@@ -1,7 +1,7 @@
 //! Loading terrain, lights, sight, and dungeon branches.
 
 use super::table::Table;
-use super::terrain::{Form, FormSpec, GroundNoise, Pieces, PiecesSpec, ShadowShape};
+use super::terrain::{Form, FormSpec, Pieces, PiecesSpec, ShadowShape};
 use super::{
     Breakable, Burn, Content, ContentError, ContentFiles, CreatureId, DungeonDef, Landscape,
     LightId, LightPreset, TerrainDef, TerrainId, VisionProfile, campaign, danger, dungeon,
@@ -87,21 +87,6 @@ impl Content {
                 return Err(err(format!(
                     "terrain `{}`: `conducts` must be above 0",
                     spec.id
-                )));
-            }
-            if let Some(n) = spec.noise
-                && !(n
-                    .low
-                    .iter()
-                    .chain(&n.high)
-                    .all(|f| GroundNoise::FACTORS.contains(f))
-                    && (0.0..=1.0).contains(&n.fine))
-            {
-                return Err(err(format!(
-                    "terrain `{}`: `noise` factors must be between {} and {}, `fine` between 0 and 1",
-                    spec.id,
-                    GroundNoise::FACTORS.start(),
-                    GroundNoise::FACTORS.end()
                 )));
             }
             if !(0.0..=1.0).contains(&spec.shine) {

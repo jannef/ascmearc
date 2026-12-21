@@ -6,5 +6,5 @@ glyph = "⋅"
 snow_hides = 30
 fg = "#dcc596"
 bg = "#4a3b20"
-noise = { low = [1.2, 1.15, 1.05], high = [0.75, 0.72, 0.7], fine = 0.4 }
+noise = "earth"
 step_noise = 90

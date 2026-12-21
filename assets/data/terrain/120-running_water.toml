@@ -10,7 +10,7 @@ glyph = "~"
 shine = 0.45
 fg = "#62a2e6"
 bg = "#0b1e36"
-noise = { low = [0.88, 0.9, 0.95], high = [1.12, 1.12, 1.1], fine = 0.3 }
+noise = "water"
 # Wading, as in still water (the current does not push yet).
 move_cost = 200
 step_noise = 200

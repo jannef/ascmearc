@@ -9,7 +9,7 @@ glyph = '"'
 shine = 0.25
 fg = "#628e6a"
 bg = "#17271b"
-noise = { low = [1.25, 0.85, 0.5], high = [0.8, 1.08, 0.85], fine = 0.3 }
+noise = "lush"
 # Wading through reeds and mud: slow and squelching.
 move_cost = 150
 step_noise = 150

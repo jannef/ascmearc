@@ -1,11 +1,13 @@
 //! Terrain definitions (`assets/data/terrain/`).
 
+use super::ContentError;
 use super::action::{BASE_TURN, price};
 use super::anim::GlyphAnim;
 use super::level::LevelKind;
 use super::light::LightId;
 use super::overworld::Landscape;
 use super::particles::Placement;
+use super::table::{Ref, Table};
 use crate::chunk::CHUNK;
 use crate::color::Rgb;
 use crate::dice::Dice;
@@ -120,10 +122,10 @@ pub(super) struct TerrainSpec {
     /// position (a space draws none), e.g. hairline cracks in thin ice.
     #[serde(default)]
     pub variants: String,
-    /// Presentation-only: how the map varies its colours over the land ([`GroundNoise`]);
-    /// none by default.
+    /// Presentation-only: how the map varies its colours over the land, a [`GroundNoise`] of
+    /// `data/ground_noise.toml` by name; none by default.
     #[serde(default)]
-    pub noise: Option<GroundNoise>,
+    pub noise: Option<Ref<GroundNoise>>,
     /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1.
     #[serde(default)]
     pub shine: f32,
@@ -478,24 +480,44 @@ impl Seasons {
     }
 }
 
-/// Presentation-only: a terrain's colours varied over the land by the map shader's noise
+/// Presentation-only (`data/ground_noise.toml`): a terrain's colours varied over the land by the map shader's noise
 /// fields (`console.wgsl`'s `ground_noise`), keyed to level position: its background's linear
 /// colour is multiplied by `low` where the noise is low, by `high` where it is high, and by a
 /// blend between (dry and lush grass, dry and wet earth, clean and sooty stone); its glyph's by
 /// that blend's brightness only. The noise is the broad field, with `fine` of the fine one
 /// blended in.
-#[derive(Clone, Copy, Debug, PartialEq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct GroundNoise {
+    pub id: String,
     pub low: [f32; 3],
     pub high: [f32; 3],
     #[serde(default)]
     pub fine: f32,
 }
 
-impl GroundNoise {
-    /// The range each factor of `low` and `high` keeps to: the land stays what it is.
-    pub const FACTORS: std::ops::RangeInclusive<f32> = 0.5..=1.5;
+super::table::record!(GroundNoise = "ground noise");
+
+/// Parses `data/ground_noise.toml`: each factor of `low` and `high` within 0.5 to 1.5, so the
+/// land stays what it is, and `fine` within 0 to 1.
+pub(super) fn parse_noise(file: &str, text: &str) -> Result<Table<GroundNoise>, ContentError> {
+    #[derive(Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct NoiseFile {
+        noise: Vec<GroundNoise>,
+    }
+    let err = |m: String| ContentError::new(file, m);
+    let parsed: NoiseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
+    if let Some(n) = parsed.noise.iter().find(|n| {
+        !(n.low.iter().chain(&n.high)).all(|f| (0.5..=1.5).contains(f))
+            || !(0.0..=1.0).contains(&n.fine)
+    }) {
+        return Err(err(format!(
+            "ground noise `{}`: factors must be between 0.5 and 1.5, `fine` between 0 and 1",
+            n.id
+        )));
+    }
+    Table::new(parsed.noise.into_iter().map(|n| (file, n)))
 }
 
 /// A resolved terrain definition.
@@ -515,7 +537,7 @@ pub struct TerrainDef {
     /// ([`TerrainDef::glyph_at`]); empty: always `glyph`.
     pub variants: Vec<char>,
     /// Presentation-only: how the map varies its colours over the land; `None` never.
-    pub noise: Option<GroundNoise>,
+    pub noise: Option<Ref<GroundNoise>>,
     /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
     /// highlights on it (docs/dev/rendering.md "Painted highlights").
     pub shine: f32,
@@ -780,5 +802,26 @@ impl TerrainDef {
             && !self.is_closed_door()
             && !self.is_open_door()
             && self.chest.is_none()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_ground_noise_unknown_or_out_of_range_is_refused() {
+        crate::test_support::refused(&[
+            (
+                "data/terrain/490-grass.toml",
+                "noise = \"lush\"",
+                "noise = \"nope\"",
+                "unknown ground noise `nope`",
+            ),
+            (
+                "data/ground_noise.toml",
+                "low = [1.25, 0.85, 0.5]",
+                "low = [1.6, 0.85, 0.5]",
+                "ground noise `lush`: factors must be between 0.5 and 1.5",
+            ),
+        ]);
     }
 }

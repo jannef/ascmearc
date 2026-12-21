@@ -7,7 +7,7 @@ glyph = "⋅"
 snow_hides = 3
 fg = "#bcae6a"
 bg = "#2a2612"
-noise = { low = [1.15, 1.1, 0.95], high = [0.85, 0.88, 0.9], fine = 0.3 }
+noise = "straw"
 # It rustles.
 step_noise = 120
 

@@ -1,45 +1,30 @@
-//! The ground's colour variation over the land (`TerrainDef::noise`; docs/dev/rendering.md "The
-//! effects, one line each"): each terrain's noise profile as an entry of the map shader's table
-//! (`ConsoleParams::ground`), which varies the colours per pixel by level position. Terrains
-//! with the same profile share an entry.
+//! The ground's colour variation over the land (`data/ground_noise.toml`; docs/dev/rendering.md
+//! "The effects, one line each"): the profiles as the map shader's table
+//! (`ConsoleParams::ground`), which varies the colours per pixel by level position, and each
+//! terrain's entry in it.
 
 use crate::frontend::GROUND_PROFILES;
-use ascmearc_core::content::{Content, GroundNoise, TerrainId};
+use ascmearc_core::content::{Content, TerrainId};
 
-/// The shader's table, and each terrain's entry in it plus one (0 none).
-pub(super) struct Profiles {
-    pub rows: [[f32; 4]; 2 * GROUND_PROFILES],
-    terrain: Vec<u8>,
+/// The shader's table: two rows a profile, in the file's order.
+pub(super) fn rows(content: &Content) -> [[f32; 4]; 2 * GROUND_PROFILES] {
+    let mut rows = [[0.0; 4]; 2 * GROUND_PROFILES];
+    for (k, n) in content
+        .ground_noise()
+        .iter()
+        .take(GROUND_PROFILES)
+        .enumerate()
+    {
+        let ([r, g, b], [r2, g2, b2]) = (n.low, n.high);
+        (rows[2 * k], rows[2 * k + 1]) = ([r, g, b, n.fine], [r2, g2, b2, 0.0]);
+    }
+    rows
 }
 
-impl Profiles {
-    pub fn new(content: &Content) -> Self {
-        let mut rows = [[0.0; 4]; 2 * GROUND_PROFILES];
-        let mut met: Vec<GroundNoise> = Vec::new();
-        let terrain = (content.terrain_defs().iter())
-            .map(|def| {
-                let Some(n) = def.noise else { return 0 };
-                let k = match met.iter().position(|m| *m == n) {
-                    Some(k) => k,
-                    // A full table (a mod's many profiles): the rest are drawn flat.
-                    None if met.len() == GROUND_PROFILES => return 0,
-                    None => {
-                        let [r, g, b] = n.low;
-                        rows[2 * met.len()] = [r, g, b, n.fine];
-                        let [r, g, b] = n.high;
-                        rows[2 * met.len() + 1] = [r, g, b, 0.0];
-                        met.push(n);
-                        met.len() - 1
-                    }
-                };
-                k as u8 + 1
-            })
-            .collect();
-        Self { rows, terrain }
-    }
-
-    /// Terrain `t`'s entry plus one, 0 for none.
-    pub fn of(&self, t: TerrainId) -> u8 {
-        self.terrain[usize::from(t.0)]
+/// Terrain `t`'s entry plus one, 0 for none (and past a full table, a mod's many profiles).
+pub(super) fn of(content: &Content, t: TerrainId) -> u8 {
+    match content.terrain(t).noise {
+        Some(n) if n.id() < GROUND_PROFILES => n.id() as u8 + 1,
+        _ => 0,
     }
 }

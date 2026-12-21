@@ -499,8 +499,7 @@ fn draw_map(
     let covered = &key.covered;
     let content = view.content();
     let snow_def = content.climate().snow();
-    let noise = ground_noise::Profiles::new(content);
-    grid.ground = noise.rows;
+    grid.ground = ground_noise::rows(content);
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);
@@ -622,7 +621,7 @@ fn draw_map(
                     zone: view.zone_at(p),
                 },
             };
-            let (cell, ground) = compose(view, &noise, p, &facts);
+            let (cell, ground) = compose(view, p, &facts);
             grid.console.put(sx, sy, cell);
             grid.console.set_ground(sx, sy, ground);
             // The ground below, blurred by its depth (`Console::set_blur`), never animated.
@@ -824,12 +823,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
 /// glyph and of the ground's background. The glyph of what is over all, else of the pile (known
 /// stairs keep theirs, in its colour), else of the terrain; char and then blood over the snow
 /// ([`scorch::charred`], [`blood::stained`]), the zone's tint, and a remembered cell dimmed.
-fn compose(
-    view: &PerceptionView<'_>,
-    noise: &ground_noise::Profiles,
-    p: Pos,
-    f: &Facts<'_>,
-) -> (Cell, [u8; 4]) {
+fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) {
     let content = view.content();
     let def = content.terrain(f.terrain);
     let (ch, fg) = match (f.over, f.top) {
@@ -850,12 +844,12 @@ fn compose(
     let wall = !def.transparent;
     // The terrain's own glyph varies as it; a feature's background as the ground it stands on.
     let fg_noise = match f.over.is_none() && f.top.is_none() && f.own.is_none() {
-        true => noise.of(f.terrain),
+        true => ground_noise::of(content, f.terrain),
         false => 0,
     };
     let mut bg_noise = match def.ground {
-        Some(_) => f.ground.map_or(0, |g| noise.of(g)),
-        None => noise.of(f.terrain),
+        Some(_) => f.ground.map_or(0, |g| ground_noise::of(content, g)),
+        None => ground_noise::of(content, f.terrain),
     };
     let mut bg = f.bg;
     let snow_def = content.climate().snow();
