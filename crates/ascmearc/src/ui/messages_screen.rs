@@ -198,7 +198,7 @@ mod tests {
     /// A showcase run with many messages: the welcome, then a door opened and closed again and
     /// again (each a message of its own, as they alternate).
     fn chatty() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("built-in content loads"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("scenario starts");
         for action in ["move:N", "move:N", "move:N"] {
             world.apply(&action.parse::<Action>().expect("parses"));

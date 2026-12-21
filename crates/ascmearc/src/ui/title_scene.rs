@@ -382,9 +382,7 @@ mod tests {
     /// dabs pushed are the same.
     #[test]
     fn the_shaped_dabs_are_the_same_under_another_light() {
-        let content = Tracked::new(GameContent(std::sync::Arc::new(
-            ascmearc_assets::content().expect("the content"),
-        )));
+        let content = Tracked::new(GameContent(crate::test_support::CONTENT.clone()));
         assert!(content.0.shape_light().title > 0.0, "the title is shaped");
         let settings = Settings::default();
         let mut console = Console::default();
@@ -442,12 +440,12 @@ mod tests {
     }
 
     fn shipped() -> TitleScene {
-        let content = ascmearc_assets::content().expect("the content");
+        let content = crate::test_support::CONTENT.clone();
         content.title().clone()
     }
 
     fn shipped_pace() -> FramePace {
-        let content = ascmearc_assets::content().expect("the content");
+        let content = crate::test_support::CONTENT.clone();
         *content.pace()
     }
 

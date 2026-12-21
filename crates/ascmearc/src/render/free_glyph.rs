@@ -1139,7 +1139,7 @@ mod tests {
     /// visual light where it is, or at home, or none; then the glow.
     #[test]
     fn a_glyph_resolved_is_lit_where_it_is_or_at_home() {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::new(content, "showcase", None).expect("world");
         let view = world.perception();
         let mut light = VisualLight::default();

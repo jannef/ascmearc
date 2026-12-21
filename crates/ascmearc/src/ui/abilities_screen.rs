@@ -513,7 +513,6 @@ mod tests {
     use crate::input::KeyBinding;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
-    use std::sync::Arc;
 
     /// The showcase's thief, with the storeroom's small shield in hand if `shield`: its door
     /// opened, then the shield picked up where it lies (put there, no walk).
@@ -524,7 +523,7 @@ mod tests {
 
     /// The showcase's thief after `walk`.
     fn thief_after(walk: &str) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         for action in parse_actions(walk).expect("actions") {
             world.apply(&action);

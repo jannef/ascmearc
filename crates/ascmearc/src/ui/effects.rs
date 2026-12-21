@@ -646,7 +646,7 @@ mod tests {
 
     #[test]
     fn perceived_attacks_set_off_sparkles_and_shots_fly_as_missiles() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "arena", None).expect("arena");
         let mut struck = Vec::new();
         let mut missiles = 0;

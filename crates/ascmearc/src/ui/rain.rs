@@ -106,7 +106,7 @@ mod tests {
 
     #[test]
     fn rain_is_fields_while_it_rains_and_heavier_rain_is_denser() {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         let kinds = content.particles();
         let placer = Placer {
             kinds,

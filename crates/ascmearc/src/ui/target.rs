@@ -612,7 +612,7 @@ mod tests {
     }
 
     fn arena() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         // The war band comes into the torchlight.
         for _ in 0..8 {
@@ -649,7 +649,7 @@ mod tests {
         last.0 = Some(("hub".into(), Target::Creature(ActorId(0))));
         assert_eq!(Aim::start(AimKind::Fire, &view, &last).at, nearest);
         // With no one in view, the cursor starts on the player.
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let hub = World::new(content, "showcase", None).expect("hub");
         let view = hub.perception();
         let aim = Aim::start(AimKind::Throw(2), &view, &LastTarget::default());
@@ -664,7 +664,7 @@ mod tests {
 
     #[test]
     fn the_cursor_starts_only_within_range() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec: ascmearc_core::character::CharacterSpec =
             "human,wizard".parse().expect("a wizard");
         let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)
@@ -742,7 +742,7 @@ mod tests {
 
     #[test]
     fn the_line_of_fire_ends_at_what_is_solid_and_marks_range() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let w = World::new(content, "showcase", None).expect("hub");
         let view = w.perception();
         let me = view.viewer();
@@ -778,7 +778,7 @@ mod tests {
     #[test]
     fn a_scroll_is_aimed_as_far_as_its_spell_reaches_and_close_bursts_ask() {
         // The trap hall's scrolls picked up: b fireball (range 10), c lightning (12 cells).
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "traps", None).expect("trap hall");
         // The lantern put down first, so the scrolls keep their letters.
         w.apply(&Action::Drop(ascmearc_core::Positions::of([0])));
@@ -835,7 +835,7 @@ mod tests {
 
     #[test]
     fn a_spell_aimed_at_a_corpse_says_when_there_is_none() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spell = |id: &str| content.spell_id(id).expect("a spell");
         let w = caster(content.clone(), "witch");
         let view = w.perception();
@@ -862,7 +862,7 @@ mod tests {
 
     #[test]
     fn a_spell_aimed_at_a_lock_starts_on_the_lock_beside() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content.clone(), "chests", None).expect("the chest hall");
         // Above the hall's locked chest (8,4).
         for action in ascmearc_core::action::parse_actions("move:SE move:E*4").expect("ok") {
@@ -909,7 +909,7 @@ map = '''
 
     #[test]
     fn a_spell_is_aimed_by_its_shape_at_the_players_own_reach() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spell = |id: &str| content.spell_id(id).expect("a spell");
         let w = caster(content.clone(), "druid");
         let view = w.perception();
@@ -1008,7 +1008,7 @@ map = '''
         let text = throw.prompt(Arg::text("a dagger"), "t");
         assert!(text.starts_with("Throw a dagger:"), "{text}");
         assert!(text.contains("Enter or t throws"), "{text}");
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         assert_eq!(
             throw.action(&content),
             Some(Action::Throw {
@@ -1022,7 +1022,7 @@ map = '''
     #[test]
     fn set_on_aims_past_the_allies_at_a_foe() {
         // Two wolves beside the player in the arena, the war band in sight.
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "arena", None).expect("arena");
         let walk = "move:E*6 move:NE*3 ally:brimwolf:2 wait";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
@@ -1055,7 +1055,7 @@ map = '''
 
     #[test]
     fn a_shot_priced_weapon_ability_aims_as_far_as_the_readied_bow() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec: ascmearc_core::character::CharacterSpec =
             "human,ranger".parse().expect("a ranger");
         let mut w = World::start_run(content.clone(), "arena", Some(7), Some(&spec), None, true)

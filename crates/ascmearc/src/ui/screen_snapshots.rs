@@ -25,7 +25,7 @@ use crate::settings::mods::Mods;
 use ascmearc_core::World;
 use ascmearc_core::content::Content;
 use clap::Parser;
-use std::sync::{Arc, LazyLock};
+use std::sync::Arc;
 
 /// A case's client: no host, and of the frame only the steps that end in the
 /// UI console (the map's presentation is not run, so the map stays where it starts).
@@ -178,8 +178,7 @@ mod shops;
 mod talk;
 
 /// The built-in content, loaded once for every case.
-static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(ascmearc_assets::content().expect("content")));
+use crate::test_support::CONTENT;
 
 /// Every case of the [`cases!`], in their groups' order.
 fn all_cases() -> impl Iterator<Item = &'static Case> {

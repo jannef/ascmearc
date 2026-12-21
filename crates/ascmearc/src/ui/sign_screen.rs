@@ -253,10 +253,8 @@ impl SignScreen {
 mod tests {
     use super::*;
     use crate::ui::chargen_screen::{Picks, ScenarioPick, Step};
-    use std::sync::LazyLock;
 
-    static CONTENT: LazyLock<Content> =
-        LazyLock::new(|| ascmearc_assets::content().expect("builtin content"));
+    use crate::test_support::CONTENT;
 
     /// New run on the showcase with `seed`, the race `race` chosen.
     fn draft(seed: u64, race: &str) -> Draft {

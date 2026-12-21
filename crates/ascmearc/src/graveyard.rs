@@ -447,7 +447,6 @@ impl GraveyardStore {
 mod tests {
     use super::*;
     use ascmearc_core::Action;
-    use std::sync::Arc;
 
     /// An entry as version 0.11 wrote it, with a field from a later version and one of
     /// its own missing: it must read under every version after.
@@ -631,7 +630,7 @@ score = 970
         assert!(text.starts_with(FIXTURE_0_11), "{text}");
         assert_eq!(store.read().len(), 5);
         // All the dead go to the run, the petrified marked, each with how they died in words.
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         let dead = store.dead(&content);
         assert_eq!(dead.len(), 5);
         let petrified: Vec<&str> = (dead.iter())
@@ -686,7 +685,7 @@ cause = "starved"
         assert_eq!(names, ["Bram", "Hild"]);
         assert_eq!((departed[0].xp, departed[0].age), (40, 30));
         // Only the loss is listed in the Graveyard, the most recent first.
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         let lost: Vec<String> = (losses(departed, &content).into_iter())
             .map(|d| d.name)
             .collect();
@@ -710,7 +709,7 @@ cause = "starved"
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("dir");
         std::fs::write(dir.join(FILE_NAME), MIXED).expect("the file");
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         let departed = GraveyardStore::at(dir.clone()).departed(&content);
         let _ = std::fs::remove_dir_all(&dir);
         let names: Vec<&str> = departed.iter().map(|d| d.name.as_str()).collect();
@@ -754,7 +753,7 @@ cause = "starved"
 
     #[test]
     fn a_departure_is_written_with_its_ending_and_reads_back() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("world");
         assert!(Departed::of_ending(&w, 0).is_none(), "not ended yet");
         for action in ascmearc_core::action::parse_actions("move:W move:W*4 depart").expect("text")
@@ -774,7 +773,7 @@ cause = "starved"
 
     #[test]
     fn a_death_is_written_with_its_cause() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "dwarf,warrior".parse().expect("spec");
         let mut w = World::start_run(content, "showcase", None, Some(&spec), Some("Brakka"), true)
             .expect("world");
@@ -796,7 +795,7 @@ cause = "starved"
 
     #[test]
     fn a_character_the_profane_took_is_written_with_the_gifts_they_held() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "human,warrior".parse().expect("spec");
         let mut w = World::start_run(content.clone(), "showcase", None, Some(&spec), None, true)
             .expect("world");

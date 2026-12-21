@@ -64,16 +64,13 @@ pub(crate) fn frosts(
 mod tests {
     use super::*;
     use crate::settings::Settings;
+    use crate::test_support::CONTENT;
     use ascmearc_core::color::Rgb;
     use glam::{UVec2, Vec2};
 
-    fn content() -> GameContent {
-        GameContent(ascmearc_assets::content().expect("built-in content").into())
-    }
-
     #[test]
     fn the_title_and_the_death_screen_have_a_frost_with_distortion_on() {
-        let content = content();
+        let content = GameContent(CONTENT.clone());
         let on = Settings::default().effective_effects(false);
         let reduced = Settings::default().effective_effects(true);
         assert!(on.distortion && !reduced.distortion);
@@ -133,7 +130,7 @@ mod tests {
     #[test]
     fn every_screen_the_title_opens_is_glass() {
         use crate::ui::screen_snapshots::{BASE, Case, press_keys, start, text};
-        let content = content().0;
+        let content = CONTENT.clone();
         let screens = [
             "main",
             "characters",

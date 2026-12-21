@@ -439,8 +439,8 @@ fn split(pick: &str) -> (&str, Option<&str>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::CONTENT;
     use crate::ui::chargen_screen::ScenarioPick;
-    use crate::ui::text::builtin as content;
     use ascmearc_core::character::CharacterSpec;
 
     fn draft(content: &Content, character: &str) -> Draft {
@@ -470,7 +470,7 @@ mod tests {
 
     #[test]
     fn marking_picks_moves_on_and_a_chain_opens() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut screen =
             ChargenTalentsScreen::new(&content, &draft(&content, "dwarf,warrior"), None);
         // The two everyone picks and Old grudges' free Sworn foe, which comes first.
@@ -512,7 +512,7 @@ mod tests {
 
     #[test]
     fn a_craftsperson_marks_two_trades_first() {
-        let content = content();
+        let content = CONTENT.clone();
         let mut screen =
             ChargenTalentsScreen::new(&content, &draft(&content, "human,craftsperson"), None);
         assert_eq!((screen.count, screen.trades), (5, 2));
@@ -533,7 +533,7 @@ mod tests {
 
     #[test]
     fn random_takes_the_characters_random_picks() {
-        let content = content();
+        let content = CONTENT.clone();
         let draft = draft(&content, "human,bard");
         let mut screen = ChargenTalentsScreen::new(&content, &draft, None);
         assert_eq!(screen.count, 4, "the bard's and Versatile's");
