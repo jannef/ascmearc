@@ -361,7 +361,7 @@ fn poison_poisons_a_degree_and_blight_still_poisons_two() {
     assert_eq!(degree(&w), Some(1), "the type's own");
     put_back(&mut w, id, at);
     assert_eq!(
-        content.spell(sp("blight")).effect.status.map(|s| s.1),
+        content.spell(sp("blight")).effect.laid().map(|s| s.1),
         Some(1)
     );
     cast(&mut w, "blight", at, Some(id));

@@ -118,7 +118,7 @@ impl World {
             }
             let on = match def.kind {
                 SpellPurpose::Buff => {
-                    let (status, _) = def.effect.status?;
+                    let (status, _) = def.effect.laid()?;
                     (!me.effects.has(status)).then_some(id)
                 }
                 SpellPurpose::Heal => self.wounded_friend(id),
@@ -166,7 +166,7 @@ impl World {
         if def.effect.web {
             return self.catchable(target);
         }
-        let (Some((status, _)), Some(them)) = (def.effect.status, self.state.actors.get(&target))
+        let (Some((status, _)), Some(them)) = (def.effect.laid(), self.state.actors.get(&target))
         else {
             return false;
         };
@@ -321,7 +321,7 @@ impl World {
         let def = cast.def;
         match def.kind {
             SpellPurpose::Buff => {
-                if let (Some((status, _)), Some(degrees)) = (def.effect.status, cast.degrees) {
+                if let (Some((status, _)), Some(degrees)) = (def.effect.laid(), cast.degrees) {
                     self.afflict(id, status, degrees, Some(id), events);
                 }
             }
@@ -405,7 +405,7 @@ impl World {
             self.creature_webs(id, cast, (here, at), events);
             return;
         }
-        let (Some((status, _)), Some(severity)) = (def.effect.status, cast.degrees) else {
+        let (Some((status, _)), Some(severity)) = (def.effect.laid(), cast.degrees) else {
             return;
         };
         let level = self.state.current_level.clone();

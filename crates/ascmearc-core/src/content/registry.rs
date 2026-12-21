@@ -412,7 +412,7 @@ content! {
             }
             content.hex_statuses = (content.spells.iter())
                 .filter(|s| s.kind == SpellPurpose::Hex)
-                .filter_map(|s| s.effect.status.map(|(status, _)| status))
+                .filter_map(|s| s.effect.laid().map(|(status, _)| status))
                 .collect::<BTreeSet<_>>()
                 .into_iter()
                 .collect();

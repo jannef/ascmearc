@@ -259,7 +259,11 @@ impl World {
         }
         self.say_cast_message(cast.def);
         self.sound_at(cast.def.look.noise, self.player_pos());
-        let over = Override::lasting(weather.kind, self.state.time, weather.lasts);
+        let over = Override::lasting(
+            weather.kind,
+            self.state.time,
+            crate::time::Duration::hours(u64::from(weather.hours)),
+        );
         self.state.weather_override = Some(over);
         if weather.kind >= Weather::Rain {
             self.rain_begins(events);

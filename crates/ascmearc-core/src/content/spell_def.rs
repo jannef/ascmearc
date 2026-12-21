@@ -20,13 +20,13 @@ use super::spell::{Burst, BurstIce, SpellFields, check_effect, default_verb};
 use super::spell_component::{Component, MaterialSpec, SpellMaterial, checked, material};
 use super::spell_ladder::{Ladder, RungValue, Unit};
 use super::spell_type::SpellType;
-use super::table::Table;
+use super::status::StatusDef;
+use super::table::{Ref, Table};
 use super::trap::TrapNoise;
 use super::{Content, ContentError, CreatureId, DamageTypeId, DifficultyCurve, StatusId};
 use crate::dice::Roll;
 use crate::noise::MAX_LOUDNESS;
 use crate::stats::{PerStat, Stat};
-use crate::time::Duration;
 use crate::weather::Weather;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -481,7 +481,7 @@ struct SpellSpec {
     /// A roll (`"2d6"`).
     damage: Option<String>,
     aim: Option<String>,
-    effect: Option<EffectSpec>,
+    effect: Option<SpellEffect>,
     cast: Option<CastSpec>,
     grows: Option<GrowsSpec>,
     /// `[spell.ranks]`: what each point from 2 (value 20) adds (`spell_rank.rs`).
@@ -500,101 +500,6 @@ struct CastSpec {
     #[serde(default)]
     heat: bool,
     frost: Option<u16>,
-}
-
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct EffectSpec {
-    /// A roll (`"2d6"`).
-    heal: Option<String>,
-    status: Option<String>,
-    severity: Option<u16>,
-    /// Fear's (a status that flees): the Willpower check's difficulty (the fear rule).
-    difficulty: Option<i32>,
-    /// Fear's: the mindless take it with no check (Rebuke).
-    #[serde(default)]
-    takes_mindless: bool,
-    #[serde(default)]
-    cures: Vec<String>,
-    #[serde(default)]
-    diseases: bool,
-    #[serde(default)]
-    identify: bool,
-    /// A touch at the lock beside the caster springs it (Knock).
-    #[serde(default)]
-    unlock: bool,
-    summon: Option<SummonSpellSpec>,
-    /// A summon that calls the caster's familiar (`world/magic/familiar_spell.rs`).
-    familiar: Option<FamiliarSpec>,
-    /// A hex's charm: the creature it falls on is the caster's ally a while (Beguile).
-    charm: Option<SpellCharm>,
-    /// `"consumed"` or `"kept"`: it is aimed at a corpse the caster sees.
-    corpse: Option<String>,
-    rise: Option<SpellRise>,
-    /// A heal's mana back: a roll.
-    mana: Option<String>,
-    /// A percent of the harm a single-target damage spell does that comes back to its caster.
-    leech: Option<u8>,
-    /// A single-target damage spell whose kill leaves crystals, not a corpse (Soulglass).
-    #[serde(default)]
-    crystal: bool,
-    /// A burst's targets: only creatures of these tags (Rebuke).
-    #[serde(default)]
-    only_tags: Vec<String>,
-    /// An area hex's targets: only those standing on this ground (Bramble).
-    only_terrain: Option<OnlyTerrain>,
-    /// An area hex's targets: only those with eyes (Flare).
-    #[serde(default)]
-    only_sighted: bool,
-    /// A line hex's: how many cells it drives everyone on it (Gale).
-    push: Option<u8>,
-    /// A line hex's: it puts out the fires on its cells (Gale).
-    #[serde(default)]
-    douses: bool,
-    /// A line hex's: the zones of these kinds lose the cells on it (Gale).
-    #[serde(default)]
-    clears: Vec<ZoneKind>,
-    blink: Option<BlinkSpec>,
-    weather: Option<WeatherSpec>,
-    rite: Option<SpellRite>,
-    zone: Option<SpellZone>,
-    /// A burst hex's: it lays webs on its cells (Web; `world/levels/web.rs`).
-    #[serde(default)]
-    web: bool,
-    arcs: Option<u8>,
-}
-
-/// A utility spell's `blink = { cells }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct BlinkSpec {
-    cells: u8,
-}
-
-/// A utility spell's `weather = { kind, hours }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct WeatherSpec {
-    kind: Weather,
-    hours: u8,
-}
-
-/// A summon spell's `summon = { creatures, count, most, minutes, spread }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct SummonSpellSpec {
-    creatures: Vec<String>,
-    count: String,
-    most: u8,
-    minutes: u16,
-    spread: Option<i32>,
-}
-
-/// A familiar spell's `familiar = { tier }` as written.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-struct FamiliarSpec {
-    tier: u8,
 }
 
 /// `[spell.grows]` as written: one ladder string a dimension, each optional.
@@ -664,14 +569,17 @@ impl Grows {
     }
 }
 
-/// What a spell of a kind other than `damage` does (`[spell.effect]`).
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
+/// What a spell of a kind other than `damage` does (`[spell.effect]`), as written; checked by
+/// its kind and shape when content loads.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(default, deny_unknown_fields)]
 pub struct SpellEffect {
     /// A `heal`'s hit points: its base roll.
     pub heal: Option<Roll>,
-    /// A `buff`'s status on the caster, a `hex`'s on its target, with its severity (its base
-    /// degrees).
-    pub status: Option<(StatusId, u16)>,
+    /// A `buff`'s status on the caster, a `hex`'s on its target ([`SpellEffect::laid`]).
+    pub status: Option<Ref<StatusDef>>,
+    /// The status's base degrees; none: 1.
+    pub severity: Option<u16>,
     /// Fear's (a `status` that flees): the Willpower check's difficulty by the fear rule
     /// (`world/health/fear.rs`), the same from every caster, scroll, or flask.
     pub difficulty: Option<i32>,
@@ -679,7 +587,7 @@ pub struct SpellEffect {
     /// hold on the mindless dead).
     pub takes_mindless: bool,
     /// The statuses a `cleanse` ends.
-    pub cures: Vec<StatusId>,
+    pub cures: Vec<Ref<StatusDef>>,
     /// Whether a `cleanse` ends every disease.
     pub diseases: bool,
     /// Whether a `utility` spell identifies one stack the caster carries (Identify).
@@ -691,7 +599,7 @@ pub struct SpellEffect {
     pub summon: Option<SpellSummon>,
     /// A `summon` that calls the caster's familiar of this tier (from 1; `data/familiars.toml`'s
     /// `[[tier]]`, `world/magic/familiar_spell.rs`), in place of `summon`.
-    pub familiar: Option<u8>,
+    pub familiar: Option<SpellFamiliar>,
     /// That it is aimed at a corpse the caster sees, and what becomes of the corpse
     /// (`world/magic/corpse_spell.rs`).
     pub corpse: Option<CorpseUse>,
@@ -738,8 +646,16 @@ pub struct SpellEffect {
     pub arcs: Option<u8>,
 }
 
+impl SpellEffect {
+    /// Its status with its base degrees.
+    pub fn laid(&self) -> Option<(StatusId, u16)> {
+        (self.status).map(|s| (s.id(), self.severity.unwrap_or(1)))
+    }
+}
+
 /// What a spell aimed at a corpse does to it (`[spell.effect] corpse`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum CorpseUse {
     /// The corpse is used up: no meal, no second use.
     Consumed,
@@ -789,7 +705,8 @@ pub enum OnlyTerrain {
 }
 
 /// A spell's move (`[spell.effect] blink`; `world/magic/spell_rule.rs`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellBlink {
     /// How far it may carry its caster.
     pub cells: u8,
@@ -817,11 +734,20 @@ impl SpellRite {
 }
 
 /// A spell's weather (`[spell.effect] weather`; `world/magic/spell_rule.rs`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellWeather {
     pub kind: Weather,
     /// How long it holds.
-    pub lasts: Duration,
+    pub hours: u8,
+}
+
+/// A summon spell's familiar (`[spell.effect] familiar = { tier }`): the tier it calls, from 1
+/// (`data/familiars.toml`'s `[[tier]]`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SpellFamiliar {
+    pub tier: u8,
 }
 
 /// A spell's zone (`[spell.effect] zone = { kind, turns }`): what lies on the cells of its shape
@@ -835,11 +761,13 @@ pub struct SpellZone {
 
 /// A summon spell's call (`[spell.effect] summon`; "Summons";
 /// `world/magic/summon_spell.rs`).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct SpellSummon {
     /// The pool as written: each called creature is one of these, each as likely.
     pub creatures: Vec<String>,
     /// The pool resolved once every creature type is known ([`resolve_summons`]).
+    #[serde(skip)]
     pub pool: Vec<CreatureId>,
     /// How many come at its base (its `count` ladder grows it): at least 1, at most
     /// [`summon::MAX_COUNT`].
@@ -848,7 +776,8 @@ pub struct SpellSummon {
     pub most: u8,
     /// How long a call stays at its base, in minutes (its `degrees` ladder grows it).
     pub minutes: u16,
-    /// How far from the caster they appear (Chebyshev), as an enemy summoner's.
+    /// How far from the caster they appear (Chebyshev), as an enemy summoner's; default 2.
+    #[serde(default = "super::de::n_i32::<2>")]
     pub spread: i32,
 }
 
@@ -981,7 +910,7 @@ impl SpellData {
     /// The base its degrees ladder grows: a buff's, a hex's, or a damage spell's status's
     /// severity, or a summon's minutes.
     pub fn base_degrees(&self) -> Option<u16> {
-        (self.effect.status.map(|(_, n)| n))
+        (self.effect.laid().map(|(_, n)| n))
             .or(self.effect.summon.as_ref().map(|s| s.minutes))
             .or(self.effect.rise.as_ref().map(|r| r.minutes))
             .or(self.effect.charm.as_ref().map(|c| c.minutes))
@@ -1139,7 +1068,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         (None, _) => None,
     };
     let effect = match spec.effect {
-        Some(e) => effect(e, (spec.kind, shape), content)?,
+        Some(e) => check_spell_effect(e, (spec.kind, shape), content)?,
         None => SpellEffect::default(),
     };
     if spec.kind == SpellPurpose::Summon
@@ -1210,7 +1139,7 @@ fn resolve(spec: SpellSpec, rules: &SpellRules, content: &Content) -> Result<Spe
         spec.kind,
         SpellPurpose::Buff | SpellPurpose::Hex | SpellPurpose::Damage
     )
-    .then_some(effect.status)
+    .then_some(effect.laid())
     .flatten()
     .map(|(_, n)| n);
     let summon_minutes = (effect.summon.as_ref().map(|s| s.minutes))
@@ -1470,8 +1399,8 @@ pub(super) fn check_effects(content: &Content) -> Result<(), String> {
 }
 
 /// A spell's `[spell.effect]`, checked: only what its kind and shape use.
-fn effect(
-    e: EffectSpec,
+fn check_spell_effect(
+    e: SpellEffect,
     (kind, shape): (SpellPurpose, Shape),
     content: &Content,
 ) -> Result<SpellEffect, String> {
@@ -1529,11 +1458,9 @@ fn effect(
     if calls.into_iter().filter(|&c| c).count() > 1 {
         return Err("a spell has one of `summon`, `rise`, and `familiar`".into());
     }
-    let familiar = match e.familiar {
-        Some(FamiliarSpec { tier: 0 }) => return Err("`familiar`: `tier` is 1 or more".into()),
-        Some(f) => Some(f.tier),
-        None => None,
-    };
+    if e.familiar.is_some_and(|f| f.tier == 0) {
+        return Err("`familiar`: `tier` is 1 or more".into());
+    }
     only("charm", e.charm.is_some(), &[SpellPurpose::Hex])?;
     shaped("charm", e.charm.is_some(), &[Shape::Ray, Shape::Bolt])?;
     if e.charm.is_some() && (e.status.is_some() || e.push.is_some() || e.zone.is_some()) {
@@ -1547,50 +1474,28 @@ fn effect(
     if e.web && (e.status.is_some() || e.zone.is_some()) {
         return Err("a `web` hex has no `status` or `zone`: the webs do the catching".into());
     }
-    let summon = match e.summon {
-        Some(s) => Some(summon_call(s)?),
-        None => None,
-    };
-    let (rise, charm) = (e.rise, e.charm);
-    let corpse = match e.corpse.as_deref() {
-        None => None,
-        Some("consumed") => Some(CorpseUse::Consumed),
-        Some("kept") => Some(CorpseUse::Kept),
-        Some(other) => {
-            return Err(format!("`corpse` is `consumed` or `kept`, not `{other}`"));
+    if e.summon.as_ref().is_some_and(|s| s.creatures.is_empty()) {
+        return Err("summon: `creatures` names at least one".into());
+    }
+    for (name, roll) in [("heal", e.heal), ("mana", e.mana)] {
+        if let Some(roll) = roll.filter(|r| r.min() < 0) {
+            return Err(format!("`{name}` must never roll below 0, not `{roll}`"));
         }
-    };
-    let mana = match &e.mana {
-        Some(m) => Some(base_roll("mana", m)?),
-        None => None,
-    };
-    let status = |name: &str| {
-        content
-            .status_id(name)
-            .ok_or_else(|| format!("unknown status `{name}`"))
-    };
-    let heal = match &e.heal {
-        Some(h) => Some(base_roll("heal", h)?),
-        None => None,
-    };
-    let marked = match &e.status {
-        Some(name) => {
-            let severity = e.severity.unwrap_or(1);
-            let id = status(name)?;
-            // Only the caster may be hastened (a buff): creatures' steps are never quicker
-            // than their type's (a rest's batching counts on it).
-            if kind != SpellPurpose::Buff && content.status(id).cost < 100 {
-                return Err(format!(
-                    "a `{}` spell's status `{name}` hastens: only a buff's may",
-                    kind.id()
-                ));
-            }
-            Some((id, severity))
+    }
+    if let Some(def) = e.status.map(|s| content.status(s.id())) {
+        // Only the caster may be hastened (a buff): creatures' steps are never quicker
+        // than their type's (a rest's batching counts on it).
+        if kind != SpellPurpose::Buff && def.cost < 100 {
+            return Err(format!(
+                "a `{}` spell's status `{}` hastens: only a buff's may",
+                kind.id(),
+                def.id
+            ));
         }
-        None => None,
-    };
+    }
     // Fear is the fear rule's: it asks a Willpower difficulty, and only fear has one.
-    let fear = marked.is_some_and(|(id, _)| kind != SpellPurpose::Buff && content.status(id).flees);
+    let fear =
+        (e.status).is_some_and(|s| kind != SpellPurpose::Buff && content.status(s.id()).flees);
     match (fear, e.difficulty) {
         (true, None) => return Err("its status is fear: it takes a Willpower `difficulty`".into()),
         (false, Some(_)) => return Err("only fear (a status that flees) has a `difficulty`".into()),
@@ -1599,44 +1504,7 @@ fn effect(
     if e.takes_mindless && !fear {
         return Err("only fear has `takes_mindless`".into());
     }
-    let cures = (e.cures.iter())
-        .map(|name| status(name))
-        .collect::<Result<Vec<_>, _>>()?;
-    let blink = e.blink.map(|b| SpellBlink { cells: b.cells });
-    let weather = e.weather.map(|w| SpellWeather {
-        kind: w.kind,
-        lasts: Duration::hours(u64::from(w.hours)),
-    });
-    Ok(SpellEffect {
-        heal,
-        status: marked,
-        difficulty: e.difficulty,
-        takes_mindless: e.takes_mindless,
-        cures,
-        diseases: e.diseases,
-        identify: e.identify,
-        unlock: e.unlock,
-        summon,
-        familiar,
-        corpse,
-        rise,
-        charm,
-        mana,
-        leech: e.leech,
-        crystal: e.crystal,
-        only_tags: e.only_tags,
-        only_terrain: e.only_terrain,
-        only_sighted: e.only_sighted,
-        push: e.push,
-        douses: e.douses,
-        clears: e.clears,
-        blink,
-        weather,
-        rite: e.rite,
-        zone: e.zone,
-        web: e.web,
-        arcs: e.arcs,
-    })
+    Ok(e)
 }
 
 /// A spell's `corpse` and `rise` fit together and with its kind and shape: `corpse` on a burst of
@@ -1658,25 +1526,6 @@ fn corpse_fits(effect: &SpellEffect, kind: SpellPurpose, shape: Shape) -> Result
         );
     }
     Ok(())
-}
-
-/// A summon spell's `summon` table, checked as far as it can be before the creature types are
-/// known ([`resolve_summons`] resolves its pool): a pool of at least one (the call draws from
-/// it), a count that parses, a spread (default 2).
-fn summon_call(s: SummonSpellSpec) -> Result<SpellSummon, String> {
-    if s.creatures.is_empty() {
-        return Err("summon: `creatures` names at least one".into());
-    }
-    let count: Roll = s.count.parse().map_err(|e| format!("summon: {e}"))?;
-    let spread = s.spread.unwrap_or(2);
-    Ok(SpellSummon {
-        creatures: s.creatures,
-        pool: Vec::new(),
-        count,
-        most: s.most,
-        minutes: s.minutes,
-        spread,
-    })
 }
 
 /// Every spell's `only_tags` names a declared trait.
@@ -1733,8 +1582,11 @@ mod tests {
     /// Parses spell files `text` against the shipped cost table and the built-in content.
     fn spells(text: &str) -> Result<Table<SpellData>, ContentError> {
         let content = crate::test_support::builtin();
-        let (_, list) = parse(("data/spells.toml", SHIPPED), [("s", text)], &content)?;
-        Ok(list)
+        super::super::table::scope(|| {
+            super::super::table::tests::named(content.status_defs());
+            let (_, list) = parse(("data/spells.toml", SHIPPED), [("s", text)], &content)?;
+            Ok(list)
+        })
     }
 
     /// The magic design's first spell list (§7), as data, at the spell scaling design's levels (as
@@ -1979,7 +1831,7 @@ damage = "2d6"
         assert_eq!(fireball.aim, Stat::Dexterity, "the default aim");
         let bless = list.iter().find(|s| s.id == "bless").expect("bless");
         assert_eq!(
-            bless.effect.status,
+            bless.effect.laid(),
             Some((content.status_id("blessed").expect("blessed"), 1))
         );
         assert_eq!(

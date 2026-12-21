@@ -67,7 +67,7 @@ fn no_degree_the_table_adds_is_lost_to_the_status_most() {
     let content = builtin();
     for id in SPELLS {
         let data = spell(&content, id);
-        let Some((status, base)) = data.effect.status else {
+        let Some((status, base)) = data.effect.laid() else {
             continue;
         };
         let most = content.status(status).max;

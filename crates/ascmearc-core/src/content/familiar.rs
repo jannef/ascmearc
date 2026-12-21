@@ -207,7 +207,7 @@ impl super::table::Rules for FamiliarRules {
         if let Some(spell) = (content.spells().iter()).find(|s| {
             s.effect
                 .familiar
-                .is_some_and(|t| usize::from(t) > tiers.len())
+                .is_some_and(|f| usize::from(f.tier) > tiers.len())
         }) {
             return Err(format!(
                 "spell `{}` calls a familiar of a tier the file has not",

@@ -112,7 +112,7 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<SpellGl
             _ => continue,
         };
         // Asleep never glows (a den's sleepers would all be marked), Slumber's either.
-        if let Some((status, _)) = spell.effect.status
+        if let Some((status, _)) = spell.effect.laid()
             && !content.status(status).sleeps
         {
             spell_kind.entry(status).or_insert(hex);

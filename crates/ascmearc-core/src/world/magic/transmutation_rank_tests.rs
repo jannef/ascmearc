@@ -66,7 +66,7 @@ fn degrees_from_the_value_reach_past_the_old_max_of_three() {
         let me = |w: &World| w.state.player().spell_degrees(w.content(), data(w, spell));
         assert_eq!(me(&low), Some(3), "{spell} at value 10");
         assert_eq!(me(&high), Some(6), "{spell} at value 100");
-        let (status, _) = data(&high, spell).effect.status.expect("a status");
+        let (status, _) = data(&high, spell).effect.laid().expect("a status");
         assert_eq!(
             high.content().status(status).max,
             6,

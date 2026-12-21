@@ -707,7 +707,7 @@ fn status_cures(content: &Content, status: usize, def: &StatusDef) -> Vec<String
         out.push("a temple's [cure](npcs.md#services)".into());
     }
     for spell in content.spells() {
-        if spell.effect.cures.contains(&id) {
+        if spell.effect.cures.iter().any(|c| c.id() == id) {
             let spell = link(Term::Spell, &spell.id, &spell.name);
             out.push(format!("the {spell} spell"));
         }
