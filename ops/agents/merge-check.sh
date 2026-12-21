@@ -67,7 +67,7 @@ echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
 if [ "$MERGE" = 1 ]; then
   # main requires up-to-date branches: bring a PR that is behind up to date, then check again.
   git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
-  PRE_HEAD=$(git rev-parse FETCH_HEAD)
+  PRE_HEAD=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
   if ! git merge-base --is-ancestor origin/main "$PRE_HEAD"; then
     git merge-tree --write-tree --no-messages origin/main "$PRE_HEAD" >/dev/null 2>&1
     case $? in
