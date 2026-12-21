@@ -5,9 +5,11 @@ sections your job needs before opening a PR.
 
 ## When to merge main
 
-- **Merge when green.** A PR is squash-merged as soon as its CI is green, without merging `main`
-  first: `main`'s protection does not require branches to be up to date. A red `main` is fixed
-  before anything else.
+- **Merge when green, through the merge queue** (the owner, 2026-12-21). A PR is not brought up
+  to date by hand: `main`'s merge queue squashes it onto the `main` it would land on and runs the
+  full CI there (`merge_group`) before it lands, so two PRs that conflict only in meaning (#3694,
+  a doubled `MAPGEN_VERSION`) cannot both land. A PR the queue drops is fixed like a red PR. A
+  red `main` is fixed before anything else.
 - **Conflicts**: resolve, push at once, and let CI check it.
 - **The full check list** (CLAUDE.md "Verification") runs once, before the PR opens.
 - **Keep PRs small**: one feature per PR.
@@ -29,8 +31,9 @@ check looks only under the crates tested.
 The other jobs, and some steps of `Linux (wiki, smoke, golden)`, run only when the PR touches
 what they read: each is a file pattern in the `What changed` job of `.github/workflows/ci.yml`,
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
-checks run on every PR that builds. A push to `main` runs the whole workspace and every job, so
-a break the filter missed shows there. When a crate starts reading a file outside its directory,
+checks run on every PR that builds. The merge queue's run and a push to `main` run the whole
+workspace and every job (the web build and its smoke test on the push only), so a break the
+filter missed shows there. When a crate starts reading a file outside its directory,
 add it to the script's `read_by` list; when a job starts reading more, widen its pattern.
 
 ## The integrator's merge
@@ -42,7 +45,8 @@ add it to the script's `read_by` list; when a job starts reading more, widen its
   failing check, a conflict, a file list that differs from the PR's, a file only a merge commit
   changed, a **revert** (a file or hunk that sets back, or a deletion of, what main changed
   after the merge base, the last main the branch merged), a code PR without a `Review` comment,
-  or a draft. `--merge` squash-merges pinned to the head it checked; `--no-wait` reads CI as it
+  or a draft. `--merge` enqueues the head it checked (a direct squash merge when `main` has no
+  queue) and waits until it is merged or dropped; `--no-wait` reads CI as it
   stands; `--local REF [--onto MAIN]` runs the merge-tree, scope, and revert checks without
   GitHub. `--help` lists the rest.
 - A fix made only inside a merge commit's conflict resolution fails the scope check. Only the
