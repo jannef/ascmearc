@@ -200,9 +200,9 @@ pub(super) struct TerrainSpec {
     /// Light preset the terrain emits (torch sconce, glowing fungus, rune). Opaque terrain (a wall
     /// torch set in its wall) sheds it from its cell into the open cells beside it.
     pub light: Option<String>,
-    /// How tall it stands for sun shadows, in cells; default 1 for opaque
-    /// terrain, 0 for transparent terrain.
-    pub height: Option<u8>,
+    /// How tall it stands for sun shadows, in cells, to a quarter (`0.5`), at most 7.75; default
+    /// 1 for opaque terrain, 0 for transparent terrain.
+    pub height: Option<f64>,
     /// Presentation only: how its sun and moon shadow is drawn; default `glyph` for a
     /// feature on its `ground`, `box` for the rest.
     pub shadow: Option<ShadowShape>,
@@ -624,8 +624,9 @@ pub struct TerrainDef {
     /// Light this terrain emits, if any. From an opaque cell (a wall torch) it shines into the
     /// open cells beside it, never through the cell itself (`light::cache::Mask::compute`).
     pub light: Option<LightId>,
-    /// Gameplay: how tall it stands, in cells, for sun shadows ([`crate::light::Sun`]); 0 casts
-    /// none; the tallest bounds how far a shadow can reach.
+    /// Gameplay: how tall it stands, in quarter cells ([`crate::light::HEIGHT_ONE`]), for sun
+    /// shadows ([`crate::light::Sun`]); 0 casts none; the tallest bounds how far a shadow can
+    /// reach.
     pub height: u8,
     /// Presentation-only: how its sun and moon shadow is drawn.
     pub shadow: ShadowShape,
@@ -758,8 +759,8 @@ impl TerrainDef {
         matches!(self.form, Form::Stands | Form::InWall)
     }
 
-    /// How tall it stands for the sky's shadows its glyph casts, in cells: its height, the game's
-    /// own; 0 for a box, whose shadow is the game's, whole cells.
+    /// How tall it stands for the sky's shadows its glyph casts, in quarter cells: its height,
+    /// the game's own; 0 for a box, whose shadow is the game's, whole cells.
     pub fn glyph_shadow_height(&self) -> u8 {
         match self.shadow {
             ShadowShape::Box => 0,

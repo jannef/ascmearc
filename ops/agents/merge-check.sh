@@ -14,8 +14,10 @@
 #     "Reviewing a PR");
 #   - GitHub's mergeable state.
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
-# to the checked head commit) and pulls main; when main has a merge queue, it enqueues instead and
-# waits until the queue merges the PR or drops it (exit 1, with the reason). --no-wait reads CI
+# to the checked head commit) and pulls main. main requires up-to-date branches (no merge queue):
+# with --merge, a PR behind main is first brought up to date (`gh pr update-branch`, a merge
+# commit, never a rebase) and the whole check runs again on the new head; if that update would
+# conflict, it exits 1 ("behind main and conflicts: resolve by merging main"). --no-wait reads CI
 # as it is instead of watching; without it, the script first waits for the required checks to appear (GitHub creates them a
 # little after a push; MERGE_CHECK_APPEAR_TIMEOUT seconds, default 300), then watches them.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
@@ -31,6 +33,7 @@ usage() {
   echo "   or: $0 --local <REF> [--onto <MAIN>] [--allow-merge-only <PATH> <REASON>]..." >&2
   exit 2
 }
+ARGS=("$@")
 WAIT=1 MERGE=0 PR='' LOCAL='' ONTO=''
 ALLOW_PATHS=() ALLOW_REASONS=()
 while [ $# -gt 0 ]; do
@@ -61,6 +64,26 @@ trap 'rm -rf "$TMP"' EXIT
 if [ -z "$LOCAL" ]; then
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
+if [ "$MERGE" = 1 ]; then
+  # main requires up-to-date branches: bring a PR that is behind up to date, then check again.
+  git fetch -q origin main "refs/pull/$PR/head" || { echo "git fetch failed" >&2; exit 1; }
+  PRE_HEAD=$(gh pr view "$PR" --json headRefOid -q .headRefOid) || exit 1
+  if ! git merge-base --is-ancestor origin/main "$PRE_HEAD"; then
+    git merge-tree --write-tree --no-messages origin/main "$PRE_HEAD" >/dev/null 2>&1
+    case $? in
+      0) ;;
+      1) echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1 ;;
+      *) echo "git merge-tree failed" >&2; exit 1 ;;
+    esac
+    echo "   behind main: updating the branch (a merge commit)"
+    gh pr update-branch "$PR" || { echo "NOT READY: #$PR behind main and conflicts: resolve by merging main"; exit 1; }
+    for _ in 1 2 3 4 5 6 7 8 9 10 11 12; do
+      [ "$(gh pr view "$PR" --json headRefOid -q .headRefOid)" != "$PRE_HEAD" ] && break
+      sleep 5
+    done
+    exec "$0" "${ARGS[@]}"
+  fi
+fi
 if [ "$WAIT" = 1 ]; then
   # Right after a push GitHub has not created the check runs yet, and `gh pr checks --watch`
   # returns at once with "no required checks reported": wait for them to appear first.
@@ -297,7 +320,8 @@ read -r STATE DRAFT MERGEABLE MSS NOW_HEAD < <(jq -r '[.state, .isDraft, .mergea
 [ "$DRAFT" = false ] || fail "the PR is a draft"
 [ "$NOW_HEAD" = "$HEAD_SHA" ] || fail "the branch moved during the check (now ${NOW_HEAD:0:9}): run it again"
 case "$MERGEABLE/$MSS" in
-  MERGEABLE/CLEAN|MERGEABLE/UNSTABLE|MERGEABLE/HAS_HOOKS|MERGEABLE/BEHIND) ok "$MERGEABLE/$MSS" ;;
+  MERGEABLE/CLEAN|MERGEABLE/UNSTABLE|MERGEABLE/HAS_HOOKS) ok "$MERGEABLE/$MSS" ;;
+  MERGEABLE/BEHIND) if [ "$MERGE" = 1 ]; then fail "behind main: run it again"; else warn "$MERGEABLE/$MSS: --merge updates the branch"; fi ;;
   *) fail "mergeable state $MERGEABLE/$MSS" ;;
 esac
 fi
@@ -315,33 +339,8 @@ for f in ${ALLOWED_USED[@]+"${ALLOWED_USED[@]}"}; do
     [ "${ALLOW_PATHS[$i]}" = "$f" ] && echo "  allowed merge-only change: $f (${ALLOW_REASONS[$i]})" && break
   done
 done
-# shellcheck disable=SC2016 # the queries' $ are GraphQL variables
 if [ "$MERGE" = 1 ]; then
-  # With a merge queue on main (its settings choose the squash), enqueue and wait for the queue's
-  # verdict; without one, squash-merge directly. Pinned to the checked head commit either way.
-  OWNER=${REPO%/*} NAME=${REPO#*/}
-  QUEUE=$(gh api graphql -f owner="$OWNER" -f name="$NAME" \
-    -f query='query($owner:String!,$name:String!){repository(owner:$owner,name:$name){mergeQueue(branch:"main"){id}}}' \
-    --jq '.data.repository.mergeQueue != null') || { echo "could not read whether main has a merge queue" >&2; exit 1; }
-  if [ "$QUEUE" = true ]; then
-    gh pr merge "$PR" --match-head-commit "$HEAD_SHA" || exit 1
-    echo "queued #$PR; waiting until the merge queue merges or drops it..."
-    while :; do
-      sleep 30
-      gh api graphql -f owner="$OWNER" -f name="$NAME" -F pr="$PR" -f query='query($owner:String!,$name:String!,$pr:Int!){
-        repository(owner:$owner,name:$name){pullRequest(number:$pr){state isInMergeQueue autoMergeRequest{enabledAt}
-        timelineItems(last:1,itemTypes:[REMOVED_FROM_MERGE_QUEUE_EVENT]){nodes{...on RemovedFromMergeQueueEvent{reason}}}}}}' \
-        --jq '.data.repository.pullRequest' > "$TMP/queue.json" || continue
-      read -r QSTATE INQUEUE AUTO < <(jq -r '[.state, .isInMergeQueue, (.autoMergeRequest != null)] | @tsv' "$TMP/queue.json")
-      [ "$QSTATE" = MERGED ] && break
-      if [ "$QSTATE" != OPEN ] || { [ "$INQUEUE" = false ] && [ "$AUTO" = false ]; }; then
-        echo "dequeued #$PR ($QSTATE): $(jq -r '.timelineItems.nodes[0].reason // "no reason given"' "$TMP/queue.json")"
-        exit 1
-      fi
-    done
-  else
-    gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
-  fi
+  gh pr merge "$PR" --squash --match-head-commit "$HEAD_SHA" || exit 1
   if [ "$(git rev-parse --abbrev-ref HEAD)" = main ]; then git pull -q --ff-only; else git fetch -q origin; fi
   echo "merged #$PR; main is now $(git rev-parse --short origin/main). Check main's CI next."
 fi
