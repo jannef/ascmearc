@@ -36,6 +36,7 @@ use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::color::Rgb;
 use ascmearc_core::content::GlyphAnim;
+use ascmearc_core::perception::{PerceptionView, SeenActor};
 use ascmearc_core::world::ActorId;
 use ascmearc_shade::TERRAIN_FLOOR;
 use glam::Vec2;
@@ -101,7 +102,7 @@ pub(super) fn emit(
         let flinch = motion.flinch(actor.id, actor.pos, time);
         let lean = flinch.lean * grid.cell.x;
         let home = Vec2::new(actor.pos.x as f32, actor.pos.y as f32);
-        let colours = actor.shape.as_ref().map_or(&[][..], |s| s.bands());
+        let colours = bands(&view, actor);
         let fg = colours.first().copied().unwrap_or(actor.fg(content));
         // The unaware mark, before the palette and the light, on the glyph and every band: at
         // `mix`, or breathing from its near end to its far one (the shader's).
@@ -165,6 +166,24 @@ pub(super) fn emit(
         ));
     }
     free.renew(own);
+}
+
+/// The colours `actor`, drawn as what it is made of (`SeenActor::shape`), shows in horizontal
+/// bands, top first (spec/03-rendering.md): the distinct colours of the gear it is seen in, in
+/// slot order (a helm over a hauberk over boots), as many as [`Bands`] holds; none for fewer
+/// than two.
+pub(super) fn bands(view: &PerceptionView<'_>, actor: &SeenActor) -> Vec<Rgb> {
+    let mut bands = Vec::new();
+    let gear = view.gear(actor.id).filter(|_| actor.shape.is_some());
+    for fg in gear.map(|g| g.stack.fg(view.content())) {
+        if bands.len() <= Bands::NONE.more.len() && !bands.contains(&fg) {
+            bands.push(fg);
+        }
+    }
+    if bands.len() < 2 {
+        bands.clear();
+    }
+    bands
 }
 
 /// What `anim` changes of a glyph's colours or its glyph, if anything (a `shimmer`, a `cycle`):
@@ -353,6 +372,25 @@ mod tests {
             })
             .collect();
         assert!(scales.iter().any(|&s| s > 1.1) && scales.contains(&1.0));
+    }
+
+    #[test]
+    fn a_composite_shows_the_distinct_colours_of_its_gear_in_bands() {
+        let scene = run("forest", UNAWARE);
+        let view = scene.0.world.perception();
+        let panoply = (view.actors().iter())
+            .find(|a| a.shape.is_some())
+            .expect("the panoply");
+        let mut want: Vec<Rgb> = (view.gear(panoply.id))
+            .map(|g| g.stack.fg(view.content()))
+            .collect();
+        want.dedup();
+        assert!(want.len() >= 2, "{want:?}");
+        assert_eq!(bands(&view, panoply), want, "head to feet");
+        // A creature drawn as its kind shows none.
+        for a in view.actors().iter().filter(|a| a.shape.is_none()) {
+            assert!(bands(&view, a).is_empty(), "{a:?}");
+        }
     }
 
     // What only animates of a creature is the shader's (its look): the glyphs made of a

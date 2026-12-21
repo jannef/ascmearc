@@ -154,7 +154,12 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
                     Cell {
                         ch: light_digit(light),
                         fg: DIGIT,
-                        bg: view.bg(p, t),
+                        bg: super::cell_colour::bg(
+                            view.content(),
+                            t,
+                            view.ground(p),
+                            super::cell_colour::wall_of(&view, p, t),
+                        ),
                     },
                 );
             }

@@ -459,7 +459,8 @@ pub struct Seasons {
     pub own: TerrainId,
     /// The terrain of each phase, in [`crate::leaves::Phase::ALL`] order.
     pub phases: [TerrainId; 7],
-    /// The colours each phase moves through, in the same order: its terrain's `fg` first.
+    /// The colours each phase moves through, in the same order: its terrain's `fg` first (the
+    /// client lerps them by the leaves' progress).
     pub stops: [Vec<Rgb>; 7],
 }
 
@@ -467,23 +468,6 @@ impl Seasons {
     /// The terrain the plant shows in `phase`.
     pub fn look(&self, phase: crate::leaves::Phase) -> TerrainId {
         self.phases[phase as usize]
-    }
-
-    /// The colour of a plant at `leaf`: its phase's colours and then the next phase's first,
-    /// lerped evenly by its progress through the phase (the last phase leads to the first).
-    pub fn colour(&self, leaf: crate::leaves::Leaf) -> Rgb {
-        let k = leaf.phase as usize;
-        let next = self.stops[(k + 1) % self.stops.len()][0];
-        let stops: Vec<Rgb> = self.stops[k].iter().copied().chain([next]).collect();
-        let segments = (stops.len() - 1) as u32;
-        let along = u32::from(leaf.progress.min(999)) * segments;
-        let (i, into) = ((along / 1000) as usize, along % 1000);
-        let (a, b) = (stops[i], stops[i + 1]);
-        let mix = |x: u8, y: u8| {
-            let (x, y) = (i32::from(x), i32::from(y));
-            (x + (y - x) * into as i32 / 1000) as u8
-        };
-        Rgb::new(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b))
     }
 }
 
@@ -555,7 +539,7 @@ pub struct TerrainDef {
     pub facets: u8,
     pub fg: Rgb,
     /// Its background. A feature's is its default ground's: the map draws a feature over the
-    /// ground its cell knows ([`crate::perception::PerceptionView::bg`]).
+    /// ground its cell knows ([`crate::perception::PerceptionView::ground`]).
     pub bg: Rgb,
     /// A feature's (its `form`'s) ground where neither its cell (`LevelState::ground`) nor its
     /// level (`LevelState::floor`) says; `None` for any other terrain.
@@ -792,7 +776,7 @@ impl TerrainDef {
         self.walkable || self.is_closed_door()
     }
 
-    /// Running water: every cell of it has a [`super::Flow`] (presentation-only).
+    /// Running water: every cell of it has a [`super::Flow`].
     pub fn flows(&self) -> bool {
         self.anim.as_ref().is_some_and(GlyphAnim::is_flow)
     }

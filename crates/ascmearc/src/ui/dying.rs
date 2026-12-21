@@ -292,18 +292,12 @@ pub(super) fn track(
         }
     }
     dying.seen.clear();
-    dying.seen.extend(view.actors().iter().map(|a| {
-        Last {
-            actor: a.id,
-            glyph: a.glyph(content),
-            fg: a
-                .shape
-                .as_ref()
-                .and_then(|s| s.bands().first().copied())
-                .unwrap_or(a.fg(content)),
-            at: a.pos,
-            under: view.objects(a.pos).iter().map(|s| s.object).collect(),
-        }
+    dying.seen.extend(view.actors().iter().map(|a| Last {
+        actor: a.id,
+        glyph: a.glyph(content),
+        fg: (super::glyphs::bands(&view, a).first().copied()).unwrap_or(a.fg(content)),
+        at: a.pos,
+        under: view.objects(a.pos).iter().map(|s| s.object).collect(),
     }));
 }
 
