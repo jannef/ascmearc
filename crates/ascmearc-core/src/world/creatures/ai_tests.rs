@@ -275,7 +275,7 @@ fn creatures_name_known_factions_and_read_their_combat() {
     let cases = [
         (
             with(&CREATURES.replace("\"ai_wildlife\"", "\"elves\"")),
-            "creature `ai_deer`: unknown faction `elves`",
+            "unknown faction `elves`",
         ),
         (
             with(CREATURES).edit(

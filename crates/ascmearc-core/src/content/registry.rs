@@ -504,7 +504,6 @@ content! {
             // Unique items before everything that may place one (gear, shops, levels, kits, quests).
             content.uniques = unique::parse(files.table("uniques"), &content)?;
             content.load_gear()?;
-            content.load_throws()?;
             content.load_summons()?;
             content.load_splits()?;
             content.load_drops(files)?;

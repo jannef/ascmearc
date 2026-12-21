@@ -65,15 +65,10 @@ pub(super) fn resolve(content: &Content, spec: &CreatureSpec) -> Result<Vec<Spel
         }
         _ => {}
     }
-    let mut spells = Vec::with_capacity(spec.spells.len());
-    for name in &spec.spells {
-        let spell = (content.spell_id(name))
-            .ok_or_else(|| format!("creature `{id}`: spells: unknown spell `{name}`"))?;
-        castable(content.spell(spell))
-            .map_err(|why| format!("creature `{id}`: spells: `{name}` {why}"))?;
-        spells.push(spell);
+    for spell in spec.spells.iter().map(|s| content.spell(s.id())) {
+        castable(spell).map_err(|why| format!("creature `{id}`: spells: `{}` {why}", spell.id))?;
     }
-    Ok(spells)
+    Ok(spec.spells.iter().map(|s| s.id()).collect())
 }
 
 /// Whether a creature can cast `def` (module docs), else why not.

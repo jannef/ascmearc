@@ -379,7 +379,7 @@ fn creature_skills_must_exist_and_the_player_lists_none() {
         (
             "skills = { listen = 30 }",
             "skills = { tracking = 30 }",
-            "creature `deer`: skills: unknown skill `tracking`",
+            "unknown skill `tracking`",
         ),
         (
             "ears = 1\nweight = 70000",

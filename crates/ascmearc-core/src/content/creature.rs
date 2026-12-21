@@ -6,17 +6,19 @@ use super::animated::AnimatedDef;
 use super::aura::{Aura, AuraSpec, Cry};
 use super::breath::{Breath, BreathSpec};
 use super::burst::{BurstSpec, CreatureBurst};
-use super::de::OneOrMany;
 use super::disease::DiseaseId;
-use super::faction::FactionId;
+use super::faction::{FactionDef, FactionId};
 use super::gaze::{Gaze, GazeSpec};
 use super::gear::{Gear, GearLineSpec, GearSpec};
-use super::light::LightId;
+use super::light::{LightId, LightPreset};
 use super::particles::Placement;
+use super::skill::SkillDef;
+use super::spell_def::SpellData;
 use super::spin::{Spins, SpinsSpec};
 use super::split::{DiesInto, DiesIntoSpec, Splits, SplitsSpec};
-use super::status::{OnHit, OnHitSpec, StatusId};
+use super::status::{OnHit, OnHitSpec, StatusDef, StatusId};
 use super::summon::{Summon, SummonSpec};
+use super::table::Ref;
 use super::theft::{Blinks, BlinksSpec, Steals, StealsSpec};
 use super::throw::{Throw, ThrowSpec};
 use crate::alignment::Alignment;
@@ -160,12 +162,12 @@ pub(super) struct CreatureSpec {
     /// Its size (`data/sizes.toml`); none: medium.
     pub size: Option<String>,
     /// The faction it belongs to (`data/factions/`).
-    pub faction: Option<String>,
+    pub faction: Option<Ref<FactionDef>>,
     /// Instead of `faction`: the factions one of its creatures may join, by weight
     /// (`{ seelie = 50, unseelie = 50 }`), each creature drawing its own when it is made (the fey
     /// courts).
     #[serde(default)]
-    pub factions: BTreeMap<String, u32>,
+    pub factions: BTreeMap<Ref<FactionDef>, u32>,
     /// Its traits, ids in `data/traits/` (`["goblin", "archer", "opens-doors"]`): what it is.
     #[serde(default)]
     pub traits: Vec<String>,
@@ -193,7 +195,7 @@ pub(super) struct CreatureSpec {
     /// A `caster`'s spells, ids in `data/spells/`, in
     /// the order it prefers them.
     #[serde(default)]
-    pub spells: Vec<String>,
+    pub spells: Vec<Ref<SpellData>>,
     /// A caster's cooldown on its harmful area spells, in seconds (`creature_spells.rs`;
     /// default [`super::creature_spells::DEFAULT_AREA_COOLDOWN`]).
     pub area_cooldown: Option<u32>,
@@ -205,7 +207,7 @@ pub(super) struct CreatureSpec {
     /// What its attacks cost, in energy; none: the attack's cost in `data/actions.toml`.
     pub attack_cost: Option<u32>,
     /// Light preset the creature carries.
-    pub light: Option<String>,
+    pub light: Option<Ref<LightPreset>>,
     /// How loud its steps are; none: it moves silently.
     #[serde(default)]
     pub footsteps: u16,
@@ -260,7 +262,7 @@ pub(super) struct CreatureSpec {
     pub first_sight: Option<String>,
     /// Its trained skills by skill id, with their values; the rest untrained.
     #[serde(default)]
-    pub skills: BTreeMap<String, u16>,
+    pub skills: BTreeMap<Ref<SkillDef>, u16>,
     /// The chance in percent that it drops a magic or rare item where it dies; default 0.
     #[serde(default)]
     pub loot: u8,
@@ -287,7 +289,7 @@ pub(super) struct CreatureSpec {
     pub aura: Option<AuraSpec>,
     /// The statuses it is made with and keeps (`content/aura.rs`): Fire-cloaked.
     #[serde(default)]
-    pub innate: Vec<String>,
+    pub innate: Vec<Ref<StatusDef>>,
     /// Its idle cry (`content/aura.rs`): a hiss, a wail, a howl.
     pub cry: Option<Cry>,
     /// Its splitting: blows of these kinds cut it in two.
@@ -309,8 +311,8 @@ pub(super) struct CreatureSpec {
     /// What it resists, in percent per damage type: `resist = { acid
     /// = 50 }`, negative a vulnerability; any amount, of which at most 75 counts (an immunity is
     /// `immune`). Never its number; Knowledge tells it in words.
-    #[serde(default)]
-    pub resist: BTreeMap<String, i32>,
+    #[serde(default, deserialize_with = "super::status::by_kind")]
+    pub resist: Vec<(DamageTypeId, i32)>,
     /// Its acid (`world/combat/corrode.rs`): what of a foe's gear it eats.
     pub corrodes: Option<Corrodes>,
     /// Its disarming blow (`world/combat/knock_away.rs`): a hit that may knock the player's
@@ -376,95 +378,10 @@ pub(super) struct CreatureSpec {
 /// when the file leaves it out, so a type built in code (`content/animated.rs`,
 /// `content/mimic.rs`) sets what it means and takes the rest with `..CreatureSpec::default()`.
 /// `id`, `name`, `glyph`, `fg`, and `weight`, which a file must give, are empty.
-/// `creature_spec_defaults_are_serdes` holds the two to each other.
 impl Default for CreatureSpec {
     fn default() -> Self {
-        Self {
-            id: String::new(),
-            name: String::new(),
-            plural: None,
-            glyph: char::default(),
-            fg: Rgb::default(),
-            speed: normal_speed(),
-            weight: 0,
-            size: None,
-            faction: None,
-            factions: BTreeMap::new(),
-            alignment: Alignment::default(),
-            race: None,
-            vision: normal_vision(),
-            sight: default_sight(),
-            combat: Combat::default(),
-            range: None,
-            spells: Vec::new(),
-            area_cooldown: None,
-            traits: Vec::new(),
-            lacks: Vec::new(),
-            wall_defence: 0,
-            fades: None,
-            budge: Budge::default(),
-            attack_cost: None,
-            light: None,
-            footsteps: 0,
-            ears: None,
-            stats: BTreeMap::new(),
-            potential: BTreeMap::new(),
-            base_hp: 0,
-            regen: 100,
-            mana: 0,
-            level: 1,
-            xp: 0,
-            xp_percent: 100,
-            unique: false,
-            stray: true,
-            rarity: None,
-            dread: false,
-            leavings: Vec::new(),
-            first_sight: None,
-            skills: BTreeMap::new(),
-            loot: 0,
-            drops: Vec::new(),
-            drops_from_tags: true,
-            attack: None,
-            breath: None,
-            gaze: None,
-            burst: None,
-            throw: None,
-            summon: None,
-            aura: None,
-            innate: Vec::new(),
-            cry: None,
-            splits: None,
-            dies_into: None,
-            steals: None,
-            blinks: None,
-            spins: None,
-            natural: None,
-            sneak: 0,
-            resist: BTreeMap::new(),
-            corrodes: None,
-            disarms: None,
-            on_eat: None,
-            blood: None,
-            immune: Vec::new(),
-            dies: None,
-            depart: None,
-            training: None,
-            nose: None,
-            grades: true,
-            grade_words: None,
-            weapon_skills: BTreeMap::new(),
-            racial_weapon: None,
-            torch: None,
-            gear: Vec::new(),
-            anim: None,
-            glow: 0.0,
-            shine: 0.0,
-            facets: 1,
-            particles: Vec::new(),
-            animated: None,
-            mimic: None,
-        }
+        let bare = "id = \"\"\nname = \"\"\nglyph = \"\\u0000\"\nfg = \"#000000\"\nweight = 0";
+        toml::from_str(bare).expect("a bare creature parses")
     }
 }
 
@@ -590,7 +507,8 @@ pub(super) struct NaturalAttackSpec {
     pub damage: Dice,
     /// The kind of damage it does: a bite piercing, a claw slashing,
     /// a slam bludgeoning.
-    pub damage_type: Option<OneOrMany<String>>,
+    #[serde(default, deserialize_with = "super::object::kinds")]
+    pub damage_type: Kinds,
     pub name: String,
     pub verb: String,
     pub threat: Option<u8>,
@@ -699,7 +617,6 @@ impl NaturalAttackSpec {
         self,
         status: impl Fn(&str) -> Option<(StatusId, u16, bool)>,
         disease: impl Fn(&str) -> Option<DiseaseId>,
-        kinds: Kinds,
     ) -> Result<NaturalAttack, String> {
         let threat = self.threat.unwrap_or(DEFAULT_THREAT);
         let crit = self.crit.unwrap_or(DEFAULT_CRIT);
@@ -717,7 +634,7 @@ impl NaturalAttackSpec {
                 crit,
                 strength: None,
                 finesse: false,
-                kinds,
+                kinds: self.damage_type,
             },
             name: self.name,
             verb: self.verb,
@@ -730,13 +647,11 @@ impl NaturalAttackSpec {
 pub(super) struct Resolved {
     pub blood: Option<Rgb>,
     pub rarity: usize,
-    pub light: Option<LightId>,
     pub faction: Option<FactionId>,
     pub factions: Vec<(FactionId, u32)>,
     pub vision: usize,
     pub size: usize,
     pub stats: Stats,
-    pub skills: Skills,
     pub attack: Option<NaturalAttack>,
     pub more_attacks: Vec<NaturalAttack>,
     pub breath: Option<Breath>,
@@ -750,7 +665,6 @@ pub(super) struct Resolved {
     pub traits: super::TraitSet,
     pub fades: Option<super::Fading>,
     pub weapon_skills: WeaponSkills,
-    pub resist: Vec<(DamageTypeId, i32)>,
     pub immune: Vec<StatusId>,
     pub immune_kinds: Vec<DamageTypeId>,
     pub spells: Vec<super::SpellId>,
@@ -781,6 +695,10 @@ impl CreatureSpec {
     pub(super) fn resolve(self, r: Resolved) -> CreatureDef {
         let undead = r.traits.has(super::Trait::Undead);
         let grade_words = crate::grade::words(self.grade_words.clone(), undead);
+        let mut skills = Skills::default();
+        for (skill, &value) in &self.skills {
+            skills.add(skill.id(), i32::from(value));
+        }
         CreatureDef {
             // The loader fills it from the plural dictionary when content gives none.
             plural: self.plural.unwrap_or_else(|| format!("{}s", self.name)),
@@ -806,11 +724,11 @@ impl CreatureSpec {
             fades: r.fades,
             budge: self.budge,
             attack_cost: self.attack_cost,
-            light: r.light,
+            light: self.light.map(Ref::id),
             footsteps: self.footsteps,
             ears: self.ears,
             stats: r.stats,
-            skills: r.skills,
+            skills,
             base_hp: i32::from(self.base_hp),
             regen: self.regen,
             base_mana: i32::from(self.mana),
@@ -848,7 +766,7 @@ impl CreatureSpec {
             spins: r.spins,
             natural: self.natural,
             sneak: self.sneak,
-            resist: r.resist,
+            resist: self.resist,
             immune_kinds: r.immune_kinds,
             corrodes: self.corrodes,
             disarms: self.disarms,
@@ -1182,19 +1100,5 @@ mod immunity_tests {
             err.contains("unknown status or damage type `nothing`"),
             "{err}"
         );
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::CreatureSpec;
-
-    #[test]
-    fn creature_spec_defaults_are_serdes() {
-        // The required fields at their empty values; everything else left to serde.
-        let text = "id = \"\"\nname = \"\"\nglyph = \"\\u0000\"\nfg = \"#000000\"\nweight = 0\n";
-        let parsed: CreatureSpec = toml::from_str(text).expect("a bare creature parses");
-        let built = CreatureSpec::default();
-        assert_eq!(format!("{parsed:?}"), format!("{built:?}"));
     }
 }

@@ -483,7 +483,7 @@ super::table::record!(ObjectDef: ObjectId = "object");
 
 /// The kinds `damage_type` names: one type id or two. Read as names first: an untagged
 /// [`OneOrMany`] would hide an unknown name's error.
-fn kinds<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Kinds, D::Error> {
+pub(super) fn kinds<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Kinds, D::Error> {
     use serde::de::{Error, IntoDeserializer, value};
     let names = OneOrMany::<String>::deserialize(d)?.into_vec();
     let ids = (names.iter())

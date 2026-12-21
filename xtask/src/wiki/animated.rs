@@ -66,12 +66,9 @@ pub(super) fn animated_tiers(content: &Content) -> String {
          immune to {}; no corpse and no blood. What it is made of falls whole with **{} %**, \
          else it breaks into its parts: gems loose, **{} %** of each other part's weight in \
          pieces of its material (one at least), nothing of paper or wax.\n",
-        content
-            .factions()
-            .id(&common.faction)
-            .map_or(common.faction.clone(), |f| capital(
-                &content.factions().def(f).name
-            )),
+        (common.faction).map_or("none".into(), |f| capital(
+            &content.factions().def(f.id()).name
+        )),
         common
             .traits
             .iter()
@@ -185,14 +182,17 @@ pub(super) fn animated_families(content: &Content) -> String {
             ),
             (None, _) => glyph(tier.glyph.unwrap_or('?')),
         };
-        let resists: Vec<String> = (tier.resist.iter())
-            .map(|(k, v)| format!("{k} {}", signed(*v)))
+        let mut resists: Vec<String> = (tier.resist.iter())
+            .map(|&(k, v)| format!("{} {}", content.damage_type(k).id, signed(v)))
             .collect();
+        resists.sort();
         let rarity = tier.rarity.as_deref().unwrap_or("common");
         let blow = (tier.attack.as_ref()).map_or("wields its weapon".to_string(), |a| {
             format!(
                 "its {}: {} ({}, the dice by level)",
-                a.name, a.verb, a.damage_type
+                a.name,
+                a.verb,
+                content.damage_type(a.damage_type.id()).id
             )
         });
         let _ = writeln!(
@@ -424,9 +424,10 @@ pub(super) fn animated_groups(content: &Content) -> String {
     let mut groups: Vec<_> = content.animated().groups.iter().collect();
     groups.sort_by(|a, b| a.id.cmp(&b.id));
     for group in groups {
-        let resists: Vec<String> = (group.resist.iter())
-            .map(|(k, v)| format!("{k} {}", signed(*v)))
+        let mut resists: Vec<String> = (group.resist.iter())
+            .map(|&(k, v)| format!("{} {}", content.damage_type(k).id, signed(v)))
             .collect();
+        resists.sort();
         let _ = writeln!(
             out,
             "| {} | {} | {} | \"{}\" |",
