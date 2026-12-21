@@ -23,8 +23,8 @@ impl Cell {
     };
 }
 
-/// In-cell animation of one console cell, as stored in the per-cell animation texture (and, for
-/// `flow`, the spare byte of the glyph texture).
+/// In-cell animation of one console cell, as stored in the cell's animation bytes (and, for
+/// `flow`, the glyph's spare byte).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct CellAnim {
     /// Entry in the grid animation table plus one; 0 is still.

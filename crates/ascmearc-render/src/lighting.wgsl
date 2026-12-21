@@ -3,10 +3,10 @@
 //
 // `light_values` holds each cell's light (red, green, blue: 1.0 = fully lit, more = overbright)
 // and in alpha its intensity gain (light stability): the compose pass's target
-// (`compose_light.wgsl`), made on the GPU from the game's light. `light_flags` marks cells that
-// are lit (visible) and opaque (red) and holds their colour saturation (green). Both cover the
-// console with a margin of `MARGIN` cells. Consoles without light (the UI) get 1×1 textures, so
-// every lookup misses and their cells are drawn as they are.
+// (`compose_light.wgsl`), made on the GPU from the game's light. The cells' light facts
+// (`cell_facts.wgsl`) mark cells that are lit (visible) and opaque and hold their colour
+// saturation. Both cover the console with a margin of `MARGIN` cells. Consoles without light (the
+// UI) get one cell of none, so every lookup misses and their cells are drawn as they are.
 //
 // Three modes (`LightMode` in `frontend/layers.rs`), a pipeline each, built from this one source
 // with the pipeline constants `REAL_LIGHTS` and `FLAT_LIGHT`: basic light is the grid alone,
@@ -18,11 +18,11 @@
 override REAL_LIGHTS: bool = false;
 override FLAT_LIGHT: bool = false;
 
-@group(1) @binding(9) var light_values: texture_2d<f32>;
+@group(1) @binding(8) var light_values: texture_2d<f32>;
 // What of each cell's light a shadow from the sky takes (`compose_sky`): the sun's, which comes
 // from above, never from a neighbouring cell (`light_sides`); in alpha, the share of the lights
 // that shows there.
-@group(1) @binding(21) var light_taken: texture_2d<f32>;
+@group(1) @binding(12) var light_taken: texture_2d<f32>;
 
 const MARGIN: i32 = 1;
 const TERRAIN_FLOOR: f32 = 0.12;
@@ -36,11 +36,6 @@ struct CellLight {
     gain: f32,
     // False where the cell is not lit: draw it as it is.
     lit: bool,
-}
-
-// A cell's colour saturation (`saturation_byte` in lighting.rs).
-fn saturation_at(t: vec2<i32>) -> f32 {
-    return f32(flags_at(t).g) / 255.0;
 }
 
 // The light at a point of console cell `cell`, `frac` its position inside the cell (0 to 1 on
@@ -58,11 +53,11 @@ fn light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
 fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
     if FLAT_LIGHT {
         let t = cell + vec2(MARGIN);
-        if (flags_at(t).r & LIT) == 0u {
+        if (light_flags(t) & LIT) == 0u {
             return CellLight(vec3(0.0), 1.0, 1.0, false);
         }
         let own = textureLoad(light_values, t, 0);
-        return CellLight(own.rgb * kept, saturation_at(t), own.a, true);
+        return CellLight(own.rgb * kept, light_saturation(t), own.a, true);
     }
     var light = grid_light_at(cell, frac);
     light.rgb *= kept;
@@ -86,7 +81,7 @@ fn light_kept(cell: vec2<i32>, frac: vec2<f32>, kept: vec3<f32>) -> CellLight {
 // distance to it, as through a fog's thickness.
 fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     let count = min(light_table.count, arrayLength(&light_table.lights));
-    if count == 0u || (flags_at(t).r & OPAQUE) != 0u {
+    if count == 0u || (light_flags(t) & OPAQUE) != 0u {
         return vec3(0.0);
     }
     // The cells and their weights, as the grid's light has them.
@@ -95,12 +90,12 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
     var shares = array(vec3(0.0), vec3(0.0), vec3(0.0), vec3(0.0));
     for (var k = 0; k < 4; k++) {
         if grid.weights[k] > 0.0 {
-            reach[k] = textureLoad(light_reach, grid.cells[k], 0);
-            shares[k] = unpack4x8unorm(reach[k].w).rgb * (255.0 / 128.0) * grid.weights[k];
+            reach[k] = light_reach(grid.cells[k]);
+            shares[k] = reach_shares(reach[k]).rgb * grid.weights[k];
         }
     }
     // What the point's own cell keeps of a free light's light.
-    let kept = unpack4x8unorm(textureLoad(light_reach, t, 0).w).a * (255.0 / 128.0);
+    let kept = reach_shares(light_reach(t)).a;
     let p = vec2<f32>(t) + frac;
     var sum = vec3(0.0);
     for (var i = 0u; i < count; i++) {
@@ -148,7 +143,7 @@ fn sources_at(t: vec2<i32>, frac: vec2<f32>, fade: f32) -> vec3<f32> {
 // lit by one set whole; the free glyphs (objects) take it between cells (`light_sides_at`).
 fn light_sides(cell: vec2<i32>, full: f32, open_only: bool) -> vec4<f32> {
     let t = cell + vec2(MARGIN);
-    if (flags_at(t).r & LIT) == 0u {
+    if (light_flags(t) & LIT) == 0u {
         return vec4(0.0);
     }
     let own = lean_luma(t, 0.0, false);
@@ -191,14 +186,14 @@ fn light_sides_at(at: vec2<f32>, full: f32) -> vec4<f32> {
 // but block nothing, so they are none.
 fn is_wall(cell: vec2<i32>) -> bool {
     let wall = LIT | OPAQUE | BLOCKS;
-    return (flags_at(cell + vec2(MARGIN)).r & wall) == wall;
+    return (light_flags(cell + vec2(MARGIN)) & wall) == wall;
 }
 
 // Whether console cell `cell` is a solid feature set in a wall the player knows (`IN_WALL`: a
 // wall torch), whose background is lit as that wall is (`wall_light`) though its glyph is an
 // object's.
 fn in_wall(cell: vec2<i32>) -> bool {
-    return is_wall(cell) && (flags_at(cell + vec2(MARGIN)).r & IN_WALL) != 0u;
+    return is_wall(cell) && (light_flags(cell + vec2(MARGIN)) & IN_WALL) != 0u;
 }
 
 // Basic light's walls: the light at a point of wall cell `cell` (`is_wall`), `frac` its
@@ -272,7 +267,7 @@ fn face_light(cell: vec2<i32>, d: vec2<i32>, at: vec2<f32>, weight: f32) -> vec4
 // The brightness (luma) of light grid cell `t`'s light less the sun's a shadow would take, or
 // `none` where it is not lit, or with `open_only` where it is solid.
 fn lean_luma(t: vec2<i32>, none: f32, open_only: bool) -> f32 {
-    let flags = flags_at(t).r;
+    let flags = light_flags(t);
     if (flags & LIT) == 0u || (open_only && (flags & BLOCKS) != 0u) {
         return none;
     }
@@ -290,14 +285,14 @@ fn lights_shown(t: vec2<i32>) -> f32 {
 // nearest open neighbors (`grid_weights`).
 fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
     let t = cell + vec2(MARGIN);
-    let flags = flags_at(t).r;
+    let flags = light_flags(t);
     if (flags & LIT) == 0u {
         return CellLight(vec3(0.0), 1.0, 1.0, false);
     }
     // Red, green, and blue light, and the gain.
     let own = textureLoad(light_values, t, 0);
     if (flags & OPAQUE) != 0u {
-        return CellLight(own.rgb, saturation_at(t), own.a, true);
+        return CellLight(own.rgb, light_saturation(t), own.a, true);
     }
     var grid = grid_weights(t, frac);
     var sum = vec4(0.0);
@@ -306,7 +301,7 @@ fn grid_light_at(cell: vec2<i32>, frac: vec2<f32>) -> CellLight {
         let w = grid.weights[k];
         if w > 0.0 {
             sum += textureLoad(light_values, grid.cells[k], 0) * w;
-            saturation += saturation_at(grid.cells[k]) * w;
+            saturation += light_saturation(grid.cells[k]) * w;
         }
     }
     return CellLight(sum.rgb, saturation, sum.a, true);

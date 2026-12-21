@@ -86,7 +86,7 @@ pub fn cell_phase(p: Pos) -> f32 {
     hash_phase(cell_hash(p))
 }
 
-/// Quantizes a phase to the byte stored in the per-cell animation texture.
+/// Quantizes a phase to the byte stored in the cell's animation bytes.
 pub fn phase_byte(phase: f32) -> u8 {
     ((phase.rem_euclid(1.0) * 256.0) as u32).min(255) as u8
 }
