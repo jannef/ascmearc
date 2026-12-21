@@ -175,7 +175,7 @@ const fn uniform(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     )
 }
 
-/// A table of rows the shaders read.
+/// A storage buffer the shaders read: a table of rows, or a plane of cell facts.
 const fn rows(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     entry(
         binding,
@@ -224,11 +224,6 @@ const fn filtered(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     )
 }
 
-/// A texture of bytes read as integers.
-const fn uints(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
-    texture(binding, stages, wgpu::TextureSampleType::Uint)
-}
-
 const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
     entry(
         binding,
@@ -242,53 +237,51 @@ const fn sampler(binding: u32, stages: ShaderStages) -> BindGroupLayoutEntry {
 pub(super) const FRAME_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, V)];
 
 /// `console.wgsl` with `lighting.wgsl` and `burn.wgsl`; the painted highlights' vertex stage
-/// reads some of it.
+/// reads some of it. From 8 on, the bindings every layer lit by the map shares (`lighting.wgsl`,
+/// `light_table.wgsl`, `cell_facts.wgsl`).
 pub(super) const CONSOLE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
     texels(1, F),
-    uints(2, VF),
-    texels(3, VF),
-    texels(4, F),
-    uints(5, VF),
-    filtered(6, F),
-    sampler(7, VF),
-    uniform(8, VF),
-    texels(9, VF),
-    uints(10, VF),
-    texels(11, VF),
-    rows(12, VF),
-    uints(13, VF),
-    uniform(14, F),
-    texels(15, F),
-    filtered(16, V),
-    filtered(17, F),
-    uints(18, F),
-    uints(19, F),
-    texels(20, V),
-    texels(21, VF),
-    texels(24, VF),
+    filtered(2, F),
+    sampler(3, VF),
+    uniform(4, VF),
+    uniform(5, F),
+    texels(6, F),
+    filtered(7, V),
+    texels(8, VF),
+    rows(9, VF),
+    texels(10, VF),
+    rows(11, VF),
+    texels(12, VF),
+    filtered(13, F),
+    rows(14, F),
+    rows(15, VF),
+    texels(16, VF),
+    rows(18, V),
+    rows(19, VF),
+    rows(20, VF),
 ];
 
 /// `sky_shadow.wgsl`'s profiles.
 pub(super) const SKY_PROFILE_ENTRIES: &[BindGroupLayoutEntry] =
     &[uniform(0, F), filtered(1, F), sampler(2, F)];
 
-/// `sky_shadow.wgsl`'s quads, with `light_table.wgsl`'s flags.
+/// `sky_shadow.wgsl`'s quads, with the cells' light flags, solid facts, and drawing facts.
 pub(super) const SKY_SHADOW_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, VF),
-    uints(1, VF),
-    uints(2, VF),
-    texels(3, VF),
-    texels(4, F),
-    texels(5, F),
-    filtered(6, F),
-    sampler(7, F),
-    uints(10, F),
+    texels(1, VF),
+    texels(2, F),
+    texels(3, F),
+    filtered(4, F),
+    sampler(5, F),
+    rows(9, F),
+    rows(14, VF),
+    rows(15, VF),
 ];
 
 /// `solid.wgsl`: the field's; the air's pass takes the first two.
 pub(super) const SOLID_ENTRIES: &[BindGroupLayoutEntry] =
-    &[uniform(0, F), uints(1, F), texels(2, F)];
+    &[uniform(0, F), rows(14, F), texels(1, F)];
 
 /// `free_glyph.wgsl` with `lighting.wgsl`: a glyph is lit in the vertex stage.
 pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
@@ -299,22 +292,22 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
     texels(4, F),
     filtered(5, VF),
     rows(6, V),
-    texels(9, V),
-    uints(10, V),
-    texels(11, V),
-    rows(12, VF),
-    uints(13, V),
-    filtered(17, V),
-    uints(18, V),
-    uints(19, V),
-    texels(20, V),
-    texels(21, V),
-    texels(24, V),
+    texels(8, V),
+    rows(9, V),
+    texels(10, V),
+    rows(11, VF),
+    texels(12, V),
+    filtered(13, V),
+    rows(14, V),
+    rows(15, V),
+    texels(16, V),
+    rows(18, V),
+    rows(20, V),
 ];
 
 /// `glow.wgsl`.
 pub(super) const GLOW_ENTRIES: &[BindGroupLayoutEntry] =
-    &[uniform(0, F), uints(1, F), filtered(2, F), sampler(3, F)];
+    &[uniform(0, F), filtered(1, F), sampler(2, F), rows(9, F)];
 
 /// `particles.wgsl` with `lighting.wgsl`: a particle is placed and lit in the vertex stage, and
 /// kept off the walls by the solid field.
@@ -323,31 +316,31 @@ pub(super) const PARTICLES_ENTRIES: &[BindGroupLayoutEntry] = &[
     rows(1, V),
     rows(2, V),
     rows(3, V),
-    uints(4, VF),
-    filtered(6, F),
-    sampler(7, F),
-    texels(9, V),
-    uints(10, V),
-    texels(11, V),
-    rows(12, V),
-    uints(13, V),
-    filtered(17, F),
-    uints(18, F),
+    filtered(4, F),
+    sampler(5, F),
+    texels(8, V),
+    rows(9, V),
+    texels(10, V),
+    rows(11, V),
+    filtered(13, F),
+    rows(14, F),
+    rows(17, VF),
+    // The rest of the light facts, which `Lit` binds for every layer lit by the map.
+    rows(18, ShaderStages::NONE),
+    rows(20, V),
 ];
 
 /// `compose_light.wgsl::modulate` with `light_table.wgsl`.
-pub(super) const MODULATE_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(12, F)];
+pub(super) const MODULATE_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(11, F)];
 
 /// `compose_light.wgsl::compose` with `light_table.wgsl`.
 pub(super) const COMPOSE_ENTRIES: &[BindGroupLayoutEntry] = &[
     uniform(0, F),
-    texels(1, F),
-    texels(2, F),
-    texels(3, F),
-    uints(10, F),
-    texels(11, F),
-    rows(12, F),
-    uints(13, F),
+    rows(9, F),
+    texels(10, F),
+    rows(11, F),
+    rows(18, F),
+    rows(20, F),
 ];
 
 /// `tint.wgsl`.
@@ -364,7 +357,7 @@ pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
 ];
 
 /// `sight.wgsl` in bloom's screen pass (`composite`), group 2.
-pub(super) const SIGHT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), uints(1, F)];
+pub(super) const SIGHT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(1, F)];
 
 /// `frost.wgsl`.
 pub(super) const FROST_ENTRIES: &[BindGroupLayoutEntry] =

@@ -68,7 +68,6 @@ struct SightParams {
 }
 
 @group(2) @binding(0) var<uniform> sight: SightParams;
-@group(2) @binding(1) var sight_flags: texture_2d<u32>;
 
 // How much of the halos shows at `p`, in pixels: none over a map cell out of sight, all of it
 // over one in sight and off the map.
@@ -77,7 +76,7 @@ fn halo_shown(p: vec2<f32>) -> f32 {
         return 1.0;
     }
     let cell = vec2<i32>(floor((p - sight.origin) / sight.cell_size));
-    return select(0.0, 1.0, in_sight(sight_flags, cell));
+    return select(0.0, 1.0, in_sight(cell));
 }
 
 // Colours up to this bloom nothing (`BLOOM_THRESHOLD` in bloom.rs).

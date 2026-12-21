@@ -7,34 +7,37 @@
 //! still scene costs nothing.
 
 use super::bytes;
+use super::cell_facts::{self, LightFacts, Plane};
 use super::gpu::Gpu;
 use super::pipelines::{LIGHT_FORMAT, MODS_FORMAT, Pipelines};
 use super::store::{Rows, Texels, Uniform};
 use ascmearc_engine::{Light, LightMode, LightParams, MAX_LIGHTS};
-use wgpu::{BindGroup, BindingResource, TextureFormat};
+use wgpu::{BindGroup, BindingResource};
 
-/// What the shaders that light by the map bind (`light_table.wgsl` and `lighting.wgsl`'s
-/// bindings 9 to 13): the composed light, the flags, the lights' modulation, the table, and
-/// the cells' reach.
+/// What the shaders that light by the map bind (`lighting.wgsl`, `light_table.wgsl`, and
+/// `cell_facts.wgsl`'s bindings 8 to 11, 18, and 20): the composed light, the cells' light flags,
+/// the lights' modulation, the table, and the rest of the cells' light facts, and their reach.
 #[derive(Clone, Copy)]
 pub(super) struct Lit<'a> {
     pub light: &'a Texels,
-    pub flags: &'a Texels,
+    pub flags: &'a Plane,
     pub mods: &'a Texels,
     pub table: &'a Rows,
-    pub reach: &'a Texels,
+    pub cells: &'a Plane,
+    pub reach: &'a Plane,
 }
 
 impl<'a> Lit<'a> {
     /// Each at its binding.
-    pub(super) fn bindings(&self) -> [(u32, BindingResource<'a>); 5] {
+    pub(super) fn bindings(&self) -> [(u32, BindingResource<'a>); 6] {
         let view = |texels: &'a Texels| BindingResource::TextureView(&texels.view);
         [
-            (9, view(self.light)),
-            (10, view(self.flags)),
-            (11, view(self.mods)),
-            (12, self.table.buffer.as_entire_binding()),
-            (13, view(self.reach)),
+            (8, view(self.light)),
+            (9, self.flags.binding()),
+            (10, view(self.mods)),
+            (11, self.table.buffer.as_entire_binding()),
+            (18, self.cells.binding()),
+            (20, self.reach.binding()),
         ]
     }
 }
@@ -47,8 +50,10 @@ pub(super) struct Compose {
     /// What of it a full shadow of a glyph would take (`compose_sky`, `sky_shadow.wgsl`), and
     /// the share of the lights that shows.
     pub taken: Texels,
-    pub flags: Texels,
-    pub reach: Texels,
+    /// The cells' light facts: their flags, the rest, and their reach.
+    pub flags: Plane,
+    pub cells: Plane,
+    pub reach: Plane,
     /// The lights' modulation: one texel a light.
     pub mods: Texels,
     pub table: Rows,
@@ -57,10 +62,6 @@ pub(super) struct Compose {
     params: Uniform,
     /// The parameters given last, packed at time 0.
     still: Vec<u8>,
-    base: Texels,
-    /// The sky's light on the cells (`compose_light.wgsl`); the painted highlights read it too.
-    pub sky: Texels,
-    ease: Texels,
     /// Which of the sky and the ease the light given last has.
     layers: [bool; 2],
     /// The mode the map's console is drawn in.
@@ -79,23 +80,20 @@ pub(super) struct Compose {
 
 impl Compose {
     pub(super) fn new(device: &wgpu::Device) -> Self {
-        let float = TextureFormat::Rgba32Float;
         let mut mods = Texels::target(device, "light modulation", MODS_FORMAT);
         mods.resize(device, [MAX_LIGHTS as u32, 1]);
         let none = LightParams::default();
         Self {
             light: Texels::target(device, "light", LIGHT_FORMAT),
             taken: Texels::target(device, "light taken", LIGHT_FORMAT),
-            flags: Texels::new(device, "light flags", TextureFormat::Rgba8Uint),
-            reach: Texels::new(device, "light reach", TextureFormat::Rgba32Uint),
+            flags: Plane::new::<u32>(device, "light flags"),
+            cells: Plane::new::<LightFacts>(device, "light facts"),
+            reach: Plane::new::<[u32; 4]>(device, "light reach"),
             mods,
             table: Rows::new(device, "light table", bytes::light_table(&none).len()),
             table_bytes: Vec::new(),
             params: Uniform::new(device, "light compose", &bytes::compose(&none, [false; 2])),
             still: bytes::compose(&none, [false; 2]).to_vec(),
-            base: Texels::new(device, "light base", float),
-            sky: Texels::new(device, "light sky", float),
-            ease: Texels::new(device, "light ease", TextureFormat::Rgba8Unorm),
             layers: [false; 2],
             mode: LightMode::default(),
             moves: false,
@@ -114,32 +112,26 @@ impl Compose {
             flags: &self.flags,
             mods: &self.mods,
             table: &self.table,
+            cells: &self.cells,
             reach: &self.reach,
         }
     }
 
-    /// Takes the game's light. True when a texture the scene's shaders bind was made anew.
+    /// Takes the game's light. True when a texture or the plane the scene's shaders bind was made
+    /// anew.
     #[must_use]
     pub(super) fn take(&mut self, gpu: &Gpu, light: &Light) -> bool {
         let size = light.size;
-        let mut made = self.flags.set(gpu, size, &light.flags);
+        let mut made = self.flags.set(gpu, size, &cell_facts::light_flags(light));
         if let Some(cells) = &light.cells {
-            let layer = |texels: &mut Texels, bytes: &Option<Vec<u8>>| match bytes {
-                Some(bytes) => texels.set(gpu, size, bytes),
-                None => texels.resize(&gpu.device, [1, 1]),
-            };
-            let own = [
-                self.base.set(gpu, size, &cells.base),
-                layer(&mut self.ease, &cells.ease),
-            ];
+            let n = (size[0] * size[1]) as usize;
+            made |= self.cells.set(gpu, size, &cell_facts::light(cells, n));
+            made |= self
+                .reach
+                .set(gpu, size, &cell_facts::light_reach(cells, n));
             self.layers = [&cells.sky, &cells.ease].map(Option::is_some);
-            made |= layer(&mut self.sky, &cells.sky);
-            made |= layer(&mut self.reach, &cells.reach);
             made |= self.light.resize(&gpu.device, size);
             made |= self.taken.resize(&gpu.device, size);
-            if made || own.contains(&true) {
-                self.groups = None;
-            }
         }
         if made {
             self.groups = None;
@@ -207,20 +199,18 @@ impl Compose {
                     &pipelines.modulate_layout,
                     &[
                         (0, self.params.binding()),
-                        (12, self.table.buffer.as_entire_binding()),
+                        (11, self.table.buffer.as_entire_binding()),
                     ],
                 ),
                 group(
                     &pipelines.compose_layout,
                     &[
                         (0, self.params.binding()),
-                        (1, view(&self.base)),
-                        (2, view(&self.sky)),
-                        (3, view(&self.ease)),
-                        (10, view(&self.flags)),
-                        (11, view(&self.mods)),
-                        (12, self.table.buffer.as_entire_binding()),
-                        (13, view(&self.reach)),
+                        (9, self.flags.binding()),
+                        (10, view(&self.mods)),
+                        (11, self.table.buffer.as_entire_binding()),
+                        (18, self.cells.binding()),
+                        (20, self.reach.binding()),
                     ],
                 ),
             ]

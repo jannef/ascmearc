@@ -79,6 +79,20 @@ which is the path reduced effects take, to the byte.
   golden screen shot out of this particle effect. it's not worth"); `CLAUDE.md` "Golden
   screenshots".
 
+## Cell facts
+
+- **What the CPU knows about a cell is a cell fact, never a new per-cell texture**
+  (`crates/ascmearc-render/src/cell_facts.rs` and its twin `cell_facts.wgsl`): the raw perceived
+  facts, read exactly at a cell or its neighbours. A new one is a field of a facts struct, packed
+  by its plane's one packing function and read through a named accessor in `cell_facts.wgsl`; no
+  other shader indexes words or bits. The tests there hold the two sides together.
+- **A plane for each grid the client sends** (the console's cells, the map's light, its solid
+  cells, the particles' mask): a storage buffer with its size in front, on its own grid.
+- **What spreads or blends is a field the GPU makes** from the facts (the light, the solid field,
+  the air), a texture read through a sampler.
+- **The console's fragment stage binds 8 sampled textures** of WebGPU's 16, and 6 storage buffers
+  of 8.
+
 ## Light
 
 - **One light path.** Per turn `VisualLight::pack` sends the base light, the flags, the light
@@ -99,9 +113,6 @@ which is the path reduced effects take, to the byte.
   tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
   shadow takes: that comes from the sky, never from the next cell, so a thing in shadow beside a
   sunlit cell is lit alike on both sides.
-- **The console's fragment stage binds 16 sampled textures**, the default limit of WebGPU and
-  WebGL2: another texture there needs one of them moved to the vertex stage or packed into
-  another.
 - **Sun and moon shadows**: whole cells from the game; the GPU draws the penumbra from the
   disc, widened by the inverse of the direct light the clouds let through, and the depth from
   the body's height. A thing with a shape (`shadow = "glyph"`, the
