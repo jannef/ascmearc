@@ -211,6 +211,8 @@ pub struct Renderer {
     /// sample a pixel.
     output: TextureFormat,
     samples: Option<Multisampled>,
+    /// Whether a frame was drawn: the first is drawn only with the pipelines it needs.
+    shown: bool,
     /// The multisampling this adapter can draw the scene with, and the one it is drawn with.
     offered: Vec<Multisampling>,
     multisampling: Multisampling,
@@ -441,6 +443,7 @@ impl Renderer {
             warped: None,
             output,
             samples: None,
+            shown: false,
             offered,
             multisampling,
             sampler,
@@ -750,6 +753,10 @@ impl Renderer {
     /// format the renderer was made for. A host draws nothing before it has told the client
     /// the surface's size (`frontend/layers.rs`): the frames before that have nothing laid out.
     pub fn draw(&mut self, target: &wgpu::TextureView, size: [u32; 2]) {
+        // The scene's pipelines the first frame did not draw with, made once it is shown.
+        if std::mem::replace(&mut self.shown, true) {
+            self.pipelines.scenes.build();
+        }
         let screen = size.map(|side| side as f32);
         (self.frame_params).write(&self.gpu, &bytes::frame(screen, self.time));
         if self.sky_shadows.resize(&self.gpu.device, size) {

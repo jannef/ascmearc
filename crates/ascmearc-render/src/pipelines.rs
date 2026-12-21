@@ -1,6 +1,8 @@
-//! The bind group layouts and the render pipelines, all built when the renderer is made:
-//! nothing is compiled while frames are drawn but the scene's pipelines when the multisampling
-//! changes, and there is no shader cache of our own.
+//! The bind group layouts and the render pipelines, built when the renderer is made but the
+//! scene's: each of those when a frame first draws with it, and the rest before the second frame
+//! ([`Scenes::build`]). The first frame waits only for its own (on software WebGPU each takes a
+//! while, all of them tens of seconds), and a run's frames find every one made. There is no
+//! shader cache of our own.
 //!
 //! **The layouts are fixed.** Group 0 is the frame's (`frame.wgsl`: the screen's size and the
 //! time), the same for every pipeline. Group 1 is the layer's own: its parameters at binding 0
@@ -10,14 +12,14 @@
 //!
 //! Every scene pipeline (the console, the glow, the particles, the free glyphs, the tint) is built
 //! twice: for the output's format, and for [`HDR_FORMAT`], which the scene is drawn into when bloom
-//! is on; both at the frame's multisampling's samples a pixel (built again when it changes:
+//! is on; both at the frame's multisampling's samples a pixel (made anew when it changes:
 //! [`Pipelines::resample`]). The lit ones (the map's console, the free glyphs, the particles) are
 //! built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
-//! ([`Scenes::console_dynamic`], [`Scenes::glyphs_dynamic`], [`Scenes::particles_dynamic`]): either
-//! mode of light is a pipeline ready when the renderer is made.
+//! ([`Scenes::console_dynamic`], [`Scenes::glyphs_dynamic`], [`Scenes::particles_dynamic`]).
 
 use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
 use super::shaders;
+use std::cell::OnceCell;
 use wgpu::{
     BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, ShaderStages, TextureFormat,
 };
@@ -37,21 +39,28 @@ pub(super) const HDR_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 /// near 1 (a fraction of 0.0005) rounds to no step, and the exposure stuck short of 1.
 pub(super) const EXPOSURE_FORMAT: TextureFormat = TextureFormat::Rgba32Float;
 
-/// A scene pipeline for each of the two targets it may draw into.
-#[derive(Debug)]
+/// A scene pipeline for each of the two targets it may draw into, the output's format and
+/// [`HDR_FORMAT`]: each built the first time it is asked for.
 pub(super) struct Scene {
-    plain: RenderPipeline,
-    hdr: RenderPipeline,
+    output: TextureFormat,
+    built: [OnceCell<RenderPipeline>; 2],
+    make: Box<dyn Fn(TextureFormat) -> RenderPipeline>,
+}
+
+impl std::fmt::Debug for Scene {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Scene").field("built", &self.built).finish()
+    }
 }
 
 impl Scene {
     pub(super) fn get(&self, hdr: bool) -> &RenderPipeline {
-        if hdr { &self.hdr } else { &self.plain }
+        let format = if hdr { HDR_FORMAT } else { self.output };
+        self.built[usize::from(hdr)].get_or_init(|| (self.make)(format))
     }
 }
 
-/// The scene's pipelines, built when the renderer is made and again when the multisampling
-/// changes ([`Pipelines::resample`]).
+/// The scene's pipelines, made anew when the multisampling changes ([`Pipelines::resample`]).
 #[derive(Debug)]
 pub(super) struct Scenes {
     /// The console with basic light: the map in basic light, and the UI.
@@ -461,8 +470,8 @@ struct SceneLayouts<'a> {
 }
 
 impl Scenes {
-    /// Builds the scene's pipelines at `samples` a pixel, for an output of format `output` and
-    /// for [`HDR_FORMAT`].
+    /// The scene's pipelines at `samples` a pixel, for an output of format `output` and for
+    /// [`HDR_FORMAT`], none built yet.
     fn new(
         device: &wgpu::Device,
         (layouts, modules): (&SceneLayouts<'_>, &SceneModules),
@@ -470,43 +479,50 @@ impl Scenes {
         samples: u32,
     ) -> Self {
         // A layer over what is below it, in straight alpha, with `lighting.wgsl`'s `constants`.
-        let scene_with = |label: &str,
+        let scene_with = |label: &'static str,
                           layer: &BindGroupLayout,
                           module: &wgpu::ShaderModule,
-                          entries: [&str; 2],
-                          buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
+                          entries: [&'static str; 2],
+                          buffers: &[Option<wgpu::VertexBufferLayout<'static>>],
                           topology: wgpu::PrimitiveTopology,
-                          constants: &[(&str, f64)]| {
-            let over = Some(wgpu::BlendState::ALPHA_BLENDING);
-            let recipe = Recipe {
-                label,
-                layer,
-                after: None,
-                module,
-                entries,
-                buffers,
-                topology,
-                constants,
+                          constants: &'static [(&'static str, f64)]| {
+            let (device, frame) = (device.clone(), layouts.frame.clone());
+            let (layer, module, buffers) = (layer.clone(), module.clone(), buffers.to_vec());
+            let make = move |format| {
+                let recipe = Recipe {
+                    label,
+                    layer: &layer,
+                    after: None,
+                    module: &module,
+                    entries,
+                    buffers: &buffers,
+                    topology,
+                    constants,
+                };
+                let over = Some(wgpu::BlendState::ALPHA_BLENDING);
+                pipeline(&device, &frame, &recipe, format, over, samples)
             };
-            let one = |format| pipeline(device, layouts.frame, &recipe, format, over, samples);
             Scene {
-                plain: one(output),
-                hdr: one(HDR_FORMAT),
+                output,
+                built: Default::default(),
+                make: Box::new(make),
             }
         };
-        let scene = |label: &str,
+        let scene = |label: &'static str,
                      layer: &BindGroupLayout,
                      module: &wgpu::ShaderModule,
-                     entries: [&str; 2],
-                     buffers: &[Option<wgpu::VertexBufferLayout<'_>>],
+                     entries: [&'static str; 2],
+                     buffers: &[Option<wgpu::VertexBufferLayout<'static>>],
                      topology: wgpu::PrimitiveTopology| {
             scene_with(label, layer, module, entries, buffers, topology, &[])
         };
 
-        let glow_attributes = wgpu::vertex_attr_array![
+        const GLOW_ATTRIBUTES: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_array![
             0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32,
         ];
-        let vertices = |stride: usize, step_mode, attributes| {
+        const SHINY_ATTRIBUTES: [wgpu::VertexAttribute; 1] =
+            wgpu::vertex_attr_array![0 => Uint16x4];
+        let vertices = |stride: usize, step_mode, attributes: &'static _| {
             [Some(wgpu::VertexBufferLayout {
                 array_stride: stride as u64,
                 step_mode,
@@ -516,8 +532,7 @@ impl Scenes {
         let (each_vertex, each_instance) =
             (wgpu::VertexStepMode::Vertex, wgpu::VertexStepMode::Instance);
         let glyph_vertices = vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES);
-        let shiny_attributes = wgpu::vertex_attr_array![0 => Uint16x4];
-        let shiny = vertices(8, each_instance, &shiny_attributes);
+        let shiny = vertices(8, each_instance, &SHINY_ATTRIBUTES);
 
         let SceneModules {
             console: console_module,
@@ -527,7 +542,7 @@ impl Scenes {
             tint: tint_module,
         } = modules;
         let console = layouts.console;
-        let dynamic: &[(&str, f64)] = &[("REAL_LIGHTS", 1.0)];
+        let dynamic: &'static [(&str, f64)] = &[("REAL_LIGHTS", 1.0)];
         let strip = wgpu::PrimitiveTopology::TriangleStrip;
         Self {
             console: scene("console", console, console_module, SCREEN, &[], LIST),
@@ -581,7 +596,7 @@ impl Scenes {
                 layouts.glow,
                 glow_module,
                 QUADS,
-                &vertices(GLOW_VERTEX, each_vertex, &glow_attributes),
+                &vertices(GLOW_VERTEX, each_vertex, &GLOW_ATTRIBUTES),
                 LIST,
             ),
             // No vertex buffer: a particle is an instance of one quad, made in the shader, as
@@ -606,6 +621,43 @@ impl Scenes {
             ),
             tint: scene("tint", layouts.tint, tint_module, SCREEN, &[], LIST),
         }
+    }
+
+    /// Builds every pipeline not yet asked for.
+    pub(super) fn build(&self) {
+        for scene in self.all() {
+            scene.get(false);
+            scene.get(true);
+        }
+    }
+
+    fn all(&self) -> [&Scene; 11] {
+        let Self {
+            console,
+            console_dynamic,
+            console_flat,
+            sheens,
+            sheens_dynamic,
+            glyphs,
+            glyphs_dynamic,
+            glow,
+            particles,
+            particles_dynamic,
+            tint,
+        } = self;
+        [
+            console,
+            console_dynamic,
+            console_flat,
+            sheens,
+            sheens_dynamic,
+            glyphs,
+            glyphs_dynamic,
+            glow,
+            particles,
+            particles_dynamic,
+            tint,
+        ]
     }
 }
 
@@ -829,5 +881,37 @@ impl Pipelines {
             tint: &self.tint_layout,
         };
         self.scenes = Scenes::new(device, (&layouts, &self.modules), output, samples);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::tests::{drawn, frame};
+    use crate::{OFFSCREEN_FORMAT, Renderer};
+
+    /// The first frame waits only for the scene pipelines it draws with; the second finds every
+    /// one made.
+    #[test]
+    #[ignore = "renders a frame: run locally with --ignored"]
+    fn the_first_frame_builds_its_own_scene_pipelines_and_the_second_all() {
+        let Some(gpu) = crate::test_gpu::shared() else {
+            return;
+        };
+        let mut renderer = Renderer::new(&gpu, OFFSCREEN_FORMAT);
+        let built = |renderer: &Renderer| {
+            let scenes = renderer.pipelines.scenes.all();
+            let built = scenes.iter().flat_map(|scene| &scene.built);
+            (
+                built.filter(|p| p.get().is_some()).count(),
+                2 * scenes.len(),
+            )
+        };
+        assert_eq!(built(&renderer).0, 0);
+        renderer.take(&mut frame());
+        drawn(&gpu, &mut renderer, [16; 2]);
+        let (first, all) = built(&renderer);
+        assert!(0 < first && first < all, "{first} of {all}");
+        drawn(&gpu, &mut renderer, [16; 2]);
+        assert_eq!(built(&renderer), (all, all));
     }
 }
