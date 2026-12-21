@@ -2,7 +2,7 @@
 //! `ascmearc-cli` (`docs/dev/cli.md`) so a branch can be diffed against `main` instead of writing
 //! a throwaway test. Ground truth: dev tools only, never presentation.
 //!
-//! - [`loot`]: a histogram of what one loot source finds, over many rolls (the item levels its
+//! - [`loot()`]: a histogram of what one loot source finds, over many rolls (the item levels its
 //!   magic and rare finds were made at among it).
 //! - [`level`]: one line per generated level: its size, what stands and lies on it, and a hash
 //!   of the whole template.
