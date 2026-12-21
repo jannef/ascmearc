@@ -233,7 +233,6 @@ impl EndingScreen {
 mod tests {
     use super::*;
     use ascmearc_core::World;
-    use std::sync::Arc;
 
     fn text(console: &Console) -> String {
         (0..console.rows() as i32)
@@ -248,7 +247,7 @@ mod tests {
 
     /// The quarry run, ended at the cart road by `actions` (the showcase's ending place).
     fn ended(actions: &str) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut w = World::new(content, "quarry", None).expect("world");
         for action in ascmearc_core::action::parse_actions(actions).expect("actions") {
             w.apply(&action);
@@ -333,7 +332,7 @@ mod tests {
 
     #[test]
     fn a_run_still_going_has_not_ended() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let w = World::new(content, "quarry", None).expect("world");
         let (_, shown) = drawn(&w);
         assert!(shown.contains("Nothing has ended."), "{shown}");

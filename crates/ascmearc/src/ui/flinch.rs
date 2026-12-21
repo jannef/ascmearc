@@ -231,7 +231,7 @@ mod tests {
         use crate::client::Client;
         use crate::frontend::InputEvent;
         use clap::Parser;
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("a run");
         let mut game = crate::game::Game::from_world(world, "flinch".into());
         game.last_outcome.events = events(&game.world);

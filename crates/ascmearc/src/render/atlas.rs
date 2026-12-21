@@ -477,7 +477,7 @@ mod tests {
     #[test]
     fn every_content_glyph_is_in_the_font() {
         let font = Font::load().unwrap();
-        let content = ascmearc_assets::content().unwrap();
+        let content = crate::test_support::CONTENT.clone();
         let glyphs = content.glyphs();
         let set = glyph_set(glyphs.iter().copied());
         let atlas = rasterize(&font.0, 18.0, &set, 1);
@@ -507,7 +507,7 @@ mod tests {
     /// content's glyphs, less what the font lacks.
     fn drawn() -> std::collections::BTreeSet<char> {
         let font = Font::load().unwrap();
-        let content = ascmearc_assets::content().unwrap();
+        let content = crate::test_support::CONTENT.clone();
         let atlas = rasterize(&font.0, 18.0, &glyph_set(content.glyphs()), 1);
         atlas.index.keys().copied().collect()
     }
@@ -635,7 +635,7 @@ mod tests {
         let load = |bytes| fontdue::Font::from_bytes(bytes, fontdue::FontSettings::default());
         let full = load(ascmearc_assets::FULL_FONT).unwrap();
         let subset = load(FONT_BYTES).unwrap();
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         let px = 16.0;
         assert_eq!(
             full.horizontal_line_metrics(px),
@@ -752,7 +752,7 @@ mod tests {
     /// file does, and lacks only what that lacks: the character map is all that differs.
     #[test]
     fn the_font_draws_what_the_whole_file_draws() {
-        let content = ascmearc_assets::content().unwrap();
+        let content = crate::test_support::CONTENT.clone();
         let chars = glyph_set(content.glyphs());
         let font = Font::of(&chars).unwrap();
         let whole =
@@ -777,7 +777,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn the_icon_draws_the_same_in_the_clients_font() {
-        let content = ascmearc_assets::content().unwrap();
+        let content = crate::test_support::CONTENT.clone();
         let ours = Font::of(&glyph_set(content.glyphs())).unwrap();
         let whole = Font::load().unwrap();
         let draw = |font| {

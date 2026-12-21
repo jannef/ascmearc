@@ -272,7 +272,7 @@ mod tests {
         use crate::frontend::InputEvent;
         use ascmearc_core::AttackKind;
         use clap::Parser;
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::new(content.clone(), "showcase", None).expect("a run");
         let mut game = Game::from_world(world, "vignette".into());
         let at = game.world.perception().viewer();

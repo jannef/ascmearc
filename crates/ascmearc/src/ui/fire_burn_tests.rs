@@ -3,11 +3,10 @@
 use super::*;
 use crate::settings::Settings;
 use ascmearc_core::World;
-use std::sync::Arc;
 
 /// The courtyard, the game as the client tracks it.
 fn courtyard() -> Tracked<Game> {
-    let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+    let content = crate::test_support::CONTENT.clone();
     let world = World::new(content, "courtyard", None).expect("a run");
     Tracked::new(Game::from_world(world, "fire".into()))
 }
@@ -323,7 +322,7 @@ fn nothing_is_left_once_the_bush_fire_has_cooled() {
 /// (their hit points are their race's alone, too few to walk through it): the game,
 /// the fire, and the visual time of the last update.
 fn forest_fire() -> (Tracked<Game>, Fire, f32) {
-    let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+    let content = crate::test_support::CONTENT.clone();
     let world = World::new(content, "forest", None).expect("a run");
     let mut game = Tracked::new(Game::from_world(world, "fire".into()));
     let mut fire = Fire::default();

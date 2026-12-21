@@ -217,7 +217,7 @@ fn director(content: &Content, seen: &[Perceived], settings: &AudioSettings) -> 
 
 #[test]
 fn the_director_merges_one_sound_and_staggers_the_others() {
-    let content = ascmearc_assets::content().expect("the built-in content");
+    let content = crate::test_support::CONTENT.clone();
     let settings = AudioSettings::default();
     let step = |who| Happening::new(Trigger::Step).word(Key::Who, who);
     let strike =
@@ -270,7 +270,7 @@ fn the_director_merges_one_sound_and_staggers_the_others() {
 
 #[test]
 fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kinds() {
-    let content = ascmearc_assets::content().expect("the built-in content");
+    let content = crate::test_support::CONTENT.clone();
     let step = Happening::new(Trigger::Step).word(Key::Who, "other");
     let hit = (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, "hit");
     let seen = [
@@ -301,8 +301,7 @@ fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kind
 
 #[test]
 fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
-    let content = ascmearc_assets::content().expect("the built-in content");
-    let content = Arc::new(content);
+    let content = crate::test_support::CONTENT.clone();
     let settings = AudioSettings::default();
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
@@ -528,7 +527,7 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
 fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
     // Lightning at 3 cells to the right and at 20 to the left, a pick-up (no place: in the
     // middle), and footsteps heard at each volume: each play's buffer, gain, and pan.
-    let content = ascmearc_assets::content().expect("the built-in content");
+    let content = crate::test_support::CONTENT.clone();
     let lightning = content
         .effects()
         .iter()

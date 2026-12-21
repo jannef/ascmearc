@@ -997,7 +997,7 @@ mod tests {
 
     /// The showcase, standing on the start room's pile (a jerkin, a dagger, two candles).
     fn on_the_pile() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         // The lantern put down first, so what is picked up is lettered from a.
         world.apply(&Action::Drop(Positions::of([0])));
@@ -1101,7 +1101,7 @@ mod tests {
     /// The trap hall's scrolls and unknown dagger picked up: a dagger (magic, unidentified), b
     /// fireball, c lightning, d frost, e identify (the scrolls all unknown, under labels).
     fn with_scrolls() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "traps", None).expect("world");
         world.apply(&Action::Drop(Positions::of([0])));
         world.apply(&Action::Move(Dir::E));
@@ -1665,7 +1665,7 @@ mod tests {
     fn a_short_console_drops_the_gaps_before_it_pages() {
         // The storeroom's nine things, each of its own class: 18 rows with their headers. At 24
         // rows the margin and the gaps give way so they fit on one page.
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         let walk = "drop:a goto:21,13 pickup goto:21,15 pickup goto:18,13 pickup goto:17,14 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {

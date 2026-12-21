@@ -103,7 +103,6 @@ fn sky_words((weather, snows): (Weather, bool)) -> UiText {
 mod tests {
     use super::*;
     use ascmearc_core::{Action, World};
-    use std::sync::Arc;
 
     #[test]
     fn days_take_their_ordinals() {
@@ -124,7 +123,7 @@ mod tests {
 
     #[test]
     fn tells_the_weather_only_under_the_open_sky() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         // Underground: no weather, the air's temperature.
         let mut hub = World::new(content.clone(), "showcase", None).expect("starts");
         hub.apply(&Action::SetWeather(Weather::Rain));
@@ -146,7 +145,7 @@ mod tests {
 
     #[test]
     fn says_snow_where_the_rain_falls_as_snow() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         // A Frostmere dawn, well below freezing.
         let mut yard = World::new(content, "winter", None).expect("starts");
         yard.apply(&Action::SetWeather(Weather::Rain));

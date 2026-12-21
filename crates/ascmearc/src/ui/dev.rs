@@ -177,10 +177,9 @@ pub(super) fn draw_indicator(console: &mut Console, overlays: DevOverlays) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     fn showcase() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "showcase", None).expect("world")
     }
 

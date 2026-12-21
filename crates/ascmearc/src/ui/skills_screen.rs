@@ -315,10 +315,9 @@ mod tests {
     use super::*;
     use crate::input::KeyBinding;
     use ascmearc_core::World;
-    use std::sync::Arc;
 
     fn showcase() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "showcase", None).expect("world")
     }
 
@@ -429,7 +428,7 @@ mod tests {
     }
 
     fn run(scenario: &str, character: &str, actions: &str) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec: ascmearc_core::character::CharacterSpec = character.parse().expect("character");
         let mut world =
             World::start_run(content, scenario, None, Some(&spec), None, true).expect("world");

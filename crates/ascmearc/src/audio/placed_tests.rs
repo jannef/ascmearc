@@ -9,19 +9,10 @@ use super::music::Placed;
 use super::*;
 use crate::client::watch::Tracked;
 use crate::frontend::StreamCommand;
+use crate::test_support::CONTENT;
 use ascmearc_core::noise::Volume;
 use ascmearc_core::{Action, Dir};
 use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
-use std::sync::LazyLock;
-
-fn content() -> Arc<Content> {
-    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-        ascmearc_assets::content()
-            .expect("built-in content loads")
-            .into()
-    });
-    CONTENT.clone()
-}
 
 /// An eighth of a second, exact in binary.
 const FRAME: f32 = 0.125;
@@ -65,7 +56,7 @@ fn frame(
 
 #[test]
 fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_player() {
-    let content = content();
+    let content = CONTENT.clone();
     let settings = AudioSettings::default();
     let mix = content.sounds().mix();
     let placed = mix.music.placed;
@@ -172,7 +163,7 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
 
 #[test]
 fn the_death_screen_the_music_row_and_a_capture_stop_it_and_the_title_never_plays_in_a_run() {
-    let content = content();
+    let content = CONTENT.clone();
     let settings = AudioSettings::default();
     let music = content.sounds().mix().music;
     let mut sound = in_a_run(&content);
@@ -228,7 +219,7 @@ fn the_death_screen_the_music_row_and_a_capture_stop_it_and_the_title_never_play
 
 #[test]
 fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
-    let content = content();
+    let content = CONTENT.clone();
     let settings = AudioSettings::default();
     let fade = content.sounds().mix().music.placed.fade as f32;
     let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");
@@ -330,7 +321,7 @@ fn altered(
 fn in_ceaptun_the_organ_stops_when_the_organist_falls_asleep() {
     // In the inn, the set plays; the same run with the organist asleep on his stool (he
     // cannot play) stops it over the fade.
-    let content = content();
+    let content = CONTENT.clone();
     let settings = AudioSettings::default();
     let fade = content.sounds().mix().music.placed.fade as f32;
     let world = ascmearc_core::World::new(content.clone(), "ceaptun", None).expect("a run");

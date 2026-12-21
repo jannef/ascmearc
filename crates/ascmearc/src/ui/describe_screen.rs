@@ -194,7 +194,6 @@ impl Default for Row {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     use ascmearc_core::{Action, Positions, World};
 
@@ -203,7 +202,7 @@ mod tests {
     /// (unidentified), b the rare bow (unidentified), c the rare helm, d the magic sword, its
     /// pommel an emerald.
     fn armed() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         let walk = "drop:a goto:18,14 pickup goto:19,14 pickup";
         for action in ascmearc_core::action::parse_actions(walk).expect("actions") {
@@ -233,7 +232,7 @@ mod tests {
     #[test]
     fn an_eye_for_gems_shows_what_they_are_worth() {
         // A gnome who took Gem lore picks up the same arms.
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "gnome,merchant"
             .parse::<ascmearc_core::character::CharacterSpec>()
             .expect("a character")

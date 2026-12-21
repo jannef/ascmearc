@@ -337,7 +337,7 @@ mod tests {
     use crate::settings::Settings;
 
     fn scene() -> DeathScene {
-        let content = ascmearc_assets::content().expect("the content");
+        let content = crate::test_support::CONTENT.clone();
         let title = content.title();
         title.death.clone().expect("the death scene")
     }

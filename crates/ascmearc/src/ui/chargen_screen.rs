@@ -809,10 +809,8 @@ impl SummaryScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::LazyLock;
 
-    static CONTENT: LazyLock<Content> =
-        LazyLock::new(|| ascmearc_assets::content().expect("builtin content"));
+    use crate::test_support::CONTENT;
 
     fn draft(seed: u64) -> Draft {
         let showcase = CONTENT.scenario("showcase").expect("showcase");
@@ -1174,7 +1172,7 @@ mod tests {
         }
         // The scores shown are the ones the run starts with.
         let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::with_character(content, "showcase", Some(1), Some(&spec))
             .expect("world");
         let view = world.perception();

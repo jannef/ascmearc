@@ -354,7 +354,6 @@ mod tests {
     use crate::ui::dialog_screen::DialogScreen;
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
-    use std::sync::Arc;
 
     fn text(console: &Console) -> String {
         (0..console.rows() as i32)
@@ -370,7 +369,7 @@ mod tests {
     /// The showcase, next to the old hermit in the stairs nook (put there), having
     /// chatted with him.
     fn at_the_hermit() -> (World, Outcome) {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("run");
         let walk = "goto:77,17";
         for action in parse_actions(walk).expect("actions") {

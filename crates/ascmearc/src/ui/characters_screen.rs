@@ -235,6 +235,7 @@ impl CharactersScreen {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::CONTENT;
 
     fn saved(id: &str, name: &str, level: u32) -> SavedCharacter {
         SavedCharacter {
@@ -261,11 +262,7 @@ mod tests {
                 summary: None,
             },
         ];
-        CharactersScreen::new(&content(), characters, false)
-    }
-
-    fn content() -> ascmearc_core::content::Content {
-        ascmearc_assets::content().expect("the built-in content loads")
+        CharactersScreen::new(&CONTENT, characters, false)
     }
 
     fn drawn(screen: &CharactersScreen) -> String {
@@ -324,7 +321,7 @@ mod tests {
         assert!(text.contains("> tamsin-1"), "{text}");
         assert!(text.contains("Nothing is known"), "{text}");
         assert!(
-            drawn(&CharactersScreen::new(&content(), Vec::new(), false))
+            drawn(&CharactersScreen::new(&CONTENT, Vec::new(), false))
                 .contains("No saved characters.")
         );
     }
@@ -339,7 +336,7 @@ mod tests {
             // Another version kept the names, not the ids: shown as written.
             (summary.race, summary.class) = ("Dwarf".into(), "Warrior".into());
         }
-        let mut s = CharactersScreen::new(&content(), vec![old.clone()], false);
+        let mut s = CharactersScreen::new(&CONTENT, vec![old.clone()], false);
         let text = drawn(&s);
         assert!(text.contains("Dwarf Warrior"), "{text}");
         assert!(text.contains("other version"), "{text}");

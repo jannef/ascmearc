@@ -507,7 +507,6 @@ fn verbs(kind: ActionKind) -> (UiText, UiText) {
 mod tests {
     use super::*;
     use crate::input::KeyBinding;
-    use std::sync::Arc;
 
     use ascmearc_core::{Dir, World};
 
@@ -519,7 +518,7 @@ mod tests {
          goto:17,14 pickup";
 
     pub(crate) fn armed() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         for action in ascmearc_core::action::parse_actions(ARMED).expect("actions") {
             world.apply(&action);
