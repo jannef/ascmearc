@@ -58,14 +58,9 @@ impl<'a> PerceptionView<'a> {
         &self.level.record.id
     }
 
-    /// How strongly the ground's colours vary here (presentation only): a hand-made level's key,
-    /// a branch floor's plan's, else 1.
+    /// How strongly the ground's colours vary here, 1 as written (presentation only).
     pub fn ground_noise(&self) -> f32 {
-        let (content, id) = (self.content(), self.level_id());
-        content.level(id).map_or_else(
-            || crate::mapgen::floor_ground_noise(content, self.seed(), id),
-            |level| level.ground_noise(),
-        )
+        f32::from(self.level.record.ground_noise_pct) / 100.0
     }
 
     /// The level's name as the game says it (a line of data by its key, a phrase): the status

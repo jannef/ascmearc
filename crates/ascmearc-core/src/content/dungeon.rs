@@ -267,8 +267,8 @@ struct LevelSpec {
     walls: Option<String>,
     /// Whether every teleport that starts or would end there fails (`world/fixtures/seal.rs`).
     no_teleport: Option<bool>,
-    /// How strongly the ground's colours vary on its floors, 0 to 10 (`LevelTemplate::ground_noise`);
-    /// default 1.
+    /// How strongly the ground's colours vary on its floors, 0 to 10
+    /// (`LevelTemplate::ground_noise_pct`); default 1.
     ground_noise: Option<f32>,
     /// The seal gates its floors get, fewest and most (`mapgen/seals.rs`); none: no seals.
     seals: Option<[u8; 2]>,

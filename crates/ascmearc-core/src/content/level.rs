@@ -701,8 +701,8 @@ pub struct LevelTemplate {
     pub below: Option<String>,
     /// How many storeys above `below` it stands (the blur's strength); 0 without a `below`.
     pub storey: u8,
-    /// Its ground noise strength in hundredths (100: the profiles as written); see
-    /// [`Self::ground_noise`].
+    /// How strongly the ground's colours vary over it, in hundredths (100: the profiles as
+    /// written): presentation only, no rule reads it.
     pub ground_noise_pct: u16,
     /// Its seal gates and seal-stones (`world/fixtures/seal.rs`): a generated floor's planned
     /// (`mapgen/seals.rs`) and its vaults', a level file's or a vault file's of the run, by their
@@ -744,12 +744,6 @@ pub(super) fn ground_noise_pct(key: Option<f32>) -> Result<u16, String> {
 }
 
 impl LevelTemplate {
-    /// How strongly the ground's colours vary over this level, 1 unless its file says (presentation
-    /// only, no rule reads it).
-    pub fn ground_noise(&self) -> f32 {
-        f32::from(self.ground_noise_pct) / 100.0
-    }
-
     /// Whether a key that opens `lock` is held within `within` ([`has_key_for`]).
     pub fn has_key_for(
         &self,

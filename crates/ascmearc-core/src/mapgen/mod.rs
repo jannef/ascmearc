@@ -972,12 +972,6 @@ fn layer_boss_stairs(
     (at, hidden)
 }
 
-/// How strongly the ground's colours vary on floor `id` of a branch ([`LevelPlan::ground_noise_pct`]),
-/// 1 on any other level.
-pub fn floor_ground_noise(content: &Content, seed: u64, id: &str) -> f32 {
-    floor_plan(content, seed, id).map_or(1.0, |(_, _, p)| f32::from(p.ground_noise_pct) / 100.0)
-}
-
 /// The branch, depth, and plan of floor `id` ([`endless_plan`]); `None` if it is no generated
 /// floor of a branch.
 fn floor_plan<'a>(
