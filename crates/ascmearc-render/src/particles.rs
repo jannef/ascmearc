@@ -1,9 +1,9 @@
-//! The particle layer on the GPU (docs/design/particles.md, 4.3): the kinds table and the
-//! emitter list in two storage buffers, the cell mask in a texture, and the frame's draws, one
+//! The particle layer on the GPU (docs/design/particles.md, 4.3): the kinds table and the emitter
+//! list in two storage buffers, the cell mask in a plane of cell facts, and the frame's draws, one
 //! instanced draw of one quad for each run of emitters at each level of its kind's chain, with
 //! their numbers in a third storage buffer. There is no vertex buffer and no instance buffer:
-//! `particles.wgsl` computes every particle from its instance number, and finds its draw's row
-//! by the draw's first vertex, so the bind group is set once for a layer's draws.
+//! `particles.wgsl` computes every particle from its instance number, and finds its draw's row by
+//! the draw's first vertex, so the bind group is set once for a layer's draws.
 //!
 //! **It holds no limit of its own.** The buffers are as large as the lists a frame hands it,
 //! rounded up, and are made anew when a list outgrows them; the budgets are the client's, from
@@ -11,12 +11,13 @@
 //! buffer is cut at its end, and that is logged once.
 
 use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
+use super::cell_facts::Plane;
 use super::compose::Lit;
 use super::gpu::Gpu;
 use super::solid::SolidField;
 use super::store::{Rows, Texels, Uniform};
 use ascmearc_engine::{self as frontend, EmitterRow, KindRow, ParticleDraw, Particles};
-use wgpu::{BindGroup, TextureFormat};
+use wgpu::BindGroup;
 
 /// The particles: what the frames gave, and the draws they make.
 #[derive(Debug)]
@@ -24,7 +25,7 @@ pub(super) struct ParticleLayer {
     params: Uniform,
     kinds: Rows,
     emitters: Rows,
-    mask: Texels,
+    mask: Plane,
     /// One `Draw` of `particles.wgsl` for each of `list`.
     draws: Rows,
     /// The rows as last given: the draws are made from them.
@@ -45,7 +46,7 @@ impl ParticleLayer {
             params: Uniform::new(device, "particles", &bytes::particles(&Default::default())),
             kinds: Rows::new(device, "particle kinds", KIND_ROW),
             emitters: Rows::new(device, "particle emitters", EMITTER_ROW),
-            mask: Texels::new(device, "particle mask", TextureFormat::Rg8Uint),
+            mask: Plane::new::<u16>(device, "particle mask"),
             draws: Rows::new(device, "particle draws", DRAW_ROW),
             kind_rows: Vec::new(),
             emitter_rows: Vec::new(),
@@ -126,11 +127,11 @@ impl ParticleLayer {
             (1, self.draws.buffer.as_entire_binding()),
             (2, self.kinds.buffer.as_entire_binding()),
             (3, self.emitters.buffer.as_entire_binding()),
-            (4, view(&self.mask)),
-            (6, view(smooth)),
-            (7, wgpu::BindingResource::Sampler(sampler)),
-            (17, view(&solid.field)),
-            (18, view(&solid.cells)),
+            (4, view(smooth)),
+            (5, wgpu::BindingResource::Sampler(sampler)),
+            (13, view(&solid.field)),
+            (14, solid.cells.binding()),
+            (17, self.mask.binding()),
         ]
         .into_iter()
         .chain(lit.bindings())

@@ -7,11 +7,11 @@
 // The glyph's halo is drawn here, under the free-glyph layer, and its glints in a second pass
 // over it (`params.top`), from the glyph atlas (`glyph_glow.rs::GlyphGlow`).
 //
-// The map's per-cell flags (`light_flags`, `lighting.rs`) keep the halo to what the player sees:
-// it fades by the cell under its pixel, softly across cell edges; nothing over unseen or
-// remembered cells or walls, nothing over a cell holding another glyph (a creature, an object, a
-// torch), the glyph's own cell left out. Then the LOS mask (`sight.wgsl`, joined before this),
-// last: no halo or glint on a pixel whose cell is out of sight, a hard edge.
+// The map's per-cell light flags (`cell_facts.wgsl`'s `light_flags`, `lighting.rs`) keep the halo
+// to what the player sees: it fades by the cell under its pixel, softly across cell edges; nothing
+// over unseen or remembered cells or walls, nothing over a cell holding another glyph (a creature,
+// an object, a torch), the glyph's own cell left out. Then the LOS mask (`sight.wgsl`, joined
+// before this), last: no halo or glint on a pixel whose cell is out of sight, a hard edge.
 
 
 struct GlowParams {
@@ -36,9 +36,8 @@ struct GlowParams {
 }
 
 @group(1) @binding(0) var<uniform> params: GlowParams;
-@group(1) @binding(1) var light_flags: texture_2d<u32>;
-@group(1) @binding(2) var glyphs: texture_2d<f32>;
-@group(1) @binding(3) var glyphs_sampler: sampler;
+@group(1) @binding(1) var glyphs: texture_2d<f32>;
+@group(1) @binding(2) var glyphs_sampler: sampler;
 
 const TAU: f32 = 6.2831853;
 
@@ -118,12 +117,7 @@ fn glyph_texel(slot: u32, q: vec2<f32>) -> vec4<f32> {
 // now (unseen, remembered, outside the view), where it is a wall, or where another glyph is
 // (`OCCUPIED`); all of it elsewhere and on the glyph's own cell `own`.
 fn show_cell(cell: vec2<i32>, own: vec2<i32>) -> f32 {
-    let t = cell + vec2(MARGIN);
-    let size = vec2<i32>(textureDimensions(light_flags));
-    if any(t < vec2(0)) || any(t >= size) {
-        return 0.0;
-    }
-    let flags = textureLoad(light_flags, t, 0).r;
+    let flags = light_flags(cell + vec2(MARGIN));
     if (flags & (LIT | OPAQUE)) != LIT {
         return 0.0;
     }
@@ -135,7 +129,7 @@ fn show_cell(cell: vec2<i32>, own: vec2<i32>) -> f32 {
 
 // Whether the map cell under framebuffer position `frag` is in sight (`sight.wgsl`).
 fn sight_at(frag: vec2<f32>) -> bool {
-    return in_sight(light_flags, vec2<i32>(floor((frag - params.grid_origin) / params.cell_size)));
+    return in_sight(vec2<i32>(floor((frag - params.grid_origin) / params.cell_size)));
 }
 
 // `show_cell` at framebuffer position `frag`, eased from cell to cell over `SOFT` either side

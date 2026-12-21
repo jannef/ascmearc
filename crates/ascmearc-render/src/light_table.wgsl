@@ -1,25 +1,18 @@
 // The map's light as the client sends it (`Light` and `LightParams` in `frontend/layers.rs`),
 // joined before `lighting.wgsl` (the shaders the light is drawn by) and `compose_light.wgsl`
 // (the pass that makes it): the cells' flags, the table of point lights, each cell's reach, and
-// the lights' modulation, with the walk from a light to a point that both take.
-//
-// `light_flags` (red): `LIT` on the cells in sight, `OPAQUE` on walls, `BLOCKS` on the walls the
-// player knows, `CASTER` on the cells of the creatures the player has noticed; green the cell's
-// colour saturation (a byte over 255); blue and alpha the field light (`particles.wgsl`).
-//
-// `light_reach`: bit `i` of its first three words where light `i` of the table reaches the cell
-// in the game; the fourth word the share of those lights' red, green, and blue the cell takes (a
-// byte each from the lowest, over 128), and in its highest byte the share of a free light's light
-// the cell keeps (over 128 too).
+// the lights' modulation, with the walk from a light to a point that both take. The cells'
+// flags and reach are their cell facts (`cell_facts.wgsl`'s `light_flags`, `light_reach`):
+// `LIT` on the cells in sight, `OPAQUE` on walls, `BLOCKS` on the walls the player knows, `CASTER`
+// on the cells of the creatures the player has noticed; a light's bit where it reaches the cell in
+// the game.
 //
 // `light_mods`: one texel a light, written once a frame by `compose_light.wgsl::modulate`: what
 // its colour is times now (the flicker's hue, its fade, the spells' darkening, slow eyes) and in
 // alpha its intensity (the flicker's gain).
 
-@group(1) @binding(10) var light_flags: texture_2d<u32>;
-@group(1) @binding(11) var light_mods: texture_2d<f32>;
-@group(1) @binding(12) var<storage, read> light_table: LightTable;
-@group(1) @binding(13) var light_reach: texture_2d<u32>;
+@group(1) @binding(10) var light_mods: texture_2d<f32>;
+@group(1) @binding(11) var<storage, read> light_table: LightTable;
 
 // `PointLight` in `frontend/layers.rs`.
 struct PointLight {
@@ -92,16 +85,8 @@ const MAX_STEPS: i32 = 64;
 // A colour's luminance weights (Rec. 709).
 const LUMA: vec3<f32> = vec3(0.2126, 0.7152, 0.0722);
 
-fn flags_at(t: vec2<i32>) -> vec2<u32> {
-    let size = vec2<i32>(textureDimensions(light_flags));
-    if any(t < vec2(0)) || any(t >= size) {
-        return vec2(0u);
-    }
-    return textureLoad(light_flags, t, 0).rg;
-}
-
 fn is_open(t: vec2<i32>) -> bool {
-    return (flags_at(t).r & (LIT | OPAQUE)) == LIT;
+    return (light_flags(t) & (LIT | OPAQUE)) == LIT;
 }
 
 // The cells the grid's light is read between at `frac` (0 to 1 each way) in light grid cell `t`,
@@ -151,10 +136,6 @@ fn adapted(steady: vec3<f32>) -> f32 {
     return room * room;
 }
 
-// Whether light `i` is among the lights of a cell's `reach` (`light_reach`'s texel).
-fn reached(reach: vec4<u32>, i: u32) -> bool {
-    return (reach[i >> 5u] & (1u << (i & 31u))) != 0u;
-}
 
 // How much of a light gets past a creature to a point `behind` cells from it: the shadow's keep
 // next to it, easing back to all of it at the shadow's reach (`keep` in light_sources.rs).
@@ -184,7 +165,7 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
     let none = d == vec2(0.0);
     var t = select((edge - start) / d, vec2(1e30), none);
     let delta = select(1.0 / abs(d), vec2(1e30), none);
-    var leaving = (flags_at(cell).r & BLOCKS) != 0u;
+    var leaving = (light_flags(cell) & BLOCKS) != 0u;
     var kept = 1.0;
     for (var i = 0; i < MAX_STEPS; i++) {
         if all(cell == end) {
@@ -203,7 +184,7 @@ fn light_way(start: vec2<f32>, stop: vec2<f32>, walls: bool) -> f32 {
         if all(cell == end) {
             return kept;
         }
-        let flags = flags_at(cell).r;
+        let flags = light_flags(cell);
         if walls {
             if (flags & BLOCKS) == 0u {
                 leaving = false;

@@ -11,6 +11,8 @@ repository.workspace = true
 
 [dependencies]
 ascmearc-engine.workspace = true
+# The cell facts' planes (`cell_facts.rs`): structs laid out as their WGSL twins, cast to bytes.
+bytemuck = { version = "1", features = ["derive"] }
 tracing.workspace = true
 # An exact version: the renderer's pictures are the goldens, so an upgrade is a deliberate task
 # (docs/dev/client.md, "The engine's renderer"). The backends are named; no WebGL.

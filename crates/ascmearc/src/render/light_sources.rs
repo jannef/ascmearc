@@ -34,8 +34,8 @@ const MAX_SHARE: f32 = 255.0 / 128.0;
 /// Light below this (1 is fully lit) is none, for a cell's share.
 const NONE: f32 = 1e-4;
 
-/// A share as the reach texture holds it, a byte for each channel: 128 is 1. Decoded in
-/// `lighting.wgsl` and `compose_light.wgsl`.
+/// A share as the reach holds it, a byte for each channel: 128 is 1. Decoded by
+/// `cell_facts.wgsl`'s `reach_shares`.
 pub fn share_byte(share: f32) -> u8 {
     (share * 128.0).round().clamp(0.0, 255.0) as u8
 }

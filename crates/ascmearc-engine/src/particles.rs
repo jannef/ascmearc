@@ -10,7 +10,7 @@
 //! is the top-left corner of the particle's glyph cell) and **seconds** of visual time.
 //!
 //! A host validates nothing and trusts nothing: a kind index past the table draws nothing, a
-//! mask read outside the texture is clear. The client's loader has checked every number.
+//! mask read outside its cells is clear. The client's loader has checked every number.
 
 /// The particle layer: drawn twice from the same rows, the emitters without
 /// [`EMITTER_OVER`] under the free glyphs' first part and the ones with it over that part
@@ -161,7 +161,7 @@ pub struct EmitterRow {
     pub field: [f32; 4],
 }
 
-/// The cell mask: two bytes a cell (`Rg8Uint`), row-major, 16 bits of which every one is set by
+/// The cell mask: two bytes a cell (the low first), row-major, 16 bits of which every one is set by
 /// the client from what the player sees; [`ParticleParams::mask_origin`] is its first cell.
 /// Outside it every bit is clear. A host starts with one clear cell.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]

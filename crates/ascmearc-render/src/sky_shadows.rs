@@ -6,6 +6,7 @@
 //! glyphs read a texel a pixel (`sky_shadows` in `console.wgsl` and `free_glyph.wgsl`).
 
 use super::bytes;
+use super::cell_facts::Plane;
 use super::gpu::Gpu;
 use super::pipelines::{Pipelines, SKY_PROFILE_FORMAT, SKY_SHADOW_FORMAT};
 use super::store::{Texels, Uniform};
@@ -39,17 +40,17 @@ pub(super) struct SkyShadows {
 }
 
 /// What the passes read of the renderer's: the atlas, its distance field, and their sampler;
-/// the solid cells and the map's glyphs; what a full shadow takes of the map's light, that
-/// light, and its flags (`compose.rs`).
+/// the map's solid cells and its console's cells; what a full shadow takes of the map's light,
+/// that light, and the cells' light flags (`compose.rs`).
 pub(super) struct Sources<'a> {
     pub smooth: &'a Texels,
     pub sdf: &'a Texels,
     pub sampler: &'a wgpu::Sampler,
-    pub solid: &'a Texels,
-    pub glyphs: &'a Texels,
+    pub solid: &'a Plane,
+    pub cells: &'a Plane,
     pub taken: &'a Texels,
     pub light: &'a Texels,
-    pub flags: &'a Texels,
+    pub flags: &'a Plane,
 }
 
 impl SkyShadows {
@@ -154,14 +155,14 @@ impl SkyShadows {
             &pipelines.sky_shadow_layout,
             &[
                 (0, self.params.binding()),
-                (1, super::view(sources.solid)),
-                (2, super::view(sources.glyphs)),
-                (3, super::view(&self.profiles)),
-                (4, super::view(sources.taken)),
-                (5, super::view(sources.light)),
-                (6, super::view(sources.sdf)),
-                (7, wgpu::BindingResource::Sampler(sources.sampler)),
-                (10, super::view(sources.flags)),
+                (1, super::view(&self.profiles)),
+                (2, super::view(sources.taken)),
+                (3, super::view(sources.light)),
+                (4, super::view(sources.sdf)),
+                (5, wgpu::BindingResource::Sampler(sources.sampler)),
+                (9, sources.flags.binding()),
+                (14, sources.solid.binding()),
+                (15, sources.cells.binding()),
             ],
         );
         let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {

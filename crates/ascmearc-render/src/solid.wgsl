@@ -1,18 +1,18 @@
 // The solid field (`solid.rs`): how much of the solid lies about each point of the map, made on the
-// GPU from the map's solid cells as the client sends them (`Solid` in `frontend/layers.rs`: a byte
-// a cell, with a margin), and only when they or the cell's shape changed. A texel is the share of a
-// round neighbourhood of the point that is solid: the solid cells under a Gaussian of `SPREAD` cell
-// widths, each cell's share the product of two error functions (the Gaussian over a box is exact,
-// not sampled), so the field is smooth everywhere, a half beside a straight wall, three quarters in
-// a room's corner, and fades out within a third of a cell. Its green is the air's density there:
-// the cells' air under a wider Gaussian of `AIR_SPREAD` cell widths, over the open cells only and
-// divided by their share, so the air is soft across cells, keeps its density up to a wall's face,
-// and never passes into the solid; nor through it: a cell two away counts only when the cell
-// between is open, and a step between two walls that meet at a corner counts as shut. Its Gaussian
-// is centred a little off the point, by a value noise over the level (`air_shift`), so a cloud's
-// edge wavers and never shows its cells' outline, while the air inside keeps its density.
-// The cells' air is `spread`'s, made first. `SOLID_TEXELS` texels a cell each way; the console
-// reads it filtered (`console.wgsl`'s `occlusion_at`).
+// GPU from the map's solid cells as the client sends them (`Solid` in `frontend/layers.rs`, with a
+// margin; their cell facts, `cell_facts.wgsl`), and only when they or the cell's shape changed. A
+// texel is the share of a round neighbourhood of the point that is solid: the solid cells under a
+// Gaussian of `SPREAD` cell widths, each cell's share the product of two error functions (the
+// Gaussian over a box is exact, not sampled), so the field is smooth everywhere, a half beside a
+// straight wall, three quarters in a room's corner, and fades out within a third of a cell. Its
+// green is the air's density there: the cells' air under a wider Gaussian of `AIR_SPREAD` cell
+// widths, over the open cells only and divided by their share, so the air is soft across cells,
+// keeps its density up to a wall's face, and never passes into the solid; nor through it: a cell
+// two away counts only when the cell between is open, and a step between two walls that meet at a
+// corner counts as shut. Its Gaussian is centred a little off the point, by a value noise over the
+// level (`air_shift`), so a cloud's edge wavers and never shows its cells' outline, while the air
+// inside keeps its density. The cells' air is `spread`'s, made first. `SOLID_TEXELS` texels a cell
+// each way; the console reads it filtered (`console.wgsl`'s `occlusion_at`).
 
 struct SolidParams {
     // A cell's width and height, in pixels: the Gaussian is round on the screen.
@@ -22,9 +22,8 @@ struct SolidParams {
 }
 
 @group(1) @binding(0) var<uniform> solid: SolidParams;
-@group(1) @binding(1) var solid_cells: texture_2d<u32>;
 // The air on each cell, `spread`'s target, which the field reads.
-@group(1) @binding(2) var air_cells: texture_2d<f32>;
+@group(1) @binding(1) var air_cells: texture_2d<f32>;
 
 // The field's texels a cell, each way (`SOLID_TEXELS` in `solid.rs`).
 const SOLID_TEXELS: f32 = 8.0;
@@ -74,7 +73,7 @@ fn air_shift(at: vec2<f32>, aspect: vec2<f32>) -> vec2<f32> {
 
 // Whether the cell `c` of the mask is open.
 fn open_at(c: vec2<i32>) -> bool {
-    return textureLoad(solid_cells, c, 0).r == 0u;
+    return !is_solid(c);
 }
 
 // Whether the air steps from cell `a` to its neighbour `b`: never diagonally between two solid
@@ -87,18 +86,9 @@ fn steps(a: vec2<i32>, b: vec2<i32>) -> bool {
 // square about a cell it can come from.
 const MOST_REACH: i32 = 3;
 const SIDE: i32 = 2 * MOST_REACH + 1;
-// `Solid::air_spread`'s word (`air_word`), in the cells' green above the casts.
+// `Solid::air_spread`'s word (`air_word`).
 const AIR_OPEN: u32 = 0x4000u;
 const AIR_SEEN: u32 = 0x8000u;
-
-// The word of cell `c` of the mask; past the mask, a shut cell out of sight with no air.
-fn air_word(c: vec2<i32>) -> u32 {
-    let size = vec2<i32>(textureDimensions(solid_cells));
-    if any(c < vec2(0)) || any(c >= size) {
-        return 0u;
-    }
-    return textureLoad(solid_cells, c, 0).g >> 16u;
-}
 
 // The air on a cell, a texel a cell: its own, or on a cell in sight the densest a terrain about it
 // gives, which thins evenly with the way there to none one cell past its reach: the shortest way
@@ -108,7 +98,7 @@ fn air_word(c: vec2<i32>) -> u32 {
 @fragment
 fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
     let home = vec2<i32>(floor(in.position.xy));
-    var air = f32(textureLoad(solid_cells, home, 0).g & 255u) / 255.0;
+    var air = own_air(home);
     if (air_word(home) & AIR_SEEN) == 0u {
         return vec4(air);
     }
@@ -150,7 +140,7 @@ fn spread(in: VertexOutput) -> @location(0) vec4<f32> {
 
 @fragment
 fn field(in: VertexOutput) -> @location(0) vec4<f32> {
-    let size = vec2<i32>(textureDimensions(solid_cells));
+    let size = solid_size();
     // The texel's centre, in cells of the mask.
     let at = in.position.xy / SOLID_TEXELS;
     // A cell's sides in sigmas, and the cells within three of them.
@@ -169,8 +159,7 @@ fn field(in: VertexOutput) -> @location(0) vec4<f32> {
             if any(cell < vec2(0)) || any(cell >= size) {
                 continue;
             }
-            let texel = textureLoad(solid_cells, cell, 0);
-            if texel.r != 0u {
+            if is_solid(cell) {
                 share += box_share(cell, at, sides);
                 continue;
             }
