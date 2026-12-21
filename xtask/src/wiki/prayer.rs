@@ -278,9 +278,7 @@ pub(super) fn prayer_favour(content: &Content) -> String {
 /// The rite (Consecrate, Defile) of the spell talent `def` grants, if it grants one.
 fn rite_of(content: &Content, def: &TalentDef) -> Option<SpellRite> {
     (def.effects.iter()).find_map(|e| match e {
-        TalentEffect::Magic(MagicEffect::Spell { spell }) => content
-            .spell_id(spell)
-            .and_then(|id| content.spell(id).effect.rite),
+        TalentEffect::Magic(MagicEffect::Spell { spell }) => content.spell(spell.id()).effect.rite,
         _ => None,
     })
 }
@@ -302,10 +300,7 @@ pub(super) fn prayer_rites(content: &Content) -> String {
                 let (name, what) = match e {
                     // The rite's spells (Consecrate, Defile): their mana and casts.
                     TalentEffect::Magic(MagicEffect::Spell { spell }) => {
-                        let Some(spell) = content.spell_id(spell).map(|id| content.spell(id))
-                        else {
-                            continue;
-                        };
+                        let spell = content.spell(spell.id());
                         let (Some(rite), Some(mana)) = (spell.effect.rite, spell.mana) else {
                             continue;
                         };

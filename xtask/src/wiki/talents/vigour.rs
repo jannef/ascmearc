@@ -3,15 +3,13 @@
 
 use super::super::util::stat_name;
 use crate::wiki::util::signed;
-use ascmearc_core::content::Content;
+use ascmearc_core::content::{Content, Ref, StatusDef};
 use ascmearc_core::talent::VigourEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
     let percent = |v: i32| format!("{} %", signed(v));
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         VigourEffect::MaxHpPerLevels {
             per_levels,
@@ -37,7 +35,10 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
                 "immune to {} damage (it does nothing, past every resistance's cap)",
                 content.damage_type(kind).name
             ),
-            None => format!("immune to {}: it never takes", status(&to)),
+            None => format!(
+                "immune to {}: it never takes",
+                (content.status_id(&to)).map_or(to.clone(), |s| content.status(s).name.clone())
+            ),
         },
         VigourEffect::NoPenaltyTo { stat } => {
             format!("no status lowers your {}", stat_name(stat))
@@ -58,9 +59,10 @@ pub(super) fn text(content: &Content, effect: &VigourEffect) -> String {
         } => format!(
             "once in your life, a hit, a trap, or a status that would kill you does not (starving \
              and choking still do): you rise with {hp_percent} % of your maximum hit points \
-             (Ashen ones) and any bleeding stops, {damage} {damage_type} damage strikes every \
+             (Ashen ones) and any bleeding stops, {damage} {} damage strikes every \
              creature within {radius} cell (one roll; no roll to hit) and the ice there melts, \
              and you are {}",
+            content.damage_type(damage_type.id()).id,
             status(&id)
         ),
         VigourEffect::RebornWhole => "rising from the ashes brings you back whole: every hit \

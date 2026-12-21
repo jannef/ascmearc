@@ -40,8 +40,7 @@ pub(super) fn text(content: &Content, effect: &ResourceEffect) -> String {
             resource: id,
             value,
         } => {
-            let r = content.resource_id(&id).map(|r| content.resource(r));
-            let way = match r.and_then(|r| r.over_time) {
+            let way = match content.resource(id.id()).over_time {
                 Some(OverTime::Decays { .. }) => "decay",
                 _ => "regeneration",
             };
@@ -55,7 +54,7 @@ pub(super) fn text(content: &Content, effect: &ResourceEffect) -> String {
             let name = resource_name(content, &resource);
             format!(
                 "you hold {} from now on",
-                link(Term::Resource, &resource, &name)
+                link(Term::Resource, &content.resource(resource.id()).id, &name)
             )
         }
     }

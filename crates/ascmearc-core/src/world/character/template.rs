@@ -70,10 +70,8 @@ impl World {
             let TalentEffect::Growth(GrowthEffect::Trains { skill, dice }) = effect else {
                 continue;
             };
-            let Some(id) = content.skill_id(skill) else {
-                continue;
-            };
-            let label = format!("talent/trains/{holder}/{skill}");
+            let id = skill.id();
+            let label = format!("talent/trains/{holder}/{}", content.skill(id).id);
             let rolled = dice.roll(&mut Rng::stream(self.state.seed, &label));
             let Some(me) = self.state.actors.get_mut(&actor) else {
                 return;

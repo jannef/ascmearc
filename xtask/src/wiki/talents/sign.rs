@@ -2,14 +2,12 @@
 //! arm a variant, beside the area's enum and sum in `ascmearc-core/src/talent/sign.rs`.
 
 use super::{cooldown_for, sign_cooldown};
-use ascmearc_core::content::{Content, SignActive};
+use ascmearc_core::content::{Content, Ref, SignActive, StatusDef};
 use ascmearc_core::talent::SignEffect;
 
 /// What `effect` does, as the talents' tables say it.
 pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
-    let status = |id: &str| {
-        (content.status_id(id)).map_or_else(|| id.to_string(), |s| content.status(s).name.clone())
-    };
+    let status = |id: &Ref<StatusDef>| content.status(id.id()).name.clone();
     match effect.clone() {
         SignEffect::Blaze {
             radius,
@@ -20,12 +18,9 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
             cooldown,
             ..
         } => {
-            let kind = (content.damage_type_id(&damage_type)).map_or(damage_type.clone(), |d| {
-                content.damage_type(d).name.to_lowercase()
-            });
-            let light = (content.light_id(&fire)).map_or(0, |l| content.light(l).radius);
-            let until = (content.status_id(&cooldown))
-                .and_then(|s| content.status(s).eases)
+            let kind = content.damage_type(damage_type.id()).name.to_lowercase();
+            let light = content.light(fire.id()).radius;
+            let until = (content.status(cooldown.id()).eases)
                 .map_or_else(String::new, |s| format!(" for {} h", s / 3600));
             format!(
                 "active (the time of a cast; not on the overworld): a burst of radius {radius} \
@@ -42,12 +37,12 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
             cooldown,
             degrees,
         } => {
-            let names: Vec<String> = cures.iter().map(|c| status(c)).collect();
+            let names: Vec<String> = cures.iter().map(status).collect();
             format!(
                 "active (the time of a wait): {} end and the first {diseases} of the diseases \
                  that show are shaken off (refused with nothing to mend); then {}",
                 names.join(" and "),
-                cooldown_for(content, &cooldown, degrees)
+                cooldown_for(content, cooldown, degrees)
             )
         }
         SignEffect::HornOfPlenty { per_level, degrees } => format!(
@@ -62,10 +57,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
             cooldown,
             degrees,
         } => {
-            let (cost, eases) = (content.status_id(&id)).map_or((100, None), |s| {
-                let def = content.status(s);
-                (def.cost, def.eases)
-            });
+            let (cost, eases) = (content.status(id.id()).cost, content.status(id.id()).eases);
             let eases =
                 eases.map_or_else(String::new, |e| format!(", a degree easing every {e} s"));
             format!(
@@ -74,7 +66,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
                  one that does not see you is not held, and the cooldown waits; then {}",
                 range,
                 status(&id),
-                cooldown_for(content, &cooldown, degrees)
+                cooldown_for(content, cooldown, degrees)
             )
         }
         SignEffect::PetrifyingGaze { severity, degrees } => format!(
@@ -104,7 +96,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
                  cells: a bolt along the line toward it and on, {length} cells long or to the \
                  first wall, {damage} {kind} damage (one roll) to everyone on it; then {}",
                 range,
-                cooldown_for(content, &cooldown, degrees)
+                cooldown_for(content, cooldown, degrees)
             )
         }
         SignEffect::HoundsBay {
@@ -112,8 +104,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
             severity,
             cooldown,
         } => {
-            let eases = (content.status_id(&id))
-                .and_then(|s| content.status(s).eases)
+            let eases = (content.status(id.id()).eases)
                 .map_or_else(String::new, |e| format!(", a degree easing every {e} s"));
             format!(
                 "active (the time of a wait; not on the overworld): a howl of loudness {}; \
@@ -122,7 +113,7 @@ pub(super) fn text(content: &Content, effect: &SignEffect) -> String {
                  no check; then {}",
                 ascmearc_core::noise::HOWL_NOISE,
                 status(&id),
-                cooldown_for(content, &cooldown, 1)
+                cooldown_for(content, cooldown, 1)
             )
         }
     }

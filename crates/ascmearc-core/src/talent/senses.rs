@@ -4,7 +4,7 @@
 //! (`TalentMods::senses`). A new effect of the area is a variant here, its field and its arm in
 //! [`SensesMods::add`] here, its wiki text in `xtask/src/wiki/talents/senses.rs`, and its one read.
 
-use crate::content::{Content, LightId, StatusId};
+use crate::content::{Content, LightId, LightPreset, Ref, StatusDef, StatusId};
 use serde::Deserialize;
 
 /// What a talent of the area does, one typed effect, read by one rule each.
@@ -24,17 +24,17 @@ pub enum SensesEffect {
     Darkvision { value: i32 },
     /// It sees creatures suffering `status` (an id in `data/status/`) in its line of sight
     /// within `radius` cells however dark it is (Blood scent).
-    Scent { status: String, radius: i32 },
+    Scent { status: Ref<StatusDef>, radius: i32 },
     /// Its overworld sight at night reaches this many cells farther.
     NightSight { value: i32 },
     /// Its overworld sight by day reaches this many cells farther (Eyes of the heights).
     DaySight { value: i32 },
     /// The lit light it has ready in the Tool slot (a lantern) burns as the light preset `light`
     /// (an id in `data/lights.toml`; Lamplighter), not while hooded.
-    LanternLight { light: String },
+    LanternLight { light: Ref<LightPreset> },
     /// It sheds light `light` (an id in `data/lights.toml`) wherever it is, always (Inner
     /// light): it sees by it, and so does everything else.
-    InnerLight { light: String },
+    InnerLight { light: Ref<LightPreset> },
     /// Its eyes are vision profile `profile` (an id in `data/vision.toml`), not its race's
     /// (Deep-eyed; [`crate::world::WorldState::eyes`]); the first such talent's.
     Vision { profile: String },
@@ -94,17 +94,15 @@ impl SensesMods {
             SensesEffect::ThresholdPercent { value } => self.threshold_percent += value,
             SensesEffect::Darkvision { value } => self.darkvision += value,
             SensesEffect::Scent { status, radius } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.scent.push((status, radius));
-                }
+                self.scent.push((status.id(), radius));
             }
             SensesEffect::NightSight { value } => self.night_sight += value,
             SensesEffect::DaySight { value } => self.day_sight += value,
             SensesEffect::LanternLight { light } => {
-                self.lantern_light = content.light_id(&light).or(self.lantern_light);
+                self.lantern_light = Some(light.id());
             }
             SensesEffect::InnerLight { light } => {
-                self.inner_light = content.light_id(&light).or(self.inner_light);
+                self.inner_light = Some(light.id());
             }
             SensesEffect::Vision { profile } => {
                 self.vision = self.vision.or(content.vision_index(&profile));

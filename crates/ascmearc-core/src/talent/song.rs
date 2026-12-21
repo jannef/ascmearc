@@ -5,7 +5,7 @@
 //! (`TalentMods::song`). A new effect of the area is a variant here, its field and its arm in
 //! [`SongMods::add`] here, its wiki text in `xtask/src/wiki/talents/song.rs`, and its one read.
 
-use crate::content::{Content, SongCost, SongDef, SongId, SongOn, StatusId};
+use crate::content::{Content, Ref, SongCost, SongDef, SongId, SongOn, StatusDef, StatusId};
 use crate::stats::Stat;
 use serde::Deserialize;
 
@@ -18,7 +18,7 @@ pub enum SongEffect {
     CheaperSong { song: String, by: u16 },
     /// Every song costs nothing and gives a degree more; a song on the singer gives `status`
     /// instead (Virtuoso: Inspired greatly).
-    Virtuoso { status: String },
+    Virtuoso { status: Ref<StatusDef> },
 }
 
 impl SongEffect {
@@ -51,7 +51,7 @@ impl SongMods {
                     }
                 }
             }
-            SongEffect::Virtuoso { status } => self.virtuoso = content.status_id(&status),
+            SongEffect::Virtuoso { status } => self.virtuoso = Some(status.id()),
         }
     }
 

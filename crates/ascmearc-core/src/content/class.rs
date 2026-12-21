@@ -427,7 +427,7 @@ impl ClassDef {
             TalentEffect::Magic(MagicEffect::Spell { spell }) => Some(spell),
             _ => None,
         })?;
-        let school = content.spell(content.spell_id(spell)?).school;
+        let school = content.spell(spell.id()).school;
         Some((content.skill_id(school.id())?, dice))
     }
 

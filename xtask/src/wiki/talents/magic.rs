@@ -116,13 +116,13 @@ pub(super) fn text(content: &Content, effect: &MagicEffect) -> String {
                 if degrees == 1 { "" } else { "s" },
             )
         }
-        MagicEffect::Spell { spell } => (content.spell_id(&spell))
-            .map(|id| content.spell(id))
-            .map_or_else(|| spell.clone(), |def| spell_text(content, def)),
+        MagicEffect::Spell { spell } => spell_text(content, content.spell(spell.id())),
         MagicEffect::SpellMod(spec) => spell_mod_text(content, &spec, false),
         MagicEffect::SpellType { arc_chance, when } => format!(
             "your {} spells arc {arc_chance} % of the time",
-            when.join(", ")
+            (when.iter().map(|k| content.damage_type(k.id()).id.as_str()))
+                .collect::<Vec<_>>()
+                .join(", ")
         ),
         MagicEffect::SpellManaPercent { value } => {
             format!("your spells' mana {} (at least 1)", percent(value))

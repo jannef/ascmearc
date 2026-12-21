@@ -4,7 +4,7 @@
 //! A new effect of the area is a variant here, its field and its arm in [`GrowthMods::add`] here,
 //! its wiki text in `xtask/src/wiki/talents/growth.rs`, and its one read.
 
-use crate::content::Content;
+use crate::content::{Content, Ref, SkillDef};
 use crate::skills::SkillId;
 use serde::Deserialize;
 
@@ -40,7 +40,7 @@ pub enum GrowthEffect {
     TakeUpSkills {
         dice: crate::dice::Dice,
         #[serde(default)]
-        except: Vec<String>,
+        except: Vec<Ref<SkillDef>>,
         #[serde(default)]
         news: Option<String>,
     },
@@ -49,14 +49,14 @@ pub enum GrowthEffect {
     /// `talent/trains/<holder>/<skill>` (`world/character/template.rs`). The skill is then
     /// taught: a level-up roll on it adds 1, as on a race's skill (`GrowthMods::trains`).
     Trains {
-        skill: String,
+        skill: Ref<SkillDef>,
         dice: crate::dice::Dice,
     },
     /// A skill counts this much higher wherever its value is read (an untrained one from 0):
     /// `skill`, or left out the chosen one (Skill focus; the talent takes a `skill` choice).
     Skill {
         #[serde(default)]
-        skill: Option<String>,
+        skill: Option<Ref<SkillDef>>,
         value: i32,
     },
     /// Every skill it is trained in counts this much higher (Master of none).
@@ -67,7 +67,7 @@ pub enum GrowthEffect {
     /// instead (Haggler's Appraise).
     SchoolMarks {
         #[serde(default)]
-        skill: Option<String>,
+        skill: Option<Ref<SkillDef>>,
         value: i32,
     },
 }
@@ -126,11 +126,7 @@ impl GrowthMods {
             // Handed out as the talent is taken (`World::take_talent`), never read after.
             GrowthEffect::WeaponValues { .. } | GrowthEffect::TakeUpSkills { .. } => {}
             GrowthEffect::Skill { skill, value } => {
-                if let Some(id) = skill
-                    .as_deref()
-                    .or(choice)
-                    .and_then(|s| content.skill_id(s))
-                {
+                if let Some(id) = (skill.map(|s| s.id())).or_else(|| content.skill_id(choice?)) {
                     match self.skills.iter_mut().find(|(s, _)| *s == id) {
                         Some((_, v)) => *v += value,
                         None => self.skills.push((id, value)),
@@ -143,21 +139,17 @@ impl GrowthMods {
                 skill: Some(skill),
                 value,
             } => {
-                if let Some(id) = content.skill_id(&skill) {
-                    match self.skill_marks.iter_mut().find(|(s, _)| *s == id) {
-                        Some((_, v)) => *v += value,
-                        None => self.skill_marks.push((id, value)),
-                    }
+                let id = skill.id();
+                match self.skill_marks.iter_mut().find(|(s, _)| *s == id) {
+                    Some((_, v)) => *v += value,
+                    None => self.skill_marks.push((id, value)),
                 }
             }
             // Its value is handed out as it is given (`World::train_skills`); the skill stays
             // taught.
             GrowthEffect::Trains { skill, .. } => {
-                if let Some(id) = content
-                    .skill_id(&skill)
-                    .filter(|id| !self.trains.contains(id))
-                {
-                    self.trains.push(id);
+                if !self.trains.contains(&skill.id()) {
+                    self.trains.push(skill.id());
                 }
             }
         }

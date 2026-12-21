@@ -287,7 +287,7 @@ impl Talents {
                     continue;
                 }
                 if gift {
-                    mods.gift_reach.note(content, effect);
+                    mods.gift_reach.note(effect);
                 }
                 mods.add(content, effect.clone(), taken.choice.as_deref());
             }
@@ -313,12 +313,10 @@ pub struct GiftReach {
 }
 
 impl GiftReach {
-    fn note(&mut self, content: &Content, effect: &TalentEffect) {
+    fn note(&mut self, effect: &TalentEffect) {
         match effect {
             TalentEffect::Senses(SensesEffect::Scent { status, .. }) => {
-                if let Some(status) = content.status_id(status) {
-                    self.scent.push(status);
-                }
+                self.scent.push(status.id());
             }
             TalentEffect::Senses(SensesEffect::NightSight { .. }) => self.night_sight = true,
             _ => {}
@@ -451,13 +449,13 @@ impl TalentMods {
             TalentEffect::Delving(effect) => self.delving.add(effect),
             TalentEffect::Fortune(effect) => self.fortune.add(effect),
             TalentEffect::Growth(effect) => self.growth.add(content, effect, choice),
-            TalentEffect::Craft(effect) => self.craft.add(content, effect),
+            TalentEffect::Craft(effect) => self.craft.add(effect),
             TalentEffect::Sign(effect) => self.sign.add(content, effect),
-            TalentEffect::Faith(effect) => self.faith.add(content, effect),
-            TalentEffect::Martial(effect) => self.martial.add(content, effect),
-            TalentEffect::Resource(effect) => self.resource.add(content, effect),
+            TalentEffect::Faith(effect) => self.faith.add(effect),
+            TalentEffect::Martial(effect) => self.martial.add(effect),
+            TalentEffect::Resource(effect) => self.resource.add(effect),
             TalentEffect::Song(effect) => self.song.add(content, effect),
-            TalentEffect::Ally(effect) => self.ally.add(content, effect),
+            TalentEffect::Ally(effect) => self.ally.add(effect),
         }
     }
 

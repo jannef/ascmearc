@@ -6,6 +6,7 @@
 //! variant here, its field and its arm in [`FaithMods::add`] here, its wiki text in
 //! `xtask/src/wiki/talents/faith.rs`, and its one read.
 
+use crate::content::{Ref, StatusDef};
 use crate::dice::Dice;
 use crate::stats::Stat;
 use serde::Deserialize;
@@ -53,7 +54,7 @@ pub enum FaithEffect {
         dice: Dice,
         stamina: u16,
         mana: i32,
-        status: String,
+        status: Ref<StatusDef>,
     },
 }
 
@@ -92,7 +93,7 @@ pub struct FaithMods {
 
 impl FaithMods {
     /// Adds what `effect` does.
-    pub(crate) fn add(&mut self, content: &crate::content::Content, effect: FaithEffect) {
+    pub(crate) fn add(&mut self, effect: FaithEffect) {
         match effect {
             FaithEffect::Pilgrim => self.services = true,
             FaithEffect::PrayerPrice { percent } => {
@@ -131,14 +132,12 @@ impl FaithMods {
                 mana,
                 status,
             } => {
-                if let Some(status) = content.status_id(&status) {
-                    self.holy_wrath = Some(HolyWrath {
-                        dice,
-                        stamina,
-                        mana,
-                        status,
-                    });
-                }
+                self.holy_wrath = Some(HolyWrath {
+                    dice,
+                    stamina,
+                    mana,
+                    status: status.id(),
+                });
             }
         }
     }

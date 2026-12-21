@@ -333,9 +333,9 @@ fn a_trade_is_handed_down_at_its_dice_alone() {
                 _ => None,
             })
             .expect("a trade effect");
-        let stream = format!("character/trade/elf,craftsperson/{skill}");
+        let id = skill.id();
+        let stream = format!("character/trade/elf,craftsperson/{}", CONTENT.skill(id).id);
         let rolled = dice.roll(&mut crate::rng::Rng::stream(7, &stream));
-        let id = CONTENT.skill_id(skill).expect("a skill");
         let value = world.state().player().skills.value(id).expect("trained");
         assert_eq!(i32::from(value), rolled, "{trade}");
     }
