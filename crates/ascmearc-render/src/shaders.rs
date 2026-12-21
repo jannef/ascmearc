@@ -9,8 +9,14 @@
 const FRAME: &str = include_str!("frame.wgsl");
 /// The vertex shader of everything that covers the screen.
 const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
-/// What the GPU knows about a cell, as the client sends it: its planes and their accessors.
-const CELL_FACTS: &str = include_str!("cell_facts.wgsl");
+/// What the GPU knows about a cell, as the client sends it: its planes and their accessors, with
+/// the light flags' binding where every module but bloom's binds them (bloom.wgsl declares its
+/// own).
+pub(super) const CELL_FACTS: &str = concat!(
+    include_str!("cell_facts.wgsl"),
+    "@group(1) @binding(9) var<storage, read> flag_facts: WordPlane;\n",
+);
+const BLOOM_FACTS: &str = include_str!("cell_facts.wgsl");
 /// The game's light as the client sends it: the table of lights, the lights' modulation, and a
 /// light's way to a point.
 const LIGHT_TABLE: &str = include_str!("light_table.wgsl");
@@ -32,6 +38,7 @@ const SKY_SHADOW: &str = include_str!("sky_shadow.wgsl");
 const BURN: &str = include_str!("burn.wgsl");
 /// The animation curves the console and the free glyphs share (`wave`, `pulse`).
 const ANIM: &str = include_str!("anim.wgsl");
+const NOISE: &str = include_str!("noise.wgsl");
 const CONSOLE: &str = include_str!("console.wgsl");
 const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
@@ -66,6 +73,7 @@ pub(super) fn console() -> String {
             SHAPE,
             &burn,
             ANIM,
+            NOISE,
             CONSOLE,
         ]);
     }
@@ -80,6 +88,7 @@ pub(super) fn console() -> String {
         SHAPE,
         BURN,
         ANIM,
+        NOISE,
         CONSOLE,
     ])
 }
@@ -109,7 +118,14 @@ pub(super) fn free_glyph() -> String {
 /// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
 /// shadows').
 pub(super) fn sky_shadow() -> String {
-    join(&[FRAME, FULLSCREEN, CELL_FACTS, LIGHT_TABLE, SKY_SHADOW])
+    join(&[
+        FRAME,
+        FULLSCREEN,
+        CELL_FACTS,
+        LIGHT_TABLE,
+        NOISE,
+        SKY_SHADOW,
+    ])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
@@ -135,15 +151,8 @@ pub(super) fn tint() -> String {
 /// Bloom: `fullscreen`, and `bright`, `blur`, and `composite` (with the LOS mask, whose light
 /// flags are its group 2's).
 pub(super) fn bloom() -> String {
-    let facts = CELL_FACTS.replace(SIGHT_FACTS[0], SIGHT_FACTS[1]);
-    join(&[FRAME, FULLSCREEN, &facts, SIGHT, BLOOM])
+    join(&[FRAME, FULLSCREEN, BLOOM_FACTS, SIGHT, BLOOM])
 }
-
-/// The light flags' binding, and where bloom's screen pass binds them (`SIGHT_ENTRIES`).
-const SIGHT_FACTS: [&str; 2] = [
-    "@group(1) @binding(9) var<storage, read> flag_facts",
-    "@group(2) @binding(1) var<storage, read> flag_facts",
-];
 
 /// The frost: `fullscreen` and `fragment`.
 pub(super) fn frost() -> String {

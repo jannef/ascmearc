@@ -3,11 +3,10 @@
 //! reading back what the client sent, off the planes nothing.
 
 use super::*;
+use crate::shaders::CELL_FACTS;
 use crate::shaders::tests::{compile, layout, shader_uint};
-use ascmearc_engine::LightCells;
+use ascmearc_engine::{CellMask, Light};
 use std::mem::offset_of;
-
-const CELL_FACTS: &str = include_str!("cell_facts.wgsl");
 
 /// Writes what every accessor reads of row 0's cells from x = -1 to 2 (`facts`), and every byte
 /// as the hardware and the shaders decode it (`decode`).
@@ -41,14 +40,12 @@ fn facts() {
         let reach = light_reach(c);
         put4(vec4<f32>(reach));
         put4(reach_shares(reach));
-        let base = light_base(c);
-        put(base.x); put(base.y); put(base.z);
+        put4(vec4(light_base(c), 0.0));
         put4(light_sky(c));
-        let ease = light_ease(c);
-        put(ease.x); put(ease.y); put(ease.z);
-        put(f32(is_solid(c))); put(own_air(c)); put(f32(air_word(c)));
-        put(f32(cast_height(c))); put(f32(cast_join(c))); put(f32(casts_drop(c)));
-        put(f32(creature_glyph(c))); put(f32(creature_place(c))); put(f32(mask_bits(c)));
+        put4(vec4(light_ease(c), 0.0));
+        put(f32(is_solid(c))); put(own_air(c)); put(f32(air_word(c))); put(height_noise(c));
+        put(f32(cast_quarters(c))); put(f32(cast_join(c))); put(f32(casts_drop(c)));
+        put(f32(creature_glyph(c))); put4(vec4<f32>(vec4(creature_place(c), mask_bits(c), 0u)));
     }
 }
 
@@ -67,70 +64,78 @@ fn decode(@builtin(local_invocation_index) i: u32) {
 }
 ";
 
-/// Two cells of each grid: the first with a different value in every byte, the second with
-/// every fact at its largest.
-fn byte(cell: usize, i: usize) -> u8 {
-    [i as u8 + 1, 0xff][cell]
+/// Byte `i` of cell `c` of every grid: the first cell a different value in every byte, the
+/// second every byte at its largest.
+fn byte(c: usize, i: usize) -> u8 {
+    [i as u8 + 1, 0xff][c]
 }
 
-fn bytes(n: usize) -> Vec<u8> {
+fn bytes(n: usize, from: usize) -> Vec<u8> {
     (0..2)
-        .flat_map(|c| (0..n).map(move |i| byte(c, i)))
+        .flat_map(|c| (from..from + n).map(move |i| byte(c, i)))
         .collect()
 }
 
-fn cells() -> Cells {
-    Cells {
-        size: [2, 1],
-        glyphs: bytes(4),
-        fg: bytes(4),
-        bg: (0..2)
-            .flat_map(|c| (0..4).map(move |i| byte(c, i + 4)))
-            .collect(),
-        anims: bytes(4),
-        ground: bytes(4),
-        shiny: Vec::new(),
-    }
-}
-
-/// The light's floats: two of each cell's, and the largest.
+/// The light's floats of each cell, and the reach's words.
 const FLOATS: [[f32; 4]; 2] = [[0.5, -1.25, 3.0e9, 1.0e-30], [f32::MAX; 4]];
+const REACH: [[u32; 4]; 2] = [[0x0403_0201, 0x8000_0001, 7, 0x8040_2001], [u32::MAX; 4]];
+/// The solid cells' bytes: solid, air, casts, height noise, creature's place; the air's words and
+/// the creature's glyphs.
+const SOLID: [[u8; 5]; 2] = [[7, 9, 0x21 | 0x40, 37, 0x58], [0xff, 0xff, 0xff, 100, 0xff]];
+const SOLID_WORDS: [[u16; 2]; 2] = [[0x1234, 0x0302], [0xffff, 0xffff]];
 
-fn floats(cell: usize) -> Vec<u8> {
-    FLOATS[cell].iter().flat_map(|f| f.to_ne_bytes()).collect()
+/// Two cells of each grid the client sends.
+struct Fixture {
+    cells: Cells,
+    light: Light,
+    solid: Solid,
+    mask: CellMask,
 }
 
-fn light() -> Light {
-    let words = |c: usize| [0x0403_0201 * (c as u32 + 1), 0x8000_0001, 7, u32::MAX][..].to_vec();
-    let reach = [words(0), vec![u32::MAX; 4]].concat();
-    Light {
-        size: [2, 1],
-        flags: bytes(4),
-        cells: Some(LightCells {
-            base: [floats(0), floats(1)].concat(),
-            reach: Some(reach.iter().flat_map(|w| w.to_ne_bytes()).collect()),
-            sky: Some([floats(1), floats(0)].concat()),
-            ease: Some(bytes(4)),
-        }),
-    }
-}
-
-fn solid() -> Solid {
-    Solid {
-        size: [2, 1],
-        cells: vec![7, 0xff],
-        air: vec![9, 0xff],
-        air_spread: vec![0x1234, 0xffff],
-        casts: vec![0x21 | 0x40, 0xff],
-        creatures: vec![0x58, 0xff],
-        creature_glyphs: vec![0x0302, 0xffff],
-    }
-}
-
-fn mask() -> CellMask {
-    CellMask {
-        size: [2, 1],
-        bits: vec![0x34, 0x12, 0xff, 0xff],
+fn fixture() -> Fixture {
+    let ne =
+        |v: &[[f32; 4]]| -> Vec<u8> { v.iter().flatten().flat_map(|f| f.to_ne_bytes()).collect() };
+    let solid = |i: usize| -> Vec<u8> { SOLID.iter().map(|s| s[i]).collect() };
+    Fixture {
+        cells: Cells {
+            size: [2, 1],
+            glyphs: bytes(4, 0),
+            fg: bytes(4, 0),
+            bg: bytes(4, 4),
+            anims: bytes(4, 0),
+            ground: bytes(4, 0),
+            shiny: Vec::new(),
+        },
+        light: Light {
+            size: [2, 1],
+            flags: bytes(4, 0),
+            cells: Some(LightCells {
+                base: ne(&FLOATS),
+                reach: Some(
+                    REACH
+                        .iter()
+                        .flatten()
+                        .flat_map(|w| w.to_ne_bytes())
+                        .collect(),
+                ),
+                sky: Some(ne(&[FLOATS[1], FLOATS[0]])),
+                ease: Some(bytes(4, 0)),
+            }),
+        },
+        solid: Solid {
+            size: [2, 1],
+            cells: solid(0),
+            air: solid(1),
+            air_spread: SOLID_WORDS.iter().map(|w| w[0]).collect(),
+            casts: solid(2),
+            height_noise: solid(3),
+            creatures: solid(4),
+            creature_glyphs: SOLID_WORDS.iter().map(|w| w[1]).collect(),
+        },
+        mask: CellMask {
+            size: [2, 1],
+            bits: bytes(2, 0),
+        },
     }
 }
 
@@ -139,8 +144,9 @@ fn mask() -> CellMask {
 #[test]
 fn the_facts_are_laid_out_as_their_wgsl_twins() {
     let module = compile("cell facts", &format!("{CELL_FACTS}\n{PROBE}"));
-    let members = |fields: &[(&str, usize)]| -> Vec<(String, usize)> {
-        fields.iter().map(|&(n, at)| (n.to_string(), at)).collect()
+    let twin = |name, fields: &[(&str, usize)], size| {
+        let fields = fields.iter().map(|&(n, at)| (n.to_string(), at)).collect();
+        assert_eq!(layout(&module, name), (fields, size), "{name}");
     };
     let draw = [
         ("glyph", offset_of!(DrawFacts, glyph)),
@@ -149,27 +155,18 @@ fn the_facts_are_laid_out_as_their_wgsl_twins() {
         ("anim", offset_of!(DrawFacts, anim)),
         ("ground", offset_of!(DrawFacts, ground)),
     ];
+    twin("DrawFacts", &draw, size_of::<DrawFacts>());
     let light = [
         ("base", offset_of!(LightFacts, base)),
         ("sky", offset_of!(LightFacts, sky)),
         ("ease", offset_of!(LightFacts, ease)),
     ];
+    twin("LightFacts", &light, size_of::<LightFacts>());
     let solid = [
         ("cell", offset_of!(SolidFacts, cell)),
         ("stands", offset_of!(SolidFacts, stands)),
     ];
-    assert_eq!(
-        layout(&module, "DrawFacts"),
-        (members(&draw), size_of::<DrawFacts>())
-    );
-    assert_eq!(
-        layout(&module, "LightFacts"),
-        (members(&light), size_of::<LightFacts>())
-    );
-    assert_eq!(
-        layout(&module, "SolidFacts"),
-        (members(&solid), size_of::<SolidFacts>())
-    );
+    twin("SolidFacts", &solid, size_of::<SolidFacts>());
     for plane in [
         "DrawPlane",
         "LightPlane",
@@ -182,13 +179,15 @@ fn the_facts_are_laid_out_as_their_wgsl_twins() {
     }
 }
 
-/// Each fact the client sends lands in the bits the shader's constants name, the largest whole.
+/// Each fact the client sends packed lands in the bits the shader's constants name, the largest
+/// whole; a grid the client leaves empty is zeros.
 #[test]
 fn each_fact_is_packed_where_the_shader_reads_it() {
+    let f = fixture();
     let at = |word: u32, shift: &str, bits: &str| {
         (word >> shader_uint(CELL_FACTS, shift)) & shader_uint(CELL_FACTS, bits)
     };
-    for (c, cell) in draw(&cells()).iter().enumerate() {
+    for (c, cell) in draw(&f.cells).iter().enumerate() {
         let b = |i| u32::from(byte(c, i));
         assert_eq!(cell.glyph & 0xffff, b(0) | b(1) << 8);
         assert_eq!(at(cell.glyph, "FLOW_SHIFT", "BYTE"), b(2));
@@ -206,38 +205,35 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
     }
     let no_ground = Cells {
         ground: Vec::new(),
-        ..cells()
+        ..f.cells
     };
     assert!(draw(&no_ground).iter().all(|cell| cell.ground == 0));
 
-    let facts = super::light(light().cells.as_ref().expect("cells"), 2);
-    for (c, (cell, &flags)) in facts.iter().zip(&light_flags(&light())).enumerate() {
-        let b = |i| u32::from(byte(c, i));
-        assert_eq!(flags & 0xff, b(0));
-        assert_eq!(at(flags, "SATURATION_SHIFT", "BYTE"), b(1));
-        assert_eq!(
-            flags >> shader_uint(CELL_FACTS, "FIELD_SHIFT"),
-            b(2) | b(3) << 8
-        );
-        let [r, g, b_, _] = FLOATS[c];
-        assert_eq!(cell.base, [r, g, b_]);
+    let facts = super::light(f.light.cells.as_ref().expect("cells"), 2);
+    for (c, cell) in facts.iter().enumerate() {
+        let [r, g, b, _] = FLOATS[c];
+        assert_eq!(cell.base, [r, g, b]);
         assert_eq!(cell.sky, FLOATS[1 - c]);
         assert_eq!(cell.ease.to_le_bytes(), [0, 1, 2, 3].map(|i| byte(c, i)));
     }
-    let reach = light_reach(light().cells.as_ref().expect("cells"), 2);
-    assert_eq!(
-        reach,
-        [[0x0403_0201, 0x8000_0001, 7, u32::MAX], [u32::MAX; 4]]
-    );
 
-    let solid_facts = super::solid(&solid());
     let words = |name| shader_uint(CELL_FACTS, name);
-    assert_eq!(OWN_AIR_SHIFT, words("OWN_AIR_SHIFT"));
-    assert_eq!(AIR_WORD_SHIFT, words("AIR_WORD_SHIFT"));
-    assert_eq!(CASTS_SHIFT, words("CASTS_SHIFT"));
-    assert_eq!(PLACE_SHIFT, words("PLACE_SHIFT"));
-    let [first, largest] = [solid_facts[0], solid_facts[1]];
+    for (rust, name) in [
+        (HEIGHT_NOISE_SHIFT, "HEIGHT_NOISE_SHIFT"),
+        (u32::from(HEIGHT_NOISE_BITS), "HEIGHT_NOISE_BITS"),
+        (OWN_AIR_SHIFT, "OWN_AIR_SHIFT"),
+        (AIR_WORD_SHIFT, "AIR_WORD_SHIFT"),
+        (CASTS_SHIFT, "CASTS_SHIFT"),
+        (PLACE_SHIFT, "PLACE_SHIFT"),
+    ] {
+        assert_eq!(rust, words(name), "{name}");
+    }
+    let [first, largest] = [0, 1].map(|c| super::solid(&f.solid)[c]);
     assert_eq!(first.cell & words("SOLID_BIT"), 1);
+    assert_eq!(
+        at(first.cell, "HEIGHT_NOISE_SHIFT", "HEIGHT_NOISE_BITS"),
+        37
+    );
     assert_eq!(at(first.cell, "OWN_AIR_SHIFT", "BYTE"), 9);
     assert_eq!(first.cell >> AIR_WORD_SHIFT, 0x1234);
     assert_eq!(first.stands & words("SLOT_BITS"), 0x0302);
@@ -245,78 +241,41 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
     assert_eq!(at(first.stands, "CASTS_SHIFT", "CAST_JOIN"), 0x20 | 0x40);
     assert_eq!(at(first.stands, "CASTS_SHIFT", "CAST_DROP"), 0);
     assert_eq!(first.stands >> PLACE_SHIFT, 0x58);
-    assert_eq!(largest.cell, 1 | 0xff << 8 | 0xffff << 16);
+    assert_eq!(largest.cell, 1 | 100 << 1 | 0xff << 8 | 0xffff << 16);
     assert_eq!(largest.stands, u32::MAX);
-
-    assert_eq!(super::mask(&mask()), [0x1234, 0xffff]);
 }
 
-/// What [`PROBE`]'s `facts` writes for each cell from x = -1 to 2 of row 0 (off, the
-/// two cells, off), as exact words and floats near enough.
-fn expected() -> Vec<f32> {
-    let mut out = Vec::new();
-    let light_facts = super::light(light().cells.as_ref().expect("cells"), 2);
-    let flags = light_flags(&light());
-    let reach = light_reach(light().cells.as_ref().expect("cells"), 2);
-    let draws = draw(&cells());
-    let solids = super::solid(&solid());
-    let masks = super::mask(&mask());
-    for x in -1i32..=2 {
-        let c = usize::try_from(x).ok().filter(|&c| c < 2);
-        let d = c.map_or(DrawFacts::default(), |c| draws[c]);
-        let l = c.map_or(LightFacts::default(), |c| light_facts[c]);
-        let f = c.map_or(0, |c| flags[c]);
-        let r = c.map_or([0; 4], |c| reach[c]);
-        let s = c.map_or(SolidFacts::default(), |c| solids[c]);
-        let m = c.map_or(0, |c| masks[c]);
-        let at = |w: u32, shift: u32, bits: u32| ((w >> shift) & bits) as f32;
-        let colour = |w: u32| {
-            let [r, g, b, a] = w.to_le_bytes().map(u32::from);
-            [
-                super::srgb(r as u8),
-                super::srgb(g as u8),
-                super::srgb(b as u8),
-                a as f32 / 255.0,
-            ]
-        };
-        out.extend([
-            at(d.glyph, 0, 0xffff),
-            at(d.glyph, 16, 0xff),
-            at(d.glyph, 24, 0xff),
-        ]);
-        out.extend(colour(d.fg));
-        out.extend(colour(d.bg));
-        out.extend([at(d.anim, 0, 0xff), at(d.anim, 8, 0xff)]);
-        out.extend([at(d.anim, 16, 0xff) / 255.0, at(d.anim, 24, 0xff) / 255.0]);
-        out.extend([at(d.ground, 0, 0xff), at(d.ground, 8, 0xff)]);
-        out.extend([
-            at(d.ground, 16, 0x7f),
-            at(d.ground, 23, 1),
-            at(d.ground, 24, 0xff),
-        ]);
-        out.extend([at(f, 0, 0xff), at(f, 8, 0xff) / 255.0, at(f, 16, 0xffff)]);
-        out.extend(r.map(|w| w as f32));
-        let shares = r[3].to_le_bytes().map(|b| f32::from(b) / 128.0);
-        out.extend(shares);
-        out.extend(l.base);
-        out.extend(l.sky);
-        out.extend(
-            l.ease.to_le_bytes()[..3]
-                .iter()
-                .map(|&b| f32::from(b) / 255.0),
-        );
-        out.extend([
-            at(s.cell, 0, 1),
-            at(s.cell, 8, 0xff) / 255.0,
-            at(s.cell, 16, 0xffff),
-        ]);
-        out.extend([
-            at(s.stands, 16, 31),
-            at(s.stands, 16, 96),
-            at(s.stands, 23, 1),
-        ]);
-        out.extend([at(s.stands, 0, 0xffff), at(s.stands, 24, 0xff), m as f32]);
-    }
+/// What [`PROBE`]'s `facts` writes for cell `c` of [`fixture`], in its order: as exact words,
+/// floats near enough.
+fn expected(c: usize) -> Vec<f32> {
+    let b = |i| f32::from(byte(c, i));
+    let colour = |from: usize| [0, 1, 2].map(|i| srgb(byte(c, from + i))).into_iter();
+    let [solid, air, casts, noise, place] = SOLID[c].map(u32::from);
+    let [spread, glyph] = SOLID_WORDS[c].map(f32::from);
+    let shares = REACH[c][3].to_le_bytes().map(|s| f32::from(s) / 128.0);
+    let [base, sky] = [FLOATS[c], FLOATS[1 - c]];
+    let mut out = vec![b(0) + 256.0 * b(1), b(2), b(3)];
+    out.extend(colour(0).chain([b(3) / 255.0]));
+    out.extend(colour(4).chain([b(7) / 255.0]));
+    out.extend([b(0), b(1), b(2) / 255.0, b(3) / 255.0]);
+    let [noise_glyph, petals] = [byte(c, 2) & 0x7f, byte(c, 2) >> 7].map(f32::from);
+    out.extend([b(0), b(1), noise_glyph, petals, b(3)]);
+    out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
+    out.extend(REACH[c].map(|w| w as f32));
+    out.extend(shares);
+    out.extend([base[0], base[1], base[2], 0.0]);
+    out.extend(sky);
+    out.extend([b(0) / 255.0, b(1) / 255.0, b(2) / 255.0, 0.0]);
+    let solid = f32::from(u8::from(solid != 0));
+    out.extend([solid, air as f32 / 255.0, spread, noise as f32 / 100.0]);
+    out.extend([casts & 31, casts & 96, casts >> 7].map(|x| x as f32));
+    out.extend([
+        glyph,
+        (place & 15) as f32,
+        (place >> 4) as f32,
+        b(0) + 256.0 * b(1),
+        0.0,
+    ]);
     out
 }
 
@@ -353,14 +312,9 @@ fn run(
             mapped_at_creation: false,
         })
     };
-    let out = buffer(
-        "probe out",
-        wgpu::BufferUsages::STORAGE | wgpu::BufferUsages::COPY_SRC,
-    );
-    let back = buffer(
-        "probe back",
-        wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::MAP_READ,
-    );
+    use wgpu::BufferUsages as Use;
+    let out = buffer("probe out", Use::STORAGE | Use::COPY_SRC);
+    let back = buffer("probe back", Use::COPY_DST | Use::MAP_READ);
     let out_entry = wgpu::BindGroupEntry {
         binding: 0,
         resource: out.as_entire_binding(),
@@ -371,9 +325,6 @@ fn run(
         let mut pass = encoder.begin_compute_pass(&Default::default());
         pass.set_pipeline(&pipeline);
         for (index, entries) in [own.as_slice(), facts].into_iter().enumerate() {
-            if entries.is_empty() {
-                continue;
-            }
             let group = gpu.device.create_bind_group(&wgpu::BindGroupDescriptor {
                 label: None,
                 layout: &pipeline.get_bind_group_layout(index as u32),
@@ -393,30 +344,30 @@ fn run(
     bytemuck::cast_slice(&words).to_vec()
 }
 
-/// On a real device every accessor reads what the client sent of a cell, through the planes the
-/// renderer uploads, and off each plane nothing.
+/// On a real device every accessor reads what the client sent of a cell, through the planes as
+/// the renderer uploads them, and off each plane nothing.
 #[test]
 #[ignore = "draws on the GPU: see test_gpu.rs"]
 fn every_accessor_reads_its_fact_on_the_gpu() {
     let Some(gpu) = crate::test_gpu::shared() else {
         return;
     };
+    let f = fixture();
+    let light = f.light.cells.as_ref().expect("cells");
     let mut planes = [
         Plane::new::<DrawFacts>(&gpu.device, "draw"),
         Plane::new::<u32>(&gpu.device, "flags"),
         Plane::new::<SolidFacts>(&gpu.device, "solid"),
-        Plane::new::<u32>(&gpu.device, "mask"),
+        Plane::new::<u16>(&gpu.device, "mask"),
         Plane::new::<LightFacts>(&gpu.device, "light"),
         Plane::new::<[u32; 4]>(&gpu.device, "reach"),
     ];
-    let light_facts = super::light(light().cells.as_ref().expect("cells"), 2);
-    let _ = planes[0].set(&gpu, [2, 1], &draw(&cells()));
-    let _ = planes[1].set(&gpu, [2, 1], &light_flags(&light()));
-    let _ = planes[2].set(&gpu, [2, 1], &super::solid(&solid()));
-    let _ = planes[3].set(&gpu, [2, 1], &super::mask(&mask()));
-    let _ = planes[4].set(&gpu, [2, 1], &light_facts);
-    let reach = light_reach(light().cells.as_ref().expect("cells"), 2);
-    let _ = planes[5].set(&gpu, [2, 1], &reach);
+    let _ = planes[0].set(&gpu, [2, 1], &draw(&f.cells));
+    let _ = planes[1].set(&gpu, [2, 1], &f.light.flags);
+    let _ = planes[2].set(&gpu, [2, 1], &super::solid(&f.solid));
+    let _ = planes[3].set(&gpu, [2, 1], &f.mask.bits);
+    let _ = planes[4].set(&gpu, [2, 1], &super::light(light, 2));
+    let _ = planes[5].set(&gpu, [2, 1], light.reach.as_deref().expect("reach"));
     let table = srgb_table(&gpu.device);
     let mut facts: Vec<_> = [15, 9, 14, 17, 18, 20]
         .iter()
@@ -430,7 +381,9 @@ fn every_accessor_reads_its_fact_on_the_gpu() {
         binding: 19,
         resource: table.as_entire_binding(),
     });
-    let expected = expected();
+    let on = [expected(0), expected(1)];
+    let off = vec![0.0; on[0].len()];
+    let expected = [&off[..], &on[0], &on[1], &off].concat();
     let read = run(&gpu, "facts", &[], &facts, expected.len());
     for (i, (&got, want)) in read.iter().zip(expected).enumerate() {
         let got = f32::from_bits(got);
@@ -479,18 +432,14 @@ fn the_shaders_decode_colours_as_the_hardware_does() {
         );
         texture.create_view(&Default::default())
     };
-    let srgb_view = texture(wgpu::TextureFormat::Rgba8UnormSrgb);
-    let unorm_view = texture(wgpu::TextureFormat::Rgba8Unorm);
-    let entries = [
-        wgpu::BindGroupEntry {
-            binding: 1,
-            resource: wgpu::BindingResource::TextureView(&srgb_view),
-        },
-        wgpu::BindGroupEntry {
-            binding: 2,
-            resource: wgpu::BindingResource::TextureView(&unorm_view),
-        },
-    ];
+    use wgpu::TextureFormat::{Rgba8Unorm, Rgba8UnormSrgb};
+    let views = [Rgba8UnormSrgb, Rgba8Unorm].map(texture);
+    let entries: Vec<_> = (views.iter().zip(1..))
+        .map(|(view, binding)| wgpu::BindGroupEntry {
+            binding,
+            resource: wgpu::BindingResource::TextureView(view),
+        })
+        .collect();
     let table = srgb_table(&gpu.device);
     let decode = [wgpu::BindGroupEntry {
         binding: 19,
@@ -528,10 +477,7 @@ fn the_shaders_decode_colours_as_the_hardware_does() {
     }
     let _ = std::io::Write::write_fmt(
         &mut std::io::stderr(),
-        format_args!(
-            "sRGB decode: at most {:.5} of an 8-bit step from the hardware's\n",
-            worst
-        ),
+        format_args!("sRGB decode: at most {worst:.5} of an 8-bit step from the hardware's\n"),
     );
     assert!(worst < 0.5, "{worst} of a step from the hardware's");
 }

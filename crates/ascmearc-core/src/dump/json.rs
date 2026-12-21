@@ -45,12 +45,6 @@ pub fn json_in(world: &World, layers: &[Layer], include_state: bool, code: &str)
                     .collect();
                 seen["known"] = Value::Object(known);
             }
-            // A composite's colours, top band first.
-            let bands = a.shape.as_ref().map_or(&[][..], |s| s.bands());
-            if !bands.is_empty() {
-                let bands: Vec<String> = bands.iter().map(ToString::to_string).collect();
-                seen["bands"] = json!(bands);
-            }
             // Its grade, the word.
             if let Some(word) = crate::grade::word(def, a.grade) {
                 seen["grade"] = json!(word);

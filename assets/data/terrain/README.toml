@@ -36,6 +36,9 @@
 # glyph's
 # ink, a footprint stood up as tall as its `height` and swept away from the sun, `canopy` a plant's glyph whose shadow joins the plants beside it; default
 # `glyph` for a feature, else `box`),
+# height_noise (presentation: by how many percent either way the drawn shadow's height varies
+# over the land by the ground's fine noise, so a stand of trees casts no two alike; 0 to 100,
+# default 0),
 # roofed (gameplay: under a roof, never lit by the sun or the sky but for the light that comes in
 # from outside, sky.toml's [indoors]; default false; a feature or a door is under its ground's roof too),
 # snow (gameplay: the percent of the open ground's snow it holds under the open sky, 0 to 100;

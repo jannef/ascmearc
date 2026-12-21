@@ -1,14 +1,15 @@
 //! What the GPU knows about a cell (docs/dev/rendering.md, "Cell facts"): the raw perceived facts
 //! the client sends, packed here and read through `cell_facts.wgsl`'s accessors. One plane for
 //! each grid the client sends over, as it sends them apart: the console's cells ([`Cells`]), the
-//! map's light over the grid and a cell round it ([`Light`]: its flags, sent more often, a plane
-//! of their own), its solid cells over the grid and
+//! map's light over the grid and a cell round it (its flags, sent more often, and its reach are
+//! planes of their own, uploaded as the client's bytes are), its solid cells over the grid and
 //! [`SOLID_MARGIN`](ascmearc_engine::SOLID_MARGIN) round it ([`Solid`]), and the particles' mask
-//! over its own ([`CellMask`]). Each struct is its WGSL twin's (a test in `shaders.rs` holds the
-//! offsets against the shader's), and each plane is a storage buffer of its size and its cells.
+//! over its own (its bytes as they are too). Each struct is its WGSL twin's (`cell_facts_tests.rs`
+//! holds the offsets against the shader's), and each plane is a storage buffer of its size and its
+//! cells.
 
 use super::gpu::Gpu;
-use ascmearc_engine::{CellMask, Cells, Light, LightCells, Solid};
+use ascmearc_engine::{Cells, LightCells, Solid};
 use bytemuck::{Pod, Zeroable};
 use std::borrow::Cow;
 use std::iter::repeat;
@@ -36,8 +37,8 @@ pub(super) struct LightFacts {
     ease: u32,
 }
 
-/// A solid cell ([`Solid`]): solid, its own air, and the air's word; and the creature's glyph,
-/// the casts, and the creature's place.
+/// A solid cell ([`Solid`]): solid, its height noise, its own air, and the air's word; and the
+/// creature's glyph, the casts, and the creature's place.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Pod, Zeroable)]
 pub(super) struct SolidFacts {
@@ -46,19 +47,18 @@ pub(super) struct SolidFacts {
 }
 
 /// The places of [`SolidFacts`]' fields (`cell_facts.wgsl`'s constants of the same names).
+const HEIGHT_NOISE_SHIFT: u32 = 1;
+/// The height noise's bits: it is 0 to 100.
+const HEIGHT_NOISE_BITS: u8 = 0x7f;
 const OWN_AIR_SHIFT: u32 = 8;
 const AIR_WORD_SHIFT: u32 = 16;
 const CASTS_SHIFT: u32 = 16;
 const PLACE_SHIFT: u32 = 24;
 
-/// Item `i` of `v`, or zeros past its end (an empty grid, such as no ground, has none).
-fn at<T: Copy + Default>(v: &[T], i: usize) -> T {
-    v.get(i).copied().unwrap_or_default()
-}
-
-/// The first `n` items of `v`, zeros past its end: whole slices walked together, which the
-/// compiler packs without a bound check a cell.
-fn exactly<T: Clone + Default>(v: &[T], n: usize) -> Cow<'_, [T]> {
+/// The first `n` items of `v`, zeros past its end (an empty grid, such as no ground, has none):
+/// whole slices walked together, which the compiler packs without a bound check a cell, and
+/// borrowed when whole.
+pub(super) fn exactly<T: Clone + Default>(v: &[T], n: usize) -> Cow<'_, [T]> {
     v.get(..n).map_or_else(
         || {
             Cow::Owned(
@@ -101,35 +101,23 @@ pub(super) fn draw(cells: &Cells) -> Vec<DrawFacts> {
         .collect()
 }
 
-/// The map's light's flags as the GPU reads them: their four bytes a word, the first lowest.
-pub(super) fn light_flags(light: &Light) -> Vec<u32> {
-    let n = (light.size[0] * light.size[1]) as usize;
-    let flags = words(&light.flags);
-    (0..n).map(|i| u32::from_le_bytes(at(flags, i))).collect()
-}
-
 /// The native-endian words of `bytes`, four a cell.
 fn quads(bytes: &[u8]) -> &[[u8; 16]] {
     bytes.as_chunks().0
 }
 
-/// The map's light's reach, `n` cells of it, as the GPU reads it: the four words of each.
-pub(super) fn light_reach(cells: &LightCells, n: usize) -> Vec<[u32; 4]> {
-    let reach = quads(cells.reach.as_deref().unwrap_or_default());
-    (0..n).map(|i| bytemuck::cast(at(reach, i))).collect()
-}
-
 /// The rest of the map's light's cells, `n` of them, as the GPU reads them.
 pub(super) fn light(cells: &LightCells, n: usize) -> Vec<LightFacts> {
     let [sky, ease] = [&cells.sky, &cells.ease].map(|v| v.as_deref().unwrap_or_default());
-    let (base, sky, ease) = (quads(&cells.base), quads(sky), words(ease));
-    (0..n)
-        .map(|i| {
-            let [r, g, b, _]: [f32; 4] = bytemuck::cast(at(base, i));
+    let [base, sky] = [&cells.base[..], sky].map(|v| exactly(quads(v), n));
+    let ease = exactly(words(ease), n);
+    (base.iter().zip(&*sky).zip(&*ease))
+        .map(|((&base, &sky), &ease)| {
+            let [r, g, b, _]: [f32; 4] = bytemuck::cast(base);
             LightFacts {
                 base: [r, g, b],
-                sky: bytemuck::cast(at(sky, i)),
-                ease: u32::from_le_bytes(at(ease, i)),
+                sky: bytemuck::cast(sky),
+                ease: u32::from_le_bytes(ease),
             }
         })
         .collect()
@@ -138,14 +126,20 @@ pub(super) fn light(cells: &LightCells, n: usize) -> Vec<LightFacts> {
 /// The map's solid cells as the GPU reads them.
 pub(super) fn solid(solid: &Solid) -> Vec<SolidFacts> {
     let n = solid.cells.len();
-    let [air, casts, creatures] =
-        [&solid.air, &solid.casts, &solid.creatures].map(|v| exactly(v, n));
+    let [air, casts, creatures, noise] = [
+        &solid.air,
+        &solid.casts,
+        &solid.creatures,
+        &solid.height_noise,
+    ]
+    .map(|v| exactly(v, n));
     let [spread, glyphs] = [&solid.air_spread, &solid.creature_glyphs].map(|v| exactly(v, n));
     let bytes = solid.cells.iter().zip(&*air).zip(&*casts).zip(&*creatures);
-    (bytes.zip(spread.iter().zip(&*glyphs)))
+    (bytes.zip(spread.iter().zip(&*glyphs)).zip(&*noise))
         .map(
-            |((((&cell, &air), &casts), &place), (&spread, &glyph))| SolidFacts {
+            |(((((&cell, &air), &casts), &place), (&spread, &glyph)), &noise)| SolidFacts {
                 cell: u32::from(cell != 0)
+                    | u32::from(noise & HEIGHT_NOISE_BITS) << HEIGHT_NOISE_SHIFT
                     | u32::from(air) << OWN_AIR_SHIFT
                     | u32::from(spread) << AIR_WORD_SHIFT,
                 stands: u32::from(glyph)
@@ -184,14 +178,6 @@ pub(super) fn srgb_table(device: &wgpu::Device) -> wgpu::Buffer {
     buffer
 }
 
-/// The particles' mask as the GPU reads it: a word a cell, its two bytes lowest.
-pub(super) fn mask(mask: &CellMask) -> Vec<u32> {
-    let (cells, _) = mask.bits.as_chunks::<2>();
-    (cells.iter())
-        .map(|&b| u32::from(u16::from_le_bytes(b)))
-        .collect()
-}
-
 /// The bytes in front of a plane's cells: its columns and rows. A plane's struct is aligned to
 /// them (its `vec2<u32>`), so its buffer is as long as a whole number of them.
 const HEAD: u64 = 8;
@@ -206,6 +192,8 @@ fn plane_len(cells: usize) -> u64 {
 #[derive(Debug)]
 pub(super) struct Plane {
     label: &'static str,
+    /// The bytes of a cell.
+    cell: usize,
     pub size: [u32; 2],
     buffer: wgpu::Buffer,
 }
@@ -214,6 +202,7 @@ impl Plane {
     pub(super) fn new<T: Pod>(device: &wgpu::Device, label: &'static str) -> Self {
         Self {
             label,
+            cell: size_of::<T>(),
             size: [1, 1],
             buffer: Self::create(device, label, plane_len(size_of::<T>())),
         }
@@ -234,13 +223,15 @@ impl Plane {
         buffer
     }
 
-    /// Replaces the cells, `size` of them. True when the buffer is another one, so the bind
-    /// groups that name it must be made again. Cells of the wrong count for the size are not
-    /// taken (the plane stays as it was).
+    /// Replaces the cells, `size` of them, from their structs or their bytes. True when the
+    /// buffer is another one, so the bind groups that name it must be made again. Cells of the
+    /// wrong length for the size are not taken (the plane stays as it was).
     #[must_use]
     pub(super) fn set<T: Pod>(&mut self, gpu: &Gpu, size: [u32; 2], cells: &[T]) -> bool {
-        if size[0] == 0 || size[1] == 0 || cells.len() != (size[0] * size[1]) as usize {
-            debug_assert!(false, "{}: {} cells for {size:?}", self.label, cells.len());
+        let n = (size[0] * size[1]) as usize;
+        if n == 0 || size_of_val(cells) != n * self.cell {
+            let len = size_of_val(cells);
+            debug_assert!(false, "{}: {len} bytes for {size:?}", self.label);
             return false;
         }
         let len = plane_len(size_of_val(cells));
@@ -248,13 +239,17 @@ impl Plane {
         if made {
             self.buffer = Self::create(&gpu.device, self.label, len);
         }
-        // The size and the cells through one staging buffer.
-        let bytes = bytemuck::cast_slice(cells);
-        let written = NonZero::new(HEAD + bytes.len() as u64).expect("a cell or more");
-        if let Some(mut view) = gpu.queue.write_buffer_with(&self.buffer, 0, written) {
+        // The size and the cells through one staging buffer, the whole of it (a copy is whole
+        // words), zeros past the cells.
+        let bytes: &[u8] = bytemuck::cast_slice(cells);
+        let end = HEAD as usize + bytes.len();
+        if let Some(mut view) =
+            (gpu.queue).write_buffer_with(&self.buffer, 0, NonZero::new(len).expect("a head"))
+        {
             view.slice(..HEAD as usize)
                 .copy_from_slice(bytemuck::cast_slice(&size));
-            view.slice(HEAD as usize..).copy_from_slice(bytes);
+            view.slice(HEAD as usize..end).copy_from_slice(bytes);
+            view.slice(end..).fill(0);
         }
         self.size = size;
         made

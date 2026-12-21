@@ -190,6 +190,10 @@ pub struct Solid {
     /// cells); its join group times [`CAST_JOIN`]; [`CAST_DROP`]: it stands on an open cell (an
     /// item, a fixture) and casts a drop shadow.
     pub casts: Vec<u8>,
+    /// A byte a cell, 0 to 100: by how many percent either way the height the sky's shadows take
+    /// from [`Solid::casts`] varies over the land (the GPU's noise picks where within it), so a
+    /// stand of trees casts no two shadows alike; empty or 0 for none.
+    pub height_noise: Vec<u8>,
     /// A byte a cell, not 0 where a creature's glyph is drawn: where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides

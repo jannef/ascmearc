@@ -50,7 +50,8 @@ struct LightPlane {
 
 // The map's solid cells (`Solid`).
 struct SolidFacts {
-    // Solid, the cell's own air, and the air a terrain gives (`air_word`).
+    // Solid, how many percent its cast height varies (`Solid::height_noise`, 0 to 100), the
+    // cell's own air, and the air a terrain gives (`air_word`).
     cell: u32,
     // The creature's glyph, what the grid's glyph casts, and where in the cell the creature is.
     stands: u32,
@@ -61,14 +62,15 @@ struct SolidPlane {
     cells: array<SolidFacts>,
 }
 
-// A word a cell: the map's light's flags (`Light::flags`: the flags of `light_table.wgsl`, the
-// colour saturation, and the field light), and the particles' cell mask (`CellMask`, 16 bits).
+// The map's light's flags (`Light::flags`: the flags of `light_table.wgsl`, the colour
+// saturation, and the field light), a word a cell; and the particles' cell mask (`CellMask`), a
+// half word a cell, the first cell's lowest. A module declares the flags' binding,
+// `flag_facts` (`shaders.rs`).
 struct WordPlane {
     size: vec2<u32>,
     cells: array<u32>,
 }
 
-@group(1) @binding(9) var<storage, read> flag_facts: WordPlane;
 @group(1) @binding(14) var<storage, read> solid_facts: SolidPlane;
 @group(1) @binding(15) var<storage, read> draw_facts: DrawPlane;
 @group(1) @binding(17) var<storage, read> mask_facts: WordPlane;
@@ -78,6 +80,7 @@ struct WordPlane {
 @group(1) @binding(20) var<storage, read> reach_facts: ReachPlane;
 
 const BYTE: u32 = 0xffu;
+const HALF_WORD: u32 = 0xffffu;
 const SLOT_BITS: u32 = 0xffffu;
 const FLOW_SHIFT: u32 = 16u;
 const BLUR_SHIFT: u32 = 24u;
@@ -93,10 +96,13 @@ const NOISE_BITS: u32 = 0x7fu;
 const SATURATION_SHIFT: u32 = 8u;
 const FIELD_SHIFT: u32 = 16u;
 const SOLID_BIT: u32 = 1u;
+const HEIGHT_NOISE_SHIFT: u32 = 1u;
+const HEIGHT_NOISE_BITS: u32 = 0x7fu;
 const OWN_AIR_SHIFT: u32 = 8u;
 const AIR_WORD_SHIFT: u32 = 16u;
 const CASTS_SHIFT: u32 = 16u;
 const PLACE_SHIFT: u32 = 24u;
+const NIBBLE: u32 = 15u;
 // The casts byte (`Solid::casts`): how tall it stands in quarter cells, its join group
 // (`CAST_JOIN` times it), and a drop shadow.
 const CAST_HEIGHT: u32 = 31u;
@@ -239,27 +245,27 @@ fn reach_shares(reach: vec4<u32>) -> vec4<f32> {
     return unpack4x8unorm(reach.w) * (255.0 / 128.0);
 }
 
-fn light_base(t: vec2<i32>) -> vec3<f32> {
+// Light grid cell `t`'s steady light, its sky's, and the share an ease starts from.
+fn light_cell(t: vec2<i32>) -> LightFacts {
     let i = facts_index(light_facts.size, t);
     if i < 0 {
-        return vec3(0.0);
+        return LightFacts();
     }
-    let b = light_facts.cells[i].base;
+    return light_facts.cells[i];
+}
+
+fn light_base(t: vec2<i32>) -> vec3<f32> {
+    let b = light_cell(t).base;
     return vec3(b[0], b[1], b[2]);
 }
 
 fn light_sky(t: vec2<i32>) -> vec4<f32> {
-    let i = facts_index(light_facts.size, t);
-    if i < 0 {
-        return vec4(0.0);
-    }
-    let s = light_facts.cells[i].sky;
+    let s = light_cell(t).sky;
     return vec4(s[0], s[1], s[2], s[3]);
 }
 
 fn light_ease(t: vec2<i32>) -> vec3<f32> {
-    let i = facts_index(light_facts.size, t);
-    return unpack4x8unorm(select(0u, light_facts.cells[max(i, 0)].ease, i >= 0)).rgb;
+    return unpack4x8unorm(light_cell(t).ease).rgb;
 }
 
 // --- The map's solid cells (solid grid cell `s`) ---
@@ -268,58 +274,63 @@ fn solid_size() -> vec2<i32> {
     return vec2<i32>(solid_facts.size);
 }
 
-fn solid_word(s: vec2<i32>) -> u32 {
+fn solid_cell(s: vec2<i32>) -> SolidFacts {
     let i = facts_index(solid_facts.size, s);
-    return select(0u, solid_facts.cells[max(i, 0)].cell, i >= 0);
-}
-
-fn stands_word(s: vec2<i32>) -> u32 {
-    let i = facts_index(solid_facts.size, s);
-    return select(0u, solid_facts.cells[max(i, 0)].stands, i >= 0);
+    if i < 0 {
+        return SolidFacts();
+    }
+    return solid_facts.cells[i];
 }
 
 fn is_solid(s: vec2<i32>) -> bool {
-    return (solid_word(s) & SOLID_BIT) != 0u;
+    return (solid_cell(s).cell & SOLID_BIT) != 0u;
 }
 
 // The cell's own air, 0 to 1.
 fn own_air(s: vec2<i32>) -> f32 {
-    return f32((solid_word(s) >> OWN_AIR_SHIFT) & BYTE) / 255.0;
+    return f32((solid_cell(s).cell >> OWN_AIR_SHIFT) & BYTE) / 255.0;
 }
 
 // The air a terrain gives there (`air_word`); 0 off the plane: a shut cell out of sight.
 fn air_word(s: vec2<i32>) -> u32 {
-    return solid_word(s) >> AIR_WORD_SHIFT;
+    return solid_cell(s).cell >> AIR_WORD_SHIFT;
 }
 
-// How tall what the grid's glyph there stands for the sky's shadows, in quarter cells.
-fn cast_height(s: vec2<i32>) -> u32 {
-    return (stands_word(s) >> CASTS_SHIFT) & CAST_HEIGHT;
+// How tall what the grid's glyph there stands for the sky's shadows, in quarter cells, and the
+// share that varies either way over the land.
+fn cast_quarters(s: vec2<i32>) -> u32 {
+    return (solid_cell(s).stands >> CASTS_SHIFT) & CAST_HEIGHT;
+}
+
+fn height_noise(s: vec2<i32>) -> f32 {
+    return f32((solid_cell(s).cell >> HEIGHT_NOISE_SHIFT) & HEIGHT_NOISE_BITS) / 100.0;
 }
 
 // The join group of its shadows times `Solid`'s `CAST_JOIN` (0 for none).
 fn cast_join(s: vec2<i32>) -> u32 {
-    return (stands_word(s) >> CASTS_SHIFT) & CAST_JOIN;
+    return (solid_cell(s).stands >> CASTS_SHIFT) & CAST_JOIN;
 }
 
 // It stands on an open cell and casts a drop shadow.
 fn casts_drop(s: vec2<i32>) -> bool {
-    return ((stands_word(s) >> CASTS_SHIFT) & CAST_DROP) != 0u;
+    return ((solid_cell(s).stands >> CASTS_SHIFT) & CAST_DROP) != 0u;
 }
 
 // The glyph of the creature there (or of a caster out of sight), and where in the cell the
-// creature stands, a nibble each way (x the low one; 0 for none).
+// creature stands, in sixteenths of a cell each way (8 its middle; both 0 for none).
 fn creature_glyph(s: vec2<i32>) -> u32 {
-    return stands_word(s) & SLOT_BITS;
+    return solid_cell(s).stands & SLOT_BITS;
 }
 
-fn creature_place(s: vec2<i32>) -> u32 {
-    return stands_word(s) >> PLACE_SHIFT;
+fn creature_place(s: vec2<i32>) -> vec2<u32> {
+    let place = solid_cell(s).stands >> PLACE_SHIFT;
+    return vec2(place & NIBBLE, place >> 4u);
 }
 
 // --- The particles' mask (mask cell `m`) ---
 
 fn mask_bits(m: vec2<i32>) -> u32 {
     let i = facts_index(mask_facts.size, m);
-    return select(0u, mask_facts.cells[max(i, 0)], i >= 0);
+    let word = select(0u, mask_facts.cells[max(i, 0) / 2], i >= 0);
+    return (word >> (16u * u32(i & 1))) & HALF_WORD;
 }

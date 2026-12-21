@@ -122,13 +122,12 @@ impl Compose {
     #[must_use]
     pub(super) fn take(&mut self, gpu: &Gpu, light: &Light) -> bool {
         let size = light.size;
-        let mut made = self.flags.set(gpu, size, &cell_facts::light_flags(light));
+        let n = (size[0] * size[1]) as usize;
+        let mut made = (self.flags).set(gpu, size, &cell_facts::exactly(&light.flags, 4 * n));
         if let Some(cells) = &light.cells {
-            let n = (size[0] * size[1]) as usize;
             made |= self.cells.set(gpu, size, &cell_facts::light(cells, n));
-            made |= self
-                .reach
-                .set(gpu, size, &cell_facts::light_reach(cells, n));
+            let reach = cell_facts::exactly(cells.reach.as_deref().unwrap_or_default(), 16 * n);
+            made |= self.reach.set(gpu, size, &reach);
             self.layers = [&cells.sky, &cells.ease].map(Option::is_some);
             made |= self.light.resize(&gpu.device, size);
             made |= self.taken.resize(&gpu.device, size);

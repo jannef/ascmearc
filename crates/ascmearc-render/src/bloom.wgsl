@@ -68,6 +68,7 @@ struct SightParams {
 }
 
 @group(2) @binding(0) var<uniform> sight: SightParams;
+@group(2) @binding(1) var<storage, read> flag_facts: WordPlane;
 
 // How much of the halos shows at `p`, in pixels: none over a map cell out of sight, all of it
 // over one in sight and off the map.

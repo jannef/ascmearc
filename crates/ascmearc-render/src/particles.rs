@@ -11,7 +11,7 @@
 //! buffer is cut at its end, and that is logged once.
 
 use super::bytes::{self, DRAW_ROW, EMITTER_ROW, KIND_ROW};
-use super::cell_facts::{self, Plane};
+use super::cell_facts::Plane;
 use super::compose::Lit;
 use super::gpu::Gpu;
 use super::solid::SolidField;
@@ -46,7 +46,7 @@ impl ParticleLayer {
             params: Uniform::new(device, "particles", &bytes::particles(&Default::default())),
             kinds: Rows::new(device, "particle kinds", KIND_ROW),
             emitters: Rows::new(device, "particle emitters", EMITTER_ROW),
-            mask: Plane::new::<u32>(device, "particle mask"),
+            mask: Plane::new::<u16>(device, "particle mask"),
             draws: Rows::new(device, "particle draws", DRAW_ROW),
             kind_rows: Vec::new(),
             emitter_rows: Vec::new(),
@@ -89,7 +89,7 @@ impl ParticleLayer {
             tracing::warn!("a particle list is past the device's largest buffer, and was cut");
         }
         if let Some(mask) = particles.mask.take()
-            && self.mask.set(gpu, mask.size, &cell_facts::mask(&mask))
+            && self.mask.set(gpu, mask.size, &mask.bits)
         {
             self.group = None;
         }
