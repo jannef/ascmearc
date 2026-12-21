@@ -300,6 +300,10 @@ pub(super) fn compose(params: &LightParams, [sky, ease]: [bool; 2]) -> Packed {
             ],
         )
         .f32("sky_disc", params.sky.disc / params.sky.direct.max(1e-3))
+        .vec2(
+            "viewer",
+            [0, 1].map(|i| (params.viewer[i] - params.origin[i]) as f32),
+        )
         .end(16)
 }
 

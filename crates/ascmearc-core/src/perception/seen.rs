@@ -254,7 +254,7 @@ pub struct SeenLight {
     pub key: u64,
     /// What gives the light.
     pub emitter: Emitter,
-    /// Perceived light this source adds to each visible cell it reaches, wall-face rule applied.
+    /// Perceived light this source adds to each visible open cell it reaches.
     /// Summed over all sources plus [`PerceptionView::base_light`] this gives
     /// [`PerceptionView::light`].
     pub contributions: Vec<(Pos, Light)>,

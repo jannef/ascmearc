@@ -73,8 +73,8 @@ pub const MARGIN: i32 = 1;
 
 /// Cell flag: visible, so lit by current light. Cells without it are drawn as they are.
 pub const LIT: u8 = 1;
-/// Cell flag: opaque. Walls show their own (wall-face) light and never take or give
-/// interpolated light.
+/// Cell flag: opaque. Walls are lit flat (in the game by the open cells seen beside them, the
+/// compose pass) and never take or give interpolated light.
 pub const OPAQUE: u8 = 2;
 /// Cell flag: a visible cell drawn with a glyph of its own over the floor: a creature, an object
 /// or a chest, a known trap, or terrain that stands in the way (a wall torch). Lighting ignores
@@ -283,6 +283,8 @@ pub struct VisualLight {
     slots: Vec<Slot>,
     /// The packed sky light's emitter: its shadow line and height.
     sky_shadow: SkyShadow,
+    /// The packed light's viewer, a level position.
+    viewer: Pos,
     /// The running ease of the packed light.
     ease: Option<LightEase>,
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
@@ -546,6 +548,7 @@ impl VisualLight {
         }))
         .unwrap_or_default();
         (self.lights, self.slots, self.shown) = (lights, slots, false);
+        self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
         self.made = Some((
             origin,
@@ -624,6 +627,7 @@ impl VisualLight {
             sky: self.sky_shadow,
             sheen: content.shape_light().highlights.numbers(),
             origin: self.origin.to_array(),
+            viewer: [self.viewer.x, self.viewer.y],
         }
     }
 

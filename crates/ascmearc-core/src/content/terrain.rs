@@ -515,7 +515,7 @@ pub struct TerrainDef {
     pub ground: Option<TerrainId>,
     pub form: Form,
     pub walkable: bool,
-    /// Sight and light pass it: the one fact behind line of sight, light masks, and wall faces
+    /// Sight and light pass it: the one fact behind line of sight and light masks
     /// (`LevelState::is_opaque`).
     pub transparent: bool,
     /// What a step onto this terrain costs, in percent of a normal step (the `step` action's
