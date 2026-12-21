@@ -172,3 +172,30 @@ fn seals_are_refused_without_what_holds_the_puzzle() {
         refused(&[(GRUNDLEAS, row, to, wants)]);
     }
 }
+
+#[test]
+fn a_branchs_ground_noise_reaches_its_floors_and_a_rows_own_wins() {
+    let mut files = ContentFiles::builtin();
+    let text = (files.get(DEPTHS).expect("the file"))
+        .replacen(
+            TEMPLATE_END,
+            &format!("{TEMPLATE_END}ground_noise = 2.5\n"),
+            1,
+        )
+        .replacen(
+            "from = 3\nto = 4\n",
+            "from = 3\nto = 4\nground_noise = 0.5\n",
+            1,
+        );
+    files.insert(DEPTHS, &text);
+    let content = Content::load(&files).expect("loads");
+    let pct = |content: &Content, depth| floor(content, 1, depth).ground_noise_pct;
+    assert_eq!([pct(&content, 1), pct(&content, 3)], [250, 50]);
+    assert_eq!(pct(&Content::builtin().expect("content"), 1), 100);
+    let to = |v: &str| format!("{TEMPLATE_END}ground_noise = {v}\n");
+    let (low, high) = (to("-1"), to("10.5"));
+    refused(&[
+        (DEPTHS, TEMPLATE_END, &low, "`ground_noise`"),
+        (DEPTHS, TEMPLATE_END, &high, "`ground_noise`"),
+    ]);
+}

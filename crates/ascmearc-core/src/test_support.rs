@@ -689,6 +689,7 @@ pub(crate) fn chunked_world_made(
         floor: None,
         seals: None,
         no_teleport: false,
+        ground_noise_pct: 100,
         pervading: None,
         temperature: None,
         ice_until: crate::ice::tick_floor(made),

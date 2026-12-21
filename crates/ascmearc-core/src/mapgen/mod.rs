@@ -919,7 +919,7 @@ fn terrain_counting(
                 Some(_) => u8::try_from(depth).unwrap_or(u8::MAX),
                 None => 0,
             },
-            ground_noise_pct: 100,
+            ground_noise_pct: plan.ground_noise_pct,
             seals: canvas.seals,
             no_teleport: plan.no_teleport,
         };
