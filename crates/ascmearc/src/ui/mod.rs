@@ -381,6 +381,9 @@ struct MapKey {
     /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
     /// switch, in light that is not flat.
     light_fx: bool,
+    /// Whether the heat haze is drawn (the `distortion` switch): the heat of the cells in sight
+    /// goes with the solid cells.
+    haze: bool,
 }
 
 /// Places the map grid under the camera and redraws it when the view changed, or the layout,
@@ -436,6 +439,7 @@ fn draw_map_layer(
         path: target::path_cells(&view, **mode),
         fire: fire.to_vec(),
         light_fx,
+        haze: effects.distortion,
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
@@ -445,8 +449,8 @@ fn draw_map_layer(
         grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
         grid.console.clear();
         draw_map(grid, &view, anims, &key, effects.blood, corner_shadows);
-        if effects.glow || effects.distortion {
-            effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
+        if effects.glow {
+            effects::draw_glow(grid, &view, &key.arriving, &key.fire);
         }
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
@@ -525,13 +529,28 @@ fn draw_map(
     } else {
         Vec::new()
     };
-    let solid = (grid.shadows || fog).then(|| {
+    let margin = crate::frontend::SOLID_MARGIN as i32;
+    let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
+    let at = |i: u32| {
+        let (x, y) = ((i % size[0]) as i32, (i / size[0]) as i32);
+        Pos::new(ox + x - margin, oy + y - margin)
+    };
+    // How hot the terrain in sight is, which the GPU raises into the heat haze.
+    let heat: Vec<u8> = (0..size[0] * size[1])
+        .filter(|_| key.haze)
+        .map(|i| match shown(at(i)) {
+            CellView::Visible(t) => effects::byte(content.terrain(t).haze),
+            _ => 0,
+        })
+        .collect();
+    let heat = if heat.iter().any(|&h| h > 0) {
+        heat
+    } else {
+        Vec::new()
+    };
+    let solid = (grid.shadows || fog || !heat.is_empty()).then(|| {
         let near_solid = view.near_solid();
-        let margin = crate::frontend::SOLID_MARGIN as i32;
-        let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
-        let at = |i: u32| (i % size[0], i / size[0]);
-        let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
-            let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
+        let cells = (0..size[0] * size[1]).map(at).map(|p| {
             // An object standing in the open (a solid feature in no wall: a standing stone, a
             // boulder) shows its ground, which is shaded as the open ground about it.
             let solid = |t| {
@@ -557,11 +576,7 @@ fn draw_map(
         // placed each frame (`place_creature_shadows`).
         let (casts, height_noise) = if grid.shadows {
             (0..size[0] * size[1])
-                .map(at)
-                .map(|(x, y)| {
-                    let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
-                    crate::render::casts::cast(view, &hidden_casters, p)
-                })
+                .map(|i| crate::render::casts::cast(view, &hidden_casters, at(i)))
                 .unzip()
         } else {
             Default::default()
@@ -579,6 +594,7 @@ fn draw_map(
             height_noise,
             creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
             creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
+            heat,
         }
     });
     let air = content.air_glow();
@@ -1384,6 +1400,7 @@ mod tests {
             path: Vec::new(),
             fire: Vec::new(),
             light_fx: false,
+            haze: false,
         }
     }
 
@@ -2241,10 +2258,11 @@ mod tests {
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with
     /// the solid cells (sent for it even with corner shadows off, which then stay off): a brazier's
     /// smoke's density as a byte on its cell, a wall none. With the effects off nothing is sent; with clear
-    /// air everywhere no air and no fog.
+    /// air everywhere no air and no fog. With the heat haze alone, the solid cells go for the
+    /// heat of a brazier in sight, and not at all with no hot cell.
     #[test]
     fn the_fog_sends_the_air_on_the_cells_in_sight() {
-        let sent = |row: &str, light_fx: bool| {
+        let sent = |row: &str, light_fx: bool, haze: bool| {
             let mut files = ascmearc_assets::files();
             let level = format!(
                 "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#{row}@..#\n#######\n'''\n\
@@ -2263,6 +2281,7 @@ mod tests {
             let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
             let key = MapKey {
                 light_fx,
+                haze,
                 ..key(7, 3)
             };
             let mut grid = MapGrid::default();
@@ -2278,10 +2297,10 @@ mod tests {
                 def.walkable || def.transparent,
                 true,
             );
-            (grid, word)
+            (grid, (word, effects::byte(def.haze)))
         };
-        assert_eq!(sent("bb", false).0.solid, None, "the effects off");
-        let (grid, brazier) = sent("bb", true);
+        assert_eq!(sent("bb", false, false).0.solid, None, "the effects off");
+        let (grid, (brazier, _)) = sent("bb", true, false);
         assert!(!grid.shadows, "corner shadows stay off");
         assert!(grid.air.is_some(), "the fog is on");
         let solid = grid.solid.expect("the cells, for the air");
@@ -2294,9 +2313,19 @@ mod tests {
             "a wall: shut"
         );
         assert_eq!(solid.air_spread[at(1, 1)], brazier);
-        let (clear, _) = sent("..", true);
+        assert!(solid.heat.is_empty(), "the heat haze off");
+        let (clear, _) = sent("..", true, false);
         assert!(clear.solid.expect("the cells").air_spread.is_empty());
         assert_eq!(clear.air, None, "clear air: no fog");
+        let (grid, (_, heat)) = sent("bb", false, true);
+        let solid = grid.solid.expect("the cells, for the heat");
+        assert!(heat > 0 && solid.heat[at(1, 1)] == heat);
+        assert_eq!(
+            (solid.heat[at(0, 1)], solid.cells[at(0, 1)]),
+            (0, 1),
+            "a wall"
+        );
+        assert_eq!(sent("..", false, true).0.solid, None, "no hot cell");
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and

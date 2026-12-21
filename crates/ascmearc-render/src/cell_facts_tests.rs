@@ -33,7 +33,7 @@ fn facts() {
         put(f32(cell_slot(d))); put(f32(cell_flow(d))); put(f32(cell_blur(d)));
         put4(cell_fg(d));
         put4(cell_bg(d));
-        put(f32(cell_anim(d))); put(f32(cell_phase(d))); put(cell_glow(d)); put(cell_haze(d));
+        put(f32(cell_anim(d))); put(f32(cell_phase(d))); put(cell_glow(d));
         put4(vec4<f32>(vec4(cell_snow(d), cell_glyph_noise(d), u32(cell_petals(d)))));
         put(f32(cell_bg_noise(d)));
         put(f32(light_flags(c))); put(light_saturation(c)); put(f32(light_field(c)));
@@ -44,6 +44,7 @@ fn facts() {
         put4(light_sky(c));
         put4(vec4(light_ease(c), 0.0));
         put(f32(is_solid(c))); put(own_air(c)); put(f32(air_word(c))); put(height_noise(c));
+        put(cell_heat(c));
         put(f32(cast_quarters(c))); put(f32(cast_join(c))); put(f32(casts_drop(c)));
         put(f32(creature_glyph(c))); put4(vec4<f32>(vec4(creature_place(c), mask_bits(c), 0u)));
     }
@@ -79,9 +80,12 @@ fn bytes(n: usize, from: usize) -> Vec<u8> {
 /// The light's floats of each cell, and the reach's words.
 const FLOATS: [[f32; 4]; 2] = [[0.5, -1.25, 3.0e9, 1.0e-30], [f32::MAX; 4]];
 const REACH: [[u32; 4]; 2] = [[0x0403_0201, 0x8000_0001, 7, 0x8040_2001], [u32::MAX; 4]];
-/// The solid cells' bytes: solid, air, casts, height noise, creature's place; the air's words and
-/// the creature's glyphs.
-const SOLID: [[u8; 5]; 2] = [[7, 9, 0x21 | 0x40, 37, 0x58], [0xff, 0xff, 0xff, 100, 0xff]];
+/// The solid cells' bytes: solid, air, casts, height noise, creature's place, heat; the air's
+/// words and the creature's glyphs.
+const SOLID: [[u8; 6]; 2] = [
+    [7, 9, 0x21 | 0x40, 37, 0x58, 11],
+    [0xff, 0xff, 0xff, 100, 0xff, 0xff],
+];
 const SOLID_WORDS: [[u16; 2]; 2] = [[0x1234, 0x0302], [0xffff, 0xffff]];
 
 /// Two cells of each grid the client sends.
@@ -131,6 +135,7 @@ fn fixture() -> Fixture {
             height_noise: solid(3),
             creatures: solid(4),
             creature_glyphs: SOLID_WORDS.iter().map(|w| w[1]).collect(),
+            heat: solid(5),
         },
         mask: CellMask {
             size: [2, 1],
@@ -165,6 +170,7 @@ fn the_facts_are_laid_out_as_their_wgsl_twins() {
     let solid = [
         ("cell", offset_of!(SolidFacts, cell)),
         ("stands", offset_of!(SolidFacts, stands)),
+        ("heat", offset_of!(SolidFacts, heat)),
     ];
     twin("SolidFacts", &solid, size_of::<SolidFacts>());
     for plane in [
@@ -197,7 +203,6 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
         assert_eq!(cell.anim & 0xff, b(0));
         assert_eq!(at(cell.anim, "PHASE_SHIFT", "BYTE"), b(1));
         assert_eq!(at(cell.anim, "GLOW_SHIFT", "BYTE"), b(2));
-        assert_eq!(at(cell.anim, "HAZE_SHIFT", "BYTE"), b(3));
         assert_eq!(cell.ground & 0xff, b(0));
         assert_eq!(at(cell.ground, "SNOW_MODE_SHIFT", "BYTE"), b(1));
         assert_eq!(at(cell.ground, "GLYPH_NOISE_SHIFT", "BYTE"), b(2));
@@ -241,6 +246,7 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
     assert_eq!(at(first.stands, "CASTS_SHIFT", "CAST_JOIN"), 0x20 | 0x40);
     assert_eq!(at(first.stands, "CASTS_SHIFT", "CAST_DROP"), 0);
     assert_eq!(first.stands >> PLACE_SHIFT, 0x58);
+    assert_eq!(first.heat, 11);
     assert_eq!(largest.cell, 1 | 100 << 1 | 0xff << 8 | 0xffff << 16);
     assert_eq!(largest.stands, u32::MAX);
 }
@@ -250,14 +256,14 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
 fn expected(c: usize) -> Vec<f32> {
     let b = |i| f32::from(byte(c, i));
     let colour = |from: usize| [0, 1, 2].map(|i| srgb(byte(c, from + i))).into_iter();
-    let [solid, air, casts, noise, place] = SOLID[c].map(u32::from);
+    let [solid, air, casts, noise, place, heat] = SOLID[c].map(u32::from);
     let [spread, glyph] = SOLID_WORDS[c].map(f32::from);
     let shares = REACH[c][3].to_le_bytes().map(|s| f32::from(s) / 128.0);
     let [base, sky] = [FLOATS[c], FLOATS[1 - c]];
     let mut out = vec![b(0) + 256.0 * b(1), b(2), b(3)];
     out.extend(colour(0).chain([b(3) / 255.0]));
     out.extend(colour(4).chain([b(7) / 255.0]));
-    out.extend([b(0), b(1), b(2) / 255.0, b(3) / 255.0]);
+    out.extend([b(0), b(1), b(2) / 255.0]);
     let [noise_glyph, petals] = [byte(c, 2) & 0x7f, byte(c, 2) >> 7].map(f32::from);
     out.extend([b(0), b(1), noise_glyph, petals, b(3)]);
     out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
@@ -268,6 +274,7 @@ fn expected(c: usize) -> Vec<f32> {
     out.extend([b(0) / 255.0, b(1) / 255.0, b(2) / 255.0, 0.0]);
     let solid = f32::from(u8::from(solid != 0));
     out.extend([solid, air as f32 / 255.0, spread, noise as f32 / 100.0]);
+    out.push(heat as f32 / 255.0);
     out.extend([casts & 31, casts & 96, casts >> 7].map(|x| x as f32));
     out.extend([
         glyph,

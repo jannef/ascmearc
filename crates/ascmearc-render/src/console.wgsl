@@ -15,9 +15,9 @@
 // `render/anim.rs` and `render/water.rs`.
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
-// hot cells by shifting where their coverage is read. Both come from per-cell bytes next to the
-// animation data, and are off (0) on the UI console and with reduced effects, and on a map cell out
-// of sight (the LOS mask, `sight.wgsl`). The depth blur softens a glyph seen far below (a tower's
+// hot cells by shifting where their coverage is read. The glow comes from a per-cell byte next to
+// the animation data, the haze from the solid field; both are off on the UI console and with
+// reduced effects, and on a map cell out of sight (the LOS mask, `sight.wgsl`). The depth blur softens a glyph seen far below (a tower's
 // window view, one step per storey) and pulls it toward its background; it is off with haze (the
 // `distortion` switch).
 //
@@ -370,23 +370,13 @@ fn blurred_coverage(index: u32, local: vec2<f32>, r: f32) -> f32 {
 
 // --- Heat haze ---------------------------------------------------------------------
 
-// Haze strength of a cell (0 to 1), the grid's nearest for one past its edge.
-fn haze_of(cell: vec2<i32>) -> f32 {
-    let max_cell = vec2<i32>(params.grid_size) - vec2(1);
-    return cell_haze(draw_cell(clamp(cell, vec2(0), max_cell)));
-}
-
-// Haze strength at grid pixel `px`, interpolated between cell centers so it has no seams.
+// Haze strength at grid pixel `px` (0 to 1), from the solid field (`solid.wgsl`).
 fn haze_at(px: vec2<f32>) -> f32 {
     if params.haze_px <= 0.0 {
         return 0.0;
     }
-    let c = px / params.cell_size - vec2(0.5);
-    let base = vec2<i32>(floor(c));
-    let f = c - floor(c);
-    let top = mix(haze_of(base), haze_of(base + vec2(1, 0)), f.x);
-    let bottom = mix(haze_of(base + vec2(0, 1)), haze_of(base + vec2(1, 1)), f.x);
-    return mix(top, bottom, f.y);
+    let at = px / params.cell_size + SOLID_MARGIN;
+    return textureSampleLevel(solid_field, smooth_sampler, at / vec2<f32>(solid_size()), 0.0).b;
 }
 
 // Haze displacement at `p` (in cells) at time `t`, at most about 1: mostly sideways ripples that

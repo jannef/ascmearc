@@ -2,8 +2,8 @@
 //! carries it to the host, packed for its textures, when it changes (`Rendering::compose`).
 //!
 //! A console is a layer: cells nothing was drawn into are transparent, so the layers below show
-//! through. Each cell can also carry in-cell animation data and effects (glow, heat haze, the
-//! depth blur) for the grid shader.
+//! through. Each cell can also carry in-cell animation data and effects (glow, the depth blur)
+//! for the grid shader.
 
 use ascmearc_core::color::Rgb;
 
@@ -43,19 +43,6 @@ impl CellAnim {
     };
 }
 
-/// Visual effects of one console cell, stored next to its animation.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct CellFx {
-    /// How much the glyph glows (HDR, picked up by bloom), in 1/255.
-    pub glow: u8,
-    /// Heat haze strength: the shader distorts this part of the screen, in 1/255.
-    pub haze: u8,
-}
-
-impl CellFx {
-    pub const NONE: CellFx = CellFx { glow: 0, haze: 0 };
-}
-
 /// The strongest depth blur a cell takes ([`Console::set_blur`] clamps to it): past it the pull
 /// toward the background (`BLUR_PULL` in `console.wgsl`) would wash the glyph out.
 pub const BLUR_MAX: u8 = 8;
@@ -87,7 +74,8 @@ pub struct Console {
     rows: u32,
     cells: Vec<Option<Cell>>,
     anims: Vec<CellAnim>,
-    fx: Vec<CellFx>,
+    /// Per cell, how much its glyph glows (HDR, picked up by bloom), in 1/255.
+    glow: Vec<u8>,
     blur: Vec<u8>,
     /// Per cell, whether its glyph is an object that shape light lights ([`Console::tilt`]).
     tilted: Vec<bool>,
@@ -127,9 +115,9 @@ impl Console {
         &self.anims
     }
 
-    /// Per-cell effects, parallel to [`Console::cells`].
-    pub fn fx(&self) -> &[CellFx] {
-        &self.fx
+    /// Per-cell glow ([`Console::set_glow`]), parallel to [`Console::cells`].
+    pub fn glow(&self) -> &[u8] {
+        &self.glow
     }
 
     /// Per-cell depth blur ([`Console::set_blur`]), parallel to [`Console::cells`].
@@ -160,7 +148,7 @@ impl Console {
             self.rows = rows;
             self.cells = vec![None; (cols * rows) as usize];
             self.anims = vec![CellAnim::STILL; (cols * rows) as usize];
-            self.fx = vec![CellFx::NONE; (cols * rows) as usize];
+            self.glow = vec![0; (cols * rows) as usize];
             self.blur = vec![0; (cols * rows) as usize];
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
@@ -173,7 +161,7 @@ impl Console {
     pub fn clear(&mut self) {
         self.cells.fill(None);
         self.anims.fill(CellAnim::STILL);
-        self.fx.fill(CellFx::NONE);
+        self.glow.fill(0);
         self.blur.fill(0);
         self.tilted.fill(false);
         self.shine.fill([0; 2]);
@@ -269,7 +257,7 @@ impl Console {
         if let Some(i) = self.index(x, y) {
             self.cells[i] = Some(cell);
             self.anims[i] = CellAnim::STILL;
-            self.fx[i] = CellFx::NONE;
+            self.glow[i] = 0;
             self.blur[i] = 0;
             self.tilted[i] = false;
             self.shine[i] = [0; 2];
@@ -286,12 +274,12 @@ impl Console {
         }
     }
 
-    /// Sets the effects of the cell at `(x, y)`.
-    pub fn set_fx(&mut self, x: i32, y: i32, fx: CellFx) {
+    /// Sets how much the glyph at `(x, y)` glows.
+    pub fn set_glow(&mut self, x: i32, y: i32, glow: u8) {
         if let Some(i) = self.index(x, y)
-            && self.fx[i] != fx
+            && self.glow[i] != glow
         {
-            self.fx[i] = fx;
+            self.glow[i] = glow;
             self.dirty = true;
         }
     }
@@ -524,19 +512,15 @@ mod tests {
     fn effects_follow_the_cell() {
         let mut c = Console::default();
         c.resize(2, 1);
-        let hot = CellFx {
-            glow: 200,
-            haze: 90,
-        };
         c.put(0, 0, Cell::BLANK);
-        c.set_fx(0, 0, hot);
-        c.set_fx(5, 0, hot);
-        assert_eq!(c.fx(), &[hot, CellFx::NONE]);
+        c.set_glow(0, 0, 200);
+        c.set_glow(5, 0, 200);
+        assert_eq!(c.glow(), &[200, 0]);
         c.put(0, 0, Cell::BLANK);
-        assert_eq!(c.fx()[0], CellFx::NONE, "a new cell has no effects");
-        c.set_fx(1, 0, hot);
+        assert_eq!(c.glow()[0], 0, "a new cell has no effects");
+        c.set_glow(1, 0, 200);
         c.clear();
-        assert!(c.fx().iter().all(|fx| *fx == CellFx::NONE));
+        assert!(c.glow().iter().all(|g| *g == 0));
     }
 
     #[test]
@@ -550,7 +534,7 @@ mod tests {
         assert_eq!(c.blur(), &[3, BLUR_MAX, 0], "clamped, out of range ignored");
         c.put(0, 0, Cell::BLANK);
         assert_eq!(c.blur()[0], 0, "a new cell is sharp");
-        c.set_fx(1, 0, CellFx { glow: 9, haze: 9 });
+        c.set_glow(1, 0, 9);
         assert_eq!(c.blur()[1], BLUR_MAX, "effects leave the blur alone");
         c.clear();
         assert!(c.blur().iter().all(|b| *b == 0));

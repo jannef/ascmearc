@@ -412,9 +412,9 @@ fn pack_cells(
         Vec::with_capacity(n * 4),
         Vec::with_capacity(n * 4),
     );
-    for (i, ((((cell, anim), fx), blur), tilted)) in (console.cells().iter())
+    for (i, ((((cell, anim), &glow), blur), tilted)) in (console.cells().iter())
         .zip(console.anims())
-        .zip(console.fx())
+        .zip(console.glow())
         .zip(console.blur())
         .zip(console.tilted())
         .enumerate()
@@ -443,7 +443,7 @@ fn pack_cells(
                 bg.extend_from_slice(&[0; 4]);
             }
         }
-        anims.extend_from_slice(&[anim.entry, anim.phase, fx.glow, fx.haze]);
+        anims.extend_from_slice(&[anim.entry, anim.phase, glow, 0]);
     }
     // The cells whose thing shines (`Console::set_shine`), for the painted highlights.
     let shiny = (console.shine().iter().enumerate())

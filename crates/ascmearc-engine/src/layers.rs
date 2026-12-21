@@ -79,7 +79,7 @@ pub struct Cells {
     pub fg: Vec<u8>,
     /// The background, as [`Cells::fg`]; alpha 255, or 0 on a transparent cell.
     pub bg: Vec<u8>,
-    /// The animation table entry plus one (0 is still), the phase, the glow, the heat haze.
+    /// The animation table entry plus one (0 is still), the phase, the glow, and 0.
     pub anims: Vec<u8>,
     /// The ground on the cell. The snow on it as the player perceives it, which the
     /// shader draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
@@ -203,6 +203,9 @@ pub struct Solid {
     /// its shadows; on a cell with no creature, of the glyph of a caster the map console does
     /// not draw (out of sight), which shapes its sky shadow; empty for none.
     pub creature_glyphs: Vec<u16>,
+    /// A byte a cell, how hot the terrain of a cell in sight is (255 the hottest), which the
+    /// GPU raises into the heat haze over it; empty for none.
+    pub heat: Vec<u8>,
 }
 
 /// [`Solid::casts`]: a drop shadow.
