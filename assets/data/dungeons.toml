@@ -120,6 +120,8 @@
 #   no_teleport  true: everyone on the floor holds the teleport anchor (rules/tuning.toml
 #              `[teleport]`), so no teleport moves them
 #              (default false)
+#   ground_noise  0 to 10: how strongly the ground colours vary on its floors, as a level
+#              file's key does (presentation only; default 1)
 #   loot       [fewest, most] items of loot on the floor of each level, rolled at the floor's
 #              item level (its danger) (default none)
 #   purse      its floor's coins and loose gems, one purse a level rolled after the floor

@@ -249,10 +249,10 @@ fn a_levels_ground_noise_defaults_to_one_and_a_negative_is_refused() {
     };
     let strength = |extra: &str| {
         let content = with_top(&level(extra)).expect("loads");
-        content.level("tower_top").unwrap().ground_noise()
+        content.level("tower_top").unwrap().ground_noise_pct
     };
-    assert_eq!((strength(""), strength("ground_noise = 2.5\n")), (1.0, 2.5));
-    assert_eq!(strength("ground_noise = 0\n"), 0.0);
+    assert_eq!((strength(""), strength("ground_noise = 2.5\n")), (100, 250));
+    assert_eq!(strength("ground_noise = 0\n"), 0);
     let err = with_top(&level("ground_noise = -1.0\n")).unwrap_err();
     assert!(err.to_string().contains("`ground_noise`"), "{err}");
 }
