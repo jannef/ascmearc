@@ -1,8 +1,8 @@
 //! Flow of running water: which way and how fast the water on a cell moves.
 //!
-//! **Presentation-only**, like [`super::GlyphAnim`]: levels carry it (set in the legend, see
-//! `assets/data/legend.toml`) and the renderer moves running water's ripples along it, but no
-//! gameplay rule reads it.
+//! Levels carry it (set in the legend, see `assets/data/legend.toml`) and the renderer moves
+//! running water's ripples along it; a rule reads only where it is (a Pit's mouth never opens on
+//! running water, `world/levels/pit.rs`).
 
 use crate::geom::Dir;
 use serde::{Deserialize, Serialize};

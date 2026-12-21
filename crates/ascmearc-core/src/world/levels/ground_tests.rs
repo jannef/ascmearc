@@ -127,36 +127,37 @@ fn a_feature_laid_on_plain_ground_stands_on_it() {
 }
 
 #[test]
-fn a_wall_torch_draws_over_the_wall_it_is_set_in() {
+fn a_wall_torch_is_set_in_the_wall_beside_it_the_player_knows() {
     // Before the Mynster's door, its torches in sight: the west one stands in the stone wall
     // line, the door east of it, its planks under it.
     let mut w = world("ceaptun");
     run(&mut w, BEFORE_THE_DOOR);
-    let content = builtin();
+    use crate::perception::CellView::*;
     let torch = id(&w, "wall_sconce");
-    let colour = |name: &str| {
-        content
-            .terrain(content.terrain_id(name).expect("a terrain"))
-            .bg
-    };
-    let bg = |w: &World| {
+    let wall = |w: &World| {
         let view = w.perception();
         assert!(view.is_visible(SCONCE), "the torch is in sight");
-        view.bg(SCONCE, torch)
+        let known = |q| match view.cell(q) {
+            Visible(t) | Remembered(t) => Some(t),
+            Unknown => None,
+        };
+        let wall = crate::ground::wall_beside(w.content(), torch, SCONCE, known);
+        wall.map(|t| w.content().terrain(t).id.clone())
     };
     let (west, east, north) = (Pos::new(24, 22), DOOR, Pos::new(25, 21));
-    assert_eq!(bg(&w), colour("wall"));
+    assert_eq!(wall(&w).as_deref(), Some("wall"));
     // Its wall timber: timber's. The door beside it is no wall, shut or open.
     becomes(&mut w, west, "timber_wall");
-    assert_eq!(bg(&w), colour("timber_wall"));
+    assert_eq!(wall(&w).as_deref(), Some("timber_wall"));
     becomes(&mut w, DOOR, "door_open");
-    assert_eq!(bg(&w), colour("timber_wall"));
+    assert_eq!(wall(&w).as_deref(), Some("timber_wall"));
     // No wall beside it: the ground it stands on.
     becomes(&mut w, west, "grass");
-    assert_eq!(bg(&w), colour("plank_floor"));
+    assert_eq!(wall(&w), None);
+    assert_eq!(w.perception().ground(SCONCE), Some(id(&w, "plank_floor")));
     // The line through it before a lone wall: walls north and south, timber east.
     becomes(&mut w, east, "timber_wall");
-    assert_eq!(bg(&w), colour("timber_wall"));
+    assert_eq!(wall(&w).as_deref(), Some("timber_wall"));
     becomes(&mut w, north, "wall");
     let south = Pos::new(25, 23);
     let remembered = id(&w, "wall");
@@ -168,7 +169,7 @@ fn a_wall_torch_draws_over_the_wall_it_is_set_in() {
         !w.perception().is_visible(south),
         "the inside is out of sight"
     );
-    assert_eq!(bg(&w), colour("wall"));
+    assert_eq!(wall(&w).as_deref(), Some("wall"));
 }
 
 #[test]
@@ -337,25 +338,13 @@ fn in_sight_the_view_shows_the_ground_under_a_feature() {
     let view = w.perception();
     assert!(view.is_visible(ALTAR), "the altar is in sight");
     assert_eq!(view.ground(ALTAR), Some(id(&w, "plank_floor")));
-    let planks = builtin().terrain(id(&w, "plank_floor")).bg;
-    assert_eq!(view.bg(ALTAR, id(&w, "altar")), planks);
 }
 
 #[test]
-fn an_open_door_is_drawn_over_its_ground() {
+fn an_open_door_stands_on_its_ground() {
     let mut w = world("ceaptun");
     run(&mut w, INSIDE);
-    let planks = builtin().terrain(id(&w, "plank_floor")).bg;
-    assert_eq!(w.perception().bg(DOOR, id(&w, "door_open")), planks);
-}
-
-#[test]
-fn a_closed_door_keeps_its_own_colour() {
-    let mut w = world("ceaptun");
-    run(&mut w, INSIDE);
-    let closed = id(&w, "door_closed");
-    let own = builtin().terrain(closed).bg;
-    assert_eq!(w.perception().bg(DOOR, closed), own);
+    assert_eq!(w.perception().ground(DOOR), Some(id(&w, "plank_floor")));
 }
 
 #[test]
@@ -386,8 +375,6 @@ fn out_of_sight_the_ground_is_remembered_as_seen() {
     let w = seen_then_changed();
     let view = w.perception();
     assert_eq!(view.ground(ALTAR), Some(id(&w, "plank_floor")));
-    let planks = builtin().terrain(id(&w, "plank_floor")).bg;
-    assert_eq!(view.bg(ALTAR, id(&w, "altar")), planks);
 }
 
 #[test]
@@ -401,17 +388,14 @@ fn the_ground_dump_says_what_is_remembered() {
 }
 
 #[test]
-fn a_standing_stone_is_drawn_over_the_grass_it_stands_on() {
+fn a_standing_stone_stands_on_the_grass_beside_it() {
     // Cēaptūn's standing stone, on the grass south of the square.
     let stone = Pos::new(35, 23);
     let mut w = world("ceaptun");
     run(&mut w, "goto:37,23");
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
-    assert_eq!(
-        view.bg(stone, id(&w, "standing_stone")),
-        grass_beside(&view)
-    );
+    assert_eq!(view.ground(stone), grass_beside(&view));
 }
 
 #[test]
@@ -423,18 +407,21 @@ fn a_standing_stone_beside_a_wall_stands_on_its_ground() {
     run(&mut w, "goto:37,23");
     let view = w.perception();
     assert!(view.is_visible(stone), "the stone is in sight");
+    assert_eq!(view.ground(stone), grass_beside(&view));
+    let at = |q| w.state.current().terrain_at(q);
+    let standing = id(&w, "standing_stone");
     assert_eq!(
-        view.bg(stone, id(&w, "standing_stone")),
-        grass_beside(&view)
+        crate::ground::wall_beside(w.content(), standing, stone, at),
+        None
     );
 }
 
-/// The background of the grass east of Cēaptūn's standing stone as the player sees it: the
-/// grass in its season's phase, withered in the winter.
-fn grass_beside(view: &crate::perception::PerceptionView<'_>) -> crate::color::Rgb {
+/// The grass east of Cēaptūn's standing stone as the player sees it: the grass in its season's
+/// phase, withered in the winter.
+fn grass_beside(view: &crate::perception::PerceptionView<'_>) -> Option<TerrainId> {
     let east = Pos::new(36, 23);
     match view.cell(east) {
-        crate::perception::CellView::Visible(t) => view.bg(east, t),
+        crate::perception::CellView::Visible(t) => Some(t),
         other => panic!("the grass is in sight: {other:?}"),
     }
 }
@@ -520,14 +507,12 @@ fn field(header: &str, map: &str, legend: &str) -> World {
 }
 
 #[test]
-fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
-    // Whatever names a `ground`, laid in the open: the view draws it over the grass its cell
-    // keeps, never over a colour of its own.
+fn every_feature_laid_on_grass_stands_on_the_grass() {
+    // Whatever names a `ground`, laid in the open: the view shows it over the grass its cell
+    // keeps, never over a ground of its own.
     let w = field("", "#######\n#gg@gg#\n#ggggg#\n#ggggg#\n#######", "");
     let p = Pos::new(3, 2);
-    let grass = w
-        .perception()
-        .bg(p, w.state.current().terrain_at(p).expect("grass"));
+    let grass = w.state.current().terrain_at(p);
     for def in builtin()
         .terrain_defs()
         .iter()
@@ -537,7 +522,7 @@ fn every_feature_laid_on_grass_is_drawn_over_the_grass() {
         becomes(&mut w, p, &def.id);
         let view = w.perception();
         assert!(view.is_visible(p), "{} in sight", def.id);
-        assert_eq!(view.bg(p, id(&w, &def.id)), grass, "{}", def.id);
+        assert_eq!(view.ground(p), grass, "{}", def.id);
     }
 }
 

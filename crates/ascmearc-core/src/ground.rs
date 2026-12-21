@@ -161,7 +161,7 @@ pub(crate) fn stamp(
 /// where `at`, the terrain known at a cell (`None` unknown or off the level), shows no wall
 /// (`Form::Wall`, no door) beside it. The wall line through `p` comes first, west and east before
 /// north and south; then the first wall of west, east, north, south.
-pub(crate) fn wall_beside(
+pub fn wall_beside(
     content: &Content,
     terrain: TerrainId,
     p: Pos,

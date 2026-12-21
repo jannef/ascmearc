@@ -22,8 +22,8 @@
 //! worked out once a game hour for the ten prototypes alone ([`Leafing`]): each one's phase and
 //! its progress through it ([`Leaf`]), never per plant or per turn. The phase decides the
 //! terrain, so sight, the glyph, and the shadow switch at a threshold; the progress decides the
-//! colour, lerped from the phase's colours toward the next phase's
-//! ([`crate::content::Seasons::colour`]), so the ruska fades in from green through yellow,
+//! colour, lerped by the client from the phase's colours toward the next phase's
+//! ([`crate::content::Seasons::stops`]), so the ruska fades in from green through yellow,
 //! orange, and red to brown. Integer math (the sun's day length aside, rounded to the second by
 //! [`crate::light::Sun`]), so it is the same on every platform.
 
@@ -415,49 +415,6 @@ mod tests {
             .filter(|&x| prototype(Pos::new(x, 3), a) != prototype(Pos::new(x, 3), b))
             .count();
         assert!(moved > 50, "{moved}");
-    }
-
-    #[test]
-    fn a_plant_s_colour_moves_through_its_phase_to_the_next_one_s() {
-        use crate::color::Rgb;
-        use crate::content::{Seasons, TerrainId};
-        let grey = Rgb::new(100, 100, 100);
-        let green = Rgb::new(0, 200, 0);
-        let (yellow, orange, red) = (
-            Rgb::new(240, 200, 0),
-            Rgb::new(240, 120, 0),
-            Rgb::new(240, 40, 0),
-        );
-        let brown = Rgb::new(120, 80, 40);
-        let one = |c: Rgb| vec![c];
-        let year = Seasons {
-            own: TerrainId(0),
-            phases: [TerrainId(0); 7],
-            stops: [
-                one(grey),
-                one(grey),
-                one(green),
-                one(green),
-                one(green),
-                vec![yellow, orange, red],
-                one(brown),
-            ],
-        };
-        let at = |phase, progress| year.colour(Leaf { phase, progress });
-        // Each phase begins at its first colour.
-        assert_eq!(at(Phase::Ruska, 0), yellow);
-        assert_eq!(at(Phase::Thinning, 0), brown);
-        // The ruska's three colours and the half-bare brown split it in thirds: a third in, orange.
-        assert_eq!(at(Phase::Ruska, 334), orange);
-        // Summer, half through (the first cold), halfway to the ruska's yellow.
-        assert_eq!(at(Phase::Summer, 500), Rgb::new(120, 200, 0));
-        // The half-bare brown, at its end, all but the bare grey; the year goes round.
-        let end = at(Phase::Thinning, 999);
-        let near = |a: u8, b: u8| a.abs_diff(b) <= 1;
-        assert!(
-            near(end.r, 100) && near(end.g, 100) && near(end.b, 100),
-            "{end:?}"
-        );
     }
 
     #[test]

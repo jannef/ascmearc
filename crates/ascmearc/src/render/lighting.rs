@@ -84,9 +84,9 @@ pub const OCCUPIED: u8 = 4;
 /// shadows stop at it (`lighting.wgsl`'s `shadowed`, [`super::light_sources::shadowed`]).
 pub const BLOCKS: u8 = 8;
 /// Cell flag: a solid feature set in a wall the player sees or remembers (a wall torch,
-/// [`PerceptionView::wall_of`]): in basic light its background is lit as that wall's is, on its
-/// open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so the cell
-/// is no brighter box in its wall line.
+/// [`crate::ui::cell_colour::wall_of`]): in basic light its background is lit as that wall's
+/// is, on its open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so
+/// the cell is no brighter box in its wall line.
 pub const IN_WALL: u8 = 16;
 
 /// Cell flag: a cell out of sight that a running spell effect or a burning missile was seen
@@ -108,7 +108,7 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     };
     let terrain = view.content().terrain(t);
     if !terrain.transparent {
-        let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
+        let in_wall = crate::ui::cell_colour::wall_of(view, p, t).map_or(0, |_| IN_WALL);
         // Only a wall, or what is set in one, is lit as a wall: anything else that stops light
         // (a standing stone, a tree, a mountain) is lit as the ground about it.
         if terrain.form != Form::Wall && in_wall == 0 {

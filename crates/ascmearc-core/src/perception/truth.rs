@@ -24,7 +24,6 @@ use crate::action::Positions;
 use crate::blood::Stain;
 use crate::burden::{self, Load};
 use crate::chest::{ChestLook, ChestState};
-use crate::color::Rgb;
 use crate::content::{
     CombatStance, DamageTypeId, DiseaseId, Flow, LevelKind, ObjectId, Place, RoomEffectDef,
     StairsDir, Stance, StatusId, TerrainId, TrapId, WeaponSkillId, ZoneKind,
@@ -237,15 +236,10 @@ impl<'a> PerceptionView<'a> {
         (u64::from(snow.pack) * u64::from(share) / 100 / 1000) as u32
     }
 
-    /// The colour of the plant at `p` with terrain `t` as the player knows it: its
-    /// prototype's this hour ([`crate::content::Seasons::colour`]) where `t`, seen or
-    /// remembered, is the phase that prototype is in; `None` for any other terrain, a plant
-    /// remembered in another phase (it keeps its terrain's colour), and away from the open sky.
-    pub fn leaf_colour(&self, p: Pos, t: crate::content::TerrainId) -> Option<crate::color::Rgb> {
-        let seen = self.snapshot.leaves.as_ref()?;
-        let year = self.content.terrain(t).leaves.as_ref()?;
-        let leaf = seen.at(p);
-        (year.look(leaf.phase) == t).then(|| year.colour(leaf))
+    /// The leaves of the plant at `p` this hour, its prototype's phase and progress
+    /// (`crate::leaves`); `None` away from the open sky.
+    pub fn leaf(&self, p: Pos) -> Option<crate::leaves::Leaf> {
+        Some(self.snapshot.leaves.as_ref()?.at(p))
     }
 
     /// The ground under the feature at `p` as the player knows it (`crate::ground`): what it
@@ -268,49 +262,12 @@ impl<'a> PerceptionView<'a> {
         crate::ground::roofed(self.content, t, self.ground(p))
     }
 
-    /// The wall a solid feature at `p` showing `terrain` (a wall torch) is set in, among the
-    /// walls beside it the player sees or remembers (`ground::wall_beside`): its background is
-    /// that wall's ([`Self::bg`]), and the client lights it as that wall is lit. `None` for any
-    /// other terrain, or with no such wall known.
-    pub fn wall_of(&self, p: Pos, terrain: TerrainId) -> Option<TerrainId> {
-        let known = |q: Pos| match self.level.terrain.get(q).and(Some(self.cell(q))) {
-            Some(CellView::Visible(t) | CellView::Remembered(t)) => Some(t),
-            _ => None,
-        };
-        crate::ground::wall_beside(self.content, terrain, p, known)
-    }
-
-    /// The background of the cell at `p`, which shows `terrain` ([`Self::cell`]), fully lit:
-    /// the terrain's own, or under a feature that of the ground it stands on
-    /// ([`Self::ground`]); under a solid feature set in a wall (a wall torch), that of the wall
-    /// beside it the player sees or remembers ([`Self::wall_of`]), if any.
-    pub fn bg(&self, p: Pos, terrain: TerrainId) -> Rgb {
-        if let Some(wall) = self.wall_of(p, terrain) {
-            return self.content.terrain(wall).bg;
-        }
-        let def = self.content.terrain(terrain);
-        match def.ground.and(self.ground(p)) {
-            Some(ground) => self.content.terrain(ground).bg,
-            None => def.bg,
-        }
-    }
-
     /// The ground under the feature far below the air cell at `p` ([`Self::below`]), as
     /// [`Self::ground`] by the level below's, seen now or remembered.
     pub fn below_ground(&self, p: Pos, below: BelowView<'_>) -> Option<TerrainId> {
         match below {
             BelowView::Visible(cell) => cell.ground,
             BelowView::Remembered(_) => self.below?.ground_memory.get(&p).copied(),
-        }
-    }
-
-    /// The background of the ground below the air cell at `p` ([`Self::below`]), fully lit: as
-    /// [`Self::bg`], by the level below's ground, seen now or remembered.
-    pub fn below_bg(&self, p: Pos, below: BelowView<'_>) -> Rgb {
-        let def = self.content.terrain(below.terrain());
-        match def.ground.and(self.below_ground(p, below)) {
-            Some(ground) => self.content.terrain(ground).bg,
-            None => def.bg,
         }
     }
 
@@ -347,8 +304,8 @@ impl<'a> PerceptionView<'a> {
             .map(|id| (id, self.level.storey))
     }
 
-    /// The flow of running water at a visible cell (presentation-only); `None` for cells that are
-    /// not in view or not running water.
+    /// The flow of running water at a visible cell; `None` for cells that are not in view or not
+    /// running water.
     pub fn flow(&self, p: Pos) -> Option<Flow> {
         if !self.snapshot.is_visible(p) {
             return None;
