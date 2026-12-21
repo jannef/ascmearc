@@ -14,10 +14,10 @@ what the picture may read, the order of the layers, how effects are made, and wh
   the GPU adds (flicker, easing, soft shadows, cloud shadows) is never read back.
 - **A light, shade, or shadow from a hidden cause shows as it truly falls.** The game says which cells the
   terrain shades from the sun or a moon, whole cells, from causes seen or not; the GPU draws how
-  (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from the
-  snapshot's `PerceptionView::near_solid`; a glyph caster out of sight whose sky shadow falls
-  on open ground seen, from `PerceptionView::hidden_casters` (its glyph and heights only, the
-  glyph in `Solid::creature_glyphs` where no creature stands).
+  (`spec/04-perception.md` "The perception snapshot"). Solid cells near seen floor come from
+  `PerceptionView::near_solid`, read from the true level when a frame is drawn; a glyph caster
+  out of sight whose sky shadow falls on open ground seen, from `PerceptionView::hidden_casters`
+  (its glyph and heights only, the glyph in `Solid::creature_glyphs` where no creature stands).
 - **Every creature but the invisible casts its shadow**: one not shown casts from
   `PerceptionView::unseen_casters` (where it stands and its glyph), never drawn itself.
 - **Presentation data is not in the content fingerprint** (`data/effects.toml`, `title.toml`,

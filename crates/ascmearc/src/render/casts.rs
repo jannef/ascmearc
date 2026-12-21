@@ -8,20 +8,21 @@
 //! a plant's (`canopy`) joins the plants' beside it, so a forest casts one skyline, while things
 //! and creatures side by side keep their own shapes.
 //! What stands on an open cell seen (an item, a chest, a fixture) casts a drop shadow; an item,
-//! a chest, and a creature cast none from the sky. A cell not seen casts as the snapshot's hidden
-//! casters have it, which hold the truth wherever that shadow falls in sight.
+//! a chest, and a creature cast none from the sky. A cell not seen casts as the hidden casters
+//! (`PerceptionView::hidden_casters`, read when the frame is drawn) have it, which hold the truth
+//! wherever that shadow falls in sight.
 
 use crate::frontend::{CAST_DROP, CAST_JOIN};
 use ascmearc_core::Pos;
 use ascmearc_core::content::ShadowShape;
 use ascmearc_core::light::ShadowSteps;
-use ascmearc_core::perception::{CellView, PerceptionView};
+use ascmearc_core::perception::{CellView, HiddenCaster, PerceptionView};
 
 /// The byte of `frontend::Solid::casts` for the glyph drawn at `p`: its height for the sky's
 /// shadows in quarter cells, whether that shadow joins its neighbours' (a plant's, drawn as
 /// itself: no creature's glyph over it), and whether it casts a drop shadow.
-pub fn cast(view: &PerceptionView<'_>, p: Pos) -> u8 {
-    let Some(c) = caster(view, p) else {
+pub fn cast(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> u8 {
+    let Some(c) = caster(view, hidden, p) else {
         return 0;
     };
     let lying = !bare(view, p);
@@ -48,9 +49,9 @@ struct Caster {
     seen: bool,
 }
 
-/// The caster at `p`: the terrain seen, else a hidden caster (`PerceptionView::hidden_casters`),
-/// else the terrain remembered.
-fn caster(view: &PerceptionView<'_>, p: Pos) -> Option<Caster> {
+/// The caster at `p`: the terrain seen, else one of the `hidden` casters
+/// (`PerceptionView::hidden_casters`), else the terrain remembered.
+fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<Caster> {
     let of = |t, seen| {
         let def = view.content().terrain(t);
         Some(Caster {
@@ -61,7 +62,6 @@ fn caster(view: &PerceptionView<'_>, p: Pos) -> Option<Caster> {
             seen,
         })
     };
-    let hidden = view.hidden_casters();
     let hidden = (hidden.binary_search_by_key(&p, |c| c.pos).ok()).map(|i| Caster {
         height: hidden[i].height,
         glyph_height: hidden[i].glyph_height,
@@ -89,16 +89,17 @@ fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
 /// player has not seen). Where only glyphs on the grid cast it the GPU draws their shapes.
 pub fn shaded_whole(
     view: &PerceptionView<'_>,
+    hidden: &[HiddenCaster],
     p: Pos,
     shadow: [i16; 2],
     drawn: impl Fn(Pos) -> bool,
 ) -> bool {
-    let own = caster(view, p).map_or(0, |c| c.height);
+    let own = caster(view, hidden, p).map_or(0, |c| c.height);
     let steps = ShadowSteps::new(shadow, view.content().tallest_terrain());
     let mut shaped = false;
     for (k, (dx, dy)) in steps.enumerate() {
         let q = Pos::new(p.x - dx, p.y - dy);
-        let Some(c) = caster(view, q) else {
+        let Some(c) = caster(view, hidden, q) else {
             continue;
         };
         if c.height > own && k < ShadowSteps::new(shadow, c.height - own).len() {

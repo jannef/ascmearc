@@ -9,7 +9,8 @@
 //! of themselves (never a modifier, a potential, or a mark), and the level only cells the snapshot
 //! shows or memory keeps. A new accessor that reads `self.level` or
 //! `self.player` goes in this file, so `view.rs` and `shop.rs` keep to the snapshot. Features
-//! that extend the view in their own modules and read ground truth too: `beside.rs` (`ways`),
+//! that extend the view in their own modules and read ground truth too: `casters.rs` (what cells
+//! not seen give the drawing of the cells seen), `beside.rs` (`ways`),
 //! `world/crafting/rig.rs` (`rigged`, `rigs`), `world/crafting/patron.rs` (`commission`), `world/classes/rite.rs`
 //! (`rite_turns_town`), and `world/people/quest.rs` (`quests`).
 

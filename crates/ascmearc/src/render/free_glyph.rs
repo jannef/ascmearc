@@ -1146,6 +1146,7 @@ mod tests {
         let size = UVec2::new(view.width() as u32, view.height() as u32);
         light.pack(
             &view,
+            &[],
             glam::IVec2::ZERO,
             size,
             crate::render::lighting::Setup::PLAIN,

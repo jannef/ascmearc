@@ -33,6 +33,10 @@ pub struct MapGrid {
     pub solid_sent: bool,
     /// Whether the shadowed corners are on: the solid cells are sent for the air too.
     pub shadows: bool,
+    /// The casters out of sight whose sky shadows fall in sight, from the last draw
+    /// (`PerceptionView::hidden_casters`): each frame places their glyphs for their shadows'
+    /// shapes (`ui::place_creature_shadows`).
+    pub hidden_casters: Vec<ascmearc_core::perception::HiddenCaster>,
     /// The air's look for the shader's fog (`ConsoleParams::air_*`: how it dims, how it glows,
     /// its linear colour), with the air on the cells in [`MapGrid::solid`]; `None` with it off.
     pub air: Option<([f32; 2], [f32; 3])>,
