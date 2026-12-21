@@ -300,13 +300,15 @@ fn the_fall_is_a_straight_line_or_sixty_decibels_to_exactly_zero() {
         curve: Curve::Exp,
         ..layer()
     });
-    // (e^(−k u) − e^(−k)) / (1 − e^(−k)) with e^(−k) one thousandth: 60 dB.
-    let half = (0.001_f64.sqrt() - 0.001) / 0.999;
-    assert!(
-        close(exp.shape(0.8), half),
-        "{} against {half}",
-        exp.shape(0.8)
-    );
+    // (e^(−k u) − e^(−k)) / (1 − e^(−k)) with e^(−k) one thousandth: 60 dB, as the fall's table
+    // and series have it, within their 1.2e-10.
+    for step in 0..10_007 {
+        let u = f64::from(step) / 10_007.0;
+        let exact = (libm::pow(0.001, u) - 0.001) / 0.999;
+        let gain = exp.shape(0.6 + 0.4 * u);
+        let off = (gain - exact).abs();
+        assert!(off < 2e-10, "at {u}: {gain} against {exact}");
+    }
     // Just before the end it is where 60 dB down would be, less the floor: nearly nothing.
     assert!(exp.shape(0.9999) < 1e-5);
 }

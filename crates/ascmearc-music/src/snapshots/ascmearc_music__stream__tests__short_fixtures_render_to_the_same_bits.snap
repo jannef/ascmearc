@@ -2,9 +2,9 @@
 source: crates/ascmearc-music/src/stream_tests.rs
 expression: text
 ---
-fade 44100: 8c21d8a3571b1bed
-fade 48000: f39e9fdf97c70b90
-fade 96000: 33c4d9ba132bc155
-lead 44100: e7348c98eb1de569
-lead 48000: 3b4889f4d38f58bd
-lead 96000: ca2853b0324081cd
+fade 44100: 988a6ed12248d6be
+fade 48000: 20390fde01afd66e
+fade 96000: cdd022b3edf9f377
+lead 44100: 1a1834d4ff544ab9
+lead 48000: df63bb06a479e939
+lead 96000: cc2476cb77eb6ff5

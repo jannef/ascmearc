@@ -4,8 +4,8 @@
 //! nothing drifts.
 //!
 //! All of it is `f64`, and all of it assumes a layer that passed [`crate::validate`]: that is
-//! what makes the two divisions by a stage's length (`attack`, `decay`) and the one by `over`
-//! safe.
+//! what makes the reciprocals of a stage's length (`attack`, `decay`) and of `over` finite. A
+//! divisor is kept as its reciprocal, so a sample multiplies.
 
 use crate::check::MAX_JUMPS;
 use crate::osc::sine;
@@ -44,7 +44,8 @@ pub(crate) struct Pitch {
     from: f64,
     /// `log2(to / from)`: the move is a straight line in octaves.
     octaves: f64,
-    over: f64,
+    /// `1 / over`.
+    per_over: f64,
     jumps: [Jump; MAX_JUMPS],
     jump_count: usize,
     vibrato: Option<Vibrato>,
@@ -85,7 +86,7 @@ impl Pitch {
         Pitch {
             from: freq.from,
             octaves: libm::log2(freq.to / freq.from),
-            over: freq.over.unwrap_or_else(|| whole(layer)),
+            per_over: 1.0 / freq.over.unwrap_or_else(|| whole(layer)),
             jumps,
             jump_count,
             vibrato: layer.vibrato,
@@ -121,7 +122,7 @@ impl Pitch {
             return if self.pit { pit(freq) } else { freq };
         }
         let into = local(time, self.repeat);
-        let share = (into / self.over).min(1.0);
+        let share = (into * self.per_over).min(1.0);
         let mut semitones = 0.0;
         for jump in &self.jumps[..self.jump_count] {
             if into >= jump.at {
@@ -134,7 +135,7 @@ impl Pitch {
             let turns = vibrato.rate * (time - vibrato.after) + self.phase;
             semitones += vibrato.depth * sine(turns);
         }
-        let octaves = share * self.octaves + semitones / 12.0;
+        let octaves = share * self.octaves + semitones * (1.0 / 12.0);
         if octaves != self.last.0 {
             self.last = (octaves, libm::exp2(octaves));
         }
@@ -149,7 +150,8 @@ impl Pitch {
 pub(crate) struct Sweep {
     from: f64,
     octaves: f64,
-    over: f64,
+    /// `1 / over`.
+    per_over: f64,
     repeat: Option<f64>,
     still: bool,
 }
@@ -159,7 +161,7 @@ impl Sweep {
         Sweep {
             from: value.from,
             octaves: libm::log2(value.to / value.from),
-            over: value.over.unwrap_or_else(|| whole(layer)),
+            per_over: 1.0 / value.over.unwrap_or_else(|| whole(layer)),
             repeat: layer.repeat,
             still: value.from == value.to,
         }
@@ -175,7 +177,7 @@ impl Sweep {
         if self.still {
             return self.from;
         }
-        let share = (local(time, self.repeat) / self.over).min(1.0);
+        let share = (local(time, self.repeat) * self.per_over).min(1.0);
         self.from * libm::exp2(share * self.octaves)
     }
 }
@@ -185,7 +187,8 @@ impl Sweep {
 pub(crate) struct Duty {
     from: f64,
     span: f64,
-    over: f64,
+    /// `1 / over`.
+    per_over: f64,
     repeat: Option<f64>,
 }
 
@@ -195,7 +198,7 @@ impl Duty {
         Duty {
             from: duty.from,
             span: duty.to - duty.from,
-            over: duty.over.unwrap_or_else(|| whole(layer)),
+            per_over: 1.0 / duty.over.unwrap_or_else(|| whole(layer)),
             repeat: layer.repeat,
         }
     }
@@ -204,26 +207,41 @@ impl Duty {
         if self.span == 0.0 {
             return self.from;
         }
-        let share = (local(time, self.repeat) / self.over).min(1.0);
+        let share = (local(time, self.repeat) * self.per_over).min(1.0);
         self.from + share * self.span
     }
 }
 
-/// How far the exponential fall goes before it is brought to exactly zero: 60 dB, `ln(1000)`.
-const FALL: f64 = 6.907_755_278_982_137;
+// `FALL`, how far the exponential fall goes before it is brought to exactly zero (60 dB,
+// `ln(1000)`), and the fall's table, `FALLS` and `FLOOR`: made by `build.rs`.
+include!(concat!(env!("OUT_DIR"), "/fall.rs"));
+
+/// The exponential fall, `fallen` (0 to under 1) of the way through: `(e^(−FALL fallen) −
+/// e^−FALL) / (1 − e^−FALL)`, from 1 to 0. The table holds it at each 256th; the rest of the way,
+/// `e^−y` for a `y` under `FALL / 256`, is its series to `y⁴`: over by under `y⁵ / 120` (1.2e-10),
+/// so it still falls where one 256th meets the next.
+fn fall(fallen: f64) -> f64 {
+    let at = fallen * FALLS.len() as f64;
+    let whole = at as usize;
+    let y = (at - whole as f64) * (FALL / FALLS.len() as f64);
+    let rest = 1.0 - y * (1.0 - y * (0.5 - y * (1.0 / 6.0 - y * (1.0 / 24.0))));
+    FALLS[whole] * rest - FLOOR
+}
 
 /// A layer's gain at a moment (the envelope and the tremolo), and the layer's level.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Envelope {
     attack: f64,
+    /// `1 / attack`.
+    per_attack: f64,
     /// `attack + hold`: when the fall starts.
     full_until: f64,
     decay: f64,
+    /// `1 / decay`.
+    per_decay: f64,
     /// `attack + hold + decay`: the layer's length.
     length: f64,
     curve: Curve,
-    /// `e^-FALL`: where the exponential would be at the end, taken off so the end is zero.
-    floor: f64,
     tremolo: Option<Tremolo>,
     /// The layer's level as a linear gain.
     level: f64,
@@ -236,11 +254,12 @@ impl Envelope {
     pub(crate) fn new(layer: &Layer) -> Envelope {
         Envelope {
             attack: layer.attack,
+            per_attack: 1.0 / layer.attack,
             full_until: layer.attack + layer.hold,
             decay: layer.decay,
+            per_decay: 1.0 / layer.decay,
             length: layer.length(),
             curve: layer.curve,
-            floor: libm::exp(-FALL),
             tremolo: layer.tremolo,
             level: libm::pow(10.0, layer.level / 20.0),
             release: None,
@@ -273,25 +292,24 @@ impl Envelope {
     }
 
     /// The envelope alone, 0 to 1: zero at the layer's first moment and from its last one on.
-    /// A stage is found by comparing `time` with its bounds; only `attack` and `decay` divide,
-    /// and neither can be zero.
+    /// A stage is found by comparing `time` with its bounds.
     pub(crate) fn shape(&self, time: f64) -> f64 {
         if let Some(release) = self.release {
             return self.note_shape(time, release);
         }
         if time < self.attack {
-            return time / self.attack;
+            return time * self.per_attack;
         }
         if time < self.full_until {
             return 1.0;
         }
-        let fallen = (time - self.full_until) / self.decay;
+        let fallen = (time - self.full_until) * self.per_decay;
         if time >= self.length || fallen >= 1.0 {
             return 0.0;
         }
         match self.curve {
             Curve::Linear => 1.0 - fallen,
-            Curve::Exp => (libm::exp(-FALL * fallen) - self.floor) / (1.0 - self.floor),
+            Curve::Exp => fall(fallen),
         }
     }
 
@@ -300,7 +318,7 @@ impl Envelope {
     fn note_shape(&self, time: f64, release: f64) -> f64 {
         let rise = |time: f64| {
             if time < self.attack {
-                time / self.attack
+                time * self.per_attack
             } else {
                 1.0
             }
@@ -308,14 +326,14 @@ impl Envelope {
         if time < release {
             return rise(time);
         }
-        let fallen = (time - release) / self.decay;
+        let fallen = (time - release) * self.per_decay;
         if time >= self.length || fallen >= 1.0 {
             return 0.0;
         }
         let from = rise(release);
         match self.curve {
             Curve::Linear => from * (1.0 - fallen),
-            Curve::Exp => from * ((libm::exp(-FALL * fallen) - self.floor) / (1.0 - self.floor)),
+            Curve::Exp => from * fall(fallen),
         }
     }
 
