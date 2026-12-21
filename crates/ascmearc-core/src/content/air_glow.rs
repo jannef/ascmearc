@@ -2,9 +2,9 @@
 //! gas, or falling snow on a cell, how much such air dims what lies in it, and how much of the
 //! light that falls in it it glows with.
 //!
-//! The client sends the density, the GPU draws the fog (`crates/ascmearc/src/ui/air_glow.rs`,
-//! docs/dev/rendering.md "The effects, one line each"). Presentation only: no rule reads it, so it is
-//! not in the content fingerprint.
+//! The client sends what the player perceives of it, the GPU spreads it and draws the fog
+//! (`crates/ascmearc/src/ui/air_glow.rs`, docs/dev/rendering.md "The effects, one line each").
+//! Presentation only: no rule reads it, so it is not in the content fingerprint.
 //!
 //! Load-time checks: every zone kind, weather, and terrain exists and is named once; every
 //! density is 0 to 1, `dim` and `glow` finite and not below 0, and a terrain's `reach` at most
@@ -16,7 +16,8 @@ use crate::weather::Weather;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// The farthest a terrain's air reaches past its own cell, in cells.
+/// The farthest a terrain's air reaches past its own cell, in cells (`solid.wgsl`'s `spread`
+/// counts on it).
 pub const MOST_REACH: u8 = 3;
 
 /// The air's numbers: its colour, how it dims and glows, and what fills it.

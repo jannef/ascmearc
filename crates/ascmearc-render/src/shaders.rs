@@ -333,16 +333,20 @@ mod tests {
         use super::super::pipelines::SOLID_ENTRIES;
         let source = solid();
         let (module, info) = compile_with_info("solid", &source);
-        assert_eq!(entry_points(&module), ["fullscreen", "field"]);
-        let uses = info.get_entry_point(1);
-        let read: Vec<u32> = (module.global_variables.iter())
-            .filter(|(handle, _)| !uses[*handle].is_empty())
-            .filter_map(|(_, global)| global.binding.as_ref())
-            .filter(|at| at.group == 1)
-            .map(|at| at.binding)
-            .collect();
+        assert_eq!(entry_points(&module), ["fullscreen", "spread", "field"]);
+        let read = |i| -> Vec<u32> {
+            let uses = info.get_entry_point(i);
+            (module.global_variables.iter())
+                .filter(|(handle, _)| !uses[*handle].is_empty())
+                .filter_map(|(_, global)| global.binding.as_ref())
+                .filter(|at| at.group == 1)
+                .map(|at| at.binding)
+                .collect()
+        };
         let laid: Vec<u32> = SOLID_ENTRIES.iter().map(|e| e.binding).collect();
-        assert_eq!(read, laid);
+        // The spread's layout is the field's first two; it reads only the cells of them.
+        assert_eq!(read(1), [laid[1]]);
+        assert_eq!(read(2), laid);
         let packed = bytes::solid([0.0; 2], [0; 2]);
         let (members, span) = layout(&module, "SolidParams");
         let fields: Vec<_> = (packed.fields.iter())

@@ -206,3 +206,73 @@ fn a_lone_solid_cell_takes_no_edge() {
     };
     assert!(row[10..20].iter().all(|&p| p == row[10]), "{row:?}");
 }
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_terrains_air_spreads_the_way_air_goes_onto_the_cells_in_sight() {
+    // `#` a wall in sight, `.` open floor in sight, `,` out of sight, `F` and `f` a fire in and
+    // out of sight, its air 0.6 thinning to none one cell past its reach of 2; and the air each
+    // cell should hold, by the shortest way there through open cells (1 straight, √2 diagonal).
+    let thin = |far: f32| (0.6 * (1.0 - far / 3.0) * 255.0).round() as u8;
+    let scenes = [
+        // Down from the fire, then round the wall's end diagonally; not on past the reach,
+        // not into the wall, not onto the cell out of sight, not on the fire's own cell.
+        (
+            ["f#..", ".#..", "...,"],
+            [
+                [0, 0, 0, 0],
+                [thin(1.0), 0, 0, 0],
+                [thin(2.0), thin(1.0 + 2f32.sqrt()), 0, 0],
+            ],
+        ),
+        // On its own cell in sight, and through a cell out of sight, which holds none.
+        (
+            ["F,.#", "#..#", "####"],
+            [
+                [thin(0.0), 0, thin(2.0), 0],
+                [0, thin(2f32.sqrt()), thin(1.0 + 2f32.sqrt()), 0],
+                [0; 4],
+            ],
+        ),
+        // Never between two walls that meet at a corner.
+        (
+            ["F#..", "#...", "...."],
+            [[thin(0.0), 0, 0, 0], [0; 4], [0; 4]],
+        ),
+    ];
+    for (rows, held) in scenes {
+        let cell = |x: u32, y: u32| rows[y as usize].as_bytes()[x as usize];
+        let word = |c| {
+            let fire = c == b'F' || c == b'f';
+            let density = if fire { 0.6 } else { 0.0 };
+            ascmearc_engine::air_word(density, 2, c != b'#', c != b',' && c != b'f')
+        };
+        let cells = (0..3).flat_map(|y| (0..4).map(move |x| (x, y)));
+        let spread = baked(Solid {
+            size: [4, 3],
+            cells: cells
+                .clone()
+                .map(|(x, y)| u8::from(cell(x, y) == b'#'))
+                .collect(),
+            air_spread: cells.map(|(x, y)| word(cell(x, y))).collect(),
+            ..Solid::default()
+        });
+        let given = made(
+            4,
+            3,
+            |x, y| cell(x, y) == b'#',
+            |x, y| held[y as usize][x as usize],
+        );
+        let (Some(spread), Some(given)) = (spread, given) else {
+            return;
+        };
+        for (x, y) in (0..3 * SOLID_TEXELS).flat_map(|y| (0..4 * SOLID_TEXELS).map(move |x| (x, y)))
+        {
+            let (s, g) = (spread(x, y)[1], given(x, y)[1]);
+            assert!(
+                (s - g).abs() <= 1.0 / 255.0,
+                "{rows:?} at texel {x}, {y}: {s} {g}"
+            );
+        }
+    }
+}
