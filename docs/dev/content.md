@@ -99,7 +99,7 @@ entry may place:
 - a `name` and `note` for the place on its cell, a `ground`, `secret = true` on a door, and a
   `flow` on running water (presentation only: no rule reads it).
 
-A level file may give `arrival`, `below` and `storey` (a floor above the ground, `world.md`), and
+A level file may give `arrival`, `below` and `storey` (a floor above the ground, `world.md`), `ground_noise` (0 to 10, default 1: how far the ground colour profiles lean, presentation only), and
 a vault file `turns = false` and a `danger = { from, to }` range. Burial grounds: `world.md`.
 
 ## Presentation tables

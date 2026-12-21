@@ -6,8 +6,10 @@
 use crate::frontend::GROUND_PROFILES;
 use ascmearc_core::content::{Content, TerrainId};
 
-/// The shader's table: two rows a profile, in the file's order.
-pub(super) fn rows(content: &Content) -> [[f32; 4]; 2 * GROUND_PROFILES] {
+/// The shader's table: two rows a profile, in the file's order, each factor `strength` times as far
+/// from 1 as the file has it (a level's `ground_noise`), never below 0.
+pub(super) fn rows(content: &Content, strength: f32) -> [[f32; 4]; 2 * GROUND_PROFILES] {
+    let lean = |c: f32| (1.0 + (c - 1.0) * strength).max(0.0);
     let mut rows = [[0.0; 4]; 2 * GROUND_PROFILES];
     for (k, n) in content
         .ground_noise()
@@ -15,7 +17,7 @@ pub(super) fn rows(content: &Content) -> [[f32; 4]; 2 * GROUND_PROFILES] {
         .take(GROUND_PROFILES)
         .enumerate()
     {
-        let ([r, g, b], [r2, g2, b2]) = (n.low, n.high);
+        let ([r, g, b], [r2, g2, b2]) = (n.low.map(lean), n.high.map(lean));
         (rows[2 * k], rows[2 * k + 1]) = ([r, g, b, n.fine], [r2, g2, b2, 0.0]);
     }
     rows

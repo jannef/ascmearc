@@ -499,7 +499,10 @@ fn draw_map(
     let covered = &key.covered;
     let content = view.content();
     let snow_def = content.climate().snow();
-    grid.ground = ground_noise::rows(content);
+    let strength = content
+        .level(view.level_id())
+        .map_or(1.0, |level| level.ground_noise());
+    grid.ground = ground_noise::rows(content, strength);
     let (ox, oy) = (grid.level_origin.x, grid.level_origin.y);
     // How far below the ground lies: the depth blur of the cells drawn from it.
     let storey = view.below_level().map_or(0, |(_, storey)| storey);

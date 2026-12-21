@@ -145,10 +145,11 @@ struct ShadowOut {
     @location(2) @interpolate(flat) slot: u32,
     // How long its shadow is, in cells.
     @location(3) @interpolate(flat) long: f32,
-    // Its first and last strips with ink on a side that joins, and whether each side across the
-    // shadow joins a caster beside it (`shade_at`).
+    // Its first and last strips with ink on a side that joins, whether each side across the
+    // shadow joins a caster beside it, and the way along the run there (`shade_at`).
     @location(4) @interpolate(flat) outer: vec2<i32>,
     @location(5) @interpolate(flat) joined: vec2<u32>,
+    @location(6) @interpolate(flat) slope: vec2<f32>,
 }
 
 // The group whose shadows from the sky cell `s` of the solid cells joins (0 for none).
@@ -199,16 +200,22 @@ fn shadow_vertex(
     let side = side_of(way);
     // A side of a shadow that joins does where any of its eight neighbours half a cell or more
     // across it that way joins its group too: abreast, or a step along (plants staggered side
-    // by side), whatever the sun's way.
+    // by side), whatever the sun's way. The run goes on toward that neighbour `slope` cells along
+    // the way a cell across (of several on one side, the one nearest abreast).
     out.joined = vec2(0u);
+    var slope = vec2(9.0);
     let group = join_group(c);
     for (var k = 0; k < 9 && group != 0u; k++) {
         let d = vec2(k % 3, k / 3) - vec2(1);
         let t = dot(vec2<f32>(d), side);
         if abs(t) >= 0.5 && join_group(c + d) == group {
-            out.joined = max(out.joined, select(vec2(1u, 0u), vec2(0u, 1u), t > 0.0));
+            let here = select(vec2(true, false), vec2(false, true), t > 0.0);
+            out.joined = max(out.joined, vec2<u32>(here));
+            let s = vec2(dot(vec2<f32>(d), way) / t);
+            slope = select(slope, s, here & (abs(s) < abs(slope)));
         }
     }
+    out.slope = select(vec2(0.0), slope, out.joined != vec2(0u));
     out.outer = vec2(0, i32(STRIPS) - 1);
     if any(out.joined != vec2(0u)) {
         out.outer = select(out.outer, inked_strips(out.slot), out.joined != vec2(0u));
@@ -222,7 +229,9 @@ fn shadow_vertex(
     // its middle.
     let ahead = 0.5 * (along.y - along.x);
     let side_reach = INK_WIDE + 0.5 * (across.y - across.x);
-    let a = select(along.x - PENUMBRA_MOST, along.y + long + ahead, (vertex & 1u) != 0u);
+    // As far again as a run's slope moves its strips past a joining side's ink.
+    let run = max(abs(out.slope.x), abs(out.slope.y)) * (across.y - across.x + PENUMBRA_MOST);
+    let a = select(along.x - PENUMBRA_MOST - run, along.y + long + ahead + run, (vertex & 1u) != 0u);
     let u = select(across.x - side_reach, across.y + side_reach, (vertex & 2u) != 0u);
     let point = corner + way * a + side * u;
     out.local = vec2(a, u);
@@ -298,8 +307,10 @@ fn penumbra(a: f32) -> f32 {
 // side where the cell beside it joins too (`joined`), the strip there with ink (`outer`) runs on
 // over the font's margin to its cell's side and past it for the penumbra: two plants side by
 // side cast one shadow, with no pale seam between their inks and no two half penumbras meeting
-// at their cells' edge. A thing alone, or beside what does not join, keeps its ink's width.
-fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer: vec2<i32>, joined: vec2<u32>) -> f32 {
+// at their cells' edge. That strip runs on along the run (`slope`), not straight across the way,
+// so a run's band is edged along it with the sun aslant, not toothed at each cell. A thing alone,
+// or beside what does not join, keeps its ink's width.
+fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer: vec2<i32>, joined: vec2<u32>, slope: vec2<f32>) -> f32 {
     let across = square_span(side_of(shadow_params.way));
     let width = (across.y - across.x) / f32(STRIPS);
     let lo = (local.y - soft - across.x) / width;
@@ -309,8 +320,12 @@ fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer:
     let end = min(hi, select(f32(STRIPS), f32(STRIPS) + past, joined.y != 0u));
     var shade = 0.0;
     for (var i = i32(floor(start)); f32(i) < end; i++) {
-        let cover = min(end, f32(i + 1)) - max(start, f32(i));
-        shade += cover * strip_shade(slot, clamp(i, outer.x, outer.y), local.x, long, tall);
+        let near = max(start, f32(i));
+        let far = min(end, f32(i + 1));
+        let middle = 0.5 * (near + far);
+        let past_ink = (middle - clamp(middle, f32(outer.x) + 0.5, f32(outer.y) + 0.5)) * width;
+        let shift = past_ink * select(slope.y, slope.x, past_ink < 0.0);
+        shade += (far - near) * strip_shade(slot, clamp(i, outer.x, outer.y), local.x - shift, long, tall);
     }
     return shade / (hi - lo);
 }
@@ -322,7 +337,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     if any(s < vec2(0)) || any(s >= vec2<i32>(textureDimensions(solid_cells))) || walled(s) {
         discard;
     }
-    var shade = shade_at(in.local, in.slot, in.long, penumbra(in.local.x), 0.0, in.outer, in.joined);
+    var shade = shade_at(in.local, in.slot, in.long, penumbra(in.local.x), 0.0, in.outer, in.joined, in.slope);
     // The ink of a thing standing there is one surface: the shadow is read once for the whole of
     // it, at its cell's middle over its cell's width, so it takes the share of its width the shadow
     // covers, all of its ink alike, and the shadow's top is under it in the sun.
@@ -335,7 +350,7 @@ fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
             let way = shadow_params.way;
             let to_middle = vec2<f32>(cell) + 0.5 - in.grid;
             let middle = in.local + vec2(dot(to_middle, way), dot(to_middle, side_of(way)));
-            shade = mix(shade, shade_at(middle, in.slot, in.long, INK_WIDE, tall, in.outer, in.joined), ink);
+            shade = mix(shade, shade_at(middle, in.slot, in.long, INK_WIDE, tall, in.outer, in.joined, in.slope), ink);
         }
     }
     if shade <= 0.0 {
