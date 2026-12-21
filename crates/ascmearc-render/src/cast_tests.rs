@@ -542,6 +542,24 @@ fn staggered_things_side_by_side_cast_one_shadow() {
 
 #[test]
 #[ignore = "renders a frame: run locally with --ignored"]
+fn a_run_with_the_sun_aslant_casts_a_band_edged_along_the_run() {
+    // Two fence posts (small squares) abreast in the second row, the sun in the south-west: their
+    // joined shadow starts along the posts' feet, so the ground below their feet between them is
+    // lit, not shaded in a tooth running from a post's corner straight across the sun's way.
+    let post = slot(|x, y| (3..7).contains(&x) && (3..7).contains(&y));
+    let more = |frame: &mut Frame| {
+        receiver_at(frame, [0, 1], 8 | CAST_JOIN);
+        frame.map.cells.as_mut().expect("cells").glyphs[4 * COLS as usize] = 1;
+    };
+    let Some(picture) = drawn_with(&post, ([1, 1], 8 | CAST_JOIN), [1.0, -1.0], more) else {
+        return;
+    };
+    let (gap, lit) = (red(&picture, 9, 18), red(&picture, 5, 38));
+    assert!(gap.abs_diff(lit) <= 4, "below the gap {gap}, lit {lit}");
+}
+
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
 fn a_full_shadow_beside_a_casters_cell_is_even_up_to_its_edge() {
     // A block's shadow north over the middle column, beside a left column of casters (trees: solid,
     // standing, blank glyphs) the game shades whole. A shadow takes its share of the grid's light
