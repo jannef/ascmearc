@@ -32,8 +32,8 @@ pub use layers::{
     CAST_DROP, CAST_JOIN, Cells, CloudShadows, Console, ConsoleParams, CreatureShadows,
     FIELD_LIGHT_SCALE, Flicker, GRID_ANIMS, GROUND_PROFILES, GridAnim, GridAnims, Light,
     LightCells, LightEase, LightMode, LightParams, MAP_SPAN_MOST, MAX_LIGHTS, MapTexel, PointLight,
-    SDF_EDGE, SDF_RANGE, SHEEN_LOOK, SOLID_MARGIN, SkyShadow, Solid, TILTED_ALPHA, creature_byte,
-    field_light_bytes,
+    SDF_EDGE, SDF_RANGE, SHEEN_LOOK, SOLID_MARGIN, SkyShadow, Solid, TILTED_ALPHA, air_word,
+    creature_byte, field_light_bytes,
 };
 pub use particles::{CellMask, EmitterRow, KindRow, ParticleDraw, ParticleParams, Particles};
 pub use quads::{

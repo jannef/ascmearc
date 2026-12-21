@@ -549,11 +549,11 @@ fn draw_map(
             };
             u8::from(solid)
         });
-        let air = if fog {
+        let (air, air_spread) = if fog {
             let at = grid.level_origin - glam::IVec2::splat(margin);
             air_glow::of_view(view, &key.fire, at, glam::UVec2::from(size))
         } else {
-            Vec::new()
+            Default::default()
         };
         // What the glyphs cast (`casts::cast`), with the corner shadows; the creatures' are
         // placed each frame (`place_creature_shadows`).
@@ -576,6 +576,7 @@ fn draw_map(
             size,
             cells: cells.collect(),
             air,
+            air_spread,
             casts,
             height_noise,
             creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
@@ -1362,6 +1363,7 @@ pub(crate) fn hoard() -> ascmearc_core::World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::frontend::air_word;
     use crate::render::console::CellAnim;
     use ascmearc_core::content::CombatStance;
     use ascmearc_core::content::Content;
@@ -2265,25 +2267,33 @@ mod tests {
             grid.console.resize(7, 3);
             draw_map(&mut grid, &view, &anims, &key, true, false);
             let brazier = view.content().terrain_id("brazier").unwrap();
-            let air = view
-                .content()
-                .air_glow()
-                .terrain(brazier)
-                .map(|t| t.density);
-            (grid, air.expect("a brazier's smoke holds air"))
+            let def = view.content().terrain(brazier);
+            let air = view.content().air_glow().terrain(brazier);
+            let air = air.expect("a brazier's smoke holds air");
+            let word = air_word(
+                air.density,
+                air.reach,
+                def.walkable || def.transparent,
+                true,
+            );
+            (grid, word)
         };
         assert_eq!(sent("bb", false).0.solid, None, "the effects off");
-        let (grid, density) = sent("bb", true);
+        let (grid, brazier) = sent("bb", true);
         assert!(!grid.shadows, "corner shadows stay off");
         assert!(grid.air.is_some(), "the fog is on");
         let solid = grid.solid.expect("the cells, for the air");
         let margin = crate::frontend::SOLID_MARGIN;
         let at = |x: u32, y: u32| ((y + margin) * solid.size[0] + x + margin) as usize;
         assert_eq!(solid.cells[at(0, 1)], 1, "a wall, which stops the air");
-        assert_eq!(solid.air[at(0, 1)], 0, "a wall holds none");
-        assert_eq!(solid.air[at(1, 1)], (density * 255.0).round() as u8);
+        assert_eq!(
+            solid.air_spread[at(0, 1)],
+            air_word(0.0, 0, false, true),
+            "a wall: shut"
+        );
+        assert_eq!(solid.air_spread[at(1, 1)], brazier);
         let (clear, _) = sent("..", true);
-        assert!(clear.solid.expect("the cells").air.is_empty());
+        assert!(clear.solid.expect("the cells").air_spread.is_empty());
         assert_eq!(clear.air, None, "clear air: no fog");
     }
 

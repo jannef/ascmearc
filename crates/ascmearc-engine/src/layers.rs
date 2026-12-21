@@ -180,8 +180,11 @@ pub struct Solid {
     pub size: [u32; 2],
     /// A byte a cell, not 0 where the cell is solid.
     pub cells: Vec<u8>,
-    /// A byte a cell, the air's density on it (255 the thickest), or empty for clear air.
+    /// A byte a cell, the density of the cell's own air (255 the thickest), or empty for none.
     pub air: Vec<u8>,
+    /// A word a cell for the air a terrain gives, which the GPU spreads ([`air_word`]); empty
+    /// for none.
+    pub air_spread: Vec<u16>,
     /// A byte a cell, what the glyph the map console draws there casts, as the
     /// player perceives it; empty for none. The low five bits: how tall it stands for the sun's
     /// and the moons' shadows, in quarter cells (0 casts none: a wall's are the game's, whole
@@ -209,6 +212,17 @@ pub const CAST_DROP: u8 = 128;
 /// [`Solid::casts`]: a shadow's join group, 1 to 3 times this (0 for none): it joins a
 /// neighbour's of the same group (plants', or a fence's run).
 pub const CAST_JOIN: u8 = 32;
+
+/// [`Solid::air_spread`]'s word for a cell whose terrain gives air of `density` (0 to 1) that
+/// reaches `reach` cells past it (at most 3), thinning evenly to none one cell beyond; `open`
+/// where air passes the cell, `seen` where it is in sight and so holds what reaches it
+/// (`solid.wgsl`'s `spread` reads it).
+pub fn air_word(density: f32, reach: u8, open: bool, seen: bool) -> u16 {
+    (density.clamp(0.0, 1.0) * 4095.0).round() as u16
+        | u16::from(reach.min(3)) << 12
+        | u16::from(open) << 14
+        | u16::from(seen) << 15
+}
 
 /// [`Solid::creatures`]' byte for a creature drawn `offset` cells from its cell's middle (each
 /// way within half a cell; held to seven sixteenths).
