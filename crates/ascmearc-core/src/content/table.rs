@@ -172,10 +172,12 @@ impl<T: Record> Table<T> {
         });
     }
 
-    /// The next rows of the ids [`Table::name`] gave, in that order.
+    /// The next rows of the ids [`Table::name`] gave, in that order. A row whose id the first
+    /// pass numbered elsewhere is a loader bug that would misnumber every id after it, so it
+    /// panics in every build, not only in debug.
     pub(super) fn fill(&mut self, rows: impl IntoIterator<Item = T>) {
         for row in rows {
-            debug_assert_eq!(self.id(row.id()).map(T::Id::index), Some(self.rows.len()));
+            assert_eq!(self.id(row.id()).map(T::Id::index), Some(self.rows.len()));
             self.rows.push(row);
         }
     }
