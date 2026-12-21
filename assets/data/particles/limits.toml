@@ -22,14 +22,22 @@ custom = 256            # particles of the CPU path (4096)
 
 # The player's graphics quality: each choice scales the frame's four (`scale`, 0.01 to 16) and
 # cuts `then` chains at its depth (`chain_depth`, 0 to 6; left out, or more than the content's
-# above: the content's).
+# above: the content's). It also says which costly passes are drawn, whatever the player's own
+# switches (each left out: drawn): `glow` (bloom), `distortion` (heat haze, warp, frost), `frost`
+# (the menus' frosted glass alone), and `light`, the most light drawn ("flat": the game's light
+# as it is, with no shadows; "basic"; left out, "dynamic": as the lighting setting says).
 [limits.quality.low]
 scale = 0.25
 chain_depth = 1         # the first follow-up only
+glow = false
+distortion = false
+light = "flat"
 
 [limits.quality.medium]
 scale = 1.0
 chain_depth = 2
+frost = false
+light = "basic"
 
 [limits.quality.max]
 scale = 4.0

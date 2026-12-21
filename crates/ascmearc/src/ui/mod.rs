@@ -147,7 +147,9 @@ use ascmearc_core::ability::Ability;
 use ascmearc_core::blood::Stain;
 use ascmearc_core::burden::Burden;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::{Content, LevelKind, ObjectId, TerrainId, ZoneKind, data_line};
+use ascmearc_core::content::{
+    Content, LevelKind, ObjectId, ParticleLimits, TerrainId, ZoneKind, data_line,
+};
 use ascmearc_core::hunger::Hunger;
 use ascmearc_core::lang::{Arg, Entry};
 use ascmearc_core::object::Stack;
@@ -205,6 +207,7 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
     let Shown {
         game,
         stack,
+        limits,
         mode,
         settings,
         bindings,
@@ -247,7 +250,7 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
                 shown.dev,
             );
         }
-        stack.draw(console, settings, bindings);
+        stack.draw(console, settings, bindings, limits);
     }
     // New text settles from a touch brighter (`settle.rs`), every frame it runs.
     let covered = !stack.is_empty();
@@ -268,6 +271,8 @@ pub(crate) fn draw(shown: &Shown, drawn: &mut Drawn, console: &mut Console) {
 pub(crate) struct Shown<'a> {
     pub game: Option<&'a Tracked<Game>>,
     pub stack: &'a Tracked<ScreenStack>,
+    /// What each graphics quality draws (the Settings screen's rows say what it leaves out).
+    pub limits: &'a ParticleLimits,
     pub mode: &'a Tracked<InputMode>,
     pub settings: &'a Tracked<Settings>,
     pub bindings: &'a Tracked<Bindings>,
@@ -373,7 +378,7 @@ struct MapKey {
     fire: Vec<(Pos, TerrainId)>,
     /// Whether the light's effects are drawn: the fog (`air_glow.rs`) and the
     /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
-    /// switch, above the lowest graphics quality.
+    /// switch, in light that is not flat.
     light_fx: bool,
 }
 

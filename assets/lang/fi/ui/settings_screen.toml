@@ -297,9 +297,17 @@ text = "Perus"
 of = "be7cd1"
 text = "Perus (esiasetus)"
 
+[lighting_basic_quality]
+of = "48ae26"
+text = "Perus (laatu)"
+
 [lighting_dynamic]
 of = "ba544c"
 text = "Dynaaminen"
+
+[lighting_flat_quality]
+of = "fd35ed"
+text = "Tasainen (laatu)"
 
 [lighting_help]
 of = "ac6a61"
@@ -328,6 +336,10 @@ text = "Pois"
 [off_preset]
 of = "40277e"
 text = "Pois (esiasetus)"
+
+[off_quality]
+of = "891a3f"
+text = "Pois (laatu)"
 
 [on]
 of = "4dfc30"

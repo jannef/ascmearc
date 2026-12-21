@@ -303,6 +303,15 @@ cases! {
         keys: Some("3 Enter Down"),
         ..BASE
     },
+    // The graphics quality turned down to Low, then the Effects page: the rows whose passes
+    // Low does not draw are locked and say so (greyed, as the preset's).
+    settings_screen_effects_low: Case {
+        name: "settings-screen-effects-low",
+        actions: "wait",
+        screen: Some("settings"),
+        keys: Some("2 Down Left Left Esc 3"),
+        ..BASE
+    },
     // The Sound page (docs/design/audio.md §7): the Interface volume turned down a step, its
     // help below.
     settings_screen_sound: Case {
