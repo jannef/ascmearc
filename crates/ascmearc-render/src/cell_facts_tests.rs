@@ -3,7 +3,7 @@
 //! reading back what the client sent, off the planes nothing.
 
 use super::*;
-use crate::shaders::CELL_FACTS;
+use crate::shaders::FACTS as CELL_FACTS;
 use crate::shaders::tests::{compile, layout, shader_uint};
 use ascmearc_engine::{CellMask, Light};
 use std::mem::offset_of;

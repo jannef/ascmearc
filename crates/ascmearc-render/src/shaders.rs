@@ -12,7 +12,7 @@ const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
 /// What the GPU knows about a cell, as the client sends it: its planes and their accessors, with
 /// the light flags' binding where every module but bloom's binds them (bloom.wgsl declares its
 /// own).
-pub(super) const CELL_FACTS: &str = concat!(
+pub(super) const FACTS: &str = concat!(
     include_str!("cell_facts.wgsl"),
     "@group(1) @binding(9) var<storage, read> flag_facts: WordPlane;\n",
 );
@@ -65,7 +65,7 @@ pub(super) fn console() -> String {
         return join(&[
             FRAME,
             FULLSCREEN,
-            CELL_FACTS,
+            FACTS,
             LIGHT_TABLE,
             LIGHTING,
             SIGHT,
@@ -80,7 +80,7 @@ pub(super) fn console() -> String {
     join(&[
         FRAME,
         FULLSCREEN,
-        CELL_FACTS,
+        FACTS,
         LIGHT_TABLE,
         LIGHTING,
         SIGHT,
@@ -104,7 +104,7 @@ thread_local! {
 pub(super) fn free_glyph() -> String {
     join(&[
         FRAME,
-        CELL_FACTS,
+        FACTS,
         LIGHT_TABLE,
         LIGHTING,
         SDF,
@@ -118,29 +118,22 @@ pub(super) fn free_glyph() -> String {
 /// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
 /// shadows').
 pub(super) fn sky_shadow() -> String {
-    join(&[
-        FRAME,
-        FULLSCREEN,
-        CELL_FACTS,
-        LIGHT_TABLE,
-        NOISE,
-        SKY_SHADOW,
-    ])
+    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, NOISE, SKY_SHADOW])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
 pub(super) fn compose_light() -> String {
-    join(&[FRAME, FULLSCREEN, CELL_FACTS, LIGHT_TABLE, COMPOSE_LIGHT])
+    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, COMPOSE_LIGHT])
 }
 
 /// The solid field's pass: `fullscreen` and `field`.
 pub(super) fn solid() -> String {
-    join(&[FRAME, FULLSCREEN, CELL_FACTS, SOLID])
+    join(&[FRAME, FULLSCREEN, FACTS, SOLID])
 }
 
 /// The glow: `vertex` and `fragment`.
 pub(super) fn glow() -> String {
-    join(&[FRAME, CELL_FACTS, SIGHT, GLOW])
+    join(&[FRAME, FACTS, SIGHT, GLOW])
 }
 
 /// The tint: `fullscreen` and `fragment`.
@@ -161,7 +154,7 @@ pub(super) fn frost() -> String {
 
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
-    join(&[FRAME, CELL_FACTS, LIGHT_TABLE, LIGHTING, PARTICLES])
+    join(&[FRAME, FACTS, LIGHT_TABLE, LIGHTING, PARTICLES])
 }
 
 #[cfg(test)]
