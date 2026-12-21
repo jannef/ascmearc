@@ -8,6 +8,7 @@ snow_hides = 5
 fg = "#9a9cf4"
 bg = "#1a2a16"
 noise = "lush"
+petals = true
 step_noise = 70
 
 # In bloom from the mouse-ear through summer, fading in the ruska, withered stalks from the

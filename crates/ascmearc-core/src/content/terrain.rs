@@ -126,6 +126,10 @@ pub(super) struct TerrainSpec {
     /// `data/ground_noise.toml` by name; none by default.
     #[serde(default)]
     pub noise: Option<Ref<GroundNoise>>,
+    /// Presentation-only: its glyph keeps its hue under the noise, only lightening and
+    /// darkening (a flower's petals); default false.
+    #[serde(default)]
+    pub petals: bool,
     /// Presentation-only: how shiny its glyph is, 0 (matte, the default) to 1.
     #[serde(default)]
     pub shine: f32,
@@ -484,7 +488,7 @@ impl Seasons {
 /// fields (`console.wgsl`'s `ground_noise`), keyed to level position: its background's linear
 /// colour is multiplied by `low` where the noise is low, by `high` where it is high, and by a
 /// blend between (dry and lush grass, dry and wet earth, clean and sooty stone); its glyph's by
-/// that blend's brightness only. The noise is the broad field, with `fine` of the fine one
+/// the blend at its cell's middle, or by that blend's brightness only for petals. The noise is the broad field, with `fine` of the fine one
 /// blended in.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -538,6 +542,8 @@ pub struct TerrainDef {
     pub variants: Vec<char>,
     /// Presentation-only: how the map varies its colours over the land; `None` never.
     pub noise: Option<Ref<GroundNoise>>,
+    /// Presentation-only: its glyph keeps its hue under the noise (a flower's petals).
+    pub petals: bool,
     /// Presentation-only: how shiny its glyph is, 0 (matte) to 1 (ice, wet stone): the painted
     /// highlights on it (docs/dev/rendering.md "Painted highlights").
     pub shine: f32,

@@ -844,7 +844,7 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) 
     let wall = !def.transparent;
     // The terrain's own glyph varies as it; a feature's background as the ground it stands on.
     let fg_noise = match f.over.is_none() && f.top.is_none() && f.own.is_none() {
-        true => ground_noise::of(content, f.terrain),
+        true => ground_noise::of(content, f.terrain) | if def.petals { PETALS } else { 0 },
         false => 0,
     };
     let mut bg_noise = match def.ground {
@@ -877,6 +877,9 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) 
         [snowed[0], snowed[1], fg_noise, bg_noise],
     )
 }
+
+/// The glyph's noise byte's flag for petals (`frontend::Cells::ground`).
+const PETALS: u8 = 0x80;
 
 /// Remembered terrain: dim and desaturated, so it never reads as "in view" (visible terrain in
 /// the dark stays a little brighter; see `ascmearc_shade::TERRAIN_FLOOR`).

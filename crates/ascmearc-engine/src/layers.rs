@@ -87,8 +87,8 @@ pub struct Cells {
     /// glyph: 0 the glyph stands out of it with a little snow on top, 1 to 254 how deep the
     /// ground's glyph is buried (its colour drifts toward the snow's shade), 255 left as it is
     /// (what the player acts on or finds the way by). Then the noise profile of its glyph's and of
-    /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none. Empty:
-    /// all none.
+    /// its background's colours ([`ConsoleParams::ground`]): the entry plus one, 0 none; the
+    /// glyph's with 128 added for petals, which keep their hue. Empty: all none.
     pub ground: Vec<u8>,
     /// The cells whose thing shines, raw facts the shaders paint from, in any order: each its
     /// column, its row, its shine (1 to 255, polished), and its facets, how many surfaces of it

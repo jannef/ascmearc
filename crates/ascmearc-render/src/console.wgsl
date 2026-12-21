@@ -190,6 +190,8 @@ fn level_noise(p: vec2<f32>) -> f32 {
 // between its two rows' factors.
 const GROUND_BROAD: f32 = 8.0;
 const GROUND_FINE: f32 = 2.5;
+// The glyph's profile byte's flag for petals (`ui::PETALS`).
+const PETALS: u32 = 0x80u;
 const GROUND_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
 
 fn ground_noise(at: vec2<f32>, k: u32) -> vec3<f32> {
@@ -496,9 +498,13 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // In cell widths across and down from the level's origin, so patches are round on the screen.
     let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
     let at = (px / params.cell_size + vec2<f32>(params.level_origin)) * aspect;
-    // The glyph only lightens or darkens with its ground: a flower keeps its hue in a dry patch.
-    if ground.b > 0u {
-        fg *= dot(ground_noise(at, ground.b), vec3(1.0 / 3.0));
+    // A glyph varies with its ground as one colour, the noise at its cell's middle; petals
+    // (`PETALS`) only lighten or darken, so a flower keeps its hue in a dry patch.
+    let glyph_noise = ground.b & 0x7fu;
+    if glyph_noise > 0u {
+        let middle = (vec2<f32>(cell) + 0.5 + vec2<f32>(params.level_origin)) * aspect;
+        let f = ground_noise(middle, glyph_noise);
+        fg *= select(f, vec3(dot(f, vec3(1.0 / 3.0))), ground.b >= PETALS);
     }
     if ground.a > 0u {
         bg = vec4(bg.rgb * ground_noise(at, ground.a), bg.a);

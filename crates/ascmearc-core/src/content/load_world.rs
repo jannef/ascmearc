@@ -126,6 +126,7 @@ impl Content {
                 glyph: spec.glyph,
                 variants: spec.variants.chars().collect(),
                 noise: spec.noise,
+                petals: spec.petals,
                 shine: spec.shine,
                 facets: spec.facets,
                 fg: spec.fg,
