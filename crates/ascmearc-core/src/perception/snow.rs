@@ -17,15 +17,17 @@ pub(crate) struct SeenSnow {
     /// The pack's depth on open ground, in µm: a cell's share is taken of it as the rules take
     /// it (`snow::on_cell`), so look mode names the band a step is priced by.
     pub pack: u32,
-    /// The seen cells with a mark, in position order, each with its snow in mm.
-    pub marked: Vec<(Pos, u32)>,
+    /// The seen cells with a mark, in position order, each with its snow in mm and how far it
+    /// is packed ([`Cover::packed_share`]).
+    pub marked: Vec<(Pos, u32, u8)>,
 }
 
 impl SeenSnow {
-    /// The snow of seen cell `p` with a mark, in mm, if it has one.
-    pub fn marked_at(&self, p: Pos) -> Option<u32> {
-        let i = self.marked.binary_search_by_key(&p, |&(q, _)| q).ok()?;
-        Some(self.marked[i].1)
+    /// The snow of seen cell `p` with a mark, in mm, and how far it is packed, if it has one.
+    pub fn marked_at(&self, p: Pos) -> Option<(u32, u8)> {
+        let i = self.marked.binary_search_by_key(&p, |&(q, ..)| q).ok()?;
+        let (_, mm, packed) = self.marked[i];
+        Some((mm, packed))
     }
 }
 
@@ -54,8 +56,13 @@ pub(super) fn seen(v: &Viewing<'_>, seeing: &Seeing, cover: &Cover<'_>) -> Optio
         cells
     };
     cells.dedup();
+    let def = content.climate().snow();
     let marked = (cells.into_iter())
-        .map(|p| (p, crate::snow::on_cell(v.level, content, cover, p) / 1000))
+        .map(|p| {
+            let mm = crate::snow::on_cell(v.level, content, cover, p) / 1000;
+            let packed = def.map_or(0, |d| cover.packed_share(v.level.snow_marks.get(&p), d));
+            (p, mm, packed)
+        })
         .collect();
     Some(SeenSnow {
         snows,

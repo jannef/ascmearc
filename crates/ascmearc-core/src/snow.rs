@@ -186,6 +186,18 @@ impl Cover<'_> {
         (fresh + old, deep)
     }
 
+    /// How far the snow lying as `mark` makes it is packed, from the pack's density (0) to
+    /// `packed` (255): what shows a trail.
+    pub fn packed_share(&self, mark: Option<&Mark>, def: &SnowDef) -> u8 {
+        let (water, deep) = self.lying(mark);
+        let (pack, packed) = (u64::from(self.pack.density), u64::from(def.packed) * MILLI);
+        if deep == 0 || packed <= pack {
+            return 0;
+        }
+        let density = u64::from(water) * 1000 * MILLI / u64::from(deep);
+        (density.saturating_sub(pack).min(packed - pack) * 255 / (packed - pack)) as u8
+    }
+
     /// The mark a step at `now` leaves on snow lying as `mark` makes it: all its water, its
     /// density `tread` percent of the way to `packed`, so its depth falls with each step and
     /// never reaches zero. Snow falling in this hour is told apart from it again as fresh
@@ -383,5 +395,17 @@ mod tests {
         );
         // Cleared snow holds only what has fallen since, none here.
         assert_eq!(cover.lying(Some(&Mark::cleared(now))), (0, 0));
+        // How far it is packed from the pack's density toward `packed`.
+        let share = |mark: Option<&Mark>| cover.packed_share(mark, &d);
+        assert_eq!(share(None), 0, "as it fell");
+        assert_eq!(share(Some(&once)), (140 * 255 / 350) as u8);
+        assert_eq!(
+            share(Some(&Mark {
+                density: packed,
+                ..once
+            })),
+            255
+        );
+        assert_eq!(share(Some(&Mark::cleared(now))), 0, "none lies");
     }
 }

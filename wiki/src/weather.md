@@ -112,7 +112,8 @@ Every step into the snow packs it down: yours, and every creature's that walks. 
 that [flies](terrain.md#flying) leaves no track, and neither does an
 [incorporeal](creature-bodies.md#incorporeal-creatures) one. Each step presses the snow a little
 firmer (see the numbers above), so a busy path sinks lower with every step but never wears
-through to the ground. Packed snow is shallower, so it is quicker to
+through to the ground. Packed snow looks greyer and a little bluer than fresh snow, and darker
+the firmer it gets, so a trail shows. Packed snow is shallower, so it is quicker to
 walk: a trodden trail costs only what its own depth does. Fresh snow falls on a trail as on the
 rest of the field and fills it in again.
 

@@ -126,11 +126,11 @@ impl Picture {
             let slot = usize::from(u16::from_le_bytes([cells.glyphs[i], cells.glyphs[i + 1]]));
             let light = (self.light).at(&self.light_params, [col, row].map(|v| v as i32));
             let (mut fg, mut bg) = (linear(fg), linear(bg));
-            if let Some(&[depth, glyph, ..]) = cells.ground.get(i..i + 4)
+            if let Some(&[depth, glyph, _, _, trodden, ..]) = cells.ground.get(2 * i..2 * i + 8)
                 && depth > 0
             {
                 let white = [params.snow_color, params.snow_shade].map(Vec3::from);
-                (fg, bg) = snowed(fg, bg, [depth, glyph], light, white);
+                (fg, bg) = snowed(fg, bg, [depth, glyph, trodden], light, white);
             }
             let (fg, bg) = match light {
                 Some(light) => {
@@ -354,7 +354,7 @@ mod tests {
     fn snow_covers_the_ground_and_pales_or_darkens_the_glyph() {
         let green = [0, 128, 0, 255];
         let mut map = row(&[(1, green, OPAQUE_BLACK), (2, WHITE, OPAQUE_BLACK)]);
-        map.ground = vec![50, 254, 0, 0, 50, 255, 0, 0];
+        map.ground = vec![50, 254, 0, 0, 0, 0, 0, 0, 50, 255, 0, 0, 0, 0, 0, 0];
         let mut picture = picture(map, [0.0; 2]);
         (picture.map.0.snow_color, picture.map.0.snow_shade) = ([1.0; 3], [0.5; 3]);
         let mut flags = vec![0; 4 * 3 * 4];

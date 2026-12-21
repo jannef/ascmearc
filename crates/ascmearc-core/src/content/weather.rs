@@ -623,6 +623,13 @@ mod tests {
     #[test]
     fn rejects_bad_climates() {
         let good = months([50, 25, 20, 5]);
+        let snowy = |from: &str, to: &str| {
+            let snow = "[snow]\nsnow_below = 1\nlight = 150\nheavy = 600\nfresh = 100\n\
+                settled = 350\nsettle = 1\npacked = 450\ntread = 40\nmelt = 3000\nburies = 3\n\
+                color = \"#e8eef4\"\nshade = \"#b4c4dc\"\n[[snow.band]]\nid = \"dusting\"\n\
+                word = \"snow-dusted\"\nfrom = 1\nstep = 0\n";
+            file(&good, "") + &snow.replace(from, to)
+        };
         for (bad, why) in [
             (file(&months([50, 25, 20, 6]), ""), "add up to 101"),
             (file(&some_months([50, 25, 20, 5], 11), ""), "expected 12"),
@@ -661,6 +668,11 @@ mod tests {
                 "`when.weather`: a weather's own placements have their weather implied",
             ),
             (good.clone(), "missing field"),
+            (
+                snowy("packed = 450", "packed = 300"),
+                "steps pack the snow to `packed`",
+            ),
+            (snowy("tread = 40", "tread = 101"), "`tread` are percents"),
         ] {
             let e = parse(&bad).expect_err(why);
             assert!(e.contains(why), "{why}: {}", e);

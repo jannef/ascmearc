@@ -368,14 +368,22 @@ fn a_feature_holds_the_snow_of_the_ground_it_stands_on() {
 fn each_step_compacts_the_snow_and_never_clears_it() {
     let mut w = field();
     lay(&mut w, 35);
-    let mut deep = w.snow_at(GRASS);
+    let (mut deep, mut packed) = (w.snow_at(GRASS), 0);
     for _ in 0..12 {
         run(&mut w, "move:E move:W");
         let trodden = w.snow_at(GRASS);
         assert!(0 < trodden && trodden < deep, "{trodden} after {deep}");
-        deep = trodden;
+        // The player sees it packed, never less than before (a byte: near `packed` it may stay).
+        let seen = w.perception().trodden(GRASS);
+        assert!(0 < seen && packed <= seen, "{seen} after {packed}");
+        (deep, packed) = (trodden, seen);
     }
     let beside = Pos::new(4, 2);
+    assert_eq!(
+        w.perception().trodden(beside),
+        0,
+        "the field beside it as it fell"
+    );
     assert_eq!(
         w.snow_at(beside),
         pack(35).depth(),
