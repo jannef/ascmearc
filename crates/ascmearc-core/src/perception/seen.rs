@@ -137,25 +137,6 @@ pub struct Shape {
     pub fg: Rgb,
     /// The material its main component is made of (look mode: "of silver").
     pub material: MaterialId,
-    /// A composite's colours: the distinct material colours of
-    /// what it wears and wields, in slot order, the first [`Shape::BANDS`]; the first `count`
-    /// are used, and fewer than two mean it shows `fg` alone (a one-item thing).
-    pub bands: [Rgb; Shape::BANDS],
-    pub count: u8,
-}
-
-impl Shape {
-    /// The most colours a composite shows on its one cell.
-    pub const BANDS: usize = 4;
-
-    /// The colours it shows in horizontal bands, top first: two or more for a composite of
-    /// several materials, none for a thing of one colour.
-    pub fn bands(&self) -> &[Rgb] {
-        match usize::from(self.count) {
-            n @ 2.. => &self.bands[..n],
-            _ => &[],
-        }
-    }
 }
 
 impl SeenActor {

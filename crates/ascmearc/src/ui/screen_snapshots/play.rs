@@ -211,17 +211,14 @@ fn the_run_prefix_asks_the_way_as_text() {
         keys: Some("."),
         ..BASE
     };
-    check_with(
-        &case,
-        Arc::new(ascmearc_assets::content().expect("content")),
-    );
+    check_with(&case, crate::test_support::CONTENT.clone());
 }
 
 /// `.` and a direction run as Alt with it does; so does the numpad's decimal key,
 /// whatever it types. Esc at the prompt takes no time.
 #[test]
 fn the_run_prefix_runs_as_alt_does() {
-    let content = Arc::new(ascmearc_assets::content().expect("content"));
+    let content = crate::test_support::CONTENT.clone();
     let case = Case { run: true, ..BASE };
     let after = |keys: &str| {
         let mut app = start(&case, content.clone());
@@ -243,7 +240,7 @@ fn the_run_prefix_runs_as_alt_does() {
 #[test]
 fn the_run_prefix_then_a_stairs_key_runs_to_the_stairs() {
     use ascmearc_core::content::StairsDir;
-    let content = Arc::new(ascmearc_assets::content().expect("content"));
+    let content = crate::test_support::CONTENT.clone();
     let case = Case { run: true, ..BASE };
     let state = |app: &App| {
         let game = app.game();
@@ -320,7 +317,7 @@ const OFFERS: [(&str, &str, &str); 1] = [("offer-dialog-spring", "spring", "move
 /// The question a step into each asks.
 #[test]
 fn walking_into_what_offers_an_action_as_text() {
-    let content = Arc::new(ascmearc_assets::content().expect("content"));
+    let content = crate::test_support::CONTENT.clone();
     for (name, scenario, actions) in OFFERS {
         let case = Case {
             name,
@@ -337,7 +334,7 @@ fn walking_into_what_offers_an_action_as_text() {
 /// shown its screen; a thief, untrained, is told what it takes.
 #[test]
 fn walking_into_an_anvil_as_text() {
-    let content = Arc::new(ascmearc_assets::content().expect("content"));
+    let content = crate::test_support::CONTENT.clone();
     for (name, character) in [
         ("anvil-opens-metalcraft", None),
         ("anvil-untrained", Some("human,thief")),
@@ -412,7 +409,7 @@ fn the_stance_menu_greys_a_stance_with_its_reason() {
 /// A step into deep water asks, always, in the one dialog. Stay back is selected first.
 #[test]
 fn diving_into_deep_water_as_text() {
-    let content = Arc::new(ascmearc_assets::content().expect("content"));
+    let content = crate::test_support::CONTENT.clone();
     let case = Case {
         name: "deep-water-dialog",
         scenario: "quarry",

@@ -11,28 +11,18 @@ use crate::frontend::{
     BUS_INTERFACE, ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput, Play, StreamCommand,
 };
 use crate::game::Game;
-use ascmearc_core::content::Content;
+use crate::test_support::CONTENT;
 use ascmearc_core::content::music::Place;
 use clap::Parser;
-use std::sync::{Arc, LazyLock};
 
 /// Long enough that no sound is still in its cooldown.
 const DT: f32 = 0.25;
-
-fn content() -> Arc<Content> {
-    static CONTENT: LazyLock<Arc<Content>> = LazyLock::new(|| {
-        ascmearc_assets::content()
-            .expect("built-in content loads")
-            .into()
-    });
-    CONTENT.clone()
-}
 
 /// A client of `flags` (with none of the player's files) whose sound device has opened and
 /// whose set has been sent.
 fn client(flags: &[&str], run: Option<Game>) -> Client {
     let args = Args::parse_from(["ascmearc", "--capture", "shot.png"].iter().chain(flags));
-    let mut client = Client::for_test(&args, content(), run);
+    let mut client = Client::for_test(&args, CONTENT.clone(), run);
     client.open_startup_screens();
     let frame = client.frame(&[InputEvent::AudioOpened { rate: 48000 }], DT);
     assert!(frame.audio.sounds.is_some(), "the set is sent");
@@ -62,7 +52,7 @@ fn typed(ch: char) -> InputEvent {
 
 /// The sounds a frame plays, by their ids.
 fn played(frame: &Frame) -> Vec<String> {
-    let content = content();
+    let content = CONTENT.clone();
     let packed = Packed::of(&content);
     let ids = (frame.audio.plays.iter()).map(|play: &Play| {
         let sound = (content.sounds().all().iter())
@@ -88,7 +78,7 @@ fn the_menus_cursor_ticks_and_choosing_is_silent() {
 
 #[test]
 fn a_key_play_has_no_use_for_beeps() {
-    let world = ascmearc_core::World::new(content(), "showcase", None).expect("a run");
+    let world = ascmearc_core::World::new(CONTENT.clone(), "showcase", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "tamsin-1".into())));
     // F12 is bound to nothing and is no developer key: silent, held or not.
     let frame = client.frame(&[press(KeyCode::F12)], DT);
@@ -121,7 +111,7 @@ fn a_changed_volume_beeps_at_the_new_level() {
 
 #[test]
 fn the_players_own_step_is_heard_once_on_the_worlds_bus() {
-    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
     let run = client.run_mut().expect("a run");
     let stepped = ascmearc_core::Dir::ALL.into_iter().any(|dir| {
@@ -166,7 +156,7 @@ fn streamed(client: &mut Client, frames: usize) -> Vec<(usize, &'static str)> {
 #[test]
 fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     let args = Args::parse_from(["ascmearc"]);
-    let mut client = Client::for_test(&args, content(), None);
+    let mut client = Client::for_test(&args, CONTENT.clone(), None);
     client.open_startup_screens();
     // The device opens on the main menu: the cued piece's bytes, then, the title having held
     // for `start_delay`, the piece from bar 1 on the music bus.
@@ -179,10 +169,10 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     else {
         panic!("{:?}", opened.audio.streams);
     };
-    let delay = content().sounds().mix().music.start_delay;
+    let delay = CONTENT.sounds().mix().music.start_delay;
     let at = (delay / f64::from(DT)).ceil() as usize - 1;
     assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
-    let content = content();
+    let content = CONTENT.clone();
     let (index, cued) = content.music().cue(Place::Title).expect("a cue");
     assert_eq!(
         (*piece, cued.id.as_str()),
@@ -200,7 +190,7 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
 
 /// The piece of each `Play` among `frames` frames' commands, with the frame's number.
 fn plays(client: &mut Client, events: &[InputEvent], frames: usize) -> Vec<(usize, &'static str)> {
-    let (content, mut out) = (content(), Vec::new());
+    let (content, mut out) = (CONTENT.clone(), Vec::new());
     for frame in 0..frames {
         let events = if frame == 0 { events } else { &[] };
         for command in client.frame(events, DT).audio.streams {
@@ -227,7 +217,7 @@ fn plays(client: &mut Client, events: &[InputEvent], frames: usize) -> Vec<(usiz
 /// A client with its saves in a folder of the test's own (`tag`), its title open, the device
 /// open: the client, the frames the music waits before it starts, and the folder.
 fn deathcue(tag: &str) -> (Client, usize, std::path::PathBuf) {
-    let content = content();
+    let content = CONTENT.clone();
     let dir = std::env::temp_dir().join(format!("ascmearc-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
@@ -253,7 +243,7 @@ fn a_run_stops_the_vorspiel() {
     let (mut client, _, dir) = deathcue("deathcue-run");
     let opened = [InputEvent::AudioOpened { rate: 48000 }];
     plays(&mut client, &opened, 8);
-    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     assert_eq!(plays(&mut client, &[], 8), [(0, "stop")]);
     let _ = std::fs::remove_dir_all(&dir);
@@ -264,10 +254,10 @@ fn dead(tag: &str) -> (Client, usize, std::path::PathBuf) {
     let (mut client, at, dir) = deathcue(tag);
     let opened = [InputEvent::AudioOpened { rate: 48000 }];
     plays(&mut client, &opened, 8);
-    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     plays(&mut client, &[], 8);
-    let world = crate::test_support::bled_out(content());
+    let world = crate::test_support::bled_out(CONTENT.clone());
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     (client, at, dir)
 }
@@ -302,7 +292,7 @@ fn said(client: &Client) -> usize {
 /// told once on the message line, and the game goes on.
 #[test]
 fn a_stopped_sound_is_told_once_on_the_message_line() {
-    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
     let before = said(&client);
     client.frame(&[InputEvent::AudioStopped], DT);
@@ -315,7 +305,7 @@ fn a_stopped_sound_is_told_once_on_the_message_line() {
 fn a_sound_stopped_on_the_title_is_told_when_a_run_begins() {
     let mut client = client(&[], None);
     client.frame(&[InputEvent::AudioStopped], DT);
-    let world = ascmearc_core::World::new(content(), "arena", None).expect("a run");
+    let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
     client.run = Some(Tracked::new(Game::from_world(world, "pip-1".into())));
     let before = said(&client);
     client.frame(&[], DT);

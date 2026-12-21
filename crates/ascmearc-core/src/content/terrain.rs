@@ -206,6 +206,10 @@ pub(super) struct TerrainSpec {
     /// Presentation only: how its sun and moon shadow is drawn; default `glyph` for a
     /// feature on its `ground`, `box` for the rest.
     pub shadow: Option<ShadowShape>,
+    /// Presentation only: by how many percent either way its drawn sun and moon shadow's height
+    /// varies over the land, 0 to 100; default 0.
+    #[serde(default)]
+    pub height_noise: u8,
     /// Under a roof: never lit by the sun or the sky (indoor floors on outdoor levels).
     #[serde(default)]
     pub roofed: bool,
@@ -459,7 +463,8 @@ pub struct Seasons {
     pub own: TerrainId,
     /// The terrain of each phase, in [`crate::leaves::Phase::ALL`] order.
     pub phases: [TerrainId; 7],
-    /// The colours each phase moves through, in the same order: its terrain's `fg` first.
+    /// The colours each phase moves through, in the same order: its terrain's `fg` first (the
+    /// client lerps them by the leaves' progress).
     pub stops: [Vec<Rgb>; 7],
 }
 
@@ -467,23 +472,6 @@ impl Seasons {
     /// The terrain the plant shows in `phase`.
     pub fn look(&self, phase: crate::leaves::Phase) -> TerrainId {
         self.phases[phase as usize]
-    }
-
-    /// The colour of a plant at `leaf`: its phase's colours and then the next phase's first,
-    /// lerped evenly by its progress through the phase (the last phase leads to the first).
-    pub fn colour(&self, leaf: crate::leaves::Leaf) -> Rgb {
-        let k = leaf.phase as usize;
-        let next = self.stops[(k + 1) % self.stops.len()][0];
-        let stops: Vec<Rgb> = self.stops[k].iter().copied().chain([next]).collect();
-        let segments = (stops.len() - 1) as u32;
-        let along = u32::from(leaf.progress.min(999)) * segments;
-        let (i, into) = ((along / 1000) as usize, along % 1000);
-        let (a, b) = (stops[i], stops[i + 1]);
-        let mix = |x: u8, y: u8| {
-            let (x, y) = (i32::from(x), i32::from(y));
-            (x + (y - x) * into as i32 / 1000) as u8
-        };
-        Rgb::new(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b))
     }
 }
 
@@ -555,7 +543,7 @@ pub struct TerrainDef {
     pub facets: u8,
     pub fg: Rgb,
     /// Its background. A feature's is its default ground's: the map draws a feature over the
-    /// ground its cell knows ([`crate::perception::PerceptionView::bg`]).
+    /// ground its cell knows ([`crate::perception::PerceptionView::ground`]).
     pub bg: Rgb,
     /// A feature's (its `form`'s) ground where neither its cell (`LevelState::ground`) nor its
     /// level (`LevelState::floor`) says; `None` for any other terrain.
@@ -630,6 +618,9 @@ pub struct TerrainDef {
     pub height: u8,
     /// Presentation-only: how its sun and moon shadow is drawn.
     pub shadow: ShadowShape,
+    /// Presentation-only: by how many percent either way its drawn sun and moon shadow's height
+    /// varies over the land (`Solid::height_noise`).
+    pub height_noise: u8,
     /// Gameplay: under a roof, so never lit by the sun or the sky.
     pub roofed: bool,
     /// Gameplay: how much of the open ground's snow it holds under the open sky, in percent
@@ -792,7 +783,7 @@ impl TerrainDef {
         self.walkable || self.is_closed_door()
     }
 
-    /// Running water: every cell of it has a [`super::Flow`] (presentation-only).
+    /// Running water: every cell of it has a [`super::Flow`].
     pub fn flows(&self) -> bool {
         self.anim.as_ref().is_some_and(GlyphAnim::is_flow)
     }
@@ -818,7 +809,7 @@ impl TerrainDef {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn a_ground_noise_unknown_or_out_of_range_is_refused() {
+    fn a_noise_unknown_or_out_of_range_is_refused() {
         crate::test_support::refused(&[
             (
                 "data/terrain/490-grass.toml",
@@ -831,6 +822,12 @@ mod tests {
                 "low = [1.5, 0.7, 0.05]",
                 "low = [3.5, 0.7, 0.05]",
                 "ground noise `lush`: factors must be between 0 and 3",
+            ),
+            (
+                "data/terrain/640-pine.toml",
+                "height_noise = 25",
+                "height_noise = 101",
+                "data/terrain/640-pine.toml: terrain `pine`: `height_noise` must be 0 to 100",
             ),
         ]);
     }

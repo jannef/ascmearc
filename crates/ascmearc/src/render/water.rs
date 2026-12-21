@@ -3,7 +3,7 @@
 //! Both are terrain animations evaluated in `console.wgsl`:
 //! - **Still water** is a `wave`: a faint, slow swell whose phase travels across the pool.
 //! - **Running water** is a `flow`. Each cell carries its [`Flow`] (direction and speed, packed
-//!   by [`flow_byte`] into the spare byte of the glyph texture). The shader draws the glyph as a
+//!   by [`flow_byte`] into the glyph's spare byte). The shader draws the glyph as a
 //!   pattern repeating every cell and moves it downstream ([`flow_shift`]), so ripples leave a
 //!   cell on one side and come back in on the other and a stream reads as one moving surface.
 //!   Neighbors with the same flow line up seamlessly; where the direction or speed changes along a

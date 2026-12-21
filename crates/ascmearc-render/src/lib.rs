@@ -37,6 +37,7 @@ mod burn_tests;
 mod bytes;
 #[cfg(test)]
 mod cast_tests;
+mod cell_facts;
 mod compose;
 #[cfg(test)]
 mod compose_tests;
@@ -80,6 +81,7 @@ use ascmearc_engine::{
     Frame, GRID_ANIMS, GpuInfo, GridAnim, LightMode, Multisampling, ParticleParams, Post,
 };
 use bloom::Bloom;
+use cell_facts::{DrawFacts, LightFacts, Plane};
 use compose::{Compose, Lit};
 use exposure_watch::ExposureWatch;
 use fill_probe::FillProbe;
@@ -92,17 +94,12 @@ use store::{Growing, Rows, Texels, Uniform};
 use warp::Warped;
 use wgpu::{BindGroup, TextureFormat};
 
-/// A console: its parameters, its four per-cell textures, and its shiny cells. Its light is the
-/// map's ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
+/// A console: its parameters, its cells' facts, and its shiny cells. Its light is the map's
+/// ([`Compose`]), or none at all on the UI ([`Renderer::unlit`]).
 #[derive(Debug)]
 struct ConsoleLayer {
     params: Uniform,
-    glyphs: Texels,
-    fg: Texels,
-    bg: Texels,
-    anims: Texels,
-    /// The ground on the cells ([`Cells::ground`](ascmearc_engine::Cells::ground)).
-    ground: Texels,
+    cells: Plane,
     /// The shiny cells ([`Cells::shiny`](ascmearc_engine::Cells::shiny)), a highlight draw's
     /// instance each.
     shiny: Growing,
@@ -118,11 +115,7 @@ impl ConsoleLayer {
         let params = bytes::console(&Default::default());
         Self {
             params: Uniform::new(device, "console params", &params),
-            glyphs: Texels::new(device, "console glyphs", TextureFormat::Rgba8Uint),
-            fg: Texels::new(device, "console fg", TextureFormat::Rgba8UnormSrgb),
-            bg: Texels::new(device, "console bg", TextureFormat::Rgba8UnormSrgb),
-            anims: Texels::new(device, "console anims", TextureFormat::Rgba8Uint),
-            ground: Texels::new(device, "console ground", TextureFormat::Rgba8Uint),
+            cells: Plane::new::<DrawFacts>(device, "console cells"),
             shiny: Growing::new("shiny cells", wgpu::BufferUsages::VERTEX),
             burn: Uniform::new(device, "burn", &bytes::burn(&Default::default())),
             burn_field: Texels::new(device, "burn field", TextureFormat::Rgba32Float),
@@ -146,6 +139,8 @@ pub struct Renderer {
     smooth: Texels,
     sdf: Texels,
     anim_table: Uniform,
+    /// The consoles' colour decode (`cell_facts::srgb_table`).
+    srgb_table: wgpu::Buffer,
     map: ConsoleLayer,
     ui: ConsoleLayer,
     /// The map's light, made on the GPU from the game's (`compose.rs`).
@@ -154,8 +149,8 @@ pub struct Renderer {
     solid: SolidField,
     /// The sky's shadows of the glyphs (`sky_shadows.rs`).
     sky_shadows: sky_shadows::SkyShadows,
-    /// The UI's light: none, one unlit texel each (the light, the flags, the reach).
-    unlit: [Texels; 3],
+    /// The UI's light: none, one unlit texel and a cell of each plane of light facts.
+    unlit: (Texels, [Plane; 3]),
     glyph_params: Uniform,
     /// The free glyphs, one instance each ([`bytes::GLYPH_INSTANCE`] bytes).
     glyph_instances: Growing,
@@ -177,7 +172,7 @@ pub struct Renderer {
     glow_atlas: Texels,
     glow_groups: Option<[BindGroup; 2]>,
     /// The LOS mask of bloom's screen pass (`sight.wgsl`): where the map console is, and its
-    /// light flags; the group `None` when the flags' texture was made anew.
+    /// light facts; the group `None` when their plane was made anew.
     sight_params: Uniform,
     sight_group: Option<BindGroup>,
     /// One uniform and bind group for each tint a frame has had at most: a uniform can't be
@@ -404,16 +399,20 @@ impl Renderer {
             smooth: Texels::new(device, "smooth atlas", TextureFormat::R8Unorm),
             sdf: Texels::new(device, "atlas distances", TextureFormat::R8Unorm),
             anim_table: Uniform::new(device, "animations", &anims),
+            srgb_table: cell_facts::srgb_table(device),
             map: ConsoleLayer::new(device),
             ui: ConsoleLayer::new(device),
             compose: Compose::new(device),
             solid: SolidField::new(device),
             sky_shadows: sky_shadows::SkyShadows::new(device),
-            unlit: [
+            unlit: (
                 Texels::new(device, "no light", pipelines::LIGHT_FORMAT),
-                Texels::new(device, "no light flags", TextureFormat::Rgba8Uint),
-                Texels::new(device, "no light reach", TextureFormat::Rgba32Uint),
-            ],
+                [
+                    Plane::new::<u32>(device, "no light flags"),
+                    Plane::new::<LightFacts>(device, "no light facts"),
+                    Plane::new::<[u32; 4]>(device, "no light reach"),
+                ],
+            ),
             glyph_params: Uniform::new(device, "glyphs", &bytes::glyphs(&Default::default())),
             glyph_instances: Growing::new("glyph instances", wgpu::BufferUsages::VERTEX),
             glyph_looks: Rows::new(device, "glyph looks", bytes::GLYPH_LOOK),
@@ -488,20 +487,11 @@ impl Renderer {
         ] {
             layer.params.write(gpu, &bytes::console(&console.params));
             if let Some(cells) = console.cells.take() {
-                let made = [
-                    layer.glyphs.set(gpu, cells.size, &cells.glyphs),
-                    layer.fg.set(gpu, cells.size, &cells.fg),
-                    layer.bg.set(gpu, cells.size, &cells.bg),
-                    layer.anims.set(gpu, cells.size, &cells.anims),
-                    match cells.ground.is_empty() {
-                        true => (layer.ground).set(gpu, cells.size, &vec![0; cells.anims.len()]),
-                        false => layer.ground.set(gpu, cells.size, &cells.ground),
-                    },
-                ];
+                let made = layer.cells.set(gpu, cells.size, &cell_facts::draw(&cells));
                 let words = cells.shiny.as_flattened().iter();
                 let shiny: Vec<u8> = words.flat_map(|w| w.to_ne_bytes()).collect();
                 layer.shiny.set(gpu, &shiny);
-                if made.contains(&true) {
+                if made {
                     layer.group = None;
                     map_made |= map;
                 }
@@ -667,11 +657,12 @@ impl Renderer {
         let (crisp, smooth, sampler) = (&self.crisp, &self.smooth, &self.sampler);
         let sampler = || wgpu::BindingResource::Sampler(sampler);
         let lit = self.compose.lit();
-        // The UI has no light: unlit texels, and the map's table, which nothing of it reads.
-        let [light, flags, reach] = &self.unlit;
+        // The UI has no light: unlit, and the map's table, which nothing of it reads.
+        let (light, [flags, cells, reach]) = &self.unlit;
         let unlit = Lit {
             light,
             flags,
+            cells,
             reach,
             ..lit
         };
@@ -680,22 +671,18 @@ impl Renderer {
                 let mut entries = vec![
                     (0, layer.params.binding()),
                     (1, view(crisp)),
-                    (2, view(&layer.glyphs)),
-                    (3, view(&layer.fg)),
-                    (4, view(&layer.bg)),
-                    (5, view(&layer.anims)),
-                    (6, view(smooth)),
-                    (7, sampler()),
-                    (8, self.anim_table.binding()),
-                    (14, layer.burn.binding()),
-                    (15, view(&layer.burn_field)),
-                    (16, view(&self.sdf)),
-                    (17, view(&self.solid.field)),
-                    (18, view(&self.solid.cells)),
-                    (19, view(&layer.ground)),
-                    (20, view(&self.compose.sky)),
-                    (21, view(&self.compose.taken)),
-                    (24, view(&self.sky_shadows.buffer)),
+                    (2, view(smooth)),
+                    (3, sampler()),
+                    (4, self.anim_table.binding()),
+                    (5, layer.burn.binding()),
+                    (6, view(&layer.burn_field)),
+                    (7, view(&self.sdf)),
+                    (12, view(&self.compose.taken)),
+                    (13, view(&self.solid.field)),
+                    (14, self.solid.cells.binding()),
+                    (15, layer.cells.binding()),
+                    (16, view(&self.sky_shadows.buffer)),
+                    (19, self.srgb_table.as_entire_binding()),
                 ];
                 entries.extend(lit.bindings());
                 group_at(device, &self.pipelines.console_layout, &entries)
@@ -710,12 +697,11 @@ impl Renderer {
                 (4, view(&self.sky)),
                 (5, view(&self.sdf)),
                 (6, self.glyph_looks.buffer.as_entire_binding()),
-                (17, view(&self.solid.field)),
-                (18, view(&self.solid.cells)),
-                (19, view(&self.map.ground)),
-                (20, view(&self.compose.sky)),
-                (21, view(&self.compose.taken)),
-                (24, view(&self.sky_shadows.buffer)),
+                (12, view(&self.compose.taken)),
+                (13, view(&self.solid.field)),
+                (14, self.solid.cells.binding()),
+                (15, self.map.cells.binding()),
+                (16, view(&self.sky_shadows.buffer)),
             ];
             entries.extend(lit.bindings());
             group_at(device, &self.pipelines.glyphs_layout, &entries)
@@ -732,19 +718,19 @@ impl Renderer {
             group(
                 device,
                 &self.pipelines.sight_layout,
-                &[self.sight_params.binding(), view(&self.compose.flags)],
+                &[self.sight_params.binding(), self.compose.flags.binding()],
             )
         });
         self.glow_groups.get_or_insert_with(|| {
             [0, 1].map(|top: usize| {
-                group(
+                group_at(
                     device,
                     &self.pipelines.glow_layout,
                     &[
-                        self.glow_params[top].binding(),
-                        view(&self.compose.flags),
-                        view(&self.glow_atlas),
-                        sampler(),
+                        (0, self.glow_params[top].binding()),
+                        (1, view(&self.glow_atlas)),
+                        (2, sampler()),
+                        (9, self.compose.flags.binding()),
                     ],
                 )
             })
@@ -845,7 +831,7 @@ impl Renderer {
             sdf: &self.sdf,
             sampler: &self.sampler,
             solid: &self.solid.cells,
-            glyphs: &self.map.glyphs,
+            cells: &self.map.cells,
             taken: &self.compose.taken,
             light: &self.compose.light,
             flags: &self.compose.flags,

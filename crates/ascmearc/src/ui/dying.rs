@@ -292,18 +292,12 @@ pub(super) fn track(
         }
     }
     dying.seen.clear();
-    dying.seen.extend(view.actors().iter().map(|a| {
-        Last {
-            actor: a.id,
-            glyph: a.glyph(content),
-            fg: a
-                .shape
-                .as_ref()
-                .and_then(|s| s.bands().first().copied())
-                .unwrap_or(a.fg(content)),
-            at: a.pos,
-            under: view.objects(a.pos).iter().map(|s| s.object).collect(),
-        }
+    dying.seen.extend(view.actors().iter().map(|a| Last {
+        actor: a.id,
+        glyph: a.glyph(content),
+        fg: (super::glyphs::bands(&view, a).first().copied()).unwrap_or(a.fg(content)),
+        at: a.pos,
+        under: view.objects(a.pos).iter().map(|s| s.object).collect(),
     }));
 }
 
@@ -588,7 +582,7 @@ mod tests {
     /// start and a wait, at visual time 0 and `later`; with `death`, the wait's events are
     /// said to be the death of the first creature in sight other than the player.
     fn glyph_frames(death: bool, flags: &[&str], later: f32) -> [Vec<GlyphInstance>; 2] {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = ascmearc_core::World::new(content.clone(), "arena", None).expect("a run");
         let game = crate::game::Game::from_world(world, "dying".into());
         let args =

@@ -1,6 +1,6 @@
 //! The layers a [`Frame`](super::Frame) carries: the glyph atlas, the two consoles, and the
-//! visual light, each as its shader takes it (byte grids and bitmaps, sizes in texels,
-//! positions in framebuffer pixels, colours as the texture formats named here).
+//! visual light, each as its shader takes it (byte grids and bitmaps, sizes in cells or texels,
+//! positions in framebuffer pixels, colours as named here).
 //!
 //! **What changes rarely is sent only when it changed** (`Option`: `None` means "as it was").
 //! The client knows what changed; a host keeps what it was last given, and so takes what every
@@ -67,22 +67,21 @@ pub struct Console {
     pub cells: Option<Cells>,
 }
 
-/// A console's cells as five textures of four bytes a cell, row-major, and its shiny cells.
+/// A console's cells as five grids of four bytes a cell, row-major, and its shiny cells.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Cells {
     /// Columns and rows, each at least 1 (an empty console is one transparent cell).
     pub size: [u32; 2],
-    /// `Rgba8Uint`: the atlas slot (low byte, high byte), running water's flow, the depth blur.
+    /// The atlas slot (low byte, high byte), running water's flow, the depth blur.
     pub glyphs: Vec<u8>,
-    /// `Rgba8UnormSrgb`: the glyph's colour; alpha 255, [`TILTED_ALPHA`] on an object's cell
+    /// The glyph's colour, sRGB, a byte a channel; alpha 255, [`TILTED_ALPHA`] on an object's cell
     /// (shape light lights it from its sides), or 0 on a transparent cell.
     pub fg: Vec<u8>,
-    /// `Rgba8UnormSrgb`: the background; alpha 255, or 0 on a transparent cell.
+    /// The background, as [`Cells::fg`]; alpha 255, or 0 on a transparent cell.
     pub bg: Vec<u8>,
-    /// `Rgba8Uint`: the animation table entry plus one (0 is still), the phase, the glow, the
-    /// heat haze.
+    /// The animation table entry plus one (0 is still), the phase, the glow, the heat haze.
     pub anims: Vec<u8>,
-    /// `Rgba8Uint`, the ground on the cell. The snow on it as the player perceives it, which the
+    /// The ground on the cell. The snow on it as the player perceives it, which the
     /// shader draws over the ground: its depth in units of 2 mm (0 none), and what it does to the
     /// glyph: 0 the glyph stands out of it with a little snow on top, 1 to 254 how deep the
     /// ground's glyph is buried (its colour drifts toward the snow's shade), 255 left as it is
@@ -191,6 +190,10 @@ pub struct Solid {
     /// cells); its join group times [`CAST_JOIN`]; [`CAST_DROP`]: it stands on an open cell (an
     /// item, a fixture) and casts a drop shadow.
     pub casts: Vec<u8>,
+    /// A byte a cell, 0 to 100: by how many percent either way the height the sky's shadows take
+    /// from [`Solid::casts`] varies over the land (the GPU's noise picks where within it), so a
+    /// stand of trees casts no two shadows alike; empty or 0 for none.
+    pub height_noise: Vec<u8>,
     /// A byte a cell, not 0 where a creature's glyph is drawn: where in the cell, a
     /// nibble each way (x the low one), 8 its middle and a sixteenth of a cell a step
     /// ([`creature_byte`]); empty for none. It casts a drop shadow there, so the shadow slides
@@ -504,18 +507,18 @@ pub enum LightMode {
 /// the GPU (the compose pass, `compose_light.wgsl`), again on every frame something in it moves
 /// ([`LightParams::moves`]), with no more from the client than [`LightParams`].
 ///
-/// Every texture is one texel a cell, aligned with the map console's grid plus a margin of one
-/// cell on each side, so `size` is the grid's plus 2 each way.
+/// Every grid is one entry a cell, aligned with the map console's grid plus a margin of one cell
+/// on each side, so `size` is the grid's plus 2 each way.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Light {
     /// In cells, the margin included.
     pub size: [u32; 2],
-    /// `Rgba8Uint`: the cell's flags (which cells are lit, which are walls, where a creature
-    /// stands: `light_table.wgsl`), its colour saturation (a byte over 255), and its field
-    /// light: the level a field's light range is tested against
-    /// ([`EmitterRow::field`](super::EmitterRow::field)), a `u16` over [`FIELD_LIGHT_SCALE`] in
-    /// blue (low byte) and alpha ([`field_light_bytes`]). What light that is, is the client's
-    /// choice; a cell not lit has none.
+    /// Four bytes a cell: its flags (which cells are lit, which are walls, where a creature stands:
+    /// `light_table.wgsl`), its colour saturation (a byte over 255), and its field light: the level
+    /// a field's light range is tested against ([`EmitterRow::field`](super::EmitterRow::field)), a
+    /// `u16` over [`FIELD_LIGHT_SCALE`] in the third (low) and fourth bytes
+    /// ([`field_light_bytes`]). What light that is, is the client's choice; a cell not lit has
+    /// none.
     pub flags: Vec<u8>,
     /// The light itself, when it changed (the flags alone change more often).
     pub cells: Option<LightCells>,
@@ -524,24 +527,25 @@ pub struct Light {
 /// The per-cell light of a [`Light`].
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct LightCells {
-    /// `Rgba32Float`, as native-endian bytes (16 a cell): the red, green, and blue light that
+    /// Four `f32`s a cell, as native-endian bytes: the red, green, and blue light that
     /// is steady and no light of the table's (1 is fully lit, more is overbright); alpha
     /// unused.
     pub base: Vec<u8>,
-    /// `Rgba32Uint`, native-endian (16 a cell): bit `i` of the first three words set where
+    /// Four `u32`s a cell, native-endian: bit `i` of the first three words set where
     /// light `i` of [`LightParams::lights`] reaches the cell in the game; the fourth word the
     /// share of those lights' red, green, and blue the cell takes, a byte each from the
     /// lowest, over 128 (the light at the cell's centre is then what the game gives it), and
     /// in its highest byte the share of a free light's light the cell keeps, over 128 too.
     /// `None` for a light that never has a light in its table (nothing reads it then).
     pub reach: Option<Vec<u8>>,
-    /// `Rgba32Float`: the sky's light (the sun's, or by night the brighter moon's), which the
-    /// cloud shadows and the creatures' shadow lines scale; `None` where there is none. Alpha 1
-    /// on a cell under the open sky that the game shades from it (the light is then what would
-    /// reach it), which the GPU shades by [`LightParams::sky`]; 0 elsewhere.
+    /// Four `f32`s a cell as [`LightCells::base`]: the sky's light (the sun's, or by night the
+    /// brighter moon's), which the cloud shadows and the creatures' shadow lines scale; `None`
+    /// where there is none. Alpha 1 on a cell under the open sky that the game shades from it (the
+    /// light is then what would reach it), which the GPU shades by [`LightParams::sky`]; 0
+    /// elsewhere.
     pub sky: Option<Vec<u8>>,
-    /// `Rgba8Unorm`: the share of the steady light (the base, the sky, the lights that are not
-    /// [`PointLight::bright`]) a running ease starts from, per channel
+    /// Four bytes a cell, each over 255: the share of the steady light (the base, the sky, the
+    /// lights that are not [`PointLight::bright`]) a running ease starts from, per channel
     /// ([`LightParams::ease`]); `None` when nothing eases.
     pub ease: Option<Vec<u8>>,
 }

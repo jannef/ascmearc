@@ -103,7 +103,7 @@ mod tests {
     /// The showcase's shrine after `actions`: its chapel's three altars at (9, 10), (13, 10),
     /// and (17, 10), in sight from the chapel.
     fn shrine(actions: &str) -> ascmearc_core::World {
-        let content = std::sync::Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = ascmearc_core::World::new(content, "shrine", None).expect("the shrine");
         for action in ascmearc_core::action::parse_actions(actions).expect("actions parse") {
             world.apply(&action);

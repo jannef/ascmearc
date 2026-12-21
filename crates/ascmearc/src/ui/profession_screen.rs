@@ -271,10 +271,9 @@ impl ProfessionScreen {
 mod tests {
     use super::*;
     use ascmearc_core::World;
-    use std::sync::Arc;
 
     fn world(scenario: &str) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         // The scenario's craftsperson: the forge's smith, trained in Metalcraft and Woodcraft by
         // his trades, whose recipes are the trained's alone.
         World::new(content, scenario, None).expect("world")

@@ -290,11 +290,8 @@ pub fn draw_header(console: &mut Console, x: i32, y: i32, name: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::CONTENT;
     use crate::ui::menu::HINTS;
-
-    fn content() -> Content {
-        ascmearc_assets::content().expect("content")
-    }
 
     fn class(c: &Content, id: &str) -> ItemClassId {
         c.item_class_id(id).expect(id)
@@ -322,7 +319,7 @@ mod tests {
 
     #[test]
     fn items_group_by_class_in_class_order_and_keep_their_order() {
-        let c = content();
+        let c = CONTENT.clone();
         let items = vec![
             (class(&c, "gems"), "ruby"),
             (class(&c, "melee_weapons"), "dagger"),
@@ -356,7 +353,7 @@ mod tests {
 
     #[test]
     fn a_page_holds_what_fits_and_at_most_26_items_lettered_from_a() {
-        let c = content();
+        let c = CONTENT.clone();
         // 40 weapons on a tall screen: 26 on the first page, 14 on the second.
         let mut list = list(&c, &[("melee_weapons", 40)]);
         list.set_room(100);
@@ -385,7 +382,7 @@ mod tests {
 
     #[test]
     fn headers_take_rows_and_a_split_class_repeats_its_header() {
-        let c = content();
+        let c = CONTENT.clone();
         let mut list = list(&c, &[("melee_weapons", 3), ("missiles", 4)]);
         // Ten rows: a header and three weapons, a header and four missiles: 9 rows, one page.
         list.set_room(10);
@@ -418,7 +415,7 @@ mod tests {
 
     #[test]
     fn the_cursor_moves_across_pages_and_the_page_follows_it() {
-        let c = content();
+        let c = CONTENT.clone();
         let mut list = list(&c, &[("food", 30)]);
         list.set_room(27);
         list.navigate(Nav::Up);

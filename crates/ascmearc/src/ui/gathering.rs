@@ -74,10 +74,9 @@ pub(super) fn emit(
 mod tests {
     use super::*;
     use ascmearc_core::{SpellCast, World};
-    use std::sync::Arc;
 
     fn arena() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "arena", None).expect("arena")
     }
 

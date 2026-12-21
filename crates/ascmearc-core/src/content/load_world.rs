@@ -114,6 +114,12 @@ impl Content {
                     spec.id
                 )));
             }
+            if spec.height_noise > 100 {
+                return Err(ContentError::new(
+                    file,
+                    format!("terrain `{}`: `height_noise` must be 0 to 100", spec.id),
+                ));
+            }
             let particles = check_effects(
                 file,
                 "terrain",
@@ -175,6 +181,7 @@ impl Content {
                 } else {
                     ShadowShape::Box
                 }),
+                height_noise: spec.height_noise,
                 roofed: spec.roofed,
                 snow: spec
                     .snow

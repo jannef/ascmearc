@@ -281,7 +281,6 @@ fn draw_needs(console: &mut Console, x: i32, y: i32, needs: &[NeedView], panel: 
 mod tests {
     use super::*;
     use ascmearc_core::World;
-    use std::sync::Arc;
 
     fn text(screen: &TalentsScreen, rows: u32) -> String {
         let mut console = Console::default();
@@ -299,7 +298,7 @@ mod tests {
 
     #[test]
     fn lists_the_players_talents_then_the_others_with_their_needs() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "dwarf,warrior".parse::<ascmearc_core::character::CharacterSpec>();
         let spec = spec.expect("a character").with_talents(vec![
             "sworn_foe:kobold".into(),

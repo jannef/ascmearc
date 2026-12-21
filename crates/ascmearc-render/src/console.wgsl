@@ -1,22 +1,18 @@
 // Console grid renderer (the grid layer and the UI layer). `frame.wgsl`, `fullscreen.wgsl`,
 // `lighting.wgsl`, `sight.wgsl` (the LOS mask), `sdf.wgsl`, `shape.wgsl`, `burn.wgsl` (the map's
-// burn mask: the death scene's, and fire on the ground's), and `anim.wgsl` (the curves it shares
-// with the free glyphs: `PI`, `TAU`, `wave_offset`) are joined before it.
+// burn mask: the death scene's, and fire on the ground's), `anim.wgsl` (the curves it shares
+// with the free glyphs: `PI`, `TAU`, `wave_offset`), and `noise.wgsl` are joined before it.
 //
 // A console is one triangle that covers the screen. Each fragment finds its cell from its
-// framebuffer position, looks up the cell's glyph, colors, and animation in small per-cell
-// textures, and reads glyph coverage from the atlas with integer texel addressing — so still glyphs
-// are drawn 1:1, crisp, with no filtering.
+// framebuffer position, looks up the cell's glyph, colors, and animation in its cell facts
+// (`cell_facts.wgsl`), and reads glyph coverage from the atlas with integer texel addressing — so
+// still glyphs are drawn 1:1, crisp, with no filtering.
 //
 // In-cell animation is evaluated here from visual time: `wave` bobs the glyph inside its cell
 // (sampling the supersampled atlas with linear filtering), `flow` moves it downstream along the
 // cell's flow (running water), `shimmer` moves the foreground toward a color, `cycle` steps through
 // glyph frames. Water may also glint in the color of the light on it. The curves mirror
 // `render/anim.rs` and `render/water.rs`.
-//
-// Per-cell textures: `glyphs` (atlas slot, low and high byte; then the cell's flow, `flow_byte` in
-// water.rs, and its depth blur, `Console::set_blur`), `fg_colors`, `bg_colors`, and `anims`
-// (animation table entry plus one, phase, glow, haze).
 //
 // Effects: `glow` brightens a glyph past 1 so bloom picks it up, and heat haze distorts glyphs over
 // hot cells by shifting where their coverage is read. Both come from per-cell bytes next to the
@@ -129,32 +125,23 @@ const GLINT_GAIN: f32 = 0.5;
 
 @group(1) @binding(0) var<uniform> params: ConsoleParams;
 @group(1) @binding(1) var atlas: texture_2d<f32>;
-@group(1) @binding(2) var glyphs: texture_2d<u32>;
-@group(1) @binding(3) var fg_colors: texture_2d<f32>;
-@group(1) @binding(4) var bg_colors: texture_2d<f32>;
-@group(1) @binding(5) var anims: texture_2d<u32>;
-@group(1) @binding(6) var smooth_atlas: texture_2d<f32>;
-@group(1) @binding(7) var smooth_sampler: sampler;
-@group(1) @binding(8) var<uniform> anim_table: GridAnimTable;
-// Bindings 9, 10, 12, and 13 are the light's (`lighting.wgsl`); 14 and 15 the burn's.
+@group(1) @binding(2) var smooth_atlas: texture_2d<f32>;
+@group(1) @binding(3) var smooth_sampler: sampler;
+@group(1) @binding(4) var<uniform> anim_table: GridAnimTable;
+// Bindings 5 and 6 are the burn's; 8 and 10 to 12 the light's (`lighting.wgsl`); 9, 14, 15, and
+// 17 the cell facts' (`cell_facts.wgsl`).
 // The atlas's distance field (the smooth atlas's slots, `sdf_cell` texels each): the painted
 // highlights' (`sheen_vertex`), which the console's own draw reads nothing of.
-@group(1) @binding(16) var sdf: texture_2d<f32>;
-// The solid field and the solid cells it was made from (`solid.rs`): the map's ambient
-// occlusion; and in the cells, what casts shadows on each (`Solid::casts`, its creature's glyph
-// and place).
-@group(1) @binding(17) var solid_field: texture_2d<f32>;
-@group(1) @binding(18) var solid_cells: texture_2d<u32>;
+@group(1) @binding(7) var sdf: texture_2d<f32>;
+// The solid field (`solid.rs`): the map's ambient occlusion and air.
+@group(1) @binding(13) var solid_field: texture_2d<f32>;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
-// The ground on the cells (`Cells::ground`): the snow's depth in 2 mm and what it does to the
-// glyph, then the glyph's and the background's noise profile plus one.
-@group(1) @binding(19) var ground_cells: texture_2d<u32>;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (red, green, blue; none on the ink of a thing as
 // tall as the shadow there or taller), and what the ground keeps under the drop shadows (alpha).
-@group(1) @binding(24) var sky_shadows: texture_2d<f32>;
+@group(1) @binding(16) var sky_shadows: texture_2d<f32>;
 
 // The snow on the ground, drawn over a cell from its depth: below `SNOW_WHOLE` cm it lies in
 // patches with the ground between, thicker as it deepens; then whole. White in full light,
@@ -171,33 +158,17 @@ const SNOW_TRACE: f32 = 0.3;
 const SNOW_CONTRAST: f32 = 0.4;
 const SNOW_INK: f32 = 0.12;
 
-// Value noise over the level, 0 to 1, in pieces a cell wide across at `p` in cell widths.
-fn level_noise(p: vec2<f32>) -> f32 {
-    let i = vec2<i32>(floor(p));
-    let f = p - floor(p);
-    let u = f * f * (3.0 - 2.0 * f);
-    let a = hash_phase(cell_hash(i));
-    let b = hash_phase(cell_hash(i + vec2(1, 0)));
-    let c = hash_phase(cell_hash(i + vec2(0, 1)));
-    let d = hash_phase(cell_hash(i + vec2(1, 1)));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
 // The ground's noise (`TerrainDef::noise`): two value-noise fields over the level, shared by every
 // profile so neighbouring ground varies together: a broad one in patches about `GROUND_BROAD`
 // cells across and a fine one about `GROUND_FINE`, each turned off the grid's axes so no row or
 // column shows. Profile `k` (plus one) reads their blend, drawn apart into patches, as a point
 // between its two rows' factors.
 const GROUND_BROAD: f32 = 8.0;
-const GROUND_FINE: f32 = 2.5;
-// The glyph's profile byte's flag for petals (`ui::PETALS`).
-const PETALS: u32 = 0x80u;
-const GROUND_TURN: mat2x2<f32> = mat2x2<f32>(0.8, 0.6, -0.6, 0.8);
 
 fn ground_noise(at: vec2<f32>, k: u32) -> vec3<f32> {
     let low = params.ground[2u * k - 2u];
     let broad = level_noise(GROUND_TURN * at / GROUND_BROAD);
-    let fine = level_noise(transpose(GROUND_TURN) * at / GROUND_FINE + 51.0);
+    let fine = fine_noise(at);
     let n = smoothstep(0.3, 0.7, mix(broad, fine, low.a));
     return mix(low.rgb, params.ground[2u * k - 1u].rgb, n);
 }
@@ -219,10 +190,10 @@ fn snow_white(at: vec2<f32>, light: CellLight) -> vec3<f32> {
 // between the solid field's texels; none on a solid cell itself.
 fn occlusion_at(px: vec2<f32>) -> f32 {
     let at = px / params.cell_size + SOLID_MARGIN;
-    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r != 0u {
+    if is_solid(vec2<i32>(floor(at))) {
         return 0.0;
     }
-    let size = vec2<f32>(textureDimensions(solid_cells));
+    let size = vec2<f32>(solid_size());
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
 }
 
@@ -240,7 +211,7 @@ const EDGE_RIM: f32 = 1.0;
 fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
     let at = px / params.cell_size + SOLID_MARGIN;
     let home = cell + vec2(i32(SOLID_MARGIN));
-    if textureLoad(solid_cells, home, 0).r == 0u {
+    if !is_solid(home) {
         return 0.0;
     }
     var nearest = 1.0;
@@ -248,9 +219,9 @@ fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
     for (var dy = -1; dy <= 1; dy++) {
         for (var dx = -1; dx <= 1; dx++) {
             let other = home + vec2(dx, dy);
-            let solid = textureLoad(solid_cells, other, 0).r != 0u;
+            let solid = is_solid(other);
             run = run || (solid && dx * dy == 0 && dx + dy != 0);
-            if !solid && in_sight(light_flags, cell + vec2(dx, dy)) {
+            if !solid && in_sight(cell + vec2(dx, dy)) {
                 let box = vec2<f32>(other);
                 let off = (at - clamp(at, box, box + 1.0)) * params.cell_size;
                 nearest = min(nearest, length(off) / params.cell_size.x);
@@ -270,10 +241,10 @@ fn edge_at(px: vec2<f32>, cell: vec2<i32>) -> f32 {
 // solid cell.
 fn air_at(px: vec2<f32>) -> f32 {
     let at = px / params.cell_size + SOLID_MARGIN;
-    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r != 0u {
+    if is_solid(vec2<i32>(floor(at))) {
         return 0.0;
     }
-    let size = vec2<f32>(textureDimensions(solid_cells));
+    let size = vec2<f32>(solid_size());
     return textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).g;
 }
 
@@ -318,26 +289,6 @@ fn cycle_glyph(anim: GridAnim, t: f32, phase: f32) -> u32 {
 }
 
 // --- Water -------------------------------------------------------------------------
-
-// `scramble` in anim.rs (MurmurHash3 finalizer).
-fn scramble(x: u32) -> u32 {
-    var h = x;
-    h ^= h >> 16u;
-    h *= 0x85ebca6bu;
-    h ^= h >> 13u;
-    h *= 0xc2b2ae35u;
-    return h ^ (h >> 16u);
-}
-
-// `cell_hash` in anim.rs.
-fn cell_hash(p: vec2<i32>) -> u32 {
-    return scramble((bitcast<u32>(p.x) * 0x8da6b343u) ^ (bitcast<u32>(p.y) * 0xd8163841u));
-}
-
-// `hash_phase` in anim.rs.
-fn hash_phase(h: u32) -> f32 {
-    return f32(h >> 8u) / 16777216.0;
-}
 
 // `glint` in water.rs: how bright a glint is on the cell with hash `h`, 0 to 1.
 fn glint(t: f32, h: u32) -> f32 {
@@ -419,10 +370,10 @@ fn blurred_coverage(index: u32, local: vec2<f32>, r: f32) -> f32 {
 
 // --- Heat haze ---------------------------------------------------------------------
 
-// Haze strength of a cell (0 to 1), from the per-cell effect bytes.
-fn cell_haze(cell: vec2<i32>) -> f32 {
+// Haze strength of a cell (0 to 1), the grid's nearest for one past its edge.
+fn haze_of(cell: vec2<i32>) -> f32 {
     let max_cell = vec2<i32>(params.grid_size) - vec2(1);
-    return f32(textureLoad(anims, clamp(cell, vec2(0), max_cell), 0).a) / 255.0;
+    return cell_haze(draw_cell(clamp(cell, vec2(0), max_cell)));
 }
 
 // Haze strength at grid pixel `px`, interpolated between cell centers so it has no seams.
@@ -433,8 +384,8 @@ fn haze_at(px: vec2<f32>) -> f32 {
     let c = px / params.cell_size - vec2(0.5);
     let base = vec2<i32>(floor(c));
     let f = c - floor(c);
-    let top = mix(cell_haze(base), cell_haze(base + vec2(1, 0)), f.x);
-    let bottom = mix(cell_haze(base + vec2(0, 1)), cell_haze(base + vec2(1, 1)), f.x);
+    let top = mix(haze_of(base), haze_of(base + vec2(1, 0)), f.x);
+    let bottom = mix(haze_of(base + vec2(0, 1)), haze_of(base + vec2(1, 1)), f.x);
     return mix(top, bottom, f.y);
 }
 
@@ -478,7 +429,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let cell = vec2<i32>(floor(px / params.cell_size));
     let local = px - vec2<f32>(cell) * params.cell_size;
     // The LOS mask (`sight.wgsl`): a cell out of sight takes neither haze nor glow.
-    let seen = in_sight(light_flags, cell);
+    let seen = in_sight(cell);
     // Heat haze: glyphs read their coverage from a slightly moved position (sub-pixel, so sampled
     // smoothly). Backgrounds and light stay put, so cell edges stay straight.
     let haze = select(0.0, haze_at(px), seen);
@@ -488,39 +439,40 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         glyph_local += haze_offset(px / params.cell_size, params.time) * haze * params.haze_px;
     }
 
-    let g = textureLoad(glyphs, cell, 0);
-    var index = g.r | (g.g << 8u);
-    let fg_texel = textureLoad(fg_colors, cell, 0);
+    let facts = draw_cell(cell);
+    var index = cell_slot(facts);
+    let fg_texel = cell_fg(facts);
     var fg = fg_texel.rgb;
-    var bg = textureLoad(bg_colors, cell, 0);
-    let a = textureLoad(anims, cell, 0);
-    let ground = textureLoad(ground_cells, cell, 0);
+    var bg = cell_bg(facts);
+    let entry = cell_anim(facts);
     // In cell widths across and down from the level's origin, so patches are round on the screen.
     let aspect = vec2(1.0, params.cell_size.y / params.cell_size.x);
     let at = (px / params.cell_size + vec2<f32>(params.level_origin)) * aspect;
     // A glyph varies with its ground as one colour, the noise at its cell's middle; petals
     // (`PETALS`) only lighten or darken, so a flower keeps its hue in a dry patch.
-    let glyph_noise = ground.b & 0x7fu;
+    let glyph_noise = cell_glyph_noise(facts);
     if glyph_noise > 0u {
         let middle = (vec2<f32>(cell) + 0.5 + vec2<f32>(params.level_origin)) * aspect;
         let f = ground_noise(middle, glyph_noise);
-        fg *= select(f, vec3(dot(f, vec3(1.0 / 3.0))), ground.b >= PETALS);
+        fg *= select(f, vec3(dot(f, vec3(1.0 / 3.0))), cell_petals(facts));
     }
-    if ground.a > 0u {
-        bg = vec4(bg.rgb * ground_noise(at, ground.a), bg.a);
+    let bg_noise = cell_bg_noise(facts);
+    if bg_noise > 0u {
+        bg = vec4(bg.rgb * ground_noise(at, bg_noise), bg.a);
     }
     // Depth blur radius in pixels (0: sharp).
-    let blur = min(f32(g.a), BLUR_MAX) * params.blur_px;
+    let steps = f32(cell_blur(facts));
+    let blur = min(steps, BLUR_MAX) * params.blur_px;
 
     var coverage = 0.0;
     var glint_strength = 0.0;
     // Where the glyph's ink is, for shape light's tilt (the wave moves it).
     var shape_local = glyph_local;
-    if a.r == 0u {
+    if entry == 0u {
         coverage = coverage_at(index, glyph_local, hazed, blur);
     } else {
-        let anim = anim_table.entries[a.r - 1u];
-        let phase = f32(a.g) / 256.0;
+        let anim = anim_table.entries[entry - 1u];
+        let phase = f32(cell_phase(facts)) / 256.0;
         let t = params.time;
         if anim.glint > 0.0 {
             glint_strength = anim.glint * glint(t, cell_hash(cell + params.level_origin));
@@ -530,7 +482,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
             coverage = coverage_at(index, glyph_local - offset, true, blur);
             shape_local = glyph_local - offset;
         } else if anim.kind == KIND_FLOW {
-            coverage = flow_coverage(index, glyph_local, anim, g.b);
+            coverage = flow_coverage(index, glyph_local, anim, cell_flow(facts));
         } else {
             if anim.kind == KIND_SHIMMER {
                 fg = mix(fg, anim.color.rgb, shimmer_mix(t, anim.speed, phase));
@@ -548,7 +500,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     }
     if blur > 0.0 {
         // Seen from far up, the glyph is also washed toward its background.
-        fg = mix(fg, bg.rgb, min(f32(g.a), BLUR_MAX) * BLUR_PULL);
+        fg = mix(fg, bg.rgb, min(steps, BLUR_MAX) * BLUR_PULL);
     }
     // Ambient occlusion: the share of the ambient light (and of the readability floor) kept
     // toward the walls and into the corners; a point light's own light is not shut out.
@@ -586,7 +538,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
         }
     }
     // The snow on the ground (`snow_white`), over the cell's colours before the light.
-    let snow = ground.rg;
+    let snow = cell_snow(facts);
     if snow.r > 0u {
         let cm = f32(snow.r) * 0.2;
         // Patches a cell or two across, ragged at their edges.
@@ -657,7 +609,7 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     // Effects: lit colors stay within display range, so bright light alone never blooms; then
     // glowing glyphs (not their backgrounds) go past 1, and bloom puts a halo around them.
     if params.glow_gain > 0.0 {
-        let glow = select(0.0, f32(a.b) / 255.0, seen);
+        let glow = select(0.0, cell_glow(facts), seen);
         fg = min(fg, vec3(1.0)) * (1.0 + glow * params.glow_gain);
         bg = vec4(min(bg.rgb, vec3(1.0)), bg.a);
     }
@@ -716,16 +668,16 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
     out.position = vec4(0.0, 0.0, 0.0, 1.0);
     let cell = vec2<i32>(shiny.xy);
     let shine = f32(shiny.z) / 255.0;
-    if !in_sight(light_flags, cell) {
+    if !in_sight(cell) {
         return out;
     }
-    let g = textureLoad(glyphs, cell, 0);
-    out.glyph = g.r | (g.g << 8u);
+    let facts = draw_cell(cell);
+    out.glyph = cell_slot(facts);
     var offset = vec2(0.0);
-    let a = textureLoad(anims, cell, 0);
-    if a.r != 0u {
-        let anim = anim_table.entries[a.r - 1u];
-        let phase = f32(a.g) / 256.0;
+    let entry = cell_anim(facts);
+    if entry != 0u {
+        let anim = anim_table.entries[entry - 1u];
+        let phase = f32(cell_phase(facts)) / 256.0;
         if anim.kind == KIND_FLOW {
             return out;
         } else if anim.kind == KIND_WAVE {
@@ -758,12 +710,12 @@ fn sheen_vertex(@builtin(vertex_index) index: u32, @location(0) shiny: vec4<u32>
     let corner = vec2(f32(index & 1u), f32(index >> 1u));
     out.local = corner * params.cell_size - offset;
     out.position = clip_from_pixels(params.origin + (vec2<f32>(cell) + corner) * params.cell_size);
-    let fg = textureLoad(fg_colors, cell, 0);
+    let fg = cell_fg(facts);
     let star_from = light_table.look.star_from;
     let star = select(0.0, smoothstep(star_from.x, star_from.y, shine), fg.a < TILTED_ALPHA);
     out.ink = vec4(min(shade(fg.rgb, light, TERRAIN_FLOOR * (1.0 - params.dim)), vec3(1.0)), star);
     out.light = vec4(min(light.rgb, vec3(1.0)) * light.gain * sheen.bright, sheen.size);
-    let blur = min(f32(g.a), BLUR_MAX) * params.blur_px;
+    let blur = min(f32(cell_blur(facts)), BLUR_MAX) * params.blur_px;
     out.gleam = vec4(sheen.along, f32(sheen.count), blur);
     let packed = sheen_packed(sheen);
     out.spots0 = packed[0];

@@ -9,8 +9,16 @@
 const FRAME: &str = include_str!("frame.wgsl");
 /// The vertex shader of everything that covers the screen.
 const FULLSCREEN: &str = include_str!("fullscreen.wgsl");
-/// The game's light as the client sends it: the flags, the table of lights, the reach, the
-/// lights' modulation, and a light's way to a point.
+/// What the GPU knows about a cell, as the client sends it: its planes and their accessors, with
+/// the light flags' binding where every module but bloom's binds them (bloom.wgsl declares its
+/// own).
+pub(super) const FACTS: &str = concat!(
+    include_str!("cell_facts.wgsl"),
+    "@group(1) @binding(9) var<storage, read> flag_facts: WordPlane;\n",
+);
+const BLOOM_FACTS: &str = include_str!("cell_facts.wgsl");
+/// The game's light as the client sends it: the table of lights, the lights' modulation, and a
+/// light's way to a point.
 const LIGHT_TABLE: &str = include_str!("light_table.wgsl");
 const LIGHTING: &str = include_str!("lighting.wgsl");
 /// The compose pass: the lights' modulation and the map's light, made on the GPU.
@@ -30,6 +38,7 @@ const SKY_SHADOW: &str = include_str!("sky_shadow.wgsl");
 const BURN: &str = include_str!("burn.wgsl");
 /// The animation curves the console and the free glyphs share (`wave`, `pulse`).
 const ANIM: &str = include_str!("anim.wgsl");
+const NOISE: &str = include_str!("noise.wgsl");
 const CONSOLE: &str = include_str!("console.wgsl");
 const FREE_GLYPH: &str = include_str!("free_glyph.wgsl");
 const GLOW: &str = include_str!("glow.wgsl");
@@ -56,6 +65,7 @@ pub(super) fn console() -> String {
         return join(&[
             FRAME,
             FULLSCREEN,
+            FACTS,
             LIGHT_TABLE,
             LIGHTING,
             SIGHT,
@@ -63,12 +73,14 @@ pub(super) fn console() -> String {
             SHAPE,
             &burn,
             ANIM,
+            NOISE,
             CONSOLE,
         ]);
     }
     join(&[
         FRAME,
         FULLSCREEN,
+        FACTS,
         LIGHT_TABLE,
         LIGHTING,
         SIGHT,
@@ -76,6 +88,7 @@ pub(super) fn console() -> String {
         SHAPE,
         BURN,
         ANIM,
+        NOISE,
         CONSOLE,
     ])
 }
@@ -89,29 +102,38 @@ thread_local! {
 
 /// The free glyphs: `vertex` and `fragment`.
 pub(super) fn free_glyph() -> String {
-    join(&[FRAME, LIGHT_TABLE, LIGHTING, SDF, SHAPE, ANIM, FREE_GLYPH])
+    join(&[
+        FRAME,
+        FACTS,
+        LIGHT_TABLE,
+        LIGHTING,
+        SDF,
+        SHAPE,
+        ANIM,
+        FREE_GLYPH,
+    ])
 }
 
 /// The glyphs' shadows: `fullscreen` and `profile` (the glyphs' profiles), `shadow_vertex` and
 /// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
 /// shadows').
 pub(super) fn sky_shadow() -> String {
-    join(&[FRAME, FULLSCREEN, LIGHT_TABLE, SKY_SHADOW])
+    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, NOISE, SKY_SHADOW])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
 pub(super) fn compose_light() -> String {
-    join(&[FRAME, FULLSCREEN, LIGHT_TABLE, COMPOSE_LIGHT])
+    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, COMPOSE_LIGHT])
 }
 
 /// The solid field's pass: `fullscreen` and `field`.
 pub(super) fn solid() -> String {
-    join(&[FRAME, FULLSCREEN, SOLID])
+    join(&[FRAME, FULLSCREEN, FACTS, SOLID])
 }
 
 /// The glow: `vertex` and `fragment`.
 pub(super) fn glow() -> String {
-    join(&[FRAME, SIGHT, GLOW])
+    join(&[FRAME, FACTS, SIGHT, GLOW])
 }
 
 /// The tint: `fullscreen` and `fragment`.
@@ -119,9 +141,10 @@ pub(super) fn tint() -> String {
     join(&[FRAME, FULLSCREEN, TINT])
 }
 
-/// Bloom: `fullscreen`, and `bright`, `blur`, and `composite` (with the LOS mask).
+/// Bloom: `fullscreen`, and `bright`, `blur`, and `composite` (with the LOS mask, whose light
+/// flags are its group 2's).
 pub(super) fn bloom() -> String {
-    join(&[FRAME, FULLSCREEN, SIGHT, BLOOM])
+    join(&[FRAME, FULLSCREEN, BLOOM_FACTS, SIGHT, BLOOM])
 }
 
 /// The frost: `fullscreen` and `fragment`.
@@ -131,11 +154,11 @@ pub(super) fn frost() -> String {
 
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
-    join(&[FRAME, LIGHT_TABLE, LIGHTING, PARTICLES])
+    join(&[FRAME, FACTS, LIGHT_TABLE, LIGHTING, PARTICLES])
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::super::{bloom::BLOOM_THRESHOLD, bytes, exposure};
     use super::*;
     use ascmearc_engine::{
@@ -143,6 +166,7 @@ mod tests {
         GlyphLook, GridAnim, KindRow, ParticleDraw, ParticleParams, Tint,
     };
     use naga::valid::{Capabilities, ValidationFlags, Validator};
+    use std::collections::BTreeSet;
 
     fn modules() -> [(&'static str, String); 7] {
         [
@@ -157,7 +181,7 @@ mod tests {
     }
 
     /// Parses and validates a module as wgpu will, and gives it back for a look inside.
-    fn compile(name: &str, source: &str) -> naga::Module {
+    pub(crate) fn compile(name: &str, source: &str) -> naga::Module {
         compile_with_info(name, source).0
     }
 
@@ -334,7 +358,7 @@ mod tests {
         let source = solid();
         let (module, info) = compile_with_info("solid", &source);
         assert_eq!(entry_points(&module), ["fullscreen", "spread", "field"]);
-        let read = |i| -> Vec<u32> {
+        let read = |i| -> BTreeSet<u32> {
             let uses = info.get_entry_point(i);
             (module.global_variables.iter())
                 .filter(|(handle, _)| !uses[*handle].is_empty())
@@ -345,8 +369,8 @@ mod tests {
         };
         let laid: Vec<u32> = SOLID_ENTRIES.iter().map(|e| e.binding).collect();
         // The spread's layout is the field's first two; it reads only the cells of them.
-        assert_eq!(read(1), [laid[1]]);
-        assert_eq!(read(2), laid);
+        assert_eq!(read(1), BTreeSet::from([laid[1]]));
+        assert_eq!(read(2), laid.into_iter().collect());
         let packed = bytes::solid([0.0; 2], [0; 2]);
         let (members, span) = layout(&module, "SolidParams");
         let fields: Vec<_> = (packed.fields.iter())
@@ -366,7 +390,7 @@ mod tests {
 
     /// The members of the struct `name` in a module, each its name and offset, and the struct's
     /// size in bytes, as the shader lays it out.
-    fn layout(module: &naga::Module, name: &str) -> (Vec<(String, usize)>, usize) {
+    pub(crate) fn layout(module: &naga::Module, name: &str) -> (Vec<(String, usize)>, usize) {
         let (_, ty) = (module.types.iter())
             .find(|(_, ty)| ty.name.as_deref() == Some(name))
             .unwrap_or_else(|| panic!("no struct `{name}`"));
@@ -477,6 +501,21 @@ mod tests {
             .trim_end_matches(';')
             .parse()
             .expect("a number")
+    }
+
+    /// The value of the shader's `const NAME: u32 = VALUE;` (decimal or hex).
+    pub(crate) fn shader_uint(src: &str, name: &str) -> u32 {
+        let prefix = format!("const {name}: u32 =");
+        let line = (src.lines().map(str::trim))
+            .find(|l| l.starts_with(&prefix))
+            .unwrap_or_else(|| panic!("no `const {name}: u32`"));
+        let value = line[prefix.len()..].trim().trim_end_matches(';');
+        let value = value.trim_end_matches('u');
+        match value.strip_prefix("0x") {
+            Some(hex) => u32::from_str_radix(hex, 16),
+            None => value.parse(),
+        }
+        .expect("a number")
     }
 
     #[test]

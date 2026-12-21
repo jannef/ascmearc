@@ -159,6 +159,7 @@ pub(super) fn sky_shadow(map: &ConsoleParams, way: [f32; 2], length: f32, direct
         .vec2("sdf_cell", map.sdf_cell)
         .u32("atlas_columns", map.atlas_columns)
         .f32("direct", direct)
+        .ivec2("level_origin", map.level_origin)
         .end(8)
 }
 

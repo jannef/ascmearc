@@ -348,21 +348,10 @@ fn the_prototypes_are_worked_out_once_a_game_hour() {
 }
 
 #[test]
-fn a_tree_seen_takes_its_prototype_s_colour_and_one_remembered_in_another_phase_its_own() {
+fn a_tree_seen_shows_its_prototype_s_leaves() {
     let w = world("wood");
-    let view = w.perception();
-    let t = *w.state.current().terrain.get(TREE).expect("on the level");
-    let year = w
-        .content()
-        .terrain(t)
-        .leaves
-        .clone()
-        .expect("a plant's year");
     let seen = w.seen_leaves().expect("under the open sky");
-    assert_eq!(view.leaf_colour(TREE, t), Some(year.colour(seen.at(TREE))));
-    // A plant remembered as summer's tree while the year has it bare keeps the tree's colour.
-    let summer = year.look(crate::leaves::Phase::Summer);
-    assert_eq!(view.leaf_colour(TREE, summer), None);
+    assert_eq!(w.perception().leaf(TREE), Some(seen.at(TREE)));
 }
 
 /// The skip from the start of a run of [`CONTENT`] to 2 seconds before the hour its trees go

@@ -84,9 +84,9 @@ pub const OCCUPIED: u8 = 4;
 /// shadows stop at it (`lighting.wgsl`'s `shadowed`, [`super::light_sources::shadowed`]).
 pub const BLOCKS: u8 = 8;
 /// Cell flag: a solid feature set in a wall the player sees or remembers (a wall torch,
-/// [`PerceptionView::wall_of`]): in basic light its background is lit as that wall's is, on its
-/// open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so the cell
-/// is no brighter box in its wall line.
+/// [`crate::ui::cell_colour::wall_of`]): in basic light its background is lit as that wall's
+/// is, on its open faces with the body dim (`lighting.wgsl::wall_light`), and its glyph flat, so
+/// the cell is no brighter box in its wall line.
 pub const IN_WALL: u8 = 16;
 
 /// Cell flag: a cell out of sight that a running spell effect or a burning missile was seen
@@ -108,7 +108,7 @@ pub fn cell_flags(view: &PerceptionView<'_>, p: Pos) -> u8 {
     };
     let terrain = view.content().terrain(t);
     if !terrain.transparent {
-        let in_wall = view.wall_of(p, t).map_or(0, |_| IN_WALL);
+        let in_wall = crate::ui::cell_colour::wall_of(view, p, t).map_or(0, |_| IN_WALL);
         // Only a wall, or what is set in one, is lit as a wall: anything else that stops light
         // (a standing stone, a tree, a mountain) is lit as the ground about it.
         if terrain.form != Form::Wall && in_wall == 0 {
@@ -809,7 +809,7 @@ impl VisualLight {
     }
 
     /// Keeps the light of the `size` cells from `origin` on, marked changed only where it is:
-    /// the packed light, and the flags' texture (the flags, the saturation, the field light).
+    /// the packed light, and the flags (the flags, the saturation, the field light).
     fn store(
         &mut self,
         origin: IVec2,
@@ -901,7 +901,6 @@ mod tests {
     use super::*;
     use ascmearc_core::World;
     use ascmearc_shade::{GLOW, LUMA, OVERBRIGHT, TERRAIN_FLOOR};
-    use std::sync::Arc;
 
     #[test]
     fn shader_constants_match() {
@@ -1027,7 +1026,7 @@ mod tests {
     }
 
     fn showcase(actions: &[ascmearc_core::Action]) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         for action in actions {
             world.apply(action);
@@ -1123,7 +1122,7 @@ mod tests {
 
     /// `scenario`'s world in clear weather.
     fn clear_skies(scenario: &str) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, scenario, None).expect("world");
         // On to midsummer's day, two hours later in the day: the sun high, short shadows.
         let actions = ascmearc_core::action::parse_actions("skip:5282h weather:clear");
@@ -1191,7 +1190,7 @@ mod tests {
     /// light it.
     #[test]
     fn a_darkness_zone_under_the_sun_is_not_marked_as_the_terrains_shadow() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "courtyard", None).expect("world");
         let me = world.perception().viewer();
         let actions = format!(
@@ -1211,7 +1210,7 @@ mod tests {
             .collect();
         assert!(!dark.is_empty(), "darkvision sees into the darkness");
         for p in dark {
-            let i = (p.y * view.width() as i32 + p.x) as usize;
+            let i = (p.y * view.width() + p.x) as usize;
             assert_eq!(words(sky, i)[3], 0, "{p:?} marked");
         }
     }
@@ -1221,7 +1220,7 @@ mod tests {
     /// shades stays marked, whole.
     #[test]
     fn a_shadow_only_glyphs_cast_is_left_to_the_gpu_and_a_walls_stays_whole() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "courtyard", None).expect("world");
         for action in ascmearc_core::action::parse_actions("skip:210m weather:clear").expect("ok") {
             world.apply(&action);
@@ -1285,7 +1284,7 @@ mod tests {
     /// the game's light as it is.
     #[test]
     fn the_cells_the_game_shades_from_the_sun_are_marked_for_the_gpu() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "courtyard", None).expect("world");
         // Noon in Darkening: a low sun and long shadows, under clouds.
         for action in
@@ -1385,7 +1384,7 @@ mod tests {
     }
 
     pub(crate) fn spark_in_the_dark() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "human,druid".parse().expect("a druid");
         let mut world =
             World::start_run(content, "arena", Some(1), Some(&spec), None, true).expect("a run");
@@ -1678,7 +1677,7 @@ mod tests {
     // The per-cell mask the glow layer's shader reads: visible, opaque, occupied.
     #[test]
     fn cells_are_flagged_visible_opaque_and_occupied() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "glow", None).expect("world");
         let view = world.perception();
         let light = whole_level(&world);
@@ -1707,7 +1706,7 @@ mod tests {
     // shape light finds no open side across it; it is lit as its wall is (`IN_WALL`).
     #[test]
     fn a_wall_torch_set_in_its_wall_is_flagged_a_wall() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "ceaptun", None).expect("world");
         let view = world.perception();
         for x in [54, 56] {
@@ -1723,7 +1722,7 @@ mod tests {
     // about it, not flat as a wall's face, whatever lies on it.
     #[test]
     fn only_a_wall_is_a_wall_to_the_light() {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         let cases = [
             ("ceaptun", "goto:37,23", (35, 23), "a standing stone"),
             ("world", "goto:82,13", (82, 11), "a mountain"),

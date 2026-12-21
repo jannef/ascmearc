@@ -439,7 +439,7 @@ mod tests {
     use super::*;
 
     fn builtin(id: &str) -> EffectDef {
-        let content = ascmearc_assets::content().expect("builtin content");
+        let content = crate::test_support::CONTENT.clone();
         content.effect(id).expect("builtin effect").clone()
     }
 

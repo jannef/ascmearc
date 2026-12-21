@@ -262,13 +262,12 @@ mod tests {
     use ascmearc_core::World;
     use ascmearc_core::action::parse_actions;
     use ascmearc_core::character::CharacterSpec;
-    use std::sync::Arc;
 
     /// A witch of level 18: eight spells (a wizard learns no more past level 1).
     const LEVELLED: &str = "xp:200000 levelup:auto";
 
     fn world(scenario: &str, character: &str, actions: &str) -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec: CharacterSpec = character.parse().expect("character");
         let mut world =
             World::start_run(content, scenario, None, Some(&spec), None, true).expect("world");

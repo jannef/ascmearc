@@ -809,7 +809,7 @@ mod tests {
     /// The showcase's thief, professing the Mynster (everyone starts faithless: the
     /// sheet's faith rows come with one held).
     fn showcase() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "showcase", None).expect("world");
         world.apply(&Action::Profess("mynster".into()));
         world
@@ -900,7 +900,7 @@ mod tests {
 
     #[test]
     fn names_the_guild_rank_in_its_metals_colour() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content.clone(), "ceaptun", None).expect("Cēaptūn");
         assert!(!drawn(&world, 80, 30).join("\n").contains("Guild"));
         // Beside Wat One-Eye in the Gildhalle (put there), and the first link of his
@@ -1139,7 +1139,7 @@ mod tests {
 
     #[test]
     fn shows_the_chosen_character_and_nothing_without_one() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let spec = "half_orc,witch".parse().expect("a character");
         let world =
             World::with_character(content.clone(), "showcase", None, Some(&spec)).expect("world");

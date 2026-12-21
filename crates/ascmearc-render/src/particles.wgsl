@@ -66,14 +66,11 @@ struct Emitter {
 @group(1) @binding(1) var<storage, read> draws: array<Draw>;
 @group(1) @binding(2) var<storage, read> kinds: array<Kind>;
 @group(1) @binding(3) var<storage, read> emitters: array<Emitter>;
-// Two bytes a cell: the bits a particle may spawn and show over.
-@group(1) @binding(4) var mask: texture_2d<u32>;
-@group(1) @binding(6) var smooth_atlas: texture_2d<f32>;
-@group(1) @binding(7) var smooth_sampler: sampler;
+@group(1) @binding(4) var smooth_atlas: texture_2d<f32>;
+@group(1) @binding(5) var smooth_sampler: sampler;
 // The solid field and the solid cells it was made from (`solid.rs`): a particle is not
 // drawn over a wall, fading out within a fifth of a cell of its face.
-@group(1) @binding(17) var solid_field: texture_2d<f32>;
-@group(1) @binding(18) var solid_cells: texture_2d<u32>;
+@group(1) @binding(13) var solid_field: texture_2d<f32>;
 // The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
 // `frontend/layers.rs`).
 const SOLID_MARGIN: f32 = 2.0;
@@ -148,13 +145,7 @@ fn signed(key: vec2<u32>, slot: u32, n: u32) -> f32 {
 
 // The mask's bits at a level cell; none outside it.
 fn mask_at(cell: vec2<i32>) -> u32 {
-    let t = cell - params.mask_origin;
-    let size = vec2<i32>(textureDimensions(mask));
-    if any(t < vec2(0)) || any(t >= size) {
-        return 0u;
-    }
-    let bits = textureLoad(mask, t, 0).rg;
-    return bits.r | (bits.g << 8u);
+    return mask_bits(cell - params.mask_origin);
 }
 
 // `m` turned so its y points `down`, and scaled by `down`'s length (`EmitterRow::down`).
@@ -291,18 +282,13 @@ struct Mote {
     emitter_flags: u32,
 }
 
-// The field light of the light grid's texel `t` (`LightGrid::flags`' blue and alpha): 0 where
-// the cell is not lit or off the grid.
+// The field light of light grid cell `t` (`Light::flags`): 0 where the cell is not lit or off
+// the grid.
 fn field_light_at(t: vec2<i32>) -> f32 {
-    let size = vec2<i32>(textureDimensions(light_flags));
-    if any(t < vec2(0)) || any(t >= size) {
+    if (light_flags(t) & LIT) == 0u {
         return 0.0;
     }
-    let flags = textureLoad(light_flags, t, 0);
-    if (flags.r & LIT) == 0u {
-        return 0.0;
-    }
-    return f32(flags.b | (flags.a << 8u)) / f32(FIELD_LIGHT_SCALE);
+    return f32(light_field(t)) / f32(FIELD_LIGHT_SCALE);
 }
 
 // A field's cell spawns only where the mask has its `where` bits and its field light is in its
@@ -501,10 +487,10 @@ fn mote(draw: u32, index: u32) -> Mote {
 // one, none past a fifth of a cell from the face, by the solid field's share (a half at the face).
 fn off_walls(frag: vec2<f32>) -> f32 {
     let at = (frag - params.origin) / params.cell_size + SOLID_MARGIN;
-    if textureLoad(solid_cells, vec2<i32>(floor(at)), 0).r == 0u {
+    if !is_solid(vec2<i32>(floor(at))) {
         return 1.0;
     }
-    let size = vec2<f32>(textureDimensions(solid_cells));
+    let size = vec2<f32>(solid_size());
     let share = textureSampleLevel(solid_field, smooth_sampler, at / size, 0.0).r;
     return 1.0 - smoothstep(0.5, 0.75, share);
 }

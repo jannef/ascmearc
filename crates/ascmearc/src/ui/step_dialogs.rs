@@ -321,7 +321,7 @@ mod tests {
     /// The courtyard with its purse (a) and scroll of light (b) picked up, then `then` (
     /// put on each, no walk), on the cell inside Grimbold's store's open door (to the west).
     fn in_the_store(then: &str) -> ascmearc_core::World {
-        let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
+        let content = crate::test_support::CONTENT.clone();
         let mut world = ascmearc_core::World::new(content, "courtyard", None).expect("run");
         let actions = format!("goto:42,10 pickup goto:44,8 pickup:b {then} goto:54,14 open:W");
         for action in ascmearc_core::action::parse_actions(&actions).expect("actions") {
@@ -426,8 +426,8 @@ mod tests {
     fn stepping_onto_a_known_trap_asks_first() {
         use ascmearc_core::World;
         use ascmearc_core::action::parse_actions;
-        use std::sync::Arc;
-        let content = Arc::new(ascmearc_assets::content().unwrap());
+
+        let content = crate::test_support::CONTENT.clone();
         let mut world = World::new(content, "traps", None).expect("the trap hall");
         // Below the arrow trap at the west end of the proving row (put there).
         for action in parse_actions("goto:16,3").unwrap() {
@@ -501,7 +501,7 @@ mod tests {
 
     /// A run of `scenario` after `walk`.
     fn walked_to(scenario: &str, walk: &str) -> ascmearc_core::World {
-        let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
+        let content = crate::test_support::CONTENT.clone();
         let mut world = ascmearc_core::World::new(content, scenario, None).expect("a run");
         for action in ascmearc_core::action::parse_actions(walk).unwrap() {
             world.apply(&action);
@@ -565,7 +565,7 @@ mod tests {
         );
         assert_eq!(step_screen(&view, Dir::S), None, "plain floor");
         // Untrained, Temper's own list: anyone may temper, at a harder check.
-        let content = std::sync::Arc::new(ascmearc_assets::content().unwrap());
+        let content = crate::test_support::CONTENT.clone();
         let thief: ascmearc_core::character::CharacterSpec = "human,thief".parse().unwrap();
         let mut world =
             ascmearc_core::World::with_character(content, "forge", None, Some(&thief)).unwrap();
@@ -627,8 +627,8 @@ mod tests {
     fn a_trapped_door_never_asks() {
         use ascmearc_core::World;
         use ascmearc_core::action::parse_actions;
-        use std::sync::Arc;
-        let content = Arc::new(ascmearc_assets::content().unwrap());
+
+        let content = crate::test_support::CONTENT.clone();
         // Below the west closet's door, which shows its arrow trap (put there): walking
         // into the door opens it (and sets the trap off) without asking, as `o` does.
         let mut world = World::new(content, "traps", None).expect("the trap hall");

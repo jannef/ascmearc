@@ -79,6 +79,21 @@ which is the path reduced effects take, to the byte.
   golden screen shot out of this particle effect. it's not worth"); `CLAUDE.md` "Golden
   screenshots".
 
+## Cell facts
+
+- **What the CPU knows about a cell is a cell fact, never a new per-cell texture**
+  (`crates/ascmearc-render/src/cell_facts.rs` and its twin `cell_facts.wgsl`): the raw perceived
+  facts, read exactly at a cell or its neighbours. A new one is a field of a facts struct, packed
+  by its plane's one packing function (or the client's bytes as they are, where they already have
+  the GPU's layout) and read through a named accessor in `cell_facts.wgsl`; no other shader
+  indexes words or bits. The tests there hold the two sides together.
+- **A plane for each grid the client sends** (the console's cells, the map's light, its solid
+  cells, the particles' mask): a storage buffer with its size in front, on its own grid.
+- **What spreads or blends is a field the GPU makes** from the facts (the light, the solid field,
+  the air), a texture read through a sampler.
+- **A new per-cell input is a field of a cell fact, never a new binding**, so every stage stays
+  within WebGPU's limits (16 sampled textures and 8 storage buffers a stage).
+
 ## Light
 
 - **One light path.** Per turn `VisualLight::pack` sends the base light, the flags, the light
@@ -99,9 +114,6 @@ which is the path reduced effects take, to the byte.
   tilted toward its brighter side, the whole glyph at once. A side leaves out the sun's light a
   shadow takes: that comes from the sky, never from the next cell, so a thing in shadow beside a
   sunlit cell is lit alike on both sides.
-- **The console's fragment stage binds 16 sampled textures**, the default limit of WebGPU and
-  WebGL2: another texture there needs one of them moved to the vertex stage or packed into
-  another.
 - **Sun and moon shadows**: whole cells from the game; the GPU draws the penumbra from the
   disc, widened by the inverse of the direct light the clouds let through, and the depth from
   the body's height. A thing with a shape (`shadow = "glyph"`, the
@@ -110,6 +122,9 @@ which is the path reduced effects take, to the byte.
   a gate's (`"run"`) the run's beside it into one band, never a plant's (the owner,
   2026-12-21); things and creatures never meld (the owner, 2026-12-20). A creature, an item, and a
   chest cast none from the sky for now, only their drop shadows (the owner, 2026-12-17).
+  A drawn shadow's height varies by the ground's fine noise, by its terrain's `height_noise`
+  share, so no two trees of a stand cast alike; it may differ from the game's whole cells by
+  that much (the owner, 2026-12-21).
 - **Particle fields test the field light**, the snapshot's steady light with no flash, flicker,
   or easing, so their specks change only when the turn's light does.
 - **The CPU's shading mirrors the shader's**: `shade` in `crates/ascmearc-shade` is the one CPU
@@ -132,7 +147,7 @@ drawn of them:
 - **Snow on the ground** (`ui/snow.rs`): the snapshot's depth a cell and what the snow does to
   its glyph (buried, standing out, or left whole); drawn in the map shader. A glyph too pale
   for the snow turns dark in its own hue; a creature on snow takes a dark outline.
-- **Leaves**: a plant shown in its prototype's colour (`PerceptionView::leaf_colour`); a
+- **Leaves**: a plant shown in its prototype's colour (`ui/cell_colour.rs`); a
   remembered plant of another phase keeps its terrain's colour.
 
 ## Features and their ground

@@ -396,8 +396,8 @@ pub(crate) struct Layers {
     pub solid: Option<frontend::Solid>,
 }
 
-/// A console's cells as the four per-cell textures of the console shader and its shiny cells; with `glass`, its
-/// glass cells ([`Console::is_glass`]) with a clear background.
+/// A console's cells as the engine takes them ([`frontend::Cells`]) and its shiny cells; with
+/// `glass`, its glass cells ([`Console::is_glass`]) with a clear background.
 fn pack_cells(
     console: &Console,
     atlas: &GlyphAtlas,
@@ -422,7 +422,7 @@ fn pack_cells(
         match cell {
             Some(cell) => {
                 let [lo, hi] = atlas.glyph(cell.ch).to_le_bytes();
-                // The glyph texture's spare bytes carry running water's flow and the depth blur.
+                // The glyph's spare bytes carry running water's flow and the depth blur.
                 glyphs.extend_from_slice(&[lo, hi, anim.flow, *blur]);
                 // Content colors stay as written; the palette applies only on the way out.
                 let (f, b) = (

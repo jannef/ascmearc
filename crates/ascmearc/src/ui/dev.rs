@@ -154,7 +154,12 @@ pub(super) fn draw_map_overlays(grid: &mut MapGrid, world: &World, overlays: Dev
                     Cell {
                         ch: light_digit(light),
                         fg: DIGIT,
-                        bg: view.bg(p, t),
+                        bg: super::cell_colour::bg(
+                            view.content(),
+                            t,
+                            view.ground(p),
+                            super::cell_colour::wall_of(&view, p, t),
+                        ),
                     },
                 );
             }
@@ -177,10 +182,9 @@ pub(super) fn draw_indicator(console: &mut Console, overlays: DevOverlays) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     fn showcase() -> World {
-        let content = Arc::new(ascmearc_assets::content().expect("builtin content"));
+        let content = crate::test_support::CONTENT.clone();
         World::new(content, "showcase", None).expect("world")
     }
 

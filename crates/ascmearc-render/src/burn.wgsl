@@ -1,7 +1,7 @@
 // The map console's burn mask (`Burn` in `frontend/layers.rs`), joined into the
 // console's module: `console.wgsl` asks `burn_stage` first, draws the stage's colour in place of
 // the cell where it says so, and tints the cell where it scorches. It uses `cell_hash` and
-// `hash_phase` from there.
+// `hash_phase` from `noise.wgsl`.
 //
 // The field is one texture of full-float texels over the framebuffer: the linear colour shown
 // once the place has burnt away, and the moment it catches. A pixel reads its four nearest
@@ -68,8 +68,8 @@ struct BurnParams {
     looks: array<vec4<f32>, 40>,
 }
 
-@group(1) @binding(14) var<uniform> burn: BurnParams;
-@group(1) @binding(15) var burn_field: texture_2d<f32>;
+@group(1) @binding(5) var<uniform> burn: BurnParams;
+@group(1) @binding(6) var burn_field: texture_2d<f32>;
 
 // What a pixel of the map shows: the cell as it is, the cell tinted, a colour in its place, or
 // the cell drawn toward a colour before the light (the map's fire).
@@ -360,9 +360,9 @@ fn burn_given(
     let beside = clamp(vec2<i32>(floor(moved / params.cell_size)), vec2(0), last);
     let corner = vec2<f32>(beside) * params.cell_size;
     let local = vec2<i32>(floor(clamp(px - corner, vec2(0.0), params.cell_size - vec2(1.0))));
-    let g = textureLoad(glyphs, beside, 0);
-    let ink = coverage_crisp(g.r | (g.g << 8u), local);
-    var color = mix(textureLoad(bg_colors, beside, 0).rgb, textureLoad(fg_colors, beside, 0).rgb, ink);
+    let facts = draw_cell(beside);
+    let ink = coverage_crisp(cell_slot(facts), local);
+    var color = mix(cell_bg(facts).rgb, cell_fg(facts).rgb, ink);
     let look = burn.looks[burn_look(t)];
     if look.w > 0.0 {
         // Soot, as far on as at that cell's own place.

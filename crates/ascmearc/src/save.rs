@@ -441,7 +441,7 @@ pub(crate) fn saved_characters_fixture() -> std::path::PathBuf {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::text::builtin as content;
+    use crate::test_support::CONTENT;
     use ascmearc_core::character::CharacterSpec;
     use ascmearc_core::{Action, Dir};
 
@@ -463,7 +463,7 @@ mod tests {
     }
 
     fn world() -> World {
-        let mut w = World::new(content(), "showcase", None).expect("world");
+        let mut w = World::new(CONTENT.clone(), "showcase", None).expect("world");
         w.apply(&Action::Move(Dir::E));
         w
     }
@@ -471,8 +471,14 @@ mod tests {
     /// A fresh run as a dwarf warrior named `name`.
     fn dwarf(name: &str) -> World {
         let spec: CharacterSpec = "dwarf,warrior".parse().expect("a character");
-        World::with_character_named(content(), "showcase", Some(3), Some(&spec), Some(name))
-            .expect("world")
+        World::with_character_named(
+            CONTENT.clone(),
+            "showcase",
+            Some(3),
+            Some(&spec),
+            Some(name),
+        )
+        .expect("world")
     }
 
     fn ids(store: &SaveStore) -> Vec<String> {
@@ -482,12 +488,12 @@ mod tests {
     #[test]
     fn a_characters_save_round_trips_through_disk() {
         let s = store("roundtrip");
-        assert!(matches!(s.resume("tamsin-1", &content()), Resume::NoSave));
+        assert!(matches!(s.resume("tamsin-1", &CONTENT), Resume::NoSave));
         let w = world();
         let id = s.new_id("Tamsin");
         assert_eq!(id, "tamsin-1");
         s.save_run(&id, &w).expect("save");
-        let Resume::Loaded(restored) = s.resume(&id, &content()) else {
+        let Resume::Loaded(restored) = s.resume(&id, &CONTENT) else {
             panic!("expected a loaded world");
         };
         assert_eq!(restored.state(), w.state());
@@ -499,7 +505,7 @@ mod tests {
         assert_eq!(listed.len(), 1);
         let summary = listed[0].summary.clone().expect("a summary");
         assert_eq!((summary.name.as_str(), summary.level), ("Tamsin", 1));
-        assert_eq!(summary.race_and_class(&content()), "Human Thief");
+        assert_eq!(summary.race_and_class(&CONTENT), "Human Thief");
         assert_eq!(s.last_played().map(|c| c.id), Some(id));
     }
 
@@ -515,10 +521,10 @@ mod tests {
         moved.apply(&Action::Move(Dir::N));
         s.save_run(&b, &moved).expect("save");
         assert_eq!(s.characters().len(), 2);
-        let Resume::Loaded(one) = s.resume(&a, &content()) else {
+        let Resume::Loaded(one) = s.resume(&a, &CONTENT) else {
             panic!("first");
         };
-        let Resume::Loaded(two) = s.resume(&b, &content()) else {
+        let Resume::Loaded(two) = s.resume(&b, &CONTENT) else {
             panic!("second");
         };
         assert_eq!(one.state(), first.state());
@@ -535,10 +541,10 @@ mod tests {
         s.save_run("brakka-1", &dwarf("Brakka")).expect("save");
         let dir = dir(&s);
         std::fs::write(dir.join("saves/tamsin-1.sav"), b"garbage").expect("write");
-        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+        let Resume::Failed(msg) = s.resume("tamsin-1", &CONTENT) else {
             panic!("expected failure");
         };
-        let msg = crate::ui::text::ui_msg_in(&content(), msg);
+        let msg = crate::ui::text::ui_msg_in(&CONTENT, msg);
         assert!(msg.contains("not an Ascmearc save"), "{msg}");
         assert!(!dir.join("saves/tamsin-1.sav").exists());
         assert_eq!(
@@ -572,7 +578,7 @@ mod tests {
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         gz.write_all(&other).expect("gzip");
         std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
-        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+        let Resume::Failed(msg) = s.resume("tamsin-1", &CONTENT) else {
             panic!("expected failure");
         };
         // The reason is the language's text, never the error's English.
@@ -597,7 +603,7 @@ mod tests {
         let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
         gz.write_all(&plain).expect("gzip");
         std::fs::write(&file, gz.finish().expect("gzip")).expect("write");
-        let Resume::Failed(msg) = s.resume("tamsin-1", &content()) else {
+        let Resume::Failed(msg) = s.resume("tamsin-1", &CONTENT) else {
             panic!("expected failure");
         };
         let reason = Arg::from(Msg::from(text::save::DAMAGED));
@@ -638,20 +644,20 @@ mod tests {
         let (w, other) = (world(), dwarf("Brakka"));
         assert_eq!(s.save_snapshot("tamsin-1", &w), Ok(true));
         assert_eq!(s.save_snapshot("brakka-1", &other), Ok(true));
-        let loaded = s.load_snapshot("tamsin-1", &content()).expect("load");
+        let loaded = s.load_snapshot("tamsin-1", &CONTENT).expect("load");
         assert_eq!(loaded.state(), w.state());
-        assert!(s.load_snapshot("nobody-1", &content()).is_err());
+        assert!(s.load_snapshot("nobody-1", &CONTENT).is_err());
         let off = SaveStore {
             dev: false,
             ..s.clone()
         };
         assert_eq!(off.save_snapshot("tamsin-1", &w), Ok(false));
-        assert!(off.load_snapshot("tamsin-1", &content()).is_err());
+        assert!(off.load_snapshot("tamsin-1", &CONTENT).is_err());
     }
 
     /// A run that ended in death, bled out (no fight waited out).
     fn dead_world() -> World {
-        crate::test_support::bled_out(content())
+        crate::test_support::bled_out(CONTENT.clone())
     }
 
     #[test]
@@ -670,15 +676,12 @@ mod tests {
             ["brakka-1"],
             "only the dead character's save is gone"
         );
-        assert!(matches!(s.resume("pip-1", &content()), Resume::NoSave));
+        assert!(matches!(s.resume("pip-1", &CONTENT), Resume::NoSave));
         let dir = dir(&s);
         assert!(!dir.join("saves/pip-1.toml").exists());
         assert!(!dir.join("snapshots/pip-1.sav").exists());
         assert!(dir.join("snapshots/brakka-1.sav").exists());
-        assert!(matches!(
-            s.resume("brakka-1", &content()),
-            Resume::Loaded(_)
-        ));
+        assert!(matches!(s.resume("brakka-1", &CONTENT), Resume::Loaded(_)));
         // Deleting what is not there is fine, and a dead run is never written.
         s.delete_character("pip-1").expect("nothing to delete");
         assert!(s.save_run("pip-1", &dead).is_ok());
@@ -694,18 +697,12 @@ mod tests {
             ..s.clone()
         };
         assert_eq!(ids(&ro), ["tamsin-1"]);
-        assert!(matches!(
-            ro.resume("tamsin-1", &content()),
-            Resume::Loaded(_)
-        ));
+        assert!(matches!(ro.resume("tamsin-1", &CONTENT), Resume::Loaded(_)));
         ro.save_run("brakka-1", &dwarf("Brakka")).expect("no error");
         ro.delete_character("tamsin-1").expect("no error");
         assert_eq!(ids(&s), ["tamsin-1"], "nothing written or deleted");
         std::fs::write(dir(&s).join("saves/tamsin-1.sav"), b"garbage").expect("write");
-        assert!(matches!(
-            ro.resume("tamsin-1", &content()),
-            Resume::Failed(_)
-        ));
+        assert!(matches!(ro.resume("tamsin-1", &CONTENT), Resume::Failed(_)));
         assert!(dir(&s).join("saves/tamsin-1.sav").exists(), "not renamed");
     }
 
@@ -739,10 +736,10 @@ mod tests {
         assert_eq!(ids(&s), ["osric-1", "brakka-1"]);
         assert!(!s.characters()[0].playable());
         assert_eq!(s.last_played().map(|c| c.id).as_deref(), Some("brakka-1"));
-        let Resume::Failed(msg) = s.resume("osric-1", &content()) else {
+        let Resume::Failed(msg) = s.resume("osric-1", &CONTENT) else {
             panic!("refused");
         };
-        let msg = crate::ui::text::ui_msg_in(&content(), msg);
+        let msg = crate::ui::text::ui_msg_in(&CONTENT, msg);
         assert!(msg.contains("made by version 0.1.0"), "{msg}");
         assert!(save.is_file(), "kept as it is");
         assert!(!dir.join("saves/osric-1.sav.bad").exists());
@@ -782,7 +779,7 @@ mod tests {
             dev: false,
         };
         assert!(s.save_run("tamsin-1", &world()).is_ok());
-        assert!(matches!(s.resume("tamsin-1", &content()), Resume::NoSave));
+        assert!(matches!(s.resume("tamsin-1", &CONTENT), Resume::NoSave));
         assert!(s.characters().is_empty());
         assert_eq!(s.new_id("Tamsin"), "tamsin-1");
     }

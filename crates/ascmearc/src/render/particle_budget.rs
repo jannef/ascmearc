@@ -210,11 +210,8 @@ mod tests {
     use super::*;
     use crate::render::particles::{Placer, Row};
     use crate::settings::Palette;
+    use crate::test_support::CONTENT;
     use glam::{IVec2, Vec2};
-
-    fn content() -> ascmearc_core::content::Content {
-        ascmearc_assets::content().expect("builtin content")
-    }
 
     #[test]
     fn the_amount_scales_the_frames_numbers() {
@@ -233,7 +230,7 @@ mod tests {
     // first; a burst and a creature's emitter stay whatever the budget is.
     #[test]
     fn the_farthest_ambient_emitters_give_way_first() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         let placer = Placer {
             kinds,
@@ -294,7 +291,7 @@ mod tests {
     // passes the budget is not drawn.
     #[test]
     fn a_field_that_does_not_fit_alone_is_left_out() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         let placer = Placer {
             kinds,
@@ -332,7 +329,7 @@ mod tests {
     // mask once for each `where`, and each row costs what it costs alone.
     #[test]
     fn the_mask_is_counted_once_a_where_however_many_rows_share_it() {
-        let content = content();
+        let content = CONTENT.clone();
         let kinds = content.particles();
         let placer = Placer {
             kinds,

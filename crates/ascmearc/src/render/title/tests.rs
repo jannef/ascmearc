@@ -1,7 +1,7 @@
 use super::*;
 
 fn scene() -> TitleScene {
-    let content = ascmearc_assets::content().expect("the content");
+    let content = crate::test_support::CONTENT.clone();
     content.title().clone()
 }
 

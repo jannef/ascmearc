@@ -220,7 +220,6 @@ pub fn played_text(secs: u64, clock: Clock) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::Arc;
 
     #[test]
     fn slugs_keep_letters_and_digits() {
@@ -241,7 +240,7 @@ mod tests {
 
     #[test]
     fn summaries_round_trip_and_describe_the_run() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("world");
         let summary = Summary::of(&world, 1_781_654_400);
         assert_eq!(summary.name, "Tamsin");
@@ -261,7 +260,7 @@ mod tests {
 
     #[test]
     fn a_run_on_the_endless_branch_is_summarised_by_its_floor() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "grundleas", Some(1)).expect("world");
         let summary = Summary::of(&world, 1_781_654_400);
         assert_eq!(summary.place_name(world.content()), "Grundlēas 1");
@@ -271,7 +270,7 @@ mod tests {
 
     #[test]
     fn a_place_another_version_wrote_as_text_reads_as_written() {
-        let content = ascmearc_assets::content().expect("content");
+        let content = crate::test_support::CONTENT.clone();
         let summary = Summary::from_text("name = \"Brakka\"\nplace = \"The Hub\"\n").expect("read");
         assert_eq!(summary.place, Arg::Text("The Hub".into()));
         assert_eq!(summary.place_name(&content), "The Hub");

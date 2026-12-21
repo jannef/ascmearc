@@ -29,6 +29,7 @@ mod almanac;
 mod altar_halo;
 mod blood;
 mod blows;
+pub(crate) mod cell_colour;
 mod character_screen;
 mod characters_screen;
 mod chargen_screen;
@@ -466,7 +467,7 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// Draws terrain into the map grid, with each known trap, else the top object of each known
 /// pile, in place of the terrain's glyph (over its background, lit like terrain): a known trap
 /// is a danger, so it shows over what lies on it. A feature (an altar, a sconce, an open door)
-/// draws over the background of the ground it stands on (`PerceptionView::bg`). An air cell of a floor above the ground draws
+/// draws over the background of the ground it stands on ([`cell_colour::bg`]). An air cell of a floor above the ground draws
 /// the ground below it instead ([`below_facts`], docs/dev/world.md). Creatures are on the free-glyph
 /// layer: the grid keeps the terrain under them but not its glyph (`covered`); a cell a running
 /// slide starts from or passes through keeps an object or a trap lying there (a corpse
@@ -535,7 +536,7 @@ fn draw_map(
             // boulder) shows its ground, which is shaded as the open ground about it.
             let solid = |t| {
                 let def = content.terrain(t);
-                let object = def.stands_up() && view.wall_of(p, t).is_none();
+                let object = def.stands_up() && cell_colour::wall_of(view, p, t).is_none();
                 !def.walkable && !def.transparent && !object
             };
             // A wall not seen beside the floor seen shades it too (`near_solid`).
@@ -554,16 +555,16 @@ fn draw_map(
         };
         // What the glyphs cast (`casts::cast`), with the corner shadows; the creatures' are
         // placed each frame (`place_creature_shadows`).
-        let casts = if grid.shadows {
+        let (casts, height_noise) = if grid.shadows {
             (0..size[0] * size[1])
                 .map(at)
                 .map(|(x, y)| {
                     let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
                     crate::render::casts::cast(view, &hidden_casters, p)
                 })
-                .collect()
+                .unzip()
         } else {
-            Vec::new()
+            Default::default()
         };
         let creatures = grid
             .solid
@@ -575,6 +576,7 @@ fn draw_map(
             air,
             air_spread,
             casts,
+            height_noise,
             creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
             creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
         }
@@ -623,7 +625,7 @@ fn draw_map(
                     // A seal gate or stone in its mark's colour (`content/seal.rs`).
                     own: band.map(|b| b.fg).or(view.seal_mark(p).map(|m| m.fg)),
                     ground: view.ground(p),
-                    bg: view.bg(p, t),
+                    wall: cell_colour::wall_of(view, p, t),
                     snow: view.snow(p),
                     char: view.scorch(p).filter(|_| show_blood),
                     stain: view.blood(p).filter(|_| show_blood),
@@ -792,8 +794,8 @@ struct Facts<'a> {
     own: Option<Rgb>,
     /// The ground a feature stands on, which varies its background as that ground's.
     ground: Option<TerrainId>,
-    /// The background, fully lit (`PerceptionView::bg`).
-    bg: Rgb,
+    /// The wall it is set in ([`cell_colour::wall_of`]), whose background it takes.
+    wall: Option<TerrainId>,
     /// The snow, in mm.
     snow: u32,
     char: Option<&'a Stain>,
@@ -819,7 +821,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
         top,
         own: None,
         ground: view.below_ground(p, below),
-        bg: view.below_bg(p, below),
+        wall: None,
         snow: view.below_snow(p, below),
         char: None,
         stain: None,
@@ -842,7 +844,11 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) 
         (None, None) => (
             def.glyph_at(p),
             // A deciduous plant takes its prototype's colour of the hour.
-            (f.own).unwrap_or_else(|| view.leaf_colour(p, f.terrain).unwrap_or(def.fg)),
+            (f.own).unwrap_or_else(|| {
+                let leaf = def.leaves.as_deref().zip(view.leaf(p));
+                (leaf.and_then(|(year, leaf)| cell_colour::leaf_colour(year, f.terrain, leaf)))
+                    .unwrap_or(def.fg)
+            }),
         ),
     };
     // What lies over the terrain lies in the blood: only the background takes it.
@@ -860,7 +866,7 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) 
         Some(_) => f.ground.map_or(0, |g| ground_noise::of(content, g)),
         None => ground_noise::of(content, f.terrain),
     };
-    let mut bg = f.bg;
+    let mut bg = cell_colour::bg(content, f.terrain, f.ground, f.wall);
     let snow_def = content.climate().snow();
     let snow = snow_def.map_or(0, |_| f.snow);
     // Char and blood show on the snow: on the snow's colour, which the shader then leaves alone.
@@ -1808,7 +1814,7 @@ mod tests {
 
     #[test]
     fn the_developer_segments_show_only_with_the_dev_keys() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let hub = World::new(content, "showcase", None).expect("starts");
         let texts = |dev| -> Vec<String> {
             (status_segments(&hub.perception(), Clock::H24, dev).iter())
@@ -1831,7 +1837,7 @@ mod tests {
 
     #[test]
     fn the_twelve_hour_clock_is_longer_but_the_status_bar_still_fits() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("starts");
         let segments = status_segments(&world.perception(), Clock::H12, true);
         let time = (segments.iter())
@@ -1850,7 +1856,7 @@ mod tests {
 
     #[test]
     fn the_status_bar_shows_hit_points_and_keeps_them_late() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("starts");
         let segments = status_segments(&world.perception(), Clock::H24, true);
         assert_eq!(segments[1].text, "HP 15/15", "right after the level");
@@ -1875,7 +1881,7 @@ mod tests {
 
     #[test]
     fn the_welcome_line_names_the_help_key_as_bound() {
-        let content = Arc::new(ascmearc_assets::content().expect("content"));
+        let content = crate::test_support::CONTENT.clone();
         let world = World::new(content, "showcase", None).expect("starts");
         let welcome = world.log().iter().next().expect("a welcome");
         let shown = |b: &Bindings| message_text(world.content(), welcome, b);
