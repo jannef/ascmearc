@@ -502,8 +502,8 @@ pub struct GroundNoise {
 
 super::table::record!(GroundNoise = "ground noise");
 
-/// Parses `data/ground_noise.toml`: each factor of `low` and `high` within 0.5 to 1.5, so the
-/// land stays what it is, and `fine` within 0 to 1.
+/// Parses `data/ground_noise.toml`: each factor of `low` and `high` within 0 to 3, and `fine`
+/// within 0 to 1.
 pub(super) fn parse_noise(file: &str, text: &str) -> Result<Table<GroundNoise>, ContentError> {
     #[derive(Deserialize)]
     #[serde(deny_unknown_fields)]
@@ -513,11 +513,11 @@ pub(super) fn parse_noise(file: &str, text: &str) -> Result<Table<GroundNoise>, 
     let err = |m: String| ContentError::new(file, m);
     let parsed: NoiseFile = toml::from_str(text).map_err(|e| err(e.to_string()))?;
     if let Some(n) = parsed.noise.iter().find(|n| {
-        !(n.low.iter().chain(&n.high)).all(|f| (0.5..=1.5).contains(f))
+        !(n.low.iter().chain(&n.high)).all(|f| (0.0..=3.0).contains(f))
             || !(0.0..=1.0).contains(&n.fine)
     }) {
         return Err(err(format!(
-            "ground noise `{}`: factors must be between 0.5 and 1.5, `fine` between 0 and 1",
+            "ground noise `{}`: factors must be between 0 and 3, `fine` between 0 and 1",
             n.id
         )));
     }
@@ -824,9 +824,9 @@ mod tests {
             ),
             (
                 "data/ground_noise.toml",
-                "low = [1.25, 0.85, 0.5]",
-                "low = [1.6, 0.85, 0.5]",
-                "ground noise `lush`: factors must be between 0.5 and 1.5",
+                "low = [1.5, 0.7, 0.05]",
+                "low = [3.5, 0.7, 0.05]",
+                "ground noise `lush`: factors must be between 0 and 3",
             ),
         ]);
     }
