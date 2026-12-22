@@ -176,7 +176,7 @@ impl World {
             return false;
         };
         let talents = actor.talent_mods(&content);
-        let recovery = recovery_of(def, &talents);
+        let recovery = recovery_of(def, talents);
         // Ageless (an elf's): the progressions come further apart.
         let interval = match talents.vigour.disease_interval_percent {
             0 => interval,

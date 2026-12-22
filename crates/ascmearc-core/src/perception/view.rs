@@ -215,7 +215,7 @@ impl<'a> PerceptionView<'a> {
         let class = self.character.map(|c| c.spec.class.as_str());
         let mods = self.player.talent_mods(self.content);
         (self.content.slot_ids())
-            .filter(|&(slot, _)| crate::world::has_slot(self.content, class, &mods, slot))
+            .filter(|&(slot, _)| crate::world::has_slot(self.content, class, mods, slot))
             .collect()
     }
 

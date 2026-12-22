@@ -175,7 +175,7 @@ fn the_player_sees_a_weapon_rolls_dice_as_the_rules_make_them() {
     let long = weapon(&w, "long_blades");
     let (content, me) = (w.content(), w.state.character.as_ref());
     let mods = w.state.player().talent_mods(content);
-    let learns = affinity(content, me, &mods, SkillRef::Weapon(long));
+    let learns = affinity(content, me, mods, SkillRef::Weapon(long));
     let rules = skill_roll(content, learns, held(&w, "long_blades"));
     assert_eq!(w.perception().weapon_skill_roll(long), Some(rules));
     let daggers = weapon(&w, "daggers");

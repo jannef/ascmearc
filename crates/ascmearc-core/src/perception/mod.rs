@@ -440,7 +440,7 @@ impl Perception {
         let v = viewing(
             state,
             content,
-            &talents,
+            talents,
             state.eyes(content),
             state.sky(content),
         );
@@ -525,7 +525,7 @@ impl Perception {
         found: &Found,
     ) {
         let talents = state.player().talent_mods(content);
-        let v = viewing(state, content, &talents, self.eye.clone(), self.sky.clone());
+        let v = viewing(state, content, talents, self.eye.clone(), self.sky.clone());
         let actors = see_actors(&v, &self.sight, found, &self.light, lights);
         self.set_actors(actors);
     }

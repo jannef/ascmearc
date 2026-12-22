@@ -419,8 +419,8 @@ impl World {
             None => None,
         }
         .unwrap_or(0);
-        let near = self.state.in_focus(&me.level);
-        let (_, at) = (self.state.actors.of(&near))
+        let near = self.state.in_focus_near(&me.level, me.pos, 1);
+        let (_, at) = (self.state.actors.of_near(&near))
             .filter(|other| other.id != striker)
             .filter(|other| other.pos.chebyshev(me.pos) == 1)
             .filter(|other| self.may_strike(striker, other.id))

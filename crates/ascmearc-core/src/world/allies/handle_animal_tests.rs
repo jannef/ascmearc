@@ -144,7 +144,7 @@ fn a_commoner_with_a_tamed_beast_shares_its_sight_under_hunters_bond() {
     let mut w = commoner_with_a_beast();
     assert!(!w.state.player().talent_mods(w.content()).beast.shared_sight);
     pick(&mut w, "hunters_bond");
-    let mods = w.state.player().talent_mods(w.content()).into_owned();
+    let mods = w.state.player().talent_mods(w.content()).clone();
     assert!(mods.beast.shared_sight && mods.beast.shared_buffs);
 }
 

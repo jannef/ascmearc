@@ -251,7 +251,7 @@ impl World {
     pub(in crate::world) fn roll_skill(&mut self, id: SkillRef, trained: Trained) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content);
-        let affinity = affinity(&content, self.state.character.as_ref(), &mods, id);
+        let affinity = affinity(&content, self.state.character.as_ref(), mods, id);
         let roll = skill_roll(&content, affinity, trained);
         let seed = self.state.seed;
         let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));

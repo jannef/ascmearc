@@ -56,7 +56,7 @@ impl World {
         let pit_slain = self.state.pit_slain(&self.content, id);
         let talents = self.state.player().talent_mods(&self.content);
         let visit = Visit {
-            finder: Finder::of(&talents),
+            finder: Finder::of(talents),
             player_level: self.player_level(),
             uniques: Some(&self.state.progress.uniques),
             slain: Some(pit_slain.as_ref().unwrap_or(self.state.quests.slain_set())),

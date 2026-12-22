@@ -26,11 +26,11 @@ impl Actor {
     pub fn has_free_hand(&self, content: &Content) -> bool {
         let mods = self.talent_mods(content);
         (content.slot_ids())
-            .filter(|(slot, def)| def.signs && has_slot(content, None, &mods, *slot))
+            .filter(|(slot, def)| def.signs && has_slot(content, None, mods, *slot))
             .any(|(slot, _)| match self.equipment().get(slot) {
                 None => true,
                 Some(item) => (self.inventory.get(item))
-                    .is_none_or(|stack| self.signs_with(&mods, content.object(stack.object))),
+                    .is_none_or(|stack| self.signs_with(mods, content.object(stack.object))),
             })
     }
 

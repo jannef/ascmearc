@@ -101,7 +101,7 @@ impl World {
         progress.peak = progress.peak.max(level);
         progress.due.retain(|d| d.level < level);
         // What the level gave: its own hit points and mana, and the talents' growth.
-        let mods = self.state.player().talent_mods(&content).into_owned();
+        let mods = self.state.player().talent_mods(&content).clone();
         let mut hp = mods.vigour.hp_at(level) - mods.vigour.hp_at(below);
         if level <= rules.hp_level() {
             hp += self.level_hp(&content);

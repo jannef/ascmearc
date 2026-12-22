@@ -117,7 +117,7 @@ fn each_breath_gift_breathes_its_own_type_along_its_line() {
             Some((name.to_string(), Source::Profane, None)),
             "{gift}: listed under Profane, by the breath's name"
         );
-        let mods = w.state.player().talent_mods(&w.content).into_owned();
+        let mods = w.state.player().talent_mods(&w.content).clone();
         let breath = mods.sign.breaths.get(&active).expect("its breath");
         assert_eq!(breath.bolt.kind, w.content.damage_type_id(kind), "{gift}");
         assert_eq!(mods.sign.breaths.len(), 1, "{gift}: only its own breath");
@@ -213,7 +213,7 @@ fn the_simple_gifts_do_what_they_say() {
     }
     assert!(times_said(&w, "You are Quick-knit.") > 0);
     assert!(times_said(&w, "Your feet grow heavy as lead.") > 0);
-    let mods = w.state.player().talent_mods(&w.content).into_owned();
+    let mods = w.state.player().talent_mods(&w.content).clone();
     assert!(mods.stealth.sees_unaware, "Many-eyed sees the unaware");
     assert!(mods.fortune.distrusted, "Many-eyed is distrusted");
     assert_eq!(mods.vigour.healing_percent, 25, "Quick-knit");

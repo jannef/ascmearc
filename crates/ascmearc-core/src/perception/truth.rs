@@ -1370,7 +1370,7 @@ impl<'a> PerceptionView<'a> {
     /// What a level-up roll on `skill`, trained as `trained`, would be.
     fn roll_on(&self, skill: world::SkillRef, trained: Trained) -> SkillRoll {
         let mods = self.player.talent_mods(self.content);
-        let affinity = world::affinity(self.content, self.character, &mods, skill);
+        let affinity = world::affinity(self.content, self.character, mods, skill);
         world::skill_roll(self.content, affinity, trained)
     }
 
