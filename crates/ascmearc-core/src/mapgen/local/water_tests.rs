@@ -115,9 +115,10 @@ fn a_stream_into_a_lake_ends_in_its_deep_water_and_its_port_holds() {
     for campaign in ["showcase", "ascmearc"] {
         let map = CONTENT.overworld_of(campaign).expect("an overworld");
         for seed in 0..2 {
+            let fall = fall::Fall::of(&CONTENT, map, seed);
             for (cell, setting) in beside_water(campaign, seed) {
                 let area = CONTENT.local_area_at(map, cell).expect("an area");
-                let streams = fall::Fall::of(&CONTENT, map, seed).at(cell);
+                let streams = fall.at(cell);
                 let ports = ports::route(&CONTENT, &area, &setting, &streams);
                 if !(ports.iter())
                     .any(|p| p.kind == PortKind::Stream && setting.lakes.contains(&p.side))

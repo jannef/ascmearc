@@ -7,6 +7,7 @@ use crate::test_support::{CONTENT, Memo};
 use proptest::prelude::*;
 use std::collections::{BTreeSet, VecDeque};
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
     crate::mapgen::generate(
@@ -16,6 +17,12 @@ fn area(seed: u64, x: i32, y: i32) -> LevelTemplate {
         None,
     )
     .expect("generates")
+}
+
+/// [`area`], made once for every test that asks: squares many edges share.
+fn kept_area(seed: u64, cell: Pos) -> Arc<LevelTemplate> {
+    static MADE: Memo<(u64, Pos), LevelTemplate> = Memo::new();
+    MADE.get((seed, cell), || area(seed, cell.x, cell.y))
 }
 
 /// The showcase's square at `(x, y)` as the world makes it (a river's square too).
@@ -640,9 +647,7 @@ fn ports_meet(seed: u64, cell: Pos, side: Dir) -> Result<(), TestCaseError> {
         cell,
         side
     );
-    static MADE: Memo<(u64, Pos), LevelTemplate> = Memo::new();
-    let square = |p: Pos| MADE.get((seed, p), || area(seed, p.x, p.y));
-    let (la, lb) = (square(cell), square(other));
+    let (la, lb) = (kept_area(seed, cell), kept_area(seed, other));
     for (port, there) in mine.iter().zip(&theirs) {
         let (ca, cb) = (port.cells(SIZE), there.cells(SIZE));
         prop_assert_eq!(ca.len(), cb.len());
@@ -866,7 +871,7 @@ fn streams_run_on_from_spring_to_water() {
             loop {
                 let streams = fall.at(cell);
                 let name = local_area_id(cell);
-                let level = area(seed, cell.x, cell.y);
+                let level = kept_area(seed, cell);
                 let ports = ports(&CONTENT, ("showcase", seed), &name);
                 squares += 1;
                 let Some((down, _)) = streams.out else {
