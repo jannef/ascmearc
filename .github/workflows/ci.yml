@@ -120,9 +120,11 @@ jobs:
             echo "wasm=$(hits "$build|^clippy\.toml$")"
             # `cargo-deny`: the dependency graph, and the licences' configuration and output.
             echo "deny=$(hits '(^|/)Cargo\.(toml|lock)$|^(deny\.toml|about\.toml|about\.hbs|THIRD_PARTY_LICENSES\.html|rust-toolchain\.toml)$|^\.cargo/')"
-            # The smoke tests: the game (every crate but the CLI and the web's audio module), and
-            # xtask (its captures).
-            echo "smoke=$(hits "$build|^xtask/" '^(crates/ascmearc-(cli|worklet)|xtask/src/wiki)/')"
+            # The smoke tests: only what needs a GPU device or a window to go wrong. The client, the
+            # app, and the engine's crates; the font and the icon they draw; the manifests, build
+            # scripts, and the toolchain; the tests' own code. Not the core and the content, which
+            # the other tests run.
+            echo "smoke=$(hits '(^|/)(Cargo\.toml|build\.rs)$|^(Cargo\.lock|rust-toolchain\.toml)$|^\.cargo/|^crates/ascmearc(-(app|assets|audio|engine|host|icon|pump|render|shade))?/|^assets/(fonts/|icon\.toml$)|^xtask/(window-close\.py|src/(main|window_smoke)\.rs)$')"
             # The wiki: its pages, xtask, and the content as core and the assets crate load it
             # (not the client, the game's host, the engine, the icon, the CLI, or the web's audio module).
             echo "wiki=$(hits "$build|^(wiki|xtask)/" '^crates/(ascmearc|ascmearc-(app|cli|engine|icon|worklet))/')"
@@ -298,7 +300,7 @@ jobs:
       - name: Generate, build, and check the links of the wiki
         if: needs.changes.outputs.wiki != 'false'
         run: cargo xtask wiki --check-links
-      # The smoke tests run when the game or xtask may have changed (`smoke`). --capture renders
+      # The smoke tests run when what they alone see may have changed (`smoke`). --capture renders
       # offscreen (no window), so no X server is needed; Mesa lavapipe provides a software Vulkan
       # adapter. Golden screenshots are not checked here: they are a local tool (docs/dev/golden.md).
       - name: Screenshot smoke test (software Vulkan)
