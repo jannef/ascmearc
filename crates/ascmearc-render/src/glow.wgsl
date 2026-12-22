@@ -103,7 +103,7 @@ fn glyph_texel(slot: u32, q: vec2<f32>) -> vec4<f32> {
     if any(t < vec2(1.0)) || any(t > vec2(s - 1.0)) {
         return vec4(0.0);
     }
-    let origin = vec2<f32>(f32(slot % params.columns), f32(slot / params.columns)) * s;
+    let origin = slot_of(slot, params.columns) * s;
     let size = vec2<f32>(textureDimensions(glyphs));
     return textureSampleLevel(glyphs, glyphs_sampler, (origin + t) / size, 0.0);
 }

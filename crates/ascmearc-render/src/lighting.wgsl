@@ -23,6 +23,8 @@ override FLAT_LIGHT: bool = false;
 // from above, never from a neighbouring cell (`light_sides`); in alpha, the share of the lights
 // that shows there.
 @group(1) @binding(12) var light_taken: texture_2d<f32>;
+// The solid field (`solid.wgsl`), read through the sampler its module binds (`smooth_sampler`).
+@group(1) @binding(13) var solid_field: texture_2d<f32>;
 
 const TERRAIN_FLOOR: f32 = 0.12;
 const OVERBRIGHT: f32 = 0.6;
@@ -35,6 +37,15 @@ struct CellLight {
     gain: f32,
     // False where the cell is not lit: draw it as it is.
     lit: bool,
+}
+
+// The solid field at `at` (console cells, fractional): how shut in by solid cells it is, the
+// air's density (smoke, gas, falling snow), and the heat haze, each 0 to 1 and smooth from cell to
+// cell. The first two are for the open cells: on a solid one (`is_solid`) nothing is shut in, and
+// it holds no air.
+fn field_at(at: vec2<f32>) -> vec3<f32> {
+    let uv = (at + f32(SOLID_MARGIN)) / vec2<f32>(solid_size());
+    return textureSampleLevel(solid_field, smooth_sampler, uv, 0.0).rgb;
 }
 
 // The light at a point of console cell `cell`, `frac` its position inside the cell (0 to 1 on

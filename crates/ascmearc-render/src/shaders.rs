@@ -27,8 +27,10 @@ const COMPOSE_LIGHT: &str = include_str!("compose_light.wgsl");
 const SOLID: &str = include_str!("solid.wgsl");
 /// The LOS mask, applied by the console, the glow, and bloom's screen pass.
 const SIGHT: &str = include_str!("sight.wgsl");
-/// The atlas's distance field, read by the free glyphs (morphs).
-const SDF: &str = include_str!("sdf.wgsl");
+/// How a slot of an atlas is read, its coverage or its distance to the ink.
+const ATLAS: &str = include_str!("atlas.wgsl");
+/// The air over the map, over the console's cells and the free glyphs alike.
+const AIR: &str = include_str!("air.wgsl");
 /// Shape light, read by the console and the free glyphs alike.
 const SHAPE: &str = include_str!("shape.wgsl");
 /// The glyphs' shadows, the sky's and the drop shadows: their profiles, and their quads into a
@@ -69,7 +71,8 @@ pub(super) fn console() -> String {
             LIGHT_TABLE,
             LIGHTING,
             SIGHT,
-            SDF,
+            AIR,
+            ATLAS,
             SHAPE,
             &burn,
             ANIM,
@@ -84,7 +87,8 @@ pub(super) fn console() -> String {
         LIGHT_TABLE,
         LIGHTING,
         SIGHT,
-        SDF,
+        AIR,
+        ATLAS,
         SHAPE,
         BURN,
         ANIM,
@@ -107,7 +111,8 @@ pub(super) fn free_glyph() -> String {
         FACTS,
         LIGHT_TABLE,
         LIGHTING,
-        SDF,
+        AIR,
+        ATLAS,
         SHAPE,
         ANIM,
         FREE_GLYPH,
@@ -118,7 +123,15 @@ pub(super) fn free_glyph() -> String {
 /// `shadow_fragment` (the sky's shadows' quads), and `drop_vertex` and `drop_fragment` (the drop
 /// shadows').
 pub(super) fn sky_shadow() -> String {
-    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, NOISE, SKY_SHADOW])
+    join(&[
+        FRAME,
+        FULLSCREEN,
+        FACTS,
+        LIGHT_TABLE,
+        NOISE,
+        ATLAS,
+        SKY_SHADOW,
+    ])
 }
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
@@ -133,7 +146,7 @@ pub(super) fn solid() -> String {
 
 /// The glow: `vertex` and `fragment`.
 pub(super) fn glow() -> String {
-    join(&[FRAME, FACTS, SIGHT, GLOW])
+    join(&[FRAME, FACTS, SIGHT, ATLAS, GLOW])
 }
 
 /// The tint: `fullscreen` and `fragment`.
@@ -154,7 +167,7 @@ pub(super) fn frost() -> String {
 
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
-    join(&[FRAME, FACTS, LIGHT_TABLE, LIGHTING, NOISE, PARTICLES])
+    join(&[FRAME, FACTS, LIGHT_TABLE, LIGHTING, NOISE, ATLAS, PARTICLES])
 }
 
 #[cfg(test)]
@@ -525,8 +538,8 @@ pub(crate) mod tests {
 
     #[test]
     fn the_distance_field_constants_are_the_shaders() {
-        assert_eq!(shader_const(SDF, "SDF_EDGE"), ascmearc_engine::SDF_EDGE);
-        assert_eq!(shader_const(SDF, "SDF_RANGE"), ascmearc_engine::SDF_RANGE);
+        assert_eq!(shader_const(ATLAS, "SDF_EDGE"), ascmearc_engine::SDF_EDGE);
+        assert_eq!(shader_const(ATLAS, "SDF_RANGE"), ascmearc_engine::SDF_RANGE);
     }
 
     #[test]

@@ -4,7 +4,7 @@
 //! of one triangle before the scene's pass, the air and the haze spread over the cells and then the
 //! field, and only on a frame the cells or the cell's shape changed: a still scene, or one whose
 //! cells only scroll their light, costs nothing. The console's ambient occlusion, fog, and haze
-//! read it (`console.wgsl`'s `occlusion_at`, `air_at`, `haze_at`), and the cells themselves, so a
+//! read it (`lighting.wgsl`'s `field_at`), and the cells themselves, so a
 //! solid cell shades none of itself and holds no air, and what casts shadows there
 //! (`sky_shadow.wgsl`).
 
