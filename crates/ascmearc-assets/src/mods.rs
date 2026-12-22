@@ -88,19 +88,22 @@ impl Mod {
 }
 
 /// Every content file under `dir` (a `.toml`, or a score in `music/`:
-/// [`is_content_file`]), as (path under the mod with `/` separators, text).
+/// [`is_content_file`]), as (path under the mod with `/` separators, text). Symbolic links are
+/// skipped: they may lead out of the mod, or round in a circle.
 fn collect(dir: &Path, rel: &str, files: &mut Vec<(String, String)>) -> std::io::Result<()> {
     for entry in std::fs::read_dir(dir)? {
-        let path = entry?.path();
+        let entry = entry?;
+        let kind = entry.file_type()?;
+        let path = entry.path();
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let rel = if rel.is_empty() {
             name.into_owned()
         } else {
             format!("{rel}/{name}")
         };
-        if path.is_dir() {
+        if kind.is_dir() {
             collect(&path, &rel, files)?;
-        } else if is_content_file(&rel) {
+        } else if kind.is_file() && is_content_file(&rel) {
             files.push((rel, std::fs::read_to_string(&path)?));
         }
     }
@@ -241,5 +244,21 @@ mod tests {
         let err = Mod::read(&repo_mods().join("pride_month/campaigns")).expect_err("no mod.toml");
         assert!(err.contains("mod.toml"), "{err}");
         assert!(scan(Path::new("/no/such/folder")).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_mods_symbolic_links_are_skipped() {
+        let dir = std::env::temp_dir().join(format!("ascmearc-mod-links-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("data")).expect("a folder");
+        std::fs::write(dir.join("data/mine.toml"), "").expect("a file");
+        let link = |to: &str, name| std::os::unix::fs::symlink(to, dir.join(name)).expect("a link");
+        link(".", "round");
+        link("data/mine.toml", "linked.toml");
+        let mut files = Vec::new();
+        let read = collect(&dir, "", &mut files);
+        std::fs::remove_dir_all(&dir).expect("removed");
+        read.expect("reads");
+        assert_eq!(files, [("data/mine.toml".to_string(), String::new())]);
     }
 }

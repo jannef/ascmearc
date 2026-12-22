@@ -8,7 +8,7 @@
 //! furniture (`dress.rs`).
 
 use super::{Floor, Kind};
-use crate::content::{CastleSpec, Dressing, RoomEffectId, SpecialRoom};
+use crate::content::{CastleSpec, RoomEffectId, SpecialRoom};
 use crate::geom::{Dir, Pos};
 use crate::mapgen::{Canvas, dress, special, treasury};
 use crate::rng::Rng;
@@ -85,14 +85,8 @@ pub(super) fn dress(
         if room && effect.is_some_and(|e| made(canvas, rng, floor, (i, e))) {
             continue;
         }
-        let furniture = (role.furniture.as_ref()).map(|f| (f.terrain.id(), f));
-        if let Some((terrain, f)) = furniture {
-            let dressing = Dressing {
-                terrain,
-                per_cells: f.per_cells,
-                most: f.most,
-            };
-            dress::dress(canvas, rng, &floor.rooms[i].cells, dressing);
+        if let Some(furniture) = role.furniture {
+            dress::dress(canvas, rng, &floor.rooms[i].cells, furniture);
         }
     }
 }

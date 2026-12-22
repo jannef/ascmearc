@@ -88,7 +88,7 @@ struct RoomEffectSpec {
     feature: Option<Ref<TerrainDef>>,
     sides: Option<BTreeMap<Alignment, Ref<LightPreset>>>,
     offers: Option<OffersSpec>,
-    dressing: Option<DressingSpec>,
+    dressing: Option<Dressing>,
     loot: Option<LootSpec>,
     secret_doors: Option<SecretDoors>,
     sealed: Option<Sealed>,
@@ -98,26 +98,27 @@ struct RoomEffectSpec {
     dwellers: Option<DwellersSpec>,
 }
 
-/// `dressing = { terrain = "weapon_rack", per_cells = 10, most = 4 }`.
-#[derive(Deserialize)]
+/// A room's dressing (an armoury's weapon racks) or a castle role's `furniture`: pieces of terrain
+/// generators stand along its walls (`mapgen/dress.rs`), one per `per_cells` floor cells, at least
+/// one and at most `most`: `{ terrain = "weapon_rack", per_cells = 10, most = 4 }`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(deny_unknown_fields)]
-struct DressingSpec {
-    terrain: Ref<TerrainDef>,
-    per_cells: u16,
-    most: u8,
-}
-
-/// A room's dressing (an armoury's weapon racks): pieces of terrain generators stand along its walls (`mapgen/dress.rs`), one per
-/// `per_cells` floor cells, at least one and at most `most`.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Dressing {
     /// Transparent and not walkable, not stairs or a door (as a feature).
+    #[serde(deserialize_with = "Ref::<TerrainDef>::read")]
     pub terrain: TerrainId,
     pub per_cells: u16,
     pub most: u8,
 }
 
 impl Dressing {
+    /// [`Dressing::pieces`] divides by `per_cells` and clamps from 1 to `most`.
+    pub(super) fn check(&self) -> Result<(), String> {
+        (self.per_cells > 0 && self.most > 0)
+            .then_some(())
+            .ok_or_else(|| "per_cells and most are at least 1".into())
+    }
+
     /// How many pieces a room of `cells` floor cells gets.
     pub fn pieces(&self, cells: usize) -> usize {
         (cells / usize::from(self.per_cells)).clamp(1, usize::from(self.most))
@@ -609,21 +610,9 @@ impl RoomEffects {
                 None => None,
             };
             let feature = spec.feature.map(Ref::id);
-            let dressing = match &spec.dressing {
-                Some(d) => {
-                    let id = d.terrain.id();
-                    // `Dressing::pieces` divides by `per_cells` and clamps from 1 to `most`.
-                    if d.per_cells == 0 || d.most == 0 {
-                        return Err(bad("dressing: per_cells and most are at least 1".into()));
-                    }
-                    Some(Dressing {
-                        terrain: id,
-                        per_cells: d.per_cells,
-                        most: d.most,
-                    })
-                }
-                None => None,
-            };
+            if let Some(dressing) = &spec.dressing {
+                (dressing.check()).map_err(|m| bad(format!("dressing: {m}")))?;
+            }
             let offers = match &spec.offers {
                 Some(OffersSpec {
                     pray,
@@ -689,7 +678,7 @@ impl RoomEffects {
                 offers,
                 rise,
                 unholy: spec.unholy,
-                dressing,
+                dressing: spec.dressing,
                 loot,
                 secret_doors: spec.secret_doors,
                 sealed: spec.sealed,

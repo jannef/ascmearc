@@ -25,6 +25,10 @@ fn a_bad_registry_or_an_undeclared_word_is_refused() {
             "duplicate trait id `goblin`",
         ),
         (
+            with(file("[[trait]]\nid = \"incorporeal\"\n")),
+            "duplicate trait id `incorporeal`",
+        ),
+        (
             with(file("[[trait]]\nid = \"gob lin\"\n")),
             "a word without",
         ),
