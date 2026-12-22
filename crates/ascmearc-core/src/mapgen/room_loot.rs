@@ -10,13 +10,14 @@
 //! base, its making, and its cell.
 
 use super::Loot;
-use crate::content::{Content, LevelTemplate};
+use crate::content::{LevelTemplate, View};
 use crate::magic::loot::{self, Finder, Origin, Spec};
 use crate::object::add_to_pile;
 
 /// Lays the loot of every special room of generated level `template` whose effect has one (see
 /// the module docs), `loot` the level's loot as laid so far.
-pub(super) fn fill(template: &mut LevelTemplate, content: &Content, loot: &mut Loot) {
+pub(super) fn fill(template: &mut LevelTemplate, view: View, loot: &mut Loot) {
+    let content = view.content();
     let rooms: Vec<_> = (template.rooms.iter().enumerate())
         .filter_map(|(i, r)| Some((i, content.room_effect(r.effect).loot?)))
         .collect();
@@ -35,7 +36,7 @@ pub(super) fn fill(template: &mut LevelTemplate, content: &Content, loot: &mut L
         for _ in 0..count {
             let classes = [room_loot.class];
             let spec = Spec::new(Origin::RoomLoot, level).classes(&classes);
-            let Some(stack) = loot::find(content, &spec, &Finder::NONE, taken, rng) else {
+            let Some(stack) = loot::find(view, &spec, &Finder::NONE, taken, rng) else {
                 break;
             };
             let p = floor[rng.index(floor.len())];
