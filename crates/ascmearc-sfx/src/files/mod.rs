@@ -83,7 +83,7 @@ pub struct Sounds {
 /// A 64-bit FNV-1a hash of texts, each fed with its length first, so no two runs of texts
 /// hash as one.
 #[derive(Clone, Debug)]
-struct Key(u64);
+struct TextHash(u64);
 
 impl Default for TextHash {
     fn default() -> Self {
