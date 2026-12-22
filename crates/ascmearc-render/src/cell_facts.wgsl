@@ -66,8 +66,8 @@ struct SolidPlane {
     cells: array<SolidFacts>,
 }
 
-// The map's light's flags (`Light::flags`: the flags of `light_table.wgsl`, the colour
-// saturation, and the field light), a word a cell; and the particles' cell mask (`CellMask`), a
+// The map's light's flags (`Light::flags`: `LIT` and the rest, the colour saturation, and the
+// field light), a word a cell; and the particles' cell mask (`CellMask`), a
 // half word a cell, the first cell's lowest. A module declares the flags' binding,
 // `flag_facts` (`shaders.rs`).
 struct WordPlane {
@@ -99,6 +99,22 @@ const BG_NOISE_SHIFT: u32 = 24u;
 // The glyph's profile byte's flag for petals (`ui::PETALS`), and the profile below it.
 const PETALS: u32 = 0x80u;
 const NOISE_BITS: u32 = 0x7fu;
+// The light grid's cells past the console's grid on each side, and the solid cells'
+// (`SOLID_MARGIN` in the engine's `layers.rs`).
+const LIGHT_MARGIN: i32 = 1;
+const SOLID_MARGIN: i32 = 2;
+// The map's light's flags (`render/lighting.rs` in the client): the cell is in sight; it is a wall
+// or as opaque; another glyph is on it; it is terrain the player knows to stop light; it is a
+// solid feature set in a wall (a wall torch), whose background is lit as the wall is; it is out of
+// sight, seen in the dark by a spell effect or a burning missile over it this frame; a creature
+// stands there, shown or not, and shades the light behind it.
+const LIT: u32 = 1u;
+const OPAQUE: u32 = 2u;
+const OCCUPIED: u32 = 4u;
+const BLOCKS: u32 = 8u;
+const IN_WALL: u32 = 16u;
+const MARKED: u32 = 32u;
+const CASTER: u32 = 64u;
 const SATURATION_SHIFT: u32 = 8u;
 const FIELD_SHIFT: u32 = 16u;
 const SOLID_BIT: u32 = 1u;
@@ -223,7 +239,7 @@ fn light_word(t: vec2<i32>) -> u32 {
     return select(0u, flag_facts.cells[max(i, 0)], i >= 0);
 }
 
-// The flags (`LIT`, `OPAQUE`, ... in `light_table.wgsl`).
+// The flags (`LIT`, `OPAQUE`, ...).
 fn light_flags(t: vec2<i32>) -> u32 {
     return light_word(t) & BYTE;
 }

@@ -86,10 +86,6 @@ fn profile(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f32> {
     return vec4(ink, 0.0, 0.0);
 }
 
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN`).
-const SHADOW_MARGIN: i32 = 2;
-// The light grid's margin (`lighting.wgsl`'s `MARGIN`).
-const LIGHT_MARGIN: i32 = 1;
 // The softness of a standing thing's ink's edge, which a lower shadow leaves, in the field's
 // levels.
 const INK_SOFT: f32 = 0.05;
@@ -152,7 +148,7 @@ struct ShadowOut {
 // middle, as the console reads it, so no two trees of a stand cast alike.
 fn cast_height(s: vec2<i32>) -> f32 {
     let aspect = vec2(1.0, shadow_params.cell_size.y / shadow_params.cell_size.x);
-    let middle = (vec2<f32>(s - vec2(SHADOW_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
+    let middle = (vec2<f32>(s - vec2(SOLID_MARGIN) + shadow_params.level_origin) + 0.5) * aspect;
     let n = 2.0 * smoothstep(0.3, 0.7, fine_noise(middle)) - 1.0;
     return f32(cast_quarters(s)) / 4.0 * (1.0 + height_noise(s) * n);
 }
@@ -185,7 +181,7 @@ fn shadow_vertex(
     }
     // The grid's glyph, on the grid alone (past it no glyph is known), or one out of sight the
     // grid does not draw, given in the cell's creature glyph where no creature is.
-    let grid = c - vec2(SHADOW_MARGIN);
+    let grid = c - vec2(SOLID_MARGIN);
     let corner = vec2<f32>(grid);
     let height = cast_height(c);
     let inside = all(grid >= vec2(0)) && all(grid < draw_size());
@@ -331,7 +327,7 @@ fn shade_at(local: vec2<f32>, slot: u32, long: f32, soft: f32, tall: f32, outer:
 @fragment
 fn shadow_fragment(in: ShadowOut) -> @location(0) vec4<f32> {
     let cell = vec2<i32>(floor(in.grid));
-    let s = cell + vec2(SHADOW_MARGIN);
+    let s = cell + vec2(SOLID_MARGIN);
     if any(s < vec2(0)) || any(s >= solid_size()) || walled(s) {
         discard;
     }
@@ -391,7 +387,7 @@ fn drop_vertex(
     if shadow_params.drop <= 0.0 || c.y >= size.y {
         return out;
     }
-    let grid = c - vec2(SHADOW_MARGIN);
+    let grid = c - vec2(SOLID_MARGIN);
     var corner = vec2<f32>(grid);
     if instance % 2u == 0u {
         let inside = all(grid >= vec2(0)) && all(grid < draw_size());
@@ -429,7 +425,7 @@ fn ink_level(slot: u32, at: vec2<f32>) -> f32 {
 // field and softened over `DROP_SPREAD` either side of its edge; none on a solid cell.
 @fragment
 fn drop_fragment(in: DropOut) -> @location(0) vec4<f32> {
-    let s = vec2<i32>(floor(in.grid)) + vec2(SHADOW_MARGIN);
+    let s = vec2<i32>(floor(in.grid)) + vec2(SOLID_MARGIN);
     if any(s < vec2(0)) || any(s >= solid_size()) || is_solid(s) {
         discard;
     }

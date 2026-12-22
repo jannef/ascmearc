@@ -67,14 +67,6 @@ struct LightTable {
     lights: array<PointLight>,
 }
 
-const LIT: u32 = 1u;
-const OPAQUE: u32 = 2u;
-const BLOCKS: u32 = 8u;
-// A solid feature set in a wall (a wall torch): its background lit as the wall is (`IN_WALL` in
-// lighting.rs).
-const IN_WALL: u32 = 16u;
-// A creature stands there, shown or not: it shades the light behind it.
-const CASTER: u32 = 64u;
 // A light's falloff squared: softer, for a light far brighter than a lamp (a spell's).
 const SOFT: u32 = 1u;
 // A light the spells' darkening leaves alone (a spell's own light, a flash).

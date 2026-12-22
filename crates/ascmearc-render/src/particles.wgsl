@@ -1,6 +1,7 @@
 // The particle layer (docs/design/particles.md): every particle is one instance of one quad,
 // computed here from a table of kinds, a list of emitters, and the frame's time. No vertex
-// buffer, no state. `frame.wgsl` and `lighting.wgsl` are joined before it.
+// buffer, no state. `frame.wgsl`, `lighting.wgsl`, and `noise.wgsl` are joined before
+// it.
 
 struct ParticleParams {
     // Framebuffer rectangle outside of which nothing is drawn.
@@ -71,9 +72,6 @@ struct Emitter {
 // The solid field and the solid cells it was made from (`solid.rs`): a particle is not
 // drawn over a wall, fading out within a fifth of a cell of its face.
 @group(1) @binding(13) var solid_field: texture_2d<f32>;
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
-// `frontend/layers.rs`).
-const SOLID_MARGIN: f32 = 2.0;
 
 // `KIND_*` and `EMITTER_*` in frontend/particles.rs.
 const K_GLYPHS: u32 = 15u;
@@ -124,19 +122,8 @@ const FIELD_LIGHT_SCALE: u32 = 1024u;
 const OVER_CLIP: u32 = 0x10000u;
 const OVER_MARKED: u32 = 0x20000u;
 
-fn mix32(v: u32) -> u32 {
-    var x = v;
-    x ^= x >> 16u;
-    x *= 0x7feb352du;
-    x ^= x >> 15u;
-    x *= 0x846ca68bu;
-    x ^= x >> 16u;
-    return x;
-}
-
 fn unit(key: vec2<u32>, slot: u32, n: u32) -> f32 {
-    let h = mix32(mix32(mix32(mix32(key.x) ^ key.y) ^ slot) ^ (n * GOLDEN));
-    return f32(h >> 8u) / 16777216.0;
+    return hash_phase(mix32(mix32(mix32(mix32(key.x) ^ key.y) ^ slot) ^ (n * GOLDEN)));
 }
 
 fn signed(key: vec2<u32>, slot: u32, n: u32) -> f32 {
@@ -299,7 +286,7 @@ fn field_spawns(e: Emitter, cell: vec2<i32>) -> bool {
         return false;
     }
     if e.field.z > 0.0 || e.field.w < NO_LIGHT_MAX {
-        let level = field_light_at(cell - params.level_origin + vec2(MARGIN));
+        let level = field_light_at(cell - params.level_origin + vec2(LIGHT_MARGIN));
         if level < e.field.z || level > e.field.w {
             return false;
         }
@@ -486,7 +473,7 @@ fn mote(draw: u32, index: u32) -> Mote {
 // What of a particle shows at framebuffer pixel `frag`: all of it on an open cell; on a solid
 // one, none past a fifth of a cell from the face, by the solid field's share (a half at the face).
 fn off_walls(frag: vec2<f32>) -> f32 {
-    let at = (frag - params.origin) / params.cell_size + SOLID_MARGIN;
+    let at = (frag - params.origin) / params.cell_size + f32(SOLID_MARGIN);
     if !is_solid(vec2<i32>(floor(at))) {
         return 1.0;
     }

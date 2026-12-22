@@ -123,7 +123,7 @@ pub(super) fn sky_shadow() -> String {
 
 /// The compose pass: `fullscreen`, and `modulate` and `compose`.
 pub(super) fn compose_light() -> String {
-    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, COMPOSE_LIGHT])
+    join(&[FRAME, FULLSCREEN, FACTS, LIGHT_TABLE, NOISE, COMPOSE_LIGHT])
 }
 
 /// The solid field's pass: `fullscreen` and `field`.
@@ -154,7 +154,7 @@ pub(super) fn frost() -> String {
 
 /// The particles: `vertex` and `fragment`.
 pub(super) fn particles() -> String {
-    join(&[FRAME, FACTS, LIGHT_TABLE, LIGHTING, PARTICLES])
+    join(&[FRAME, FACTS, LIGHT_TABLE, LIGHTING, NOISE, PARTICLES])
 }
 
 #[cfg(test)]
@@ -390,8 +390,7 @@ pub(crate) mod tests {
         let texels = super::super::solid::SOLID_TEXELS as f32;
         assert_eq!(shader_const(SOLID, "SOLID_TEXELS"), texels);
         let margin = ascmearc_engine::SOLID_MARGIN as f32;
-        assert_eq!(shader_const(CONSOLE, "SOLID_MARGIN"), margin);
-        assert_eq!(shader_const(FREE_GLYPH, "SOLID_MARGIN"), margin);
+        assert_eq!(shader_const(FACTS, "SOLID_MARGIN"), margin);
     }
 
     /// The members of the struct `name` in a module, each its name and offset, and the struct's

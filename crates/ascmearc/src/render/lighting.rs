@@ -69,7 +69,7 @@ use ascmearc_shade::{CellLight, solid_light};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
-/// viewport sees the cells just outside it. Mirrored in `lighting.wgsl`.
+/// viewport sees the cells just outside it. Mirrored in `cell_facts.wgsl`, as the flags are.
 pub const MARGIN: i32 = 1;
 
 /// Cell flag: visible, so lit by current light. Cells without it are drawn as they are.
@@ -95,7 +95,7 @@ pub const IN_WALL: u8 = 16;
 /// `sight.wgsl`) lets bloom's halos and the glow over it as over a [`LIT`] cell.
 pub const MARKED: u8 = 32;
 /// Cell flag: a creature stands there, shown or not (`PerceptionView::unseen_casters`), and shades the light behind it
-/// (`light_table.wgsl`'s `CASTER`). Never set with reduced effects.
+/// (`light_table.wgsl`'s `light_way`). Never set with reduced effects.
 pub const CASTER: u8 = 64;
 
 /// The flags of level cell `p` as the player perceives it: [`LIT`] if visible, with [`OPAQUE`]
@@ -922,16 +922,19 @@ mod tests {
 
     #[test]
     fn shader_constants_match() {
+        let facts = crate::render::shader_source!("cell_facts");
         let table = crate::render::shader_source!("light_table");
         let src = crate::render::shader_source!("lighting");
         let compose = crate::render::shader_source!("compose_light");
         for (src, name, value) in [
-            (src, "MARGIN", MARGIN as f32),
-            (table, "LIT", f32::from(LIT)),
-            (table, "OPAQUE", f32::from(OPAQUE)),
-            (table, "BLOCKS", f32::from(BLOCKS)),
-            (table, "IN_WALL", f32::from(IN_WALL)),
-            (table, "CASTER", f32::from(CASTER)),
+            (facts, "LIGHT_MARGIN", MARGIN as f32),
+            (facts, "LIT", f32::from(LIT)),
+            (facts, "OPAQUE", f32::from(OPAQUE)),
+            (facts, "OCCUPIED", f32::from(OCCUPIED)),
+            (facts, "BLOCKS", f32::from(BLOCKS)),
+            (facts, "IN_WALL", f32::from(IN_WALL)),
+            (facts, "MARKED", f32::from(MARKED)),
+            (facts, "CASTER", f32::from(CASTER)),
             (src, "TERRAIN_FLOOR", TERRAIN_FLOOR),
             (src, "OVERBRIGHT", OVERBRIGHT),
             (src, "GLOW", GLOW),
@@ -941,19 +944,6 @@ mod tests {
         }
         let luma = format!("vec3({}, {}, {})", LUMA.x, LUMA.y, LUMA.z);
         assert!(table.contains(&luma), "LUMA");
-    }
-
-    /// The LOS mask's flags and margin (`sight.wgsl`) are the composite's.
-    #[test]
-    fn the_sight_constants_match() {
-        let src = crate::render::shader_source!("sight");
-        for (name, value) in [
-            ("SIGHT_LIT", f32::from(LIT)),
-            ("SIGHT_MARKED", f32::from(MARKED)),
-            ("SIGHT_MARGIN", MARGIN as f32),
-        ] {
-            assert_eq!(crate::render::shader_const(src, name), value, "{name}");
-        }
     }
 
     /// The cells a running effect was seen over (`mark`) pass the LOS mask when they are out of
