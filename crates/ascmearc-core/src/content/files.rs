@@ -19,8 +19,8 @@ pub struct ContentFiles {
     pub(super) read: RefCell<BTreeSet<String>>,
     /// The mods laid over the files ([`ContentFiles::overlay`]), in order.
     pub(super) mods: Vec<ModStamp>,
-    /// Whether each of `mods` is a text mod (every file under `lang/`).
-    pub(super) text: Vec<bool>,
+    /// Whether each of `mods` holds only files no rule reads (text and looks).
+    pub(super) shown_only: Vec<bool>,
     /// Each file a mod supplied, with the index in `mods` of the last that did.
     pub(super) origin: BTreeMap<String, usize>,
     /// Every text of a language file mods were laid over, oldest first, each with the name an

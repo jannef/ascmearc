@@ -255,7 +255,7 @@ content! {
         pub(super) ids: RequiredIds,
         /// The mods laid over the files it was loaded from, in order (`content/mods.rs`).
         pub(super) mods: Vec<ModStamp>,
-        /// Those of them that are not text mods: the ones saves and replays record.
+        /// Those of them with a file a rule reads: the ones saves and replays record.
         pub(super) content_mods: Vec<ModStamp>,
         /// A hash of the content files those mods supplied (not their text), for the fingerprint.
         pub(super) mod_digest: u64,

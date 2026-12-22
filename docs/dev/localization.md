@@ -384,7 +384,7 @@ Owner rulings on the Finnish text (reviews 1–5), each a class of mistake fixed
 
 ## Mods
 
-A mod's files under `lang/` are its text (`docs/dev/mods.md` "Text mods"). A language file at a
+A mod's files under `lang/` are its text (`docs/dev/mods.md` "Text, looks, and saves"). A language file at a
 path the game has **merges by id**, the mod's entries replacing the same ids; at a new path it
 adds a file. A content mod's lines of data are keyed by its content ids and overlay the same
 way; `lang.toml` is replaced whole. **A text mod** (every file under `lang/`) is left out of
