@@ -156,8 +156,7 @@ impl World {
 
     /// The player's `action`, if a status of theirs they can fix stops or slows it, is a struggle
     /// (module docs): failed, the turn it cost when it stops it, and `None` when it only slows it;
-    /// made, the status ends and `None` lets the action go ahead, unless another refuses it.
-    /// `None` too for any other action.
+    /// made, the status ends and `None` lets the action go ahead. `None` too for any other action.
     pub(in crate::world) fn struggle(
         &mut self,
         action: &Action,
@@ -173,24 +172,16 @@ impl World {
                 Some(_) => self.struggle_hold(status, odds),
                 None => self.slip(status, odds, events),
             };
-            if !free {
-                return Some(Spent::Turn(self.price_of(self.state.player, kind)));
-            }
-        } else {
-            let status = (me.effects.iter().map(|e| e.status)).find(|&s| {
-                let def = content.status(s);
-                trained && def.escape.is_some() && def.cost > 100
-            })?;
-            let odds = self.struggle_odds(me, status)?;
-            if !self.slip(status, odds, events) {
-                return None;
-            }
+            self.action.freed = free;
+            return (!free).then(|| Spent::Turn(self.price_of(self.state.player, kind)));
         }
-        // Free of that one, another may refuse the action still: no time passes, but the end of
-        // the first is to be told.
-        let why = self.why_blocked(action)?;
-        self.say(why);
-        Some(Spent::NoTime)
+        let status = (me.effects.iter().map(|e| e.status)).find(|&s| {
+            let def = content.status(s);
+            trained && def.escape.is_some() && def.cost > 100
+        })?;
+        let odds = self.struggle_odds(me, status)?;
+        self.action.freed = self.slip(status, odds, events);
+        None
     }
 
     /// The modifier and the difficulty of `me`'s check to be free of `status`, for the player and

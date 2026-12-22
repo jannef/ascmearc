@@ -1575,7 +1575,10 @@ impl World {
         let quests = self.quest_progress();
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
-        let spent = self.player_acts(action, &mut events);
+        let spent = match self.player_acts(action, &mut events) {
+            Spent::Nothing if self.action.freed => Spent::NoTime,
+            spent => spent,
+        };
         // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
         // action that takes time.
         if !matches!(spent, Spent::Nothing | Spent::NoTime) {

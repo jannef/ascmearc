@@ -573,6 +573,26 @@ fn freed_of_one_bond_the_other_refuses_the_step_for_no_time() {
 }
 
 #[test]
+fn freed_and_refused_by_a_wall_the_player_is_told_and_shown_free() {
+    for (bond, line) in [
+        ("webbed", "You tear free of the web."),
+        ("held", "You break free."),
+    ] {
+        let mut w = doubly_bound();
+        let other = status(&w, if bond == "held" { "webbed" } else { "held" });
+        w.edit_player().effects.remove(other);
+        w.perceive(&mut Vec::new());
+        assert_eq!(w.perception().own_effects().count(), 1, "{bond} shows");
+        let start = w.player_pos();
+        let out = w.apply(&Action::Move(Dir::N));
+        assert!(!out.took_turn && w.player_pos() == start, "a wall");
+        let told = said(&w, 0);
+        assert!(told.iter().any(|m| m == line), "{told:?}");
+        assert_eq!(w.perception().own_effects().count(), 0, "{bond} is over");
+    }
+}
+
+#[test]
 fn the_next_attempt_struggles_against_the_other_bond() {
     let mut w = doubly_bound();
     let start = w.player_pos();
