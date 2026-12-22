@@ -8,7 +8,7 @@ use crate::character::CharacterSpec;
 use crate::hunger::Hunger;
 use crate::replay::Replay;
 use crate::stats::{PerStat, Stat};
-use crate::test_support::{Scene, run, scene, texts};
+use crate::test_support::{Scene, nutrition, run, scene, set_nutrition, texts};
 use crate::world::*;
 
 /// The built-in hunger file, to edit for a test.
@@ -34,19 +34,6 @@ fn as_character(content: &Arc<Content>, spec: &str) -> World {
 
 const HALFLING: &str = "halfling,thief";
 const HUMAN: &str = "human,thief";
-
-fn nutrition(w: &World) -> i32 {
-    w.state
-        .player()
-        .rare()
-        .satiation
-        .expect("hungers")
-        .nutrition
-}
-
-fn set_nutrition(w: &mut World, n: i32) {
-    w.edit_player().rare().satiation = Some(crate::hunger::Satiation::new(n));
-}
 
 fn hunger(w: &World) -> Hunger {
     w.perception().own_hunger().expect("the player hungers")

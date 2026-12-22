@@ -3,9 +3,8 @@ use crate::World;
 use crate::content::ShopOdds;
 use crate::content::{ContentFiles, Vault};
 use crate::rng::parse_seed;
-use crate::test_support::{rig_level, rigged_stream};
+use crate::test_support::{any_way, rig_level, rigged_stream, stamps, walked};
 use proptest::prelude::*;
-use std::collections::VecDeque;
 use std::fmt::Write as _;
 use std::sync::{Arc, LazyLock};
 
@@ -141,32 +140,6 @@ fn deepest_level_snapshot() {
     insta::assert_snapshot!("rooms_seed_ascmearc_depth_8", describe(&level(seed, 8)));
 }
 
-/// Cells the player can walk to from `from` (8-way moves; closed doors open on a bump, and
-/// secret doors once found).
-fn player_reach(level: &LevelTemplate, from: Pos) -> Grid<bool> {
-    let terrain = &level.terrain;
-    let passable = |p: Pos| {
-        level.secrets.contains_key(&p)
-            || terrain.get(p).is_some_and(|t| {
-                let def = CONTENT.terrain(*t);
-                def.walkable || def.is_closed_door()
-            })
-    };
-    let mut seen = Grid::new(terrain.width(), terrain.height(), false);
-    seen[from] = true;
-    let mut queue = VecDeque::from([from]);
-    while let Some(p) = queue.pop_front() {
-        for dir in Dir::ALL {
-            let q = p.step(dir);
-            if passable(q) && !seen[q] {
-                seen[q] = true;
-                queue.push_back(q);
-            }
-        }
-    }
-    seen
-}
-
 /// Everything a generated level promises.
 fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
     let content = &**CONTENT;
@@ -202,14 +175,14 @@ fn check(level: &LevelTemplate, depth: u32) -> Result<(), TestCaseError> {
 
     // Connectivity: the player reaches every stair and every walkable cell from the arrival, but
     // a sealed room's (a greater treasure room's), reached by breaking its breach.
-    let reach = player_reach(level, level.stairs[0].pos);
+    let reach = walked(level, level.stairs[0].pos, |p| any_way(level, p));
     let sealed = |p: Pos| {
         (level.rooms.iter())
             .any(|r| content.room_effect(r.effect).sealed.is_some() && r.contains(p))
     };
     // Nor what a seal gate of the run keeps, an extra the floor never needs (`seals.rs`).
     let kept: Vec<Grid<bool>> = (level.seals.gates.iter())
-        .map(|(g, gate)| player_reach(level, g.step(gate.inner)))
+        .map(|(g, gate)| walked(level, g.step(gate.inner), |p| any_way(level, p)))
         .collect();
     let behind_gate = |p: Pos| kept.iter().any(|k| k[p]);
     for (p, t) in terrain.iter() {
@@ -438,7 +411,7 @@ fn player_reach_unlocked(level: &LevelTemplate, from: Pos) -> Grid<bool> {
         open.terrain
             .set(*p, CONTENT.terrain_id("wall").expect("wall"));
     }
-    player_reach(&open, from)
+    walked(&open, from, |p| any_way(&open, p))
 }
 
 /// The rooms the Depths' own key locks on `level`.
@@ -814,12 +787,9 @@ fn seeds_and_levels_give_different_maps() {
 fn own_traps(level: &LevelTemplate) -> Vec<Pos> {
     let mut from_vaults = std::collections::BTreeSet::new();
     for vault in CONTENT.vaults() {
-        for turn in crate::content::Turn::ALL {
-            let turned = vault.turned(turn);
-            for at in stamped_at(level, &turned) {
-                let shift = |p: &Pos| Pos::new(at.x + p.x, at.y + p.y);
-                from_vaults.extend(turned.template.traps.keys().map(shift));
-            }
+        for (at, turn) in stamps(level, vault) {
+            let shift = |p: &Pos| Pos::new(at.x + p.x, at.y + p.y);
+            from_vaults.extend(vault.turned(turn).template.traps.keys().map(shift));
         }
     }
     (level.traps.keys().copied())
@@ -888,28 +858,12 @@ fn only_branch_levels_generate() {
 /// Whether a vault stamped on `level`, some way round, lays a known trap on `p`.
 fn laid_known_by_a_vault(content: &Content, level: &LevelTemplate, p: Pos) -> bool {
     (content.vaults().iter()).any(|vault| {
-        crate::content::Turn::ALL.into_iter().any(|turn| {
-            let turned = vault.turned(turn);
-            let known = |at: Pos| {
-                let q = Pos::new(p.x - at.x, p.y - at.y);
-                turned.template.traps.get(&q).is_some_and(|t| t.known)
-            };
-            stamped_at(level, &turned).into_iter().any(known)
+        stamps(level, vault).into_iter().any(|(at, turn)| {
+            let q = Pos::new(p.x - at.x, p.y - at.y);
+            let traps = &vault.turned(turn).template.traps;
+            traps.get(&q).is_some_and(|t| t.known)
         })
     })
-}
-
-/// Positions where `vault`'s terrain appears verbatim in `level`.
-fn stamped_at(level: &LevelTemplate, vault: &Vault) -> Vec<Pos> {
-    let v = &vault.template.terrain;
-    let fits = |at: Pos| {
-        v.iter()
-            .all(|(p, t)| level.terrain.get(Pos::new(at.x + p.x, at.y + p.y)) == Some(t))
-    };
-    (0..level.terrain.height())
-        .flat_map(|y| (0..level.terrain.width()).map(move |x| Pos::new(x, y)))
-        .filter(|at| fits(*at))
-        .collect()
 }
 
 /// The shared vaults (a campaign's stamp in its own branches: `cealdhlaw_tests.rs`).

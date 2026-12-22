@@ -6,13 +6,12 @@
 use super::pray::Strain;
 use super::pray_tests::{devout, piety};
 use crate::content::{OutcomeDef, OutcomeTier};
-use crate::test_support::{CONTENT as BUILTIN, draws, peek, run, said};
-use crate::world::magic::caster_tests::world_with;
+use crate::test_support::{CONTENT as BUILTIN, draws, peek, run, said, showcase_caster};
 use crate::world::*;
 
 /// A human priest at a piety of 1000, hard to kill, hurt (something to pray for), with `strain` found.
 fn tired_priest(strain: u16) -> World {
-    let mut w = world_with(BUILTIN.clone(), "priest");
+    let mut w = showcase_caster(BUILTIN.clone(), "priest");
     w.edit_player().hp_base = 1000;
     devout(&mut w, 1000);
     hurt(&mut w);
@@ -59,7 +58,7 @@ fn befell(w: &World, outcome: &OutcomeDef) -> bool {
 /// pray a fourth time: the world, its piety then, and the wrath outcome that prayer's roll draws
 /// (mirrored from its stream, in the tier of the strain it leaves).
 fn before_the_fourth() -> (World, i32, OutcomeDef) {
-    let mut w = world_with(BUILTIN.clone(), "priest");
+    let mut w = showcase_caster(BUILTIN.clone(), "priest");
     w.edit_player().hp_base = 1000;
     devout(&mut w, 1000);
     for _ in 0..3 {

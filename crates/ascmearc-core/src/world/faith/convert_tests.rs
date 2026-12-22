@@ -8,7 +8,7 @@ use crate::action::parse_actions;
 use crate::alignment::Score;
 use crate::content::ClassActive;
 use crate::replay::Replay;
-use crate::test_support::{CONTENT, english_of, said_text as said};
+use crate::test_support::{CONTENT, english_of, times_said};
 use crate::world::*;
 
 /// The [`chapel`] with its altar written `altar`, and a `race` female `class`
@@ -71,7 +71,7 @@ fn a_faithless_prayer_away_from_an_altar_is_refused_free() {
     let mut w = at("terrain = \"floor\"", "human", "warrior");
     assert_eq!(pray_unavailable(&w), Some(Unavailable::Faithless));
     assert_eq!(pray(&mut w), 0, "no time");
-    assert!(said(&w, "You cannot: you have no god yet."));
+    assert!(times_said(&w, "You cannot: you have no god yet.") > 0);
     assert!(!healed(&w));
     assert_eq!(w.state.progress.prayer, None, "no strain");
 }
@@ -89,10 +89,7 @@ fn praying_at_an_altar_of_a_faith_open_to_them_takes_it_up() {
     assert!(pray(&mut w) > 0);
     let mynster = faith(&w, "mynster");
     assert_eq!(w.state.player().rare().faith, Some(mynster));
-    assert!(said(
-        &w,
-        "The Light takes you in. You are the Mynster's now."
-    ));
+    assert!(times_said(&w, "The Light takes you in. You are the Mynster's now.") > 0);
     assert!(!healed(&w));
     assert_eq!(w.state.progress.prayer, None, "no strain");
     assert_eq!(
@@ -130,7 +127,7 @@ fn an_altar_of_a_faith_closed_to_their_people_refuses_free() {
         Some("This god will not take you in.")
     );
     assert_eq!(pray(&mut w), 0, "no time");
-    assert!(said(&w, "This god will not take you in."));
+    assert!(times_said(&w, "This god will not take you in.") > 0);
     assert_eq!(w.state.player().rare().faith, None);
 }
 
@@ -149,7 +146,7 @@ fn a_crude_altar_takes_its_people_in_its_altars_face() {
     let mut w = at(&named("big_ones"), "goblin", "warrior");
     assert!(pray(&mut w) > 0);
     assert_eq!(w.state.player().rare().faith, Some(faith(&w, "big_ones")));
-    assert!(said(&w, "Something hums in you now, and does not stop."));
+    assert!(times_said(&w, "Something hums in you now, and does not stop.") > 0);
 }
 
 #[test]
@@ -172,7 +169,7 @@ fn the_holy_powers_ask_no_faith() {
     w.player_mut().mana = 1;
     w.player_mut().hp = 1;
     crate::test_support::run(&mut w, "use:lay_on_hands");
-    assert!(said(&w, "Warmth flows from your hands."));
+    assert!(times_said(&w, "Warmth flows from your hands.") > 0);
     assert!(w.state.player().hp > 1, "healed");
 }
 

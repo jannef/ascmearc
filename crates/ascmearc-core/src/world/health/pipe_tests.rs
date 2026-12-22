@@ -6,7 +6,7 @@
 use crate::hunger::{Hunger, Satiation};
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::{Scene, last_text as last, run, scene};
+use crate::test_support::{Scene, last_text as last, nutrition, run, scene};
 use crate::world::*;
 
 /// A quiet room.
@@ -47,15 +47,6 @@ fn smoker(place: Scene, race: &str, nutrition: i32) -> World {
         .put_on(&[content.slot_id("tool").expect("tool")], 0, &content);
     me.edit(&content).rare().satiation = Some(Satiation::new(nutrition));
     w
-}
-
-fn nutrition(w: &World) -> i32 {
-    w.state
-        .player()
-        .rare()
-        .satiation
-        .expect("hungers")
-        .nutrition
 }
 
 fn marks(w: &World) -> i32 {

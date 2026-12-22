@@ -5,9 +5,9 @@
 //! step up for `known_for`, +1 for a class's or race's weapon, `gain`'s divisor).
 
 use crate::character::CharacterSpec;
-use crate::content::{Factor, WeaponSkillId};
+use crate::content::WeaponSkillId;
 use crate::skills::Trained;
-use crate::test_support::{CONTENT as BUILTIN, draws, last, rig_training, run};
+use crate::test_support::{CONTENT as BUILTIN, draws, last, level_to, rig_training, run};
 use crate::world::*;
 
 fn world(character: &str) -> World {
@@ -31,16 +31,6 @@ fn set(w: &mut World, name: &str, value: u8, marks: u8) {
         .set(id, Trained { value, marks });
 }
 
-/// Grants the XP that takes the player to `level`.
-fn reach(w: &mut World, level: u8) {
-    let spec = w.state.character.as_ref().map(|c| &c.spec);
-    let factor = Factor::of(w.content(), spec);
-    let need = w.content().experience().threshold_for(level, factor);
-    let more = need - w.player_xp();
-    run(w, &format!("xp:{more}"));
-    assert_eq!(w.player_level(), level, "reached level {level}");
-}
-
 /// A weapon skill the player does not hold does not exist for them; its first mark adds it at
 /// value 1, with that mark, and from then on it is held (listed).
 #[test]
@@ -61,7 +51,7 @@ fn a_first_dagger_mark_adds_daggers_at_value_1() {
 #[test]
 fn advance_long_blades_spends_a_level_roll() {
     let mut w = world("human,warrior");
-    reach(&mut w, 2);
+    level_to(&mut w, 2);
     let rolls = w.due().expect("rolls due").rolls;
     let before = held(&w, "long_blades");
     run(&mut w, "advance:long_blades");

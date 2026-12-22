@@ -7,7 +7,7 @@ use crate::action::{Meal, Positions, parse_actions};
 use crate::object::Stack;
 use crate::replay::Replay;
 use crate::rot::{self, Stage as Age};
-use crate::test_support::{Scene, builtin, run, scene, texts};
+use crate::test_support::{Scene, builtin, object, run, scene, texts, times_said};
 use crate::world::*;
 
 /// Food underfoot (two loaves of bread on top, keeping five days and lasting ten; a food
@@ -45,18 +45,6 @@ fn content() -> Arc<Content> {
 
 fn larder(content: &Arc<Content>) -> World {
     World::new(content.clone(), "larder", None).expect("world")
-}
-
-/// How many times `text` was logged.
-fn said(w: &World, text: &str) -> usize {
-    (w.messages().iter())
-        .filter(|m| m.text == text)
-        .map(|m| m.count as usize)
-        .sum()
-}
-
-fn object(w: &World, id: &str) -> crate::content::ObjectId {
-    w.content().object_id(id).unwrap_or_else(|| panic!("{id}"))
 }
 
 fn hours(h: u64) -> Duration {
@@ -151,7 +139,7 @@ fn food_in_the_pack_rots_away_at_its_moment_however_the_time_is_cut() {
         let inventory = &w.state.player().inventory;
         assert!(find(w, inventory, "bread").is_none(), "rotted away");
         assert!(find(w, inventory, "ration").is_some(), "a ration keeps");
-        assert_eq!(said(w, LOST), 1, "{:#?}", texts(w));
+        assert_eq!(times_said(w, LOST), 1, "{:#?}", texts(w));
         assert_eq!(inventory, &worlds[0].state.player().inventory);
         assert_eq!(
             w.state.player().rare().satiation,
@@ -162,11 +150,11 @@ fn food_in_the_pack_rots_away_at_its_moment_however_the_time_is_cut() {
     let (mut w, left) = carrying();
     w.pass_time(std::iter::once(player), start, left - 1, &mut Vec::new());
     assert!(find(&w, &w.state.player().inventory, "bread").is_some());
-    assert_eq!(said(&w, LOST), 0);
+    assert_eq!(times_said(&w, LOST), 0);
     let at = start + Duration::seconds(left - 1);
     w.pass_time(std::iter::once(player), at, 1, &mut Vec::new());
     assert!(find(&w, &w.state.player().inventory, "bread").is_none());
-    assert_eq!(said(&w, LOST), 1);
+    assert_eq!(times_said(&w, LOST), 1);
 }
 
 #[test]
@@ -191,7 +179,7 @@ fn rests_of_any_length_lose_the_food_at_the_same_moment_without_being_stopped() 
     for w in &worlds {
         assert_eq!(w.time(), worlds[0].time());
         assert!(find(w, &w.state.player().inventory, "bread").is_none());
-        assert_eq!(said(w, LOST), 1);
+        assert_eq!(times_said(w, LOST), 1);
         // Each turn of a rest is six seconds, so the turn it was told on is its moment.
         assert_eq!(turn(w), turn(&worlds[0]));
         // The note did not stop the rest: every rest ran to its end.
@@ -216,7 +204,10 @@ fn a_quests_food_never_rots_away_from_the_pack() {
     let bread = find(&w, &w.state.player().inventory, "bread").expect("kept");
     assert_eq!(bread.count, 2);
     assert_eq!(rot::stage(w.content(), bread, later), Some(Age::Gone));
-    assert_eq!(said(&w, "Your 2 loaves of bread have rotted away."), 0);
+    assert_eq!(
+        times_said(&w, "Your 2 loaves of bread have rotted away."),
+        0
+    );
     let kept = w.quest_objects();
     let inventory = &w.state.player().inventory;
     assert_eq!(
@@ -355,7 +346,7 @@ fn old_food_is_eaten_as_fresh() {
     let mut w = larder(&content);
     run(&mut w, &format!("skip:{}h", KEEPS - 48));
     w.apply(&Action::Eat(Meal::Floor(0)));
-    assert_eq!(said(&w, "You eat the loaf of bread."), 1);
+    assert_eq!(times_said(&w, "You eat the loaf of bread."), 1);
     assert!(!texts(&w).iter().any(|t| t.contains("rotten")));
 }
 
@@ -374,8 +365,8 @@ fn rotten_bread_eaten(vomit: &str) -> (World, i32) {
 #[test]
 fn rotten_food_kept_down_sickens() {
     let (w, _) = rotten_bread_eaten("[rotten]\nvomit = 0");
-    assert_eq!(said(&w, "Ugh! The loaf of bread was rotten."), 1);
-    assert_eq!(said(&w, "You feel sick."), 1);
+    assert_eq!(times_said(&w, "Ugh! The loaf of bread was rotten."), 1);
+    assert_eq!(times_said(&w, "You feel sick."), 1);
 }
 
 #[test]
@@ -387,8 +378,8 @@ fn rotten_food_kept_down_feeds() {
 #[test]
 fn rotten_food_may_come_back_up() {
     let (w, _) = rotten_bread_eaten("[rotten]\nvomit = 100");
-    assert_eq!(said(&w, "Ugh! The loaf of bread was rotten."), 1);
-    assert_eq!(said(&w, "You vomit!"), 1);
+    assert_eq!(times_said(&w, "Ugh! The loaf of bread was rotten."), 1);
+    assert_eq!(times_said(&w, "You vomit!"), 1);
 }
 
 /// Rotten bread kept down, its grave rot check (`disease/expose/player`, drawn as the meal ends)
@@ -474,7 +465,7 @@ fn food_ages_replay() {
         replay.push(&action, &w);
     }
     assert_eq!(
-        said(&w, "Your 2 loaves of bread have rotted away."),
+        times_said(&w, "Your 2 loaves of bread have rotted away."),
         1,
         "the premise"
     );
@@ -574,7 +565,7 @@ fn a_shopkeeper_buys_no_rotten_food() {
     let letter = crate::action::letter(at).expect("a letter");
     run(&mut w, &format!("sell:{letter}"));
     assert_eq!(
-        said(
+        times_said(
             &w,
             "Grimbold sniffs at 6 strips of dried meat and says: \"Not at any price.\""
         ),

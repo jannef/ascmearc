@@ -3,7 +3,7 @@
 
 use crate::object::Stack;
 use crate::replay::Replay;
-use crate::test_support::{run as apply, scene};
+use crate::test_support::{run as apply, scene, texts};
 use crate::world::*;
 
 /// A cottar walks back and forth round the corner from the player, out of sight but in earshot.
@@ -46,16 +46,12 @@ fn world(map: &str) -> World {
     w
 }
 
-fn said(w: &World) -> Vec<String> {
-    w.messages().iter().map(|m| m.text.clone()).collect()
-}
-
 #[test]
 fn footsteps_heard_are_said_and_the_work_goes_on() {
     let mut w = world(YARD);
     let start = w.state.time;
     apply(&mut w, "craft:potion_of_healing");
-    let said = said(&w);
+    let said = texts(&w);
     assert!(
         said.iter().any(|m| m.contains("hear footsteps")),
         "the cottar is heard: {said:?}"
@@ -88,7 +84,7 @@ fn a_fight_heard_stops_the_work() {
     let mut w = world(PIT);
     let start = w.state.time;
     apply(&mut w, "craft:potion_of_healing");
-    let said = said(&w);
+    let said = texts(&w);
     assert!(said.iter().any(|m| m.contains("hear fighting")), "{said:?}");
     assert!(
         said.last()
@@ -109,7 +105,7 @@ fn work_through_footsteps_replays() {
         w.apply(&action);
         replay.push(&action, &w);
     }
-    assert!(said(&w).iter().any(|m| m.contains("hear footsteps")));
+    assert!(texts(&w).iter().any(|m| m.contains("hear footsteps")));
     let (verified, divergence) = replay.play(content).expect("replays");
     assert_eq!(divergence, None);
     assert_eq!(verified.state_hash(), w.state_hash());

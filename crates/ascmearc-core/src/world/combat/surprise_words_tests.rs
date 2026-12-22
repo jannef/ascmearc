@@ -5,9 +5,8 @@
 
 use super::surprise_tests::{goblin, lull, world};
 use crate::action::{AttackKind, Caught};
-use crate::test_support::{scene, texts};
+use crate::test_support::{kobold_at, learn, level_to_spent, scene, showcase_caster, texts};
 use crate::world::magic::cast_tests::cast_at;
-use crate::world::magic::caster_tests::{kobold, reach, world_with};
 use crate::world::*;
 
 /// What the player is told when they step east into the goblin beside them: their attack's
@@ -150,10 +149,10 @@ fn a_spell_that_rolls_to_hit_says_so_too() {
     let content = scene("")
         .file("data/spells/arcane_bolt.toml", bolt)
         .content();
-    let mut w = world_with(content, "wizard");
-    reach(&mut w, 18);
-    crate::world::magic::caster_tests::learn(&mut w, "arcane_bolt");
-    let target = kobold(&mut w, 3, 10_000);
+    let mut w = showcase_caster(content, "wizard");
+    level_to_spent(&mut w, 18);
+    learn(&mut w, "arcane_bolt");
+    let target = kobold_at(&mut w, (3, 0), 10_000);
     lull(&mut w, target);
     let before = w.messages().len();
     cast_at(&mut w, (3, 0), (target, (3, 0)));

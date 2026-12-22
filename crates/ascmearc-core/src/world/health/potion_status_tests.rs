@@ -5,7 +5,7 @@
 
 use crate::content::Trait;
 use crate::stats::Stat;
-use crate::test_support::{Scene, run, said, scene};
+use crate::test_support::{Scene, run, said, scene, severity};
 use crate::world::*;
 
 /// A dark hall (no light at all), the player at `@` carrying `pack`.
@@ -28,11 +28,6 @@ fn pass(w: &mut World, minutes: u64) {
     }
 }
 
-fn severity(w: &World, status: &str) -> Option<u16> {
-    let status = w.content.status_id(status).expect("status");
-    w.state.player().effects.get(status).map(|e| e.severity)
-}
-
 fn score(w: &World, stat: Stat) -> u8 {
     w.state.player().effective_stats().scores()[stat]
 }
@@ -42,15 +37,19 @@ fn a_potion_of_might_raises_strength_for_ten_minutes_and_says_so() {
     let mut w = world("[\"potion_of_might\"]");
     let before = score(&w, Stat::Strength);
     run(&mut w, "eat:a");
-    assert_eq!(severity(&w, "fortified"), Some(1));
+    assert_eq!(severity(&w, w.state.player, "fortified"), Some(1));
     assert_eq!(score(&w, Stat::Strength), before + 2);
     let lines = said(&w);
     assert!(lines.iter().any(|m| m == "You feel stronger."), "{lines:?}");
     assert_eq!(w.state.player().rare().stat_marks[Stat::Strength], 15);
     pass(&mut w, 9);
-    assert_eq!(severity(&w, "fortified"), Some(1), "still on");
+    assert_eq!(
+        severity(&w, w.state.player, "fortified"),
+        Some(1),
+        "still on"
+    );
     pass(&mut w, 2);
-    assert_eq!(severity(&w, "fortified"), None, "worn off");
+    assert_eq!(severity(&w, w.state.player, "fortified"), None, "worn off");
     assert_eq!(score(&w, Stat::Strength), before);
 }
 
@@ -59,10 +58,10 @@ fn a_greater_boost_raises_twice_as_much_and_eases_to_a_common_one() {
     let mut w = world("[\"greater_potion_of_wit\"]");
     let before = score(&w, Stat::Intelligence);
     run(&mut w, "eat:a");
-    assert_eq!(severity(&w, "keen"), Some(2));
+    assert_eq!(severity(&w, w.state.player, "keen"), Some(2));
     assert_eq!(score(&w, Stat::Intelligence), before + 4);
     pass(&mut w, 11);
-    assert_eq!(severity(&w, "keen"), Some(1));
+    assert_eq!(severity(&w, w.state.player, "keen"), Some(1));
     assert_eq!(score(&w, Stat::Intelligence), before + 2);
 }
 
@@ -72,7 +71,11 @@ fn boosts_keep_the_stronger_dose() {
     let before = score(&w, Stat::Dexterity);
     run(&mut w, "eat:a");
     run(&mut w, "eat:a");
-    assert_eq!(severity(&w, "nimble"), Some(2), "highest, never added");
+    assert_eq!(
+        severity(&w, w.state.player, "nimble"),
+        Some(2),
+        "highest, never added"
+    );
     assert_eq!(score(&w, Stat::Dexterity), before + 4);
     assert_eq!(
         said(&w).last().map(String::as_str),
@@ -81,7 +84,7 @@ fn boosts_keep_the_stronger_dose() {
     // A common one first, then a greater: it grows, and the line is said again.
     let mut w = world("[\"potion_of_grace\", \"greater_potion_of_grace\"]");
     run(&mut w, "eat:a eat:a");
-    assert_eq!(severity(&w, "nimble"), Some(2));
+    assert_eq!(severity(&w, w.state.player, "nimble"), Some(2));
     let nimble = said(&w).iter().filter(|m| *m == "You feel nimble.").count();
     assert_eq!(nimble, 2);
 }
@@ -93,7 +96,7 @@ fn a_vision_potion_lends_its_eyes_in_the_dark() {
     let far = crate::geom::Pos::new(4, 1);
     assert!(!w.perception().is_visible(far), "the dark hides it");
     run(&mut w, "eat:a");
-    assert_eq!(severity(&w, "owl_eyed"), Some(1));
+    assert_eq!(severity(&w, w.state.player, "owl_eyed"), Some(1));
     assert!(w.eyes().darkvision > 0);
     assert!(w.perception().is_visible(far), "the dark hall is seen");
     assert!(!w.eyes().sees_uv);
@@ -113,7 +116,7 @@ fn a_resistance_potion_resists_as_gear_never_immunity() {
     let player = w.state.player;
     assert_eq!(w.resistances_of(player).get(Some(fire)), 0);
     run(&mut w, "eat:a");
-    assert_eq!(severity(&w, "warmed"), Some(1));
+    assert_eq!(severity(&w, w.state.player, "warmed"), Some(1));
     assert_eq!(w.resistances_of(player).get(Some(fire)), 50);
     // With a talent's ward too, it adds up as gear does, capped short of immunity.
     let mut w = world("[\"potion_of_warmth\"]");
@@ -129,7 +132,7 @@ fn a_resistance_potion_resists_as_gear_never_immunity() {
 fn a_potion_of_quickness_hastes() {
     let mut w = world("[\"potion_of_quickness\"]");
     run(&mut w, "eat:a");
-    assert_eq!(severity(&w, "hasted"), Some(1));
+    assert_eq!(severity(&w, w.state.player, "hasted"), Some(1));
     let lines = said(&w);
     assert!(
         lines.iter().any(|m| m == "The world slows around you."),
@@ -137,7 +140,7 @@ fn a_potion_of_quickness_hastes() {
     );
     assert_eq!(w.state.player().rare().stat_marks[Stat::Dexterity], 15);
     pass(&mut w, 2);
-    assert_eq!(severity(&w, "hasted"), None);
+    assert_eq!(severity(&w, w.state.player, "hasted"), None);
 }
 
 #[test]
@@ -146,14 +149,26 @@ fn lasting_draughts_makes_boosts_and_visions_last_half_again() {
     w.player_takes("lasting_draughts", None);
     run(&mut w, "eat:a eat:a eat:a");
     pass(&mut w, 14);
-    assert_eq!(severity(&w, "hale"), Some(1), "15 minutes, not 10");
+    assert_eq!(
+        severity(&w, w.state.player, "hale"),
+        Some(1),
+        "15 minutes, not 10"
+    );
     pass(&mut w, 2);
-    assert_eq!(severity(&w, "hale"), None);
+    assert_eq!(severity(&w, w.state.player, "hale"), None);
     pass(&mut w, 25);
-    assert_eq!(severity(&w, "cat_eyed"), Some(1), "45 minutes, not 30");
-    assert_eq!(severity(&w, "chill_proof"), None, "a resistance as ever");
+    assert_eq!(
+        severity(&w, w.state.player, "cat_eyed"),
+        Some(1),
+        "45 minutes, not 30"
+    );
+    assert_eq!(
+        severity(&w, w.state.player, "chill_proof"),
+        None,
+        "a resistance as ever"
+    );
     pass(&mut w, 60);
-    assert_eq!(severity(&w, "cat_eyed"), None);
+    assert_eq!(severity(&w, w.state.player, "cat_eyed"), None);
 }
 
 #[test]
@@ -254,15 +269,26 @@ fn each_helpful_draught_lends_its_status_marks_and_wears_off() {
     for (potion, status, degrees, stat, minutes) in HELPFUL {
         let mut w = world(&format!("[\"{potion}\"]"));
         run(&mut w, "eat:a");
-        assert_eq!(severity(&w, status), Some(degrees), "{potion}");
+        assert_eq!(
+            severity(&w, w.state.player, status),
+            Some(degrees),
+            "{potion}"
+        );
         assert_eq!(w.state.player().rare().stat_marks[stat], 15, "{potion}");
         let id = w.content.status_id(status).expect("status");
         let start = w.content.status(id).start.clone().expect("a start line");
         assert!(said(&w).contains(&start), "{potion}: {:?}", said(&w));
         pass(&mut w, minutes - 1);
-        assert!(severity(&w, status).is_some(), "{potion}: still on");
+        assert!(
+            severity(&w, w.state.player, status).is_some(),
+            "{potion}: still on"
+        );
         pass(&mut w, 2);
-        assert_eq!(severity(&w, status), None, "{potion}: worn off");
+        assert_eq!(
+            severity(&w, w.state.player, status),
+            None,
+            "{potion}: worn off"
+        );
     }
 }
 
@@ -280,7 +306,7 @@ fn the_unseen_and_sea_legs_do_what_their_statuses_do() {
 fn a_second_draught_at_the_same_strength_adds_nothing() {
     let mut w = world("[\"potion_of_barkskin*2\"]");
     run(&mut w, "eat:a eat:a");
-    assert_eq!(severity(&w, "barkskin"), Some(2));
+    assert_eq!(severity(&w, w.state.player, "barkskin"), Some(2));
     assert!(said(&w).iter().any(|m| m == "Nothing more comes of it."));
 }
 

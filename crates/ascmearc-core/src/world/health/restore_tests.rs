@@ -6,7 +6,7 @@ use crate::action::parse_actions;
 use crate::content::Power;
 use crate::magic::{LootGrade, loot};
 use crate::rng::Rng;
-use crate::test_support::{Scene, scene, texts};
+use crate::test_support::{Scene, scene, texts, wear};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 
@@ -51,20 +51,9 @@ fn of_type(w: &World, creature: &str) -> Option<ActorId> {
         .map(|a| a.id)
 }
 
-/// Actor `id` carries unique `unique` and wears it on its left hand; returns where it lies.
-fn wear(w: &mut World, id: ActorId, unique: &str) -> usize {
-    let content = w.content().clone();
-    let stack = content.unique(unique).expect(unique).stack.clone();
-    let actor = w.state.actors.get_mut(&id).expect("actor");
-    actor.edit(&content).inventory.push(stack, &content);
-    let item = actor.inventory.len() - 1;
-    let slot = content.slot_id("left_ring").expect("slot");
-    let taken = crate::equipment::slots_taken(&content, actor.inventory[item].object, slot);
-    actor
-        .edit(&content)
-        .inventory
-        .put_on(&taken, item, &content);
-    item
+/// Unique ring `id` as it is found.
+fn unique(w: &World, id: &str) -> Stack {
+    w.content().unique(id).expect(id).stack.clone()
 }
 
 /// Actor `id` takes a killing blow from `by`; whether it died.
@@ -81,7 +70,8 @@ fn full(w: &World, id: ActorId) -> bool {
 fn the_wearer_an_ally_and_a_foe_are_restored() {
     let mut w = world();
     let player = w.state.player;
-    wear(&mut w, player, "sure_stone");
+    let ring = unique(&w, "sure_stone");
+    wear(&mut w, player, ring);
     // The wearer, by a blow, by drowning, and by starving: never the run's end.
     let kobold = of_type(&w, "kobold").expect("kobold");
     for harm in [
@@ -118,7 +108,8 @@ fn a_creature_wearing_it_is_restored_too() {
     let mut w = world();
     let player = w.state.player;
     let kobold = of_type(&w, "kobold").expect("kobold");
-    wear(&mut w, kobold, "sure_stone");
+    let ring = unique(&w, "sure_stone");
+    wear(&mut w, kobold, ring);
     assert!(!kill(&mut w, kobold, Harm::Actor(player)));
     assert!(full(&w, kobold));
 }
@@ -127,7 +118,8 @@ fn a_creature_wearing_it_is_restored_too() {
 fn the_undead_and_what_dies_beyond_the_radius_are_not_restored() {
     let mut w = world();
     let player = w.state.player;
-    wear(&mut w, player, "sure_stone");
+    let ring = unique(&w, "sure_stone");
+    wear(&mut w, player, ring);
     // The skeleton stands on the radius (ten cells): within it, but undead.
     let skeleton = of_type(&w, "skeleton").expect("skeleton");
     assert!(kill(&mut w, skeleton, Harm::Actor(player)));
@@ -142,7 +134,8 @@ fn the_undead_and_what_dies_beyond_the_radius_are_not_restored() {
 fn a_restored_foe_pays_no_experience_and_drops_nothing() {
     let mut w = world();
     let player = w.state.player;
-    wear(&mut w, player, "sure_stone");
+    let ring = unique(&w, "sure_stone");
+    wear(&mut w, player, ring);
     let kobold = of_type(&w, "kobold").expect("kobold");
     let at = w.state.actors[&kobold].pos;
     assert!(!kill(&mut w, kobold, Harm::Actor(player)));
@@ -171,7 +164,8 @@ fn a_restored_foe_pays_no_experience_and_drops_nothing() {
 fn stone_rigged<const N: usize>(outcomes: [bool; N]) -> World {
     let mut w = world();
     let player = w.state.player;
-    wear(&mut w, player, STONE);
+    let ring = unique(&w, STONE);
+    wear(&mut w, player, ring);
     crate::test_support::rig_all(&mut w, ["unique/restore"; N], |rngs| {
         (rngs.into_iter().zip(outcomes)).all(|(mut r, back)| r.below(100) == 50 - u32::from(back))
     });
