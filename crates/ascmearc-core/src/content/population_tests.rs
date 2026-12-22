@@ -40,6 +40,13 @@ fn a_type_no_draw_gives_is_refused() {
         // Too weak for every floor, and too strong for them where no draw goes out of depth.
         (meynbew, "base = 22", "base = 90", never),
         (meynbew, "base = 22", "base = 1", never),
+        // Neutral, where no neutral type is drawn.
+        (
+            meynbew,
+            "stray = 0",
+            "stray = 0\nneutral = 0",
+            "no draw gives `korred`",
+        ),
         // Too weak whatever the player's level.
         (pit, "base = 12", "base = 40", never),
         (tower, "danger = 5", "danger = 40", never),

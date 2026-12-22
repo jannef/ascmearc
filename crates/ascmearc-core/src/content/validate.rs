@@ -267,7 +267,7 @@ impl Content {
         let mut comes: BTreeMap<CreatureId, bool> = BTreeMap::new();
         for (rule, depth, s) in floors {
             let levels = 1..=if rule.scales() { MAX_LEVEL } else { 1 };
-            let candidates = self.candidates(&s.population, &BTreeSet::new());
+            let candidates = self.draw_candidates(&s.population, &BTreeSet::new(), &s.odds);
             for (&kind, candidate) in s.population.iter().zip(candidates) {
                 let comes = comes.entry(kind).or_default();
                 *comes = *comes

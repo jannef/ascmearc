@@ -7,7 +7,7 @@
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{LevelTemplate, SURFACE};
 use crate::geom::{Dir, Pos};
-use crate::test_support::{run, stand_at, world};
+use crate::test_support::{run, scene, stand_at, world};
 use crate::world::Departed;
 use crate::world::World;
 use crate::world::people::shop::ShopStatus;
@@ -302,12 +302,17 @@ fn ceaptuns_chunk_stored_comes_back_alike_without_the_cache() {
 
 #[test]
 fn the_outskirts_are_the_towns_own_place() {
-    let w = ascmearc_at(world("ascmearc"), CEAPTUN);
+    // An item level the land round it does not have.
+    let table = "campaigns/ascmearc/levels/ceaptun.toml";
+    let scene = scene("").edit(table, "item_level = 1", "item_level = 5");
+    let w = ascmearc_at(scene.world_of("ascmearc"), CEAPTUN);
     let level = w.state.current();
     let town = level.record_at(middle(CEAPTUN));
+    assert_eq!(town.item_level, 5);
     for c in OUTSKIRTS {
         let r = level.record_at(middle(c));
         assert_eq!((r.id, &r.name), (town.id, &town.name), "{c:?}");
+        assert_eq!(r.item_level, town.item_level, "{c:?}");
     }
 }
 
