@@ -61,6 +61,7 @@ use crate::frontend::{
 };
 use crate::game::Game;
 use crate::looks::MAX_DARKEN;
+use crate::ui::held::Held;
 use ascmearc_core::Pos;
 use ascmearc_core::content::{Content, Form, LightId, Stability, ZoneKind};
 use ascmearc_core::fov::radius2;
@@ -243,6 +244,8 @@ pub struct Setup<'a> {
     pub glyph_shadows: bool,
     /// The painted highlights' numbers (`Highlights::numbers`).
     pub sheen: [f32; 32],
+    /// What is lit as it was for now (`MapGrid::held`); `None`: nothing.
+    pub held: Option<&'a Held>,
 }
 
 impl Setup<'_> {
@@ -256,6 +259,7 @@ impl Setup<'_> {
         shadows: false,
         glyph_shadows: false,
         sheen: [0.0; 32],
+        held: None,
     };
 }
 
@@ -265,6 +269,19 @@ struct Slot {
     pos: Pos,
     preset: LightId,
     flash: bool,
+}
+
+/// How a cell was lit, for as long as it is held as it was (`ui/held.rs`).
+#[derive(Clone, Copy, Debug)]
+pub struct WasLit {
+    flags: u8,
+    light: CellLight,
+    /// Its steady light: the packed base, with as much of the table's lights as showed over it.
+    base: Vec3,
+    /// The sky's light apart, as packed.
+    sky: Vec4,
+    /// The light it eases from, without the flashes.
+    steady: Option<Vec4>,
 }
 
 /// The game's light for the map grid, packed for the GPU when the snapshot changes
@@ -303,14 +320,14 @@ pub struct VisualLight {
 }
 
 /// What a pack is made for beside the snapshot: the grid's cells, and all [`VisualLight::pack`]
-/// reads of the settings.
-type Made = (IVec2, UVec2, [bool; 4]);
+/// reads of the settings, and how much is held ([`Held::count`]).
+type Made = (IVec2, UVec2, [bool; 4], usize);
 
 fn made_for(origin: IVec2, size: UVec2, setup: &Setup) -> Made {
     let flat = setup.mode == LightMode::Flat;
     let eases = setup.ease.is_some();
     let reads = [flat, setup.shadows, setup.glyph_shadows, eases];
-    (origin, size, reads)
+    (origin, size, reads, setup.held.map_or(0, Held::count))
 }
 
 /// Red, green, and blue with the UV channel folded in ([`UV_TINT`]).
@@ -350,6 +367,8 @@ impl VisualLight {
     /// and share of the table's lights, so that at a cell's centre the GPU's sum is the game's
     /// light exactly. Nothing here moves with time: the GPU adds that ([`VisualLight::params`]).
     /// `hidden` are the casters out of sight the glyph shadows draw (`MapGrid::hidden_casters`).
+    /// A new source `setup.held` holds back gives none yet, and a cell of its whose light changed
+    /// keeps what it had, steady.
     pub fn pack(
         &mut self,
         view: &PerceptionView<'_>,
@@ -409,7 +428,8 @@ impl VisualLight {
         let mut sky = vec![Vec4::ZERO; n];
         let mut points = Collector::new(size, content.light_slots());
         let mut slots = Vec::new();
-        for source in view.light_sources() {
+        let dark = |s: &SeenLight| setup.held.is_some_and(|h| h.is_dark(s.key));
+        for source in view.light_sources().iter().filter(|s| !dark(s)) {
             let lit = |i: usize| flags[i] & LIT != 0;
             let cells = (source.contributions.iter())
                 .filter_map(|&(p, light)| Some((index(p).filter(|&i| lit(i))?, light_vec(light))));
@@ -495,7 +515,7 @@ impl VisualLight {
         let Collected {
             lights,
             reach,
-            share,
+            mut share,
             back,
         } = points.finish();
 
@@ -526,9 +546,19 @@ impl VisualLight {
         }
 
         // Light that grew eases in from the share it had.
-        let lit_steady: Vec<_> = (0..n)
+        let mut lit_steady: Vec<_> = (0..n)
             .map(|i| (flags[i] & LIT != 0).then(|| folded(steady[i]).extend(0.0)))
             .collect();
+        for cell in setup.held.iter().flat_map(|h| &h.cells) {
+            let Some(i) = index(cell.at) else { continue };
+            let was = cell.light;
+            if (was.flags ^ flags[i]) & (LIT | OPAQUE | BLOCKS) != 0 || was.steady != lit_steady[i]
+            {
+                (flags[i], cells[i], lit_steady[i]) = (was.flags, was.light, was.steady);
+                (base_rgb[i], share[i]) = (was.base.extend(0.0).to_array(), Default::default());
+                (sky[i], shade[i]) = (was.sky.with_w(0.0), was.sky.w > 0.0);
+            }
+        }
         let fields = (lit_steady.iter())
             .map(|s| s.map_or(0.0, |s| s.max_element()))
             .collect();
@@ -657,6 +687,48 @@ impl VisualLight {
             origin: self.origin.to_array(),
             viewer: [self.viewer.x, self.viewer.y],
         }
+    }
+
+    /// Whether the player saw the cell at `p`, as last packed.
+    pub fn lit(&self, p: Pos) -> bool {
+        self.flags_at(IVec2::new(p.x, p.y) - self.origin) & LIT != 0
+    }
+
+    /// Whether the source of `key` is a light of the table, as last packed.
+    pub fn has(&self, key: u64) -> bool {
+        self.lights.iter().any(|l| l.key == key32(key))
+    }
+
+    /// How the cell at `p` is lit, as last packed; `None` outside the grid.
+    pub fn was(&self, p: Pos) -> Option<WasLit> {
+        let p = IVec2::new(p.x, p.y);
+        let i = cell_index(self.origin, self.size, p)?;
+        let texel = |bytes: &[u8]| {
+            let mut floats = bytes[16 * i..].chunks(4);
+            let next = |_| floats.next().and_then(|b| b.try_into().ok());
+            Vec4::from_array(
+                std::array::from_fn(next).map(|b| f32::from_ne_bytes(b.unwrap_or_default())),
+            )
+        };
+        let light = self.cells[i];
+        let base = texel(&self.packed.base).truncate();
+        let sky = (self.packed.sky.as_deref()).map_or(Vec4::ZERO, texel);
+        // A shaded cell's light is without the sky's. What is left are the table's lights: they
+        // show over the rest as the GPU has it (`light_table.wgsl::adapted`).
+        let day = base
+            + if sky.w > 0.0 {
+                Vec3::ZERO
+            } else {
+                sky.truncate()
+            };
+        let room = (1.0 - (base + sky.truncate()).dot(ascmearc_shade::LUMA)).max(0.0);
+        Some(WasLit {
+            flags: self.flags[i] & !MARKED,
+            light,
+            base: base + (light.rgb - day).max(Vec3::ZERO) * room * room,
+            sky,
+            steady: self.easing.at(p).map(|(_, to)| to),
+        })
     }
 
     /// The flags of cell `cell` of the grid, 0 outside it.
@@ -1135,6 +1207,30 @@ mod tests {
             lit > 100 && reached > 50,
             "{lit} lit, {reached} by the table"
         );
+    }
+
+    /// A cell held as it was is as bright as it was: a lamp shows over the day only as far as
+    /// the GPU lets it (`light_table.wgsl::adapted`), not whole.
+    #[test]
+    fn a_held_cell_is_lit_as_it_was() {
+        let world = clear_skies("courtyard");
+        let light = whole_level(&world);
+        let (mut lamps, view) = (0, world.perception());
+        for i in 0..light.cells.len() {
+            let p = Pos::new(i as i32 % view.width(), i as i32 / view.width());
+            let sky = light.packed.sky.as_ref().expect("the sun");
+            if light.flags[i] & (LIT | BLOCKS) != LIT || words(sky, i)[3] == 1.0f32.to_bits() {
+                continue;
+            }
+            let day = floats(&light.packed.base, i) + floats(sky, i);
+            let room = (1.0 - day.dot(ascmearc_shade::LUMA)).max(0.0);
+            let lamp = summed(&light, i) - day;
+            let was = light.was(p).expect("in the grid");
+            let off = was.base + was.sky.truncate() - (day + lamp * room * room);
+            assert!(off.abs().max_element() < 0.01, "{p}: {off}");
+            lamps += usize::from(lamp.max_element() * (1.0 - room * room) > 0.02);
+        }
+        assert!(lamps > 0, "a lamp by day");
     }
 
     /// `scenario`'s world in clear weather.

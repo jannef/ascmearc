@@ -12,7 +12,7 @@
 //! - **Slowness**: its `cost` multiplies the price of every action the actor takes, after its
 //!   burden and hunger (`World::burdened`, the one place every price passes).
 //! - **Blocks**: the player cannot take an action of a kind a status of theirs `blocks` (a raging
-//!   berserker cannot read): the rules refuse it, taking no time ([`World::refuse_blocked`]), and
+//!   berserker cannot read): the rules refuse it, taking no time ([`World::why_blocked`]), and
 //!   the abilities menu greys out an ability that costs one
 //!   ([`crate::ability::Unavailable::While`]). Creatures' plans consult it for steps only: one a
 //!   status of its blocks `step` (Held) neither steps nor opens a door, and fights back
@@ -31,23 +31,22 @@ use crate::lang::Msg;
 use crate::msg;
 use crate::status::Effect;
 use crate::world::ActorId;
-use crate::world::{Spent, World};
+use crate::world::World;
 
 impl World {
-    /// Refuses the player's `action` while one of their statuses blocks actions of its kind
-    /// ("You cannot read while raging."), taking no time; `None` lets it go ahead.
-    pub(in crate::world) fn refuse_blocked(&mut self, action: &Action) -> Option<Spent> {
+    /// Why the player's `action` is refused: their body or one of their statuses blocks actions
+    /// of its kind ("You cannot read while raging."); `None` lets it go ahead.
+    pub(in crate::world) fn why_blocked(&self, action: &Action) -> Option<Msg> {
         let kind = self.kind_of(action)?;
-        if let Some(refused) = self.refuse_in_body(kind) {
-            return Some(refused);
+        if let Some(why) = self.why_not_in_body(kind) {
+            return Some(why);
         }
         let status = (self.state.player().effects).blocking(&self.content, kind)?;
-        self.say(
+        Some(
             Msg::new(msg::health::CANNOT_WHILE)
                 .role("doing", kind.doing())
                 .role("status", self.content.status_phrase(status)),
-        );
-        Some(Spent::Nothing)
+        )
     }
 
     /// The kind of action the player's `action` is, as a status's `blocks` names it; `None` for

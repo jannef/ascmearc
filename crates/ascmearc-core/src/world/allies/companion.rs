@@ -284,7 +284,7 @@ impl World {
     /// type's `nose` (Chebyshev) that a smell reaches (its line of sight with closed doors open,
     /// whatever the light); ties by lower id. `None` for a type without a nose.
     pub(super) fn smelled(
-        &mut self,
+        &self,
         id: ActorId,
         wanted: &dyn Fn(&WorldState, &Content, &Actor, &Actor) -> bool,
     ) -> Option<(ActorId, Pos)> {
@@ -294,7 +294,7 @@ impl World {
             .next()
     }
 
-    /// Ally `id` scented `target` without seeing it (`ally.rs::ally_plan`): a companion growls,
+    /// Ally `id` scented `target` without seeing it (`ally.rs::ally_decides`): a companion growls,
     /// "Snel growls at the dark.", when the player sees it and not what it smells, once per
     /// thing scented ([`CompanionData::scent`] remembers; a summon with a nose hunts in silence).
     pub(super) fn scented(&mut self, id: ActorId, target: ActorId, at: Pos) {

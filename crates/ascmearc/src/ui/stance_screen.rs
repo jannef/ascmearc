@@ -39,24 +39,22 @@ pub struct StanceScreen {
 }
 
 impl StanceScreen {
-    /// The menu, read from the player's perception (`None` outside a run: empty), the cursor
+    /// The menu, read from the player's perception, the cursor
     /// on the stance held.
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
-        let rows = view.map_or_else(Vec::new, |view| {
-            let content = view.content();
-            (view.stances().into_iter())
-                .map(|row| {
-                    let martial = matches!(row.stance, CombatStance::Martial(_));
-                    let entry = Entry {
-                        id: content.stances().id(row.stance).to_string(),
-                        name: label_in(content, content.stance_phrase(row.stance)),
-                        held: row.held,
-                        refused: (row.refused).map(|why| ui_msg_in(content, why.reason())),
-                    };
-                    (martial, entry)
-                })
-                .collect()
-        });
+    pub fn new(view: &PerceptionView<'_>) -> Self {
+        let content = view.content();
+        let rows = (view.stances().into_iter())
+            .map(|row| {
+                let martial = matches!(row.stance, CombatStance::Martial(_));
+                let entry = Entry {
+                    id: content.stances().id(row.stance).to_string(),
+                    name: label_in(content, content.stance_phrase(row.stance)),
+                    held: row.held,
+                    refused: (row.refused).map(|why| ui_msg_in(content, why.reason())),
+                };
+                (martial, entry)
+            })
+            .collect();
         let mut entries = PagedList::grouped(rows, |martial| match martial {
             true => ui(T::GROUP_MARTIAL),
             false => ui(T::GROUP_STANCES),
@@ -122,22 +120,5 @@ impl StanceScreen {
             console.print_in(state_x, y, &state, TEXT_DIM, room);
         });
         panel.footer(console, &self.entries.footer(T::VERB, ui(ESC_BACK)));
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::ui::menu::Nav;
-
-    #[test]
-    fn outside_a_run_the_menu_is_empty_and_enter_closes_it() {
-        let mut screen = StanceScreen::new(None);
-        assert!(screen.entries.is_empty());
-        let enter = Press {
-            nav: Nav::Enter,
-            ..Press::typed('\n')
-        };
-        assert_eq!(screen.handle(&enter), ScreenAction::Close);
     }
 }

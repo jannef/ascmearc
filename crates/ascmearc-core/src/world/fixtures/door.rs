@@ -71,7 +71,7 @@ impl World {
     /// it first. Returns what it cost.
     pub(in crate::world) fn open_door(&mut self, p: Pos, events: &mut Vec<Event>) -> Spent {
         // What they take for a chest is a mimic (`mimic.rs`).
-        if let Some(spent) = self.touch(p, events) {
+        if let Some(spent) = self.touch_chest(p, events) {
             return spent;
         }
         let terrain = self.state.current().terrain.get(p).copied();
@@ -162,7 +162,7 @@ impl World {
     pub(in crate::world) fn kick(&mut self, dir: Dir, events: &mut Vec<Event>) -> Spent {
         let at = self.player_pos().step(dir);
         // What they take for a chest is a mimic (`mimic.rs`).
-        if let Some(spent) = self.touch(at, events) {
+        if let Some(spent) = self.touch_chest(at, events) {
             return spent;
         }
         // A kick is a fight, at a creature or a door (`hunger.rs`); one refused takes no time.

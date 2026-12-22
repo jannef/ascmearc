@@ -50,8 +50,8 @@ impl World {
         self.resists_on(&mut rng, target, by, stat, difficulty, extra)
     }
 
-    /// [`World::resists`], its two draws from `rng`: the one shape of a check against what
-    /// someone put on `target`, shared with the fear rule (`fear.rs`).
+    /// [`World::resists`], its two draws from `rng`; made, it trains the stat too: the one shape
+    /// of a check against what someone put on `target`, shared with the fear rule (`fear.rs`).
     pub(in crate::world) fn resists_on(
         &mut self,
         rng: &mut Rng,

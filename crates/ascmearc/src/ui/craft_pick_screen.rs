@@ -44,10 +44,10 @@ const WIDTH: i32 = 64;
 /// 1 hour.", the profession's verb its title and its yes; the rules' reason, and only Back, when
 /// the picks do not hold. Its no closes it, back to the last step.
 pub fn craft_dialog(
-    run: Option<&PerceptionView<'_>>,
+    view: &PerceptionView<'_>,
     craft: Option<(RecipeId, Vec<Option<usize>>)>,
 ) -> Dialog {
-    let (Some(view), Some((recipe, picks))) = (run, craft) else {
+    let Some((recipe, picks)) = craft else {
         return Dialog::new(ui(T::DIALOG_TITLE), ui(T::DIALOG_NOTHING))
             .cancel(ui(T::DIALOG_BACK), ScreenAction::Close);
     };
@@ -108,9 +108,9 @@ pub struct CraftPickScreen {
 }
 
 impl CraftPickScreen {
-    /// The wizard of `recipe`, read from the player's perception (`None` outside a run: empty);
-    /// `recipe` `None` is the first recipe with a choice (`--screen craft-pick`).
-    pub fn new(view: Option<&PerceptionView<'_>>, recipe: Option<RecipeId>) -> Self {
+    /// The wizard of `recipe`, read from the player's perception; `recipe`
+    /// `None` is the first recipe with a choice (`--screen craft-pick`).
+    pub fn new(view: &PerceptionView<'_>, recipe: Option<RecipeId>) -> Self {
         let mut screen = Self {
             recipe,
             name: String::new(),
@@ -122,9 +122,7 @@ impl CraftPickScreen {
             base: Vec::new(),
             stale: false,
         };
-        if let Some(view) = view {
-            screen.read(view);
-        }
+        screen.read(view);
         screen
     }
 
@@ -479,7 +477,7 @@ mod tests {
             .recipes()
             .id("short_sword")
             .expect("short sword");
-        let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
+        let mut screen = CraftPickScreen::new(&view, Some(sword));
         screen.fit(100, 60);
         // The blade is required: `-` does nothing; the mithril (`c`) is picked.
         assert_eq!(screen.handle(&Press::typed('-')), ScreenAction::Stay);
@@ -500,7 +498,7 @@ mod tests {
         assert_eq!((recipe, picks.len()), (sword, 2));
         assert_eq!(picks[1], None);
         // The dialog names what will be made and how.
-        let dialog = craft_dialog(Some(&view), screen.chosen());
+        let dialog = craft_dialog(&view, screen.chosen());
         assert_eq!(dialog.title, "Forge");
         assert_eq!(
             dialog.text,
@@ -508,7 +506,7 @@ mod tests {
              about 1 hour."
         );
         // Esc on the first step closes the wizard.
-        let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
+        let mut screen = CraftPickScreen::new(&view, Some(sword));
         assert_eq!(screen.handle(&Press::nav(Nav::Back)), ScreenAction::Close);
     }
 
@@ -521,7 +519,7 @@ mod tests {
             .recipes()
             .id("short_sword")
             .expect("short sword");
-        let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
+        let mut screen = CraftPickScreen::new(&view, Some(sword));
         screen.fit(100, 60);
         screen.handle(&Press::typed('c'));
         assert_eq!(screen.step, 1);
@@ -551,7 +549,7 @@ mod tests {
             .recipes()
             .id("short_sword")
             .expect("short sword");
-        let mut screen = CraftPickScreen::new(Some(&view), Some(sword));
+        let mut screen = CraftPickScreen::new(&view, Some(sword));
         screen.lists[1] = PagedList::empty();
         screen.handle(&Press::typed('c'));
         assert!(screen.on_none[1]);
@@ -606,7 +604,7 @@ mod tests {
         let world = enchanter();
         let view = world.perception();
         let kindle = view.content().recipes().id("kindle").expect("kindle");
-        let mut screen = CraftPickScreen::new(Some(&view), Some(kindle));
+        let mut screen = CraftPickScreen::new(&view, Some(kindle));
         screen.fit(100, 60);
         let english = |s: &CraftStep| view.content().english_of(&s.label, "bare");
         let labels: Vec<String> = screen.steps.iter().map(english).collect();
@@ -635,7 +633,7 @@ mod tests {
         let (_, picks) = screen.chosen().expect("chosen");
         assert_eq!(picks.len(), 5);
         assert!(picks[2].is_some() && picks[3].is_none() && picks[4].is_none());
-        let dialog = craft_dialog(Some(&view), screen.chosen());
+        let dialog = craft_dialog(&view, screen.chosen());
         assert!(
             dialog
                 .text

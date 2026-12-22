@@ -1577,7 +1577,10 @@ impl World {
         let quests = self.quest_progress();
         // A spell's flash lasts until the player's next action (`world/magic/flash.rs`).
         let flashes = self.take_flashes();
-        let spent = self.player_acts(action, &mut events);
+        let spent = match self.player_acts(action, &mut events) {
+            Spent::Nothing if self.action.freed => Spent::NoTime,
+            spent => spent,
+        };
         // A wait, a search, or a rest is still (`notice.rs`): every turn of it, until the next
         // action that takes time.
         if !matches!(spent, Spent::Nothing | Spent::NoTime) {
@@ -1807,8 +1810,8 @@ impl World {
         if let Some(spent) = self.struggle(action, events) {
             return spent;
         }
-        if let Some(refused) = self.refuse_blocked(action) {
-            return refused;
+        if let Some(why) = self.why_blocked(action) {
+            return self.refuse(why);
         }
         // A unique's vow of silence (`hush.rs`).
         if let Some(refused) = self.refuse_hushed(action) {

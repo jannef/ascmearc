@@ -518,7 +518,7 @@ fn check_pools(
 
 /// Old Enemies' two halls fight each other with no help from the player: a faction's `hostile`
 /// list binds both sides (`content/faction.rs`), and the AI's target is the nearest hostile in
-/// sight of either side (`World::nearest_hostile_in_sight`), so a devil needs no `demon` line of
+/// sight of either side (`World::look_for_hostile`), so a devil needs no `demon` line of
 /// its own to strike back (the catalogue's unchecked point).
 #[test]
 fn old_enemies_halls_are_hostile_both_ways() {

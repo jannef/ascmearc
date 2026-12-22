@@ -300,20 +300,32 @@ fn rat_world() -> World {
 }
 
 #[test]
-fn a_scratch_draws_no_blood() {
-    let mut w = rat_world();
-    blow(&mut w, false, 1);
-    assert_eq!(effect(&w, ActorId(1), "bleeding"), None);
-}
-
-#[test]
-fn a_big_hit_on_a_creature_bleeds_a_degree() {
-    let mut w = rat_world();
-    blow(&mut w, false, 2);
-    assert_eq!(
-        effect(&w, ActorId(1), "bleeding").map(|e| e.severity),
-        Some(1)
-    );
+fn a_wound_has_the_degrees_of_its_hit_and_the_blood_it_draws() {
+    use super::status::wound_degrees;
+    let wound = crate::content::Wound {
+        big_hit: 1,
+        critical: 2,
+        kinds: Vec::new(),
+    };
+    let (plain, big, critical, both) = ((false, false), (false, true), (true, false), (true, true));
+    for (hit, clots, thin, degrees) in [
+        (plain, false, 0, 0),
+        (big, false, 0, 1),
+        (critical, false, 0, 2),
+        (both, false, 0, 2),
+        // Clotting: nothing of a big hit, a critical a degree less.
+        (big, true, 0, 0),
+        (critical, true, 0, 1),
+        // Thin-skinned: more of a big hit that wounds, and of nothing else.
+        (big, false, 1, 2),
+        (critical, false, 1, 2),
+        (both, true, 1, 2),
+        (big, true, 1, 0),
+        (plain, false, 1, 0),
+    ] {
+        let came = wound_degrees(&wound, hit, clots, thin);
+        assert_eq!(came, degrees, "{hit:?} clots {clots} thin {thin}");
+    }
 }
 
 #[test]

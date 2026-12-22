@@ -51,10 +51,8 @@ fill = 50
 # Rounds that even the regions out before the rooms are fitted: 0 leaves clusters and wide rock
 # between them, 10 spreads the rooms evenly.
 even = 0
-# Loops at most, percent of the rooms, each only where the way round is `detour` percent of the new
-# corridor's length at least; without loops the floor is a tree, full of dead ends.
-loops = 25
-detour = 150
+# As the rooms generator's; with `most = 0` the floor is a tree, full of dead ends.
+loops = { most = 4, min_detour = 15, gap = 10, reach = 10 }
 # What a bend of a corridor costs (a cell of rock costs 3), and the most a cell of rock may cost
 # more, drawn cell by cell: dear bends run straight, uneven rock winds.
 bend = 3

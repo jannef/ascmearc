@@ -1,6 +1,6 @@
 use super::*;
 use crate::content::StairsDir;
-use crate::mapgen::generate;
+use crate::mapgen::{generate, generate_measured};
 use crate::test_support::{CONTENT, refused_files, scene};
 
 /// A branch of the kind, and its folder.
@@ -63,4 +63,25 @@ fn a_floor_its_stairs_can_never_suit_is_refused() {
         )
         .refusal();
     assert!(said.contains(no_room), "{said}");
+}
+
+/// A floor that names four vaults is made at the first attempt, which fails without them all, and
+/// soon: the search for their spots took minutes.
+#[test]
+fn four_named_vaults_all_stand() {
+    let names = ["guard_post", "ossuary", "kennels", "reliquary"];
+    let branch = format!(
+        "[[dungeon]]\nid = \"d\"\nname = \"D\"\ndepth = 2\n[dungeon.level]\n\
+         generator = {{ kind = \"voronoi\" }}\nsize = [80, 21]\ndanger = 1\n\
+         population = [\"rat\"]\nvaults = {names:?}"
+    );
+    let content = scene("").file("data/dungeons/d.toml", &branch).content();
+    for seed in 0..5 {
+        for id in ["d:1", "d:2"] {
+            let at = ("showcase", seed);
+            let (level, effort) = generate_measured(&content, at, id, Default::default());
+            assert!(level.is_ok(), "{id} seed {seed}: {:?}", level.err());
+            assert_eq!(effort.attempts, 1, "{id} seed {seed}");
+        }
+    }
 }

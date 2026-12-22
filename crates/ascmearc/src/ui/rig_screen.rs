@@ -26,11 +26,9 @@ pub struct RigScreen {
 }
 
 impl RigScreen {
-    /// The list, read from the player's perception (`None` outside a run: empty).
-    pub fn new(view: Option<&PerceptionView<'_>>) -> Self {
-        let rows = view.map_or_else(Vec::new, |view| {
-            (view.rigs().into_iter()).map(|row| ((), row)).collect()
-        });
+    /// The list, read from the player's perception.
+    pub fn new(view: &PerceptionView<'_>) -> Self {
+        let rows = (view.rigs().into_iter()).map(|row| ((), row)).collect();
         Self {
             rigs: PagedList::grouped(rows, |()| ui(T::GROUP_TRAPS)),
         }
@@ -104,13 +102,11 @@ mod tests {
         let content = crate::test_support::CONTENT.clone();
         let spec: CharacterSpec = "kobold,craftsperson".parse().expect("a character");
         let world = World::with_character(content, "showcase", None, Some(&spec)).expect("world");
-        let mut screen = RigScreen::new(Some(&world.perception()));
+        let mut screen = RigScreen::new(&world.perception());
         screen.fit(100, 60);
         let ids: Vec<&str> = screen.rigs.iter().map(|r| r.id.as_str()).collect();
         assert_eq!(ids, ["tripwire", "stakes", "pitfall"]);
         // No arrows carried: the tripwire stays greyed.
         assert_eq!(screen.handle(&Press::typed('a')), ScreenAction::Stay);
-        let nothing = RigScreen::new(None);
-        assert!(nothing.rigs.is_empty());
     }
 }

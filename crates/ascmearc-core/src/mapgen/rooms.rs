@@ -30,12 +30,12 @@
 //! A room with a seal gate in its door or a seal-stone in it is never locked, special, or a
 //! shop.
 
-use super::connect::{band, cheapest_path, farthest, longest_walk, walks};
+use super::connect::{band, cheapest_path, cheapest_path_out, farthest, longest_walk, walks};
 use super::graph::{Bounds, Plan};
 use super::loops::{self, Opening};
 use super::seals::{self, Ask};
 use super::{Canvas, Needs, shop, special, vault};
-use crate::content::{ObjectId, RoomsParams, StairsDir, Vault};
+use crate::content::{Loops, ObjectId, RoomsParams, StairsDir, Vault};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
@@ -146,7 +146,7 @@ pub(super) fn build(
 ) -> Option<()> {
     let mut rooms = lay_out(canvas, rng, needs, p)?;
     let (up_room, up) = place_up(canvas, rng, &rooms)?;
-    cut_loops(canvas, rng, &mut rooms, up, p);
+    cut_loops(canvas, rng, &mut rooms, up, &p.loops);
     if needs.down {
         place_down(canvas, rng, &rooms, (up_room, up))?;
     }
@@ -254,7 +254,13 @@ fn lay_out(canvas: &mut Canvas, rng: &mut Rng, needs: Needs, p: &RoomsParams) ->
         }
     }
     for (a, b) in connections(&rooms) {
-        if !join(canvas, &mut rooms, [(a, None), (b, None)], rng, (|_| 3, 2)) {
+        if !join(
+            canvas,
+            &mut rooms,
+            [(a, None), (b, None)],
+            rng,
+            (|_, _| 3, 2),
+        ) {
             return None;
         }
     }
@@ -544,17 +550,17 @@ fn connections(rooms: &[Room]) -> Vec<(usize, usize)> {
     links
 }
 
-/// Step 4: up to `p.loops.most` loops (`loops.rs`), each a door in a room's wall where it is
+/// Step 4: up to `p.most` loops (`loops.rs`), each a door in a room's wall where it is
 /// the room's door spot (not at or beside a corner, not beside another door), and the rock
-/// beyond it dug out, up to `p.loops.reach` cells in all; or that much rock between corridors
+/// beyond it dug out, up to `p.reach` cells in all; or that much rock between corridors
 /// dug out. Each door is added to its room's doors.
 /// The openings, in the order cut.
-fn cut_loops(
+pub(super) fn cut_loops(
     canvas: &mut Canvas,
     rng: &mut Rng,
     rooms: &mut [Room],
     up: Pos,
-    p: &RoomsParams,
+    p: &Loops,
 ) -> Vec<Opening> {
     let opened = {
         let rooms = &*rooms;
@@ -574,7 +580,7 @@ fn cut_loops(
                 canvas.set(q, t);
             }
         };
-        loops::open(canvas, up, &p.loops, fits, cut)
+        loops::open(canvas, up, p, fits, cut)
     };
     for o in &opened {
         for &q in &o.cells {
@@ -588,15 +594,15 @@ fn cut_loops(
     opened
 }
 
-/// Digs a corridor between two rooms, each named with the side it leaves by (`None`: any), and
-/// puts doors at both ends. `rock` is what each cell of rock costs, against 1 for a corridor's,
+/// Digs a corridor between two rooms, each named with the side it leaves by, and puts doors at both
+/// ends. With `None` it leaves by any, and a bend right before a door costs nothing. `rock` is what each cell of rock costs, against 1 for a corridor's,
 /// and `turn` what a bend does. False if no corridor fits.
 pub(super) fn join(
     canvas: &mut Canvas,
     rooms: &mut [Room],
     [(a, from), (b, to)]: [(usize, Option<Dir>); 2],
     rng: &mut Rng,
-    (rock, turn): (impl Fn(Pos) -> u32, u32),
+    (rock, turn): (impl Fn(&Canvas, Pos) -> u32, u32),
 ) -> bool {
     let spots = |room: &Room, side: Option<Dir>| {
         let mut spots = room.door_spots(canvas);
@@ -614,24 +620,25 @@ pub(super) fn join(
     }
     let mut goal_door: BTreeMap<Pos, (Pos, Dir)> = BTreeMap::new();
     for (door, out) in spots(&rooms[b], to) {
-        goal_door.entry(door.step(out)).or_insert((door, out));
+        let end = if to.is_some() { door } else { door.step(out) };
+        goal_door.entry(end).or_insert((door, out));
     }
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
     let cost = |p: Pos| {
         if !canvas.is_inner(p) || canvas.is_stamped(p) || rooms.iter().any(|r| r.contains(p)) {
-            None
+            (to.is_some() && goal_door.contains_key(&p)).then_some(1)
         } else if canvas.get(p) == floor {
             Some(1)
         } else if canvas.get(p) == void {
-            Some(rock(p))
+            Some(rock(canvas, p))
         } else {
             None
         }
     };
-    let Some(path) = cheapest_path(
+    let Some(path) = cheapest_path_out(
         canvas.width(),
         canvas.height(),
-        &starts,
+        (&starts, from),
         cost,
         |p| goal_door.contains_key(&p),
         turn,
@@ -645,7 +652,7 @@ pub(super) fn join(
     let Some((&start, &goal)) = ends else {
         return false;
     };
-    for p in &path {
+    for p in path.iter().filter(|p| **p != goal.0) {
         canvas.set(*p, floor);
     }
     for (room, (door, out)) in [(a, start), (b, goal)] {

@@ -41,7 +41,7 @@ fn smoke_stops_sight_both_ways_and_light_passes() {
     let me = w.state.player;
     place(&mut w, me, Pos::new(2, 1));
     let kobold = dummy(&mut w, (8, 0));
-    let sees = |w: &mut World, id: ActorId| w.nearest_hostile_in_sight(id).is_some();
+    let sees = |w: &mut World, id: ActorId| w.look_for_hostile(id).is_some();
     assert!(w.perception().is_visible(Pos::new(10, 1)));
     assert!(sees(&mut w, kobold), "a lit hall");
     let lit = |w: &mut World| {
@@ -81,11 +81,11 @@ fn one_in_smoke_is_hidden_but_beside_the_viewer_and_one_inside_sees_only_beside_
     // The kobold steps into the smoke: no one sees it from afar.
     place(&mut w, kobold, Pos::new(6, 1));
     assert!(!w.perception.sees_actors_at(Pos::new(6, 1)));
-    assert!(w.nearest_hostile_in_sight(kobold).is_none(), "nor it out");
+    assert!(w.look_for_hostile(kobold).is_none(), "nor it out");
     // Beside it, the player sees it, and it the player.
     place(&mut w, me, Pos::new(5, 1));
     assert!(w.perception.sees_actors_at(Pos::new(6, 1)));
-    assert!(w.nearest_hostile_in_sight(kobold).is_some());
+    assert!(w.look_for_hostile(kobold).is_some());
     // Inside, the player sees the cells beside them and nothing farther.
     place(&mut w, kobold, Pos::new(12, 3));
     place(&mut w, me, Pos::new(6, 1));

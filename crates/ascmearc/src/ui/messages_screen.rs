@@ -41,9 +41,9 @@ pub struct MessagesScreen {
 }
 
 impl MessagesScreen {
-    /// The history of the run's messages (`None` outside a run: none), rendered with `content`.
-    pub fn new(view: Option<&PerceptionView<'_>>, content: &Arc<Content>) -> Self {
-        let messages = view.map_or_else(Vec::new, |v| v.log().iter().cloned().collect());
+    /// The history of the run's messages, rendered with `content`.
+    pub fn new(view: &PerceptionView<'_>, content: &Arc<Content>) -> Self {
+        let messages = view.log().iter().cloned().collect();
         Self {
             messages,
             content: content.clone(),
@@ -149,7 +149,7 @@ mod tests {
         let view = world.perception();
         let log: Vec<String> = world.messages().iter().map(|m| m.display()).collect();
         assert!(log.len() > 30, "{log:?}");
-        let mut screen = MessagesScreen::new(Some(&view), world.content());
+        let mut screen = MessagesScreen::new(&view, world.content());
         let newest = shown(&screen, 80, 24).join("\n");
         let rows = &newest;
         assert!(rows.contains(log.last().expect("a message")), "{rows}");
@@ -184,7 +184,7 @@ mod tests {
     fn stays_on_the_newest_until_scrolled() {
         let world = chatty();
         let view = world.perception();
-        let open = || MessagesScreen::new(Some(&view), world.content());
+        let open = || MessagesScreen::new(&view, world.content());
         let mut screen = open();
         screen.handle(&press(Nav::Up), &Bindings::default());
         assert_eq!(shown(&screen, 80, 24), shown(&open(), 80, 24));
@@ -194,7 +194,7 @@ mod tests {
 
     #[test]
     fn long_messages_wrap_with_their_further_lines_indented() {
-        let mut screen = MessagesScreen::new(None, &Arc::default());
+        let mut screen = MessagesScreen::new(&chatty().perception(), &Arc::default());
         let words = "word ".repeat(40);
         screen.messages = vec![Entry::new(1, ascmearc_core::lang::literal(words.trim()))];
         let rows = shown(&screen, 40, 20);
@@ -207,7 +207,7 @@ mod tests {
 
     #[test]
     fn its_own_key_esc_and_enter_close_it() {
-        let mut screen = MessagesScreen::new(None, &Arc::default());
+        let mut screen = MessagesScreen::new(&chatty().perception(), &Arc::default());
         let bindings = Bindings::default();
         let own = Press {
             binding: Some(KeyBinding::Char("v".into())),

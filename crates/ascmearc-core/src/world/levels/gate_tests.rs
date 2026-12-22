@@ -254,7 +254,7 @@ fn a_monster_or_a_loosed_fiend_beside_a_gate_never_picks_it() {
             Stance::Neutral
         );
         assert_ne!(
-            w.nearest_hostile_in_sight(other).map(|(id, _)| id),
+            w.look_for_hostile(other).map(|(id, _)| id),
             Some(g),
             "it never picks the gate"
         );

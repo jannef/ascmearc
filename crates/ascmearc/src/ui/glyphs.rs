@@ -91,18 +91,18 @@ pub(super) fn emit(
         };
         own.push(glow(g, def.glow, effects).shaped(tilt).shiny(shine));
     }
-    for actor in view.actors() {
+    for (actor, stands) in motion.standing(&view, time) {
         let def = content.creature(actor.creature);
         let animate = effects.glyph_animation;
         let anim = looks.anims.creature(actor.creature).filter(|_| animate);
         let phase = creature_phase(actor.id);
         // Its bob or its pulse is the shader's.
         let curve = anim.and_then(|a| Curve::of(a, phase));
-        let at = motion.actor_pos(actor.id, actor.pos, time);
+        let at = motion.actor_pos(actor.id, stands, time);
         // A flinch from a blow: a lean of a pixel or two, and a pale blink before the light.
-        let flinch = motion.flinch(actor.id, actor.pos, time);
+        let flinch = motion.flinch(actor.id, stands, time);
         let lean = flinch.lean * grid.cell.x;
-        let home = Vec2::new(actor.pos.x as f32, actor.pos.y as f32);
+        let home = Vec2::new(stands.x as f32, stands.y as f32);
         let colours = bands(&view, actor);
         let fg = colours.first().copied().unwrap_or(actor.fg(content));
         // The unaware mark, before the palette and the light, on the glyph and every band: at

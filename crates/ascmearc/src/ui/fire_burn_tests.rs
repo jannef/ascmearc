@@ -36,9 +36,9 @@ fn alight() -> (Tracked<Game>, Fire, f32) {
     let mut game = courtyard();
     let mut fire = Fire::default();
     game.apply(&"weather:clear".parse().expect("an action"));
-    fire.update(&game, look(), &at(0.0), &effects());
+    fire.update(&game, look(), &at(0.0), &effects(), &[]);
     game.apply(&"zone:fire@14,5,0".parse().expect("an action"));
-    fire.update(&game, look(), &at(10.0), &effects());
+    fire.update(&game, look(), &at(10.0), &effects(), &[]);
     (game, fire, 20.0)
 }
 
@@ -55,7 +55,7 @@ fn grass() -> TerrainId {
 fn without_fire_there_is_no_field_and_no_mask() {
     let game = courtyard();
     let mut fire = Fire::default();
-    fire.update(&game, look(), &at(0.0), &effects());
+    fire.update(&game, look(), &at(0.0), &effects(), &[]);
     let grid = grid_over(&game);
     fire.place(
         &grid,
@@ -123,17 +123,17 @@ fn the_clock_plays_each_turn_a_little_behind() {
     let g = |game: &Game| game.world.perception().time().seconds() as f64;
     let before = g(&game);
     game.apply(&"wait".parse().expect("an action"));
-    fire.update(&game, look, &at(now), &effects());
+    fire.update(&game, look, &at(now), &effects(), &[]);
     assert_eq!(fire.d, before, "the turn starts where the clock stood");
-    fire.update(&game, look, &at(now + look.catch_up / 2.0), &effects());
+    fire.update(&game, look, &at(now + look.catch_up / 2.0), &effects(), &[]);
     assert!(fire.d > before && fire.d < g(&game));
-    fire.update(&game, look, &at(now + look.catch_up * 3.0), &effects());
+    fire.update(&game, look, &at(now + look.catch_up * 3.0), &effects(), &[]);
     assert_eq!(fire.d, g(&game), "caught up, and standing");
     // Turns past without the field following (as a long rest's are): far behind, it jumps.
     for _ in 0..8 {
         game.apply(&"wait".parse().expect("an action"));
     }
-    fire.update(&game, look, &at(now + 100.0), &effects());
+    fire.update(&game, look, &at(now + 100.0), &effects(), &[]);
     assert_eq!(fire.d, g(&game) - f64::from(look.replay));
 }
 
@@ -181,7 +181,7 @@ fn without_motion_there_is_no_field() {
     let mut fire = Fire::default();
     let still = Settings::default().effective_effects(true);
     game.apply(&"zone:fire@14,5,0".parse().expect("an action"));
-    fire.update(&game, look(), &at(1.0), &still);
+    fire.update(&game, look(), &at(1.0), &still, &[]);
     let grid = grid_over(&game);
     fire.place(
         &grid,
@@ -203,7 +203,7 @@ fn a_burnt_out_cell_cools_and_leaves_the_field() {
     while fire.cells.get(&LIT).is_some_and(|c| fire.d < c.out) {
         game.apply(&"wait".parse().expect("an action"));
         for k in 0..8 {
-            fire.update(&game, look(), &at(now + 0.1 * k as f32), &effects());
+            fire.update(&game, look(), &at(now + 0.1 * k as f32), &effects(), &[]);
             let e = fire.cells[&LIT];
             assert!(e.hold() <= e.release(), "{e:?}");
         }
@@ -213,8 +213,8 @@ fn a_burnt_out_cell_cools_and_leaves_the_field() {
     assert!(fire.cells.contains_key(&LIT), "cooling");
     for _ in 0..10 {
         game.apply(&"wait".parse().expect("an action"));
-        fire.update(&game, look(), &at(now), &effects());
-        fire.update(&game, look(), &at(now + 1.0), &effects());
+        fire.update(&game, look(), &at(now), &effects(), &[]);
+        fire.update(&game, look(), &at(now + 1.0), &effects(), &[]);
         now += 10.0;
     }
     assert!(
@@ -242,8 +242,8 @@ fn only_cells_in_sight_are_in_the_field() {
     game.apply(&"zone:fire@22,9,8".parse().expect("an action"));
     for k in 0..6 {
         game.apply(&"wait".parse().expect("an action"));
-        fire.update(&game, look(), &at(10.0 * k as f32), &effects());
-        fire.update(&game, look(), &at(10.0 * k as f32 + 0.25), &effects());
+        fire.update(&game, look(), &at(10.0 * k as f32), &effects(), &[]);
+        fire.update(&game, look(), &at(10.0 * k as f32 + 0.25), &effects(), &[]);
         let view = game.world.perception();
         assert!(!view.blazes().is_empty(), "the fire is in sight");
         for p in fire.cells.keys().chain(fire.shown().iter().map(|(p, _)| p)) {
@@ -260,9 +260,9 @@ fn only_cells_in_sight_are_in_the_field() {
 fn bush_fire() -> (Tracked<Game>, Fire, f32) {
     let mut game = courtyard();
     let mut fire = Fire::default();
-    fire.update(&game, look(), &at(0.0), &effects());
+    fire.update(&game, look(), &at(0.0), &effects(), &[]);
     game.apply(&"zone:fire@14,7,1".parse().expect("an action"));
-    fire.update(&game, look(), &at(10.0), &effects());
+    fire.update(&game, look(), &at(10.0), &effects(), &[]);
     (game, fire, 10.0)
 }
 
@@ -277,7 +277,7 @@ fn burn_out(
         game.apply(&"wait".parse().expect("an action"));
         *now += 10.0;
         let before = fire.cells.clone();
-        fire.update(game, look(), &at(*now), &effects());
+        fire.update(game, look(), &at(*now), &effects(), &[]);
         each(game, fire, &before);
         if game.world.perception().blazes().is_empty() && fire.cells.is_empty() {
             break;
@@ -349,7 +349,7 @@ fn forest_fire() -> (Tracked<Game>, Fire, f32) {
     let world = World::new(content, "forest", None).expect("a run");
     let mut game = Tracked::new(Game::from_world(world, "fire".into()));
     let mut fire = Fire::default();
-    fire.update(&game, look(), &at(0.0), &effects());
+    fire.update(&game, look(), &at(0.0), &effects(), &[]);
     game.apply(&"afflict:warmed".parse().expect("an action"));
     game.apply(&"zone:fire@30,21,0".parse().expect("an action"));
     (game, fire, 0.0)
@@ -368,7 +368,7 @@ fn a_fire_through_trees_leaves_no_front_behind() {
     for _ in 0..40 {
         game.apply(&"wait".parse().expect("an action"));
         now += 10.0;
-        fire.update(&game, look, &at(now), &effects());
+        fire.update(&game, look, &at(now), &effects(), &[]);
         let view = game.world.perception();
         for (&p, e) in &fire.cells {
             let Kind::Burning { from, .. } = e.kind else {
