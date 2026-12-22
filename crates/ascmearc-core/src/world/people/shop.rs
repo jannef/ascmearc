@@ -48,7 +48,7 @@ use crate::msg;
 use crate::object::{self, Stack};
 use crate::skills::{Effect, Use};
 use crate::stats::Stat;
-use crate::world::items::stacks_arg;
+use crate::world::items::{carry::chosen, stacks_arg};
 use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Deed, Spent, World};
 use serde::{Deserialize, Serialize};
@@ -542,11 +542,11 @@ impl World {
             self.say(msg::people::NOT_CARRYING_ANYTHING);
             return Some(Spent::Nothing);
         }
-        let Some(chosen) = self.chosen(positions, len, msg::items::CARRY_NO_SUCH_THING) else {
-            return Some(Spent::Nothing);
+        let Some(chosen) = chosen(positions, len) else {
+            return Some(self.refuse(msg::items::CARRY_NO_SUCH_THING));
         };
         // A cursed thing worn stays on (`curse.rs`).
-        let chosen = self.without_bound(&chosen);
+        let chosen = self.leave_bound_on(&chosen);
         if chosen.is_empty() {
             return Some(Spent::Nothing);
         }

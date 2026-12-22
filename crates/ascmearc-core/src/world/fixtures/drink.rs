@@ -48,8 +48,7 @@ impl World {
     /// The player begins to drink at the spring beside them; refused, taking no time, with none.
     pub(in crate::world) fn start_drink(&mut self) -> Spent {
         let Some(spring) = self.spring_beside() else {
-            self.say(msg::fixtures::NO_SPRING);
-            return Spent::Nothing;
+            return self.refuse(msg::fixtures::NO_SPRING);
         };
         let terrain = self.state.current().terrain_at(spring);
         let Some((_, table)) = terrain.and_then(|t| self.content.offer_at(t)) else {

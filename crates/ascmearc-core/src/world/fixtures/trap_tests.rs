@@ -1,6 +1,7 @@
 //! Traps in the world: hidden until sprung, then known and remembered; arrows,
 //! spears, fireballs, lightning, pits, and alarms; charges; deaths; saves; replays.
 
+use super::trap::trap_harm;
 use crate::action::{MissileEnd, SpellShape, parse_actions};
 use crate::content::{ContentFiles, TrapId};
 use crate::replay::Replay;
@@ -167,6 +168,21 @@ fn creature_at(world: &World, p: Pos) -> ActorId {
         .find(|a| a.pos == p)
         .map(|a| a.id)
         .expect("someone stands there")
+}
+
+#[test]
+fn talents_and_gear_cut_a_traps_harm_together_and_never_to_nothing() {
+    for (damage, talents, worn, most, harm) in [
+        (10, 0, 0, 80, 10),
+        (9, -50, 0, 80, 4), // Rounded down.
+        (10, -50, 20, 80, 3),
+        (10, -50, 50, 80, 2), // No more than the most.
+        (1, -50, 0, 80, 1),
+        (10, 50, 0, 80, 15),
+    ] {
+        let cut = trap_harm(damage, talents, worn, most);
+        assert_eq!(cut, harm, "{damage}: {talents} {worn}");
+    }
 }
 
 #[test]

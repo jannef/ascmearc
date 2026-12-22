@@ -60,8 +60,7 @@ impl World {
     ) -> Spent {
         let content = self.content.clone();
         if self.state.current().terrain_at(at) == content.altars().spent {
-            self.say(msg::fixtures::ALTAR_SPENT);
-            return Spent::Nothing;
+            return self.refuse(msg::fixtures::ALTAR_SPENT);
         }
         let me = self.state.player();
         let faith = me.rare().faith;
@@ -70,9 +69,7 @@ impl World {
             return self.start_prayer(at);
         }
         if let Some(why) = living_refusal(me, &content) {
-            let refusal = self.unavailable_msg(why);
-            self.say(refusal);
-            return Spent::Nothing;
+            return self.refuse(self.unavailable_msg(why));
         }
         if relation == Relation::Convert {
             return self.take_up(altar);
@@ -82,10 +79,7 @@ impl World {
         };
         let hearer = match relation {
             Relation::Heresy => return self.heresy(faith, altar, events),
-            Relation::Other => {
-                self.say(msg::fixtures::ALTAR_NOT_YOURS);
-                return Spent::Nothing;
-            }
+            Relation::Other => return self.refuse(msg::fixtures::ALTAR_NOT_YOURS),
             Relation::Own => {
                 let face = (self.state.player().prayer_face(&content))
                     .or_else(|| content.altar_face(&altar));
