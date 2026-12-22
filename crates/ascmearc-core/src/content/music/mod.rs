@@ -160,8 +160,9 @@ impl Pieces {
     }
 
     /// The scores' warnings (design §4.1: the deprecated forms, a field letter the standard
-    /// does not define; §2.1: a loosely read bar that does not add up), each `music/<id>.abc:line:column: ...`. A warning never stops a piece;
-    /// the game writes each to its log.
+    /// does not define; §2.1: a loosely read bar that does not add up), each
+    /// `music/<id>.abc:line:column: ...`. A warning never stops a piece; the game writes each to
+    /// its log.
     pub fn warnings(&self) -> &[String] {
         &self.warnings
     }

@@ -367,8 +367,7 @@ const JITTER_KEY: u64 = 0x6a69_7474_6572_6761;
 
 /// How much quieter, in dB (0 or below), the play numbered `count` of the sound of `group`
 /// under `mix` is: up to its `jitter.gain` (docs/design/audio.md §3.4), drawn evenly from
-/// `count` and `group`. Never core's random numbers, so
-/// a replay sounds the same and sound cannot move the simulation.
+/// `count` and `group`. Never core's random numbers, so sound cannot move the simulation.
 fn jitter(mix: &Mix, group: u32, count: u32) -> f64 {
     if mix.jitter_gain <= 0.0 {
         return 0.0;

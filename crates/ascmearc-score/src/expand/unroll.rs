@@ -303,13 +303,15 @@ fn section(
         returned = false;
         if bar.ending.is_some() {
             ending = Some(i);
-        } else if finished && endings.group[i - from].is_none() {
-            // The repeat and its endings, however long, are over: the next repeat with no start
-            // comes back here.
-            finished = false;
-            pass = 1;
-            target = i;
+        } else if endings.group[i - from].is_none() {
+            // Past every ending, played or skipped, however long.
             ending = None;
+            if finished {
+                // The repeat is over: the next repeat with no start comes back here.
+                finished = false;
+                pass = 1;
+                target = i;
+            }
         }
         if let Some(e) = ending {
             let (passes, _) = bars[e].ending.as_ref().expect("an ending");

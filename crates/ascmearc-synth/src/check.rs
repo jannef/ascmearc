@@ -285,7 +285,7 @@ impl fmt::Display for Error {
             Problem::Same => write!(
                 f,
                 "`{field}` is above 1 and every rendering would be the same: it needs a \
-                 `jitter`, a noise, or a unison with a `phase`"
+                 `jitter`, a noise, a breath, or a unison with a `phase`"
             ),
             Problem::NotAPitch => {
                 write!(f, "`{field}` is not a pitch name from \"C-1\" to \"G9\"")

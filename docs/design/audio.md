@@ -590,8 +590,7 @@ takes one.
   `jitter.time` is 0.1 is refused: a slot could make it 0.00045 s.) A slot's draw then lies
   between two ends that were both accepted.
 - **Which slot a play takes** is the one after the slot the sound last played, whatever else
-  played between. It is never core's random numbers, so sound cannot move the simulation and a
-  replay sounds the same.
+  played between. It is never core's random numbers, so sound cannot move the simulation.
 
 ### 3.5 Limits and mix numbers: data
 

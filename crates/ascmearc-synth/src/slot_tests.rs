@@ -254,7 +254,7 @@ fn variations_are_one_to_the_limits_and_need_something_to_vary() {
     assert_eq!(
         refusal(&same),
         "`variations` is above 1 and every rendering would be the same: it needs a \
-         `jitter`, a noise, or a unison with a `phase`"
+         `jitter`, a noise, a breath, or a unison with a `phase`"
     );
     // A jitter that moves nothing: the renderings are still the same. (A game's jitter of
     // loudness alone, applied in its mix, comes to this.)
