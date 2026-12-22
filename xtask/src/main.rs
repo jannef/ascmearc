@@ -93,6 +93,7 @@ mod music_bench;
 mod music_check;
 mod music_surround;
 mod no_std;
+mod one_build;
 mod pr_assets;
 mod sfx;
 #[cfg(unix)]
