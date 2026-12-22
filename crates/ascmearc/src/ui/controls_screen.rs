@@ -1251,15 +1251,28 @@ mod tests {
         assert!(!ControlsScreen::new(KeymapFile::Nowhere).handle(&question, &mut b));
     }
 
+    /// Past either end more presses change nothing, and one back moves the list.
     #[test]
     fn help_scrolls_within_the_list() {
         let mut b = Bindings::default();
         let mut help = ControlsScreen::help();
-        nav(&mut help, &mut b, Nav::Up);
-        assert_eq!(help.selected, 0);
-        for _ in 0..200 {
-            nav(&mut help, &mut b, Nav::Down);
-        }
-        assert_eq!(help.selected, help.rows().len() - 1);
+        let mut pressed = |n: usize, key: Nav| {
+            let mut console = Console::default();
+            console.resize(100, 30);
+            help.draw(&mut console, &b);
+            for _ in 0..n {
+                nav(&mut help, &mut b, key);
+            }
+            help.draw(&mut console, &b);
+            (0..30)
+                .map(|y| line(&console, y) + "\n")
+                .collect::<String>()
+        };
+        let top = pressed(0, Nav::Up);
+        assert_eq!(pressed(1, Nav::Up), top);
+        let end = pressed(200, Nav::Down);
+        assert_ne!(end, top);
+        assert_ne!(pressed(1, Nav::Up), end, "{end}");
+        assert_eq!(pressed(1, Nav::Down), end);
     }
 }
