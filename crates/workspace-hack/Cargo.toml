@@ -29,7 +29,6 @@ once_cell = { version = "1", features = ["default"] }
 simd-adler32 = "0.3"
 smallvec = { version = "1", features = ["const_generics", "const_new", "union"] }
 tracing-core = { version = "0.1", features = ["default"] }
-ttf-parser = { version = "0.25", features = ["apple-layout", "core_maths", "glyph-names", "gvar-alloc", "no-std-float", "std", "variable-fonts"] }
 zerocopy = { version = "0.8", features = ["derive"] }
 
 # Its random source does not build for the page.
