@@ -2,11 +2,10 @@
 //! ids ([`Content::ids`]), so a renamed `staggered` or `stairs_down` is a load error instead of a
 //! rule that silently stops working.
 //!
-//! Each id is required only while the table it lives in, or the feature that uses it, is loaded:
-//! content without `data/status/` (a test fixture, or a mod that leaves statuses out) still
-//! loads, and the ids of that table are `None` there, as before. Once the table is there, a
-//! missing id fails the load, whatever set of files was loaded (the built-in copy, `--content-dir`,
-//! or files overlaid on it).
+//! A missing id fails the load, whatever set of files was loaded (the built-in copy,
+//! `--content-dir`, or files overlaid on it). A few are required only while the feature that uses
+//! them is loaded ([`resolve`]: bones while there is a den, a Pit's terrain while there is a
+//! portal), and `None` without it.
 
 use super::{
     Content, ContentError, CreatureId, ObjectId, ParticleKindId, SlotId, StatusId, TerrainId,
@@ -38,7 +37,7 @@ pub const MISSILE_PUFF: &str = "missile_puff";
 /// The slot a kept beast wears things in (`world/allies/collar.rs`).
 pub const NECK: &str = "neck";
 
-/// The ids of the list above, resolved; `None` only where the table or feature is not loaded.
+/// The ids of the list above, resolved; `None` only for one not required (the module docs).
 #[derive(Clone, Debug, Default)]
 pub struct RequiredIds {
     pub player: Option<CreatureId>,

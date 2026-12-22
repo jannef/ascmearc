@@ -15,16 +15,11 @@ or a doc names that is not in this folder is one of those: the game is described
 
 ## Approved, being built
 
-- `piety.md` (#2181): a score per god, deeds by side, favour that waxes and wanes, anger,
-  offerings; altars by side.
 - `music.md` (#2304): scores in ABC 2.1 and a performance file, compiled to an event list and
   played by our synthesiser; the *Vorspiel* on the title (builds on `audio.md`), with the
   orchestra's notes in `synth-orchestra/`.
 
 ## The others
 
-Each file's opening lines give its state: `audio.md`, `class-aristocrat.md`, `class-bard.md`,
-`class-berserker.md`, `class-craftsperson.md`, `class-druid.md`, `class-merchant.md`,
-`class-priest-paladin.md`, `class-warrior.md`, `class-witch.md`, `class-wizard.md`,
-`continuous-world.md`, `creature-traits.md`, `fx-eye-candy.md`, `owner-rules-audit.md`,
+Each file's opening lines give its state: `audio.md`, `continuous-world.md`, `fx-eye-candy.md`,
 `particles.md`, `religions.md`, `tui-client.md`.

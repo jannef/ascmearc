@@ -369,7 +369,7 @@ fn ammunition_is_found_in_stacks_of_the_ammo_range() {
     let mut rng = Rng::stream(7, "ammo");
     for _ in 0..50 {
         let stack = loot::find(
-            &c,
+            c.view(""),
             &spec,
             &loot::Finder::NONE,
             &mut BTreeSet::new(),

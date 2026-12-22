@@ -127,8 +127,14 @@ fn a_find_past_the_highest_table_is_a_valid_item() {
     let mut found = std::collections::BTreeSet::new();
     for seed in 0..100 {
         let mut rng = Rng::stream(seed, "explode/55");
-        let stack = loot::find(&content, &spec, &loot::Finder::NONE, &mut found, &mut rng)
-            .unwrap_or_else(|| panic!("seed {seed}: nothing found at item level 55"));
+        let stack = loot::find(
+            content.view(""),
+            &spec,
+            &loot::Finder::NONE,
+            &mut found,
+            &mut rng,
+        )
+        .unwrap_or_else(|| panic!("seed {seed}: nothing found at item level 55"));
         let m = stack.magic().expect("magic");
         if m.unique.is_none() {
             assert!(m.level >= 55, "seed {seed}: made at {}", m.level);
