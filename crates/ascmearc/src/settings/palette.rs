@@ -1,7 +1,8 @@
 //! Color palettes: a transform applied to colors when they are written to the
 //! console, so content colors (terrain, creatures, UI constants) stay untouched.
 
-use crate::ui::text::{UiText, settings as T};
+use super::table::Choice;
+use crate::ui::text::{settings as T, ui};
 use ascmearc_core::color::Rgb;
 
 /// Whether a color is a glyph color or a cell background; high contrast pushes them apart.
@@ -23,11 +24,10 @@ pub enum Palette {
     Colorblind,
 }
 
-impl Palette {
-    pub const ALL: [Palette; 3] = [Palette::Default, Palette::HighContrast, Palette::Colorblind];
+impl Choice for Palette {
+    const ALL: &'static [Self] = &Palette::ALL;
 
-    /// Name in the settings file.
-    pub fn id(self) -> &'static str {
+    fn id(self) -> &'static str {
         match self {
             Palette::Default => "default",
             Palette::HighContrast => "high-contrast",
@@ -35,25 +35,17 @@ impl Palette {
         }
     }
 
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|p| p.id() == id)
-    }
-
-    /// Name shown in the settings screen.
-    pub fn label(self) -> UiText {
-        match self {
+    fn label(self) -> String {
+        ui(match self {
             Palette::Default => T::PALETTE_DEFAULT,
             Palette::HighContrast => T::PALETTE_HIGH_CONTRAST,
             Palette::Colorblind => T::PALETTE_COLORBLIND,
-        }
+        })
     }
+}
 
-    /// The next palette in [`Palette::ALL`], wrapping; `back` goes the other way.
-    pub fn cycle(self, back: bool) -> Self {
-        let i = Self::ALL.iter().position(|p| *p == self).unwrap_or(0);
-        let n = Self::ALL.len();
-        Self::ALL[(i + if back { n - 1 } else { 1 }) % n]
-    }
+impl Palette {
+    pub const ALL: [Palette; 3] = [Palette::Default, Palette::HighContrast, Palette::Colorblind];
 
     /// The color to put on screen for `color`.
     pub fn apply(self, color: Rgb, role: Role) -> Rgb {
@@ -171,16 +163,6 @@ mod tests {
         // Grays have no red-green difference to carry.
         let gray = Rgb::new(120, 120, 120);
         assert_eq!(Palette::Colorblind.apply(gray, Role::Fg), gray);
-    }
-
-    #[test]
-    fn ids_round_trip_and_cycle_wraps() {
-        for p in Palette::ALL {
-            assert_eq!(Palette::from_id(p.id()), Some(p));
-        }
-        assert_eq!(Palette::from_id("nope"), None);
-        assert_eq!(Palette::Colorblind.cycle(false), Palette::Default);
-        assert_eq!(Palette::Default.cycle(true), Palette::Colorblind);
     }
 
     #[test]

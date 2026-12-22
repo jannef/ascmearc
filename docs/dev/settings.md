@@ -12,10 +12,9 @@ The rules are `spec/05-interface.md`; the file's schema is the `settings/mod.rs`
   one start only. No former ids are kept or mapped: a cut entry just goes.
 - A file a newer build wrote is never healed (`settings::newer_version`): the older build warns
   on every start, so the newer build finds its entries again.
-- The settings screen is a list of pages; a new row goes into its page's slice (`GRAPHICS`,
-  `EFFECTS`, `SOUND`, `LANGUAGE` in `ui/settings_screen.rs`) next to its group. Its keys are
-  fixed, with no `KeyCommand`.
-- **A new effect** needs a switch in `EffectSwitches`, the file, and a row on the Effects page.
+- **A setting is one row of `SETTINGS`** (`settings/table.rs`), placed next to its group on its
+  page: the file and the settings screen both walk it. Its keys are fixed, with no `KeyCommand`.
+- **A new effect** needs a switch in `EffectSwitches` and its row.
   Each consumer reads its own switch from `render::Effects` (the effective values), never the
   preset. An effect that moves the whole view reads `view_motion` beside its own switch, so
   Reduce motion sickness turns it off. While the reduced-effects preset (or Sound off) is on,
