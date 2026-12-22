@@ -351,8 +351,7 @@ train = { skill = "metalcraft", value = 5 }
 reply = "Right. Grip the 'ammer down the 'andle, not up by the 'ead. 'Eat it till it's the colour of a sunset, then strike while it's soft. 'Ear that ring? That's it sayin' fank you. Off yer go, an' don't burn the place down."
 nothing = "You know yer way round an anvil already, guv. I ain't takin' yer money for nuffin'."
 
-# Wat One-Eye, guildmaster of the Weyfarers' Gilde, in the Gildhalle (docs/design/adventurers-
-# guild.md §4.2): a commoner, in Cockney. His chain's quests are his topics, one at a time
+# Wat One-Eye, guildmaster of the Weyfarers' Gilde, in the Gildhalle: a commoner, in Cockney. His chain's quests are his topics, one at a time
 # (data/quests/wat.toml). He is neutral (creatures/guildmaster.toml), so he scorns no one and
 # gives the chain to anyone, good or wicked: "the board don't care whose 'ands are dirty".
 [[dialogue]]

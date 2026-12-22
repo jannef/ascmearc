@@ -600,7 +600,7 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// Whether the player reads `stack`'s make: they are trained in the profession that works
-    /// its main material (`data/stock.toml`; the class-craftsperson design §3).
+    /// its main material (`data/stock.toml`; #2805 §3).
     fn reads_make(&self, stack: &Stack) -> bool {
         let content = self.content;
         (stack.parts(content).first())
