@@ -704,7 +704,7 @@ mod tests {
     /// skills; a class starts in its weapons, styles, and their choices.
     #[test]
     fn known_for_names_weapon_skills_and_a_class_starts_in_its_weapons() {
-        let content = super::super::Content::builtin().expect("content");
+        let content = crate::test_support::builtin();
         let table = content.weapon_skills();
         let id = |name: &str| table.id(name).expect(name);
         let text = format!(
@@ -870,7 +870,7 @@ mod tests {
     /// No built-in class lowers a stat: every adjustment rolls 0 or more.
     #[test]
     fn built_in_classes_give_no_stat_penalties() {
-        let content = super::super::Content::builtin().expect("content");
+        let content = crate::test_support::builtin();
         for class in content.classes() {
             for (stat, dice) in class.stats.iter() {
                 assert!(dice.min() >= 0, "{} {stat:?} {dice}", class.id);

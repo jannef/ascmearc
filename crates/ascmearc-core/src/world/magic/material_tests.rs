@@ -4,23 +4,22 @@
 //! only when the spell goes off, so a fizzle keeps it. The abilities menu counts the casts the pack
 //! holds, of gems only when the player knows their worth.
 
-use super::caster_tests::{quiet, sp, world_with};
 use super::fizzle_tests::fizzle_content;
 use crate::ability::{Ability, Unavailable};
 use crate::content::SpellMaterial;
 use crate::equipment::Equipment;
 use crate::item_parts::ItemPart;
 use crate::object::Stack;
-use crate::test_support::{last, run};
+use crate::test_support::{last, no_miscasts, run, showcase_caster, spell_id, times_said};
 use crate::world::*;
 
 /// A human wizard of `content` who knows `spell`, with an empty pack, free hands, and mana enough
 /// for anything.
 fn caster_of(content: Arc<Content>, spell: &str) -> World {
-    let mut w = world_with(content.clone(), "wizard");
+    let mut w = showcase_caster(content.clone(), "wizard");
     w.player_mut()
         .spells
-        .insert(sp(spell), crate::skills::Trained::at(10));
+        .insert(spell_id(spell), crate::skills::Trained::at(10));
     w.edit_player().inventory.set_stacks(Vec::new(), &content);
     // The kit goes, its hands with it: a gem carried first must not read as held (the free hand).
     w.edit_player()
@@ -32,12 +31,12 @@ fn caster_of(content: Arc<Content>, spell: &str) -> World {
 }
 
 fn caster(spell: &str) -> World {
-    caster_of(quiet(), spell)
+    caster_of(no_miscasts(), spell)
 }
 
 /// What `spell` uses up, as its data says.
 fn material(w: &World, spell: &str) -> SpellMaterial {
-    (w.content.spell(sp(spell)).material).expect("a spell with a material")
+    (w.content.spell(spell_id(spell)).material).expect("a spell with a material")
 }
 
 /// The gem worth asked by `spell`.
@@ -95,7 +94,7 @@ fn sunfire(w: &mut World) -> bool {
 /// Why the abilities menu greys out `spell`, if it does.
 fn greyed(w: &World, spell: &str) -> Option<Unavailable> {
     (w.perception().abilities().into_iter())
-        .find(|a| a.ability == Ability::Spell(sp(spell)))
+        .find(|a| a.ability == Ability::Spell(spell_id(spell)))
         .expect("listed")
         .unavailable
 }
@@ -144,7 +143,7 @@ fn a_spent_gem_is_said_to_crumble() {
     carry(&mut w, ruby);
     assert!(sunfire(&mut w));
     assert!(
-        crate::test_support::said_text(&w, "The medium ruby crumbles to dust."),
+        times_said(&w, "The medium ruby crumbles to dust.") > 0,
         "{:?}",
         crate::test_support::said(&w)
     );
@@ -186,7 +185,7 @@ fn the_count_of_casts_is_unknown_for_gems_of_unknown_worth() {
         carry(&mut w, ruby.clone());
     }
     let need = material(&w, "sunfire");
-    let count = |w: &World| w.perception().own_spell_material(sp("sunfire"));
+    let count = |w: &World| w.perception().own_spell_material(spell_id("sunfire"));
     assert_eq!(count(&w), Some((need, None)), "worth unknown");
     w.player_takes("gem_lore", None);
     assert_eq!(count(&w), Some((need, Some(2))), "with Gem lore");
@@ -206,6 +205,6 @@ fn the_count_of_casts_counts_whole_casts_of_herbs() {
     );
     carry(&mut w, few);
     carry(&mut w, many);
-    let count = w.perception().own_spell_material(sp("cloudburst"));
+    let count = w.perception().own_spell_material(spell_id("cloudburst"));
     assert_eq!(count, Some((need, Some((2 * asked + 1) / asked))));
 }

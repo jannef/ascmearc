@@ -79,13 +79,13 @@ mod tests {
     /// the people without Protection; every row is off its rule.
     #[test]
     fn every_type_off_its_rule_is_listed() {
-        let content = ascmearc_assets::content().expect("content");
-        let table = exceptions(&content);
+        let content = crate::wiki::util::builtin();
+        let table = exceptions(content);
         let rows = table.lines().filter(|l| l.starts_with("| [")).count();
         let mut off = 0;
-        for (_, c) in order::creatures(&content) {
-            let (_, rule, own) = protection(&content, c);
-            let listed = row(&table, &content, &c.id).is_some();
+        for (_, c) in order::creatures(content) {
+            let (_, rule, own) = protection(content, c);
+            let listed = row(&table, content, &c.id).is_some();
             let wanted = c.id != "player"
                 && c.animated.is_none()
                 && rule != own
@@ -94,7 +94,7 @@ mod tests {
             off += usize::from(wanted);
         }
         assert_eq!(rows, off);
-        let gilded = row(&table, &content, "gilded_likeness").expect("gilded likeness");
+        let gilded = row(&table, content, "gilded_likeness").expect("gilded likeness");
         assert!(gilded.ends_with(" | Armoured | 14 | 4 | 6 |"), "{gilded}");
         for id in [
             "rotting_drake",
@@ -102,11 +102,11 @@ mod tests {
             "galvanic_homunculus",
             "storm_gargoyle",
         ] {
-            assert!(row(&table, &content, id).is_some(), "{id}");
+            assert!(row(&table, content, id).is_some(), "{id}");
         }
         // On their line: the brass peacock's brass, and an iron gate's warded rim.
         for id in ["brass_peacock", "iron_gate"] {
-            assert!(row(&table, &content, id).is_none(), "{id}");
+            assert!(row(&table, content, id).is_none(), "{id}");
         }
         // An armed troll chieftain wears his Protection, and so do the keepers in the shared kit.
         for id in [
@@ -115,7 +115,7 @@ mod tests {
             "duergar_trader",
             "deep_gnome_trader",
         ] {
-            assert!(row(&table, &content, id).is_none(), "{id}");
+            assert!(row(&table, content, id).is_none(), "{id}");
         }
     }
 }

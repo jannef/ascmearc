@@ -3,7 +3,7 @@
 //! drinker as the design's §6 table says.
 
 use crate::content::ZoneKind;
-use crate::test_support::{builtin, run, said as texts, scene};
+use crate::test_support::{actor_at, builtin, hp_lost, run, said as texts, scene, severity};
 use crate::world::*;
 
 // A training dummy takes a lot and never fights back; a dead one is undead.
@@ -35,23 +35,6 @@ fn hall(map: &str) -> World {
 /// The hall every throw is made in: the dummy six cells east of the player.
 const ROW: &str = "############\n#@.....D...#\n############\n";
 
-fn at(w: &World, p: Pos) -> ActorId {
-    (w.state.actors.values())
-        .find(|a| a.pos == p)
-        .map(|a| a.id)
-        .expect("someone stands there")
-}
-
-fn lost(w: &World, id: ActorId) -> i32 {
-    let a = &w.state.actors[&id];
-    a.max_hp() - a.hp
-}
-
-fn suffers(w: &World, id: ActorId, status: &str) -> Option<u16> {
-    let status = w.content.status_id(status).expect("status");
-    w.state.actors[&id].effects.get(status).map(|e| e.severity)
-}
-
 /// The kinds of zone lying on `p`.
 fn zones_at(w: &World, p: Pos) -> Vec<ZoneKind> {
     (w.zones().iter())
@@ -63,7 +46,7 @@ fn zones_at(w: &World, p: Pos) -> Vec<ZoneKind> {
 /// Throws stack `letter` at the dummy of [`ROW`]; the world and the dummy after.
 fn thrown(letter: char) -> (World, ActorId) {
     let mut w = hall(ROW);
-    let dummy = at(&w, Pos::new(7, 1));
+    let dummy = actor_at(&w, 7, 1);
     run(&mut w, &format!("throw:{letter}:7,1"));
     (w, dummy)
 }
@@ -92,7 +75,10 @@ fn the_flask_of_oil_lays_slick_ground() {
 #[test]
 fn the_stinking_flask_poisons_and_fouls_the_air() {
     let (w, dummy) = thrown('b');
-    assert!((2..=8).contains(&lost(&w, dummy)), "2d4 poison at rung 0");
+    assert!(
+        (2..=8).contains(&hp_lost(&w, dummy)),
+        "2d4 poison at rung 0"
+    );
     assert_eq!(zones_at(&w, Pos::new(7, 1)), vec![ZoneKind::Fouled]);
 }
 
@@ -104,15 +90,15 @@ fn the_flask_of_tar_webs() {
     assert_eq!(w.state.current().terrain_at(Pos::new(7, 1)), web);
     assert_eq!(w.state.current().terrain_at(Pos::new(6, 1)), web);
     // Caught as the web appeared or not, by the check: never more than the rules' degrees.
-    assert!(matches!(suffers(&w, dummy, "webbed"), None | Some(1..=3)));
+    assert!(matches!(severity(&w, dummy, "webbed"), None | Some(1..=3)));
 }
 
 #[test]
 fn the_hex_flasks_fall_on_whoever_stands_where_they_break() {
     let (w, dummy) = thrown('d');
-    assert_eq!(suffers(&w, dummy, "weakened"), Some(1));
+    assert_eq!(severity(&w, dummy, "weakened"), Some(1));
     let (w, dummy) = thrown('e');
-    assert_eq!(suffers(&w, dummy, "sluggish"), Some(1));
+    assert_eq!(severity(&w, dummy, "sluggish"), Some(1));
 }
 
 #[test]
@@ -125,22 +111,25 @@ fn the_flask_of_darkness_lays_a_pall() {
 fn the_vials_of_nightmares_and_silence_frighten_and_hush() {
     let (w, dummy) = thrown('g');
     // Frightened 2, a degree perhaps gone with the dummy's turn since (it eases every 6 s).
-    assert!(matches!(suffers(&w, dummy, "frightened"), Some(1..=2)));
+    assert!(matches!(severity(&w, dummy, "frightened"), Some(1..=2)));
     let (w, dummy) = thrown('h');
-    assert_eq!(suffers(&w, dummy, "silenced"), Some(1));
+    assert_eq!(severity(&w, dummy, "silenced"), Some(1));
 }
 
 #[test]
 fn the_flask_of_thunder_batters_all_beside_it_and_is_heard_over_the_level() {
     let (w, dummy) = thrown('i');
-    assert!((2..=12).contains(&lost(&w, dummy)), "2d6 force at rung 0");
+    assert!(
+        (2..=12).contains(&hp_lost(&w, dummy)),
+        "2d6 force at rung 0"
+    );
     // Thrown at one's feet it batters and stuns the thrower too (a stun lasts until the
     // stunned one's next action, so the dummy's is gone by now).
     let mut w = hall(ROW);
     let player = w.state.player;
     run(&mut w, "throw:i:2,1");
-    assert!((2..=12).contains(&lost(&w, player)));
-    assert_eq!(suffers(&w, player, "stunned"), Some(1));
+    assert!((2..=12).contains(&hp_lost(&w, player)));
+    assert_eq!(severity(&w, player, "stunned"), Some(1));
     let content = &w.content;
     let def = content.object(content.object_id("flask_of_thunder").expect("thunder"));
     let noise = def.flask.as_ref().expect("a flask").noise;
@@ -153,9 +142,12 @@ fn the_flask_of_thunder_batters_all_beside_it_and_is_heard_over_the_level() {
 #[test]
 fn the_blasting_flask_batters_and_breaks_shut_doors() {
     let mut w = hall("############\n#@.....D...#\n#......+...#\n############\n");
-    let dummy = at(&w, Pos::new(7, 1));
+    let dummy = actor_at(&w, 7, 1);
     run(&mut w, "throw:j:7,1");
-    assert!((4..=24).contains(&lost(&w, dummy)), "4d6 force at rung 0");
+    assert!(
+        (4..=24).contains(&hp_lost(&w, dummy)),
+        "4d6 force at rung 0"
+    );
     let door = w.state.current().terrain[Pos::new(7, 2)];
     assert_eq!(w.content().terrain(door).id, "floor", "gone to the floor");
 }
@@ -163,14 +155,14 @@ fn the_blasting_flask_batters_and_breaks_shut_doors() {
 #[test]
 fn holy_water_sears_the_undead_and_spares_the_living() {
     let mut w = hall("############\n#@.....ZD..#\n############\n");
-    let dead = at(&w, Pos::new(7, 1));
-    let living = at(&w, Pos::new(8, 1));
+    let dead = actor_at(&w, 7, 1);
+    let living = actor_at(&w, 8, 1);
     run(&mut w, "throw:k:7,1");
-    assert!((4..=24).contains(&lost(&w, dead)), "4d6 fire at rung 0");
+    assert!((4..=24).contains(&hp_lost(&w, dead)), "4d6 fire at rung 0");
     // Frightened 3, a degree perhaps gone with its turn since (it eases every 6 s).
-    assert!(matches!(suffers(&w, dead, "frightened"), Some(2..=3)));
-    assert_eq!(lost(&w, living), 0);
-    assert_eq!(suffers(&w, living, "frightened"), None);
+    assert!(matches!(severity(&w, dead, "frightened"), Some(2..=3)));
+    assert_eq!(hp_lost(&w, living), 0);
+    assert_eq!(severity(&w, living, "frightened"), None);
 }
 
 #[test]
@@ -192,7 +184,7 @@ fn each_harmful_flask_drunk_gives_its_status() {
         let mut w = hall(ROW);
         run(&mut w, &format!("eat:{letter}"));
         let player = w.state.player;
-        let left = suffers(&w, player, status).unwrap_or(0);
+        let left = severity(&w, player, status).unwrap_or(0);
         assert!(
             (least..=degrees).contains(&left),
             "{letter}: {status} {left}"
@@ -205,8 +197,8 @@ fn holy_water_drunk_washes_a_hex_off() {
     let mut w = hall(ROW);
     let player = w.state.player;
     run(&mut w, "afflict:ill_wished");
-    assert_eq!(suffers(&w, player, "ill_wished"), Some(1));
+    assert_eq!(severity(&w, player, "ill_wished"), Some(1));
     run(&mut w, "eat:k");
-    assert_eq!(suffers(&w, player, "ill_wished"), None);
+    assert_eq!(severity(&w, player, "ill_wished"), None);
     assert!(texts(&w).contains(&"It is a flask of holy water.".to_string()));
 }

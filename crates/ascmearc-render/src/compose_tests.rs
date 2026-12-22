@@ -18,7 +18,7 @@ const WALL: u8 = LIT | OPAQUE | BLOCKS;
 const LUMA: [f32; 3] = [0.2126, 0.7152, 0.0722];
 
 /// A row of cells of the game's light: each cell's flags and base light (grey), and the lights
-/// each one's reach names (bits, with a share of 1 and a free light's light kept whole).
+/// each one's reach names (bits, with a share of 1).
 struct Row {
     flags: Vec<u8>,
     base: Vec<f32>,

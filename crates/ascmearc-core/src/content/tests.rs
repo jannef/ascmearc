@@ -13,12 +13,10 @@ fn builtin_content_loads() {
 
 #[test]
 fn fingerprint_is_stable_and_tracks_ids() {
-    let a = Content::builtin()
-        .expect("content")
-        .fingerprint_for("showcase");
+    let a = crate::test_support::builtin().fingerprint_for("showcase");
     assert_eq!(
         a,
-        Content::builtin()
+        Content::load(&ContentFiles::builtin())
             .expect("content")
             .fingerprint_for("showcase")
     );
@@ -301,7 +299,7 @@ fn patrol_routes_must_loop_and_stay_walkable() {
 
 #[test]
 fn every_terrains_particle_glyphs_join_the_atlas() {
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let glyphs = content.glyphs();
     for terrain in content.terrain_defs() {
         for e in &terrain.particles {
@@ -765,7 +763,7 @@ fn light_references_are_validated() {
 
 #[test]
 fn stairs_and_scenarios_may_lead_into_dungeon_branches() {
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     assert!(
         content.has_level("showcase", "depths:8") && !content.has_level("showcase", "depths:9")
     );
@@ -825,7 +823,7 @@ fn vaults_are_validated() {
         assert_eq!(err.file, "vaults/bad.toml");
         assert!(err.message.contains(expected), "{map}: {}", err.message);
     }
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let shrine = (content.vaults().iter()).find(|v| v.id() == "shrine");
     assert_eq!(shrine.expect("the shrine").entrances.len(), 3);
 }
@@ -955,7 +953,7 @@ fn water_animations_are_checked() {
 
 #[test]
 fn every_object_has_a_glyph_color_material_and_weight() {
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let objects = content.object_defs();
     // With a corpse for every creature type but the player, and the magic base items.
     // And a grimoire for every spell scroll.
@@ -1158,7 +1156,7 @@ fn bad_equipment_is_reported() {
 #[test]
 fn creature_types_have_stats_that_default_to_average() {
     use crate::stats::{Stat, Stats};
-    let content = Content::builtin().unwrap();
+    let content = crate::test_support::builtin();
     let def = |id: &str| content.creature(content.creature_id(id).unwrap());
     assert_eq!(
         def("player").stats,

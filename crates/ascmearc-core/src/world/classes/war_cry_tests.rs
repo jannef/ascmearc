@@ -9,61 +9,15 @@ use crate::content::ClassActive;
 use crate::noise::SoundKind;
 use crate::skills::{Effect, Trained, Use};
 use crate::stats::{PerStat, Stat, Stats};
-use crate::test_support::draws;
+use crate::test_support::{Noticed, draws, spawn_at};
 use crate::test_support::{last, run};
 use crate::world::*;
 
 /// A creature of type `creature` placed at `at`, every score `score`, awake and hostile; its id.
 pub(in crate::world) fn foe_at(w: &mut World, creature: &str, at: Pos, score: u8) -> ActorId {
-    let content = w.content().clone();
-    // The level is emptied of its creatures (`crier`): a fresh showcase lends one to copy.
-    let fresh = world("berserker");
-    let template = (fresh.state.actors.values())
-        .find(|a| a.id != fresh.state.player)
-        .cloned()
-        .expect("a creature in the showcase");
-    let id = ActorId(w.state.next_actor_id);
-    w.state.next_actor_id += 1;
-    let creature = content.creature_id(creature).expect("a creature type");
-    let def = content.creature(creature);
-    let mut actor = Actor {
-        id,
-        key: format!("test/{}", id.0).into(),
-        pos: at,
-        patrol: None,
-        weapon_skills: def.weapon_skills.clone(),
-        heard: Vec::new(),
-        hp: 50,
-        level: w.state.current_level.as_str().into(),
-        rare: crate::world::Rare {
-            npc: None,
-            faction_override: None,
-            summoner: None,
-            risen: None,
-            alignment_override: None,
-            faith: None,
-            inputs: crate::world::Locked::new(crate::world::RareInputs {
-                ally: None,
-                ..(*template.rare().inputs).clone()
-            }),
-            ..template.rare().clone()
-        }
-        .boxed(),
-        inputs: crate::world::Locked::new(crate::world::Inputs {
-            creature,
-            inventory: Default::default(),
-            stats: Stats::new(PerStat::splat(score), PerStat::splat(score)),
-            skills: def.skills.clone(),
-            effects: Default::default(),
-            hp_base: 50,
-            ..(*template.inputs).clone()
-        }),
-        ..template
-    };
-    actor.rebuild(&w.content);
-    w.state.actors.insert(id, actor);
-    // It has looked and noticed the player (`notice.rs`).
-    crate::test_support::noticed(w);
+    let id = spawn_at(w, creature, at, 50, Noticed::Each);
+    w.edit_actor(id).expect("placed").stats =
+        Stats::new(PerStat::splat(score), PerStat::splat(score));
     id
 }
 

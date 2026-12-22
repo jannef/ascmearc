@@ -470,7 +470,7 @@ branches = 0.3
 
     #[test]
     fn the_builtin_effects_are_a_fireball_and_a_lightning_bolt() {
-        let content = super::super::Content::builtin().expect("builtin content");
+        let content = crate::test_support::builtin();
         let fireball = content.effect("fireball").expect("a fireball");
         let bolt = content.effect("lightning_bolt").expect("a lightning bolt");
         // Their glyphs are in the atlas.

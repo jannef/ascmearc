@@ -14,8 +14,7 @@ use crate::world::*;
 
 /// How far short a failed try must fall to set the trap off (`data/traps.toml`).
 fn springs_short_by() -> i32 {
-    Content::builtin()
-        .expect("content")
+    crate::test_support::builtin()
         .trap_disarm()
         .springs_short_by
 }

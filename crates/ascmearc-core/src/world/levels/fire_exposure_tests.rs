@@ -4,15 +4,15 @@
 //! rain a grass fire dies out while a tree still lights the grass around it.
 
 use crate::content::LevelKind;
+use crate::test_support::{pond_hall, wizard_in};
 use crate::time::{Duration, GameTime};
 use crate::weather::{Override, Weather};
-use crate::world::magic::spell_type_tests::{cell, pond_hall, start};
 use crate::world::*;
 
 /// The hall (open floor x 1 to 18, y 1 to 5, a pond at x 5 to 7, y 2 to 4) as an outdoor level
 /// under `weather`, which lasts the day.
 fn outdoors(weather: Weather) -> World {
-    let mut w = start(pond_hall(), 1);
+    let mut w = wizard_in(pond_hall(), 1);
     w.state.current_mut().record.kind = LevelKind::Outdoor;
     w.state.weather_override = Some(Override::lasting(weather, w.time(), Duration::hours(24)));
     w
@@ -32,7 +32,7 @@ fn lay(w: &mut World, p: Pos, id: &str) {
 fn field(w: &mut World, (x0, y0): (i32, i32), (x1, y1): (i32, i32), id: &str) {
     for y in y0..=y1 {
         for x in x0..=x1 {
-            lay(w, cell(x, y), id);
+            lay(w, Pos::new(x, y), id);
         }
     }
 }
@@ -114,13 +114,13 @@ fn a_grass_field_in_rain_burns_out_where_it_was_lit_and_no_further() {
     let mut w = outdoors(Weather::Rain);
     field(&mut w, (9, 1), (18, 5), "grass");
     let start = w.time();
-    let lit_at = [cell(13, 3), cell(14, 3)];
+    let lit_at = [Pos::new(13, 3), Pos::new(14, 3)];
     ignite(&mut w, &lit_at);
     assert!(w.catching().count() > 0, "its neighbours wait to catch");
     at(&mut w, start, 3600);
     for y in 1..=5 {
         for x in 9..=18 {
-            let p = cell(x, y);
+            let p = Pos::new(x, y);
             let want = if lit_at.contains(&p) {
                 "scorched_earth"
             } else {
@@ -137,13 +137,13 @@ fn a_grass_field_in_rain_burns_out_where_it_was_lit_and_no_further() {
 fn a_burning_tree_in_rain_lights_the_grass_around_it_and_that_fire_dies_out() {
     let mut w = outdoors(Weather::Rain);
     field(&mut w, (9, 1), (18, 5), "grass");
-    let tree = cell(13, 3);
+    let tree = Pos::new(13, 3);
     lay(&mut w, tree, "tree");
     let start = w.time();
     ignite(&mut w, &[tree]);
     let wait = catch(&w, "grass", Weather::Rain);
     at(&mut w, start, wait - 1);
-    assert_eq!(terrain(&w, cell(14, 3)), "grass", "not yet");
+    assert_eq!(terrain(&w, Pos::new(14, 3)), "grass", "not yet");
     at(&mut w, start, wait);
     let then = start + Duration::seconds(wait);
     for d in crate::geom::Dir::ALL {
@@ -155,11 +155,11 @@ fn a_burning_tree_in_rain_lights_the_grass_around_it_and_that_fire_dies_out() {
         assert_eq!(terrain(&w, tree.step(d)), "scorched_earth");
     }
     for p in [
-        cell(11, 3),
-        cell(15, 3),
-        cell(13, 1),
-        cell(13, 5),
-        cell(15, 5),
+        Pos::new(11, 3),
+        Pos::new(15, 3),
+        Pos::new(13, 1),
+        Pos::new(13, 5),
+        Pos::new(15, 5),
     ] {
         assert_eq!(
             terrain(&w, p),
@@ -174,14 +174,14 @@ fn a_burning_tree_in_rain_lights_the_grass_around_it_and_that_fire_dies_out() {
 fn in_heavy_rain_even_a_tree_burns_out_alone() {
     let mut w = outdoors(Weather::HeavyRain);
     field(&mut w, (12, 2), (14, 4), "grass");
-    let tree = cell(13, 3);
+    let tree = Pos::new(13, 3);
     lay(&mut w, tree, "tree");
     let start = w.time();
     ignite(&mut w, &[tree]);
     at(&mut w, start, 3600);
     assert_eq!(terrain(&w, tree), "burnt_tree");
-    assert_eq!(terrain(&w, cell(12, 2)), "grass");
-    assert_eq!(terrain(&w, cell(14, 4)), "grass");
+    assert_eq!(terrain(&w, Pos::new(12, 2)), "grass");
+    assert_eq!(terrain(&w, Pos::new(14, 4)), "grass");
 }
 
 /// Under a clear sky a field burns through, ring by ring, at grass's clear catch time: as it
@@ -191,19 +191,26 @@ fn under_a_clear_sky_a_grass_field_burns_through() {
     let mut w = outdoors(Weather::Clear);
     field(&mut w, (9, 1), (18, 5), "grass");
     let start = w.time();
-    ignite(&mut w, &[cell(9, 3)]);
+    ignite(&mut w, &[Pos::new(9, 3)]);
     let step = catch(&w, "grass", Weather::Clear);
     at(&mut w, start, step);
-    assert_eq!(lit(&w, cell(10, 3)), Some(start + Duration::seconds(step)));
+    assert_eq!(
+        lit(&w, Pos::new(10, 3)),
+        Some(start + Duration::seconds(step))
+    );
     at(&mut w, start, 3 * step);
     assert_eq!(
-        lit(&w, cell(12, 3)),
+        lit(&w, Pos::new(12, 3)),
         Some(start + Duration::seconds(3 * step))
     );
     at(&mut w, start, 3600);
     for y in 1..=5 {
         for x in 9..=18 {
-            assert_eq!(terrain(&w, cell(x, y)), "scorched_earth", "at ({x}, {y})");
+            assert_eq!(
+                terrain(&w, Pos::new(x, y)),
+                "scorched_earth",
+                "at ({x}, {y})"
+            );
         }
     }
 }
@@ -214,12 +221,15 @@ fn overcast_slows_it_a_little() {
     let mut w = outdoors(Weather::Overcast);
     field(&mut w, (9, 1), (11, 1), "grass");
     let start = w.time();
-    ignite(&mut w, &[cell(9, 1)]);
+    ignite(&mut w, &[Pos::new(9, 1)]);
     let wait = catch(&w, "grass", Weather::Overcast);
     assert!(wait > catch(&w, "grass", Weather::Clear));
     at(&mut w, start, wait);
-    assert_eq!(lit(&w, cell(10, 1)), Some(start + Duration::seconds(wait)));
-    assert_eq!(w.weather_over(cell(10, 1)), Weather::Overcast);
+    assert_eq!(
+        lit(&w, Pos::new(10, 1)),
+        Some(start + Duration::seconds(wait))
+    );
+    assert_eq!(w.weather_over(Pos::new(10, 1)), Weather::Overcast);
 }
 
 /// Under a roof (a bed on planks) and below ground the rain does not reach: the clear times.
@@ -229,46 +239,52 @@ fn under_a_roof_and_below_ground_it_catches_as_in_clear_weather() {
     // Beds on planks, a roofed floor, in the rain.
     let mut w = outdoors(Weather::Rain);
     for x in [12, 13] {
-        lay(&mut w, cell(x, 3), "plank_floor");
-        lay(&mut w, cell(x, 3), "bed");
+        lay(&mut w, Pos::new(x, 3), "plank_floor");
+        lay(&mut w, Pos::new(x, 3), "bed");
     }
     assert_eq!(
-        w.weather_over(cell(13, 3)),
+        w.weather_over(Pos::new(13, 3)),
         Weather::Clear,
         "under the roof"
     );
     let start = w.time();
     let dry = clear(&w);
-    ignite(&mut w, &[cell(12, 3)]);
+    ignite(&mut w, &[Pos::new(12, 3)]);
     at(&mut w, start, dry);
-    assert_eq!(lit(&w, cell(13, 3)), Some(start + Duration::seconds(dry)));
+    assert_eq!(
+        lit(&w, Pos::new(13, 3)),
+        Some(start + Duration::seconds(dry))
+    );
     // The same beds on open ground: the rain's time.
     let mut w = outdoors(Weather::Rain);
     for x in [12, 13] {
-        lay(&mut w, cell(x, 3), "bed");
+        lay(&mut w, Pos::new(x, 3), "bed");
     }
-    assert_eq!(w.weather_over(cell(13, 3)), Weather::Rain);
+    assert_eq!(w.weather_over(Pos::new(13, 3)), Weather::Rain);
     let start = w.time();
-    ignite(&mut w, &[cell(12, 3)]);
+    ignite(&mut w, &[Pos::new(12, 3)]);
     let wet = catch(&w, "bed", Weather::Rain);
     at(&mut w, start, wet - 1);
-    assert_eq!(terrain(&w, cell(13, 3)), "bed", "not yet");
+    assert_eq!(terrain(&w, Pos::new(13, 3)), "bed", "not yet");
     at(&mut w, start, wet);
-    assert_eq!(lit(&w, cell(13, 3)), Some(start + Duration::seconds(wet)));
+    assert_eq!(
+        lit(&w, Pos::new(13, 3)),
+        Some(start + Duration::seconds(wet))
+    );
     // Below ground, whatever the sky does.
     let mut w = outdoors(Weather::HeavyRain);
     w.state.current_mut().record.kind = LevelKind::Dungeon;
-    assert_eq!(w.weather_over(cell(13, 3)), Weather::Clear);
+    assert_eq!(w.weather_over(Pos::new(13, 3)), Weather::Clear);
 }
 
 /// A door in a house's wall is under the house's roof, shut as open: it stands on the planks.
 #[test]
 fn a_door_on_planks_is_under_the_roof_shut_or_open() {
     let mut w = outdoors(Weather::Rain);
-    lay(&mut w, cell(13, 3), "plank_floor");
+    lay(&mut w, Pos::new(13, 3), "plank_floor");
     for door in ["door_closed", "door_open"] {
-        lay(&mut w, cell(13, 3), door);
-        assert_eq!(w.weather_over(cell(13, 3)), Weather::Clear, "{door}");
+        lay(&mut w, Pos::new(13, 3), door);
+        assert_eq!(w.weather_over(Pos::new(13, 3)), Weather::Clear, "{door}");
     }
 }
 
@@ -277,7 +293,7 @@ fn a_door_on_planks_is_under_the_roof_shut_or_open() {
 #[test]
 fn the_wait_starts_again_after_a_break() {
     let mut w = outdoors(Weather::Clear);
-    let (tree, first, second) = (cell(13, 3), cell(12, 3), cell(14, 3));
+    let (tree, first, second) = (Pos::new(13, 3), Pos::new(12, 3), Pos::new(14, 3));
     lay(&mut w, tree, "tree");
     lay(&mut w, first, "dry_grass");
     lay(&mut w, second, "grass");
@@ -307,20 +323,20 @@ fn a_douse_spares_the_neighbours_and_a_doused_cell_waits_again() {
     let mut w = outdoors(Weather::Clear);
     field(&mut w, (11, 1), (13, 1), "grass");
     let start = w.time();
-    ignite(&mut w, &[cell(11, 1), cell(12, 1)]);
-    assert!(w.catching().any(|(p, _)| p == cell(13, 1)));
+    ignite(&mut w, &[Pos::new(11, 1), Pos::new(12, 1)]);
+    assert!(w.catching().any(|(p, _)| p == Pos::new(13, 1)));
     at(&mut w, start, 6);
-    w.douse_fires(&[cell(12, 1)]);
-    assert_eq!(terrain(&w, cell(12, 1)), "grass", "put out");
+    w.douse_fires(&[Pos::new(12, 1)]);
+    assert_eq!(terrain(&w, Pos::new(12, 1)), "grass", "put out");
     assert!(
-        !w.catching().any(|(p, _)| p == cell(13, 1)),
+        !w.catching().any(|(p, _)| p == Pos::new(13, 1)),
         "no fire beside it any more"
     );
     let wait = catch(&w, "grass", Weather::Clear);
     let again = start + Duration::seconds(6 + wait);
     assert_eq!(
-        w.catching().find(|&(p, _)| p == cell(12, 1)),
-        Some((cell(12, 1), again)),
+        w.catching().find(|&(p, _)| p == Pos::new(12, 1)),
+        Some((Pos::new(12, 1), again)),
         "it waits again beside the fire still burning"
     );
     let level = w.state.current();
@@ -330,22 +346,22 @@ fn a_douse_spares_the_neighbours_and_a_doused_cell_waits_again() {
         "every event is a fire's or a wait's"
     );
     at(&mut w, start, 6 + wait);
-    assert_eq!(lit(&w, cell(12, 1)), Some(again));
+    assert_eq!(lit(&w, Pos::new(12, 1)), Some(again));
 }
 
 /// The player sees which cells in sight wait to catch and when: the `fire` dump layer says so.
 #[test]
 fn the_fire_layer_shows_the_cells_waiting_to_catch() {
     let mut w = outdoors(Weather::Rain);
-    lay(&mut w, cell(10, 1), "tall_grass");
-    lay(&mut w, cell(11, 1), "grass");
-    ignite(&mut w, &[cell(10, 1)]);
+    lay(&mut w, Pos::new(10, 1), "tall_grass");
+    lay(&mut w, Pos::new(11, 1), "grass");
+    ignite(&mut w, &[Pos::new(10, 1)]);
     w.perceive(&mut Vec::new());
     let wait = catch(&w, "grass", Weather::Rain);
     let view = w.perception();
     assert_eq!(
         view.catches(),
-        vec![(cell(11, 1), w.time() + Duration::seconds(wait))]
+        vec![(Pos::new(11, 1), w.time() + Duration::seconds(wait))]
     );
     assert_eq!(
         crate::dump::layer_rows(&w, crate::dump::Layer::Fire),
@@ -366,17 +382,17 @@ fn a_fire_that_takes_over_at_the_moment_another_goes_out_is_no_break() {
         let x = |i: i32| if mirror { 16 - i } else { 10 + i };
         // A short fire, the slow catcher beside it, grass that catches as the short fire goes
         // out, and the long fire that lights that grass.
-        lay(&mut w, cell(x(0), 3), "dry_grass");
-        lay(&mut w, cell(x(1), 3), "door_closed");
-        lay(&mut w, cell(x(2), 3), "grass");
-        lay(&mut w, cell(x(3), 3), "grass");
+        lay(&mut w, Pos::new(x(0), 3), "dry_grass");
+        lay(&mut w, Pos::new(x(1), 3), "door_closed");
+        lay(&mut w, Pos::new(x(2), 3), "grass");
+        lay(&mut w, Pos::new(x(3), 3), "grass");
         let start = w.time();
-        ignite(&mut w, &[cell(x(0), 3), cell(x(3), 3)]);
+        ignite(&mut w, &[Pos::new(x(0), 3), Pos::new(x(3), 3)]);
         assert_eq!(burns(&w, "dry_grass"), catch(&w, "grass", Weather::Clear));
         let out = burns(&w, "dry_grass");
         at(&mut w, start, out);
-        assert!(lit(&w, cell(x(2), 3)).is_some(), "the grass caught");
-        let door = (w.catching()).find(|&(p, _)| p == cell(x(1), 3));
+        assert!(lit(&w, Pos::new(x(2), 3)).is_some(), "the grass caught");
+        let door = (w.catching()).find(|&(p, _)| p == Pos::new(x(1), 3));
         door.map(|(_, t)| t.seconds() - start.seconds())
     };
     let wait = Some(catch(

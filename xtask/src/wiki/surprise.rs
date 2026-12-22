@@ -295,8 +295,8 @@ mod tests {
     fn lurks_ambush_table_is_the_designs_from_the_dice() {
         // The stealth design §9.4: a goblin walking up to a waiting level-1 thief in the dark
         // arrives unnoticed 69 % / 85 % / 99 % of the time (moving, still, Lurk).
-        let content = ascmearc_assets::content().expect("content");
-        let table = lurk_ambush(&content);
+        let content = crate::wiki::util::builtin();
+        let table = lurk_ambush(content);
         let row = (table.lines())
             .find(|l| l.starts_with("| Level 1 (Stealth 17), dark |"))
             .expect("the row");

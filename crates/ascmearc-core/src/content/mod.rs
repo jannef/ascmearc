@@ -662,12 +662,6 @@ struct LegendFile {
 }
 
 impl Content {
-    /// Loads the content under `assets/` (tests; the binaries load `ascmearc-assets`' copy).
-    #[cfg(test)]
-    pub(crate) fn builtin() -> Result<Self, ContentError> {
-        Self::load(&ContentFiles::builtin())
-    }
-
     /// Loads `files`, checked whole: an error in a file a mod supplied names the mod
     /// (`ContentFiles::overlay`).
     pub fn load(files: &ContentFiles) -> Result<Self, ContentError> {

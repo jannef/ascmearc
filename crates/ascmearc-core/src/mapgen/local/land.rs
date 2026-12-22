@@ -181,7 +181,7 @@ impl<'a> Land<'a> {
 
     fn put(&mut self, p: Pos, t: TerrainId) {
         if let Some(&old) = self.terrain.get(p) {
-            let ground = (&mut self.under, Some(self.ground));
+            let ground = (&mut self.under, || Some(self.ground));
             crate::ground::keep(self.content, ground, p, (old, t));
         }
         if self.terrain.set(p, t) && t != self.kit.running_water {

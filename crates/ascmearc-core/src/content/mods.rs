@@ -258,7 +258,7 @@ mod tests {
     /// every other creature as built in.
     #[test]
     fn the_pride_month_mod_colours_the_townsfolk() {
-        let base = Content::builtin().expect("base");
+        let base = crate::test_support::builtin();
         let modded = Content::load(&with_pride()).expect("the mod loads");
         assert_eq!(modded.mods(), [stamp()]);
         let types = ["sister", "innkeeper", "reeve", "mine_factor", "guildmaster"];
@@ -283,7 +283,7 @@ mod tests {
     /// is what it was.
     #[test]
     fn mods_change_the_fingerprint() {
-        let base = Content::builtin().expect("base");
+        let base = crate::test_support::builtin();
         let modded = Content::load(&with_pride()).expect("the mod loads");
         assert_ne!(
             base.fingerprint_for("ascmearc"),

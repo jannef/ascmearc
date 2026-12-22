@@ -3,11 +3,10 @@
 
 use crate::action::Action;
 use crate::character::CharacterSpec;
-use crate::content::{CreatureId, Sign, Species, Stance, StatusId};
+use crate::content::{CreatureId, Sign, Species, Stance};
 use crate::stats::Stat;
-use crate::test_support::{said_text, scene};
+use crate::test_support::{kobold_at, scene, status, times_said};
 use crate::world::combat::fight::Harm;
-use crate::world::magic::caster_tests::kobold_at;
 use crate::world::*;
 use std::sync::LazyLock;
 
@@ -29,10 +28,6 @@ pub(super) static FORMS: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 fn showcase() -> World {
     World::new(FORMS.clone(), "showcase", Some(1)).expect("world")
-}
-
-fn status(w: &World, id: &str) -> StatusId {
-    w.content().status_id(id).expect("a status")
 }
 
 /// The player takes on form `id`.
@@ -164,7 +159,7 @@ fn beast_body_refuses_reading() {
         target: None,
     });
     assert!(
-        said_text(&w, "You cannot read as a bear."),
+        times_said(&w, "You cannot read as a bear.") > 0,
         "{:?}",
         w.messages()
     );
