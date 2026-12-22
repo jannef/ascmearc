@@ -170,12 +170,13 @@ fn time_table(content: &Content, args: &SweepArgs) -> Result<String, String> {
             let row = rows.entry((effort.kind, effort.size)).or_default();
             row.times.push(took);
             row.attempts.push(effort.attempts);
-            if effort.fell_back() {
-                fallbacks.push(format!("- seed {seed} {id}"));
-            }
-            if let Err(e) = made {
-                row.failed += 1;
-                failures.push(format!("- seed {seed} {id}: {e}"));
+            match made {
+                Err(e) => {
+                    row.failed += 1;
+                    failures.push(format!("- seed {seed} {id}: {e}"));
+                }
+                Ok(_) if effort.fell_back() => fallbacks.push(format!("- seed {seed} {id}")),
+                Ok(_) => {}
             }
         }
     }
