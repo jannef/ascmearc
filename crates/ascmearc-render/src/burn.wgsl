@@ -1,7 +1,7 @@
 // The map console's burn mask (`Burn` in `frontend/layers.rs`), joined into the
 // console's module: `console.wgsl` asks `burn_stage` first, draws the stage's colour in place of
-// the cell where it says so, and tints the cell where it scorches. It uses `cell_hash` and
-// `hash_phase` from `noise.wgsl`.
+// the cell where it says so, and tints the cell where it scorches. It uses `level_noise`
+// from `noise.wgsl`.
 //
 // The field is one texture of full-float texels over the framebuffer: the linear colour shown
 // once the place has burnt away, and the moment it catches. A pixel reads its four nearest
@@ -122,23 +122,12 @@ fn burn_texel(t: vec2<i32>) -> vec4<f32> {
     return textureLoad(burn_field, clamp(t, vec2(0), last), 0);
 }
 
-// Value noise at `p`, 0 to 1: the hashes of the lattice's corners, eased between.
-fn burn_value(p: vec2<f32>) -> f32 {
-    let i = vec2<i32>(floor(p));
-    let f = p - floor(p);
-    let u = f * f * (3.0 - 2.0 * f);
-    let a = hash_phase(cell_hash(i));
-    let b = hash_phase(cell_hash(i + vec2(1, 0)));
-    let c = hash_phase(cell_hash(i + vec2(0, 1)));
-    let d = hash_phase(cell_hash(i + vec2(1, 1)));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
-}
-
-// Three octaves of it, 0 to 1: pieces of about one unit, with smaller bites out of their edges.
+// Three octaves of `level_noise`, 0 to 1: pieces of about one unit, with smaller bites out of
+// their edges.
 fn burn_noise(p: vec2<f32>) -> f32 {
-    return 0.5 * burn_value(p)
-        + 0.3 * burn_value(p * 2.03 + vec2(17.1, 5.3))
-        + 0.2 * burn_value(p * 4.07 + vec2(41.3, 29.9));
+    return 0.5 * level_noise(p)
+        + 0.3 * level_noise(p * 2.03 + vec2(17.1, 5.3))
+        + 0.2 * level_noise(p * 4.07 + vec2(41.3, 29.9));
 }
 
 // The scorching's tint `k` (0 to 1) of the way through it.
@@ -320,7 +309,7 @@ fn burn_shift(piece: vec2<f32>) -> vec2<f32> {
     );
     // How much of the reach a place has, 0.2 to 1: never flat (eased, not clamped), so even
     // where the stretched noise stops at its ends the edge's depth keeps changing.
-    let w = (2.0 * burn_value(piece * 1.7 + vec2(31.7, 47.9)) - 1.0) * BURN_STRETCH;
+    let w = (2.0 * level_noise(piece * 1.7 + vec2(31.7, 47.9)) - 1.0) * BURN_STRETCH;
     let reach = 0.6 + 0.4 * w / sqrt(1.0 + w * w);
     return vec2(burn_spread(x.x), burn_spread(x.y)) * reach * burn.edge;
 }

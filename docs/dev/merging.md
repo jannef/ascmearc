@@ -20,11 +20,11 @@ PR changes and every workspace crate that depends on them (`.github/scripts/affe
 CI's `What changed` job logs the set). `cargo fmt` stays workspace-wide; the orphan-snapshot
 check looks only under the crates tested.
 
-The tests run in three jobs side by side: `Core tests (only world)` and `Core tests (all but
-world)`, two halves of ascmearc-core's by one name filter and its `--skip`, and `Lints and the
-other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it fails unless
-each passed (core's may be skipped when the PR cannot affect core), then runs the orphan check over
-the snapshots all three read. When one half outgrows the other, change the filter in `ci.yml`.
+ascmearc-core's tests are built once, in `Core tests (build)`, and run in three shares by jobs that
+only fetch the binary; the modules are dealt out among them in turn. The other crates' tests are in
+`Lints and the other crates' tests`. The required `Linux (fmt, clippy, test)` only joins them: it
+fails unless each passed (core's may be skipped when the PR cannot affect core), then runs the orphan
+check over the snapshots all of them read.
 
 - A change to `Cargo.lock`, the root `Cargo.toml`, `rust-toolchain.toml`, `clippy.toml`,
   `.cargo/`, `.github/`, or `crates/workspace-hack/` runs everything.
@@ -39,7 +39,9 @@ what they read (the release configuration: what it alone checks): each is a file
 the one list. A skipped job counts as passing. The vast level, docs-check, hygiene, and language
 checks run on every PR that builds. A run on `main` takes the whole
 workspace and every job (the web build and its smoke test there only), so a break the
-filter missed shows there. Not every commit on `main` gets one: a run finishes, only the newest
+filter missed shows there. One gap is accepted (the owner, 2026-12-22): shared data that names
+something only the test world has (a unique, for example) passes on a PR and first fails on `main`,
+in the release configuration; if that happens too often, #3980 has the fix, to refuse it at load. Not every commit on `main` gets one: a run finishes, only the newest
 commit waits, and those between are `cancelled`. A red `main` is seen within two runs; the merge
 that did it is among the commits since the last run that finished green. When a crate starts reading a file outside itself and its dependencies,
 add it to the script's `read_by` list; when a job starts reading more, widen its pattern.

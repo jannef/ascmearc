@@ -182,6 +182,8 @@ fn barbed_hide_cuts_whoever_hits_in_melee() {
     w.barbed(kobold, player, AttackKind::Melee, &mut events);
     assert!(!w.state.actors.contains_key(&kobold), "it died of them");
     assert_eq!(w.player_xp(), xp);
+    w.perceive(&mut events);
+    assert_eq!(last(&w), "The kobold dies.");
     // Without the gift, nothing.
     let mut plain = born("showcase", None);
     let kobold = foe_at(&mut plain, me.step(Dir::E));

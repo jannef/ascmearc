@@ -1439,9 +1439,10 @@ impl World {
         else {
             return;
         };
-        events.push(Event::Died { actor: id, at, of });
+        let died = Event::Died { actor: id, at, of };
         self.grudges_end(id);
         if id == self.state.player {
+            self.action.death = Some(died);
             // A blow's dealer, if the player saw it (settled as the turn is perceived); a status
             // names itself instead, and no one is their own killer.
             let by = (by.filter(|&b| of.is_none() && b != id))
@@ -1456,6 +1457,7 @@ impl World {
                 cause: None,
             });
         } else {
+            events.push(died);
             // The break lines are said with the death, before what the kill earned.
             let earned = self.action.news.len();
             // An ally's kill is its master's (`ally.rs`).
@@ -1805,6 +1807,7 @@ impl World {
             let dies = (target_actor.map(|a| content.creature(a.creature).dies_arg()))
                 .unwrap_or_else(|| Arg::from(msg::combat::VERB_DIES));
             said.push(death_message(&end, dies));
+            self.action.told.push(target);
         }
         for text in said {
             self.say(text);
