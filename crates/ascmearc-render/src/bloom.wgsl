@@ -4,12 +4,14 @@
 // fainter one that a thin line barely lights but a broad glow (a fireball) does. `frame.wgsl`,
 // `fullscreen.wgsl`, and `sight.wgsl` are joined before it.
 //
-// Six kinds of pass, each one triangle over its target:
+// Three kinds of step in one compute pass (on Metal each render pass holds some 4.6 MB), each a
+// texel of its target an invocation:
 //   `bright`     the scene's overbright part, into a target of half the size;
 //   `blur`       a Gaussian along one axis: across, then down, for the tight halo at half size;
 //                then the overbright part brought to a quarter of the size, and the wide halo
 //                blurred there across and down (the frosts', `frost.rs`, too);
-//   `reduce`     the quarter-size overbright part averaged down, a sixteenth at a time;
+//   `reduce`     the quarter-size overbright part averaged down, a sixteenth at a time.
+// And three of a triangle over the target:
 //   `adapt`      the exposure (eye adaptation, `exposure.rs`), into one texel;
 //   `composite`  the screen pass: the scene times the exposure, plus the two halos, into the
 //                screen (`screen.rs`), that the frosts and the UI are then drawn over; read
@@ -58,6 +60,9 @@ struct BloomParams {
 // passes read nothing of it.
 @group(1) @binding(5) var exposure: texture_2d<f32>;
 
+// `bright`, `blur`, `reduce`: the target.
+@group(2) @binding(0) var halo_out: texture_storage_2d<rgba16float, write>;
+
 // `composite`'s LOS mask (group 2, `SightParams` in `bytes.rs`): the map console's clip, its
 // cell (0, 0)'s top-left corner, and its cell size, in pixels; and the map's light flags.
 struct SightParams {
@@ -92,17 +97,17 @@ fn overbright(color: vec3<f32>) -> vec3<f32> {
 // The scene's overbright part at half size: each texel the mean of its four scene pixels, each
 // taken over the threshold first (a glyph's stroke is a pixel wide: averaged first, it would
 // fall under the threshold and glow nothing).
-@fragment
-fn bright(in: VertexOutput) -> @location(0) vec4<f32> {
+@compute @workgroup_size(8, 8)
+fn bright(@builtin(global_invocation_id) id: vec3<u32>) {
     let last = vec2<i32>(textureDimensions(scene)) - vec2(1);
-    let p = vec2<i32>(in.position.xy) * 2;
+    let p = vec2<i32>(id.xy) * 2;
     var sum = vec3(0.0);
     for (var y = 0; y < 2; y++) {
         for (var x = 0; x < 2; x++) {
             sum += overbright(textureLoad(scene, min(p + vec2(x, y), last), 0).rgb);
         }
     }
-    return vec4(sum * 0.25, 1.0);
+    textureStore(halo_out, id.xy, vec4(sum * 0.25, 1.0));
 }
 
 // A Gaussian along `params.step`, its weights summing to 1. The taps beside the centre are
@@ -115,9 +120,9 @@ fn weight(i: i32) -> f32 {
     return exp(-0.5 * x * x);
 }
 
-@fragment
-fn blur(in: VertexOutput) -> @location(0) vec4<f32> {
-    let uv = in.position.xy * params.texel;
+@compute @workgroup_size(8, 8)
+fn blur(@builtin(global_invocation_id) id: vec3<u32>) {
+    let uv = (vec2<f32>(id.xy) + 0.5) * params.texel;
     let reach = i32(params.reach);
     var sum = textureSampleLevel(halo, halo_sampler, uv, 0.0).rgb;
     var total = 1.0;
@@ -130,15 +135,15 @@ fn blur(in: VertexOutput) -> @location(0) vec4<f32> {
             + textureSampleLevel(halo, halo_sampler, uv - offset, 0.0).rgb);
         total += 2.0 * w;
     }
-    return vec4(sum / total, 1.0);
+    textureStore(halo_out, id.xy, vec4(sum / total, 1.0));
 }
 
 // The exposure's measure, a step of it: each texel the mean of the four by four texels under
 // it, in four linear-filtered samples (`params.step` one source texel). Run until the target is
 // at most `REDUCED` (`exposure.rs`) a side.
-@fragment
-fn reduce(in: VertexOutput) -> @location(0) vec4<f32> {
-    let uv = in.position.xy * params.texel;
+@compute @workgroup_size(8, 8)
+fn reduce(@builtin(global_invocation_id) id: vec3<u32>) {
+    let uv = (vec2<f32>(id.xy) + 0.5) * params.texel;
     var sum = vec3(0.0);
     for (var y = -1; y <= 1; y += 2) {
         for (var x = -1; x <= 1; x += 2) {
@@ -146,7 +151,7 @@ fn reduce(in: VertexOutput) -> @location(0) vec4<f32> {
             sum += textureSampleLevel(halo, halo_sampler, at, 0.0).rgb;
         }
     }
-    return vec4(sum * 0.25, 1.0);
+    textureStore(halo_out, id.xy, vec4(sum * 0.25, 1.0));
 }
 
 // Eye adaptation (`exposure.rs`, whose constants and functions these mirror): the exposure

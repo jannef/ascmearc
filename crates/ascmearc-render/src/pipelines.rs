@@ -21,7 +21,8 @@ use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
 use super::shaders;
 use std::cell::OnceCell;
 use wgpu::{
-    BindGroupLayout, BindGroupLayoutEntry, BindingType, RenderPipeline, ShaderStages, TextureFormat,
+    BindGroupLayout, BindGroupLayoutEntry, BindingType, ComputePipeline, RenderPipeline,
+    ShaderStages, TextureFormat,
 };
 
 /// A free glyph's attributes, by shader location (`free_glyph.wgsl`'s `Instance`), as
@@ -92,6 +93,7 @@ pub(super) struct Pipelines {
     pub particles_layout: BindGroupLayout,
     pub tint_layout: BindGroupLayout,
     pub bloom_layout: BindGroupLayout,
+    pub halo_layout: BindGroupLayout,
     /// Bloom's screen pass's third group: the LOS mask (`sight.wgsl`).
     pub sight_layout: BindGroupLayout,
     pub frost_layout: BindGroupLayout,
@@ -116,11 +118,11 @@ pub(super) struct Pipelines {
     /// The scene's pipelines, at the scene's samples a pixel, and their shaders.
     pub scenes: Scenes,
     modules: SceneModules,
-    /// Bloom's passes: into the smaller targets, the exposure's two, the screen pass, and the
-    /// last into the output.
-    pub bright: RenderPipeline,
-    pub blur: RenderPipeline,
-    pub reduce: RenderPipeline,
+    /// Bloom's compute steps into the smaller targets, and its passes: the exposure, the screen
+    /// pass, and the last into the output.
+    pub bright: ComputePipeline,
+    pub blur: ComputePipeline,
+    pub reduce: ComputePipeline,
     pub adapt: RenderPipeline,
     pub composite: RenderPipeline,
     pub present: RenderPipeline,
@@ -154,6 +156,8 @@ pub(super) const MODS_FORMAT: TextureFormat = TextureFormat::Rgba16Float;
 const V: ShaderStages = ShaderStages::VERTEX;
 const F: ShaderStages = ShaderStages::FRAGMENT;
 const VF: ShaderStages = ShaderStages::VERTEX_FRAGMENT;
+const C: ShaderStages = ShaderStages::COMPUTE;
+const FC: ShaderStages = F.union(C);
 
 const fn entry(binding: u32, visibility: ShaderStages, ty: BindingType) -> BindGroupLayoutEntry {
     BindGroupLayoutEntry {
@@ -349,13 +353,24 @@ pub(super) const TINT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F)];
 
 /// `bloom.wgsl`.
 pub(super) const BLOOM_ENTRIES: &[BindGroupLayoutEntry] = &[
-    uniform(0, F),
-    texels(1, F),
-    filtered(2, F),
-    sampler(3, F),
+    uniform(0, FC),
+    texels(1, FC),
+    filtered(2, FC),
+    sampler(3, FC),
     filtered(4, F),
     texels(5, F),
 ];
+
+/// The target of a compute step of `bloom.wgsl`, group 2.
+pub(super) const HALO_ENTRIES: &[BindGroupLayoutEntry] = &[entry(
+    0,
+    C,
+    BindingType::StorageTexture {
+        access: wgpu::StorageTextureAccess::WriteOnly,
+        format: HDR_FORMAT,
+        view_dimension: wgpu::TextureViewDimension::D2,
+    },
+)];
 
 /// `sight.wgsl` in bloom's screen pass (`composite`), group 2.
 pub(super) const SIGHT_ENTRIES: &[BindGroupLayoutEntry] = &[uniform(0, F), rows(1, F)];
@@ -677,6 +692,7 @@ impl Pipelines {
         let particles_layout = layout("particles", PARTICLES_ENTRIES);
         let tint_layout = layout("tint", TINT_ENTRIES);
         let bloom_layout = layout("bloom", BLOOM_ENTRIES);
+        let halo_layout = layout("halo", HALO_ENTRIES);
         let sight_layout = layout("sight", SIGHT_ENTRIES);
         let frost_layout = layout("frost", FROST_ENTRIES);
         let modulate_layout = layout("light modulation", MODULATE_ENTRIES);
@@ -716,6 +732,21 @@ impl Pipelines {
             pipeline(device, &frame_layout, &recipe, format, None, 1)
         };
         let pass = |label: &str, fragment: &str, format| pass_after(label, fragment, format, None);
+        let halo_steps = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+            label: Some("halo"),
+            bind_group_layouts: &[Some(&frame_layout), Some(&bloom_layout), Some(&halo_layout)],
+            immediate_size: 0,
+        });
+        let step = |entry: &str| {
+            device.create_compute_pipeline(&wgpu::ComputePipelineDescriptor {
+                label: Some(entry),
+                layout: Some(&halo_steps),
+                module: &bloom_module,
+                entry_point: Some(entry),
+                compilation_options: wgpu::PipelineCompilationOptions::default(),
+                cache: None,
+            })
+        };
         // Over the screen pass's result, at one sample a pixel.
         let screen = |label: &str, layer: &BindGroupLayout, module: &wgpu::ShaderModule| {
             let recipe = Recipe {
@@ -829,9 +860,9 @@ impl Pipelines {
         let scenes = Scenes::new(device, (&layouts, &modules), output, samples);
         Self {
             scenes,
-            bright: pass("bloom bright", "bright", HDR_FORMAT),
-            blur: pass("bloom blur", "blur", HDR_FORMAT),
-            reduce: pass("exposure reduce", "reduce", HDR_FORMAT),
+            bright: step("bright"),
+            blur: step("blur"),
+            reduce: step("reduce"),
             adapt: pass("exposure adapt", "adapt", EXPOSURE_FORMAT),
             composite: pass_after(
                 "bloom composite",
@@ -850,6 +881,7 @@ impl Pipelines {
             particles_layout,
             tint_layout,
             bloom_layout,
+            halo_layout,
             sight_layout,
             frost_layout,
             modulate_layout,
