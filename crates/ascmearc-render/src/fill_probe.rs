@@ -35,7 +35,7 @@ use super::particles::ParticleLayer;
 use super::pipelines::HDR_FORMAT;
 use super::solid::SolidField;
 use super::store::{Texels, Uniform};
-use super::{Multisampled, bloom};
+use super::{Multisampled, begin, bloom};
 use ascmearc_engine::{EmitterRow, KindRow, ParticleParams, Particles, particles};
 use std::collections::VecDeque;
 use std::sync::{Arc, OnceLock};
@@ -345,15 +345,12 @@ impl FillProbe {
         let device = &gpu.device;
         let mut encoder = device.create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
         {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("fill probe"),
-                color_attachments: &[Some(Multisampled::attachment(
-                    self.samples.as_ref(),
-                    &self.target,
-                ))],
-                ..Default::default()
-            });
-            pass.set_bind_group(0, &self.frame_group, &[]);
+            let mut pass = begin(
+                &mut encoder,
+                "fill probe",
+                Multisampled::attachment(self.samples.as_ref(), &self.target),
+                &self.frame_group,
+            );
             for _ in 0..layers {
                 self.layer.draw(&mut pass, pipeline, &self.group, false);
             }

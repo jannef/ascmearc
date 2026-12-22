@@ -128,6 +128,10 @@ impl CombatPower for Catch {
     }
 
     fn act(&self, world: &mut World, on: &mut Situation, events: &mut Vec<Event>) {
+        // Negated for nothing (`negate.rs`), it needs no catching.
+        if !on.blow.is_some_and(|b| b.strike.is_hit()) {
+            return;
+        }
         let noun = on.made.with.map_or_else(
             || fight::word("missile"),
             |o| Phrase::id(format!("object:{}", world.content.object(o).id)),

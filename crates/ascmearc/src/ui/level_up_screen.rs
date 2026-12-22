@@ -1,8 +1,7 @@
 //! The level-up screen: it opens by itself at the end of the turn in which a level came
 //! (`screens::on_level_up`; the death screen wins) and walks that level's choices, one step at a
-//! time, skipping steps with nothing to choose: the **skill rolls** (the trained skills, then the
-//! weapon skills and fighting styles held, under the Skills screen's headings, then the spells
-//! known below the top value under the Magic page's "Spells", each with its value and its meter),
+//! time, skipping steps with nothing to choose: the **skill rolls** (the Skills screen's
+//! rows, [`super::skill_rows`], but a spell at the top value, each with its value and its meter),
 //! then a **free pick** of the level's free talent (a dwarf's Sworn foe,
 //! `PerceptionView::free_talents`), then a **bonus pick** of the class's trees, then the level's
 //! **talent** (the talents that may be taken now, grouped by tree). Each step is the one paged list
@@ -16,7 +15,7 @@
 //! are one sequence: the frame names the level whose choices are shown, and the levels after it.
 //!
 //! **Numbers on the skill-roll step** (the owner, 2026-10-27): each skill shows the dice a
-//! roll on it adds (`2d4+1`; `+1` where no mark counts), the description below explains
+//! roll on it adds (`2d4`; `+1` where no mark counts), the description below explains
 //! them (the marks, those the value takes, and the character's affinity for the skill with
 //! what gives it), and a line names where the level's rolls come from (class, race, Intelligence, talents). The dice are the rule's own
 //! (`ascmearc_core::world::skill_roll`), never pre-rolled: the roll is drawn when the skill is
@@ -25,15 +24,14 @@
 use super::menu::{ESC_BACK, Nav, Panel, Press, truncated, wrap};
 use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
+use super::skill_rows::skill_rows;
 use super::skills_screen::meter;
-use super::text::{label, level_up_screen as T, magic_screen, ui, ui_with, word};
+use super::text::{label, level_up_screen as T, ui, ui_with, word};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
 use ascmearc_core::Action;
-use ascmearc_core::content::{Section, TreeId};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::perception::PerceptionView;
-use ascmearc_core::skills::MAX_VALUE;
 use ascmearc_core::world::{Affinity, RollCount, SkillRoll};
 
 /// Width of the panel.
@@ -56,18 +54,6 @@ enum Step {
     Bonus,
     /// The level's talent pick.
     Talent,
-}
-
-/// How the list groups its rows: the skills, the weapon skills, and the fighting styles each under
-/// a header (the Skills screen's sections), the spells under the Magic page's, talents by tree.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum Group {
-    Skills,
-    Weapons,
-    Armour,
-    Styles,
-    Spells,
-    Tree(TreeId),
 }
 
 /// One row: a skill to roll, a talent to take, or one of a talent's choices.
@@ -95,9 +81,9 @@ pub struct LevelUpScreen {
     /// On the skill-roll step: where a level's rolls come from ("Each level gives you 3 skill
     /// rolls: 2 from your class, 1 from Intelligence.").
     sources: Option<String>,
-    entries: PagedList<Entry, Group>,
+    entries: PagedList<Entry>,
     /// A talent's choices, listed in the talents' place: its name and the list.
-    choosing: Option<(String, PagedList<Entry, Group>)>,
+    choosing: Option<(String, PagedList<Entry>)>,
     /// Why the screen stays: shown in place of the description until the next press.
     notice: Option<String>,
 }
@@ -175,36 +161,14 @@ impl LevelUpScreen {
             screen.sources = roll_sources(view.roll_count());
         }
         let book = content.talents();
-        let items: Vec<(Group, Entry)> = match screen.step {
-            Step::Rolls => (view.own_skills().iter())
-                .map(|s| {
-                    let def = content.skill(s.skill);
-                    let roll = view.skill_roll(s.skill);
-                    let dice = roll.map_or_else(String::new, |r| r.dice.to_string());
-                    let explained = roll.map_or_else(String::new, |r| explain_roll(&r));
-                    let entry = Entry {
-                        name: label(content.skill_phrase(s.skill)),
-                        detail: format!("{:>3}  {}  {dice}", s.value, meter(s.progress)),
-                        description: format!(
-                            "{explained} {}",
-                            super::text::description("skill", &def.id)
-                        )
-                        .trim()
-                        .to_string(),
-                        action: Some(Action::Advance(def.id.clone())),
-                        choices: Vec::new(),
-                    };
-                    (Group::Skills, entry)
-                })
-                .chain(weapon_rolls(view))
-                .chain(spell_rolls(view))
-                .collect(),
+        screen.entries = match screen.step {
+            Step::Rolls => PagedList::nested(rolls(view)),
             Step::Free | Step::Bonus | Step::Talent => {
                 let trees = (screen.step == Step::Bonus)
                     .then(|| view.bonus_trees())
                     .flatten();
                 let free = (screen.step == Step::Free).then(|| view.free_talents());
-                (view.talents().into_iter())
+                let items = (view.talents().into_iter())
                     .filter(|t| !t.openings.is_empty())
                     .filter(|t| trees.as_ref().is_none_or(|trees| trees.contains(&t.tree)))
                     .filter(|t| free.as_ref().is_none_or(|free| free.contains(&t.id)))
@@ -242,30 +206,23 @@ impl LevelUpScreen {
                             action,
                             choices,
                         };
-                        (Group::Tree(t.tree), entry)
+                        (t.tree, entry)
                     })
-                    .collect()
+                    .collect();
+                PagedList::grouped(items, |tree| label(content.tree_phrase(tree)))
             }
         };
-        screen.entries = PagedList::grouped(items, |group| match group {
-            Group::Skills => ui(T::SKILLS),
-            Group::Weapons => ui(T::WEAPONS),
-            Group::Armour => ui(T::ARMOUR),
-            Group::Styles => ui(T::STYLES),
-            Group::Spells => ui(magic_screen::SPELLS),
-            Group::Tree(tree) => label(content.tree_phrase(tree)),
-        });
         screen
     }
 
     /// The list shown: a talent's choices while they are listed, else the step's.
-    fn list(&self) -> &PagedList<Entry, Group> {
+    fn list(&self) -> &PagedList<Entry> {
         self.choosing
             .as_ref()
             .map_or(&self.entries, |(_, list)| list)
     }
 
-    fn list_mut(&mut self) -> &mut PagedList<Entry, Group> {
+    fn list_mut(&mut self) -> &mut PagedList<Entry> {
         match &mut self.choosing {
             Some((_, list)) => list,
             None => &mut self.entries,
@@ -300,7 +257,6 @@ impl LevelUpScreen {
             return ScreenAction::Act(action);
         }
         // One group, headed by the talent's name.
-        let group = Group::Skills;
         let items = (entry.choices.iter())
             .map(|(name, action)| {
                 let choice = Entry {
@@ -310,7 +266,7 @@ impl LevelUpScreen {
                     action: Some(action.clone()),
                     choices: Vec::new(),
                 };
-                (group, choice)
+                ((), choice)
             })
             .collect();
         let title = entry.name.clone();
@@ -397,57 +353,24 @@ impl LevelUpScreen {
     }
 }
 
-/// The roll-step rows of the weapon skills and fighting styles the player holds, in the
-/// table's order: each with its value, meter, and dice, as a skill's; a letter spends a roll on
-/// it (`advance:long_blades`).
-fn weapon_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
-    let content = view.content();
-    let table = content.weapon_skills();
-    (view.own_weapon_skills_held().iter())
-        .map(|s| {
-            let def = table.skill(s.skill);
-            let roll = view.weapon_skill_roll(s.skill);
-            let dice = roll.map_or_else(String::new, |r| r.dice.to_string());
-            let group = match def.role.section() {
-                Section::Styles => Group::Styles,
-                Section::Armour => Group::Armour,
-                Section::Weapons => Group::Weapons,
-            };
+/// The roll step's rows, each with its path: every skill, weapon skill, style, and spell a roll may
+/// go to ([`skill_rows`]), with its value, meter, and dice; a letter spends a roll on it
+/// (`advance:stealth`).
+fn rolls(view: &PerceptionView<'_>) -> Vec<(Vec<String>, Entry)> {
+    (skill_rows(view).into_iter())
+        .filter_map(|row| {
+            let roll = row.roll?;
+            let (value, meter) = (row.value, meter(row.progress));
             let entry = Entry {
-                name: label(content.weapon_skill_phrase(s.skill)),
-                detail: format!("{:>3}  {}  {dice}", s.value, meter(s.progress)),
-                description: roll.map_or_else(String::new, |r| explain_roll(&r)),
-                action: Some(Action::Advance(def.id.clone())),
+                name: format!("{:indent$}{}", "", row.name(), indent = row.indent()),
+                detail: format!("{value:>3}  {meter}  {}", roll.dice),
+                description: format!("{} {}", explain_roll(&roll), row.description)
+                    .trim()
+                    .to_string(),
+                action: Some(Action::Advance(row.id)),
                 choices: Vec::new(),
             };
-            (group, entry)
-        })
-        .collect()
-}
-
-/// The roll-step rows of the spells the player knows below the top value, in the Magic
-/// page's order: each with its value, meter, and dice, as a skill's; a letter spends a roll on
-/// it (`advance:fireball`).
-fn spell_rolls(view: &PerceptionView<'_>) -> Vec<(Group, Entry)> {
-    let content = view.content();
-    (view.own_spells().into_iter())
-        .filter_map(|spell| {
-            let def = content.spell_of(spell)?;
-            let known = view.own_spell(spell)?;
-            if u16::from(known.value) >= MAX_VALUE {
-                return None;
-            }
-            let roll = view.spell_roll(spell);
-            let dice = roll.map_or_else(String::new, |r| r.dice.to_string());
-            let progress = view.own_spell_progress(spell).unwrap_or(0);
-            let entry = Entry {
-                name: label(content.spell_phrase(def)),
-                detail: format!("{:>3}  {}  {dice}", known.value, meter(progress)),
-                description: roll.map_or_else(String::new, |r| explain_roll(&r)),
-                action: Some(Action::Advance(def.id.clone())),
-                choices: Vec::new(),
-            };
-            Some((Group::Spells, entry))
+            Some((row.path, entry))
         })
         .collect()
 }

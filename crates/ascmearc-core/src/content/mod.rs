@@ -300,7 +300,7 @@ mod world_data_tests;
 pub use action::{
     ActionCosts, ActionKind, BASE_TURN, COSTS, NORMAL_COST, Shields, WeaponTier, WeaponTiers, price,
 };
-pub use affinity::{AFFINITY, Affinities, Learnt, SkillGroup, SkillRef};
+pub use affinity::{AFFINITY, Affinities, AffinityGroup, Learnt, SkillRef};
 pub use affix::{
     AffixDef, AffixKind, Affixes, Effect, Group, ItemKind, MAX_HINDRANCE, MAX_ITEM_LEVEL,
     MAX_SPEED, Rarity, Tier,
@@ -496,7 +496,7 @@ pub use seal::{SealGate, SealMark, SealRules, SealScope, SealStone, Seals};
 pub use search::{PassiveSearch, SEARCH_TURNS, SearchRules, Secret, secret_look};
 pub use shop::{Keeper, MAX_FAVOUR, MOST_FAVOUR, ShopDef, ShopId, ShopPlan, Shops};
 pub use size::{MEDIUM, SizeDef};
-pub use skill::{OptionalSkill, SkillBook, SkillDef};
+pub use skill::{OptionalSkill, SkillBook, SkillDef, SkillGroup};
 pub use sky::{
     IndoorLight, MOON_DISTANCE, MOON_INCLINATION, MoonDef, PHASE_ONE, STANDARD_SIZE, SkyDef,
 };

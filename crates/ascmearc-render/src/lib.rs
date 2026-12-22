@@ -87,7 +87,7 @@ use exposure_watch::ExposureWatch;
 use fill_probe::FillProbe;
 use frost::Frosts;
 use particles::ParticleLayer;
-use pipelines::Pipelines;
+use pipelines::{Layer, Pipelines};
 use screen::Screen;
 use solid::SolidField;
 use store::{Growing, Rows, Texels, Uniform};
@@ -221,17 +221,41 @@ pub struct Renderer {
     multisampling: Multisampling,
 }
 
-/// A colour attachment that starts from black.
-fn attachment(view: &wgpu::TextureView) -> wgpu::RenderPassColorAttachment<'_> {
+/// What a target starts from: black, white, or what is there.
+const BLACK: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::BLACK);
+const WHITE: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Clear(wgpu::Color::WHITE);
+const KEPT: wgpu::LoadOp<wgpu::Color> = wgpu::LoadOp::Load;
+
+/// A colour attachment that starts from `load`.
+fn attachment(
+    view: &wgpu::TextureView,
+    load: wgpu::LoadOp<wgpu::Color>,
+) -> wgpu::RenderPassColorAttachment<'_> {
     wgpu::RenderPassColorAttachment {
         view,
         depth_slice: None,
         resolve_target: None,
         ops: wgpu::Operations {
-            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+            load,
             store: wgpu::StoreOp::Store,
         },
     }
+}
+
+/// A pass into `target`, with the frame's group bound.
+fn begin<'a>(
+    encoder: &'a mut wgpu::CommandEncoder,
+    label: &str,
+    target: wgpu::RenderPassColorAttachment<'_>,
+    frame: &BindGroup,
+) -> wgpu::RenderPass<'a> {
+    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+        label: Some(label),
+        color_attachments: &[Some(target)],
+        ..Default::default()
+    });
+    pass.set_bind_group(0, frame, &[]);
+    pass
 }
 
 /// The texture the scene's pass draws into, of several samples a pixel (the frame's
@@ -288,9 +312,9 @@ impl Multisampled {
         target: &'a wgpu::TextureView,
     ) -> wgpu::RenderPassColorAttachment<'a> {
         let Some(samples) = samples else {
-            return attachment(target);
+            return attachment(target, BLACK);
         };
-        let mut color = attachment(&samples.view);
+        let mut color = attachment(&samples.view, BLACK);
         color.resolve_target = Some(target);
         color.ops.store = wgpu::StoreOp::Discard;
         color
@@ -556,7 +580,7 @@ impl Renderer {
     fn resample(&mut self, multisampling: Multisampling) {
         self.multisampling = multisampling;
         let samples = multisampling.samples();
-        (self.pipelines).resample(&self.gpu.device, self.output, samples);
+        self.pipelines.resample(samples);
         self.samples = None;
         if self.probe.is_some() {
             self.measure_fill();
@@ -585,7 +609,7 @@ impl Renderer {
     /// ([`InputEvent::FillMeasured`](ascmearc_engine::InputEvent::FillMeasured)).
     pub fn fill_measured(&mut self, dt: std::time::Duration) -> Option<Option<f32>> {
         let probe = self.probe.as_mut()?;
-        let pipeline = self.pipelines.scenes.particles.get(probe.hdr());
+        let pipeline = (self.pipelines).scene(Layer::Particles, LightMode::Basic, probe.hdr());
         let answer = probe.step(&self.gpu, pipeline, dt);
         if answer.is_some() {
             self.probe = None;
@@ -691,7 +715,7 @@ impl Renderer {
     /// the surface's size (`frontend/layers.rs`): the frames before that have nothing laid out.
     pub fn draw(&mut self, target: &wgpu::TextureView, size: [u32; 2]) {
         if std::mem::replace(&mut self.all, true) {
-            self.pipelines.scenes.build();
+            self.pipelines.build();
         }
         let screen = size.map(|side| side as f32);
         (self.frame_params).write(&self.gpu, &bytes::frame(screen, self.time));
@@ -780,37 +804,24 @@ impl Renderer {
                 (None, None, Some(screen)) => &screen.view,
                 (None, None, None) => target,
             };
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("scene"),
-                color_attachments: &[Some(Multisampled::attachment(samples, scene))],
-                ..Default::default()
-            });
-            pass.set_bind_group(0, &self.frame_group, &[]);
-            let pipelines = &self.pipelines.scenes;
+            let scene = Multisampled::attachment(samples, scene);
+            let mut pass = begin(&mut encoder, "scene", scene, frame);
+            let mode = self.compose.mode;
+            let pipeline = |layer| pipelines.scene(layer, mode, hdr);
             let (glow, glows) = (&groups.glow, (&self.glow_instances, bytes::GLOW_INSTANCE));
-            let p = pipelines;
-            let (map_console, free_glyphs, particles) = match self.compose.mode {
-                LightMode::Dynamic => (&p.console_dynamic, &p.glyphs_dynamic, &p.particles_dynamic),
-                LightMode::Basic => (&p.console, &p.glyphs, &p.particles),
-                // The free glyphs and the particles are lit a vertex at a time: as in basic light.
-                LightMode::Flat => (&p.console_flat, &p.glyphs, &p.particles),
-            };
-            cover(&mut pass, map_console.get(hdr), &groups.map);
+            cover(&mut pass, pipeline(Layer::Console), &groups.map);
             // The map's painted highlights over it, a quad a shiny cell; flat light has none.
-            let sheens = match self.compose.mode {
-                LightMode::Dynamic => Some(&p.sheens_dynamic),
-                LightMode::Basic => Some(&p.sheens),
-                LightMode::Flat => None,
-            };
-            if let (Some(sheens), Some(shiny)) = (sheens, self.map.shiny.slice()) {
-                pass.set_pipeline(sheens.get(hdr));
+            if mode != LightMode::Flat
+                && let Some(shiny) = self.map.shiny.slice()
+            {
+                pass.set_pipeline(pipeline(Layer::Sheens));
                 pass.set_vertex_buffer(0, shiny);
                 pass.draw(0..4, 0..(self.map.shiny.len() / 8) as u32);
             }
-            quads(&mut pass, p.halos.get(hdr), glow, glows, 0..u32::MAX);
+            quads(&mut pass, pipeline(Layer::Halos), glow, glows, 0..u32::MAX);
             // The particles about the free glyphs' first part: the layer `under` beneath it
             // (and so beneath the creatures), the layer `over` above it and under the rest.
-            let (glyph, particle) = (free_glyphs.get(hdr), particles.get(hdr));
+            let (glyph, particle) = (pipeline(Layer::Glyphs), pipeline(Layer::Particles));
             let glyphs = &groups.glyphs;
             let instances = (&self.glyph_instances, bytes::GLYPH_INSTANCE);
             let (specks, split) = (&groups.particles, self.glyph_split);
@@ -818,12 +829,13 @@ impl Renderer {
             quads(&mut pass, glyph, glyphs, instances, 0..split);
             (self.particles).draw(&mut pass, particle, specks, true);
             quads(&mut pass, glyph, glyphs, instances, split..u32::MAX);
-            quads(&mut pass, p.glints.get(hdr), glow, glows, 0..u32::MAX);
+            quads(&mut pass, pipeline(Layer::Glints), glow, glows, 0..u32::MAX);
             for (_, tint) in self.tints.iter().take(self.post.tints.len()) {
-                cover(&mut pass, pipelines.tint.get(hdr), tint);
+                cover(&mut pass, pipeline(Layer::Tint), tint);
             }
             if !hdr {
-                cover(&mut pass, pipelines.console.get(hdr), &groups.ui);
+                let ui = pipelines.scene(Layer::Console, LightMode::Basic, hdr);
+                cover(&mut pass, ui, &groups.ui);
             }
         }
         if let Some(screen) = screen {
@@ -848,18 +860,8 @@ impl Renderer {
             // The UI over the screen pass's result and the frosts: the exposure dims none of
             // it, no halo is drawn from it, and no frost blurs it.
             {
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("ui"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Load,
-                            store: wgpu::StoreOp::Store,
-                        },
-                        ..attachment(&screen.view)
-                    })],
-                    ..Default::default()
-                });
-                pass.set_bind_group(0, &self.frame_group, &[]);
+                let screen = attachment(&screen.view, KEPT);
+                let mut pass = begin(&mut encoder, "ui", screen, frame);
                 cover(&mut pass, &self.pipelines.ui, &groups.ui);
             }
             screen.present(&self.pipelines, &mut encoder, &self.frame_group, target);

@@ -1,0 +1,33 @@
+---
+source: crates/ascmearc/src/ui/screen_snapshots.rs
+expression: shown
+---
+┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
+│                                                                                                 │
+│ Magic                                                                                           │
+│ > Concentration       8  ────                                                                   │
+│ Body                                                                                            │
+│   Athletics          23  ────                                                                   │
+│   Balance             8  ────                                                                   │
+│   Swim               18  ────                                                                   │
+│ Senses                                                                                          │
+│   Spot               10  ────                                                                   │
+│ People                                                                                          │
+│   Intimidate          8  ────                                                                   │
+│ Wilds                                                                                           │
+│   Heal                6  ────                                                                   │
+│ Weapons                                                                                         │
+│   Long blades        20  ────                                                                   │
+│   Spears              1  ────                                                                   │
+│ Armour                                                                                          │
+│   Light armour       20  ────                                                                   │
+│   Heavy armour       10  ────                                                                   │
+│ Fighting styles                • in use                                                         │
+│   Sword and Board    10  ────  •                                                                │
+│                                                                                                 │
+│ Keeping your mind on the task, whatever happens around you: your mana comes back faster, and    │
+│ your pool runs a little deeper.                                                                 │
+│ The meter is your next roll's size; it falls as the skill itself rises.                         │
+│                                                                                                 │
+│ ↑↓ choose   A or Esc close                                                                      │
+└─ 1 Character · 2 Inventory · 3 Equipment · 4 Skills · 5 Magic · 6 Quests · 7 Talents · 8 Story ─┘

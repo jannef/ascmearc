@@ -291,10 +291,8 @@ impl World {
             self.state.actors.key(attacker),
             self.state.actors.key(target)
         );
-        let blow = combat::strike_with(profile, against, &mut rng, lucky);
-        // What turns a hit into nothing comes first, before anything the hit costs or causes: a
-        // unique armour's Negate (`negate.rs`), for nothing, then what the target pays for.
-        let mut blow = self.negated(target, blow);
+        // What turns a hit into nothing comes first, before anything the hit costs or causes.
+        let mut blow = combat::strike_with(profile, against, &mut rng, lucky);
         if blow.strike.is_hit() {
             let averted = self.trigger(on.target_at(Moments::AVERT, blow), events);
             blow = averted.unwrap_or(blow);
@@ -443,8 +441,6 @@ impl World {
             }
             let kill = Moments::on(Trigger::Kill);
             self.trigger(on.attacker_at(kill, blow), events);
-            // A roaring weapon's kill frightens the foes who see it (`roar.rs`).
-            self.roar(attacker, on.made, events);
             // A sneak attack that kills: Vanishing act (`thief.rs`).
             if found.unseen {
                 self.vanishing_act(attacker, events);

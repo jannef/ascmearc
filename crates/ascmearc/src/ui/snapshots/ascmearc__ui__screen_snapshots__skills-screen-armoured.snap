@@ -5,34 +5,34 @@ expression: shown
  You are burdened.
  An iron helm does not go there.
 
-
       ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
       │                                                                                                 │
-      │ Skills                                                                                          │
-      │ > Abjuration         20  ────                                                                   │
+      │ Magic                                                                                           │
+      │ > Spellcraft          7  ────                                                                   │
+      │     Abjuration       20  ────                                                                   │
+      │     Conjuration       7  ────                                                                   │
       │   Concentration      19  ────                                                                   │
-      │   Conjuration         7  ────                                                                   │
       │   Decipher script    11  ────                                                                   │
+      │ Body                                                                                            │
+      │   Swim                3  ────                                                                   │
+      │ Senses                                                                                          │
+      │   Spot                8  ────                                                                   │
+      │ People                                                                                          │
+      │   Intimidate         19  ────                                                                   │
+      │ Wilds                                                                                           │
       │   Handle animal      11  ────                                                                   │
       │   Heal                9  ────                                                                   │
-      │   Intimidate         19  ────                                                                   │
-      │   Spellcraft          7  ────                                                                   │
-      │   Spot                8  ────                                                                   │
-      │   Swim                3  ────                                                                   │
-      │                                                                                                 │
       │ Weapons                                                                                         │
       │   Long blades        20  ────                                                                   │
       │   Shield bashing     10  ────                                                                   │
-      │                                                                                                 │
       │ Armour                                                                                          │
       │   Light armour       10  ────                                                                   │
       │   Heavy armour       10  ────                                                                   │
-      │                                                                                                 │
       │ Fighting styles                • in use                                                         │
       │   Sword and Board    10  ────  •                                                                │
       │   Battle caster      10  ────  •                                                                │
       │                                                                                                 │
-      │ Spells that ward: undead turned away, and hexes undone.                                         │
+      │ Understanding spells: how they are woven and what they do.                                      │
       │                                                                                                 │
       │ The meter is your next roll's size; it falls as the skill itself rises.                         │
       │                                                                                                 │

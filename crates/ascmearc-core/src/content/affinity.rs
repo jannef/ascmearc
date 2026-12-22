@@ -27,12 +27,12 @@ pub const AFFINITY: RangeInclusive<i32> = -4..=6;
 pub enum Learnt {
     Skill(SkillId),
     Weapon(WeaponSkillId),
-    Group(SkillGroup),
+    Group(AffinityGroup),
 }
 
 /// A group of skills an affinity may name; it adds to those of the skills in it.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SkillGroup {
+pub enum AffinityGroup {
     /// Every skill, weapon skill, and style.
     All,
     /// The weapons held in a hand, bare hands, and shield bashing.
@@ -46,7 +46,7 @@ pub enum SkillGroup {
     Schools,
 }
 
-impl SkillGroup {
+impl AffinityGroup {
     pub const ALL: [Self; 6] = [
         Self::All,
         Self::Melee,
@@ -94,7 +94,7 @@ impl Affinities {
             let learnt = (content.skill_id(name).map(Learnt::Skill))
                 .or_else(|| content.weapon_skills.id(name).map(Learnt::Weapon))
                 .or_else(|| {
-                    let group = SkillGroup::ALL.into_iter().find(|g| g.id() == name);
+                    let group = AffinityGroup::ALL.into_iter().find(|g| g.id() == name);
                     group.map(Learnt::Group)
                 })
                 .ok_or_else(|| format!("affinity: unknown skill `{name}`"))?;
@@ -133,8 +133,8 @@ impl Affinities {
                 group.holds_weapon(content.weapon_skills().skill(of))
             }
             (Learnt::Group(group), SkillRef::Skill(of)) => match group {
-                SkillGroup::All => true,
-                SkillGroup::Schools => {
+                AffinityGroup::All => true,
+                AffinityGroup::Schools => {
                     let benefits = &content.skill(of).benefits;
                     benefits.iter().any(|b| b.effect == Effect::School)
                 }

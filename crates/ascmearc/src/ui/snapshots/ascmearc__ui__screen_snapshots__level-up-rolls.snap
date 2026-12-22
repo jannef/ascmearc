@@ -6,18 +6,20 @@ expression: shown
  You gain 461 experience (dev). You feel more experienced. Welcome to level 3.
 
 
-
-
             ┌─ Level 2 · Skill rolls 3 ────────────────────────────────────────────────┐
             │                                                                          │
-            │ Skills                                                                   │
-            │ > a  Athletics         23  ────  +1                                      │
-            │   b  Balance            8  ────  +1                                      │
-            │   c  Concentration      8  ────  +1                                      │
-            │   d  Heal               6  ────  +1                                      │
-            │   e  Intimidate         8  ────  +1                                      │
-            │   f  Spot              10  ────  +1                                      │
-            │   g  Swim              18  ────  +1                                      │
+            │ Magic                                                                    │
+            │ > a  Concentration      8  ────  +1                                      │
+            │ Body                                                                     │
+            │   b  Athletics         23  ────  +1                                      │
+            │   c  Balance            8  ────  +1                                      │
+            │   d  Swim              18  ────  +1                                      │
+            │ Senses                                                                   │
+            │   e  Spot              10  ────  +1                                      │
+            │ People                                                                   │
+            │   f  Intimidate         8  ────  +1                                      │
+            │ Wilds                                                                    │
+            │   g  Heal               6  ────  +1                                      │
             │ Weapons                                                                  │
             │   h  Long blades       20  ────  +1                                      │
             │   i  Spears             1  ────  1d2                                     │
@@ -29,10 +31,10 @@ expression: shown
             │                                                                          │
             │ 3 skill rolls a level: base 2, race 1                                    │
             │                                                                          │
-            │ Adds 1: at this value the first 50 marks count for nothing, and the      │
-            │ skill has gathered 0. Affinity +3 (class +2, race +1). Running, jumping, │
-            │ climbing, and kicking: strength put to use.                              │
-            │                                                                          │
+            │ Adds 1: at this value the first 17 marks count for nothing, and the      │
+            │ skill has gathered 0. Affinity +3 (race +1, birth sign +2). Keeping your │
+            │ mind on the task, whatever happens around you: your mana comes back      │
+            │ faster, and your pool runs a little deeper.                              │
             │                                                                          │
             │ a-l or Enter roll   Level 3 next                                         │
             └──────────────────────────────────────────────────────────────────────────┘

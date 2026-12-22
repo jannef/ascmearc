@@ -13,7 +13,7 @@ use crate::dump::{self, Layer};
 use crate::replay::Replay;
 use crate::rng::Rng;
 use crate::test_support::{
-    Noticed, Rolled, beside, builtin, last, rig_blow, rig_each, run, scene, spoken, wear,
+    Noticed, Rolled, beside, blow_label, builtin, last, rig_each, run, scene, spoken, wear,
 };
 use crate::world::*;
 
@@ -479,7 +479,7 @@ fn shot_at(w: &mut World, rolled: Rolled) -> Option<Strike> {
 }
 
 /// `shooter` shoots one arrow at the player, as if from a weapon that keeps a Tally, its attack
-/// roll rigged to come to `rolled`; the attack's strike.
+/// roll rigged to come to `rolled`, and to be negated if they wear what negates; its strike.
 fn shot_by(w: &mut World, shooter: ActorId, rolled: Rolled) -> Option<Strike> {
     let player = w.state.player;
     let content = w.content().clone();
@@ -501,7 +501,15 @@ fn shot_by(w: &mut World, shooter: ActorId, rolled: Rolled) -> Option<Strike> {
         lands: Some(crate::object::Stack::one(arrow)),
         breaks: 0,
     };
-    rig_blow(w, (shooter, player), rolled);
+    let blow = blow_label(w, shooter, player);
+    let negate = format!("negate/{}", w.state.actors.key(player));
+    rig_each(
+        w,
+        &[
+            (&blow, &|rng: &mut Rng| rolled.rolls(rng)),
+            (&negate, &|rng: &mut Rng| rng.chance(50)),
+        ],
+    );
     let at = w.player_pos();
     let mut events = Vec::new();
     w.fly(shooter, at, flight, &mut events);
@@ -588,6 +596,19 @@ fn a_caught_shot_counts_as_a_miss_for_both_sides() {
     let savage = w.state.actors[&shooter].effects.get(status("savage"));
     assert_eq!(savage.map(|e| e.severity), Some(2));
     assert_eq!(w.state.actors[&shooter].rare().tallies.owed, 5);
+}
+
+#[test]
+fn a_negated_shot_costs_no_stamina() {
+    let mut w = ascetic(40);
+    set_stamina(&mut w, 10);
+    let mail = w.content.unique("masterpiece").expect("the mail");
+    let (player, mail) = (w.state.player, mail.stack.clone());
+    wear(&mut w, player, mail);
+    let strike = shot_at(&mut w, Rolled::Hit);
+    assert!(!strike.is_some_and(|s| s.is_hit()), "{strike:?}");
+    assert_eq!(held_stamina(&w), Some(10), "nothing spent");
+    assert_eq!(plucked(&w), 0);
 }
 
 #[test]

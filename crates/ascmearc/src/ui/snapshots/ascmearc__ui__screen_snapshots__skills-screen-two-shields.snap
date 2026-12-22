@@ -4,30 +4,30 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│ Skills                                                                                          │
-│ > Bluff               11  ────                                                                  │
-│   Concentration       10  ────                                                                  │
-│   Detect traps        17  ────                                                                  │
-│   Disable device      22  ────                                                                  │
+│ Magic                                                                                           │
+│ > Concentration       10  ────                                                                  │
+│ Body                                                                                            │
 │   Dodging             29  ────                                                                  │
 │   Escape artist        6  ────                                                                  │
+│ Senses                                                                                          │
+│   Detect traps        17  ────                                                                  │
 │   Listen               7  ────                                                                  │
-│   Negotiation          8  ────                                                                  │
-│   Open lock           17  ────                                                                  │
 │   Search               6  ────                                                                  │
 │   Spot                25  ────                                                                  │
+│ Thievery                                                                                        │
+│   Disable device      22  ────                                                                  │
+│   Open lock           17  ────                                                                  │
 │   Steal               12  ────                                                                  │
 │   Stealth             15  ────                                                                  │
-│                                                                                                 │
+│ People                                                                                          │
+│   Bluff               11  ────                                                                  │
+│   Negotiation          8  ────                                                                  │
 │ Weapons                                                                                         │
 │   Daggers and knives  20  ────                                                                  │
-│   Thrown weapons      10  ────                                                                  │
+│   Thrown weapons      10  ────                                                                  ↓
 │                                                                                                 │
-│ Armour                                                                                          │
-│   Light armour        10  ────                                                                  ↓
-│                                                                                                 │
-│ Lying with a straight face, feinting, throwing your voice, and talking your way past.           │
-│                                                                                                 │
+│ Keeping your mind on the task, whatever happens around you: your mana comes back faster, and    │
+│ your pool runs a little deeper.                                                                 │
 │ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │

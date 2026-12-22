@@ -22,7 +22,7 @@ const WIDTH: i32 = 76;
 
 #[derive(Debug)]
 pub struct RigScreen {
-    rigs: PagedList<RigRow, ()>,
+    rigs: PagedList<RigRow>,
 }
 
 impl RigScreen {

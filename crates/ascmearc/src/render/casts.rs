@@ -50,8 +50,9 @@ pub fn cast(
     (casts, c.height_noise)
 }
 
-/// What casts at `p` as the player knows it.
-struct Caster {
+/// What casts at a cell as the player knows it.
+#[derive(Clone, Copy)]
+pub struct Caster {
     /// The game's height, which shades whole cells.
     height: u8,
     /// How far its glyph's shadow reaches (`TerrainDef::glyph_shadow_height`): 0 for a box.
@@ -66,7 +67,7 @@ struct Caster {
 
 /// The caster at `p`: the terrain seen, else one of the `hidden` casters
 /// (`PerceptionView::hidden_casters`), else the terrain remembered.
-fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<Caster> {
+pub fn caster(view: &PerceptionView<'_>, hidden: &[HiddenCaster], p: Pos) -> Option<Caster> {
     let of = |t, seen| {
         let def = view.content().terrain(t);
         Some(Caster {
@@ -102,14 +103,14 @@ fn bare(view: &PerceptionView<'_>, p: Pos) -> bool {
     view.objects(p).is_empty() && view.chest_at(p).is_none()
 }
 
-/// How the casters the player knows shade the ground of `p`, a cell seen, from the sky (whose
-/// shadow per unit of height is `shadow`) by the game's rule (`Sunlight::compute`), whatever
-/// stands on it. `Some(true)`: whole cells, as one of them casts a box, or a glyph off the grid the
-/// GPU draws (where `drawn` is false: the GPU finds no caster there). `Some(false)`: only glyphs on
-/// the grid, whose shapes the GPU draws. `None`: none does.
+/// How the casters the player knows (`caster`, by the cell) shade the ground of `p`, a cell seen,
+/// from the sky (whose shadow per unit of height is `shadow`) by the game's rule
+/// (`Sunlight::compute`), whatever stands on it. `Some(true)`: whole cells, as one of them casts a
+/// box, or a glyph off the grid the GPU draws (where `drawn` is false: the GPU finds no caster
+/// there). `Some(false)`: only glyphs on the grid, whose shapes the GPU draws. `None`: none does.
 pub fn ground_shade(
     view: &PerceptionView<'_>,
-    hidden: &[HiddenCaster],
+    caster: impl Fn(Pos) -> Option<Caster>,
     p: Pos,
     shadow: [i16; 2],
     drawn: impl Fn(Pos) -> bool,
@@ -124,7 +125,7 @@ pub fn ground_shade(
     let mut shaped = None;
     for (k, (dx, dy)) in steps.enumerate() {
         let q = Pos::new(p.x - dx, p.y - dy);
-        let Some(c) = caster(view, hidden, q) else {
+        let Some(c) = caster(q) else {
             continue;
         };
         if c.height > own && k < ShadowSteps::new(shadow, c.height - own).len() {

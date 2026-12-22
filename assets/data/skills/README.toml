@@ -1,6 +1,6 @@
 # Skills: the fields of a skill file.
 # One file per skill, `<id>.toml`: the skills are read in path order, so by id (their ids are
-# indices in that order, and the Skills screen lists them so).
+# indices in that order). Its place on the Skills screen is in ../skills.toml `[[group]]`.
 #
 # Fields:
 #   id, name      the skill's id (in data files and dumps) and its name, as the Skills screen

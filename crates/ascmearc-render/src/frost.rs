@@ -18,6 +18,7 @@ use super::gpu::Gpu;
 use super::pipelines::{HDR_FORMAT, Pipelines};
 use super::screen::Screen;
 use super::store::Uniform;
+use super::{KEPT, attachment, begin, cover};
 use ascmearc_engine::Frost;
 
 /// The two half-size targets the frosts are blurred through, for one screen, and the passes of
@@ -122,19 +123,8 @@ impl Frosts {
                     blur.run(&mut halos, &pipelines.blur);
                 }
             }
-            let mut draw = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some("frost"),
-                color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                    ops: wgpu::Operations {
-                        load: wgpu::LoadOp::Load,
-                        store: wgpu::StoreOp::Store,
-                    },
-                    ..super::attachment(screen)
-                })],
-                ..Default::default()
-            });
-            draw.set_bind_group(0, frame, &[]);
-            super::cover(&mut draw, &pipelines.frost, &passes.group);
+            let mut draw = begin(encoder, "frost", attachment(screen, KEPT), frame);
+            cover(&mut draw, &pipelines.frost, &passes.group);
         }
     }
 }

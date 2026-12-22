@@ -4,29 +4,29 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│ Skills                                                                                          │
-│ > Alchemy             4  ────                                                                   │
-│   Appraise            3  ────                                                                   │
+│ Magic                                                                                           │
+│ > Spellcraft         21  ────                                                                   │
+│     Enchantment      12  ────                                                                   │
+│       Blessing       10  ────                                                                   │
+│     Evocation        18  ────                                                                   │
 │   Concentration      17  ────                                                                   │
 │   Decipher script    16  ────                                                                   │
-│   Enchantment        12  ────                                                                   │
-│   Evocation          18  ────                                                                   │
-│   Handle animal       7  ────                                                                   │
 │   Knowledge          21  ────                                                                   │
+│ Senses                                                                                          │
 │   Listen              8  ────                                                                   │
 │   Search              2  ────                                                                   │
-│   Spellcraft         21  ────                                                                   │
 │   Spot                6  ────                                                                   │
+│ People                                                                                          │
+│   Appraise            3  ────                                                                   │
+│ Wilds                                                                                           │
+│   Handle animal       7  ────                                                                   │
 │   Survival            2  ────                                                                   │
-│                                                                                                 │
+│ Crafts                                                                                          │
+│   Alchemy             4  ────                                                                   │
 │ Weapons                                                                                         │
-│   Long blades        10  ────                                                                   │
-│   Staves             10  ────                                                                   │
-│   Bows               10  ────                                                                   │
+│   Long blades        10  ────                                                                   ↓
 │                                                                                                 │
-│ Fighting styles                                                                                 ↓
-│                                                                                                 │
-│ Brewing potions, and telling one draught from another.                                          │
+│ Understanding spells: how they are woven and what they do.                                      │
 │                                                                                                 │
 │ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │

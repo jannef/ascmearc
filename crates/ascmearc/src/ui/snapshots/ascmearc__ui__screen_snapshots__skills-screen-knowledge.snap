@@ -4,27 +4,28 @@ expression: shown
 ---
  Welcome to Showcase. Press ? for controls.
 
-
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│ Skills                                                                                          │
+│ Magic                                                                                           │
+│   Spellcraft         18  ────                                                                   │
+│     Evocation        32  ────                                                                   │
+│       Magic missile  10  ────                                                                   │
 │   Concentration      27  ────                                                                   │
 │   Decipher script    24  ────                                                                   │
-│   Enchanting          6  ────                                                                   │
-│   Evocation          32  ────                                                                   │
-│ > Heal                3  ────                                                                   │
-│   Knowledge          20  ────                                                                   │
-│   Spellcraft         18  ────                                                                   │
+│ > Knowledge          20  ────                                                                   │
+│ Senses                                                                                          │
 │   Spot                9  ────                                                                   │
-│                                                                                                 │
+│ Wilds                                                                                           │
+│   Heal                3  ────                                                                   │
+│ Crafts                                                                                          │
+│   Enchanting          6  ────                                                                   │
 │ Weapons                                                                                         │
 │   Staves             10  ────                                                                   │
-│                                                                                                 │
 │ Fighting styles                                                                                 │
 │   Sniper             10  ────                                                                   │
 │                                                                                                 │
-│ Binding wounds and tending the sick.                                                            │
-│                                                                                                 │
+│ Lore of history, peoples, places, and the things that live there. Knowing your enemy helps you  │
+│ resist its powers and tells you what it shrugs off and what it fears.                           │
 │ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │

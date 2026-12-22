@@ -13,13 +13,24 @@ cases! {
         size: (100, 40),
         ..BASE
     },
-    // A wizard's level 2: her spells listed after the skills, under "Spells", each with its
-    // value, meter, and dice.
+    // A wizard's level 2: the spells listed under their schools, each with its value, meter, and
+    // dice; Blink's school, not trained, a line without a letter.
     level_up_rolls_spells: Case {
         name: "level-up-rolls-spells",
+        seed: Some(1),
         character: Some("human,wizard"),
-        actions: "xp:461",
+        actions: "read:l xp:461",
         size: (100, 50),
+        ..BASE
+    },
+    // A witch's second page at the smallest console, in Finnish.
+    level_up_rolls_page: Case {
+        name: "level-up-rolls-page",
+        character: Some("human,witch"),
+        actions: "xp:20000 levelup:auto xp:8000",
+        keys: Some(">"),
+        size: (80, 25),
+        lang: Some("fi"),
         ..BASE
     },
     level_up_talent: Case {

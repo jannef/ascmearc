@@ -17,7 +17,7 @@ use super::screens::{ScreenAction, ScreenName};
 use super::text::{label, profession_screen as T, ui, ui_msg, ui_with};
 use crate::render::console::Console;
 use ascmearc_core::Action;
-use ascmearc_core::content::{ItemClassId, RecipeId, RecipeUse};
+use ascmearc_core::content::{RecipeId, RecipeUse};
 use ascmearc_core::lang::{Arg, Msg};
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::skills::SkillId;
@@ -52,7 +52,7 @@ pub struct ProfessionScreen {
     /// The panel's title: "Metalcraft".
     title: String,
     /// By the result's item class; `None` (the built-in recipes, "Work") first.
-    recipes: PagedList<Entry, Option<ItemClassId>>,
+    recipes: PagedList<Entry>,
 }
 
 impl ProfessionScreen {

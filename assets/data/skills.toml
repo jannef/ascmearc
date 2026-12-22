@@ -1,5 +1,5 @@
-# Skills, ADOM-like: what a character or creature has trained in. The Skills screen lists them in
-# the order they are read, by id. Adding a skill is one file in skills/.
+# Skills, ADOM-like: what a character or creature has trained in. The Skills screen lists them
+# under the headings of [[group]] below. Adding a skill is one file in skills/ and its place there.
 #
 # An actor is trained in some skills, each with a value (0 to 255; 100 is a master, and the last
 # points before it, and all past it, come slowly). A skill it is not trained in does not exist for it: it is never shown and
@@ -57,3 +57,55 @@ drag = 250
 affinity = 10
 trade = 2
 taught = 1
+
+# [[group]]  the headings the Skills screen and the level-up rolls list the skills under, in this
+#           order: every skill stands in exactly one. For looks only: a parent changes nothing
+#           about how a skill grows.
+#           id, name  the heading
+#           skills    the skills under it, in order
+#           under     the skills that stand under one of them, in order (`parent = [...]`); a
+#                     spell stands under its school's skill by itself
+[[group]]
+id = "magic"
+name = "Magic"
+skills = ["spellcraft", "concentration", "decipher_script", "knowledge"]
+under.spellcraft = [
+  "abjuration",
+  "conjuration",
+  "divination",
+  "enchantment",
+  "evocation",
+  "illusion",
+  "necromancy",
+  "transmutation",
+]
+
+[[group]]
+id = "body"
+name = "Body"
+skills = ["athletics", "balance", "dodging", "escape_artist", "swim"]
+
+[[group]]
+id = "senses"
+name = "Senses"
+skills = ["detect_traps", "listen", "search", "spot"]
+
+[[group]]
+id = "thievery"
+name = "Thievery"
+skills = ["disable_device", "open_lock", "steal", "stealth"]
+
+[[group]]
+id = "people"
+name = "People"
+skills = ["appraise", "bluff", "intimidate", "music", "negotiation"]
+
+[[group]]
+id = "wilds"
+name = "Wilds"
+skills = ["handle_animal", "heal", "herbalism", "survival"]
+
+[[group]]
+id = "crafts"
+name = "Crafts"
+skills = ["alchemy", "enchanting", "jewelcraft", "metalcraft", "mining", "woodcraft"]

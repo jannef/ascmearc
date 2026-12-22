@@ -5,7 +5,7 @@
 
 use super::text::{UiText, affinity_lines as T, ui, ui_with, word};
 use ascmearc_core::character::Character;
-use ascmearc_core::content::{Affinities, Content, Learnt, SkillGroup};
+use ascmearc_core::content::{Affinities, AffinityGroup, Content, Learnt};
 use ascmearc_core::lang::Arg;
 
 /// A line of what `affinities` make easy, then one of what they make hard, the most so first:
@@ -65,12 +65,12 @@ fn name(content: &Content, learnt: Learnt) -> String {
         Learnt::Skill(id) => word(content.skill_phrase(id), "bare"),
         Learnt::Weapon(id) => word(content.weapon_skill_phrase(id), "bare"),
         Learnt::Group(group) => ui(match group {
-            SkillGroup::All => T::ALL,
-            SkillGroup::Melee => T::MELEE,
-            SkillGroup::Missile => T::MISSILE,
-            SkillGroup::Armour => T::ARMOUR,
-            SkillGroup::Styles => T::STYLES,
-            SkillGroup::Schools => T::SCHOOLS,
+            AffinityGroup::All => T::ALL,
+            AffinityGroup::Melee => T::MELEE,
+            AffinityGroup::Missile => T::MISSILE,
+            AffinityGroup::Armour => T::ARMOUR,
+            AffinityGroup::Styles => T::STYLES,
+            AffinityGroup::Schools => T::SCHOOLS,
         }),
     }
 }

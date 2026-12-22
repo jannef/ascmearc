@@ -2,10 +2,8 @@
 source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
- Welcome to Showcase. Press ? for controls.
+ You gain 30 experience for learning Blink.
  You gain 461 experience (dev). You feel more experienced. Welcome to level 3.
-
-
 
 
 
@@ -15,28 +13,32 @@ expression: shown
 
             ┌─ Level 2 · Skill rolls 4 ────────────────────────────────────────────────┐
             │                                                                          │
-            │ Skills                                                                   │
-            │ > a  Concentration     27  ────  +1                                      │
-            │   b  Decipher script   24  ────  +1                                      │
-            │   c  Enchanting         6  ────  +1                                      │
-            │   d  Evocation         32  ────  +1                                      │
-            │   e  Heal               3  ────  +1                                      │
-            │   f  Knowledge         20  ────  +1                                      │
-            │   g  Spellcraft        18  ────  +1                                      │
-            │   h  Spot               9  ────  +1                                      │
+            │ Magic                                                                    │
+            │ > a  Spellcraft          18  ────  +1                                    │
+            │        Conjuration                                                       │
+            │   b      Blink           10  ────  +1                                    │
+            │   c    Evocation         32  ────  +1                                    │
+            │   d      Magic missile   10  ────  +1                                    │
+            │   e  Concentration       27  ────  +1                                    │
+            │   f  Decipher script     24  ────  +1                                    │
+            │   g  Knowledge           20  ────  +1                                    │
+            │ Senses                                                                   │
+            │   h  Spot                 9  ────  +1                                    │
+            │ Wilds                                                                    │
+            │   i  Heal                 3  ────  +1                                    │
+            │ Crafts                                                                   │
+            │   j  Enchanting           6  ────  +1                                    │
             │ Weapons                                                                  │
-            │   i  Staves            10  ────  +1                                      │
+            │   k  Staves              10  ────  +1                                    │
             │ Fighting styles                                                          │
-            │   j  Sniper            10  ────  +1                                      │
-            │ Spells                                                                   │
-            │   k  Magic missile     10  ────  +1                                      │
+            │   l  Sniper              10  ────  +1                                    │
             │                                                                          │
             │ 4 skill rolls a level: base 2, race 1, Intelligence 1                    │
             │                                                                          │
-            │ Adds 1: at this value the first 51 marks count for nothing, and the      │
-            │ skill has gathered 0. Affinity +6 (class +3, race +1, birth sign +2).    │
-            │ Keeping your mind on the task, whatever happens around you: your mana    │
-            │ comes back faster, and your pool runs a little deeper.                   │
+            │ Adds 1: at this value the first 37 marks count for nothing, and the      │
+            │ skill has gathered 0. Affinity +4 (class +3, race +1). Understanding     │
+            │ spells: how they are woven and what they do.                             │
             │                                                                          │
-            │ a-k or Enter roll   Level 3 next                                         │
+            │                                                                          │
+            │ a-l or Enter roll   Level 3 next                                         │
             └──────────────────────────────────────────────────────────────────────────┘

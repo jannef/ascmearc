@@ -34,14 +34,14 @@ use super::connect::{band, cheapest_path, cheapest_path_out, farthest, longest_w
 use super::graph::{Bounds, Plan};
 use super::loops::{self, Opening};
 use super::seals::{self, Ask};
-use super::{Canvas, Needs, shop, special, vault};
+use super::{CARDINALS, Canvas, Needs, shop, special, vault};
 use crate::content::{Loops, ObjectId, RoomsParams, StairsDir, Vault};
 use crate::door::{Key, Lock};
 use crate::geom::{Dir, Pos};
 use crate::grid::Grid;
 use crate::object::Stack;
 use crate::rng::Rng;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 // The tunables are [`RoomsParams`] (`content/generator.rs`, `data/generators.toml`).
 
@@ -594,10 +594,14 @@ pub(super) fn cut_loops(
     opened
 }
 
+/// What it costs to end in a corridor of the other room's and not at a door: dear enough that most
+/// rooms are walked through, and less than a second corridor beside the first.
+const MEET: u32 = 8;
+
 /// Digs a corridor between two rooms, each named with the side it leaves by, and puts doors at both
-/// ends. With `None` it leaves by any, and a bend right before a door costs nothing. `rock` is what
-/// each cell of rock costs, against 1 for a corridor's, and `turn` what a bend does. False if no
-/// corridor fits.
+/// ends; or it ends in a corridor the second room has. With `None` it leaves by any, a bend right
+/// before a door costs nothing, and it always ends at a door. `rock` is what each cell of rock
+/// costs, against 1 for a corridor's, and `turn` what a bend does. False if no corridor fits.
 pub(super) fn join(
     canvas: &mut Canvas,
     rooms: &mut [Room],
@@ -625,9 +629,23 @@ pub(super) fn join(
         goal_door.entry(end).or_insert((door, out));
     }
     let (floor, void) = (canvas.pal.floor, canvas.pal.void);
+    // The corridors its far room already has.
+    let mut net: BTreeSet<Pos> = BTreeSet::new();
+    let mut open: Vec<Pos> = match to {
+        Some(_) => rooms[b].doors.iter().map(|(d, out)| d.step(*out)).collect(),
+        None => Vec::new(),
+    };
+    while let Some(p) = open.pop() {
+        let corridor = canvas.get(p) == floor && !rooms.iter().any(|r| r.contains(p));
+        if corridor && net.insert(p) {
+            open.extend(CARDINALS.map(|d| p.step(d)));
+        }
+    }
     let cost = |p: Pos| {
         if !canvas.is_inner(p) || canvas.is_stamped(p) || rooms.iter().any(|r| r.contains(p)) {
             (to.is_some() && goal_door.contains_key(&p)).then_some(1)
+        } else if net.contains(&p) {
+            Some(MEET)
         } else if canvas.get(p) == floor {
             Some(1)
         } else if canvas.get(p) == void {
@@ -641,22 +659,20 @@ pub(super) fn join(
         canvas.height(),
         (&starts, from),
         cost,
-        |p| goal_door.contains_key(&p),
+        |p| goal_door.contains_key(&p) || net.contains(&p),
         turn,
     ) else {
         return false;
     };
-    let ends = path
-        .first()
-        .and_then(|p| start_door.get(p))
-        .zip(path.last().and_then(|p| goal_door.get(p)));
-    let Some((&start, &goal)) = ends else {
-        return false;
-    };
-    for p in path.iter().filter(|p| **p != goal.0) {
+    let start = path.first().and_then(|p| start_door.get(p));
+    let goal = path.last().and_then(|p| goal_door.get(p));
+    for p in path.iter().filter(|p| goal.is_none_or(|g| **p != g.0)) {
         canvas.set(*p, floor);
     }
-    for (room, (door, out)) in [(a, start), (b, goal)] {
+    for (room, end) in [(a, start), (b, goal)] {
+        let Some(&(door, out)) = end else {
+            continue;
+        };
         let room = &mut rooms[room];
         if room.doors.iter().any(|(d, _)| *d == door) {
             continue;
@@ -727,8 +743,7 @@ fn place_down(
     Some(())
 }
 
-/// Sconces in the interior corners of most rooms (one in small rooms, two in opposite corners of
-/// large ones); a room that should be lit but has no free corner gets a lamp instead.
+/// Sconces at the corners of most rooms: one in small rooms, two at opposite corners of large ones.
 fn light_rooms(
     canvas: &mut Canvas,
     rng: &mut Rng,
@@ -754,17 +769,14 @@ fn light_rooms(
             Pos::new(x0, y1),
         ];
         let first = rng.index(4);
-        let mut placed = 0;
-        for c in [0, 2, 1, 3].map(|k| corners[(first + k) % 4]) {
-            if placed < want && canvas.is_free_floor(c) && room.door_fronts().all(|f| f != c) {
+        for k in (0..4).step_by(2).take(want) {
+            let corner = corners[(first + k) % 4];
+            // The cell nearest it by the wall, where the room is round or something stands in it.
+            let wall = |p: &Pos| CARDINALS.iter().any(|d| canvas.is_rock(p.step(*d)));
+            let by_wall = spots(canvas, room).filter(wall);
+            if let Some(c) = by_wall.min_by_key(|p| manhattan(*p, corner)) {
                 canvas.set(c, canvas.pal.sconce);
-                placed += 1;
             }
-        }
-        if placed == 0
-            && let Some(p) = free_spot(canvas, rng, room).or_else(|| spots(canvas, room).next())
-        {
-            canvas.lights.insert(p, canvas.pal.lamp);
         }
     }
 }

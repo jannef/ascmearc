@@ -13,6 +13,7 @@ use super::cell_facts::{self, Plane, SolidFacts};
 use super::gpu::Gpu;
 use super::pipelines::{AIR_FORMAT, Pipelines, SOLID_FORMAT};
 use super::store::{Texels, Uniform};
+use super::{BLACK, attachment, begin, cover};
 use ascmearc_engine::{SOLID_MARGIN, Solid};
 use wgpu::BindGroup;
 
@@ -89,13 +90,8 @@ impl SolidField {
             ("air cells", &self.air, &pipelines.air, air),
             ("solid field", &self.field, &pipelines.solid, field),
         ] {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some(label),
-                color_attachments: &[Some(super::attachment(&target.view))],
-                ..Default::default()
-            });
-            pass.set_bind_group(0, frame, &[]);
-            super::cover(&mut pass, pipeline, group);
+            let mut pass = begin(encoder, label, attachment(&target.view, BLACK), frame);
+            cover(&mut pass, pipeline, group);
         }
     }
 }

@@ -4,24 +4,24 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
-│   Herbalism            5  ────                                                                  ↑
-│   Listen              18  ────                                                                  │
-│   Negotiation         12  ────                                                                  │
+│   Spot                18  ────                                                                  ↑
+│ Thievery                                                                                        │
+│   Disable device      19  ────                                                                  │
 │   Open lock           20  ────                                                                  │
-│   Search              12  ────                                                                  │
-│   Spot                18  ────                                                                  │
 │   Steal               12  ────                                                                  │
 │   Stealth             23  ────                                                                  │
-│                                                                                                 │
+│ People                                                                                          │
+│   Bluff                8  ────                                                                  │
+│   Negotiation         12  ────                                                                  │
+│ Wilds                                                                                           │
+│   Herbalism            5  ────                                                                  │
 │ Weapons                                                                                         │
 │ > Daggers and knives  20  ────                                                                  │
 │   Bows                 1  ────                                                                  │
 │   Slings              10  ────                                                                  │
 │   Thrown weapons      10  ────                                                                  │
-│                                                                                                 │
 │ Armour                                                                                          │
 │   Light armour        10  ────                                                                  │
-│                                                                                                 │
 │ Fighting styles                 • in use                                                        │
 │   Twin Blades         10  ────                                                                  │
 │   Marksman             1  ────  •                                                               │

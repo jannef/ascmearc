@@ -271,3 +271,28 @@ fn the_largest_floor_has_a_distance_across_it() {
     let far = regions::distance(Pos::new(0, 0), corner);
     assert_eq!(far, dx.hypot(dy) as i32);
 }
+
+/// A hand-made room stands with a door facing the floor: past one that faces the edge the corridor
+/// would run round the whole room.
+#[test]
+fn a_named_vault_opens_onto_the_floor() {
+    let def = CONTENT.dungeon("banfeld").expect("the branch");
+    let plan = def.plan(4).expect("a floor");
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let (size, odds) = ((plan.width, plan.height), def.room_odds(4).expect("odds"));
+    let needs = Needs {
+        down: false,
+        creatures: &[],
+        key: None,
+        vaults: &plan.vaults,
+        seals: [0, 0],
+    };
+    let canvas = Canvas::new(&CONTENT, pal, (odds, None), Vec::new(), size);
+    for seed in 0..40 {
+        let given = of_floor(&CONTENT, seed, def, 4).expect("stairs");
+        let mut rng = Rng::map(seed, "banfeld:4", 0);
+        let made = hand_made(&canvas, &mut rng, (needs, &given.up), (0, &[])).expect("a spot");
+        let (vault, spot) = &made[0];
+        assert!(faces(vault, Turn::NONE, *spot, size), "seed {seed}");
+    }
+}

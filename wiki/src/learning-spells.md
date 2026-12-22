@@ -127,7 +127,7 @@ A spell grows the way a skill grows: by **training marks** and **skill rolls**.
   [human](races.md#race-human) or [half-orc](races.md#race-half-orc) sometimes earns more, as with
   any skill. Marks gather up to 255.
 - **Level-up rolls.** You may spend a level's [skill rolls](experience.md#levelling-up) on a spell
-  you know, below 255. The level-up screen lists your spells under "Spells". A roll on a spell
+  you know, below 255. The level-up screen lists each spell under its school. A roll on a spell
   works as on any skill: it throws the die the spell's marks have reached, fewer of them counting
   the higher its value ([why](skills.md#why-a-high-skill-grows-slowly)), and spends half of the
   marks. Your class and race add nothing to a roll on a spell.
