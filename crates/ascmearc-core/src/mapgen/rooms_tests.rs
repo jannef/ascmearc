@@ -181,3 +181,69 @@ fn every_door_opens_onto_ground_a_vaults_entrances_too() {
         }
     }
 }
+
+/// An empty canvas of 40 by 21, and a room on it with its floor where `floor` says.
+fn canvas() -> Canvas<'static> {
+    let pal = Palette::resolve(&CONTENT).expect("palette");
+    let depths = CONTENT.dungeon("depths").expect("depths");
+    let odds = depths.room_odds(1).expect("odds");
+    Canvas::new(&CONTENT, pal, (odds, None), Vec::new(), (40, 21))
+}
+
+fn carved(canvas: &mut Canvas, (x, y, w, h): (i32, i32, i32, i32), cut: i32) -> Room {
+    let room = Room {
+        x,
+        y,
+        w,
+        h,
+        doors: Vec::new(),
+        vault: false,
+    };
+    let (x0, y0, x1, y1) = room.interior();
+    for p in canvas.cells().filter(|p| room.contains(*p)) {
+        let off = (p.x - x0).min(x1 - p.x) + (p.y - y0).min(y1 - p.y);
+        let inner = (x0..=x1).contains(&p.x) && (y0..=y1).contains(&p.y);
+        let floor = inner && off >= cut;
+        let terrain = if floor {
+            canvas.pal.floor
+        } else {
+            canvas.pal.wall
+        };
+        canvas.set(p, terrain);
+    }
+    room
+}
+
+#[test]
+fn a_room_with_its_corners_cut_has_torches_and_no_lamp() {
+    let mut canvas = canvas();
+    let room = carved(&mut canvas, (5, 5, 12, 9), 2);
+    light_rooms(
+        &mut canvas,
+        &mut crate::rng::Rng::map(1, "room", 0),
+        &[room],
+        0,
+        100,
+    );
+    let sconces = canvas
+        .cells()
+        .filter(|p| canvas.get(*p) == canvas.pal.sconce);
+    assert_eq!((sconces.count(), canvas.lights.len()), (2, 0));
+}
+
+#[test]
+fn a_corridor_that_would_run_beside_another_joins_it() {
+    let mut canvas = canvas();
+    let mut rooms = vec![
+        carved(&mut canvas, (12, 13, 9, 6), 0),
+        carved(&mut canvas, (17, 1, 5, 4), 0),
+        carved(&mut canvas, (11, 1, 5, 4), 0),
+    ];
+    let mut rng = crate::rng::Rng::map(1, "corridors", 0);
+    for room in [1, 2] {
+        let ends = [(room, Some(Dir::S)), (0, Some(Dir::N))];
+        assert!(join(&mut canvas, &mut rooms, ends, &mut rng, (|_, _| 3, 3)));
+    }
+    let doors: Vec<usize> = rooms.iter().map(|r| r.doors.len()).collect();
+    assert_eq!(doors, [1, 1, 1]);
+}
