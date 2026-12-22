@@ -888,9 +888,10 @@ pub fn phrase_with(
 
 /// Joins `stack` to a stack of the same object (and the same magic and parts, if any) in
 /// `stacks` if it stacks; returns where the stack it joined is. Magic joins however much the
-/// player knows of either, and keeps the greater knowledge ([`Magic::learn_of`]). Food joins whatever its age, and
-/// keeps the oldest. A worked item joins nothing, but ammunition of a make joins its like: Fine
-/// arrows Fine arrows, never plain or Marvellous ones ([`crate::magic::worked::ammunition`]).
+/// player knows of either, and keeps the greater knowledge ([`Magic::learn_of`]). Food joins
+/// whatever its age, and keeps the oldest. A worked item joins nothing, but ammunition of a make
+/// joins its like: Fine arrows Fine arrows, never plain or Marvellous ones
+/// ([`crate::magic::worked::ammunition`]).
 fn join(stacks: &mut [Stack], stack: &Stack, content: &Content) -> Option<usize> {
     let def = content.object(stack.object);
     if !def.stackable || (stack.worked().is_some() && !crate::magic::worked::ammunition(def)) {
