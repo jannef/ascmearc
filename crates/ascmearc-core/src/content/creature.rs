@@ -18,6 +18,7 @@ use super::split::{DiesInto, DiesIntoSpec, Splits, SplitsSpec};
 use super::status::{OnHit, OnHitSpec, StatusDef, StatusId};
 use super::summon::{Summon, SummonSpec};
 use super::table::Ref;
+use super::terrain::{TerrainDef, TerrainId};
 use super::theft::{Blinks, BlinksSpec, Steals, StealsSpec};
 use super::throw::{Throw, ThrowSpec};
 use crate::alignment::Alignment;
@@ -46,6 +47,18 @@ pub fn the_start(name: &str) -> String {
     } else {
         format!("The {name}")
     }
+}
+
+/// How a performer makes music ([`CreatureDef::performs`]). Which piece, if any, is the music's
+/// side to say (`music/cues.toml`).
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Performs {
+    /// It plays while it stands beside (or on) this terrain.
+    #[serde(deserialize_with = "Ref::<TerrainDef>::read")]
+    pub instrument: TerrainId,
+    /// How loud the playing is at the instrument (1 to [`crate::noise::MAX_LOUDNESS`]).
+    pub loudness: u16,
 }
 
 /// How far a creature sees unless its type says otherwise, in cells.
@@ -207,6 +220,9 @@ pub(super) struct CreatureSpec {
     /// How loud its steps are; none: it moves silently.
     #[serde(default)]
     pub footsteps: u16,
+    /// The music it makes, `{ instrument = "portative_organ", loudness = 150 }`; none: it makes
+    /// none.
+    pub performs: Option<Performs>,
     /// What its ears add to its Listen in the hearing check; none: it is deaf.
     pub ears: Option<i32>,
     /// Its scores by stat; a missing one is average.
@@ -714,6 +730,7 @@ impl CreatureSpec {
             attack_cost: self.attack_cost,
             light: self.light.map(Ref::id),
             footsteps: self.footsteps,
+            performs: self.performs,
             ears: self.ears,
             stats: r.stats,
             skills,
@@ -876,6 +893,9 @@ pub struct CreatureDef {
     /// Gameplay: the loudness of its steps on terrain with a `step_noise` of 100
     /// ([`crate::noise::noise`]); 0 moves silently. At most [`crate::noise::MAX_LOUDNESS`].
     pub footsteps: u16,
+    /// The music it makes (`perception/played.rs`), if it is a performer. Presentation only: no
+    /// rule reads it.
+    pub performs: Option<Performs>,
     /// Gameplay: what its ears add to its Listen in the hearing check (`world/turn/hearing.rs`);
     /// `None` is deaf.
     pub ears: Option<i32>,

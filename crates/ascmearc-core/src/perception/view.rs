@@ -513,8 +513,8 @@ impl<'a> PerceptionView<'a> {
     }
 
     /// The music the player hears played in the world this turn (`perception/played.rs`),
-    /// the loudest first: the piece, the instrument's cell, how loud, and whether the
-    /// player sees the instrument. Heard by the noise rules, never who plays it.
+    /// the loudest first: the performer's type, the instrument's cell, how loud, and
+    /// whether the player sees the instrument. Heard by the noise rules.
     pub fn played(&self) -> &'a [crate::perception::Played] {
         &self.snapshot.played
     }

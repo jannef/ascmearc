@@ -10,6 +10,7 @@ use super::{
 };
 use crate::dice::Dice;
 use crate::lang::{Line, Template};
+use crate::noise::MAX_LOUDNESS;
 use crate::stats::Stats;
 use crate::weapon_skills::WeaponSkills;
 use serde::Deserialize;
@@ -63,6 +64,14 @@ impl Content {
             if spec.facets == 0 {
                 return Err(err(format!(
                     "creature `{}`: `facets` is at least 1",
+                    spec.id
+                )));
+            }
+            if let Some(p) = &spec.performs
+                && !(1..=MAX_LOUDNESS).contains(&p.loudness)
+            {
+                return Err(err(format!(
+                    "creature `{}`: `performs` has a `loudness` of 1 to {MAX_LOUDNESS}",
                     spec.id
                 )));
             }
