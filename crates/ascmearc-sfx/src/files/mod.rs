@@ -1,10 +1,11 @@
-//! The sounds (`data/sounds/`; docs/design/audio.md §3, docs/dev/audio.md): how each sound is
-//! made, in the synthesiser's own types, and how the mixer plays it (`ascmearc_sfx`'s
-//! [`GameSound`]: the sound and its [`ascmearc_sfx::Mix`]), with the limits the content may ask
-//! for and the mix's numbers. Presentation only: no rule reads it and it is not in the content fingerprint.
+//! The sound files (`data/sounds/`; docs/design/audio.md §3, docs/dev/audio.md): how each sound
+//! is made and how the mixer plays it ([`GameSound`]), with the limits the files may ask for, the
+//! mix's numbers, and the event map. The files come as texts, and the simulation's things (a
+//! terrain, a message) as the names the files give them: whoever knows the content gives those
+//! their numbers ([`Sounds::resolve`]).
 //!
 //! A sound of category `music` is a **patch** (docs/design/music.md §9.1): an instrument the
-//! pieces' notes play (`content/music/`), never a sound of its own. The patches are kept apart
+//! pieces' notes play, never a sound of its own. The patches are kept apart
 //! from the sounds: the map cannot name one, the sound set holds none, and the limits' `sounds`
 //! and `buffers` do not count them.
 //!
@@ -22,24 +23,43 @@ mod finish_tests;
 mod limits;
 mod load;
 mod map;
-#[cfg(test)]
-mod map_tests;
 mod mix;
 #[cfg(test)]
 mod render_tests;
 #[cfg(test)]
 mod tests;
 
-use ascmearc_sfx::GameSound;
+use crate::GameSound;
 use ascmearc_synth::Sound;
 use std::collections::BTreeMap;
 
 pub use limits::SoundLimits;
-pub(in crate::content) use load::load;
 pub use map::{Entry, Happening, Key, Rule, Selector, SoundMap, Trigger, UiAct};
 pub use mix::{
     Duck, Heard, HeardVolume, Levels, Limiter, Place, Reduced, Setup, SoundMix, Turn, Voices,
 };
+
+/// A file refused: which, and why (with its line and column, where it has them).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refused {
+    pub file: String,
+    pub message: String,
+}
+
+impl Refused {
+    fn new(file: &str, message: impl Into<String>) -> Refused {
+        Refused {
+            file: file.to_string(),
+            message: message.into(),
+        }
+    }
+}
+
+impl std::fmt::Display for Refused {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}: {}", self.file, self.message)
+    }
+}
 
 /// The content's sounds, in the table's order, with the limits and the mix's numbers. Content
 /// with no sound in it has the numbers the shipped files hold.
@@ -105,13 +125,12 @@ impl Sounds {
         own + heard * self.mix.heard.muffles().len() as u64
     }
 
-    /// Checks what the map names of the rest of the content, once it is loaded (terrain,
-    /// creature tags, damage types, effects, traps, statuses, message ids), the error naming
-    /// `map.toml`.
-    pub(in crate::content) fn check_world(
+    /// Gives what the map names of the simulation its numbers ([`SoundMap::resolve`]), the
+    /// error naming `map.toml`.
+    pub fn resolve(
         &mut self,
-        content: &super::Content,
-    ) -> Result<(), super::ContentError> {
-        (self.map.resolve(content)).map_err(|e| super::ContentError::new(load::MAP, e))
+        ids: impl Fn(Key, &str) -> Result<Vec<u32>, String>,
+    ) -> Result<(), Refused> {
+        (self.map.resolve(ids)).map_err(|e| Refused::new(load::MAP, e))
     }
 }

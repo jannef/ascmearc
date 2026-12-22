@@ -16,6 +16,7 @@ use crate::render::console::Console;
 use crate::render::grid::MapGrid;
 use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
+use crate::test_support::GAME;
 use crate::ui::presentation::MapPresentation;
 use crate::ui::{LastTarget, ScreenStack};
 use ascmearc_core::content::Content;
@@ -39,7 +40,7 @@ impl Client {
             reduced_effects: args.reduced_effects,
             machine: super::quality::Machine::default(),
             motion: super::pace::Motion::default(),
-            content: GameContent(content).into(),
+            content: GameContent(content, GAME.1.clone()).into(),
             run: run.map(Tracked::new),
             saves: SaveStore::from_args(args),
             saving: Saving::default(),

@@ -281,11 +281,10 @@ use crate::perception::{Perception, PerceptionView};
 use crate::rng::{Draws, Rng};
 use crate::scroll_label::{Labels, Lore};
 use crate::skills::{Skills, Use};
-use crate::time::{Duration, GameTime};
+use crate::time::{DAWN, Duration, GameTime};
 use crate::weapon_skills::WeaponSkills;
 use crate::weather;
 use serde::{Deserialize, Serialize};
-use std::cell::Cell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
@@ -419,9 +418,8 @@ pub struct WorldState {
     /// The ruin random stream: which items lying in an area spell
     /// are lost. Made on the first draw ([`Rng::ruin`]).
     pub(crate) ruin_rng: Option<Rng>,
-    /// When the daily stat check comes next (06:00 game time;
-    /// `world/character/stat_training.rs`). `None` while the content has no training rules.
-    pub(crate) next_stat_check: Option<GameTime>,
+    /// The next dawn (06:00 game time; `world/turn/dawn.rs`).
+    pub(crate) next_dawn: GameTime,
     /// The band of the player's blood (a talent's `temperature_speed`, Cold-blooded) as it was
     /// last told (`world/character/cold_blood.rs`); none without one.
     pub(crate) blood_band: Option<u8>,
@@ -926,7 +924,7 @@ impl World {
             training: Rng::training(seed),
             levels_rng: None,
             ruin_rng: None,
-            next_stat_check: None,
+            next_dawn: def.start.next_at(DAWN),
             turn: 0,
             time: def.start,
             current_level: start_id.clone(),
@@ -1105,7 +1103,6 @@ impl World {
         // A lineage's template (the half-elf's), held from birth (`character/template.rs`).
         let lineage = chosen.and_then(|s| content.race(&s.race)?.lineage.clone());
         let place = def.start_place.clone();
-        character::stat_training::schedule(&mut state, &content);
         let mut world = Self::assemble(content, state);
         if on_surface {
             world.arrive_on_surface(place.as_deref())?;
@@ -1625,9 +1622,9 @@ impl World {
                 self.perceive(&mut events);
             }
             Spent::Rest(until, goal) => self.rest(until, goal, &mut events),
-            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, Cell::new(None)))),
+            Spent::Run(dir) => run = Some(self.begin_run(Toward::Way(dir, None))),
             Spent::RunToStairs(way) => {
-                let toward = Toward::Stairs(way, Cell::new(false), self.counts.said);
+                let toward = Toward::Stairs(way, false, self.counts.said);
                 run = Some(self.begin_run(toward));
             }
             Spent::Meal(dish) => self.dine(dish, &mut events),
@@ -1774,6 +1771,12 @@ impl World {
         self.counts.said += 1;
     }
 
+    /// Says `why` the player's action is refused: it takes no time.
+    fn refuse(&mut self, why: impl Into<Msg>) -> Spent {
+        self.say(why);
+        Spent::Nothing
+    }
+
     /// Logs a message that does not stop a rest; logged during a long action, the message line
     /// passes over it ([`crate::lang::Entry::passing`]).
     fn note(&mut self, msg: impl Into<Msg>) {
@@ -1815,7 +1818,9 @@ impl World {
         let (done, kind) = match action {
             Action::Move(dir) => return self.player_moves(*dir, events),
             Action::Run(dir) => return self.start_running(*dir, events),
-            Action::RunToStairs(way) => return self.start_running_to_stairs(*way),
+            Action::RunToStairs(way) => {
+                return (self.start_running_to_stairs(*way)).unwrap_or_else(|why| self.refuse(why));
+            }
             Action::Open(dir) => return self.open_door(here.step(*dir), events),
             Action::Kick(dir) => return self.kick(*dir, events),
             Action::PickLock(dir) => return self.pick_lock(*dir, events),
@@ -1844,7 +1849,11 @@ impl World {
             Action::Bash(dir) => return self.bash(*dir, events),
             Action::Fire(at) => return self.fire(*at, events),
             Action::Throw { item, at } => return self.throw(*item, *at, events),
-            Action::Rest(goal) => return self.start_rest(*goal),
+            Action::Rest(goal) => {
+                return self
+                    .start_rest(*goal)
+                    .unwrap_or_else(|why| self.refuse(why));
+            }
             Action::Encounter(choice) => return self.answer_encounter(*choice),
             Action::Parting(choice) => return self.answer_parting(*choice),
             Action::Chat(dir) => return self.chat(*dir, events),
@@ -1969,21 +1978,15 @@ impl World {
         self.took(done, kind)
     }
 
-    /// The player takes combat stance `id`. Takes no time, but a wait's
-    /// for those set in their ways.
-    /// A stance by no id and a martial stance not known are refused (`martial_stance.rs`); the
-    /// frenzy stance is refused, and so is any while rage holds the player in it, one below the
-    /// craving's floor, and a martial stance whose weapons are not in hand (`frenzy.rs`,
-    /// `stance_menu.rs`).
+    /// The player takes combat stance `id`, if they may ([`Actor::stance_to_take`]). Takes no
+    /// time, but a wait's for those set in their ways.
     fn set_stance(&mut self, id: &str) -> Spent {
-        let Some(stance) = self.stance_named(id) else {
-            return Spent::Nothing;
-        };
-        if let Some(refused) = self.stance_refused(stance) {
-            return refused;
-        }
-        self.player_mut().stance = stance;
         let content = self.content.clone();
+        let stance = match self.state.player().stance_to_take(&content, id) {
+            Ok(stance) => stance,
+            Err(why) => return self.refuse(why),
+        };
+        self.player_mut().stance = stance;
         self.say(stance.taken(&content));
         if self
             .state

@@ -11,7 +11,7 @@
 //!   way; worship (`worship.rs`) adds a little, up to its cap.
 //! - **Nothing else moves it**: no time passing, no drift back toward the start (the owner,
 //!   2026-11-29). The dawn only counts as a deed: under the open sky, `dawn_sky`
-//!   ([`World::greet_dawn`], from `daily_stat_check`). No draw.
+//!   ([`World::greet_dawn`], `world/turn/dawn.rs`). No draw.
 //! - **The standing** ([`standing_of`]): the band of the score; `heard` for a faith that
 //!   notices nothing. Prayer reads it through `World::standing`.
 //!
@@ -37,6 +37,16 @@ pub(crate) fn standing_of(
         return Standing::Heard;
     }
     rules.standing(piety.get(&faith).map_or(0, |p| p.value()))
+}
+
+/// What a deed of `worth` moves a score by: a gain grown by `more` percent, rounded down, then no
+/// more than there is `room` for; a loss whole.
+pub(super) fn earned(worth: i32, more: i32, room: Option<i32>) -> i32 {
+    if worth <= 0 {
+        return worth;
+    }
+    let gain = worth.saturating_add(worth.saturating_mul(more) / 100);
+    room.map_or(gain, |room| gain.min(room))
 }
 
 /// The key of the line Pray's description ends with while the player's standing with `faith` is
@@ -120,9 +130,9 @@ impl World {
         }
     }
 
-    /// Adds what `worth` says `faith`'s table makes of a deed to the player's score with it: a
-    /// gain grown by the player's talents' percent (Anointed's `piety_gain`), rounded down, then
-    /// never taking the score past `cap` (worship's); a loss whole.
+    /// Adds what `worth` says `faith`'s table makes of a deed to the player's score with it
+    /// ([`earned`]): a gain grown by the player's talents' percent (Anointed's `piety_gain`), and
+    /// never past `cap` (worship's).
     /// Every move of a piety score goes through this.
     pub(super) fn please_god(
         &mut self,
@@ -135,14 +145,9 @@ impl World {
         let Some(table) = rules.table(faith) else {
             return;
         };
-        let mut amount = worth(table);
-        if amount > 0 {
-            let more = self.state.player().talent_mods(&content).faith.piety_gain;
-            amount = amount.saturating_add(amount.saturating_mul(i32::from(more)) / 100);
-            if let Some(cap) = cap {
-                amount = amount.min(cap.saturating_sub(self.piety_of(faith).value()));
-            }
-        }
+        let more = self.state.player().talent_mods(&content).faith.piety_gain;
+        let room = cap.map(|cap| cap.saturating_sub(self.piety_of(faith).value()));
+        let amount = earned(worth(table), more.into(), room);
         if amount != 0 {
             let to = rules.moved(self.piety_of(faith), amount);
             self.set_piety(rules, faith, to);

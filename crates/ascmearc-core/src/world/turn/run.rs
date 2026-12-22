@@ -2,8 +2,8 @@
 //! direction until something worth stopping for. A long action of [`World::keep_at`]'s
 //! stretches, one a step ([`World::run_step`]; `stepwise.rs` presents them one by one), so it
 //! stops for whatever a rest stops for (a hostile coming within [`World::stop_within`] in view,
-//! an attack, a shot or a spell near, a message said, death); the step is its `act`, and whether
-//! there is a next step, and which, is its `more`.
+//! an attack, a shot or a spell near, a message said, death); the step is its `act`, and it goes
+//! on while there is a next step ([`Steps::look`]).
 //!
 //! The next step is a pure function of the level as the player knows it (the perception: what
 //! they see and remember, never ground truth), worked out in core turn by turn after each step's
@@ -20,6 +20,7 @@
 //! `world/mod.rs` has only the dispatch lines.
 
 use super::rest::{Ended, Keep};
+use super::run_stairs::toward_stairs;
 use super::scratch::Long;
 use crate::action::Event;
 use crate::burden::Burden;
@@ -29,7 +30,7 @@ use crate::lang::Msg;
 use crate::perception::{CellView, PerceptionView};
 use crate::skills::Use;
 use crate::world::{Spent, World};
-use std::cell::{Cell, RefCell};
+use std::cell::Cell;
 use std::collections::BTreeSet;
 
 /// How the run goes on: holding its direction, or following a corridor.
@@ -137,10 +138,10 @@ fn index(d: Dir) -> usize {
 pub(in crate::world) enum Toward {
     /// In a direction (see the module): in the open or along a corridor, as its first step
     /// found.
-    Way(Dir, Cell<Option<Mode>>),
+    Way(Dir, Option<Mode>),
     /// To the nearest stairs going this way (`run_stairs.rs`): whether its next step is onto a
     /// known trap, and [`World::said`] as it began.
-    Stairs(StairsDir, Cell<bool>, u64),
+    Stairs(StairsDir, bool, u64),
 }
 
 /// A run under way between its steps (`World::start`, `World::go_on`): its watch, as a long
@@ -151,92 +152,59 @@ pub(in crate::world) struct Running {
     steps: Steps,
 }
 
-/// A run's steps: where it goes, the first step if it is known already, the steps taken,
-/// whether it is stuck, the next step, the cells run over (a step back onto one ends the run,
-/// round a ring), where the player stood before their last step, and the way it went.
+/// A run's steps: where it goes, the next step (none ends the run), the cells run over (a step
+/// back onto one ends the run, round a ring), where the player stood before their last step, and
+/// the way it went.
 #[derive(Clone, Debug)]
 struct Steps {
     toward: Toward,
-    first: Option<Dir>,
-    steps: Cell<u32>,
-    stuck: Cell<bool>,
-    next: Cell<Option<Dir>>,
-    visited: RefCell<BTreeSet<Pos>>,
-    from: Cell<Pos>,
-    heading: Cell<Dir>,
+    next: Option<Dir>,
+    visited: BTreeSet<Pos>,
+    from: Pos,
+    heading: Dir,
 }
 
 impl Steps {
-    /// The step after `at`, come from `from` heading `heading`, by the perception: along the
-    /// way (see the module) or toward the stairs (`run_stairs.rs`).
-    fn next_step(&self, view: &PerceptionView, at: Pos) -> Option<Dir> {
-        let (from, heading) = (self.from.get(), self.heading.get());
-        match &self.toward {
+    /// Finds the next step from the perception, by where the run goes: along the way (see the
+    /// module) or toward the stairs (`run_stairs.rs`), never onto a known trap.
+    fn look(&mut self, view: &PerceptionView) {
+        let (at, from) = (view.viewer(), self.from);
+        self.next = match &mut self.toward {
+            // Not a step taken yet: the first one's way is given.
+            Toward::Way(dir, None) if at == from => Some(*dir),
             Toward::Way(dir, mode) => {
-                let mode = match mode.get() {
-                    Some(mode) => mode,
-                    None => {
-                        let found = match way_on(view, at, from) {
-                            Some(_) => Mode::Corridor,
-                            None => Mode::Open,
-                        };
-                        mode.set(Some(found));
-                        found
-                    }
-                };
+                let mode = mode.get_or_insert_with(|| match way_on(view, at, from) {
+                    Some(_) => Mode::Corridor,
+                    None => Mode::Open,
+                });
                 match mode {
                     Mode::Open => Some(*dir).filter(|&d| steppable(view, at.step(d))),
-                    Mode::Corridor => corridor_step(view, at, from, heading),
+                    Mode::Corridor => corridor_step(view, at, from, self.heading),
                 }
             }
             Toward::Stairs(way, trapped, _) => {
-                super::run_stairs::stairs_step(view, at, *way, trapped)
+                let step = toward_stairs(view, at, view.focus(), *way);
+                *trapped = step.is_some_and(|d| view.trap(at.step(d)).is_some());
+                step.filter(|_| !*trapped)
             }
-        }
-    }
-
-    /// Whether there is a next step, and which ([`World::keep_at`]'s `more`): the first if it
-    /// is known, then the one [`Steps::next_step`] gives from the perception at the player's
-    /// cell.
-    fn more(&self, w: &World) -> bool {
-        if self.stuck.get() {
-            return false;
-        }
-        let view = w.perception();
-        let at = w.player_pos();
-        if self.steps.get() == 0
-            && let Some(dir) = self.first
-        {
-            self.next.set(Some(dir));
-            return true;
-        }
-        // Within a stretch of turns the perception is the one before the last step: it is
-        // looked at again once that step is perceived (`keep_at`).
-        if view.viewer() != at {
-            return true;
-        }
-        let step = self.next_step(&view, at);
-        self.next.set(step);
-        step.is_some()
+        };
     }
 
     /// The step ([`World::keep_at`]'s `act`). A step onto a closed door opens it, and the run
     /// goes on (only a run to the stairs is given one).
-    fn act(&self, w: &mut World, events: &mut Vec<Event>) -> i64 {
-        let player = w.state.player;
-        let Some(dir) = self.next.get() else {
-            self.stuck.set(true);
+    fn act(&mut self, w: &mut World, events: &mut Vec<Event>) -> i64 {
+        let Some(dir) = self.next else {
             return 0;
         };
-        let load = w.load_of(player);
+        let load = w.load_of(w.state.player);
         let (burden, slowed) = (load.burden(), load.penalty() != Burden::Unburdened);
         // A closed door in the way (a run to the stairs goes through one): the step opens it as
         // a bump does, and the run goes on through it; its line passes by as the steps do,
         // unless more was said or happened (a trap on it went off).
         let door = (w.state.current()).is_closed_door(&w.content, w.player_pos().step(dir));
         let (said, stamp) = (w.counts.said, w.stamp());
-        self.from.set(w.player_pos());
-        self.heading.set(dir);
+        self.from = w.player_pos();
+        self.heading = dir;
         match w.player_moves(dir, events) {
             Spent::Turn(price) if door => {
                 if w.stamp() == stamp && w.counts.said == said + 1 {
@@ -245,17 +213,16 @@ impl Steps {
                 price
             }
             Spent::Turn(price) => {
-                self.steps.set(self.steps.get() + 1);
                 w.ran_a_step(burden, slowed);
-                if !self.visited.borrow_mut().insert(w.player_pos()) {
-                    self.stuck.set(true);
+                if !self.visited.insert(w.player_pos()) {
+                    self.next = None;
                 }
                 price
             }
             // Refused after all (a load too heavy there, someone who will not make way): what
             // refused it was said, and the run is over.
             _ => {
-                self.stuck.set(true);
+                self.next = None;
                 0
             }
         }
@@ -278,37 +245,43 @@ impl World {
     /// A run in `dir` (see the module) or to the stairs (`run_stairs.rs`) as it begins: its
     /// steps follow one by one ([`World::run_step`]) while it goes on ([`World::run_goes_on`]),
     /// then it ends ([`World::end_run`]).
-    pub(in crate::world) fn begin_run(&mut self, toward: Toward) -> Running {
-        let first = match toward {
-            Toward::Way(dir, _) => Some(dir),
-            Toward::Stairs(..) => None,
+    pub(in crate::world) fn begin_run(&self, toward: Toward) -> Running {
+        let view = self.perception();
+        let at = view.viewer();
+        let mut steps = Steps {
+            toward,
+            next: None,
+            visited: BTreeSet::from([at]),
+            from: at,
+            heading: Dir::N,
         };
-        let at = self.player_pos();
+        steps.look(&view);
         Running {
             keep: self.keep_begin(),
-            steps: Steps {
-                toward,
-                first,
-                steps: Cell::new(0),
-                stuck: Cell::new(false),
-                next: Cell::new(None),
-                visited: RefCell::new(BTreeSet::from([at])),
-                from: Cell::new(at),
-                heading: Cell::new(first.unwrap_or(Dir::N)),
-            },
+            steps,
         }
     }
 
     /// Whether `run` takes another step: there is one to take, and nothing stopped it.
     pub(in crate::world) fn run_goes_on(&self, run: &Running) -> bool {
-        self.keeps_on(&run.keep, |w| run.steps.more(w))
+        self.keeps_on(&run.keep, |_| run.steps.next.is_some())
     }
 
-    /// The next step of `run` through [`World::keep_stretch`], perceived.
+    /// The next step of `run` through [`World::keep_stretch`], perceived, and the one after it
+    /// found.
     pub(in crate::world) fn run_step(&mut self, run: &mut Running, events: &mut Vec<Event>) {
         self.action.long = Long::Run;
         let Running { keep, steps } = run;
-        self.keep_stretch(keep, events, |w| steps.more(w), |w, e| steps.act(w, e));
+        let more = Cell::new(true);
+        let act = |w: &mut Self, events: &mut Vec<Event>| {
+            let price = steps.act(w, events);
+            more.set(steps.next.is_some());
+            price
+        };
+        self.keep_stretch(keep, events, |_| more.get(), act);
+        if steps.next.is_some() {
+            steps.look(&self.perception());
+        }
         self.action.long = Long::None;
     }
 
@@ -324,9 +297,8 @@ impl World {
             let came = self.came_msg(came);
             self.say(Msg::new(crate::msg::turn::STOP_RUNNING_CAME).role("came", came));
         }
-        if let Toward::Stairs(_, trapped, said) = &run.steps.toward
-            && trapped.get()
-            && self.counts.said == *said
+        if let Toward::Stairs(_, true, said) = run.steps.toward
+            && self.counts.said == said
         {
             self.say(super::run_stairs::TRAP_IN_THE_WAY);
         }

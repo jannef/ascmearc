@@ -9,7 +9,7 @@ use crate::content::{Grip, SlotId, WeaponSkillId};
 use crate::equipment;
 use crate::object::Stack;
 use crate::stats::Stat;
-use crate::test_support::{builtin, scene};
+use crate::test_support::{Rolled, Wanted, blow_label, builtin, rig_each, scene};
 use crate::weapon_skills::WeaponSkills;
 use crate::world::combat::attacks::AttackSource;
 use crate::world::*;
@@ -106,6 +106,21 @@ fn bump(w: &mut World, times: usize) -> std::collections::BTreeMap<String, usize
     made
 }
 
+/// Rigs the player's next blow at the rat to hit, and the third hand's shield to bash after it,
+/// with the bash of each stream of `also` (any chance of 10 % or more).
+fn rig_bashes(w: &mut World, also: &[&str]) {
+    let blow = blow_label(w, w.player_id(), ActorId(1));
+    let third = format!("fight/extra_bash/player/{}", slot(w, "third_hand").0);
+    let mut wanted: Vec<Wanted> = vec![
+        (&blow, &|r| Rolled::Hit.rolls(r)),
+        (&third, &|r| r.chance(10)),
+    ];
+    for &label in also {
+        wanted.push((label, &|r| r.chance(10)));
+    }
+    rig_each(w, &wanted);
+}
+
 fn grip(w: &World) -> Option<Grip> {
     w.state.player().grip(&w.content).map(|g| g.0)
 }
@@ -197,14 +212,11 @@ fn two_weapons_and_a_shield_fight_in_twin_blades_and_guard_in_sword_and_board() 
     values(&mut w, &[("sword_and_board", 100)]);
     let trained = w.defence_of(player).bonus(Category::Shield);
     assert_eq!(trained - plain, 6, "rank 10's shield");
-    // The two weapons strike every time; the shield bashes after a hit, by chance, and trains
-    // Sword and Board.
-    let made = bump(&mut w, 60);
-    assert_eq!(made.get("dagger"), Some(&60), "{made:?}");
-    assert!(
-        made.get("small_shield").is_some_and(|&n| n > 0 && n < 60),
-        "{made:?}"
-    );
+    // The two weapons strike every time; the shield may bash after a hit.
+    rig_bashes(&mut w, &[]);
+    let made = bump(&mut w, 1);
+    assert_eq!(made.get("dagger"), Some(&1), "{made:?}");
+    assert_eq!(made.get("small_shield"), Some(&1), "{made:?}");
     let me = w.state.player();
     assert!(me.weapon_skills.get(style(&w, "twin_blades")).marks > 0);
 }
@@ -231,9 +243,10 @@ fn a_weapon_and_two_shields_fight_in_sword_and_board_with_two_bashes() {
         best("small_shield").max(best("buckler")) + block
     );
     values(&mut w, &[("sword_and_board", 100)]);
-    let made = bump(&mut w, 60);
-    assert!(made.get("small_shield").is_some_and(|&n| n > 0), "{made:?}");
-    assert!(made.get("buckler").is_some_and(|&n| n > 0), "{made:?}");
+    rig_bashes(&mut w, &["fight/bash/player"]);
+    let made = bump(&mut w, 1);
+    assert_eq!(made.get("small_shield"), Some(&1), "{made:?}");
+    assert_eq!(made.get("buckler"), Some(&1), "{made:?}");
 }
 
 #[test]

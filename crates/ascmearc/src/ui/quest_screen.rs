@@ -10,6 +10,7 @@
 use super::cursor;
 use super::menu::{HINTS, Nav, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
+use super::scroll::Scroll;
 use super::text::{quest_screen as T, ui, ui_with};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::input::{Bindings, KeyCommand};
@@ -156,10 +157,9 @@ impl QuestScreen {
             y += 1;
         }
         // A list taller than the panel scrolls to keep the selection in view.
-        let room = (panel.h - 6 - details.len() as i32).max(1) as usize;
+        let room = panel.h - 6 - details.len() as i32;
         let at = list.iter().position(|(i, _)| *i == Some(self.selected));
-        let first = at.unwrap_or(0).saturating_sub(room - 1);
-        for (i, text) in list.iter().skip(first).take(room) {
+        for (i, text) in &list[Scroll::showing(at.unwrap_or(0), room, list.len()).rows()] {
             if panel.fits(y) {
                 match i {
                     None => {

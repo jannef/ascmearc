@@ -3,6 +3,7 @@
 //! status, linearity within the play range, the dawn that moves nothing, the band notes, the
 //! standing prayer reads, the craving left alone, and saves.
 
+use super::piety::earned;
 use crate::action::{Action, Meal};
 use crate::alignment::Score;
 use crate::character::CharacterSpec;
@@ -10,6 +11,7 @@ use crate::content::{FaithId, Standing, Trait};
 use crate::object::Stack;
 use crate::piety::{Deed, Piety};
 use crate::test_support::{CONTENT as BUILTIN, run, said, scene};
+use crate::time::DAY;
 use crate::world::*;
 
 /// A Neutral `who` (`race,class`) in the showcase.
@@ -231,15 +233,19 @@ fn the_dawn_moves_no_score() {
     set(&mut w, "howl", -150);
     w.greet_dawn();
     assert_eq!(score(&w, "howl"), Some(-150));
-    // The daily check itself, at its dawns: the same.
-    let mut w = world_of("human,priest");
-    set(&mut w, "mynster", -40);
-    let id = w.player_id();
-    for _ in 0..3 {
-        let when = w.state.next_stat_check.expect("a check due");
-        w.daily_stat_check(id, when);
-    }
-    assert_eq!(score(&w, "mynster"), Some(-40));
+}
+
+#[test]
+fn a_god_counts_the_dawns_under_the_open_sky_with_no_stat_training() {
+    let mut w = scene("#####\n#@..#\n#####")
+        .level("kind = \"outdoor\"")
+        .without_stat_training()
+        .without_hunger()
+        .world();
+    profess(&mut w, "elder_light");
+    let (player, start) = (w.player_id(), w.time());
+    w.pass_time([player].into_iter(), start, 2 * DAY, &mut Vec::new());
+    assert_eq!(score(&w, "elder_light"), Some(2));
 }
 
 #[test]
@@ -425,33 +431,33 @@ fn the_player_sees_a_word_and_pray_says_why_it_will_fail() {
     );
 }
 
-/// A paladin of the Mynster after `deed`, and the same paladin without Anointed: their scores,
-/// and Anointed's percent.
-fn anointed_after(deed: Deed) -> (i32, i32, i32) {
+#[test]
+fn a_gain_grows_by_its_percent_and_stops_at_its_room_and_a_loss_is_whole() {
+    for (worth, more, room, moved) in [
+        (10, 25, None, 12), // Rounded down.
+        (10, 0, None, 10),
+        (10, 25, Some(11), 11),
+        (10, 25, Some(0), 0),
+        (0, 25, None, 0),
+        (-10, 25, None, -10),
+        (-10, 25, Some(0), -10),
+    ] {
+        assert_eq!(earned(worth, more, room), moved, "{worth} {more} {room:?}");
+    }
+}
+
+#[test]
+fn anointed_grows_its_paladins_gains() {
     let mut w = world_of("human,paladin");
     profess(&mut w, "mynster");
     let percent = i32::from(w.state.player().talent_mods(w.content()).faith.piety_gain);
     let mut plain = w.clone();
     plain.player_forgets("anointed");
-    w.player_did(deed);
-    plain.player_did(deed);
+    w.player_did(Deed::Consecrated);
+    plain.player_did(Deed::Consecrated);
     let score = |w: &World| score(w, "mynster").expect("a score");
-    (score(&w), score(&plain), percent)
-}
-
-#[test]
-fn anointed_raises_a_gain_by_its_percent_rounded_down() {
-    let (anointed, plain, percent) = anointed_after(Deed::Consecrated);
-    assert!(plain > 0 && percent > 0, "a gain, and Anointed held");
-    assert_ne!(plain * percent % 100, 0, "a gain whose share rounds");
-    assert_eq!(anointed, plain + plain * percent / 100);
-}
-
-#[test]
-fn anointed_leaves_a_loss_whole() {
-    let (anointed, plain, percent) = anointed_after(Deed::Theft);
-    assert!(plain < 0 && percent > 0, "a loss, and Anointed held");
-    assert_eq!(anointed, plain);
+    assert!(percent > 0, "Anointed held");
+    assert_eq!(score(&w), earned(score(&plain), percent, None));
 }
 
 #[test]

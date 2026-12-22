@@ -208,7 +208,7 @@ impl World {
         Spent::Turn(price)
     }
 
-    /// Whether missiles fly here: not on the overworld, a map of the land.
+    /// Whether missiles fly here: not on the overworld, a map of the land. Says so if not.
     pub(in crate::world) fn can_loose_here(&mut self) -> bool {
         let here = self.state.current().record.kind != LevelKind::Overworld;
         if !here {

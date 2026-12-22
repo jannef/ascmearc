@@ -7,7 +7,8 @@
 //! out. A rule's other selectors may still narrow it (a spell's `phase`): the rules above say so.
 
 use ascmearc_core::content::Content;
-use ascmearc_core::content::sound::{Key, Rule, Trigger};
+use ascmearc_core::noise::SoundKind;
+use ascmearc_sfx::files::{Key, Rule, SoundMap, Trigger};
 
 /// The selector a trigger's coverage is read by, and every value it can take in `content`.
 fn domain(trigger: Trigger, content: &Content) -> Option<(Key, Vec<String>)> {
@@ -28,6 +29,7 @@ fn domain(trigger: Trigger, content: &Content) -> Option<(Key, Vec<String>)> {
         Key::Effect => content.effects().iter().map(|e| e.id.clone()).collect(),
         Key::Trap => content.trap_defs().iter().map(|t| t.id.clone()).collect(),
         Key::Status => content.status_ids().map(|(_, s)| s.id.clone()).collect(),
+        Key::Heard => owned(&SoundKind::NAMES),
         _ => owned(key.words()?),
     };
     Some((key, values))
@@ -61,9 +63,8 @@ fn line(rule: &Rule) -> String {
     format!("{when} -> {}", plays.join(", "))
 }
 
-/// The report of `content`'s map.
-pub fn report(content: &Content) -> String {
-    let map = content.sounds().map();
+/// The report of `map`, over what `content` has.
+pub fn report(content: &Content, map: &SoundMap) -> String {
     let mut out = format!(
         "sfx map: {} rules (data/sounds/map.toml)\n",
         map.rules().len()
@@ -107,7 +108,7 @@ pub fn report(content: &Content) -> String {
 
 pub fn run() -> Result<(), String> {
     let content = ascmearc_assets::content().map_err(|e| e.to_string())?;
-    print!("{}", report(&content));
+    print!("{}", report(&content, super::shipped()?.map()));
     Ok(())
 }
 
@@ -117,8 +118,8 @@ mod tests {
 
     #[test]
     fn the_report_lists_the_rules_and_what_no_rule_answers() {
-        let content = crate::wiki::util::builtin();
-        let report = report(content);
+        let sounds = crate::sfx::shipped().expect("the sounds load");
+        let report = report(crate::wiki::util::builtin(), sounds.map());
         assert!(report.contains("    act = volume -> beep\n"), "{report}");
         assert!(
             report.contains("    who = player -> step -6 dB\n"),

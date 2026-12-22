@@ -6,6 +6,7 @@ pub(in crate::world) mod actor_key;
 pub(in crate::world) mod actor_rare;
 pub(in crate::world) mod actors;
 mod anchor;
+mod dawn;
 mod dev;
 mod eyes;
 pub(in crate::world) mod focus;

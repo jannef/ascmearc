@@ -41,9 +41,10 @@ pub(crate) use tables::{
     at_the_edge, refused, refused_by, refused_files, refuses, replays_and_saves,
 };
 
-/// The built-in content (`assets/`), loaded once for every test that shares it.
+/// The built-in content (`assets/`), loaded whole, as the game does, once for every test that
+/// shares it.
 pub(crate) static CONTENT: LazyLock<Arc<Content>> =
-    LazyLock::new(|| Arc::new(Content::load(&ContentFiles::builtin()).expect("built-in content")));
+    LazyLock::new(|| Arc::new(Content::load(&ContentFiles::shipped()).expect("built-in content")));
 
 /// What tests make once a run and read many times (a square of the world, by its seed and place):
 /// only for what its key alone decides.

@@ -12,14 +12,12 @@
 //! `THIRD_PARTY_LICENSES.html`). The words around them are UI text; the notices, license texts,
 //! and names are shown as written in every language.
 
-use super::menu::{HINTS, Nav, Panel, Press, wrap};
+use super::menu::{Nav, Panel, Press, wrap};
 use super::screens::ScreenAction;
-use super::text::{credits_screen as T, ui, ui_with};
+use super::scroll::{Line, Scroll};
+use super::text::{credits_screen as T, ui};
 use super::{ACCENT, TEXT, TEXT_DIM};
 use crate::render::console::Console;
-use ascmearc_core::color::Rgb;
-use ascmearc_core::lang::Arg;
-use std::sync::atomic::{AtomicU64, Ordering};
 
 mod generated {
     include!(concat!(env!("OUT_DIR"), "/credits.rs"));
@@ -53,10 +51,7 @@ enum Block {
 #[derive(Debug)]
 pub struct CreditsScreen {
     blocks: Vec<Block>,
-    /// Lines scrolled down from the top.
-    first: usize,
-    /// The console's size as last fitted (columns, rows), packed: presses scroll by its layout.
-    console: AtomicU64,
+    scroll: Scroll,
 }
 
 impl Default for CreditsScreen {
@@ -103,42 +98,21 @@ impl CreditsScreen {
         }
         Self {
             blocks,
-            first: 0,
-            console: AtomicU64::new(u64::MAX),
+            scroll: Scroll::default(),
         }
-    }
-
-    /// Lays the text out for a console `cols` by `rows`: drawing knows it, presses do not.
-    pub fn fit(&self, cols: u32, rows: u32) {
-        let size = (u64::from(cols) << 32) | u64::from(rows);
-        self.console.store(size, Ordering::Relaxed);
     }
 
     /// Applies a key press: up and down scroll a line, the page keys a panel's height; Enter and
     /// Esc close it.
     pub fn handle(&mut self, press: &Press) -> ScreenAction {
-        let (lines, shown) = match self.console.load(Ordering::Relaxed) {
-            u64::MAX => (self.lines(WIDTH).len(), 1),
-            size => {
-                let (cols, rows) = ((size >> 32) as i32, (size & 0xffff_ffff) as i32);
-                let lines = self.lines(WIDTH.min(cols)).len();
-                (lines, visible(lines, rows))
-            }
-        };
-        let last = lines.saturating_sub(shown);
         match press.nav {
-            Nav::Back | Nav::Enter => return ScreenAction::Close,
-            Nav::Up => self.first = self.first.saturating_sub(1),
-            Nav::Down => self.first = (self.first + 1).min(last),
-            Nav::PrevPage => self.first = self.first.saturating_sub(shown),
-            Nav::NextPage => self.first = (self.first + shown).min(last),
-            _ => {}
+            Nav::Back | Nav::Enter => ScreenAction::Close,
+            nav => self.scroll.press(nav),
         }
-        ScreenAction::Stay
     }
 
     /// The screen's lines and their colours in a panel `width` wide.
-    fn lines(&self, width: i32) -> Vec<(String, Rgb)> {
+    fn lines(&self, width: i32) -> Vec<Line> {
         let inner = (width - 2 * MARGIN).max(8);
         let mut lines = Vec::new();
         for block in &self.blocks {
@@ -169,48 +143,17 @@ impl CreditsScreen {
     }
 
     pub fn draw(&self, console: &mut Console) {
-        let (cols, rows) = (console.cols() as i32, console.rows() as i32);
-        self.fit(cols as u32, rows as u32);
-        let width = WIDTH.min(cols);
+        let width = WIDTH.min(console.cols() as i32);
         let lines = self.lines(width);
-        let shown = visible(lines.len(), rows);
         let title = format!(" {} ", ui(T::TITLE));
-        let panel = Panel::new(console, &title, width, shown as i32 + EXTRA);
+        let panel = Panel::new(console, &title, width, lines.len() as i32 + EXTRA);
         panel.glaze(console);
-        let first = self.first.min(lines.len().saturating_sub(shown));
-        let x = panel.x + MARGIN;
-        for ((line, color), y) in lines.iter().skip(first).take(shown).zip(panel.y + 2..) {
-            console.print(x, y, line, *color);
-        }
-        if first > 0 {
-            console.print(panel.x + panel.w - 2, panel.y + 1, "↑", TEXT_DIM);
-        }
-        if first + shown < lines.len() {
-            let y = panel.y + 2 + shown as i32;
-            console.print(panel.x + panel.w - 2, y, "↓", TEXT_DIM);
-        }
-        let keys = HINTS;
-        let close = ui(T::CLOSE);
-        let footer = if shown < lines.len() {
-            let scroll = ui_with(T::SCROLL, &[("up_down", Arg::text(keys.up_down()))]);
-            let page = ui_with(
-                T::PAGE,
-                &[
-                    ("next", Arg::text(keys.next_page)),
-                    ("prev", Arg::text(keys.prev_page)),
-                ],
-            );
-            format!("{scroll}   {page}   {close}")
-        } else {
-            close
-        };
-        panel.footer(console, &footer);
+        let (x, y) = (panel.x + MARGIN, panel.y + 2);
+        self.scroll.text(console, (x, y), panel.h - EXTRA, &lines);
+        (self.scroll).arrows_around(console, panel.x + panel.w - 2, y);
+        let paged = self.scroll.footer(true, ui(T::CLOSE));
+        panel.footer(console, &self.scroll.footer(false, paged));
     }
-}
-
-/// How many of `lines` the panel shows at once in a console `rows` high.
-fn visible(lines: usize, rows: i32) -> usize {
-    lines.min((rows - EXTRA).max(1) as usize)
 }
 
 #[cfg(test)]
@@ -291,18 +234,18 @@ mod tests {
         assert!(top.contains("Credits"), "{top}");
         assert!(top.contains("scroll") && top.contains("page"), "{top}");
         let lines = screen.lines(WIDTH).len();
-        let page = visible(lines, rows as i32);
+        let page = screen.scroll.rows().len();
         assert_eq!(screen.handle(&Press::nav(Nav::Down)), ScreenAction::Stay);
-        assert_eq!(screen.first, 1);
+        assert_eq!(screen.scroll.rows().start, 1);
         screen.handle(&Press::nav(Nav::NextPage));
-        assert_eq!(screen.first, 1 + page);
+        assert_eq!(screen.scroll.rows().start, 1 + page);
         screen.handle(&Press::nav(Nav::PrevPage));
         screen.handle(&Press::nav(Nav::PrevPage));
-        assert_eq!(screen.first, 0, "stops at the top");
+        assert_eq!(screen.scroll.rows().start, 0, "stops at the top");
         for _ in 0..lines {
             screen.handle(&Press::nav(Nav::NextPage));
         }
-        assert_eq!(screen.first, lines - page, "stops at the end");
+        assert_eq!(screen.scroll.rows().start, lines - page, "stops at the end");
         for nav in [Nav::Enter, Nav::Back] {
             assert_eq!(screen.handle(&Press::nav(nav)), ScreenAction::Close);
         }

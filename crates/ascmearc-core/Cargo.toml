@@ -21,8 +21,9 @@ ascmearc-music = { workspace = true, features = ["serde"] }
 # The scores (content/music/): compiled at load, so a wrong note fails it with its line; a
 # performance file's `[score]` read with the score crate's own types (its `serde`).
 ascmearc-score = { workspace = true, features = ["serde"] }
+# The patches the pieces play, read with the sound files.
 ascmearc-sfx = { workspace = true, features = ["serde"] }
-# The sound files read straight into the synthesiser's types (content/sound/).
+# The patches' types (content/music/).
 ascmearc-synth = { workspace = true, features = ["serde"] }
 flate2.workspace = true
 # The sun's and the moons' places (light/astro.rs): pure-Rust trigonometry, the same bits on

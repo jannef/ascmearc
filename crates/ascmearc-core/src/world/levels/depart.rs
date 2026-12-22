@@ -90,7 +90,7 @@ impl World {
             self.say(msg::levels::NO_WAY_UP);
             return Spent::Nothing;
         };
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return Spent::Nothing;
         }
         let told = self.tell_epilogue(&id);

@@ -4,8 +4,8 @@
 use super::{
     Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightPreset, MoonDef, Offer,
     OutcomeTable, OutcomeTables, Particles, Pieces, RoomEffectDef, RoomEffectId, RoomEffects,
-    ScenarioDef, SkyDef, Sounds, Spawning, TerrainId, Vault, VisionProfile, danger,
-    parse_branch_level, parse_instance,
+    ScenarioDef, SkyDef, Spawning, TerrainId, Vault, VisionProfile, danger, parse_branch_level,
+    parse_instance,
 };
 use std::collections::BTreeSet;
 
@@ -335,11 +335,6 @@ impl Content {
     /// The particle kinds, masks, placements, and limits (`data/particles/`): presentation only.
     pub fn particles(&self) -> &Particles {
         &self.particles
-    }
-
-    /// The sounds, their limits, and the mix's numbers (`data/sounds/`): presentation only.
-    pub fn sounds(&self) -> &Sounds {
-        &self.sounds
     }
 
     /// The pieces, compiled and packed, with their limits and warnings (`music/`):

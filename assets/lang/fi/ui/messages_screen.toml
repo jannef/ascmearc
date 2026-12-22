@@ -14,14 +14,6 @@ by = "count.number"
 one = "Loki säilyttää viimeisimmän viestin."
 other = "Loki säilyttää viimeiset {count:bare} viestiä."
 
-[page]
-of = "8c5e65"
-text = "{next:bare} {prev:bare} sivu"
-
-[scroll]
-of = "4401ee"
-text = "{up_down:bare} vieritä"
-
 [title]
 of = "6f1dd7"
 text = "Viestit"

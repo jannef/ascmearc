@@ -383,7 +383,7 @@ mod tests {
     /// dabs pushed are the same.
     #[test]
     fn the_shaped_dabs_are_the_same_under_another_light() {
-        let content = Tracked::new(GameContent(crate::test_support::CONTENT.clone()));
+        let content = Tracked::new(crate::test_support::GAME.clone());
         assert!(content.0.shape_light().title > 0.0, "the title is shaped");
         let settings = Settings::default();
         let mut console = Console::default();

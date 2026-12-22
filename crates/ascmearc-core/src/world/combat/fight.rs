@@ -57,7 +57,7 @@
 //! The feint (`world/skills/feint.rs`, [`World::feint_rider`]): once the blows of a melee attack
 //! action are done, an attacker trained in Bluff feints at its target, free, once per action.
 
-use super::free_blow::{self, Cue, Free, FreeBlow};
+use super::free_blow::{self, Bash, Cue, Free, FreeBlow};
 use crate::action::{AttackKind, Event};
 use crate::combat::{self, Blow, Category, Profile, Strike, Target};
 use crate::content::{
@@ -724,22 +724,9 @@ impl World {
                     profile,
                 })
                 .or_else(|| self.flurry(striker, target, events)),
-            Cue::Attacked { parried } => {
-                // A parry fires the target's weapon abilities (Staggering block) as the attack
-                // ends, before the free blows it may bring.
-                if parried && self.stands(striker) && self.stands(target) {
-                    let fired = super::weapon_ability::Fired {
-                        other: striker,
-                        kind: AttackKind::Melee,
-                        skills: self.held_skills(target),
-                        blow: None,
-                    };
-                    self.weapon_trigger(target, crate::content::Trigger::Parried, fired, events);
-                }
-                // One free blow an attack: a cleave, else the riposte.
-                (self.cleave(striker, target, false))
-                    .or_else(|| self.riposte(striker, target, parried))
-            }
+            // One free blow an attack: a cleave, else the riposte.
+            Cue::Attacked { parried } => (self.cleave(striker, target, false))
+                .or_else(|| self.riposte(striker, target, parried)),
             Cue::Cleaved => self.cleave(striker, target, true),
             Cue::Leaves => self.opportunist(striker, target),
             Cue::Approaches => self.gatekeeper(striker, target),
@@ -748,9 +735,9 @@ impl World {
 
     /// The blow after the first of actor `attacker`'s melee attack on `target`, if any, and what it
     /// is made with: with a weapon in each hand the off hand's ([`Actor::off_hand_blow`]); with a
-    /// weapon and a shield, after a `first` that hit, a shield bash by the style's `bash` chance
-    /// (one draw, `fight/bash/<attacker>`, only when the chance is above 0). None once either no
-    /// longer stands.
+    /// shield beside a weapon, or a second one, a bash that may follow a `first` that hit
+    /// ([`Bash::follows`], drawn from `fight/bash/<attacker>` or `two_shields/bash/<attacker>`).
+    /// None once either no longer stands.
     fn off_hand_or_bash(
         &mut self,
         attacker: ActorId,
@@ -766,18 +753,13 @@ impl World {
             return Some(off);
         }
         let hit = first.is_some_and(|b| b.strike.is_hit());
-        let grip = me.grip(&content)?.0;
-        if grip == Grip::TwoShields {
-            return self.other_shield(attacker, hit);
-        }
-        if grip != Grip::WeaponAndShield {
-            return None;
-        }
-        let (shield, profile) = me.bash(&content)?;
+        let (blow, label) = match me.grip(&content)?.0 {
+            Grip::WeaponAndShield => (me.bash(&content)?, "fight/bash"),
+            Grip::TwoShields => (me.other_bash(&content)?, "two_shields/bash"),
+            _ => return None,
+        };
         let chance = me.attack_benefit(&content, AttackKind::Melee, None).bash;
-        let bashes =
-            hit && chance > 0 && draw!(self, "fight/bash/{}", me.key).chance(u32::from(chance));
-        bashes.then_some((shield, profile))
+        Bash { blow, chance }.follows(hit, || draw!(self, "{label}/{}", me.key))
     }
 
     /// The Defence of actor `id`, its burden capping its Dexterity, and the

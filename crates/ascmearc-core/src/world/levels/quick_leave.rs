@@ -21,7 +21,7 @@ impl World {
             self.say(msg::levels::ENEMIES_ABOUT);
             return Some(false);
         }
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return Some(false);
         }
         Some(!matches!(self.leave_to_map(exit, events), Spent::Nothing))

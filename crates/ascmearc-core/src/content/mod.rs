@@ -232,7 +232,6 @@ mod sky;
 mod slot;
 mod somatic;
 mod song;
-pub mod sound;
 mod species;
 #[cfg(test)]
 mod species_tests;
@@ -526,7 +525,6 @@ pub use sky::{
 pub use slot::{MAX_SLOTS, SlotDef, SlotId};
 pub use somatic::Somatic;
 pub use song::{SongCost, SongDef, SongId, Songs};
-pub use sound::{SoundLimits, SoundMap, SoundMix, Sounds, UiAct};
 pub use species::{Species, SpeciesRules};
 pub use spell::{Bolt, Burst, BurstIce};
 pub use spell_component::{Component, SpellMaterial};
@@ -625,7 +623,7 @@ pub struct ContentError {
 }
 
 impl ContentError {
-    fn new(file: &str, message: impl Into<String>) -> Self {
+    pub fn new(file: &str, message: impl Into<String>) -> Self {
         Self {
             file: file.to_string(),
             message: message.into(),

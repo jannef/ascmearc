@@ -7,7 +7,7 @@
 //! while it holds.
 
 use crate::content::{CombatStance, Content};
-use crate::world::{Actor, ActorId, Spent, World};
+use crate::world::{Actor, ActorId, World};
 
 /// Whether `actor` rages with its own Rage: the status its Rage ability brings is on it. A
 /// creature, or anyone without the ability, never is, whatever statuses they suffer.
@@ -43,15 +43,5 @@ impl World {
             _ => crate::msg::combat::FRENZY_ENDS,
         };
         self.action.notes.push(text.into());
-    }
-
-    /// Why the player may not take `stance` now, said, if they may not
-    /// ([`Actor::stance_refusal`], the stance menu's check): rage holds them, the frenzy comes
-    /// only of rage, the craving's floor, a martial stance's weapons not in hand.
-    pub(in crate::world) fn stance_refused(&mut self, stance: CombatStance) -> Option<Spent> {
-        let content = self.content.clone();
-        let refusal = self.state.player().stance_refusal(&content, stance)?;
-        self.say(refusal.said(stance, &content));
-        Some(Spent::Nothing)
     }
 }

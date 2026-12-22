@@ -10,11 +10,11 @@ use std::time::{Duration, Instant};
 
 use ascmearc_audio::device::Cpal;
 use ascmearc_audio::{Line, Output};
-use ascmearc_core::content::{SoundLimits, SoundMix};
 use ascmearc_engine::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
     BUSES, Buffer, BufferMaker, InputEvent, MixParams, Play, SoundSet, Speakers, Step,
 };
+use ascmearc_sfx::files::{SoundLimits, SoundMix};
 use ascmearc_sfx::{Category, GameSound, set};
 use ascmearc_synth::Sound;
 

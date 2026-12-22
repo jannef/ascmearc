@@ -30,6 +30,8 @@ fixed in its code.
   scrolling of its own. Letters restart on every page; screens hold stack positions, never
   letters, and send actions by position. Which stacks a list offers is core's
   (`ascmearc_core::item_list::ItemList`).
+- **Every other page or list that scrolls uses `ui/scroll.rs`**: its window, arrows, keys, and
+  their hint.
 - **A new item ability** is an `ItemList` variant with its arm, its `Aim`, a `ScreenName` value,
   and one entry in `ObjectList::spec`.
 - `Gameplay::beside` is the one input helper for what acts on a cell beside the player (open,

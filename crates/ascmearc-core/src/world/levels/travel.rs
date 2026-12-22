@@ -30,13 +30,13 @@ use crate::world::{
 use std::borrow::Cow;
 
 impl World {
-    /// Whether the player can move under their load; if not, says so.
-    pub(in crate::world) fn can_move(&mut self) -> bool {
-        let movable = self.load_of(self.state.player).penalty().can_move();
-        if !movable {
+    /// Says so if the player's load keeps them from moving. Whether it does.
+    pub(in crate::world) fn refused_overloaded(&mut self) -> bool {
+        let stuck = !self.load_of(self.state.player).penalty().can_move();
+        if stuck {
             self.say(burden::MOVE_REFUSED);
         }
-        movable
+        stuck
     }
 
     /// Changes the terrain at `p` on the current level ([`World::set_terrain_on`]). A frozen
@@ -159,8 +159,7 @@ impl World {
             if let Some(why) = refusal {
                 match self.wriggle(target, why, to, seen) {
                     Wriggled::No => {
-                        self.refused(target, why, seen);
-                        return Spent::Nothing;
+                        return self.refuse(self.in_the_way(target, why, seen));
                     }
                     Wriggled::Stuck(spent) => return spent,
                     Wriggled::Past => {}
@@ -168,7 +167,7 @@ impl World {
             }
             swap = Some((target, seen));
         }
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return Spent::Nothing;
         }
         // A step is a walk, a stroke in deep water a swim, climbing out onto ice a climb
@@ -180,7 +179,7 @@ impl World {
         };
         self.exert(activity);
         // A step that starts in deep water is a stroke, and may make no headway (`swim.rs`).
-        if let Some(price) = self.stroke_fails(events) {
+        if let Some(price) = self.swim_stroke(events) {
             return Spent::Turn(price);
         }
         // Out of a shop's door owing anything: the keeper turns the player back, a step the other
@@ -294,7 +293,7 @@ impl World {
         let Some(&terrain) = self.state.current().terrain.get(at) else {
             return false;
         };
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return false;
         }
         let what = Phrase::id(format!("terrain:{}", self.content.terrain(terrain).id));
@@ -334,7 +333,7 @@ impl World {
             self.say(msg::levels::STAIRS_LEAD_NOWHERE);
             return false;
         };
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return false;
         }
         // A hand-made level placed on the surface is its square there (`walk_map.rs`): `>` on
@@ -350,6 +349,7 @@ impl World {
         let from = self.state.current_level.clone();
         // Those beside the player and after them come too (`stair_followers.rs`).
         let followers = self.stair_followers();
+        // Before the travel, which arrives by the place this reveals.
         let found = self.reveal_way_out(&from, &to);
         let (dest, at, thawed) = match placed {
             Some(c) => {
@@ -388,7 +388,8 @@ impl World {
 
     /// Moves the player to level `to` (generating it on the first visit), arriving at `at` if
     /// given, else on the stairs that lead back, else at the level's start, else on its first
-    /// staircase.
+    /// staircase, and does everything an arrival brings: the level left freezes and is stored,
+    /// allies come along, quests, spawner, gates, and lures take note, and its lines are said.
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
@@ -577,7 +578,8 @@ impl World {
         None
     }
 
-    /// Actor `id` crosses to level `to` with the player, onto `pos`; what it heard stays behind.
+    /// Actor `id` crosses to level `to` with the player, onto `pos`; what it heard stays behind,
+    /// and one that stood frozen arrives thawed.
     /// The one way an actor changes level but the player (`World::follow_along`,
     /// `World::followers_arrive`); each says what else it keeps of its mind.
     pub(in crate::world) fn cross_to(&mut self, id: ActorId, to: &str, pos: Pos) {

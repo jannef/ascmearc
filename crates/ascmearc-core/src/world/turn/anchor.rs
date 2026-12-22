@@ -84,8 +84,9 @@ impl World {
     /// those outside the 5 × 5 are stored and the stored ones inside it loaded
     /// ([`World::evict_around`]); the frozen chunks of `to`'s focus thaw
     /// ([`World::thaw_chunk`]); then the rest of `to`'s focus is made and its ring queued
-    /// ([`World::load_around`]); a square of the surface is marked on the map
-    /// ([`World::mark_on_map`]). Returns the chunks that thawed, in row order.
+    /// ([`World::load_around`]) and its shops restocked ([`World::restock_shops`]); a square of
+    /// the surface is marked on the map ([`World::mark_on_map`]). Returns the chunks
+    /// that thawed, in row order.
     fn anchor_at(&mut self, id: &str, to: Chunk, at: Pos) -> Vec<Chunk> {
         let Some(level) = self.state.levels.get_mut(id) else {
             return Vec::new();

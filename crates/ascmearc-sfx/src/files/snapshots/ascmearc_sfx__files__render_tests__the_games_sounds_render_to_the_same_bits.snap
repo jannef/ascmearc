@@ -1,5 +1,5 @@
 ---
-source: crates/ascmearc-core/src/content/sound/render_tests.rs
+source: crates/ascmearc-sfx/src/files/render_tests.rs
 expression: report
 ---
 descend:

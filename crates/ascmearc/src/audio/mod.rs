@@ -3,6 +3,7 @@
 //! renders nothing, holds no buffer, and frees none (the owner's rule): the host's set-up
 //! thread renders, with the maker this module gives it, and its audio thread mixes.
 //!
+//! - `files.rs`: the sound files loaded, and their event map's names given their numbers.
 //! - `set.rs`: the sound set packed once, and a buffer's number.
 //! - `makers.rs`: the makers given to the host.
 //! - `ui.rs`: the interface's sounds: what it did this frame, as plays by the event map.
@@ -28,6 +29,7 @@
 //! turn is shown, what the last one still had waiting is dropped, but an alert (§5.3). Only the
 //! turn a frame ends on is heard: a frame that applies several actions sounds the last.
 
+mod files;
 mod makers;
 mod music;
 mod set;
@@ -40,12 +42,13 @@ use crate::frontend::{
     Audio, AudioParams, BUS_ALERTS, BUS_COMBAT, BUS_INTERFACE, BUS_MAGIC, BUS_MUSIC, BUS_WORLD,
     BUSES, BufferMaker, InputEvent, MixParams, Play, RenderAhead, StreamMaker,
 };
-use crate::game::Game;
+use crate::game::{Game, GameContent};
 use crate::render::rng::Rng;
 use crate::settings::AudioSettings;
-use ascmearc_core::content::Content;
 use ascmearc_core::content::music::Place;
+use ascmearc_sfx::files::Sounds;
 use ascmearc_sfx::{Category, Mix};
+pub use files::load;
 pub use makers::{MUSIC, MusicMaker, SetMaker};
 pub use set::Packed;
 use std::collections::BTreeMap;
@@ -62,9 +65,9 @@ pub struct Sound {
     /// The host said the sound has stopped for the run (`AudioStopped`), and the player has not
     /// been told yet.
     untold: bool,
-    /// The content the numbers and the set are of; another (the Mods screen's Apply) sends
+    /// The sounds the numbers and the set are of; another (the Mods screen's Apply) sends
     /// them again.
-    content: Option<Arc<Content>>,
+    sounds: Option<Arc<Sounds>>,
     /// The mixer's numbers last sent: they are sent again only when they change.
     mix: Option<MixParams>,
     /// The content's set, packed when it is first sent.
@@ -106,7 +109,7 @@ impl Sound {
             off: no_audio,
             open: false,
             untold: false,
-            content: None,
+            sounds: None,
             mix: None,
             packed: None,
             sent: false,
@@ -134,7 +137,7 @@ impl Sound {
     /// Reads the run's last shown turn, once: what the player perceived happen in it, for the
     /// frame to play. `motion` is the effect's switch: without it every moment is the turn's
     /// start. Nothing of it reaches the simulation.
-    pub fn turn(&mut self, run: Option<&Tracked<Game>>, motion: bool) {
+    pub fn turn(&mut self, run: Option<&Tracked<Game>>, sounds: &Sounds, motion: bool) {
         let Some(run) = run else {
             (self.applied, self.shown, self.placed) = (None, None, None);
             self.known.clear();
@@ -160,7 +163,7 @@ impl Sound {
         }
         let since = self.levels.get(level).copied().unwrap_or(self.clock);
         self.placed = music::heard(run, since);
-        self.shown = Some(turn::happenings(run, motion, &mut self.known));
+        self.shown = Some(turn::happenings(run, sounds, motion, &mut self.known));
     }
 
     /// The maker the host renders the set's buffers with, asked for once when it starts; none
@@ -209,7 +212,7 @@ impl Sound {
     pub fn frame(
         &mut self,
         settings: &AudioSettings,
-        content: &Arc<Content>,
+        content: &GameContent,
         acts: &[Ui],
         dt: f32,
         quiet: bool,
@@ -236,12 +239,13 @@ impl Sound {
             self.shown = None;
             return audio;
         }
+        let sounds = &content.1;
         if !self
-            .content
+            .sounds
             .as_ref()
-            .is_some_and(|of| Arc::ptr_eq(of, content))
+            .is_some_and(|of| Arc::ptr_eq(of, sounds))
         {
-            self.content = Some(Arc::clone(content));
+            self.sounds = Some(Arc::clone(sounds));
             (self.packed, self.sent) = (None, false);
             // A play waiting, and a cooldown, are numbered in the old set.
             self.waiting.clear();
@@ -254,18 +258,18 @@ impl Sound {
         }
         if self.open && !self.sent {
             self.sent = true;
-            let packed = self.packed.get_or_insert_with(|| Packed::of(content));
+            let packed = self.packed.get_or_insert_with(|| Packed::of(sounds));
             audio.sounds = Some(packed.set.clone());
         }
         match &self.packed {
             Some(packed) if self.sent && self.open && !quiet => {
-                let mut asked = ui::requests(acts, content, packed, settings, &mut self.count);
+                let mut asked = ui::requests(acts, sounds, packed, settings, &mut self.count);
                 if let Some(seen) = self.shown.take() {
                     // The next turn completes the last: what of it waits is dropped, but an alert.
                     (self.waiting).retain(|(_, r)| !r.turn || r.play.bus == BUS_ALERTS);
                     asked.extend(world::requests(
                         &seen,
-                        content,
+                        sounds,
                         packed,
                         settings,
                         &mut self.count,
@@ -382,8 +386,8 @@ fn linear(db: f64) -> f32 {
 }
 
 /// The mixer's numbers from the content's mix file, and the cache's size from its limits.
-fn mix_params(content: &Content) -> MixParams {
-    let sounds = content.sounds();
+fn mix_params(content: &GameContent) -> MixParams {
+    let sounds = &content.1;
     let mix = sounds.mix();
     let mut spares = [false; BUSES];
     for &category in &mix.duck.spares {
@@ -402,7 +406,7 @@ fn mix_params(content: &Content) -> MixParams {
         wake: mix.setup.wake as f32,
         cache_mb: sounds.limits().cache_mb as f32,
         resume_fade: mix.music.resume_fade as f32,
-        music_kib: content.music().limits().music_kib,
+        music_kib: content.0.music().limits().music_kib,
         ahead: RenderAhead {
             lead: mix.music.ahead.lead as f32,
             spare_cores: mix.music.ahead.spare_cores,
@@ -411,6 +415,8 @@ fn mix_params(content: &Content) -> MixParams {
     }
 }
 
+#[cfg(test)]
+mod files_tests;
 #[cfg(test)]
 mod music_tests;
 #[cfg(test)]

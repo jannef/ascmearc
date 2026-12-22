@@ -3,11 +3,11 @@
 //! so a typing mistake cannot ask for a voice pool of millions or a negative fade. The
 //! `[loudness]` table and `[lfe].crossover` are the synthesiser's [`Loudness`], checked by it.
 //!
-//! Core reads none of it for a rule: the client's director and the engine's mixer do (§5, §6).
+//! The client's director and the engine's mixer read it (§5, §6).
 //! The music loader takes `[music]`'s numbers that a piece is timed and played with into its
 //! packed bytes (docs/design/music.md §10.5).
 
-use ascmearc_sfx::Category;
+use crate::Category;
 use ascmearc_synth::Loudness;
 use serde::Deserialize;
 
@@ -73,15 +73,6 @@ pub struct Heard {
 }
 
 impl Heard {
-    /// The numbers of `volume`.
-    pub fn of(&self, volume: crate::noise::Volume) -> HeardVolume {
-        match volume {
-            crate::noise::Volume::Faint => self.faint,
-            crate::noise::Volume::Clear => self.clear,
-            crate::noise::Volume::Loud => self.loud,
-        }
-    }
-
     /// The muffle classes (§5.4): the low-passes the volumes give, each once, from `loud` to
     /// `faint`. Each sound a `heard` rule plays has a rendering at each.
     pub fn muffles(&self) -> Vec<f64> {

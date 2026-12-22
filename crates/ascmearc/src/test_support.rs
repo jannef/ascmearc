@@ -1,12 +1,19 @@
 //! What the client's tests share.
 
+use crate::game::GameContent;
 use ascmearc_core::content::Content;
 use ascmearc_core::{Action, World};
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 /// The built-in content, loaded once and shared by every test (it is the UI text's own):
 /// `&CONTENT` for a `&Content`, `CONTENT.clone()` for an `Arc`.
 pub(crate) use crate::ui::text::BUILTIN as CONTENT;
+
+/// [`CONTENT`] with its sounds.
+pub(crate) static GAME: LazyLock<GameContent> = LazyLock::new(|| {
+    let sounds = crate::audio::load(&ascmearc_assets::files(), &CONTENT).expect("they load");
+    GameContent(CONTENT.clone(), Arc::new(sounds))
+});
 
 /// A run of the arena that ended in death: the player bleeds out, unseen in the dark corner,
 /// with no fight waited out (as `ui/screens.rs`'s `pip_dead`).

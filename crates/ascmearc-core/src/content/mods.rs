@@ -133,7 +133,7 @@ impl ContentFiles {
 
     /// `err` with the mod named: a file a mod supplied is named under the mod's folder
     /// (`mods/pride_month/campaigns/...`); any other file's error, with mods on, lists them.
-    pub(super) fn blame(&self, mut err: ContentError) -> ContentError {
+    pub fn blame(&self, mut err: ContentError) -> ContentError {
         if let Some(stamp) = self.mod_of(&err.file) {
             err.file = stamp.file(&err.file);
         } else if !self.mods.is_empty() && !err.file.starts_with("mods/") {
@@ -388,7 +388,7 @@ mod tests {
             (good, good, bad, "mods/last/lang/fi/ui/menu.toml"),
             (bad, good, good, "lang/fi/ui/menu.toml"),
         ] {
-            let mut files = ContentFiles::builtin();
+            let mut files = ContentFiles::shipped();
             files.insert(path, base);
             files.overlay(named("first"), [(path, first)]);
             files.overlay(named("last"), [(path, last)]);

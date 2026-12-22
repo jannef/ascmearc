@@ -93,7 +93,7 @@ impl World {
         self.bind_if_cursed(item, true);
         if held.contains(&item) && self.bound(item) {
             self.say(Msg::new(msg::items::WILL_NOT_LEAVE_HAND).role("what", title));
-            return Spent::Nothing;
+            return Spent::NoTime;
         }
         if let Some(&other) = held.iter().find(|&&i| self.bound(i)) {
             let other = (self
@@ -105,7 +105,7 @@ impl World {
                     .role("what", title)
                     .role("other", other),
             );
-            return Spent::Nothing;
+            return Spent::NoTime;
         }
         // What held the hand goes back to the pack (it is there already); then the thing itself,
         // out of any other slot it is in, into the hand.

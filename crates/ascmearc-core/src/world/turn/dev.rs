@@ -27,7 +27,7 @@ impl World {
     /// ahead `duration`; nobody acts, but Appraise looks over what the player carries each hour.
     pub(in crate::world) fn skip_time_dev(&mut self, duration: Duration) -> Spent {
         self.say(Msg::new(msg::turn::TIME_SKIPS_DEV).role("time", duration.spoken()));
-        self.skip_stat_check(self.state.time + duration);
+        self.skip_dawn(self.state.time + duration);
         // Appraise's hourly checks still come as the hours pass.
         self.appraise_hours(self.state.time, duration.as_seconds());
         Spent::Skip(duration)

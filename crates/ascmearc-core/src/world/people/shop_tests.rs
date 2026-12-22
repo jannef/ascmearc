@@ -1,6 +1,7 @@
 //! Shops in play: greeting, prices, buying and paying, putting back, selling,
 //! theft, an attacked or dead keeper, saves, replays, and generated shops.
 
+use super::shop::pushed_back;
 use crate::action::{Positions, letter, parse_actions};
 use crate::content::Shops;
 use crate::messages::english_arg;
@@ -436,13 +437,22 @@ fn walking_out_of_the_door_owing_is_turned_back_one_step() {
 }
 
 #[test]
-fn turned_back_from_a_diagonal_step_lands_on_the_nearest_free_cell() {
-    // Diagonally out of the door from the south corner: the way back is the wall, so onto the
-    // nearest free cell (the first in row order), beside the door.
-    let mut w = holding(DAGGER);
-    apply(&mut w, "goto:54,15 move:NW");
-    assert_eq!(w.player_pos(), FRONT);
-    assert_eq!(last(&w), "Grimbold steps into your way: you haven't paid.");
+fn a_debtor_is_pushed_the_other_way_else_to_the_nearest_free_cell_else_nowhere() {
+    // A floor of three by three, the door west of its middle row.
+    let corners = (Pos::new(1, 1), Pos::new(3, 3));
+    let door = Pos::new(0, 2);
+    let all: &[Pos] = &[];
+    for (from, taken, land) in [
+        (Pos::new(1, 2), all, Pos::new(2, 2)),
+        // The other way is a wall, or taken: the first in row order of the nearest.
+        (Pos::new(1, 3), all, Pos::new(1, 2)),
+        (Pos::new(1, 2), &[Pos::new(2, 2)], Pos::new(1, 1)),
+    ] {
+        let free = |p: Pos| !taken.contains(&p);
+        assert_eq!(pushed_back(corners, (from, door), free), land, "{from:?}");
+    }
+    let here = Pos::new(1, 2);
+    assert_eq!(pushed_back(corners, (here, door), |_| false), here);
 }
 
 #[test]
@@ -546,6 +556,30 @@ fn unpaid_goods_are_not_thrown() {
     assert!(!thrown.took_turn);
     assert_eq!(last(&w), "You have not paid for a dagger.");
     assert_eq!(shop(&w).unpaid, [object(&w, "dagger")]);
+}
+
+/// Working them would make them other goods than the bill's, so neither an anvil nor a knife may.
+#[test]
+fn unpaid_goods_are_neither_tempered_nor_whittled() {
+    let mut w = in_shop();
+    let content = w.content.clone();
+    let anvil = content.terrain_id("anvil").expect("anvil");
+    w.set_terrain(FRONT.step(Dir::E), anvil);
+    let woodcraft = content.skill_id("woodcraft").expect("woodcraft");
+    w.edit_player().skills.add(woodcraft, 10);
+    let goods = ["dagger", "short_bow"].map(|id| object(&w, id));
+    apply(&mut w, "wish:knife");
+    for (stack, work) in goods.iter().zip(["temper", "whittle"]) {
+        let at = w.edit_player().inventory.push(stack.clone(), &content);
+        w.state.current_mut().shops[0].unpaid.push(stack.clone());
+        let out = apply(
+            &mut w,
+            &format!("{work}:{}", crate::action::position_text(at)),
+        );
+        assert!(!out.took_turn, "{work}");
+        let name = stack.describe(&content);
+        assert_eq!(last(&w), format!("You have not paid for {name}."));
+    }
 }
 
 /// The dagger, paid for, thrown at Grimbold with the throw rigged to come to `rolled`.

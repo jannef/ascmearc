@@ -674,6 +674,7 @@ impl World {
 
     /// `entry` is met on `cell`, arriving on `side`, after a step of price `step`: the party
     /// rolled (or the known one), then the lookouts (or `forced`), and what comes of them.
+    /// Parties with nobody left are forgotten first.
     fn meet(
         &mut self,
         entry: &EncounterEntry,
@@ -782,16 +783,8 @@ impl World {
         let lead = content.creature(lead);
         let player = self.state.player();
         let talents = player.talent_mods(&content);
-        let dark = match here.phase {
-            DayPhase::Day => 0,
-            DayPhase::Twilight => c.twilight,
-            DayPhase::Night => c.night,
-        };
-        let rain = match here.weather {
-            Weather::Rain => c.rain,
-            Weather::HeavyRain => c.heavy_rain,
-            _ => 0,
-        };
+        let dark = c.dark(here.phase);
+        let rain = c.wet(here.weather);
         let cover = rules.cover_of(here.landscape);
         let darkvision = (content.vision_profiles())
             .get(self.state.base_vision(&content))
@@ -834,11 +827,7 @@ impl World {
         let c = &rules.checks;
         let player = self.state.player();
         let def = content.creature(lead);
-        let rain = match here.weather {
-            Weather::Rain => c.rain,
-            Weather::HeavyRain => c.heavy_rain,
-            _ => 0,
-        };
+        let rain = c.wet(here.weather);
         let stalk = player.skill_effect(content, Effect::Stalk);
         let willpower = def.stats.modifier(Stat::Willpower);
         let invisible = player.is(Trait::Invisible);
@@ -851,12 +840,7 @@ impl World {
         }
         let darkvision =
             (content.vision_profiles().get(def.vision)).is_some_and(|v| v.darkvision > 0);
-        let dark = match here.phase {
-            _ if darkvision => 0,
-            DayPhase::Day => 0,
-            DayPhase::Twilight => c.twilight,
-            DayPhase::Night => c.night,
-        };
+        let dark = if darkvision { 0 } else { c.dark(here.phase) };
         let lit = here.phase != DayPhase::Day
             && !invisible
             && self.state.carried_light(content).is_some();
@@ -886,11 +870,7 @@ impl World {
         let talents = player.talent_mods(&content);
         let ears =
             (player.listen(&content)).map_or(0, |l| l.min(crate::skills::MAX_ENCOUNTER_BONUS));
-        let rain = match here.weather {
-            Weather::Rain => c.rain,
-            Weather::HeavyRain => c.heavy_rain,
-            _ => 0,
-        };
+        let rain = c.wet(here.weather);
         let mine = player.check_modifier(&content, Stat::Willpower)
             + ears
             + talents.delving.notice_hidden.unwrap_or(0);

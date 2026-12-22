@@ -41,7 +41,7 @@ impl ContentFiles {
     /// per test binary: the core embeds no content, so a data edit never rebuilds it or
     /// its tests. The binaries take the embedded copy from `ascmearc-assets`.
     #[cfg(test)]
-    pub(crate) fn builtin() -> Self {
+    pub(crate) fn shipped() -> Self {
         static ASSETS: std::sync::OnceLock<BTreeMap<String, Cow<'static, str>>> =
             std::sync::OnceLock::new();
         let files = ASSETS.get_or_init(|| {
@@ -53,6 +53,19 @@ impl ContentFiles {
             ..Self::default()
         };
         files.campaigns = files.order_campaigns();
+        files
+    }
+
+    /// [`ContentFiles::shipped`] for a load of a test's own: the music packed already, and no
+    /// language but English, a third of the load that a test of neither pays for. The shared
+    /// content (`test_support::CONTENT`) loads and checks both.
+    #[cfg(test)]
+    pub(crate) fn builtin() -> Self {
+        static PACKED: std::sync::OnceLock<Vec<Prepacked>> = std::sync::OnceLock::new();
+        let mut files = Self::shipped();
+        let packed = PACKED.get_or_init(|| super::music::prepack(&files).expect("the music packs"));
+        files.insert_prepacked(packed.clone());
+        (files.files).retain(|path, _| !path.starts_with("lang/") || path.starts_with("lang/en/"));
         files
     }
 
@@ -182,8 +195,8 @@ impl ContentFiles {
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
-    /// The built-in languages alone, `lang/`: what a test's own files without English load
-    /// English from (`english.rs`).
+    /// The built-in English alone, `lang/en/`: what a test's own files without English load it
+    /// from (`english.rs`).
     #[cfg(test)]
     pub(super) fn builtin_lang() -> Self {
         let builtin = Self::builtin();

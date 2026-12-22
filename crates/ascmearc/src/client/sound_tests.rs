@@ -11,7 +11,7 @@ use crate::frontend::{
     BUS_INTERFACE, ButtonState, Frame, InputEvent, Key, KeyCode, KeyInput, Play, StreamCommand,
 };
 use crate::game::Game;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, GAME};
 use ascmearc_core::content::music::Place;
 use clap::Parser;
 
@@ -52,10 +52,9 @@ fn typed(ch: char) -> InputEvent {
 
 /// The sounds a frame plays, by their ids.
 fn played(frame: &Frame) -> Vec<String> {
-    let content = CONTENT.clone();
-    let packed = Packed::of(&content);
+    let packed = Packed::of(&GAME.1);
     let ids = (frame.audio.plays.iter()).map(|play: &Play| {
-        let sound = (content.sounds().all().iter())
+        let sound = (GAME.1.all().iter())
             .find(|sound| packed.index(&sound.sound.id) == Some(play.group))
             .expect("a sound of the set");
         sound.sound.id.clone()
@@ -169,7 +168,7 @@ fn the_title_plays_the_vorspiel_a_run_stops_it_and_the_title_plays_it_again() {
     else {
         panic!("{:?}", opened.audio.streams);
     };
-    let delay = CONTENT.sounds().mix().music.start_delay;
+    let delay = GAME.1.mix().music.start_delay;
     let at = (delay / f64::from(DT)).ceil() as usize - 1;
     assert_eq!(streamed(&mut client, 8), [(at, "play"), (at, "set")]);
     let content = CONTENT.clone();
@@ -223,7 +222,7 @@ fn deathcue(tag: &str) -> (Client, usize, std::path::PathBuf) {
     let args = Args::parse_from(["ascmearc", "--save-dir", dir.to_str().expect("utf-8")]);
     let mut client = Client::for_test(&args, content.clone(), None);
     client.open_startup_screens();
-    let delay = content.sounds().mix().music.start_delay;
+    let delay = GAME.1.mix().music.start_delay;
     let at = (delay / f64::from(DT)).ceil() as usize;
     (client, at, dir)
 }
@@ -318,7 +317,7 @@ fn a_sound_stopped_on_the_title_is_told_when_a_run_begins() {
 fn a_command_that_does_nothing_at_more_is_silent() {
     use crate::audio::Ui;
     use crate::input::InputMode;
-    use ascmearc_core::content::UiAct;
+    use ascmearc_sfx::files::UiAct;
     let world = ascmearc_core::World::new(CONTENT.clone(), "arena", None).expect("a run");
     let mut client = client(&[], Some(Game::from_world(world, "pip-1".into())));
     *client.mode = InputMode::More(0);

@@ -46,10 +46,11 @@ use crate::ui::{
 };
 use ascmearc_core::ability::{self, Ability};
 use ascmearc_core::beside::{Beside, Way};
-use ascmearc_core::content::{RigId, UiAct};
+use ascmearc_core::content::RigId;
 use ascmearc_core::item_list::ItemList;
 use ascmearc_core::perception::PerceptionView;
 use ascmearc_core::{Action, Dir, Pos};
+use ascmearc_sfx::files::UiAct;
 
 /// Whether the developer keys work in this launch: always in debug builds, with `--dev` in
 /// release builds. They are fixed keys (`input::dev`), never read where this is false.

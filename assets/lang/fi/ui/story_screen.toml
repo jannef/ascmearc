@@ -8,10 +8,6 @@ text = "{confirm:bare} jatka"
 of = "12c352"
 text = "Esc sulje"
 
-[scroll]
-of = "4401ee"
-text = "{up_down:bare} vieritä"
-
 # `name` is text and cannot take the genitive.
 [title_named]
 of = "cfcf73"

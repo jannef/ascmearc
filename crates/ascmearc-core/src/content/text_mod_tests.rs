@@ -19,7 +19,7 @@ fn lay(files: &mut ContentFiles, id: &str, mod_files: &[(String, String)]) {
 }
 
 fn load(mods: &[(&str, Vec<(String, String)>)]) -> Content {
-    let mut files = ContentFiles::builtin();
+    let mut files = ContentFiles::shipped();
     for (id, mod_files) in mods {
         lay(&mut files, id, mod_files);
     }

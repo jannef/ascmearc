@@ -3,14 +3,15 @@
 
 use super::turn::{Known, Perceived, happenings};
 use super::*;
+use crate::test_support::GAME;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
 use ascmearc_core::content::ContentFiles;
 use ascmearc_core::content::ObjectId;
-use ascmearc_core::content::sound::{Happening, Key, Trigger};
-use ascmearc_core::noise::Volume;
+use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_core::world::ActorId;
 use ascmearc_core::{Action, AttackKind, Dir, Event, MissileEnd, Pos, SpellShape, World};
+use ascmearc_sfx::files::{Happening, Key, Trigger};
 
 // Room A and room B, a closed door between them; a rat walks room B.
 const LEVEL: &str = r##"
@@ -32,16 +33,16 @@ map = '''
 "##;
 
 /// The built-in content with the two rooms as a scenario of their own.
-fn content() -> Arc<Content> {
+fn content() -> GameContent {
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("levels/two_rooms.toml", LEVEL);
     let scenario = "name = \"Two rooms\"\nstart_level = \"two_rooms\"\nseed = 7\n";
     files.insert("scenarios/two_rooms.toml", scenario);
-    Arc::new(Content::load(&files).expect("the two rooms load"))
+    GameContent::load(&files).expect("the two rooms load")
 }
 
 fn game() -> Game {
-    let world = World::new(content(), "two_rooms", None).expect("the two rooms");
+    let world = World::new(content().0, "two_rooms", None).expect("the two rooms");
     Game::from_world(world, "two-rooms-1".into())
 }
 
@@ -56,14 +57,14 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     let mut known = Known::new();
     // The rat walks room B behind the closed door: the player sees nothing of it.
     game.apply(&Action::Wait);
-    let unseen = happenings(&game, true, &mut known);
+    let unseen = happenings(&game, &GAME.1, true, &mut known);
     assert!(unseen.is_empty(), "{unseen:?}");
     assert!(known.len() == 1, "only the player is known: {known:?}");
     // Up to the door and open it: a door opens, and the rat is seen.
     game.apply(&Action::Move(Dir::SE));
     game.apply(&Action::Move(Dir::E));
     game.apply(&Action::Open(Dir::E));
-    let opened = happenings(&game, true, &mut known);
+    let opened = happenings(&game, &GAME.1, true, &mut known);
     let door = Happening::new(Trigger::Door).word(Key::DoorAct, "open");
     let door_terrain = game
         .world
@@ -76,7 +77,7 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     let mut heard = Vec::new();
     for _ in 0..4 {
         game.apply(&Action::Wait);
-        heard.extend(happenings(&game, true, &mut known));
+        heard.extend(happenings(&game, &GAME.1, true, &mut known));
     }
     let step = heard.iter().find(|s| s.happening.trigger == Trigger::Step);
     let step = step.expect("the rat's step is heard").happening;
@@ -84,7 +85,7 @@ fn a_step_behind_a_closed_door_is_not_heard_and_one_seen_is() {
     assert_eq!(step.fact(Key::Creature), Some(0));
     // The player's own step: `player`, on the floor.
     game.apply(&Action::Move(Dir::W));
-    let own = happenings(&game, true, &mut known);
+    let own = happenings(&game, &GAME.1, true, &mut known);
     let own = own
         .iter()
         .find(|s| s.happening.trigger == Trigger::Step)
@@ -145,7 +146,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
         fireball,
     ];
     game.last_outcome.events = events.clone();
-    let seen = happenings(&game, true, &mut Known::new());
+    let seen = happenings(&game, &GAME.1, true, &mut Known::new());
     assert_eq!(
         triggers(&seen),
         [
@@ -183,7 +184,7 @@ fn the_moments_are_the_presentations_and_without_motion_the_turns_start() {
     assert_eq!(attack.fact(Key::Strike), Some(1), "critical");
     assert_eq!(attack.fact(Key::Kind), Some(0), "melee");
     // Without motion: everything at the turn's start.
-    let still = happenings(&game, false, &mut Known::new());
+    let still = happenings(&game, &GAME.1, false, &mut Known::new());
     assert!(still.iter().all(|s| s.at == 0.0), "{still:?}");
     assert_eq!(triggers(&still), triggers(&seen));
 }
@@ -198,9 +199,9 @@ fn at(at: f64, happening: Happening) -> Perceived {
 }
 
 /// The sound of each request, with its moment.
-fn heard(content: &Content, requests: &[ui::Request]) -> Vec<(String, f64)> {
-    let packed = Packed::of(content);
-    let sounds = content.sounds().all();
+fn heard(content: &GameContent, requests: &[ui::Request]) -> Vec<(String, f64)> {
+    let packed = Packed::of(&content.1);
+    let sounds = content.1.all();
     (requests.iter())
         .map(|r| {
             let sound = sounds
@@ -211,18 +212,22 @@ fn heard(content: &Content, requests: &[ui::Request]) -> Vec<(String, f64)> {
         .collect()
 }
 
-fn director(content: &Content, seen: &[Perceived], settings: &AudioSettings) -> Vec<ui::Request> {
-    world::requests(seen, content, &Packed::of(content), settings, &mut 0)
+fn director(
+    content: &GameContent,
+    seen: &[Perceived],
+    settings: &AudioSettings,
+) -> Vec<ui::Request> {
+    world::requests(seen, &content.1, &Packed::of(&content.1), settings, &mut 0)
 }
 
 #[test]
 fn the_director_merges_one_sound_and_staggers_the_others() {
-    let content = crate::test_support::CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
     let step = |who| Happening::new(Trigger::Step).word(Key::Who, who);
     let strike =
         |word| (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, word);
-    let stagger = content.sounds().mix().turn.stagger;
+    let stagger = content.1.mix().turn.stagger;
     let seen = [
         at(0.0, step("other")),
         at(0.0, step("player")),
@@ -250,8 +255,8 @@ fn the_director_merges_one_sound_and_staggers_the_others() {
         assert!((moment - when).abs() < 1e-9, "{id}: {moment} for {when}");
     }
     // The loudest step, 0 dB, less the step's loudness jitter for the turn's first play.
-    let step_mix = content.sounds().get("step").expect("the step").mix;
-    let group = Packed::of(&content).index("step").expect("in the set");
+    let step_mix = content.1.get("step").expect("the step").mix;
+    let group = Packed::of(&content.1).index("step").expect("in the set");
     let gain = linear(jitter(&step_mix, group, 0));
     assert_eq!(requests[0].play.gain, gain, "the loudest step");
     assert!(gain < 1.0 && gain >= linear(-step_mix.jitter_gain));
@@ -272,13 +277,13 @@ fn the_director_merges_one_sound_and_staggers_the_others() {
 fn a_sound_never_repeats_a_rendering_while_it_has_another() {
     // Each turn two steps, the second in the first's cooldown and so dropped, a hit, and a miss:
     // each sound still goes through its own slots, whatever else the turn plays or drops.
-    let content = crate::test_support::CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
-    let of = |id| content.sounds().get(id).expect("a sound");
+    let of = |id| content.1.get(id).expect("a sound");
     let step = Happening::new(Trigger::Step).word(Key::Who, "other");
     let strike =
         |word| (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, word);
-    let (stagger, cooldown) = (content.sounds().mix().turn.stagger, of("step").mix.cooldown);
+    let (stagger, cooldown) = (content.1.mix().turn.stagger, of("step").mix.cooldown);
     assert!(stagger < cooldown);
     let seen = [
         at(0.0, step),
@@ -289,7 +294,7 @@ fn a_sound_never_repeats_a_rendering_while_it_has_another() {
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
     sound.frame(&settings, &content, &[], 0.02, false);
-    let packed = Packed::of(&content);
+    let packed = Packed::of(&content.1);
     for turn in 0..9 {
         sound.shown = Some(seen.to_vec());
         let plays = sound.frame(&settings, &content, &[], 5.0, false).plays;
@@ -304,7 +309,7 @@ fn a_sound_never_repeats_a_rendering_while_it_has_another() {
 
 #[test]
 fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kinds() {
-    let content = crate::test_support::CONTENT.clone();
+    let content = GAME.clone();
     let step = Happening::new(Trigger::Step).word(Key::Who, "other");
     let hit = (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, "hit");
     let seen = [
@@ -324,7 +329,7 @@ fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kind
         include_str!("../../../../assets/data/sounds/mix.toml").replace("plays = 8 ", "plays = 2 ");
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/mix.toml", &mix);
-    let capped = Content::load(&files).expect("loads");
+    let capped = GameContent::load(&files).expect("loads");
     let kept = heard(
         &capped,
         &director(&capped, &seen, &AudioSettings::default()),
@@ -335,7 +340,7 @@ fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kind
 
 #[test]
 fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
-    let content = crate::test_support::CONTENT.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
@@ -345,18 +350,18 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
             .sounds
             .is_some()
     );
-    let world = World::new(content.clone(), "arena", None).expect("the arena");
+    let world = World::new(content.0.clone(), "arena", None).expect("the arena");
     let mut run = crate::client::watch::Tracked::new(Game::from_world(world, "arena-1".into()));
     // A turn with a blow at 0 and one 0.1 s on (as the presentation would place two).
     let strike = hit(AttackKind::Thrown, 3);
     run.last_outcome.events = vec![hit(AttackKind::Spell, 1), strike];
     run.applied += 1;
-    sound.turn(Some(&run), false);
+    sound.turn(Some(&run), &content.1, false);
     let first = sound.frame(&settings, &content, &[], 0.02, false);
     // Both hits fall on the turn's start without motion: one play.
     assert_eq!(first.plays.len(), 1, "{:?}", first.plays);
     // The same turn is not heard twice.
-    sound.turn(Some(&run), false);
+    sound.turn(Some(&run), &content.1, false);
     assert!(
         sound
             .frame(&settings, &content, &[], 0.02, false)
@@ -370,18 +375,18 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
     );
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/map.toml", &map);
-    let delayed = Arc::new(Content::load(&files).expect("loads"));
+    let delayed = GameContent::load(&files).expect("loads");
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
     sound.frame(&settings, &delayed, &[], 0.02, false);
-    let world = World::new(delayed.clone(), "arena", None).expect("the arena");
+    let world = World::new(delayed.0.clone(), "arena", None).expect("the arena");
     let mut run = crate::client::watch::Tracked::new(Game::from_world(world, "arena-2".into()));
     run.last_outcome.events = vec![Event::LevelChanged {
         from: "a".into(),
         to: "b".into(),
     }];
     run.applied += 1;
-    sound.turn(Some(&run), false);
+    sound.turn(Some(&run), &content.1, false);
     assert!(
         sound
             .frame(&settings, &delayed, &[], 0.02, false)
@@ -392,12 +397,12 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
     // The next turn is shown: the door's play is dropped, the alert's stays.
     run.last_outcome.events.clear();
     run.applied += 1;
-    sound.turn(Some(&run), false);
+    sound.turn(Some(&run), &content.1, false);
     let mut later = Vec::new();
     for _ in 0..40 {
         later.extend(sound.frame(&settings, &delayed, &[], 0.02, false).plays);
     }
-    let packed = Packed::of(&delayed);
+    let packed = Packed::of(&delayed.1);
     let groups: Vec<u32> = later.iter().map(|p| p.group).collect();
     assert_eq!(groups, [packed.index("descend").expect("descend")]);
 }
@@ -413,8 +418,8 @@ fn rooms(rat: bool) -> Game {
     files.insert("levels/two_rooms.toml", &level);
     let scenario = "name = \"Two rooms\"\nstart_level = \"two_rooms\"\nseed = 7\n";
     files.insert("scenarios/two_rooms.toml", scenario);
-    let content = Arc::new(Content::load(&files).expect("the two rooms load"));
-    let world = World::new(content, "two_rooms", None).expect("the two rooms");
+    let content = GameContent::load(&files).expect("the two rooms load");
+    let world = World::new(content.0, "two_rooms", None).expect("the two rooms");
     Game::from_world(world, "two-rooms-1".into())
 }
 
@@ -428,8 +433,8 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
     let settings = AudioSettings::default();
     let plays = |rat: bool| {
         let mut game = rooms(rat);
-        let content = game.world.content().clone();
-        let packed = Packed::of(&content);
+        let content = GAME.clone();
+        let packed = Packed::of(&content.1);
         let (mut known, mut count) = (Known::new(), 0);
         let (mut perceived, mut all) = (Vec::new(), Vec::new());
         let actions = [
@@ -441,15 +446,15 @@ fn a_creature_the_player_cannot_perceive_changes_no_play() {
         for action in actions {
             game.apply(&action);
             assert!(game.world.perception().sounds().is_empty(), "unheard");
-            let seen = happenings(&game, true, &mut known);
-            let asked = world::requests(&seen, &content, &packed, &settings, &mut count);
+            let seen = happenings(&game, &GAME.1, true, &mut known);
+            let asked = world::requests(&seen, &content.1, &packed, &settings, &mut count);
             all.push(asked.iter().map(|r| (r.play, r.delay)).collect::<Vec<_>>());
             perceived.push(seen);
         }
         (perceived, all)
     };
-    let content = rooms(true).world.content().clone();
-    assert!(content.sounds().map().answers(Trigger::Heard));
+    let content = GAME.clone();
+    assert!(content.1.map().answers(Trigger::Heard));
     let (with, without) = (plays(true), plays(false));
     assert!(
         with.1.iter().any(|turn| !turn.is_empty()),
@@ -492,8 +497,8 @@ fn patrol(walker: Option<usize>) -> Game {
     let scenario =
         "name = \"Patrol\"\nstart_level = \"patrol\"\nseed = 7\nstats = { willpower = 3 }\n";
     files.insert("scenarios/patrol.toml", scenario);
-    let content = Arc::new(Content::load(&files).expect("the patrol loads"));
-    let world = World::new(content, "patrol", None).expect("the patrol");
+    let content = GameContent::load(&files).expect("the patrol loads");
+    let world = World::new(content.0, "patrol", None).expect("the patrol");
     Game::from_world(world, "patrol-1".into())
 }
 
@@ -502,11 +507,11 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
     // What is heard is what the perception snapshot says was heard (its kind, its volume, its
     // placed cell), never more; each volume plays its muffle class's rendering at its gain.
     let mut game = patrol(Some(8));
-    let content = game.world.content().clone();
-    let packed = Packed::of(&content);
+    let content = GAME.clone();
+    let packed = Packed::of(&content.1);
     let settings = AudioSettings::default();
-    let mix = content.sounds().mix();
-    let mix_of_step = content.sounds().get("step").expect("the step").mix;
+    let mix = content.1.mix();
+    let mix_of_step = content.1.get("step").expect("the step").mix;
     let (mut known, mut count) = (Known::new(), 0);
     let mut lines = Vec::new();
     let mut volumes = std::collections::BTreeSet::new();
@@ -517,23 +522,22 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
         let told: Vec<Perceived> = (view.sounds().iter())
             .map(|s| Perceived {
                 at: 0.0,
-                happening: (Happening::new(Trigger::Heard).word(Key::Heard, s.kind.name()))
-                    .word(Key::Volume, s.volume.name()),
+                happening: files::heard(s.kind, s.volume),
                 place: Some((s.pos.x - viewer.x, s.pos.y - viewer.y)),
             })
             .collect();
         // Nothing of the goblin is seen: the turn's happenings are the lines it tells ("You
         // hear footsteps to the east") and what it heard.
-        let seen = happenings(&game, true, &mut known);
+        let seen = happenings(&game, &GAME.1, true, &mut known);
         let seen: Vec<Perceived> = (seen.into_iter())
             .filter(|s| s.happening.trigger != Trigger::Message)
             .collect();
         assert_eq!(seen, told, "turn {turn}");
         volumes.extend(view.sounds().iter().map(|s| s.volume));
-        let asked = world::requests(&seen, &content, &packed, &settings, &mut count);
+        let asked = world::requests(&seen, &content.1, &packed, &settings, &mut count);
         for (heard, request) in seen.iter().zip(&asked) {
             let volume = Volume::ALL[heard.happening.fact(Key::Volume).expect("a volume") as usize];
-            let class = mix.heard.of(volume);
+            let class = world::heard(&mix.heard, volume);
             // The step at its volume's muffle class.
             let step = packed.number("step", 0, class.lowpass);
             assert_eq!(Some(request.play.buffer), step);
@@ -559,30 +563,28 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
 fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
     // Lightning at 3 cells to the right and at 20 to the left, a pick-up (no place: in the
     // middle), and footsteps heard at each volume: each play's buffer, gain, and pan.
-    let content = crate::test_support::CONTENT.clone();
-    let lightning = content
+    let content = GAME.clone();
+    let lightning = (content.0)
         .effects()
         .iter()
         .position(|e| e.id == "lightning_bolt");
     let strike = (Happening::new(Trigger::Spell).id(Key::Effect, lightning.map(|i| i as u32)))
         .word(Key::Phase, "impact");
-    let footsteps = |volume: &str| {
-        (Happening::new(Trigger::Heard).word(Key::Heard, "footsteps")).word(Key::Volume, volume)
-    };
+    let footsteps = |volume| files::heard(SoundKind::Footsteps, volume);
     let placed = |at: f64, happening, place| Perceived {
         at,
         happening,
         place: Some(place),
     };
-    let pickup = Happening::new(Trigger::Message)
-        .id(Key::Id, content.sounds().map().message("items.pick_up"));
+    let pickup =
+        Happening::new(Trigger::Message).id(Key::Id, content.1.map().message("items.pick_up"));
     let seen = [
         placed(0.0, strike, (3, 0)),
         placed(1.0, strike, (-20, 4)),
         placed(2.0, pickup, (6, 0)),
-        placed(3.0, footsteps("loud"), (2, -1)),
-        placed(4.0, footsteps("clear"), (-5, 0)),
-        placed(5.0, footsteps("faint"), (40, 0)),
+        placed(3.0, footsteps(Volume::Loud), (2, -1)),
+        placed(4.0, footsteps(Volume::Clear), (-5, 0)),
+        placed(5.0, footsteps(Volume::Faint), (40, 0)),
     ];
     let mut lines = Vec::new();
     for (name, settings) in [
@@ -616,8 +618,8 @@ fn delay_per_cell_waits_for_each_cell_away_and_reduced_audio_ducks_nothing() {
     );
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/map.toml", &map);
-    let content = Content::load(&files).expect("loads");
-    let lightning = content
+    let content = GameContent::load(&files).expect("loads");
+    let lightning = (content.0)
         .effects()
         .iter()
         .position(|e| e.id == "lightning_bolt");
@@ -637,7 +639,7 @@ fn delay_per_cell_waits_for_each_cell_away_and_reduced_audio_ducks_nothing() {
         let expected = 0.5 + 0.08 + 0.02 * f64::from(cells);
         assert!((got[1].1 - expected).abs() < 1e-9, "{cells}: {:?}", got[1]);
         // The lightning ducks the rest; with reduced audio nothing ducks.
-        let duck = content.sounds().get("lightning").expect("a sound").mix.duck;
+        let duck = content.1.get("lightning").expect("a sound").mix.duck;
         assert_eq!(requests[0].play.duck, linear(-duck));
         assert!(requests[0].play.duck < 1.0);
     }

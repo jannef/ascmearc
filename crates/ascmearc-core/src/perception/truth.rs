@@ -1815,7 +1815,7 @@ impl<'a> PerceptionView<'a> {
         let unpaid = &view.shop.unpaid;
         let parts = unpaid_parts(inventory, unpaid);
         // Priced as the bill keeps it: as it was known when taken.
-        let line = |s: &'a Stack| unpaid.iter().find(|l| s.billed_as(l)).unwrap_or(s);
+        let line = |s: &'a Stack| unpaid.iter().find(|l| s.same_item(l)).unwrap_or(s);
         (inventory.iter().zip(parts))
             .map(|(s, n)| (n > 0).then(|| view.bill(&part_of(line(s), n))))
             .collect()
