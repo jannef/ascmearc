@@ -8,6 +8,7 @@ use crate::test_support::{CONTENT, GAME};
 use ascmearc_core::content::{ContentError, ContentFiles, ModStamp};
 use ascmearc_core::noise::{SoundKind, Volume};
 use ascmearc_sfx::files::{Happening, Key, Sounds, Trigger};
+use std::path::Path;
 
 /// The sounds `happening` plays by the shipped map.
 fn shipped(happening: &Happening) -> Vec<String> {
@@ -206,7 +207,21 @@ fn the_shipped_map_answers_what_is_heard_by_its_kind_at_every_volume() {
 }
 
 #[test]
+fn the_shipped_map_names_nothing_of_the_test_world() {
+    // A release holds none (docs/dev/campaign.md), and a name it lacks would stop its start.
+    let assets = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../assets");
+    let files = ContentFiles::from_dir(&assets, false).expect("read assets/");
+    let content = GameContent::load(&files).expect("a release's sounds load");
+    assert!(content.0.campaign("showcase").is_none());
+}
+
+#[test]
 fn a_heard_selector_is_a_sound_kind_or_a_volume() {
+    // `ALL` holds every kind: one left out could not be named.
+    for (place, kind) in SoundKind::ALL.iter().enumerate() {
+        assert_eq!(*kind as usize, place);
+    }
+    assert_eq!(SoundKind::ALL.len(), SoundKind::Clang as usize + 1);
     // The director reads a happening's volume back by its number (`world.rs`'s `place`).
     for (place, volume) in Volume::ALL.iter().enumerate() {
         assert_eq!(*volume as usize, place);
