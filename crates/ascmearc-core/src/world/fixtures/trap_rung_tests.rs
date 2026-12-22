@@ -23,7 +23,7 @@ fn content_at(danger: u8) -> Arc<Content> {
     let header = if danger == 0 {
         String::new()
     } else {
-        format!("danger = {danger}\npopulation = [\"kobold\"]\nspawn = {{ chance = 0 }}\n")
+        format!("danger = {danger}\npopulation = [\"canoloth\"]\nspawn = {{ chance = 0 }}\n")
     };
     files.insert(
         "levels/test_rungs.toml",

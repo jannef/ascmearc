@@ -12,7 +12,7 @@ fn world() -> World {
     files.insert(
         "levels/test_fall.toml",
         "name = \"Test\"\nambient = [200, 200, 200, 0]\n\
-         danger = 30\npopulation = [\"kobold\"]\nspawn = { chance = 0 }\n\
+         danger = 30\npopulation = [\"canoloth\"]\nspawn = { chance = 0 }\n\
          map = '''\n#####\n#@..#\n#####\n'''\n\
          [legend]\n\"@\" = { terrain = \"floor\", spawn = \"player\" }\n",
     );

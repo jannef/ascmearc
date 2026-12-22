@@ -9,12 +9,12 @@ use crate::world::levels::travel::instantiate_level;
 use crate::world::*;
 use std::collections::BTreeMap;
 
-/// The builtin content with a rooms branch peopled by basilisks among kobolds, every draw dread
+/// The builtin content with a rooms branch peopled by basilisks among hobgoblins, every draw dread
 /// (so a basilisk is drawn, and its statues laid), and a scenario starting on its floor.
 fn content() -> Arc<Content> {
     let mut files = ContentFiles::builtin();
     let branch = "\n[[dungeon]]\nid = \"lair\"\nname = \"Lair\"\ndepth = 1\n[dungeon.level]\ngenerator = { kind = \"rooms\" }\n\
-         size = [80, 40]\ndanger = 16\npopulation = [\"basilisk\", \"kobold\"]\n\
+         size = [80, 40]\ndanger = 16\npopulation = [\"basilisk\", \"hobgoblin_legionnaire\"]\n\
          dread_one_in = 1\nspawn = { every = \"1m\", chance = 100 }\n";
     let dungeons = format!(
         "{}{branch}",
