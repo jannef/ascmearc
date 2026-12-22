@@ -100,3 +100,15 @@ fn each_pit_pays_its_floors_once() {
     );
     assert!(endless.pays(content, "hellegeat@8:1"), "another Pit");
 }
+
+#[test]
+fn a_pits_loot_is_of_the_danger_it_was_made_at() {
+    let mut w = start(3);
+    w.state.experience = 1_000_000;
+    let danger = |w: &World| w.content.floor_danger("hellegeat@7:5", w.player_level());
+    let made_at = danger(&w);
+    assert!(made_at > w.content.floor_danger("hellegeat@7:5", 1));
+    jump(&mut w, "hellegeat@7:5");
+    let level = |w: &World| u32::from(w.content.item_level("hellegeat@7:5"));
+    assert_eq!(level(&w), made_at);
+}

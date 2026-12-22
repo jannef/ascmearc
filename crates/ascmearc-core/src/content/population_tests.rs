@@ -1,7 +1,7 @@
 //! Every floor that is laid down full can be: its own folk hold a type its danger draws.
 
 use super::danger;
-use crate::test_support::CONTENT;
+use crate::test_support::{CONTENT, refused};
 use std::collections::BTreeSet;
 
 /// The ids of the levels a danger is given to whose own folk weigh nothing at it, for a player
@@ -28,4 +28,20 @@ fn unpopulated(player_level: u8) -> Vec<String> {
 fn every_floor_with_a_danger_has_own_folk_its_danger_draws() {
     // A newcomer of level 1: no player-scaled area has risen yet.
     assert_eq!(unpopulated(1), Vec::<String>::new());
+}
+
+#[test]
+fn a_type_no_draw_gives_is_refused() {
+    let meynbew = "campaigns/ascmearc/data/dungeons/meynbew.toml";
+    let pit = "data/dungeons/hellegeat.toml";
+    let tower = "campaigns/ascmearc/levels/drytorr.toml";
+    let never = "`population`: no draw gives `";
+    refused(&[
+        // Too weak for every floor, and too strong for them where no draw goes out of depth.
+        (meynbew, "base = 22", "base = 90", never),
+        (meynbew, "base = 22", "base = 1", never),
+        // Too weak whatever the player's level.
+        (pit, "base = 12", "base = 40", never),
+        (tower, "danger = 5", "danger = 40", never),
+    ]);
 }
