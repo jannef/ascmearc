@@ -619,6 +619,25 @@ mod tests {
         assert_eq!(KeyCommand::Cancel.id(), None);
     }
 
+    /// The compiler does not ask for a new command's row: the enum's own source lists the variants.
+    #[test]
+    fn every_command_but_cancel_has_a_row() {
+        let (_, variants) =
+            (include_str!("bindings.rs").split_once("pub enum KeyCommand {")).expect("the enum");
+        let rowless: Vec<&str> = (variants.lines().take_while(|line| *line != "}"))
+            .map(|line| line.trim().trim_end_matches(',').trim_end_matches("(Dir)"))
+            .filter(|name| name.starts_with(char::is_uppercase))
+            .filter(|name| {
+                (ROWS.iter()).all(|r| format!("{:?}", r.command).split('(').next() != Some(name))
+            })
+            .collect();
+        assert_eq!(rowless, ["Cancel"]);
+        for dir in Dir::ALL {
+            assert!(KeyCommand::Move(dir).row().is_some(), "{dir:?}");
+            assert!(KeyCommand::Run(dir).row().is_some(), "{dir:?}");
+        }
+    }
+
     #[test]
     fn key_text_round_trips() {
         for key in [
