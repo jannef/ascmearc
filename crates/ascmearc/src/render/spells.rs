@@ -10,8 +10,9 @@
 //! in, a bolt's afterglow dies down).
 
 use super::rng::Rng;
+use crate::looks::{EffectLook, Shake};
 use ascmearc_core::Pos;
-use ascmearc_core::content::{EffectDef, EffectShape, Shake};
+use ascmearc_core::content::EffectShape;
 use glam::Vec2;
 
 /// How strong a burst's projectile (and its light) is while it flies, relative to the impact.
@@ -79,7 +80,7 @@ pub struct Timeline {
 
 impl Timeline {
     /// The phases of effect `def` that travels `distance` cells first.
-    pub fn new(def: &EffectDef, distance: f32) -> Self {
+    pub fn new(def: &EffectLook, distance: f32) -> Self {
         Self {
             travel: distance.max(0.0) / def.speed,
             impact: def.impact,
@@ -128,7 +129,7 @@ impl Timeline {
 /// flies at [`TRAVEL_STRENGTH`], flares up to its peak at the impact and burns, then dies down
 /// over its linger; a bolt is at full strength as it draws out, flashes `flashes` times (each a
 /// little dimmer, dropping to [`BETWEEN_FLASHES`] between them), and its afterglow dies down.
-pub fn strength(def: &EffectDef, phase: Phase) -> f32 {
+pub fn strength(def: &EffectLook, phase: Phase) -> f32 {
     let after_impact = if def.flashes == 0 {
         1.0
     } else {
@@ -438,9 +439,11 @@ pub fn bolt_trail(age: f32, index: usize, len: usize, travel: f32, tail: f32) ->
 mod tests {
     use super::*;
 
-    fn builtin(id: &str) -> EffectDef {
-        let content = crate::test_support::CONTENT.clone();
-        content.effect(id).expect("builtin effect").clone()
+    fn builtin(id: &str) -> EffectLook {
+        crate::test_support::LOOKS
+            .effect(id)
+            .expect("builtin effect")
+            .clone()
     }
 
     #[test]

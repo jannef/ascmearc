@@ -10,11 +10,11 @@
 //! plays out (`motion`): reduced effects turns it off. With frozen time it began with its effect
 //! at visual time 0.
 
+use crate::looks::Afterimage;
 use crate::render::color::LinearRgba;
 use crate::render::particles::linear;
 use crate::render::spells::{Stroke, smoothstep};
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::Afterimage;
 use glam::Vec2;
 
 /// How much of the trace is left `since` seconds after the bolt ended, 1 to 0: a smooth step over

@@ -1,0 +1,407 @@
+# Spell effects: what each of data/effects.toml's looks like, one row an effect. The renderer
+# draws each perceived spell event with the effect it names.
+#
+# An effect runs in three phases from the moment it is perceived:
+#   travel  a burst's projectile flies from its origin to its center (`speed` cells a second; none
+#           when they are the same cell), or a bolt draws out along its path (at `speed`);
+#   impact  `impact` seconds at full strength: a burst grows to its full size over the first
+#           `grow` seconds and burns; a bolt flashes `flashes` times;
+#   linger  `linger` seconds fading: a burst cools from its edge in, a bolt's afterglow dims.
+#
+# Fields:
+#   id             the effect's in data/effects.toml, which says whether it is a burst (a ball over
+#                  the cells around a center) or a bolt (a line along a path)
+#   speed, grow, impact, linger, flashes   the phases above (seconds; `speed` in cells a second)
+#   flicker        seconds each glyph shape lasts before another is picked
+#   glyphs         bursts: by heat, hottest first; bolts: the line glyph of its strokes (each about a
+#                  cell wide, turned along the jagged line), then that of its forks
+#   projectile     bursts: the glyph that flies to the center
+#   colors         hottest (brightest) first: a burst's core and a flash at its brightest, then
+#                  outward and as it cools
+#   glow           how much the hottest glyphs glow (bloom), 0 to 1
+#   fill           bursts: how opaque each cell's glowing body (a solid block a shade cooler than
+#                  its glyph, thinner toward the edge) is at its hottest, 0 to 1
+#   branches       bolts: the chance, per cell and flash, of a short fork off the line
+#   head           bolts: the glyph of a ray's head. With one the bolt is a ray: straight, its head
+#                  flying along at `speed`, its line behind fading over `tail` seconds (its glyphs
+#                  then: the shaft, then the dimming tail), its `impact` particles as the head
+#                  passes each cell, and one flash where it strikes; no `branches`
+#   tail           bolts: seconds each stretch of the line takes to fade after the head (a ray's)
+#                  or the front (a jagged bolt's) passed it; a jagged bolt with one stays jagged
+#                  but no longer flashes its whole line, and gives its light from its front
+#   afterimage     jagged bolts (no `head` or `tail`): { color, opacity, seconds }: when it is
+#                  gone, a faint dark line of `color` lies where its last shape was, still, at
+#                  `opacity`, fading over `seconds`: a bright line's trace in the eye. Off with
+#                  the `screen_fades` switch.
+#   light          { color = [r, g, b], radius }: the light it gives at full strength (255 = fully
+#                  lit, more = overbright; as in lights.toml), from a burst's center
+#                  or along a bolt every other cell. It lights the scene like any light, but
+#                  only on screen.
+#   darken         { amount, seconds }: everything but the effect's own light looks up to `amount`
+#                  darker (0.6 = 60 % darker on screen; the renderer stops at 0.9) while it peaks, easing back by
+#                  `seconds` after the impact starts. Off with the `screen_fades` switch.
+#   shake          { pixels, radius, seconds }: when it lands within `radius` cells of the player
+#                  the view shakes, at most `pixels` (logical pixels; less the farther), dying
+#                  down over `seconds`. Off with the `screen_shake` switch.
+#   ripple         bursts: { pixels, reach, width, seconds }: the blast's pressure, a ring of
+#                  wavering air (`width` cells each side of its middle) passing out from the
+#                  center to `reach` cells past the burst's edge over `seconds` from the start of
+#                  the impact, pushing the picture outward up to `pixels` (logical pixels) as it
+#                  sets out and fading to none. Off with the `distortion` switch.
+#   afterglow      { color, seconds, light = [r, g, b] }: embers. When its flames are gone, the
+#                  bare ground it was seen burning keeps a dull glow of `color` in its glyphs and,
+#                  with `light`, a faint light (as `light`'s color, over a burst's radius or every
+#                  other cell of a bolt), cooling to nothing over about `seconds` from the start of
+#                  the linger, each cell a little sooner or later. Off with the `glow` switch.
+#
+# Its particles are placements in particles/spells.toml (`effect`).
+#
+# With the `motion` switch off (or reduced effects) an effect is a brief, still flash of its cells:
+# no travel, light, darkening, or shake. Keep effects short: dramatic, never long or garish.
+
+# Blaze (the Fire-born's gift): flames burst from the player onto the cells
+# beside them, smaller and quicker than a fireball; no projectile (it starts where it lands), no
+# darkening, no shake.
+[[effect]]
+id = "blaze"
+speed = 24
+grow = 0.08
+impact = 0.18
+linger = 0.45
+flicker = 0.045
+glyphs = "▓▒░"
+fill = 0.75
+projectile = "●"
+colors = ["#fffff0", "#fff0a0", "#ffc040", "#ff7a18", "#d83c10", "#901808", "#400c06"]
+glow = 0.9
+light = { color = [800, 420, 130], radius = 4 }
+afterglow = { color = "#c03a12", seconds = 1.6, light = [110, 32, 8] }
+
+# Shatter's and Thunderclap's: a clap of force, white and brief, gone at once; no projectile, no
+# particles, no shake; its pressure ripples out.
+[[effect]]
+id = "shatter"
+speed = 40
+grow = 0.04
+impact = 0.1
+linger = 0.2
+flicker = 0.04
+glyphs = "*+·"
+colors = ["#ffffff", "#e8ecff", "#b8c0e0", "#707890", "#383c48"]
+ripple = { pixels = 1.0, reach = 2, width = 0.5, seconds = 0.2 }
+
+[[effect]]
+id = "fireball"
+speed = 24
+grow = 0.1
+impact = 0.2
+linger = 0.5
+flicker = 0.045
+glyphs = "▓▒░"
+fill = 0.85
+projectile = "●"
+colors = ["#fffff0", "#fff2a0", "#ffc840", "#ff8018", "#e04010", "#a01808", "#4a0c06"]
+glow = 1.0
+light = { color = [1100, 560, 160], radius = 7 }
+darken = { amount = 0.65, seconds = 0.4 }
+shake = { pixels = 4, radius = 6, seconds = 0.3 }
+ripple = { pixels = 1.5, reach = 3, width = 0.6, seconds = 0.25 }
+afterglow = { color = "#c03a12", seconds = 2.0, light = [150, 44, 10] }
+
+# The Phoenix rising from its ashes (Rise from the ashes): flames burst
+# from where the player fell, a short, bright, upward flare; no projectile (it starts where it
+# lands), no darkening, a small shake.
+[[effect]]
+id = "phoenix_fire"
+speed = 24
+grow = 0.12
+impact = 0.25
+linger = 0.6
+flicker = 0.05
+glyphs = "▓▒░"
+fill = 0.7
+projectile = "●"
+colors = ["#fffff0", "#ffe890", "#ffb040", "#ff7018", "#d03810", "#801808", "#3a0a04"]
+glow = 1.0
+light = { color = [900, 520, 180], radius = 5 }
+shake = { pixels = 2, radius = 4, seconds = 0.25 }
+afterglow = { color = "#c03a12", seconds = 1.6, light = [110, 32, 8] }
+
+# Fire breath (a Wyvern's pick): a short gout of flame along a line, slower
+# and warmer than lightning, with no forks, darkening, or shake.
+[[effect]]
+id = "fire_breath"
+speed = 40
+impact = 0.22
+flashes = 1
+linger = 0.4
+flicker = 0.05
+glyphs = "▓▒"
+colors = ["#fff0a0", "#ffc040", "#ff7a18", "#d83c10", "#901808", "#400c06"]
+glow = 0.8
+branches = 0.0
+light = { color = [800, 420, 130], radius = 3 }
+afterglow = { color = "#c03a12", seconds = 1.4, light = [90, 26, 6] }
+
+# The profane gifts' breaths: Fire breath's gout in other colours, dimmer. Frost breath
+# (Frost-breathed): a white-blue blast of rime.
+[[effect]]
+id = "frost_breath"
+speed = 40
+impact = 0.18
+flashes = 1
+linger = 0.4
+flicker = 0.05
+glyphs = "▓▒"
+colors = ["#ffffff", "#e4f4ff", "#b4daf6", "#82b0dc", "#4e74a6", "#22344a"]
+glow = 0.5
+branches = 0.0
+light = { color = [340, 420, 580], radius = 2 }
+
+# Bile spit (Bile-spitting): a short, sickly green gobbet.
+[[effect]]
+id = "bile_spit"
+speed = 60
+impact = 0.16
+flashes = 1
+linger = 0.3
+flicker = 0.06
+glyphs = "▒░"
+colors = ["#f0ffd0", "#d0f090", "#a8d070", "#78a040", "#4a6824", "#24340e"]
+glow = 0.4
+branches = 0.0
+light = { color = [380, 520, 240], radius = 1 }
+
+# Rot breath (Rot-breathed): a slow grey-green reek, the barrow's, hardly lit.
+[[effect]]
+id = "rot_breath"
+speed = 30
+impact = 0.16
+flashes = 1
+linger = 0.5
+flicker = 0.04
+glyphs = "▒░"
+colors = ["#d8dcc0", "#a8b090", "#7a8a68", "#566448", "#3a4430", "#1c2218"]
+glow = 0.2
+branches = 0.0
+light = { color = [200, 240, 180], radius = 1 }
+
+# The gorgon's breath: a grey vapour rolling out over the cone, slow and dim, no glow to speak of;
+# no projectile, darkening, or shake.
+[[effect]]
+id = "petrifying_breath"
+speed = 14
+grow = 0.25
+impact = 0.25
+linger = 0.8
+flicker = 0.1
+glyphs = "▒░·"
+fill = 0.5
+projectile = "*"
+colors = ["#e0e2e6", "#b8bcc4", "#8a9098", "#60666e", "#3a3e44", "#202226"]
+glow = 0.1
+
+# A fire-breathing dragon's breath (the fire drake): fire
+# breath's flames over the whole cone, drawn as a burst around the dragon that rolls out to the
+# cone's end and burns a little longer than Blaze; no projectile, darkening, or shake.
+[[effect]]
+id = "dragon_fire"
+speed = 24
+grow = 0.22
+impact = 0.28
+linger = 0.55
+flicker = 0.05
+glyphs = "▓▒░"
+fill = 0.7
+projectile = "●"
+colors = ["#fffff0", "#fff0a0", "#ffc040", "#ff7a18", "#d83c10", "#901808", "#400c06"]
+glow = 0.85
+light = { color = [800, 420, 130], radius = 6 }
+
+[[effect]]
+id = "lightning_bolt"
+speed = 600
+impact = 0.28
+flashes = 3
+linger = 0.3
+flicker = 0.035
+glyphs = "━─"
+colors = ["#ffffff", "#e4f0ff", "#a8c8ff", "#6a88ff", "#4a40c8", "#2a1870"]
+glow = 1.0
+branches = 0.08
+light = { color = [520, 620, 1000], radius = 5 }
+afterimage = { color = "#06030c", opacity = 0.2, seconds = 0.4 }
+darken = { amount = 0.7, seconds = 0.45 }
+shake = { pixels = 3, radius = 5, seconds = 0.22 }
+
+# The wizard's arcane bolt: a thin violet line of force, quicker and
+# dimmer than lightning, no shake.
+[[effect]]
+id = "arcane_bolt"
+speed = 500
+impact = 0.2
+flashes = 2
+linger = 0.25
+flicker = 0.04
+glyphs = "─"
+colors = ["#f4e8ff", "#d8b8ff", "#a878f0", "#7a48d0", "#4a2890", "#241448"]
+glow = 0.7
+branches = 0.02
+light = { color = [520, 380, 820], radius = 3 }
+
+# Magic missile's: the arcane bolt's violet zigzag, but a dart, not lightning: its front draws
+# out at a speed the eye can follow and the line behind it fades over its `tail`, as Ray of
+# frost's does; one shape for the whole flight (a `flicker` longer than it lasts), no forks.
+[[effect]]
+id = "magic_missile"
+speed = 45
+impact = 0.1
+flashes = 1
+linger = 0.25
+flicker = 2.0
+glyphs = "─"
+tail = 0.3
+colors = ["#f4e8ff", "#d8b8ff", "#a878f0", "#7a48d0", "#4a2890", "#241448"]
+glow = 0.6
+light = { color = [420, 300, 660], radius = 2 }
+
+# Ray of frost's: a ray, a long icicle flying straight from the caster: a glint of white at its thin
+# point, a pale solid shaft behind it thinning to a fading tail of frost, rime settling where it
+# passed; struck once at the end. Dimmer than the bolts above, no shake.
+[[effect]]
+id = "frost_ray"
+speed = 45
+impact = 0.12
+flashes = 1
+linger = 0.3
+flicker = 0.05
+glyphs = "━─"
+head = "◆"
+tail = 0.35
+colors = ["#ffffff", "#e4f4ff", "#b4daf6", "#82b0dc", "#4e74a6", "#22344a"]
+glow = 0.5
+light = { color = [340, 420, 580], radius = 2 }
+
+# Flay's and Leech's for now (no look of their own yet): the pale, quick line Ray of frost had
+# before its icicle.
+[[effect]]
+id = "pale_ray"
+speed = 400
+impact = 0.16
+flashes = 1
+linger = 0.25
+flicker = 0.05
+glyphs = "─"
+colors = ["#f4fbff", "#d4ecff", "#a8d0f4", "#7aa8d8", "#4a70a0", "#22344a"]
+glow = 0.5
+branches = 0.0
+light = { color = [380, 460, 620], radius = 2 }
+
+# Spark's small crackle: dimmer and shorter than the bolts above, no shake.
+
+[[effect]]
+id = "spark"
+speed = 600
+impact = 0.14
+flashes = 2
+linger = 0.15
+flicker = 0.035
+glyphs = "─"
+colors = ["#ffffff", "#fff4c8", "#e8d880", "#b8a050", "#706030", "#302810"]
+glow = 0.6
+branches = 0.04
+light = { color = [620, 600, 420], radius = 2 }
+afterimage = { color = "#06030c", opacity = 0.14, seconds = 0.3 }
+
+# Acid arrow's: a slow, sickly green dart, Blight's colours on a line; no forks and no shake.
+[[effect]]
+id = "acid_arrow"
+speed = 250
+impact = 0.16
+flashes = 1
+linger = 0.3
+flicker = 0.06
+glyphs = "─"
+colors = ["#f0ffd0", "#d0f090", "#a8d070", "#78a040", "#4a6824", "#24340e"]
+glow = 0.5
+branches = 0.0
+light = { color = [380, 520, 240], radius = 2 }
+
+# A frost burst: a quiet, cold flash of rime over the cells it reaches, which
+# freezes the water there (the dev action `freeze:X,Y,R` shows it with its own radius; frost
+# traps and spells will). No shake and no darkening: a breath of cold light and a few crystals.
+[[effect]]
+id = "frost_burst"
+speed = 18
+grow = 0.15
+impact = 0.15
+linger = 0.6
+flicker = 0.08
+glyphs = "✳*·"
+fill = 0.3
+projectile = "*"
+colors = ["#ffffff", "#e4f2ff", "#b0d4f4", "#78a4d8", "#46689e", "#1c2c48"]
+glow = 0.5
+light = { color = [300, 420, 640], radius = 5 }
+
+# The witch's blight: a slow, sickly green cloud over the cells it
+# reaches. No shake and no darkening.
+[[effect]]
+id = "blight"
+speed = 14
+grow = 0.2
+impact = 0.2
+linger = 0.8
+flicker = 0.1
+glyphs = "▒░·"
+fill = 0.25
+projectile = "*"
+colors = ["#e8ffc0", "#b8e070", "#7aa83a", "#4e7a24", "#2c4a14", "#14240a"]
+glow = 0.3
+light = { color = [260, 420, 160], radius = 4 }
+
+# Acid splash's: Acid arrow's colours in a small, quick burst; no projectile glow to speak of, no
+# shake.
+[[effect]]
+id = "acid_splash"
+speed = 20
+grow = 0.08
+impact = 0.14
+linger = 0.4
+flicker = 0.06
+glyphs = "▒░·"
+fill = 0.3
+projectile = "*"
+colors = ["#f0ffd0", "#d0f090", "#a8d070", "#78a040", "#4a6824", "#24340e"]
+glow = 0.4
+light = { color = [300, 420, 190], radius = 2 }
+
+# Fume's: a grey billow that grows slowly and fades slowly over the cells the smoke will lie on; no
+# light, no glow, no shake. The smoke itself is the zone's still tint (ui/zone_tint.rs) once it has
+# settled.
+[[effect]]
+id = "fume"
+speed = 12
+grow = 0.25
+impact = 0.25
+linger = 0.9
+flicker = 0.14
+glyphs = "▒░·"
+fill = 0.35
+projectile = "·"
+colors = ["#b4b4ae", "#9a9a94", "#7c7c78", "#5c5c58", "#3c3c3a", "#222220"]
+glow = 0.0
+
+# Flare's: a white flash, brief, with a burst of light about it; no projectile trail to speak of, no
+# darkening, no shake.
+[[effect]]
+id = "flare"
+speed = 40
+grow = 0.03
+impact = 0.08
+linger = 0.15
+flicker = 0.04
+glyphs = "*+·"
+colors = ["#ffffff", "#fffbe8", "#f0ecd0", "#b8b4a0", "#5c5a50"]
+glow = 0.8
+light = { color = [900, 900, 820], radius = 4 }

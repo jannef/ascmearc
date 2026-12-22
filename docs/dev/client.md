@@ -115,7 +115,7 @@ rows, its place in its emitter, and the frame's visual time**: nothing is kept f
 frame. The seam's `evaluate` is the reference in plain Rust; the shader's `mote` is the same
 function, line for line. Change both together: a test on a real device holds them. The random
 numbers are one 32-bit integer hash both sides compute exactly. The renderer holds no limit of
-its own: the budgets are the client's (`assets/data/particles/limits.toml`).
+its own: the budgets are the client's (`assets/data/looks/particles/limits.toml`).
 
 ## The client's life
 

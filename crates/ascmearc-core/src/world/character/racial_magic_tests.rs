@@ -184,10 +184,7 @@ fn school_focus_follows_glamour_into_illusion() {
     assert_eq!(cost(&w), 8, "no longer abjuration");
     w.player_takes("school_focus", Some("illusion"));
     assert!(cost(&w) < 8);
-    // Illusion is a school a choice may name, and its glow has a colour.
+    // Illusion is a school a choice may name.
     let options = crate::content::Choice::School.options(&QUIET);
     assert!(options.iter().any(|o| o == "illusion"), "{options:?}");
-    let glamoured = QUIET.status_id("glamoured").expect("status");
-    let row = QUIET.spell_glow().of(glamoured).expect("glows");
-    assert_eq!(row.school, School::Illusion);
 }

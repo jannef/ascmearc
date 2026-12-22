@@ -30,7 +30,8 @@ impl Client {
     /// settings' defaults and nowhere to write them, the saves where `args` say, and no
     /// screen open (`open_startup_screens` opens what `args` ask for).
     pub(crate) fn for_test(args: &Args, content: Arc<Content>, run: Option<Game>) -> Self {
-        let quality = (content.particles().limits()).quality(Settings::default().graphics_quality);
+        let quality = (crate::test_support::GAME.3.particles.limits())
+            .quality(Settings::default().graphics_quality);
         Self {
             args: args.clone(),
             capture: None,

@@ -16,11 +16,6 @@ toggle_noise = 30
 sturdiness = 20
 pieces = { material = "wood", count = "1d2" }
 
-# Splinters fly when it breaks.
-[[terrain.particles]]
-kind = "splinters"
-on = "break"
-
 [terrain.burn]
 burns = 72
 catch = { clear = 24, overcast = 32, rain = 72, heavy_rain = 192 }

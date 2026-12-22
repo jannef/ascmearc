@@ -1,26 +1,25 @@
-//! Spell glow (`assets/data/spell_glow.toml`): the school of every buff's and hex's status, and
+//! Spell glow (`assets/data/looks/spell_glow.toml`): the school of every buff's and hex's status, and
 //! each school's colour.
 //!
 //! The renderer makes the glyph of every actor the player sees with a glowing status glow in its
 //! school's colour (`crates/ascmearc/src/ui/spell_glow.rs`, docs/dev/rendering.md "Spell glow").
-//! Presentation only: no rule reads it, so it is not in the
-//! content fingerprint, and a glowing status sheds no light.
+//! A glowing status sheds no light.
 //!
 //! Load-time checks: every row's status exists, once, and has `seen` (a glow shows only what look
 //! mode may say, so a row without it would never be drawn); its school has a colour; the status
 //! is a buff or hex spell's (which says whether its glow is a buff's or a hex's), never a sleep's
 //! (`sleeps`: never glows). A buff or hex spell's status without a row simply does not glow.
 
-use super::table::Ref;
-use super::{Content, ContentError, School, SpellPurpose, StatusDef, StatusId};
-use crate::color::Rgb;
+use ascmearc_core::color::Rgb;
+use ascmearc_core::content::{
+    Content, ContentError, Ref, School, SpellPurpose, StatusDef, StatusId,
+};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
 /// One glowing status.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct GlowingStatus {
-    pub status: StatusId,
     /// The school whose colour it glows in.
     pub school: School,
     /// A hex's, else a buff's.
@@ -30,22 +29,15 @@ pub struct GlowingStatus {
 /// Every glowing status and the schools' colours.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct SpellGlow {
-    /// In file order.
-    rows: Vec<GlowingStatus>,
-    by_status: BTreeMap<StatusId, usize>,
-    /// By [`School::ALL`] position; set for every school once there are rows.
+    statuses: BTreeMap<StatusId, GlowingStatus>,
+    /// By [`School::ALL`] position; set for every school that glows.
     colors: [Rgb; School::ALL.len()],
 }
 
 impl SpellGlow {
     /// The row of `status`, if it glows.
     pub fn of(&self, status: StatusId) -> Option<&GlowingStatus> {
-        self.by_status.get(&status).map(|&i| &self.rows[i])
-    }
-
-    /// Every glowing status, in file order.
-    pub fn rows(&self) -> &[GlowingStatus] {
-        &self.rows
+        self.statuses.get(&status)
     }
 
     /// The colour of `school`.
@@ -92,7 +84,7 @@ enum RowKind {
     Hex,
 }
 
-/// Parses and checks `data/spell_glow.toml` against the loaded statuses and spells.
+/// Parses and checks `data/looks/spell_glow.toml` against the loaded statuses and spells.
 pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<SpellGlow, ContentError> {
     let err = |m: String| ContentError::new(path, m);
     let file: File = toml::from_str(text).map_err(|e| err(e.to_string()))?;
@@ -150,14 +142,11 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<SpellGl
                 )));
             }
         };
-        if glow.by_status.insert(status, glow.rows.len()).is_some() {
+        let school = row.school;
+        let row = GlowingStatus { school, hex };
+        if glow.statuses.insert(status, row).is_some() {
             return Err(err(format!("status `{name}` is listed twice")));
         }
-        glow.rows.push(GlowingStatus {
-            status,
-            school: row.school,
-            hex,
-        });
     }
     for (i, color) in colors.iter().enumerate() {
         glow.colors[i] = color.unwrap_or(Rgb::WHITE);
@@ -168,75 +157,64 @@ pub(super) fn parse(path: &str, text: &str, content: &Content) -> Result<SpellGl
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::content::ContentFiles;
+    use crate::test_support::{CONTENT, LOOKS};
 
-    const PATH: &str = "data/spell_glow.toml";
+    const SHIPPED: &str = include_str!("../../../../assets/data/looks/spell_glow.toml");
 
-    fn load_with(text: &str) -> Result<Content, ContentError> {
-        let mut files = ContentFiles::builtin();
-        files.insert(PATH, text);
-        Content::load(&files)
-    }
-
-    fn shipped() -> String {
-        ContentFiles::builtin().get(PATH).unwrap().to_string()
+    fn refused(text: &str, content: &Content) -> String {
+        let read = content.naming(|| parse("spell_glow.toml", text, content));
+        read.expect_err(text).message
     }
 
     #[test]
     fn bad_files_are_refused() {
-        let shipped = shipped();
         let blessed = "[[status]]\nstatus = \"blessed\"\nschool = \"enchantment\"\n";
-        assert!(shipped.contains(blessed));
+        assert!(SHIPPED.contains(blessed));
         let cases = [
             (
-                shipped.replace("status = \"blessed\"", "status = \"blest\""),
+                SHIPPED.replace("status = \"blessed\"", "status = \"blest\""),
                 "unknown status `blest`",
             ),
             (
-                shipped.replace("school = \"enchantment\"", "school = \"alchemy\""),
+                SHIPPED.replace("school = \"enchantment\"", "school = \"alchemy\""),
                 "unknown variant `alchemy`",
             ),
             (
-                shipped.replace("id = \"abjuration\"\ncolor = \"#80b4e0\"\n", "id = \"abjuration\"\ncolor = \"#80b4e0\"\n\n[[school]]\nid = \"abjuration\"\ncolor = \"#000000\"\n"),
+                SHIPPED.replace("id = \"abjuration\"\ncolor = \"#80b4e0\"\n", "id = \"abjuration\"\ncolor = \"#80b4e0\"\n\n[[school]]\nid = \"abjuration\"\ncolor = \"#000000\"\n"),
                 "listed twice",
             ),
             (
-                shipped.replace("[[school]]\nid = \"enchantment\"\ncolor = \"#d07ab0\"\n", ""),
+                SHIPPED.replace("[[school]]\nid = \"enchantment\"\ncolor = \"#d07ab0\"\n", ""),
                 "school `enchantment` has no colour",
             ),
-            (format!("{shipped}\n{blessed}"), "`blessed` is listed twice"),
+            (format!("{SHIPPED}\n{blessed}"), "`blessed` is listed twice"),
             (
-                format!("{shipped}\n[[status]]\nstatus = \"raging\"\nschool = \"conjuration\"\n"),
+                format!("{SHIPPED}\n[[status]]\nstatus = \"raging\"\nschool = \"conjuration\"\n"),
                 "no buff or hex spell lays it",
             ),
         ];
         for (text, why) in cases {
-            let err = load_with(&text).unwrap_err();
-            assert!(err.message.contains(why), "{why}: {}", err.message);
+            let said = refused(&text, &CONTENT);
+            assert!(said.contains(why), "{why}: {said}");
         }
     }
 
     #[test]
-    fn the_glow_is_not_in_the_fingerprint() {
-        // Presentation only: a row's school decides a colour, never what creatures see.
-        let a = crate::test_support::builtin().fingerprint_for("showcase");
-        let blessed = "status = \"blessed\"\nschool = \"enchantment\"";
-        let text = shipped().replace(blessed, &blessed.replace("enchantment", "conjuration"));
-        assert_eq!(a, load_with(&text).unwrap().fingerprint_for("showcase"));
+    fn a_glowing_status_must_be_seen() {
+        let mut files = ascmearc_assets::files();
+        files.edit_table("status", |text| text.replace("seen = \"swaying\"\n", ""));
+        let content = Content::load(&files).expect("the statuses load");
+        let said = refused(SHIPPED, &content);
+        assert!(
+            said.contains("`barkskin` glows but has no `seen`"),
+            "{said}"
+        );
     }
 
     #[test]
-    fn a_glowing_status_must_be_seen() {
-        let mut files = ContentFiles::builtin();
-        let status = files.table_text("status");
-        let seen = "seen = \"swaying\"\n";
-        assert!(status.contains(seen));
-        files.replace_table("status", &status.replace(seen, ""));
-        let err = Content::load(&files).unwrap_err();
-        assert!(
-            err.message.contains("`barkskin` glows but has no `seen`"),
-            "{}",
-            err.message
-        );
+    fn glamour_glows_as_illusion() {
+        let glamoured = CONTENT.status_id("glamoured").expect("status");
+        let row = LOOKS.spell_glow.of(glamoured).expect("glows");
+        assert_eq!(row.school, School::Illusion);
     }
 }

@@ -197,7 +197,7 @@ pub fn route_keys(
             // a press changed them.
             let (mut new_settings, mut new_bindings) = (settings.clone(), bindings.clone());
             let press = Press::from_input(key, play.mods(), bindings);
-            let limits = screens.content().0.particles().limits();
+            let limits = screens.content().3.particles.limits();
             let action =
                 (screens.stack).handle(&press, &mut new_settings, &mut new_bindings, limits);
             // A list's cursor: the moving keys, where the screen stayed.

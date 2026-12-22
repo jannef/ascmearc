@@ -39,7 +39,3 @@ magic = 1
 [[creature.gear]]
 chance = 30
 one_of = ["copper_coin*4", "copper_coin*9"]
-
-# Sparks from the torch it carries.
-[[creature.particles]]
-kind = "torch_sparks"

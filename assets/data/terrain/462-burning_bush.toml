@@ -19,6 +19,3 @@ glow = 0.5
 haze = 0.7
 stains = false
 flames = "blaze"
-
-[[terrain.particles]]
-kind = "burning_bush_embers"

@@ -5,8 +5,9 @@
 use super::limits::tests::SHIPPED;
 use super::placement::Host;
 use super::*;
-use crate::content::{Content, ContentError, ContentFiles};
-use crate::weather::Weather;
+use crate::looks::Looks;
+use crate::test_support::{CONTENT, LOOKS};
+use ascmearc_core::content::{ContentError, ContentFiles};
 
 /// A limits file holding the `[limits]` table `limits` (as `limits.rs`'s tests write it).
 fn limits_file(limits: &str) -> String {
@@ -20,18 +21,18 @@ fn limits_file(limits: &str) -> String {
 
 fn files(limits: &str, text: &str) -> ContentFiles {
     let mut files = ContentFiles::default();
-    files.insert("data/particles/limits.toml", &limits_file(limits));
-    files.insert("data/particles/test.toml", text);
+    files.insert("data/looks/particles/limits.toml", &limits_file(limits));
+    files.insert("data/looks/particles/test.toml", text);
     files
 }
 
-/// The particle table of `files`, read in a load (the built-in content's, unless in one).
+/// The particle table of `files`, on the built-in content.
 fn load(files: &ContentFiles) -> Result<Particles, ContentError> {
-    crate::content::table::tests::within(|| super::load(files))
+    CONTENT.naming(|| super::load(files, &CONTENT, &LOOKS.effects))
 }
 
 /// The particle table of `text` under the shipped limits.
-pub(in crate::content) fn table(text: &str) -> Result<Particles, ContentError> {
+fn table(text: &str) -> Result<Particles, ContentError> {
     load(&files(SHIPPED, text))
 }
 
@@ -53,11 +54,13 @@ fn refused(text: &str) -> String {
 
 /// What placing `kind` with `rest` on `host` says.
 fn place(table: &Particles, kind: &str, rest: &str, host: Host) -> Result<Placement, String> {
-    let mut placement: Placement = crate::content::table::tests::in_builtin(|| {
-        crate::content::table::tests::named(table.kinds());
-        toml::from_str(&format!("kind = \"{kind}\"\n{rest}"))
-    })
-    .map_err(|e| e.to_string())?;
+    let mut placement: Placement = CONTENT
+        .naming(|| {
+            // The names of the kinds, as their load gives them.
+            Table::new(table.kinds().iter().map(|k| ("", k.clone()))).expect("they are loaded");
+            toml::from_str(&format!("kind = \"{kind}\"\n{rest}"))
+        })
+        .map_err(|e| e.to_string())?;
     table.place(&mut placement, host).map(|()| placement)
 }
 
@@ -66,7 +69,10 @@ const TERRAIN: Host = Host::Terrain { flows: false };
 #[test]
 fn the_table_is_read_from_every_file_and_errors_name_theirs() {
     let mut set = files(SHIPPED, &kind("spark", "rate = 2"));
-    set.insert("data/particles/water.toml", &kind("splash", "count = 5"));
+    set.insert(
+        "data/looks/particles/water.toml",
+        &kind("splash", "count = 5"),
+    );
     let table = load(&set).expect("valid");
     let ids: Vec<&str> = table.kinds().iter().map(|k| k.id.as_str()).collect();
     assert_eq!(ids, ["spark", "splash"], "in path order");
@@ -74,25 +80,25 @@ fn the_table_is_read_from_every_file_and_errors_name_theirs() {
     assert_eq!(table.kind(ParticleKindId(1)).count, 5);
     assert_eq!(table.kind_id("foam"), None);
     // A second kind of the same id names both files.
-    set.insert("data/particles/zz.toml", &kind("spark", "rate = 1"));
+    set.insert("data/looks/particles/zz.toml", &kind("spark", "rate = 1"));
     let err = load(&set).unwrap_err();
-    assert_eq!(err.file, "data/particles/zz.toml");
+    assert_eq!(err.file, "data/looks/particles/zz.toml");
     assert_eq!(
         err.message,
-        "duplicate particle kind id `spark` (also in data/particles/test.toml)"
+        "duplicate particle kind id `spark` (also in data/looks/particles/test.toml)"
     );
     // A kind's own mistake names its file and its id.
     set.insert(
-        "data/particles/zz.toml",
+        "data/looks/particles/zz.toml",
         &kind("bad", "rate = 1\ngravity = 99"),
     );
     let err = load(&set).unwrap_err();
-    assert_eq!(err.file, "data/particles/zz.toml");
+    assert_eq!(err.file, "data/looks/particles/zz.toml");
     assert_eq!(
         err.message,
         "particle `bad`: `gravity` is 99: it goes from -64 to 64"
     );
-    set.insert("data/particles/zz.toml", "[[spark]]\nid = \"x\"\n");
+    set.insert("data/looks/particles/zz.toml", "[[spark]]\nid = \"x\"\n");
     assert!(
         load(&set)
             .unwrap_err()
@@ -108,26 +114,26 @@ fn the_table_is_read_from_every_file_and_errors_name_theirs() {
 #[test]
 fn kinds_need_the_limits_file_and_only_one_sets_it() {
     let mut set = ContentFiles::default();
-    set.insert("data/particles/fire.toml", &kind("spark", "rate = 2"));
+    set.insert("data/looks/particles/fire.toml", &kind("spark", "rate = 2"));
     let err = load(&set).unwrap_err();
-    assert_eq!(err.file, "data/particles/fire.toml");
+    assert_eq!(err.file, "data/looks/particles/fire.toml");
     assert_eq!(
         err.message,
         "particle kinds are checked against the limits file: `[limits]` is missing \
-         (data/particles/limits.toml)"
+         (data/looks/particles/limits.toml)"
     );
-    set.insert("data/particles/limits.toml", &limits_file(SHIPPED));
+    set.insert("data/looks/particles/limits.toml", &limits_file(SHIPPED));
     assert!(load(&set).is_ok());
-    set.insert("data/particles/more.toml", &limits_file(SHIPPED));
+    set.insert("data/looks/particles/more.toml", &limits_file(SHIPPED));
     let err = load(&set).unwrap_err();
-    assert_eq!(err.file, "data/particles/more.toml");
+    assert_eq!(err.file, "data/looks/particles/more.toml");
     assert_eq!(
         err.message,
-        "`[limits]` is set twice (also in data/particles/limits.toml)"
+        "`[limits]` is set twice (also in data/looks/particles/limits.toml)"
     );
     // The limits file's own mistake names it.
     let err = table_with("margin = 4", "margin = 40", "").unwrap_err();
-    assert_eq!(err.file, "data/particles/limits.toml");
+    assert_eq!(err.file, "data/looks/particles/limits.toml");
     assert_eq!(err.message, "`[limits]`: `margin` is 40: its ceiling is 16");
 }
 
@@ -153,7 +159,7 @@ fn kinds_are_held_to_the_limits_as_the_file_gives_them() {
     // The number of kinds against `kinds`.
     let three = kind("a", "rate = 1") + &kind("b", "rate = 1") + &kind("c", "rate = 1");
     let err = table_with("kinds = 1024", "kinds = 2", &three).unwrap_err();
-    assert_eq!(err.file, "data/particles/limits.toml");
+    assert_eq!(err.file, "data/looks/particles/limits.toml");
     assert_eq!(
         err.message,
         "the content has 3 particle kinds: the limit `kinds` is 2"
@@ -220,13 +226,13 @@ fn a_cycle_is_refused_naming_it_and_its_files() {
     // A kind naming itself.
     assert_eq!(
         refused(&kind("a", "count = 1\nthen = \"a\"")),
-        "particle kinds form a cycle: a → a (defined in data/particles/test.toml)"
+        "particle kinds form a cycle: a → a (defined in data/looks/particles/test.toml)"
     );
     // A cycle of two.
     let two = kind("a", "count = 1\nthen = \"b\"") + &kind("b", "count = 1\nthen = \"a\"");
     assert_eq!(
         refused(&two),
-        "particle kinds form a cycle: a → b → a (defined in data/particles/test.toml)"
+        "particle kinds form a cycle: a → b → a (defined in data/looks/particles/test.toml)"
     );
     // The design's firework, its smoke naming the shell: every kind of it in order, and the
     // files that define them.
@@ -235,20 +241,20 @@ fn a_cycle_is_refused_naming_it_and_its_files() {
         + &kind("firework_ember", "count = 2\nthen = \"firework_smoke\"")
         + &kind("firework_smoke", "count = 1\nthen = \"firework_shell\"");
     let mut set = files(SHIPPED, &shell);
-    set.insert("data/particles/zz.toml", &rest);
+    set.insert("data/looks/particles/zz.toml", &rest);
     let err = load(&set).unwrap_err();
-    assert_eq!(err.file, "data/particles/test.toml");
+    assert_eq!(err.file, "data/looks/particles/test.toml");
     assert_eq!(
         err.message,
         "particle kinds form a cycle: firework_shell → firework_spark → firework_ember → \
-         firework_smoke → firework_shell (defined in data/particles/test.toml, \
-         data/particles/zz.toml)"
+         firework_smoke → firework_shell (defined in data/looks/particles/test.toml, \
+         data/looks/particles/zz.toml)"
     );
     // A kind that only leads into a cycle is not part of it.
     let tail = kind("lead", "rate = 1\nthen = \"a\"") + &two;
     assert_eq!(
         refused(&tail),
-        "particle kinds form a cycle: a → b → a (defined in data/particles/test.toml)"
+        "particle kinds form a cycle: a → b → a (defined in data/looks/particles/test.toml)"
     );
 }
 
@@ -293,7 +299,7 @@ fn a_chain_is_as_deep_as_the_limits_file_says() {
     assert!(place(&table, "firework_shell", "on = \"step\"", TERRAIN).is_ok());
     // A placement of its own is checked as the table loads.
     let placed = format!("{deep}[[placement]]\nkind = \"mortar\"\non = \"cast\"\n");
-    assert_eq!(refused(&placed), format!("placement: {err}"));
+    assert_eq!(refused(&placed), format!("line 36: placement: {err}"));
     // Against the file's number, not the code's.
     assert!(table_with("chain_depth = 3", "chain_depth = 4", &placed).is_ok());
     let err = table_with("chain_depth = 3", "chain_depth = 2", &firework())
@@ -400,7 +406,10 @@ fn a_placement_names_what_exists_and_suits_its_host() {
     )
     .unwrap();
     assert_eq!(table.layer(&step), ParticleLayer::Over, "the kind's own");
-    assert_eq!(step.tint, Some(crate::color::Rgb::new(0xc8, 0x90, 0xff)));
+    assert_eq!(
+        step.tint,
+        Some(ascmearc_core::color::Rgb::new(0xc8, 0x90, 0xff))
+    );
     assert_eq!(step.density, 0.4);
 
     assert_eq!(
@@ -418,7 +427,7 @@ fn a_placement_names_what_exists_and_suits_its_host() {
         (
             "on = \"obstacle\"",
             TERRAIN,
-            "`sparks`: `obstacle` placements need a `flow` animation (running water)",
+            "`sparks`: `obstacle` placements need terrain that `flows`",
         ),
         (
             "on = \"attack\"",
@@ -460,8 +469,8 @@ fn a_placement_names_what_exists_and_suits_its_host() {
         (
             "",
             Host::Free,
-            "`sparks`: a `[[placement]]` of its own is `field`, `creatures`, or `cast`: \
-             `ambient` is written on the thing that emits",
+            "`sparks`: a placement on nothing is `field`, `creatures`, or `cast`: `ambient` names \
+             what emits it (`terrain`, `creature`, `object`, `effect`, `weather`)",
         ),
     ] {
         assert_eq!(at("sparks", rest, host).unwrap_err(), why);
@@ -544,7 +553,7 @@ fn a_placements_own_fields_are_checked() {
 }
 
 #[test]
-fn placements_of_their_own_load_with_the_table() {
+fn placements_on_nothing_load_with_the_table() {
     let text = kind("breath", "rate = 0.28\njitter = 0.3")
         + &kind("mote", "rate = 0.007")
         + &kind(
@@ -575,8 +584,8 @@ fn placements_of_their_own_load_with_the_table() {
     );
     assert_eq!(
         refused(&(kind("mote", "rate = 1") + "[[placement]]\nkind = \"mote\"\n")),
-        "placement: `mote`: a `[[placement]]` of its own is `field`, `creatures`, or `cast`: \
-         `ambient` is written on the thing that emits"
+        "line 7: placement: `mote`: a placement on nothing is `field`, `creatures`, or `cast`: \
+         `ambient` names what emits it (`terrain`, `creature`, `object`, `effect`, `weather`)"
     );
     assert_eq!(
         refused("[[placement]]\nkind = \"mote\"\non = \"field\"\n"),
@@ -585,10 +594,78 @@ fn placements_of_their_own_load_with_the_table() {
 }
 
 /// The built-in files with `text` as one more particle file.
-fn builtin_with(text: &str) -> Result<Content, ContentError> {
-    let mut files = ContentFiles::builtin();
-    files.insert("data/particles/zz_test.toml", text);
-    Content::load(&files)
+fn builtin_with(text: &str) -> Result<Particles, ContentError> {
+    let mut files = ascmearc_assets::files();
+    files.insert("data/looks/particles/zz_test.toml", text);
+    load(&files)
+}
+
+/// What a placement names is read against the content: an unknown thing is refused where it is
+/// written, and so is an `on` the thing can never raise.
+#[test]
+fn a_placement_is_on_things_that_exist_and_raise_its_trigger() {
+    let on = |rest: &str| {
+        let text = kind("zz_puff", "count = 3") + &kind("zz_spark", "rate = 2");
+        builtin_with(&format!("{text}[[placement]]\n{rest}\n"))
+    };
+    for (rest, says) in [
+        (
+            "kind = \"zz_spark\"\nterrain = [\"lawn\"]",
+            "unknown terrain `lawn`",
+        ),
+        (
+            "kind = \"zz_spark\"\ncreature = [\"koboldd\"]",
+            "unknown creature `koboldd`",
+        ),
+        (
+            "kind = \"zz_spark\"\nobject = [\"daggerr\"]",
+            "unknown object `daggerr`",
+        ),
+        (
+            "kind = \"zz_spark\"\neffect = [\"fire\"]",
+            "unknown spell effect `fire`",
+        ),
+        (
+            "kind = \"zz_spark\"\nweather = [\"hail\"]",
+            "unknown variant `hail`",
+        ),
+        (
+            "kind = \"zz_spark\"\nterrain = [\"grass\", \"grass\"]",
+            "`grass` is listed twice",
+        ),
+        (
+            "kind = \"zz_spark\"\non = \"obstacle\"\nterrain = [\"grass\"]",
+            "`zz_spark`: `obstacle` placements need terrain that `flows`",
+        ),
+        (
+            "kind = \"zz_puff\"\non = \"step\"\ncreature = [\"rat\"]",
+            "`zz_puff`: a creature cannot have `step` placements",
+        ),
+        (
+            "kind = \"zz_spark\"\non = \"flight\"\neffect = [\"lightning_bolt\"]",
+            "`flight` ones with a `projectile`, not `flight`",
+        ),
+        (
+            "kind = \"zz_spark\"\nsnow = true",
+            "`snow` is for a placement on a `weather`",
+        ),
+    ] {
+        let err = on(rest).expect_err(rest);
+        assert_eq!(err.file, "data/looks/particles/zz_test.toml");
+        assert!(err.message.contains(says), "{says}: {}", err.message);
+        assert!(err.message.contains("line 1"), "{}", err.message);
+    }
+    let table = on(
+        "kind = \"zz_spark\"\nterrain = [\"grass\", \"floor\"]\nweather = [\"rain\"]\n\
+                    on = \"field\"\nwhere = [\"sky\"]",
+    );
+    assert!(table.is_err(), "a field is no terrain's");
+    let table = on("kind = \"zz_spark\"\nterrain = [\"grass\", \"floor\"]").expect("both exist");
+    let spark = table.kind_id("zz_spark").expect("it loaded");
+    for id in ["grass", "floor"] {
+        let on = table.on(Source::Terrain(CONTENT.terrain_id(id).expect(id)));
+        assert_eq!(on.last().map(|p| p.kind), Some(spark), "{id}");
+    }
 }
 
 #[test]
@@ -600,8 +677,8 @@ fn masks_and_tags_are_checked_against_the_world() {
                  [[placement]]\nkind = \"zz_breath\"\non = \"creatures\"\ntag = \"{tag}\"\n"
             )
     };
-    let content = builtin_with(&extra("tall_grass", "kobold")).expect("they exist");
-    let masks = content.particles().masks();
+    let table = builtin_with(&extra("tall_grass", "kobold")).expect("they exist");
+    let (content, masks) = (&CONTENT, table.masks());
     let mask = (masks.iter().find(|m| m.id == "grass")).expect("the test's mask");
     assert_eq!(
         mask.terrain,
@@ -611,14 +688,14 @@ fn masks_and_tags_are_checked_against_the_world() {
         ]
     );
     let err = builtin_with(&extra("lawn", "kobold")).unwrap_err();
-    assert_eq!(err.file, "data/particles/zz_test.toml");
+    assert_eq!(err.file, "data/looks/particles/zz_test.toml");
     assert!(
         err.message.contains("unknown terrain `lawn`"),
         "{}",
         err.message
     );
     let err = builtin_with(&extra("tall_grass", "koboldd")).unwrap_err();
-    assert_eq!(err.file, "data/particles/zz_test.toml");
+    assert_eq!(err.file, "data/looks/particles/zz_test.toml");
     assert!(
         err.message.contains("unknown trait `koboldd`"),
         "{}",
@@ -628,8 +705,8 @@ fn masks_and_tags_are_checked_against_the_world() {
 
 #[test]
 fn every_builtin_kind_and_placement_loads() {
-    let content = crate::test_support::CONTENT.clone();
-    let table = content.particles();
+    let table = &LOOKS.particles;
+    let glyphs: Vec<char> = LOOKS.glyphs().collect();
     // The title and the death scene's kinds are placed by the client's file
     // (`data/looks/title.toml`) and were never inline emitters.
     let title =
@@ -676,7 +753,6 @@ fn every_builtin_kind_and_placement_loads() {
         let then = if kind.id == "drip" { None } else { kind.then };
         assert_eq!((then, ring), (None, None), "{}", kind.id);
         // Every kind's glyphs are in the atlas's set.
-        let glyphs = content.glyphs();
         assert!(
             kind.glyphs.chars().all(|c| glyphs.contains(&c)),
             "{}",
@@ -685,19 +761,7 @@ fn every_builtin_kind_and_placement_loads() {
     }
     // Every placement resolved to the kind it names, at full density, and every kind but the
     // puff is placed, or follows one that is.
-    let terrain = content.terrain_defs().iter().flat_map(|t| &t.particles);
-    let creatures = content.creature_defs().iter().flat_map(|c| &c.particles);
-    let objects = content.object_defs().iter().flat_map(|o| &o.particles);
-    let effects = content.effects().iter().flat_map(|e| &e.particles);
-    // A weather's own, and what it draws while it snows.
-    let weather = (Weather::ALL.into_iter()).flat_map(|w| {
-        let def = content.climate().def(w);
-        def.particles.iter().chain(&def.snow)
-    });
-    let placed: Vec<&Placement> = (terrain.chain(creatures).chain(objects))
-        .chain(effects)
-        .chain(weather)
-        .collect();
+    let placed: Vec<&Placement> = table.placed.values().flatten().collect();
     for p in &placed {
         assert_eq!(
             (p.density, p.tint),
@@ -706,7 +770,7 @@ fn every_builtin_kind_and_placement_loads() {
             table.kind(p.kind).id
         );
     }
-    let puff = content.ids().missile_puff.expect("the engine names it");
+    let puff = LOOKS.missile_puff;
     assert_eq!(table.kind(puff).id, "missile_puff");
     for (i, kind) in table.kinds().iter().enumerate() {
         let id = ParticleKindId(i as u16);
@@ -724,34 +788,24 @@ fn every_builtin_kind_and_placement_loads() {
 
 #[test]
 fn the_missile_puff_is_required_and_held_to_a_placement() {
-    let err = {
-        let mut files = ContentFiles::builtin();
-        files.edit_table("particles", |text| {
-            text.replace("\"missile_puff\"", "\"puff\"")
-        });
-        Content::load(&files).unwrap_err()
-    };
-    assert_eq!(err.file, "data/particles/");
-    assert_eq!(
-        err.message,
-        "the particle kind `missile_puff` is missing: the game's rules name it"
-    );
-    let err = {
-        let mut files = ContentFiles::builtin();
-        files.edit_table("particles", |text| {
-            let puff = text.find("id = \"missile_puff\"");
-            match puff {
-                Some(at) => {
-                    let (head, tail) = text.split_at(at);
-                    format!("{head}{}", tail.replacen("count = 4", "rate = 4", 1))
-                }
+    let refused = |from: &str, to: &str| {
+        let mut files = ascmearc_assets::files();
+        files.edit_table("looks/particles", |text| {
+            match text.find("id = \"missile_puff\"") {
+                Some(at) => format!("{}{}", &text[..at], text[at..].replacen(from, to, 1)),
                 None => text.to_string(),
             }
         });
-        Content::load(&files).unwrap_err()
+        Looks::load(&files, &CONTENT).unwrap_err()
     };
+    let err = refused("\"missile_puff\"", "\"puff\"");
+    assert_eq!(err.file, "data/looks/particles/");
     assert_eq!(
         err.message,
+        "the particle kind `missile_puff` is missing: the game names it"
+    );
+    assert_eq!(
+        refused("count = 4", "rate = 4").message,
         "the particle kind `missile_puff` is a burst (`count`): the game sets it off where a \
          missile lands"
     );

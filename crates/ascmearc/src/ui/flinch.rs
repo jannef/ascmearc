@@ -120,7 +120,7 @@ pub(super) fn paled(fg: Rgb, pale: f32) -> Rgb {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::test_support::CONTENT;
+    use crate::test_support::LOOKS;
     use crate::ui::moments::moments;
     use ascmearc_core::AttackKind;
 
@@ -148,7 +148,7 @@ mod tests {
             attack(5, (4, 4), (3, 3), Some(Strike::Resisted)),
             attack(6, (4, 4), (5, 5), None),
         ];
-        let hit: Vec<_> = flinches(&events, &moments(&CONTENT, &events, true), 1.0)
+        let hit: Vec<_> = flinches(&events, &moments(&LOOKS, &events, true), 1.0)
             .iter()
             .map(|f| f.actor.0)
             .collect();
@@ -172,9 +172,9 @@ mod tests {
         };
         let ranged = vec![missile, shot];
         for events in [melee, ranged] {
-            let lands = moments(&CONTENT, &events, true)[events.len() - 1].lands;
+            let lands = moments(&LOOKS, &events, true)[events.len() - 1].lands;
             assert!(lands > 0.0, "the blow takes a moment to land");
-            let flinch = &flinches(&events, &moments(&CONTENT, &events, true), 1.0)[0];
+            let flinch = &flinches(&events, &moments(&LOOKS, &events, true), 1.0)[0];
             assert_eq!(flinch.start, 1.0 + lands);
             // Nothing while the lunge or the missile is on its way; pale the moment it lands.
             assert_eq!(flinch.look(1.0), Look::default());
@@ -192,7 +192,7 @@ mod tests {
             (5, 4),
             Some(Strike::Hit { critical: true }),
         )];
-        let mut flinch = flinches(&events, &moments(&CONTENT, &events, true), 0.0)[0].clone();
+        let mut flinch = flinches(&events, &moments(&LOOKS, &events, true), 0.0)[0].clone();
         // The curve from the blow, landing at 1 s.
         flinch.start = 1.0;
         let flinch = &flinch;

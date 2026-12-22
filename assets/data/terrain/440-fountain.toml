@@ -9,7 +9,3 @@ fg = "#8fd0ff"
 bg = "#0a1a30"
 walkable = false
 stains = false
-
-# Spray arcing up and falling back into the basin.
-[[terrain.particles]]
-kind = "fountain_spray"

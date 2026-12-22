@@ -36,9 +36,10 @@ pub trait Record: 'static {
 /// Makes a row type with an `id: String` field a [`Record`] and its id newtype over an integer a
 /// [`TableId`]: `record!(TerrainDef: TerrainId = "terrain");`. Without an id type the rows are
 /// numbered by `usize`.
+#[macro_export]
 macro_rules! record {
     ($row:ty: $id:ty = $kind:literal) => {
-        impl $crate::content::table::TableId for $id {
+        impl $crate::content::TableId for $id {
             fn from_index(index: usize) -> Option<Self> {
                 index.try_into().ok().map(Self)
             }
@@ -46,13 +47,13 @@ macro_rules! record {
                 usize::from(self.0)
             }
         }
-        $crate::content::table::record!($row, $id, $kind);
+        $crate::record!($row, $id, $kind);
     };
     ($row:ty = $kind:literal) => {
-        $crate::content::table::record!($row, usize, $kind);
+        $crate::record!($row, usize, $kind);
     };
     ($row:ty, $id:ty, $kind:literal) => {
-        impl $crate::content::table::Record for $row {
+        impl $crate::content::Record for $row {
             type Id = $id;
             const KIND: &'static str = $kind;
             fn id(&self) -> &str {
@@ -90,9 +91,7 @@ impl<T: Record> Default for Table<T> {
 
 impl<T: Record> Table<T> {
     /// The table of `rows`, each with its file.
-    pub(super) fn new<'a>(
-        rows: impl IntoIterator<Item = (&'a str, T)>,
-    ) -> Result<Self, ContentError> {
+    pub fn new<'a>(rows: impl IntoIterator<Item = (&'a str, T)>) -> Result<Self, ContentError> {
         let mut table = Self::default();
         for (file, row) in rows {
             table.push(file, row)?;
@@ -130,7 +129,7 @@ impl<T: Record> Table<T> {
     /// Names the rows `files` hold under `key` (`[[faction]]`) before any is read: an id-only
     /// first pass, so what loads before them, and their own rows, may name them;
     /// [`Table::fill`] brings the rows in the same order.
-    pub(super) fn name_rows<'r, 'a: 'r>(
+    pub fn name_rows<'r, 'a: 'r>(
         &mut self,
         files: impl IntoIterator<Item = &'r Parsed<'a>>,
         key: &str,
@@ -169,7 +168,7 @@ impl<T: Record> Table<T> {
     /// The next rows of the ids [`Table::name`] gave, in that order. A row whose id the first
     /// pass numbered elsewhere is a loader bug that would misnumber every id after it, so it
     /// panics in every build, not only in debug.
-    pub(super) fn fill(&mut self, rows: impl IntoIterator<Item = T>) {
+    pub fn fill(&mut self, rows: impl IntoIterator<Item = T>) {
         for row in rows {
             assert_eq!(self.id(row.id()).map(T::Id::index), Some(self.rows.len()));
             self.rows.push(row);
@@ -200,7 +199,7 @@ impl<T: Record> Table<T> {
     }
 
     /// An error about the row `name`, in the file it came from.
-    pub(super) fn err(&self, name: &str, message: impl std::fmt::Display) -> ContentError {
+    pub fn err(&self, name: &str, message: impl std::fmt::Display) -> ContentError {
         let file = self.file(self.id(name).expect("a row of the table"));
         ContentError::new(file, format!("{} `{name}`: {message}", T::KIND))
     }
@@ -249,7 +248,7 @@ impl<T: Record> std::ops::DerefMut for Table<T> {
 
 /// The error for an id defined twice: in `path`, and before that in `first` (the same file, or
 /// another).
-pub(super) fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> ContentError {
+pub fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> ContentError {
     let also = if first == path {
         String::new()
     } else {
@@ -258,71 +257,37 @@ pub(super) fn duplicate_id(kind: &str, id: &str, path: &str, first: &str) -> Con
     ContentError::new(path, format!("duplicate {kind} id `{id}`{also}"))
 }
 
+/// The rows of each table by name, by [`Record::KIND`].
+pub(super) type Index = BTreeMap<&'static str, BTreeMap<String, usize>>;
+
 thread_local! {
-    /// The names of the tables built so far in this thread's load, by [`Record::KIND`].
-    static INDEX: RefCell<Option<BTreeMap<&'static str, BTreeMap<String, usize>>>> =
-        const { RefCell::new(None) };
+    /// The names of the tables built so far in this thread's load.
+    static INDEX: RefCell<Option<Index>> = const { RefCell::new(None) };
 }
 
 /// Runs one load: inside `load`, a [`Ref`] resolves against every table built before it is read.
 pub(super) fn scope<R>(load: impl FnOnce() -> R) -> R {
-    let outer = INDEX.replace(Some(BTreeMap::new()));
+    lending(Index::new(), load)
+}
+
+/// [`scope`], with the tables of `index` named.
+fn lending<R>(index: Index, load: impl FnOnce() -> R) -> R {
+    let outer = INDEX.replace(Some(index));
     let result = load();
     INDEX.set(outer);
     result
 }
 
-/// Names `rows` in the load running, as their table did.
-pub(super) fn named<T: Record>(rows: &[T]) {
-    let mut table = Table::<T>::default();
-    for row in rows {
-        table.name("", row.id()).expect("a loaded table's names");
-    }
+/// The names of the load running, at its end: nothing reads a [`Ref`] in it after.
+pub(super) fn take_index() -> Index {
+    INDEX.take().unwrap_or_default()
 }
 
 impl Content {
     /// Runs `load` in a load of its own with this content's tables named: a file read beside the
     /// content (the client's looks) reads its [`Ref`]s so.
     pub fn naming<R>(&self, load: impl FnOnce() -> R) -> R {
-        scope(|| {
-            // The creatures with their families' aliases.
-            let mut creatures = Table::<super::CreatureDef>::default();
-            for (name, &id) in &self.creatures.names {
-                creatures.alias(name, id);
-            }
-            named(&self.visions);
-            named(&self.terrain);
-            named(&self.lights);
-            named(&self.statuses);
-            named(&self.damage_types);
-            named(&self.objects);
-            named(&self.spells);
-            named(&self.traps);
-            named(self.room_effects.defs());
-            named(self.factions.defs());
-            named(
-                &self
-                    .faiths
-                    .list()
-                    .map(|(_, f)| f.clone())
-                    .collect::<Vec<_>>(),
-            );
-            named(&self.item_classes);
-            named(&self.materials);
-            named(self.traits());
-            named(&self.resources);
-            named(&self.skills.list);
-            named(&self.slots);
-            named(&self.weapon_skills.skills);
-            named(&self.campaigns);
-            named(&self.horoscope.animals);
-            named(&self.horoscope.elements);
-            named(&self.sizes);
-            named(&self.creature_rarities);
-            named(&self.races().list);
-            named(self.particles.kinds());
-            load()
-        })
+        lending(self.index.clone(), load)
     }
 }
 
@@ -351,7 +316,7 @@ impl<T: Record> Ref<T> {
     }
 
     /// Reads a list of names straight to their ids.
-    pub(super) fn ids<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<T::Id>, D::Error> {
+    pub fn ids<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<T::Id>, D::Error> {
         Vec::<Self>::deserialize(d).map(|refs| refs.into_iter().map(Self::id).collect())
     }
 
@@ -368,7 +333,7 @@ impl<T: Record> Ref<T> {
     }
 
     /// Reads a name a `T` has, kept as written (for a `String` or an `Option<String>` field).
-    pub(super) fn name<'de, D, N>(d: D) -> Result<N, D::Error>
+    pub fn name<'de, D, N>(d: D) -> Result<N, D::Error>
     where
         D: serde::Deserializer<'de>,
         N: From<String>,
@@ -534,21 +499,18 @@ pub(crate) use rules;
 pub(super) mod tests {
     use super::*;
 
-    pub(in crate::content) use super::named;
-
-    /// Runs `load` in the load around it, or in [`in_builtin`] if there is none (a test's
-    /// table that a test's other file then names).
-    pub(in crate::content) fn within<R>(load: impl FnOnce() -> R) -> R {
-        match INDEX.with_borrow(Option::is_some) {
-            true => load(),
-            false => in_builtin(load),
-        }
-    }
-
     /// Runs `load` with the built-in content's tables named (a test's lone file reads its `Ref`s
     /// so).
     pub(in crate::content) fn in_builtin<R>(load: impl FnOnce() -> R) -> R {
         crate::test_support::builtin().naming(load)
+    }
+
+    /// Names `rows` in the load running, as their table did.
+    pub(in crate::content) fn named<T: Record>(rows: &[T]) {
+        let mut table = Table::<T>::default();
+        for row in rows {
+            table.name("", row.id()).expect("a loaded table's names");
+        }
     }
 
     #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]

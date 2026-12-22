@@ -21,6 +21,7 @@ use super::moments;
 use crate::client::watch::{Seen, Tracked};
 use crate::frontend;
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::render::{Effects, Rect, VisualTime};
 use ascmearc_core::Event;
 use ascmearc_core::combat::Strike;
@@ -79,6 +80,7 @@ pub(super) fn is_hard(critical: bool, lost: i32, max: i32) -> bool {
 /// `screen_fades` on). A level change or `screen_fades` off ends the running ones.
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     visual: &VisualTime,
     effects: &Effects,
     vignette: &mut Vignette,
@@ -124,7 +126,7 @@ pub(super) fn track(
         now
     };
     let player = game.world.player_id();
-    let moments = moments::moments(game.world.content(), events, true);
+    let moments = moments::moments(looks, events, true);
     for (event, moment) in events.iter().zip(moments) {
         let &Event::Attacked {
             target,

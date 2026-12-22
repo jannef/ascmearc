@@ -21,6 +21,7 @@ use crate::client::watch::{Revision, Tracked};
 use crate::frontend::particles::EmitterRow;
 use crate::game::GameContent;
 use crate::looks::DeathScene;
+use crate::looks::MaskSet;
 use crate::render::console::Cell;
 use crate::render::death::{Look, Moment, Sheet};
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs};
@@ -31,7 +32,6 @@ use crate::render::title::noise::{hash, unit};
 use crate::render::{ConsoleLayout, Effects, VisualTime};
 use crate::settings::Settings;
 use ascmearc_core::color::Rgb;
-use ascmearc_core::content::MaskSet;
 use glam::{IVec2, UVec2, Vec2};
 
 /// How often the scene is worked out again while it changes, a second of visual time.
@@ -229,14 +229,19 @@ pub(super) fn draw(
         } = m;
         let sheet = sheet.as_ref().and_then(Option::as_ref);
         cells(cover, grid);
-        let kinds = content.0.particles();
-        mask(cover, moment, kinds.limits().margin as i32, particles);
+        let looks = &content.3;
+        mask(
+            cover,
+            moment,
+            looks.particles.limits().margin as i32,
+            particles,
+        );
         embers.clear();
         glyphs.clear();
         if let Some(sheet) = sheet {
             if effects.particles && effects.motion {
                 let placer = Placer {
-                    kinds,
+                    looks,
                     palette: settings.palette,
                 };
                 let start = start.unwrap_or(0.0);
@@ -247,7 +252,7 @@ pub(super) fn draw(
                     (scene.ash_flakes, ASH, scene.ash_share, burnt, scene.ash),
                 ];
                 for (kind, salt, share, after, lasting) in streams {
-                    let linger = kinds.kind(kind).life[1];
+                    let linger = looks.particles.kind(kind).life[1];
                     for (i, caught, at) in sheet.alight(moment.t, after, lasting + linger) {
                         if unit(hash(salt, IVec2::new(i as i32, 0))) >= share {
                             continue;

@@ -4,7 +4,7 @@
 //!
 //! The weather comes from the perception snapshot ([`PerceptionView::weather`], known only under
 //! the open sky). Its particles are the weather's placements (`data/weather.toml`), each a
-//! `field` of a kind (`data/particles/weather.toml`): one emitter row over what is in sight of the view and
+//! `field` of a kind (`data/looks/particles/weather.toml`): one emitter row over what is in sight of the view and
 //! of the mask's margin round it, which the engine spawns on every cell that has the placement's
 //! `where` masks (`ui/particle_mask.rs`: `sky` is the rain rule), keyed by the cell's level
 //! position, so the rain stays put while the camera scrolls. A drop's kind shows only `over`
@@ -20,9 +20,9 @@
 
 use crate::client::watch::Tracked;
 use crate::game::Game;
+use crate::looks::{MaskSet, ParticleTrigger, Placement, Source};
 use crate::render::Effects;
 use crate::render::particles::{Emitters, Placer, Row, key};
-use ascmearc_core::content::{MaskSet, ParticleTrigger, Placement};
 use glam::IVec2;
 
 /// Seed salts that keep the rain's emitters apart from each other and from a cell's own
@@ -80,23 +80,22 @@ pub(super) fn emit(
     let (Some(weather), Some((origin, size))) = (view.weather(), sight) else {
         return;
     };
-    let def = view.content().climate().def(weather);
-    let placements = if view.snows() {
-        &def.snow
-    } else {
-        &def.particles
+    let source = match view.snows() {
+        true => Source::Snow(weather),
+        false => Source::Weather(weather),
     };
-    fields(placer, placements, origin, size, out);
+    fields(placer, placer.kinds().on(source), origin, size, out);
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_support::LOOKS;
 
     /// How fast the first of `rows`'s kinds falls, in cells a second.
     fn drops_speed(
         rows: &[crate::frontend::particles::EmitterRow],
-        kinds: &ascmearc_core::content::Particles,
+        kinds: &crate::looks::Particles,
     ) -> f32 {
         kinds.kinds()[rows[0].kind as usize].velocity[1]
     }
@@ -106,17 +105,21 @@ mod tests {
 
     #[test]
     fn rain_is_fields_while_it_rains_and_heavier_rain_is_denser() {
-        let content = crate::test_support::CONTENT.clone();
-        let kinds = content.particles();
+        let kinds = &LOOKS.particles;
         let placer = Placer {
-            kinds,
+            looks: &LOOKS,
             palette: Palette::Default,
         };
         let rows = |weather: Weather| {
             let mut out = Emitters::default();
-            let def = content.climate().def(weather);
             let (origin, size) = (IVec2::new(-4, 3), IVec2::new(20, 10));
-            fields(placer, &def.particles, origin, size, &mut out);
+            fields(
+                placer,
+                kinds.on(Source::Weather(weather)),
+                origin,
+                size,
+                &mut out,
+            );
             out.rows().to_vec()
         };
         assert!(rows(Weather::Clear).is_empty() && rows(Weather::Overcast).is_empty());
@@ -150,8 +153,13 @@ mod tests {
         // While it snows, flakes only: one field under the open sky, slow, faint, never glowing.
         for weather in [Weather::Rain, Weather::HeavyRain] {
             let mut out = Emitters::default();
-            let def = content.climate().def(weather);
-            fields(placer, &def.snow, IVec2::ZERO, IVec2::new(4, 4), &mut out);
+            fields(
+                placer,
+                kinds.on(Source::Snow(weather)),
+                IVec2::ZERO,
+                IVec2::new(4, 4),
+                &mut out,
+            );
             let [row] = out.rows() else {
                 panic!("one field of flakes in {weather}");
             };

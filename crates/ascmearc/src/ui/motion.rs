@@ -14,6 +14,7 @@ use super::moments::{self, Moment};
 use super::{camera_origin, map_area};
 use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
+use crate::looks::Looks;
 use crate::render::console::Console;
 use crate::render::{Effects, VisualTime};
 use ascmearc_core::world::ActorId;
@@ -296,6 +297,7 @@ pub fn camera_split(camera: Vec2, cell: Vec2) -> (IVec2, Vec2) {
 /// (at once when the console was laid out anew, `layout_changed`).
 pub(super) fn track(
     game: &Tracked<Game>,
+    looks: &Looks,
     console: &Console,
     visual: &VisualTime,
     effects: &Effects,
@@ -321,7 +323,7 @@ pub(super) fn track(
                 Event::ActorMoved { actor, from, to } => actor == player && from.chebyshev(to) > 1,
                 _ => false,
             });
-            let moments = moments::moments(view.content(), events, true);
+            let moments = moments::moments(looks, events, true);
             if animate {
                 // Only creatures seen where their last step took them slide.
                 let standing = |id| view.actors().iter().find(|a| a.id == id).map(|a| a.pos);

@@ -51,7 +51,3 @@ cooldown = 30
 mana = 10
 most = 8
 verb = "raises"
-
-[[creature.particles]]
-kind = "necromancer_sparkle"
-on = "attack"

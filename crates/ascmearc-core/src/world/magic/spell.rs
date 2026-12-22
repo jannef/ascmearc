@@ -2,9 +2,8 @@
 //! perceives of one ([`Event::Spell`]), and the dev action that shows one
 //! (`effect:ID@X,Y[>X,Y]`).
 //!
-//! How an effect looks (`data/effects.toml`) is presentation: no rule reads it. The dev action
-//! reads only an effect's `shape` and `radius`, to make an event to show, and has no other
-//! consequence.
+//! How an effect looks is the client's (`data/looks/effects.toml`). The dev action reads an
+//! effect's `shape` and `radius`, to make an event to show, and has no other consequence.
 //!
 //! **Perceived**: an effect is light itself, so the player sees its cells wherever they are in
 //! line of sight, in the dark too (like a burning missile). The event's cells are cut to those,
@@ -791,38 +790,5 @@ mod tests {
             }
         );
         assert_eq!((*origin, cells), (Pos::new(3, 0), &stretch));
-    }
-
-    #[test]
-    fn the_rules_never_read_how_effects_look() {
-        // The same run with every effect looking different plays out the same: same state, same
-        // events but for the effect's cells (the dev action's radius).
-        let mut files = ContentFiles::builtin();
-        let looks = include_str!("../../../../../assets/data/effects.toml");
-        let changed = looks
-            .replace("speed = 24", "speed = 3")
-            .replace("glyphs = \"▓▒░\"", "glyphs = \"*\"")
-            .replace("darken = { amount = 0.7", "darken = { amount = 0.1")
-            .replace("pixels = 4", "pixels = 0")
-            .replace("#fffff0", "#000000");
-        assert_ne!(looks, changed);
-        files.insert("data/effects.toml", &changed);
-        let other = Content::load(&files).expect("changed effects load");
-        let builtin = crate::test_support::builtin();
-        assert_eq!(
-            other.fingerprint_for("showcase"),
-            builtin.fingerprint_for("showcase"),
-            "saves stay valid"
-        );
-        let actions = crate::action::parse_actions(
-            "effect:fireball@20,18 wait move:N effect:lightning_bolt@19,17>40,17 wait*3",
-        )
-        .expect("actions parse");
-        let mut a = World::new(builtin, "arena", None).expect("arena");
-        let mut b = World::new(Arc::new(other), "arena", None).expect("arena");
-        for action in &actions {
-            assert_eq!(a.apply(action), b.apply(action), "{action}");
-            assert_eq!(a.state_hash(), b.state_hash(), "{action}");
-        }
     }
 }
