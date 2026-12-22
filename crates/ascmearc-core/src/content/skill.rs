@@ -1,6 +1,6 @@
 //! Skills (`assets/data/skills/`, one file per skill): what can be trained, how
-//! it trains, and what it gives. Adding a skill is one file and its place in a group; what an actor has of them is
-//! [`crate::skills::Skills`].
+//! it trains, and what it gives. Adding a skill is one file and its place in a group; what an
+//! actor has of them is [`crate::skills::Skills`].
 //!
 //! `assets/data/skills.toml` holds how skills grow at level-up: the ladder of dice their
 //! marks set ([`Ladder`], `[ladder]`) and the rolls' rules ([`RollRules`], `[rolls]`),

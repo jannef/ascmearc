@@ -34,9 +34,9 @@ pub(super) const TABLES: &[(&str, super::Table)] = &[
     ("heal-targets.md", heal_targets),
 ];
 
-/// Every skill, a table for each heading of the Skills screen, in its order: what kind it is, what it is about,
-/// what it gives (the benefits table has the numbers), and when it earns a training mark (with
-/// the chance).
+/// Every skill, a table for each heading of the Skills screen, in its order: what kind it is,
+/// what it is about, what it gives (the benefits table has the numbers), and when it earns a
+/// training mark (with the chance).
 pub(super) fn skills(content: &Content) -> String {
     by_group(content, SKILLS_HEAD, |out, skill| {
         let gives: Vec<String> = (skill.benefits.iter())
@@ -197,9 +197,9 @@ fn effect_name(effect: Effect) -> &'static str {
 /// The values the benefits table shows (the skill's value as a column, few enough to read).
 const BENEFIT_VALUES: [u16; 6] = [0, 10, 20, 50, 100, 200];
 
-/// What each skill's benefits give at a range of values, from the data, a table for each heading of
-/// the Skills screen: one row per benefit, the
-/// skill named on its first row, the values as columns.
+/// What each skill's benefits give at a range of values, from the data, a table for each heading
+/// of the Skills screen: one row per benefit, the skill named on its first row, the values as
+/// columns.
 pub(super) fn skill_benefits(content: &Content) -> String {
     let mut head = String::from("| Skill | Benefit |");
     for value in BENEFIT_VALUES {

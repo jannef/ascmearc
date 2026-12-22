@@ -140,7 +140,7 @@ impl SkillsScreen {
         }
         let name_w = (self.lines.iter())
             .filter_map(|l| match l {
-                Line::Skill(s) => Some(indent(s) + s.name().chars().count() as i32 + 1),
+                Line::Skill(s) => Some((s.indent() + s.name().chars().count()) as i32 + 1),
                 _ => None,
             })
             .fold(NAME_W, i32::max)
@@ -170,7 +170,7 @@ impl SkillsScreen {
                     let selected = chosen == Some(i);
                     let color = if selected { ACCENT } else { TEXT };
                     console.print(x, y, if selected { ">" } else { " " }, ACCENT);
-                    let step = indent(skill);
+                    let step = skill.indent() as i32;
                     console.print_in(x + 2 + step, y, skill.name(), color, name_w - 1 - step);
                     console.print(x + 2 + name_w, y, &format!("{:>3}", skill.value), color);
                     console.print(x + 2 + name_w + 5, y, &meter(skill.progress), TEXT_DIM);
@@ -201,11 +201,6 @@ impl SkillsScreen {
         let footer = format!("{choose}   {close}");
         panel.footer(console, &footer);
     }
-}
-
-/// How far in a row's name stands: a step for each skill above it.
-fn indent(row: &SkillRow) -> i32 {
-    (INDENT * (row.path.len() - 2)) as i32
 }
 
 /// The lines of what `view` shows of the player's skills ([`skill_rows`]) under their headings.

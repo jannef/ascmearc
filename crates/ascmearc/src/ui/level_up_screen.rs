@@ -22,7 +22,7 @@
 //! chosen. The talent steps stay words. It reads the perception snapshot.
 
 use super::menu::{ESC_BACK, Nav, Panel, Press, truncated, wrap};
-use super::paged_list::{INDENT, PagedList, Pressed};
+use super::paged_list::{PagedList, Pressed};
 use super::screens::ScreenAction;
 use super::skill_rows::skill_rows;
 use super::skills_screen::meter;
@@ -300,12 +300,11 @@ impl LevelUpScreen {
         let extra = self.extra();
         let panel = Panel::new(console, &self.title, WIDTH, count + extra);
         let (x, top) = (panel.inner_x(), panel.y + 2);
-        let name_w = list.widest(|e| e.name.chars().count()) as i32;
+        let name_w = (list.iter().map(|e| e.name.chars().count()).max()).unwrap_or(0) as i32;
         let none = ui(T::NOTHING);
         list.draw(console, &panel, panel.body(), &none, |console, row| {
             let (entry, y) = (row.item, row.y);
-            let indent = INDENT * row.depth;
-            let name = format!("{}  {:indent$}{}", row.letter, "", entry.name);
+            let name = format!("{}  {}", row.letter, entry.name);
             console.print(x + 2, y, &name, row.color());
             let detail_x = x + 5 + name_w + 2;
             let room = (panel.x + panel.w - 2 - detail_x).max(0) as usize;
@@ -363,7 +362,7 @@ fn rolls(view: &PerceptionView<'_>) -> Vec<(Vec<String>, Entry)> {
             let roll = row.roll?;
             let (value, meter) = (row.value, meter(row.progress));
             let entry = Entry {
-                name: row.name().to_string(),
+                name: format!("{:indent$}{}", "", row.name(), indent = row.indent()),
                 detail: format!("{value:>3}  {meter}  {}", roll.dice()),
                 description: format!("{} {}", explain_roll(&roll), row.description)
                     .trim()

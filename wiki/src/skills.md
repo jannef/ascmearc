@@ -43,8 +43,9 @@ names there:
   trained in it (see [Wedging a door](doors.md#wedging-a-door))
 
 The tables follow the headings of the Skills screen. The headings only sort the list: a skill
-grows the same wherever it stands. On the screen the eight schools stand under Spellcraft, which
-stays as a dim line you cannot pick if you are not trained in it yourself.
+grows the same wherever it stands. On the screen the eight schools stand under Spellcraft, and each
+spell under its school. If you are not trained in Spellcraft or in the school, it stays there as a
+dim line you cannot pick.
 
 {{#include generated/skills.md}}
 

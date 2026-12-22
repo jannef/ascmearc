@@ -56,8 +56,6 @@ pub enum Pressed {
 pub struct Listed<'a, T> {
     pub item: &'a T,
     pub letter: char,
-    /// How many headings below its group's it stands under: [`INDENT`] columns each.
-    pub depth: usize,
     pub selected: bool,
     pub y: i32,
 }
@@ -101,9 +99,7 @@ impl<T> PagedList<T> {
     pub fn new(items: Vec<(ItemClassId, T)>, content: &Content) -> Self {
         Self::grouped(items, |class| label(content.item_class_phrase(class)))
     }
-}
 
-impl<T> PagedList<T> {
     /// The list of `items`, each with its group, grouped in group order (a stable sort: within a
     /// group they keep the order given), each group headed by `name(group)`, the cursor on the
     /// first.
@@ -148,12 +144,6 @@ impl<T> PagedList<T> {
     /// Every item, in list order.
     pub fn iter(&self) -> impl Iterator<Item = &T> {
         self.items.iter().map(|(_, item)| item)
-    }
-
-    /// The most columns an item's name takes, its indent with it, `width` its own.
-    pub fn widest(&self, width: impl Fn(&T) -> usize) -> usize {
-        let widths = (self.items.iter()).map(|(p, item)| INDENT * (p.len() - 2) + width(item));
-        widths.max().unwrap_or(0)
     }
 
     /// The index of the selected item.
@@ -390,7 +380,6 @@ impl<T> PagedList<T> {
                     let listed = Listed {
                         item: &self.items[index].1,
                         letter,
-                        depth: self.items[index].0.len() - 2,
                         selected,
                         y,
                     };

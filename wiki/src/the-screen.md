@@ -88,7 +88,7 @@ It takes no time. Press `@` or `Esc` to close it, or `A` for your skills.
 
 `A` lists everything you have trained: the [skills](skills.md#the-skills) you are trained in, by kind,
 with your [spells](learning-spells.md#how-well-you-know-a-spell) under their schools, then
-your [weapon skills](weapon-skills.md), and your [fighting styles](fighting-styles.md) (the
+your [weapon skills](weapon-skills.md), your armour skills, and your [fighting styles](fighting-styles.md) (the
 [caster styles](schools.md#caster-styles) among them). Each shows its value and a small meter of how
 practised it is, which is how big its next [roll at a level-up](skills.md#improving-a-skill) will be.
 The meter falls as the skill rises, for a [higher skill needs more practice](skills.md#why-a-high-skill-grows-slowly).

@@ -4,6 +4,7 @@
 //! styles. A row carries the headings it stands under ([`SkillRow::path`]); which of them a line
 //! must repeat is [`super::paged_list::headings`]'s.
 
+use super::paged_list::INDENT;
 use super::text::{label, skills_screen as T, ui};
 use ascmearc_core::content::Section;
 use ascmearc_core::perception::PerceptionView;
@@ -32,6 +33,11 @@ pub struct SkillRow {
 impl SkillRow {
     pub fn name(&self) -> &str {
         self.path.last().map_or("", String::as_str)
+    }
+
+    /// The columns its name stands in: a step for each skill above it.
+    pub fn indent(&self) -> usize {
+        INDENT * (self.path.len() - 2)
     }
 }
 
