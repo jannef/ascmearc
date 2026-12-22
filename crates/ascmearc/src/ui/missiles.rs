@@ -21,7 +21,8 @@
 //! missile is shown halfway, and new input completes every flight.
 
 use super::moments::{self, Span};
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::frontend::particles::EMITTER_MARKED;
 use crate::game::Game;
 use crate::looks::Looks;
@@ -144,8 +145,6 @@ impl Flight {
 #[derive(Debug, Default)]
 pub struct Missiles {
     flights: Vec<Flight>,
-    /// The turn whose events they come from.
-    turn: Option<u64>,
 }
 
 impl Missiles {
@@ -252,29 +251,20 @@ pub(super) fn reaches(event: &Event, cell_at: Pos) -> Option<f32> {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     missiles: &mut Missiles,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
-    let now = visual.seconds;
     // A flight is kept until its puff of dust has settled.
     let puff = looks.particles.kind(looks.missile_puff).life[1];
-    let settled = |f: &Flight| now >= f.arrival() + puff;
-    if missiles.flights.iter().any(settled) {
-        missiles.flights.retain(|f| !settled(f));
+    missiles.flights.retain(|f| beat.now < f.arrival() + puff);
+    if beat.changed {
+        missiles.flights.clear();
     }
-    if !run_changed {
-        return;
+    if beat.turned {
+        let (events, turn) = (&game.last_outcome.events, game.world.turn());
+        missiles.start(looks, events, beat.now, beat.frozen, effects.motion, turn);
     }
-    missiles.flights.clear();
-    let turn = game.world.turn();
-    if missiles.turn.replace(turn) == Some(turn) {
-        return;
-    }
-    let events = &game.last_outcome.events;
-    missiles.start(looks, events, now, visual.frozen, effects.motion, turn);
 }
 
 /// This frame's moving lights (burning missiles in flight) and the lights held back until a
@@ -287,13 +277,13 @@ pub(super) fn lights(
 ) {
     let content = game.world.content();
     let time = visual.seconds;
-    let mut now = Transients::default();
+    *transients = Transients::default();
     for f in &missiles.flights {
         let Some(burning) = content.object(f.object).burning else {
             continue;
         };
         if let Some(at) = f.at(time) {
-            now.lights.push(TransientLight {
+            transients.lights.push(TransientLight {
                 at: at + Vec2::splat(0.5),
                 preset: burning.light,
                 key: f.key,
@@ -302,11 +292,8 @@ pub(super) fn lights(
         if time < f.arrival()
             && let Some(p) = f.lands
         {
-            now.held.push((p, burning.light));
+            transients.held.push((p, burning.light));
         }
-    }
-    if *transients != now {
-        *transients = now;
     }
 }
 

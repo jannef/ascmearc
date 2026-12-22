@@ -24,7 +24,8 @@
 
 use super::moments;
 use super::motion::ease_out;
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::{Looks, ShapeLight};
 use crate::render::color::LinearRgba;
@@ -150,8 +151,6 @@ impl Fade {
 pub(super) struct Dying {
     seen: Vec<Last>,
     fades: Vec<Fade>,
-    /// The turn whose events were read last.
-    turn: Option<u64>,
 }
 
 impl Dying {
@@ -262,31 +261,22 @@ fn new_in(now: Vec<ObjectId>, before: &[ObjectId]) -> Vec<ObjectId> {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     dying: &mut Dying,
-    watch: &mut Seen,
 ) {
-    let now = visual.seconds;
-    if dying.fades.iter().any(|f| f.is_done(now)) {
-        dying.fades.retain(|f| !f.is_done(now));
-    }
-    if !watch.changed(game.revision()) {
+    dying.fades.retain(|f| !f.is_done(beat.now));
+    if !beat.changed {
         return;
     }
-    let turn = game.world.turn();
     let view = game.world.perception();
     let content = view.content();
-    if dying.turn.replace(turn) != Some(turn) {
+    if beat.turned {
         if effects.motion {
-            // Frozen, the fades began at visual time 0: the freeze names their moment. A fade
-            // never ends in frozen time, so the last turn's replace the ones before.
-            let start = if visual.frozen {
+            // A fade never ends in frozen time, so the last turn's replace the ones before.
+            if beat.frozen {
                 dying.fades.clear();
-                0.0
-            } else {
-                now
-            };
+            }
             let events = &game.last_outcome.events;
             // The pile's top as `draw_map` draws it, where it draws the pile's top.
             let ground = |p: Pos| {
@@ -307,7 +297,7 @@ pub(super) fn track(
                         .map(|s| (content.object(s.object).glyph, view.lore().fg(s))),
                 }
             };
-            dying.start(looks, events, game.world.player_id(), start, ground);
+            dying.start(looks, events, game.world.player_id(), beat.start, ground);
         } else {
             dying.fades.clear();
         }

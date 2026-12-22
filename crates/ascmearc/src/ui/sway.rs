@@ -11,11 +11,12 @@
 //! with reduced effects), shown only over a run. With frozen visual time a state the last turn
 //! began starts at visual time 0, so `--freeze-time T` shows its moment `T`.
 
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::frontend;
 use crate::game::Game;
 use crate::looks::{SwayMotion, ViewSway};
-use crate::render::{Effects, VisualTime};
+use crate::render::Effects;
 use ascmearc_core::perception::CellView;
 use std::f32::consts::TAU;
 
@@ -65,14 +66,8 @@ impl Fade {
 }
 
 /// Reads a new turn: whether the player reels and whether they are under water.
-pub(super) fn track(
-    game: &Tracked<Game>,
-    table: &ViewSway,
-    visual: &VisualTime,
-    sway: &mut WorldSway,
-    watch: &mut Seen,
-) {
-    if !watch.changed(game.revision()) {
+pub(super) fn track(game: &Tracked<Game>, table: &ViewSway, beat: &Beat, sway: &mut WorldSway) {
+    if !beat.changed {
         return;
     }
     let (content, view) = (game.world.content(), game.world.perception());
@@ -82,9 +77,7 @@ pub(super) fn track(
         CellView::Visible(t) => content.terrain(t).swim,
         _ => false,
     };
-    let now = visual.seconds;
-    // Frozen, the turn began at visual time 0.
-    let begun = if visual.frozen { 0.0 } else { now };
+    let (now, begun) = (beat.now, beat.start);
     let ease = |m: Option<SwayMotion>| m.map_or(0.0, |m| m.ease);
     let reel_ease = ease(table.reel.as_ref().map(|r| r.motion));
     sway.reel.set(reels, now, begun, reel_ease);

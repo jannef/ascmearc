@@ -11,16 +11,17 @@
 
 use super::glow_fades::{BUFFS, HEXES, Kinds, Tracks};
 use super::motion::Motion;
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::{Looks, school_index};
+use crate::render::Effects;
 use crate::render::Rect;
 use crate::render::atlas::{self, Font, GlyphAtlas};
 use crate::render::color::LinearRgba;
 use crate::render::glow::{GlowInstance, Glows};
 use crate::render::grid::MapGrid;
 use crate::render::post::emissive;
-use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
 use ascmearc_core::Pos;
 use ascmearc_core::content::School;
@@ -29,10 +30,6 @@ use glam::{Vec2, Vec4};
 
 /// How emissive a glow's colour is with the `glow` switch on (`post::emissive`: × 1.1).
 const GLOW_EMISSIVE: f32 = 0.1;
-
-/// The school colours, palette-mapped, linear, by `School::ALL` position.
-#[derive(Debug, Default, Clone, Copy, PartialEq)]
-pub(super) struct SchoolColors([Vec4; 8]);
 
 /// The glowing actors of the current turn (who and where they stand), their glows' fades, and
 /// whether the list is current (it is not after a frame with the spell glow off).
@@ -48,52 +45,42 @@ pub(super) fn emit(
     looks: &Looks,
     grid: &MapGrid,
     motion: &Motion,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     settings: &Tracked<Settings>,
     keep: f32,
     (font, atlas): (&Font, &GlyphAtlas),
     out: &mut Glows,
-    colors: &mut SchoolColors,
     circled: &mut Glowing,
-    effects_changed: bool,
-    watch: &mut [Seen; 2],
 ) {
-    let settings_changed = watch[0].changed(settings.revision());
-    let run_changed = watch[1].changed(game.revision());
     out.clip = grid.clip;
     out.cell_height = grid.cell.y;
     out.grid_origin = grid.origin;
     out.cell = grid.cell;
     out.glyph_px = atlas.px;
-    out.time = visual.seconds;
+    out.time = beat.now;
     // The glints move with motion on (at the frozen moment under `--freeze-time`); the halo stays
     // with reduced effects (information, as the setting is: it only stills, the glints gone).
     out.motion = effects.motion;
     out.bloom = effects.glow;
     let view = game.world.perception();
     let content = view.content();
-    if settings_changed || effects_changed || colors.0 == [Vec4::ZERO; 8] {
-        let mut table = [Vec4::ONE; 8];
-        // With the `glow` switch on the colour is a little emissive.
-        let glow = if effects.glow { GLOW_EMISSIVE } else { 0.0 };
-        for school in School::ALL {
-            let c = settings
-                .palette
-                .apply(looks.spell_glow.color(school), Role::Fg);
-            let linear = emissive(LinearRgba::from_srgb_u8(c.r, c.g, c.b), glow);
-            table[school_index(school)] = Vec4::new(linear.red, linear.green, linear.blue, 1.0);
-        }
-        *colors = SchoolColors(table);
-    }
+    // With the `glow` switch on the colour is a little emissive.
+    let emits = if effects.glow { GLOW_EMISSIVE } else { 0.0 };
+    // The school's colour, palette-mapped, linear.
+    let colour = |school: u8| {
+        let c = looks.spell_glow.color(School::ALL[usize::from(school)]);
+        let c = settings.palette.apply(c, Role::Fg);
+        emissive(LinearRgba::from_srgb_u8(c.r, c.g, c.b), emits)
+    };
     if !effects.spell_glow {
         circled.current = false;
         circled.tracks = Tracks::default();
         return;
     }
-    let time = visual.seconds;
-    let animate = effects.motion && !visual.frozen;
-    if run_changed || !circled.current {
+    let time = beat.now;
+    let animate = effects.motion && !beat.frozen;
+    if beat.changed || !circled.current {
         circled.current = true;
         let Glowing { list, tracks, .. } = &mut *circled;
         list.clear();
@@ -130,8 +117,10 @@ pub(super) fn emit(
         // The buffs' colour while they show, else the hexes'; as much as the more shown.
         let lit = shown.map(|k| k.filter(|k| k.fade > 0.0));
         let fade = lit.iter().flatten().fold(0.0, |f: f32, k| f.max(k.fade));
-        let color = (lit[BUFFS].or(lit[HEXES]))
-            .map_or(Vec4::ZERO, |k| colors.0[usize::from(k.school)].with_w(fade));
+        let color = (lit[BUFFS].or(lit[HEXES])).map_or(Vec4::ZERO, |k| {
+            let c = colour(k.school);
+            Vec4::new(c.red, c.green, c.blue, fade)
+        });
         let at = motion.actor_pos(id, stands, time);
         // Centred on the actor's glyph's ink, not its cell: a glyph sits on the baseline, its
         // ink above the cell's middle or below it (`@` reaches under the baseline).

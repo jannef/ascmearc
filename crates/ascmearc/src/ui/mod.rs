@@ -380,8 +380,8 @@ struct MapKey {
     held: Vec<Pos>,
 }
 
-/// Places the map grid under the camera and redraws it when the view changed, or the layout,
-/// the animation table, or the effect switches did (`others_changed`, in that order).
+/// Places the map grid under the camera and redraws it when the view did, or what else it is
+/// drawn from (`changed`).
 fn draw_map_layer(
     game: &Tracked<Game>,
     console: &Console,
@@ -398,11 +398,8 @@ fn draw_map_layer(
     light_fx: bool,
     grid: &mut MapGrid,
     drawn: &mut Option<MapKey>,
-    others_changed: (bool, bool, bool),
-    watch: &mut [Seen; 2],
+    changed: bool,
 ) {
-    let run_changed = watch[0].changed(game.revision());
-    let overlays_changed = watch[1].changed(overlays.revision());
     let Some(area) = map_area(console.cols() as i32, console.rows() as i32) else {
         grid.clip = Rect::default();
         return;
@@ -437,9 +434,6 @@ fn draw_map_layer(
         .chain(target::path_cells(&view, **mode));
     let standing = motion.standing(&view, visual.seconds).map(|(_, p)| p);
     let gives_way = gives_way(&view, &grid.held, over, standing);
-    let (layout_changed, anims_changed, effects_changed) = others_changed;
-    let changed =
-        run_changed || anims_changed || layout_changed || overlays_changed || effects_changed;
     if changed || drawn.as_ref() != Some(&key) {
         // One margin cell right and below, so a sub-cell offset never shows a gap.
         grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);

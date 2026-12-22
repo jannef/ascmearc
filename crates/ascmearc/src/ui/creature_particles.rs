@@ -18,7 +18,7 @@
 
 use super::motion::Motion;
 use super::particle_when::{holds_at, holds_here};
-use crate::client::watch::{Seen, Tracked};
+use crate::client::watch::Tracked;
 use crate::frontend::particles::EmitterRow;
 use crate::game::Game;
 use crate::looks::{ParticleTrigger, Placement};
@@ -35,7 +35,6 @@ const CREATURES_KEY: u64 = 0b11 << 62;
 /// What the `creatures` placements did on the turn before.
 #[derive(Debug, Default)]
 pub(super) struct Creatures {
-    seen: Seen,
     /// The level the answers are about.
     level: Option<String>,
     /// For each `creatures` placement (its index among the content's `[[placement]]`s) and each
@@ -51,13 +50,13 @@ pub(super) struct Creatures {
 pub(super) fn emit(
     game: &Tracked<Game>,
     motion: &Motion,
-    now: f32,
+    (now, changed): (f32, bool),
     placer: Placer,
     out: &mut Emitters,
     state: &mut Creatures,
 ) {
     let view = game.world.perception();
-    if state.seen.changed(game.revision()) {
+    if changed {
         state.read(&view, placer, now);
     }
     state.ending.retain(|(_, _, gone)| now < *gone);
@@ -190,7 +189,7 @@ pub(super) mod tests {
             palette: Palette::Default,
         };
         let mut out = Emitters::default();
-        emit(&game, motion, now, placer, &mut out, state);
+        emit(&game, motion, (now, true), placer, &mut out, state);
         out.rows().to_vec()
     }
 

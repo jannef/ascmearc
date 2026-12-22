@@ -54,7 +54,6 @@ use super::casts;
 use super::grid::MapGrid;
 use super::light_sources::{Collected, Collector, KEEP, REACH};
 use super::rising_light::{EASE_SECONDS, Easing};
-use crate::client::watch::{Seen, Tracked};
 use crate::frontend::{
     self, CloudShadows, CreatureShadows, Flicker, LightEase, LightMode, LightParams, PointLight,
     SkyShadow,
@@ -862,13 +861,12 @@ pub fn saturation_byte(saturation: f32) -> u8 {
 /// a new or loaded game), the grid moved, or what a pack reads of the settings did. Runs after
 /// the map grid is placed.
 pub fn update(
-    game: &Tracked<Game>,
+    (game, changed): (&Game, bool),
     grid: &MapGrid,
     setup: Setup,
     light: &mut VisualLight,
-    watch: &mut Seen,
 ) {
-    light.stale |= watch.changed(game.revision());
+    light.stale |= changed;
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let origin = grid.level_origin - MARGIN;
     let made = made_for(origin, size, &setup);
@@ -1812,17 +1810,17 @@ mod tests {
     #[test]
     fn another_light_mode_packs_the_light_again() {
         let world = clear_skies("courtyard");
-        let game = Tracked::new(Game::from_world(world, "light-1".into()));
+        let game = Game::from_world(world, "light-1".into());
         let view = game.world.perception();
         let mut grid = MapGrid::default();
         (grid.console).resize(view.width() as u32, view.height() as u32);
-        let (mut light, mut watch) = (VisualLight::default(), Seen::default());
+        let mut light = VisualLight::default();
         let mut marked = |mode| {
             let setup = Setup {
                 mode,
                 ..Setup::PLAIN
             };
-            update(&game, &grid, setup, &mut light, &mut watch);
+            update((&game, false), &grid, setup, &mut light);
             let sky = light.packed.sky.as_ref().expect("the sun's light apart");
             (0..sky.len() / 16).any(|i| words(sky, i)[3] != 0)
         };

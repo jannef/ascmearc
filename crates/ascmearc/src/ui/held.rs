@@ -18,13 +18,14 @@ use super::dying::Dying;
 use super::missiles::Missiles;
 use super::moments;
 use super::motion::Motion;
-use crate::client::watch::{Seen, Tracked};
+use super::presentation::Beat;
+use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::looks::Looks;
+use crate::render::Effects;
 use crate::render::console::Picture;
 use crate::render::grid::MapGrid;
 use crate::render::lighting::{VisualLight, WasLit};
-use crate::render::{Effects, VisualTime};
 use ascmearc_core::content::{ObjectId, TerrainId};
 use ascmearc_core::object::Stack;
 use ascmearc_core::perception::PerceptionView;
@@ -62,8 +63,6 @@ pub struct Held {
     /// What lies on the map but is not there yet, one stack each: what a missile on its way will
     /// lie as, what a death left ([`Dying::left`]).
     pub things: Vec<(Pos, ObjectId)>,
-    /// The action whose events were read last (`Game::applied`).
-    read: Option<u64>,
 }
 
 impl Held {
@@ -108,25 +107,23 @@ pub(super) fn waits(held: &[HeldCell], p: Pos) -> bool {
 pub(super) fn track(
     game: &Tracked<Game>,
     looks: &Looks,
-    visual: &VisualTime,
+    beat: &Beat,
     effects: &Effects,
     (grid, light): (&mut MapGrid, &VisualLight),
     (motion, dying): (&mut Motion, &Dying),
-    watch: &mut Seen,
 ) {
-    let now = visual.seconds;
+    let (now, start) = (beat.now, beat.start);
     grid.held.cells.retain(|c| c.until > now);
     grid.held.lights.retain(|l| l.1 > now);
     grid.held.light_until = grid.held.light_until.filter(|&t| t > now);
-    if !watch.changed(game.revision()) {
+    if !beat.changed {
         return;
     }
     let light_waited = grid.held.light_until.take().is_some();
     let waited: BTreeSet<Pos> = grid.held.cells.drain(..).map(|c| c.at).collect();
     let dark = std::mem::take(&mut grid.held.lights);
     // What was drawn last is the turn just before this one's, or there is no picture to hold.
-    let next = (grid.held.read.replace(game.applied)).map(|read| read + 1);
-    if next != Some(game.applied) || !effects.motion {
+    if !beat.next || !effects.motion {
         return;
     }
     let events = &game.last_outcome.events;
@@ -146,8 +143,6 @@ pub(super) fn track(
     }
 
     let view = game.world.perception();
-    // Frozen, the turn began at visual time 0: the freeze names the moment.
-    let start = if visual.frozen { 0.0 } else { now };
     let (mut struck, mut last) = (BTreeMap::new(), now);
     // When a cell that no event names shows, and where something died.
     let (mut others, mut fallen) = (now, BTreeSet::new());

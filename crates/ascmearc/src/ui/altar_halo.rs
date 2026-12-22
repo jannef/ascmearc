@@ -9,7 +9,6 @@
 //! it does not fade in or out.
 
 use super::spell_glow::ink;
-use crate::client::watch::{Seen, Tracked};
 use crate::game::Game;
 use crate::render::atlas::{Font, GlyphAtlas};
 use crate::render::color::LinearRgba;
@@ -31,16 +30,14 @@ pub(super) const ALTAR_HALO: f32 = 0.4;
 pub(super) struct Halos(Vec<(Pos, char, Vec4)>);
 
 pub(super) fn emit(
-    game: &Tracked<Game>,
+    (game, changed): (&Game, bool),
     grid: &MapGrid,
     keep: f32,
     (font, atlas): (&Font, &GlyphAtlas),
     out: &mut Glows,
     halos: &mut Halos,
-    watch: &mut Seen,
 ) {
-    let run_changed = watch.changed(game.revision());
-    if run_changed {
+    if changed {
         let view = game.world.perception();
         let content = view.content();
         let glyph = content
