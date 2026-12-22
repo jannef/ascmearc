@@ -46,6 +46,8 @@ const STAND_DRAWS: usize = 2000;
 const ROCK: u32 = 3;
 const FOREIGN: u32 = 4;
 const BESIDE: u32 = 4;
+/// The ground a room before a hand-made room's door needs, with its walls and the rock round them.
+const AHEAD: i32 = 9;
 
 /// A box of cells.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -204,7 +206,9 @@ pub(super) fn build(
             let beside = (CARDINALS.iter()).any(|d| canvas.get(q.step(*d)) == canvas.pal.floor);
             ROCK + uneven[q] + if own { 0 } else { FOREIGN } + if beside { BESIDE } else { 0 }
         };
-        let ends = ends.map(|(room, side)| (room, Some(side)));
+        let mut ends = ends.map(|(room, side)| (room, Some(side)));
+        // From a hand-made room, else the one with fewer doors: it may end in the other's corridor.
+        ends.sort_by_key(|(room, _)| (*room >= boxes, rooms[*room].doors.len()));
         if !rooms::join(canvas, &mut rooms, ends, rng, (rock, p.bend)) {
             return None;
         }
@@ -341,9 +345,9 @@ fn hand_made<'c>(
         let ways: Vec<Vec<Rect>> = vaults.iter().map(spots).collect();
         // Any other spot only where those beside the points leave none.
         let near: Vec<Vec<Rect>> = ways.iter().map(near).collect();
-        let placed = [near, ways]
-            .iter()
-            .find_map(|ways| (0..TRIES).find_map(|_| place(rng, ways, stairs)));
+        let placed = [near, ways].iter().find_map(|ways| {
+            (0..TRIES).find_map(|_| place(rng, (&vaults, ways), ((w, h), stairs)))
+        });
         // The way the stairs left them.
         let placed = placed.or_else(|| {
             let sizes: Vec<_> = named.iter().map(|v| (v.width(), v.height())).collect();
@@ -351,7 +355,7 @@ fn hand_made<'c>(
             (vaults.len() == named.len()).then(stand).flatten()
         });
         if let Some(placed) = placed {
-            let lie = |(v, r): (&'c Vault, Rect)| (lying(rng, v, r), r);
+            let lie = |(v, r): (&'c Vault, Rect)| (lying(rng, v, r, (w, h)), r);
             return Some(vaults.into_iter().zip(placed).map(lie).collect());
         }
     }
@@ -360,19 +364,25 @@ fn hand_made<'c>(
 
 /// For each room one of the spots it may stand on, clear of those before it: the best of a few
 /// drawn. `None` when they leave one of them none.
-fn place(rng: &mut Rng, ways: &[Vec<Rect>], stairs: &[Pos]) -> Option<Vec<Rect>> {
+fn place(
+    rng: &mut Rng,
+    (vaults, ways): (&[&Vault], &[Vec<Rect>]),
+    (size, stairs): ((i32, i32), &[Pos]),
+) -> Option<Vec<Rect>> {
     let mut placed: Vec<Rect> = Vec::new();
-    for spots in ways {
+    for (vault, spots) in vaults.iter().zip(ways) {
         let free: Vec<Rect> = (spots.iter().copied())
             .filter(|s| clear_of(s, &placed))
             .collect();
-        // Off the way between the stairs, and away from the others already placed.
+        // With a door that faces the floor, then off the way between the stairs and away from the
+        // others already placed.
         let liking = |s: &&Rect| {
             let far: i32 = (stairs.iter())
                 .map(|p| regions::distance(s.middle(), *p))
                 .sum();
             let apart = placed.iter().map(|o| s.gap(o)).min().unwrap_or(10).min(10);
-            far + 2 * regions::CELL * apart
+            let open = turns(vault, **s).any(|t| faces(vault, t, **s, size));
+            (open, far + 2 * regions::CELL * apart)
         };
         let best = (0..LOOKS)
             .filter_map(|_| rng.pick(&free))
@@ -382,15 +392,33 @@ fn place(rng: &mut Rng, ways: &[Vec<Rect>], stairs: &[Pos]) -> Option<Vec<Rect>>
     Some(placed)
 }
 
-/// `vault` turned one of the ways that fill `spot`.
-fn lying<'v>(rng: &mut Rng, vault: &'v Vault, spot: Rect) -> Cow<'v, Vault> {
-    if !vault.may_turn() {
-        return Cow::Borrowed(vault);
+/// `vault` turned one of the ways that fill `spot`, with a door that faces the floor if one does.
+fn lying<'v>(rng: &mut Rng, vault: &'v Vault, spot: Rect, size: (i32, i32)) -> Cow<'v, Vault> {
+    let mut turns: Vec<Turn> = turns(vault, spot).collect();
+    if turns.iter().any(|t| faces(vault, *t, spot, size)) {
+        turns.retain(|t| faces(vault, *t, spot, size));
     }
-    let fill = |t: &Turn| t.size(vault.width(), vault.height()) == (spot.w, spot.h);
-    let turns: Vec<Turn> = Turn::ALL.into_iter().filter(fill).collect();
-    let turn = rng.pick(&turns).copied().unwrap_or(Turn::NONE);
-    Cow::Owned(vault.turned(turn))
+    match rng.pick(&turns) {
+        Some(t) if *t != Turn::NONE => Cow::Owned(vault.turned(*t)),
+        _ => Cow::Borrowed(vault),
+    }
+}
+
+/// The ways `vault` may lie that fill `spot`.
+fn turns(vault: &Vault, spot: Rect) -> impl Iterator<Item = Turn> {
+    let fills = move |t: &Turn| t.size(vault.width(), vault.height()) == (spot.w, spot.h);
+    let may = |t: &Turn| *t == Turn::NONE || vault.may_turn();
+    Turn::ALL.into_iter().filter(may).filter(fills)
+}
+
+/// Whether `vault`, turned to fill `spot`, has a door with ground for a room before it.
+fn faces(vault: &Vault, turn: Turn, spot: Rect, (w, h): (i32, i32)) -> bool {
+    vault.entrances.iter().any(|(p, out)| {
+        let p = turn.pos(*p, vault.width(), vault.height());
+        let (dx, dy) = turn.dir(*out).delta();
+        let (x, y) = (spot.x + p.x + AHEAD * dx, spot.y + p.y + AHEAD * dy);
+        (1..w - 1).contains(&x) && (1..h - 1).contains(&y)
+    })
 }
 
 #[cfg(test)]
