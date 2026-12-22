@@ -55,34 +55,10 @@ pub fn for_quality(quality: GraphicsQuality) -> Multisampling {
     }
 }
 
-/// The row's step from `multisampling` (as drawn: the most `offered` that is no more) to the
-/// next of `offered` or, `back`, the one before, wrapping.
-pub fn next(multisampling: Multisampling, offered: &[Multisampling], back: bool) -> Multisampling {
-    let offered = self::offered(offered);
-    let shown = multisampling.within(offered);
-    let at = offered.iter().position(|m| *m == shown).unwrap_or(0);
-    let n = offered.len();
-    offered[if back { (at + n - 1) % n } else { (at + 1) % n }]
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use Multisampling::{Four, Off, Two};
-
-    #[test]
-    fn the_row_steps_through_what_the_adapter_offers_alone_wrapping() {
-        let web = [Off, Four];
-        assert_eq!(next(Four, &web, false), Off);
-        assert_eq!(next(Off, &web, false), Four);
-        assert_eq!(next(Four, &web, true), Off);
-        // A 2× chosen elsewhere is drawn Off here, and steps on from Off.
-        assert_eq!(next(Two, &web, false), Four);
-        // Before the host has said: every one.
-        assert_eq!(next(Four, &[], true), Two);
-        assert_eq!(next(Two, &[], true), Off);
-        assert_eq!(next(Off, &[], true), Four);
-    }
 
     #[test]
     fn the_detected_quality_gives_the_multisampling() {

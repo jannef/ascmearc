@@ -69,12 +69,13 @@ pub mod lighting;
 pub mod mods;
 pub mod multisampling;
 pub mod palette;
+pub mod table;
 
 use crate::cli::Args;
 use crate::client::watch::{Seen, Tracked};
 use crate::input::Bindings;
 use crate::storage::{self, Backend, Folder};
-use crate::ui::text::{UiText, settings as T, ui_with};
+use crate::ui::text::{UiText, settings as T, ui, ui_with};
 use ascmearc_core::content::{DrawnLight, QualityLimits};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::temperature::Temperature;
@@ -85,6 +86,7 @@ pub use lighting::Lighting;
 pub use multisampling::Multisampling;
 pub use palette::{Palette, Role};
 use std::io::ErrorKind;
+use table::{Choice, SETTINGS};
 
 pub const MIN_FONT_PX: u32 = 12;
 pub const MAX_FONT_PX: u32 = 36;
@@ -146,37 +148,25 @@ pub enum TemperatureUnit {
     Fahrenheit,
 }
 
-impl TemperatureUnit {
-    pub const ALL: [TemperatureUnit; 2] = [TemperatureUnit::Celsius, TemperatureUnit::Fahrenheit];
+impl Choice for TemperatureUnit {
+    const ALL: &'static [Self] = &[TemperatureUnit::Celsius, TemperatureUnit::Fahrenheit];
 
-    /// Name in the settings file.
-    pub fn id(self) -> &'static str {
+    fn id(self) -> &'static str {
         match self {
             TemperatureUnit::Celsius => "celsius",
             TemperatureUnit::Fahrenheit => "fahrenheit",
         }
     }
 
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|u| u.id() == id)
-    }
-
-    /// Name shown in the settings screen.
-    pub fn label(self) -> UiText {
-        match self {
+    fn label(self) -> String {
+        ui(match self {
             TemperatureUnit::Celsius => T::UNIT_CELSIUS,
             TemperatureUnit::Fahrenheit => T::UNIT_FAHRENHEIT,
-        }
+        })
     }
+}
 
-    /// The other unit.
-    pub fn toggled(self) -> Self {
-        match self {
-            TemperatureUnit::Celsius => TemperatureUnit::Fahrenheit,
-            TemperatureUnit::Fahrenheit => TemperatureUnit::Celsius,
-        }
-    }
-
+impl TemperatureUnit {
     /// `t` as the status bar shows it, in whole degrees: `4 °C`, `-3 °C`, `39 °F`.
     pub fn show(self, t: Temperature) -> String {
         let (text, degrees) = match self {
@@ -292,46 +282,6 @@ impl EffectSwitches {
             distortion: self.distortion && drawn.distortion,
             ..self
         }
-    }
-
-    /// The setting names, for the file.
-    const KEYS: [&'static str; 11] = [
-        "glyph_animation",
-        "flicker",
-        "motion",
-        "glow",
-        "distortion",
-        "particles",
-        "spell_glow",
-        "screen_fades",
-        "screen_shake",
-        "weather",
-        "blood",
-    ];
-
-    fn to_map(self) -> std::collections::BTreeMap<&'static str, bool> {
-        let mut copy = self;
-        Self::KEYS
-            .iter()
-            .map(|&k| (k, *copy.slot(k).expect("known key")))
-            .collect()
-    }
-
-    fn slot(&mut self, key: &str) -> Option<&mut bool> {
-        Some(match key {
-            "glyph_animation" => &mut self.glyph_animation,
-            "flicker" => &mut self.flicker,
-            "motion" => &mut self.motion,
-            "glow" => &mut self.glow,
-            "distortion" => &mut self.distortion,
-            "particles" => &mut self.particles,
-            "spell_glow" => &mut self.spell_glow,
-            "screen_fades" => &mut self.screen_fades,
-            "screen_shake" => &mut self.screen_shake,
-            "weather" => &mut self.weather,
-            "blood" => &mut self.blood,
-            _ => return None,
-        })
     }
 }
 
@@ -453,14 +403,6 @@ pub fn parse(text: &str) -> Loaded {
         if ![
             "game_version",
             "font_px",
-            "reduced_effects",
-            "reduce_motion_sickness",
-            "effects",
-            "audio",
-            "lighting",
-            "palette",
-            "clock",
-            "temperature",
             "language",
             "graphics_quality",
             "mods",
@@ -470,6 +412,7 @@ pub fn parse(text: &str) -> Loaded {
             "bindings",
         ]
         .contains(&key.as_str())
+            && !SETTINGS.iter().any(|s| s.path[0] == key)
         {
             warnings.push(format!("unknown setting `{key}` = {value} ignored"));
         }
@@ -499,73 +442,24 @@ pub fn parse(text: &str) -> Loaded {
             )),
         }
     }
-    if let Some(value) = table.get("reduced_effects") {
-        match value.as_bool() {
-            Some(on) => settings.reduced_effects = on,
-            None => warnings.push(format!(
-                "reduced_effects must be true or false, not {value}"
-            )),
+    for setting in SETTINGS {
+        if let Err(warning) = setting.read(&table, &mut settings) {
+            warnings.push(warning);
         }
     }
-    if let Some(value) = table.get("reduce_motion_sickness") {
-        match value.as_bool() {
-            Some(on) => settings.reduce_motion_sickness = on,
-            None => warnings.push(format!(
-                "reduce_motion_sickness must be true or false, not {value}"
-            )),
-        }
-    }
-    match table.get("effects") {
-        Some(toml::Value::Table(t)) => {
-            for (key, value) in t {
-                match settings.effects.slot(key) {
-                    None => warnings.push(format!("unknown effect `{key}` = {value} ignored")),
-                    Some(slot) => match value.as_bool() {
-                        Some(on) => *slot = on,
-                        None => warnings
-                            .push(format!("effects.{key} must be true or false, not {value}")),
-                    },
+    for (name, unknown) in [("effects", "effect `"), ("audio", "setting `audio.")] {
+        match table.get(name) {
+            Some(toml::Value::Table(t)) => {
+                for (key, value) in t {
+                    if !SETTINGS.iter().any(|s| s.path == [name, key]) {
+                        warnings.push(format!("unknown {unknown}{key}` = {value} ignored"));
+                    }
                 }
             }
-        }
-        Some(value) => warnings.push(format!(
-            "effects must be a table, not {value}; using the defaults"
-        )),
-        None => {}
-    }
-    match table.get("audio") {
-        Some(toml::Value::Table(t)) => settings.audio = AudioSettings::read(t, &mut warnings),
-        Some(value) => warnings.push(format!(
-            "audio must be a table, not {value}; using the defaults"
-        )),
-        None => {}
-    }
-    if let Some(value) = table.get("lighting") {
-        match value.as_str().and_then(Lighting::from_id) {
-            Some(lighting) => settings.lighting = lighting,
-            None => warnings.push(format!(
-                "unknown lighting {value} (\"basic\" or \"dynamic\"); using basic"
+            Some(value) => warnings.push(format!(
+                "{name} must be a table, not {value}; using the defaults"
             )),
-        }
-    }
-    if let Some(value) = table.get("palette") {
-        match value.as_str().and_then(Palette::from_id) {
-            Some(palette) => settings.palette = palette,
-            None => warnings.push(format!("unknown palette {value}; using the default")),
-        }
-    }
-    if let Some(value) = table.get("clock") {
-        match value.as_str().and_then(Clock::from_id) {
-            Some(clock) => settings.clock = clock,
-            None => warnings.push(format!("unknown clock {value}; using the default")),
-        }
-    }
-    if let Some(value) = table.get("temperature") {
-        match value.as_str().and_then(TemperatureUnit::from_id) {
-            Some(unit) => settings.temperature = unit,
-            None => warnings.push(format!(
-                "unknown temperature unit {value} (\"celsius\" or \"fahrenheit\"); using °C"
-            )),
+            None => {}
         }
     }
     if let Some(value) = table.get("language") {
@@ -662,12 +556,6 @@ fn newer_version(found: &str, this: &str) -> bool {
 struct FileOut<'a> {
     game_version: &'a str,
     font_px: u32,
-    reduced_effects: bool,
-    reduce_motion_sickness: bool,
-    lighting: &'a str,
-    palette: &'a str,
-    clock: &'a str,
-    temperature: &'a str,
     language: &'a str,
     /// Written once someone chose it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -677,8 +565,8 @@ struct FileOut<'a> {
     multisampling: Option<&'static str>,
     #[serde(skip_serializing_if = "<[String]>::is_empty")]
     mods: &'a [String],
-    effects: std::collections::BTreeMap<&'static str, toml::Value>,
-    audio: toml::Table,
+    #[serde(flatten)]
+    settings: toml::Table,
     #[serde(skip_serializing_if = "Option::is_none")]
     quality_detect: Option<graphics_quality::DetectedOut<'a>>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -686,32 +574,24 @@ struct FileOut<'a> {
     bindings: std::collections::BTreeMap<String, Vec<String>>,
 }
 
-/// The `[effects]` table: the switches.
-fn effects_out(settings: &Settings) -> std::collections::BTreeMap<&'static str, toml::Value> {
-    (settings.effects.to_map().into_iter())
-        .map(|(key, on)| (key, toml::Value::Boolean(on)))
-        .collect()
-}
-
 /// The `settings.toml` text for these settings.
 pub fn to_toml(settings: &Settings, bindings: &Bindings) -> String {
+    let mut own = settings.clone();
+    own.lighting = own.file_lighting.unwrap_or(own.lighting);
+    let mut table = toml::Table::new();
+    for setting in SETTINGS {
+        setting.write(&mut own, &mut table);
+    }
     let out = FileOut {
         game_version: ascmearc_core::GAME_VERSION,
         font_px: settings.font_px,
-        reduced_effects: settings.reduced_effects,
-        reduce_motion_sickness: settings.reduce_motion_sickness,
-        lighting: settings.file_lighting.unwrap_or(settings.lighting).id(),
-        palette: settings.palette.id(),
-        clock: settings.clock.id(),
-        temperature: settings.temperature.id(),
         language: (settings.file_language.as_ref()).unwrap_or(&settings.language),
         graphics_quality: (settings.quality_source != QualitySource::Unchosen)
             .then(|| settings.graphics_quality.name()),
         multisampling: (settings.multisampling_source != QualitySource::Unchosen)
             .then(|| multisampling::id(settings.multisampling)),
         mods: &settings.mods,
-        effects: effects_out(settings),
-        audio: settings.audio.table(),
+        settings: table,
         quality_detect: graphics_quality::DetectedOut::of(&settings.quality_source),
         multisampling_detect: graphics_quality::DetectedOut::of(&settings.multisampling_source),
         bindings: bindings.to_map(),
@@ -1042,8 +922,6 @@ mod tests {
         assert_eq!(show(Fahrenheit, 44), "40 °F");
         assert_eq!(show(Fahrenheit, -35), "26 °F");
         assert_eq!(show(Fahrenheit, -178), "0 °F");
-        assert_eq!(Celsius.toggled(), Fahrenheit);
-        assert_eq!(Fahrenheit.toggled(), Celsius);
     }
 
     #[test]

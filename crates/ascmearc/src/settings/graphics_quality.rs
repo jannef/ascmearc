@@ -48,14 +48,6 @@ pub fn label(quality: GraphicsQuality) -> UiText {
     }
 }
 
-/// The quality after `quality` (before it, `back`), wrapping: the settings row's step.
-pub fn next(quality: GraphicsQuality, back: bool) -> GraphicsQuality {
-    let all = GraphicsQuality::ALL;
-    let at = all.iter().position(|q| *q == quality).unwrap_or(0);
-    let n = all.len();
-    all[if back { (at + n - 1) % n } else { (at + 1) % n }]
-}
-
 /// What the game does about the quality when the host names its GPU.
 #[derive(Clone, Debug, PartialEq)]
 pub enum OnGpu {
