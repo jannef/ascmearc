@@ -250,6 +250,23 @@ fn a_wall_takes_its_neighbours_saturation_with_its_light() {
     }
 }
 
+/// A wall with no lit open cell beside a face it shows keeps its own saturation: under darkvision
+/// it is grey, as what is about it is.
+#[test]
+#[ignore = "renders a frame: run locally with --ignored"]
+fn a_wall_that_takes_no_light_keeps_its_own_saturation() {
+    let Some(gpu) = super::test_gpu::shared() else {
+        return;
+    };
+    let mut frame = map(true, false, 0.0);
+    frame.map.cells.as_mut().expect("cells").fg[4..7].copy_from_slice(&[255, 0, 0]);
+    let grid = with_flags(grid([0.0; 6]), &[([2, 1], WALL)]);
+    TestLight::Grid(grid).put(&mut frame);
+    frame.light.as_mut().expect("light").flags[(6 + 2) * 4 + 1] = 0;
+    let [r, g, b, _] = drawn(&gpu, &frame)[16 + 5];
+    assert!(r > 0 && r == g && g == b, "{r} {g} {b}");
+}
+
 /// Between two lights alike, both outer halves are brighter and neither darker: each half is lit
 /// by its own side.
 #[test]

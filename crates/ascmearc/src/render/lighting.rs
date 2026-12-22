@@ -448,7 +448,8 @@ impl VisualLight {
             }
         }
         // On open ground the game shades from the sky's light, the light that would reach it,
-        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shaded`). Flat light draws
+        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shaded`). So is the ground
+        // under a thing the game lights for standing taller than a wall's shadow. Flat light draws
         // the game's light as it is; magical darkness is no shadow of the terrain's.
         let sky_def = content.sky();
         let body = sky_source.and_then(|s| match s.emitter {
@@ -471,9 +472,17 @@ impl VisualLight {
                 let open = matches!(view.cell(at(i)), CellView::Visible(_))
                     && !view.roofed_at(at(i))
                     && view.zone_at(at(i)) != Some(ZoneKind::Dark);
-                if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
-                    let whole = !setup.glyph_shadows
-                        || casts::shaded_whole(view, hidden, at(i), shadow, drawn);
+                let lit = sky[i] != Vec4::ZERO;
+                let stands = || match view.cell(at(i)) {
+                    CellView::Visible(t) => content.terrain(t).stands_up(),
+                    _ => false,
+                };
+                if open && flags[i] & (LIT | OPAQUE) == LIT && (!lit || stands()) {
+                    let whole = casts::ground_shade(view, hidden, at(i), shadow, drawn)
+                        .map_or(!lit, |whole| whole || !setup.glyph_shadows);
+                    if whole {
+                        sums[i] -= sky[i];
+                    }
                     (sky[i], shade[i]) = (light, whole);
                 }
             }
@@ -680,7 +689,8 @@ impl VisualLight {
             }
             let open = |q| own(q).filter(|_| self.flags_at(q) & (LIT | BLOCKS) == LIT);
             let viewer = IVec2::new(self.viewer.x, self.viewer.y);
-            Some(solid_light(viewer - self.origin - c, |d| open(c + d)))
+            let toward = viewer - self.origin - c;
+            own(c).map(|c0| solid_light(c0.saturation, toward, |d| open(c + d)))
         };
         if flags & OPAQUE != 0 {
             return light(cell);
@@ -1273,7 +1283,7 @@ mod tests {
         let hidden = view.hidden_casters();
         for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
             assert!(
-                casts::shaded_whole(&view, &hidden, at(i), sun.shadow, |_| false),
+                casts::ground_shade(&view, &hidden, at(i), sun.shadow, |_| false) != Some(false),
                 "{:?}",
                 at(i)
             );
@@ -1281,13 +1291,52 @@ mod tests {
         // A cell a wall shades (whole even where the GPU draws every glyph) stays whole.
         let walled: Vec<usize> = (0..whole.len())
             .filter(|&i| {
-                whole[i] && casts::shaded_whole(&view, &hidden, at(i), sun.shadow, |_| true)
+                whole[i]
+                    && casts::ground_shade(&view, &hidden, at(i), sun.shadow, |_| true)
+                        != Some(false)
             })
             .collect();
         assert!(!walled.is_empty(), "no cell a wall shades");
         for i in walled {
             assert!(left[i], "{:?} beside a wall", at(i));
         }
+    }
+
+    /// The ground a tree stands on is as dark as the ground beside it in a wall's shadow, though
+    /// the game lights the tree, taller than the shadow: with the glyphs' shadows and without.
+    #[test]
+    fn the_ground_under_a_thing_in_a_walls_shadow_is_shaded_as_the_ground_beside_it() {
+        let content = crate::test_support::CONTENT.clone();
+        let mut world = World::new(content, "courtyard", None).expect("world");
+        for action in ascmearc_core::action::parse_actions("skip:4h weather:clear").expect("ok") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let marks = |setup| {
+            let sky = packed(&world, setup).packed.sky.expect("the sun's light");
+            (0..sky.len() / 16)
+                .map(|i| words(&sky, i)[3] == 1.0f32.to_bits())
+                .collect::<Vec<_>>()
+        };
+        let glyphs = Setup {
+            glyph_shadows: true,
+            ..Setup::PLAIN
+        };
+        let (walls, whole) = (marks(glyphs), marks(Setup::PLAIN));
+        let width = view.width() as usize;
+        // A tall thing with a wall's shadow on both sides of it.
+        let within: Vec<usize> = (1..walls.len() - 1)
+            .filter(|&i| {
+                let p = Pos::new((i % width) as i32, (i / width) as i32);
+                let CellView::Visible(t) = view.cell(p) else {
+                    return false;
+                };
+                let def = view.content().terrain(t);
+                def.stands_up() && def.height > 4 && walls[i - 1] && walls[i + 1]
+            })
+            .collect();
+        assert!(!within.is_empty(), "nothing stands in a wall's shadow");
+        assert!(within.iter().all(|&i| walls[i] && whole[i]), "{within:?}");
     }
 
     /// The GPU draws the terrain's shadows from the sun: each open cell in sight the

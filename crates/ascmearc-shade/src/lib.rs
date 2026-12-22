@@ -46,9 +46,13 @@ pub const DIFFUSE: f32 = 0.1;
 
 /// The light of a solid cell, which has none of its own: the brightest open cell's seen beside a
 /// face it shows the viewer, who is `toward` it, or, with no such face, beyond the corner of the
-/// room they stand in; [`CellLight::DARK`] with none. `open` is the light of the open cell in
-/// sight that many cells from it. Mirrored in `compose_light.wgsl`'s `compose`.
-pub fn solid_light(toward: IVec2, open: impl Fn(IVec2) -> Option<CellLight>) -> CellLight {
+/// room they stand in; with none, no light, in its `own` saturation. `open` is the light of the
+/// open cell in sight that many cells from it. Mirrored in `compose_light.wgsl`'s `compose`.
+pub fn solid_light(
+    own: f32,
+    toward: IVec2,
+    open: impl Fn(IVec2) -> Option<CellLight>,
+) -> CellLight {
     let toward = toward.signum();
     let (dx, dy) = (toward.with_y(0), toward.with_x(0));
     let (x, y) = (open(dx).is_some(), open(dy).is_some());
@@ -56,7 +60,10 @@ pub fn solid_light(toward: IVec2, open: impl Fn(IVec2) -> Option<CellLight>) -> 
     (beside.chain([(!x && !y, toward)]))
         .filter_map(|(shown, d)| open(d).filter(|_| shown))
         .max_by(|a, b| a.rgb.dot(LUMA).total_cmp(&b.rgb.dot(LUMA)))
-        .unwrap_or(CellLight::DARK)
+        .unwrap_or(CellLight {
+            saturation: own,
+            ..CellLight::DARK
+        })
 }
 
 /// How bright a surface under light `light` (one channel; 1.0 = fully lit) is relative to its

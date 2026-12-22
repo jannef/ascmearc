@@ -45,7 +45,7 @@ impl MapLight {
         }
         let cell = IVec2::from(cell);
         let toward = IVec2::from(params.viewer) - IVec2::from(params.origin) - MARGIN - cell;
-        Some(solid_light(toward, |d| {
+        Some(solid_light(saturation(flags), toward, |d| {
             let q = (cell + d).to_array();
             let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
             Some(self.open(params, q, i, flags))
@@ -101,10 +101,15 @@ impl MapLight {
         }
         CellLight {
             rgb: light,
-            saturation: f32::from(flags[1]) / 255.0,
+            saturation: saturation(flags),
             gain: 1.0,
         }
     }
+}
+
+/// The colour saturation in a cell's `flags`.
+fn saturation(flags: [u8; 2]) -> f32 {
+    f32::from(flags[1]) / 255.0
 }
 
 #[cfg(test)]
@@ -241,6 +246,13 @@ mod tests {
             light.at(&from(4), [1, 0]).expect("lit").rgb,
             Vec3::splat(0.9)
         );
+        // From above, no face of it has an open cell seen: dark, in its own saturation (none).
+        let above = LightParams {
+            viewer: [2, 0],
+            ..LightParams::default()
+        };
+        let dark = light.at(&above, [1, 0]).expect("lit");
+        assert_eq!((dark.rgb, dark.saturation), (Vec3::ZERO, 0.0));
     }
 
     #[test]
