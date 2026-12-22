@@ -186,7 +186,8 @@ pub(super) fn track(
     let walked =
         |id| (events.iter()).any(|e| matches!(e, Event::ActorMoved { actor, .. } if *actor == id));
     for a in view.actors() {
-        if !dying.saw(a.id) && !walked(a.id) {
+        // One that walked onto a cell in sight all along is no effect's doing.
+        if !dying.saw(a.id) && !(walked(a.id) && light.lit(a.pos)) {
             motion.wait(a.id, None, shows(a.pos));
         }
     }
@@ -349,6 +350,45 @@ mod tests {
         let seen = client.run().expect("a run").world.perception().actors();
         let stands = |p| client.map_grid().gives_way.contains(p);
         assert!(seen.iter().all(|a| stands(&a.pos)));
+    }
+
+    /// Who walks behind a wall is not seen until the wall is down, though they moved this turn.
+    #[test]
+    fn who_a_breach_reveals_waits_for_the_strike() {
+        let mut client = client("courtyard", &[]);
+        for action in [
+            "wish:scroll_of_shatter",
+            "identify",
+            "goto:25,9",
+            "wait",
+            "wait",
+        ] {
+            apply(&mut client, action);
+        }
+        client.frame(&[], 1.0);
+        let seen = |client: &Client| -> Vec<_> {
+            let view = client.run().expect("a run").world.perception();
+            view.actors().iter().map(|a| (a.id, a.pos)).collect()
+        };
+        let before = seen(&client);
+        apply(&mut client, "read:b:25,4");
+        let events = &client.run().expect("a run").last_outcome.events;
+        let walked = |id| {
+            (events.iter()).any(|e| matches!(e, Event::ActorMoved { actor, .. } if *actor == id))
+        };
+        let revealed: Vec<_> = (seen(&client).into_iter())
+            .filter(|(id, _)| walked(*id) && before.iter().all(|b| b.0 != *id))
+            .collect();
+        assert!(!revealed.is_empty(), "the gardener walks behind the wall");
+        let strikes = strike(&client);
+        let stands = |client: &Client| {
+            let cells = &client.map_grid().gives_way;
+            revealed.iter().any(|(_, p)| cells.contains(p))
+        };
+        client.frame(&[], 0.0);
+        assert!(!stands(&client), "as the turn begins");
+        client.frame(&[], strikes * 1.1);
+        assert!(stands(&client), "once it struck");
     }
 
     /// Said to be a burst's doing: grass set alight, a kobold called beside it, and another that
