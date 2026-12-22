@@ -343,3 +343,22 @@ fn the_load_holds_a_pilfer_to_a_weapon_or_a_worn_piece_with_a_skill() {
         assert!(err.contains(error), "{power}: {err}");
     }
 }
+
+#[test]
+fn a_kick_takes_nothing_with_snaffle_in_hand() {
+    let mut w = snaffling();
+    let (player, foe) = (w.state.player, kobold(&w));
+    let blow = crate::test_support::blow_label(&w, player, foe);
+    let pilfer = format!("unique/pilfer/{}", w.state.actors.key(foe));
+    // Below the disarm: any blow of Snaffle's would pluck the kobold's weapon.
+    crate::test_support::rig_each(
+        &mut w,
+        &[
+            (&blow, &|rng| crate::test_support::Rolled::Hit.rolls(rng)),
+            (&pilfer, &|rng| rng.below(100) == 0),
+        ],
+    );
+    w.player_kicks(foe, Dir::E, true, &mut Vec::new());
+    assert!(w.state.actors[&foe].hp < 10_000, "the kick landed");
+    assert_eq!(at_its_feet(&w), Vec::<String>::new());
+}

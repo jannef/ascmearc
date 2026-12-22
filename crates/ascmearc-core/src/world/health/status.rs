@@ -192,7 +192,8 @@ impl World {
         };
         let by = actor.effects.get(status).and_then(|e| e.by);
         actor.edit(&self.content).effects.remove(status);
-        let hp = actor.hp.max(1);
+        // Past any shield (`shield.rs`): stone is no harm it can take.
+        let hp = actor.hp.max(1) + actor.shield_at(self.state.time).map_or(0, |s| s.hp);
         let when = self.state.time;
         self.hurt(
             id,
@@ -653,7 +654,10 @@ impl World {
                         let drain = u64::from(def.mana_damage) * ticks;
                         let drain = i32::try_from(drain).unwrap_or(i32::MAX);
                         moment.drained = moment.drained.saturating_add(drain);
-                        moment.by.get_or_insert((e.status, e.by));
+                        // One that costs no hit points is no harm (Holy wrath, Ebbing).
+                        if cost > 0 {
+                            moment.by.get_or_insert((e.status, e.by));
+                        }
                     }
                     e.severity = e
                         .severity

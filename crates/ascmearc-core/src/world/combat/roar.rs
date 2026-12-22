@@ -45,11 +45,7 @@ impl World {
         let Some(me) = self.state.actors.get(&wielder) else {
             return;
         };
-        // A kick draws on unarmed fighting alone: only a blow of the weapon roars.
-        if skills != me.attack_skills(&content, kind, None) {
-            return;
-        }
-        let power = (me.weapon_item(&content))
+        let power = (me.struck_with(&content, with, skills))
             .and_then(|item| me.inventory.get(item)?.magic()?.unique.as_deref())
             .and_then(|id| match content.unique(id)?.power {
                 Some(Power::Roar(power)) => Some(power),

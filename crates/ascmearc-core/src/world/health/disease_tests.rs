@@ -834,3 +834,22 @@ fn the_showcase_holds_no_disease() {
         }
     }
 }
+
+#[test]
+fn one_who_rises_from_the_ashes_outlives_a_disease_at_toughness_zero() {
+    let mut w = world_on(ALONE, WEAK_WILLED);
+    w.player_takes("rise_from_ashes", None);
+    run(&mut w, "infect:sick_rot");
+    // A day to show, three of three Toughness each, and the one that takes the last.
+    for _ in 0..5 {
+        rest_day(&mut w);
+    }
+    assert_eq!(w.death(), None);
+    assert!(w.state.progress.happened("risen"));
+    let me = w.state.player();
+    assert_eq!(
+        i32::from(me.rare().damage.get(Stat::Toughness)),
+        i32::from(me.stats.score(Stat::Toughness)) - 2,
+        "a point back from the last"
+    );
+}

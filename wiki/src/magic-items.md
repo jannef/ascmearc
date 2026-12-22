@@ -561,7 +561,8 @@ Its power works while it is worn or wielded, identified or not:
 - **Pilfer**: your melee blows that land take something from the one you hit. It goes into your
   pack: their gold if they carry any, else one thing from their pack at random (never
   what they wear or hold). It works on anyone, hostile or not, and a blow that kills takes before
-  the body's loot falls. Snaffle takes 30% of the time with no roll, or 10% of the time knocks
+  the body's loot falls. Snaffle takes only with its own blows, never with
+  a kick: 30% of the time with no roll, or 10% of the time knocks
   the weapon from their hand instead, which falls at their feet; they fight on without it. The
   Fambles take with every blow you land with a dagger or a knife, but each try is the
   [Stealing](skill-uses.md#stealing) contest (a killing blow needs none). A failed try is nothing

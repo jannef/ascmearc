@@ -7,7 +7,7 @@
 use crate::action::{AttackKind, Event, parse_actions};
 use crate::combat::Strike;
 use crate::content::ContentFiles;
-use crate::test_support::said;
+use crate::test_support::{said, scene};
 use crate::world::combat::fight::Harm;
 use crate::world::*;
 use std::sync::LazyLock;
@@ -354,5 +354,30 @@ fn the_burning_skull_the_magma_crawler_and_the_balor_burst_when_they_die() {
         assert_eq!(burst.kind, fire, "{id}");
         assert_eq!((burst.damage.min(), burst.damage.max()), (min, max), "{id}");
         assert_eq!(burst.radius, radius, "{id}");
+    }
+}
+
+#[test]
+fn a_caster_killed_by_the_burst_of_what_they_killed_died_of_the_burst() {
+    for action in ["read:a:3,1", "cast:magic_missile:3,1"] {
+        let mut w = scene("#######\n#@.w..#\n#######")
+            .without_decipher()
+            .start("carry = [\"scroll_of_magic_missile\"]\nstats = { intelligence = 30 }")
+            .legend('w', "creature = \"brimwolf\"")
+            .still()
+            .world();
+        let spell = w.content().spell_id("magic_missile").expect("the spell");
+        let me = w.player_mut();
+        me.spells.insert(spell, crate::skills::Trained::at(100));
+        (me.hp, me.mana) = (1, 100);
+        let wolf = first_of(&w, "brimwolf");
+        w.state.actors.get_mut(&wolf).expect("the wolf").hp = 1;
+        crate::test_support::rig(&mut w, "miscast/check/player", |rng| {
+            crate::combat::roll_natural(rng) == crate::combat::HIGHEST
+        });
+        run(&mut w, action);
+        let death = w.death().expect(action);
+        let brimwolf = w.content().creature_id("brimwolf");
+        assert_eq!((death.by, death.cause), (brimwolf, None), "{action}");
     }
 }

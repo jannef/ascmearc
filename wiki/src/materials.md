@@ -81,7 +81,8 @@ Some [creatures](creatures.md) harm your gear in melee:
   acid that eats at what you wear. Each of their blows that lands has a chance (25% for the
   hezrou, 10% for the dretch) to reach one piece of armour or a shield you wear, picked at random.
 - The [ember beetle](creatures.md#creature-ember-beetle)'s acid blood eats at what strikes it.
-  Each of your blows that lands has a 25% chance to reach the weapon or shield you struck with.
+  Each of your blows that lands has a 25% chance to reach the weapon or shield you struck with. A
+  [kick](doors.md#kicking-a-door-open) puts neither at risk.
 - The [black pudding](creatures.md#creature-black-pudding)'s acid does both, each way at 25%, and
   the [rust monster](creatures.md#creature-rust-monster) rusts both ways at 50%.
 

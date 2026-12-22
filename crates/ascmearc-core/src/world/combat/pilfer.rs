@@ -4,9 +4,9 @@
 //! damage is dealt, so a blow that kills takes before the body's carry falls.
 //!
 //! Each power that applies is asked in turn: Snaffle's when the blow is struck with it (the main
-//! hand's weapon, or the off hand's when the blow is the off hand's), the Fambles' when the blow's
-//! weapon skill is the power's `skill` (Daggers and knives). One draw (`unique/pilfer/<target>`,
-//! made only then): below `disarm` the target's weapon leaves its hand and falls on its cell, and
+//! hand's weapon, or the off hand's when the blow is the off hand's; never a kick),
+//! the Fambles' when the blow's weapon skill is the power's `skill` (Daggers and knives). One
+//! draw (`unique/pilfer/<target>`, made only then): below `disarm` the target's weapon leaves its hand and falls on its cell, and
 //! it fights on with what nature gave it (no creature picks a weapon up again); below `disarm +
 //! chance` one stack of its carry comes away into the player's pack, as the Steal skill takes
 //! (`steal.rs`'s [`World::pockets`]: its coins first, else one picked uniformly, a draw from the
@@ -56,12 +56,7 @@ impl World {
     fn pilfers_of(&self, with: Option<ObjectId>, skills: AttackSkills) -> Vec<Pilfer> {
         let content = &self.content;
         let me = self.state.player();
-        // The stack the blow is struck with: the off hand's, or the first hand's weapon.
-        let struck = match with {
-            Some(object) => (me.off_hand(content).map(|(i, _)| i))
-                .filter(|&i| me.inventory.get(i).is_some_and(|s| s.object == object)),
-            None => me.weapon_item(content),
-        };
+        let struck = me.struck_with(content, with, skills);
         let mut powers = Vec::new();
         for (_, item) in me.equipment().items() {
             let unique = (me.inventory.get(item))

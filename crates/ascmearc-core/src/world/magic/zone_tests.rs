@@ -547,3 +547,20 @@ fn a_run_with_zones_replays_the_same() {
     };
     assert_eq!(play(), play());
 }
+
+#[test]
+fn one_killed_by_the_fire_they_step_into_does_not_slip() {
+    let mut w = hall(1);
+    let here = w.player_pos();
+    let east = cell(here.x + 1, here.y);
+    run(&mut w, &format!("zone:slick@{},{},0", here.x, here.y));
+    run(&mut w, &format!("zone:fire@{},{},0", east.x, east.y));
+    crate::test_support::rig(&mut w, "zone/trip/player", |rng| {
+        crate::combat::roll_natural(rng) == crate::combat::FUMBLE
+    });
+    w.player_mut().hp = 1;
+    run(&mut w, "move:E");
+    assert!(w.death().is_some());
+    let player = w.state.player;
+    assert_eq!(severity(&w, player, "staggered"), 0);
+}

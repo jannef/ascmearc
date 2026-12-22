@@ -392,3 +392,15 @@ fn a_prehensile_tail_is_never_drawn_beside_tailed() {
     let gift = content.profane().gift(tail).expect("gift");
     assert!(!w.may_take_gift(gift));
 }
+
+#[test]
+fn the_dead_player_strikes_no_blow_with_a_grown_limb() {
+    let mut w = world(&["extra_arm"]);
+    hold(&mut w, &[("third_hand", "knife")]);
+    let (player, rat) = (w.state.player, ActorId(1));
+    let harm = crate::world::combat::fight::Harm::Barbs;
+    assert!(w.hurt(player, 10_000, harm, &mut Vec::new()));
+    let mut events = Vec::new();
+    w.extra_limbs(player, rat, true, &mut events);
+    assert_eq!(events, []);
+}
