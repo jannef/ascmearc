@@ -22,8 +22,8 @@ use std::sync::Arc;
 pub struct GameContent(pub Arc<Content>, pub Arc<Sounds>, pub Arc<Pieces>);
 
 impl GameContent {
-    /// Loads the content of `files`, then its sounds and music; the error names the file, and the mod it is
-    /// from.
+    /// Loads the content of `files`, then its sounds and music; the error names the file, and the
+    /// mod it is from.
     pub fn load(files: &ContentFiles) -> Result<Self, String> {
         let load = || {
             let content = Content::load(files)?;

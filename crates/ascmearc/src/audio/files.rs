@@ -1,6 +1,6 @@
 //! The sound files and the music as the client loads them, beside the content:
-//! `ascmearc_sfx::files` reads and checks them, and here what the event map names of the simulation gets its numbers, each
-//! refusal the map's.
+//! `ascmearc_sfx::files` reads and checks them, and here what the event map names of the
+//! simulation gets its numbers, each refusal the map's.
 
 use ascmearc_core::content::{Content, ContentError, ContentFiles};
 use ascmearc_core::noise::{SoundKind, Volume};

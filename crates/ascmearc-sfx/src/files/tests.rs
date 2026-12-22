@@ -1,5 +1,6 @@
-//! The sound files' tests: the shipped numbers, the files, and each refusal naming its file. Each range of the vocabulary is the synthesiser's to test
-//! (`ascmearc-synth`'s `check_tests.rs`); here only that its refusal reaches the file.
+//! The sound files' tests: the shipped numbers, the files, and each refusal naming its file. Each
+//! range of the vocabulary is the synthesiser's to test (`ascmearc-synth`'s `check_tests.rs`);
+//! here only that its refusal reaches the file.
 
 use super::*;
 use crate::Category;
