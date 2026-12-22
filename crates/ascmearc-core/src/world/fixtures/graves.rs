@@ -37,8 +37,10 @@ use crate::content::{Burial, Content, EndingDef, EndingOutcome, data_line};
 use crate::geom::Pos;
 use crate::lang::{Arg, Msg};
 use crate::msg;
+use crate::world::turn::stamp::moved;
 use crate::world::{Departed, Fallen, Graveyard, LevelState};
 use std::borrow::Cow;
+use std::collections::BTreeSet;
 
 /// Lays the run's dead and the departed in level `id`'s burial ground, as the module docs say,
 /// its cells moved by `by` in `level`; a level without one is left as it is.
@@ -180,16 +182,21 @@ fn unbury(level: &mut LevelState) {
         level.terrain.decorate(p, was);
     }
     level.record.stairs.retain(|s| !buried.contains_key(&s.pos));
-    // A level stamped in a chunk of the surface keeps its way down on the chunk's record.
-    for record in level.chunks.values_mut() {
-        record.stairs.retain(|s| !buried.contains_key(&s.pos));
+    // A level stamped in a chunk of the surface keeps its way down on the chunk's record. Stored,
+    // the chunk's cells are unburied already (`turn/stored.rs`).
+    for (c, record) in &mut level.chunks {
+        let stored: BTreeSet<Pos> = (record.stored.iter())
+            .flat_map(|s| moved(s.buried(), c.origin()))
+            .collect();
+        (record.stairs).retain(|s| !buried.contains_key(&s.pos) && !stored.contains(&s.pos));
     }
 }
 
 impl LevelState {
     /// The level as the state hash sees it: as it would be with no graveyard (module docs).
     pub(crate) fn unburied(&self) -> Cow<'_, Self> {
-        if self.buried.is_empty() {
+        let mut stored = (self.chunks.values()).filter_map(|r| r.stored.as_deref());
+        if self.buried.is_empty() && stored.all(|s| s.buried().next().is_none()) {
             return Cow::Borrowed(self);
         }
         let mut level = self.clone();

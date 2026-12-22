@@ -205,6 +205,31 @@ fn ceaptuns_stamped_cellar_stairs_lead_to_the_cellars() {
     assert_eq!(w.state.current_level, "ceaptun_cellar_01");
 }
 
+#[test]
+fn a_stored_chunks_burial_is_out_of_the_state_hash() {
+    let bare = ascmearc_at(world("ascmearc"), CEAPTUN);
+    let mut w = world("ascmearc");
+    w.set_graveyard(Vec::new(), winners(22));
+    let mut w = ascmearc_at(w, CEAPTUN);
+    let trapdoor = in_town(&w, Pos::new(63, 27));
+    let away = Chunk::new(CEAPTUN.x + 6, CEAPTUN.y);
+    let mut worlds = [bare, w.clone()];
+    for w in &mut worlds {
+        go(w, away);
+        assert_eq!(w.state.current().residency(CEAPTUN), Residency::Stored);
+    }
+    let [bare, stored] = &mut worlds;
+    assert_eq!(stored.state_hash(), bare.state_hash());
+    // Loaded back, the dead lie as they did.
+    go(stored, CEAPTUN);
+    go(&mut w, CEAPTUN);
+    let (a, b) = (stored.state.current(), w.state.current());
+    assert_eq!(id_at(stored, trapdoor), "cellar_stairs");
+    assert!(a.stairs_at(trapdoor).is_some());
+    assert_eq!((&a.buried, &a.graves), (&b.buried, &b.graves));
+    assert!((a.buried.keys()).all(|&p| a.terrain.get(p) == b.terrain.get(p)));
+}
+
 /// An aristocrat's run of the Ascmearc: the Stipend from level one.
 fn aristocrat() -> World {
     let spec: crate::character::CharacterSpec = "human,aristocrat".parse().expect("a character");

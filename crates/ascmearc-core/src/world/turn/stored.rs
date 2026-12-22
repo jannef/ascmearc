@@ -50,6 +50,22 @@ pub struct Stored {
     rare: Option<Box<Rare>>,
 }
 
+impl Stored {
+    /// Swaps the terrain of its burial places between `cells` and `buried`, as it is stored and
+    /// as it is loaded: stored, its cells are those it has with no graveyard, as the state hash
+    /// sees them ([`LevelState::unburied`]), and `buried` keeps what the run's dead made of them.
+    fn swap_buried(&mut self, cells: &mut [TerrainId]) {
+        for (p, other) in self.rare.iter_mut().flat_map(|r| &mut r.buried) {
+            std::mem::swap(&mut cells[Chunk::split(*p).1], other);
+        }
+    }
+
+    /// The burial places the run's dead changed, at its own cells.
+    pub(in crate::world) fn buried(&self) -> impl Iterator<Item = Pos> {
+        (self.rare.iter()).flat_map(|r| r.buried.keys().copied())
+    }
+}
+
 impl LevelState {
     /// Stores loaded chunk `c` of this world-sized level (module docs) against `base`, the
     /// terrain its generator makes (row-major; `None`: all its terrain kept). `false`, and
@@ -59,7 +75,7 @@ impl LevelState {
             return false;
         }
         let ChunkCells {
-            cells,
+            mut cells,
             seen,
             outdated,
         } = self
@@ -68,6 +84,7 @@ impl LevelState {
             .unwrap_or_else(|| unreachable!("loaded"));
         debug_assert!(base.is_none_or(|b| b.len() == CHUNK_CELLS));
         let mut stored = self.take_layers(c);
+        stored.swap_buried(&mut cells);
         stored.terrain = (cells.into_iter().enumerate())
             .filter(|&(i, t)| base.is_none_or(|b| b[i] != t))
             .map(|(i, t)| (i as u16, t))
@@ -90,6 +107,7 @@ impl LevelState {
         for (i, t) in std::mem::take(&mut stored.terrain) {
             cells[usize::from(i)] = t;
         }
+        stored.swap_buried(&mut cells);
         let chunk = ChunkCells {
             cells,
             seen: std::mem::take(&mut stored.seen),

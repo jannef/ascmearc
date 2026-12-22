@@ -22,7 +22,7 @@ pub(super) fn put<T>(into: &mut BTreeMap<Pos, T>, layer: BTreeMap<Pos, T>, by: P
 }
 
 /// `cells` moved by `by`.
-pub(super) fn moved(cells: impl IntoIterator<Item = Pos>, by: Pos) -> impl Iterator<Item = Pos> {
+pub(crate) fn moved(cells: impl IntoIterator<Item = Pos>, by: Pos) -> impl Iterator<Item = Pos> {
     cells.into_iter().map(move |p| shifted(p, by))
 }
 
