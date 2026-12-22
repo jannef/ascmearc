@@ -5,7 +5,7 @@
 
 use super::tests::{BLACK, WHITE, at, frame, fresh, glyph, picture};
 use super::tests::{LightGrid, TestLight};
-use ascmearc_engine::{Atlas, Bitmap, GlowAtlas, GlowParams, GlowVertex};
+use ascmearc_engine::{Atlas, Bitmap, GlowAtlas, GlowParams, GlowVertex, SOLID_MARGIN, Solid};
 
 /// The flags of a cell in sight and of one seen in the dark by an effect (`sight.wgsl`).
 const LIT: u8 = 1;
@@ -87,11 +87,20 @@ fn heat_haze_moves_no_glyph_out_of_sight() {
     let Some(gpu) = super::test_gpu::shared() else {
         return;
     };
+    // The hot cell is the one under the top-left cell, its haze rising into it.
     let hazed = |own: u8, haze: u8| {
         let mut f = frame();
         f.map.params.haze_px = 1.0;
         f.map.params.time = 0.3;
-        f.map.cells.as_mut().unwrap().anims[3] = haze;
+        let side = 2 + 2 * SOLID_MARGIN;
+        let mut heat = vec![0; (side * side) as usize];
+        heat[((SOLID_MARGIN + 1) * side + SOLID_MARGIN) as usize] = haze;
+        f.solid = Some(Solid {
+            size: [side; 2],
+            cells: vec![0; heat.len()],
+            heat,
+            ..Solid::default()
+        });
         sight([[own, LIT], [LIT, LIT]]).put(&mut f);
         picture(&gpu, &[f])
     };

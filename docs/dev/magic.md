@@ -192,6 +192,7 @@ the wiki states it.
   move piety.
 - A disease is a problem only once it shows: praying tells nothing of a brewing one.
 - The price is taken whole, below 0 too.
+- The strain is the lid on praying often, at any piety (the owner, #2181): no standing eases it.
 - The dark face answers with a twist after each fix. The alien face answers plainly.
 - Every line is the faith's own if its file says one, else the face's.
 

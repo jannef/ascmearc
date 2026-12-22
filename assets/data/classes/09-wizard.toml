@@ -24,7 +24,7 @@ kit = [
 ]
 # Spell scrolls more, each a random spell below difficulty 18.
 random_scrolls = { count = "1d3", below_difficulty = 18 }
-# The level table (the wizard design §4): nothing after level 1. Knock and Mage armour are spells
+# The level table (#2801 §4): nothing after level 1. Knock and Mage armour are spells
 # anyone may learn, and writing scrolls is anyone's. From level 2 on a wizard grows as anyone does;
 # its spells beyond its first come from scrolls and grimoires. The first spell is its race's (the
 # raced rows, §4.1), and it trains that spell's school by `school_dice`: a wizard whose spell is

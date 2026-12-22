@@ -221,6 +221,8 @@ where = ["sky"]
 #   fresh         new snow's density in kg/m³ (100: ten times as deep as its water)
 #   settled       what old snow settles toward, in kg/m³
 #   settle        how fast it settles: percent of the gap to `settled` an hour
+#   packed        snow trodden firm, in kg/m³: what steps pack a cell's snow toward
+#   tread         how much a step packs it: percent of the gap to `packed`
 #   melt          above 0 °C, µm of water melted per degree a day
 #   buries        snow fallen since blood was spilled that hides it, in cm
 # A cell holds the pack's depth times its terrain's `snow` percent, under the open sky only.
@@ -233,6 +235,8 @@ heavy = 600
 fresh = 100
 settled = 350
 settle = 1
+packed = 450
+tread = 40
 melt = 3000
 buries = 3
 color = "#eef3f8"

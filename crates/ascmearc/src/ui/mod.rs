@@ -381,6 +381,9 @@ struct MapKey {
     /// painted highlights on shiny things (their shine, [`Console::set_shine`]): the `glow`
     /// switch, in light that is not flat.
     light_fx: bool,
+    /// Whether the heat haze is drawn (the `distortion` switch): the heat of the cells in sight
+    /// goes with the solid cells.
+    haze: bool,
 }
 
 /// Places the map grid under the camera and redraws it when the view changed, or the layout,
@@ -436,6 +439,7 @@ fn draw_map_layer(
         path: target::path_cells(&view, **mode),
         fire: fire.to_vec(),
         light_fx,
+        haze: effects.distortion,
     };
     let (layout_changed, anims_changed, effects_changed) = others_changed;
     let changed =
@@ -445,8 +449,8 @@ fn draw_map_layer(
         grid.console.resize(area.w as u32 + 1, area.h as u32 + 1);
         grid.console.clear();
         draw_map(grid, &view, anims, &key, effects.blood, corner_shadows);
-        if effects.glow || effects.distortion {
-            effects::draw_cell_fx(grid, &view, &key.arriving, &key.fire);
+        if effects.glow {
+            effects::draw_glow(grid, &view, &key.arriving, &key.fire);
         }
         dev::draw_map_overlays(grid, &game.world, **overlays);
         *drawn = Some(key);
@@ -487,8 +491,9 @@ fn camera_origin(view: i32, level: i32, viewer: i32) -> i32 {
 /// what the glyphs cast for the drop shadows and the sky's ([`crate::render::casts`]), and with them
 /// the air on the cells in sight, where it holds smoke, dust, or falling snow, for the shader's
 /// fog, when `key.light_fx` says so ([`air_glow`], [`MapGrid::air`]; not on the overworld
-/// either); so, too, a visible thing's shine is written, the top object's, a known trap's none,
-/// the terrain's ([`shine`]), for the painted highlights.
+/// either), and the heat of the cells in sight, where one is hot, for the heat haze when
+/// `key.haze` says so (on the overworld too); so, too, a visible thing's shine is written, the
+/// top object's, a known trap's none, the terrain's ([`shine`]), for the painted highlights.
 fn draw_map(
     grid: &mut MapGrid,
     view: &PerceptionView<'_>,
@@ -525,28 +530,38 @@ fn draw_map(
     } else {
         Vec::new()
     };
-    let solid = (grid.shadows || fog).then(|| {
+    let margin = crate::frontend::SOLID_MARGIN as i32;
+    let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
+    let at = |i: u32| {
+        let (x, y) = ((i % size[0]) as i32, (i / size[0]) as i32);
+        Pos::new(ox + x - margin, oy + y - margin)
+    };
+    // Which cells are solid, and how hot the terrain in sight is, which the GPU raises into the
+    // heat haze.
+    let (cells, mut heat): (Vec<u8>, Vec<u8>) = if grid.shadows || fog || key.haze {
         let near_solid = view.near_solid();
-        let margin = crate::frontend::SOLID_MARGIN as i32;
-        let size = [cols, rows].map(|side| side as u32 + 2 * crate::frontend::SOLID_MARGIN);
-        let at = |i: u32| (i % size[0], i / size[0]);
-        let cells = (0..size[0] * size[1]).map(at).map(|(x, y)| {
-            let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
-            // An object standing in the open (a solid feature in no wall: a standing stone, a
-            // boulder) shows its ground, which is shaded as the open ground about it.
-            let solid = |t| {
-                let def = content.terrain(t);
-                let object = def.stands_up() && cell_colour::wall_of(view, p, t).is_none();
-                !def.walkable && !def.transparent && !object
-            };
-            // A wall not seen beside the floor seen shades it too (`near_solid`).
-            let solid = match shown(p) {
-                CellView::Visible(t) => solid(t),
-                CellView::Remembered(t) => solid(t) || near_solid.binary_search(&p).is_ok(),
-                CellView::Unknown => near_solid.binary_search(&p).is_ok(),
-            };
-            u8::from(solid)
+        // An object standing in the open (a solid feature in no wall: a standing stone, a
+        // boulder) shows its ground, which is shaded as the open ground about it.
+        let solid = |p, t| {
+            let def = content.terrain(t);
+            let object = def.stands_up() && cell_colour::wall_of(view, p, t).is_none();
+            !def.walkable && !def.transparent && !object
+        };
+        // A wall not seen beside the floor seen shades it too (`near_solid`).
+        let near = |p| near_solid.binary_search(&p).is_ok();
+        let facts = (0..size[0] * size[1]).map(at).map(|p| match shown(p) {
+            CellView::Visible(t) => (solid(p, t), effects::byte(content.terrain(t).haze)),
+            CellView::Remembered(t) => (solid(p, t) || near(p), 0),
+            CellView::Unknown => (near(p), 0),
         });
+        facts.map(|(solid, heat)| (u8::from(solid), heat)).unzip()
+    } else {
+        Default::default()
+    };
+    if !key.haze || heat.iter().all(|&h| h == 0) {
+        heat = Vec::new();
+    }
+    let solid = (grid.shadows || fog || !heat.is_empty()).then(|| {
         let (air, air_spread) = if fog {
             let at = grid.level_origin - glam::IVec2::splat(margin);
             air_glow::of_view(view, &key.fire, at, glam::UVec2::from(size))
@@ -557,11 +572,7 @@ fn draw_map(
         // placed each frame (`place_creature_shadows`).
         let (casts, height_noise) = if grid.shadows {
             (0..size[0] * size[1])
-                .map(at)
-                .map(|(x, y)| {
-                    let p = Pos::new(ox + x as i32 - margin, oy + y as i32 - margin);
-                    crate::render::casts::cast(view, &hidden_casters, p)
-                })
+                .map(|i| crate::render::casts::cast(view, &hidden_casters, at(i)))
                 .unzip()
         } else {
             Default::default()
@@ -572,13 +583,14 @@ fn draw_map(
             .map(|s| (&s.creatures, &s.creature_glyphs));
         crate::frontend::Solid {
             size,
-            cells: cells.collect(),
+            cells,
             air,
             air_spread,
             casts,
             height_noise,
             creatures: creatures.map_or_else(Vec::new, |c| c.0.clone()),
             creature_glyphs: creatures.map_or_else(Vec::new, |c| c.1.clone()),
+            heat,
         }
     });
     let air = content.air_glow();
@@ -627,6 +639,7 @@ fn draw_map(
                     ground: view.ground(p),
                     wall: cell_colour::wall_of(view, p, t),
                     snow: view.snow(p),
+                    trodden: view.trodden(p),
                     char: view.scorch(p).filter(|_| show_blood),
                     stain: view.blood(p).filter(|_| show_blood),
                     zone: view.zone_at(p),
@@ -796,8 +809,9 @@ struct Facts<'a> {
     ground: Option<TerrainId>,
     /// The wall it is set in ([`cell_colour::wall_of`]), whose background it takes.
     wall: Option<TerrainId>,
-    /// The snow, in mm.
+    /// The snow, in mm, and how far it is packed (`PerceptionView::trodden`).
     snow: u32,
+    trodden: u8,
     char: Option<&'a Stain>,
     stain: Option<&'a Stain>,
     zone: Option<ZoneKind>,
@@ -823,6 +837,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
         ground: view.below_ground(p, below),
         wall: None,
         snow: view.below_snow(p, below),
+        trodden: 0,
         char: None,
         stain: None,
         zone: None,
@@ -834,7 +849,7 @@ fn below_facts<'a>(view: &PerceptionView<'a>, p: Pos, below: BelowView<'a>) -> F
 /// glyph and of the ground's background. The glyph of what is over all, else of the pile (known
 /// stairs keep theirs, in its colour), else of the terrain; char and then blood over the snow
 /// ([`scorch::charred`], [`blood::stained`]), the zone's tint, and a remembered cell dimmed.
-fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) {
+fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 8]) {
     let content = view.content();
     let def = content.terrain(f.terrain);
     let (ch, fg) = match (f.over, f.top) {
@@ -889,7 +904,7 @@ fn compose(view: &PerceptionView<'_>, p: Pos, f: &Facts<'_>) -> (Cell, [u8; 4]) 
     };
     (
         Cell { ch, fg, bg },
-        [snowed[0], snowed[1], fg_noise, bg_noise],
+        [snowed[0], snowed[1], fg_noise, bg_noise, f.trodden, 0, 0, 0],
     )
 }
 
@@ -1384,6 +1399,7 @@ mod tests {
             path: Vec::new(),
             fire: Vec::new(),
             light_fx: false,
+            haze: false,
         }
     }
 
@@ -2241,10 +2257,11 @@ mod tests {
     /// With the light's effects on, the air on the cells in sight goes to the shader's fog with
     /// the solid cells (sent for it even with corner shadows off, which then stay off): a brazier's
     /// smoke's density as a byte on its cell, a wall none. With the effects off nothing is sent; with clear
-    /// air everywhere no air and no fog.
+    /// air everywhere no air and no fog. With the heat haze alone, the solid cells go for the
+    /// heat of a brazier in sight, and not at all with no hot cell.
     #[test]
     fn the_fog_sends_the_air_on_the_cells_in_sight() {
-        let sent = |row: &str, light_fx: bool| {
+        let sent = |row: &str, light_fx: bool, haze: bool| {
             let mut files = ascmearc_assets::files();
             let level = format!(
                 "name = \"Room\"\nambient = [255, 255, 255, 0]\nmap = '''\n#######\n#{row}@..#\n#######\n'''\n\
@@ -2263,6 +2280,7 @@ mod tests {
             let anims = AnimTable::new(view.content(), |_| 0, true, Default::default());
             let key = MapKey {
                 light_fx,
+                haze,
                 ..key(7, 3)
             };
             let mut grid = MapGrid::default();
@@ -2278,10 +2296,10 @@ mod tests {
                 def.walkable || def.transparent,
                 true,
             );
-            (grid, word)
+            (grid, (word, effects::byte(def.haze)))
         };
-        assert_eq!(sent("bb", false).0.solid, None, "the effects off");
-        let (grid, brazier) = sent("bb", true);
+        assert_eq!(sent("bb", false, false).0.solid, None, "the effects off");
+        let (grid, (brazier, _)) = sent("bb", true, false);
         assert!(!grid.shadows, "corner shadows stay off");
         assert!(grid.air.is_some(), "the fog is on");
         let solid = grid.solid.expect("the cells, for the air");
@@ -2294,9 +2312,19 @@ mod tests {
             "a wall: shut"
         );
         assert_eq!(solid.air_spread[at(1, 1)], brazier);
-        let (clear, _) = sent("..", true);
+        assert!(solid.heat.is_empty(), "the heat haze off");
+        let (clear, _) = sent("..", true, false);
         assert!(clear.solid.expect("the cells").air_spread.is_empty());
         assert_eq!(clear.air, None, "clear air: no fog");
+        let (grid, (_, heat)) = sent("bb", false, true);
+        let solid = grid.solid.expect("the cells, for the heat");
+        assert!(heat > 0 && solid.heat[at(1, 1)] == heat);
+        assert_eq!(
+            (solid.heat[at(0, 1)], solid.cells[at(0, 1)]),
+            (0, 1),
+            "a wall"
+        );
+        assert_eq!(sent("..", false, true).0.solid, None, "no hot cell");
     }
 
     /// Known stairs under a dagger keep their glyph in the dagger's colour, in view and

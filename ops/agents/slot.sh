@@ -135,6 +135,9 @@ cmd_acquire() {
   elif [ -z "$branch" ]; then
     git -C "$wt" checkout -q --detach origin/main || ok=0
   else
+    # A branch deleted on GitHub is gone here too. This name only: pruning every branch would make
+    # `release` refuse the slot of an agent whose PR has just merged.
+    git -C "$wt" fetch -q --prune origin "+refs/heads/$branch*:refs/remotes/origin/$branch*" || ok=0
     if git -C "$wt" rev-parse -q --verify "refs/heads/$branch" >/dev/null \
       && [ -n "$(git -C "$wt" rev-list "refs/heads/$branch" --not --remotes=origin)" ]; then
       echo "slot.sh: a local branch $branch has commits no origin branch has; push or delete it first" >&2

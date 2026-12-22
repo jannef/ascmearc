@@ -2,8 +2,9 @@
 # an old one belongs to one faith, and its kind, seen by its glow and named by its words, follows
 # the faith's side: a hallowed altar (good) is a goodly faith's, an unhallowed one (evil) a wicked
 # faith's, a crude one a faith's of no side (the Big Ones, the Frogs Beyond). An old altar
-# (unaligned) is no living faith's: the old gods' gamble. A faith's altar glows and reads as that
-# faith's (data/faiths/: `glow`, `altar_description`).
+# (unaligned) is no living faith's: the old gods' gamble, kept for later faiths that are not open
+# at the start (the owner, #2181). A faith's altar glows and reads as that faith's (data/faiths/:
+# `glow`, `altar_description`).
 #
 # A generated altar draws its kind by the weights below (a dungeon level's `altars` sets its own),
 # then its faith among the faiths of that kind by their `altar_weight` (data/faiths/; a dungeon
