@@ -501,9 +501,9 @@ impl World {
     }
 
     /// `seconds` of game time from `start` pass for actor `id`: its effects tick and ease, it
-    /// heals and gets mana back, (the player) hungers, its stat damage mends, its diseases take their turns,
-    /// (the player) the dawn comes, and the food in its pack rots away, each at the moment it happens, until the time is up or it
-    /// dies.
+    /// heals and gets mana back, (the player) hungers, its stat damage mends, its diseases take
+    /// their turns, (the player) the dawn comes, and the food in its pack rots away, each at the
+    /// moment it happens, until the time is up or it dies.
     fn live(&mut self, id: ActorId, start: GameTime, seconds: u64, events: &mut Vec<Event>) {
         // Appraise's hourly look at what the player carries.
         if id == self.state.player {
