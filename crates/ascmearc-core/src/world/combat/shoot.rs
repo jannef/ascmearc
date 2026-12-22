@@ -273,6 +273,7 @@ impl World {
                     to,
                     strike,
                     caught,
+                    kind: AttackKind::Ranged | AttackKind::Thrown,
                     ..
                 } => {
                     attacked = true;
@@ -299,12 +300,14 @@ impl World {
                         events.push(event);
                     }
                 }
-                Event::Died { .. } => {
+                Event::Died { actor, .. } if !self.action.told.contains(&actor) => {
                     if let Some((end, dies)) = &seen {
                         said.push(death_message(end, dies.clone()));
+                        self.action.told.push(actor);
                         events.push(event);
                     }
                 }
+                // A burst's blows and deaths among them, said with the burst.
                 other => events.push(other),
             }
         }
