@@ -21,7 +21,6 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ascmearc_sfx::files::music::PerformanceFile;
 use ascmearc_music::{Playback, PlaybackLimits, Quality, TimedScore};
 use ascmearc_score::expand::{Limits, expand, tunes};
 use ascmearc_score::perform::file::Defaults;
@@ -29,6 +28,7 @@ use ascmearc_score::perform::{Sources, compile_piece};
 use ascmearc_score::score::Score;
 use ascmearc_score::time::Time;
 use ascmearc_score::{dump, midi};
+use ascmearc_sfx::files::music::PerformanceFile;
 use ascmearc_synth::loudness::integrated;
 use ascmearc_synth::sound::{Layer, Move, PatchLimits, Wave};
 use ascmearc_synth::{Sound, validate_patch};

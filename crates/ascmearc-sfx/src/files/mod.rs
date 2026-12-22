@@ -77,7 +77,7 @@ pub struct Sounds {
     mix: SoundMix,
     map: SoundMap,
     /// Every file's text: what a piece packed ahead was packed from (`music/load.rs`).
-    texts: Key,
+    texts: TextHash,
 }
 
 /// A 64-bit FNV-1a hash of texts, each fed with its length first, so no two runs of texts
@@ -85,13 +85,13 @@ pub struct Sounds {
 #[derive(Clone, Debug)]
 struct Key(u64);
 
-impl Default for Key {
+impl Default for TextHash {
     fn default() -> Self {
         Self(0xcbf2_9ce4_8422_2325)
     }
 }
 
-impl Key {
+impl TextHash {
     fn feed(&mut self, text: &str) -> &mut Self {
         let length = (text.len() as u64).to_le_bytes();
         for &b in length.iter().chain(text.as_bytes()) {

@@ -11,7 +11,8 @@ pub(crate) use crate::ui::text::BUILTIN as CONTENT;
 
 /// [`CONTENT`] with its sounds and music.
 pub(crate) static GAME: LazyLock<GameContent> = LazyLock::new(|| {
-    let (sounds, music) = crate::audio::load(&ascmearc_assets::files(), &CONTENT).expect("they load");
+    let (sounds, music) =
+        crate::audio::load(&ascmearc_assets::files(), &CONTENT).expect("they load");
     GameContent(CONTENT.clone(), Arc::new(sounds), Arc::new(music))
 });
 

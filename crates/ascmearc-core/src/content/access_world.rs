@@ -3,9 +3,8 @@
 
 use super::{
     Content, DangerRule, DungeonDef, EffectDef, LevelTemplate, LightPreset, MoonDef, Offer,
-    OutcomeTable, OutcomeTables, Particles, RoomEffectDef, RoomEffectId, RoomEffects,
-    ScenarioDef, SkyDef, Spawning, TerrainId, Vault, VisionProfile, danger, parse_branch_level,
-    parse_instance,
+    OutcomeTable, OutcomeTables, Particles, RoomEffectDef, RoomEffectId, RoomEffects, ScenarioDef,
+    SkyDef, Spawning, TerrainId, Vault, VisionProfile, danger, parse_branch_level, parse_instance,
 };
 use std::collections::BTreeSet;
 

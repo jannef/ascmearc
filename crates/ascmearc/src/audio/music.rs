@@ -42,9 +42,9 @@ use super::{linear, world};
 use crate::frontend::{BUS_MUSIC, Mark, StreamCommand};
 use crate::game::GameContent;
 use crate::settings::AudioSettings;
-use ascmearc_sfx::files::music::{Pieces, Place};
 use ascmearc_core::noise::Volume;
 use ascmearc_music::{Part, Quality};
+use ascmearc_sfx::files::music::{Pieces, Place};
 use ascmearc_sfx::music::{MONO, MUFFLE, PAN};
 use std::sync::Arc;
 

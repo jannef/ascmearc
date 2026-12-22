@@ -604,7 +604,8 @@ fn the_channels_and_the_sizes_are_held_to_the_limits() {
         assert!(message.contains(&says), "{message}");
     }
     let mut uncued = files(&longer, PERFORMANCE);
-    insert(&mut uncued, 
+    insert(
+        &mut uncued,
         "music/limits.toml",
         &LIMITS.replace("music_kib = 16384", "music_kib = 1"),
     );

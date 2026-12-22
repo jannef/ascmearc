@@ -22,7 +22,10 @@ pub fn write(files: &[(String, PathBuf)], out_dir: &Path) {
     let (sounds, music) = (folder("data/sounds/"), folder("music/"));
     let pack = || -> Result<_, Refused> {
         let sounds = Sounds::load(sounds.iter().map(|(path, text)| (*path, text.as_str())))?;
-        prepack(music.iter().map(|(path, text)| (*path, text.as_str())), &sounds)
+        prepack(
+            music.iter().map(|(path, text)| (*path, text.as_str())),
+            &sounds,
+        )
     };
     let pieces = pack().unwrap_or_else(|e| {
         eprintln!("error: {e}");

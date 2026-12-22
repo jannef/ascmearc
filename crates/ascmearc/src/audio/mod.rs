@@ -45,8 +45,8 @@ use crate::frontend::{
 use crate::game::{Game, GameContent};
 use crate::render::rng::Rng;
 use crate::settings::AudioSettings;
-use ascmearc_sfx::files::music::Place;
 use ascmearc_sfx::files::Sounds;
+use ascmearc_sfx::files::music::Place;
 use ascmearc_sfx::{Category, Mix};
 pub use files::load;
 pub use makers::{MUSIC, MusicMaker, SetMaker};

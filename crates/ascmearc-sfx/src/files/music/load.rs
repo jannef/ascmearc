@@ -14,9 +14,9 @@
 //! texts it was packed from is that of the texts loaded; any other (a mod's file, a content
 //! directory's) is compiled here.
 
+use super::super::{Refused, Sounds};
 use super::file::PerformanceFile;
 use super::{MusicLimits, MusicPiece, Pieces, Prepacked, cues, voices};
-use super::super::{Key, Refused, Sounds};
 use ascmearc_music::{PackedPiece, PlaybackLimits, Refusal, pack};
 use ascmearc_score::diagnostic::{Diagnostic, Origin};
 use ascmearc_score::expand::Limits;
