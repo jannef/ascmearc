@@ -113,7 +113,7 @@ pub(super) fn light(v: &Viewing, los: &Los, lights: &mut LightCache) -> Lighting
     let indoors =
         (v.sky.as_ref()).and_then(|sky| SkyView::of(level, content, sky, los.lit_cells()));
     let indirect = Indirect {
-        rooms: !level.rooms().is_empty() || level.any_place(|r| r.pervading.is_some()),
+        rooms: !level.rooms().is_empty() || level.any_place(None, |r| r.pervading.is_some()),
         glow,
         indoors,
     };

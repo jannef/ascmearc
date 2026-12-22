@@ -23,6 +23,7 @@ use crate::leaves::{self, PROTOTYPES, Phase, Seen};
 use crate::light::LightCache;
 use crate::time::HOUR;
 use crate::world::{LevelState, World, WorldState};
+use std::cell::Cell;
 
 impl LevelState {
     /// Shows each plant under the open sky in chunk `c` (every loaded cell for `None`) in its
@@ -34,9 +35,15 @@ impl LevelState {
         seen: Option<&Seen>,
         c: Option<Chunk>,
     ) -> bool {
-        // One chunk's cells are all one place's, asked once.
-        let place = c.and_then(|c| self.chunks.get(&c));
-        let place = |p: Pos| place.unwrap_or_else(|| self.record_at(p));
+        // One chunk's cells are all one place's, asked once: neighbours mostly share it.
+        let last = Cell::new((Chunk::of(Pos::new(0, 0)), self.record_at(Pos::new(0, 0))));
+        let place = |p: Pos| {
+            let c = Chunk::of(p);
+            if last.get().0 != c {
+                last.set((c, self.record_at(p)));
+            }
+            last.get().1
+        };
         let look = |p: Pos, t: TerrainId| {
             let year = content.terrain(t).leaves.as_ref()?;
             let look = match seen {

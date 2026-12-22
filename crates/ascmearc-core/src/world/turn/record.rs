@@ -15,7 +15,7 @@ use crate::chunk::Chunk;
 use crate::content::{Content, LevelKind, LightId, RoomEffectId, Seals, StairsLink, TerrainId};
 use crate::geom::Pos;
 use crate::ident::{Ident, Name};
-use crate::light::{Light, LightCache};
+use crate::light::{Area, Light, LightCache};
 use crate::temperature::Temperature;
 use crate::time::GameTime;
 use crate::world::Spawner;
@@ -144,12 +144,18 @@ impl LevelState {
         }
     }
 
-    /// Whether a place of the level is `such`, of a chunked one's those loaded: asked once before
-    /// a question of each cell in sight or each actor in focus that is seldom so.
-    pub(crate) fn any_place(&self, such: impl Fn(&ChunkRecord) -> bool) -> bool {
+    /// Whether a place of the level is `such`, of a chunked one's those loaded (`within` an area of
+    /// whole chunks, if given): asked once before a question of each cell in sight or each actor
+    /// in focus that is seldom so.
+    pub(crate) fn any_place(
+        &self,
+        within: Option<Area>,
+        such: impl Fn(&ChunkRecord) -> bool,
+    ) -> bool {
         match self.chunks.is_empty() {
             true => such(&self.record),
             false => (self.terrain.loaded())
+                .filter(|c| within.is_none_or(|a| a.contains(c.origin())))
                 .filter_map(|c| self.chunks.get(&c))
                 .any(such),
         }

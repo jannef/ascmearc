@@ -454,7 +454,8 @@ impl World {
         seconds: u64,
         events: &mut Vec<Event>,
     ) {
-        let anchors = self.state.current().any_place(|r| r.no_teleport);
+        let level = self.state.current();
+        let anchors = level.any_place(level.focus_bound(), |r| r.no_teleport);
         for id in ids {
             let before = self.regenerating_hp(id);
             self.live(id, start, seconds, events);
