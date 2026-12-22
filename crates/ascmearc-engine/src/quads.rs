@@ -148,11 +148,10 @@ pub struct GlyphInstance {
     /// to it (1), an `f32`'s bits. The colour is [`GlyphInstance::color`] throughout: the
     /// client blends it.
     pub morph: [u32; 2],
-    /// With [`GLYPH_SHAPED`]: shape light's tilt, the glyph's turn in radians (the angle of
-    /// [`GlyphInstance::turn`]), so the shader finds the screen's directions in the glyph, and
-    /// with [`GLYPH_LIT`] too, how shiny the thing is, 0 to 1, and how many facets it has, 1
-    /// (smooth) or more (the painted highlights, `shape.wgsl`'s `sheen_spots`; shine 0 none).
-    pub tilt: [f32; 4],
+    /// With [`GLYPH_SHAPED`]: shape light's tilt, and with [`GLYPH_LIT`] too, how shiny
+    /// the thing is, 0 to 1, and how many facets it has, 1 (smooth) or more (the painted
+    /// highlights, `shape.wgsl`'s `sheen_spots`; shine 0 none).
+    pub tilt: [f32; 3],
     /// The curve the host animates the glyph by: its kind ([`CURVE_STILL`], [`CURVE_WAVE`],
     /// [`CURVE_PULSE`]), and its rate, amount, and phase (each an `f32`'s bits).
     pub curve: [u32; 4],

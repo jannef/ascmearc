@@ -578,11 +578,10 @@ fn glyph_instances(
             };
             // The gain as `post::emissive` makes it.
             let gain = g.glow.map_or(0.0, |glow| 1.0 + glow.max(0.0) * GLOW_GAIN);
-            // The sides are the screen's; the turn lets the shader find them in the glyph.
             let tilt = if g.shape_tilt > 0.0 {
-                [g.shape_tilt, g.turn, g.shine.0, f32::from(g.shine.1)]
+                [g.shape_tilt, g.shine.0, f32::from(g.shine.1)]
             } else {
-                [0.0; 4]
+                [0.0; 3]
             };
             // The band count, and above it the look's row.
             let mut count = u32::from(b.count.min(4));
@@ -1202,7 +1201,8 @@ mod tests {
             |_| 3,
         );
         assert_eq!(v[0].glyph[1] & GLYPH_SHAPED, GLYPH_SHAPED);
-        assert_eq!(v[0].tilt, [0.3, 0.5, 0.0, 1.0]);
+        assert_eq!(v[0].tilt, [0.3, 0.0, 1.0]);
+        assert_eq!(v[0].turn, Vec2::from_angle(0.5).to_array());
         assert_eq!(
             v[1],
             glyph_instances(&[plain], (Vec2::new(10.0, 20.0), Vec2::ZERO), |_| 3)[0]
