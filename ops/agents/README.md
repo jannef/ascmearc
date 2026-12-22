@@ -15,13 +15,10 @@ so a merged change to `rules.md` reaches every job at once.
 
 ## Roles
 
-**Models**: Opus 5.5 at least for any work on code, docs, data, reviews, or finishing (never
-Sonnet; the owner, 2026-11-20). Sonnet only for GitHub bookkeeping (labels, issue checklists,
-listing), which needs no brief. Fable 5.2 (`model: "fable"` locally, `MODEL=claude-fable-5-2` in
-the cloud) for foundations and large cross-cutting refactors (their designs and design reviews
-included), and escalations of a job Opus already failed; it costs 2.5x Opus at list price. The owner, 2026-12-01: "be
-considerate of fable usage. only when you think it's beneficial": Opus is the default
-everywhere; Fable only where it clearly pays.
+**Models** (the owner, 2026-12-22): Opus 5.6 for everything, and it does every review: of 17 known
+findings in twelve PRs Sonnet found 4, a fresh Opus 7. Sonnet 5.6 is on trial for mechanical work a
+test, a script, or a diff can check (comments, docs, renames, test moves, bookkeeping), never for
+rules, shaders, performance, designs, player text, or the merge and CI tooling. No Fable.
 
 | Role | When | Local brief | Cloud launcher |
 |---|---|---|---|
@@ -51,7 +48,12 @@ A spawn message points the agent at its `local/<role>.md` and gives the fields; 
   the work extends, replaces, or removes it (the owner, 2026-12-02);
 - in a design or pitch brief, describe the quality wanted, never an existing feature as the model
   or the counter-example (the owner, 2026-11-19);
-- never brief an issue labelled `deferred` unless the owner asks for it.
+- never brief an issue labelled `deferred` unless the owner asks for it, nor one with something
+  under **Open** ("Issues" in `rules.md`): settle that first.
+
+Sound findings of a review or an audit become issues at once, grouped as the integrator sees fit,
+with no list for the owner to approve (the owner, 2026-12-22); only gameplay, looks, and taste go to
+the owner.
 
 ## Where local jobs build
 
@@ -63,7 +65,7 @@ move agents when one side saturates.
 ## Watching running agents (the integrator)
 
 The owner should never be the one to notice a stuck agent (owner, 2026-12-03). At every PR sweep,
-and whenever an agent runs unusually long (past about 45 minutes for a feature, 20 for a review),
+and whenever an agent runs unusually long (past about 45 minutes for a feature),
 the integrator:
 
 - lists the agents, every sweep without exception: one whose report has been acted on is stopped
@@ -72,6 +74,9 @@ the integrator:
   that can never end (a `pgrep -f` that matches itself, a wait on a file nothing writes or a PID
   long gone) is killed, only that one, and its agent is told how to wait (`rules.md`, "Background
   shells") and to wrap up;
+- asks the reviewer of a PR that has been green for 15 minutes what it waits for: reading takes
+  minutes, and a queue for a build slot is no reason (`rules.md` "Reviewing a PR");
+- keeps at most two open PRs per agent while CI has a queue;
 - asks an agent stuck on one step for long to report what it has, and stops and restarts the job
   fresh if it doesn't answer.
 

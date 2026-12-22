@@ -20,7 +20,7 @@
 # Exits 1 with the reasons on any failure. --merge squash-merges when everything passes (pinned
 # to the checked head commit) and pulls main. The branch need not be up to date with main, only
 # free of conflicts with it. --no-wait reads CI as it is instead of waiting for every required
-# check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 300) limits each wait
+# check to be reported and done. MERGE_CHECK_APPEAR_TIMEOUT (seconds, default 2400) limits each wait
 # for GitHub to catch up: the checks, the head commit.
 # --allow-merge-only lets one file through the scope check that a merge resolution alone changed
 # (a reviewed compile fix the merge required, #2288); the reason is printed with it. Repeatable.
@@ -64,7 +64,7 @@ trap 'rm -rf "$TMP"' EXIT
 
 # --- CI -------------------------------------------------------------------------------------
 if [ -z "$LOCAL" ]; then
-APPEAR_TIMEOUT=${MERGE_CHECK_APPEAR_TIMEOUT:-300}
+APPEAR_TIMEOUT=${MERGE_CHECK_APPEAR_TIMEOUT:-2400}
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner) || exit 1
 echo "== PR #$PR: $(gh pr view "$PR" --json title -q .title)"
 gh api "repos/$REPO/branches/main" -q .protection.required_status_checks.contexts > "$TMP/required.json" || exit 1
