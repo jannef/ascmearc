@@ -245,8 +245,7 @@ impl Music {
         muted: bool,
     ) -> Vec<StreamCommand> {
         let mut out = Vec::new();
-        let content = now.content.1;
-        let mix = content.mix();
+        let mix = now.content.1.mix();
         let placed = mix.music.placed;
         let settings = now.settings;
         let Some(wanted) = wanted else {

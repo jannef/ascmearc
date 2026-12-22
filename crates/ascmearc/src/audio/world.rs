@@ -33,7 +33,7 @@ use super::{bus, duck, jitter, linear};
 use crate::frontend::Play;
 use crate::settings::AudioSettings;
 use ascmearc_core::noise::Volume;
-use ascmearc_sfx::files::{Key, SoundMix, Sounds, Trigger};
+use ascmearc_sfx::files::{Heard, HeardVolume, Key, SoundMix, Sounds, Trigger};
 
 /// A play asked for, before the burst rules have placed it.
 #[derive(Clone, Copy, Debug)]
@@ -63,6 +63,15 @@ fn place(seen: &Perceived, mix: &SoundMix, spatial: bool, mono: bool) -> (f32, f
     placing(seen.place, heard, mix, spatial, mono)
 }
 
+/// The mix's numbers of what is heard at `volume`.
+pub(super) fn heard(heard: &Heard, volume: Volume) -> HeardVolume {
+    match volume {
+        Volume::Faint => heard.faint,
+        Volume::Clear => heard.clear,
+        Volume::Loud => heard.loud,
+    }
+}
+
 /// Where a sound at `offset` (cells right of and below the listener; none for one with no
 /// place) is put under `mix` (§5.4), `heard` its volume when the player hears it and does not
 /// see it: its pan, its gain in dB, and its muffle class. A `spatial` sound seen is panned and
@@ -86,11 +95,7 @@ pub(super) fn placing(
     } as f32;
     match heard {
         Some(volume) => {
-            let heard = match volume {
-                Volume::Faint => mix.heard.faint,
-                Volume::Clear => mix.heard.clear,
-                Volume::Loud => mix.heard.loud,
-            };
+            let heard = self::heard(&mix.heard, volume);
             (pan, heard.gain, heard.lowpass)
         }
         None if spatial => {

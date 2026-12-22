@@ -41,10 +41,8 @@ use crate::save::{SaveCommand, SaveStore, Saving};
 use crate::settings::{Persisted, Settings, SettingsStore};
 use crate::ui::presentation::{MapPresentation, Shared};
 use crate::ui::{DevOverlays, LastTarget, MenuChoice, ScreenStack};
-use ascmearc_core::content::Content;
 use capture::Capture;
 use queue::Queue;
-use std::sync::Arc;
 use watch::{Seen, Tracked};
 
 /// What a client starts with: what was loaded before there was one, since a failure there
@@ -508,7 +506,7 @@ mod tests {
     use crate::render::color::LinearRgba;
     use crate::settings::GraphicsQuality;
     use crate::settings::mods::Mods;
-    use crate::test_support::CONTENT;
+    use crate::test_support::{CONTENT, GAME};
     use crate::ui::ScreenName;
     use clap::Parser;
     use glam::Vec2;

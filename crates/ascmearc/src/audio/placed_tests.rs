@@ -109,7 +109,7 @@ fn a_heard_performance_plays_in_slot_1_where_it_has_got_to_and_follows_the_playe
         seen: false,
         ..beside(&content)
     });
-    let clear = mix.heard.of(Volume::Clear);
+    let clear = world::heard(&mix.heard, Volume::Clear);
     assert_eq!(
         frame(&mut sound, &content, &settings),
         [
@@ -290,7 +290,7 @@ fn in_ceaptun_the_organ_plays_while_perception_hears_it() {
         } => Some(*value),
         _ => None,
     });
-    let expected = content.1.mix().heard.of(played.volume).lowpass;
+    let expected = world::heard(&content.1.mix().heard, played.volume).lowpass;
     assert_eq!(muffle, Some(expected.unwrap_or(0.0) as f32));
 }
 
@@ -354,7 +354,7 @@ fn a_performer_no_cue_names_is_silent() {
     let (places, _) = (cues.split_once("[[cue]]\nperformer")).expect("a performer");
     let mut files = ascmearc_assets::files();
     files.insert("music/cues.toml", places);
-    let content = Arc::new(Content::load(&files).expect("loads"));
+    let content = GameContent::load(&files).expect("loads").0;
     let world = ascmearc_core::World::new(content, "ceaptun", None).expect("a run");
     let mut game = crate::game::Game::from_world(world, "pip-1".into());
     // Up the road to the inn's row, then along it to the inn.

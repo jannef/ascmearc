@@ -3,6 +3,7 @@
 
 use super::turn::{Known, Perceived, happenings};
 use super::*;
+use crate::test_support::GAME;
 use crate::ui::moments;
 use ascmearc_core::combat::Strike;
 use ascmearc_core::content::ContentFiles;
@@ -221,7 +222,7 @@ fn director(
 
 #[test]
 fn the_director_merges_one_sound_and_staggers_the_others() {
-    let content = crate::test_support::GAME.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
     let step = |who| Happening::new(Trigger::Step).word(Key::Who, who);
     let strike =
@@ -276,7 +277,7 @@ fn the_director_merges_one_sound_and_staggers_the_others() {
 fn a_sound_never_repeats_a_rendering_while_it_has_another() {
     // Each turn two steps, the second in the first's cooldown and so dropped, a hit, and a miss:
     // each sound still goes through its own slots, whatever else the turn plays or drops.
-    let content = crate::test_support::GAME.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
     let of = |id| content.1.get(id).expect("a sound");
     let step = Happening::new(Trigger::Step).word(Key::Who, "other");
@@ -308,7 +309,7 @@ fn a_sound_never_repeats_a_rendering_while_it_has_another() {
 
 #[test]
 fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kinds() {
-    let content = crate::test_support::GAME.clone();
+    let content = GAME.clone();
     let step = Happening::new(Trigger::Step).word(Key::Who, "other");
     let hit = (Happening::new(Trigger::Attack).word(Key::Kind, "melee")).word(Key::Strike, "hit");
     let seen = [
@@ -339,7 +340,7 @@ fn the_turns_cap_keeps_the_highest_priorities_and_reduced_audio_the_loudest_kind
 
 #[test]
 fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
-    let content = crate::test_support::GAME.clone();
+    let content = GAME.clone();
     let settings = AudioSettings::default();
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
@@ -378,7 +379,7 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
     let mut sound = Sound::new(false);
     sound.event(&InputEvent::AudioOpened { rate: 48000 });
     sound.frame(&settings, &delayed, &[], 0.02, false);
-    let world = World::new(delayed.clone(), "arena", None).expect("the arena");
+    let world = World::new(delayed.0.clone(), "arena", None).expect("the arena");
     let mut run = crate::client::watch::Tracked::new(Game::from_world(world, "arena-2".into()));
     run.last_outcome.events = vec![Event::LevelChanged {
         from: "a".into(),
@@ -401,7 +402,7 @@ fn a_shown_turn_plays_through_the_schedule_and_the_next_turn_completes_it() {
     for _ in 0..40 {
         later.extend(sound.frame(&settings, &delayed, &[], 0.02, false).plays);
     }
-    let packed = Packed::of(&delayed);
+    let packed = Packed::of(&delayed.1);
     let groups: Vec<u32> = later.iter().map(|p| p.group).collect();
     assert_eq!(groups, [packed.index("descend").expect("descend")]);
 }
@@ -563,8 +564,8 @@ fn a_patrol_behind_a_door_is_heard_as_core_tells_it_at_three_volumes() {
 fn a_seen_happening_is_placed_and_quieter_away_and_a_heard_one_is_its_volume() {
     // Lightning at 3 cells to the right and at 20 to the left, a pick-up (no place: in the
     // middle), and footsteps heard at each volume: each play's buffer, gain, and pan.
-    let content = crate::test_support::GAME.clone();
-    let lightning = content
+    let content = GAME.clone();
+    let lightning = (content.0)
         .effects()
         .iter()
         .position(|e| e.id == "lightning_bolt");
@@ -621,7 +622,7 @@ fn delay_per_cell_waits_for_each_cell_away_and_reduced_audio_ducks_nothing() {
     let mut files: ContentFiles = ascmearc_assets::files();
     files.insert("data/sounds/map.toml", &map);
     let content = GameContent::load(&files).expect("loads");
-    let lightning = content
+    let lightning = (content.0)
         .effects()
         .iter()
         .position(|e| e.id == "lightning_bolt");
