@@ -290,11 +290,22 @@ pub struct VisualLight {
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
     shown: bool,
     /// What the last pack was made for; `None` before the first.
-    made: Option<(IVec2, UVec2, [bool; 2], bool)>,
+    made: Option<Made>,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
     /// Light that grows, eased in ([`super::rising_light`]).
     easing: Easing,
+}
+
+/// What a pack is made for beside the snapshot: the grid's cells, and all [`VisualLight::pack`]
+/// reads of the settings.
+type Made = (IVec2, UVec2, [bool; 4]);
+
+fn made_for(origin: IVec2, size: UVec2, setup: &Setup) -> Made {
+    let flat = setup.mode == LightMode::Flat;
+    let eases = setup.ease.is_some();
+    let reads = [flat, setup.shadows, setup.glyph_shadows, eases];
+    (origin, size, reads)
 }
 
 /// Red, green, and blue with the UV channel folded in ([`UV_TINT`]).
@@ -558,12 +569,7 @@ impl VisualLight {
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
-        self.made = Some((
-            origin,
-            size,
-            [setup.shadows, setup.glyph_shadows],
-            setup.ease.is_some(),
-        ));
+        self.made = Some(made_for(origin, size, &setup));
     }
 
     /// What of the light this frame says anew ([`LightParams`]): the table's lights with their
@@ -773,15 +779,7 @@ pub fn update(
     let run_changed = watch.changed(game.revision());
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let origin = grid.level_origin - MARGIN;
-    if run_changed
-        || light.made
-            != Some((
-                origin,
-                size,
-                [setup.shadows, setup.glyph_shadows],
-                setup.ease.is_some(),
-            ))
-    {
+    if run_changed || light.made != Some(made_for(origin, size, &setup)) {
         let view = game.world.perception();
         light.pack(&view, &grid.hidden_casters, origin, size, setup);
     }
@@ -1653,6 +1651,30 @@ mod tests {
             light.sample(Vec2::new(1.5, 0.5)).expect("lit").rgb,
             Vec3::splat(2.0)
         );
+    }
+
+    /// The light is packed again when a setting it reads changes, with no turn between: from
+    /// basic light to flat with reduced effects on (every effect the same), the ground the sun
+    /// leaves in shadow is no longer marked for the GPU to shade.
+    #[test]
+    fn another_light_mode_packs_the_light_again() {
+        let world = clear_skies("courtyard");
+        let game = Tracked::new(Game::from_world(world, "light-1".into()));
+        let view = game.world.perception();
+        let mut grid = MapGrid::default();
+        (grid.console).resize(view.width() as u32, view.height() as u32);
+        let (mut light, mut watch) = (VisualLight::default(), Seen::default());
+        let mut marked = |mode| {
+            let setup = Setup {
+                mode,
+                ..Setup::PLAIN
+            };
+            update(&game, &grid, setup, &mut light, &mut watch);
+            let sky = light.packed.sky.as_ref().expect("the sun's light apart");
+            (0..sky.len() / 16).any(|i| words(sky, i)[3] != 0)
+        };
+        assert!(marked(LightMode::Basic));
+        assert!(!marked(LightMode::Flat));
     }
 
     /// The frame carries the light only when it changed: a pack of the same snapshot sends
