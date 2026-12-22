@@ -179,9 +179,7 @@ impl DialogueScreen {
                 let up = press.nav == Nav::Up;
                 let step = if up { cursor::up } else { cursor::down };
                 self.selected = step(self.selected, n);
-                // The topics are the page's last rows.
-                let first = self.scroll.len() - n as i32;
-                self.scroll.show(first + self.selected as i32);
+                self.show_selected();
                 ScreenAction::Stay
             }
             (None, Nav::Enter) if self.selected < n => self.ask(self.selected),
@@ -190,10 +188,20 @@ impl DialogueScreen {
         }
     }
 
-    /// Asks about topic `i`: the screen closes, the rules answer, and the answer reopens it. A
+    /// Scrolls to the selected topic, and returns whether it was shown already.
+    fn show_selected(&mut self) -> bool {
+        // The topics are the page's last rows.
+        let first = self.scroll.len() - self.topics.len() as i32;
+        self.scroll.show(first + self.selected as i32)
+    }
+
+    /// Asks about topic `i`, or only shows it if it was out of sight: the screen closes, the rules answer, and the answer reopens it. A
     /// service paid per thing, with things to pay for, asks first ([`Self::pay_dialog`]).
     fn ask(&mut self, i: usize) -> ScreenAction {
         self.selected = i;
+        if !self.show_selected() {
+            return ScreenAction::Stay;
+        }
         let Some(dir) = self.toward else {
             return ScreenAction::Close;
         };

@@ -195,15 +195,13 @@ impl EquipmentScreen {
         if let Some(c @ 'a'..='z') = press.text {
             let i = usize::from(c as u8 - b'a');
             if i < self.rows.len() {
-                self.cursor = i;
-                return ScreenAction::Open(super::ScreenName::EquipItem);
+                return self.open(i, super::ScreenName::EquipItem);
             }
         }
         if let Some(c @ 'A'..='Z') = press.text {
             let i = usize::from(c as u8 - b'A');
             if self.rows.get(i).is_some_and(|r| r.held.is_some()) {
-                self.cursor = i;
-                return ScreenAction::Open(super::ScreenName::Describe);
+                return self.open(i, super::ScreenName::Describe);
             }
         }
         let own_key = press
@@ -217,13 +215,22 @@ impl EquipmentScreen {
             Nav::Up => self.cursor = cursor::up(self.cursor, rows),
             Nav::Down => self.cursor = cursor::down(self.cursor, rows),
             Nav::Enter if self.rows.is_empty() => return ScreenAction::Close,
-            Nav::Enter => return ScreenAction::Open(super::ScreenName::EquipItem),
+            Nav::Enter => return self.open(self.cursor, super::ScreenName::EquipItem),
             _ => return self.scroll.press(press.nav),
         }
         if matches!(press.nav, Nav::Up | Nav::Down) {
             self.scroll.show(self.cursor as i32);
         }
         ScreenAction::Stay
+    }
+
+    /// Opens `screen` for row `i`, or only shows the row if it was out of sight.
+    fn open(&mut self, i: usize, screen: super::ScreenName) -> ScreenAction {
+        self.cursor = i;
+        match self.scroll.show(i as i32) {
+            true => ScreenAction::Open(screen),
+            false => ScreenAction::Stay,
+        }
     }
 
     pub fn draw(&self, console: &mut Console) {

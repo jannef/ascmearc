@@ -365,3 +365,39 @@ fn every_row_of_a_page_cut_short_is_reached() {
         assert!(missed.is_empty(), "{screen:?} with {keys}: {missed:#?}");
     }
 }
+
+/// A key that acts on a row scrolled out of sight only brings the row back; pressed again, it
+/// acts.
+#[test]
+fn no_key_acts_on_a_row_out_of_sight() {
+    for (screen, scenario, actions, away, key) in [
+        ("summary", "showcase", "", "Down >", "Enter"),
+        ("equipment", "showcase", "wait", ">", "Enter"),
+        ("equipment", "showcase", "wait", ">", "a"),
+        ("dialogue", "ceaptun", "goto:26,24 chat:SE", "<", "Enter"),
+        ("dialogue", "ceaptun", "goto:26,24 chat:SE", "<", "1"),
+    ] {
+        let case = Case {
+            scenario,
+            actions,
+            screen: Some(screen),
+            size: (80, 8),
+            ..BASE
+        };
+        let mut app = start(&case, CONTENT.clone());
+        // The hint line begins with `> <`.
+        let cursor = |app: &App| shown(app).replace("│ > <", "").contains("│ >");
+        let title = |app: &App| shown(app).lines().next().map(str::to_string);
+        let page = title(&app);
+        press_keys(&mut app, away);
+        assert!(!cursor(&app), "{screen}: {}", shown(&app));
+        press_keys(&mut app, key);
+        let back = shown(&app);
+        assert!(
+            cursor(&app) && title(&app) == page,
+            "{screen}, {key}: {back}"
+        );
+        press_keys(&mut app, key);
+        assert_ne!(shown(&app), back, "{screen}, {key}");
+    }
+}

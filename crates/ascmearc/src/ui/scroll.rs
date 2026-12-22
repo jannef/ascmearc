@@ -51,9 +51,12 @@ impl Scroll {
         ScreenAction::Stay
     }
 
-    /// Moves the window no further than it takes to show `row`.
-    pub fn show(&mut self, row: i32) {
-        self.top = self.first().min(row).max(row + 1 - self.room());
+    /// Moves the window no further than it takes to show `row`, and returns whether it was shown
+    /// already: a key that acts on a row out of sight only brings it back.
+    pub fn show(&mut self, row: i32) -> bool {
+        let was = self.first();
+        self.top = (was.min(row).max(row + 1 - self.room())).clamp(0, self.most());
+        self.top == was
     }
 
     /// Fits a page of `len` rows in `room` of them, marks the rows hidden above and below with

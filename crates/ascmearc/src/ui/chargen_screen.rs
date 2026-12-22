@@ -632,6 +632,7 @@ impl SummaryScreen {
             Nav::Back => return ScreenAction::Close,
             Nav::Up => self.selected = cursor::up(self.selected, rows),
             Nav::Down => self.selected = cursor::down(self.selected, rows),
+            Nav::Enter if !self.scroll.show(self.selected as i32) => {}
             Nav::Enter => match SUMMARY_ROWS[self.selected].1 {
                 Row::Step(step) => return ScreenAction::Return(step.screen()),
                 Row::Sign => return ScreenAction::Return(ScreenName::Sign),
