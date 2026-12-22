@@ -99,6 +99,24 @@ fn near_the_player_a_rest_goes_turn_by_turn() {
 }
 
 #[test]
+fn whoever_took_coarse_turns_is_ready_to_act_once_the_rest_stops() {
+    // A sleeper and an ally beside the player pay for a stride's waits at once.
+    let mut w = scene("#####\n#@r.#\n#...#\n#####")
+        .legend('r', "creature = \"stride_rat\"")
+        .file("data/creatures/stride.toml", CREATURES)
+        .world();
+    let asleep = w.content.status_id("asleep").expect("asleep");
+    w.afflict(RAT, asleep, 1, None, &mut Vec::new());
+    run(&mut w, "ally:wolf rest:6s");
+    let owed: Vec<i64> = (w.state.actors.values())
+        .filter(|a| a.id != w.state.player)
+        .map(|a| -a.energy - w.price_of(a.id, crate::content::ActionKind::Wait))
+        .collect();
+    assert_eq!(owed.len(), 2);
+    assert!(owed.iter().all(|&o| o <= 0), "beyond a wait: {owed:?}");
+}
+
+#[test]
 fn coarse_turns_replay() {
     let mut a = hall("far");
     let mut replay = Replay::new(&a);
