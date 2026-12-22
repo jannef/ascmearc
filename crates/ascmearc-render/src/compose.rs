@@ -11,6 +11,7 @@ use super::cell_facts::{self, LightFacts, Plane};
 use super::gpu::Gpu;
 use super::pipelines::{LIGHT_FORMAT, MODS_FORMAT, Pipelines};
 use super::store::{Rows, Texels, Uniform};
+use super::{BLACK, attachment, begin, cover};
 use ascmearc_engine::{Light, LightMode, LightParams, MAX_LIGHTS};
 use wgpu::{BindGroup, BindingResource};
 
@@ -209,13 +210,8 @@ impl Compose {
             ("light taken", &self.taken, &pipelines.compose_sky, compose),
         ];
         for (label, target, pipeline, group) in passes {
-            let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                label: Some(label),
-                color_attachments: &[Some(super::attachment(&target.view))],
-                ..Default::default()
-            });
-            pass.set_bind_group(0, frame, &[]);
-            super::cover(&mut pass, pipeline, group);
+            let mut pass = begin(encoder, label, attachment(&target.view, BLACK), frame);
+            cover(&mut pass, pipeline, group);
         }
         true
     }
