@@ -93,8 +93,8 @@ pipe_not_yours = { text = "Yskit ja köhit: piippu on {smoker:counted_gen} nauti
 pipe_wants_full_belly = { text = "Piippu vaatii ensin täyden vatsan.", of = "c9d29f" }
 potion_shatters = { text = "Pullo särkyy; juoma imeytyy maahan.", of = "1a7f22" }
 profane_takes_you = { text = "Epäpyhä vie sinut, eikä sinusta jää mitään jäljelle...", of = "b3cf7d" }
-put_out_pipe = { text = "Sammutat piippusi; poltit {time:bare}.", of = "3e6807" }
-put_out_pipe_came = { text = "{came:bare}; sammutat piippusi. Poltit {time:bare}.", of = "252a47" }
+put_out_pipe = { text = "Sammutat piippusi; poltit {time:gen}.", of = "3e6807" }
+put_out_pipe_came = { text = "{came:bare}; sammutat piippusi. Poltit {time:gen}.", of = "252a47" }
 rotten_no_mind = { by = "what.number", one = "{what:Nom} oli pilaantunut, mutta vatsasi ei välitä.", other = "{what:Nom} olivat pilaantuneet, mutta vatsasi ei välitä.", of = "765b0d" }
 smoke_done = { text = "Poltat piippusi loppuun ja tunnet olosi ihanan levolliseksi.", of = "ea4fbc" }
 starve = { text = "Nääntyt nälkään...", of = "1e60cd" }

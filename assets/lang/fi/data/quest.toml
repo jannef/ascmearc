@@ -52,13 +52,13 @@ says = { text = "Ennen ku lähdet, lapsi: ota tää. Se on parannusjuomaa, Mynst
 name = { text = "Rottia hautakummuissa", of = "b96791" }
 offer = { text = "Rotat ovat ensimmäisiä, jotka tulevat Cealdhlāwista joka kevät, ja paimenet kantavat ne ovelleni. Ole hyvä ja mene alas kumpuun, tietä itään Hlāwdūnissa, ja surmaa viisi. Kaupunki vastaa kuluista.", of = "c81c42" }
 accept = { text = "Mainiota. Tietä itään, se suuri kumpu. Viisi rottaa, ja varo, mitä muuta siellä alhaalla on.", of = "5970e2" }
-reminder = { text = "Viis rottaa Cealdhlāwista. Kumpu on tietä itään, nummilla.", of = "95a75b" }
+reminder = { text = "Viisi rottaa Cealdhlāwista. Kumpu on tietä itään, nummilla.", of = "95a75b" }
 done = { text = "Viisi vähemmän. Paimenet keksivät jotakin muuta, mistä huutaa. Kaupungin rahat, kuten luvattiin.", of = "c2e292" }
 
 [barrow_rats.variant.skeletal]
 offer = { text = "Kaltaisesi pitävät eläinten puolta, tiedän sen, joten en lähetä sinua elävien rottien perään. Mutta osa nousee Cealdhlāwista kuolleina ja silti kävellen, paljasta luuta. Ole hyvä ja mene kumpuun, tietä itään Hlāwdūnissa, ja saata viisi lepoon. Kaupunki vastaa kuluista.", of = "3596ee" }
 accept = { text = "Mainiota. Tietä itään, se suuri kumpu. Viisi kuollutta; elävät saat jättää rauhaan.", of = "4a7684" }
-reminder = { text = "Viis luurankorottaa Cealdhlāwista. Kumpu on tietä itään, nummilla.", of = "52519c" }
+reminder = { text = "Viisi luurankorottaa Cealdhlāwista. Kumpu on tietä itään, nummilla.", of = "52519c" }
 done = { text = "Viisi saatettu lepoon. Paimenillakin menee raja rottaan, joka ei pysy kuolleena. Kaupungin rahat, kuten luvattiin.", of = "895905" }
 
 [barrow_heart]
@@ -95,9 +95,9 @@ where = { text = "Se on Fyrdelfin kahdennellatoista, alimmalla tasolla.", of = "
 
 [gnome_letter]
 name = { text = "Kirje syvyyksiin", of = "cc7445" }
-offer = { text = "Nyt kun lohikäärme on kuollut, kaivoksissa voidaan jälleen kaivaa, ja kivet kaipaavat hiojaa. Kauppiaat kuiskivat syvägnomeista, harmaasta kansasta, joka hioo jalokiviä taidolla, jota kenelläkään täällä ylhäällä ei ole, kaupungissa Syvätien pohjalla. Veisittekö tämän kirjeen sille, joka puhuu heidän puolestaan? Siinä ehdotetaan kauppaa, mitä kohteliaimmin.", of = "b1afa1" }
+offer = { text = "Nyt kun lohikäärme on kuollut, kaivoksissa voidaan jälleen kaivaa, ja kivet kaipaavat hiojaa. Kauppiaat kuiskivat syvämaahisista, harmaasta kansasta, joka hioo jalokiviä taidolla, jota kenelläkään täällä ylhäällä ei ole, kaupungissa Syvätien pohjalla. Veisittekö tämän kirjeen sille, joka puhuu heidän puolestaan? Siinä ehdotetaan kauppaa, mitä kohteliaimmin.", of = "b1afa1" }
 accept = { text = "Erinomaista. Syvätie on Dēopgang: portaat, jotka on hakattu Grægweallin juureen, kaukana lounaassa Lindwudun takana. Yksitoista tasoa alas, kuulemani mukaan. Pitäkää sinetti ehjänä, olkaa niin hyvä.", of = "086340" }
-reminder = { text = "Kirjeeni sille, joka puhuu syvägnomien puolesta, Dēopgangin pohjalla.", of = "d8c052" }
+reminder = { text = "Kirjeeni sille, joka puhuu syvämaahisten puolesta, Dēopgangin pohjalla.", of = "d8c052" }
 # Said by Peran, who is handed the letter: Karelian.
 done = { text = "Kirje? Ylhäält? No jopas. Faktori Wulfrun, ja sinetti kans. Kauppaa, se sannoo, oikein kohteliaast. Käräjät halluu märehtiä sitä. Tässä, miun kultaine, alastulost. Reilu kivi se o, Gimmwīcis hiottu.", of = "23f401" }
 where = { text = "Dēopgangin portaat on hakattu Grægweallin juureen, kaukana lounaassa Lindwudun takana. Gimmwīc on sen pohjalla.", of = "54099f" }
@@ -191,7 +191,7 @@ betray = { text = "Ah. Mietinkin, olitko lukenut koko sopimuksen. Tule sitten.",
 
 [the_wizards_quarrel.side.aelfswith]
 offer = { text = "Ordgar lähetti sinut. Tietenkin hän lähetti; hän ei kiipeä mihinkään. Tässä parempi tarjous. Asetu minun puolelleni, hoida ne kaksi muuta, niin opetan sinulle enemmän kuin hän osaa. No?", of = "b503c2" }
-join = { text = "Hyvä. Ja nopeasti. Ordgar kuulee tästä ennen sadetta, ja niin kuulee Sigericin. Mene ja hoida heidät.", of = "25f63d" }
+join = { text = "Hyvä. Ja nopeasti. Ordgar kuulee tästä ennen sadetta, ja niin kuulee Sigerickin. Mene ja hoida heidät.", of = "25f63d" }
 refuse = { text = "Sitten olet säätä, ja säästä minä huolehdin.", of = "b2e842" }
 
 [the_wizards_quarrel.side.sigeric]
@@ -259,5 +259,5 @@ name = { text = "Käräjien vastaus", of = "b80cc2" }
 offer = { text = "Käräjät o istunt siun Faktoris kirjeen pääl, miun kultaine, ja istunt kauvan. Tässä meijän vastaus, sinetöity kunnol. Kanna se takasi ylös hänel, kannatko? Kivi säkist, reilut painot, eikä pinnalaisii Syvätietä alas, ellei kutsuta.", of = "7e281a" }
 accept = { text = "Elä anna sen kastuu. Muste valuu, ja mihi myö sit jäähää? Ja elä mäne takasi Syvätietä ylös, miun kultaine. Ota Skeul Hir, meijän vanha pitkä porras. Aika kiipeemine se o, mut se tulloo ulos Lytelscræfis, vuoren juurel. Paljo nopiampi.", of = "b998c8" }
 reminder = { text = "Meijän vastaus mänöö ylös siun Faktori Wulfrunil, markkinakaupunkii. Jokkuna käy. Ei liian jokkuna, kuule.", of = "3edad1" }
-done = { text = "Gnomeilta? Sinetöity granaatilla, ajatella. Reilut painot, kivi säkistä, ei vieraita kutsumatta... Voin hyväksyä sen joka sanaa myöten. Kaupunki on teille velkaa, ja niin olen minäkin. Olkaa hyvä.", of = "592ac7" }
+done = { text = "Maahisilta? Sinetöity granaatilla, ajatella. Reilut painot, kivi säkistä, ei vieraita kutsumatta... Voin hyväksyä sen joka sanaa myöten. Kaupunki on teille velkaa, ja niin olen minäkin. Olkaa hyvä.", of = "592ac7" }
 where = { text = "Faktori Wulfrunil o konttoris Cēaptūnis.", of = "771a51" }

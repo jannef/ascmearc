@@ -15,7 +15,7 @@ the_ash_stayed = { text = "Menit Beorggeatin yli sormus nyörissä kaulallasi, j
 [ascmearc.after]
 a_better_duke = { text = "Vuorten takaiset kaupungit kuulivat, mitä olit tehnyt, ja aikanaan niiden neuvosto lähetti sormuksen sinulle kruunun kera. Olit Ascmearcin ensimmäinen herttua miesmuistiin, ja aioit olla parempi.", of = "5e7e8f" }
 sold_and_stolen_back = { text = "Myit sormuksen sille, joka oli maksanut siitä, ja varastit sen sitten takaisin, koska herttuakunta on arvokkaampi kuin kukkaro.", of = "4ed908" }
-a_duke_again = { text = "Palasit keväällä vuorten yli palkattujen miekkojen ja sormus sormessasi, ja Ascmearcilla oli taas herttua. Ei se siitä paremmaksi tullut.", of = "b775d2" }
+a_duke_again = { text = "Palasit keväällä vuorten yli palkattujen miekkojen kanssa, sormus sormessasi, ja Ascmearcilla oli taas herttua. Ei se siitä paremmaksi tullut.", of = "b775d2" }
 a_great_many_drinks = { text = "Tulit alas alangoille Ascmearcin herttuoiden sormus mukanasi ja huomasit, että hyvin moni halusi tarjota sinulle juoman ja muutama ostaa sen. Annoit heidän tehdä ensimmäisen.", of = "524e0d" }
 never_two_nights = { text = "Herttuan palvelijat löysivät jälkesi ennen kevättä. Et ole sen jälkeen nukkunut kahta yötä saman katon alla etkä koskaan voi; mutta sormus on sinun, ja niin on tiekin.", of = "ad6b2c" }
 not_in_your_room = { text = "Herttuan palvelijat tulivat lopulta hakemaan sinua alankojen majatalosta eräänä sateisena yönä. Et ollut huoneessasi. Et ole koskaan.", of = "6fe44e" }

@@ -118,7 +118,7 @@ hall = { word = "sali/5", forms = { loc = "ine" } }
 hills = "mäki|maa/18"
 ice = "jää/18"
 lake = { word = "syvä/10 vesi/27", forms = { loc = "ine" } }
-lava = { word = "laava/10", forms = { loc = "ine" } }
+lava = { word = "laava/9", forms = { loc = "ine" } }
 leafing_bush = { word = "lehteen puhjennut/47 pensas/41", forms = { loc = "ine" } }
 leafing_tree = { word = "hiirenkorvalle puhjennut/47 puu/18", forms = { loc = "ine" } }
 makeshift_anvil = "kyhätty/1*C alasin/33"

@@ -16,6 +16,7 @@ use crate::input::Bindings;
 use crate::settings::{Settings, SettingsStore};
 use crate::{game, graveyard, logging, paths, settings, ui};
 use ascmearc_core::content::Content;
+use ascmearc_core::lang::Arg;
 use std::sync::Arc;
 
 /// The start failed, and the player was told why: the binary exits with an error.
@@ -149,13 +150,16 @@ impl Prepared {
         // The UI's words come from the content too (`ui/text.rs`), in the language chosen.
         ui::text::use_content(self.content.clone());
         ui::text::use_language(&self.settings.language);
+        // Settings that could not be read turn no mods on, so there is never a notice of both.
+        let unread = (self.settings_store.notice.as_ref())
+            .map(|(text, file)| ui::text::ui_with(*text, &[("file", Arg::text(file.as_str()))]));
         let start = Start {
             content: self.content,
             settings_store: self.settings_store,
             settings: self.settings,
             bindings: self.bindings,
             graveyard,
-            notice: self.notice,
+            notice: unread.or(self.notice),
             run: self.run,
         };
         Client::new(args, start)
