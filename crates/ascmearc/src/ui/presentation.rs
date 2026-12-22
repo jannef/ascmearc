@@ -398,6 +398,13 @@ impl MapPresentation {
             &mut self.missiles,
             &mut m.missiles,
         );
+        held::hold_things(
+            &mut self.grid,
+            &game.world.perception(),
+            &self.missiles,
+            &self.dying,
+            visual.seconds,
+        );
         spells::track(
             game,
             looks,
@@ -424,7 +431,6 @@ impl MapPresentation {
             console,
             layout,
             &self.motion,
-            &self.missiles,
             &self.spells,
             &self.dying,
             mode,
@@ -520,7 +526,6 @@ impl MapPresentation {
             visual,
             effects,
             &self.bursts,
-            &self.missiles,
             placer,
             emitters,
             &mut m.sources,
