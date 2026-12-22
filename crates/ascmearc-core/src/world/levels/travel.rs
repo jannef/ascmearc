@@ -381,7 +381,6 @@ impl World {
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
-        let new = !self.state.levels.contains_key(to) && self.state.endless.pays(&self.content, to);
         // A level not yet made is made only once it is sure to have somewhere to arrive (a
         // staircase, maybe a revealed hidden location's, or a start): a failed travel is a
         // pure refusal, nothing made and nothing drawn.
@@ -437,9 +436,6 @@ impl World {
         // chunk's (`place.rs`).
         let place = self.place_at(arrival).to_owned();
         self.reach(&place);
-        if new {
-            self.discover_level(&place);
-        }
         // Floors the player was not on stay frozen: what comes, comes from now on.
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).

@@ -25,6 +25,7 @@
 //! ([`StrayPool::All`]), or only what lives in its populations ([`StrayPool::Populations`]).
 
 use super::creature::{CreatureDef, CreatureId};
+use super::experience::MAX_LEVEL;
 use super::table::Ref;
 use crate::time::Duration;
 use serde::Deserialize;
@@ -81,6 +82,12 @@ impl DangerRule {
             }
         };
         u8::try_from(danger.min(MAX_DANGER.into())).unwrap_or(MAX_DANGER)
+    }
+
+    /// Every danger level `depth` may stand at, over the player's levels where it grows with them.
+    pub fn dangers(self, depth: u32) -> impl Iterator<Item = u8> {
+        let top = if self.scales() { MAX_LEVEL } else { 1 };
+        (1..=top).map(move |level| self.at(depth, level))
     }
 
     /// The danger of floor `depth` as it keeps rising, with no cap: an endless branch's

@@ -379,7 +379,7 @@ pub struct WorldState {
     pub(crate) encounter: Option<levels::encounter::Pending>,
     /// The parting the player must answer before anything else (`world/people/quarrel.rs`).
     pub(crate) parting: Option<people::quarrel::Parting>,
-    /// The endless branches' floors made and depths reached (`world/levels/endless.rs`).
+    /// The endless branches' floors made (`world/levels/endless.rs`).
     pub(crate) endless: levels::endless::EndlessFloors,
     /// The Pits' records by their integers (`world/levels/pit.rs`).
     pub(crate) pits: BTreeMap<u32, levels::pit::Pit>,
@@ -1108,6 +1108,9 @@ impl World {
         if on_surface {
             world.arrive_on_surface(place.as_deref())?;
         }
+        // Where a run starts is no arrival: known, and never paid.
+        let start = world.place_at(world.player_pos()).to_owned();
+        world.state.quests.arrive(&world.content, &start);
         if let Some(lineage) = lineage {
             world.be_born_of(&lineage.template);
         }

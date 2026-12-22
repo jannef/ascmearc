@@ -563,11 +563,8 @@ fn a_reach_quest_needs_its_prerequisite_and_counts_where_the_player_has_been() {
 
     // Having been there before taking it up counts too.
     let mut w = world_on(YARD);
-    run(&mut w, "move:SE move:E*3 descend ascend");
+    run(&mut w, "move:SE move:E*3 descend ascend quest_done:pups");
     put_player(&mut w, Pos::new(2, 1));
-    w.state.quests =
-        crate::test_support::quests(r#"{"records": {"pups": {"stage": "done", "completed": 1}}}"#);
-    w.state.quests.rebuild(&w.content);
     take(&mut w, Dir::W, "cellar");
     assert_eq!(
         last(&w, 1),
