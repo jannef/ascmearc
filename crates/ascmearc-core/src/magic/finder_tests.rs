@@ -145,18 +145,16 @@ fn a_finders_rarity_turns_a_normal_find_magic() {
     assert_ne!(make(&quality(100)).rarity(), Rarity::Normal);
 }
 #[test]
-fn the_wealth_talents_are_the_finders_coins_and_gems() {
+fn the_wealth_talents_are_the_finders_gems_and_rarity() {
     let talents = TalentMods {
         fortune: FortuneMods {
             loot_magic_percent: 50,
-            coin_find_percent: 30,
             gem_find_percent: 150,
             ..FortuneMods::default()
         },
         ..TalentMods::default()
     };
     let expected = Finder {
-        coins: 30,
         gems: 150,
         ..quality(0).with_rarity(50)
     };

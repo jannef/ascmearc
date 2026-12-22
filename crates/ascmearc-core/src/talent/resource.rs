@@ -1,5 +1,5 @@
-//! The resource talents: what a talent does to the holder's alternative resources: which it
-//! holds and how they build, fill, start, and change over time. [`ResourceEffect`] is the data (a
+//! The resource talents: what a talent does to the holder's alternative resources: how they
+//! build, fill, start, and change over time. [`ResourceEffect`] is the data (a
 //! talent's `[[effect]]` of one of [`ResourceEffect::KINDS`]), [`ResourceMods`] the sum every rule
 //! reads (`TalentMods::resource`). A new effect of the area is a variant here, its field and its
 //! arm in [`ResourceMods::add`] here, its wiki text in
@@ -36,16 +36,12 @@ pub enum ResourceEffect {
         resource: Ref<ResourceDef>,
         value: i32,
     },
-    /// It holds alternative resource `resource` from the moment it has the
-    /// talent, for good.
-    GrantsResource { resource: Ref<ResourceDef> },
 }
 
 impl ResourceEffect {
     /// The `kind`s of the data that are effects of the area, one a variant (`TalentEffect`'s
     /// deserializer hands these to [`ResourceEffect`]).
-    pub const KINDS: [&'static str; 5] = [
-        "grants_resource",
+    pub const KINDS: [&'static str; 4] = [
         "resource_build",
         "resource_max",
         "resource_rate",
@@ -67,8 +63,6 @@ pub struct ResourceMods {
     /// How much faster a resource changes over time, in percent: `(resource, percent)` (Inner
     /// calm's).
     pub resource_rate: Vec<(ResourceId, i32)>,
-    /// The alternative resources its talents grant it, in the order first named.
-    pub grants: Vec<ResourceId>,
 }
 
 impl ResourceMods {
@@ -90,11 +84,6 @@ impl ResourceMods {
             }
             ResourceEffect::ResourceRate { resource, value } => {
                 self.resource_rate.push((resource.id(), value));
-            }
-            ResourceEffect::GrantsResource { resource } => {
-                if !self.grants.contains(&resource.id()) {
-                    self.grants.push(resource.id());
-                }
             }
         }
     }
