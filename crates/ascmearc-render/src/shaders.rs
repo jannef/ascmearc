@@ -144,7 +144,7 @@ pub(super) fn solid() -> String {
     join(&[FRAME, FULLSCREEN, FACTS, NOISE, SOLID])
 }
 
-/// The glow: `vertex` and `fragment`.
+/// The glow: `vertex`, `halo`, and `glints`.
 pub(super) fn glow() -> String {
     join(&[FRAME, FACTS, SIGHT, ATLAS, GLOW])
 }
@@ -222,6 +222,7 @@ pub(crate) mod tests {
             let wanted: &[&str] = match name {
                 "console" => &["fullscreen", "fragment", "sheen_vertex", "sheen_fragment"],
                 "tint" | "frost" => &["fullscreen", "fragment"],
+                "glow" => &["vertex", "halo", "glints"],
                 "bloom" => &[
                     "fullscreen",
                     "bright",
@@ -454,7 +455,7 @@ pub(crate) mod tests {
                 "Look",
                 bytes::glyph_look(&GlyphLook::default()),
             ),
-            (&glow, "GlowParams", bytes::glow(&GlowParams::default(), 0)),
+            (&glow, "GlowParams", bytes::glow(&GlowParams::default())),
             (&tint, "TintParams", bytes::tint(&none)),
             (
                 &bloom,

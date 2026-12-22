@@ -17,7 +17,7 @@
 //! built again for dynamic light, with `lighting.wgsl`'s `REAL_LIGHTS` set
 //! ([`Scenes::console_dynamic`], [`Scenes::glyphs_dynamic`], [`Scenes::particles_dynamic`]).
 
-use super::bytes::{GLOW_VERTEX, GLYPH_INSTANCE};
+use super::bytes::{GLOW_INSTANCE, GLYPH_INSTANCE};
 use super::shaders;
 use std::cell::OnceCell;
 use wgpu::{
@@ -77,7 +77,9 @@ pub(super) struct Scenes {
     pub glyphs: Scene,
     /// The free glyphs with dynamic light.
     pub glyphs_dynamic: Scene,
-    pub glow: Scene,
+    /// The glow's halos under the free glyphs, and its glints over them.
+    pub halos: Scene,
+    pub glints: Scene,
     pub particles: Scene,
     /// The particles with dynamic light.
     pub particles_dynamic: Scene,
@@ -312,7 +314,7 @@ pub(super) const GLYPHS_ENTRIES: &[BindGroupLayoutEntry] = &[
 
 /// `glow.wgsl`.
 pub(super) const GLOW_ENTRIES: &[BindGroupLayoutEntry] =
-    &[uniform(0, F), filtered(1, F), sampler(2, F), rows(9, F)];
+    &[uniform(0, VF), filtered(1, F), sampler(2, F), rows(9, F)];
 
 /// `particles.wgsl` with `lighting.wgsl`: a particle is placed and lit in the vertex stage, and
 /// kept off the walls by the solid field.
@@ -531,22 +533,21 @@ impl Scenes {
             scene_with(label, layer, module, entries, buffers, topology, &[])
         };
 
-        const GLOW_ATTRIBUTES: [wgpu::VertexAttribute; 5] = wgpu::vertex_attr_array![
-            0 => Float32x2, 1 => Float32x2, 2 => Float32x4, 3 => Float32x4, 4 => Float32,
+        const GLOW_ATTRIBUTES: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![
+            0 => Float32x2, 1 => Float32x4, 2 => Float32x4, 3 => Uint32,
         ];
         const SHINY_ATTRIBUTES: [wgpu::VertexAttribute; 1] =
             wgpu::vertex_attr_array![0 => Uint16x4];
-        let vertices = |stride: usize, step_mode, attributes: &'static _| {
+        let instances = |stride: usize, attributes: &'static _| {
             [Some(wgpu::VertexBufferLayout {
                 array_stride: stride as u64,
-                step_mode,
+                step_mode: wgpu::VertexStepMode::Instance,
                 attributes,
             })]
         };
-        let (each_vertex, each_instance) =
-            (wgpu::VertexStepMode::Vertex, wgpu::VertexStepMode::Instance);
-        let glyph_vertices = vertices(GLYPH_INSTANCE, each_instance, &GLYPH_ATTRIBUTES);
-        let shiny = vertices(8, each_instance, &SHINY_ATTRIBUTES);
+        let glyph_instances = instances(GLYPH_INSTANCE, &GLYPH_ATTRIBUTES);
+        let glow_instances = instances(GLOW_INSTANCE, &GLOW_ATTRIBUTES);
+        let shiny = instances(8, &SHINY_ATTRIBUTES);
 
         let SceneModules {
             console: console_module,
@@ -593,7 +594,7 @@ impl Scenes {
                 layouts.glyphs,
                 glyphs_module,
                 QUADS,
-                &glyph_vertices,
+                &glyph_instances,
                 strip,
             ),
             glyphs_dynamic: scene_with(
@@ -601,17 +602,25 @@ impl Scenes {
                 layouts.glyphs,
                 glyphs_module,
                 QUADS,
-                &glyph_vertices,
+                &glyph_instances,
                 strip,
                 dynamic,
             ),
-            glow: scene(
-                "glow",
+            halos: scene(
+                "glow halos",
                 layouts.glow,
                 glow_module,
-                QUADS,
-                &vertices(GLOW_VERTEX, each_vertex, &GLOW_ATTRIBUTES),
-                LIST,
+                ["vertex", "halo"],
+                &glow_instances,
+                strip,
+            ),
+            glints: scene(
+                "glow glints",
+                layouts.glow,
+                glow_module,
+                ["vertex", "glints"],
+                &glow_instances,
+                strip,
             ),
             // No vertex buffer: a particle is an instance of one quad, made in the shader, as
             // a strip of four vertices (most instances are of no particle alive, and cost
@@ -645,7 +654,7 @@ impl Scenes {
         }
     }
 
-    fn all(&self) -> [&Scene; 11] {
+    fn all(&self) -> [&Scene; 12] {
         let Self {
             console,
             console_dynamic,
@@ -654,7 +663,8 @@ impl Scenes {
             sheens_dynamic,
             glyphs,
             glyphs_dynamic,
-            glow,
+            halos,
+            glints,
             particles,
             particles_dynamic,
             tint,
@@ -667,7 +677,8 @@ impl Scenes {
             sheens_dynamic,
             glyphs,
             glyphs_dynamic,
-            glow,
+            halos,
+            glints,
             particles,
             particles_dynamic,
             tint,
