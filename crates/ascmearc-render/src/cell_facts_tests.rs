@@ -35,7 +35,7 @@ fn facts() {
         put4(cell_bg(d));
         put(f32(cell_anim(d))); put(f32(cell_phase(d))); put(cell_glow(d)); put(cell_haze(d));
         put4(vec4<f32>(vec4(cell_snow(d), cell_glyph_noise(d), u32(cell_petals(d)))));
-        put(f32(cell_bg_noise(d)));
+        put(f32(cell_bg_noise(d))); put(cell_trodden(d));
         put(f32(light_flags(c))); put(light_saturation(c)); put(f32(light_field(c)));
         let reach = light_reach(c);
         put4(vec4<f32>(reach));
@@ -103,7 +103,7 @@ fn fixture() -> Fixture {
             fg: bytes(4, 0),
             bg: bytes(4, 4),
             anims: bytes(4, 0),
-            ground: bytes(4, 0),
+            ground: bytes(8, 0),
             shiny: Vec::new(),
         },
         light: Light {
@@ -154,6 +154,7 @@ fn the_facts_are_laid_out_as_their_wgsl_twins() {
         ("bg", offset_of!(DrawFacts, bg)),
         ("anim", offset_of!(DrawFacts, anim)),
         ("ground", offset_of!(DrawFacts, ground)),
+        ("tread", offset_of!(DrawFacts, tread)),
     ];
     twin("DrawFacts", &draw, size_of::<DrawFacts>());
     let light = [
@@ -202,12 +203,17 @@ fn each_fact_is_packed_where_the_shader_reads_it() {
         assert_eq!(at(cell.ground, "SNOW_MODE_SHIFT", "BYTE"), b(1));
         assert_eq!(at(cell.ground, "GLYPH_NOISE_SHIFT", "BYTE"), b(2));
         assert_eq!(at(cell.ground, "BG_NOISE_SHIFT", "BYTE"), b(3));
+        assert_eq!(cell.tread, b(4) | b(5) << 8 | b(6) << 16 | b(7) << 24);
     }
     let no_ground = Cells {
         ground: Vec::new(),
         ..f.cells
     };
-    assert!(draw(&no_ground).iter().all(|cell| cell.ground == 0));
+    assert!(
+        draw(&no_ground)
+            .iter()
+            .all(|c| (c.ground, c.tread) == (0, 0))
+    );
 
     let facts = super::light(f.light.cells.as_ref().expect("cells"), 2);
     for (c, cell) in facts.iter().enumerate() {
@@ -259,7 +265,7 @@ fn expected(c: usize) -> Vec<f32> {
     out.extend(colour(4).chain([b(7) / 255.0]));
     out.extend([b(0), b(1), b(2) / 255.0, b(3) / 255.0]);
     let [noise_glyph, petals] = [byte(c, 2) & 0x7f, byte(c, 2) >> 7].map(f32::from);
-    out.extend([b(0), b(1), noise_glyph, petals, b(3)]);
+    out.extend([b(0), b(1), noise_glyph, petals, b(3), b(4) / 255.0]);
     out.extend([b(0), b(1) / 255.0, b(2) + 256.0 * b(3)]);
     out.extend(REACH[c].map(|w| w as f32));
     out.extend(shares);

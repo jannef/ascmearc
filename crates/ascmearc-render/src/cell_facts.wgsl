@@ -20,6 +20,8 @@ struct DrawFacts {
     // The snow's depth and what it does to the glyph, then the glyph's and the background's
     // noise profile plus one, the glyph's with `PETALS`.
     ground: u32,
+    // How far the snow is packed, unorm in the low byte; the rest none.
+    tread: u32,
 }
 
 struct DrawPlane {
@@ -183,6 +185,11 @@ fn cell_haze(d: DrawFacts) -> f32 {
 // The snow's depth in 2 mm, and what it does to the glyph (`Cells::ground`).
 fn cell_snow(d: DrawFacts) -> vec2<u32> {
     return vec2(d.ground & BYTE, (d.ground >> SNOW_MODE_SHIFT) & BYTE);
+}
+
+// How far the snow is packed, from as it fell (0) to trodden firm (1).
+fn cell_trodden(d: DrawFacts) -> f32 {
+    return f32(d.tread & BYTE) / 255.0;
 }
 
 // The glyph's noise profile plus one (0 none), whether it is petals', and the background's.

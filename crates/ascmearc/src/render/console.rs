@@ -95,7 +95,7 @@ pub struct Console {
     /// ([`Console::set_shine`]).
     shine: Vec<[u8; 2]>,
     /// Per cell, the ground on it ([`Console::set_ground`]).
-    ground: Vec<[u8; 4]>,
+    ground: Vec<[u8; 8]>,
     /// The panels drawn since the last clear, `(x, y, w, h)` with their frame, in order: a line
     /// printed inside the last one that holds it must stop before its right frame.
     panels: Vec<(i32, i32, i32, i32)>,
@@ -150,7 +150,7 @@ impl Console {
     }
 
     /// Per cell, the ground on it ([`Console::set_ground`]), parallel to [`Console::cells`].
-    pub fn ground(&self) -> &[[u8; 4]] {
+    pub fn ground(&self) -> &[[u8; 8]] {
         &self.ground
     }
 
@@ -164,7 +164,7 @@ impl Console {
             self.blur = vec![0; (cols * rows) as usize];
             self.tilted = vec![false; (cols * rows) as usize];
             self.shine = vec![[0; 2]; (cols * rows) as usize];
-            self.ground = vec![[0; 4]; (cols * rows) as usize];
+            self.ground = vec![[0; 8]; (cols * rows) as usize];
             self.dirty = true;
         }
     }
@@ -177,7 +177,7 @@ impl Console {
         self.blur.fill(0);
         self.tilted.fill(false);
         self.shine.fill([0; 2]);
-        self.ground.fill([0; 4]);
+        self.ground.fill([0; 8]);
         self.panels.clear();
         self.glass.clear();
         self.overflows.clear();
@@ -273,7 +273,7 @@ impl Console {
             self.blur[i] = 0;
             self.tilted[i] = false;
             self.shine[i] = [0; 2];
-            self.ground[i] = [0; 4];
+            self.ground[i] = [0; 8];
             self.dirty = true;
         }
     }
@@ -336,8 +336,9 @@ impl Console {
     }
 
     /// The ground on the cell at `(x, y)` as the host draws it (`frontend::Cells::ground`): its
-    /// snow (`ui/snow.rs`) and its colours' noise profiles; a new cell has none.
-    pub fn set_ground(&mut self, x: i32, y: i32, ground: [u8; 4]) {
+    /// snow (`ui/snow.rs`), its colours' noise profiles, and how far its snow is packed; a new cell
+    /// has none.
+    pub fn set_ground(&mut self, x: i32, y: i32, ground: [u8; 8]) {
         if let Some(i) = self.index(x, y)
             && self.ground[i] != ground
         {

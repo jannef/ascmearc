@@ -160,7 +160,7 @@ impl World {
             return;
         };
         // The fire melts the snow there (`snow.rs`).
-        self.mark_snow(p);
+        self.clear_snow(p);
         self.set_terrain(p, burn.burning);
         let blaze = Blaze { from, lit: at };
         let due = blaze.due(&self.content);

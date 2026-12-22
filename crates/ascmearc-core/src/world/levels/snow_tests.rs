@@ -8,7 +8,7 @@ use crate::content::{Content, ContentFiles, Trait};
 use crate::geom::Pos;
 use crate::ice::{TICK, season_start, tick_moment};
 use crate::skills::{SkillId, Trained};
-use crate::snow::{Cover, Pack, falls};
+use crate::snow::{Cover, Mark, Pack, falls};
 use crate::test_support::{chunked_world, run};
 use crate::time::{DAY, GameTime, HOUR, MONTH, YEAR};
 use crate::weather::snowfall;
@@ -72,6 +72,8 @@ heavy = 600
 fresh = 100
 settled = 350
 settle = 1
+packed = 450
+tread = 40
 melt = 3000
 buries = 3
 color = "#e8eef4"
@@ -363,17 +365,30 @@ fn a_feature_holds_the_snow_of_the_ground_it_stands_on() {
 }
 
 #[test]
-fn a_step_into_the_snow_leaves_a_footprint() {
+fn each_step_compacts_the_snow_and_never_clears_it() {
     let mut w = field();
-    run(&mut w, "move:E");
-    assert_eq!(w.state.player().pos, GRASS);
-    let marks = &w.state.current().snow_marks;
-    assert_eq!(marks.keys().copied().collect::<Vec<_>>(), vec![GRASS]);
-    // It holds only the snow since (at most an hour of heavy snow: 6 mm as it falls), the
-    // field beside it all of it.
-    let view = w.perception();
-    assert!(view.snow(GRASS) <= 6, "{}", view.snow(GRASS));
-    assert!(view.snow(PLAYER) > 100, "{}", view.snow(PLAYER));
+    lay(&mut w, 35);
+    let (mut deep, mut packed) = (w.snow_at(GRASS), 0);
+    for _ in 0..12 {
+        run(&mut w, "move:E move:W");
+        let trodden = w.snow_at(GRASS);
+        assert!(0 < trodden && trodden < deep, "{trodden} after {deep}");
+        // The player sees it packed, never less than before (a byte: near `packed` it may stay).
+        let seen = w.perception().trodden(GRASS);
+        assert!(0 < seen && packed <= seen, "{seen} after {packed}");
+        (deep, packed) = (trodden, seen);
+    }
+    let beside = Pos::new(4, 2);
+    assert_eq!(
+        w.perception().trodden(beside),
+        0,
+        "the field beside it as it fell"
+    );
+    assert_eq!(
+        w.snow_at(beside),
+        pack(35).depth(),
+        "the field beside it as it lay"
+    );
 }
 
 #[test]
@@ -434,11 +449,11 @@ fn a_marked_cell_holds_the_snow_since_never_more() {
     };
     level
         .snow_marks
-        .insert(GRASS, GameTime::from_seconds(HOUR + 60));
+        .insert(GRASS, Mark::cleared(GameTime::from_seconds(HOUR + 60)));
     level
         .snow_marks
-        .insert(FOREST, GameTime::from_seconds(2 * HOUR));
-    let on = |p| crate::snow::on_cell(&level, &content, &cover, p, true);
+        .insert(FOREST, Mark::cleared(GameTime::from_seconds(2 * HOUR)));
+    let on = |p| crate::snow::on_cell(&level, &content, &cover, p);
     // 4 mm of water fell since the second hour, 20 mm of snow at the pack's density, more than
     // the pack's 15 mm now: the pack.
     assert_eq!(on(GRASS), cover.pack.depth());
@@ -464,8 +479,8 @@ fn a_mark_is_dropped_once_fresh_snow_fills_it() {
         GameTime::from_seconds(HOUR),
         GameTime::from_seconds(2 * HOUR),
     );
-    level.snow_marks.insert(GRASS, full);
-    level.snow_marks.insert(FOREST, filling);
+    level.snow_marks.insert(GRASS, Mark::cleared(full));
+    level.snow_marks.insert(FOREST, Mark::cleared(filling));
     level.drop_filled_marks(&cover(3000));
     assert_eq!(
         level.snow_marks.keys().copied().collect::<Vec<_>>(),
@@ -480,8 +495,9 @@ fn a_stored_squares_marks_are_gone() {
     let (home, away) = (Chunk::new(0, 0), Chunk::new(1, 0));
     let mut level = chunked_world(&[home, away]);
     let (here, there) = (home.origin(), away.origin());
-    level.snow_marks.insert(here, GameTime::from_seconds(0));
-    level.snow_marks.insert(there, GameTime::from_seconds(0));
+    let mark = Mark::cleared(GameTime::from_seconds(0));
+    level.snow_marks.insert(here, mark);
+    level.snow_marks.insert(there, mark);
     assert!(level.store(away, None) && level.unstore(away, None));
     assert_eq!(
         level.snow_marks.keys().copied().collect::<Vec<_>>(),
@@ -490,14 +506,16 @@ fn a_stored_squares_marks_are_gone() {
 }
 
 #[test]
-fn a_marked_cell_costs_what_the_field_does() {
+fn a_trodden_cell_is_priced_by_its_compacted_depth() {
     let mut w = field();
     lay(&mut w, 35);
     let player = w.state.player;
-    let unmarked = w.step_price_at(player, GRASS, false);
-    let now = w.state.time;
-    w.state.current_mut().snow_marks.insert(GRASS, now);
-    assert_eq!(w.step_price_at(player, GRASS, false), unmarked);
+    let untrodden = w.step_price_at(player, GRASS, false);
+    run(&mut w, "move:E move:W");
+    let def = w.content().climate().snow().expect("snow").clone();
+    let band = def.band(w.snow_at(GRASS) / 1000).expect("snow lies");
+    assert_eq!(w.snow_step(GRASS), u32::from(band.step));
+    assert!(w.step_price_at(player, GRASS, false) < untrodden);
 }
 
 #[test]
