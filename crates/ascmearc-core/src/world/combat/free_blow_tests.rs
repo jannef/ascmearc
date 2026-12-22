@@ -4,12 +4,41 @@
 //! steps), the player's blows in another's turn said after what they answer, and none of it
 //! drawing or changing anything while the switches are off or the triggers do not fire.
 
+use super::free_blow::Bash;
 use crate::action::AttackKind;
+use crate::combat::{Attack, Profile};
+use crate::content::ObjectId;
 use crate::equipment;
 use crate::test_support::said;
 use crate::test_support::spoken;
-use crate::test_support::{Scene, scene};
+use crate::test_support::{Scene, drawing, scene};
 use crate::world::*;
+
+/// The bash with its chance, after a first blow that hit or not, its draw (`None`: it must not
+/// ask for one) and whether it follows.
+#[test]
+fn a_bash_follows_a_hit_by_its_chance() {
+    let blow = (ObjectId(0), Profile::bare(&Attack::unarmed(None)));
+    for (chance, hit, drawn, follows) in [
+        (30, true, Some(29), true),
+        (30, true, Some(30), false),
+        (100, true, Some(99), true),
+        (30, false, None, false),
+        (0, true, None, false),
+    ] {
+        let bash = Bash {
+            blow: blow.clone(),
+            chance,
+        };
+        let rng = || drawing("bash", &[(100, drawn.expect("no draw to make"))]);
+        let struck = bash.follows(hit, rng);
+        assert_eq!(
+            struck.is_some(),
+            follows,
+            "{chance} %, hit: {hit}, {drawn:?}"
+        );
+    }
+}
 
 const FACTIONS: &str = r##"
 [[faction]]

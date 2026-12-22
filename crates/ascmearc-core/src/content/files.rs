@@ -38,7 +38,7 @@ impl ContentFiles {
     /// per test binary: the core embeds no content, so a data edit never rebuilds it or
     /// its tests. The binaries take the embedded copy from `ascmearc-assets`.
     #[cfg(test)]
-    pub(crate) fn builtin() -> Self {
+    pub(crate) fn shipped() -> Self {
         static ASSETS: std::sync::OnceLock<BTreeMap<String, Cow<'static, str>>> =
             std::sync::OnceLock::new();
         let files = ASSETS.get_or_init(|| {
@@ -50,6 +50,16 @@ impl ContentFiles {
             ..Self::default()
         };
         files.campaigns = files.order_campaigns();
+        files
+    }
+
+    /// [`ContentFiles::shipped`] for a load of a test's own: no language but English, which a test
+    /// of no language would pay for. The shared content (`test_support::CONTENT`) loads and checks
+    /// them all.
+    #[cfg(test)]
+    pub(crate) fn builtin() -> Self {
+        let mut files = Self::shipped();
+        (files.files).retain(|path, _| !path.starts_with("lang/") || path.starts_with("lang/en/"));
         files
     }
 
@@ -166,8 +176,8 @@ impl ContentFiles {
         assert!(found, "no file of table `{name}` holds {from:?}");
     }
 
-    /// The built-in languages alone, `lang/`: what a test's own files without English load
-    /// English from (`english.rs`).
+    /// The built-in English alone, `lang/en/`: what a test's own files without English load it
+    /// from (`english.rs`).
     #[cfg(test)]
     pub(super) fn builtin_lang() -> Self {
         let builtin = Self::builtin();
@@ -288,7 +298,7 @@ impl ContentFiles {
     }
 
     /// Every file under `dir` (with its slash: `music/`), subfolders included, in path order,
-    /// each `(path, text)`. Not counted as read: the caller marks what it reads ([`Self::mark`]).
+    /// each `(path, text)`. Not counted as read.
     pub fn under<'a>(&'a self, dir: &str) -> Vec<(&'a str, &'a str)> {
         (self.files.range(dir.to_string()..))
             .take_while(|(p, _)| p.starts_with(dir))

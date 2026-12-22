@@ -29,7 +29,7 @@ use crate::content::{Content, Grip, ObjectDef, ObjectId, SlotId, WeaponSkillId};
 use crate::rng::draw;
 use crate::world::{Actor, ActorId, World};
 
-use super::free_blow::{self, Free, FreeBlow};
+use super::free_blow::{self, Bash, Free, FreeBlow};
 
 impl Actor {
     /// What its grown hands hold (the third hand, the tail), each thing once, in display order:
@@ -137,7 +137,7 @@ impl World {
     }
 
     /// The blow the thing at inventory position `item` in grown slot `slot` strikes: a weapon's
-    /// always, a shield's bash after a first blow that hit by its style's `bash` chance.
+    /// always, a shield's bash if it follows the first blow ([`Bash::follows`]).
     fn extra_blow(
         &mut self,
         attacker: ActorId,
@@ -155,10 +155,9 @@ impl World {
         let chance = me
             .attack_benefit(&content, AttackKind::Melee, Some(object))
             .bash;
-        let bash = me.bash_with(&content, item)?;
-        let bashes = first_hit
-            && chance > 0
-            && draw!(self, "fight/extra_bash/{}/{}", me.key, slot.0).chance(u32::from(chance));
-        bashes.then_some(bash)
+        let blow = me.bash_with(&content, item)?;
+        Bash { blow, chance }.follows(first_hit, || {
+            draw!(self, "fight/extra_bash/{}/{}", me.key, slot.0)
+        })
     }
 }

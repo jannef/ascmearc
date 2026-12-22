@@ -169,7 +169,7 @@ impl World {
     /// The player has arrived on level `id` for the first time: it is worth `arrival` × its
     /// danger for a player of their level ([`Content::floor_danger`]: still rising on an endless
     /// branch); a level without a danger, the overworld, and its local areas nothing. Said after
-    /// the arrival's own messages, as the turn is perceived.
+    /// the arrival's own messages, as the turn is perceived. The score's highest danger rises to it.
     pub(in crate::world) fn discover_level(&mut self, id: &str) {
         let danger = self.content.floor_danger(id, self.player_level());
         // The score's danger reached (`perception/score.rs`): the danger as arrival read it.
@@ -218,7 +218,8 @@ impl World {
     /// The player was at level `before` and their experience or their cap has changed: every
     /// level they have now reached beyond it comes, with its hit points (up to `hp_level`, each
     /// [`World::level_hp`]), its mana, its news, and what the level hands out
-    /// ([`World::level_up`]). Nothing when they are still at `before`.
+    /// ([`World::level_up`]); the stipend grows and the shops restock by it. Nothing
+    /// when they are still at `before`.
     pub(in crate::world) fn rise_from(&mut self, before: u8) {
         let content = self.content.clone();
         let rules = content.experience();

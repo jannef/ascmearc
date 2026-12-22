@@ -6,7 +6,7 @@
 //! - **The blow**: a plain attack (a bump, a creature's blow) is a bash with the first shield in
 //!   hand order ([`Actor::opening_bash`], read by `fight.rs::player_blow` and
 //!   [`World::attack`]); after one that hits, the style's `bash` chance brings a bash with the
-//!   other shield ([`World::other_shield`], from `fight.rs::off_hand_or_bash`). Every bash in
+//!   other shield ([`Actor::other_bash`], from `fight.rs::off_hand_or_bash`). Every bash in
 //!   the grip is at the to-hit bane ([`Actor::bash_with`]).
 //! - **Slowness**: every attack in the grip costs the slowness bane's percent more
 //!   (`schedule.rs::attack_price`).
@@ -19,7 +19,6 @@
 
 use crate::combat::Profile;
 use crate::content::{Content, Grip, ObjectId, TwoShields};
-use crate::rng::draw;
 use crate::world::{Actor, World};
 
 /// What fighting with two shields costs now (each eased by the style's rank and talents).
@@ -55,6 +54,12 @@ impl Actor {
         self.bash_with(content, first)
     }
 
+    /// The bash with the other shield, which may follow the first's, and what it does.
+    pub(super) fn other_bash(&self, content: &Content) -> Option<(ObjectId, Profile)> {
+        let (_, second) = self.two_shields(content)?;
+        self.bash_with(content, second)
+    }
+
     /// The banes of the shields in its hands, eased by its rank in Two Shields and its talents;
     /// `None` unless it holds a shield in each hand.
     pub fn shield_banes(&self, content: &Content) -> Option<ShieldBanes> {
@@ -70,27 +75,6 @@ impl Actor {
 }
 
 impl World {
-    /// The bash with the other shield after `hit` (whether the opening bash of actor
-    /// `attacker`'s attack hit), by the style's `bash` chance: one draw, only when the chance is
-    /// above 0 and the first hit. `None` without two shields.
-    pub(super) fn other_shield(
-        &mut self,
-        attacker: crate::world::ActorId,
-        hit: bool,
-    ) -> Option<(ObjectId, Profile)> {
-        let content = self.content.clone();
-        let me = self.state.actors.get(&attacker)?;
-        let (_, second) = me.two_shields(&content)?;
-        let chance = me
-            .attack_benefit(&content, crate::action::AttackKind::Melee, None)
-            .bash;
-        let bash = me.bash_with(&content, second)?;
-        let bashes = hit
-            && chance > 0
-            && draw!(self, "two_shields/bash/{}", me.key).chance(u32::from(chance));
-        bashes.then_some(bash)
-    }
-
     /// `price` of actor `id`'s attack made heavier by the slowness of two shields, if it holds
     /// them.
     pub(in crate::world) fn shields_slowed(&self, id: crate::world::ActorId, price: i64) -> i64 {

@@ -3,7 +3,7 @@
 //! cooldowns, and a full moon lengthens the gifts' reaches; content without the table has none
 //! of it.
 
-use super::flavour::BIRTHDAY;
+use super::flavour::{BIRTHDAY, shortened};
 use crate::ability::Ability;
 use crate::character::CharacterSpec;
 use crate::content::{Sign, SignActive};
@@ -115,6 +115,19 @@ fn the_birthday_is_noted_at_its_dawn_and_when_a_run_begins_on_it() {
     assert_eq!(w.birthday_welcome(), None);
     let plain = born(&PLAIN, ("wood", "salamander"), 11, 11, at(0, 12, 0));
     assert_eq!(plain.birthday_welcome(), None);
+}
+
+#[test]
+fn a_shortened_status_keeps_its_time_to_the_second() {
+    for (before, every, percent, after) in [
+        ((3, 0), 100, 50, (2, 50)),
+        ((3, 1), 100, 50, (2, 50)), // 149.5 s are 150.
+        ((3, 100), 100, 50, (1, 0)),
+        ((1, 99), 100, 50, (1, 99)), // Never less than a second.
+        ((2, 30), 100, 100, (2, 30)),
+    ] {
+        assert_eq!(shortened(before, every, percent), after, "{before:?}");
+    }
 }
 
 #[test]

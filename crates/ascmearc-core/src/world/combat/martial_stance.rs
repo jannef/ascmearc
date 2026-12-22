@@ -8,7 +8,7 @@
 use crate::content::{CombatStance, Content};
 use crate::lang::{Arg, Msg};
 use crate::msg;
-use crate::world::{Actor, World};
+use crate::world::Actor;
 
 impl Actor {
     /// Whether it may take `stance`: every fixed stance, and a martial one a talent's `stance`
@@ -20,22 +20,24 @@ impl Actor {
         let id = content.stances().id(stance);
         (self.talent_mods(content).defence.stances.iter()).any(|s| s == id)
     }
-}
 
-impl World {
-    /// The stance the player names by `id`, if there is one and they know it; else none, the
-    /// refusal said (the action takes no time).
-    pub(in crate::world) fn stance_named(&mut self, id: &str) -> Option<CombatStance> {
-        let content = self.content.clone();
+    /// The stance named `id`, if it may take it now, else why not: there is none, it does not
+    /// know it, or [`Actor::stance_refusal`] (the stance menu's check) refuses it.
+    pub(in crate::world) fn stance_to_take(
+        &self,
+        content: &Content,
+        id: &str,
+    ) -> Result<CombatStance, Msg> {
         let Some(stance) = content.stances().find(id) else {
-            self.say(Msg::new(msg::world::NO_STANCE_NAMED).role("id", Arg::id(id)));
-            return None;
+            return Err(Msg::new(msg::world::NO_STANCE_NAMED).role("id", Arg::id(id)));
         };
-        if !self.state.player().knows_stance(&content, stance) {
+        if !self.knows_stance(content, stance) {
             let name = content.stance_phrase(stance);
-            self.say(Msg::new(msg::world::NOT_A_STANCE_YOU_KNOW).role("stance", name));
-            return None;
+            return Err(Msg::new(msg::world::NOT_A_STANCE_YOU_KNOW).role("stance", name));
         }
-        Some(stance)
+        match self.stance_refusal(content, stance) {
+            Some(why) => Err(why.said(stance, content)),
+            None => Ok(stance),
+        }
     }
 }

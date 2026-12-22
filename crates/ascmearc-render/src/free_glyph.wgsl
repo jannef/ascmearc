@@ -156,9 +156,6 @@ struct Look {
 
 // The solid field (`solid.rs`): the air a lit glyph stands in.
 @group(1) @binding(13) var solid_field: texture_2d<f32>;
-// The cells the solid cells reach past the grid on each side (`SOLID_MARGIN` in
-// `frontend/layers.rs`).
-const SOLID_MARGIN: f32 = 2.0;
 // The glyphs' shadows (`sky_shadow.wgsl`), a texel a pixel of the target: the light each pixel
 // keeps of the sky's shadows, each channel's (none on a standing thing's ink as tall as the
 // shadow).
@@ -348,7 +345,7 @@ fn sky_kept(at: vec2<f32>) -> vec3<f32> {
 // cell) and the glow it adds (`rgb`: the point lights' light there, eased as the console's,
 // times `air_glow` and the density).
 fn glyph_air(at: vec2<f32>) -> vec4<f32> {
-    let p = at + SOLID_MARGIN;
+    let p = at + f32(SOLID_MARGIN);
     let size = vec2<f32>(solid_size());
     if is_solid(vec2<i32>(floor(p))) {
         return vec4(0.0);
@@ -358,7 +355,7 @@ fn glyph_air(at: vec2<f32>) -> vec4<f32> {
         return vec4(0.0);
     }
     let cell = vec2<i32>(floor(at));
-    let points = sources_at(cell + vec2(MARGIN), fract(at), params.air_dim * air);
+    let points = sources_at(cell + vec2(LIGHT_MARGIN), fract(at), params.air_dim * air);
     let scattered = points / (1.0 + max(points.r, max(points.g, points.b)));
     return vec4(scattered * (params.air_glow * air), air);
 }

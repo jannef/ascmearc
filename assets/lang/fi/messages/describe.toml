@@ -146,6 +146,7 @@ light_in_hand = { text = "Kevyt kädessä", of = "d31369" }
 magic_unknown = { text = "Tunnistamaton: sen taikuuden vaikutus on tuntematon, mutta se toimii silti.", of = "43b51f" }
 make_apart = { text = "Osiin purettuna siitä saisi {what:counted_acc}.", of = "9182bd" }
 make_apart_batch = { text = "Osiin purettuina riittävä määrä näitä antaisi {what:counted_acc}.", of = "47d9e3" }
+make_apart_whole = { text = "Osiin purettuina ne antaisivat yhteensä {what:counted_acc}.", of = "b3a984" }
 # `place`: where it would be made good (`place_*`).
 make_damaged_mend = { text = "Se on vaurioitunut: työ {place:bare} korjaisi sen, tai omat kätesi.", of = "9698be" }
 make_finest = { text = "Sitä ei voi tehdä enää hienommaksi.", of = "4a22bb" }

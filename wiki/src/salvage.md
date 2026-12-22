@@ -44,6 +44,10 @@ Salvage takes as many as one piece of stock weighs and leaves the rest. A copper
 "You have too few copper coins to make a copper ingot." The table at the end of this page has
 every batch.
 
+A [magic](magic-items.md) stack, like 20 Flaming arrows, is taken apart whole, however many or few
+it holds. The whole stack has one magic, so its affixes are [checked](#magic) once, not once for
+every arrow.
+
 ## Scrap
 
 An item too light to give a whole piece of some material gives that material as **scrap**

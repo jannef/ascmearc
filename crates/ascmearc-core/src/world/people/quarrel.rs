@@ -68,6 +68,17 @@ impl Side {
         }
     }
 
+    /// Where a wizard who stood at `was` stands once the player joins one of a quarrel's sides:
+    /// the one `joined`, the `giver` of the quarrel, or another rival.
+    pub(super) fn after_join(joined: bool, giver: bool, was: Option<Self>) -> Self {
+        match was {
+            _ if joined => Side::Allied,
+            _ if giver => Side::Hostile,
+            Some(Side::Hostile | Side::Offered | Side::Allied) => Side::Hostile,
+            None | Some(Side::Turned) => Side::Turned,
+        }
+    }
+
     /// Whether a wizard standing so fights the player.
     fn hostile(side: Option<Self>) -> bool {
         matches!(side, Some(Side::Hostile | Side::Turned))
@@ -319,14 +330,7 @@ impl World {
         for npc in def.quarrel.wizards() {
             let was = record.as_ref().and_then(|r| r.sides.get(npc)).copied();
             let giver = def.quarrel.giver.as_deref() == Some(npc);
-            let now = match (npc == side.npc, giver, was) {
-                (true, _, _) => Side::Allied,
-                (false, _, Some(Side::Hostile)) => Side::Hostile,
-                (false, true, _) | (false, false, Some(Side::Offered | Side::Allied)) => {
-                    Side::Hostile
-                }
-                (false, false, None | Some(Side::Turned)) => Side::Turned,
-            };
+            let now = Side::after_join(npc == side.npc, giver, was);
             if Side::hostile(Some(now)) && !Side::hostile(was) && !self.npc_slain(npc) {
                 heard.push(npc.to_string());
             }

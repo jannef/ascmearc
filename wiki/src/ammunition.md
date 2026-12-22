@@ -57,7 +57,8 @@ not spent: "Ammunition cannot be worked finer: its make is set when it is fletch
 A stack of ammunition can be [magic](magic-items.md) or rare, like a weapon: "14 Flaming arrows",
 "12 Fine arrows of orc-bane". Every arrow of the stack has the same magic, and it works on every
 shot you loose with it, on top of your bow's own magic. Stacks with different magic never join,
-even when only the value differs.
+even when only the value differs. Stacks with the same magic do. If one of them is
+[identified](magic-items.md#unidentified-items), so is the joined stack.
 
 Ammunition takes only magic that makes a shot better: to [hit](combat.md#hitting),
 [damage](combat.md#damage), an extra die, a die of fire, cold, or another

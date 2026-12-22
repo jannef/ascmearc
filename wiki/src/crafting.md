@@ -93,7 +93,8 @@ reads the make of cloth or glass.
 The description then adds:
 
 - what [salvage](salvage.md) would give of it if every check went well (for small things, of
-  [enough of them](salvage.md#small-things-and-stacks)), or that nothing in it is worth saving;
+  [enough of them](salvage.md#small-things-and-stacks), and for a magic stack,
+  of all of it), or that nothing in it is worth saving;
 - for arms and armour, how many more improvements [the anvil](altars-forges-springs.md#forges)
   (for metal) or a knife (for wood) could still give it, or that it is damaged (and that your own hands could
   [mend it](#mending-in-the-field));

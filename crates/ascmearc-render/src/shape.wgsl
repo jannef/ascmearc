@@ -91,7 +91,7 @@ struct Sheen {
 // the cell's names it, a free one where its way is clear, none on its own cell; the sun or the moon
 // (the sky's shadow step, backwards) by the sky's light on the cell.
 fn sheen_way(at: vec2<f32>) -> array<vec3<f32>, SHEEN_LIGHTS> {
-    let p = at + vec2(f32(MARGIN));
+    let p = at + vec2(f32(LIGHT_MARGIN));
     let t = vec2<i32>(floor(p));
     var ways = array(vec3(0.0), vec3(0.0), vec3(0.0));
     let step = light_table.shadow.zw;

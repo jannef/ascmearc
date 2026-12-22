@@ -7,7 +7,7 @@ use ascmearc_engine::{Light, LightCells, LightParams};
 use ascmearc_shade::{CellLight, DIFFUSE, LUMA, solid_light};
 use glam::{IVec2, Vec3, Vec4};
 
-/// The light flags' bit of a lit cell (`light_table.wgsl`'s `LIT`).
+/// The light flags' bit of a lit cell (`cell_facts.wgsl`'s `LIT`).
 const LIT: u8 = 1;
 /// The light flags' bit of a cell that stops light.
 const BLOCKS: u8 = 8;

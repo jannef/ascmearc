@@ -84,7 +84,7 @@ fn the_games_sounds_finished_in_steps_are_render_to_the_bit() {
 }
 
 /// The longest step of each sound's finish at each rate, against §2.3's millisecond: release
-/// only (`cargo test --release -p ascmearc-core finish_step -- --ignored --nocapture`), on the
+/// only (`cargo test --release -p ascmearc-sfx finish_step -- --ignored --nocapture`), on the
 /// machine it is run on. Prints every sound's longest step and its whole finish.
 #[test]
 #[ignore = "a timing, for a release build"]

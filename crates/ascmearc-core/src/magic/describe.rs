@@ -920,8 +920,8 @@ fn how_held(def: &ObjectDef, content: &Content) -> Option<Msg> {
 
 /// What one trained in the profession of `stack`'s main material reads of its make (the
 /// craftsperson design §7.2), in words and never a number, as `lore` names things: what salvage
-/// would give of one (or of as many as salvage takes at once, "enough of them") if every check
-/// went well, at `percent` of each material's grams, a gem whole
+/// would give of one (or of as many as salvage takes at once, "enough of them", a magic stack
+/// whole) if every check went well, at `percent` of each material's grams, a gem whole
 /// ("Taken apart, it would give 2 steel ingots and a small ruby."; "Nothing in it is worth
 /// saving."; "It would not come apart." for one `protected` from harm); for arms or armour an
 /// anvil or a knife betters, the improvements it will still take, or that it is damaged (never
@@ -954,6 +954,8 @@ pub fn make_lines(stack: &Stack, lore: Lore<'_>, percent: u8, protected: bool) -
         () if protected => msg::describe::MAKE_PROTECTED.into(),
         () if saved.is_empty() => msg::describe::MAKE_NOTHING.into(),
         () if batch == 1 => Msg::new(msg::describe::MAKE_APART)
+            .role("what", crate::world::items::stacks_arg(&saved, lore)),
+        () if stack.magic().is_some() => Msg::new(msg::describe::MAKE_APART_WHOLE)
             .role("what", crate::world::items::stacks_arg(&saved, lore)),
         () => Msg::new(msg::describe::MAKE_APART_BATCH)
             .role("what", crate::world::items::stacks_arg(&saved, lore)),

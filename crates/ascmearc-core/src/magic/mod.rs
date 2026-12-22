@@ -111,7 +111,7 @@ impl<'a> Rolled<'a> {
 
 impl Magic {
     /// The same roll as `other`, whatever the player knows of either (a shop's bill matches the
-    /// item taken however much of it has been learnt since).
+    /// item taken however much of it has been learnt since, and stacks join).
     pub fn same_roll(&self, other: &Magic) -> bool {
         (
             self.rarity,
@@ -126,6 +126,13 @@ impl Magic {
             &other.name,
             &other.unique,
         )
+    }
+
+    /// The player knows of it whatever they know of `other`, the same roll.
+    pub(crate) fn learn_of(&mut self, other: &Magic) {
+        self.identified |= other.identified;
+        self.curse_known |= other.curse_known;
+        self.carried = self.carried.max(other.carried);
     }
 
     /// Whether it has a cursed affix (`AffixDef::cursed`): the truth, for the rules; what
