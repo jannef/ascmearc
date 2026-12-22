@@ -33,7 +33,9 @@ mod sun;
 pub(crate) use area::Area;
 #[cfg(test)]
 pub(crate) use cache::Mask;
-pub(crate) use cache::{LightCache, RING, SUN_KEY, carried_by, is_flash, moon_key, statics_of};
+pub(crate) use cache::{
+    LightCache, RING, SUN_KEY, carried, carried_by, is_flash, moon_key, statics_of,
+};
 pub(crate) use indoors::SkyView;
 pub use moon::{DUSK_DEPTH, LIT_ONE, Moon, MoonPhase, Sky};
 pub(crate) use sun::Sunlight;

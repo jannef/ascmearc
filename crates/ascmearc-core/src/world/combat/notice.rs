@@ -32,7 +32,7 @@
 use crate::check;
 use crate::content::{Content, NoticeRules, Stance, VisionProfile};
 use crate::geom::Pos;
-use crate::light::{Light, LightCache};
+use crate::light::{self, Light, LightCache};
 use crate::sight::{self, LineOfSight};
 use crate::skills::Use;
 use crate::stats::Stat;
@@ -163,7 +163,7 @@ pub(in crate::world) fn passive(
     let (Some(me), Some(them)) = (state.actors.get(&id), state.actors.get(&other)) else {
         return 0;
     };
-    let own = lights.carried(state, content, other);
+    let own = light::carried(state, content, other);
     let beacon = (own.iter())
         .map(|&light| content.light(light).beacon.unwrap_or(rules.beacon))
         .max();

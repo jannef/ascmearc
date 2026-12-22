@@ -9,8 +9,8 @@ use super::{Light, falloff};
 use crate::chunk::{CHUNK, Chunk};
 use crate::content::{Content, LightId, LightPreset, Trait};
 use crate::geom::Pos;
-use crate::world::{ActorId, LevelState, WorldState};
-use std::collections::BTreeMap;
+use crate::world::{Actor, ActorId, LevelState, WorldState};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// How many chunks out from the anchor light gathers its sources on a world-sized level: the
 /// anchor's 3 × 3 (focus) and the 16 around it (the ring; `docs/design/continuous-world.md`
@@ -192,28 +192,6 @@ impl LightCache {
             .collect()
     }
 
-    /// The presets of the lights actor `id` gives off on the player's level now ([`carried_by`]),
-    /// in source order: none while it sheds none (an invisible creature's own, a doused one).
-    pub fn carried(&mut self, state: &WorldState, content: &Content, id: ActorId) -> Vec<LightId> {
-        let level = state.current();
-        let lights = self
-            .levels
-            .entry(level.record.id.to_string())
-            .or_insert_with(|| LevelLights::new(level, content));
-        let gathered = match (level.terrain.dense(), state.actors.get(&id)) {
-            (Some(_), _) => lights.sources(state, content),
-            (None, Some(actor)) => {
-                let anchor = level.anchor.unwrap_or(Chunk::of(actor.pos));
-                lights.around(state, content, anchor)
-            }
-            (None, None) => Vec::new(),
-        };
-        (gathered.into_iter())
-            .filter(|s| carried_by(s.key, id))
-            .map(|s| s.preset)
-            .collect()
-    }
-
     /// Call after the terrain at `p` on `level` changed: drops masks whose radius covers `p` (its
     /// opacity may have changed) and re-derives the static light at `p`, on a world-sized level
     /// onto the record of its chunk.
@@ -259,15 +237,9 @@ impl LevelLights {
         }
     }
 
-    /// Every source currently shining on the player's dense level ([`LevelLights::gather`]).
-    fn sources(&self, state: &WorldState, content: &Content) -> Vec<Source> {
-        let statics = self.statics.iter().map(|(&p, &id)| (p, id));
-        self.gather(state, content, statics, |_| true)
-    }
-
-    /// [`LevelLights::sources`] cut to those within `reach` of `center` and the widest light's
-    /// radius: no fewer than [`LightCache::near`] keeps (its cut is by each source's own radius),
-    /// in the same order, and the far actors' gear is never looked at.
+    /// The sources shining on the player's dense level ([`LevelLights::gather`]) within `reach` of
+    /// `center` and the widest light's radius: no fewer than [`LightCache::near`] keeps (its cut is
+    /// by each source's own radius), and the far actors' gear is never looked at.
     fn sources_near(
         &self,
         state: &WorldState,
@@ -380,97 +352,106 @@ impl LevelLights {
             pos,
             preset,
         }));
-        let own_light = state.carried_light(content);
-        // An invisible actor (by a status, its type, or a unique it wears) sheds no light of
-        // its own from any source while it lasts (`world/creatures/unseen.rs`).
         // The actors of the loaded chunks: none of a stored one lights anything.
         let here = state.actors.loaded(level);
-        let shining = (state.actors.of(&here)).filter(|a| within(a.pos) && !a.is(Trait::Invisible));
-        for actor in shining {
-            let id = u64::from(actor.id.0);
-            if let Some(preset) = content.creature(actor.creature).light {
-                sources.push(Source {
-                    key: CARRIED | id,
-                    pos: actor.pos,
-                    preset,
-                });
-            }
-            if actor.id == state.player
-                && let Some(preset) = own_light
-            {
-                sources.push(Source {
-                    key: CARRIED | OWN_LIGHT | id,
-                    pos: actor.pos,
-                    preset,
-                });
-            }
-            // A glowing magic item it wears or wields: the brightest.
-            if !actor.equipment().is_empty()
-                && let Some(preset) = actor.mods().light
-            {
-                sources.push(Source {
-                    key: CARRIED | GLOW | id,
-                    pos: actor.pos,
-                    preset,
-                });
-            }
-            // The light it always sheds (Inner light).
-            if !actor.rare().talents.is_empty() {
-                let talents = actor.talent_mods(content);
-                if let Some(preset) = talents.senses.inner_light {
-                    // A full moon brightens it (the flavour).
-                    let moon = (content.flavour())
-                        .and_then(|f| f.inner_light_at(state.time, content.sky()));
-                    let preset = moon.unwrap_or(preset);
-                    sources.push(Source {
-                        key: CARRIED | INNER | id,
-                        pos: actor.pos,
-                        preset,
-                    });
-                }
-            }
-            // The light of a status that sheds one (Lit, a fire cloak's flames): the widest, the first in status order on a tie. A disguised mimic sheds
-            // none: its disguise would glow.
-            let radius = |id: LightId| content.light(id).radius;
-            let lit = (actor.effects.iter())
-                .filter_map(|e| content.status(e.status).light.map(|r| r.id()))
-                .reduce(|best, id| if radius(id) > radius(best) { id } else { best })
-                .filter(|_| !actor.effects.hides(content));
-            if let Some(preset) = lit {
-                sources.push(Source {
-                    key: CARRIED | LIT | id,
-                    pos: actor.pos,
-                    preset,
-                });
-            }
+        for actor in (state.actors.of(&here)).filter(|a| within(a.pos)) {
+            shed(state, content, actor, &mut sources);
         }
-        if sources.is_empty() {
-            return sources;
-        }
-        // Nor does one in a darkness (`world/magic/zone.rs`), nor one a unique worn near it
-        // douses (Deep Night's).
-        let dousers: Vec<(Pos, i32)> = (state.actors.of(&here))
-            .filter(|a| !a.equipment().is_empty())
-            .filter_map(|a| {
-                let most = a.worn_uniques(content).map(|u| u.douse).max()?;
-                (most > 0).then_some((a.pos, i32::from(most)))
-            })
-            .collect();
-        let doused = |p: Pos| dousers.iter().any(|&(at, r)| at.chebyshev(p) <= r);
-        // Nor does one on an opaque cell (a ghost's in a wall, a lamp on a shut door), unless it
-        // is the cell's terrain's own: a wall torch set in its wall shines out of it.
-        let set_in_wall = |s: &Source| {
-            s.key == static_key(&level.record.id, s.pos)
-                && (level.terrain.get(s.pos)).and_then(|t| content.terrain(*t).light)
-                    == Some(s.preset)
-        };
-        sources.retain(|s| {
-            (!level.is_opaque(content, s.pos) || set_in_wall(s))
-                && !level.darkened(s.pos, state.time)
-                && !doused(s.pos)
-        });
+        put_out(state, content, &here, &mut sources);
         sources
     }
+}
+/// The presets of the lights actor `id` gives off on the player's level now ([`carried_by`]), in
+/// source order: none while it sheds none (an invisible creature's own, a doused one).
+pub(crate) fn carried(state: &WorldState, content: &Content, id: ActorId) -> Vec<LightId> {
+    let here = state.actors.loaded(state.current());
+    let mut sources = Vec::new();
+    if let Some(actor) = state.actors.get(&id).filter(|_| here.contains(&id)) {
+        shed(state, content, actor, &mut sources);
+        put_out(state, content, &here, &mut sources);
+    }
+    sources.into_iter().map(|s| s.preset).collect()
+}
+
+/// Adds the lights `actor` carries or sheds to `sources`: none while it is invisible (by a status,
+/// its type, or a unique it wears; `world/creatures/unseen.rs`).
+fn shed(state: &WorldState, content: &Content, actor: &Actor, sources: &mut Vec<Source>) {
+    if actor.is(Trait::Invisible) {
+        return;
+    }
+    let mut add = |tag: u64, preset: LightId| {
+        sources.push(Source {
+            key: CARRIED | tag | u64::from(actor.id.0),
+            pos: actor.pos,
+            preset,
+        });
+    };
+    if let Some(preset) = content.creature(actor.creature).light {
+        add(0, preset);
+    }
+    if actor.id == state.player
+        && let Some(preset) = state.carried_light(content)
+    {
+        add(OWN_LIGHT, preset);
+    }
+    // A glowing magic item it wears or wields: the brightest.
+    if !actor.equipment().is_empty()
+        && let Some(preset) = actor.mods().light
+    {
+        add(GLOW, preset);
+    }
+    // The light it always sheds (Inner light).
+    if !actor.rare().talents.is_empty()
+        && let Some(preset) = actor.talent_mods(content).senses.inner_light
+    {
+        // A full moon brightens it (the flavour).
+        let moon = (content.flavour()).and_then(|f| f.inner_light_at(state.time, content.sky()));
+        add(INNER, moon.unwrap_or(preset));
+    }
+    // The light of a status that sheds one (Lit, a fire cloak's flames): the widest, the first in
+    // status order on a tie. A disguised mimic sheds none: its disguise would glow.
+    let radius = |id: LightId| content.light(id).radius;
+    let lit = (actor.effects.iter())
+        .filter_map(|e| content.status(e.status).light.map(|r| r.id()))
+        .reduce(|best, id| if radius(id) > radius(best) { id } else { best })
+        .filter(|_| !actor.effects.hides(content));
+    if let Some(preset) = lit {
+        add(LIT, preset);
+    }
+}
+
+/// Takes from `sources`, on the player's level, those that give no light where they are, the
+/// actors `here` on it.
+fn put_out(
+    state: &WorldState,
+    content: &Content,
+    here: &BTreeSet<ActorId>,
+    sources: &mut Vec<Source>,
+) {
+    if sources.is_empty() {
+        return;
+    }
+    let level = state.current();
+    // One in a darkness (`world/magic/zone.rs`), one a unique worn near it douses (Deep Night's).
+    let dousers: Vec<(Pos, i32)> = (state.actors.of(here))
+        .filter(|a| !a.equipment().is_empty())
+        .filter_map(|a| {
+            let most = a.worn_uniques(content).map(|u| u.douse).max()?;
+            (most > 0).then_some((a.pos, i32::from(most)))
+        })
+        .collect();
+    let doused = |p: Pos| dousers.iter().any(|&(at, r)| at.chebyshev(p) <= r);
+    // One on an opaque cell (a ghost's in a wall, a lamp on a shut door), unless it is the cell's
+    // terrain's own: a wall torch set in its wall shines out of it.
+    let set_in_wall = |s: &Source| {
+        s.key == static_key(&level.record.id, s.pos)
+            && (level.terrain.get(s.pos)).and_then(|t| content.terrain(*t).light) == Some(s.preset)
+    };
+    sources.retain(|s| {
+        (!level.is_opaque(content, s.pos) || set_in_wall(s))
+            && !level.darkened(s.pos, state.time)
+            && !doused(s.pos)
+    });
 }
 
 /// The static light at `p`: a light placed there by the level legend, else the terrain's own.
@@ -540,7 +521,6 @@ mod tests {
     use super::*;
     use crate::fov::compute_fov;
     use proptest::prelude::*;
-    use std::collections::BTreeSet;
 
     const SIZE: i32 = 16;
 
