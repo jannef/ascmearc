@@ -117,7 +117,9 @@ pub use lang::{LangError, LangFile};
 pub use lexicon::{FiWord, Layered, LexWord, Lexicon, MapLexicon, NoLexicon};
 pub use message::{Arg, MessageId, Msg, Role};
 pub use morphology::generic::GenericSpec;
-pub use morphology::{Conj, FormError, Morphologies, Morphology, ParseError, en, fi, generic};
+pub use morphology::{
+    Conj, FormError, Morphologies, Morphology, ParseError, en, fi, generic, has_missing_word,
+};
 pub use phrase::{Gender, Modifier, Note, Person, Phrase, Word};
 pub use plural::{Category, PluralRuleError, PluralRules};
 pub use register::{Register, Registers};

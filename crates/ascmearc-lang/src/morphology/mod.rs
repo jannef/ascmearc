@@ -151,6 +151,14 @@ pub(crate) fn missing(id: &str) -> String {
     format!("[{id}]")
 }
 
+/// Whether `text` holds a [`missing`] word: a lexicon id (`kind:key`) in brackets.
+pub fn has_missing_word(text: &str) -> bool {
+    text.split('[').skip(1).any(|rest| {
+        let id = rest.split(']').next().unwrap_or_default();
+        id.contains(':') && !id.contains(' ')
+    })
+}
+
 /// Joins `parts`, skipping empty ones, with single spaces.
 pub(crate) fn spaced<'a>(parts: impl IntoIterator<Item = &'a str>) -> String {
     let mut out = String::new();

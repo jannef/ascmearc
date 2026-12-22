@@ -919,6 +919,8 @@ mod tests {
             )
             .expect("renders");
         assert_eq!(no_lexicon, "a [creature:wolf]");
+        assert!(crate::has_missing_word(&no_lexicon));
+        assert!(!crate::has_missing_word("a wolf [no: role]"));
     }
 
     #[test]
