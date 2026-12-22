@@ -71,7 +71,7 @@ fn water(
     let terrain = Grid::new(size.0, size.1, pal.deep_water);
     Ok(Terrain::local(
         seed,
-        plain(content, id, LevelKind::Outdoor, terrain),
+        LevelTemplate::bare(content, id, LevelKind::Outdoor, terrain),
         Vec::new(),
     ))
 }
@@ -87,7 +87,7 @@ fn rock(
     let pal = Palette::resolve(content)?;
     let mut terrain = faced(&pal, size, |_| false);
     veins(content, seed, (id, c), &pal, &mut terrain);
-    let template = plain(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
+    let template = LevelTemplate::bare(content, crate::content::ROCK, LevelKind::Dungeon, terrain);
     Ok(Terrain::local(seed, template, Vec::new()))
 }
 
@@ -134,7 +134,7 @@ fn pass(
             places.insert(inside, place.clone());
         }
     }
-    let mut template = plain(content, id, LevelKind::Outdoor, terrain);
+    let mut template = LevelTemplate::bare(content, id, LevelKind::Outdoor, terrain);
     template.places = places;
     Ok(Terrain::local(seed, template, Vec::new()))
 }
@@ -191,52 +191,5 @@ fn veins(
                 }
             }
         }
-    }
-}
-
-/// A level `id` of `kind` that is `terrain` and nothing else: no creatures, things, or start.
-fn plain(content: &Content, id: &str, kind: LevelKind, terrain: Grid<TerrainId>) -> LevelTemplate {
-    LevelTemplate {
-        id: id.to_string(),
-        name: String::new(),
-        arrival: None,
-        ambient: crate::light::Light::DARK,
-        kind,
-        terrain,
-        ground: Default::default(),
-        floor: None,
-        player_start: None,
-        creatures: Vec::new(),
-        stairs: Vec::new(),
-        lights: Default::default(),
-        altars: Default::default(),
-        flow: Default::default(),
-        objects: Default::default(),
-        traps: Default::default(),
-        locks: Default::default(),
-        chests: Default::default(),
-        statues: Default::default(),
-        secrets: Default::default(),
-        hidden: Default::default(),
-        places: Default::default(),
-        regions: Vec::new(),
-        rooms: Vec::new(),
-        folk: Default::default(),
-        pervading: None,
-        shops: Vec::new(),
-        item_level: content.item_level(id, 0),
-        loot: Vec::new(),
-        monsters: Vec::new(),
-        outside_cap: Default::default(),
-        // Under the open sky the weather's; underground the fixed default.
-        temperature: None,
-        ice: Default::default(),
-        spawning: None,
-        burial: None,
-        below: None,
-        storey: 0,
-        ground_noise_pct: 100,
-        seals: Default::default(),
-        no_teleport: false,
     }
 }
