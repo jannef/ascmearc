@@ -315,3 +315,47 @@ fn the_load_holds_a_pilfer_to_a_weapon_or_a_worn_piece_with_a_skill() {
         assert!(err.contains(error), "{power}: {err}");
     }
 }
+
+#[test]
+fn a_kick_takes_nothing_with_snaffle_in_hand() {
+    let mut w = snaffling();
+    let (player, foe) = (w.state.player, kobold(&w));
+    let blow = crate::test_support::blow_label(&w, player, foe);
+    let pilfer = format!("unique/pilfer/{}", w.state.actors.key(foe));
+    // Below the disarm: any blow of Snaffle's would pluck the kobold's weapon.
+    crate::test_support::rig_each(
+        &mut w,
+        &[
+            (&blow, &|rng| crate::test_support::Rolled::Hit.rolls(rng)),
+            (&pilfer, &|rng| rng.below(100) == 0),
+        ],
+    );
+    w.player_kicks(foe, Dir::E, true, &mut Vec::new());
+    assert!(w.state.actors[&foe].hp < 10_000, "the kick landed");
+    assert_eq!(at_its_feet(&w), Vec::<String>::new());
+}
+
+#[test]
+fn a_plain_dagger_in_a_grown_hand_takes_nothing_with_snaffle_in_the_main_hand() {
+    let mut w = snaffling();
+    w.apply(&Action::Profane("extra_arm".into()));
+    let arms = [
+        ("main_hand", unique("snaffle")),
+        ("third_hand", object("dagger")),
+    ];
+    equip(&mut w, &arms);
+    let me = w.state.player();
+    let struck = |with| {
+        me.struck_with(
+            w.content(),
+            with,
+            w.skills_of(w.state.player, AttackKind::Melee, with),
+        )
+    };
+    assert_eq!(struck(None), Some(0), "Snaffle's own blow");
+    assert_eq!(
+        struck(CONTENT.object_id("dagger")),
+        None,
+        "the third hand's"
+    );
+}

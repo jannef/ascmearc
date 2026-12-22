@@ -16,17 +16,21 @@ use std::collections::BTreeMap;
 /// on plain ground stands on that ground (the level's `floor` needs no entry). Every other
 /// change keeps what the cell knew, so a door opened, shut, broken, or burnt, an altar spent,
 /// and a wall dug through all leave the ground as it was; an entry is only read under a
-/// feature, and a feature laid later on plain ground writes it anew.
+/// feature, and a feature laid later on plain ground writes it anew. The floor is looked up only
+/// once it is needed: most changes are a plant's through the year.
 pub(crate) fn keep(
     content: &Content,
-    (ground, floor): (&mut BTreeMap<Pos, TerrainId>, Option<TerrainId>),
+    (ground, floor): (
+        &mut BTreeMap<Pos, TerrainId>,
+        impl FnOnce() -> Option<TerrainId>,
+    ),
     p: Pos,
     (old, new): (TerrainId, TerrainId),
 ) {
     if !content.terrain(old).is_ground() || !content.terrain(new).stands_on_ground() {
         return;
     }
-    if Some(old) == floor {
+    if Some(old) == floor() {
         ground.remove(&p);
     } else {
         ground.insert(p, old);

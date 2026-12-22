@@ -321,6 +321,17 @@ fn reaching_grundleas_eleven_makes_the_player_a_steel() {
     done(&mut w, &chain);
     assert_eq!(rank(&w).as_deref(), Some("Iron"));
     beside_wat(&mut w);
+    let been_before = {
+        let mut w = w.clone();
+        w.reach("grundleas:12");
+        act(&mut w, "ask:S:quest-guild_deep ask:S:quest-guild_deep");
+        rank(&w)
+    };
+    assert_eq!(
+        been_before.as_deref(),
+        Some("Steel"),
+        "deeper, before Wat asked"
+    );
     act(&mut w, "ask:S:quest-guild_deep");
     assert!(promotions(&w).is_empty(), "already Iron");
     // Floor 10 does not count, floor 11 does; the endless branch keeps no floor, the reach stays.

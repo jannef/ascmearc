@@ -69,6 +69,10 @@ impl World {
         self.go_off(id, here, creature, events);
         // A Restore power near may undo its death (`restore.rs`).
         if self.state.actors.contains_key(&id) && !self.restored(id, events) {
+            // Its burst said it.
+            if self.perception.sees_actors_at(here) {
+                self.action.told.push(id);
+            }
             self.dies(id, None, None, self.state.time, events);
         }
         price

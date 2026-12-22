@@ -466,10 +466,15 @@ impl StatDamage {
         total > most
     }
 
+    /// A point of `stat` mends, if it is damaged.
+    pub fn mend_one(&mut self, stat: Stat) {
+        self.points[stat] = self.points[stat].saturating_sub(1);
+    }
+
     /// A point of every damaged score mends.
     pub fn mend_point(&mut self) {
         for stat in Stat::ALL {
-            self.points[stat] = self.points[stat].saturating_sub(1);
+            self.mend_one(stat);
         }
     }
 

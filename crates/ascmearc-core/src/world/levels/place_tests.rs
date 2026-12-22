@@ -185,8 +185,8 @@ fn a_step_within_one_place_says_no_arrival_line() {
 fn a_step_into_a_reach_quests_place_reaches_it() {
     let mut w = two_places("local:14,27", "fennmynster:3");
     run(&mut w, "quest_given:fen_minster move:E");
-    let reached = w.state.quests.record("fen_minster").map(|r| r.reached);
-    assert_eq!(reached, Some(true));
+    let progress: Vec<_> = (w.quest_progress().into_iter()).map(|(_, p)| p).collect();
+    assert_eq!(progress, [(1, 1)]);
 }
 
 #[test]

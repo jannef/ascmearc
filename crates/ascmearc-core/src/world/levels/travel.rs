@@ -10,8 +10,8 @@ use super::wriggle::Wriggled;
 use crate::action::{AttackKind, Event};
 use crate::burden;
 use crate::content::{
-    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, SURFACE,
-    StairsDir, TerrainId, Trait, place_word,
+    ActionKind, Activity, CombatStance, Content, CreatureSpawn, LevelKind, LevelTemplate, LightId,
+    SURFACE, StairsDir, TerrainId, Trait, place_word,
 };
 use crate::equipment::Equipment;
 use crate::geom::{Dir, Pos};
@@ -62,6 +62,17 @@ impl World {
         {
             self.counts.reshaped += 1;
         }
+    }
+
+    /// Changes the light placed at `p` on the current level, `None` for none: the one write of
+    /// it on a level made, as the light cached there follows.
+    pub(in crate::world) fn set_light(&mut self, p: Pos, light: Option<LightId>) {
+        let level = self.state.current_mut();
+        match light {
+            Some(id) => level.lights.insert(p, id),
+            None => level.lights.remove(&p),
+        };
+        self.lights.terrain_changed(level, &self.content, p);
     }
 
     /// The player strikes at `target`, which they `seen` or not, in melee, moving against it.
@@ -381,7 +392,6 @@ impl World {
     pub(in crate::world) fn travel(&mut self, to: &str, at: Option<Pos>) -> Result<(), WorldError> {
         let from = self.state.current_level.clone();
         let old = self.player_pos();
-        let new = !self.state.levels.contains_key(to) && self.state.endless.pays(&self.content, to);
         // A level not yet made is made only once it is sure to have somewhere to arrive (a
         // staircase, maybe a revealed hidden location's, or a start): a failed travel is a
         // pure refusal, nothing made and nothing drawn.
@@ -437,9 +447,6 @@ impl World {
         // chunk's (`place.rs`).
         let place = self.place_at(arrival).to_owned();
         self.reach(&place);
-        if new {
-            self.discover_level(&place);
-        }
         // Floors the player was not on stay frozen: what comes, comes from now on.
         self.arrive_spawner(to, arrival);
         // The player's allies beside them come along, and the retinue steps out (`ally.rs`).

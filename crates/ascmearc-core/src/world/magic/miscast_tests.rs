@@ -226,6 +226,9 @@ fn an_unprotected_harm_can_kill() {
     w.player_mut().hp = 1;
     w.miscast(player, &cast, Aim::Player(None), &rend, &mut Vec::new());
     assert!(w.state.death.is_some(), "rend kills at 1 hit point");
+    // Said though its event was dropped with the rest.
+    w.perceive(&mut Vec::new());
+    assert_eq!(crate::test_support::last(&w), "You die...");
 }
 
 #[test]

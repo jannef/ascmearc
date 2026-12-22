@@ -95,6 +95,7 @@ impl World {
                     took_turn: self.state.turn != pending.after.turn,
                     elapsed: self.state.time.since(pending.after.time),
                     events,
+                    ..Outcome::default()
                 };
                 self.action.pending = Some(Box::new(pending));
                 return outcome;

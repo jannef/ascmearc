@@ -26,8 +26,7 @@ impl World {
         };
         let mut parried = false;
         for (index, profile) in me.more_natural_blows(&content) {
-            let standing = |w: &World, id| w.state.actors.contains_key(&id);
-            if self.state.death.is_some() || !standing(self, attacker) || !standing(self, target) {
+            if !self.stands(attacker) || !self.stands(target) {
                 break;
             }
             let start = events.len();

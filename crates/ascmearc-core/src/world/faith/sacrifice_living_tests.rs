@@ -131,6 +131,7 @@ fn an_ally_on_the_altar_is_slain_by_your_hand_and_leaves_no_corpse() {
     pray(&mut w);
     assert!(!alive(&w, goblin), "slain");
     assert!(times_said(&w, "You slay the goblin on the altar.") > 0);
+    assert!(times_said(&w, "The goblin dies.") == 0, "told once");
     let level = i32::from(
         w.content
             .creature(w.content.creature_id("goblin").unwrap())

@@ -874,8 +874,8 @@ fn resolve(
             if roll.is_some() {
                 return Err("a reach quest is not rolled".into());
             }
-            // An endless branch's floor may be a target: it is forgotten on leaving, but
-            // the arrival (`World::reach`) marks the quest, which is kept.
+            // An endless branch's floor may be a target: it is forgotten on leaving, but the
+            // arrival is kept (`Quests::been_to`).
             if !names_level(content, campaign, &target) {
                 return Err(format!("unknown level `{target}`"));
             }

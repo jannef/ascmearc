@@ -79,7 +79,7 @@ impl World {
         {
             return false;
         }
-        self.state.current_mut().lights.remove(&at);
+        self.set_light(at, None);
         self.set_terrain(at, spent);
         true
     }
@@ -266,7 +266,7 @@ impl World {
             done = true;
         }
         if let Some(terrain) = effect.becomes {
-            self.state.current_mut().lights.remove(&feature);
+            self.set_light(feature, None);
             self.set_terrain(feature, terrain);
             done = true;
         }

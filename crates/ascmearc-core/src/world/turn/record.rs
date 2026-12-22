@@ -204,10 +204,11 @@ impl LevelState {
                 continue;
             };
             let (old, new) = (content.terrain(was), content.terrain(terrain));
-            let floor = self.record_at(p).floor;
             if old.walkable != new.walkable {
                 self.recount(p, new.walkable);
             }
+            let (chunks, record) = (&self.chunks, &self.record);
+            let floor = || chunks.get(&Chunk::of(p)).unwrap_or(record).floor;
             let ground = (&mut self.ground, floor);
             crate::ground::keep(content, ground, p, (was, terrain));
             if !new.is_closed_door() && !new.is_shut_chest() {

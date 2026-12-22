@@ -208,6 +208,32 @@ fn a_drink_runs_the_spring_dry_on_a_draw_under_its_exhaust() {
 }
 
 #[test]
+fn a_changed_spring_loses_the_light_placed_on_it() {
+    let lamplit = || {
+        (scene(ROOM).legend('S', "terrain = \"spring\", light = \"lamp\""))
+            .legend('k', "terrain = \"floor\"")
+            .world()
+    };
+    let unlit = |w: &World, how: &str| {
+        assert_eq!(w.state.current().terrain_at(SPRING), table(w).spent);
+        let loaded = World::from_state(w.content.clone(), w.state().clone()).expect("loaded");
+        let light = |w: &World| w.perception().light(SPRING).map(|l| l.rgb);
+        assert_eq!(light(w), light(&loaded), "{how}");
+    };
+    let mut w = lamplit();
+    let exhaust = u32::from(table(&w).exhaust);
+    drink_drawing(&mut w, exhaust - 1);
+    unlit(&w, "run dry");
+    // What an outcome's `becomes` makes of it.
+    let mut w = lamplit();
+    let mut changed = outcome(&w, "stone");
+    changed.effect.becomes = table(&w).spent;
+    w.befall(&changed, SPRING, &mut Vec::new());
+    w.apply(&Action::Wait);
+    unlit(&w, "an outcome's change");
+}
+
+#[test]
 fn a_bad_spring_is_refused() {
     let head = "seconds = 10\nkinds = { bane = 1 }\nexhaust = 0\n[[outcome]]\nkind = \"bane\"\n\
                 tier = \"minor\"\nid = \"x\"\nweight = 1\nmessage = \"X.\"\n";

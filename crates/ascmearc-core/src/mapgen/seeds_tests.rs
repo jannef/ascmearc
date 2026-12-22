@@ -4,7 +4,8 @@
 //! hundred: no rock was left big enough to hold the vault on any of the 16 attempts.
 
 use super::*;
-use crate::test_support::{CONTENT, scene};
+use crate::test_support::{CONTENT, run, scene};
+use crate::world::World;
 
 /// The levels of every branch (`bottom`: only each branch's last), each with the campaign whose
 /// run reaches it.
@@ -30,13 +31,19 @@ fn levels(bottom: bool) -> Vec<(String, String)> {
         .collect()
 }
 
-/// The levels among `levels` that fail to generate for one of `seeds`, with the seed and why.
+/// The levels among `levels` that fail to generate for one of `seeds`, or fall back to the last
+/// attempt's plain cave, with the seed and why.
 fn failures(levels: &[(String, String)], seeds: std::ops::Range<u64>) -> Vec<String> {
     let mut failed = Vec::new();
     for (campaign, id) in levels {
         for seed in seeds.clone() {
-            if let Err(e) = generate(&CONTENT, (campaign, seed), id, None) {
-                failed.push(format!("{id} seed {seed}: {e}"));
+            let (made, effort) = generate_measured(&CONTENT, (campaign, seed), id, Finder::NONE);
+            match made {
+                Err(e) => failed.push(format!("{id} seed {seed}: {e}")),
+                Ok(_) if effort.fell_back() => {
+                    failed.push(format!("{id} seed {seed}: a plain cave"));
+                }
+                Ok(_) => {}
             }
         }
     }
@@ -49,18 +56,19 @@ fn failures(levels: &[(String, String)], seeds: std::ops::Range<u64>) -> Vec<Str
 /// the site now counts a lode's cells as the floor does).
 #[test]
 fn floors_that_failed_every_attempt_generate() {
-    let made = |id: &str, seed| generate(&CONTENT, ("ascmearc", seed), id, Some("ascmearc"));
-    let level = made("fyrdelf:12", 0).expect("the bottom generates");
+    let made = |id: &str, seed| {
+        let (level, effort) = generate_measured(&CONTENT, ("ascmearc", seed), id, Finder::NONE);
+        assert!(!effort.fell_back(), "{id}: {effort:?}");
+        level.expect("generates")
+    };
+    let level = made("fyrdelf:12", 0);
     let drake = CONTENT.creature_id("fire_drake").expect("the drake");
     assert!(level.creatures.iter().any(|c| c.creature == drake));
-    let at = ("ascmearc", 1437);
-    let (level, effort) = generate_measured(&CONTENT, at, "fyrdelf:4", Default::default());
-    assert!(level.is_ok());
-    assert!(effort.attempts <= MAX_ATTEMPTS, "{effort:?}");
+    made("fyrdelf:4", 1437);
 }
 
 /// A floor its own generator can never make is made by the last attempt: a mines station
-/// wider than the floor leaves no site to draw.
+/// wider than the floor leaves no site to draw. The action that makes it says so.
 #[test]
 fn a_floor_no_attempt_can_make_is_made_by_the_last() {
     let content = scene("")
@@ -69,7 +77,11 @@ fn a_floor_no_attempt_can_make_is_made_by_the_last() {
     let (level, effort) =
         generate_measured(&content, ("ascmearc", 1), "fyrdelf:4", Default::default());
     assert!(level.is_ok());
-    assert_eq!(effort.attempts, MAX_ATTEMPTS + 1);
+    assert!(effort.fell_back());
+    let mut world = World::new(content, "arena", Some(1)).expect("world");
+    let told = run(&mut world, "travel:fyrdelf:4 wait").into_iter();
+    let told: Vec<_> = told.map(|outcome| outcome.fallbacks).collect();
+    assert_eq!(told, [vec![("fyrdelf:4".to_string(), 1)], vec![]]);
 }
 
 // The default run sweeps a few dozen seeds; the long sweeps below are `#[ignore]`d and run weekly
