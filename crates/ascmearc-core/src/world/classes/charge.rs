@@ -178,7 +178,7 @@ impl World {
             self.say(msg::classes::CANNOT_CHARGE_WHILE_SWIMMING);
             return None;
         }
-        if !self.can_move() {
+        if self.refused_overloaded() {
             return None;
         }
         let here = self.player_pos();

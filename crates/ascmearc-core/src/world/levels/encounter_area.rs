@@ -83,6 +83,23 @@ fn spread(i: usize) -> i32 {
     if i % 2 == 1 { k } else { -k }
 }
 
+/// A cell for each of `marks`, in their order: the cell nearest it that is `free` and no
+/// earlier one's; none for a mark, nor for those after it, once no cell is left.
+fn spots(
+    marks: impl Iterator<Item = Pos>,
+    free: impl Fn(Pos) -> bool,
+    reach: i32,
+) -> Vec<Pos> {
+    let mut spots = Vec::new();
+    for mark in marks {
+        let Some(spot) = nearest(mark, |q| free(q) && !spots.contains(&q), reach) else {
+            break;
+        };
+        spots.push(spot);
+    }
+    spots
+}
+
 impl World {
     /// Opens the area `opening` names and places everyone (module docs), then perceives; an
     /// ambushed player owes `[ambush] owed_turns` turns, which the party takes before the player
@@ -182,25 +199,14 @@ impl World {
             .map(|x| x.pos)
             .collect();
         taken.insert(me);
-        let mut spots = Vec::new();
-        for i in 0..count {
-            let target = match how {
-                How::Ambushed => {
-                    let d = ring[i % ring.len()];
-                    along(me, d, cells)
-                }
-                _ => {
-                    let s = spread(i);
-                    Pos::new(center.x + across.0 * s, center.y + across.1 * s)
-                }
-            };
-            let ok = |q: Pos| reach.contains(&q) && !taken.contains(&q);
-            let Some(spot) = nearest(target, ok, far) else {
-                break;
-            };
-            taken.insert(spot);
-            spots.push(spot);
-        }
+        let marks = (0..count).map(|i| match how {
+            How::Ambushed => along(me, ring[i % ring.len()], cells),
+            _ => {
+                let s = spread(i);
+                Pos::new(center.x + across.0 * s, center.y + across.1 * s)
+            }
+        });
+        let spots = spots(marks, |q| reach.contains(&q) && !taken.contains(&q), far);
         let turn = self.state.turn;
         let route = |spot: Pos| -> Vec<Dir> {
             // Lying in wait: they walk back along the way, past the player, and on.
@@ -308,5 +314,21 @@ impl World {
             }
         }
         self.perceive(events);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_takes_the_free_cell_nearest_its_mark_and_no_one_elses() {
+        let at = |x| Pos::new(x, 0);
+        // A corridor of five cells, the first taken.
+        let free = |q: Pos| q.y == 0 && (1..5).contains(&q.x);
+        let of = |marks: &[i32]| spots(marks.iter().map(|&x| at(x)), free, 5);
+        assert_eq!(of(&[3, 1]), [at(3), at(1)], "on their marks");
+        assert_eq!(of(&[0, 0]), [at(1), at(2)], "the next one along");
+        assert_eq!(of(&[2, 2, 2, 2, 2]).len(), 4, "as many as there is room for");
     }
 }

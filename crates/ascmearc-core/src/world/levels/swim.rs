@@ -10,7 +10,7 @@
 //!
 //! **The check** (`World::swim_check`; `data/rules/swim.toml`): every turn the player spends
 //! in deep water, the turn of the dive too, and every step that starts there wherever it ends.
-//! A step's check comes before it ([`World::stroke_fails`]): failed, the step makes no headway.
+//! A step's check comes before it ([`World::swim_stroke`]): failed, the step makes no headway.
 //! Any other turn's comes as the turn is run ([`World::afloat`], from `run_turn`), once: a step
 //! checked already is not checked again (`World::stroked`). 2d12 + Toughness + Swim's points
 //! against the difficulty, raised for the untrained, for each level of burden, and for the weight
@@ -85,6 +85,12 @@ pub(crate) fn difficulty(content: &Content, rules: &SwimRules, me: &Actor, burde
         .saturating_add(worn)
 }
 
+/// The harm of a failed check that takes `percent` of `max_hp`, rounded up, at least 1.
+pub(super) fn choked(max_hp: i32, percent: u32) -> i32 {
+    let taken = (i64::from(max_hp) * i64::from(percent) + 99) / 100;
+    i32::try_from(taken.max(1)).unwrap_or(i32::MAX)
+}
+
 /// Whether `stack` is paper, for the water: its main part's material is paper.
 fn paper(content: &Content, stack: &Stack) -> bool {
     (stack.parts(content).first()).is_some_and(|p| content.material(p.material).id == "paper")
@@ -156,9 +162,9 @@ impl World {
     }
 
     /// A step that starts where the player stands (`player_moves`, once nothing else stands in its
-    /// way): in deep water it is a check (the module docs). The price of the turn spent treading
+    /// way): in deep water it is a check (the module docs), which failed harms them. The price of the turn spent treading
     /// water, if it failed; `None` if the step goes ahead.
-    pub(super) fn stroke_fails(&mut self, events: &mut Vec<Event>) -> Option<i64> {
+    pub(super) fn swim_stroke(&mut self, events: &mut Vec<Event>) -> Option<i64> {
         if !self.swimming() {
             return None;
         }
@@ -172,7 +178,7 @@ impl World {
     }
 
     /// The player's turn is run (`run_turn`): in deep water, unless its step was checked already
-    /// ([`World::stroke_fails`]), it is a check (the module docs).
+    /// ([`World::swim_stroke`]), it is a check (the module docs).
     pub(in crate::world) fn afloat(&mut self, events: &mut Vec<Event>) {
         if std::mem::take(&mut self.action.stroked)
             || !self.swimming()
@@ -213,9 +219,7 @@ impl World {
             (false, false) => msg::levels::SWALLOW_WATER,
             (false, true) => msg::levels::GO_UNDER,
         });
-        let max = i64::from(self.state.player().max_hp().max(1));
-        let taken = ((max * i64::from(percent) + 99) / 100).max(1);
-        let taken = i32::try_from(taken).unwrap_or(i32::MAX);
+        let taken = choked(self.state.player().max_hp(), percent);
         if self.hurt(player, taken, Harm::Drowning, events) {
             return false;
         }
