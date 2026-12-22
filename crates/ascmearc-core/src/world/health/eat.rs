@@ -204,11 +204,6 @@ impl World {
         if let Some(creature) = def.corpse {
             self.ate_corpse(creature);
             self.ate_flesh(creature);
-            // The craving's thirteenth gift took them (`profane_taken.rs`): nothing more of the
-            // meal.
-            if self.state.death.is_some() {
-                return;
-            }
         }
         let nutrition = def.food.map_or(0, |f| f.nutrition) as i32;
         let rotten = self.stage(food).is_some_and(|s| s.is_rotten());
@@ -222,7 +217,7 @@ impl World {
             }
             None => self.feed(nutrition, food.object, keep_down, events),
         }
-        // Choked, or taken by the thirteenth gift: it does nothing more for the dead.
+        // Choked: it does nothing more for the dead.
         if self.state.death.is_some() {
             return;
         }
@@ -313,10 +308,6 @@ impl World {
         }
         // A layer boss's: its signature, its draws, the deed (`world/character/profane.rs`).
         self.profane_meal(&on_eat);
-        // The Profane took them (`profane_taken.rs`): nothing more of the meal.
-        if self.state.death.is_some() {
-            return;
-        }
         let points = nutrition.saturating_add(on_eat.satiation).max(0);
         self.feed(points, what, keep_down, events);
     }

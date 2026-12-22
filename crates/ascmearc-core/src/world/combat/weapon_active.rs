@@ -19,7 +19,7 @@
 //! **What its blow or shot does beyond a plain one** is set on its profile (a sure critical,
 //! Protection ignored, the dice twice, a sweep's to-hit), or, where the profile cannot carry it,
 //! on the transient [`Technique`] read where the attack is resolved (False lead's Defence categories,
-//! `fight.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. Creatures
+//! `blow.rs::resolve`; Piercing shot's flight, `shoot.rs::fly`) and cleared after it. Creatures
 //! use no actives. Deciding never draws: the blows draw as any blow does.
 
 use super::knockback::Knock;
@@ -527,7 +527,10 @@ impl World {
             return Spent::Nothing;
         };
         let range = me.launcher_range(&content).unwrap_or(1);
-        if !self.may_loose(item) || !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
+        if let Err(why) = self.may_loose(item) {
+            return self.refuse(why);
+        }
+        if !self.within_reach(at, range, crate::msg::combat::AIM_SHOOT) {
             return Spent::Nothing;
         }
         if effect == WeaponDoes::IgnoreProtection {
@@ -587,8 +590,8 @@ impl World {
 
     /// The side of a target the player's attack strikes, without the Defence categories False lead
     /// ignores (each positive bonus there taken away), which this attack takes: the one place
-    /// [`Technique::ignores`] is read (`fight.rs::resolve`).
-    pub(super) fn misled(&mut self, attacker: ActorId, target: Target) -> Target {
+    /// [`Technique::ignores`] is read (`blow.rs::resolve`).
+    pub(super) fn take_false_lead(&mut self, attacker: ActorId, target: Target) -> Target {
         if attacker != self.state.player || self.action.technique.ignores == Categories::default() {
             return target;
         }

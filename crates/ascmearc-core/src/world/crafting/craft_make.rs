@@ -19,7 +19,7 @@
 //!   skipped optional), checked by the rules (the stack exists, fits, and suffices; an ornament
 //!   is a cut gem), and what comes of them: the item to be made, named as it would be ("a
 //!   ruby-pommelled long sword", "flint arrows"), and what it uses in words. The dialog asks with
-//!   it, and [`World::start_making`] refuses with its reason, taking no time; it refuses a
+//!   it, and [`World::plan_making`] refuses with its reason, taking no time; it refuses a
 //!   quest's object among what would be spent too ("You keep 2 moonwort for a quest.",
 //!   `untakeable.rs`). None on an optional part makes the recipe's `brittle` object, of the
 //!   other parts' chosen materials.
@@ -78,7 +78,7 @@ use super::craft::{
     worked_materials,
 };
 use super::fletch;
-use super::work::{Job, Task, Work};
+use super::work::{Begun, Job, Task, Work};
 use crate::action::Event;
 use crate::combat;
 use crate::content::data_line;
@@ -98,7 +98,7 @@ use crate::skills::Use;
 use crate::stats::Stat;
 use crate::time::Duration;
 use crate::world::levels::encounter::Watch;
-use crate::world::{Actor, LevelState, Spent, World};
+use crate::world::{Actor, LevelState, World};
 
 /// The most picks a recipe's work holds (its steps): parts, inputs, and the ornament.
 pub const MAX_PICKS: usize = 8;
@@ -1135,11 +1135,10 @@ impl Job for Crafting {
 }
 
 impl World {
-    /// The player begins to make generic recipe `id` with `picks` (the module docs): refused,
-    /// taking no time, for a recipe beyond them or this phase, away from its station, without
-    /// its knife or launcher, with picks that do not hold, or with a quest's object among what
-    /// it would spend.
-    pub(super) fn start_making(&mut self, id: RecipeId, picks: &[Option<usize>]) -> Spent {
+    /// The making of generic recipe `id` with `picks` (the module docs), or why it is refused:
+    /// for a recipe beyond them or this phase, away from its station, without its knife or
+    /// launcher, with picks that do not hold, or with a quest's object among what it would spend.
+    pub(super) fn plan_making(&self, id: RecipeId, picks: &[Option<usize>]) -> Begun {
         let content = self.content.clone();
         let def = content.recipe(id);
         let me = self.state.player();
@@ -1167,6 +1166,9 @@ impl World {
             // The picks say what is missing.
             Some(RecipeLack::Stock(_) | RecipeLack::Input(_)) | None => None,
         };
+        if let Some(why) = refused {
+            return Err(why);
+        }
         let resolved = resolve(
             &content,
             self.lore(),
@@ -1174,17 +1176,10 @@ impl World {
             me,
             def,
             picks,
-        );
-        let resolved = match (refused, resolved) {
-            (Some(text), _) | (None, Err(text)) => {
-                self.say(text);
-                return Spent::Nothing;
-            }
-            (None, Ok(resolved)) => resolved,
-        };
+        )?;
         // A quest's object is never used up (`untakeable.rs`): "You keep … for a quest."
-        if resolved.spends.iter().any(|s| self.keeps_for_quest(s.at)) {
-            return Spent::Nothing;
+        for spend in &resolved.spends {
+            self.may_use_up(spend.at)?;
         }
         let mut held = [None; MAX_PICKS];
         held[..picks.len()].copy_from_slice(picks);
@@ -1196,19 +1191,19 @@ impl World {
         let batch = resolved.batch.is_some();
         let name = made_phrase(&content, self.lore(), &resolved.made, batch);
         let seconds = fletch::fletcher_seconds(&content, me, def);
-        self.say(match at {
+        let said = match at {
             Some(station) => Msg::new(msg::crafting::SET_TO_WORK_AT)
                 .role("what", name)
                 .role("station", terrain(&content, station)),
             None => Msg::new(msg::crafting::SET_TO_WORK).role("what", name),
-        });
+        };
         let work = Crafting {
             recipe: id,
             picks: held,
             len: picks.len() as u8,
         };
         // Quick hands' share is in the fletcher's seconds.
-        Work::spent(Task::Craft(work), seconds)
+        Ok((said, Work::spent(Task::Craft(work), seconds)))
     }
 
     /// The modifier of the player's check for recipe `def` (the module docs).

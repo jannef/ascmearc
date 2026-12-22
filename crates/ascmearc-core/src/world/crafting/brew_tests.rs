@@ -314,7 +314,7 @@ fn intelligence_is_the_brews_stat() {
 fn a_brew_trains_intelligence() {
     let mut w = world(20);
     gives(&mut w, "glowcap", 3);
-    let spent = w.start_craft("potion_of_sustenance", &[]);
+    let spent = w.set_to(w.plan_craft("potion_of_sustenance", &[]));
     assert_eq!(super::work::stat_of(&w, spent), Some(Stat::Intelligence));
 }
 

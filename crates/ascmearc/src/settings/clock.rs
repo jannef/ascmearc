@@ -1,6 +1,7 @@
 //! The clock setting: how a time of day is written (presentation only; the core keeps one clock).
 
-use crate::ui::text::{UiText, settings as T, ui_with};
+use super::table::Choice;
+use crate::ui::text::{settings as T, ui, ui_with};
 use ascmearc_core::lang::Arg;
 use ascmearc_core::time::GameTime;
 
@@ -12,37 +13,25 @@ pub enum Clock {
     H12,
 }
 
-impl Clock {
-    pub const ALL: [Clock; 2] = [Clock::H24, Clock::H12];
+impl Choice for Clock {
+    const ALL: &'static [Self] = &[Clock::H24, Clock::H12];
 
-    /// Name in the settings file.
-    pub fn id(self) -> &'static str {
+    fn id(self) -> &'static str {
         match self {
             Clock::H24 => "24h",
             Clock::H12 => "12h",
         }
     }
 
-    pub fn from_id(id: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|c| c.id() == id)
-    }
-
-    /// Name on the settings screen.
-    pub fn label(self) -> UiText {
-        match self {
+    fn label(self) -> String {
+        ui(match self {
             Clock::H24 => T::CLOCK_24H,
             Clock::H12 => T::CLOCK_12H,
-        }
+        })
     }
+}
 
-    /// The other form (there are two).
-    pub fn toggle(self) -> Self {
-        match self {
-            Clock::H24 => Clock::H12,
-            Clock::H12 => Clock::H24,
-        }
-    }
-
+impl Clock {
     /// The time of day of `time`: `14:32`, or `2:32 PM` (`12:05 AM` just after midnight, `12:00 PM`
     /// at noon).
     pub fn format(self, time: GameTime) -> String {
@@ -85,13 +74,5 @@ mod tests {
             assert_eq!(Clock::H24.format_hm(h, m), h24);
             assert_eq!(Clock::H12.format_hm(h, m), h12);
         }
-    }
-
-    #[test]
-    fn ids_round_trip() {
-        for c in Clock::ALL {
-            assert_eq!(Clock::from_id(c.id()), Some(c));
-        }
-        assert_eq!(Clock::from_id("am/pm"), None);
     }
 }

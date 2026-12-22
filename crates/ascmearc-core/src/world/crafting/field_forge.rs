@@ -23,7 +23,7 @@
 //!
 //! No draws at all.
 
-use super::work::{Job, Task};
+use super::work::{Begun, Job, Task};
 use crate::action::Event;
 use crate::content::{Content, LevelKind, TerrainId};
 use crate::geom::{Dir, Pos};
@@ -32,7 +32,7 @@ use crate::msg;
 use crate::object::Stack;
 use crate::stats::Stat;
 use crate::world::people::shop::unpaid_parts;
-use crate::world::{LevelState, Spent, World};
+use crate::world::{LevelState, World};
 
 /// A field forge under way: the cell it is set on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -146,30 +146,28 @@ impl World {
         None
     }
 
-    /// The player begins to set an ingot on a heap of stones the way `dir`; refused, taking no
-    /// time, without the ability, on the overworld, without an ingot, with a quest's object as the
-    /// ingot, or where the ground will not take it (module docs).
-    pub(in crate::world) fn start_field_forge(&mut self, dir: Dir) -> Spent {
+    /// The setting of an ingot on a heap of stones the way `dir`, or why it is refused: on the
+    /// overworld, without an ingot, with a quest's object as the ingot, or where the ground will
+    /// not take it (module docs).
+    pub(in crate::world) fn plan_field_forge(&self, dir: Dir) -> Begun {
         let seconds = self.content.mend().forge_seconds;
         if self.state.current().kind() == LevelKind::Overworld {
-            self.say(msg::crafting::CANNOT_FORGE_OUT_HERE);
-            return Spent::Nothing;
+            return Err(msg::crafting::CANNOT_FORGE_OUT_HERE.into());
         }
         let Some(item) = self.ingot() else {
-            self.say(msg::crafting::NO_INGOT);
-            return Spent::Nothing;
+            return Err(msg::crafting::NO_INGOT.into());
         };
         // A quest's object is never used up (`untakeable.rs`): "You keep … for a quest."
-        if self.keeps_for_quest(item) {
-            return Spent::Nothing;
-        }
+        self.may_use_up(item)?;
         let at = self.player_pos().step(dir);
         if let Some(why) = self.forge_ground(at) {
-            self.say(why);
-            return Spent::Nothing;
+            return Err(why.into());
         }
-        self.say(msg::crafting::HEAP_UP_STONES);
-        self.craft_work(Task::FieldForge(Forging { at }), seconds)
+        let said = msg::crafting::HEAP_UP_STONES.into();
+        Ok((
+            said,
+            self.craft_work(Task::FieldForge(Forging { at }), seconds),
+        ))
     }
 
     /// The time is up: the ingot spent and the anvil set, if both still hold.

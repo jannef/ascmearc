@@ -205,6 +205,10 @@ The log is page 6 of the [info screens](the-screen.md#info-pages). `1` to `8`, `
 your weapon skills and styles), the [Magic page](schools.md#the-magic-page), your
 [talents](talents.md), and [your story](background.md#when-it-is-told).
 
+One entry is no quest and has no giver: "The Profane's claim", if a [thirteenth profane
+gift](profane-gifts.md#the-thirteenth-gift) has doomed you. It counts down the days and hours you
+have left, and nothing removes it.
+
 A quest stays in the log until you have done it. Quests cannot be given up, and there is no limit
 on how many you may be on at once. Opening the log takes no time.
 

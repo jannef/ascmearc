@@ -7,7 +7,7 @@
 //!   (`surprise.rs`'s `sees_now`) and that is not unaware of them (asleep, disguised, or slipped
 //!   past). An unseen step adds one to `WorldState::unseen_steps` (up to the power's count;
 //!   saved); a seen one sets it to 0. Turns spent standing count nothing either way.
-//! - **The blow** ([`World::approach_struck`], asked in `World::resolve`): the player's melee
+//! - **The blow** ([`World::spend_approach`], asked in `World::resolve`): the player's melee
 //!   blow after that many unseen steps counts as unaware, a sneak attack whatever its target
 //!   knows, hunting them or not (`ambush.rs::sneaks`). Any attack of the player's, an attack
 //!   spell too (`cast.rs::spell_attack`), spends the count.
@@ -55,11 +55,7 @@ impl World {
 
     /// Whether `attacker`'s attack of `kind` is the blow of an approach (module docs): the
     /// player's melee blow with their count of unseen steps full. Any attack of theirs spends it.
-    pub(in crate::world) fn approach_struck(
-        &mut self,
-        attacker: ActorId,
-        kind: AttackKind,
-    ) -> bool {
+    pub(in crate::world) fn spend_approach(&mut self, attacker: ActorId, kind: AttackKind) -> bool {
         if attacker != self.state.player {
             return false;
         }

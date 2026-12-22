@@ -71,6 +71,7 @@ impl World {
             outcome: def.outcome,
             slain: self.state.quests.slain_set(),
             faith,
+            doomed: self.state.progress.doom.is_some(),
         };
         let trained = self.trained_weapon_skills();
         let witness = self.witness(&content, character, &trained, Some(deeds));

@@ -162,10 +162,10 @@ as eating a keeper (−300). If nothing is left that you may take, you hear "Not
 will take in you." You get nothing, and it costs you nothing.
 
 > **Warning: the craving's gifts count toward the thirteenth.** The [thirteenth profane
-> gift](profane-gifts.md#the-thirteenth-gift) you ever receive kills you, and the craving's gifts
-> count like any other. With no gifts from keepers, the one at 1,700 is your thirteenth. Each
+> gift](profane-gifts.md#the-thirteenth-gift) you ever receive dooms you: 13 days later you die.
+> The craving's gifts count like any other. With no gifts from keepers, the one at 1,700 is your thirteenth. Each
 > gift you have from elsewhere brings it 100 sooner: it comes at 500, plus 100 for every gift
-> you are short of twelve. It takes you in the middle of the meal, and the meal never feeds you.
+> you are short of twelve. The craving goes on giving after it, but the day does not move.
 
 #### Becoming a ratfolk
 
@@ -173,7 +173,7 @@ If a [polymorph](polymorph.md#a-change-for-good) makes you a [ratfolk](races.md#
 every one you ever ate counts. Nothing happens at the change itself. At your next such meal you get
 every step up to your count at once, in order, each with its line and its step toward evil. From
 500 you also get every [profane gift](profane-gifts.md) you missed, with no limit, and the
-thirteenth is as deadly as ever.
+[thirteenth](profane-gifts.md#the-thirteenth-gift) dooms you as always.
 
 > **Example: 60 eaten, then a ratfolk.** A human has eaten 60 who think and drinks a potion of
 > polymorph that makes them a ratfolk. At the 61st they get the steps of 10, 25, and 50 together.

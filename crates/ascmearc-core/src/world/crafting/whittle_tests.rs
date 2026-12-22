@@ -211,7 +211,7 @@ fn an_attempt_trains_dexterity() {
     ));
     *skills = all.into_iter().collect();
     drop(edit);
-    let spent = w.start_whittle(0);
+    let spent = w.set_to(w.plan_whittle(0));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Dexterity)

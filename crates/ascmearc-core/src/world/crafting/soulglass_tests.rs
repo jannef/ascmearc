@@ -211,7 +211,7 @@ fn glassed(creature: &str, comes: bool) -> Vec<String> {
     });
     w.blow.glassing = Some(id);
     let actor = w.state.actors[&id].clone();
-    let (left, _) = w.crystallise(&actor).expect("glass");
+    let (left, _) = w.crystals_left(&actor).expect("glass");
     (left.iter())
         .map(|s| w.content().object(s.object).id.clone())
         .collect()

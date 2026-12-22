@@ -12,10 +12,9 @@ The rules are `spec/05-interface.md`; the file's schema is the `settings/mod.rs`
   one start only. No former ids are kept or mapped: a cut entry just goes.
 - A file a newer build wrote is never healed (`settings::newer_version`): the older build warns
   on every start, so the newer build finds its entries again.
-- The settings screen is a list of pages; a new row goes into its page's slice (`GRAPHICS`,
-  `EFFECTS`, `SOUND`, `LANGUAGE` in `ui/settings_screen.rs`) next to its group. Its keys are
-  fixed, with no `KeyCommand`.
-- **A new effect** needs a switch in `EffectSwitches`, the file, and a row on the Effects page.
+- **A setting is one row of `SETTINGS`** (`settings/table.rs`), placed next to its group on its
+  page: the file and the settings screen both walk it. Its keys are fixed, with no `KeyCommand`.
+- **A new effect** needs a switch in `EffectSwitches` and its row.
   Each consumer reads its own switch from `render::Effects` (the effective values), never the
   preset. An effect that moves the whole view reads `view_motion` beside its own switch, so
   Reduce motion sickness turns it off. While the reduced-effects preset (or Sound off) is on,
@@ -52,10 +51,8 @@ The fixed-key rule and the owner's rulings are `screens.md` "Fixed and rebindabl
 
 - **Every rebindable key is a `KeyCommand` in its `settings::bindings::Context`**; nothing else
   matches a key code or a character but Esc and the letters and digits that name list rows.
-  **A new `KeyCommand` variant must be added in `settings/keys.rs`**: its stable id, `REBINDABLE`
-  next to its group, its `Context` in `KeyCommand::context`, and a default key in
-  `Bindings::default` or an entry in `UNBOUND`. An ability's own command also goes in
-  `ABILITY_KEYS`.
+  **A new `KeyCommand` variant needs its row in `settings/keys.rs`** (`ROWS`), next to its group:
+  its context, name, and default keys (none, and so in `UNBOUND`, for an ability's own command).
 - The default keys are ADOM's (#350): a command ADOM has takes ADOM's key, one it lacks a key ADOM
   leaves free. A new default key must not be an ADOM key of another command, and the play keys
   never take a vi letter by default (#644). Symbol commands bind the character typed, so they

@@ -276,7 +276,7 @@ fn a_cut_takes_half_an_hour_changes_one_gem_and_marks_jewelcraft() {
 fn a_cut_trains_dexterity() {
     let mut w = world(false, 3);
     gives_gem(&mut w, "ruby", "large", "uncut", 1);
-    let spent = w.start_craft("cut", &[Some(0)]);
+    let spent = w.set_to(w.plan_craft("cut", &[Some(0)]));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Dexterity)

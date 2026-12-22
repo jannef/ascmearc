@@ -1,11 +1,11 @@
-//! The rebindable key commands and their default table: what a key does
-//! ([`KeyCommand`]), where it is read ([`Context`]), a key it is bound to ([`KeyBinding`]), and the
-//! binding table ([`Bindings`]). `input::route_keys` reads presses through it; the settings file
-//! (`keys`, `keymap`) and Controls write it.
+//! The key commands (a row each in `keys`): what a key does ([`KeyCommand`]), where it is read
+//! ([`Context`]), a key it is bound to ([`KeyBinding`]), and the binding table ([`Bindings`]).
+//! `input::route_keys` reads presses through it; the settings file (`keys`, `keymap`) and Controls
+//! write it.
 
 use crate::frontend::{KeyCode, KeyInput};
 use crate::settings::mods::{self, Mods, Platform};
-use crate::ui::text::{UiText, settings as T, ui};
+use crate::ui::text::{settings as T, ui};
 use ascmearc_core::Dir;
 
 /// What a key does.
@@ -185,92 +185,6 @@ impl Context {
     }
 }
 
-impl KeyCommand {
-    pub fn context(self) -> Context {
-        use KeyCommand::*;
-        match self {
-            PrevPage => Context::Pages,
-            PrevTarget => Context::Aim,
-            MoreNext | MoreSkip => Context::More,
-            Back => Context::Menu,
-            TextBack => Context::Text,
-            _ => Context::Play,
-        }
-    }
-}
-
-impl KeyCommand {
-    /// The command's name in words, telling directions apart: `ui(KeyCommand::text())`, as
-    /// [`KeyCommand::name`] gives it.
-    pub fn text(self) -> UiText {
-        use KeyCommand::*;
-        match self {
-            Move(Dir::N) => T::COMMAND_MOVE_N,
-            Move(Dir::NE) => T::COMMAND_MOVE_NE,
-            Move(Dir::E) => T::COMMAND_MOVE_E,
-            Move(Dir::SE) => T::COMMAND_MOVE_SE,
-            Move(Dir::S) => T::COMMAND_MOVE_S,
-            Move(Dir::SW) => T::COMMAND_MOVE_SW,
-            Move(Dir::W) => T::COMMAND_MOVE_W,
-            Move(Dir::NW) => T::COMMAND_MOVE_NW,
-            Run(Dir::N) => T::COMMAND_RUN_N,
-            Run(Dir::NE) => T::COMMAND_RUN_NE,
-            Run(Dir::E) => T::COMMAND_RUN_E,
-            Run(Dir::SE) => T::COMMAND_RUN_SE,
-            Run(Dir::S) => T::COMMAND_RUN_S,
-            Run(Dir::SW) => T::COMMAND_RUN_SW,
-            Run(Dir::W) => T::COMMAND_RUN_W,
-            Run(Dir::NW) => T::COMMAND_RUN_NW,
-            RunPrefix => T::COMMAND_RUN_PREFIX,
-            Wait => T::COMMAND_WAIT,
-            SearchLong => T::COMMAND_SEARCH_LONG,
-            Open => T::COMMAND_OPEN,
-            Close => T::COMMAND_CLOSE,
-            Kick => T::COMMAND_KICK,
-            Descend => T::COMMAND_DESCEND,
-            Ascend => T::COMMAND_ASCEND,
-            PickUp => T::COMMAND_PICK_UP,
-            Drop => T::COMMAND_DROP,
-            Inventory => T::COMMAND_INVENTORY,
-            Equipment => T::COMMAND_EQUIPMENT,
-            Character => T::COMMAND_CHARACTER,
-            Skills => T::COMMAND_SKILLS,
-            WeaponSkills => T::COMMAND_WEAPON_SKILLS,
-            Quests => T::COMMAND_QUESTS,
-            Talents => T::COMMAND_TALENTS,
-            Messages => T::COMMAND_MESSAGES,
-            Rest => T::COMMAND_REST,
-            MoreNext => T::COMMAND_MORE_NEXT,
-            MoreSkip => T::COMMAND_MORE_SKIP,
-            Eat => T::COMMAND_EAT,
-            Read => T::COMMAND_READ,
-            Look => T::COMMAND_LOOK,
-            Missile => T::COMMAND_MISSILE,
-            Throw => T::COMMAND_THROW,
-            MoreAggressive => T::COMMAND_MORE_AGGRESSIVE,
-            MoreDefensive => T::COMMAND_MORE_DEFENSIVE,
-            Stances => T::COMMAND_STANCES,
-            Abilities => T::COMMAND_ABILITIES,
-            RepeatAbility => T::COMMAND_REPEAT_ABILITY,
-            ThrowVoice => T::COMMAND_THROW_VOICE,
-            Disarm => T::COMMAND_DISARM,
-            PickLock => T::COMMAND_PICK_LOCK,
-            Steal => T::COMMAND_STEAL,
-            Roundhouse => T::COMMAND_ROUNDHOUSE,
-            PrevTarget => T::COMMAND_PREV_TARGET,
-            UseTool => T::COMMAND_USE_TOOL,
-            Chat => T::COMMAND_CHAT,
-            Pay => T::COMMAND_PAY,
-            Back => T::COMMAND_BACK,
-            TextBack => T::COMMAND_TEXT_BACK,
-            Help => T::COMMAND_HELP,
-            Cancel => T::COMMAND_CANCEL,
-            Quit => T::COMMAND_QUIT,
-            PrevPage => T::COMMAND_PREV_PAGE,
-        }
-    }
-}
-
 /// A key a command can be bound to.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum KeyBinding {
@@ -357,95 +271,6 @@ impl KeyBinding {
 /// accurate.
 #[derive(Debug, Clone)]
 pub struct Bindings(pub Vec<(KeyBinding, KeyCommand)>);
-
-impl Default for Bindings {
-    fn default() -> Self {
-        use KeyBinding::{Char, Code};
-        use KeyCommand::*;
-        let ch = |s: &str| Char(s.to_string());
-        // ADOM's default keys where ADOM has the command (ADOM's manual, "Miscellaneous
-        // commands"), else a key ADOM does not use. Movement is ADOM's: the numpad and the arrows
-        // (its letters are other commands: `k` kick, `l` look, `u` use a tool), and Home,
-        // PageUp, End, and PageDown for the diagonals.
-        let mut table = Self(vec![
-            (Code(KeyCode::Numpad8), Move(Dir::N)),
-            (Code(KeyCode::Numpad9), Move(Dir::NE)),
-            (Code(KeyCode::Numpad6), Move(Dir::E)),
-            (Code(KeyCode::Numpad3), Move(Dir::SE)),
-            (Code(KeyCode::Numpad2), Move(Dir::S)),
-            (Code(KeyCode::Numpad1), Move(Dir::SW)),
-            (Code(KeyCode::Numpad4), Move(Dir::W)),
-            (Code(KeyCode::Numpad7), Move(Dir::NW)),
-            (Code(KeyCode::ArrowUp), Move(Dir::N)),
-            (Code(KeyCode::ArrowRight), Move(Dir::E)),
-            (Code(KeyCode::ArrowDown), Move(Dir::S)),
-            (Code(KeyCode::ArrowLeft), Move(Dir::W)),
-            // The numpad's diagonals with Num Lock off, as a plain terminal sends them
-            // (NetHack's; docs/design/tui-client.md §9).
-            (Code(KeyCode::Home), Move(Dir::NW)),
-            (Code(KeyCode::PageUp), Move(Dir::NE)),
-            (Code(KeyCode::End), Move(Dir::SW)),
-            (Code(KeyCode::PageDown), Move(Dir::SE)),
-        ]);
-        // Running: Alt with each movement key (Alt, not Ctrl: macOS keeps
-        // Ctrl+arrows for Spaces). Every default modifier is Alt, on every platform.
-        let runs: Vec<_> = (table.0.iter())
-            .filter_map(|(key, command)| match command {
-                Move(dir) => Some((KeyBinding::chord(Mods::ALT, key.clone()), Run(*dir))),
-                _ => None,
-            })
-            .collect();
-        table.0.extend(runs);
-        table.0.extend([
-            // ADOM's run prefix; the numpad's decimal key whatever it types.
-            (ch("."), RunPrefix),
-            (Code(KeyCode::NumpadDecimal), RunPrefix),
-            (Code(KeyCode::Numpad5), Wait),
-            (ch("s"), Wait),
-            (
-                KeyBinding::chord(Mods::ALT, Code(KeyCode::Numpad5)),
-                SearchLong,
-            ),
-            (ch("S"), SearchLong),
-            (ch("o"), Open),
-            (ch("c"), Close),
-            (ch("k"), Kick),
-            (ch(">"), Descend),
-            (ch("<"), Ascend),
-            (ch(","), PickUp),
-            (ch(";"), PickUp),
-            (ch("d"), Drop),
-            (ch("I"), Inventory),
-            (ch("i"), Equipment),
-            (ch("@"), Character),
-            (ch("A"), Skills),
-            (ch("W"), WeaponSkills),
-            (ch("q"), Quests),
-            (ch("G"), Talents),
-            (ch("v"), Messages),
-            (ch("b"), Rest),
-            (ch("e"), Eat),
-            (ch("r"), Read),
-            (ch("l"), Look),
-            (ch("t"), Missile),
-            (ch("T"), Throw),
-            (ch("+"), MoreAggressive),
-            (ch("-"), MoreDefensive),
-            (ch("="), Stances),
-            (ch("a"), Abilities),
-            (ch("X"), RepeatAbility),
-            (ch("C"), Chat),
-            (Code(KeyCode::Space), MoreNext),
-            (Code(KeyCode::Enter), MoreNext),
-            (Code(KeyCode::NumpadEnter), MoreNext),
-            (ch("u"), UseTool),
-            (ch("p"), Pay),
-            (ch("?"), Help),
-            (Code(KeyCode::Escape), Cancel),
-        ]);
-        table
-    }
-}
 
 impl Bindings {
     /// The command a key press stands for in play, `mods` the modifiers held.

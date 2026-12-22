@@ -166,7 +166,7 @@ fn an_hour_sets_a_makeshift_anvil_and_spends_one_ingot() {
 fn a_field_forge_trains_strength() {
     let mut w = world(true, false);
     gives_pieces(&mut w, "steel", 1);
-    let spent = w.start_field_forge(crate::geom::Dir::E);
+    let spent = w.set_to(w.plan_field_forge(crate::geom::Dir::E));
     assert_eq!(
         super::work::stat_of(&w, spent),
         Some(crate::stats::Stat::Strength)

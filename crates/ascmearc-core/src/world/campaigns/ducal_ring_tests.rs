@@ -144,7 +144,8 @@ fn held_by_the_player_it_is_never_taken_nor_parted_with() {
     // No thief takes it, no keeper buys it, no throw looses it, no altar takes it: all of them
     // ask this one check.
     assert!(w.untakeable(&ring));
-    assert!(w.keeps_for_quest(item));
+    let why = w.may_use_up(item).expect_err("the ring is kept");
+    w.refuse(why);
     assert_eq!(
         last_text(&w),
         "You keep a heavy gold ring (unique) for a quest."

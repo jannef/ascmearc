@@ -12,7 +12,7 @@
 //!   or at one marked already.
 //! - **How many**: the `count` rung, plus the `extra` of a launcher's Mark power they wield
 //!   (Fēolaga's). A mark past it ends the oldest ([`World::hold_mark`]).
-//! - **The bonus** ([`World::marked_blow`], in `fight.rs::resolve` beside Sworn foe): an attack
+//! - **The bonus** ([`World::marked_blow`], in `blow.rs::resolve` beside Sworn foe): an attack
 //!   (a blow, a shot, a throw) at a marked creature gets the `bonus` rung to hit and to damage,
 //!   when the player makes it, or an ally of theirs (any: companion, summon, tamed beast,
 //!   familiar) while the player has the file's `allies` skill at its rung. Below `from` (a mark a

@@ -478,7 +478,7 @@ mod tests {
         // Every rebindable command is in the file, each in its context's table.
         let table: toml::Table = toml::from_str(&text).unwrap();
         assert_eq!(table["version"].as_integer(), Some(VERSION));
-        for &command in REBINDABLE {
+        for &command in REBINDABLE.iter() {
             let context = table[command.context().id()].as_table().unwrap();
             assert!(context.contains_key(command.id().unwrap()), "{command:?}");
         }

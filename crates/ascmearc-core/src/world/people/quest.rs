@@ -416,9 +416,9 @@ pub struct QuestView {
 }
 
 impl PerceptionView<'_> {
-    /// The player's quests: the campaign's errand first (`errand.rs`), then the active ones,
-    /// then the done ones, each in the order of `data/quests.toml`. Offers not yet answered are
-    /// not here.
+    /// The player's quests: the campaign's errand first (`errand.rs`), then their doom
+    /// (`character/profane_taken.rs`), then the active ones, then the done ones, each in the
+    /// order of `data/quests.toml`. Offers not yet answered are not here.
     pub fn quests(&self) -> Vec<QuestView> {
         let content = self.content;
         let view = |def: &QuestDef, record: &QuestRecord| {
@@ -464,6 +464,7 @@ impl PerceptionView<'_> {
         };
         // A patron's open commission among the active ones, last (`patron.rs`).
         (self.errand().into_iter())
+            .chain(self.doom())
             .chain(of(true))
             .chain(self.commission())
             .chain(of(false))

@@ -599,6 +599,7 @@ fn every_epilogue_chapter_tells_something_for_each_beorggeat_row() {
                     && rest.is_empty()
                     && d.slain.is_empty()
                     && d.faith.is_empty()
+                    && !d.doomed
                     && (d.ending.is_empty() || d.ending.contains(&row.id))
                     && d.outcome.is_none_or(|o| o == row.outcome)
             });

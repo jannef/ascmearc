@@ -450,7 +450,7 @@ fn give_all(w: &mut World, tier: crate::content::GiftTier) {
         .filter(|g| g.tier == tier && g.drawn())
         .map(|g| g.talent)
         .collect();
-    // Recorded as had, never taken: thirteen taken would end the eater (`profane_taken.rs`).
+    // Recorded as had, never taken: thirteen taken would doom the eater (`profane_taken.rs`).
     for t in all {
         let id = w.content.talents().get(t).id.clone();
         w.state.gifts_received.insert(id);

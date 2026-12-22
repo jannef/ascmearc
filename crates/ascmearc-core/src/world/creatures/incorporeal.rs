@@ -19,7 +19,7 @@
 //! by their rule for opaque cells (`sight::sees`: within darkvision).
 //!
 //! Hook, not a rule yet: immunity to weapons that are not magical would go where a blow's profile
-//! meets its target (`fight.rs::resolve`, which knows the weapon); spells and bolts stop at a
+//! meets its target (`blow.rs::resolve`, which knows the weapon); spells and bolts stop at a
 //! wall (`spell.rs`, `read.rs`) and so do not reach one inside it. Noise needs nothing: a sound
 //! made inside a wall spreads from its cell into the open (`noise::propagate`).
 

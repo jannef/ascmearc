@@ -709,12 +709,12 @@ fn false_lead_rolls_without_parry_and_shield_for_one_attack() {
         .with(Category::Parry)
         .with(Category::Shield);
     let player = w.player_id();
-    let misled = w.misled(player, target.clone());
+    let misled = w.take_false_lead(player, target.clone());
     assert_eq!(misled.defence.bonus(Category::Shield), 0);
     assert_eq!(misled.defence.bonus(Category::Parry), 0);
     assert_eq!(misled.defence.bonus(Category::Armour), 3);
     // Taken by that one attack.
-    assert_eq!(w.misled(player, target.clone()), target);
+    assert_eq!(w.take_false_lead(player, target.clone()), target);
 }
 
 /// The player (a knife, Duelist 7) beside the guard and its tower, which has noticed them,

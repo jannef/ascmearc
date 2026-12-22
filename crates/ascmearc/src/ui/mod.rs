@@ -99,7 +99,7 @@ pub(crate) mod screens;
 mod scribe_screen;
 mod scroll;
 mod sensed;
-mod settings_screen;
+pub(crate) mod settings_screen;
 #[cfg(test)]
 pub(crate) use settings_screen::master_row;
 pub(crate) use title_scene::frame_rate as title_frame_rate;

@@ -70,7 +70,7 @@ fn reset(w: &mut World) {
 /// Moves creature `id` to `to` as a step and lets whoever it steps up beside answer
 /// ([`World::step_up`]); the blows struck meanwhile, as (attacker, target, a sneak attack). In
 /// the dark the player strikes what they do not see, which shows no attack: the blows are read
-/// from what `fight.rs::resolve` logs.
+/// from what `blow.rs::resolve` logs.
 fn step_to(w: &mut World, id: ActorId, to: Pos) -> Vec<(ActorId, ActorId, bool)> {
     let from = w.state.actors[&id].pos;
     w.state.actors.get_mut(&id).expect("the creature").pos = to;

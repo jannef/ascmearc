@@ -15,10 +15,10 @@ A [ratfolk's craving](food.md#the-ratfolks-craving) draws them too: one gift at 
 eaten, and one more at every 100 after (750 and every 150 for one who [surrendered to
 it](food.md#surrender-to-hunger)).
 
-> **Warning: the thirteenth gift kills you.** When you receive your 13th profane gift, the
-> Profane takes you and your character dies at once. Every gift you have ever received counts,
-> including ones you have since lost. The game gives no warning as you get close, so count them
-> yourself; see [the thirteenth gift](#the-thirteenth-gift).
+> **Warning: the thirteenth gift dooms you.** Exactly 13 days after you receive your 13th profane
+> gift, the Profane takes you and your character dies. Nothing stops it, but you can still win
+> before then. Every gift you have ever received counts, including ones you have since lost. The
+> game gives no warning as you get close, so count them yourself; see [the thirteenth gift](#the-thirteenth-gift).
 
 ## Eating a keeper's corpse
 
@@ -136,11 +136,24 @@ A gift that undoes another is not given when it does so, so it can still come to
 
 ## The thirteenth gift
 
-Twelve profane gifts are the most anyone survives. The moment you receive a 13th, the Profane
-takes you: after the gift's own line, "The flesh that was given is called back to the one that
-gave it." and "Something old and hungry wakes behind your eyes, and it does not sleep again.", and you [die](hit-points.md#death). Nothing saves you, not even
-[Twice-born](#talent-twice-born) or [Rise from the ashes](horoscope.md#talent-rise-from-ashes), and the rest of the meal never happens:
-no more rolls, no pull toward evil, no food.
+Twelve profane gifts are the most anyone survives. When you receive a 13th, you hear "The flesh
+that was given is called back to the one that gave it." after the gift's own lines, and you have
+**13 days** to live. The gift works as any other, and the rest of the meal happens too: the other
+rolls, the pull toward evil, and the food.
+
+- **The day.** The Profane takes you exactly 13 days after the gift, to the second. More gifts can
+  still come to you, and they do not move the day.
+- **Knowing it.** Your [quest log](quests.md#the-quest-log) shows "The Profane's claim" and counts
+  down the days and hours. You are told at each dawn (06:00) too, which stops a
+  [rest](resting.md). At the last dawn the words are different: "Your last dawn breaks, and
+  already your jaw moves without you."
+- **The end.** "Something old and hungry wakes behind your eyes, and it does not sleep again.", and
+  you [die](hit-points.md#death), even in the middle of a rest or a journey. Nothing saves you: no
+  cure, no prayer, not [Twice-born](#talent-twice-born), and not [Rise from the
+  ashes](horoscope.md#talent-rise-from-ashes).
+- **Winning first.** If you [leave the march](ascmearc.md#leaving-the-march) with the ring before
+  the day comes, it is a full victory. However you leave, the [epilogue](background.md#the-epilogue)
+  then tells how the Profane took you afterwards.
 
 The count is of every gift you have ever received: your keepers' own gifts and the drawn ones,
 held now or lost since. A gift taken away by another still counts. A gift that undoes another
@@ -148,12 +161,12 @@ instead of being given does not count, since you never received it.
 
 A keeper's meal can give several gifts at once (see the rolls in
 [each keeper's own gift](#each-keepers-own-gift)), so count before you eat: with 10 received, a
-keeper whose meal gives three more kills you. Your gifts held now are on the Talents page, under
+keeper whose meal gives three more dooms you. Your gifts held now are on the Talents page, under
 Profane; ones you have lost are not, so remember them.
 
 The [ratfolk's craving](food.md#the-ratfolks-craving) counts too. A ratfolk with no gifts from
-keepers dies of the gift drawn at 1,700 people eaten. Each gift from elsewhere brings that 100
-sooner: with twelve already received, the first draw at 500 is the last. For one who
+keepers is doomed by the gift drawn at 1,700 people eaten. Each gift from elsewhere brings that 100
+sooner: with twelve already received, the first draw at 500 is the thirteenth. For one who
 surrendered to the craving the draws come at 750 and every 150 after, so with no other gifts the
 thirteenth comes at 2,550 since the pick.
 
