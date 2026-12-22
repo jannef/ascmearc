@@ -152,6 +152,7 @@ light_in_hand = "Light in the hand"
 magic_unknown = "Unidentified: what its magic does is unknown, though it works all the same."
 make_apart = "Taken apart, it would give {what:counted}."
 make_apart_batch = "Taken apart, enough of them would give {what:counted}."
+make_apart_whole = "Taken apart, all of them would give {what:counted}."
 # `place`: where it would be made good (`place_*`).
 make_damaged_mend = "It is damaged: work {place:bare} would make it good, or your own hands."
 make_finest = "It can be made no finer."

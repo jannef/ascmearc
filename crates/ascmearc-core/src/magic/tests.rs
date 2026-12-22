@@ -570,6 +570,32 @@ fn magic_stacks_join_only_the_same_magic() {
     assert_eq!((pile[0].count, pile[1].count), (2, 5));
 }
 
+/// Whatever the player knows of either: the stack joined keeps the more known of the two.
+#[test]
+fn stacks_of_one_roll_join_and_keep_the_greater_knowledge() {
+    let c = content();
+    let unknown = item(&c, "arrow", &[("sharp", 1, 1)], None);
+    let with = |know: fn(&mut Magic)| {
+        let mut stack = unknown.clone();
+        know(stack.magic_mut().expect("magic"));
+        stack
+    };
+    let knowing: [fn(&mut Magic); 3] = [
+        |m| m.identified = true,
+        |m| m.curse_known = true,
+        |m| m.carried = 60,
+    ];
+    for known in knowing.map(with) {
+        for (held, found) in [(&known, &unknown), (&unknown, &known)] {
+            let mut pack = vec![held.clone()];
+            crate::object::add_to_inventory(&mut pack, found.clone(), &c);
+            let mut both = known.clone();
+            both.count = 2;
+            assert_eq!(pack, [both]);
+        }
+    }
+}
+
 #[test]
 fn effects_sum_with_their_rules() {
     let c = content();

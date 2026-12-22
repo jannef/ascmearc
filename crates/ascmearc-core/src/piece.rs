@@ -286,9 +286,13 @@ pub fn salvage(stack: &Stack, content: &Content, percent: u8) -> Vec<Stack> {
 /// material needing the fewest (a gem's own: one item always gives its gem): for a material of
 /// `g` grams an item and pieces of `p` grams, `max(ceil(p / g), ceil(50 × p / (g × percent)))`,
 /// so a copper coin's 8 g against a copper ingot's 570 g is 72 coins, and 500 steel scraps make
-/// a steel ingot. `None` when nothing comes of any number of them (no gem, no grouped material
-/// with weight). Whatever `stack.count` is: the caller compares.
+/// a steel ingot. A magic stack goes whole, as it holds one magic. `None` when nothing comes of
+/// any number of them (no gem, no grouped material with weight). Whatever `stack.count` is: the
+/// caller compares.
 pub fn salvage_batch(stack: &Stack, content: &Content, percent: u8) -> Option<(u32, MaterialId)> {
+    if stack.magic().is_some() {
+        return Some((stack.count, stack.parts(content).first()?.material));
+    }
     let one = stack.single();
     if !content.object(stack.object).stackable {
         let first = salvage(&one, content, percent).into_iter().next()?;
