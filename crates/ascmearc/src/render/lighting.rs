@@ -25,7 +25,7 @@
 //!   the GPU sums from each light's place, so that at a cell's centre the sum is the game's
 //!   light;
 //! - the sky's light apart (the sun's, or by night the brighter moon's), which the cloud
-//!   shadows ([`super::clouds`]) and the creatures' shadow lines scale;
+//!   shadows ([`super::clouds`]) scale;
 //! - where light rose, the share it eases in from ([`super::rising_light`], behind `motion`).
 //!
 //! The frame's own part ([`VisualLight::params`], [`Moment`]): moving lights ([`Transients`]: a
@@ -36,9 +36,10 @@
 //! visual fades, and slow eyes. A light of the client's own lights every lit cell it has a
 //! straight way to past the walls the player knows.
 //!
-//! Only noticed creatures cast shadows (the snapshot's actors, never the world's), and none
-//! with reduced effects. The lowest graphics quality draws the game's light flat and steady:
-//! no flicker, clouds, shadows, ease, or lights of the client's own (`LightMode::Flat`).
+//! Every creature but the invisible casts shadows, shown or not
+//! (`PerceptionView::unseen_casters`), and none with reduced effects. The lowest graphics quality
+//! draws the game's light flat and steady: no flicker, clouds, shadows, ease, or lights of the
+//! client's own (`LightMode::Flat`).
 //!
 //! The console shader (`lighting.wgsl`) lights terrain per pixel, interpolating between cell
 //! centers ([`interpolation_weights`]). A neighbor only contributes if it is lit and transparent,
@@ -64,7 +65,7 @@ use ascmearc_core::content::{Content, Form, LightId, MAX_DARKEN, Stability, Zone
 use ascmearc_core::fov::radius2;
 use ascmearc_core::light::{Light, SHADOW_ONE};
 use ascmearc_core::perception::{CellView, Emitter, HiddenCaster, PerceptionView, SeenLight};
-use ascmearc_shade::CellLight;
+use ascmearc_shade::{CellLight, solid_light};
 use glam::{IVec2, UVec2, Vec2, Vec3, Vec4};
 
 /// Cells of light around the map grid on each side, so interpolation at the edges of the
@@ -234,7 +235,7 @@ pub struct Setup<'a> {
     pub ease: Option<&'a VisualTime>,
     /// The cloud shadows ([`super::clouds::shadows`]); `None` where they don't show.
     pub clouds: Option<CloudShadows>,
-    /// Noticed creatures shade the light behind them (never with reduced effects).
+    /// Creatures shade the light behind them (never with reduced effects).
     pub shadows: bool,
     /// The shader casts the glyphs' shadows from the sky (`render/casts.rs`; with the corner
     /// shadows, `MapGrid::shadows`): the game's shadows only they cast are left to it.
@@ -290,11 +291,22 @@ pub struct VisualLight {
     /// A light made elsewhere is shown ([`VisualLight::show`]): no table, nothing of a run.
     shown: bool,
     /// What the last pack was made for; `None` before the first.
-    made: Option<(IVec2, UVec2, [bool; 2], bool)>,
+    made: Option<Made>,
     /// Set when the cells or the flags changed; cleared when the frame takes them.
     dirty: (bool, bool),
     /// Light that grows, eased in ([`super::rising_light`]).
     easing: Easing,
+}
+
+/// What a pack is made for beside the snapshot: the grid's cells, and all [`VisualLight::pack`]
+/// reads of the settings.
+type Made = (IVec2, UVec2, [bool; 4]);
+
+fn made_for(origin: IVec2, size: UVec2, setup: &Setup) -> Made {
+    let flat = setup.mode == LightMode::Flat;
+    let eases = setup.ease.is_some();
+    let reads = [flat, setup.shadows, setup.glyph_shadows, eases];
+    (origin, size, reads)
 }
 
 /// Red, green, and blue with the UV channel folded in ([`UV_TINT`]).
@@ -436,7 +448,8 @@ impl VisualLight {
             }
         }
         // On open ground the game shades from the sky's light, the light that would reach it,
-        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shaded`). Flat light draws
+        // marked: the GPU draws the shadow (`compose_light.wgsl::sky_shaded`). So is the ground
+        // under a thing the game lights for standing taller than a wall's shadow. Flat light draws
         // the game's light as it is; magical darkness is no shadow of the terrain's.
         let sky_def = content.sky();
         let body = sky_source.and_then(|s| match s.emitter {
@@ -459,9 +472,17 @@ impl VisualLight {
                 let open = matches!(view.cell(at(i)), CellView::Visible(_))
                     && !view.roofed_at(at(i))
                     && view.zone_at(at(i)) != Some(ZoneKind::Dark);
-                if open && flags[i] & (LIT | OPAQUE) == LIT && sky[i] == Vec4::ZERO {
-                    let whole = !setup.glyph_shadows
-                        || casts::shaded_whole(view, hidden, at(i), shadow, drawn);
+                let lit = sky[i] != Vec4::ZERO;
+                let stands = || match view.cell(at(i)) {
+                    CellView::Visible(t) => content.terrain(t).stands_up(),
+                    _ => false,
+                };
+                if open && flags[i] & (LIT | OPAQUE) == LIT && (!lit || stands()) {
+                    let whole = casts::ground_shade(view, hidden, at(i), shadow, drawn)
+                        .map_or(!lit, |whole| whole || !setup.glyph_shadows);
+                    if whole {
+                        sums[i] -= sky[i];
+                    }
                     (sky[i], shade[i]) = (light, whole);
                 }
             }
@@ -558,12 +579,7 @@ impl VisualLight {
         (self.lights, self.slots, self.shown) = (lights, slots, false);
         self.viewer = view.viewer();
         self.store(origin, size, cells, flags, fields, packed);
-        self.made = Some((
-            origin,
-            size,
-            [setup.shadows, setup.glyph_shadows],
-            setup.ease.is_some(),
-        ));
+        self.made = Some(made_for(origin, size, &setup));
     }
 
     /// What of the light this frame says anew ([`LightParams`]): the table's lights with their
@@ -654,10 +670,10 @@ impl VisualLight {
     }
 
     /// The steady light at level position `at` (fractional; cell `p` spans `p` to `p + 1`):
-    /// the snapshot's, as the game has it, read between the cells' centres as the console
-    /// shader reads the grid (`grid_light_at`); `None` if that cell is not lit. Nothing of what
-    /// the GPU adds is in it (flicker, shadows, the client's own lights): the death scene's
-    /// sheet takes it once, when the player dies.
+    /// the snapshot's, as the game has it (solid terrain's from beside it), read between the
+    /// cells' centres as the console shader reads the grid (`grid_light_at`); `None` if that cell
+    /// is not lit. Nothing of what the GPU adds is in it (flicker, shadows, the client's own
+    /// lights): the death scene's sheet takes it once, when the player dies.
     pub fn sample(&self, at: Vec2) -> Option<CellLight> {
         let pos = at - self.origin.as_vec2();
         let cell = pos.floor().as_ivec2();
@@ -665,7 +681,17 @@ impl VisualLight {
         if flags & LIT == 0 {
             return None;
         }
-        let light = |c: IVec2| cell_index(IVec2::ZERO, self.size, c).map(|i| self.cells[i]);
+        let own = |c: IVec2| cell_index(IVec2::ZERO, self.size, c).map(|i| self.cells[i]);
+        // Solid terrain takes the light of the open cells beside it.
+        let light = |c: IVec2| {
+            if self.flags_at(c) & BLOCKS == 0 {
+                return own(c);
+            }
+            let open = |q| own(q).filter(|_| self.flags_at(q) & (LIT | BLOCKS) == LIT);
+            let viewer = IVec2::new(self.viewer.x, self.viewer.y);
+            let toward = viewer - self.origin - c;
+            own(c).map(|c0| solid_light(c0.saturation, toward, |d| open(c + d)))
+        };
         if flags & OPAQUE != 0 {
             return light(cell);
         }
@@ -764,15 +790,7 @@ pub fn update(
     let run_changed = watch.changed(game.revision());
     let size = UVec2::new(grid.console.cols(), grid.console.rows()) + 2 * MARGIN as u32;
     let origin = grid.level_origin - MARGIN;
-    if run_changed
-        || light.made
-            != Some((
-                origin,
-                size,
-                [setup.shadows, setup.glyph_shadows],
-                setup.ease.is_some(),
-            ))
-    {
+    if run_changed || light.made != Some(made_for(origin, size, &setup)) {
         let view = game.world.perception();
         light.pack(&view, &grid.hidden_casters, origin, size, setup);
     }
@@ -906,6 +924,7 @@ mod tests {
     fn shader_constants_match() {
         let table = crate::render::shader_source!("light_table");
         let src = crate::render::shader_source!("lighting");
+        let compose = crate::render::shader_source!("compose_light");
         for (src, name, value) in [
             (src, "MARGIN", MARGIN as f32),
             (table, "LIT", f32::from(LIT)),
@@ -916,6 +935,7 @@ mod tests {
             (src, "TERRAIN_FLOOR", TERRAIN_FLOOR),
             (src, "OVERBRIGHT", OVERBRIGHT),
             (src, "GLOW", GLOW),
+            (compose, "DIFFUSE", ascmearc_shade::DIFFUSE),
         ] {
             assert_eq!(crate::render::shader_const(src, name), value, "{name}");
         }
@@ -1105,7 +1125,10 @@ mod tests {
                 };
                 let expected = Vec3::from_array(seen.rgb.map(f32::from)) / 255.0;
                 let cell = cell.expect("visible cells are lit");
-                assert!((cell.rgb - expected).abs().max_element() < 1e-4, "{p}");
+                // Solid terrain's own light is none; it is sampled in its neighbours'.
+                if light.flags[i] & BLOCKS == 0 {
+                    assert!((cell.rgb - expected).abs().max_element() < 1e-4, "{p}");
+                }
                 // A share is a byte over 128: half a step of it at most off.
                 let off = (summed(&light, i) - expected).abs();
                 assert!(off.cmple(expected / 200.0 + 1e-3).all(), "{p}: {off}");
@@ -1260,7 +1283,7 @@ mod tests {
         let hidden = view.hidden_casters();
         for i in (0..whole.len()).filter(|&i| whole[i] && !left[i]) {
             assert!(
-                casts::shaded_whole(&view, &hidden, at(i), sun.shadow, |_| false),
+                casts::ground_shade(&view, &hidden, at(i), sun.shadow, |_| false) != Some(false),
                 "{:?}",
                 at(i)
             );
@@ -1268,13 +1291,52 @@ mod tests {
         // A cell a wall shades (whole even where the GPU draws every glyph) stays whole.
         let walled: Vec<usize> = (0..whole.len())
             .filter(|&i| {
-                whole[i] && casts::shaded_whole(&view, &hidden, at(i), sun.shadow, |_| true)
+                whole[i]
+                    && casts::ground_shade(&view, &hidden, at(i), sun.shadow, |_| true)
+                        != Some(false)
             })
             .collect();
         assert!(!walled.is_empty(), "no cell a wall shades");
         for i in walled {
             assert!(left[i], "{:?} beside a wall", at(i));
         }
+    }
+
+    /// The ground a tree stands on is as dark as the ground beside it in a wall's shadow, though
+    /// the game lights the tree, taller than the shadow: with the glyphs' shadows and without.
+    #[test]
+    fn the_ground_under_a_thing_in_a_walls_shadow_is_shaded_as_the_ground_beside_it() {
+        let content = crate::test_support::CONTENT.clone();
+        let mut world = World::new(content, "courtyard", None).expect("world");
+        for action in ascmearc_core::action::parse_actions("skip:4h weather:clear").expect("ok") {
+            world.apply(&action);
+        }
+        let view = world.perception();
+        let marks = |setup| {
+            let sky = packed(&world, setup).packed.sky.expect("the sun's light");
+            (0..sky.len() / 16)
+                .map(|i| words(&sky, i)[3] == 1.0f32.to_bits())
+                .collect::<Vec<_>>()
+        };
+        let glyphs = Setup {
+            glyph_shadows: true,
+            ..Setup::PLAIN
+        };
+        let (walls, whole) = (marks(glyphs), marks(Setup::PLAIN));
+        let width = view.width() as usize;
+        // A tall thing with a wall's shadow on both sides of it.
+        let within: Vec<usize> = (1..walls.len() - 1)
+            .filter(|&i| {
+                let p = Pos::new((i % width) as i32, (i / width) as i32);
+                let CellView::Visible(t) = view.cell(p) else {
+                    return false;
+                };
+                let def = view.content().terrain(t);
+                def.stands_up() && def.height > 4 && walls[i - 1] && walls[i + 1]
+            })
+            .collect();
+        assert!(!within.is_empty(), "nothing stands in a wall's shadow");
+        assert!(within.iter().all(|&i| walls[i] && whole[i]), "{within:?}");
     }
 
     /// The GPU draws the terrain's shadows from the sun: each open cell in sight the
@@ -1643,6 +1705,30 @@ mod tests {
         );
     }
 
+    /// The light is packed again when a setting it reads changes, with no turn between: from
+    /// basic light to flat with reduced effects on (every effect the same), the ground the sun
+    /// leaves in shadow is no longer marked for the GPU to shade.
+    #[test]
+    fn another_light_mode_packs_the_light_again() {
+        let world = clear_skies("courtyard");
+        let game = Tracked::new(Game::from_world(world, "light-1".into()));
+        let view = game.world.perception();
+        let mut grid = MapGrid::default();
+        (grid.console).resize(view.width() as u32, view.height() as u32);
+        let (mut light, mut watch) = (VisualLight::default(), Seen::default());
+        let mut marked = |mode| {
+            let setup = Setup {
+                mode,
+                ..Setup::PLAIN
+            };
+            update(&game, &grid, setup, &mut light, &mut watch);
+            let sky = light.packed.sky.as_ref().expect("the sun's light apart");
+            (0..sky.len() / 16).any(|i| words(sky, i)[3] != 0)
+        };
+        assert!(marked(LightMode::Basic));
+        assert!(!marked(LightMode::Flat));
+    }
+
     /// The frame carries the light only when it changed: a pack of the same snapshot sends
     /// nothing, and the host's asking sends all of it again.
     #[test]
@@ -1747,6 +1833,30 @@ mod tests {
         );
         let actions = ascmearc_core::action::parse_actions(&actions).expect("actions parse");
         showcase(&actions)
+    }
+
+    /// A wall seen with darkvision is as bright and as colourful on the death scene's sheet as the
+    /// open cell it takes its light from, as the GPU and the terminal draw it: in full colour
+    /// beside the start room's torches.
+    #[test]
+    fn a_wall_is_sampled_in_the_light_of_the_open_cells_beside_it() {
+        let world =
+            showcase(&ascmearc_core::action::parse_actions("vision:darkvision").expect("ok"));
+        let view = world.perception();
+        let light = whole_level(&world);
+        let me = view.viewer();
+        // The first wall seen straight up from the player, and the floor before it.
+        let up = |n| Pos::new(me.x, me.y - n);
+        let n = (1..).find(|&n| light.flags_at(IVec2::new(me.x, me.y - n)) & BLOCKS != 0);
+        let wall = up(n.expect("a wall above"));
+        let of = |p: Pos| light.sample(center(p)).expect("lit");
+        let beside = (-1..=1).map(|dx| of(Pos::new(wall.x + dx, wall.y + 1)));
+        let brightest = beside.max_by(|a, b| {
+            let luma = |c: &CellLight| c.rgb.dot(ascmearc_shade::LUMA);
+            luma(a).total_cmp(&luma(b))
+        });
+        assert_eq!(Some(of(wall)), brightest);
+        assert_eq!(of(wall).saturation, 1.0);
     }
 
     #[test]

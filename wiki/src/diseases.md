@@ -124,8 +124,8 @@ store or a provisioner, found in the dungeons), and Ælfric's General Store in
 A [potion of cure disease](potions.md#potion-of-cure-disease) ends every disease at once, and so
 does the spell [Remove disease](magic.md#spell-remove-disease).
 
-A [priest](class-priest.md)'s prayer against [disease](prayer.md#prayer-disease) (from level 12)
-ends every disease, the brewing ones too.
+A [prayer](prayer.md#prayer-disease) ends every disease, the brewing ones too, once your
+[standing](piety.md#your-standing) with your god is Favoured or better. Your class does not matter.
 
 [Horn's grace](abilities.md#ability-horns-grace), the gift of those born in the year of the
 Unicorn, shakes off one disease that shows.

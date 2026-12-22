@@ -15,7 +15,7 @@ use crate::world::levels::encounter::Watch;
 use crate::world::turn::scratch::Long;
 use crate::world::{ActorId, Spent, World};
 
-/// The player's line of sight as a long action keeps it: for the terrain changes made so far
+/// The player's line of sight as a long action keeps it: for the changes of sight made so far
 /// ([`Counts::reshaped`](crate::world::turn::scratch::Counts::reshaped)) and where they stand.
 pub(super) type Sightline = ((u64, Pos), LineOfSight);
 

@@ -186,11 +186,10 @@ fn a_run_that_strikes_a_stone_and_walks_through_plays_the_same() {
     assert_eq!(play(), play());
 }
 
-/// The chest hall with teleports failing, everyone on it settled in (`World::settle_in`).
+/// The chest hall with teleports failing, everyone on it anchored.
 fn barred() -> World {
     let mut w = world();
     w.state.current_mut().record.no_teleport = true;
-    w.settle_in();
     w
 }
 

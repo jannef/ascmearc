@@ -4,8 +4,8 @@
 //! client's (`ascmearc_shade::shade`).
 
 use ascmearc_engine::{Light, LightCells, LightParams};
-use ascmearc_shade::{CellLight, LUMA};
-use glam::Vec3;
+use ascmearc_shade::{CellLight, DIFFUSE, LUMA, solid_light};
+use glam::{IVec2, Vec3, Vec4};
 
 /// The light flags' bit of a lit cell (`light_table.wgsl`'s `LIT`).
 const LIT: u8 = 1;
@@ -33,36 +33,23 @@ impl MapLight {
     }
 
     /// The light of the map console's cell `cell` (column, row): `None` where it is not lit (a
-    /// remembered cell, or past the light). The base light and the sky's, and each table light
+    /// remembered cell, or past the light). The base light and the sky's, in or out of the
+    /// terrain's shadow, and each table light
     /// the cell's reach names at the cell's centre, by its share; times what the spells'
-    /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes the light of
-    /// the brightest open cell lit beside a face it shows the viewer, as the compose pass has it
-    /// (`compose_light.wgsl::faces`).
+    /// darkening keeps (but of a bright light) and slow eyes. A solid cell takes an open
+    /// neighbour's ([`solid_light`]).
     pub fn at(&self, params: &LightParams, cell: [i32; 2]) -> Option<CellLight> {
         let (i, flags) = self.lit(cell)?;
         if flags[0] & BLOCKS == 0 {
             return Some(self.open(params, cell, i, flags));
         }
-        let open_at = |q: [i32; 2]| self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0);
-        let toward =
-            [0, 1].map(|a| (params.viewer[a] - params.origin[a] - MARGIN - cell[a]).signum());
-        let faces = |[dx, dy]: [i32; 2]| {
-            let x = dx != 0 && open_at([cell[0] + dx, cell[1]]).is_some();
-            let y = dy != 0 && open_at([cell[0], cell[1] + dy]).is_some();
-            let corner = dx != 0 && dy != 0 && !x && !y && toward == [dx, dy];
-            (x && toward[0] == dx) || (y && toward[1] == dy) || corner
-        };
-        let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| [x, y]));
-        let open = near.filter(|&d| faces(d)).filter_map(|[dx, dy]| {
-            let q = [cell[0] + dx, cell[1] + dy];
-            let (i, flags) = open_at(q)?;
+        let cell = IVec2::from(cell);
+        let toward = IVec2::from(params.viewer) - IVec2::from(params.origin) - MARGIN - cell;
+        Some(solid_light(saturation(flags), toward, |d| {
+            let q = (cell + d).to_array();
+            let (i, flags) = self.lit(q).filter(|(_, f)| f[0] & BLOCKS == 0)?;
             Some(self.open(params, q, i, flags))
-        });
-        let luma = |l: &CellLight| l.rgb.dot(LUMA);
-        Some(
-            open.max_by(|a, b| luma(a).total_cmp(&luma(b)))
-                .unwrap_or(CellLight::DARK),
-        )
+        }))
     }
 
     /// The index and the flags of the map console's cell `cell`, if it is lit.
@@ -86,13 +73,18 @@ impl MapLight {
                 u32::from_ne_bytes(std::array::from_fn(|b| cell[k * 4 + b]))
             }))
         };
-        let rgb = |bytes: &[u8]| {
-            words(bytes).map_or(Vec3::ZERO, |[r, g, b, _]| {
-                Vec3::new(f32::from_bits(r), f32::from_bits(g), f32::from_bits(b))
-            })
+        let texel = |bytes: &[u8]| {
+            words(bytes).map_or(Vec4::ZERO, |w| Vec4::from_array(w.map(f32::from_bits)))
         };
-        let sky = self.cells.sky.as_deref().map_or(Vec3::ZERO, rgb);
-        let mut light = (rgb(&self.cells.base) + sky) * (params.keep * params.eyes);
+        let sky = self.cells.sky.as_deref().map_or(Vec4::ZERO, texel);
+        // In the terrain's shadow (alpha 1), the grey `compose_light.wgsl::sky_shaded` leaves.
+        let sky = if sky.w > 0.5 {
+            let beam = params.sky.elevation.clamp(0.0, 90.0).to_radians().sin();
+            Vec3::splat(sky.truncate().dot(LUMA) * DIFFUSE / (beam + DIFFUSE))
+        } else {
+            sky.truncate()
+        };
+        let mut light = (texel(&self.cells.base).truncate() + sky) * (params.keep * params.eyes);
         if let Some(reach) = self.cells.reach.as_deref().and_then(words) {
             let share =
                 Vec3::from_array([0, 8, 16].map(|s| ((reach[3] >> s) & 0xff) as f32 / 128.0));
@@ -109,10 +101,15 @@ impl MapLight {
         }
         CellLight {
             rgb: light,
-            saturation: f32::from(flags[1]) / 255.0,
+            saturation: saturation(flags),
             gain: 1.0,
         }
     }
+}
+
+/// The colour saturation in a cell's `flags`.
+fn saturation(flags: [u8; 2]) -> f32 {
+    f32::from(flags[1]) / 255.0
 }
 
 #[cfg(test)]
@@ -190,6 +187,25 @@ mod tests {
         assert_eq!((light.saturation, light.gain), (0.2, 1.0));
     }
 
+    /// Ground the game shades from the sky (its alpha 1) keeps the grey a whole shadow leaves of
+    /// that light, not the light that would reach it.
+    #[test]
+    fn shaded_ground_keeps_only_the_grey_of_the_sky() {
+        let mut light = grid();
+        let sky = light.cells.sky.as_mut().expect("the sky");
+        sky[4 * 16..5 * 16]
+            .copy_from_slice([0.9f32, 0.6, 0.3, 1.0].map(f32::to_ne_bytes).as_flattened());
+        let mut params = LightParams::default();
+        params.sky.elevation = 30.0;
+        let lit = light.at(&params, [0, 0]).expect("lit");
+        // The sun at 30 degrees: the sky's diffuse 0.1 against the beam's 0.5.
+        let kept = Vec3::new(0.9, 0.6, 0.3).dot(LUMA) * 0.1 / 0.6;
+        assert!(
+            (lit.rgb - Vec3::splat(0.1 + kept)).length() < 1e-5,
+            "{lit:?}"
+        );
+    }
+
     /// A wall takes the light of the brightest open cell seen beside it, never its own nor a
     /// cell's out of sight: lit only on its far side, its near face stays dark.
     #[test]
@@ -230,6 +246,13 @@ mod tests {
             light.at(&from(4), [1, 0]).expect("lit").rgb,
             Vec3::splat(0.9)
         );
+        // From above, no face of it has an open cell seen: dark, in its own saturation (none).
+        let above = LightParams {
+            viewer: [2, 0],
+            ..LightParams::default()
+        };
+        let dark = light.at(&above, [1, 0]).expect("lit");
+        assert_eq!((dark.rgb, dark.saturation), (Vec3::ZERO, 0.0));
     }
 
     #[test]

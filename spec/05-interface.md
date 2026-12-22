@@ -50,7 +50,7 @@ The game is played from the keyboard, ADOM-style. Every screen tells the player 
 
 ## What is shown
 
-- Every screen reads the perception snapshot, never ground truth (a developer reveal excepted).
+- Every screen reads the perception snapshot, never ground truth, with the exceptions of [`04-perception.md`](04-perception.md) "The perception snapshot".
 - Hidden numbers stay hidden: no modifiers, potentials, speed, chances, or a creature's to-hit or hit points. Effects are told in words.
 - The owner's exception: "player just needs to know how much +hit and damage, dv and pv equipment has". Item lists, descriptions, and the equipment screen give an item's own to-hit, damage, range, Defence, and Protection.
 - The character screen shows the player's own standing attacks (to-hit, damage, range) and their Defence and Protection as totals.

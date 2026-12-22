@@ -100,8 +100,7 @@ prices you see already include it:
 sign of your score counts: 1 or more is good, −1 or less is evil, and exactly 0 is neither. Your
 faith plays no part. While you lean the other way (or sit at 0), such a power is not yours: it is
 gone from the [abilities menu](abilities.md#the-abilities-menu) and your talents, and a passive
-one does nothing. Lean back and it returns. The paladin's holy powers are good. The table below
-lists them all.
+one does nothing. Lean back and it returns. The table below lists them all.
 
 The rite's two spells work the same way at the moment you cast them: Consecrate only while you
 lean good, Defile only while you lean evil. You keep both spells whatever your score, but casting
