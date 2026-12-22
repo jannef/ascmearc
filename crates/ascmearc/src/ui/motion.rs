@@ -327,7 +327,7 @@ pub(super) fn track(
             if effects.motion {
                 // Frozen, the flinches began at visual time 0: the freeze names their moment.
                 let start = if visual.frozen { 0.0 } else { now };
-                motion.flinches = flinch::flinches(events, start);
+                motion.flinches = flinch::flinches(view.content(), events, start);
             }
         }
     }
