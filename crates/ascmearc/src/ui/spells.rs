@@ -1,6 +1,6 @@
 //! Spell effects on screen: each perceived spell event
 //! ([`Event::Spell`]: a trap's fireball or lightning bolt, later spells) plays its effect from
-//! `data/effects.toml` over the cells the event says the player saw, never more.
+//! `data/looks/effects.toml` over the cells the event says the player saw, never more.
 //!
 //! - A **burst** (a fireball) flies from its origin to its center when they differ (its
 //!   `projectile`, trailing its `flight` particles), then grows from its core to its edge, white-

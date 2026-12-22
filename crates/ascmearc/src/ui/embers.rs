@@ -2,7 +2,7 @@
 //! was seen burning keeps a dull glow in its glyphs and a faint light, cooling to nothing over
 //! about its `afterglow` seconds, each cell a little sooner or later than the next.
 //!
-//! An effect leaves them when its data asks (`afterglow` in `data/effects.toml`). They begin as
+//! An effect leaves them when its data asks (`afterglow` in `data/looks/effects.toml`). They begin as
 //! its linger begins, under its cooling flames, so they show as the flames thin. `ui/spells.rs`
 //! draws them (their glyphs before the effect's own, so under them) and adds their light to the
 //! spell light; this module is their curve and their glyphs. Visual only, from the perception:

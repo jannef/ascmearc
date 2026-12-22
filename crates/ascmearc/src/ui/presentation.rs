@@ -663,8 +663,9 @@ impl MapPresentation {
     }
 
     /// The particle layer for the frame (`Frame::particles`): the parameters, and what changed
-    /// of the kinds table, the emitter list, and the cell mask. The kinds are made
-    /// again when the content, the palette, or the atlas changed. `dim` is how much the spell effects darken the map.
+    /// of the kinds table, the emitter list, and the cell mask. The kinds are made again when the
+    /// content, the palette, or the atlas changed. `dim` is how much the spell effects darken the
+    /// map.
     pub(crate) fn pack_particles(
         &mut self,
         resend: bool,

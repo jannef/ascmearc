@@ -2,7 +2,7 @@
 //! shapes of a fireball, a lightning bolt, and later spells, as pure functions of an effect's age
 //! (visual time since it was perceived) and a seed, like particles. They never depend on frame
 //! rate, and frozen-time captures are reproducible. `ui::spells` draws perceived spell events
-//! with them, from their data (`data/effects.toml`).
+//! with them, from their data (`data/looks/effects.toml`).
 //!
 //! An effect has three phases ([`Timeline`]): **travel** (a burst's projectile flies from its
 //! origin to its center, a bolt draws out along its path), **impact** (full strength: a burst

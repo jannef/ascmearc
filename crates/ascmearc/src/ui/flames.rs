@@ -1,5 +1,5 @@
 //! Standing flames: a terrain with `flames` (burning terrain, `data/terrain/461-burning_grass.toml`)
-//! burns with that spell effect's look (`data/effects.toml`, Blaze's: Burning hands' and a
+//! burns with that spell effect's look (`data/looks/effects.toml`, Blaze's: Burning hands' and a
 //! drake's breath's fire) on every cell of it the player sees, for as long as the cell is that
 //! terrain. Drawn as a burst's cell is (`spells::burst_cell`), at a heat that flickers with
 //! visual time; glyphs under it are covered while it burns. Read from the perception only, and

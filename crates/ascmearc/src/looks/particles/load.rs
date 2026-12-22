@@ -121,7 +121,7 @@ pub(in crate::looks) fn load(
             table.kinds.fill([kind]);
         }
         placements.extend(file.placement.into_iter().map(|p| {
-            let line = text[..p.span().start].lines().count() + 1;
+            let line = text[..p.span().start].matches('\n').count() + 1;
             (path, line, p.into_inner())
         }));
     }

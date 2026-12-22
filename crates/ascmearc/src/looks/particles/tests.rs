@@ -655,6 +655,10 @@ fn a_placement_is_on_things_that_exist_and_raise_its_trigger() {
         assert!(err.message.contains(says), "{says}: {}", err.message);
         assert!(err.message.contains("line 1"), "{}", err.message);
     }
+    // One written inline is told by its own line too.
+    let inline = "placement = [{ kind = \"splash\", on = \"step\" }]\n";
+    let err = builtin_with(inline).expect_err("on nothing");
+    assert!(err.message.starts_with("line 1: "), "{}", err.message);
     let table = on(
         "kind = \"zz_spark\"\nterrain = [\"grass\", \"floor\"]\nweather = [\"rain\"]\n\
                     on = \"field\"\nwhere = [\"sky\"]",

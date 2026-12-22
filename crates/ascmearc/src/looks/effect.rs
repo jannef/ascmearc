@@ -170,8 +170,8 @@ impl EffectLook {
             .chain(self.head)
     }
 
-    /// Checks that it is well formed, returning what is wrong: times that are numbers, a projectile that arrives, colors and glyphs to draw with, and no
-    /// field its shape would ignore.
+    /// Checks that it is well formed, returning what is wrong: times that are numbers, a projectile
+    /// that arrives, colors and glyphs to draw with, and no field its shape would ignore.
     fn check(&self) -> Result<(), String> {
         let times = [
             self.afterimage.map_or(0.0, |a| a.seconds),
