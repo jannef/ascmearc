@@ -31,9 +31,9 @@ static FIXTURE: LazyLock<Arc<Content>> = LazyLock::new(|| {
 
 /// A run of `scenario` as a human commoner carrying nothing, trained in no skill.
 fn world(content: Arc<Content>, scenario: &str) -> World {
-    let mut w = World::new(content.clone(), scenario, None).expect("world");
+    let mut w = World::new(content, scenario, None).expect("world");
     bare(&mut w);
-    me.edit(&content).skills = Default::default();
+    w.edit_player().skills = Default::default();
     w
 }
 

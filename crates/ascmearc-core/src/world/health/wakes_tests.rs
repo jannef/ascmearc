@@ -61,7 +61,7 @@ fn below_a_quarter_the_bear_wakes_and_lends_a_rage_of_twelve() {
     let quarter = max(&w) / 4;
     // At a quarter and a point, nothing.
     hurt_to(&mut w, quarter + 1);
-    assert!(!severity(&w, w.state.player, "raging").is_some());
+    assert!(severity(&w, w.state.player, "raging").is_none());
     assert_eq!(w.state.player().rare().rage_sleeps, None);
     // Below it, the rage, lent at its start.
     hurt_to(&mut w, quarter - 1);
@@ -93,7 +93,7 @@ fn a_lent_rage_only_decays_and_ends_in_exhaustion() {
     assert!(rage(&w).is_some_and(|r| r < 12), "it decays");
     crate::test_support::run(&mut w, "wait*20");
     assert_eq!(rage(&w), None);
-    assert!(!severity(&w, w.state.player, "raging").is_some());
+    assert!(severity(&w, w.state.player, "raging").is_none());
     assert!(severity(&w, w.state.player, "exhausted").is_some());
 }
 
@@ -107,7 +107,7 @@ fn it_wakes_through_exhaustion_but_not_in_a_rage_and_then_sleeps_a_thousand_turn
     let quarter = max(&w) / 4;
     hurt_to(&mut w, quarter - 1);
     assert!(
-        !severity(&w, w.state.player, "exhausted").is_some(),
+        severity(&w, w.state.player, "exhausted").is_none(),
         "Exhausted ends"
     );
     assert!(severity(&w, w.state.player, "raging").is_some());
@@ -120,11 +120,11 @@ fn it_wakes_through_exhaustion_but_not_in_a_rage_and_then_sleeps_a_thousand_turn
     w.end_resource(player, rage, &mut Vec::new());
     assert!(severity(&w, w.state.player, "exhausted").is_some());
     hurt_to(&mut w, quarter - 1);
-    assert!(!severity(&w, w.state.player, "raging").is_some());
+    assert!(severity(&w, w.state.player, "raging").is_none());
     w.state.time += Duration::seconds(BASE_TURN.as_seconds() * 1000 - 1);
     hurt_to(&mut w, quarter - 1);
     assert!(
-        !severity(&w, w.state.player, "raging").is_some(),
+        severity(&w, w.state.player, "raging").is_none(),
         "a second early"
     );
     w.state.time += Duration::seconds(1);

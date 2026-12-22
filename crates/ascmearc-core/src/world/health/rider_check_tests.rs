@@ -137,7 +137,7 @@ fn the_stat_decides_with_no_sure_ends() {
     for _ in 0..30 {
         w.rider(basilisk, player, bite, &mut Vec::new());
         assert!(
-            !severity(&w, player, "sluggish").is_some(),
+            severity(&w, player, "sluggish").is_none(),
             "a hardy body holds"
         );
     }
@@ -180,7 +180,7 @@ fn a_grab_is_slipped_by_its_check() {
             &mut Vec::new(),
         );
         assert!(
-            !severity(&w, player, "latched").is_some(),
+            severity(&w, player, "latched").is_none(),
             "a quick body slips it"
         );
     }

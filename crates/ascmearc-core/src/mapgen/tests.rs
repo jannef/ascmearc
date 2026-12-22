@@ -412,7 +412,7 @@ fn player_reach_unlocked(level: &LevelTemplate, from: Pos) -> Grid<bool> {
         open.terrain
             .set(*p, CONTENT.terrain_id("wall").expect("wall"));
     }
-    walked(&open, from, |p| any_way(open, p))
+    walked(&open, from, |p| any_way(&open, p))
 }
 
 /// The rooms the Depths' own key locks on `level`.

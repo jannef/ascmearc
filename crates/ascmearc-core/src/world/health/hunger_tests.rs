@@ -744,7 +744,7 @@ fn a_rotten_corpse_makes_you_vomit_or_sick() {
         if vomited {
             assert_eq!(nutrition(&w), 1000);
             assert_eq!(w.state.player().hp, hp);
-            assert!(!severity(&w, w.state.player, "poisoned").is_some());
+            assert!(severity(&w, w.state.player, "poisoned").is_none());
         } else {
             // Food poisoning: a status that costs hit points as time
             // passes.

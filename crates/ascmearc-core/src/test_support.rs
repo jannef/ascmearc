@@ -1,12 +1,15 @@
 //! Helpers shared by the core's tests: the built-in content, loaded once per test binary,
 //! action text applied, and the message log read back; a test's own place and content
-//! ([`scene`]), the actors' pokes and readers (`world/test_actors.rs`), and the checks every
-//! module repeats ([`refused`], [`replays_and_saves`], [`at_the_edge`]).
+//! ([`scene`]), the actors' pokes and readers (`world/test_actors.rs`), casters
+//! (`world/test_casters.rs`), what a generated level holds (`mapgen/test_levels.rs`), and the
+//! checks every module repeats ([`refuses`], [`refused`], [`refused_by`], [`replays_and_saves`],
+//! [`at_the_edge`]).
 //!
 //! The message readers render the log in English (`World::messages`) and come in two forms that
 //! differ when a line repeats: [`said`] and [`last`] read a message with its counted repeats
-//! ([`Message::display`], `... (×2)`), [`texts`] and [`last_text`] its text said
-//! once. [`times_said`] and [`times_said_part`] count a message's repeats. [`spoken`] renders messages not logged yet (the news).
+//! ([`Message::display`], `... (×2)`), [`texts`] and [`last_text`] its text said once.
+//! [`times_said`] (a whole line) and [`times_said_part`] (a part of one) count the repeats.
+//! [`spoken`] renders messages not logged yet (the news).
 //!
 //! [`Message::display`]: crate::messages::Message::display
 

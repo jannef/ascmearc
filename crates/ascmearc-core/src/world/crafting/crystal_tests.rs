@@ -40,8 +40,8 @@ fn place() -> Scene {
 fn world(seed: u64) -> World {
     let mut w = place().seed(seed).world();
     bare(&mut w);
-    me.edit(&content).stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
-    me.rare_mut().alignment = Some(Score::new(0));
+    w.edit_player().stats = Stats::new(PerStat::splat(10), PerStat::splat(10));
+    w.player_mut().rare_mut().alignment = Some(Score::new(0));
     w
 }
 
@@ -65,6 +65,84 @@ fn a_crystal_consumed_gives_mana_to_the_maximum_willpower_marks_and_a_step_towar
     let marks = w.state.player().rare().stat_marks[Stat::Willpower];
     let per = (w.content.crystals()).consume_marks;
     assert!(per > 1, "more than one mark a crystal: {per}");
+    let before = w.state.time;
+    eat(&mut w, 0);
+    assert!(
+        times_said(
+            &w,
+            "You crush the red crystal and drink what is in it. Something of it stays."
+        ) > 0,
+        "{:?}",
+        texts(&w)
+    );
+    assert!(w.state.time > before, "a turn");
+    assert_eq!(w.state.player().mana, 6);
+    assert_eq!(
+        w.state.player().rare().stat_marks[Stat::Willpower],
+        marks + i32::from(per)
+    );
+    assert_eq!(w.state.player().rare().alignment, Some(Score::new(-20)));
+    assert_eq!(carried(&w, "crystal_red"), 1);
+    // Never past the maximum, never refused for a full pool; the last one leaves the pack.
+    w.player_mut().mana = max - 2;
+    eat(&mut w, 0);
+    assert_eq!(w.state.player().mana, max);
+    assert_eq!(carried(&w, "crystal_red"), 0);
+    assert!(w.state.player().inventory.is_empty());
+}
+
+#[test]
+fn a_crystal_is_consumed_from_the_floor_too() {
+    let mut w = world(6);
+    w.apply(&Action::Move(Dir::E));
+    let here = w.player_pos();
+    let blue = object(&w, "crystal_blue");
+    let on_floor = |w: &World| -> u32 {
+        (w.state.current().objects_at(here).iter())
+            .filter(|s| s.object == blue)
+            .map(|s| s.count)
+            .sum()
+    };
+    assert_eq!(on_floor(&w), 2);
+    w.apply(&Action::Eat(Meal::Floor(0)));
+    assert!(
+        times_said(
+            &w,
+            "You crush the blue crystal and drink what is in it. Something of it stays."
+        ) > 0,
+        "{:?}",
+        texts(&w)
+    );
+    assert_eq!(on_floor(&w), 1);
+}
+
+#[test]
+fn the_step_toward_evil_diminishes_for_the_wicked() {
+    let mut w = world(2);
+    gives(&mut w, "crystal_black", 1);
+    w.player_mut().rare_mut().alignment = Some(Score::new(-900));
+    eat(&mut w, 0);
+    let after = w.state.player().rare().alignment.expect("score").value();
+    assert!((-920..-900).contains(&after), "{after}");
+}
+
+#[test]
+fn the_rare_materials_are_no_crystals_and_are_not_consumed() {
+    let mut w = world(3);
+    gives(&mut w, "heart_crystal", 1);
+    gives(&mut w, "soul_fetter", 1);
+    gives(&mut w, "crystal_gold", 1);
+    let crystal: Vec<bool> = {
+        let view = w.perception();
+        (view.inventory().iter())
+            .map(|s| view.is_crystal(s))
+            .collect()
+    };
+    assert_eq!(
+        crystal,
+        [false, false, true],
+        "the Consume list offers the gold alone"
+    );
     let named = pack_names(&w);
     for (at, name) in ["a", "b"].into_iter().zip(&named) {
         refuses(

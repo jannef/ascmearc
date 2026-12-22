@@ -53,7 +53,7 @@ fn the_mindless_pay_no_heed_and_draw_nothing() {
         Fright::NoHeed
     );
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!severity(&w, bones, "frightened").is_some());
+    assert!(severity(&w, bones, "frightened").is_none());
 }
 
 #[test]
@@ -70,7 +70,7 @@ fn the_immune_by_talent_pay_no_heed_the_player_too() {
         Fright::NoHeed
     );
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!severity(&w, player, "frightened").is_some());
+    assert!(severity(&w, player, "frightened").is_none());
 }
 
 #[test]
@@ -94,7 +94,7 @@ fn willpower_decides_with_no_sure_ends() {
             Fright::Quails
         );
     }
-    assert!(!severity(&w, steady, "frightened").is_some());
+    assert!(severity(&w, steady, "frightened").is_none());
     let frightened = w.content().status_id("frightened").expect("frightened");
     let effect = w.state.actors[&faint].effects.get(frightened).copied();
     assert_eq!(
@@ -119,7 +119,7 @@ fn a_creatures_fear_on_the_player_is_resisted_by_willpower() {
     for _ in 0..30 {
         w.rider(hag, player, hit, &mut Vec::new());
         assert!(
-            !severity(&w, player, "frightened").is_some(),
+            severity(&w, player, "frightened").is_none(),
             "an iron will holds"
         );
     }
@@ -155,7 +155,7 @@ fn a_creatures_fear_passes_the_mindless_by() {
     let before = draws(&w);
     w.rider(hag, bones, hit, &mut Vec::new());
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!severity(&w, bones, "frightened").is_some());
+    assert!(severity(&w, bones, "frightened").is_none());
 }
 
 #[test]

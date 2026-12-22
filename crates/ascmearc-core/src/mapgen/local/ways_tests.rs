@@ -65,7 +65,7 @@ fn cells_reached_only_diagonally_keep_a_way_towards_their_corners() {
             }
             let level = area(campaign, seed, cell);
             let reach = walked(&level, level.player_start.expect("a start"), |p| {
-                open_ground(level, p)
+                open_ground(&level, p)
             });
             for port in &routed {
                 for p in port.cells(SIZE) {

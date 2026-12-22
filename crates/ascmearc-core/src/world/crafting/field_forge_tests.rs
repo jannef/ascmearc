@@ -50,10 +50,9 @@ fn world_asking(map: &str, k: &str, metal: bool, asked: &str) -> World {
         )
         .world();
     bare(&mut w);
-    me.edit(&content).skills = Default::default();
+    w.edit_player().skills = Default::default();
     if metal {
-        let metalcraft = content.skill_id("metalcraft").expect("metalcraft");
-        me.edit(&content).skills.add(metalcraft, 10);
+        trained(&mut w, "metalcraft", Some(10));
     }
     w.learn_mining();
     w

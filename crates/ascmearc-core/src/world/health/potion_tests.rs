@@ -65,11 +65,11 @@ fn healing_never_goes_past_the_maximum_and_greater_healing_stops_bleeding() {
     afflict(&mut w, me, "bleeding", 2);
     run(&mut w, "eat:a");
     assert_eq!(w.state.player().hp, max);
-    assert!(!severity(&w, w.state.player, "bleeding").is_some());
+    assert!(severity(&w, w.state.player, "bleeding").is_none());
     afflict(&mut w, me, "poisoned", 3);
     run(&mut w, "eat:a");
     assert!(
-        !severity(&w, w.state.player, "poisoned").is_some(),
+        severity(&w, w.state.player, "poisoned").is_none(),
         "full healing draws poison out"
     );
 }
@@ -80,7 +80,7 @@ fn an_antidote_cures_poison_and_cure_disease_every_disease() {
     let me = w.state.player;
     afflict(&mut w, me, "poisoned", 5);
     run(&mut w, "eat:a");
-    assert!(!severity(&w, w.state.player, "poisoned").is_some());
+    assert!(severity(&w, w.state.player, "poisoned").is_none());
     let player = w.state.player;
     let rot = w.content.disease_id("filth_fever").expect("filth fever");
     assert!(w.infect(player, rot, None));

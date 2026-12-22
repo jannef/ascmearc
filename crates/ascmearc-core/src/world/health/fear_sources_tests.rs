@@ -39,7 +39,7 @@ fn a_spells_fear_passes_the_mindless_by_and_draws_nothing() {
         Fright::NoHeed
     );
     assert_eq!(draws(&w), before, "no draw");
-    assert!(!severity(&w, bones, "frightened").is_some());
+    assert!(severity(&w, bones, "frightened").is_none());
 }
 
 #[test]
@@ -144,7 +144,7 @@ fn a_flinch_is_resisted_by_willpower_and_the_mindless_never_flinch() {
         w.lay_status(None, player, (status, severity), fear, &mut Vec::new()),
         Some(Fright::Stands)
     );
-    assert!(!severity(&w, player, "frightened").is_some());
+    assert!(severity(&w, player, "frightened").is_none());
     // A skeleton that miscasts pays its own flinch no heed.
     let bones = beside(&mut w, "skeleton", Dir::E, 50, Noticed::ByPlayer);
     assert_eq!(

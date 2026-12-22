@@ -21,8 +21,7 @@ fn world(race: &str) -> World {
         .world();
     bare(&mut w);
     trained(&mut w, "woodcraft", Some(200));
-    let knife = w.content.object_id("knife").expect("knife");
-    w.edit_player().inventory.push(Stack::one(knife), &content);
+    gives(&mut w, "knife", 1);
     w
 }
 
