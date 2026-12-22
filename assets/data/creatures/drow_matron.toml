@@ -1,7 +1,7 @@
 # The drow (content::drow_roster_tests checks the numbers). The matron mother of a drow house, its
-# eldest priestess and its law, centuries old and steeped in her goddess's favour: prayers from afar
-# (announced only), a scourge of serpents, and the house's treasure about her. A population draws
-# her at most once a run.
+# eldest priestess and its law, centuries old and steeped in her goddess's favour: prayers from
+# afar, a scourge of serpents, and the house's treasure about her. A population draws her at most
+# once a run.
 [[creature]]
 id = "drow_matron"
 level = 50

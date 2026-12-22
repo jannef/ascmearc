@@ -1,7 +1,6 @@
 # The goblin tribe's second tier. The war band's caster, who calls its curses from behind the line
-# (announced only, as every creature's spells until creature magic is designed) and keeps a
-# quarterstaff (its racial weapon) for whoever gets past it. A dull red flicker where its spells
-# land.
+# and keeps a quarterstaff (its racial weapon) for whoever gets past it. A dull red flicker where
+# its spells land.
 [[creature]]
 id = "hobgoblin_warcaster"
 level = 14

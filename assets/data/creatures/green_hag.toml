@@ -1,7 +1,7 @@
 # The hags: the bog hag's kin, shared types on the undead roster's formulas. A witch of the swamps
 # and the deep woods, green-skinned and lank-haired, who lies and beguiles: her illusions hold the
-# eye still, and the misery she spreads sours every blow. A caster (her spells announced until
-# creature magic lands). Illusions themselves wait for a mechanic of their own.
+# eye still, and the misery she spreads sours every blow. A caster. Illusions themselves wait for a
+# mechanic of their own.
 [[creature]]
 id = "green_hag"
 level = 18

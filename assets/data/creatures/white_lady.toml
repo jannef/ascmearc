@@ -1,7 +1,7 @@
 # The undead roster (batch 4). The pale lady of the old halls, who walks where she died: her gaze
 # holds the living still, and her cold touch takes the bearing out of them, for good unless the will
 # holds (a temple's mending gives it back). She drifts through walls and doors; blades and clubs
-# pass half through her. Not yet in any dungeon's population.
+# pass half through her.
 [[creature]]
 id = "white_lady"
 level = 39

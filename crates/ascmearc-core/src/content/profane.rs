@@ -16,9 +16,7 @@
 
 use super::talent::{Needs, TalentBook, TalentDef, TalentEffect, TalentId};
 use super::{Content, ContentError, Ref, StatusDef};
-use crate::talent::{
-    BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, ResourceEffect, VigourEffect,
-};
+use crate::talent::{BeastEffect, GrowthEffect, MagicEffect, OffenceEffect, VigourEffect};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -230,7 +228,6 @@ fn forbidden(effect: &TalentEffect) -> bool {
                 | TalentEffect::Growth(GrowthEffect::SkillRolls { .. })
                 | TalentEffect::Growth(GrowthEffect::TakeUpSkills { .. })
                 | TalentEffect::Growth(GrowthEffect::Trains { .. })
-                | TalentEffect::Resource(ResourceEffect::GrantsResource { .. })
                 | TalentEffect::Beast(BeastEffect::Companion)
                 | TalentEffect::Growth(GrowthEffect::XpPercent { .. })
                 // No gift makes the player immune (the ratfolk craving is the one way).
