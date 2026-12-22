@@ -2,6 +2,7 @@
 //! `crate::test_support`: they live here because they reach what only `world` sees.
 
 use super::combat::blow::Made;
+use super::combat::powers::{Moments, Situation};
 use super::*;
 use crate::action::AttackKind;
 use crate::combat::{Blow, Profile};
@@ -281,6 +282,24 @@ pub(in crate::world) fn made(w: &World, id: ActorId, kind: AttackKind) -> Made {
 }
 
 impl World {
+    /// Actor `owner` is asked for its powers at `moment` of a plain attack of `kind`, `other` the
+    /// other side of it.
+    pub(in crate::world) fn asked(
+        &mut self,
+        (owner, other): (ActorId, ActorId),
+        (moment, kind): (Moments, AttackKind),
+        events: &mut Vec<Event>,
+    ) {
+        let on = Situation {
+            owner,
+            moment,
+            other,
+            made: made(self, owner, kind),
+            blow: None,
+        };
+        self.trigger(on, events);
+    }
+
     /// Actor `attacker`'s plain attack of `kind` on actor `target` with `profile`, with its noise.
     pub(crate) fn attack_with(
         &mut self,

@@ -1,13 +1,13 @@
 //! What the two sides of a fight bring to it. Each actor owns its powers and lists all it has now
-//! ([`Actor::powers`]): from its talents, what it wields and wears, its weapon skills, and its
-//! creature type. Each power says when it works, in what kinds of attack, and what it does
-//! ([`CombatPower`]), in its own file. [`World::trigger`] asks, filters, and lets them act; it knows
-//! none by name.
+//! ([`Actor::powers`]): from its talents, what it wields and wears, its weapon skills, its
+//! statuses, and its creature type. Each power says when it works, in what kinds of attack, and
+//! what it does ([`CombatPower`]), in its own file. [`World::trigger`] asks, filters, and lets them
+//! act; it knows none by name.
 //!
 //! **Order.** Where one moment asks both fighters, the attacker goes first. The powers of one actor
 //! act by their kind, in the order of the lines of [`Actor::powers`], then by their source: worn
-//! and wielded things by slot, weapon abilities by path. Never by a power's numbers, nor by when
-//! its thing was picked up or put on.
+//! and wielded things by slot, weapon abilities by path, statuses in the data's order. Never by a
+//! power's numbers, nor by when its thing was picked up or put on.
 //!
 //! A new power is a file and its line in [`Actor::powers`].
 
@@ -15,11 +15,15 @@ use crate::action::{AttackKind, Event};
 use crate::combat::{Blow, Strike};
 use crate::content::{Content, Power, Trigger};
 use crate::world::classes::ascetic::Catch;
+use crate::world::creatures::snatch::Snatch;
+use crate::world::creatures::split::Halves;
 use crate::world::{Actor, ActorId, World};
 
 use super::blow::Made;
 use super::corrode::Corrode;
+use super::knock_away::KnockAway;
 use super::pilfer::Pickpocket;
+use super::strike_back::{Barbs, Retaliation};
 use super::struck::{Pain, Ring, Scars};
 use super::weapon_ability::Triggered;
 
@@ -38,6 +42,11 @@ impl Moments {
     pub(in crate::world) const HARM_DONE: Self = Self::after_triggers(3);
     /// A hit on it has done its harm; it may have fallen.
     pub(in crate::world) const HARM_TAKEN: Self = Self::after_triggers(4);
+    /// A hit on it did harm and left it alive. Before the attacker's [`Self::WOUND_DEALT`], so
+    /// what strikes back may kill a thief before it steals.
+    pub(in crate::world) const WOUND_TAKEN: Self = Self::after_triggers(5);
+    /// Its own hit did harm and left the other alive.
+    pub(in crate::world) const WOUND_DEALT: Self = Self::after_triggers(6);
 
     /// The moment `trigger` of the data is raised.
     pub(in crate::world) const fn on(trigger: Trigger) -> Self {
@@ -136,10 +145,13 @@ impl Actor {
             &mut all,
             worn.iter().filter_map(|&(i, p)| Pickpocket::of(i, p)),
         );
-        add(
-            &mut all,
-            content.creature(self.creature).corrodes.map(Corrode),
-        );
+        add(&mut all, Retaliation::all_of(self, content));
+        add(&mut all, Barbs::of(self, content));
+        let creature = content.creature(self.creature);
+        add(&mut all, creature.splits.clone().map(Halves));
+        add(&mut all, creature.steals.clone().map(Snatch));
+        add(&mut all, creature.disarms.map(KnockAway));
+        add(&mut all, creature.corrodes.map(Corrode));
         all
     }
 }

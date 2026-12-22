@@ -45,7 +45,7 @@ const GEAR: [(&str, &str); 5] = [
 
 #[test]
 fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
-    // Every power the content's talents, weapon skills, uniques, and creatures give. A weapon
+    // Every power the content's talents, weapon skills, uniques, creatures, and statuses give. A weapon
     // ability's moments are its data's.
     let mut found = BTreeSet::new();
     let mut note = |w: &World| {
@@ -72,6 +72,10 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         w.edit_player().creature = CONTENT.creature_id(&def.id).expect("its id");
         note(&w);
     }
+    for (status, def) in CONTENT.status_ids() {
+        (w.edit_player().effects).add(status, def, 1, None);
+    }
+    note(&w);
     let either = Moments::HARM_DONE.and(Moments::HARM_TAKEN);
     let stated = [
         ("Catch", Moments::AVERT, Ways::MISSILE),
@@ -80,6 +84,11 @@ fn every_kind_of_power_works_at_its_moments_and_in_its_kinds_of_attack() {
         ("Scars", Moments::LANDED, Ways::ANY),
         ("Triggered", Moments::default(), Ways::ANY),
         ("Pickpocket", Moments::BEFORE_HARM, Ways::MELEE),
+        ("Retaliation", Moments::WOUND_TAKEN, Ways::MELEE),
+        ("Barbs", Moments::WOUND_TAKEN, Ways::MELEE),
+        ("Halves", Moments::WOUND_TAKEN, Ways::ANY),
+        ("Snatch", Moments::WOUND_DEALT, Ways::MELEE),
+        ("KnockAway", Moments::WOUND_DEALT, Ways::MELEE),
         ("Corrode", Moments::HARM_DONE, Ways::MELEE),
         ("Corrode", Moments::HARM_TAKEN, Ways::MELEE),
         ("Corrode", either, Ways::MELEE),
@@ -106,7 +115,7 @@ fn powers_act_by_kind_then_slot_however_the_gear_was_put_on() {
             })
             .collect()
     };
-    let order = "Catch Ring Pain Scars snaffle fambles Corrode";
+    let order = "Catch Ring Pain Scars snaffle fambles Halves Corrode";
     let mut gear = GEAR;
     for _ in 0..gear.len() {
         gear.rotate_left(1);
