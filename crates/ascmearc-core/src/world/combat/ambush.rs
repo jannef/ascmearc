@@ -146,12 +146,11 @@ impl World {
         less > 0 && u32::from(crit).saturating_sub(less) <= 1
     }
 
-    /// A blow of the player's that would be a critical whenever it hits (Vital strike) hit a
-    /// target whose missing vitals brought it to ×1 (`plain`,
-    /// [`World::no_vital_spot_for`], asked before the blow): it was a plain blow, and the player
-    /// is told so after its line.
-    pub(in crate::world) fn no_vital_spot(&mut self, plain: bool, blow: Option<Blow>) {
-        if plain && blow.is_some_and(|b| b.strike.is_hit()) {
+    /// A `blow` of the player's that would be a critical whenever it hits (Vital strike), at a
+    /// target whose missing vitals bring it to ×1 ([`World::no_vital_spot_for`], asked before the
+    /// blow): one that hit was a plain blow, and the player is told so after its line.
+    pub(in crate::world) fn no_vital_spot(&mut self, blow: Option<Blow>) {
+        if blow.is_some_and(|b| b.strike.is_hit()) {
             self.action
                 .news
                 .push(crate::msg::combat::NO_VITAL_SPOT.into());

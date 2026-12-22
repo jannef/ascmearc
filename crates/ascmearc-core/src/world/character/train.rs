@@ -4,7 +4,7 @@
 //! by itself.
 //!
 //! A use ([`Use`]) is reported where it happens: a step within earshot of a creature
-//! (`make_noise`), a sound that is news (`hear`), a dodged attack (`fight.rs`), an action under a
+//! (`make_noise`), a sound that is news (`hear`), a dodged attack (`blow.rs`), an action under a
 //! load that slows the player (`apply`), a journey on the overworld (`player_moves`). Each of the
 //! player's trained skills with a mark rule for that use then gets a mark with the rule's chance,
 //! drawn from the training stream ([`crate::rng::Rng::training`]); untrained skills get none.

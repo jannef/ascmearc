@@ -4,8 +4,8 @@
 //! penalties do (`[two_shields]` in `data/weapon_skills.toml`, [`TwoShields`]):
 //!
 //! - **The blow**: a plain attack (a bump, a creature's blow) is a bash with the first shield in
-//!   hand order ([`Actor::opening_bash`], read by `fight.rs::player_blow` and
-//!   [`World::attack`]); after one that hits, the style's `bash` chance brings a bash with the
+//!   hand order ([`Actor::opening_bash`], read by `MeleeBlow::plain`,
+//!   `melee.rs`); after one that hits, the style's `bash` chance brings a bash with the
 //!   other shield ([`Actor::other_bash`], from `fight.rs::off_hand_or_bash`). Every bash in
 //!   the grip is at the to-hit bane ([`Actor::bash_with`]).
 //! - **Slowness**: every attack in the grip costs the slowness bane's percent more

@@ -20,6 +20,7 @@ use crate::geom::Dir;
 use crate::msg;
 use crate::rng::draw;
 use crate::talent::FaithEffect;
+use crate::world::combat::melee::{MeleeAttack, MeleeBlow};
 use crate::world::{Actor, ActorId, Spent, World};
 
 impl World {
@@ -44,13 +45,8 @@ impl World {
         let with = me.weapon_item(&content);
         let price = self.attack_price(player, ActionKind::Melee, with, melee);
         self.say(msg::classes::SMITE);
-        let blow = self.player_blow_with(target, seen, profile, events);
-        self.after_attack(
-            player,
-            target,
-            crate::world::combat::free_blow::parried(blow),
-            events,
-        );
+        let blow = MeleeBlow::of(self.state.player(), None, profile, &content);
+        self.melee_attack(MeleeAttack::single(player, target, seen, blow), events);
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
     }

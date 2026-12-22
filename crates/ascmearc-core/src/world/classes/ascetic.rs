@@ -30,6 +30,7 @@ use crate::lang::{MessageId, Msg, Phrase};
 use crate::msg;
 use crate::talent::PalmBlow;
 use crate::world::combat::fight;
+use crate::world::combat::melee::{Leaves, MeleeAttack, MeleeBlow};
 use crate::world::{ActorId, AttackSkills, Spent, World};
 
 // --- Roundhouse -------------------------------------------------------------------------
@@ -228,26 +229,42 @@ impl World {
         let melee = me.attack_skills(&content, AttackKind::Melee, None);
         let price = self.attack_price(player, ActionKind::Melee, None, melee);
         let profile = me.melee(&content);
-        let blow = self.player_blow_with(target, seen, profile, events);
-        let wounded = blow.is_some_and(|b| b.damage > 0);
-        if wounded && self.state.actors.contains_key(&target) {
-            self.afflict(target, palm.status, palm.severity, Some(player), events);
-            let took = (self.state.actors.get(&target))
-                .filter(|a| a.effects.has(palm.status))
-                .filter(|a| self.perception.sees_actors_at(a.pos))
-                .map(|a| fight::creature(content.creature(a.creature)));
-            if let (Some(line), Some(who)) = (took_line, took) {
-                self.say(Msg::new(line).role("who", who));
-            }
-        }
-        self.after_attack(
-            player,
-            target,
-            crate::world::combat::free_blow::parried(blow),
-            events,
-        );
+        let attack = MeleeAttack {
+            leaves: Leaves::Palm(palm, took_line),
+            ..MeleeAttack::single(
+                player,
+                target,
+                seen,
+                MeleeBlow::of(me, None, profile, &content),
+            )
+        };
+        self.melee_attack(attack, events);
         self.exert(crate::content::Activity::Fight);
         Spent::Turn(price)
+    }
+
+    /// What a palm's `blow` leaves on `target`, if it wounded one that lives: the status, and the
+    /// line that tells of it ([`World::palm_blow`]).
+    pub(in crate::world) fn palm_lands(
+        &mut self,
+        target: ActorId,
+        blow: Option<Blow>,
+        (palm, took_line): (PalmBlow, Option<MessageId>),
+        events: &mut Vec<Event>,
+    ) {
+        let wounded = blow.is_some_and(|b| b.damage > 0);
+        if !wounded || !self.state.actors.contains_key(&target) {
+            return;
+        }
+        let player = self.state.player;
+        self.afflict(target, palm.status, palm.severity, Some(player), events);
+        let took = (self.state.actors.get(&target))
+            .filter(|a| a.effects.has(palm.status))
+            .filter(|a| self.perception.sees_actors_at(a.pos))
+            .map(|a| fight::creature(self.content.creature(a.creature)));
+        if let (Some(line), Some(who)) = (took_line, took) {
+            self.say(Msg::new(line).role("who", who));
+        }
     }
 }
 
