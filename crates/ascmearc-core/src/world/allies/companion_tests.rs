@@ -615,7 +615,7 @@ fn the_retinue_replays() {
 
 // ---- the nose ------------------------------------------------------------------------------
 
-/// A hostile of the player's, as `ally_plan`'s own predicate asks.
+/// A hostile of the player's, as `ally_decides`'s own predicate asks.
 fn hostile(s: &WorldState, c: &Content, _: &Actor, a: &Actor) -> bool {
     stance_between(s, c, s.player(), a) == Stance::Hostile
 }
@@ -631,7 +631,7 @@ fn the_nose_finds_a_hostile_through_a_closed_door_that_the_eyes_do_not() {
     let hound = adopt(&mut w, "cp_hound", "Snel");
     let lynx = (allies(&w).into_iter()).find(|a| a.id != hound).unwrap().id;
     // The door stops every eye; the hound's nose reaches six cells, the lynx has none.
-    assert_eq!(w.nearest_in_sight(hound, &hostile), None);
+    assert_eq!(w.look_for(hound, &hostile), None);
     assert_eq!(w.smelled(hound, &hostile), Some(kobold));
     assert_eq!(w.smelled(lynx, &hostile), None);
     // It takes what it smells for its target and growls, once (the door it cannot open keeps it

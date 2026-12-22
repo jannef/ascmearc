@@ -8,7 +8,7 @@
 //!   player's, the old one kept to give back), following, in the **coward** stance. From then on
 //!   it is an ally by every rule of `ally.rs`: it follows across levels and in the retinue, takes
 //!   Come to heel and Hold here, and its kills pay as an ally's.
-//! - **No fighter**: its mind (`ally.rs::ally_plan`) strikes only at a hostile beside it, and
+//! - **No fighter**: its mind (`ally.rs::ally_decides`) strikes only at a hostile beside it, and
 //!   Set on passes it by with a line ([`World::escorts_refuse`]).
 //! - **Gifts** ([`World::give_escort`], the Give ability, `collar.rs`): anything that fits one
 //!   of its slots ([`escort_slot`]: a free one first, else the first it fits) goes on at once,

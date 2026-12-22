@@ -7,7 +7,7 @@
 //!   by `surprise.rs::sees_now` for every rule that asks). The player is unaware of a creature
 //!   exactly when their set lacks it (`surprise.rs`), and the snapshot leaves out every hostile
 //!   their set lacks (`unseen.rs::unseen_by_player`).
-//! - **The look** ([`looks_at`], a creature's at each of its actions, `ai.rs::nearest_in_sight`;
+//! - **The look** ([`looks_at`], a creature's at each of its actions, `ai.rs::look_for`;
 //!   [`World::player_looks`], the player's at each turn's perception, `perceive.rs`, at the
 //!   actors their own eyes reach, `Perception::reached`, the not hostile put in their set with no
 //!   check, so one that turns on them stays in view): for each hostile its sight reaches,
