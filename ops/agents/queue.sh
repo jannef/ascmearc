@@ -44,7 +44,10 @@ jq -r '
                   elif .status != null then null else .state end) }
       | select(.name | short) ]
     | group_by(.name) | map(max_by(.at))
-    | map("\(.name | short)\(.state | mark)") | sort | join(" ");
+    | map("\(.name | short)\(.state | mark)")
+    # Reported only when the test jobs it joins are done.
+    | if . != [] and all(startswith("test") | not) then . + ["test~"] else . end
+    | sort | join(" ");
   .[] | [
     "#\(.number)",
     .headRefName,

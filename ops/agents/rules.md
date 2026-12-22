@@ -362,7 +362,8 @@ every open PR's state; `ops/agents/merge-check.sh --merge PR` waits for CI, chec
 (conflicts, file list, scope, reverts, the `Review` comment), and only if every check passes
 squash-merges it. A PR behind `main` is first brought up to date (`gh pr update-branch`, a merge
 commit) and its checks re-run on the new head; if that update conflicts the script fails
-(resolve by merging main). Read its output, the file list included, and merge no PR whose body lacks `## Size`,
+(resolve by merging main). Read its output, with the file list and what the branch's merge commits
+changed by hand (a warning, never a `FAIL`), and merge no PR whose body lacks `## Size`,
 comment-only ones included (#3776, #3777, #3779, #3790 merged without). Only the integrator
 merges by hand, as that section says. After a merge, check `main`'s CI; a red `main` is fixed
 before anything else.
