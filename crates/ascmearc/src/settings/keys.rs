@@ -13,110 +13,162 @@ use crate::frontend::{KeyCode, KeyInput};
 use crate::input::{Bindings, Context, KeyBinding, KeyCommand};
 use crate::settings::fixed;
 use crate::settings::mods::{self, Mods, Platform};
-use crate::ui::text::ui;
+use crate::ui::text::{UiText, settings as T, ui};
 use ascmearc_core::Dir;
 use std::collections::BTreeMap;
+use std::sync::LazyLock;
 
-/// The commands the player may rebind, in the order the controls screen lists them within each
+/// A command the player may rebind.
+struct KeyRow {
+    command: KeyCommand,
+    context: Context,
+    /// Its name; its id in the settings file is the same one's, after [`TEXT_PREFIX`].
+    text: UiText,
+    /// Its default keys as the settings file spells them, primary first.
+    keys: &'static [&'static str],
+    /// Whether it uses one ability ([`ABILITY_KEYS`]).
+    ability: bool,
+}
+
+/// What the text ids of the commands' names begin with.
+const TEXT_PREFIX: &str = "settings.command_";
+
+const fn at(
+    context: Context,
+    command: KeyCommand,
+    text: UiText,
+    keys: &'static [&'static str],
+) -> KeyRow {
+    KeyRow {
+        command,
+        context,
+        text,
+        keys,
+        ability: false,
+    }
+}
+
+const fn play(command: KeyCommand, text: UiText, keys: &'static [&'static str]) -> KeyRow {
+    at(Context::Play, command, text, keys)
+}
+
+const fn ability(command: KeyCommand, text: UiText) -> KeyRow {
+    KeyRow {
+        ability: true,
+        ..play(command, text, &[])
+    }
+}
+
+/// Every command the player may rebind, in the order the controls screen lists them within each
 /// context (it groups them by context). `Cancel` (Esc) is fixed so a rebinding can always be
 /// cancelled and every screen backed out of; so are the keys of menus, text fields, the dialog,
 /// the info pages, the rest prompt, and aiming, but for their back-style commands
 /// (`settings::fixed`).
-/// A slice, not a fixed-size array, so features adding commands don't collide on the length.
-pub const REBINDABLE: &[KeyCommand] = &[
-    KeyCommand::Move(Dir::N),
-    KeyCommand::Move(Dir::NE),
-    KeyCommand::Move(Dir::E),
-    KeyCommand::Move(Dir::SE),
-    KeyCommand::Move(Dir::S),
-    KeyCommand::Move(Dir::SW),
-    KeyCommand::Move(Dir::W),
-    KeyCommand::Move(Dir::NW),
-    KeyCommand::Run(Dir::N),
-    KeyCommand::Run(Dir::NE),
-    KeyCommand::Run(Dir::E),
-    KeyCommand::Run(Dir::SE),
-    KeyCommand::Run(Dir::S),
-    KeyCommand::Run(Dir::SW),
-    KeyCommand::Run(Dir::W),
-    KeyCommand::Run(Dir::NW),
-    KeyCommand::RunPrefix,
-    KeyCommand::Wait,
-    KeyCommand::SearchLong,
-    KeyCommand::Open,
-    KeyCommand::Close,
-    KeyCommand::Kick,
-    KeyCommand::Descend,
-    KeyCommand::Ascend,
-    KeyCommand::PickUp,
-    KeyCommand::Drop,
-    KeyCommand::Inventory,
-    KeyCommand::Equipment,
-    KeyCommand::Character,
-    KeyCommand::Skills,
-    KeyCommand::WeaponSkills,
-    KeyCommand::Quests,
-    KeyCommand::Talents,
-    KeyCommand::Messages,
-    KeyCommand::Rest,
-    KeyCommand::MoreNext,
-    KeyCommand::MoreSkip,
-    KeyCommand::Eat,
-    KeyCommand::Read,
-    KeyCommand::Look,
-    KeyCommand::Missile,
-    KeyCommand::Throw,
-    KeyCommand::MoreAggressive,
-    KeyCommand::MoreDefensive,
-    KeyCommand::Stances,
-    KeyCommand::Abilities,
-    KeyCommand::RepeatAbility,
-    KeyCommand::ThrowVoice,
-    KeyCommand::Disarm,
-    KeyCommand::PickLock,
-    KeyCommand::Steal,
-    KeyCommand::Roundhouse,
-    KeyCommand::Pay,
-    KeyCommand::PrevTarget,
-    KeyCommand::UseTool,
-    KeyCommand::Chat,
-    KeyCommand::Help,
-    KeyCommand::Quit,
-    KeyCommand::Back,
-    KeyCommand::TextBack,
-    KeyCommand::PrevPage,
-];
+///
+/// The default keys are ADOM's where ADOM has the command (ADOM's manual, "Miscellaneous
+/// commands"), else a key ADOM does not use.
+static ROWS: &[KeyRow] = &{
+    use Dir::*;
+    use KeyCommand::*;
+    [
+        // Movement is ADOM's: the numpad and the arrows (its letters are other commands: `k` kick,
+        // `l` look, `u` use a tool), and for the diagonals the numpad's with Num Lock off, as a
+        // plain terminal sends them (NetHack's; docs/design/tui-client.md §9).
+        play(Move(N), T::COMMAND_MOVE_N, &["Numpad8", "ArrowUp"]),
+        play(Move(NE), T::COMMAND_MOVE_NE, &["Numpad9", "PageUp"]),
+        play(Move(E), T::COMMAND_MOVE_E, &["Numpad6", "ArrowRight"]),
+        play(Move(SE), T::COMMAND_MOVE_SE, &["Numpad3", "PageDown"]),
+        play(Move(S), T::COMMAND_MOVE_S, &["Numpad2", "ArrowDown"]),
+        play(Move(SW), T::COMMAND_MOVE_SW, &["Numpad1", "End"]),
+        play(Move(W), T::COMMAND_MOVE_W, &["Numpad4", "ArrowLeft"]),
+        play(Move(NW), T::COMMAND_MOVE_NW, &["Numpad7", "Home"]),
+        // Alt with each movement key, not Ctrl: macOS keeps Ctrl+arrows for Spaces. Every default
+        // modifier is Alt, on every platform.
+        play(Run(N), T::COMMAND_RUN_N, &["Alt+Numpad8", "Alt+ArrowUp"]),
+        play(Run(NE), T::COMMAND_RUN_NE, &["Alt+Numpad9", "Alt+PageUp"]),
+        play(Run(E), T::COMMAND_RUN_E, &["Alt+Numpad6", "Alt+ArrowRight"]),
+        play(Run(SE), T::COMMAND_RUN_SE, &["Alt+Numpad3", "Alt+PageDown"]),
+        play(Run(S), T::COMMAND_RUN_S, &["Alt+Numpad2", "Alt+ArrowDown"]),
+        play(Run(SW), T::COMMAND_RUN_SW, &["Alt+Numpad1", "Alt+End"]),
+        play(Run(W), T::COMMAND_RUN_W, &["Alt+Numpad4", "Alt+ArrowLeft"]),
+        play(Run(NW), T::COMMAND_RUN_NW, &["Alt+Numpad7", "Alt+Home"]),
+        // ADOM's run prefix; the numpad's decimal key whatever it types.
+        play(RunPrefix, T::COMMAND_RUN_PREFIX, &[".", "NumpadDecimal"]),
+        play(Wait, T::COMMAND_WAIT, &["Numpad5", "s"]),
+        play(SearchLong, T::COMMAND_SEARCH_LONG, &["Alt+Numpad5", "S"]),
+        play(Open, T::COMMAND_OPEN, &["o"]),
+        play(Close, T::COMMAND_CLOSE, &["c"]),
+        play(Kick, T::COMMAND_KICK, &["k"]),
+        play(Descend, T::COMMAND_DESCEND, &[">"]),
+        play(Ascend, T::COMMAND_ASCEND, &["<"]),
+        play(PickUp, T::COMMAND_PICK_UP, &[",", ";"]),
+        play(Drop, T::COMMAND_DROP, &["d"]),
+        play(Inventory, T::COMMAND_INVENTORY, &["I"]),
+        play(Equipment, T::COMMAND_EQUIPMENT, &["i"]),
+        play(Character, T::COMMAND_CHARACTER, &["@"]),
+        play(Skills, T::COMMAND_SKILLS, &["A"]),
+        play(WeaponSkills, T::COMMAND_WEAPON_SKILLS, &["W"]),
+        play(Quests, T::COMMAND_QUESTS, &["q"]),
+        play(Talents, T::COMMAND_TALENTS, &["G"]),
+        play(Messages, T::COMMAND_MESSAGES, &["v"]),
+        play(Rest, T::COMMAND_REST, &["b"]),
+        at(
+            Context::More,
+            MoreNext,
+            T::COMMAND_MORE_NEXT,
+            &["Space", "Enter", "NumpadEnter"],
+        ),
+        at(Context::More, MoreSkip, T::COMMAND_MORE_SKIP, &[]),
+        play(Eat, T::COMMAND_EAT, &["e"]),
+        play(Read, T::COMMAND_READ, &["r"]),
+        play(Look, T::COMMAND_LOOK, &["l"]),
+        play(Missile, T::COMMAND_MISSILE, &["t"]),
+        play(Throw, T::COMMAND_THROW, &["T"]),
+        play(MoreAggressive, T::COMMAND_MORE_AGGRESSIVE, &["+"]),
+        play(MoreDefensive, T::COMMAND_MORE_DEFENSIVE, &["-"]),
+        play(Stances, T::COMMAND_STANCES, &["="]),
+        play(Abilities, T::COMMAND_ABILITIES, &["a"]),
+        play(RepeatAbility, T::COMMAND_REPEAT_ABILITY, &["X"]),
+        ability(ThrowVoice, T::COMMAND_THROW_VOICE),
+        ability(Disarm, T::COMMAND_DISARM),
+        ability(PickLock, T::COMMAND_PICK_LOCK),
+        ability(Steal, T::COMMAND_STEAL),
+        ability(Roundhouse, T::COMMAND_ROUNDHOUSE),
+        play(Pay, T::COMMAND_PAY, &["p"]),
+        at(Context::Aim, PrevTarget, T::COMMAND_PREV_TARGET, &[]),
+        play(UseTool, T::COMMAND_USE_TOOL, &["u"]),
+        play(Chat, T::COMMAND_CHAT, &["C"]),
+        play(Help, T::COMMAND_HELP, &["?"]),
+        play(Quit, T::COMMAND_QUIT, &[]),
+        at(Context::Menu, Back, T::COMMAND_BACK, &[]),
+        at(Context::Text, TextBack, T::COMMAND_TEXT_BACK, &[]),
+        at(Context::Pages, PrevPage, T::COMMAND_PREV_PAGE, &[]),
+    ]
+};
+
+/// The commands whose row `is` so, in the table's order.
+fn commands(is: fn(&KeyRow) -> bool) -> Vec<KeyCommand> {
+    (ROWS.iter().filter(|row| is(row)))
+        .map(|row| row.command)
+        .collect()
+}
+
+/// The commands the player may rebind.
+pub static REBINDABLE: LazyLock<Vec<KeyCommand>> = LazyLock::new(|| commands(|_| true));
 
 /// The abilities' own keys: play commands that each use one ability, as the abilities menu (`a`)
 /// does, for a player who wants a key for one. Niche and unbound by default ([`UNBOUND`]), so
 /// Controls and the `?` help list them last, under a heading of their own below every other
 /// group (the owner).
-pub const ABILITY_KEYS: &[KeyCommand] = &[
-    KeyCommand::ThrowVoice,
-    KeyCommand::Disarm,
-    KeyCommand::PickLock,
-    KeyCommand::Steal,
-    KeyCommand::Roundhouse,
-];
+pub static ABILITY_KEYS: LazyLock<Vec<KeyCommand>> = LazyLock::new(|| commands(|row| row.ability));
 
 /// Rebindable commands with no key by default: abilities (`ascmearc_core::ability`), which the
 /// abilities menu lists instead of a key each; save and quit, which the pause menu does;
 /// the previous target and the previous info page, which Shift with the next one's key picks;
 /// and Back (in menus and in text fields) and skipping the rest at `--more--`, which Esc always
 /// does. The player may bind one in Controls.
-pub const UNBOUND: &[KeyCommand] = &[
-    KeyCommand::ThrowVoice,
-    KeyCommand::Disarm,
-    KeyCommand::PickLock,
-    KeyCommand::Steal,
-    KeyCommand::Roundhouse,
-    KeyCommand::Quit,
-    KeyCommand::PrevTarget,
-    KeyCommand::MoreSkip,
-    KeyCommand::PrevPage,
-    KeyCommand::Back,
-    KeyCommand::TextBack,
-];
+pub static UNBOUND: LazyLock<Vec<KeyCommand>> =
+    LazyLock::new(|| commands(|row| row.keys.is_empty()));
 
 /// Physical keys a command may be bound to.
 pub(crate) const CODES: &[KeyCode] = &[
@@ -165,73 +217,25 @@ pub(crate) const CODES: &[KeyCode] = &[
 ];
 
 impl KeyCommand {
+    /// Its row; `None` for `Cancel`, which cannot be rebound.
+    fn row(self) -> Option<&'static KeyRow> {
+        ROWS.iter().find(|row| row.command == self)
+    }
+
+    /// Where it is read.
+    pub fn context(self) -> Context {
+        self.row().map_or(Context::Play, |row| row.context)
+    }
+
+    /// Its name in words, telling directions apart: `ui(KeyCommand::text())`, as
+    /// [`KeyCommand::name`] gives it.
+    pub fn text(self) -> UiText {
+        self.row().map_or(T::COMMAND_CANCEL, |row| row.text)
+    }
+
     /// Stable name in the settings file; `None` for commands that cannot be rebound.
     pub fn id(self) -> Option<&'static str> {
-        use KeyCommand::*;
-        Some(match self {
-            Move(Dir::N) => "move_n",
-            Move(Dir::NE) => "move_ne",
-            Move(Dir::E) => "move_e",
-            Move(Dir::SE) => "move_se",
-            Move(Dir::S) => "move_s",
-            Move(Dir::SW) => "move_sw",
-            Move(Dir::W) => "move_w",
-            Move(Dir::NW) => "move_nw",
-            Run(Dir::N) => "run_n",
-            Run(Dir::NE) => "run_ne",
-            Run(Dir::E) => "run_e",
-            Run(Dir::SE) => "run_se",
-            Run(Dir::S) => "run_s",
-            Run(Dir::SW) => "run_sw",
-            Run(Dir::W) => "run_w",
-            Run(Dir::NW) => "run_nw",
-            RunPrefix => "run_prefix",
-            Wait => "wait",
-            SearchLong => "search_long",
-            Open => "open",
-            Close => "close",
-            Kick => "kick",
-            Descend => "descend",
-            Ascend => "ascend",
-            PickUp => "pick_up",
-            Drop => "drop",
-            Inventory => "inventory",
-            Equipment => "equipment",
-            Character => "character",
-            Skills => "skills",
-            WeaponSkills => "weapon_skills",
-            Quests => "quests",
-            Talents => "talents",
-            Messages => "messages",
-            Rest => "rest",
-            MoreNext => "more_next",
-            MoreSkip => "more_skip",
-            Eat => "eat",
-            Read => "read",
-            Look => "look",
-            Missile => "missile",
-            Throw => "throw",
-            MoreAggressive => "more_aggressive",
-            MoreDefensive => "more_defensive",
-            Stances => "stances",
-            Abilities => "abilities",
-            RepeatAbility => "repeat_ability",
-            ThrowVoice => "throw_voice",
-            Disarm => "disarm",
-            PickLock => "pick_lock",
-            Steal => "steal",
-            Roundhouse => "roundhouse",
-            PrevTarget => "prev_target",
-            UseTool => "use_tool",
-            Chat => "chat",
-            Pay => "pay",
-            Back => "back",
-            TextBack => "text_back",
-            Help => "help",
-            Quit => "quit",
-            PrevPage => "prev_page",
-            Cancel => return None,
-        })
+        self.row()?.text.id.strip_prefix(TEXT_PREFIX)
     }
 
     pub fn from_id(id: &str) -> Option<Self> {
@@ -313,6 +317,15 @@ pub enum Bound {
         /// `from` has no key left.
         keyless: bool,
     },
+}
+
+impl Default for Bindings {
+    fn default() -> Self {
+        let key = |text| KeyBinding::from_text(text).expect("a key's spelling");
+        let keys = (ROWS.iter()).flat_map(|row| row.keys.iter().map(|k| (key(k), row.command)));
+        let cancel = (KeyBinding::Code(KeyCode::Escape), KeyCommand::Cancel);
+        Self(keys.chain([cancel]).collect())
+    }
 }
 
 impl Bindings {
@@ -467,7 +480,7 @@ impl Bindings {
     pub fn reset_all(&mut self) {
         // Twice, so keys that swapped between commands end up home.
         for _ in 0..2 {
-            for &command in REBINDABLE {
+            for &command in REBINDABLE.iter() {
                 self.reset_command(command);
             }
         }
@@ -500,7 +513,7 @@ impl Bindings {
             }
         }
         let mut emptied: Vec<KeyCommand> = Vec::new();
-        for &command in REBINDABLE {
+        for &command in REBINDABLE.iter() {
             let Some(id) = command.id() else { continue };
             let Some(value) = table.get(id) else { continue };
             let Some(items) = value.as_array() else {
@@ -561,7 +574,7 @@ impl Bindings {
             seen.push((c.context(), k.clone()));
             fresh
         });
-        for &command in REBINDABLE {
+        for &command in REBINDABLE.iter() {
             if bindings.keys_of(command).is_empty() && !emptied.contains(&command) {
                 bindings.reset_command(command);
             }
@@ -599,20 +612,11 @@ mod tests {
 
     #[test]
     fn every_rebindable_command_has_a_unique_id_that_round_trips() {
-        for &c in REBINDABLE {
+        for &c in REBINDABLE.iter() {
             let id = c.id().expect("rebindable commands have ids");
             assert_eq!(KeyCommand::from_id(id), Some(c));
         }
         assert_eq!(KeyCommand::Cancel.id(), None);
-        let defaults = Bindings::default();
-        for &c in REBINDABLE {
-            let unbound = UNBOUND.contains(&c);
-            assert_eq!(
-                defaults.keys_of(c).is_empty(),
-                unbound,
-                "{c:?}: a default key"
-            );
-        }
     }
 
     #[test]
@@ -882,7 +886,7 @@ mod tests {
         // Binding every key to every command, one after another, never takes Esc from Cancel.
         let keys = some_keys();
         let mut b = Bindings::default();
-        for &command in REBINDABLE {
+        for &command in REBINDABLE.iter() {
             for key in &keys {
                 let _ = b.bind_primary(command, key.clone());
             }

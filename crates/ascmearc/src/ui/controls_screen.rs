@@ -1121,7 +1121,7 @@ mod tests {
         let last_group = plain.iter().rposition(|r| *r == Row::AbilityKeys);
         let last_header = plain.iter().rposition(|r| matches!(r, Row::Header(_)));
         assert!(last_group > last_header, "the ability keys come last");
-        for command in REBINDABLE {
+        for command in REBINDABLE.iter() {
             assert!(plain.contains(&Row::Command(*command)), "{command:?}");
         }
     }
