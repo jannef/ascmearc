@@ -305,16 +305,11 @@ fn sneak_attacks_step_up_and_master_thief_threatens_sooner() {
 #[test]
 fn the_thiefs_skills_give_disarm_pick_lock_and_steal_from_the_first_level() {
     // Trapfinding, Pick lock, and Light fingers are gone: the class's skills give what
-    // they gave, Detect traps and Disable device known for.
+    // they gave.
     let mut w = world("thief");
     let content = w.content().clone();
     for id in ["trapfinding", "pick_lock", "light_fingers"] {
         assert!(content.talents().id(id).is_none(), "{id} is gone");
-    }
-    let known = &content.class("thief").expect("the thief").known_for;
-    for skill in ["detect_traps", "disable_device"] {
-        let id = content.skill_id(skill).expect("a skill");
-        assert!(known.contains(&id), "{skill} known for");
     }
     // Had, with nothing beside the player to use them on.
     let none = |target| Some(Some(Unavailable::NoTarget(target)));

@@ -36,7 +36,7 @@ description = { text = "Sinut on voideltu jumalasi asialle: mitä teet sen nimis
 description = { text = "Hydran päät kasvavat takaisin: osumapisteesi palaavat silloinkin, kun näet nälkää, ja lepo parantaa sinua kaksi kertaa nopeammin.", of = "388e89" }
 
 [arcane_training]
-description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi, ja opit jokaisen taikuuden koulukunnan nopeammin.", of = "b71aba" }
+description = { text = "Oppisi on harjoitustasi edellä: luet loitsuja kuin kirjoitusten tulkintasi olisi kymmenen pistettä korkeampi.", of = "bb38dd" }
 
 [armour_breaker]
 description = { text = "Parhaat iskusi löytävät raot: kriittinen osumasi tunkeutuu paremmin nahan, kuoren ja levyhaarniskan läpi, ja haarniskan halkaiseminen tai sen rakojen etsiminen vie sinulta vähemmän puhtia.", of = "7ae79c" }
@@ -305,9 +305,6 @@ description = { text = "Livahdat sivuun iskujen tieltä: väistö +1 torjuntaasi
 [dragon_hoard]
 description = { text = "Rikkaudet löytävät sinut: löytämäsi ja surmaamasi on yhä useammin rikkaampaa, jalokiviä tulee vastaan yhä useammin, ja kauppojen suosio +10 %.", of = "b5251f" }
 
-[drilled]
-description = { text = "Vuosien harjoitus: opit nopeammin käyttämään jokaista asetta, taistelutyyliä ja panssaria.", of = "a9d476" }
-
 [drow_fume]
 description = { text = "Tummahaltioiden vanha pimeyden temppu: osaat savuverhon loitsun (maksaa manaa).", of = "3f5fb1" }
 
@@ -392,9 +389,6 @@ description = { text = "Teet omat nuolesi ja varsijousen nuolesi, ja teet ne hyv
 [flurry]
 description = { text = "Tyhjin käsin taistellessasi lyöt kahdesti, jälkimmäinen isku hieman villimpi, yhden puhtipisteen hinnalla.", of = "6bf502" }
 
-[forge_born]
-description = { text = "Opit aseet nopeasti: jokaisen asetaidon ja taistelutyylin.", of = "ba8aec" }
-
 [frail]
 description = { text = "Olet hauras kuin kytevä kipinä: enimmäisosumapisteesi ovat 10 % pienemmät.", of = "918963" }
 
@@ -444,7 +438,7 @@ description = { text = "Ime vierelläsi olevasta ruumiista se elämä, mitä sii
 description = { text = "Halkaisusi jatkuu niin kauan kuin iskusi tappavat, kerran kutakin vierelläsi olevaa vihollista kohti vuorossa.", of = "e0bc6c" }
 
 [haggler]
-description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja, ja opit arvioimaan tavaraa muita nopeammin.", of = "76eab7" }
+description = { text = "Et koskaan maksa ensimmäistä hintaa: kauppiaat tekevät kanssasi parempia kauppoja.", of = "fe1679" }
 
 [half_elf]
 description = { text = "Haltiaveri: näet hyvin vähässäkin valossa ja huomaat kätketyn, osaat käyttää jousta, syöt hieman vähemmän ja opit hieman hitaammin kuin ihminen, olet näppärä ja hurmaava, ja manasi kasvaa hieman joka tasolla.", of = "e92959" }
@@ -466,12 +460,6 @@ description = { text = "Raivotessasi syöksyt suin päin: askeleesi maksavat vii
 
 [healthy]
 description = { text = "Osumapisteesi palaavat neljänneksen nopeammin.", of = "9e639a" }
-
-[heavy_footed]
-description = { text = "Olet kömpelö jaloistasi: askeleesi kuuluvat kovempaa.", of = "739ca7" }
-
-[heedless]
-description = { text = "Et ole yksityiskohtien ihminen: löydät kätkettyjä asioita harvemmin.", of = "ba4bb8" }
 
 [herb_lore]
 description = { text = "Tiedät, mikä on hyvää syötäväksi: pilaantunut ruoka sairastuttaa sinua puolet vähemmän, raadon oma haitta ei koskaan kosketa sinua, ja väinönputken juuri parantaa myös sinua.", of = "fc6635" }
@@ -1115,9 +1103,6 @@ description = { text = "Heittoaseet osuvat käsissäsi 1 kovemmin, ja heität hi
 [thunder_throated]
 description = { text = "Myrsky rinnassasi: voit puhaltaa pitkän salamanräsähdyksen, ja salama vaivaa sinua vähemmän.", of = "55eec9" }
 
-[tidal]
-description = { text = "Henkesi voima palaa kuin vuorovesi: mana palaa sinulle nopeammin.", of = "338f52" }
-
 [tinkerer]
 description = { text = "Maahisen näppärät sormet: voit purkaa tietämiäsi ansoja (kyky), koulutettuna tai ilman.", of = "00e752" }
 
@@ -1150,9 +1135,6 @@ description = { text = "Ase kummassakin kädessä haittaa sinua vähemmän, niin
 
 [unbinding]
 description = { text = "Sana, joka murtaa sinuun langetetut noituudet (loitsu, maksaa manaa): paha silmä, heikkous, laiskuus, unisuus, seitit ja pelko ovat poissa.", of = "3320b0" }
-
-[unblinking]
-description = { text = "Huomaat kätketyt asiat ohimennen, kuin sinut olisi koulutettu huomaamaan ne.", of = "b20986" }
 
 [unbowed]
 description = { text = "Kipu ja myrkky taivuttavat sinua vähemmän: mitä vaivasi vievät voimastasi, ketteryydestäsi ja muusta, puolittuu.", of = "2038e9" }

@@ -4,14 +4,16 @@ expression: shown
 ---
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
+│ Magic                                                                                           │
+│ > Concentration       10  ────                                                                  │
 │ Body                                                                                            │
-│ > Dodging             29  ────                                                                  │
+│   Dodging             29  ────                                                                  │
 │   Escape artist        6  ────                                                                  │
 │ Senses                                                                                          │
 │   Detect traps        17  ────                                                                  │
 │   Listen               7  ────                                                                  │
 │   Search               6  ────                                                                  │
-│   Spot                20  ────                                                                  │
+│   Spot                25  ────                                                                  │
 │ Thievery                                                                                        │
 │   Disable device      22  ────                                                                  │
 │   Open lock           17  ────                                                                  │
@@ -22,12 +24,10 @@ expression: shown
 │   Negotiation          8  ────                                                                  │
 │ Weapons                                                                                         │
 │   Daggers and knives  20  ────                                                                  │
-│   Thrown weapons      10  ────                                                                  │
-│ Armour                                                                                          │
-│   Light armour        10  ────                                                                  ↓
+│   Thrown weapons      10  ────                                                                  ↓
 │                                                                                                 │
-│ Rolling, diving, and twisting out of harm's way.                                                │
-│                                                                                                 │
+│ Keeping your mind on the task, whatever happens around you: your mana comes back faster, and    │
+│ your pool runs a little deeper.                                                                 │
 │ The meter is your next roll's size; it falls as the skill itself rises.                         │
 │                                                                                                 │
 │ ↑↓ choose   A or Esc close                                                                      │

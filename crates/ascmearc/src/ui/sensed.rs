@@ -10,10 +10,9 @@ use crate::client::watch::Tracked;
 use crate::game::Game;
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Own};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::settings::{Role, Settings};
 use ascmearc_core::color::Rgb;
-use glam::Vec2;
 
 /// The mark of objects sensed (`*`), as an unknown object is drawn.
 pub const MARK: char = '*';
@@ -41,7 +40,7 @@ pub(super) fn emit(
             None => (MARK, PLAIN),
         };
         let color = settings.palette.apply(color, Role::Fg);
-        let at = Vec2::new(sensed.pos.x as f32, sensed.pos.y as f32);
+        let at = point(sensed.pos);
         let color = LinearRgba::from_srgb_u8(color.r, color.g, color.b).with_alpha(ALPHA);
         own.push(FreeGlyph::upright(grid.to_screen(at), ch, color));
     }

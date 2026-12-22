@@ -125,7 +125,7 @@
 #   hide { value }                that much Hide: on its side of every noticing check against it
 #                                 (Shadow-wise)
 #   quiet { value }               that much Quiet: on its side of the hearing checks of its
-#                                 steps and doors (Light step, Silent tread; Heavy-footed −)
+#                                 steps and doors (Light step, Silent tread)
 #   notice { value }              that much Notice: added to its noticing checks (Sharp-eyed)
 #   listen { value }              that much Listen: added to its hearing checks (Keen ears)
 #   threshold_percent { value }   its eyes need that percent more light (negative: less)
@@ -203,10 +203,6 @@
 #                                 widen a potential, that percent more (never above certain)
 #   xp_percent { value }          experience gained, that percent more
 #   skill_rolls { value }         skill rolls every level, that many more
-#   school_marks { value, skill }   the training marks of a school's skill (one with the `school`
-#                                 benefit, ../skills/), that percent more, added to the race's
-#                                 `skill_marks_percent` (Arcane training); with `skill`, that one
-#                                 skill's instead (Haggler's Appraise)
 #   extra_pick { level }          one more talent pick at that character level (1: at creation)
 #   free_pick { talent, levels }  a free pick of that talent (one that may be picked, taken for
 #                                 a choice the holder makes) at each character level of
@@ -243,8 +239,8 @@
 #                                 `{ wield = "pick_axe" }`), each carried, worn, or wielded, their
 #                                 labelled types known (the stream
 #                                 character/trade/<character>/<skill>); the skill stays a trade
-#                                 of the holder's: a level-up roll on it throws the die one step
-#                                 up, as a class's known-for skill does
+#                                 of the holder's: an affinity with it (../skills.toml `[rolls] trade`;
+#                                 ../classes/README.toml `affinity`)
 #   waste_not { salvage, failed } salvage gives back `salvage` % of each made material's grams,
 #                                 a failed recipe `failed` % of its stock and object inputs, each
 #                                 where more than everyone's (the most held)
@@ -303,8 +299,8 @@
 #   search_reach { value }        searching reaches that many cells farther
 #   trains { skill, dice }        handed out once, as it is given (a template's): the skill
 #                                 trained at `dice` unless already that high (the stream
-#                                 talent/trains/<holder>/<skill>); then taught: a level-up roll
-#                                 on it adds 1, as on a race's skill
+#                                 talent/trains/<holder>/<skill>); then taught: an affinity with
+#                                 it (../skills.toml `[rolls] taught`), as a race's
 #   skill { skill, value }        that skill counts that much higher (an untrained one from 0);
 #                                 `skill` left out: the chosen one (choice skill)
 #   distrusted                    no one makes way for it
@@ -452,9 +448,6 @@
 #                                 (negative: less)
 #   Class abilities' own (the actives are used from the abilities
 #   menu, each one's id the ability's id, `use:rage`):
-#   weapon_marks { role, value }  the marks its attacks earn in that role's weapon skills, that
-#                                 percent more, rounded to the nearest; without `role`, in every
-#                                 weapon skill and style
 #   unarmed_die { sides }         blows with nothing in hand and kicks roll at least one die of
 #                                 that many sides: a floor under the Unarmed `die` curve
 #   unarmed_on_hit { status, chance, severity }   a blow with nothing in hand (not a kick)

@@ -3,7 +3,6 @@ source: crates/ascmearc/src/ui/screen_snapshots.rs
 expression: shown
 ---
  You begin to read the grimoire of blink. The words settle in your mind: you have learned Blink.
- The grimoire crumbles to dust. You gain 30 experience for learning Blink.
 ┌─ Skills ────────────────────────────────────────────────────────────────────────────────────────┐
 │                                                                                                 │
 │ Magic                                                                                           │
@@ -12,9 +11,11 @@ expression: shown
 │       Blink          10  ────                                                                   │
 │     Evocation        32  ────                                                                   │
 │       Magic missile  10  ────                                                                   │
-│   Concentration      17  ────                                                                   │
+│   Concentration      27  ────                                                                   │
 │   Decipher script    24  ────                                                                   │
 │   Knowledge          20  ────                                                                   │
+│ Senses                                                                                          │
+│   Spot                9  ────                                                                   │
 │ Wilds                                                                                           │
 │   Heal                3  ────                                                                   │
 │ Crafts                                                                                          │

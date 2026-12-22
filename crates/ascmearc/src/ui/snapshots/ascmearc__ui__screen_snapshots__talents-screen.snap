@@ -20,8 +20,6 @@ expression: shown
 │     Quick study                                                                                 │
 │   Racial                                                                                        │
 │     Old grudges  (race)                                                                         │
-│   Class abilities                                                                               │
-│     Drilled  (class)                                                                            │
 │ Other talents                                                                                   │
 │   Stars                                                                                         │
 │     Bedrock                                                                                     │
@@ -35,6 +33,8 @@ expression: shown
 │         Needs: Family wealth, to be a new character                                             │
 │     Landed noble                                                                                │
 │         Needs: to be an aristocrat, to be a new character                                       │
+│   Crafts                                                                                        │
+│     Brewster                                                                                    │
 │                                                                                               ↓ │
 │ A weapon in each hand hampers you less, and with sword and shield your free bash comes more     │
 │ often.                                                                                          │

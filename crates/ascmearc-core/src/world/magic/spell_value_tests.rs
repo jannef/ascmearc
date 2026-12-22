@@ -165,6 +165,11 @@ fn deepened_frost() -> (World, World) {
 fn a_deepening_made_gives_marks_then_one_free_roll() {
     let (before, w) = deepened_frost();
     let content = w.content.clone();
+    let frost = spell_id("frost");
+    let learns = (w.perception().spell_roll(frost))
+        .expect("known")
+        .affinity
+        .total();
     let rules = content.study_rules();
     // The roll the level-up rolls make, on the levels stream, at the marks the read gave.
     let seed = before.state.seed;
@@ -175,9 +180,9 @@ fn a_deepening_made_gives_marks_then_one_free_roll() {
         marks: rules.marks,
     };
     let rolls = content.skill_rolls();
-    let rolled = (ladder.die(ladder.step(rules.marks - rolls.taken(10)))).roll(&mut levels);
+    let rolled = (ladder.die(ladder.step(rules.marks - rolls.taken(10, learns)))).roll(&mut levels);
     expected.grow(rolled, rolls);
-    let frost = w.state.player().spell_value(&content, spell_id("frost"));
+    let frost = w.state.player().spell_value(&content, frost);
     assert_eq!(frost, Some(expected));
     assert_eq!(
         w.state.levels_rng,
@@ -369,13 +374,13 @@ fn advance_spends_a_level_roll_on_a_spell() {
     let rules = content.skill_rolls();
     let roll = w.perception().spell_roll(ray).expect("a roll");
     assert_eq!(
-        roll.dice(),
-        ladder.die(ladder.step(held.marks - rules.taken(held.value)))
+        roll.dice,
+        ladder.die(ladder.step(held.marks - rules.taken(held.value, roll.affinity.total())))
     );
     let seed = w.state.seed;
     let mut levels = (w.state.levels_rng.clone()).unwrap_or_else(|| Rng::levels(seed));
     let mut expected = held;
-    expected.grow(roll.dice().roll(&mut levels), rules);
+    expected.grow(roll.dice.roll(&mut levels), rules);
     run(&mut w, "advance:magic_missile");
     assert_eq!(w.state.player().spell_value(&content, ray), Some(expected));
     assert_eq!(last(&w), "Your Magic missile improves.");

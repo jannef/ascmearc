@@ -388,7 +388,9 @@ fn the_last_ally_teaches_spellcraft_and_his_own_skill() {
     let w = handed_in_to_the_maker();
     assert!(trained(&w, "spellcraft").is_some());
     assert!(trained(&w, "enchanting").is_some(), "the maker's own");
-    assert!(trained(&w, "concentration").is_none(), "the storm-caller's");
+    let before = sided_with_the_maker_and_the_stormcaller_killed();
+    let stormcallers = "concentration";
+    assert_eq!(trained(&w, stormcallers), trained(&before, stormcallers));
 }
 
 #[test]

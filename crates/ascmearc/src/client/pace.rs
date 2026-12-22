@@ -7,13 +7,11 @@
 //! tints fade or it has a warp (both move with the time while they are there), or when what the
 //! host holds moves by itself on the GPU with the visual time: an animated or hot cell, a
 //! glyph on a curve or with a look, glints with motion on, particle emitters, the burn mask, an
-//! exposure that eases after a flash (the host says, `InputEvent::ExposureEasing`). Only when
-//! none of that holds are the free glyphs compared with the last still frame's (a producer that
-//! pushes its glyphs anew sends them though they are the same): so a frame that moves anyway
-//! compares and copies no list. So every
+//! exposure that eases after a flash (the host says, `InputEvent::ExposureEasing`). So every
 //! slide, missile, fade, settle, flicker, glyph animation, and particle keeps the pace up while
-//! it runs, whichever step makes it, and a still dungeon is drawn at `still`. Input brings a
-//! frame at once regardless (the host's).
+//! it runs, whichever step makes it, and a still dungeon is drawn at `still`: a producer of free
+//! glyphs that can stand still keeps its own (`free_glyph::Own`), or they are sent every frame.
+//! Input brings a frame at once regardless (the host's).
 
 use crate::frontend::{
     CURVE_STILL, Cells, ConsoleParams, EmitterRow, Frame, FreeGlyphParams, GLYPH_LOOKS,
@@ -36,8 +34,6 @@ pub(super) struct Motion {
     emitters: bool,
     /// Some free glyph is on a curve or has a look.
     curves: bool,
-    /// The free glyphs of the last frame that was still but for them.
-    glyphs: StillGlyphs,
     /// The last frame's part of the light (`Frame::light_params`): no clock in it.
     light: LightParams,
     /// The last frame's layer parameters, with their clocks stopped.
@@ -77,10 +73,8 @@ impl Params {
 
 impl Motion {
     /// Takes in `frame`, and says whether anything in it moves: it changed what the host holds,
-    /// its tints are `fading`, it has a warp, or what the host holds moves with the time. The
-    /// free glyphs are compared only over a `run`: the title scene's dabs are many, and sent
-    /// only when repainted.
-    pub(super) fn moves(&mut self, frame: &Frame, fading: bool, run: bool) -> bool {
+    /// its tints are `fading`, it has a warp, or what the host holds moves with the time.
+    pub(super) fn moves(&mut self, frame: &Frame, fading: bool) -> bool {
         let mut changed = frame.atlas.is_some() || frame.anims.is_some();
         if let Some(cells) = &frame.map.cells {
             self.map = animated(cells);
@@ -113,9 +107,9 @@ impl Motion {
             changed = true;
         }
         changed |= p.kinds.is_some() || p.mask.is_some();
-        let glyphs = frame.glyphs.instances.as_ref();
-        if let Some(glyphs) = glyphs {
+        if let Some(glyphs) = &frame.glyphs.instances {
             self.curves = glyphs.iter().any(on_curve);
+            changed = true;
         }
         let params = Some(Params::of(frame));
         if self.params != params {
@@ -126,43 +120,7 @@ impl Motion {
         let glints = self.glints && frame.glow.params.motion > 0.0;
         let post = fading || frame.post.warp.is_some();
         let gpu = self.curves || glints || self.emitters || frame.burn.params.on || self.exposure;
-        let gpu = gpu || lit;
-        let runs = animated || gpu;
-        if changed || post || runs || !run {
-            self.glyphs.forget();
-            return true;
-        }
-        // Nothing else moves: whether the free glyphs differ from the last still frame's. A
-        // run's producers push them anew every frame, so being sent says nothing; this is read
-        // only on a frame that would otherwise be still (at most `still` a second), never
-        // while anything else moves.
-        glyphs.is_some_and(|glyphs| self.glyphs.differ(glyphs))
-    }
-}
-
-/// The free glyphs of the last still frame, when they are known.
-#[derive(Debug, Default)]
-struct StillGlyphs {
-    glyphs: Vec<GlyphInstance>,
-    known: bool,
-}
-
-impl StillGlyphs {
-    /// A frame that moved: the next still frame takes its glyphs as new.
-    fn forget(&mut self) {
-        self.known = false;
-    }
-
-    /// Whether `glyphs` differ from the last still frame's (any, if those are not known); they
-    /// are kept for the next.
-    fn differ(&mut self, glyphs: &[GlyphInstance]) -> bool {
-        if self.known && self.glyphs == glyphs {
-            return false;
-        }
-        self.glyphs.clear();
-        self.glyphs.extend_from_slice(glyphs);
-        self.known = true;
-        true
+        changed || post || animated || gpu || lit
     }
 }
 

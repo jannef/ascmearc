@@ -145,7 +145,7 @@ impl Content {
             potential: PerStat::splat(Dice::fixed(0)),
             potential_percent: PerStat::splat(super::race::PLAIN),
             marks_percent: PerStat::splat(super::race::PLAIN),
-            skill_marks_percent: super::race::PLAIN,
+            affinity: super::Affinities::default(),
             hp: percent_of(c.base_hp, rules.hp_percent),
             mana: percent_of(c.base_mana, rules.mana_percent),
             natural: c.natural.clone(),

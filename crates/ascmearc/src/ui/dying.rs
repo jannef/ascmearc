@@ -30,7 +30,7 @@ use crate::game::Game;
 use crate::looks::{Looks, ShapeLight};
 use crate::render::color::LinearRgba;
 use crate::render::free_glyph::{FreeGlyph, FreeGlyphs, Morph};
-use crate::render::grid::MapGrid;
+use crate::render::grid::{MapGrid, point};
 use crate::render::lighting::ACTOR_FLOOR;
 use crate::render::{Effects, VisualTime};
 use crate::settings::{Role, Settings};
@@ -332,7 +332,7 @@ pub(super) fn emit(
             continue;
         }
         let look = fade.look(visual.seconds);
-        let at = Vec2::new(fade.at.x as f32, fade.at.y as f32);
+        let at = point(fade.at);
         let mut color = linear(fade.fg);
         if let Some((_, into)) = fade.into {
             let [a, b] = [color.to_f32_array(), linear(into).to_f32_array()];

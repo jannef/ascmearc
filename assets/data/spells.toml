@@ -36,8 +36,8 @@
 #   touch   an attack roll at adjacency only; cheaper
 #
 # cast_marks: the training marks a spell gains from each cast of it from its caster's own mana
-# that goes off (a fizzle, a scroll, a wand, or a flask marks nothing in it), counted by the
-# race's percent (races.toml `skill_marks_percent`), at most 255: they set its next roll's die
+# that goes off (a fizzle, a scroll, a wand, or a flask marks nothing in it), at most 255:
+# they set its next roll's die
 # (skills.toml `[ladder]`; spells-as-skills).
 #
 # First guesses, to be tuned by play (the magic design §12).

@@ -1,8 +1,7 @@
 //! Weapon skills and styles grow by rolls: a first mark makes a skill
 //! appear at value 1, marks
 //! never roll by themselves, a level's roll may be spent on one
-//! (`advance:long_blades`), and the roll is the regular skills' (the one ladder of marks, a
-//! step up for `known_for`, +1 for a class's or race's weapon).
+//! (`advance:long_blades`), and the roll is the regular skills' (the one ladder of marks).
 
 use crate::character::CharacterSpec;
 use crate::content::WeaponSkillId;
@@ -117,33 +116,23 @@ fn a_blows_marks_are_its_earned_marks_at_the_skills_worth() {
 }
 
 /// The roll on a weapon skill is the regular one, its step read from the marks on the one
-/// ladder: the most marks a skill holds, 255, throw the top die at value 0; +1
-/// for a weapon the class starts in.
+/// ladder: the most marks a skill holds, 255, throw the top die at value 0.
 #[test]
 fn a_weapon_roll_reads_its_step_from_the_marks() {
     let w = world("human,warrior");
-    let long = weapon(&w, "long_blades");
     let content = w.content();
     let ladder = content.ladder();
-    let character = w.state.character.as_ref();
     let roll = |marks| {
-        skill_roll(
-            content,
-            character,
-            (&[], &[], None),
-            SkillRef::Weapon(long),
-            Trained { value: 0, marks },
-        )
+        let trained = Trained { value: 0, marks };
+        skill_roll(content, Affinity::default(), trained).dice
     };
     let top = roll(255);
-    assert_eq!(top.practice, ladder.die(ladder.top()));
+    assert_eq!(top, ladder.die(ladder.top()));
     // Each step from its own marks on, as a regular skill's.
     let middle = ladder.top() / 2;
     let at = ladder.marks[middle];
-    assert_eq!(roll(at).practice, ladder.die(middle));
-    assert_eq!(roll(at - 1).practice, ladder.die(middle - 1));
-    // The warrior starts in long blades: +1.
-    assert_eq!(top.bonus, Some(RollBonus::Class));
+    assert_eq!(roll(at), ladder.die(middle));
+    assert_eq!(roll(at - 1), ladder.die(middle - 1));
 }
 
 /// The player sees a held weapon skill's value and its meter: its marks' step on the
@@ -184,13 +173,10 @@ fn the_player_sees_a_weapon_rolls_dice_as_the_rules_make_them() {
     let mut w = world("human,warrior");
     set(&mut w, "long_blades", 55, 200);
     let long = weapon(&w, "long_blades");
-    let rules = skill_roll(
-        w.content(),
-        w.state.character.as_ref(),
-        (&[], &[], None),
-        SkillRef::Weapon(long),
-        held(&w, "long_blades"),
-    );
+    let (content, me) = (w.content(), w.state.character.as_ref());
+    let mods = w.state.player().talent_mods(content);
+    let learns = affinity(content, me, mods, SkillRef::Weapon(long));
+    let rules = skill_roll(content, learns, held(&w, "long_blades"));
     assert_eq!(w.perception().weapon_skill_roll(long), Some(rules));
     let daggers = weapon(&w, "daggers");
     assert_eq!(w.perception().weapon_skill_roll(daggers), None);

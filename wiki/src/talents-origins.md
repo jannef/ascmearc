@@ -54,9 +54,8 @@ Taking a trade does three things:
 - It gives you the **tools of the trade**, on top of your [starting kit](starting-kit.md). A
   pick-axe is readied in the Tool [slot](equipment.md#what-fits-where) if your kit left it free,
   and carried otherwise. A scroll is known by its name from the start.
-- The skill **grows faster**: a [skill roll](skills.md#improving-a-skill) on it throws the
-  die one step up the ladder, as on a skill your [class](classes.md) is known for. A skill that is
-  both rolls one step up, not two.
+- The skill **grows faster**: an [affinity](skills.md#affinity) of +2 with it, on top of your
+  [class's](classes.md#affinities) and [race's](races.md#affinities).
 
 {{#include generated/crafts-trades.md}}
 

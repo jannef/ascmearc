@@ -2,7 +2,8 @@
 //! stars* says when the character was born, how the moons stood that day and what the sky did
 //! (`ascmearc_core::light::almanac::at_birth`), under which sign, what the animal and the element
 //! are like, a lucky day's legend if the day is one, the sign's gifts and flaw in words, and the
-//! sign's stat adjustments as written in data. Nothing is chosen on it: the stars decide, from
+//! sign's stat adjustments as written in data, and the skills it trains and makes easy or hard to
+//! learn. Nothing is chosen on it: the stars decide, from
 //! the race alone (the birth does not depend on the class), so going back and choosing the same
 //! race shows the same stars. Enter goes on to the class, Esc back to the race; the summary's
 //! Sign row returns here.
@@ -11,6 +12,7 @@
 //! not born on one. Like every screen it is a plain state machine, testable without a window.
 //! Its words are `assets/lang/en/ui/sign_screen.toml`; the legends and the gifts are the data's.
 
+use super::affinity_lines::sign_lines;
 use super::chargen_screen::{Draft, WIDTH, adjustments};
 use super::menu::{ESC_BACK, HINTS, Nav, Panel, Press, wrap};
 use super::screens::{ScreenAction, ScreenName};
@@ -67,6 +69,8 @@ pub struct SignScreen {
     gifts: Vec<Gift>,
     /// The animal's and the element's adjustments, as written in data.
     adjustments: String,
+    /// The skills it trains, and those it makes easy and hard to learn.
+    skills: Vec<String>,
 }
 
 impl SignScreen {
@@ -79,6 +83,7 @@ impl SignScreen {
             lucky: None,
             gifts: Vec::new(),
             adjustments: String::new(),
+            skills: Vec::new(),
         };
         let Some(spec) = draft.spec(content) else {
             return empty(ui(T::NO_RACES));
@@ -162,6 +167,7 @@ impl SignScreen {
             }),
             gifts,
             adjustments,
+            skills: sign_lines(content, &c, WIDTH - 6),
         }
     }
 
@@ -219,6 +225,7 @@ impl SignScreen {
             lines.push((String::new(), Look::Plain, 0));
             lines.push((self.adjustments.clone(), Look::Plain, 0));
         }
+        lines.extend(self.skills.iter().map(|l| (l.clone(), Look::Plain, 0)));
         lines
     }
 

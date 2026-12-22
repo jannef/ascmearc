@@ -4,7 +4,7 @@ name = "Warrior"
 description = "A trained fighter of the shield wall and the dueling ground: strong, steady, and well drilled."
 stats = { strength = "1d3+1", dexterity = 1, toughness = "1d3" }
 skills = { athletics = "2d6+10", balance = "2d4+4", intimidate = "2d4+4", swim = "2d4+4" }
-known_for = ["athletics"]
+affinity = { melee = 2, long_blades = 1, missile = 1, armour = 2, styles = 1, sword_and_board = 1, athletics = 2, balance = 1, intimidate = 1, schools = -2, spellcraft = -2 }
 optional_skills = { heal = { chance = 15, dice = "2d4" }, metalcraft = { chance = 15, dice = "2d4" }, survival = { chance = 30, dice = "2d4" } }
 weapon_skills = { long_blades = 20, light_armour = 20, heavy_armour = 10 }
 styles = { sword_and_board = 10 }
@@ -19,7 +19,6 @@ kit = [
 ]
 # The level table.
 abilities = [
-    { level = 1, talent = "drilled" },
     { level = 1, talent = "charge" },
     { level = 6, talent = "vigour" },
     { level = 18, talent = "cleaving_strike" },

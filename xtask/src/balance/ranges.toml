@@ -539,136 +539,136 @@ from = "measured 43.8 (2026-12-05, 200 seeds), above the plain stipend's; no des
 # 255 held to it.
 
 [growth_fighter_long_blades_l5]
-range = [38, 46]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 42.2"
+range = [37, 45]
+from = "measured, #4019 (affinities), 200 seeds: 40.7"
 
 [growth_fighter_long_blades_l10]
-range = [74, 90]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 82.0"
+range = [72, 89]
+from = "measured, #4019 (affinities), 200 seeds: 80.5"
 
 [growth_fighter_long_blades_l25]
-range = [102, 125]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 113.7"
+range = [116, 141]
+from = "measured, #4019 (affinities), 200 seeds: 128.5"
 
 [growth_fighter_long_blades_l45]
-range = [120, 147]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 133.7"
+range = [134, 163]
+from = "measured, #4019 (affinities), 200 seeds: 148.5"
 
 [growth_fighter_sword_and_board_l5]
-range = [35, 43]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 38.7"
+range = [33, 40]
+from = "measured, #4019 (affinities), 200 seeds: 36.2"
 
 [growth_fighter_sword_and_board_l10]
-range = [75, 91]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 83.0"
+range = [72, 88]
+from = "measured, #4019 (affinities), 200 seeds: 80.0"
 
 [growth_fighter_sword_and_board_l25]
-range = [114, 139]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 126.5"
+range = [121, 148]
+from = "measured, #4019 (affinities), 200 seeds: 134.1"
 
 [growth_fighter_sword_and_board_l45]
-range = [150, 183]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 166.5"
+range = [157, 192]
+from = "measured, #4019 (affinities), 200 seeds: 174.1"
 
 [growth_fighter_long_blades_step_l1_10]
-range = [2.7, 4.1]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 3.4"
+range = [3.1, 4.5]
+from = "measured, #4019 (affinities), 200 seeds: 3.8"
 
 [growth_fighter_long_blades_step_l11_25]
-range = [0, 1.4]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.7"
+range = [1.1, 2.5]
+from = "measured, #4019 (affinities), 200 seeds: 1.8"
 
 [growth_fighter_long_blades_step_l26_45]
 range = [0, 0.7]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
+from = "measured, #4019 (affinities), 200 seeds: 0.0"
 
 [growth_thief_stealth_l5]
-range = [32, 39]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 35.3"
+range = [30, 37]
+from = "measured, #4019 (affinities), 200 seeds: 33.7"
 
 [growth_thief_stealth_l10]
-range = [69, 84]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 76.6"
+range = [65, 79]
+from = "measured, #4019 (affinities), 200 seeds: 71.9"
 
 [growth_thief_stealth_l25]
-range = [102, 125]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 113.2"
+range = [117, 143]
+from = "measured, #4019 (affinities), 200 seeds: 129.9"
 
 [growth_thief_stealth_l45]
-range = [120, 147]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 133.2"
+range = [135, 165]
+from = "measured, #4019 (affinities), 200 seeds: 149.9"
 
 [growth_thief_daggers_l5]
-range = [28, 35]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 31.5"
+range = [29, 35]
+from = "measured, #4019 (affinities), 200 seeds: 31.9"
 
 [growth_thief_daggers_l10]
-range = [58, 71]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 64.4"
+range = [57, 70]
+from = "measured, #4019 (affinities), 200 seeds: 63.6"
 
 [growth_thief_daggers_l25]
-range = [110, 134]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 122.1"
+range = [117, 143]
+from = "measured, #4019 (affinities), 200 seeds: 129.8"
 
 [growth_thief_daggers_l45]
-range = [146, 179]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 162.6"
+range = [153, 187]
+from = "measured, #4019 (affinities), 200 seeds: 170.3"
 
 [growth_thief_stealth_step_l1_10]
-range = [2.3, 3.7]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 3.0"
+range = [2.7, 4.1]
+from = "measured, #4019 (affinities), 200 seeds: 3.4"
 
 [growth_thief_stealth_step_l11_25]
-range = [0.1, 1.5]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.8"
+range = [1.6, 3]
+from = "measured, #4019 (affinities), 200 seeds: 2.3"
 
 [growth_thief_stealth_step_l26_45]
 range = [0, 0.7]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
+from = "measured, #4019 (affinities), 200 seeds: 0.0"
 
 [growth_caster_spellcraft_l5]
 range = [22, 27]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 24.1"
+from = "measured, #4019 (affinities), 200 seeds: 24.4"
 
 [growth_caster_spellcraft_l10]
-range = [44, 53]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 48.5"
+range = [42, 52]
+from = "measured, #4019 (affinities), 200 seeds: 46.9"
 
 [growth_caster_spellcraft_l25]
-range = [98, 120]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 109.2"
+range = [110, 134]
+from = "measured, #4019 (affinities), 200 seeds: 121.7"
 
 [growth_caster_spellcraft_l45]
-range = [116, 142]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 129.2"
+range = [128, 156]
+from = "measured, #4019 (affinities), 200 seeds: 142.1"
 
 [growth_caster_sniper_l5]
-range = [23, 29]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 26.0"
+range = [24, 29]
+from = "measured, #4019 (affinities), 200 seeds: 26.2"
 
 [growth_caster_sniper_l10]
 range = [51, 63]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 56.9"
+from = "measured, #4019 (affinities), 200 seeds: 57.1"
 
 [growth_caster_sniper_l25]
-range = [114, 140]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 126.9"
+range = [120, 147]
+from = "measured, #4019 (affinities), 200 seeds: 133.4"
 
 [growth_caster_sniper_l45]
-range = [163, 200]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 181.5"
+range = [169, 207]
+from = "measured, #4019 (affinities), 200 seeds: 188.0"
 
 [growth_caster_spellcraft_step_l1_10]
-range = [0.4, 1.8]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.1"
+range = [0.8, 2.2]
+from = "measured, #4019 (affinities), 200 seeds: 1.5"
 
 [growth_caster_spellcraft_step_l11_25]
-range = [1.1, 2.5]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.8"
+range = [2.5, 3.9]
+from = "measured, #4019 (affinities), 200 seeds: 3.2"
 
 [growth_caster_spellcraft_step_l26_45]
 range = [0, 0.7]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
+from = "measured, #4019 (affinities), 200 seeds: 0.0"
 
 # The snow on open ground on a date of the winter, cm: today's measured mean (200 seeds,
 # Helsinki's climate) ± a band for the seeds' scatter.
@@ -706,48 +706,48 @@ range = [0, 2]
 from = "gone before the warm months (the season's reckoning starts bare)"
 
 [growth_mage_spellcraft_l5]
-range = [22, 26]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 24.0"
+range = [22, 27]
+from = "measured, #4019 (affinities), 200 seeds: 24.2"
 
 [growth_mage_spellcraft_l10]
-range = [44, 54]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 48.7"
+range = [43, 52]
+from = "measured, #4019 (affinities), 200 seeds: 47.4"
 
 [growth_mage_spellcraft_l25]
-range = [98, 120]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 109.1"
+range = [109, 134]
+from = "measured, #4019 (affinities), 200 seeds: 121.6"
 
 [growth_mage_spellcraft_l45]
-range = [116, 142]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 129.1"
+range = [128, 156]
+from = "measured, #4019 (affinities), 200 seeds: 142.0"
 
 [growth_mage_magic_missile_l5]
-range = [37, 45]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 41.1"
+range = [40, 49]
+from = "measured, #4019 (affinities), 200 seeds: 44.1"
 
 [growth_mage_magic_missile_l10]
-range = [76, 93]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 84.8"
+range = [81, 99]
+from = "measured, #4019 (affinities), 200 seeds: 90.2"
 
 [growth_mage_magic_missile_l25]
-range = [122, 148]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 135.0"
+range = [135, 165]
+from = "measured, #4019 (affinities), 200 seeds: 149.7"
 
 [growth_mage_magic_missile_l45]
-range = [171, 209]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 189.6"
+range = [184, 225]
+from = "measured, #4019 (affinities), 200 seeds: 204.3"
 
 [growth_mage_spellcraft_step_l1_10]
-range = [0.4, 1.8]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.1"
+range = [0.8, 2.2]
+from = "measured, #4019 (affinities), 200 seeds: 1.5"
 
 [growth_mage_spellcraft_step_l11_25]
-range = [1.1, 2.5]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.8"
+range = [2.5, 3.9]
+from = "measured, #4019 (affinities), 200 seeds: 3.2"
 
 [growth_mage_spellcraft_step_l26_45]
 range = [0, 0.7]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
+from = "measured, #4019 (affinities), 200 seeds: 0.0"
 
 # The conifers' (pines' and spruces') share of the trees a land grows, percent: the woods are mostly
 # conifers, as Finland's are (about 80 %), leafy trees in young stands, at the edges, and here and
@@ -819,44 +819,44 @@ from = "target bare by Mistmoon 30; measured, #3543, 20 seeds, latest prototype,
 
 [growth_tinker_disable_device_l5]
 range = [20, 25]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 22.7"
+from = "measured, #4019 (affinities), 200 seeds: 22.7"
 
 [growth_tinker_disable_device_l10]
 range = [25, 31]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 27.8"
+from = "measured, #4019 (affinities), 200 seeds: 28.2"
 
 [growth_tinker_disable_device_l25]
-range = [73, 89]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 81.2"
+range = [78, 96]
+from = "measured, #4019 (affinities), 200 seeds: 87.0"
 
 [growth_tinker_disable_device_l45]
-range = [106, 130]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 117.9"
+range = [120, 146]
+from = "measured, #4019 (affinities), 200 seeds: 133.1"
 
 [growth_tinker_listen_l5]
 range = [24, 29]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 26.4"
+from = "measured, #4019 (affinities), 200 seeds: 26.2"
 
 [growth_tinker_listen_l10]
-range = [56, 68]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 62.2"
+range = [53, 65]
+from = "measured, #4019 (affinities), 200 seeds: 58.8"
 
 [growth_tinker_listen_l25]
-range = [109, 134]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 121.5"
+range = [113, 138]
+from = "measured, #4019 (affinities), 200 seeds: 125.5"
 
 [growth_tinker_listen_l45]
-range = [146, 178]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 162.0"
+range = [149, 183]
+from = "measured, #4019 (affinities), 200 seeds: 166.0"
 
 [growth_tinker_disable_device_step_l1_10]
 range = [0, 0.7]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.0"
+from = "measured, #4019 (affinities), 200 seeds: 0.0"
 
 [growth_tinker_disable_device_step_l11_25]
-range = [0.5, 1.9]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 1.2"
+range = [1.7, 3.1]
+from = "measured, #4019 (affinities), 200 seeds: 2.4"
 
 [growth_tinker_disable_device_step_l26_45]
-range = [0, 1.1]
-from = "measured, #4018 (marks less 2.5 times the value), 200 seeds: 0.4"
+range = [0.3, 1.7]
+from = "measured, #4019 (affinities), 200 seeds: 1.0"

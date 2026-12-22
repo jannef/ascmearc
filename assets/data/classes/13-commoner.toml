@@ -4,6 +4,7 @@ name = "Commoner"
 description = "A farmhand, laborer, or servant with no training to speak of: used to hard work, not to being heard."
 stats = { toughness = "1d3-1" }
 skills = { athletics = "2d4+4", handle_animal = "2d4+4" }
+affinity = { athletics = 1, handle_animal = 1, maces = 1, unarmed = 1, schools = -1 }
 optional_skills = { heal = { chance = 15, dice = "2d4" }, mining = { chance = 10, dice = "2d4" }, survival = { chance = 30, dice = "2d4" }, swim = { chance = 20, dice = "2d4" } }
 # Every commoner learned one trade growing up: one of the professions (the skills with recipes,
 # data/recipes/), picked at random.

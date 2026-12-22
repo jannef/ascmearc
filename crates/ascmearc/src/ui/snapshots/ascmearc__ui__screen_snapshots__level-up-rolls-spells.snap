@@ -11,7 +11,6 @@ expression: shown
 
 
 
-
             ┌─ Level 2 · Skill rolls 4 ────────────────────────────────────────────────┐
             │                                                                          │
             │ Magic                                                                    │
@@ -20,24 +19,26 @@ expression: shown
             │   b      Blink           10  ────  +1                                    │
             │   c    Evocation         32  ────  +1                                    │
             │   d      Magic missile   10  ────  +1                                    │
-            │   e  Concentration       17  ────  +1                                    │
+            │   e  Concentration       27  ────  +1                                    │
             │   f  Decipher script     24  ────  +1                                    │
             │   g  Knowledge           20  ────  +1                                    │
+            │ Senses                                                                   │
+            │   h  Spot                 9  ────  +1                                    │
             │ Wilds                                                                    │
-            │   h  Heal                 3  ────  +1                                    │
+            │   i  Heal                 3  ────  +1                                    │
             │ Crafts                                                                   │
-            │   i  Enchanting           6  ────  +1                                    │
+            │   j  Enchanting           6  ────  +1                                    │
             │ Weapons                                                                  │
-            │   j  Staves              10  ────  +1                                    │
+            │   k  Staves              10  ────  +1                                    │
             │ Fighting styles                                                          │
-            │   k  Sniper              10  ────  +1                                    │
+            │   l  Sniper              10  ────  +1                                    │
             │                                                                          │
             │ 4 skill rolls a level: base 2, race 1, Intelligence 1                    │
             │                                                                          │
-            │ Adds 1: at this value the first 45 marks count for nothing, and the      │
-            │ skill has gathered 0. Understanding spells: how they are woven and what  │
-            │ they do.                                                                 │
+            │ Adds 1: at this value the first 37 marks count for nothing, and the      │
+            │ skill has gathered 0. Affinity +4 (class +3, race +1). Understanding     │
+            │ spells: how they are woven and what they do.                             │
             │                                                                          │
             │                                                                          │
-            │ a-k or Enter roll   Level 3 next                                         │
+            │ a-l or Enter roll   Level 3 next                                         │
             └──────────────────────────────────────────────────────────────────────────┘

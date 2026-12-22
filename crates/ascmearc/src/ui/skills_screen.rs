@@ -271,16 +271,17 @@ mod tests {
             "  Bluff               11  ────",
             "  Detect traps        17  ────",
             "  Disable device      22  ────",
-            "> Dodging             29  ────",
+            "> Concentration       10  ────",
+            "  Dodging             29  ────",
             "  Escape artist        6  ────",
             "  Listen               7  ────",
             "  Negotiation          8  ────",
             "  Open lock           17  ────",
             "  Search               6  ────",
-            "  Spot                20  ────",
+            "  Spot                25  ────",
             "  Steal               12  ────",
             "  Stealth             15  ────",
-            "Rolling, diving, and twisting",
+            "Keeping your mind on the task",
             "↑↓ choose   A or Esc close",
         ] {
             assert!(text.contains(expected), "{expected:?} in\n{text}");
@@ -304,7 +305,7 @@ mod tests {
         let world = showcase();
         let b = Bindings::default();
         let mut screen = SkillsScreen::new(&world.perception());
-        for _ in 0..9 {
+        for _ in 0..10 {
             assert_eq!(
                 screen.handle(&Press::nav(Nav::Down), &b),
                 ScreenAction::Stay
@@ -341,7 +342,7 @@ mod tests {
         }
         // In a short console the list scrolls to keep the selection in view.
         let b = Bindings::default();
-        for _ in 0..9 {
+        for _ in 0..10 {
             screen.handle(&Press::nav(Nav::Down), &b);
         }
         let text = drawn(&screen, 60, 13).join("\n");

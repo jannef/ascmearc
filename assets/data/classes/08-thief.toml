@@ -4,11 +4,11 @@ name = "Thief"
 description = "A cutpurse, burglar, and picker of locks who lives by nimble fingers and a quick wit."
 stats = { dexterity = "1d3+1", intelligence = "1d2-1" }
 alignment = -200
-# Detect traps and Disable device are known for, and Search is raised, in place of the
-# Trapfinding class ability that only replicated them. Spot (known for) and Listen make the thief
+# Detect traps, Disable device, and Search are raised, in place of the
+# Trapfinding class ability that only replicated them. Spot and Listen make the thief
 # the class that sees and hears the hidden (thief design §4.4).
 skills = { open_lock = "2d6+10", steal = "2d6+10", stealth = "2d6+10", dodging = "2d6+10", bluff = "2d4+4", detect_traps = "2d6+10", negotiation = "2d4+4", disable_device = "2d6+10", escape_artist = "2d4+4", search = "2d6+4", spot = "2d6+10", listen = "2d4+4" }
-known_for = ["detect_traps", "disable_device", "dodging", "open_lock", "spot", "steal", "stealth"]
+affinity = { stealth = 4, steal = 4, open_lock = 4, disable_device = 3, detect_traps = 3, dodging = 2, spot = 2, search = 2, daggers = 2, bluff = 2, escape_artist = 2, thrown = 1, listen = 1, negotiation = 1, light_armour = 1, heavy_armour = -3, great_weapon = -2, schools = -1 }
 optional_skills = { balance = { chance = 20, dice = "2d4" } }
 weapon_skills = { daggers = 20, thrown = 10, light_armour = 10 }
 style_choice = [{ twin_blades = 10 }, { duelist = 10 }]

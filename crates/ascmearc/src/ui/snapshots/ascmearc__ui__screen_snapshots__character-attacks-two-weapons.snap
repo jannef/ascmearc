@@ -14,7 +14,7 @@ expression: shown
 │ Race    Human                                                                                   │
 │ Class   Ranger                                                                                  │
 │ Age 34 · sturdy, of middling height · born 29 Greenleaf 1410 · year of the Water Basilisk       │
-│ Stars   Unblinking, Transfixing stare, Trusted by none, Always a way, Tidal                     │
+│ Stars   Transfixing stare, Trusted by none, Always a way                                        │
 │ With    Brūn, a hound                                                                           │
 │                                                                                                 │
 │ St  Strength      11   Main hand  short sword                                                   │
@@ -24,7 +24,7 @@ expression: shown
 │ Wi  Willpower     14                                                                            │
 │ Pr  Presence       8                                                                            │
 │                                                                                                 │
-│ Lv  Level         1           Talents    9        Resistant to  acid                            │
+│ Lv  Level         1           Talents    7        Resistant to  acid                            │
 │ XP  Experience    0 / 128                                                                       │
 │ HP  Hit points    18/18   MP  Mana       6/6                                                    │
 │ Dv  Defence       12      Pv  Protection  1                                                     │

@@ -1,10 +1,10 @@
-# The merchant's level 1, the one class ability on shop favour: no longer a pick. A quarter more
-# Appraise training marks too, Arcane training's `school_marks` for one skill.
+# The merchant's level 1, the one class ability on shop favour: no longer a pick. Judging goods
+# comes easily to the class by its affinity.
 [[talent]]
 id = "haggler"
 name = "Haggler"
 tree = "class"
 granted = true
-description = "You never pay the first price: shopkeepers give you better deals, and you learn to judge goods faster than others do."
-effects = [{ kind = "favour_percent", value = 15 }, { kind = "school_marks", skill = "appraise", value = 25 }]
+description = "You never pay the first price: shopkeepers give you better deals."
+effects = [{ kind = "favour_percent", value = 15 }]
 systems = ["shops"]

@@ -1,11 +1,10 @@
 //! The element gifts: Fire's Blaze (an active in the abilities
-//! menu's Birth sign group, with its cooldown) and Kindled (a brighter lantern), Metal's
-//! Forge-born (marks half again as fast), and Water's Tidal (mana a quarter faster).
+//! menu's Birth sign group, with its cooldown) and Kindled (a brighter lantern).
 
 use crate::ability::{Ability, Source, Unavailable};
 use crate::action::SpellShape;
 use crate::character::CharacterSpec;
-use crate::content::{Role, Sign, SignActive};
+use crate::content::{Sign, SignActive};
 use crate::dump::{self, Layer};
 use crate::test_support::{CONTENT as BUILTIN, last, run, said};
 use crate::world::*;
@@ -258,36 +257,6 @@ fn kindled_lanterns_burn_brighter() {
         let want = w.content().light_id(light);
         assert_eq!(w.state().carried_light(w.content()), want, "{element}");
     }
-}
-
-#[test]
-fn the_forge_born_earn_marks_half_again_as_fast_in_every_skill() {
-    // Fifty more in a hundred, on top of the warrior's Drilled (fifty more in every skill).
-    let mods = |w: &World| w.state.player().talent_mods(w.content()).clone();
-    let (metal, wood) = (born("metal"), born("wood"));
-    for role in [
-        Role::Melee,
-        Role::Launcher,
-        Role::Thrown,
-        Role::ShieldBash,
-        Role::Style,
-    ] {
-        assert_eq!(mods(&metal).offence.marks(role, 100), 200, "{role:?}");
-        assert_eq!(mods(&wood).offence.marks(role, 100), 150, "{role:?}");
-        // A blow's few marks, rounded to the nearest: a miss's 1 is 2 for a warrior
-        // not forge-born (1.5), a hit's 3 is 5 (4.5); forge-born, twice as many.
-        assert_eq!(mods(&wood).offence.marks(role, 1), 2, "{role:?}");
-        assert_eq!(mods(&wood).offence.marks(role, 3), 5, "{role:?}");
-        assert_eq!(mods(&metal).offence.marks(role, 3), 6, "{role:?}");
-    }
-}
-
-#[test]
-fn the_tidal_get_mana_back_a_quarter_faster() {
-    let water = born("water");
-    assert_eq!(water.mana_rate(water.state.player), 125);
-    let wood = born("wood");
-    assert_eq!(wood.mana_rate(wood.state.player), 100);
 }
 
 /// The first seed from 1 on which `spec` is Fire-born at the showcase's start.

@@ -16,7 +16,7 @@ expression: shown
           │ Race    Human                                                                                   │
           │ Class   Berserker                                                                               │
           │ Age 34 · sturdy, of middling height · born 29 Greenleaf 1410 · year of the Water Basilisk       │
-          │ Stars   Unblinking, Transfixing stare, Trusted by none, Always a way, Tidal                     │
+          │ Stars   Transfixing stare, Trusted by none, Always a way                                        │
           │                                                                                                 │
           │ St  Strength      14   Main hand  great axe                                                     │
           │ Dx  Dexterity     11              +5 to hit, 1d12+8 slashing                                    │
@@ -25,7 +25,7 @@ expression: shown
           │ Wi  Willpower     15                                                                            │
           │ Pr  Presence       8                                                                            │
           │                                                                                                 │
-          │ Lv  Level         1           Talents    10       Faith         the Howl                        │
+          │ Lv  Level         1           Talents    8        Faith         the Howl                        │
           │ XP  Experience    0 / 128                                       The orcs' Wrath, the fury that  │
           │ HP  Hit points    18/20   MP  Mana       5/5                    fills a body and spends it:     │
           │ Dv  Defence        4      Pv  Protection  1                     strength, fearlessness, and a   │

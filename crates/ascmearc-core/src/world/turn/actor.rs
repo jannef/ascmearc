@@ -968,7 +968,7 @@ impl Actor {
 
     /// Its Quiet, on the mover's side of the hearing checks of its steps and doors
     /// (`world/turn/hearing.rs`): its Stealth's `quiet` and its talents' `quiet` (Light step,
-    /// Skulk, Silent tread, Heavy-footed).
+    /// Skulk, Silent tread).
     pub fn quiet(&self, content: &Content) -> i32 {
         self.skill_effect(content, Effect::Quiet) + self.talent_mods(content).stealth.quiet
     }

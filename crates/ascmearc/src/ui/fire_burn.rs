@@ -284,14 +284,13 @@ impl Fire {
         }
     }
 
-    /// How much of its standing flames (`flames.rs`) a cell in sight shows, 0 or 1: none on a
-    /// cell whose effect has not lit it yet, nor on a burning cell in the field, whose fire the
-    /// mask paints (the flames' glyphs, a cell each, would show the cells), all of them elsewhere.
-    pub(super) fn flames(&self, p: Pos) -> f32 {
+    /// Whether a cell in sight shows its standing flames (`flames.rs`): not one whose effect
+    /// has not lit it yet, nor a burning cell in the field, whose fire the mask paints (the
+    /// flames' glyphs, a cell each, would show the cells).
+    pub(super) fn flames(&self, p: Pos) -> bool {
         match self.cells.get(&p) {
-            Some(e) if matches!(e.kind, Kind::Burning { .. }) => 0.0,
-            None if self.waiting.contains(&p) => 0.0,
-            _ => 1.0,
+            Some(e) => !matches!(e.kind, Kind::Burning { .. }),
+            None => !self.waiting.contains(&p),
         }
     }
 

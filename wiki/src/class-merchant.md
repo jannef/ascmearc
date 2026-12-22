@@ -8,7 +8,7 @@ See also: [Shops](shops.md) and [People and talk](npcs.md).
 
 You are weak in a fight, but you have gold: 120 coins, two gems, and a scroll of identify to
 start, and better prices in every [shop](shops.md) ([Haggler](#talent-haggler)). You start
-trained in [Appraise](skills.md#skill-appraise) and learn it a quarter faster than anyone else; at 50 you can
+trained in [Appraise](skills.md#skill-appraise) and have a great [affinity](skills.md#affinity) for it; at 50 you can
 [look things over](skill-uses.md#looking-things-over) and identify what you carry. Put your gold
 with Factor Wulfrun in Cēaptūn and it grows week by week ([Invest](#invest)): only a merchant can. Spend the rest on the best arms and armour you can buy, and fight carefully.
 

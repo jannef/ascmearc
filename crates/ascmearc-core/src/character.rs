@@ -39,7 +39,8 @@
 //!   the race or the class trains too sums the two. The race's extra class skill picks among
 //!   the guaranteed ones only. Last, a class's **skill choice** (`skill_choice`, the
 //!   commoner's one profession): one of its skills picked uniformly, then its dice, from its own
-//!   stream, `character/skill-choice/<race>,<class>`, so again nothing else moves.
+//!   stream, `character/skill-choice/<race>,<class>`, so again nothing else moves; and the birth sign's
+//!   skills, the animal's and then the element's, from `character/sign-skills/<race>,<class>`.
 //! - **Eyes**: the player's vision profile is the race's.
 //! - **Weapon skills**: the race's starting ranks plus the class's,
 //!   and one set of the class's `weapon_skill_choice` if it has one, at most 10 each. Dice
@@ -470,6 +471,11 @@ impl CharacterSpec {
         optional_skills((race, class), &mut skills, seed, self);
         skill_choice(class, &mut skills, seed, self);
         raced_school(content, class, &mut skills, seed, self);
+        if let Some((animal, element)) = horoscope.parts(&sign) {
+            let mut rng = Rng::stream(seed, &format!("character/sign-skills/{self}"));
+            skills::roll_grants(&animal.skills, &mut skills, &mut rng);
+            skills::roll_grants(&element.skills, &mut skills, &mut rng);
+        }
         let (weapon_skills, trained) = self.weapon_skills(content, seed);
         let mut character = Character {
             name: random_name(content, seed, self, 0).unwrap_or_else(|| NAMELESS.into()),
@@ -1226,7 +1232,7 @@ mod tests {
         assert!(!json.contains("faith"), "{json}");
     }
 
-    /// The built-in content with no race or class training a skill, and no story starting one.
+    /// The built-in content with no race, class, or birth sign training a skill, and no story starting one.
     fn skill_free_content() -> Content {
         let mut files = scene("").without_stories().files();
         let untrained = |text: &str| -> String {
@@ -1241,6 +1247,7 @@ mod tests {
                 .collect();
             kept.join("\n")
         };
+        files.edit_table("horoscope", untrained);
         files.edit_table("races", untrained);
         files.edit_table("classes", untrained);
         Content::load(&files).expect("valid content")
@@ -1272,8 +1279,8 @@ mod tests {
 
     /// Every combination of the content with no optional skills and no skill choice, with and
     /// without skills at all, from one seed: (the race, the class, with, without). The class's
-    /// `skills` hold the school its raced row trains for the race beside its own, so
-    /// they are all the class grants that race.
+    /// `skills` hold the school its raced row trains for the race beside its own, and the
+    /// birth sign's, so they are all it grants but the race.
     fn guaranteed() -> Vec<(RaceDef, ClassDef, Start, Start)> {
         let content = without(
             &["classes", "races"],
@@ -1288,6 +1295,11 @@ mod tests {
                 let without = spec.start(&plain, 1, start_date()).expect("starts");
                 let mut class = class.clone();
                 class.skills.extend(class.school(&content, &race.id));
+                let sign = with.character.sign.as_ref();
+                let (animal, element) = (content.horoscope())
+                    .parts(sign.expect("a sign"))
+                    .expect("known");
+                (class.skills).extend(animal.skills.iter().chain(&element.skills));
                 all.push((race.clone(), class, with, without));
             }
         }
@@ -1388,7 +1400,7 @@ mod tests {
         }
     }
 
-    /// A character is trained in exactly what its race and its class train.
+    /// A character is trained in exactly what its race, its class, and its birth sign train.
     #[test]
     fn a_character_is_trained_in_what_its_race_and_class_train() {
         for (race, class, with, _) in guaranteed() {

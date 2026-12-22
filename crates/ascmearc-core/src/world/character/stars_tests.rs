@@ -221,13 +221,11 @@ fn pure_blood_spares_the_scores_from_poison() {
 }
 
 #[test]
-fn heedless_and_always_a_way_move_every_search_check() {
+fn always_a_way_moves_every_search_check() {
     let plain = born_under("manticore", "fire", 5);
-    let roc = born_under("roc", "fire", 5);
     let water = born_under("manticore", "water", 5);
     for look in [Look::Active, Look::Passive] {
         let base = plain.search_modifier(look, Hidden::Door(0));
-        assert_eq!(roc.search_modifier(look, Hidden::Door(0)), base - 4);
         // 3, and 2 more in Water's season, which the default start (Darkening) is in
         // (`flavour_tests.rs`).
         assert_eq!(water.search_modifier(look, Hidden::Door(0)), base + 3 + 2);

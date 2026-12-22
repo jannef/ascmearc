@@ -917,6 +917,13 @@ pub struct RollRules {
     /// The marks that do not count for each point of the skill's value, in percent of the value
     /// (250: two and a half a point): the one brake on growth, the same for every skill.
     pub drag: u16,
+    /// How much of `drag` each point of the character's affinity for the skill takes off
+    /// (10: a tenth of a mark a point of value; [`crate::world::affinity`]).
+    pub affinity: u16,
+    /// The affinity a trade gives with its skill ([`crate::talent::CraftEffect::Trade`]).
+    pub trade: i32,
+    /// The affinity a skill taught gives, with the race's ([`crate::talent::GrowthEffect::Trains`]).
+    pub taught: i32,
 }
 
 impl Default for RollRules {
@@ -929,6 +936,9 @@ impl Default for RollRules {
             intelligence_every: 4,
             spend: 50,
             drag: 250,
+            affinity: 10,
+            trade: 2,
+            taught: 1,
         }
     }
 }
@@ -942,10 +952,11 @@ impl RollRules {
         }
     }
 
-    /// The marks that do not count for a roll at value `value` ([`RollRules::drag`]), at most
-    /// all a skill holds.
-    pub fn taken(&self, value: u8) -> u8 {
-        u8::try_from(u32::from(value) * u32::from(self.drag) / 100).unwrap_or(MOST_MARKS)
+    /// The marks that do not count for a roll at value `value` on a skill of affinity
+    /// `affinity` ([`RollRules::drag`]), at most all a skill holds.
+    pub fn taken(&self, value: u8, affinity: i32) -> u8 {
+        let drag = i32::from(self.drag) - i32::from(self.affinity) * affinity;
+        u8::try_from(i32::from(value) * drag.max(0) / 100).unwrap_or(MOST_MARKS)
     }
 
     /// The marks a roll consumes of `marks`: [`RollRules::spend`] percent, rounded up.

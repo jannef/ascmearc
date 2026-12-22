@@ -1,0 +1,37 @@
+# What a class, a race, or a birth sign makes easy and hard to learn
+# (`crates/ascmearc/src/ui/affinity_lines.rs`), on the screens of character creation and the
+# Talents page. Ids alphabetical.
+
+# The groups of skills in the lists: every skill there is.
+[all]
+text = "every skill"
+
+[armour]
+text = "armour"
+
+# What is learnt easily, the easiest first: `skills`, a list ("stealth, steal").
+[easy]
+text = "Easy to learn: {skills:bare}"
+
+# What is learnt slowly, the hardest first.
+[hard]
+text = "Hard to learn: {skills:bare}"
+
+# Every weapon held in a hand, bare hands, and shield bashing.
+[melee]
+text = "melee weapons"
+
+# Bows, slings, crossbows, and throwing.
+[missile]
+text = "missile weapons"
+
+# The schools of magic.
+[schools]
+text = "schools of magic"
+
+[styles]
+text = "fighting styles"
+
+# The skills a birth sign gives from the start: `skills`, a list.
+[trained]
+text = "Trained from birth: {skills:bare}"

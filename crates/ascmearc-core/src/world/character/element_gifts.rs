@@ -1,9 +1,8 @@
 //! The element gifts that are more than one read at a hook (the talents of
 //! the `stars` tree): Fire's active, **Blaze**, used from the abilities menu's Birth sign group
 //! ([`crate::ability::Ability::Sign`]) as [`Action::Gift`] (`use:blaze`), dispatched with the
-//! other actives by `World::use_gift` in `gifts.rs`. The passive gifts
-//! (Kindled's lantern, Forge-born's marks, Tidal's mana) are one read each where their rule
-//! lives: `WorldState::lantern_light`, `OffenceMods::marks`, `World::mana_rate`.
+//! other actives by `World::use_gift` in `gifts.rs`. The passive gift
+//! (Kindled's lantern) is one read where its rule lives, `WorldState::lantern_light`.
 //!
 //! Blaze is a burst of flame around the player, cast with the scrolls' shared burst code
 //! ([`crate::world::magic::spell::burst_cells`], [`World::spell_hurts`], [`World::shock`]): one gameplay roll

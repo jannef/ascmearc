@@ -9,6 +9,7 @@
 //! [`super::kit`]), and may give them natural armour, resistances, eyes that strong light dazzles
 //! ([`LightBlind`]), a bonus on disease checks, and a stomach for rotten food.
 
+use super::affinity::Affinities;
 use super::faith::FaithDef;
 use super::kit::{Kit, KitLineSpec};
 use super::parsed::Parsed;
@@ -28,16 +29,11 @@ use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 
-/// A race's growth percents ([`RaceDef::potential_percent`], [`RaceDef::marks_percent`],
-/// [`RaceDef::skill_marks_percent`]): at most ten times, never nothing.
+/// A race's growth percents ([`RaceDef::potential_percent`], [`RaceDef::marks_percent`]): at most ten times, never nothing.
 pub const GROWTH: RangeInclusive<u16> = 1..=1000;
 
 /// No change: a growth percent's default.
 pub(super) const PLAIN: u16 = 100;
-
-fn plain() -> u16 {
-    PLAIN
-}
 
 /// `value` scaled by `percent`, rounded to the nearest (a half up).
 fn scaled_nearest(value: u32, percent: u16) -> u32 {
@@ -106,8 +102,8 @@ struct RaceSpec {
     potential_percent: BTreeMap<Stat, u16>,
     #[serde(default)]
     marks_percent: BTreeMap<Stat, u16>,
-    #[serde(default = "plain")]
-    skill_marks_percent: u16,
+    #[serde(default)]
+    affinity: BTreeMap<String, i32>,
     #[serde(default)]
     hp: u16,
     natural: Option<Hide>,
@@ -271,8 +267,8 @@ pub struct RaceDef {
     /// is a mark for certain, the rest a chance of one more (humans' 125: a mark counts twice
     /// one time in four; `World::gain_stat_marks`).
     pub marks_percent: PerStat<u16>,
-    /// The same for every skill training mark (`World::mark_skill`).
-    pub skill_marks_percent: u16,
+    /// How easily the race learns each skill.
+    pub affinity: Affinities,
     /// What the race adds to the hit points: maximum hit points are
     /// Toughness plus the race's and the class's.
     pub hp: i32,
@@ -355,12 +351,6 @@ pub struct RaceDef {
 }
 
 impl RaceDef {
-    /// Whether every one of the race starts in weapon skill `id` (its `weapon_skills`; a
-    /// level-up roll on it adds 1).
-    pub fn starts_in(&self, id: WeaponSkillId) -> bool {
-        self.weapon_skills.iter().any(|&(w, _)| w == id)
-    }
-
     /// Whether every one of the race has `skill` (its `skills`, never a chance of
     /// `optional_skills` nor a human's `class_skill`).
     pub fn teaches(&self, skill: SkillId) -> bool {
@@ -476,14 +466,8 @@ impl Races {
             };
             let potential_percent = percents("potential_percent", &spec.potential_percent)?;
             let marks_percent = percents("marks_percent", &spec.marks_percent)?;
-            if !GROWTH.contains(&spec.skill_marks_percent) {
-                return Err(err(format!(
-                    "race `{id}`: skill_marks_percent {} is not within {} to {}",
-                    spec.skill_marks_percent,
-                    GROWTH.start(),
-                    GROWTH.end()
-                )));
-            }
+            let affinity = Affinities::resolve(&spec.affinity, content)
+                .map_err(|m| err(format!("race `{id}`: {m}")))?;
             let size = (spec
                 .size
                 .map(Ref::id)
@@ -512,7 +496,7 @@ impl Races {
                 potential,
                 potential_percent,
                 marks_percent,
-                skill_marks_percent: spec.skill_marks_percent,
+                affinity,
                 hp: i32::from(spec.hp),
                 mana: i32::from(spec.mana),
                 natural: spec.natural,
@@ -878,10 +862,6 @@ mod tests {
                 format!("{ONE}marks_percent = {{ luck = 125 }}\n"),
                 "unknown stat `luck`",
             ),
-            (
-                format!("{ONE}skill_marks_percent = 1001\n"),
-                "race `human`: skill_marks_percent 1001 is not within 1 to 1000",
-            ),
         ] {
             let e = parse(&text).unwrap_err();
             assert!(e.message.contains(why), "{why}: {}", e.message);
@@ -894,17 +874,15 @@ mod tests {
         let human = &plain.list[0];
         assert_eq!(human.potential_percent, PerStat::splat(100));
         assert_eq!(human.marks_percent, PerStat::splat(100));
-        assert_eq!(human.skill_marks_percent, 100);
         assert_eq!(human.potential_of(Stat::Strength, 15, 1), 16);
         let grown = parse(&format!(
             "{ONE}potential_percent = {{ strength = 250, intelligence = 150 }}\n\
-             marks_percent = {{ dexterity = 125 }}\nskill_marks_percent = 125\n"
+             marks_percent = {{ dexterity = 125 }}\n"
         ))
         .expect("valid");
         let human = &grown.list[0];
         assert_eq!(human.marks_percent[Stat::Dexterity], 125);
         assert_eq!(human.marks_percent[Stat::Strength], 100);
-        assert_eq!(human.skill_marks_percent, 125);
         // 15 × 1.5 = 22.5, a half up: 23; 16 × 1.5 = 24 exactly.
         assert_eq!(human.potential_of(Stat::Intelligence, 15, 0), 23);
         assert_eq!(human.potential_of(Stat::Intelligence, 15, 1), 24);

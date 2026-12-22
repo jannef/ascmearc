@@ -149,6 +149,7 @@ mod people;
 // The campaigns' places and people, end to end.
 mod campaigns;
 
+pub use crate::content::SkillRef;
 pub use allies::ally::{Ally, AllySource, MAX_DEV_ALLIES, Order};
 pub(crate) use allies::beast_friend::calms;
 pub use allies::collar::fits_neck;
@@ -161,12 +162,9 @@ pub use character::creation::{
 };
 pub use character::experience::{Discovered, Progress};
 pub use character::gifts::Streak;
-pub use character::skill_roll::{
-    RollBonus, RollCount, SkillRef, SkillRoll, roll_count, skill_roll,
-};
+pub use character::skill_roll::{Affinity, RollCount, SkillRoll, affinity, roll_count, skill_roll};
 pub(crate) use character::stars::{PROFANE_RISEN, RISEN, RISEN_TWICE};
 pub use character::talent::Due;
-pub(crate) use classes::class::class_school;
 pub use combat::attacks::{AttackSource, OwnAttack};
 pub use combat::fight::{Cause, Death};
 pub use combat::free_blow::FreeBlows;

@@ -1,0 +1,38 @@
+# What a class, a race, or a birth sign makes easy and hard to learn
+# (`crates/ascmearc/src/ui/affinity_lines.rs`).
+
+[all]
+of = "889738"
+text = "kaikki taidot"
+
+[armour]
+of = "05a356"
+text = "panssarit"
+
+[easy]
+of = "0c3725"
+text = "Helppo oppia: {skills:bare}"
+
+[hard]
+of = "b72134"
+text = "Vaikea oppia: {skills:bare}"
+
+[melee]
+of = "daf104"
+text = "lähitaisteluaseet"
+
+[missile]
+of = "8c7697"
+text = "ampuma- ja heittoaseet"
+
+[schools]
+of = "52e7c1"
+text = "taikuuden koulukunnat"
+
+[styles]
+of = "2edcaa"
+text = "taistelutyylit"
+
+[trained]
+of = "13f586"
+text = "Synnyinlahjana: {skills:bare}"

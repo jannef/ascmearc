@@ -29,8 +29,8 @@ character, before their other [talents](talents.md): the Talents step asks "Choo
 first. A craftsperson has served their time, so each trade trains its craft skill at `3d6+6`:
 a trade starts at 9 to 24.
 Each also comes with the tools of the trade. A craftsperson may spend an ordinary pick on a
-third trade too. Their skills grow fast: three [skill rolls](skills.md#improving-a-skill) a level,
-and a roll on a trade throws the die one step up.
+third trade too. A trade also gives an [affinity](skills.md#affinity) of +2
+with its skill, on top of the class's.
 
 ### Waste not
 

@@ -799,10 +799,6 @@ impl World {
         let marks = (marks * percent + 50) / 100;
         // The stance: aggressive and frenzy ×1.25.
         let marks = content.stance_def(me.fought_as(&content)).marks(marks);
-        // The talents' `weapon_marks` (Drilled, Forge-born): more marks.
-        let marks = (me.talent_mods(&content))
-            .offence
-            .marks(table.skill(skill).role, marks);
         let marks = self.worth_marks(skill, marks);
         if marks > 0 {
             self.mark_weapon(skill, marks);

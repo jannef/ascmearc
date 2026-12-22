@@ -34,24 +34,30 @@ fn holds(when: &PlacementWhen, view: &PerceptionView<'_>) -> bool {
     sun && weather && level && air
 }
 
-/// The rows of the `placements` that are fields and hold in `view`, over the `size` cells from
-/// `origin`.
-fn fields(
+/// The rows of the fields among `placements` over the `size` cells from `origin`, one for each
+/// that `keyed` (by its index and itself) gives a key: the content's and the weather's.
+pub(super) fn rows(
     placer: Placer,
-    view: &PerceptionView<'_>,
     placements: &[Placement],
+    keyed: impl Fn(usize, &Placement) -> Option<[u32; 2]>,
     (origin, size): (IVec2, IVec2),
     out: &mut Emitters,
 ) {
-    for (i, field) in placements.iter().enumerate() {
-        if field.on != ParticleTrigger::Field || !holds(&field.when, view) {
-            continue;
+    let fields = placements.iter().enumerate();
+    for (i, field) in fields.filter(|(_, p)| p.on == ParticleTrigger::Field) {
+        if let Some(key) = keyed(i, field) {
+            let light = field.when.light.unwrap_or_default();
+            let light = [light.min.unwrap_or(0.0), light.max.unwrap_or(f32::MAX)];
+            let row = placer.row(field, key, origin.as_vec2());
+            out.push(row.field(size, field.spawn.bits(), light));
         }
-        let light = field.when.light.unwrap_or_default();
-        let light = [light.min.unwrap_or(0.0), light.max.unwrap_or(f32::MAX)];
-        let row = placer.row(field, key(FIELDS, i), origin.as_vec2());
-        out.push(row.field(size, field.spawn.bits(), light));
     }
+}
+
+/// The rows of the content's fields whose conditions hold in `view`, over `sight`.
+fn holding(placer: Placer, view: &PerceptionView<'_>, sight: (IVec2, IVec2), out: &mut Emitters) {
+    let keyed = |i, field: &Placement| holds(&field.when, view).then(|| key(FIELDS, i));
+    rows(placer, placer.kinds().placements(), keyed, sight, out);
 }
 
 /// Places the content's fields over `sight`, the rectangle of the mask's cells in sight
@@ -67,7 +73,7 @@ pub(super) fn emit(
         return;
     };
     let view = game.world.perception();
-    fields(placer, &view, placer.kinds().placements(), sight, out);
+    holding(placer, &view, sight, out);
 }
 
 #[cfg(test)]
@@ -93,7 +99,7 @@ mod tests {
         let mut out = Emitters::default();
         let sight = (IVec2::new(-4, 3), IVec2::new(20, 10));
         let view = world.perception();
-        fields(placer, &view, LOOKS.particles.placements(), sight, &mut out);
+        holding(placer, &view, sight, &mut out);
         out.rows().to_vec()
     }
 

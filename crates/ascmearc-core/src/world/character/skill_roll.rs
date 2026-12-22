@@ -3,9 +3,7 @@
 //! points of Intelligence from `intelligence_from`, and the talents'), kept in the level's `Due`
 //! until spent. Each is spent with `advance:SKILL` ([`crate::action::Action::Advance`]) on a
 //! trained skill of the player's choice, any number on one skill: the dice are [`skill_roll`]'s,
-//! the die the marks that count set on the ladder (`[ladder]` in `data/skills.toml`), one
-//! step up for a skill the class is known for, and the roll adds 1 for any other skill the class
-//! trains or a skill the race trains. Half the marks are spent by the roll, so the next roll on
+//! the die the marks that count set on the ladder (`[ladder]` in `data/skills.toml`). Half the marks are spent by the roll, so the next roll on
 //! the same skill is smaller. Rolls draw from the `levels` stream, never the gameplay stream, and
 //! only when the player chooses the skill.
 //!
@@ -13,7 +11,8 @@
 //! spell: the higher the value, the more marks do not count
 //! ([`crate::skills::RollRules::taken`], `[rolls] drag`), and where none counts the roll adds
 //! exactly 1. How fast a skill grows against another is set by how it gathers its marks alone,
-//! never here.
+//! never here. What differs is the character: their **affinity** for the skill ([`affinity`]),
+//! which makes the value take fewer marks, or more.
 //!
 //! No skill rolls by itself: marks gather to 255 ([`crate::skills::MOST_MARKS`]) and
 //! stay there until a spent roll drains them ([`World::mark_skill`], where every mark is added).
@@ -21,13 +20,11 @@
 //! Weapon skills and styles grow the same way ([`SkillRef::Weapon`]): a level's roll may
 //! be spent on one the player holds (`advance:long_blades`), its marks on the same scale and
 //! the same ladder ([`World::mark_weapon`], where every weapon mark is added; a first mark adds
-//! the skill at value 1), a step up for a weapon the class is `known_for`, and +1 for one the class
-//! or the race starts in.
+//! the skill at value 1).
 //!
 //! Spells grow the same way ([`SkillRef::Spell`]): a level's roll may be spent on a spell
 //! the player knows (`advance:fireball`), its marks on the same scale and the same ladder
-//! ([`World::mark_spell`]), with no step up and no +1 (no class or race lists a spell),
-//! up to [`crate::skills::MAX_VALUE`]; a spell
+//! ([`World::mark_spell`]), with the affinity of its school, up to [`crate::skills::MAX_VALUE`]; a spell
 //! at that value is refused. A deepening made (`world/magic/learn.rs`) gives the spell one free
 //! roll at once, the same roll ([`World::roll_skill`]), no roll of the level's spent.
 //!
@@ -40,14 +37,15 @@
 //! nothing could be rolled on.
 
 use crate::character::Character;
-use crate::content::{Content, SpellId, WeaponSkillId};
+use crate::content::{AFFINITY, Content, SkillRef, SpellId, WeaponSkillId};
 use crate::dice::Dice;
 use crate::lang::{Arg, Msg};
 use crate::msg;
 use crate::rng::Rng;
-use crate::skills::{Effect, MAX_VALUE, SkillId, Trained};
+use crate::skills::{MAX_VALUE, SkillId, Trained};
 use crate::stats::Stat;
-use crate::world::{Actor, Spent, World, class_school};
+use crate::talent::TalentMods;
+use crate::world::{Actor, Spent, World};
 
 /// Where a level's skill rolls come from ([`roll_count`]): what the level-up screen names.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -96,22 +94,54 @@ pub fn roll_count(content: &Content, player: &Actor, character: Option<&Characte
     }
 }
 
-/// Why a roll on a skill adds 1 ([`SkillRoll::bonus`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum RollBonus {
-    /// The class trains the skill (one it is not known for).
-    Class,
-    /// The race trains it.
-    Race,
+/// How easily a character learns a skill ([`affinity`]), by what gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Affinity {
+    pub class: i32,
+    /// The race's, with a template's teaching.
+    pub race: i32,
+    /// The birth sign's, of the animal and the element.
+    pub sign: i32,
+    pub trade: i32,
 }
 
-/// A skill a roll is made on: a regular skill, a weapon skill or style, or a spell
-/// known, the one path of all three ([`skill_roll`], `World::roll_skill`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SkillRef {
-    Skill(SkillId),
-    Weapon(WeaponSkillId),
-    Spell(SpellId),
+impl Affinity {
+    /// The parts' sum, held within [`AFFINITY`].
+    pub fn total(&self) -> i32 {
+        (self.sum()).clamp(*AFFINITY.start(), *AFFINITY.end())
+    }
+
+    /// The parts' sum, before it is held.
+    pub fn sum(&self) -> i32 {
+        self.class + self.race + self.sign + self.trade
+    }
+}
+
+/// How easily a player of `character` with talents `mods` learns `skill`: the affinities of
+/// their class, race, and birth sign, a trade's, and what a template teaches.
+pub fn affinity(
+    content: &Content,
+    character: Option<&Character>,
+    mods: &TalentMods,
+    skill: SkillRef,
+) -> Affinity {
+    let class = character.and_then(|c| c.spec.class(content).ok());
+    let race = character.and_then(|c| c.table(content));
+    let sign = character.and_then(|c| content.horoscope().parts(c.sign.as_ref()?));
+    let rules = content.skill_rolls();
+    let given = |skills: &[SkillId], by: i32| match skill {
+        SkillRef::Skill(id) if skills.contains(&id) => by,
+        _ => 0,
+    };
+    Affinity {
+        class: class.map_or(0, |c| c.affinity.of(content, skill)),
+        race: race.map_or(0, |r| r.affinity.of(content, skill))
+            + given(&mods.growth.trains, rules.taught),
+        sign: sign.map_or(0, |(animal, element)| {
+            animal.affinity.of(content, skill) + element.affinity.of(content, skill)
+        }),
+        trade: given(&mods.craft.trades, rules.trade),
+    }
 }
 
 /// A level-up roll on a trained skill ([`skill_roll`]): the dice and what set them.
@@ -121,18 +151,9 @@ pub struct SkillRoll {
     pub marks: u8,
     /// How many marks do not count at the skill's value ([`crate::skills::RollRules::taken`]).
     pub taken: u8,
-    /// The die the marks that count set on the ladder; a plain 1, with no step up and no bonus,
-    /// where none counts.
-    pub practice: Dice,
-    /// Whether the class is known for the skill, or it is a trade of the player's (the Crafts
-    /// talents): one step up the ladder, never two.
-    pub known: bool,
-    /// Whether the step is the trade's alone (the class is not known for the skill).
-    pub trade: bool,
-    /// The die rolled: `practice`, a step up when `known`.
-    pub die: Dice,
-    /// Why the roll adds 1, if it does.
-    pub bonus: Option<RollBonus>,
+    pub affinity: Affinity,
+    /// The die the marks that count set on the ladder; a plain 1 where none counts.
+    pub dice: Dice,
 }
 
 impl SkillRoll {
@@ -140,74 +161,22 @@ impl SkillRoll {
     pub fn counted(&self) -> u8 {
         self.marks.saturating_sub(self.taken)
     }
-
-    /// The dice rolled, the bonus added.
-    pub fn dice(&self) -> Dice {
-        self.die.plus(i32::from(self.bonus.is_some()))
-    }
 }
 
-/// The level-up roll on `skill`, trained as `trained`, of a player of `character` whose trades
-/// are `trades` (`CraftMods::trades`): the die the marks that count at its value set on the
-/// ladder (none: exactly 1), one step up for a skill the class is known for or a trade (the step is one,
-/// whatever gives it), +1 for any other skill the class trains or a skill the race trains or a
-/// held talent teaches (`taught`, `GrowthMods::trains`: the half-elf template's Spot; for a
-/// weapon skill or style, one either starts in). `school` is
-/// the school the class trains by its raced row ([`crate::world::class_school`]), a skill
-/// the class trains like its own.
-pub fn skill_roll(
-    content: &Content,
-    character: Option<&Character>,
-    (trades, taught, school): (&[SkillId], &[SkillId], Option<SkillId>),
-    skill: SkillRef,
-    trained: Trained,
-) -> SkillRoll {
-    let class = character.and_then(|c| c.spec.class(content).ok());
-    let race = character.and_then(|c| c.table(content));
-    let one = Dice::fixed(1);
-    let mut roll = SkillRoll {
-        marks: trained.marks,
-        taken: content.skill_rolls().taken(trained.value),
-        practice: one,
-        known: false,
-        trade: false,
-        die: one,
-        bonus: None,
-    };
-    if roll.counted() == 0 {
-        return roll;
-    }
-    let (classes, trade, trains, racial) = match skill {
-        SkillRef::Skill(id) => {
-            let classes = class.is_some_and(|c| c.is_known_for(id));
-            (
-                classes,
-                !classes && trades.contains(&id),
-                class.is_some_and(|c| c.trains(id)) || school == Some(id),
-                race.is_some_and(|r| r.teaches(id)) || taught.contains(&id),
-            )
-        }
-        SkillRef::Weapon(id) => (
-            class.is_some_and(|c| c.is_known_for_weapon(id)),
-            false,
-            class.is_some_and(|c| c.starts_in(id)),
-            race.is_some_and(|r| r.starts_in(id)),
-        ),
-        // No class or race lists a spell: no step up, no +1 (module docs).
-        SkillRef::Spell(_) => (false, false, false, false),
-    };
-    roll.known = classes || trade;
-    roll.trade = trade;
-    roll.bonus = match (trains && !classes, racial) {
-        (true, _) => Some(RollBonus::Class),
-        (false, true) => Some(RollBonus::Race),
-        (false, false) => None,
-    };
+/// The level-up roll on a skill trained as `trained` that its player learns by `affinity`: the
+/// die the marks that count at its value set on the ladder, or exactly 1 where none does.
+pub fn skill_roll(content: &Content, affinity: Affinity, trained: Trained) -> SkillRoll {
+    let taken = (content.skill_rolls()).taken(trained.value, affinity.total());
     let ladder = content.ladder();
-    let step = ladder.step(roll.counted());
-    roll.practice = ladder.die(step);
-    roll.die = ladder.die(step + usize::from(roll.known));
-    roll
+    SkillRoll {
+        marks: trained.marks,
+        taken,
+        affinity,
+        dice: match trained.marks.saturating_sub(taken) {
+            0 => Dice::fixed(1),
+            counted => ladder.die(ladder.step(counted)),
+        },
+    }
 }
 
 impl World {
@@ -282,13 +251,11 @@ impl World {
     pub(in crate::world) fn roll_skill(&mut self, id: SkillRef, trained: Trained) {
         let content = self.content.clone();
         let mods = self.state.player().talent_mods(&content);
-        let (trades, taught) = (mods.craft.trades.clone(), mods.growth.trains.clone());
-        let character = self.state.character.as_ref();
-        let school = character.and_then(|c| class_school(&content, c, self.state.player()));
-        let roll = skill_roll(&content, character, (&trades, &taught, school), id, trained);
+        let affinity = affinity(&content, self.state.character.as_ref(), mods, id);
+        let roll = skill_roll(&content, affinity, trained);
         let seed = self.state.seed;
         let rng = (self.state.levels_rng).get_or_insert_with(|| Rng::levels(seed));
-        let rolled = roll.dice().roll(rng);
+        let rolled = roll.dice.roll(rng);
         match id {
             SkillRef::Skill(id) => {
                 self.player_mut()
@@ -314,51 +281,34 @@ impl World {
     }
 
     /// `by` training marks for the player's skill `id`, if trained: the one place marks are
-    /// added (`World::train`, and any other gift of marks), counted by the race's
-    /// `skill_marks_percent` (`World::counted_marks`: humans' and half-orcs' 125, a mark
-    /// counting twice one time in four), with a school's skill its talents' `school_marks`
-    /// percent added (Arcane training), and a skill a `school_marks` names its percent (Haggler's
-    /// Appraise). The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls by
-    /// itself. Returns whether the skill was trained.
+    /// added (`World::train`, and any other gift of marks). The marks stop at 255
+    /// ([`crate::skills::MOST_MARKS`]); nothing rolls by itself. Returns whether the skill was
+    /// trained.
     pub(in crate::world) fn mark_skill(&mut self, id: SkillId, by: u32) -> bool {
         if self.state.player().skills.get(id).is_none() {
             return false;
         }
         let content = self.content.clone();
-        let school = (content.skill(id).benefits.iter()).any(|b| b.effect == Effect::School);
-        let more = (self.state.player().talent_mods(&content).growth).marks_percent(id, school);
-        let by = self.race_counted_marks(more, by);
         self.player_mut().edit(&content).skills.add_marks(id, by)
     }
 
-    /// `by` training marks for the player's spell `spell`, if they know it: counted as
-    /// [`World::mark_skill`] counts a skill's, by the race's `skill_marks_percent`, with no
-    /// talent's percent (Arcane training's `school_marks` is the school skill's alone), and
-    /// stopping at 255. A class's spell never trained gains its entry, at value 10.
+    /// `by` training marks for the player's spell `spell`, if they know it, stopping at 255. A
+    /// class's spell never trained gains its entry, at value 10.
     pub(in crate::world) fn mark_spell(&mut self, spell: SpellId, by: u32) {
         let content = self.content.clone();
         let Some(mut known) = self.state.player().spell_value(&content, spell) else {
             return;
         };
-        if by == 0 {
-            return;
+        if by > 0 {
+            known.add_marks(by);
+            self.player_mut().set_spell(spell, known);
         }
-        known.add_marks(self.race_counted_marks(0, by));
-        self.player_mut().set_spell(spell, known);
-    }
-
-    /// `by` marks as the player's race counts them (`skill_marks_percent`, humans' 125), with
-    /// `more` percent added ([`World::counted_marks`]).
-    fn race_counted_marks(&mut self, more: i32, by: u32) -> u32 {
-        let race = self.player_race().map_or(100, |r| r.skill_marks_percent);
-        let percent = u16::try_from((i32::from(race) + more).max(0)).unwrap_or(u16::MAX);
-        self.counted_marks(percent, by)
     }
 
     /// `by` marks for the player's weapon skill or style `id`: the one place weapon marks are
     /// added (`World::practise_at`, a background story's gift). One not held is added at value 1
     /// with them. The marks stop at 255 ([`crate::skills::MOST_MARKS`]); nothing rolls
-    /// by itself. The race's `skill_marks_percent` does not count here.
+    /// by itself.
     pub(in crate::world) fn mark_weapon(&mut self, id: WeaponSkillId, by: u32) {
         self.player_mut().weapon_skills.add_marks(id, by);
     }
