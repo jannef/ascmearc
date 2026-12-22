@@ -507,6 +507,32 @@ mod tests {
         }
     }
 
+    /// Super is held with its key, which then types nothing.
+    #[test]
+    fn a_kitty_key_with_super_holds_super() {
+        assert_eq!(
+            kitty_frames(b"\x1b[113;9u")[0],
+            [
+                (Code::SuperLeft, Pressed, None),
+                (Code::KeyQ, Pressed, None)
+            ]
+        );
+    }
+
+    /// The Cyrillic `ф` is on the US layout's `a`: that physical key, held with Alt or typing
+    /// itself.
+    #[test]
+    fn a_kitty_key_of_another_layout_is_its_physical_key() {
+        assert_eq!(
+            kitty_frames(b"\x1b[1092::97;3u")[0],
+            [(Code::AltLeft, Pressed, None), (Code::KeyA, Pressed, None)]
+        );
+        assert_eq!(
+            kitty_frames(b"\x1b[1092::97;;1092u")[0],
+            [(Code::KeyA, Pressed, Some("ф".into()))]
+        );
+    }
+
     /// KP_8 with Num Lock on, with its text, and KP_Up and KP_Begin with it off, in a kitty
     /// protocol read of our own: the numpad's keys, never the text.
     #[test]

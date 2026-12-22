@@ -425,6 +425,38 @@ pub fn open_folder(_dir: &Path) -> Result<(), String> {
 mod tests {
     use super::*;
 
+    /// What the opener writes stays off the game's own stdout and stderr, which in a terminal
+    /// are the picture. The test binary runs this test again with a fake opener on its path.
+    #[cfg(unix)]
+    #[test]
+    fn the_folders_opener_is_kept_off_the_terminal() {
+        use std::os::unix::fs::PermissionsExt;
+        const CHILD: &str = "ASCMEARC_OPEN_FOLDER_CHILD";
+        if let Some(dir) = std::env::var_os(CHILD) {
+            open_folder(Path::new(&dir)).unwrap();
+            return;
+        }
+        let dir = std::env::temp_dir().join(format!("ascmearc-opener-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        for opener in ["open", "xdg-open"] {
+            let file = dir.join(opener);
+            std::fs::write(&file, "#!/bin/sh\necho LEAK\necho LEAK >&2\n").unwrap();
+            std::fs::set_permissions(&file, PermissionsExt::from_mode(0o755)).unwrap();
+        }
+        let test = "paths::tests::the_folders_opener_is_kept_off_the_terminal";
+        // Its output ends when the last process that holds it does, the opener too.
+        let out = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test, "--nocapture"])
+            .env(CHILD, &dir)
+            .env("PATH", &dir)
+            .output()
+            .unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(out.status.success(), "{out:?}");
+        let text = [out.stdout, out.stderr].map(|text| String::from_utf8_lossy(&text).into_owned());
+        assert!(!text.concat().contains("LEAK"), "{text:?}");
+    }
+
     fn platform() -> Platform {
         Platform {
             config: "/p/config".into(),

@@ -99,4 +99,16 @@ mod tests {
         screen.forget();
         assert_eq!(drawn(&mut screen, &grid).matches('a').count(), 5);
     }
+
+    /// A tiny font on a big screen: more cells than a `u16` counts.
+    #[test]
+    fn a_grid_of_more_cells_than_a_u16_is_drawn_in_its_place() {
+        let (mut screen, mut grid) = (Screen::default(), vec![cell('a'); 400 * 200]);
+        screen.draw(&grid, 400, &mut Vec::new()).expect("drawn");
+        *grid.last_mut().expect("a cell") = cell('b');
+        let mut out = Vec::new();
+        screen.draw(&grid, 400, &mut out).expect("drawn");
+        let text = String::from_utf8(out).expect("text");
+        assert!(text.contains("\x1b[200;400Hb"), "{text:?}");
+    }
 }
